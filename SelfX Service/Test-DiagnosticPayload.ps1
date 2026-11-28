@@ -112,7 +112,7 @@ Assert-Equal "$($pseudo.device.windows.edition)|$($pseudo.device.windows.version
 Assert-Equal $pseudo.device.uptimeDays 6 'device: uptime'
 Assert-Equal "$($pseudo.device.disks[0].drive) $($pseudo.device.disks[0].usedPercent) $($pseudo.device.disks[0].freeGb)" 'C 71 68' 'device: disk'
 Assert-Equal @($pseudo.device.health).Count 7 'device: health rows with a valid check ID only'
-Assert-Equal (@($pseudo.device.health | Where-Object { $_.check -eq 'Disk' })[0].detail) 'Free space on C: 68 GB for <user> at <ip> via <server 1>' 'device: health detail cleaned'
+Assert-Equal (@($pseudo.device.health | Where-Object { $_.check -eq 'Disk' })[0].detail) 'Free space on C: 68 GB for <user> at <ip> via <server 2>' 'device: health detail cleaned (same placeholder map as the apps row)'
 $security = $pseudo.device.security
 Assert-Equal "$($security.defender)|$($security.signatureAgeDays)|$($security.bitLocker)|$($security.firewall)|$($security.secureBoot)|$($security.tpm)" 'On|0|On|Off|Off|Unknown' 'device: security from the status rows (not readable stays Unknown)'
 $network = $pseudo.device.network
@@ -150,7 +150,7 @@ Assert-Equal (Get-Keys $all.identity) 'computerName,userPrincipalName,entraDevic
 Assert-Equal (@($all.identity.networkAddresses.addresses) -join ',') '192.168.10.20' 'identified: invalid addresses are dropped'
 Assert-Equal $all.device.network.targets[0].name 'intranet.contoso.example' 'identified: target host name with TargetHostnames'
 Assert-Equal ($all.problem.description -like '*PC-ANNA-01*anna.beispiel@contoso.example*') $true 'identified: description in plain text with FreeTextUnmasked'
-Assert-Equal (@($all.device.health | Where-Object { $_.check -eq 'Disk' })[0].detail) 'Free space on C: 68 GB for <user> at <ip> via <server 1>' 'identified: health details stay pseudonymized'
+Assert-Equal (@($all.device.health | Where-Object { $_.check -eq 'Disk' })[0].detail) 'Free space on C: 68 GB for <user> at <ip> via <server 2>' 'identified: health details stay pseudonymized'
 # The same input in the mode Pseudonymized (switch of the user) carries none of these values.
 $back = New-SelfXDiagnosticPayload -DataMode Pseudonymized -IdentifiedFields $allFields @common
 $backJson = Get-Json $back
