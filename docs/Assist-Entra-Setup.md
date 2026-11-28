@@ -17,7 +17,7 @@ part E before the pilot.
 
 - A Microsoft Entra tenant and an account that can create app registrations and grant admin consent for the whole
   tenant. At least the role *Cloud Application Administrator* is needed for the consent in B4 and for the
-  assignment in A5. (Microsoft Learn names *Privileged Role Administrator*, *Cloud Application Administrator* and
+  assignment in A8. (Microsoft Learn names *Privileged Role Administrator*, *Cloud Application Administrator* and
   *Application Administrator* for tenant-wide consent to an API; the consent works for your own API.)
 - To assign a **group** to an application you need Microsoft Entra ID P1 or P2. Without it, assign single users.
 - The address of your AI gateway and the name of the person who runs it. You give that person the values from
@@ -31,7 +31,7 @@ You create two app registrations: one for the gateway (the API) and one for Self
 2. Name: `SelfX Assist Gateway`. Supported account types: **Accounts in this organizational directory only**
    (single tenant). No redirect URI. Select **Register**.
 3. Write down the **Application (client) ID** (for example `11111111-1111-1111-1111-111111111111`) and the
-   **Directory (tenant) ID** (for example `00000000-0000-0000-0000-000000000000`).
+   **Directory (tenant) ID** (for example `33333333-3333-3333-3333-333333333333`).
 4. Open **Expose an API**. Next to **Application ID URI** select **Add** and keep `api://<Application ID>`; select
    **Save**. Select **Add a scope**: name `Assist.Use`, who can consent **Admins only**, give the two admin consent
    texts (for example "Use the AI help of the IT" / "Allows SelfX to send a request to the AI service of the IT on
@@ -43,7 +43,7 @@ You create two app registrations: one for the gateway (the API) and one for Self
 7. Go to **Entra ID** > **Enterprise apps**, open `SelfX Assist Gateway`. Under **Properties** set **Assignment
    required?** to **Yes** and save.
 8. Under **Users and groups** select **Add user/group**, pick the group (or the users) who may use the AI help,
-   pick the role `Assist user` and select **Assign**. Without this step the gateway refuses everybody (Exit 30).
+   pick the role `Assist user` and select **Assign**. Without this step the gateway refuses everybody.
 
 ## B. App registration "SelfX Client" (the program on the devices)
 
@@ -58,7 +58,7 @@ You create two app registrations: one for the gateway (the API) and one for Self
    permissions**: tick `Assist.Use`. Select **Add permissions**. (If the gateway app is not in the list, make
    yourself owner of both apps first: **Owners** > **Add owners**.)
 4. Select **Grant admin consent for <your tenant>** and confirm. Do this once. Without it the devices cannot get a
-   token without a window (Exit 31).
+   token without a window.
 
 ## C. Optional: Conditional Access
 
@@ -86,8 +86,8 @@ ID, the audience and the role name.
 ## E. Checklist before the pilot
 
 - [ ] A test user with the role: the AI help answers and no window appears.
-- [ ] A test user without the role: the gateway refuses (Exit 30), SelfX shows a clear text.
-- [ ] Without admin consent (B4): Exit 31, and no consent window appears for the user without a click.
+- [ ] A test user without the role: the gateway refuses, SelfX shows a clear text.
+- [ ] Without admin consent (B4): sign-in fails, and no consent window appears for the user without a click.
 - [ ] A device outside the Conditional Access condition: no token; with multi-factor authentication SelfX shows
       "Sign in" and it works after the click.
 - [ ] In a test at the gateway the token has the expected `aud`, `tid`, `scp` and `roles`, and the v2 issuer.

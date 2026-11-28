@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.13.0
+    Version : 1.14.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -58,6 +58,7 @@
                                               HealthInventory (inventory file); result page lists the files of the monitoring
     1.12.0   2026-11-28  fubu2k               Page Basics: question GreetingName (greeting with the first name)
     1.13.0   2026-11-28  fubu2k               Page Basics: questions ProviderName and ProviderUrl (publisher); units: optional fields UnitPhone and UnitHours
+    1.14.0   2026-11-29  fubu2k               Page AI help (On-Premises): checks of the answers together; the error of the notice is shown at the notice field
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -349,7 +350,11 @@ function Get-WizardGuiEvaluation {
         $policyPath = Get-WizardAssistPolicyPath
         if ($policyPath) {
             try { $null = Test-WizardAssistAnswers -A $answers -PolicyPath $policyPath }
-            catch { $errors['AssistUrl'] = (Get-WText 'gui.assist.invalid' @((Get-WText 'AssistUrl.rec'))) }
+            catch {
+                # The rule that failed is named in the message ("setting: <Rule>"): show the error at its own field when there is one.
+                $failedField = if ("$($_.Exception.Message)" -match 'setting: PrivacyNotice\b') { 'AssistPrivacyNotice' } else { 'AssistUrl' }
+                $errors[$failedField] = (Get-WText 'gui.assist.invalid' @((Get-WText 'AssistUrl.rec')))
+            }
         }
     }
     $unitsShown = [bool]($answers.TicketEnabled -and $answers.MultiOrg)

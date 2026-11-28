@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.6.0
+    Version : 1.7.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -34,6 +34,7 @@
                                          and saved to selfx-answers.json, never in the answers of the settings
               1.5.0 (2026-11-28, fubu2k) fake payload with Native/SelfXNative.dll
               1.6.0 (2026-11-28, fubu2k) page Basics: ProviderName and ProviderUrl; units: Phone and Hours (window = console)
+              1.7.0 (2026-11-29, fubu2k) page AI help: errors at the fields, the confirmation is not saved
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'

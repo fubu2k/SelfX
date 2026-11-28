@@ -161,6 +161,7 @@ Notes:
     3.1.0    2026-11-28  fubu2k               SafeTree lists every folder through its open handle (GetFileInformationByHandleEx, FileFullDirectoryInfo)
                                               and opens every entry relative to that handle (NtCreateFile with RootDirectory, FILE_OPEN_REPARSE_POINT)
                                               instead of by a path string; the check of the final path stays as a second guard
+    3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (on-premises AI interface) is a configuration file; no new request
 */
 
 using System;

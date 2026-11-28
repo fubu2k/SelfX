@@ -16,7 +16,7 @@ Pilot die Prüfliste in Teil E durch.
 ## Was du brauchst
 
 - Einen Microsoft-Entra-Mandanten und ein Konto, das App-Registrierungen anlegen und für den ganzen Mandanten die
-  Administratorzustimmung erteilen darf. Für die Zustimmung in B4 und die Zuweisung in A5 reicht mindestens die
+  Administratorzustimmung erteilen darf. Für die Zustimmung in B4 und die Zuweisung in A8 reicht mindestens die
   Rolle *Cloud-Anwendungsadministrator*. (Microsoft Learn nennt für die mandantenweite Zustimmung zu einer API die
   Rollen *Administrator für privilegierte Rollen*, *Cloud-Anwendungsadministrator* und
   *Anwendungsadministrator*.)
@@ -33,7 +33,7 @@ Geräten).
 2. Name: `SelfX Assist Gateway`. Unterstützte Kontotypen: **Nur Konten in diesem Organisationsverzeichnis**
    (einzelner Mandant). Kein Umleitungs-URI. Wähle **Registrieren**.
 3. Notiere die **Anwendungs-ID (Client)** (zum Beispiel `11111111-1111-1111-1111-111111111111`) und die
-   **Verzeichnis-ID (Mandant)** (zum Beispiel `00000000-0000-0000-0000-000000000000`).
+   **Verzeichnis-ID (Mandant)** (zum Beispiel `33333333-3333-3333-3333-333333333333`).
 4. Öffne **API verfügbar machen**. Wähle neben **Anwendungs-ID-URI** **Hinzufügen**, lass `api://<Anwendungs-ID>`
    stehen und speichere. Wähle **Bereich hinzufügen**: Name `Assist.Use`, Wer kann zustimmen: **Nur Administratoren**,
    trag die beiden Texte für die Administratorzustimmung ein (zum Beispiel "KI-Hilfe der IT nutzen" / "Erlaubt SelfX,
@@ -48,7 +48,7 @@ Geräten).
    **Zuweisung erforderlich?** auf **Ja** und speichere.
 8. Wähle unter **Benutzer und Gruppen** **Benutzer/Gruppe hinzufügen**, such die Gruppe (oder die Nutzer) aus, die die
    KI-Hilfe nutzen dürfen, wähle die Rolle `Assist user` und **Zuweisen**. Ohne diesen Schritt lehnt das Gateway alle
-   ab (Exit 30).
+   ab.
 
 ## B. App-Registrierung "SelfX Client" (das Programm auf den Geräten)
 
@@ -65,7 +65,7 @@ Geräten).
    Gateway-App nicht in der Liste, mach dich zuerst bei beiden Apps zum Besitzer: **Besitzer** > **Besitzer
    hinzufügen**.)
 4. Wähle **Administratorzustimmung für <dein Mandant> erteilen** und bestätige. Das machst du einmal. Ohne sie
-   bekommen die Geräte kein Token ohne Fenster (Exit 31).
+   bekommen die Geräte kein Token ohne Fenster.
 
 ## C. Optional: Bedingter Zugriff
 
@@ -93,8 +93,8 @@ betreibt, braucht die Mandanten-ID, die Audience und den Rollennamen.
 ## E. Prüfliste vor dem Pilot
 
 - [ ] Testnutzer mit Rolle: Die KI-Hilfe antwortet, es erscheint kein Fenster.
-- [ ] Testnutzer ohne Rolle: Das Gateway lehnt ab (Exit 30), SelfX zeigt einen verständlichen Text.
-- [ ] Ohne Administratorzustimmung (B4): Exit 31, und beim Nutzer erscheint ohne Klick kein Zustimmungsfenster.
+- [ ] Testnutzer ohne Rolle: Das Gateway lehnt ab, SelfX zeigt einen verständlichen Text.
+- [ ] Ohne Administratorzustimmung (B4): Die Anmeldung scheitert, und beim Nutzer erscheint ohne Klick kein Zustimmungsfenster.
 - [ ] Gerät außerhalb der Bedingung für bedingten Zugriff: kein Token; bei Mehrfaktor-Pflicht zeigt SelfX
       "Anmelden", und es klappt nach dem Klick.
 - [ ] In einem Test am Gateway hat das Token die erwarteten Werte `aud`, `tid`, `scp` und `roles` und den

@@ -161,7 +161,7 @@ if ($verifyMethod) {
 	}
 	# Same placement as the package build: settings files and Branding go to SelfX.Config.json, everything else to SelfX.Code.json.
 	function Get-ListOf([string]$Relative) {
-		if ($Relative -in 'Tool_Config.xml', 'Issues_List.xml', 'Health_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml' -or $Relative -like 'Branding/*' -or $Relative -like 'Texts/*' -or $Relative -like 'Scripts_to_run/Own_*') { return 'SelfX.Config.json' }
+		if ($Relative -in 'Tool_Config.xml', 'Issues_List.xml', 'Health_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Assist_Config.xml' -or $Relative -like 'Branding/*' -or $Relative -like 'Texts/*' -or $Relative -like 'Scripts_to_run/Own_*') { return 'SelfX.Config.json' }
 		return 'SelfX.Code.json'
 	}
 	function Write-ListFile([string]$Root, [string]$ListName, $Files) {
@@ -887,7 +887,7 @@ if ($anchorMethod -and $signedMethod -and $pinnedType -and $cacheType -and $trus
 			if (Test-Path -LiteralPath $signedRoot) { Remove-Item -LiteralPath $signedRoot -Recurse -Force }
 			New-Item -ItemType Directory -Path $signedApp, $signedConfig -Force | Out-Null
 			Copy-Item -Path (Join-Path $PSScriptRoot 'Sources\*') -Destination $signedApp -Recurse
-			foreach ($name in 'Tool_Config.xml', 'Issues_List.xml', 'Health_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Branding') { Move-Item -LiteralPath (Join-Path $signedApp $name) -Destination $signedConfig }
+			foreach ($name in 'Tool_Config.xml', 'Issues_List.xml', 'Health_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Assist_Config.xml', 'Branding') { Move-Item -LiteralPath (Join-Path $signedApp $name) -Destination $signedConfig }
 			$projectScripts = @(Get-ChildItem -LiteralPath $signedApp -Recurse -File -Filter '*.ps1' | ForEach-Object { $_.FullName })
 			Set-TestSignature $projectScripts $certA
 			Write-SignedLists $certA
@@ -901,7 +901,7 @@ if ($anchorMethod -and $signedMethod -and $pinnedType -and $cacheType -and $trus
 			$watch.Restart()
 			for ($i = 0; $i -lt $warmRuns; $i++) { $result = Test-SignedLayout $signersA $cache }
 			$warm = $watch.Elapsed.TotalMilliseconds / $warmRuns
-			Assert-True ($result.Ok -and ((Get-CacheCount 'Misses') -eq ($projectScripts.Count + 2 + 5))) "Measurement: only the first run asks Windows ($(Get-CacheCount 'Misses') checks for $($projectScripts.Count) scripts, 2 lists and 5 settings files)"
+			Assert-True ($result.Ok -and ((Get-CacheCount 'Misses') -eq ($projectScripts.Count + 2 + 6))) "Measurement: only the first run asks Windows ($(Get-CacheCount 'Misses') checks for $($projectScripts.Count) scripts, 2 lists and 6 settings files)"
 			Remove-Item -LiteralPath (Join-Path $signedApp 'SelfX.Code.cat'), (Join-Path $signedConfig 'SelfX.Config.cat') -Force
 			$arguments = [object[]]@([string]$signedApp, [string]$signedConfig, $null)
 			$watch.Restart()

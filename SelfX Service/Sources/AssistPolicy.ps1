@@ -156,6 +156,7 @@ function Get-SelfXAssistElementTable {
 	foreach ($node in @($Root.ChildNodes)) {
 		if ($node.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
 		$name = [string]$node.LocalName
+		if ($node.NamespaceURI -ne '') { Stop-SelfXAssistRule 'Format' }
 		if ($Script:SelfXAssistKnownElements -cnotcontains $name) {
 			$shown = ($name -replace '[^A-Za-z0-9_.-]', '?')
 			if ($shown.Length -gt 40) { $shown = $shown.Substring(0, 40) }
@@ -206,12 +207,14 @@ function Get-SelfXAssistPolicy {
 			$item = Get-Item -LiteralPath $Path -Force
 			if ($item.Length -gt $Script:SelfXAssistMaxFileBytes) { return (& $off 'FileTooLarge') }
 			$Text = [System.IO.File]::ReadAllText($item.FullName)
+			# Check what was read, not only the size seen before (the file could have grown in between).
+			if ($Text.Length -gt $Script:SelfXAssistMaxFileBytes) { return (& $off 'FileTooLarge') }
 		}
 		elseif ($Text.Length -gt $Script:SelfXAssistMaxFileBytes) { return (& $off 'FileTooLarge') }
 		try { $document = Read-SelfXAssistXml -Text $Text }
 		catch { return (& $off 'FileInvalid') }
 		$root = $document.DocumentElement
-		if ($null -eq $root -or $root.LocalName -cne 'Assist_Config' -or $root.GetAttribute('SchemaVersion') -cne $Script:SelfXAssistSchemaVersion) { return (& $off 'FileInvalid') }
+		if ($null -eq $root -or $root.LocalName -cne 'Assist_Config' -or $root.NamespaceURI -ne '' -or $root.GetAttribute('SchemaVersion') -cne $Script:SelfXAssistSchemaVersion) { return (& $off 'FileInvalid') }
 		$table = Get-SelfXAssistElementTable -Root $root -Warnings $warnings
 
 		# TerminalServer_Assist accepts only Off (prepared for later): any other value is Off with a warning.

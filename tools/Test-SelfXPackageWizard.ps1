@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.13.0
+    Version : 1.14.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -36,6 +36,7 @@
               1.12.0 (2026-11-28, fubu2k) fake payload with Native/SelfXNative.dll; the guide names six files for the Defender ASR exclusion
               1.13.0 (2026-11-28, fubu2k) questions ProviderName and ProviderUrl (Provider_Name, Provider_Url); units with Phone and Hours in
                                          Ticket_Config.xml; CopilotEnabled not asked for WindowsServer
+              1.14.0 (2026-11-29, fubu2k) AI help (Assist_Config.xml): answers, cross-check with the device policy, confirmation never saved
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'

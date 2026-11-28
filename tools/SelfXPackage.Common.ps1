@@ -61,6 +61,7 @@
     3.1.0    2026-11-28  fubu2k               Code file SelfXNative.ps1 and library Native/SelfXNative.dll (Bin\Native, native calls of the window and the
                                               status icon) are part of the package entries and of the required binaries
     3.1.0    2026-11-28  fubu2k               Code file DiagnosticPayload.ps1 (payload of the on-premises AI interface)
+    3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (class Config) and code file AssistPolicy.ps1
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.

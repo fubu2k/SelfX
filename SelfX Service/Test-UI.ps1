@@ -29,6 +29,7 @@
     3.1.0  2026-11-28  fubu2k          Copilot Chat in three steps (step 27a): order of the steps, entry points, hint in the help window,
                                        texts in all language files, no Start-Process and no clipboard reading in the dialog.
     3.1.0  2026-11-28  fubu2k          A finished user action writes the history line (Write-SelfXActionRecord) with its ID, result and exit code.
+    3.1.0  2026-11-29  fubu2k          AI availability (Get-SelfXAiAvailability, Get-SelfXAiEntryMode): Copilot only on Windows 11, off on a terminal server.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
