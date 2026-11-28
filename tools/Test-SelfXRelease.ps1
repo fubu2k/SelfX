@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -38,7 +38,8 @@
     3.1.3    2026-11-28  fubu2k               release.yml downloads the Content Prep Tool from a full commit SHA (INTUNEWINAPPUTIL_COMMIT), not from a tag.
     3.1.4    2026-11-28  fubu2k               service-ci.yml loads PSScriptAnalyzer only when every file has a valid Microsoft signature.
     3.1.5    2026-11-28  fubu2k               Fourteen Windows PowerShell 5.1 tests (tools\Test-SelfXAssistSchemas.ps1)
-    3.1.6    2026-11-28  fubu2k               Fifteen Windows PowerShell 5.1 tests (Test-DiagnosticPayload.ps1)
+    3.1.6    2026-11-28  fubu2k               Offline feed removed: Export-SelfXOfflineFeed.ps1 no longer named in the check of the archive contents.
+    3.1.7    2026-11-28  fubu2k               Fifteen Windows PowerShell 5.1 tests (Test-DiagnosticPayload.ps1)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -340,7 +341,7 @@ foreach ($name in 'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfXSer
 }
 $missingTools = @($script:SelfXPayloadToolFiles | Where-Object { $_ -notin $zipNames })
 Assert ($missingTools.Count -eq 0) 'the archive has every file of the assistant on the list'
-Assert (@($zipNames | Where-Object { $_ -match '(^|/)(Test-|Build-SelfXBinaries|Export-SelfXOfflineFeed|Measure-SelfX|SelfXTestCertificate|New-SelfXSbom)' }).Count -eq 0) 'no test, build-only or measuring script is in the archive'
+Assert (@($zipNames | Where-Object { $_ -match '(^|/)(Test-|Build-SelfXBinaries|Measure-SelfX|SelfXTestCertificate|New-SelfXSbom)' }).Count -eq 0) 'no test, build-only or measuring script is in the archive'
 Assert (@($zipNames | Where-Object { $_ -match '^(Sources|Sources/)|IntuneWinAppUtil' }).Count -eq 0) 'no Sources folder and no packaging tool'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($archive)

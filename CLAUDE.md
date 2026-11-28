@@ -97,8 +97,8 @@ installed catalogue and the files -> `pwsh.exe -File <script>.ps1` as SYSTEM. Pi
 | `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 37 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
 | `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (33), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` |
-| `tools\` | Build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), offline feed (`Export-SelfXOfflineFeed.ps1`, `SelfXOfflineFeed.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
-| `offline-feed\` | NuGet packages of the build and `SelfX.OfflineFeed.json` (SHA512 of each file). `NuGet.config` allows only this folder. |
+| `tools\` | Build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
+| `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with owner Microsoft. Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
 | `docs\`, `docs\de\`, `docs\images\`, `docs\schemas\` | Installation, Configuration, Architecture, Guided-Setup, User-Manual, Assist-Gateway-Requirements (English; German in `docs\de`); JSON schemas of the AI gateway contract in `docs\schemas` |
 | `.github\` | `workflows\service-ci.yml`, `workflows\release.yml`, `CODEOWNERS`, `dependabot.yml`, `PSScriptAnalyzerSettings.psd1` |
 | `build\`, `.nuget-cache\` | Not in Git (build output) |
@@ -208,12 +208,16 @@ A new health check or remediation: the same, with `Health_Config.xml` instead of
 
 **4.2 C# and NuGet**
 - Versions are fixed in the `.csproj` files; `packages.lock.json` is checked in and the build restores in locked
-  mode from `offline-feed` only.
-- No new or updated package (also from Dependabot) and no new SDK version without, in the **same** pull request:
-  `tools\Export-SelfXOfflineFeed.ps1` (online, same .NET SDK 10; it runs the NuGet vulnerability audit), the
-  changed `offline-feed\*.nupkg`, the new SHA512 values in `offline-feed\SelfX.OfflineFeed.json` and the updated
-  `packages.lock.json`. `tools\Test-SelfXOfflineFeed.ps1` and the CI job "Build with .NET 10" must pass.
-- Never add a package source to `NuGet.config` and never name an internet source in the build script.
+  mode from nuget.org only, with a fresh package cache and required repository signature (owner Microsoft).
+- A new or updated package (also from Dependabot) comes with its updated `packages.lock.json` in the **same** pull
+  request. The NuGet audit runs during the restore; `NU1901` to `NU1905` are errors. Never switch the audit off
+  (`NuGetAudit`, `NoWarn`) to get a build through. `tools\Test-SelfXNuGetConfig.ps1` and the CI job
+  "Build with .NET 10" must pass.
+- Never add a package source, fallback folder, credentials or trusted author to `NuGet.config`, never set
+  `signatureValidationMode` to anything but `require` and never name a package source in the build script or a
+  project file. The build stops on environment variables that bypass `NuGet.config` (`Get-SelfXUnsafeBuildVariable`);
+  never weaken that list. When nuget.org changes its repository certificate, add it with `dotnet nuget trust sync` and check
+  the subject (docs\Installation.md, "Package source").
 - Prefer no new dependency: call Windows directly when that is reasonable (as `SelfXTrust` does).
 
 **4.3 Version and release**
@@ -242,7 +246,7 @@ as done. A failing or skipped test is reported, never hidden.
 | Set | Files | Where |
 |---|---|---|
 | Package tests | all 37 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
-| Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXOfflineFeed.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1`, `Test-SelfXAssistSchemas.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
+| Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1`, `Test-SelfXAssistSchemas.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Windows PowerShell 5.1 set (the CI expects exactly fifteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-Uninstall.ps1`, `Test-DiagnosticPayload.ps1` and the eight tool tests | job "Tests in Windows PowerShell 5.1" |
 | Signing | `tools\Test-SelfXSigning.ps1` | both editions (job "Signing library") |
 | Build | `tools\Build-SelfXBinaries.ps1` twice, SBOM, `Test-InstallBinaries.ps1` and `Test-SafeDelete.ps1` with the built `Bin` (`SELFX_REQUIRE_BIN=1`), DLL load, service in console mode | job "Build with .NET 10 (self-contained)" |
@@ -255,7 +259,7 @@ Run locally (each test in its own process, so mocks of one test cannot affect th
 
 ```powershell
 $tests = @(Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1') +
-         @(Get-Item .\tools\Test-SelfXPackageWizard.ps1, .\tools\Test-SelfXOfflineFeed.ps1, .\tools\Test-SelfXAppLockerRules.ps1, .\tools\Test-SelfXAsrEvents.ps1, .\tools\Test-SelfXRelease.ps1, .\tools\Test-SelfXWizardGui.ps1, .\tools\Test-SelfXHealthDetection.ps1, .\tools\Test-SelfXAssistSchemas.ps1)
+         @(Get-Item .\tools\Test-SelfXPackageWizard.ps1, .\tools\Test-SelfXNuGetConfig.ps1, .\tools\Test-SelfXAppLockerRules.ps1, .\tools\Test-SelfXAsrEvents.ps1, .\tools\Test-SelfXRelease.ps1, .\tools\Test-SelfXWizardGui.ps1, .\tools\Test-SelfXHealthDetection.ps1, .\tools\Test-SelfXAssistSchemas.ps1)
 foreach ($t in $tests) { pwsh -NoProfile -ExecutionPolicy Bypass -File $t.FullName; if ($LASTEXITCODE -ne 0) { Write-Warning "$($t.Name) failed" } }
 ```
 
