@@ -301,6 +301,10 @@
               </StackPanel>
             </StackPanel>
 
+            <StackPanel Name="Page_assist" Visibility="Collapsed">
+              <StackPanel Name="Fields_assist"/>
+            </StackPanel>
+
             <StackPanel Name="Page_more" Visibility="Collapsed">
               <StackPanel Name="Fields_more"/>
             </StackPanel>
