@@ -295,7 +295,7 @@ try {
     Write-Host 'Network targets'
     $context = New-WizardGuiWindow -Culture 'de' -Theme 'Light'
     $networkPage = Get-WizardGuiPageIndex 'network'
-    Assert ($networkPage -eq 5 -and (Get-WizardGuiPageIndex 'ticket') -eq 4 -and (Get-WizardGuiPageIndex 'more') -eq 6) 'the page Network targets is between the ticket and the further settings'
+    Assert ($networkPage -eq 5 -and (Get-WizardGuiPageIndex 'ticket') -eq 4 -and (Get-WizardGuiPageIndex 'assist') -eq 6 -and (Get-WizardGuiPageIndex 'more') -eq 7) 'the page Network targets is between the ticket and the AI help page'
     Set-WizardGuiPage -Index $networkPage -NoFocus
     Assert ($context.Ui.TargetsPanel.Visibility -eq 'Collapsed' -and $context.Fields['NetworkMicrosoft'].Row.Visibility -eq 'Collapsed' -and $context.Fields['NetworkEnabled'].Row.Visibility -eq 'Visible') 'while the measurement is off only its switch is shown'
     Click $context.Ui.NextButton
@@ -356,7 +356,7 @@ try {
     try {
         $context = New-WizardGuiWindow -Culture 'de' -Theme 'Light'
         $signingPage = Get-WizardGuiPageIndex 'signing'
-        Assert ($signingPage -eq 7 -and (Get-WizardGuiPageIndex 'summary') -eq 8 -and (Get-WizardGuiPageIndex 'result') -eq 10) 'the page Signature comes after the further settings and before the summary'
+        Assert ($signingPage -eq 8 -and (Get-WizardGuiPageIndex 'summary') -eq 9 -and (Get-WizardGuiPageIndex 'result') -eq 11) 'the page Signature comes after the further settings and before the summary'
         Set-WizardGuiPage -Index $signingPage -NoFocus
         Assert ($context.Ui.SignNone.IsChecked -and (Get-WizardGuiPageErrors -State $context.State -PageId 'signing').Count -eq 0 -and $context.Ui.SignNoneInfo.Visibility -eq 'Visible') 'default: no certificate, the consequences are explained, nothing is required'
         Assert ($null -eq (Get-WizardGuiSigning -State $context.State).Certificate) 'without a certificate nothing is signed'
