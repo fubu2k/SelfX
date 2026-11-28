@@ -292,7 +292,7 @@ Zweiter Aufruf (unveränderte Argumente plus `followUp`):
 ```json
 {
   "schemaVersion": 1,
-  "requestId": "00000000-0000-0000-0000-000000000012",
+  "requestId": "00000000-0000-0000-0000-000000000100",
   "client": { "product": "SelfX", "version": "3.1.0", "locale": "de-DE", "audience": "User" },
   "dataMode": "Pseudonymized",
   "identity": null,
