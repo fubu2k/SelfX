@@ -24,6 +24,7 @@
     3.1.0  2026-11-28  fubu2k          App retry of one app (SELFX_APP_ID): only the entries of this app while it failed or its download
                                        stalled; nothing for an app that changed or disappeared; no IME restart then; OtherSessions Block.
     3.1.0  2026-11-28  fubu2k          No Add-Type with source text in installed files (static check; three files of the window still allowed).
+    3.1.0  2026-11-28  fubu2k          No exception any more: the window, the status icon and the pipe client use SelfXNative.dll.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -38,16 +39,18 @@ function Assert-Equal($Actual, $Expected, $Message) {
 	if ($Actual -ne $Expected) { throw "$Message : expected '$Expected', got '$Actual'." }
 }
 
-# Nothing is compiled on a device (CLAUDE.md 3.4): no installed script uses Add-Type with source text. Three files of the window
-# (user context) still do, until their native calls move into a built library; the list may only get shorter.
-$compileAllowed = @('Self_X.ps1', 'SelfX_Tray.ps1', 'SelfXServiceClient.ps1')
+# Nothing is compiled on a device (CLAUDE.md 3.4): no installed script uses Add-Type with source text, in any context. The native
+# calls of the window, the status icon and the pipe client come from the built SelfXNative.dll.
 $installed = @(Get-ChildItem -LiteralPath $sources -Recurse -File -Filter '*.ps1') + @(Get-Item -LiteralPath (Join-Path $PSScriptRoot 'Install.ps1'), (Join-Path $PSScriptRoot 'Uninstall.ps1'), (Join-Path $PSScriptRoot 'Detection.ps1'))
 foreach ($file in $installed) {
 	$compiles = [regex]::IsMatch([IO.File]::ReadAllText($file.FullName), '(?im)^[^#\r\n]*\bAdd-Type\b[^\r\n]*-(TypeDefinition|MemberDefinition)\b')
-	if ($compileAllowed -contains $file.Name) { continue }
 	Assert-Equal $compiles $false "No Add-Type with source text in the installed file $($file.Name)"
 }
 Assert-Equal ([regex]::IsMatch([IO.File]::ReadAllText((Join-Path $scripts 'Collect-DeviceLogs.ps1')), 'OOBEComplete\(')) $false 'Collect-DeviceLogs.ps1 (SYSTEM) no longer declares the OOBEComplete API'
+foreach ($name in 'Self_X.ps1', 'SelfX_Tray.ps1', 'SelfXServiceClient.ps1') {
+	$text = [IO.File]::ReadAllText((Join-Path $sources $name))
+	Assert-Equal ([regex]::IsMatch($text, '(?im)^[^#\r\n]*\b(DllImport|ComImport)\b')) $false "$name declares no native call (SelfXNative.dll)"
+}
 
 #----------------------------------------------------------------------------------------------------
 # Mocks: everything that could change this device. Functions take precedence over cmdlets; module

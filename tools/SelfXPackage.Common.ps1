@@ -58,6 +58,8 @@
     3.1.0    2026-11-28  fubu2k               Code file SelfXDisturb.ps1 (warning before disruptive actions)
     3.1.0    2026-11-28  fubu2k               Library Disturb/SelfXDisturb.dll (Bin\Disturb) is part of the package entries and of the required binaries
     3.1.0    2026-11-28  fubu2k               Code file UserName.ps1 (greeting with the first name)
+    3.1.0    2026-11-28  fubu2k               Code file SelfXNative.ps1 and library Native/SelfXNative.dll (Bin\Native, native calls of the window and the
+                                              status icon) are part of the package entries and of the required binaries
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -73,7 +75,7 @@ $script:SelfXCodeFileNames = @(
     'Languages/hi.xml', 'Languages/id.xml', 'Languages/it.xml', 'Languages/ja.xml', 'Languages/ko.xml',
     'Languages/nl.xml', 'Languages/pl.xml', 'Languages/pt.xml', 'Languages/ru.xml', 'Languages/sw.xml',
     'Languages/th.xml', 'Languages/tr.xml', 'Languages/uk.xml', 'Languages/ur.xml', 'Languages/vi.xml',
-    'Languages/zh-Hans.xml', 'Languages/zh-Hant.xml', 'Localization.ps1', 'Repair.ico',
+    'Languages/zh-Hans.xml', 'Languages/zh-Hant.xml', 'Localization.ps1', 'Native/SelfXNative.dll', 'Repair.ico',
     'Scripts_to_run/Collect-DeviceLogs.ps1', 'Scripts_to_run/SelfX_Apps_RetryInstall.ps1',
     'Scripts_to_run/SelfX_Audio_Restore.ps1', 'Scripts_to_run/SelfX_Browser_ClearChromeCache.ps1',
     'Scripts_to_run/SelfX_Browser_ClearEdgeCache.ps1', 'Scripts_to_run/SelfX_Browser_ClearFirefoxCache.ps1',
@@ -92,7 +94,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_Poste_WSReset.ps1', 'Scripts_to_run/SelfX_Teams_Reboot.ps1',
     'Scripts_to_run/SelfX_Teams_ResetCache.ps1', 'Scripts_to_run/SelfX_Updates_Install.ps1',
     'Scripts_to_run/SelfX_Word_Reboot.ps1', 'SelfX.exe', 'SelfXAudio.ps1', 'SelfXDefender.ps1',
-    'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXLog.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXPaths.ps1', 'SelfXService.exe',
+    'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXPaths.ps1', 'SelfXService.exe',
     'SelfXServiceClient.ps1', 'SelfXWinRT.ps1', 'SelfXWindows.ps1', 'SelfX_Tray.ps1', 'Self_X.ps1',
     'SupportLinks.ps1', 'SupportReport.ps1', 'SystemInfo.ps1', 'TicketMail.ps1', 'TicketSend.ps1', 'Uninstall.ps1', 'UserName.ps1',
     'icon_systray.ico', 'logo.png'
@@ -200,7 +202,7 @@ function ConvertTo-SelfXPackageLayout {
 function Get-SelfXPackageEntries {
     # Every file that Install.ps1 installs, with its name (relative to App or Config, '/' as separator), its path in the package
     # and its class: everything below App (except SelfX.Code.json) and Config (except SelfX.Config.json), Uninstall.ps1, the DLLs of
-    # Bin\WinRT (WinRT/<name>), Bin\Audio (Audio/<name>), Bin\Disturb (Disturb/<name>) and the two programs SelfXService.exe and SelfX.exe from Bin. Sorted by name
+    # Bin\WinRT (WinRT/<name>), Bin\Audio (Audio/<name>), Bin\Disturb (Disturb/<name>), Bin\Native (Native/<name>) and the two programs SelfXService.exe and SelfX.exe from Bin. Sorted by name
     # (ordinal). Throws for the old layout (Sources), a name that is not allowed, a duplicate, a missing program, a file that has no
     # class and a file in the wrong folder (a configuration file in App or a code file in Config).
     param([Parameter(Mandatory = $true)][string]$Stage)
@@ -239,6 +241,14 @@ function Get-SelfXPackageEntries {
         foreach ($item in @(Get-ChildItem -LiteralPath $disturb -Recurse -File -Force)) {
             if ($item.DirectoryName -ne (Get-Item -LiteralPath $disturb).FullName) { throw "Unexpected sub folder in Bin\Disturb: $($item.DirectoryName)" }
             $entries.Add([pscustomobject]@{ Path = $item.FullName; Name = 'Disturb/' + $item.Name; Folder = 'Code' })
+        }
+    }
+    # The library of the native calls of the window and the status icon comes from Bin too and is installed into the folder App\Native.
+    $native = Join-Path $Stage 'Bin\Native'
+    if (Test-Path -LiteralPath $native -PathType Container) {
+        foreach ($item in @(Get-ChildItem -LiteralPath $native -Recurse -File -Force)) {
+            if ($item.DirectoryName -ne (Get-Item -LiteralPath $native).FullName) { throw "Unexpected sub folder in Bin\Native: $($item.DirectoryName)" }
+            $entries.Add([pscustomobject]@{ Path = $item.FullName; Name = 'Native/' + $item.Name; Folder = 'Code' })
         }
     }
     # The two programs (service and starter) come from Bin and are installed into App next to the scripts; a missing one is an error.
@@ -508,11 +518,11 @@ function Test-SelfXPayloadFolder {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The source $($property.Name) is missing in the payload." }
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne "$($property.Value)".ToUpperInvariant()) { throw "The source $($property.Name) does not match Bin\SelfX.Binaries.json." }
     }
-    foreach ($required in 'SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'WinRT/SelfXWinRT.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll') {
+    foreach ($required in 'SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'WinRT/SelfXWinRT.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll') {
         if ($null -eq $manifest.Binaries.PSObject.Properties[$required]) { throw "Bin\SelfX.Binaries.json does not list $required." }
     }
     foreach ($property in @($manifest.Binaries.PSObject.Properties)) {
-        if ($property.Name -notmatch '^((WinRT|Audio|Disturb)/)?[A-Za-z0-9._-]+\.(exe|dll)$') { throw "Bin\SelfX.Binaries.json lists an unexpected file '$($property.Name)'." }
+        if ($property.Name -notmatch '^((WinRT|Audio|Disturb|Native)/)?[A-Za-z0-9._-]+\.(exe|dll)$') { throw "Bin\SelfX.Binaries.json lists an unexpected file '$($property.Name)'." }
         $path = Join-Path $bin $property.Name.Replace('/', '\')
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Bin\$($property.Name) is missing in the payload." }
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne "$($property.Value)".ToUpperInvariant()) { throw "Bin\$($property.Name) does not match Bin\SelfX.Binaries.json." }

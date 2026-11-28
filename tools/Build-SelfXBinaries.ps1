@@ -47,6 +47,7 @@
     2.8.20   2026-11-24  fubu2k               AppLocker rules: SID S-1-1-0 instead of the name Everyone (German Windows), also from PowerShell 7 (New-SelfXAppLockerRules.ps1)
     2.8.21   2026-11-27  fubu2k               ToolVersion of SelfX.Binaries.json comes from Version.txt (no longer from Tool_Config.xml)
      3.1.0    2026-11-28  fubu2k               Also builds Bin\Disturb\SelfXDisturb.dll (Service\SelfXDisturb.cs)
+     3.1.0    2026-11-28  fubu2k               Also builds Bin\Native\SelfXNative.dll (Service\SelfXNative.cs)
 #>
 
 [CmdletBinding()]
@@ -79,6 +80,8 @@ $Programs = [ordered]@{
     'Service/SelfXAudio.cs'          = @{ Project = 'SelfXAudio';          Folder = 'Audio'; Output = 'SelfXAudio.dll' }
     # Library for PowerShell 7 (state of the notification area, hint before disruptive actions). No dependencies: Bin\Disturb holds only SelfXDisturb.dll.
     'Service/SelfXDisturb.cs'        = @{ Project = 'SelfXDisturb';        Folder = 'Disturb'; Output = 'SelfXDisturb.dll' }
+    # Library for PowerShell 7 (native calls of the window and the status icon). No dependencies: Bin\Native holds only SelfXNative.dll.
+    'Service/SelfXNative.cs'         = @{ Project = 'SelfXNative';         Folder = 'Native'; Output = 'SelfXNative.dll' }
 }
 
 # The .NET SDK 10 is required: another major version would build other files than the ones that were tested.

@@ -71,6 +71,8 @@
     3.1.0    2026-11-28  fubu2k               Greeting above the title (Greeting_Name: FirstName or Off; UserName.ps1): neutral at once, the first name of the
                                               user from Windows.System.User is added from a short process of its own within 2 seconds (the window loads
                                               no WinRT library); only TextBlock.Text, not logged, not saved, not sent to the service
+    3.1.0    2026-11-28  fubu2k               Taskbar identity through the built SelfXNative.dll (SelfXNative.ps1, hash check before loading); no
+                                              Add-Type with source text any more. Without the library: no own taskbar identity, a warning in the log
     3.1.0    2026-11-28  fubu2k               Help window: "Open a ticket" first and highlighted with the responsible address below it; with the ticket on,
                                               the address, phone and hours of the own support unit (same routing as the ticket, Windows 11 only,
                                               Get-SelfXHelpContact); Support_Mail then only under "Problems with SelfX itself"; the device logs e-mail
@@ -139,65 +141,12 @@ If(-not $IsFirstInstance)
 # starts SelfX.exe again (relaunch properties of the window).
 #******************************************************************************
 $Global:SelfX_AppId = 'SelfX.SelfService'
-Try
-	{
-		Add-Type -Namespace SelfXGui -Name Taskbar -ErrorAction Stop -MemberDefinition @'
-[DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-public static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
-
-[DllImport("shell32.dll")]
-static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
-
-[ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-interface IPropertyStore
-{
-    int GetCount(out uint count);
-    int GetAt(uint index, out PropertyKey key);
-    int GetValue(ref PropertyKey key, out PropVariant value);
-    int SetValue(ref PropertyKey key, ref PropVariant value);
-    int Commit();
-}
-
-[StructLayout(LayoutKind.Sequential, Pack = 4)]
-struct PropertyKey { public Guid FormatId; public uint PropertyId; }
-
-[StructLayout(LayoutKind.Sequential)]
-struct PropVariant { public ushort VarType; public ushort Reserved1; public ushort Reserved2; public ushort Reserved3; public IntPtr Value; public IntPtr Value2; }
-
-static readonly Guid AppUserModelKeys = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
-
-static void SetText(IPropertyStore store, uint id, string text)
-{
-    PropertyKey key = new PropertyKey { FormatId = AppUserModelKeys, PropertyId = id };
-    PropVariant value = new PropVariant { VarType = 31 };  // VT_LPWSTR
-    value.Value = Marshal.StringToCoTaskMemUni(text);
-    try { store.SetValue(ref key, ref value); } finally { Marshal.FreeCoTaskMem(value.Value); }
-}
-
-// Sets the AppUserModelID and the relaunch command, name and icon of a window (used when it is pinned).
-public static void SetWindowIdentity(IntPtr hwnd, string appId, string command, string name, string icon)
-{
-    Guid iid = typeof(IPropertyStore).GUID;
-    IPropertyStore store;
-    if (SHGetPropertyStoreForWindow(hwnd, ref iid, out store) != 0 || store == null) return;
-    try
-    {
-        if (!string.IsNullOrEmpty(command))
-        {
-            SetText(store, 2, command);   // System.AppUserModel.RelaunchCommand
-            SetText(store, 4, name);      // System.AppUserModel.RelaunchDisplayNameResource
-            if (!string.IsNullOrEmpty(icon)) SetText(store, 3, icon);  // System.AppUserModel.RelaunchIconResource
-        }
-        SetText(store, 5, appId);         // System.AppUserModel.ID
-        store.Commit();
-    }
-    finally { Marshal.ReleaseComObject(store); }
-}
-'@
-		# Before the first window is created, so the taskbar never shows the PowerShell button.
-		[void][SelfXGui.Taskbar]::SetCurrentProcessExplicitAppUserModelID($Global:SelfX_AppId)
-	}
-Catch {}
+# The native calls come from SelfXNative.dll (folder Native), checked against SelfX.Code.json before it is loaded (SelfXNative.ps1);
+# nothing is compiled on the device. The pipe client uses the same library to confirm the service before it sends an action.
+. "$Current_Folder\SelfXNative.ps1"
+$Global:SelfX_Native = Initialize-SelfXNative -InstallFolder $Current_Folder
+# Before the first window is created, so the taskbar never shows the PowerShell button.
+If($Global:SelfX_Native) { [void][SelfX.SelfXNative]::SetProcessAppId($Global:SelfX_AppId) }
 
 # SelfX Service runs fully offline: catalog and scripts are installed locally and never downloaded.
 # Client and helper scripts are also passed as text to background runspaces (no execution policy check there).
@@ -226,6 +175,7 @@ $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\Su
 # Logging of the window to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1)
 . "$Current_Folder\SelfXLog.ps1"
 Initialize-SelfXLog -Component 'SelfX'
+If(-not $Global:SelfX_Native) { Write-SelfXLog 'SelfXNative.dll was not loaded (missing, changed or blocked): no own taskbar identity, and actions through the service cannot be sent.' Warning }
 $Global:SysInfo_Script = $Global:SelfXClient_Script + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SelfXNetwork.ps1" -Raw) + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SystemInfo.ps1" -Raw)
 
 #******************************************************************************
@@ -1212,7 +1162,8 @@ $Form.Add_SourceInitialized({
 			$Handle = (New-Object System.Windows.Interop.WindowInteropHelper($Form)).Handle
 			$Launcher = Join-Path $Current_Folder 'SelfX.exe'
 			$Command = $(If(Test-Path -LiteralPath $Launcher -PathType Leaf) { "`"$Launcher`"" } Else { '' })
-			[SelfXGui.Taskbar]::SetWindowIdentity($Handle, $Global:SelfX_AppId, $Command, $Tool_Name, "$Global:SelfX_Icon_Path,0")
+			If(-not $Global:SelfX_Native) { return }
+			If(-not [SelfX.SelfXNative]::SetWindowIdentity($Handle, $Global:SelfX_AppId, $Command, $Tool_Name, "$Global:SelfX_Icon_Path,0")) { Write-SelfXLog 'Taskbar identity not set.' Warning }
 		}
 	Catch { Write-SelfXLog "Taskbar identity not set: $($_.Exception.Message)" Warning }
 })

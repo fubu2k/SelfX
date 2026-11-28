@@ -23,6 +23,7 @@
     3.1.0    2026-11-28  fubu2k               Answer NotNeeded of the service (When="NotOK") has its own message
     3.1.0  2026-11-28  fubu2k          Greeting: names with markup, braces, control and direction characters, empty name, 40 characters,
                                        hours of the day, Greeting_Name, Off, time limit, right to left, texts in all language files.
+    3.1.0  2026-11-28  fubu2k          Taskbar identity and DestroyIcon through SelfXNative.dll (stand-in in the test, no Add-Type in the window).
     3.1.0  2026-11-28  fubu2k          Help window: order, highlighted ticket, empty phone and hours hidden, publisher only as text, no
                                        Copilot on a terminal server.
 #>
@@ -260,12 +261,11 @@ try {
     # --- Running actions: start button animated only while the action runs ------------------------
     # Taskbar: own AppUserModelID before the first window, so Windows shows the SelfX icon (not PowerShell).
     $guiSource = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-    Assert-Equal ($guiSource.IndexOf('SetCurrentProcessExplicitAppUserModelID($Global:SelfX_AppId)') -gt 0 -and
-        $guiSource.IndexOf('SetCurrentProcessExplicitAppUserModelID($Global:SelfX_AppId)') -lt $guiSource.IndexOf('[Windows.Markup.XamlReader]::Load')) $true 'Own taskbar identity before the window is created'
-    Assert-Equal ($guiSource.Contains('[SelfXGui.Taskbar]::SetWindowIdentity(')) $true 'Pinned SelfX starts SelfX.exe (relaunch properties)'
-    $taskbarDef = [regex]::Match($guiSource, "-MemberDefinition @'\r?\n(.*?)\r?\n'@", 'Singleline').Groups[1].Value
-    Add-Type -Namespace SelfXGuiTest -Name Taskbar -MemberDefinition $taskbarDef
-    Assert-Equal ([SelfXGuiTest.Taskbar].GetMethod('SetWindowIdentity') -ne $null) $true 'Taskbar helper compiles'
+    Assert-Equal ($guiSource.IndexOf('[SelfX.SelfXNative]::SetProcessAppId($Global:SelfX_AppId)') -gt 0 -and
+        $guiSource.IndexOf('[SelfX.SelfXNative]::SetProcessAppId($Global:SelfX_AppId)') -lt $guiSource.IndexOf('[Windows.Markup.XamlReader]::Load')) $true 'Own taskbar identity before the window is created'
+    Assert-Equal ($guiSource.Contains('[SelfX.SelfXNative]::SetWindowIdentity($Handle, $Global:SelfX_AppId, $Command, $Tool_Name, "$Global:SelfX_Icon_Path,0")')) $true 'Pinned SelfX starts SelfX.exe (relaunch properties)'
+    # The calls come from the built SelfXNative.dll (Test-NativeLoad.ps1); the window compiles nothing.
+    Assert-Equal ($guiSource -match '(?im)^[^#\r\n]*-MemberDefinition') $false 'Taskbar identity without Add-Type'
     Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('<DataTrigger Binding="{Binding Running}" Value="True">')) $true 'Templates react on Running'
     Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('Name="RunSpin"') -and $Global:SelfX_TemplatesXaml.Contains('Name="FixSpin"')) $true 'Start and Fix buttons have a rotating icon'
     . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXActionRunning')))
@@ -400,7 +400,11 @@ try {
 
     # --- Tray icon: status, tooltip and notifications (no icon is shown, nothing is started) -------
     $tray = Get-ScriptAst "$sources\SelfX_Tray.ps1"
-    Add-Type -Namespace SelfXTray -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr handle);'
+    # Stand-in for the built SelfXNative.dll (the test loads no library): counts the released icon handles. Test files are not installed.
+    if (-not ('SelfX.SelfXNative' -as [type])) {
+        Add-Type -TypeDefinition 'namespace SelfX { public static class SelfXNative { public static int Destroyed; public static bool DestroyIcon(System.IntPtr handle) { if (handle == System.IntPtr.Zero) return false; Destroyed++; return true; } } }'
+    }
+    $Global:Tray_Native = $true
     foreach ($name in 'New-TrayIcon', 'Set-TrayText', 'Update-TrayStatus', 'Test-TrayNotificationsOn') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
     $script:settings = @{}
     function Get-TrayUserSetting { param($Name, $Default) if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default } }
@@ -460,7 +464,12 @@ try {
     Assert-Equal $Global:Tray_Show_Result $false 'Result notification is shown once'
     Set-TrayText ('x' * 100)
     Assert-Equal $Global:Tray.Text.Length 63 'Long tooltip is shortened'
-    [void][SelfXTray.Native]::DestroyIcon($Global:Tray_Icon_Handle)
+    Assert-Equal ([SelfX.SelfXNative]::Destroyed -gt 0) $true 'Tray icon: the previous icon handle is released through SelfXNative.dll'
+    $destroyedBefore = [SelfX.SelfXNative]::Destroyed
+    $Global:Tray_Native = $false
+    [void](New-TrayIcon OK)
+    Assert-Equal ([SelfX.SelfXNative]::Destroyed) $destroyedBefore 'Tray icon: without SelfXNative.dll no handle is released (no error)'
+    $Global:Tray_Native = $true
 
     # --- Environment_Mode (Tool_Config.xml): with TerminalServer only actions classified Show are shown ------------------------
     . "$sources\SelfXEnvironment.ps1"

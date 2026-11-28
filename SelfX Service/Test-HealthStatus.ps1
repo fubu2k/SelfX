@@ -26,6 +26,7 @@
         3.1.0  2026-11-28  fubu2k          Apps carry the error code of a failed app; inventory file of the service (line with fixed schema,
                                            no names or detail texts, off by default, DTD, rotation, terminal server Off, no link followed).
         3.1.0  2026-11-28  fubu2k          Pipe server check: RUN and APPRETRY require a confirmed server (undetermined, failed and foreign refused).
+        3.1.0  2026-11-28  fubu2k          The check of the pipe server is made by SelfXNative.dll (static check of the client).
     #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1162,7 +1163,7 @@ try {
         Assert-Throws { $script:pipeState = 0; Test-SelfXPipeServer -Pipe 'pipe' -RequireConfirmed } 'Pipe server check: an action is not sent to another process'
         $clientText = [IO.File]::ReadAllText("$sources\SelfXServiceClient.ps1")
         Assert-Equal ($clientText.IndexOf('Test-SelfXPipeServer -Pipe $pipe') -gt 0 -and $clientText.IndexOf('Test-SelfXPipeServer -Pipe $pipe') -lt $clientText.IndexOf('$writer.WriteLine($Request)')) $true 'Pipe server check runs before the request is written'
-        Assert-Equal ($clientText.Contains('GetNamedPipeServerProcessId') -and $clientText.Contains('QueryServiceStatusEx')) $true 'Pipe server check compares the pipe server and service process IDs'
+        Assert-Equal ($clientText.Contains('[SelfX.SelfXNative]::GetPipeServerState($Pipe.SafePipeHandle, $ServiceName)')) $true 'Pipe server check compares the pipe server and service process IDs (SelfXNative.dll)'
         Assert-Equal ($clientText.Contains("Test-SelfXPipeServer -Pipe `$pipe -RequireConfirmed:(`$Request -match '^(RUN|APPRETRY) ')")) $true 'Pipe server check: RUN and APPRETRY require a confirmed server'
         Remove-Item Function:\Get-SelfXPipeServerState
 

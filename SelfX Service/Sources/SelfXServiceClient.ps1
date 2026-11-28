@@ -38,6 +38,8 @@
     3.1.0    2026-11-28  fubu2k               Answer ERROR NotNeeded (repair with When="NotOK" whose check is OK in the status cache) = status NotNeeded
     3.1.0    2026-11-28  fubu2k               RUN and APPRETRY are sent only when the pipe server is confirmed as the running service (an undetermined
                                               state no longer lets them through; PING, STATUS and HEALTH as before)
+    3.1.0    2026-11-28  fubu2k               The check of the pipe server is made by the built SelfXNative.dll (loaded by the window and the
+                                              status icon after a hash check); no Add-Type with source text any more
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -52,61 +54,16 @@ function Get-SelfXPipeServerState {
 		[Parameter(Mandatory = $true)][System.IO.Pipes.NamedPipeClientStream]$Pipe,
 		[string]$ServiceName = $Script:SelfXDefaultServiceName
 	)
-	if (-not ('SelfXClient.PipeServerCheck' -as [type])) {
-		Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-namespace SelfXClient
-{
-    public static class PipeServerCheck
-    {
-        [StructLayout(LayoutKind.Sequential)]
-        struct SERVICE_STATUS_PROCESS
-        {
-            public uint dwServiceType, dwCurrentState, dwControlsAccepted, dwWin32ExitCode, dwServiceSpecificExitCode, dwCheckPoint, dwWaitHint, dwProcessId, dwServiceFlags;
-        }
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern bool GetNamedPipeServerProcessId(IntPtr pipe, out uint processId);
-        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        static extern IntPtr OpenSCManager(string machine, string database, uint access);
-        [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        static extern IntPtr OpenService(IntPtr manager, string name, uint access);
-        [DllImport("advapi32.dll", SetLastError = true)]
-        static extern bool QueryServiceStatusEx(IntPtr service, int infoLevel, out SERVICE_STATUS_PROCESS status, uint size, out uint needed);
-        [DllImport("advapi32.dll", SetLastError = true)]
-        static extern bool CloseServiceHandle(IntPtr handle);
-
-        public static int Check(IntPtr pipe, string serviceName)
-        {
-            uint serverPid;
-            if (!GetNamedPipeServerProcessId(pipe, out serverPid)) return -1;
-            IntPtr manager = OpenSCManager(null, null, 0x0001);       // SC_MANAGER_CONNECT
-            if (manager == IntPtr.Zero) return -1;
-            try
-            {
-                IntPtr service = OpenService(manager, serviceName, 0x0004);   // SERVICE_QUERY_STATUS
-                if (service == IntPtr.Zero) return -1;
-                try
-                {
-                    SERVICE_STATUS_PROCESS status;
-                    uint needed;
-                    if (!QueryServiceStatusEx(service, 0, out status, (uint)Marshal.SizeOf(typeof(SERVICE_STATUS_PROCESS)), out needed)) return -1;
-                    return (status.dwProcessId != 0 && status.dwProcessId == serverPid) ? 1 : 0;
-                }
-                finally { CloseServiceHandle(service); }
-            }
-            finally { CloseServiceHandle(manager); }
-        }
-    }
-}
-'@
-	}
-	return [SelfXClient.PipeServerCheck]::Check($Pipe.SafePipeHandle.DangerousGetHandle(), $ServiceName)
+	# The comparison is made by SelfXNative.dll (SelfXNative.ps1), which the window and the status icon load after its SHA256 was
+	# checked; the background runspaces of both use the same loaded library. Nothing is compiled here. Without the library the
+	# state cannot be determined.
+	if (-not ('SelfX.SelfXNative' -as [type])) { return -1 }
+	return [int][SelfX.SelfXNative]::GetPipeServerState($Pipe.SafePipeHandle, $ServiceName)
 }
 
 function Test-SelfXPipeServer {
-	# Throws when the pipe is definitely not served by the SelfX service. An error while checking (for example a
-	# restricted language mode that blocks Add-Type) does not stop a request that only reads (PING, STATUS, HEALTH).
+	# Throws when the pipe is definitely not served by the SelfX service. An error while checking (for example SelfXNative.dll
+	# was not loaded) does not stop a request that only reads (PING, STATUS, HEALTH).
 	# -RequireConfirmed (RUN, APPRETRY: the user confirmed an action): the server must be confirmed as the service,
 	# otherwise a process that took over the pipe name while the service was stopped could fake "done".
 	param([Parameter(Mandatory = $true)]$Pipe, [switch]$RequireConfirmed)
