@@ -309,6 +309,20 @@ foreach ($case in @(@('User', 'de'), @('Admin', 'en'), @('User', 'en'))) {
 	Assert-Equal (Get-Sha256Hex $prompt) $expected["$($case[0])/$($case[1])"] "copilot: text unchanged ($($case[0])/$($case[1]))"
 }
 
+# --- contract: the payloads match docs\schemas\selfx_analyze_v1.input.json (PowerShell 7.4 or newer, Test-Json) ------
+$schemaFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\schemas\selfx_analyze_v1.input.json'
+if ($PSVersionTable.PSVersion -ge [version]'7.4' -and (Test-Path -LiteralPath $schemaFile -PathType Leaf)) {
+	$schemaCases = @(@('pseudonymized', $pseudo), @('identified (all fields)', $all), @('identified (two fields)', $two), @('no app names', $noNames),
+		@('failed action', $fa), @('no device', $none), @('size limit', $bigPayload), @('history', $hist))
+	foreach ($case in $schemaCases) {
+		$valid = $false
+		try { $valid = Test-Json -Json (Get-Json $case[1]) -SchemaFile $schemaFile -ErrorAction Stop } catch { $script:errors.Add("schema ($($case[0])): $($_.Exception.Message)") }
+		Assert-Equal $valid $true "schema: payload '$($case[0])' matches selfx_analyze_v1.input.json"
+	}
+} else {
+	Write-Output 'Schema check skipped (needs PowerShell 7.4 or newer and docs\schemas).'
+}
+
 # --- the file builds data only; the window loads it and writes the history line --------------------------------------
 $code = [IO.File]::ReadAllText((Join-Path $sources 'DiagnosticPayload.ps1'))
 foreach ($pattern in 'Invoke-WebRequest', 'Invoke-RestMethod', 'Net\.Sockets', 'HttpClient', 'WebClient', 'Invoke-Expression', '\biex\b', 'Add-Type', 'Start-Process',
