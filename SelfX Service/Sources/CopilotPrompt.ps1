@@ -54,6 +54,7 @@
     2.8.9    2026-11-22  fubu2k               Initial version: prompt builder with cleaning, placeholders, length limit and URL check (no user interface yet)
     2.8.12   2026-11-22  fubu2k               A template passed in (language files) is used only with exactly one {DATA} and at most 3000 characters, otherwise the built-in text
     3.1.0    2026-11-28  fubu2k               Secret filter in ConvertTo-SelfXCopilotText (shared with DiagnosticPayload.ps1); texts without secrets are unchanged
+    3.1.0    2026-11-28  fubu2k               Secret filter: an unquoted value of a key is replaced up to ';', ',' or '&' (values with spaces)
 #>
 
 # File extensions that are not host names ("setup.exe", "report.txt").
@@ -78,8 +79,9 @@ function Remove-SelfXSecretValues {
 	.SYNOPSIS
 	    Replaces secrets that have a recognisable shape by <secret>: JSON Web Tokens, values of password=, pwd=,
 	    secret=, token=, apikey= and similar keys (also in connection strings), Authorization headers and PEM blocks.
-	    The name of a key stays ("password=<secret>"). Runs before the other placeholders, so a token is never
-	    turned into a host name placeholder.
+	    The name of a key stays ("password=<secret>"). An unquoted value is replaced up to the next ';', ',' or '&'
+	    (or the end of the text), so a value with a space ("Password=ab cd;") is removed completely. Runs before the
+	    other placeholders, so a token is never turned into a host name placeholder.
 	#>
 	param([AllowNull()][AllowEmptyString()][string]$Text)
 	if ([string]::IsNullOrEmpty($Text)) { return '' }
@@ -87,7 +89,7 @@ function Remove-SelfXSecretValues {
 	$text = [regex]::Replace($Text, '-----BEGIN[ A-Z0-9]{0,40}-----.*?(?:-----END[ A-Z0-9]{0,40}-----|\z)', '<secret>', $options)
 	$text = [regex]::Replace($text, '\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*', '<secret>')
 	$text = [regex]::Replace($text, '\bAuthorization\s*:\s*(?:(?:Bearer|Basic|Negotiate|NTLM|Digest)\s+)?[^\s,;]+', 'Authorization: <secret>', $options)
-	$text = [regex]::Replace($text, '\b(password|passwd|pwd|secret|client_secret|token|access_token|refresh_token|id_token|apikey|api_key|api-key|sharedaccesskey|accountkey)(\s*[=:]\s*)("[^"]*"|''[^'']*''|[^\s;,&]+)', '$1$2<secret>', $options)
+	$text = [regex]::Replace($text, '\b(password|passwd|pwd|secret|client_secret|token|access_token|refresh_token|id_token|apikey|api_key|api-key|sharedaccesskey|accountkey)(\s*[=:]\s*)("[^"]*"|''[^'']*''|[^\s;,&][^;,&]*)', '$1$2<secret>', $options)
 	return $text
 }
 

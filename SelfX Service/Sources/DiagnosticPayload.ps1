@@ -44,6 +44,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version: payload of schema 1 (Pseudonymized / Identified), device blocks, history from fixed log lines, offered actions, JSON with fixed order
+    3.1.0    2026-11-28  fubu2k               A proxy address with '@' (user name or password in it) is not sent with Identified
 #>
 
 # Fixed lists of the contract (concept 5.2 and 6.1). Nothing outside these lists is accepted.
@@ -372,8 +373,9 @@ function New-SelfXDiagnosticIdentityBlock {
 		if ($addresses.Count) { $block.networkAddresses = $addresses }
 	}
 	if ($Fields -contains 'ProxyAddress') {
+		# A proxy address with '@' can carry a user name and a password (http://user:pass@host): it is not sent.
 		$value = ConvertTo-SelfXDiagnosticPlainText $Identity.ProxyAddress 300
-		if ($value -match '^[^\s\x00-\x1F\x7F-\x9F]{1,300}$') { $block.proxyAddress = $value }
+		if ($value -match '^[^\s\x00-\x1F\x7F-\x9F@]{1,300}$') { $block.proxyAddress = $value }
 	}
 	return $block
 }

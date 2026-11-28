@@ -163,6 +163,12 @@ Assert-Throws { New-SelfXDiagnosticPayload -DataMode Pseudonymized -IdentifiedFi
 $noValues = $common.Clone(); $noValues.Identity = @{ ComputerName = 'bad name!' }
 Assert-Throws { New-SelfXDiagnosticPayload -DataMode Identified -IdentifiedFields ComputerName @noValues } 'identified: no valid identity value is an error'
 Assert-Throws { New-SelfXDiagnosticPayload -DataMode Other -Trigger Help } 'data mode: unknown value is an error'
+# A proxy address with user name or password is never sent.
+foreach ($proxy in @('http://anna:Geheim123@proxy.contoso.example:8080', 'anna@proxy.contoso.example:8080')) {
+	$proxyCommon = $common.Clone(); $proxyCommon.Identity = @{ ComputerName = 'PC-ANNA-01'; ProxyAddress = $proxy }
+	$p = New-SelfXDiagnosticPayload -DataMode Identified -IdentifiedFields ComputerName, ProxyAddress @proxyCommon
+	Assert-Equal "$(Get-Keys $p.identity)|$((Get-Json $p).Contains('Geheim123'))" 'computerName|False' "identified: proxy address '$proxy' with '@' is left out"
+}
 
 # --- problem and device blocks ---------------------------------------------------------------------------------------
 $failed = $common.Clone(); $failed.Trigger = 'FailedAction'
@@ -185,7 +191,8 @@ $jwt = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLXZhbHVl'
 $base64 = 'QmFzZTY0U2VjcmV0S2V5VmFsdWUxMjM0NTY3ODkwYWJjZGVmZ2hpams='
 $hex = 'a3f5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5'
 $secretText = "Token $jwt; password=Geheim123; pwd: Sommer2026; Authorization: Bearer abc.def.ghi; -----BEGIN PRIVATE KEY----- MIIEvQIBADANBgkqhkiG9w0 -----END PRIVATE KEY----- key $base64 hash $hex db Server=sql01;User ID=app;Password=Pa55w0rd;"
-$secretValues = @($jwt, 'Geheim123', 'Sommer2026', 'abc.def.ghi', 'MIIEvQIBADANBgkqhkiG9w0', $base64, $hex, 'Pa55w0rd')
+$secretText += ' legacy Password=Pa55 w0rd2; end'
+$secretValues = @($jwt, 'Geheim123', 'Sommer2026', 'abc.def.ghi', 'MIIEvQIBADANBgkqhkiG9w0', $base64, $hex, 'Pa55w0rd', 'Pa55', 'w0rd2')
 $secretCommon = $common.Clone()
 $secretCommon.Description = $secretText
 $secretCommon.HealthItems = @((New-HealthItem 'Compliance' 'Error' "Agent failed with token=$hex and apikey=XyZ123secret"))
@@ -195,6 +202,7 @@ foreach ($mode in @(@('Pseudonymized', @()), @('Identified', @('FreeTextUnmasked
 	foreach ($secret in $secretValues + @('XyZ123secret')) { Assert-Equal ($json.Contains($secret)) $false "secrets ($($mode[0])): '$($secret.Substring(0, [Math]::Min(12, $secret.Length)))' removed" }
 	Assert-Equal ($p.problem.description -like '*<secret>*') $true "secrets ($($mode[0])): replaced by <secret>"
 	Assert-Equal ($p.problem.description -like '*password=<secret>*') $true "secrets ($($mode[0])): the key name stays"
+	Assert-Equal ($p.problem.description -like '*Password=<secret>; end*') $true "secrets ($($mode[0])): an unquoted value with a space is replaced up to ';'"
 }
 # Copilot Chat gets the same filter; GUIDs and SIDs keep their own placeholder.
 $copilotSecret = New-SelfXCopilotPrompt -Description $secretText -Context $goldenContext
