@@ -12,20 +12,22 @@
       SelfX Service\Bin\SelfXSessionStarter.dll   used by Install.ps1 only (Service\SelfXSessionStarter.cs)
       SelfX Service\Bin\SelfX.Binaries.json       manifest: SHA256 of the three sources and the three files
 
-    The project files are in SelfX Service\Service\Projects. The build works OFFLINE: NuGet.config in the repository root
-    allows only the folder offline-feed as package source (no nuget.org). Before every build the script checks the folder
-    against offline-feed\SelfX.OfflineFeed.json (SHA512 of every package; a missing, changed or additional file stops the
-    build) and restores into a fresh package cache inside the repository (.nuget-cache), so no package of the user profile
-    is used. The packages of the lock files (packages.lock.json) are restored in locked mode. The folder is filled by
-    tools\Export-SelfXOfflineFeed.ps1 (online, once per SDK or package change). The build is reproducible: the same sources,
-    the same packages and the same SDK give the same files. The files are not signed (decision 2026-11-22: allow them by hash, no certificate).
+    The project files are in SelfX Service\Service\Projects. The packages come from nuget.org: NuGet.config in the
+    repository root allows only this source and requires the nuget.org repository signature with the owner Microsoft for
+    every package (signatureValidationMode=require). The script checks NuGet.config before every build and restores into a
+    fresh package cache inside the repository (.nuget-cache): NuGet checks a signature only when it extracts a package, so
+    no package of the user profile may be used. The packages of the lock files (packages.lock.json) are restored in locked
+    mode (their contentHash must match too). The NuGet audit runs during the restore; a known vulnerability stops the
+    build (Directory.Build.props). The build is reproducible: the same sources, the same packages and the same SDK give the
+    same files. The files are not signed (decision 2026-11-22: allow them by hash, no certificate).
     When the AppLocker cmdlets are available, the script also writes build\SelfX.AppLocker.xml with hash rules
     for the three files (AppLocker uses its own Authenticode SHA256, not the file SHA256 of the manifest). The
     rules are not part of the package; merge them into the AppLocker policy before the package is deployed.
     Install.ps1 requires the Bin folder and checks it (see docs\Installation.md).
 
-    Requirement on the build machine: .NET SDK 10 (command dotnet, installed from your own software distribution), the
-    folder offline-feed. No internet access. Run in Windows PowerShell 5.1 or PowerShell 7:
+    Requirement on the build machine: .NET SDK 10 (command dotnet, installed from your own software distribution) and
+    access to https://api.nuget.org (HTTPS, TCP 443; also the address of the vulnerability database it names). Run in
+    Windows PowerShell 5.1 or PowerShell 7:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-SelfXBinaries.ps1
 
 .PARAMETER OutputFolder
@@ -48,6 +50,7 @@
     2.8.21   2026-11-27  fubu2k               ToolVersion of SelfX.Binaries.json comes from Version.txt (no longer from Tool_Config.xml)
      3.1.0    2026-11-28  fubu2k               Also builds Bin\Disturb\SelfXDisturb.dll (Service\SelfXDisturb.cs)
      3.1.0    2026-11-28  fubu2k               Also builds Bin\Native\SelfXNative.dll (Service\SelfXNative.cs)
+     3.1.0    2026-11-28  fubu2k               Offline feed removed: packages from nuget.org with required repository signature (NuGet.config checked), NuGet audit during the restore; stops when an environment variable would bypass NuGet.config
 #>
 
 [CmdletBinding()]
@@ -64,10 +67,9 @@ $RepositoryRoot = Split-Path -Parent $ScriptFolder
 $PackageFolder = Join-Path $RepositoryRoot 'SelfX Service'
 $ProjectsFolder = Join-Path $PackageFolder 'Service\Projects'
 if (-not $OutputFolder) { $OutputFolder = Join-Path $PackageFolder 'Bin' }
-$FeedFolder = Join-Path $RepositoryRoot 'offline-feed'
 $NuGetConfig = Join-Path $RepositoryRoot 'NuGet.config'
 $PackageCache = Join-Path $RepositoryRoot '.nuget-cache'
-. (Join-Path $ScriptFolder 'SelfXOfflineFeed.Common.ps1')
+. (Join-Path $ScriptFolder 'SelfXNuGet.Common.ps1')
 
 # Source file, project and the file that is taken over into Bin.
 $Programs = [ordered]@{
@@ -98,17 +100,14 @@ if ($sdkExit -ne 0 -or $sdkVersion -notmatch '^10\.') { throw "The .NET SDK 10 i
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
 
-# Offline: the feed must be complete and unchanged, and NuGet.config must allow nothing else. Both are checked before anything is built.
-$feedManifest = Test-SelfXOfflineFeed -FeedFolder $FeedFolder
-# The version of the runtime pack in the feed belongs to the SDK that exported it: another SDK version may ask for another runtime pack.
-if ("$($feedManifest.SdkVersion)" -ne $sdkVersion) { throw "The offline feed was exported with .NET SDK $($feedManifest.SdkVersion), this computer has $sdkVersion. Install the same SDK version or run tools\Export-SelfXOfflineFeed.ps1 again with this SDK." }
-if (-not (Test-Path -LiteralPath $NuGetConfig -PathType Leaf)) { throw 'NuGet.config is missing in the repository root (the only package source must be offline-feed).' }
-$nugetSources = New-Object System.Xml.XmlDocument
-$nugetSources.XmlResolver = $null
-$nugetSources.Load($NuGetConfig)
-$sourceKeys = @($nugetSources.SelectNodes('/configuration/packageSources/add') | ForEach-Object { $_.GetAttribute('key') })
-if ($sourceKeys.Count -ne 1 -or $sourceKeys[0] -ne 'SelfXOffline' -or $nugetSources.SelectNodes('/configuration/packageSources/clear').Count -ne 1) { throw 'NuGet.config must clear all sources and contain only the source SelfXOffline (offline-feed).' }
-# A fresh package cache inside the repository: a package that is not in the feed cannot be hidden by an old cache of the user profile.
+# Package source: NuGet.config must allow only nuget.org and require its repository signature. Checked before anything is built.
+$trustedCertificates = Test-SelfXNuGetConfig -Path $NuGetConfig
+Write-Output "Package source nuget.org, repository signature required ($trustedCertificates trusted certificates, owner Microsoft)."
+# Environment variables would bypass NuGet.config (other sources, fallback folders without signature check, hidden audit).
+$unsafeVariables = Get-SelfXUnsafeBuildVariable
+if ($unsafeVariables.Count -gt 0) { throw "These environment variables would bypass NuGet.config: $($unsafeVariables -join ', '). Remove them for the build (docs\Installation.md, 'Package source')." }
+# A fresh package cache inside the repository: NuGet checks the signature when it extracts a package, so every package is
+# downloaded and checked again, and no old package of the user profile can be used.
 if (Test-Path -LiteralPath $PackageCache) { Remove-Item -LiteralPath $PackageCache -Recurse -Force }
 New-Item -ItemType Directory -Path $PackageCache | Out-Null
 $env:NUGET_PACKAGES = $PackageCache
@@ -128,7 +127,7 @@ try {
         $project = Join-Path $ProjectsFolder ("{0}\{0}.csproj" -f $definition.Project)
         $publishFolder = Join-Path $publishRoot $definition.Project
         & $dotnet.Source publish $project -c Release -o $publishFolder --nologo -v minimal "-p:RestoreConfigFile=$NuGetConfig"
-        if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $($definition.Project) (exit code $LASTEXITCODE). Restore errors (NU1101, NU1102): the package is missing in offline-feed; run tools\Export-SelfXOfflineFeed.ps1 online." }
+        if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $($definition.Project) (exit code $LASTEXITCODE). Restore errors: NU1301 = nuget.org not reachable; NU3004, NU3034 = package not signed by nuget.org for the owner Microsoft (if nuget.org changed its certificate, see docs\Installation.md, 'Package source'); NU1901 to NU1904 = known vulnerability; NU1004 = lock file does not match." }
         $built = Join-Path $publishFolder $definition.Output
         if (-not (Test-Path -LiteralPath $built -PathType Leaf)) { throw "dotnet publish did not create $($definition.Output)." }
         $sourcePath = Join-Path $PackageFolder $relative.Replace('/', '\')

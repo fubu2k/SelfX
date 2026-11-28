@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.13.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.13.1">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt Ihre Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Ihre Dateien im Repository werden nicht verändert. Mit Enter übernehmen Sie den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -150,7 +150,7 @@
 	<T Id="Tool.ask">Pfad von IntuneWinAppUtil.exe (Win32 Content Prep Tool von Microsoft)</T>
 	<T Id="Tool.rec">Laden Sie es von https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool (Datei IntuneWinAppUtil.exe im Repository, nehmen Sie das neueste Release-Tag). Das Skript prüft die Microsoft-Signatur.</T>
 	<T Id="BuildBinaries.ask">Die Programme (Ordner Bin) fehlen oder sind veraltet. Jetzt mit dem .NET SDK 10 bauen?</T>
-	<T Id="BuildBinaries.rec">Ja. Der Bau braucht das .NET SDK 10, aber kein Internet: Die Pakete kommen aus dem Ordner offline-feed.</T>
+	<T Id="BuildBinaries.rec">Ja. Der Bau braucht das .NET SDK 10 und Zugriff auf nuget.org: Die Pakete kommen nur von dort und müssen von nuget.org signiert sein.</T>
 	<T Id="Output.ask">Ausgabeordner</T>
 	<T Id="Output.rec">Der Ordner enthält Paket, Erkennungsskript, Intune-Skripte und Anleitung. Nicht einchecken.</T>
 	<T Id="summary.header">Zusammenfassung Ihrer Angaben</T>

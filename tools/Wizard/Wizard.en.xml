@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.13.0">
+<Wizard_Language Culture="en" Name="English" Version="1.13.1">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -152,7 +152,7 @@
 	<T Id="Tool.ask">Path of IntuneWinAppUtil.exe (Win32 Content Prep Tool of Microsoft)</T>
 	<T Id="Tool.rec">Download it from https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool (file IntuneWinAppUtil.exe in the repository, use the latest release tag). The script checks the Microsoft signature.</T>
 	<T Id="BuildBinaries.ask">The programs (folder Bin) are missing or outdated. Build them now with the .NET SDK 10?</T>
-	<T Id="BuildBinaries.rec">Yes. The build needs the .NET SDK 10 but no internet: the packages come from the folder offline-feed.</T>
+	<T Id="BuildBinaries.rec">Yes. The build needs the .NET SDK 10 and access to nuget.org: the packages come only from there and must be signed by nuget.org.</T>
 	<T Id="Output.ask">Output folder</T>
 	<T Id="Output.rec">The folder receives the package, the detection script, the scripts for Intune and the instructions. Do not commit it.</T>
 	<T Id="summary.header">Summary of your answers</T>

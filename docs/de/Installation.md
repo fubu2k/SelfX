@@ -58,16 +58,17 @@ ein dunkles Design; SelfX folgt der Windows-Einstellung.*
 
 | Voraussetzung | Einzelheiten |
 |---|---|
-| Windows-Rechner | Ein normaler Administrator-Arbeitsplatz reicht. **Kein Internet nötig** (siehe „Offline-Build“). |
-| .NET SDK 10 | „SDK“, nicht nur „Runtime“. Dieselbe Version wie beim Export des Ordners `offline-feed`. |
+| Windows-Rechner | Ein normaler Administrator-Arbeitsplatz reicht. |
+| Zugriff auf nuget.org | HTTPS (TCP 443) zu `api.nuget.org` für die NuGet-Pakete sowie die üblichen Sperrprüfungen von Windows für Zertifikate. Siehe „Paketquelle“ unten. |
+| .NET SDK 10 | „SDK“, nicht nur „Runtime“. |
 | `IntuneWinAppUtil.exe` | Das Win32 Content Prep Tool von Microsoft. |
-| Das SelfX-Repository | `git clone` oder ZIP von GitHub, einschließlich des Ordners `offline-feed` (NuGet-Pakete mit Hashliste). |
+| Das SelfX-Repository | `git clone` oder ZIP von GitHub. |
 
 ## Schritt 1: Build-Rechner einmal vorbereiten
 
-Auf dem Build-Rechner wird nichts aus dem Internet geladen. Alles Nötige kommt aus dem Repository oder aus Ihrer eigenen Softwareverteilung.
+Der Build-Rechner lädt nur die NuGet-Pakete von nuget.org (siehe „Paketquelle“ unten). Alles andere kommt aus dem Repository oder aus Ihrer eigenen Softwareverteilung.
 
-1. Installieren Sie das **.NET SDK 10** aus Ihrer Softwareverteilung. Die Version muss zu der passen, mit der der Ordner `offline-feed` erzeugt wurde (siehe „Offline-Build“ unten).
+1. Installieren Sie das **.NET SDK 10** aus Ihrer Softwareverteilung.
 2. Öffnen Sie ein **neues** PowerShell-Fenster und prüfen Sie die Version:
 
    ```powershell
@@ -76,7 +77,7 @@ Auf dem Build-Rechner wird nichts aus dem Internet geladen. Alles Nötige kommt 
 
    Die Ausgabe muss mit `10.` beginnen.
 3. Legen Sie `IntuneWinAppUtil.exe` (Win32 Content Prep Tool von Microsoft) in einen Ordner, zum Beispiel `C:\Tools\IntuneWinAppUtil.exe`, und merken Sie sich den Pfad. Die Datei laden Sie auf einem Rechner **mit** Internet aus dem offiziellen Repository <https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool> und übertragen sie auf den Build-Rechner. Das Paketskript prüft die Microsoft-Signatur.
-4. Kopieren Sie das Repository **einschließlich des Ordners `offline-feed`** auf den Build-Rechner, zum Beispiel als ZIP-Datei oder über einen Datenträger.
+4. Holen Sie das Repository auf den Build-Rechner, zum Beispiel mit `git clone` oder als ZIP-Datei.
 
 ## Schritt 2: Paket bauen
 
@@ -104,9 +105,9 @@ des Repositorys.
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-SelfXBinaries.ps1
    ```
 
-   Am Ende zeigt das Skript die gebauten Dateien mit ihrem Hash. Der Bau braucht kein
-   Internet: Alle NuGet-Pakete kommen aus dem Ordner `offline-feed` und werden vorher gegen
-   `SelfX.OfflineFeed.json` geprüft (siehe „Offline-Build“ unten).
+   Am Ende zeigt das Skript die gebauten Dateien mit ihrem Hash. Die NuGet-Pakete kommen von
+   nuget.org. Jedes Paket muss die Repository-Signatur von nuget.org für den Besitzer Microsoft
+   tragen, und eine bekannte Schwachstelle bricht den Bau ab (siehe „Paketquelle“ unten).
 4. **AppLocker anpassen** (nur wenn Sie AppLocker nutzen). Das Skript schreibt
    `build\SelfX.AppLocker.xml`. Übernehmen Sie diese Regeln und löschen Sie die Regeln der
    vorherigen Version, bevor das Paket die Geräte erreicht. Für ein **signiertes** Paket nehmen
@@ -161,36 +162,59 @@ Version ein, die es nicht gibt (zum Beispiel `9.9.9`): in `SelfX Service\Version
 Abschnitt `## 9.9.9` in `CHANGELOG.en.md`, und pushen Sie das Tag `v9.9.9` auf diesen Commit. Prüfen Sie nach dem Lauf den Entwurf und das
 Protokoll, löschen Sie dann Entwurf, Tag und Branch und setzen Sie `RELEASE_DRAFT` zurück.
 
-### Offline-Build: Paketordner erneuern
+### Paketquelle
 
-Der Bau lädt **nichts** aus dem Internet. `NuGet.config` im Repository erlaubt nur den Ordner `offline-feed` als
-Paketquelle. `Build-SelfXBinaries.ps1` prüft den Ordner vor jedem Bau gegen `offline-feed\SelfX.OfflineFeed.json`
-(SHA512 je Paket), baut mit einem frischen Paketcache `.nuget-cache` im Repository und bricht ab, wenn ein Paket fehlt,
-verändert wurde oder zusätzlich im Ordner liegt. Der Build-Rechner braucht deshalb nur das .NET SDK 10 (aus Ihrer
-Softwareverteilung), `IntuneWinAppUtil.exe` und das Repository **mit** dem Ordner `offline-feed`.
+Der Bau lädt seine NuGet-Pakete von **nuget.org** und von nirgends sonst. Das legt `NuGet.config` im Hauptordner des
+Repositorys fest:
 
-Den Ordner erneuern Sie nur bei einer **neuen SDK-Version** (das Runtime-Paket gehört zur SDK-Version; der Bau meldet es,
-wenn die Versionen nicht passen) oder bei einem **neuen oder aktualisierten Paket**:
+- **Eine Quelle:** nur `https://api.nuget.org/v3/index.json`. `<clear />` entfernt die Quellen, Ausweichordner und
+  vertrauenswürdigen Signierer aus Ihrer Benutzer- und Computer-Konfiguration von NuGet.
+- **Signatur ist Pflicht:** `signatureValidationMode` steht auf `require`. Jedes Paket muss die Repository-Signatur von
+  nuget.org mit einem der eingetragenen Zertifikate tragen, und Microsoft muss zu seinen Besitzern gehören. Ein unsigniertes
+  Paket oder ein Paket von jemand anderem bricht die Wiederherstellung ab (`NU3004`, `NU3034`). Das gilt auch für das
+  Runtime-Paket, das in `SelfXService.exe` landet, obwohl es in keiner Lock-Datei steht.
+- **Lock-Dateien:** `packages.lock.json` legt Version und Inhalts-Hash der Pakete von `SelfXService` und `SelfXWinRT` fest
+  (Wiederherstellung im Locked Mode).
+- **Schwachstellenprüfung:** Die Wiederherstellung prüft alle Pakete, auch die indirekten, gegen die Schwachstellendaten von
+  nuget.org. Jeder Fund (`NU1901` bis `NU1904`) bricht den Bau ab, ebenso fehlende Schwachstellendaten (`NU1905`).
 
-1. Öffnen Sie einen Rechner **mit Internet** und **demselben .NET SDK 10** wie der Build-Rechner.
-2. Führen Sie aus:
+`Build-SelfXBinaries.ps1` prüft vor jedem Bau, dass `NuGet.config` noch genau das sagt. Es stellt in einen frischen
+Paketcache `.nuget-cache` im Repository wieder her, denn NuGet prüft die Signatur nur beim Entpacken eines Pakets: Ein altes
+Paket aus Ihrem Benutzerprofil wird nie verwendet. Es bricht außerdem ab, wenn eine Umgebungsvariable `NuGet.config` umgehen
+würde: MSBuild übernimmt jede Umgebungsvariable als Eigenschaft. Deshalb dürfen `RestoreSources`,
+`RestoreAdditionalProjectSources`, `RestoreFallbackFolders`, `RestoreAdditionalProjectFallbackFolders`, `RestorePackagesPath`,
+`RestoreConfigFile`, `NUGET_FALLBACK_PACKAGES`, `NUGET_CERT_REVOCATION_MODE`, `DOTNET_NUGET_SIGNATURE_VERIFICATION`, `NoWarn`
+und die vier `Custom(Before|After)MicrosoftCommon(Props|Targets)` beim Bau nicht gesetzt sein (ein Ausweichordner etwa
+überspringt die Signaturprüfung). `tools\Test-SelfXNuGetConfig.ps1` testet beide Prüfungen.
 
-   ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Export-SelfXOfflineFeed.ps1
-   ```
+**Netzwerk und Proxy.** Der Build-Rechner braucht HTTPS (TCP 443) zu `api.nuget.org`. Windows prüft außerdem, ob die
+Signaturzertifikate gesperrt sind; die üblichen CRL- und OCSP-Adressen müssen also erreichbar sein, wie bei jeder signierten
+Software. Ein Proxy, der TLS aufbricht, braucht sein Stammzertifikat im Windows-Zertifikatspeicher des Build-Rechners.
+Schalten Sie die Zertifikatsprüfung nie ab.
 
-   Das Skript lädt die Pakete von nuget.org in einen leeren Zwischenordner, lässt die NuGet-Schwachstellenprüfung laufen
-   (bei einer Meldung bricht es ab; nach eigener Prüfung geht `-AllowVulnerabilities`), prüft, dass alle Pakete der
-   `packages.lock.json` vorhanden sind, schreibt `offline-feed` neu und stellt zur Kontrolle alle Projekte nur aus diesem Ordner
-   wieder her (ohne Internet, leerer Cache, Lock-Dateien erzwungen).
-3. **Beim ersten Mal:** Die Pakete, die in keiner Lock-Datei stehen (Runtime-Paket, Windows-SDK-Projektion), sind nur durch
-   die Hashliste festgelegt. Führen Sie den Export zur Kontrolle auf einem zweiten Rechner aus; die Hashes in
-   `SelfX.OfflineFeed.json` müssen übereinstimmen.
-4. Prüfen Sie `git diff`, checken Sie den Ordner ein und kopieren Sie das Repository auf den Build-Rechner.
-5. **Test ohne Internet:** Trennen Sie den Build-Rechner vom Netz und führen Sie Schritt 2.3 aus. Der Bau muss ohne
-   Fehlermeldung durchlaufen.
+**Wenn nuget.org sein Zertifikat wechselt.** Das aktuelle Repository-Zertifikat gilt bis zum 18. Mai 2027. Vorher
+veröffentlicht nuget.org ein neues, und ab dann scheitern neue Pakete mit `NU3034`, bis `NuGet.config` es kennt. Aktualisieren
+Sie die Liste auf einem Rechner mit Internet:
 
-Dependabot-Vorschläge für NuGet-Pakete ändern den Ordner nicht: Nach einer Übernahme den Export wiederholen.
+```powershell
+dotnet nuget trust sync nuget.org --configfile .\NuGet.config
+```
+
+Prüfen Sie danach `git diff`: Hinzukommen dürfen nur Zertifikate mit dem Antragsteller `CN=NuGet.org Repository by Microsoft`
+(die Liste steht unter `https://api.nuget.org/v3-index/repository-signatures/5.0.0/index.json`), `<owners>Microsoft</owners>`
+muss bleiben, und `tools\Test-SelfXNuGetConfig.ps1` muss bestehen. Entfernen Sie die älteren Zertifikate nicht: Pakete, die vor
+einem Wechsel signiert wurden, behalten ihre alte Signatur.
+
+**Paket-Updates.** Dependabot schlägt neue Paketversionen als Pull Request vor. Ein Update braucht nur die geänderte
+`.csproj` und `packages.lock.json`; der CI-Job „Build with .NET 10“ zeigt, ob es baut. Ein neuer Patch des .NET SDK bringt ein
+neues Runtime-Paket (mit seinen Sicherheitskorrekturen), ohne dass sich im Repository etwas ändert.
+
+**Bau ohne Internet.** Das Repository enthält keinen Paketordner mehr. Darf Ihr Build-Rechner nuget.org nicht erreichen,
+nehmen Sie das Nutzlast-Archiv eines Releases (siehe „Alternative: Release auf GitHub“): Es enthält die gebauten Programme,
+und der Paket-Assistent braucht kein .NET SDK. Ein interner Spiegel von nuget.org ist in Ihrer eigenen Kopie des Repositorys
+möglich, dann ändern sich aber `NuGet.config` und `Test-SelfXNuGetConfig.ps1`: Behalten Sie `signatureValidationMode=require`
+und prüfen Sie mit einer Wiederherstellung in einen leeren Cache, dass der Spiegel die Pakete mit ihrer nuget.org-Signatur
+ausliefert.
 
 ## Schritt 3: In Intune einrichten
 
@@ -909,10 +933,13 @@ einmal auf einem Testgerät.
 |---|---|
 | `The command dotnet was not found` | Das .NET SDK 10 fehlt, oder das PowerShell-Fenster ist älter als die Installation. SDK installieren und ein neues Fenster öffnen. |
 | `The .NET SDK 10 is required, found '…'` | Es ist kein SDK 10 installiert. Bei mehreren SDKs wählt die `global.json` im Repository automatisch SDK 10. |
-| `The offline feed folder … does not exist` oder `SelfX.OfflineFeed.json is missing` | Der Ordner `offline-feed` fehlt oder ist leer. Export auf einem Rechner mit Internet ausführen (Abschnitt „Offline-Build“) und den Ordner kopieren. |
-| `… does not match its SHA512` oder `… not listed in SelfX.OfflineFeed.json` | Ein Paket im Ordner `offline-feed` wurde verändert oder ergänzt. Ordner aus dem Repository wiederherstellen oder den Export wiederholen. |
-| `The offline feed was exported with .NET SDK …` | Auf dem Build-Rechner ist eine andere SDK-Version installiert als beim Export. Dieselbe Version installieren oder den Export mit dieser Version wiederholen. |
-| `NU1101` oder `NU1102` beim Bau | Ein Paket fehlt im Ordner `offline-feed`. Export wiederholen. |
+| `NuGet.config must …` | `NuGet.config` im Hauptordner wurde verändert. Stellen Sie die Datei aus dem Repository wieder her (`git checkout -- NuGet.config`). |
+| `These environment variables would bypass NuGet.config: …` | Eine der genannten Variablen ist für den Benutzer, den Computer oder den CI-Job gesetzt. Entfernen Sie sie für den Bau (siehe „Paketquelle“); ändern Sie nicht das Build-Skript. |
+| `NU1301` beim Bau | nuget.org ist nicht erreichbar. Prüfen Sie Proxy und Firewall (HTTPS zu `api.nuget.org`, siehe „Paketquelle“). |
+| `NU3004` oder `NU3034` beim Bau | Ein Paket ist nicht von nuget.org für den Besitzer Microsoft signiert. Hat nuget.org sein Zertifikat gewechselt, aktualisieren Sie `NuGet.config` (siehe „Paketquelle“); sonst nicht bauen und prüfen, woher das Paket kommt. |
+| `NU3018` beim Bau | Die Zertifikatskette oder ihre Sperrung ließ sich nicht prüfen. Geben Sie die CRL- und OCSP-Adressen im Proxy frei; ein Proxy, der TLS aufbricht, braucht sein Stammzertifikat im Windows-Zertifikatspeicher. |
+| `NU1901` bis `NU1905` beim Bau | Die Schwachstellenprüfung hat eine bekannte Schwachstelle in einem Paket gefunden (oder keine Daten bekommen). Aktualisieren Sie das Paket (Dependabot), statt die Prüfung abzuschalten. |
+| `NU1004` beim Bau | Ein Paket passt nicht zu `packages.lock.json`. Ändern Sie die Lock-Datei nicht von Hand, sondern übernehmen Sie das Paket-Update mit seiner Lock-Datei. |
 | `The folder Bin is missing …` | Schritt 2.3 fehlt oder wurde vor dem Paketbau nicht ausgeführt. Schritt 2.3 und 2.5 wiederholen. |
 | `Bin was not built from the current …` | Ein Quelltext wurde nach dem Bauen geändert. Schritt 2.3 und 2.5 wiederholen. |
 | Installation endet mit Exitcode 1 | Den Grund nennt die letzte Zeile von `Install.log`. Die bisherige Installation bleibt unverändert. |

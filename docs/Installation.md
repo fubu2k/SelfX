@@ -55,16 +55,17 @@ Windows setting.*
 
 | Requirement | Details |
 |---|---|
-| Windows computer | A normal administrator workstation is enough. **No internet needed** (see "Offline build"). |
-| .NET SDK 10 | "SDK", not only "Runtime". The same version as at the export of the folder `offline-feed`. |
+| Windows computer | A normal administrator workstation is enough. |
+| Access to nuget.org | HTTPS (TCP 443) to `api.nuget.org` for the NuGet packages, and the usual certificate revocation checks of Windows. See "Package source" below. |
+| .NET SDK 10 | "SDK", not only "Runtime". |
 | `IntuneWinAppUtil.exe` | The Win32 Content Prep Tool from Microsoft. |
-| The SelfX repository | `git clone` or ZIP from GitHub, including the folder `offline-feed` (NuGet packages with hash list). |
+| The SelfX repository | `git clone` or ZIP from GitHub. |
 
 ## Step 1: Prepare the build machine once
 
-Nothing is downloaded on the build machine. Everything it needs comes from the repository or from your own software distribution.
+The build machine loads only the NuGet packages from nuget.org (see "Package source" below). Everything else comes from the repository or from your own software distribution.
 
-1. Install the **.NET SDK 10** from your software distribution. The version must match the one with which the folder `offline-feed` was created (see "Offline build" below).
+1. Install the **.NET SDK 10** from your software distribution.
 2. Open a **new** PowerShell window and check the version:
 
    ```powershell
@@ -73,7 +74,7 @@ Nothing is downloaded on the build machine. Everything it needs comes from the r
 
    The output must start with `10.`.
 3. Put `IntuneWinAppUtil.exe` (Microsoft Win32 Content Prep Tool) in a folder, for example `C:\Tools\IntuneWinAppUtil.exe`, and note the path. Get the file on a computer **with** internet access from the official repository <https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool> and transfer it to the build machine. The packaging script checks the Microsoft signature.
-4. Copy the repository **including the folder `offline-feed`** to the build machine, for example as a ZIP file or on a data medium.
+4. Copy the repository to the build machine, for example with `git clone` or as a ZIP file.
 
 ## Step 2: Build the package
 
@@ -98,9 +99,9 @@ Repeat this step for every new version. Open PowerShell in the folder of the rep
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-SelfXBinaries.ps1
    ```
 
-   At the end the script shows the built files with their hash. The build needs no internet:
-   all NuGet packages come from the folder `offline-feed` and are checked against
-   `SelfX.OfflineFeed.json` first (see "Offline build" below).
+   At the end the script shows the built files with their hash. The NuGet packages come from
+   nuget.org; every package must carry the nuget.org repository signature for the owner Microsoft,
+   and a known vulnerability stops the build (see "Package source" below).
 4. **Adjust AppLocker** (only if you use AppLocker). The script writes
    `build\SelfX.AppLocker.xml`. Take over these rules and delete the rules of the previous
    version before the package reaches the devices. For a **signed** package use publisher rules
@@ -154,35 +155,57 @@ Two repository variables (Settings, Secrets and variables, Actions, *Variables*)
 `CHANGELOG.en.md`, and push the tag `v9.9.9` on that commit. After the run, check the draft and the log, then delete the draft, the tag and
 the branch, and set `RELEASE_DRAFT` back.
 
-### Offline build: renew the package folder
+### Package source
 
-The build loads **nothing** from the internet. `NuGet.config` in the repository allows only the folder `offline-feed` as
-package source. Before every build `Build-SelfXBinaries.ps1` checks the folder against `offline-feed\SelfX.OfflineFeed.json`
-(SHA512 of every package), builds with a fresh package cache `.nuget-cache` inside the repository and stops when a package
-is missing, changed or additional in the folder. The build machine therefore needs only the .NET SDK 10 (from your software
-distribution), `IntuneWinAppUtil.exe` and the repository **with** the folder `offline-feed`.
+The build loads its NuGet packages from **nuget.org** and nowhere else. `NuGet.config` in the repository root sets this:
 
-Renew the folder only for a **new SDK version** (the runtime package belongs to the SDK version; the build reports it when the
-versions differ) or a **new or updated package**:
+- **One source:** only `https://api.nuget.org/v3/index.json`. `<clear />` removes the sources, fallback folders and trusted
+  signers of your user and machine NuGet configuration.
+- **Signature required:** `signatureValidationMode` is `require`. Every package must carry the repository signature of
+  nuget.org with one of the listed certificates, and Microsoft must be among its owners. An unsigned package or a package of
+  anyone else stops the restore (`NU3004`, `NU3034`). This covers the runtime package that ends up in `SelfXService.exe` too,
+  although no lock file lists it.
+- **Lock files:** `packages.lock.json` fixes the version and content hash of the packages of `SelfXService` and `SelfXWinRT`
+  (restore in locked mode).
+- **Vulnerability audit:** the restore checks all packages, also the transitive ones, against the vulnerability data of
+  nuget.org. Every finding (`NU1901` to `NU1904`) stops the build, and so does missing vulnerability data (`NU1905`).
 
-1. Use a computer **with internet** and **the same .NET SDK 10** as the build machine.
-2. Run:
+Before every build `Build-SelfXBinaries.ps1` checks that `NuGet.config` still says exactly this. It restores into a fresh
+package cache `.nuget-cache` inside the repository, because NuGet checks the signature only when it extracts a package: an old
+package from your user profile is never used. It also stops when an environment variable would bypass `NuGet.config`:
+MSBuild takes every environment variable as a property, so `RestoreSources`, `RestoreAdditionalProjectSources`,
+`RestoreFallbackFolders`, `RestoreAdditionalProjectFallbackFolders`, `RestorePackagesPath`, `RestoreConfigFile`,
+`NUGET_FALLBACK_PACKAGES`, `NUGET_CERT_REVOCATION_MODE`, `DOTNET_NUGET_SIGNATURE_VERIFICATION`, `NoWarn` and the four
+`Custom(Before|After)MicrosoftCommon(Props|Targets)` must not be set for the build (a fallback folder, for example, skips the
+signature check). `tools\Test-SelfXNuGetConfig.ps1` tests both checks.
 
-   ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Export-SelfXOfflineFeed.ps1
-   ```
+**Network and proxy.** The build machine needs HTTPS (TCP 443) to `api.nuget.org`. Windows also checks the revocation of the
+signing certificates, so the usual CRL and OCSP addresses must be reachable, as for any signed software. A proxy that breaks
+TLS open needs its root certificate in the Windows certificate store of the build machine; never switch off the certificate
+check.
 
-   The script downloads the packages from nuget.org into an empty temporary folder, runs the NuGet vulnerability audit (it
-   stops on a finding; after your own check use `-AllowVulnerabilities`), checks that all packages of `packages.lock.json` are
-   present, rewrites `offline-feed` and, as a proof, restores all projects from this folder only (no internet, empty cache,
-   lock files enforced).
-3. **The first time:** the packages that no lock file lists (runtime package, Windows SDK projection) are fixed only by the
-   hash list. Run the export on a second computer as a check; the hashes in `SelfX.OfflineFeed.json` must be identical.
-4. Check `git diff`, commit the folder and copy the repository to the build machine.
-5. **Test without internet:** disconnect the build machine from the network and run step 2.3. The build must finish without
-   an error.
+**When nuget.org changes its certificate.** The current repository certificate is valid until 18 May 2027. Before that,
+nuget.org publishes a new one, and from then on new packages fail with `NU3034` until `NuGet.config` lists it. Update the list
+on a computer with internet:
 
-Dependabot proposals for NuGet packages do not change the folder: repeat the export after you accept one.
+```powershell
+dotnet nuget trust sync nuget.org --configfile .\NuGet.config
+```
+
+Then check `git diff`: only certificates with the subject `CN=NuGet.org Repository by Microsoft` may be added (the list is
+published at `https://api.nuget.org/v3-index/repository-signatures/5.0.0/index.json`), `<owners>Microsoft</owners>` must stay,
+and `tools\Test-SelfXNuGetConfig.ps1` must pass. Do not remove the older certificates: packages that were signed before a
+change keep their old signature.
+
+**Package updates.** Dependabot proposes new package versions as pull requests. An update needs only the changed `.csproj`
+and `packages.lock.json`; the CI job "Build with .NET 10" proves that it builds. A new .NET SDK patch brings a new runtime
+package (with its security fixes) without any change in the repository.
+
+**Builds without internet.** The repository no longer holds a package folder. If your build machine must not reach nuget.org,
+use the payload archive of a release (see "Alternative: release on GitHub"): it contains the built programs, and the package
+wizard needs no .NET SDK. An internal mirror of nuget.org is possible in your own copy of the repository, but then
+`NuGet.config` and `Test-SelfXNuGetConfig.ps1` change: keep `signatureValidationMode=require` and check with a restore into an
+empty cache that the mirror delivers the packages with their nuget.org signature.
 
 ## Step 3: Set up in Intune
 
@@ -865,10 +888,13 @@ deployment.
 |---|---|
 | `The command dotnet was not found` | The .NET SDK 10 is missing, or the PowerShell window is older than the installation. Install the SDK and open a new window. |
 | `The .NET SDK 10 is required, found '…'` | No SDK 10 is installed. With several SDKs, the `global.json` in the repository selects SDK 10 automatically. |
-| `The offline feed folder … does not exist` or `SelfX.OfflineFeed.json is missing` | The folder `offline-feed` is missing or empty. Run the export on a computer with internet (section "Offline build") and copy the folder. |
-| `… does not match its SHA512` or `… not listed in SelfX.OfflineFeed.json` | A package in the folder `offline-feed` was changed or added. Restore the folder from the repository or repeat the export. |
-| `The offline feed was exported with .NET SDK …` | The build machine has another SDK version than the export. Install the same version or repeat the export with this version. |
-| `NU1101` or `NU1102` during the build | A package is missing in the folder `offline-feed`. Repeat the export. |
+| `NuGet.config must …` | `NuGet.config` in the repository root was changed. Restore it from the repository (`git checkout -- NuGet.config`). |
+| `These environment variables would bypass NuGet.config: …` | A variable named in the message is set for the user, the machine or the CI job. Remove it for the build (see "Package source"); do not change the build script. |
+| `NU1301` during the build | nuget.org is not reachable. Check the proxy and the firewall (HTTPS to `api.nuget.org`, see "Package source"). |
+| `NU3004` or `NU3034` during the build | A package is not signed by nuget.org for the owner Microsoft. If nuget.org changed its certificate, update `NuGet.config` (see "Package source"); otherwise do not build and check where the package comes from. |
+| `NU3018` during the build | The certificate chain or its revocation could not be checked. Allow the CRL and OCSP addresses in the proxy; a TLS-inspecting proxy needs its root certificate in the Windows certificate store. |
+| `NU1901` to `NU1905` during the build | The vulnerability audit found a known vulnerability in a package (or got no data). Update the package (Dependabot) instead of switching off the audit. |
+| `NU1004` during the build | A package does not match `packages.lock.json`. Do not change the lock file by hand; take the update of the package with its lock file. |
 | `The folder Bin is missing …` | Step 2.3 was not run before building the package. Repeat steps 2.3 and 2.5. |
 | `Bin was not built from the current …` | A source file was changed after building. Repeat steps 2.3 and 2.5. |
 | Installation ends with exit code 1 | The last line of `Install.log` names the reason. The existing installation stays unchanged. |
