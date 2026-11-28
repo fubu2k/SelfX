@@ -235,6 +235,34 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Copilot_Clear_Text>Bu süre içinde başka bir şey kopyalamazsanız pano {0} saniye sonra boşaltılır. Metni önceden yapıştırın.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>Pano boşaltıldı. Metni yeniden kopyalamak için “Kopyala ve Copilot’u aç” seçeneğini seçin.</Copilot_Cleared_Text>
 		<Copilot_Error_Text>Metin hazırlanamadı: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>Adım {0} / 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>İleri</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>Geri</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>Bu metni birazdan Copilot’a kendiniz iletirsiniz. SelfX hiçbir şey göndermez.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot şimdi tarayıcınızda açık. Şöyle devam edin:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>İstenirse şirket hesabınızla oturum açın.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>Giriş alanına tıklayın.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Ctrl+V tuşlarına basın.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>Gönder’e tıklayın ve yanıtı bekleyin.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>Yalnızca anladığınız adımları uygulayın. Komut yazmayın.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>Metni yeniden kopyala</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Copilot’ı yeniden aç</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>Metin yeniden panoda.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>Bu yardımcı oldu mu?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>Evet, sorun çözüldü</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>Hayır, bilet oluştur</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>Hayır, destekle iletişime geç</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>Lütfen desteğinizle iletişime geçin: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>Burada ne oluyor?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX açıklamanızı ve birkaç cihaz bilgisini iletir. Adlar ve adresler yer tutucularla değiştirilir. Copilot yanılabilir.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>Sorunlarda yardım</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot açılmıyor: varsayılan tarayıcınızı kontrol edin. Metin hâlâ panoda.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot oturum açmanızı istiyor ya da kullanılamıyor: şirket hesabınızı kullanın. Erişim yoksa bilet oluşturun.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>Yapıştırma çalışmıyor: “Metni yeniden kopyala” seçeneğini seçin, sonra Ctrl+V tuşlarına basın.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Çözülmedi mi? Copilot’a sorun</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>Bilet oluşturmadan önce hızlı yardım.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>Bilette belirt: Copilot Chat denendi</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Açıklamamı ekle</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Açıklamaya ad, parola veya müşteri verisi yazmayın. Copilot yanılabilir: anlamadığınız komutları çalıştırmayın.</Copilot_Warning_Text>
 		<Version_Text>Sürüm {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: her şey yolunda</Tray_Tooltip_OK>

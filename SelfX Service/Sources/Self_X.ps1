@@ -79,6 +79,11 @@
                                               goes to the address of the unit, otherwise Support_Mail. Publisher (Provider_Name, Provider_Url) as
                                               "Provided by" in the help and about windows (TextBlock.Text only). Copilot Chat is not offered on a
                                               terminal server
+    3.1.0    2026-11-28  fubu2k               Copilot Chat hand-over in three steps (describe, check, paste into Copilot) that stays open during the work
+                                              in the browser, with "Did that help?" (no: ticket with a note and the description, or the support address),
+                                              help for problems and a start at step 2 with a given description. More entry points: message bar after a
+                                              failed action and the status page with an error or a warning (Test-SelfXCopilotOffer). Nothing is sent, the
+                                              clipboard is not read, the answer of Copilot is not taken over
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1018,6 +1023,7 @@ __SPIN_STATUS__
                 <StackPanel>
                   <TextBlock Name="Status_BannerTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
                   <TextBlock Name="Status_BannerText" Style="{StaticResource SubText}" Margin="0,2,0,0"/>
+                  <Button Name="Btn_StatusCopilot" Style="{StaticResource BaseButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="12,5" Visibility="Collapsed"/>
                 </StackPanel>
               </DockPanel>
             </Border>
@@ -1063,6 +1069,7 @@ __SPIN_INFO__
           <Border Grid.Row="1" Name="InfoBar" CornerRadius="6" Background="{DynamicResource InfoBg}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="12,8" Margin="0,10,12,0" Visibility="Collapsed">
             <DockPanel>
               <Button Name="InfoBar_Close" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="26" Height="26"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="10"/></Button>
+              <Button Name="InfoBar_Copilot" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Padding="12,4" Margin="10,0,10,0" VerticalAlignment="Center" Visibility="Collapsed"/>
               <TextBlock Name="InfoBar_Glyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Top"/>
               <TextBlock Name="InfoBar_Text" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
@@ -1234,6 +1241,8 @@ $NavText6.Text = Get-SelfXString 'Copilot_Row_Label'
 $NavText7.Text = $(If($Wiki.Name) { $Wiki.Name } Else { Get-SelfXString 'Wiki_Row_Label' })
 $Btn_Ticket.ToolTip = Get-SelfXString 'Help_Ticket_Tooltip'
 $Btn_Copilot.ToolTip = Get-SelfXString 'Copilot_Row_Text'
+$InfoBar_Copilot.Content = Get-SelfXString 'Copilot_Guide_Entry_Failed'
+$Btn_StatusCopilot.Content = Get-SelfXString 'Copilot_Row_Label'
 $Btn_Wiki.ToolTip = Get-SelfXString 'Wiki_Row_Text'
 $Btn_SendLogs.ToolTip = Get-SelfXString 'Tooltip_SendLogs'
 $VersionLabel.Text = Get-SelfXString 'Version_Text' $Tool_Version
@@ -1283,17 +1292,29 @@ $Btn_Settings.ToolTip = Get-SelfXString 'Settings_Button_ToolTip'
 $Btn_About.ToolTip = Get-SelfXString 'About_Button_ToolTip'
 $InfoBar_Close.ToolTip = Get-SelfXString 'Close_Button_Text'
 
+# Entry points of the Copilot hand-over: only when it is available (switched on, valid address, mode Client). The message bar offers it after a failed
+# action, the status page when at least one card shows an error or a warning ("Fix soon"). The help window and the navigation button are always there.
+Function Test-SelfXCopilotOffer
+	{
+		param([bool]$Available, [ValidateSet('ActionFailed', 'Status')][string]$Entry, [int]$Issues = 0)
+		If(-not $Available) { return $False }
+		If($Entry -eq 'Status') { return ($Issues -gt 0) }
+		return $True
+	}
+
 #******************************************************************************
 # Message bar. $msgbar keeps the methods of the former alert bar (Clear, SetSuccessAlert, ...).
 #******************************************************************************
 Function Show-SelfXMessageBar
 	{
-		param([ValidateSet('Info', 'Success', 'Warning', 'Error')][string]$Kind, [string]$Text)
+		param([ValidateSet('Info', 'Success', 'Warning', 'Error')][string]$Kind, [string]$Text, [bool]$AskCopilot = $False)
 		$Look = @{ Info = @('InfoBg', 'AccentText', 0xE946); Success = @('OkBg', 'OkFg', 0xE930); Warning = @('WarnBg', 'WarnFg', 0xE7BA); Error = @('ErrBg', 'ErrFg', 0xEA39) }[$Kind]
 		$InfoBar.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $Look[0])
 		$InfoBar_Glyph.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $Look[1])
 		$InfoBar_Glyph.Text = [string][char]$Look[2]
 		$InfoBar_Text.Text = $Text
+		# "Not solved? Ask Copilot" only after a failed action (the caller says so) and only when Copilot Chat is available.
+		$InfoBar_Copilot.Visibility = $(If($Kind -eq 'Error' -and $AskCopilot -and (Test-SelfXCopilotOffer -Available $Copilot_Available -Entry 'ActionFailed')) { 'Visible' } Else { 'Collapsed' })
 		$InfoBar.Visibility = 'Visible'
 		# Every message of the window is logged, so the support can follow what the user saw.
 		Write-SelfXLog "Message ($Kind): $Text" $(Switch($Kind) { 'Error' { 'Error' } 'Warning' { 'Warning' } Default { 'Info' } })
@@ -1303,8 +1324,10 @@ $msgbar | Add-Member ScriptMethod Clear { $InfoBar.Visibility = 'Collapsed' }
 $msgbar | Add-Member ScriptMethod SetInformationAlert { param($Text) Show-SelfXMessageBar Info $Text }
 $msgbar | Add-Member ScriptMethod SetSuccessAlert { param($Text) Show-SelfXMessageBar Success $Text }
 $msgbar | Add-Member ScriptMethod SetWarningAlert { param($Text) Show-SelfXMessageBar Warning $Text }
-$msgbar | Add-Member ScriptMethod SetDangerAlert { param($Text) Show-SelfXMessageBar Error $Text }
+$msgbar | Add-Member ScriptMethod SetDangerAlert { param($Text, $AskCopilot) Show-SelfXMessageBar Error $Text ([bool]$AskCopilot) }
 $InfoBar_Close.Add_Click({ $msgbar.Clear() })
+$InfoBar_Copilot.Add_Click({ Show-SelfXCopilotDialog })
+$Btn_StatusCopilot.Add_Click({ Show-SelfXCopilotDialog })
 
 #******************************************************************************
 # Dialogs in the SelfX style (confirmation, information, help, settings, about)
@@ -1529,7 +1552,7 @@ $UserRun_Timer.Add_Tick({
 			If(-not @($Global:SelfX_UserRuns.ToArray() | Where-Object { [object]::ReferenceEquals($_.Row, $Run.Row) }).Count) { Set-SelfXActionRunning $Run.Row $False }
 			$msgbar.Clear()
 			If($Code -eq 0) { $msgbar.SetSuccessAlert((Get-SelfXString 'Action_Success_Text' $Run.Name)) }
-			Else { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_ExitCode_Text' $Run.Name $Code)) }
+			Else { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_ExitCode_Text' $Run.Name $Code), $True) }
 		}
 	If(-not $Global:SelfX_UserRuns.Count) { $UserRun_Timer.Stop() }
 })
@@ -1557,7 +1580,7 @@ Function Run_Remediation($rowObj)
 						Catch
 							{
 								$msgbar.Clear()
-								$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($rowObj.Name) ($($_.Exception.Message))"))
+								$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($rowObj.Name) ($($_.Exception.Message))"), $True)
 							}
 					}
 				return
@@ -1624,7 +1647,7 @@ Function Run_Remediation($rowObj)
 								Catch
 									{
 										$msgbar.Clear()
-										$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($rowObj.Name) ($($_.Exception.Message))"))
+										$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($rowObj.Name) ($($_.Exception.Message))"), $True)
 									}
 							}
 						Else
@@ -1737,7 +1760,7 @@ Function Start-SelfXTwoPartRepair
 		Catch
 			{
 				$msgbar.Clear()
-				$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($Card.Property) ($($_.Exception.Message))"))
+				$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($Card.Property) ($($_.Exception.Message))"), $True)
 				return
 			}
 		$Global:FreeSpace_Active = $True
@@ -1792,7 +1815,7 @@ $SvcAction_Timer.Add_Tick({
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_ScanScript) -and ($Result.ExitCode -eq 2)) { $msgbar.SetWarningAlert((Get-SelfXString 'Defender_Scan_Threats_Text')) }
 				# Retry of one app, exit code 4: the app needs no retry any more (nothing was changed).
 				ElseIf($Global:SvcAction_AppId -and ($Result.ExitCode -eq 4)) { $msgbar.SetInformationAlert((Get-SelfXString 'Health_Apps_Gone' "$Global:SvcAction_AppName")) }
-				Else { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_ExitCode_Text' $Global:SvcAction_Name $Result.ExitCode)) }
+				Else { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_ExitCode_Text' $Global:SvcAction_Name $Result.ExitCode), $True) }
 			}
 			'Busy'        { $msgbar.SetWarningAlert($Service_Busy_Text) }
 			'OtherSessions' { $msgbar.SetWarningAlert($Service_OtherSessions_Text) }
@@ -1800,9 +1823,9 @@ $SvcAction_Timer.Add_Tick({
 			'NotNeeded'   { $msgbar.SetInformationAlert((Get-SelfXString 'Service_NotNeeded_Text')) }
 			# APPRETRY: the service does not list the app (any more) as not installed.
 			'AppGone'     { $msgbar.SetInformationAlert((Get-SelfXString 'Health_Apps_Gone' "$Global:SvcAction_AppName")) }
-			'Timeout'     { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Timeout_Text' $Global:SvcAction_Name)) }
+			'Timeout'     { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Timeout_Text' $Global:SvcAction_Name), $True) }
 			'Unavailable' { $msgbar.SetDangerAlert($Service_Unavailable_Text); Update-SelfXServiceStatus }
-			Default       { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$Global:SvcAction_Name ($($Result.Message))")) }
+			Default       { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$Global:SvcAction_Name ($($Result.Message))"), $True) }
 		}
 	$Global:FreeSpace_Pending = $False
 	$Global:SvcAction_AppId = ''
@@ -2147,6 +2170,8 @@ Function Update-SelfXStatusView
 
 		$Status_Spinner.Visibility = $(If(Test-SelfXCheckRunning) { 'Visible' } Else { 'Collapsed' })
 		$Btn_CheckAll.IsEnabled = -not (Test-SelfXCheckRunning)
+		# Copilot Chat below the message when at least one card shows an error or a warning ("Fix soon").
+		$Btn_StatusCopilot.Visibility = $(If(Test-SelfXCopilotOffer -Available $Copilot_Available -Entry 'Status' -Issues $Issues) { 'Visible' } Else { 'Collapsed' })
 
 		# One repair per script: several rows (for example two disks) can share the same repair.
 		# The restart is never part of "Fix all problems": it would end all other repairs and the session. A repair with a part of
@@ -2468,10 +2493,15 @@ Function Open-SelfXUri
 # The e-mail is only displayed (classic Outlook through COM, otherwise the default mail app), the user sends it.
 Function Show-SelfXTicketDialog
 	{
+		# FromCopilot: the user comes from the Copilot Chat dialog ("No, create a ticket"). The note "Copilot Chat was tried" is set (can be switched off)
+		# and the description of step 1 is offered (check mark, on). The answer of Copilot is never part of the ticket.
+		param([switch]$FromCopilot, [string]$Description = '')
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Ticket_Window_Title') -Width 560 -ContentXaml @'
       <TextBlock Name="TicketIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
       <TextBlock Name="TicketLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
       <TextBox Name="TicketText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="140" MaxLength="3000" Padding="6"/>
+      <CheckBox Name="TicketUseDescription" Style="{StaticResource Switch}" Margin="0,10,0,0" Visibility="Collapsed"><TextBlock Name="TicketUseDescriptionLabel" TextWrapping="Wrap"/></CheckBox>
+      <CheckBox Name="TicketCopilotTried" Style="{StaticResource Switch}" Margin="0,8,0,0" Visibility="Collapsed"><TextBlock Name="TicketCopilotTriedLabel" TextWrapping="Wrap"/></CheckBox>
       <TextBlock Name="TicketInfo" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,10,0,0"/>
       <TextBlock Name="TicketTarget" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
       <TextBlock Name="TicketResult" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
@@ -2483,6 +2513,27 @@ Function Show-SelfXTicketDialog
 		$Dialog.FindName('TicketIntro').Text = Get-SelfXString 'Ticket_Intro_Text'
 		$Dialog.FindName('TicketLabel').Text = Get-SelfXString 'Ticket_Description_Label'
 		$Dialog.FindName('TicketInfo').Text = Get-SelfXString 'Ticket_Info_Text'
+		If($FromCopilot)
+			{
+				$Dialog.FindName('TicketCopilotTriedLabel').Text = Get-SelfXString 'Copilot_Guide_Ticket_Tried'
+				$Dialog.FindName('TicketCopilotTried').IsChecked = $True
+				$Dialog.FindName('TicketCopilotTried').Visibility = 'Visible'
+				$Offered = "$Description".Trim()
+				If($Offered)
+					{
+						$Ticket_Box = $Dialog.FindName('TicketText')
+						$Offered = $Offered.Substring(0, [Math]::Min($Offered.Length, $Ticket_Box.MaxLength))
+						$Dialog.Tag = $Offered
+						$Ticket_Box.Text = $Offered
+						$Dialog.FindName('TicketUseDescriptionLabel').Text = Get-SelfXString 'Copilot_Guide_Ticket_UseDescription'
+						$Use = $Dialog.FindName('TicketUseDescription')
+						$Use.IsChecked = $True
+						$Use.Visibility = 'Visible'
+						# The check mark only fills or empties the field when the text there is still the offered one (or empty).
+						$Use.Add_Checked({ $Dlg = [System.Windows.Window]::GetWindow($this); $Box = $Dlg.FindName('TicketText'); If(-not "$($Box.Text)".Trim()) { $Box.Text = "$($Dlg.Tag)" } })
+						$Use.Add_Unchecked({ $Dlg = [System.Windows.Window]::GetWindow($this); $Box = $Dlg.FindName('TicketText'); If("$($Box.Text)".Trim() -ceq "$($Dlg.Tag)".Trim()) { $Box.Text = '' } })
+					}
+			}
 		# Recipient from the routing (read only values of the device); the user cannot change it. On a terminal server the routing is not
 		# used: no unit, group tag, device class or address of the device, only the fixed recipient.
 		If($Global:SelfX_Support.UseRouting) { $Target = Get-SelfXTicketTarget -DefaultMail $Ticket_Mail -Config $Ticket_Routing }
@@ -2504,10 +2555,11 @@ Function Show-SelfXTicketDialog
 				{
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
-					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text
+					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -DeviceInfoText $Info_Text
 					# The log names the result only, never the text of the user or the device information.
 					Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $($Items.Count)"
+					If($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible') { Write-SelfXLog "Ticket from Copilot Chat: note set: $([bool]$Dlg.FindName('TicketCopilotTried').IsChecked)" }
 					Switch("$($Sent.Status)")
 						{
 							'Outlook' { $Result.Text = Get-SelfXString 'Ticket_Opened_Text' }
@@ -2526,94 +2578,274 @@ Function Show-SelfXTicketDialog
 		[void]$Dialog.ShowDialog()
 	}
 
-# Copilot Chat hand-over: the user sees the prompt (descriptions and device facts, names and addresses replaced by placeholders),
-# can change it, copies it and opens the configured address. Nothing is sent by SelfX; the user pastes and sends it.
+# Copilot Chat hand-over in three steps (1 describe, 2 check, 3 paste into Copilot). The user sees the prompt (descriptions and device facts, names and
+# addresses replaced by placeholders), can change it, copies it and opens the configured address. Nothing is sent by SelfX; the user pastes and sends it.
+# SelfX does not read the clipboard, does not check whether Copilot can be reached and does not take over the answer of Copilot.
+# With -Description (for example from the AI help, step 28d) the dialog starts at step 2; the description is cleaned like a typed one.
+Function Set-SelfXCopilotStep
+	{
+		param($Dlg, [int]$Step)
+		$Dlg.Tag = $Step
+		$Dlg.FindName('CopilotStep').Text = Get-SelfXString 'Copilot_Guide_Step_Text' $Step
+		$Dlg.FindName('CopilotPage1').Visibility = $(If($Step -eq 1) { 'Visible' } Else { 'Collapsed' })
+		$Dlg.FindName('CopilotPage2').Visibility = $(If($Step -eq 2) { 'Visible' } Else { 'Collapsed' })
+		$Dlg.FindName('CopilotPage3').Visibility = $(If($Step -eq 3) { 'Visible' } Else { 'Collapsed' })
+		$Dlg.FindName('CopilotBack').Visibility = $(If($Step -eq 2) { 'Visible' } Else { 'Collapsed' })
+		$Next = $Dlg.FindName('CopilotNext')
+		$Next.Visibility = $(If($Step -lt 3) { 'Visible' } Else { 'Collapsed' })
+		$Next.Content = Get-SelfXString $(If($Step -eq 1) { 'Copilot_Guide_Next_Button' } Else { 'Copilot_Open_Button' })
+		$Dlg.FindName('CopilotResult').Visibility = 'Collapsed'
+	}
+
+# Builds the text for step 2 from the description of step 1 (cleaned by New-SelfXCopilotPrompt). Returns $False and shows the reason when it fails.
+Function Update-SelfXCopilotPreview
+	{
+		param($Dlg)
+		$Result = $Dlg.FindName('CopilotResult')
+		Try
+			{
+				$Facts = Get-SelfXCopilotFacts -HealthItems @($Global:Health_Items) -SelfXVersion "$Tool_Version" -Language "$($SelfX_UI_Language.Culture)" -IncludeAppNames $Copilot_AppNames -TerminalServer ([bool]$Global:SelfX_View.TerminalServer) -ServerFacts ([bool]$Global:SelfX_View.ServerRows)
+				$Context = @{ ComputerName = $env:COMPUTERNAME; UserName = $env:USERNAME; DomainName = @($env:USERDOMAIN, $env:USERDNSDOMAIN) }
+				$Template = Get-SelfXString $(If($Copilot_Audience -eq 'Admin') { 'Copilot_Prompt_Admin' } Else { 'Copilot_Prompt_User' })
+				$Prompt = New-SelfXCopilotPrompt -Facts $Facts -Description $Dlg.FindName('CopilotText').Text -Context $Context -Audience $Copilot_Audience -Language "$($SelfX_UI_Language.Culture)" -IncludeAppNames $Copilot_AppNames -Template $Template
+				$Dlg.FindName('CopilotPreview').Text = $Prompt
+				# The log names the size only, never the text of the user or the device facts.
+				Write-SelfXLog "Copilot prompt prepared: audience $Copilot_Audience, $($Prompt.Length) characters, status rows: $(@($Facts.Status).Count)"
+				return $True
+			}
+		Catch
+			{
+				$Result.Text = Get-SelfXString 'Copilot_Error_Text' $_.Exception.Message
+				$Result.Visibility = 'Visible'
+				return $False
+			}
+	}
+
+# Copies the text of step 2. The text is kept out of the clipboard history (Win+V) and the cloud clipboard (CopilotClipboard.ps1).
+# With Copilot_Clear_Clipboard the copy carries a marker so that only this copy is emptied later. Returns the text for the result line, or $null.
+Function Copy-SelfXCopilotText
+	{
+		param($Dlg)
+		$Result = $Dlg.FindName('CopilotResult')
+		$Text = $Dlg.FindName('CopilotPreview').Text
+		If([string]::IsNullOrWhiteSpace($Text)) { return $null }
+		Try
+			{
+				$Marker = If($Copilot_ClearClipboard) { [guid]::NewGuid().ToString('N') } Else { '' }
+				$KeptOut = Set-SelfXClipboardPrivate -Text $Text -Marker $Marker
+				Write-SelfXLog "Copilot Chat: prompt copied to the clipboard (kept out of the clipboard history: $KeptOut)"
+				$Line = ''
+				If($Copilot_ClearClipboard)
+					{
+						If($KeptOut)
+							{
+								# The timer runs in the window process: it also fires when this dialog has been closed.
+								$Script:SelfXCopilotResult = $Result
+								Start-SelfXClipboardClearTimer -Marker $Marker -Seconds $Copilot_ClearSeconds -OnDone {
+									param($ClearResult)
+									If($ClearResult -eq 'Cleared' -and $Script:SelfXCopilotResult -and $Script:SelfXCopilotResult.Dispatcher.CheckAccess() -and $Script:SelfXCopilotResult.IsVisible)
+										{ $Script:SelfXCopilotResult.Text = Get-SelfXString 'Copilot_Cleared_Text' }
+								}
+								$Line = Get-SelfXString 'Copilot_Clear_Text' $Copilot_ClearSeconds
+							}
+						Else { Write-SelfXLog 'Clipboard: the text was copied without the marker (plain text), it is not emptied automatically.' 'Warning' }
+					}
+				return $Line
+			}
+		Catch
+			{
+				$Result.Text = Get-SelfXString 'Copilot_Error_Text' $_.Exception.Message
+				$Result.Visibility = 'Visible'
+				return $null
+			}
+	}
+
+# Opens Copilot Chat. Only the address from the configuration (checked when SelfX started and again here) is opened, never another one.
+Function Open-SelfXCopilot
+	{
+		param($Dlg)
+		$Result = $Dlg.FindName('CopilotResult')
+		Try
+			{
+				If(-not (Test-SelfXCopilotUrl $Copilot_Url)) { Throw 'Copilot_Url' }
+				Start-Process $Copilot_Url
+				Write-SelfXLog "Copilot Chat opened (host $(Get-SelfXCopilotUrlHost $Copilot_Url))"
+				return $True
+			}
+		Catch
+			{
+				$Result.Text = Get-SelfXString 'Copilot_Error_Text' $_.Exception.Message
+				$Result.Visibility = 'Visible'
+				return $False
+			}
+	}
+
 Function Show-SelfXCopilotDialog
 	{
+		param([string]$Description = '')
+		# Never on a terminal server and only with a valid address: the same condition as every entry point.
+		If(-not $Copilot_Available) { return }
+		$Script:SelfXCopilotFollowUp = ''
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Copilot_Window_Title') -Width 640 -ContentXaml @'
-      <TextBlock Name="CopilotIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
-      <TextBlock Name="CopilotLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
-      <TextBox Name="CopilotText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="80" MaxLength="1000" Padding="6"/>
-      <TextBlock Name="CopilotWarning" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-      <Button Name="CopilotPreviewButton" HorizontalAlignment="Left" MinWidth="130" Margin="0,8,0,0"/>
-      <TextBlock Name="CopilotPreviewLabel" FontWeight="SemiBold" Margin="0,12,0,4"/>
-      <TextBox Name="CopilotPreview" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="190" MaxLength="8000" Padding="6" FontFamily="Consolas"/>
-      <TextBlock Name="CopilotTarget" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+      <TextBlock Name="CopilotStep" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" Margin="0,0,0,8"/>
+      <StackPanel Name="CopilotPage1">
+        <TextBlock Name="CopilotIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+        <TextBlock Name="CopilotLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBox Name="CopilotText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="110" MaxLength="1000" Padding="6"/>
+        <TextBlock Name="CopilotWarning" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+      </StackPanel>
+      <StackPanel Name="CopilotPage2" Visibility="Collapsed">
+        <TextBlock Name="CopilotPreviewLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBox Name="CopilotPreview" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="200" MaxLength="8000" Padding="6" FontFamily="Consolas"/>
+        <TextBlock Name="CopilotReview" TextWrapping="Wrap" Margin="0,10,0,0"/>
+        <TextBlock Name="CopilotTarget" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+      </StackPanel>
+      <StackPanel Name="CopilotPage3" Visibility="Collapsed">
+        <TextBlock Name="CopilotDoIntro" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <TextBlock Name="CopilotDo1" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        <TextBlock Name="CopilotDo2" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        <TextBlock Name="CopilotDo3" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        <TextBlock Name="CopilotDo4" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        <TextBlock Name="CopilotDo5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+          <Button Name="CopilotCopyAgain" MinWidth="150" Margin="0,0,8,0"/>
+          <Button Name="CopilotReopen" MinWidth="150"/>
+        </StackPanel>
+        <TextBlock Name="CopilotHelpedLabel" FontWeight="SemiBold" Margin="0,16,0,6"/>
+        <StackPanel Orientation="Horizontal">
+          <Button Name="CopilotYes" MinWidth="150" Margin="0,0,8,0"/>
+          <Button Name="CopilotNo" MinWidth="150"/>
+        </StackPanel>
+        <TextBlock Name="CopilotSupport" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+        <Button Name="CopilotTroubleToggle" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+        <StackPanel Name="CopilotTrouble" Margin="0,8,0,0" Visibility="Collapsed">
+          <TextBlock Name="CopilotTrouble1" Style="{StaticResource SubText}" TextWrapping="Wrap"/>
+          <TextBlock Name="CopilotTrouble2" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+          <TextBlock Name="CopilotTrouble3" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+      </StackPanel>
+      <Button Name="CopilotWhatToggle" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+      <TextBlock Name="CopilotWhat" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
       <TextBlock Name="CopilotResult" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
         <Button Name="CopilotClose" MinWidth="100" Margin="0,0,8,0" IsCancel="True"/>
-        <Button Name="CopilotOpen" Style="{StaticResource PrimaryButton}" MinWidth="170" IsDefault="True" IsEnabled="False"/>
+        <Button Name="CopilotBack" MinWidth="100" Margin="0,0,8,0" Visibility="Collapsed"/>
+        <Button Name="CopilotNext" Style="{StaticResource PrimaryButton}" MinWidth="170" IsDefault="True"/>
       </StackPanel>
 '@
+		# All texts only through .Text and .Content, never put into the XAML.
 		$Dialog.FindName('CopilotIntro').Text = Get-SelfXString 'Copilot_Intro_Text'
 		$Dialog.FindName('CopilotLabel').Text = Get-SelfXString 'Copilot_Description_Label'
 		$Dialog.FindName('CopilotWarning').Text = Get-SelfXString 'Copilot_Warning_Text'
 		$Dialog.FindName('CopilotPreviewLabel').Text = Get-SelfXString 'Copilot_Preview_Label'
+		$Dialog.FindName('CopilotReview').Text = Get-SelfXString 'Copilot_Guide_Review_Text'
 		$Dialog.FindName('CopilotTarget').Text = Get-SelfXString 'Copilot_Target_Text' (Get-SelfXCopilotUrlHost $Copilot_Url)
+		$Dialog.FindName('CopilotDoIntro').Text = Get-SelfXString 'Copilot_Guide_Do_Intro'
+		foreach($Number in 1..5) { $Dialog.FindName("CopilotDo$Number").Text = "$Number. " + (Get-SelfXString "Copilot_Guide_Do_$Number") }
+		$Dialog.FindName('CopilotCopyAgain').Content = Get-SelfXString 'Copilot_Guide_CopyAgain_Button'
+		$Dialog.FindName('CopilotReopen').Content = Get-SelfXString 'Copilot_Guide_Reopen_Button'
+		$Dialog.FindName('CopilotHelpedLabel').Text = Get-SelfXString 'Copilot_Guide_Helped_Label'
+		$Dialog.FindName('CopilotYes').Content = Get-SelfXString 'Copilot_Guide_Yes_Button'
+		$Dialog.FindName('CopilotNo').Content = Get-SelfXString $(If($Ticket_Available) { 'Copilot_Guide_NoTicket_Button' } Else { 'Copilot_Guide_NoSupport_Button' })
+		$Dialog.FindName('CopilotTroubleToggle').Content = Get-SelfXString 'Copilot_Guide_Trouble_Button'
+		foreach($Number in 1..3) { $Dialog.FindName("CopilotTrouble$Number").Text = Get-SelfXString "Copilot_Guide_Trouble_$Number" }
+		$Dialog.FindName('CopilotWhatToggle').Content = Get-SelfXString 'Copilot_Guide_What_Button'
+		$Dialog.FindName('CopilotWhat').Text = Get-SelfXString 'Copilot_Guide_What_Text'
 		$Close = $Dialog.FindName('CopilotClose')
 		$Close.Content = Get-SelfXString 'Close_Button_Text'
 		$Close.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })
-		$Preview_Button = $Dialog.FindName('CopilotPreviewButton')
-		$Preview_Button.Content = Get-SelfXString 'Copilot_Preview_Button'
-		$Preview_Button.Add_Click({
+		$Dialog.FindName('CopilotBack').Content = Get-SelfXString 'Copilot_Guide_Back_Button'
+		$Dialog.FindName('CopilotBack').Add_Click({
 			$Dlg = [System.Windows.Window]::GetWindow($this)
-			$Result = $Dlg.FindName('CopilotResult')
-			Try
+			Set-SelfXCopilotStep $Dlg 1
+		})
+		# Foldable explanations: they only show or hide texts that are already there.
+		$Dialog.FindName('CopilotWhatToggle').Add_Click({
+			$Dlg = [System.Windows.Window]::GetWindow($this)
+			$Box = $Dlg.FindName('CopilotWhat')
+			$Box.Visibility = $(If($Box.Visibility -eq 'Visible') { 'Collapsed' } Else { 'Visible' })
+		})
+		$Dialog.FindName('CopilotTroubleToggle').Add_Click({
+			$Dlg = [System.Windows.Window]::GetWindow($this)
+			$Box = $Dlg.FindName('CopilotTrouble')
+			$Box.Visibility = $(If($Box.Visibility -eq 'Visible') { 'Collapsed' } Else { 'Visible' })
+		})
+		# Step 1 -> 2: build the text; step 2 -> 3: copy it and open Copilot. A failure stays on the step and shows the reason.
+		$Dialog.FindName('CopilotNext').Add_Click({
+			$Dlg = [System.Windows.Window]::GetWindow($this)
+			If([int]$Dlg.Tag -eq 1)
 				{
-					$Facts = Get-SelfXCopilotFacts -HealthItems @($Global:Health_Items) -SelfXVersion "$Tool_Version" -Language "$($SelfX_UI_Language.Culture)" -IncludeAppNames $Copilot_AppNames -TerminalServer ([bool]$Global:SelfX_View.TerminalServer) -ServerFacts ([bool]$Global:SelfX_View.ServerRows)
-					$Context = @{ ComputerName = $env:COMPUTERNAME; UserName = $env:USERNAME; DomainName = @($env:USERDOMAIN, $env:USERDNSDOMAIN) }
-					$Template = Get-SelfXString $(If($Copilot_Audience -eq 'Admin') { 'Copilot_Prompt_Admin' } Else { 'Copilot_Prompt_User' })
-					$Prompt = New-SelfXCopilotPrompt -Facts $Facts -Description $Dlg.FindName('CopilotText').Text -Context $Context -Audience $Copilot_Audience -Language "$($SelfX_UI_Language.Culture)" -IncludeAppNames $Copilot_AppNames -Template $Template
-					$Dlg.FindName('CopilotPreview').Text = $Prompt
-					$Dlg.FindName('CopilotOpen').IsEnabled = $True
-					$Result.Visibility = 'Collapsed'
-					# The log names the size only, never the text of the user or the device facts.
-					Write-SelfXLog "Copilot prompt prepared: audience $Copilot_Audience, $($Prompt.Length) characters, status rows: $(@($Facts.Status).Count)"
+					If(Update-SelfXCopilotPreview $Dlg) { Set-SelfXCopilotStep $Dlg 2 }
+					return
 				}
-			Catch
+			$Copied = Copy-SelfXCopilotText $Dlg
+			If($null -eq $Copied) { return }
+			If(-not (Open-SelfXCopilot $Dlg)) { return }
+			Set-SelfXCopilotStep $Dlg 3
+			If($Copied)
 				{
-					$Result.Text = Get-SelfXString 'Copilot_Error_Text' $_.Exception.Message
-					$Result.Visibility = 'Visible'
+					$Dlg.FindName('CopilotResult').Text = $Copied
+					$Dlg.FindName('CopilotResult').Visibility = 'Visible'
 				}
 		})
-		$Open = $Dialog.FindName('CopilotOpen')
-		$Open.Content = Get-SelfXString 'Copilot_Open_Button'
-		$Open.Add_Click({
+		$Dialog.FindName('CopilotCopyAgain').Add_Click({
 			$Dlg = [System.Windows.Window]::GetWindow($this)
-			$Result = $Dlg.FindName('CopilotResult')
-			$Text = $Dlg.FindName('CopilotPreview').Text
-			If([string]::IsNullOrWhiteSpace($Text)) { return }
-			Try
-				{
-					# The text is kept out of the clipboard history (Win+V) and the cloud clipboard (CopilotClipboard.ps1).
-					# With Copilot_Clear_Clipboard the copy carries a marker so that only this copy is emptied later.
-					$Marker = If($Copilot_ClearClipboard) { [guid]::NewGuid().ToString('N') } Else { '' }
-					$KeptOut = Set-SelfXClipboardPrivate -Text $Text -Marker $Marker
-					# Only the address from the configuration (checked when SelfX started) is opened.
-					If(-not (Test-SelfXCopilotUrl $Copilot_Url)) { Throw 'Copilot_Url' }
-					Start-Process $Copilot_Url
-					Write-SelfXLog "Copilot Chat opened (host $(Get-SelfXCopilotUrlHost $Copilot_Url)), prompt copied to the clipboard (kept out of the clipboard history: $KeptOut)"
-					$Result.Text = Get-SelfXString 'Copilot_Opened_Text'
-					If($Copilot_ClearClipboard)
-						{
-							If($KeptOut)
-								{
-									# The timer runs in the window process: it also fires when this dialog has been closed.
-									$Script:SelfXCopilotResult = $Result
-									Start-SelfXClipboardClearTimer -Marker $Marker -Seconds $Copilot_ClearSeconds -OnDone {
-										param($ClearResult)
-										If($ClearResult -eq 'Cleared' -and $Script:SelfXCopilotResult -and $Script:SelfXCopilotResult.Dispatcher.CheckAccess() -and $Script:SelfXCopilotResult.IsVisible)
-											{ $Script:SelfXCopilotResult.Text = Get-SelfXString 'Copilot_Cleared_Text' }
-									}
-									$Result.Text = (Get-SelfXString 'Copilot_Opened_Text') + ' ' + (Get-SelfXString 'Copilot_Clear_Text' $Copilot_ClearSeconds)
-								}
-							Else { Write-SelfXLog 'Clipboard: the text was copied without the marker (plain text), it is not emptied automatically.' 'Warning' }
-						}
-				}
-			Catch { $Result.Text = Get-SelfXString 'Copilot_Error_Text' $_.Exception.Message }
-			$Result.Visibility = 'Visible'
+			$Copied = Copy-SelfXCopilotText $Dlg
+			If($null -eq $Copied) { return }
+			Write-SelfXLog 'Copilot Chat: text copied again'
+			$Dlg.FindName('CopilotResult').Text = (Get-SelfXString 'Copilot_Guide_Copied_Text') + $(If($Copied) { ' ' + $Copied } Else { '' })
+			$Dlg.FindName('CopilotResult').Visibility = 'Visible'
 		})
+		$Dialog.FindName('CopilotReopen').Add_Click({
+			$Dlg = [System.Windows.Window]::GetWindow($this)
+			If(-not (Open-SelfXCopilot $Dlg)) { return }
+			Write-SelfXLog 'Copilot Chat: opened again'
+			$Dlg.FindName('CopilotResult').Text = Get-SelfXString 'Copilot_Opened_Text'
+			$Dlg.FindName('CopilotResult').Visibility = 'Visible'
+		})
+		$Dialog.FindName('CopilotYes').Add_Click({
+			$Dlg = [System.Windows.Window]::GetWindow($this)
+			Write-SelfXLog 'Copilot Chat: helped (yes)'
+			$Dlg.Close()
+		})
+		# "No": the ticket (when it is on) with the description and a note, otherwise the address of the support as in the help window.
+		$Dialog.FindName('CopilotNo').Add_Click({
+			$Dlg = [System.Windows.Window]::GetWindow($this)
+			Write-SelfXLog 'Copilot Chat: helped (no)'
+			If($Ticket_Available)
+				{
+					$Script:SelfXCopilotFollowUp = 'Ticket'
+					$Dlg.Close()
+					return
+				}
+			$Contact = $Global:SelfX_HelpContact
+			$Where = "$($Contact.Mail)".Trim()
+			If(-not $Where) { $Where = "$($Contact.Phone)".Trim() }
+			If(-not $Where)
+				{
+					# Nothing to show here: the help window lists what is configured.
+					$Script:SelfXCopilotFollowUp = 'Help'
+					$Dlg.Close()
+					return
+				}
+			$Support = $Dlg.FindName('CopilotSupport')
+			$Support.Text = Get-SelfXString 'Copilot_Guide_Support_Text' $Where
+			$Support.Visibility = 'Visible'
+		})
+		$Text_Box = $Dialog.FindName('CopilotText')
+		If($Description)
+			{
+				$Text_Box.Text = $Description.Substring(0, [Math]::Min($Description.Length, $Text_Box.MaxLength))
+				If(Update-SelfXCopilotPreview $Dialog) { Set-SelfXCopilotStep $Dialog 2 } Else { Set-SelfXCopilotStep $Dialog 1; $Dialog.FindName('CopilotResult').Visibility = 'Visible' }
+			}
+		Else { Set-SelfXCopilotStep $Dialog 1 }
 		[void]$Dialog.ShowDialog()
+		# The follow-up opens after this dialog is closed (not inside one of its event handlers). The description is only taken over
+		# into the ticket with the check mark there; the answer of Copilot is never taken over.
+		$Follow = $Script:SelfXCopilotFollowUp
+		$Script:SelfXCopilotFollowUp = ''
+		If($Follow -eq 'Ticket') { Show-SelfXTicketDialog -FromCopilot -Description $Text_Box.Text }
+		ElseIf($Follow -eq 'Help') { Show-SelfXHelpDialog }
 	}
 
 Function Show-SelfXHelpDialog
@@ -2740,7 +2972,7 @@ Function Get-SelfXHelpEntries
 				$Note = $(If("$Mail".Trim()) { Get-SelfXString 'Support_Responsible_Text' "$Mail".Trim() } Else { '' })
 				$List.Add((& $New 0xE7C3 (Get-SelfXString 'Ticket_Row_Label') (Get-SelfXString 'Ticket_Row_Text') (Get-SelfXString 'Ticket_Button') 'selfx:ticket' $True $Note))
 			}
-		If($CopilotAvailable) { $List.Add((& $New 0xE8F2 (Get-SelfXString 'Copilot_Row_Label') (Get-SelfXString 'Copilot_Row_Text') (Get-SelfXString 'Copilot_Button') 'selfx:copilot' $False '')) }
+		If($CopilotAvailable) { $List.Add((& $New 0xE8F2 (Get-SelfXString 'Copilot_Row_Label') (Get-SelfXString 'Copilot_Row_Text') (Get-SelfXString 'Copilot_Button') 'selfx:copilot' $False $(If($TicketAvailable) { Get-SelfXString 'Copilot_Guide_Row_Hint' } Else { '' }))) }
 		If("$Hours".Trim()) { $List.Add((& $New 0xE823 (Get-SelfXString 'Support_Hours_Label') "$Hours".Trim() '' '' $False '')) }
 		If("$Phone".Trim()) { $List.Add((& $New 0xE717 (Get-SelfXString 'Support_Phone_Label') "$Phone".Trim() '' '' $False '')) }
 		If("$Mail".Trim() -and -not $TicketAvailable) { $List.Add((& $New 0xE715 (Get-SelfXString 'Support_Mail_Label') "$Mail".Trim() (Get-SelfXString 'Support_Mail_Button') $MailUri $False '')) }

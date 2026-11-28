@@ -235,6 +235,34 @@
 		<Copilot_Clear_Text>如果在此之前您没有复制其他内容，剪贴板将在 {0} 秒后清空。请先粘贴文本。</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>剪贴板已清空。要再次复制文本，请选择“复制并打开 Copilot”。</Copilot_Cleared_Text>
 		<Copilot_Error_Text>无法准备文字：{0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>第 {0} 步，共 3 步</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>下一步</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>返回</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>稍后您将亲自把此文本交给 Copilot。SelfX 不会发送任何内容。</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot 现已在您的浏览器中打开。请这样做：</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>如果被要求，请使用公司账户登录。</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>单击输入框。</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>按 Ctrl+V。</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>单击“发送”并等待回答。</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>只执行您理解的步骤。不要输入命令。</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>再次复制文本</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>再次打开 Copilot</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>文本已再次放入剪贴板。</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>这有帮助吗？</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>是，问题已解决</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>否，创建工单</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>否，联系支持人员</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>请联系您的支持人员：{0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>这里会发生什么？</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX 会传递您的描述和少量设备信息。名称和地址会被占位符替换。Copilot 可能出错。</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>遇到问题时的帮助</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot 无法打开：请检查默认浏览器。文本仍在剪贴板中。</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot 要求登录或不可用：请使用公司账户。无法访问时，请创建工单。</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>无法粘贴：请选择“再次复制文本”，然后按 Ctrl+V。</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>没有解决？询问 Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>创建工单之前的快速帮助。</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>在工单中注明：已尝试 Copilot Chat</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>包含我的描述</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>请勿在描述中写入姓名、密码或客户数据。Copilot 可能出错：请勿执行您不理解的命令。</Copilot_Warning_Text>
 		<Version_Text>版本 {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: 一切正常</Tray_Tooltip_OK>

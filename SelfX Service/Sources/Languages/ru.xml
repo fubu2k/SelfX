@@ -235,6 +235,34 @@
 		<Copilot_Clear_Text>Буфер обмена будет очищен через {0} с, если до этого вы ничего не скопируете. Вставьте текст раньше.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>Буфер обмена очищен. Чтобы снова скопировать текст, выберите «Копировать и открыть Copilot».</Copilot_Cleared_Text>
 		<Copilot_Error_Text>Не удалось подготовить текст: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>Шаг {0} из 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>Далее</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>Назад</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>Этот текст вы сейчас сами передадите в Copilot. SelfX ничего не отправляет.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot открыт в вашем браузере. Сделайте следующее:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>Войдите с рабочей учётной записью, если вас об этом попросят.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>Щёлкните в поле ввода.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Нажмите Ctrl+V.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>Нажмите «Отправить» и дождитесь ответа.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>Выполняйте только те шаги, которые понимаете. Не вводите команды.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>Скопировать текст снова</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Открыть Copilot снова</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>Текст снова в буфере обмена.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>Это помогло?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>Да, проблема решена</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>Нет, создать заявку</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>Нет, связаться со службой поддержки</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>Обратитесь в службу поддержки: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>Что здесь происходит?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX передаёт ваше описание и несколько данных об устройстве. Имена и адреса заменяются заполнителями. Copilot может ошибаться.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>Помощь при проблемах</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot не открывается: проверьте браузер по умолчанию. Текст всё ещё в буфере обмена.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot просит войти или недоступен: используйте рабочую учётную запись. Без доступа создайте заявку.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>Вставка не работает: выберите «Скопировать текст снова» и нажмите Ctrl+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Не решено? Спросить Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>Быстрая помощь перед созданием заявки.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>Отметить в заявке: Copilot Chat уже пробовали</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Добавить моё описание</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Не указывайте в описании имена, пароли или данные клиентов. Copilot может ошибаться: не выполняйте команды, которых вы не понимаете.</Copilot_Warning_Text>
 		<Version_Text>Версия {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: всё в порядке</Tray_Tooltip_OK>

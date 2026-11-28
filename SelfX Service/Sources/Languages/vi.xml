@@ -235,6 +235,34 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Copilot_Clear_Text>Bảng nhớ tạm sẽ được xóa sau {0} giây nếu bạn không sao chép gì khác trong thời gian đó. Hãy dán văn bản trước.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>Bảng nhớ tạm đã được xóa. Để sao chép lại văn bản, hãy chọn “Sao chép và mở Copilot”.</Copilot_Cleared_Text>
 		<Copilot_Error_Text>Không thể chuẩn bị văn bản: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>Bước {0} trong 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>Tiếp</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>Quay lại</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>Lát nữa bạn sẽ tự chuyển văn bản này cho Copilot. SelfX không gửi gì cả.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot hiện đã mở trong trình duyệt của bạn. Hãy làm như sau:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>Đăng nhập bằng tài khoản công ty nếu được yêu cầu.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>Nhấp vào ô nhập.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Nhấn Ctrl+V.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>Nhấp Gửi và chờ câu trả lời.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>Chỉ làm theo những bước bạn hiểu. Không gõ lệnh.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>Sao chép lại văn bản</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Mở lại Copilot</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>Văn bản lại nằm trong khay nhớ tạm.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>Điều đó có giúp ích không?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>Có, đã giải quyết</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>Không, tạo phiếu</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>Không, liên hệ bộ phận hỗ trợ</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>Vui lòng liên hệ bộ phận hỗ trợ: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>Chuyện gì xảy ra ở đây?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX chuyển mô tả của bạn và vài thông tin thiết bị. Tên và địa chỉ được thay bằng ký hiệu giữ chỗ. Copilot có thể sai.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>Trợ giúp khi có sự cố</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot không mở: hãy kiểm tra trình duyệt mặc định. Văn bản vẫn còn trong khay nhớ tạm.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot yêu cầu đăng nhập hoặc không khả dụng: hãy dùng tài khoản công ty. Không có quyền truy cập thì tạo phiếu.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>Dán không được: chọn "Sao chép lại văn bản" rồi nhấn Ctrl+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Chưa giải quyết? Hỏi Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>Trợ giúp nhanh trước khi tạo phiếu.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>Ghi chú trong phiếu: đã thử Copilot Chat</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Kèm mô tả của tôi</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Không ghi tên, mật khẩu hoặc dữ liệu khách hàng vào phần mô tả. Copilot có thể sai: đừng chạy những lệnh mà bạn không hiểu.</Copilot_Warning_Text>
 		<Version_Text>Phiên bản {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: mọi thứ đều ổn</Tray_Tooltip_OK>

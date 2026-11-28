@@ -17,6 +17,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     2.8.16   2026-11-23  fubu2k               Initial version
     2.8.17   2026-11-23  fubu2k               Marker, clearing logic with the retry on a locked clipboard, seconds setting, configuration, texts, wiring in the window
+    3.1.0    2026-11-28  fubu2k               The source checks of the dialog start at Set-SelfXCopilotStep (the dialog now has helper functions; step 27a)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -106,7 +107,7 @@ foreach ($pattern in @('Start-Process', 'Invoke-WebRequest', 'Invoke-RestMethod'
 Assert-Equal ($ui -match '\. "\$Current_Folder\\CopilotClipboard\.ps1"') $true 'window: the helper is loaded'
 Assert-Equal ($ui -match '\$Copilot_ClearClipboard = \(Get-SelfXText "Copilot_Clear_Clipboard" "False"\) -eq ''True''') $true 'window: clearing is off by default'
 Assert-Equal ($ui -match 'ConvertTo-SelfXClipboardClearSeconds \(Get-SelfXText "Copilot_Clear_Clipboard_Seconds" "180"\)') $true 'window: the seconds setting is checked, default 180'
-$start = $ui.IndexOf('Function Show-SelfXCopilotDialog')
+$start = $ui.IndexOf('Function Set-SelfXCopilotStep')
 $end = $ui.IndexOf('Function Show-SelfXHelpDialog')
 Assert-Equal (($start -ge 0) -and ($end -gt $start)) $true 'window: Copilot dialog found'
 if (($start -ge 0) -and ($end -gt $start)) {

@@ -26,6 +26,8 @@
     3.1.0  2026-11-28  fubu2k          Taskbar identity and DestroyIcon through SelfXNative.dll (stand-in in the test, no Add-Type in the window).
     3.1.0  2026-11-28  fubu2k          Help window: order, highlighted ticket, empty phone and hours hidden, publisher only as text, no
                                        Copilot on a terminal server.
+    3.1.0  2026-11-28  fubu2k          Copilot Chat in three steps (step 27a): order of the steps, entry points, hint in the help window,
+                                       texts in all language files, no Start-Process and no clipboard reading in the dialog.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -122,7 +124,7 @@ try {
     $window.Resources.MergedDictionaries.Add($dictionary)
     foreach ($name in 'Nav_Actions', 'Nav_Status', 'Nav_Info', 'ActionsList', 'StatusCards', 'InfoCards', 'FilterTextBox', 'Mode_Simple', 'Mode_Detailed',
         'Btn_Help', 'Btn_Settings', 'Btn_About', 'Btn_CheckAll', 'SysInfo_Refresh', 'SysInfo_Copy', 'SysInfo_Export', 'SysInfo_SendLogs', 'Btn_SendLogs', 'Btn_Ticket', 'Btn_Copilot', 'StepText1', 'StepText2', 'StepText3', 'NavText5', 'NavText6',
-        'InfoBar', 'Status_Banner', 'Status_Spinner', 'SysInfo_Spinner', 'Brand_Logo', 'ServiceDot', 'NavBadge') {
+        'InfoBar', 'Status_Banner', 'InfoBar_Copilot', 'Btn_StatusCopilot', 'Status_Spinner', 'SysInfo_Spinner', 'Brand_Logo', 'ServiceDot', 'NavBadge') {
         Assert-Equal ($window.FindName($name) -ne $null) $true "Main window control $name"
     }
     foreach ($key in 'ActionTemplate', 'StatusTemplate', 'InfoTemplate', 'PrimaryButton', 'IconButton', 'AccentIconButton', 'Switch', 'Pill', 'NavItem') {
@@ -550,6 +552,71 @@ try {
     $dialog = New-SelfXDialog -Title 'About' -ContentXaml $aboutXaml
     Assert-Equal (($dialog.FindName('AboutProviderText') -ne $null) -and ($dialog.FindName('AboutProvider').Visibility -eq 'Collapsed')) $true 'About: the publisher line exists and is hidden by default'
     $dialog.Close()
+    # --- Copilot Chat in three steps (step 27a) ----------------------------------------------------------------------------------
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Test-SelfXCopilotOffer')))
+    Assert-Equal (Test-SelfXCopilotOffer -Available $true -Entry 'ActionFailed') $true 'Copilot: offered after a failed action'
+    Assert-Equal (Test-SelfXCopilotOffer -Available $false -Entry 'ActionFailed') $false 'Copilot: not offered after a failed action when Copilot is off, has no valid address or the mode is a terminal server'
+    Assert-Equal (Test-SelfXCopilotOffer -Available $true -Entry 'Status' -Issues 0) $false 'Copilot: not offered on the status page without an error or a warning'
+    Assert-Equal (Test-SelfXCopilotOffer -Available $true -Entry 'Status' -Issues 2) $true 'Copilot: offered on the status page with an error or a warning'
+    Assert-Equal (Test-SelfXCopilotOffer -Available $false -Entry 'Status' -Issues 2) $false 'Copilot: not offered on the status page when Copilot is not available'
+    $hintOn = @(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $true | Where-Object { $_.Uri -eq 'selfx:copilot' })[0]
+    Assert-Equal "$($hintOn.Note)" (Get-SelfXString 'Copilot_Guide_Row_Hint') 'Copilot: with the ticket the row says "quick help before you create a ticket"'
+    $hintOff = @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $true | Where-Object { $_.Uri -eq 'selfx:copilot' })[0]
+    Assert-Equal "$($hintOff.Note)" '' 'Copilot: without the ticket the row has no such hint'
+    Assert-Equal (@(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $true)[0].Uri) 'selfx:ticket' 'Copilot: in the help window the ticket stays first'
+    # The three steps (dialog loaded, never shown). Nothing here starts a process or touches the clipboard.
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXCopilotStep')))
+    $copilotXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="CopilotPage1"') }, $true).Value
+    $dialog = New-SelfXDialog -Title 'Copilot' -Width 640 -ContentXaml $copilotXaml
+    foreach ($name in 'CopilotStep', 'CopilotPage1', 'CopilotPage2', 'CopilotPage3', 'CopilotText', 'CopilotPreview', 'CopilotBack', 'CopilotNext', 'CopilotClose', 'CopilotCopyAgain', 'CopilotReopen', 'CopilotYes', 'CopilotNo', 'CopilotSupport', 'CopilotTrouble', 'CopilotWhat', 'CopilotResult') {
+        Assert-Equal ($dialog.FindName($name) -ne $null) $true "Copilot dialog control $name"
+    }
+    $state = { param($d) (@('CopilotPage1', 'CopilotPage2', 'CopilotPage3', 'CopilotBack', 'CopilotNext') | ForEach-Object { "$($d.FindName($_).Visibility)".Substring(0, 1) }) -join '' }
+    Set-SelfXCopilotStep $dialog 1
+    Assert-Equal (& $state $dialog) 'VCCCV' 'Copilot step 1: description, no Back, Next'
+    Assert-Equal $dialog.FindName('CopilotStep').Text (Get-SelfXString 'Copilot_Guide_Step_Text' 1) 'Copilot step 1: the step is shown'
+    Assert-Equal $dialog.FindName('CopilotNext').Content (Get-SelfXString 'Copilot_Guide_Next_Button') 'Copilot step 1: the button continues'
+    Set-SelfXCopilotStep $dialog 2
+    Assert-Equal (& $state $dialog) 'CVCVV' 'Copilot step 2: check, Back and the button "copy and open"'
+    Assert-Equal $dialog.FindName('CopilotNext').Content (Get-SelfXString 'Copilot_Open_Button') 'Copilot step 2: the button copies and opens Copilot'
+    Set-SelfXCopilotStep $dialog 3
+    Assert-Equal (& $state $dialog) 'CCVCC' 'Copilot step 3: instructions stay open, no Back, no Next'
+    Assert-Equal $dialog.FindName('CopilotNext').IsEnabled $true 'Copilot step 3: nothing closes the dialog by itself'
+    Assert-Equal "$($dialog.FindName('CopilotSupport').Visibility)/$($dialog.FindName('CopilotTrouble').Visibility)/$($dialog.FindName('CopilotWhat').Visibility)" 'Collapsed/Collapsed/Collapsed' 'Copilot: support text and explanations are hidden at first'
+    $dialog.FindName('CopilotText').Text = 'Teams <b>{0}</b> & more'
+    Set-SelfXCopilotStep $dialog 1
+    Assert-Equal $dialog.FindName('CopilotText').Text 'Teams <b>{0}</b> & more' 'Copilot: Back keeps the description'
+    $dialog.Close()
+    $copilotText = Get-FunctionText $gui 'Show-SelfXCopilotDialog'
+    Assert-Equal ($copilotText -match '\.Replace\(|ExpandString|XamlReader\]::(Parse|Load)\(\s*"') $false 'Copilot dialog: no value is put into the XAML (only literal XAML, values through .Text and .Content)'
+    Assert-Equal ($copilotText.Contains('If(-not $Copilot_Available) { return }')) $true 'Copilot dialog: never opens when Copilot is not available (terminal server, switched off, invalid address)'
+    Assert-Equal ($copilotText -match 'Start-Process|Get-Clipboard|GetText|GetDataObject|ContainsText') $false 'Copilot dialog: no process start and no clipboard reading in the dialog itself'
+    Assert-Equal ($copilotText.Contains('If($Description)') -and $copilotText.Contains('Set-SelfXCopilotStep $Dialog 2')) $true 'Copilot dialog: a given description starts at step 2'
+    Assert-Equal ($copilotText.Contains('Show-SelfXTicketDialog -FromCopilot -Description $Text_Box.Text')) $true 'Copilot dialog: "No" opens the ticket with the description offered'
+    $openText = Get-FunctionText $gui 'Open-SelfXCopilot'
+    Assert-Equal ($openText.IndexOf('Test-SelfXCopilotUrl $Copilot_Url') -ge 0 -and $openText.IndexOf('Test-SelfXCopilotUrl $Copilot_Url') -lt $openText.IndexOf('Start-Process $Copilot_Url')) $true 'Copilot: "open again" uses the same address check before the browser starts'
+    Assert-Equal ([regex]::Matches($guiText, 'Start-Process \$Copilot_Url').Count) 1 'Copilot: one place starts the browser, with the checked address only'
+    Assert-Equal ((Get-FunctionText $gui 'Copy-SelfXCopilotText') -match 'Get-Clipboard|GetText|GetDataObject|ContainsText') $false 'Copilot: the text is written to the clipboard, never read from it'
+    $ticketText = Get-FunctionText $gui 'Show-SelfXTicketDialog'
+    Assert-Equal ($ticketText.Contains('-CopilotTried:(') -and $ticketText.Contains("'TicketCopilotTried'")) $true 'Ticket: the note "Copilot Chat was tried" can be switched off'
+    Assert-Equal ($ticketText -match '\.Replace\(|XamlReader\]::(Parse|Load)\(\s*"') $false 'Ticket: the description is put in through .Text only'
+    Assert-Equal ($guiText.Contains("`$InfoBar_Copilot.Add_Click({ Show-SelfXCopilotDialog })") -and $guiText.Contains("`$Btn_StatusCopilot.Add_Click({ Show-SelfXCopilotDialog })")) $true 'Copilot: the two new entry points open the dialog'
+    $failedCalls = [regex]::Matches($guiText, "SetDangerAlert\(\(Get-SelfXString '(Action_Failed_ExitCode_Text|Action_Failed_Text|Action_Timeout_Text)'[^\r\n]*, \`$True\)")
+    Assert-Equal ($failedCalls.Count -ge 7) $true 'Copilot: every failed action offers Copilot in the message bar'
+    Assert-Equal (@([regex]::Matches($guiText, "SetDangerAlert\(\(Get-SelfXString '(Script_Not_Found_Text|Report_Not_Found_Text)'[^\r\n]*, \`$True\)")).Count) 0 'Copilot: a missing script or report is no failed action'
+    # Texts of the steps exist in every language file with the same placeholders as English.
+    $enXml = [xml][IO.File]::ReadAllText("$sources\Languages\en.xml")
+    $guideIds = @($enXml.DocumentElement.UI.ChildNodes | Where-Object { $_.LocalName -like 'Copilot_Guide_*' } | ForEach-Object { $_.LocalName })
+    Assert-Equal ($guideIds.Count -ge 28) $true 'Copilot: the new texts exist in en.xml'
+    foreach ($file in Get-ChildItem "$sources\Languages" -Filter '*.xml') {
+        $langXml = [xml][IO.File]::ReadAllText($file.FullName)
+        foreach ($id in $guideIds) {
+            $node = $langXml.DocumentElement.UI.SelectSingleNode($id)
+            Assert-Equal ($node -ne $null -and $node.InnerText.Trim().Length -gt 0) $true "Copilot: $id exists in $($file.Name)"
+            if ($node) { Assert-Equal (@([regex]::Matches($node.InnerText, '\{\d+\}') | ForEach-Object { $_.Value } | Sort-Object) -join ',') (@([regex]::Matches($enXml.DocumentElement.UI.SelectSingleNode($id).InnerText, '\{\d+\}') | ForEach-Object { $_.Value } | Sort-Object) -join ',') "Copilot: placeholders of $id in $($file.Name)" }
+        }
+    }
+
     # --- TerminalServer_Health and the view of the user (19c) ------------------------------------------------------------------
     Assert-Equal ($guiText.Contains('If(-not $Global:SelfX_View.Health) { return $False }') -and $guiText.IndexOf('If(-not $Global:SelfX_View.Health) { return $False }') -lt $guiText.IndexOf('$Global:Health_PS = [PowerShell]::Create()')) $true 'View: the window asks the service for no device status the user may not see'
     Assert-Equal ($guiText.Contains("-or -not `$Global:SelfX_View.Health) { `$Nav_Status.Visibility = 'Collapsed' }")) $true 'View: the page Device status is hidden'

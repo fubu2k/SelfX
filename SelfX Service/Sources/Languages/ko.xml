@@ -235,6 +235,34 @@ SelfX가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Copilot_Clear_Text>그때까지 다른 내용을 복사하지 않으면 클립보드가 {0}초 후에 비워집니다. 그 전에 텍스트를 붙여 넣으세요.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>클립보드를 비웠습니다. 텍스트를 다시 복사하려면 “복사하고 Copilot 열기”을(를) 선택하세요.</Copilot_Cleared_Text>
 		<Copilot_Error_Text>텍스트를 준비할 수 없습니다: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>{0}/3단계</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>다음</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>뒤로</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>이 텍스트는 잠시 후 직접 Copilot에 전달합니다. SelfX는 아무것도 보내지 않습니다.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot이 브라우저에서 열렸습니다. 다음과 같이 진행하세요.</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>요청이 있으면 회사 계정으로 로그인합니다.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>입력란을 클릭합니다.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Ctrl+V를 누릅니다.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>보내기를 클릭하고 답변을 기다립니다.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>이해하는 단계만 따르세요. 명령을 입력하지 마세요.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>텍스트 다시 복사</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Copilot 다시 열기</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>텍스트가 다시 클립보드에 있습니다.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>도움이 되었나요?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>예, 문제가 해결되었습니다</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>아니요, 티켓 만들기</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>아니요, 지원팀에 문의</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>지원팀에 문의하세요: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>여기서 무슨 일이 일어나나요?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX는 사용자의 설명과 몇 가지 장치 정보를 전달합니다. 이름과 주소는 자리 표시자로 바뀝니다. Copilot은 틀릴 수 있습니다.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>문제가 있을 때 도움말</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot이 열리지 않음: 기본 브라우저를 확인하세요. 텍스트는 아직 클립보드에 있습니다.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot이 로그인을 요구하거나 사용할 수 없음: 회사 계정을 사용하세요. 접근할 수 없으면 티켓을 만드세요.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>붙여넣기가 안 됨: "텍스트 다시 복사"를 선택한 다음 Ctrl+V를 누르세요.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>해결되지 않았나요? Copilot에 문의</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>티켓을 만들기 전의 빠른 도움말입니다.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>티켓에 기록: Copilot Chat을 시도함</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>내 설명 포함</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>설명에 이름, 비밀번호, 고객 데이터를 쓰지 마세요. Copilot은 틀릴 수 있습니다. 이해하지 못하는 명령은 실행하지 마세요.</Copilot_Warning_Text>
 		<Version_Text>버전 {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: 모두 정상</Tray_Tooltip_OK>

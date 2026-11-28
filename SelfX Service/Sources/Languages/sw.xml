@@ -235,6 +235,34 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Copilot_Clear_Text>Ubao wa kunakili utafutwa baada ya sekunde {0} ikiwa hutanakili kitu kingine hadi wakati huo. Bandika maandishi kabla ya hapo.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>Ubao wa kunakili umefutwa. Ili kunakili maandishi tena, chagua “Nakili na ufungue Copilot”.</Copilot_Cleared_Text>
 		<Copilot_Error_Text>Maandishi hayakuweza kuandaliwa: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>Hatua {0} ya 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>Endelea</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>Rudi</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>Hivi punde utapitisha maandishi haya kwa Copilot mwenyewe. SelfX haitumi chochote.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot sasa imefunguliwa kwenye kivinjari chako. Fanya hivi:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>Ingia kwa akaunti ya kampuni yako ukiombwa.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>Bofya kwenye sehemu ya kuingiza.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Bonyeza Ctrl+V.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>Bofya Tuma na subiri jibu.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>Fuata hatua unazozielewa tu. Usiandike amri.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>Nakili maandishi tena</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Fungua Copilot tena</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>Maandishi yako kwenye ubao wa kunakili tena.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>Je, hilo lilisaidia?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>Ndiyo, tatizo limetatuliwa</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>Hapana, fungua tiketi</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>Hapana, wasiliana na usaidizi</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>Tafadhali wasiliana na usaidizi wako: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>Nini kinatokea hapa?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX hukabidhi maelezo yako na taarifa chache za kifaa. Majina na anwani hubadilishwa na vishikilia nafasi. Copilot inaweza kukosea.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>Msaada wakati wa matatizo</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot haifunguki: angalia kivinjari chako chaguomsingi. Maandishi bado yako kwenye ubao wa kunakili.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot inaomba kuingia au haipatikani: tumia akaunti ya kampuni yako. Bila ufikiaji, fungua tiketi.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>Kubandika hakufanyi kazi: chagua "Nakili maandishi tena", kisha bonyeza Ctrl+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Haijatatuliwa? Uliza Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>Msaada wa haraka kabla ya kufungua tiketi.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>Andika kwenye tiketi: Copilot Chat ilijaribiwa</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Jumuisha maelezo yangu</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Usiandike majina, nywila au data za wateja kwenye maelezo. Copilot inaweza kukosea: usitekeleze amri ambazo huzielewi.</Copilot_Warning_Text>
 		<Version_Text>Toleo {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: kila kitu kiko sawa</Tray_Tooltip_OK>
