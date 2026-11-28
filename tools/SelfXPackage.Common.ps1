@@ -60,6 +60,7 @@
     3.1.0    2026-11-28  fubu2k               Code file UserName.ps1 (greeting with the first name)
     3.1.0    2026-11-28  fubu2k               Code file SelfXNative.ps1 and library Native/SelfXNative.dll (Bin\Native, native calls of the window and the
                                               status icon) are part of the package entries and of the required binaries
+    3.1.0    2026-11-28  fubu2k               Code file DiagnosticPayload.ps1 (payload of the on-premises AI interface)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -69,7 +70,7 @@ $script:SelfXConfigFileNames = @('Health_Config.xml', 'Issues_List.xml', 'Networ
 # WinRT/<name>.dll is code too (the set of DLLs is the output of the build) and is matched by a pattern below.
 # A new file of the project has to be added here; the tests fail until it is.
 $script:SelfXCodeFileNames = @(
-    'Audio/SelfXAudio.dll', 'Branding.ps1', 'CopilotClipboard.ps1', 'CopilotFacts.ps1', 'CopilotPrompt.ps1',
+    'Audio/SelfXAudio.dll', 'Branding.ps1', 'CopilotClipboard.ps1', 'CopilotFacts.ps1', 'CopilotPrompt.ps1', 'DiagnosticPayload.ps1',
     'Disturb/SelfXDisturb.dll', 'HealthChecks/Check-Compliance.ps1', 'HealthStatus.ps1', 'Languages/ar.xml', 'Languages/bn.xml',
     'Languages/de.xml', 'Languages/en.xml', 'Languages/es.xml', 'Languages/fa.xml', 'Languages/fr.xml',
     'Languages/hi.xml', 'Languages/id.xml', 'Languages/it.xml', 'Languages/ja.xml', 'Languages/ko.xml',

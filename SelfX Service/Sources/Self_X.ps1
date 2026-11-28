@@ -84,6 +84,9 @@
                                               help for problems and a start at step 2 with a given description. More entry points: message bar after a
                                               failed action and the status page with an error or a warning (Test-SelfXCopilotOffer). Nothing is sent, the
                                               clipboard is not read, the answer of Copilot is not taken over
+    3.1.0    2026-11-28  fubu2k               DiagnosticPayload.ps1 loaded (payload of the on-premises AI interface, no user interface yet); when a
+                                              catalogue action ends, one log line with fixed fields (ACTION-RESULT v1: SID, action ID, result, exit
+                                              code, origin) for the history of the payload
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -176,6 +179,8 @@ $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\Su
 # Optional hand-over to Copilot Chat (functions only, nothing runs when they are loaded)
 . "$Current_Folder\CopilotPrompt.ps1"
 . "$Current_Folder\CopilotFacts.ps1"
+# Payload of the on-premises AI interface (functions only; nothing is sent, the history line is written by Write-SelfXActionRecord)
+. "$Current_Folder\DiagnosticPayload.ps1"
 . "$Current_Folder\CopilotClipboard.ps1"
 # Logging of the window to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1)
 . "$Current_Folder\SelfXLog.ps1"
@@ -1549,6 +1554,7 @@ $UserRun_Timer.Add_Tick({
 			$Run.Process.Dispose()
 			[void]$Global:SelfX_UserRuns.Remove($Run)
 			Write-SelfXLog "User action finished: $($Run.Script), exit code $Code." $(If($Code) { 'Warning' } Else { 'Info' })
+			Write-SelfXActionRecord -ActionId "$($Run.Row.Id)" -Result $(If($Code -eq 0) { 'Success' } Else { 'Failed' }) -ExitCode $Code
 			If(-not @($Global:SelfX_UserRuns.ToArray() | Where-Object { [object]::ReferenceEquals($_.Row, $Run.Row) }).Count) { Set-SelfXActionRunning $Run.Row $False }
 			$msgbar.Clear()
 			If($Code -eq 0) { $msgbar.SetSuccessAlert((Get-SelfXString 'Action_Success_Text' $Run.Name)) }
@@ -1646,6 +1652,7 @@ Function Run_Remediation($rowObj)
 									}
 								Catch
 									{
+										Write-SelfXActionRecord -ActionId "$($rowObj.Id)" -Result Failed
 										$msgbar.Clear()
 										$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($rowObj.Name) ($($_.Exception.Message))"), $True)
 									}
@@ -1793,6 +1800,8 @@ $SvcAction_Timer.Add_Tick({
 	Update-SelfXFixAllButton
 	# The action has ended: start / Fix button back to normal.
 	Set-SelfXActionRunning $Global:SvcAction_Row $False
+	# History line only for catalogue actions (a row with an ID); repairs of the device status have no row.
+	If($Global:SvcAction_Row) { Write-SelfXActionRecord -ActionId "$($Global:SvcAction_Row.Id)" -Result (ConvertTo-SelfXActionRecordResult $Result.Status) -ExitCode $Result.ExitCode }
 	$Global:SvcAction_Row = $null
 	Update-SelfXStatusView
 

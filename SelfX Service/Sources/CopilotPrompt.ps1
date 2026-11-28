@@ -16,6 +16,10 @@
         IP and MAC addresses, GUIDs, SIDs, user profile folders, known device, user and domain names and host
         names are replaced by neutral placeholders (<email>, <ip>, <device>, <server 1>, ...). The same host name
         gets the same placeholder inside one prompt. No mapping is stored.
+      - Secrets are always removed (Remove-SelfXSecretValues, Remove-SelfXLongTokens): JSON Web Tokens, values of
+        password=, pwd=, secret=, token=, apikey= and similar keys (also in connection strings), Authorization
+        headers, PEM blocks and runs of 40 or more Base64 or hex characters become <secret>. The same rules are used
+        by the payload of the on-premises AI interface (DiagnosticPayload.ps1).
       - The facts block is fenced with BEGIN DATA / END DATA and the instructions say that it contains data only.
         The markers (and the placeholder {DATA}) are removed from all texts, so a text cannot close the block.
       - The length of the prompt is limited (default 6000 characters). Details are shortened first, status names
@@ -42,13 +46,14 @@
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 2.8.12
+    Version : 3.1.0
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     2.8.9    2026-11-22  fubu2k               Initial version: prompt builder with cleaning, placeholders, length limit and URL check (no user interface yet)
     2.8.12   2026-11-22  fubu2k               A template passed in (language files) is used only with exactly one {DATA} and at most 3000 characters, otherwise the built-in text
+    3.1.0    2026-11-28  fubu2k               Secret filter in ConvertTo-SelfXCopilotText (shared with DiagnosticPayload.ps1); texts without secrets are unchanged
 #>
 
 # File extensions that are not host names ("setup.exe", "report.txt").
@@ -66,6 +71,35 @@ function Get-SelfXCopilotHostPlaceholder {
 		$Script:SelfXCopilotMap[$key] = '<server {0}>' -f ($Script:SelfXCopilotMap.Count + 1)
 	}
 	return $Script:SelfXCopilotMap[$key]
+}
+
+function Remove-SelfXSecretValues {
+	<#
+	.SYNOPSIS
+	    Replaces secrets that have a recognisable shape by <secret>: JSON Web Tokens, values of password=, pwd=,
+	    secret=, token=, apikey= and similar keys (also in connection strings), Authorization headers and PEM blocks.
+	    The name of a key stays ("password=<secret>"). Runs before the other placeholders, so a token is never
+	    turned into a host name placeholder.
+	#>
+	param([AllowNull()][AllowEmptyString()][string]$Text)
+	if ([string]::IsNullOrEmpty($Text)) { return '' }
+	$options = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::Singleline
+	$text = [regex]::Replace($Text, '-----BEGIN[ A-Z0-9]{0,40}-----.*?(?:-----END[ A-Z0-9]{0,40}-----|\z)', '<secret>', $options)
+	$text = [regex]::Replace($text, '\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*', '<secret>')
+	$text = [regex]::Replace($text, '\bAuthorization\s*:\s*(?:(?:Bearer|Basic|Negotiate|NTLM|Digest)\s+)?[^\s,;]+', 'Authorization: <secret>', $options)
+	$text = [regex]::Replace($text, '\b(password|passwd|pwd|secret|client_secret|token|access_token|refresh_token|id_token|apikey|api_key|api-key|sharedaccesskey|accountkey)(\s*[=:]\s*)("[^"]*"|''[^'']*''|[^\s;,&]+)', '$1$2<secret>', $options)
+	return $text
+}
+
+function Remove-SelfXLongTokens {
+	<#
+	.SYNOPSIS
+	    Replaces runs of 40 or more Base64, Base64url or hex characters that contain a digit by <secret> (keys,
+	    hashes, tokens without a key name). Runs after the other placeholders, so GUIDs and SIDs keep <id>.
+	#>
+	param([AllowNull()][AllowEmptyString()][string]$Text)
+	if ([string]::IsNullOrEmpty($Text)) { return '' }
+	return [regex]::Replace($Text, '(?<![A-Za-z0-9+/_=-])(?=[A-Za-z+/_-]*[0-9])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_=-])', '<secret>')
 }
 
 function ConvertTo-SelfXCopilotText {
@@ -93,6 +127,8 @@ function ConvertTo-SelfXCopilotText {
 	# The markers of the data block and the placeholder of the template must not appear in a text.
 	$text = [regex]::Replace($text, '\b(?:BEGIN|END)\s+DATA\b', '[removed]', $options)
 	$text = $text.Replace('{DATA}', '[removed]')
+	# Secrets with a recognisable shape first (before an address or host name placeholder could split them).
+	$text = Remove-SelfXSecretValues $text
 
 	$text = [regex]::Replace($text, '\b(?:https?|ftp|file)://[^\s<>"'']+', '<url>', $options)
 	$text = [regex]::Replace($text, '\\\\[A-Za-z0-9._$-]+(?:\\[^\s\\<>"|]+)*', '<share>')
@@ -134,6 +170,8 @@ function ConvertTo-SelfXCopilotText {
 		$text = [regex]::Replace($text, '(?<![A-Za-z0-9])' + [regex]::Escape($item.Name) + '(?![A-Za-z0-9])', $item.Token, $options)
 	}
 
+	# Long keys and tokens without a key name last, after GUIDs and SIDs got their placeholders.
+	$text = Remove-SelfXLongTokens $text
 	if ($text.Length -gt $MaxLength) { $text = $text.Substring(0, $MaxLength).TrimEnd() }
 	return $text
 }
