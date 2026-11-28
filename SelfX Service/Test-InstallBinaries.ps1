@@ -521,7 +521,7 @@ else {
 		Assert-Equal $installText.Contains($expected) $true "Install.ps1 contains: $expected"
 	}
 	Assert-Equal ($installText -match '\[xml\]\(Get-Content') $false 'Install.ps1 reads no XML with [xml] (DTD processing is prohibited explicitly)'
-	Assert-Equal ($installText.Contains('''\\(App\\)?SelfX_Tray\.ps1''')) $true 'Install.ps1 closes status icons of both layouts'
+	Assert-Equal ($installText.Contains('''\\(App\\)?(Self_X|SelfX_Tray)\.ps1''')) $true 'Install.ps1 closes windows and status icons of both layouts'
 	$trayPattern = [regex]::Escape('C:\Program Files\SelfX') + '\\(App\\)?SelfX_Tray\.ps1'
 	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfX\SelfX_Tray.ps1"' -match $trayPattern) $true 'tray pattern: old layout'
 	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfX\App\SelfX_Tray.ps1"' -match $trayPattern) $true 'tray pattern: new layout'
