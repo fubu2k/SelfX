@@ -59,7 +59,7 @@ function Get-JsonMemberNames {
     param($Object)
     $names = New-Object System.Collections.Generic.List[string]
     foreach ($property in $Object.PSObject.Properties) { if ($property.MemberType -eq 'NoteProperty') { $names.Add($property.Name) } }
-    return , $names
+    return $names.ToArray()
 }
 function Get-JsonKind {
     param($Value)
@@ -68,7 +68,7 @@ function Get-JsonKind {
     if ($Value -is [string]) { return 'string' }
     if ($Value -is [System.Management.Automation.PSCustomObject]) { return 'object' }
     if ($Value -is [System.Collections.IList]) { return 'array' }
-    if ($Value -is [int] -or $Value -is [long] -or $Value.GetType().FullName -eq 'System.Numerics.BigInteger' -or $Value -is [byte] -or $Value -is [short]) { return 'integer' }
+    if ($Value -is [int] -or $Value -is [long] -or $Value.GetType().FullName -eq 'System.Numerics.BigInteger' -or $Value -is [byte] -or $Value -is [int16]) { return 'integer' }
     if ($Value -is [double] -or $Value -is [decimal] -or $Value -is [single]) {
         if ([math]::Floor([double]$Value) -eq [double]$Value) { return 'integer' }
         return 'number'
