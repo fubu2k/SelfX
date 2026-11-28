@@ -7,5 +7,5 @@
 SelfX Service/Service/Projects/**/obj/
 SelfX Service/Service/Projects/**/bin/
 
-# Offline build: the package cache of the build (tools\Build-SelfXBinaries.ps1 recreates it from offline-feed for every build)
+# The package cache of the build (tools\Build-SelfXBinaries.ps1 creates it fresh for every build, so every package is downloaded and its signature checked)
 /.nuget-cache/
