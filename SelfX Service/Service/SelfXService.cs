@@ -158,6 +158,9 @@ Notes:
                                               check is not OK (and that is no System action of the catalog) only while the status cache of the last 60
                                               minutes lists that row as not OK (answer ERROR NotNeeded otherwise; administrators are not restricted).
                                               HEALTH without a filter is answered from a status cache of the last 60 seconds instead of a new run
+    3.1.0    2026-11-28  fubu2k               SafeTree lists every folder through its open handle (GetFileInformationByHandleEx, FileFullDirectoryInfo)
+                                              and opens every entry relative to that handle (NtCreateFile with RootDirectory, FILE_OPEN_REPARSE_POINT)
+                                              instead of by a path string; the check of the final path stays as a second guard
 */
 
 using System;
@@ -3973,9 +3976,35 @@ namespace SelfX
         const uint DISPOSITION_DELETE_POSIX_IGNORE_READONLY = 0x13;
         const int ERROR_FILE_NOT_FOUND = 2;
         const int ERROR_PATH_NOT_FOUND = 3;
+        const int ERROR_ACCESS_DENIED = 5;
+        const int ERROR_SHARING_VIOLATION = 32;
         const int ERROR_DIR_NOT_EMPTY = 145;
         // Reported for an entry whose handle names another path than expected (a parent folder became a link after it was opened).
         const int ERROR_CANT_RESOLVE_FILENAME = 1921;
+        // Entries below the root are listed through the handle of their folder and opened relative to that handle (NtCreateFile with
+        // RootDirectory), never by a path string: a folder that becomes a link after it was opened then yields nothing outside.
+        const uint FILE_LIST_DIRECTORY = 0x00000001;
+        const uint SYNCHRONIZE = 0x00100000;
+        const uint FILE_OPEN = 1;
+        const uint FILE_DIRECTORY_FILE = 0x00000001;
+        const uint FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020;
+        const uint FILE_OPEN_FOR_BACKUP_INTENT = 0x00004000;
+        const uint FILE_OPEN_REPARSE_POINT_OPTION = 0x00200000;
+        const int FileFullDirectoryInfo = 14;
+        const int FileFullDirectoryRestartInfo = 15;
+        const int ERROR_INVALID_DATA = 13;
+        const int ERROR_NO_MORE_FILES = 18;
+        const int ERROR_INVALID_NAME = 123;
+        // Reported for an entry whose type changed between listing and opening (a file became a folder): it is not entered.
+        const int ERROR_DIRECTORY = 267;
+        // One component of a local path (NTFS: 255 UTF-16 units). A longer or empty name, or one with a separator, is refused.
+        const int MaxNameLength = 255;
+        // Buffer for one call of GetFileInformationByHandleEx(FileFullDirectoryInfo); the listing repeats until ERROR_NO_MORE_FILES.
+        const int ListBufferSize = 65536;
+        // Offsets in FILE_FULL_DIR_INFO (winbase.h): NextEntryOffset 0, FileAttributes 56, FileNameLength 60, FileName 68.
+        const int DirInfoAttributes = 56;
+        const int DirInfoNameLength = 60;
+        const int DirInfoName = 68;
 
         [StructLayout(LayoutKind.Sequential)]
         struct FILE_ATTRIBUTE_TAG_INFO { public uint FileAttributes; public uint ReparseTag; }
@@ -4008,6 +4037,26 @@ namespace SelfX
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         static extern uint GetFinalPathNameByHandleW(SafeFileHandle handle, StringBuilder path, uint size, uint flags);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool GetFileInformationByHandleEx(SafeFileHandle handle, int infoClass, IntPtr buffer, uint size);
+
+        // UNICODE_STRING, OBJECT_ATTRIBUTES and IO_STATUS_BLOCK of NtCreateFile (winternl.h); Length and MaximumLength in bytes.
+        [StructLayout(LayoutKind.Sequential)]
+        struct UNICODE_STRING { public ushort Length; public ushort MaximumLength; public IntPtr Buffer; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct OBJECT_ATTRIBUTES { public int Length; public IntPtr RootDirectory; public IntPtr ObjectName; public uint Attributes; public IntPtr SecurityDescriptor; public IntPtr SecurityQualityOfService; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct IO_STATUS_BLOCK { public IntPtr Status; public UIntPtr Information; }
+
+        [DllImport("ntdll.dll", ExactSpelling = true)]
+        static extern int NtCreateFile(out IntPtr handle, uint access, ref OBJECT_ATTRIBUTES attributes, out IO_STATUS_BLOCK status, IntPtr allocationSize,
+            uint fileAttributes, uint share, uint disposition, uint options, IntPtr eaBuffer, uint eaLength);
+
+        [DllImport("ntdll.dll", ExactSpelling = true)]
+        static extern int RtlNtStatusToDosError(int status);
 
         [DllImport("advapi32.dll")]
         static extern uint GetSecurityInfo(SafeFileHandle handle, int objectType, uint info, out IntPtr owner, out IntPtr group, out IntPtr dacl, out IntPtr sacl, out IntPtr descriptor);
@@ -4062,14 +4111,105 @@ namespace SelfX
             return string.Equals(builder.ToString().TrimEnd('\\'), Extended(fullPath).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
         }
 
-        // Opens an entry below an open folder by its path and keeps the handle only when it names exactly that path. The owner of
-        // an empty folder can turn it into a junction in place while the folder is open here (the open handle blocks renaming and
-        // deleting, not FSCTL_SET_REPARSE_POINT), and FILE_FLAG_OPEN_REPARSE_POINT only covers the last part of a path: the
-        // entries listed or opened through that folder then lie elsewhere. Such an entry is never deleted and never entered.
-        static SafeFileHandle OpenExact(string path, uint access, out bool redirected)
+        sealed class Entry
         {
+            public string Name;
+            public uint Attributes;
+        }
+
+        // A plain name of one directory entry: not empty, at most MaxNameLength, no separator, no colon and no control character.
+        static bool IsPlainName(string name)
+        {
+            if (string.IsNullOrEmpty(name) || name.Length > MaxNameLength) return false;
+            foreach (char c in name) { if (c == '\\' || c == '/' || c == ':' || c < ' ') return false; }
+            return name != "." && name != "..";
+        }
+
+        // Lists the entries of the folder behind the handle (opened with FILE_LIST_DIRECTORY): what the folder object holds, not what
+        // a path names now. "." and ".." are skipped; a malformed record or name stops the listing (fail closed).
+        static bool ListChildren(SafeFileHandle folder, List<Entry> entries, out int error)
+        {
+            error = 0;
+            IntPtr buffer = Marshal.AllocHGlobal(ListBufferSize);
+            try
+            {
+                int infoClass = FileFullDirectoryRestartInfo;
+                while (true)
+                {
+                    if (!GetFileInformationByHandleEx(folder, infoClass, buffer, (uint)ListBufferSize))
+                    {
+                        error = Marshal.GetLastWin32Error();
+                        if (error == ERROR_NO_MORE_FILES) { error = 0; return true; }
+                        return false;
+                    }
+                    infoClass = FileFullDirectoryInfo;
+                    int offset = 0;
+                    while (true)
+                    {
+                        if (offset + DirInfoName > ListBufferSize) { error = ERROR_INVALID_DATA; return false; }
+                        IntPtr record = IntPtr.Add(buffer, offset);
+                        int next = Marshal.ReadInt32(record, 0);
+                        uint attributes = unchecked((uint)Marshal.ReadInt32(record, DirInfoAttributes));
+                        int nameBytes = Marshal.ReadInt32(record, DirInfoNameLength);
+                        if (nameBytes <= 0 || nameBytes % 2 != 0 || offset + DirInfoName + nameBytes > ListBufferSize) { error = ERROR_INVALID_DATA; return false; }
+                        string name = Marshal.PtrToStringUni(IntPtr.Add(record, DirInfoName), nameBytes / 2);
+                        if (name != "." && name != "..")
+                        {
+                            if (!IsPlainName(name)) { error = ERROR_INVALID_NAME; return false; }
+                            entries.Add(new Entry { Name = name, Attributes = attributes });
+                        }
+                        if (next == 0) break;
+                        if (next < DirInfoName || next % 8 != 0 || offset + next >= ListBufferSize) { error = ERROR_INVALID_DATA; return false; }
+                        offset += next;
+                    }
+                }
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
+
+        // Opens one entry relative to the open handle of its folder (NtCreateFile with RootDirectory), without following a link in the
+        // entry itself (FILE_OPEN_REPARSE_POINT) and for backup intent like CreateFile with FILE_FLAG_BACKUP_SEMANTICS. Synchronous
+        // handle, so a folder can be listed through it. error is a Windows error code.
+        static SafeFileHandle OpenRelative(SafeFileHandle folder, string name, uint access, uint options, out int error)
+        {
+            error = 0;
+            IntPtr nameBuffer = Marshal.StringToHGlobalUni(name);
+            bool added = false;
+            try
+            {
+                folder.DangerousAddRef(ref added);
+                UNICODE_STRING objectName = new UNICODE_STRING { Length = (ushort)(name.Length * 2), MaximumLength = (ushort)(name.Length * 2 + 2), Buffer = nameBuffer };
+                IntPtr namePointer = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(UNICODE_STRING)));
+                try
+                {
+                    Marshal.StructureToPtr(objectName, namePointer, false);
+                    // No OBJ_CASE_INSENSITIVE: the exact name from the listing is opened, also in a case-sensitive folder.
+                    OBJECT_ATTRIBUTES attributes = new OBJECT_ATTRIBUTES { Length = Marshal.SizeOf(typeof(OBJECT_ATTRIBUTES)), RootDirectory = folder.DangerousGetHandle(), ObjectName = namePointer };
+                    IntPtr raw;
+                    IO_STATUS_BLOCK status;
+                    int result = NtCreateFile(out raw, access | SYNCHRONIZE, ref attributes, out status, IntPtr.Zero, 0, SHARE_READ_WRITE, FILE_OPEN,
+                        options | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_FOR_BACKUP_INTENT | FILE_OPEN_REPARSE_POINT_OPTION, IntPtr.Zero, 0);
+                    if (result < 0) { error = RtlNtStatusToDosError(result); return new SafeFileHandle(IntPtr.Zero, false); }
+                    return new SafeFileHandle(raw, true);
+                }
+                finally { Marshal.FreeHGlobal(namePointer); }
+            }
+            finally
+            {
+                if (added) folder.DangerousRelease();
+                Marshal.FreeHGlobal(nameBuffer);
+            }
+        }
+
+        // Opens a listed entry relative to its folder. A real folder of the listing is opened as a folder and with FILE_LIST_DIRECTORY
+        // (listable); anything else without, so a file in use keeps the sharing rules of before. The handle is kept only when it names
+        // exactly parent path + name (defense in depth: the relative open already ignores what the parent path names now).
+        static SafeFileHandle OpenChild(SafeFileHandle folder, string folderPath, Entry entry, uint access, out string path, out bool listable, out bool redirected, out int error)
+        {
+            path = folderPath + "\\" + entry.Name;
             redirected = false;
-            SafeFileHandle handle = Open(path, access);
+            listable = (entry.Attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && (entry.Attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0;
+            SafeFileHandle handle = OpenRelative(folder, entry.Name, access | (listable ? FILE_LIST_DIRECTORY : 0), listable ? FILE_DIRECTORY_FILE : 0, out error);
             if (handle.IsInvalid || PathMatches(handle, path)) return handle;
             redirected = true;
             handle.Dispose();
@@ -4086,32 +4226,24 @@ namespace SelfX
             return false;
         }
 
-        static List<string> Children(string folder)
-        {
-            // Without the \\?\ prefix, which Extended() adds again for every call.
-            List<string> list = new List<string>();
-            foreach (string entry in Directory.EnumerateFileSystemEntries(Extended(folder)))
-            {
-                list.Add(entry.StartsWith(@"\\?\", StringComparison.Ordinal) ? entry.Substring(4) : entry);
-            }
-            return list;
-        }
-
-        // Deletes the object behind the open handle: a link or file directly, a folder after its content.
-        static void RemoveOpen(SafeFileHandle handle, string path, Result result)
+        // Deletes the object behind the open handle: a link or file directly, a folder after its content. list is a handle of the same
+        // object with FILE_LIST_DIRECTORY, or null when the entry was not listed as a folder.
+        static void RemoveOpen(SafeFileHandle handle, SafeFileHandle list, string path, Result result)
         {
             uint attributes;
             int error;
             if (!GetAttributes(handle, out attributes)) { result.Fail(path, Marshal.GetLastWin32Error()); return; }
             bool isFolder = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && (attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0;
+            // A file of the listing that is a folder now is not entered (its type changed meanwhile).
+            if (isFolder && list == null) { result.Fail(path, ERROR_DIRECTORY); return; }
             for (int attempt = 0; attempt < 5; attempt++)
             {
                 if (isFolder)
                 {
-                    List<string> children;
-                    try { children = Children(path); }
-                    catch (Exception) { result.Fail(path, 0); return; }
-                    foreach (string child in children) RemoveEntry(child, result);
+                    List<Entry> children = new List<Entry>();
+                    int listError;
+                    if (!ListChildren(list, children, out listError)) { result.Fail(path, listError); return; }
+                    foreach (Entry child in children) RemoveEntry(list, path, child, result);
                 }
                 if (DeleteByHandle(handle, out error)) return;
                 // Someone added entries meanwhile: go through the folder again (bounded).
@@ -4120,37 +4252,40 @@ namespace SelfX
             result.Fail(path, ERROR_DIR_NOT_EMPTY);
         }
 
-        static void RemoveEntry(string path, Result result)
+        static void RemoveEntry(SafeFileHandle folder, string folderPath, Entry entry, Result result)
         {
-            bool redirected;
-            using (SafeFileHandle handle = OpenExact(path, DELETE | FILE_READ_ATTRIBUTES, out redirected))
+            string path;
+            bool listable, redirected;
+            int error;
+            using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | FILE_READ_ATTRIBUTES, out path, out listable, out redirected, out error))
             {
                 if (redirected) { result.Fail(path, ERROR_CANT_RESOLVE_FILENAME); return; }
                 if (handle.IsInvalid)
                 {
-                    int error = Marshal.GetLastWin32Error();
                     if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND) result.Fail(path, error);
                     return;
                 }
-                RemoveOpen(handle, path, result);
+                RemoveOpen(handle, listable ? handle : null, path, result);
             }
         }
 
-        // Folders and files that belong to a trusted owner are kept; links and entries of other owners are deleted.
-        static void CleanFolder(string folder, HashSet<string> trusted, string skipFolder, Result result)
+        // Folders and files that belong to a trusted owner are kept; links and entries of other owners are deleted. folder is a handle
+        // of folderPath with FILE_LIST_DIRECTORY.
+        static void CleanFolder(SafeFileHandle folder, string folderPath, HashSet<string> trusted, string skipFolder, Result result)
         {
-            List<string> children;
-            try { children = Children(folder); }
-            catch (Exception) { result.Fail(folder, 0); return; }
-            foreach (string child in children)
+            List<Entry> children = new List<Entry>();
+            int listError;
+            if (!ListChildren(folder, children, out listError)) { result.Fail(folderPath, listError); return; }
+            foreach (Entry entry in children)
             {
-                bool redirected;
-                using (SafeFileHandle handle = OpenExact(child, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES, out redirected))
+                string child;
+                bool listable, redirected;
+                int error;
+                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error))
                 {
                     if (redirected) { result.Fail(child, ERROR_CANT_RESOLVE_FILENAME); continue; }
                     if (handle.IsInvalid)
                     {
-                        int error = Marshal.GetLastWin32Error();
                         if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND) result.Fail(child, error);
                         continue;
                     }
@@ -4158,10 +4293,11 @@ namespace SelfX
                     if (!GetAttributes(handle, out attributes)) { result.Fail(child, Marshal.GetLastWin32Error()); continue; }
                     string owner = GetOwnerSid(handle);
                     bool isLink = (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
-                    if (isLink || owner == null || !trusted.Contains(owner)) { RemoveOpen(handle, child, result); continue; }
+                    if (isLink || owner == null || !trusted.Contains(owner)) { RemoveOpen(handle, listable ? handle : null, child, result); continue; }
                     if ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && !string.Equals(child.TrimEnd('\\'), skipFolder, StringComparison.OrdinalIgnoreCase))
                     {
-                        CleanFolder(child, trusted, skipFolder, result);
+                        if (!listable) { result.Fail(child, ERROR_DIRECTORY); continue; }
+                        CleanFolder(handle, child, trusted, skipFolder, result);
                     }
                 }
             }
@@ -4198,22 +4334,24 @@ namespace SelfX
 
         // Deletes every entry below the (open) folder whose newest time is before the cutoff. A link is deleted itself and never
         // followed; a real folder is held open while its content is processed and is deleted afterwards when it is old and empty.
-        // An entry that is in use or denied is kept and counted: that is normal in Windows\Temp and not an error.
-        static void CleanOld(string folder, DateTime cutoff, int depth, OldResult result)
+        // An entry that is in use or denied is kept and counted: that is normal in Windows\Temp and not an error. folder is a handle
+        // of folderPath with FILE_LIST_DIRECTORY.
+        static void CleanOld(SafeFileHandle folder, string folderPath, DateTime cutoff, int depth, OldResult result)
         {
             if (depth > CleanOldMaxDepth) { result.Kept++; return; }
-            List<string> children;
-            try { children = Children(folder); }
-            catch (Exception) { result.Kept++; return; }
-            foreach (string child in children)
+            List<Entry> children = new List<Entry>();
+            int listError;
+            if (!ListChildren(folder, children, out listError)) { result.Kept++; return; }
+            foreach (Entry entry in children)
             {
-                bool redirected;
-                using (SafeFileHandle handle = OpenExact(child, DELETE | FILE_READ_ATTRIBUTES, out redirected))
+                string child;
+                bool listable, redirected;
+                int error;
+                using (SafeFileHandle handle = OpenChild(folder, folderPath, entry, DELETE | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error))
                 {
                     if (redirected) { result.Kept++; continue; }
                     if (handle.IsInvalid)
                     {
-                        int error = Marshal.GetLastWin32Error();
                         if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND) result.Kept++;
                         continue;
                     }
@@ -4225,7 +4363,8 @@ namespace SelfX
                     bool old = newest < cutoff;
                     if (isFolder)
                     {
-                        CleanOld(child, cutoff, depth + 1, result);
+                        if (!listable) { result.Kept++; continue; }
+                        CleanOld(handle, child, cutoff, depth + 1, result);
                         if (!old) continue;
                         // Fails with ERROR_DIR_NOT_EMPTY when a newer entry is left: the folder then stays.
                         int folderError;
@@ -4290,7 +4429,7 @@ namespace SelfX
             OldResult result = new OldResult();
             try
             {
-                using (SafeFileHandle handle = Open(root, FILE_READ_ATTRIBUTES))
+                using (SafeFileHandle handle = Open(root, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
                 {
                     uint attributes;
                     if (handle.IsInvalid)
@@ -4307,7 +4446,7 @@ namespace SelfX
                         return 1;
                     }
                     // The root stays open (no share-delete) until the end, so it cannot be renamed or replaced by a link meanwhile.
-                    CleanOld(root, DateTime.UtcNow.AddDays(-days), 0, result);
+                    CleanOld(handle, root, DateTime.UtcNow.AddDays(-days), 0, result);
                 }
             }
             catch (Exception ex)
@@ -4337,16 +4476,27 @@ namespace SelfX
             {
                 if (mode == "removetree")
                 {
-                    using (SafeFileHandle handle = Open(full, DELETE | FILE_READ_ATTRIBUTES))
+                    // The root is opened with FILE_LIST_DIRECTORY, so a folder can be listed through this handle. A file that denies
+                    // reading (sharing or rights) is opened again without it, as before: it is then deleted itself, a folder is not entered.
+                    bool listable = true;
+                    SafeFileHandle opened = Open(full, DELETE | FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY);
+                    int firstError = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+                    if (firstError == ERROR_SHARING_VIOLATION || firstError == ERROR_ACCESS_DENIED)
+                    {
+                        opened.Dispose();
+                        listable = false;
+                        opened = Open(full, DELETE | FILE_READ_ATTRIBUTES);
+                    }
+                    using (SafeFileHandle handle = opened)
                     {
                         if (handle.IsInvalid)
                         {
-                            int error = Marshal.GetLastWin32Error();
+                            int error = listable ? firstError : Marshal.GetLastWin32Error();
                             if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) { Console.WriteLine("SELFX-SAFEDELETE-OK"); return 0; }
                             result.Fail(full, error);
                         }
                         else if (!PathMatches(handle, full)) { Console.WriteLine("SELFX-SAFEDELETE-ERROR: a link lies in the path of " + full); return 1; }
-                        else RemoveOpen(handle, full, result);
+                        else RemoveOpen(handle, listable ? handle : null, full, result);
                     }
                 }
                 else
@@ -4363,7 +4513,7 @@ namespace SelfX
                         if (skipRelative.Contains("..") || Path.IsPathRooted(skipRelative)) { Console.WriteLine("SELFX-SAFEDELETE-ERROR: invalid /skip:."); return 2; }
                         skip = Path.GetFullPath(Path.Combine(full, skipRelative)).TrimEnd('\\');
                     }
-                    using (SafeFileHandle handle = Open(full, FILE_READ_ATTRIBUTES))
+                    using (SafeFileHandle handle = Open(full, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
                     {
                         uint attributes;
                         if (handle.IsInvalid) { result.Fail(full, Marshal.GetLastWin32Error()); }
@@ -4373,7 +4523,7 @@ namespace SelfX
                             Console.WriteLine("SELFX-SAFEDELETE-ERROR: " + full + " is not a real folder.");
                             return 1;
                         }
-                        else CleanFolder(full, trusted, skip, result);
+                        else CleanFolder(handle, full, trusted, skip, result);
                     }
                 }
             }
