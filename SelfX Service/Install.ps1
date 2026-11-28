@@ -7,7 +7,8 @@
     Requires Windows 11 25H2 (build 26200) or newer, or Windows Server 2022 or 2025 with Desktop Experience (build 20348 or newer;
     there SelfX works as on a terminal server). On older builds, on Server Core, on a domain controller and on Windows Enterprise
     multi-session it stops before anything is changed.
-    Stops and deletes an existing SelfXService, deletes the entire content of InstallFolder
+    Stops and deletes an existing SelfXService, closes open SelfX windows and status icons of all users (they keep
+    App\Native\SelfXNative.dll loaded), deletes the entire content of InstallFolder
     (default ProgramFiles\SelfX; the folder itself is kept because an open SelfX window or
     status icon may use it as working directory, locked files are retried for 20 seconds),
     copies App (code) and Config (configuration) of the package into InstallFolder\App and InstallFolder\Config, puts
@@ -110,7 +111,8 @@
     3.1.0    2026-11-28  fubu2k               New library Disturb\SelfXDisturb.dll (state of the notification area): expected, checked and installed like
                                               Audio\SelfXAudio.dll
     3.1.0    2026-11-28  fubu2k               New library Native\SelfXNative.dll (native calls of the window and the status icon): expected, checked and
-                                              installed like Disturb\SelfXDisturb.dll
+                                              installed like Disturb\SelfXDisturb.dll. Before the payload is replaced, open SelfX windows are closed
+                                              too (like the status icons and like Uninstall.ps1), because they keep the library loaded
     3.1.0    2026-11-28  fubu2k               Trust mode Signature: Detection.ps1 at the top of the package needs no embedded signature (exactly this one
                                               path, Test-SelfXUnsignedPackageFile); a full package still covers it with SelfX.Code.cat
     3.1.0    2026-11-28  fubu2k               Own event log SelfX (Applications and Services Logs) with the source SelfXService, 20 MB, oldest entries
@@ -1535,16 +1537,20 @@ Try
 		For($i = 0; ($i -lt 30) -and (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
 	}
 
-	# Close running status icons of all users; the new version is started again at the end.
-	# Old layout (SelfX_Tray.ps1 directly in the install folder) and new layout (App\SelfX_Tray.ps1).
-	$TrayPattern = [regex]::Escape($InstallFolder.TrimEnd('\')) + '\\(App\\)?SelfX_Tray\.ps1'
-	$TrayProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
-		Where-Object { ($_.ProcessId -ne $PID) -and ("$($_.CommandLine)" -match $TrayPattern) })
-	ForEach($Process in $TrayProcesses)
+	# Close running status icons and SelfX windows of all users (same rule as Uninstall.ps1): both keep App\Native\SelfXNative.dll
+	# loaded, and Windows does not delete a loaded library, so the folder App could not be replaced. The status icon is started again
+	# at the end; a running SYSTEM action of the service is a process of its own and is not affected.
+	# Old layout (scripts directly in the install folder) and new layout (App\Self_X.ps1, App\SelfX_Tray.ps1).
+	$SelfXPattern = [regex]::Escape($InstallFolder.TrimEnd('\')) + '\\(App\\)?(Self_X|SelfX_Tray)\.ps1'
+	$SelfXProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
+		Where-Object { ($_.ProcessId -ne $PID) -and ("$($_.CommandLine)" -match $SelfXPattern) })
+	ForEach($Process in $SelfXProcesses)
 	{
 		Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
-		Write-Output "Closed status icon process $($Process.ProcessId)."
+		Write-Output "Closed SelfX process $($Process.ProcessId) (window or status icon)."
 	}
+	# The loaded libraries are released when the processes have ended.
+	If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
 
 	# Replace the complete payload so old scripts cannot survive a package upgrade (also an installation in the old layout).
 	Clear-SelfXInstallFolder -InstallFolder $InstallFolder

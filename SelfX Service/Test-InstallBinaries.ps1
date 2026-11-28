@@ -39,7 +39,8 @@
     3.1.0    2026-11-28  fubu2k               Windows check: Windows 11 25H2 and Windows Server 2022/2025 with Desktop Experience are accepted; Server Core,
                                               a domain controller, Windows Enterprise multi-session and unreadable values are refused
     3.1.0    2026-11-28  fubu2k               Disturb library (Disturb/SelfXDisturb.dll) in the fake package, the layout test and its refusal cases.
-    3.1.0    2026-11-28  fubu2k               Native library (Native/SelfXNative.dll) in the fake package, the layout test and its refusal cases.
+    3.1.0    2026-11-28  fubu2k               Native library (Native/SelfXNative.dll) in the fake package, the layout test and its refusal cases;
+                                              Install.ps1 closes SelfX windows and status icons before the folder is emptied.
     3.1.0    2026-11-28  fubu2k               Trust mode Signature: Detection.ps1 at the top without a signature is accepted (and still covered by
                                               SelfX.Code.cat); a Detection.ps1 elsewhere and files with similar names are refused
     3.1.0    2026-11-28  fubu2k               Event log SelfX: new installation, move of the source out of the Application log, existing log, failures
@@ -121,6 +122,9 @@ $eventAt = $installText.IndexOf('"Windows event log: " + (Initialize-SelfXEventL
 Assert-Equal ($eventAt -gt $installText.IndexOf("& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') delete `$ServiceName") -and $eventAt -lt $installText.IndexOf('New-Service -Name $ServiceName')) $true 'Event log: Install.ps1 prepares the log after the old service is removed and before the new one is registered'
 # SYSTEM starts the tools of Windows by their full path, never through a search of PATH.
 Assert-Equal ([regex]::IsMatch($installText, '(?m)^[^#\r\n]*&\s*(sc|icacls)\.exe\b')) $false 'Install.ps1 starts sc.exe and icacls.exe with their full path'
+# An open window and the status icon keep App\Native\SelfXNative.dll loaded: both are closed before the payload is replaced (as in Uninstall.ps1).
+$closeAt = $installText.IndexOf("'\\(App\\)?(Self_X|SelfX_Tray)\.ps1'")
+Assert-Equal ($closeAt -gt 0 -and $closeAt -lt $installText.IndexOf('Clear-SelfXInstallFolder -InstallFolder $InstallFolder')) $true 'Install.ps1 closes SelfX windows and status icons before the install folder is emptied'
 
 $root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXInstallBinariesTest_' + [guid]::NewGuid().ToString('N'))
 $package = Join-Path $root 'package'
