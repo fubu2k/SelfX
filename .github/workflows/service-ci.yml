@@ -321,6 +321,36 @@ jobs:
           "State: $state"
           if ($state -isnot [int] -or $state -lt 0 -or $state -gt 7) { throw "Unexpected state '$state'." }
 
+      - name: SelfXNative.dll loads in PowerShell 7 (native calls of the window and the status icon)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service\Bin\Native'
+          Get-ChildItem -LiteralPath $folder | Format-Table Name, Length
+          if (@(Get-ChildItem -LiteralPath $folder).Count -ne 1) { throw 'Bin\Native must contain SelfXNative.dll only.' }
+          [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'SelfXNative.dll'))
+          $type = [SelfX.SelfXNative]
+          $methods = @($type.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
+          if (($methods -join ',') -ne 'DestroyIcon,GetPipeServerState,SetProcessAppId,SetWindowIdentity') { throw "Unexpected public methods: $($methods -join ', ')" }
+          # Invalid input is refused without an exception and without a Windows call.
+          if ([SelfX.SelfXNative]::SetProcessAppId('')) { throw 'An empty AppUserModelID was accepted.' }
+          if ([SelfX.SelfXNative]::SetProcessAppId('Bad ID with spaces')) { throw 'An invalid AppUserModelID was accepted.' }
+          if ([SelfX.SelfXNative]::SetProcessAppId('a' * 129)) { throw 'An AppUserModelID of 129 characters was accepted.' }
+          if ([SelfX.SelfXNative]::SetWindowIdentity([IntPtr]::Zero, 'SelfX.SelfService', '', '', '')) { throw 'A zero window handle was accepted.' }
+          if ([SelfX.SelfXNative]::DestroyIcon([IntPtr]::Zero)) { throw 'A zero icon handle was accepted.' }
+          if ([SelfX.SelfXNative]::GetPipeServerState($null, 'SelfXService') -ne -1) { throw 'A missing pipe handle did not give -1.' }
+          # A real pipe of this job: the server is this process, not the service, so the result is 0 (another process) or -1.
+          $name = 'SelfX.CI.Native.' + [guid]::NewGuid().ToString('N')
+          $server = New-Object System.IO.Pipes.NamedPipeServerStream($name, [System.IO.Pipes.PipeDirection]::InOut, 1)
+          $client = New-Object System.IO.Pipes.NamedPipeClientStream('.', $name, [System.IO.Pipes.PipeDirection]::InOut)
+          try {
+            $client.Connect(5000)
+            if ([SelfX.SelfXNative]::GetPipeServerState($client.SafePipeHandle, 'Bad name with spaces') -ne -1) { throw 'An invalid service name did not give -1.' }
+            $state = [SelfX.SelfXNative]::GetPipeServerState($client.SafePipeHandle, 'SelfXService')
+            "Pipe of this job against SelfXService: $state"
+            if ($state -eq 1) { throw 'A pipe of this job was confirmed as the service.' }
+          } finally { $client.Dispose(); $server.Dispose() }
+
       - name: Start the service in console mode
         shell: pwsh
         run: |
