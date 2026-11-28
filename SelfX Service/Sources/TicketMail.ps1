@@ -36,7 +36,8 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     2.8.4    2026-11-22  fubu2k               Initial version: ticket model and mailto link (no user interface yet)
     2.8.6    2026-11-22  fubu2k               Routing to support units from Ticket_Config.xml (rules for group tag, OU, category), Cc, group tag field
-    3.1.0    2026-11-28  fubu2k               Units: optional Phone and Hours for the help window (ConvertTo-SelfXSupportPhone, ConvertTo-SelfXSupportHours)
+    3.1.0    2026-11-28  fubu2k               Units: optional Phone and Hours for the help window (ConvertTo-SelfXSupportPhone, ConvertTo-SelfXSupportHours);
+                                              Hours with characters that change the reading direction or separate lines are refused
 #>
 
 function ConvertTo-SelfXTicketField {
@@ -182,11 +183,16 @@ function ConvertTo-SelfXSupportPhone {
     return ''
 }
 
+# Characters that a shown text must not contain: control characters, the marks and embeddings that change the reading direction
+# (they could turn the shown text around) and line separators. Same set as the greeting (UserName.ps1).
+$script:SelfXDisplayTextForbidden = '[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]'
+
 function ConvertTo-SelfXSupportHours {
-    # Support hours of a unit (free text such as Mon-Fri 08:00-17:00): no control characters, at most 60 characters. Anything else gives ''.
+    # Support hours of a unit (free text such as Mon-Fri 08:00-17:00): no control characters, no characters that change the reading
+    # direction, no line separators, at most 60 characters. Anything else gives ''.
     param($Value)
     $text = "$Value".Trim()
-    if ($text.Length -le 60 -and $text -notmatch '[\x00-\x1F\x7F]') { return $text }
+    if ($text.Length -le 60 -and $text -notmatch $script:SelfXDisplayTextForbidden) { return $text }
     return ''
 }
 

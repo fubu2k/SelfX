@@ -132,12 +132,15 @@ $p = Get-SelfXProviderSettings -Name '' -Url ''
 Assert-Equal "$($p.Available)|$($p.Warnings.Count)" 'False|0' 'provider: empty = not shown, no warning'
 $p = Get-SelfXProviderSettings -Name $null -Url 'https://it.contoso.example'
 Assert-Equal "$($p.Available)|$($p.Uri)|$($p.Warnings.Count)" 'False||1' 'provider: an address without a name is ignored with a warning'
-foreach ($badName in @("Contoso`r`nIT", "Contoso`tIT", "Contoso$([char]0)IT", "Contoso$([char]0x7F)")) {
+foreach ($badName in @("Contoso`r`nIT", "Contoso`tIT", "Contoso$([char]0)IT", "Contoso$([char]0x7F)", "Contoso$([char]0x202E)TI", "IT$([char]0x2066)x$([char]0x2069)", "A$([char]0x200F)B", "A$([char]0x2028)B", "A$([char]0x061C)B", "A$([char]0xFEFF)B", "A$([char]0x85)B")) {
 	$p = Get-SelfXProviderSettings -Name $badName -Url 'https://it.contoso.example'
-	Assert-Equal "$($p.Available)|$($p.Name)|$($p.Uri)|$($p.Warnings.Count)" 'False|||1' 'provider: a name with control characters is not shown'
+	Assert-Equal "$($p.Available)|$($p.Name)|$($p.Uri)|$($p.Warnings.Count)" 'False|||1' 'provider: a name with control or text direction characters is not shown'
 }
 $p = Get-SelfXProviderSettings -Name ('N' * 61) -Url ''
 Assert-Equal "$($p.Available)|$($p.Name.Length)|$($p.Warnings.Count)" 'True|60|1' 'provider: a long name is shortened to 60 characters with a warning'
+$rtlName = -join @(0x0634, 0x0631, 0x0643, 0x0629 | ForEach-Object { [char]$_ })
+$p = Get-SelfXProviderSettings -Name $rtlName -Url ''
+Assert-Equal "$($p.Available)|$($p.Name -ceq $rtlName)" 'True|True' 'provider: a right-to-left name without direction characters is shown'
 $p = Get-SelfXProviderSettings -Name '<Contoso> & {0}' -Url ''
 Assert-Equal $p.Name '<Contoso> & {0}' 'provider: markup characters stay text (shown only as TextBlock.Text)'
 foreach ($badUrl in @('http://it.contoso.example', 'file:///C:/Windows/System32/cmd.exe', 'mailto:it@contoso.example', 'msteams:/l/chat/0/0?users=a%40b.c', 'https://user:pw@it.contoso.example', 'javascript:alert(1)', '\\server\share', 'C:\Windows\notepad.exe')) {

@@ -365,6 +365,11 @@ try {
 	Assert-Equal (ConvertTo-SelfXSupportPhone '+49 (30) 123-45/6.7') '+49 (30) 123-45/6.7' 'phone: digits and + ( ) . / - space'
 	Assert-Equal (ConvertTo-SelfXSupportHours ('a' * 61)) '' 'hours: more than 60 characters are refused'
 	Assert-Equal (ConvertTo-SelfXSupportHours "a`r`nb") '' 'hours: line breaks are refused'
+	foreach ($code in 0x202E, 0x202A, 0x2066, 0x2069, 0x200E, 0x200F, 0x061C, 0x2028, 0x2029, 0xFEFF, 0x85) {
+		Assert-Equal (ConvertTo-SelfXSupportHours ("Mon-Fri " + [char]$code + "08-17")) '' ("hours: the character U+{0:X4} is refused" -f $code)
+	}
+	$rtlHours = (-join @(0x0634, 0x0631, 0x0643, 0x0629 | ForEach-Object { [char]$_ })) + ' 08:00-17:00'
+	Assert-Equal ((ConvertTo-SelfXSupportHours $rtlHours) -ceq $rtlHours) $true 'hours: right-to-left text without direction characters stays'
 	$r = Resolve-SelfXTicketUnit -Config $helpCfg -GroupTag 'T1' -Category '' -OU ''
 	Assert-Equal "$($r.Phone)|$($r.Hours)" '+1 555 0101|Mon-Fri 08:00-17:00' 'routing: the unit brings Phone and Hours'
 
