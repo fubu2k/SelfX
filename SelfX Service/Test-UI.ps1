@@ -28,6 +28,7 @@
                                        Copilot on a terminal server.
     3.1.0  2026-11-28  fubu2k          Copilot Chat in three steps (step 27a): order of the steps, entry points, hint in the help window,
                                        texts in all language files, no Start-Process and no clipboard reading in the dialog.
+    3.1.0  2026-11-28  fubu2k          A finished user action writes the history line (Write-SelfXActionRecord) with its ID, result and exit code.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -285,8 +286,10 @@ try {
     $tick = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $n.Expression.Extent.Text -eq '$UserRun_Timer' -and $n.Member.Value -eq 'Add_Tick' }, $true)
     $userTick = $tick.Arguments[0].ScriptBlock.GetScriptBlock()
     function New-FakeProcess([bool]$Exited, [int]$Code) { $p = [pscustomobject]@{ HasExited = $Exited; ExitCode = $Code; Id = 1 }; $p | Add-Member ScriptMethod Dispose { }; $p }
-    $rowA = [pscustomobject]@{ Name = 'Teams'; Running = $false }
-    $rowB = [pscustomobject]@{ Name = 'OneDrive'; Running = $false }
+    $rowA = [pscustomobject]@{ Name = 'Teams'; Running = $false; Id = 'D_Teams_Test' }
+    $rowB = [pscustomobject]@{ Name = 'OneDrive'; Running = $false; Id = 'D_OneDrive_Test' }
+    $script:actionRecords = New-Object System.Collections.Generic.List[string]
+    function Write-SelfXActionRecord { param($ActionId, $Result, $ExitCode) $script:actionRecords.Add("$ActionId/$Result/$ExitCode") }
     $Global:SelfX_UserRuns = New-Object System.Collections.Generic.List[object]
     $runA = [pscustomobject]@{ Row = $rowA; Process = (New-FakeProcess $false 0); Name = 'Teams'; Script = 'a.ps1' }
     $runB = [pscustomobject]@{ Row = $rowB; Process = (New-FakeProcess $false 1); Name = 'OneDrive'; Script = 'b.ps1' }
@@ -301,6 +304,7 @@ try {
     $runB.Process.HasExited = $true
     & $userTick
     Assert-Equal "$($rowB.Running)/$($script:alerts[-1])/$script:timerStopped/$($Global:SelfX_UserRuns.Count)" 'False/SetDangerAlert/True/0' 'Failed action (exit 1): button normal, error shown, watching stops'
+    Assert-Equal ($script:actionRecords -join ',') 'D_Teams_Test/Success/0,D_OneDrive_Test/Failed/1' 'Finished user actions write the history line with ID, result and exit code'
 
     # --- Every text used by the GUI and the tray icon exists in en.xml ----------------------------
     $en = New-Object System.Xml.XmlDocument

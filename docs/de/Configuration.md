@@ -891,6 +891,14 @@ Das Fenster protokolliert seinen Start, jede Aktion und jede angezeigte Meldung.
 werden auch das Ergebnis jeder Aktion und Sprachwechsel. Die Protokolle enthalten keine
 Passwörter und keine Geheimnisse.
 
+Endet eine Aktion des Katalogs, schreibt das Fenster zusätzlich eine Zeile mit festen Feldern in das
+Protokoll des Nutzers, zum Beispiel `ACTION-RESULT v1 sid=S-1-5-21-... id=D_Teams_Connection result=Failed exit=1 origin=User`
+(`result`: `Success`, `Failed` oder `Cancelled`, wenn die Aktion nicht gestartet ist; `exit` = `-` ohne Exitcode;
+`origin`: `User` oder `AiSuggestion`). Diese Zeilen sind der Verlauf der Nutzlast der On-Premises-KI-Schnittstelle
+(`Sources\DiagnosticPayload.ps1`): Sie liest nur Zeilen dieses Musters aus dem eigenen Ordner (`SelfX_<Datum>.log`,
+letzte 7 Tage) und nur Zeilen mit der SID des angemeldeten Nutzers. Die Zeile enthält keinen Namen, keine Meldung
+und keinen Pfad.
+
 **Aufbewahrung:** Dateien, die älter sind als `Log_Retention_Days` (Standard **90** Tage), werden
 gelöscht:
 
