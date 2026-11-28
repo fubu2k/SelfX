@@ -387,8 +387,13 @@ try {
     try { $null = Get-WizardGuiAnswers -State $context.State } catch { $refused = $true }
     Assert $refused 'answers without the confirmation of real data are not given to the build'
     Set-Field 'AssistIdentifiedConfirm' $true
-    $saved = Get-WizardGuiSource -State $context.State
-    Assert (-not $saved.ContainsKey('AssistIdentifiedConfirm')) 'the confirmation is never part of the saved answers'
+    $assistSaved = Join-Path ([IO.Path]::GetTempPath()) ('selfx-assist-' + [guid]::NewGuid().ToString('N') + '.json')
+    try {
+        Save-WizardAnswers -Path $assistSaved -Answers (Get-WizardGuiAnswers -State $context.State) -Language 'de'
+        $savedText = Get-Content -LiteralPath $assistSaved -Raw
+        Assert ($savedText -match 'AssistDataMode' -and $savedText -notmatch 'AssistIdentifiedConfirm') 'the confirmation of real data is never part of the saved answers'
+    }
+    finally { Remove-Item -LiteralPath $assistSaved -Force -ErrorAction SilentlyContinue }
     $context.Window.Close()
 
     # ---------------------------------------------------------- signature
