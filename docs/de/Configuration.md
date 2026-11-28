@@ -25,10 +25,11 @@ selbst steht in der [Installationsanleitung](Installation.md).
 11. [Ticket per E-Mail](#ticket-per-e-mail)
 12. [Firmen-Wiki](#firmen-wiki)
 13. [Copilot Chat](#copilot-chat)
-14. [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)
-15. [Branding (Firmenlogo und Farben)](#branding)
-16. [Sprachen](#sprachen)
-17. [Änderungen sicher ausliefern](#änderungen-sicher-ausliefern)
+14. [On-Premises-KI-Schnittstelle: Anforderungen an das Gateway](#on-premises-ki-schnittstelle-anforderungen-an-das-gateway)
+15. [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)
+16. [Branding (Firmenlogo und Farben)](#branding)
+17. [Sprachen](#sprachen)
+18. [Änderungen sicher ausliefern](#änderungen-sicher-ausliefern)
 
 ## Wo die Einstellungen liegen
 
@@ -859,6 +860,17 @@ nicht daran, nimmt SelfX den eingebauten Text.
 SelfX stellt keine Netzwerkverbindung her und ruft keinen Dienst auf. Der Text wird aus lokalen
 Werten erstellt. Das Protokoll nennt nur Zielgruppe, Länge und Host, nie den Text. Entscheiden
 Sie vor dem Einschalten, ob Ihre Richtlinien erlauben, Text aus SelfX in Copilot Chat einzufügen.
+
+## On-Premises-KI-Schnittstelle: Anforderungen an das Gateway
+
+Über die On-Premises-KI-Schnittstelle kann ein Nutzer ein Problem an einen KI-Dienst im eigenen Rechenzentrum
+(das KI-Gateway) schicken, wenn keine Aktion aus dem Katalog hilft. SelfX liefert nur den Client; das Gateway baut
+und betreibt das Rechenzentrum. Die Client-Seite ist noch in keinem Release enthalten.
+
+Was ein Gateway leisten muss (Vertrag, Anmeldung mit Entra ID oder Kerberos, Netzwerk- und Firewall-Regeln), steht
+in [Anforderungen an das KI-Gateway](Assist-Gateway-Anforderungen.md). Die JSON-Schemas der beiden Werkzeuge liegen
+unter [`docs/schemas`](../schemas/) und lassen sich direkt als `inputSchema` und `outputSchema` des Gateways
+übernehmen.
 
 ## Protokolle und Aufbewahrung
 

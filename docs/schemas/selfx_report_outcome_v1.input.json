@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "selfx_report_outcome_v1 arguments",
+  "description": "Arguments that SelfX sends with tools/call selfx_report_outcome_v1 after the question 'Did this help?'. Schema version 1. Use this object as inputSchema of the tool. No description, no device data, no free text. At most one outcome per analysisId.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "analysisId", "helped", "executedActions", "escalatedToTicket"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 1},
+    "analysisId": {
+      "description": "analysisId from the result of selfx_analyze_v1.",
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "helped": {"type": "boolean"},
+    "executedActions": {
+      "description": "Suggested actions of this analysis that the user confirmed and ran.",
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["actionId", "result", "exitCode"],
+        "properties": {
+          "actionId": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$"},
+          "result": {"type": "string", "enum": ["Success", "Failed"]},
+          "exitCode": {"type": "integer", "minimum": -2147483648, "maximum": 4294967295}
+        }
+      }
+    },
+    "escalatedToTicket": {"type": "boolean"}
+  }
+}

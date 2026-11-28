@@ -25,10 +25,11 @@ administrators. You do not need programming skills. The installation itself is d
 11. [Ticket by e-mail](#ticket-by-e-mail)
 12. [Company wiki](#company-wiki)
 13. [Copilot Chat](#copilot-chat)
-14. [Logs and retention](#logs-and-retention)
-15. [Branding (company logo and colors)](#branding)
-16. [Languages](#languages)
-17. [Delivering changes safely](#delivering-changes-safely)
+14. [On-premises AI interface: gateway requirements](#on-premises-ai-interface-gateway-requirements)
+15. [Logs and retention](#logs-and-retention)
+16. [Branding (company logo and colors)](#branding)
+17. [Languages](#languages)
+18. [Delivering changes safely](#delivering-changes-safely)
 
 ## Where the settings are
 
@@ -824,6 +825,16 @@ have at most 3000 characters. If it does not follow this, SelfX uses the built-i
 network connection and calls no service. The text is created from local values. The log records only audience,
 length and host, never the text. Decide before switching it on whether your policies allow users to paste text
 from SelfX into Copilot Chat.
+
+## On-premises AI interface: gateway requirements
+
+The on-premises AI interface lets a user send a problem to an AI service in the own data centre (the AI gateway)
+when no action of the catalogue helps. SelfX delivers only the client; the gateway is built and run by the data
+centre. The client side is not part of a release yet.
+
+What a gateway must do (contract, sign-in with Entra ID or Kerberos, network and firewall rules) is described in
+[Requirements for the AI gateway](Assist-Gateway-Requirements.md). The JSON schemas of the two tools are in
+[`docs/schemas`](schemas/), ready to be used as `inputSchema` and `outputSchema` of the gateway.
 
 ## Logs and retention
 
