@@ -366,6 +366,8 @@ try {
     Set-ChoiceByTag 'AssistAuth' 'EntraOnly'
     Assert ($context.Fields['AssistEntraTenantId'].Row.Visibility -eq 'Visible' -and (Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -gt 0) 'Entra ID only: the Entra fields come back and are required'
     Set-Field 'AssistEntraTenantId' '00000000-0000-0000-0000-000000000000'
+    Assert ($context.Fields['AssistEntraTenantId'].Error.Visibility -eq 'Visible') 'the empty GUID (all zeros) is refused as tenant ID'
+    Set-Field 'AssistEntraTenantId' '33333333-3333-3333-3333-333333333333'
     Set-Field 'AssistEntraClientId' '22222222-2222-2222-2222-222222222222'
     Set-Field 'AssistEntraScope' 'api://11111111-1111-1111-1111-111111111111/.default'
     Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -gt 0) 'a scope with .default is refused (cross-check with the policy of the device)'
@@ -381,8 +383,12 @@ try {
     Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -eq 0) 'real data with notice and confirmation: no error'
     Set-Field 'AssistIdentifiedConfirm' $false
     Assert ($context.Fields['AssistIdentifiedConfirm'].Error.Visibility -eq 'Visible') 'taking the confirmation back shows the error at the field'
-    $answers = Get-WizardGuiAnswers -State $context.State
-    Assert (-not $answers.ContainsKey('AssistIdentifiedConfirm') -or $answers['AssistIdentifiedConfirm'] -ne $true) 'the confirmation is not true in the answers after it was taken back'
+    $refused = $false
+    try { $null = Get-WizardGuiAnswers -State $context.State } catch { $refused = $true }
+    Assert $refused 'answers without the confirmation of real data are not given to the build'
+    Set-Field 'AssistIdentifiedConfirm' $true
+    $saved = Get-WizardGuiSource -State $context.State
+    Assert (-not $saved.ContainsKey('AssistIdentifiedConfirm')) 'the confirmation is never part of the saved answers'
     $context.Window.Close()
 
     # ---------------------------------------------------------- signature
