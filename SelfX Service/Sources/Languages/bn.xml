@@ -194,6 +194,10 @@ SelfX দ্বারা {1} তারিখে সংগৃহীত {0}-এর
 		<Support_Website_Button>খুলুন</Support_Website_Button>
 		<Support_Mail_Button>ইমেল লিখুন</Support_Mail_Button>
 		<Support_None_Text>কোনো যোগাযোগের তথ্য কনফিগার করা নেই। অনুগ্রহ করে আপনার আইটি বিভাগে যোগাযোগ করুন।</Support_None_Text>
+		<Support_Responsible_Text>আপনার সাপোর্ট টিম: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>{0} নিজেই সমস্যা</Support_SelfX_Label>
+		<Provider_Text>{0} দ্বারা প্রদত্ত</Provider_Text>
+		<Provider_Button>ওয়েবসাইট খুলুন</Provider_Button>
 		<Service_Short_Running>SelfX পরিষেবা চলছে</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX পরিষেবা উপলব্ধ নয়</Service_Short_Unavailable>
 		<Ticket_Row_Label>সমস্যা জানান</Ticket_Row_Label>

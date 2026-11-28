@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.12.0
+    Version : 1.13.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -57,6 +57,7 @@
     1.11.0   2026-11-28  fubu2k               Page More settings: questions HealthRemediation (Intune Remediations, not for Windows Server) and
                                               HealthInventory (inventory file); result page lists the files of the monitoring
     1.12.0   2026-11-28  fubu2k               Page Basics: question GreetingName (greeting with the first name)
+    1.13.0   2026-11-28  fubu2k               Page Basics: questions ProviderName and ProviderUrl (publisher); units: optional fields UnitPhone and UnitHours
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -121,7 +122,7 @@ $script:GuiCodeFolder = Get-WizardGuiCodeFolder -ToolsFolder $script:GuiToolsFol
 # (Test-SelfXWizardGui.ps1 checks this). The page 'summary' has the build settings, which are not answers (same as the console).
 $script:WizardGuiPages = @(
     [pscustomobject]@{ Id = 'language'; Questions = @('ToolLanguage', 'ShowLanguageSetting') },
-    [pscustomobject]@{ Id = 'basics'; Questions = @('OrgName', 'ToolName', 'TargetOS', 'TerminalServerHealth', 'GreetingName') },
+    [pscustomobject]@{ Id = 'basics'; Questions = @('OrgName', 'ToolName', 'TargetOS', 'TerminalServerHealth', 'GreetingName', 'ProviderName', 'ProviderUrl') },
     [pscustomobject]@{ Id = 'support'; Questions = @('SupportMail', 'TerminalServerSupportMail', 'SupportPhone', 'SupportHours', 'SupportWebsite', 'SupportTeams') },
     [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'AccentColor') },
     [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg', 'HybridJoin', 'UseGroupTags', 'UseDeviceClass') },
@@ -282,7 +283,7 @@ function Clear-WizardGuiCertificates {
 }
 
 function New-WizardGuiUnit {
-    return @{ UnitId = ''; UnitMail = ''; UnitCc = ''; UnitGroupTags = ''; UnitOUs = ''; UnitCategories = '' }
+    return @{ UnitId = ''; UnitMail = ''; UnitCc = ''; UnitPhone = ''; UnitHours = ''; UnitGroupTags = ''; UnitOUs = ''; UnitCategories = '' }
 }
 
 # A new own network target with the values the questions start with.
@@ -460,7 +461,7 @@ function Get-WizardGuiSource {
     param([Parameter(Mandatory = $true)]$State)
     $source = @{}
     foreach ($key in $State.Raw.Keys) { $source[$key] = $State.Raw[$key] }
-    $source['Units'] = @($State.Units | ForEach-Object { [pscustomobject]@{ UnitId = $_.UnitId; UnitMail = $_.UnitMail; UnitCc = $_.UnitCc; UnitGroupTags = $_.UnitGroupTags; UnitOUs = $_.UnitOUs; UnitCategories = $_.UnitCategories } })
+    $source['Units'] = @($State.Units | ForEach-Object { [pscustomobject]@{ UnitId = $_.UnitId; UnitMail = $_.UnitMail; UnitCc = $_.UnitCc; UnitPhone = $_.UnitPhone; UnitHours = $_.UnitHours; UnitGroupTags = $_.UnitGroupTags; UnitOUs = $_.UnitOUs; UnitCategories = $_.UnitCategories } })
     # Own targets only with the measurement switched on (an answer file with targets and the measurement off is refused).
     $enabled = $false
     if ($State.Raw.ContainsKey('NetworkEnabled')) {
@@ -1365,7 +1366,7 @@ function New-WizardGuiWindow {
             $script:Gui.Fields[$id] = $field
         }
     }
-    foreach ($id in 'UnitId', 'UnitMail', 'UnitCc', 'UnitGroupTags', 'UnitOUs', 'UnitCategories') {
+    foreach ($id in 'UnitId', 'UnitMail', 'UnitCc', 'UnitPhone', 'UnitHours', 'UnitGroupTags', 'UnitOUs', 'UnitCategories') {
         $field = New-WizardGuiFieldRow -Question $questions[$id] -Scope 'unit'
         $null = $ui.Fields_unit.Children.Add($field.Row)
         $script:Gui.Fields[$id] = $field

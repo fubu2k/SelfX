@@ -93,7 +93,7 @@ Wichtige Parameter:
 
 ## Die Fragen
 
-1. **Grundlagen:** Standardsprache, Sprachwahl durch Nutzer, Name der Organisation, Name des Werkzeugs, für welches Windows das Paket ist (`Windows11` für PCs und Notebooks, `WindowsServer` für einen Terminalserver mit Windows Server 2022 oder 2025; SelfX erkennt den Modus selbst an Windows, siehe [Konfiguration](Configuration.md#terminalserver-windows-server)) und bei Windows Server, wer den Gerätestatus sieht (`TerminalServer_Health`), sowie die Begrüßung mit dem Vornamen (`Greeting_Name`: `FirstName` oder `Off`).
+1. **Grundlagen:** Standardsprache, Sprachwahl durch Nutzer, Name der Organisation, Name des Werkzeugs, für welches Windows das Paket ist (`Windows11` für PCs und Notebooks, `WindowsServer` für einen Terminalserver mit Windows Server 2022 oder 2025; SelfX erkennt den Modus selbst an Windows, siehe [Konfiguration](Configuration.md#terminalserver-windows-server)) und bei Windows Server, wer den Gerätestatus sieht (`TerminalServer_Health`), die Begrüßung mit dem Vornamen (`Greeting_Name`: `FirstName` oder `Off`) und der Herausgeber, der im Hilfe- und Info-Fenster als *Bereitgestellt von …* steht (`ProviderName`, höchstens 60 Zeichen, und optional `ProviderUrl`, nur `https://`; leer = nicht angezeigt).
 2. **Support-Kontakte:** Funktionspostfach, Telefon, Servicezeiten, Webseite, Teams; bei Windows Server zusätzlich die feste Support-Adresse des Terminalservers (`TerminalServer_Support_Mail`, Pflicht).
 3. **Branding:** Logo (wird kopiert) und Firmenfarbe.
 4. **Ticket per E-Mail:** Ticket-Funktion an oder aus, Standard-Empfänger, Betreff-Kennzeichen.
@@ -104,11 +104,16 @@ Wichtige Parameter:
    - **Geräteklasse** (zum Beispiel Notebook, Desktop, Tablet), wenn ein anderes Team Tablets oder
      Kiosk-PCs betreut.
 
+   Jede Einheit kann außerdem eine **Telefonnummer** und **Servicezeiten** haben (beide optional, leer =
+   nicht angezeigt). Bei eingeschaltetem Ticket zeigt das Hilfe-Fenster eines Geräts der Einheit deren
+   Adresse, Telefon und Zeiten (siehe [Konfiguration](Configuration.md#hilfe-fenster)).
+
    SelfX läuft nur unter Windows 11. **Smartphones (iOS, Android) kann SelfX nicht abdecken.**
    Die Regeln stehen in dieser Reihenfolge in `Ticket_Config.xml`: zuerst Group Tags, dann OUs,
    dann Geräteklassen; die erste passende Regel gewinnt.
 5. **Verbindungstest:** ein oder aus (Standard aus), die mitgelieferten Microsoft-Ziele, Hostnamen im Bericht und eigene Ziele (eine Fragenschleife: Name, Host, Port, Gruppe, Art). Die Antworten heißen `NetworkEnabled`, `NetworkMicrosoft`, `NetworkHostNames` und `NetworkTargets`; ein Ziel ohne `NetworkEnabled` wird abgelehnt, nicht ignoriert. Der Assistent schreibt sie in `Network_Test_Config.xml` und lässt die Kommentare und die vier Microsoft-Ziele stehen.
-6. **Copilot Chat und Firmen-Wiki:** Copilot nur anbieten, wenn Sie es lizenziert haben; Zielgruppe der
+6. **Copilot Chat und Firmen-Wiki:** Copilot nur anbieten, wenn Sie es lizenziert haben (bei `WindowsServer`
+   nicht gefragt: Auf einem Terminalserver bietet SelfX Copilot Chat nie an); Zielgruppe der
    Antwort, Zwischenablage leeren. Optional eine Wiki-Schaltfläche mit `https://`-Adresse und Namen.
 7. **Verhalten auf dem Gerät:** Statussymbol, Hinweis vor störenden Aktionen (`Disturb_Warning`), Verknüpfungen. Im Expertenmodus: Protokoll-Aufbewahrung,
    Dateiprüfung (`Enforce` oder `Audit`) und Rechte des Dienstes. Ohne Expertenmodus bleiben die sicheren Standardwerte.

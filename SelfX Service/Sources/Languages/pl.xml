@@ -194,6 +194,10 @@ Opis problemu:</Report_Mail_Body>
 		<Support_Website_Button>Otwórz</Support_Website_Button>
 		<Support_Mail_Button>Napisz e-mail</Support_Mail_Button>
 		<Support_None_Text>Nie skonfigurowano danych kontaktowych. Skontaktuj się z działem IT.</Support_None_Text>
+		<Support_Responsible_Text>Właściwy dział wsparcia: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Problemy z samym programem {0}</Support_SelfX_Label>
+		<Provider_Text>Udostępnia: {0}</Provider_Text>
+		<Provider_Button>Otwórz stronę</Provider_Button>
 		<Service_Short_Running>Usługa SelfX działa</Service_Short_Running>
 		<Service_Short_Unavailable>Usługa SelfX niedostępna</Service_Short_Unavailable>
 		<Ticket_Row_Label>Zgłoś problem</Ticket_Row_Label>

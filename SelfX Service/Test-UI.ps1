@@ -24,6 +24,8 @@
     3.1.0  2026-11-28  fubu2k          Greeting: names with markup, braces, control and direction characters, empty name, 40 characters,
                                        hours of the day, Greeting_Name, Off, time limit, right to left, texts in all language files.
     3.1.0  2026-11-28  fubu2k          Taskbar identity and DestroyIcon through SelfXNative.dll (stand-in in the test, no Add-Type in the window).
+    3.1.0  2026-11-28  fubu2k          Help window: order, highlighted ticket, empty phone and hours hidden, publisher only as text, no
+                                       Copilot on a terminal server.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -501,6 +503,53 @@ try {
     Assert-Equal ($guiText.Contains('$Global:SelfX_Support = Get-SelfXSupportContact -Mode $Global:SelfX_Environment.Mode') -and $guiText.Contains('$Support_Mail = $Global:SelfX_Support.SupportMail') -and $guiText.Contains('$Ticket_Mail = $Global:SelfX_Support.TicketMail')) $true 'Terminal server: support e-mail and ticket recipient come from Get-SelfXSupportContact'
     Assert-Equal ($guiText.Contains('If($Ticket_Available -and $Global:SelfX_Support.UseRouting)') -and $guiText.Contains("Get-SelfXTicketTarget -DefaultMail `$Ticket_Mail -Config `$null -DeviceValues")) $true 'Terminal server: Ticket_Config.xml and the device values are not used for the ticket'
     Assert-Equal ([regex]::Matches($guiText, 'Get-SelfXText "(Support_Mail|Ticket_Mail)"').Count) 2 'Terminal server: Support_Mail and Ticket_Mail are read only once, for Get-SelfXSupportContact'
+    # --- Help window (step 27): ticket first and highlighted, address of the own unit, publisher, no Copilot on a terminal server --------
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXHelpEntries')))
+    $order = { param($list) (@($list) | ForEach-Object { $e = $_; switch ("$($e.Uri)") { 'selfx:ticket' { 'Ticket' } 'selfx:copilot' { 'Copilot' } default { [string][char]$e.Glyph } } }) -join ',' }
+    $all = @{ Mail = 'it1@example.com'; MailUri = 'mailto:it1@example.com'; Phone = '+1 555 0101'; Hours = 'Mon-Fri 08-17'; Teams = 'team@example.com'; TeamsUri = 'msteams:/l/chat/0/0?users=team%40example.com'; Website = 'https://support.example.com'; WebsiteUri = 'https://support.example.com/' }
+    $withTicket = @(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $true @all)
+    Assert-Equal (& $order $withTicket) ('Ticket,Copilot,' + ([string][char]0xE823) + ',' + ([string][char]0xE717) + ',' + ([string][char]0xE8BD) + ',' + ([string][char]0xE774)) 'Help: ticket first, then Copilot, hours, phone, Teams, website; with the ticket no own e-mail row'
+    Assert-Equal "$($withTicket[0].Primary)|$(@($withTicket | Where-Object Primary).Count)" 'True|1' 'Help: only the ticket row is highlighted'
+    Assert-Equal $withTicket[0].Note (Get-SelfXString 'Support_Responsible_Text' 'it1@example.com') 'Help: the responsible address is the note below the ticket'
+    $withoutTicket = @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false @all)
+    Assert-Equal (& $order $withoutTicket) (@(0xE823, 0xE717, 0xE715, 0xE8BD, 0xE774 | ForEach-Object { [string][char]$_ }) -join ',') 'Help without ticket: hours, phone, e-mail, Teams, website (as before)'
+    Assert-Equal "$(@($withoutTicket | Where-Object Primary).Count)|$(@($withoutTicket | Where-Object Note).Count)" '0|0' 'Help without ticket: nothing highlighted, no note'
+    $sparse = $all.Clone(); $sparse.Phone = ''; $sparse.Hours = '   '
+    Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false @sparse | Where-Object { $_.Glyph -in 0xE717, 0xE823 }).Count 0 'Help: an empty phone and empty hours are not shown'
+    $sparse.Phone = $null; $sparse.Hours = $null
+    Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $false @sparse | Where-Object { $_.Glyph -in 0xE717, 0xE823 }).Count 0 'Help: a missing phone and missing hours are not shown'
+    $noMail = $all.Clone(); $noMail.Mail = ''; $noMail.MailUri = ''
+    Assert-Equal "$((@(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $false @noMail))[0].Note)" '' 'Help: no note without an address'
+    $badWeb = $all.Clone(); $badWeb.WebsiteUri = ''
+    Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false @badWeb | Where-Object { $_.Glyph -eq 0xE774 }).Count 0 'Help: a website without a checked link is not shown'
+    Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false).Count 0 'Help: nothing configured = no rows (the text Support_None_Text is shown)'
+    $helpText = Get-FunctionText $gui 'Show-SelfXHelpDialog'
+    Assert-Equal ($helpText.Contains('$Contact = $Global:SelfX_HelpContact') -and $helpText.Contains("Get-SelfXString 'Support_SelfX_Label' `$Tool_Name") -and $helpText.Contains('.Text = $Contact.SelfXMail')) $true 'Help: the contact comes from Get-SelfXHelpContact, Support_Mail of SelfX only as text'
+    Assert-Equal ($helpText -match '\.Replace\(|ExpandString|XamlReader\]::(Parse|Load)\(\s*"') $false 'Help: no value of the configuration is put into the XAML (only literal XAML, values through .Text)'
+    Assert-Equal (@([regex]::Matches($helpText, "XamlReader\]::Parse\(@'")).Count -eq 1 -and $helpText.Contains("-ContentXaml @'")) $true 'Help: the dialog and its rows are literal here-strings'
+    Assert-Equal ($guiText.Contains('$Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing') -and $guiText.Contains('$Report_Mail = $Global:SelfX_HelpContact.ReportMail')) $true 'Help: the same routing as the ticket; the device logs e-mail goes to its address'
+    Assert-Equal ($guiText.Contains('-and ($Global:SelfX_Environment.Mode -ceq ''Client'')')) $true 'Copilot: only in the mode Client (never on a terminal server, also not with an unknown mode)'
+    $helpXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="HelpRows"') }, $true).Value
+    $rowXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="Note"') -and $n.Value.Contains('<Border') }, $true).Value
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXProviderView')))
+    foreach ($providerCase in @(
+            @{ P = [pscustomobject]@{ Available = $false; Name = ''; Uri = $null }; Panel = 'Collapsed'; Link = 'Collapsed'; Text = '' },
+            @{ P = [pscustomobject]@{ Available = $true; Name = '<Contoso> {0} & IT'; Uri = $null }; Panel = 'Visible'; Link = 'Collapsed'; Text = (Get-SelfXString 'Provider_Text' '<Contoso> {0} & IT') },
+            @{ P = [pscustomobject]@{ Available = $true; Name = 'Contoso IT'; Uri = 'https://it.example.com/' }; Panel = 'Visible'; Link = 'Visible'; Text = (Get-SelfXString 'Provider_Text' 'Contoso IT') })) {
+        $Provider = $providerCase.P
+        $dialog = New-SelfXDialog -Title 'Help' -ContentXaml $helpXaml
+        Set-SelfXProviderView -Dialog $dialog -TextName 'HelpProviderText' -LinkName 'HelpProviderLink' -PanelName 'HelpProvider'
+        Assert-Equal "$($dialog.FindName('HelpProvider').Visibility)|$($dialog.FindName('HelpProviderLink').Visibility)|$($dialog.FindName('HelpProviderText').Text)" "$($providerCase.Panel)|$($providerCase.Link)|$($providerCase.Text)" "Help: publisher '$($providerCase.P.Name)' (only as text, link only with a checked address)"
+        Assert-Equal ($dialog.FindName('HelpSelfX').Visibility) 'Collapsed' 'Help: "Problems with SelfX itself" is hidden by default'
+        $dialog.Close()
+    }
+    $Provider = $null
+    $row = [Windows.Markup.XamlReader]::Parse($rowXaml)
+    Assert-Equal (($row.FindName('Note') -ne $null) -and ($row.FindName('Note').Visibility -eq 'Collapsed') -and ($row.FindName('Go') -ne $null)) $true 'Help: the row has a hidden note and a button'
+    $aboutXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="AboutProvider"') }, $true).Value
+    $dialog = New-SelfXDialog -Title 'About' -ContentXaml $aboutXaml
+    Assert-Equal (($dialog.FindName('AboutProviderText') -ne $null) -and ($dialog.FindName('AboutProvider').Visibility -eq 'Collapsed')) $true 'About: the publisher line exists and is hidden by default'
+    $dialog.Close()
     # --- TerminalServer_Health and the view of the user (19c) ------------------------------------------------------------------
     Assert-Equal ($guiText.Contains('If(-not $Global:SelfX_View.Health) { return $False }') -and $guiText.IndexOf('If(-not $Global:SelfX_View.Health) { return $False }') -lt $guiText.IndexOf('$Global:Health_PS = [PowerShell]::Create()')) $true 'View: the window asks the service for no device status the user may not see'
     Assert-Equal ($guiText.Contains("-or -not `$Global:SelfX_View.Health) { `$Nav_Status.Visibility = 'Collapsed' }")) $true 'View: the page Device status is hidden'

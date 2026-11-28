@@ -194,6 +194,10 @@
 		<Support_Website_Button>باز کردن</Support_Website_Button>
 		<Support_Mail_Button>نوشتن ایمیل</Support_Mail_Button>
 		<Support_None_Text>اطلاعات تماسی پیکربندی نشده است. لطفاً با بخش فناوری اطلاعات تماس بگیرید.</Support_None_Text>
+		<Support_Responsible_Text>پشتیبانی مسئول شما: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>مشکلات خود {0}</Support_SelfX_Label>
+		<Provider_Text>ارائه‌شده توسط {0}</Provider_Text>
+		<Provider_Button>باز کردن وب‌سایت</Provider_Button>
 		<Service_Short_Running>سرویس SelfX در حال اجرا</Service_Short_Running>
 		<Service_Short_Unavailable>سرویس SelfX در دسترس نیست</Service_Short_Unavailable>
 		<Ticket_Row_Label>گزارش مشکل</Ticket_Row_Label>

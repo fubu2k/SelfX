@@ -194,6 +194,10 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Support_Website_Button>Aç</Support_Website_Button>
 		<Support_Mail_Button>E-posta yaz</Support_Mail_Button>
 		<Support_None_Text>İletişim bilgisi yapılandırılmamış. Lütfen BT bölümünüze başvurun.</Support_None_Text>
+		<Support_Responsible_Text>Destek ekibiniz: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>{0} ile ilgili sorunlar</Support_SelfX_Label>
+		<Provider_Text>Sağlayan: {0}</Provider_Text>
+		<Provider_Button>Web sitesini aç</Provider_Button>
 		<Service_Short_Running>SelfX hizmeti çalışıyor</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX hizmeti kullanılamıyor</Service_Short_Unavailable>
 		<Ticket_Row_Label>Sorun bildir</Ticket_Row_Label>

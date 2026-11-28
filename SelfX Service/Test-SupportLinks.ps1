@@ -12,13 +12,14 @@
     Name    : Test-SupportLinks.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 2.8.14
+    Version : 3.1.0
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     2.8.0    2026-11-23  fubu2k               Initial version.
     2.8.14   2026-11-23  fubu2k               Tests for Resolve-SelfXCatalogLink (links of catalogue actions).
+    3.1.0    2026-11-28  fubu2k               Tests for Get-SelfXProviderSettings (publisher: name and https address).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -123,6 +124,29 @@ Assert-Equal $long.Name.Length 40 'wiki: name is shortened to 40 characters'
 Assert-Equal ($long.Warnings.Count -eq 1) $true 'wiki: shortened name gives a warning'
 Assert-Equal (Get-SelfXWikiSettings -Enabled 'True' -Url 'https://wiki.contoso.example' -Name "A`tB`0C").Name 'A B C' 'wiki: control characters become spaces'
 Assert-Equal (Get-SelfXWikiSettings -Enabled 'True' -Url 'https://wiki.contoso.example' -Name $null).Name '' 'wiki: no name means localized text'
+
+# Publisher ("Provided by"): name without control characters, at most 60 characters; address https only
+$p = Get-SelfXProviderSettings -Name '  Contoso IT  ' -Url ' https://IT.Contoso.example/help '
+Assert-Equal "$($p.Available)|$($p.Name)|$($p.Uri)|$($p.Warnings.Count)" 'True|Contoso IT|https://it.contoso.example/help|0' 'provider: name trimmed, address checked and normalized'
+$p = Get-SelfXProviderSettings -Name '' -Url ''
+Assert-Equal "$($p.Available)|$($p.Warnings.Count)" 'False|0' 'provider: empty = not shown, no warning'
+$p = Get-SelfXProviderSettings -Name $null -Url 'https://it.contoso.example'
+Assert-Equal "$($p.Available)|$($p.Uri)|$($p.Warnings.Count)" 'False||1' 'provider: an address without a name is ignored with a warning'
+foreach ($badName in @("Contoso`r`nIT", "Contoso`tIT", "Contoso$([char]0)IT", "Contoso$([char]0x7F)", "Contoso$([char]0x202E)TI", "IT$([char]0x2066)x$([char]0x2069)", "A$([char]0x200F)B", "A$([char]0x2028)B", "A$([char]0x061C)B", "A$([char]0xFEFF)B", "A$([char]0x85)B")) {
+	$p = Get-SelfXProviderSettings -Name $badName -Url 'https://it.contoso.example'
+	Assert-Equal "$($p.Available)|$($p.Name)|$($p.Uri)|$($p.Warnings.Count)" 'False|||1' 'provider: a name with control or text direction characters is not shown'
+}
+$p = Get-SelfXProviderSettings -Name ('N' * 61) -Url ''
+Assert-Equal "$($p.Available)|$($p.Name.Length)|$($p.Warnings.Count)" 'True|60|1' 'provider: a long name is shortened to 60 characters with a warning'
+$rtlName = -join @(0x0634, 0x0631, 0x0643, 0x0629 | ForEach-Object { [char]$_ })
+$p = Get-SelfXProviderSettings -Name $rtlName -Url ''
+Assert-Equal "$($p.Available)|$($p.Name -ceq $rtlName)" 'True|True' 'provider: a right-to-left name without direction characters is shown'
+$p = Get-SelfXProviderSettings -Name '<Contoso> & {0}' -Url ''
+Assert-Equal $p.Name '<Contoso> & {0}' 'provider: markup characters stay text (shown only as TextBlock.Text)'
+foreach ($badUrl in @('http://it.contoso.example', 'file:///C:/Windows/System32/cmd.exe', 'mailto:it@contoso.example', 'msteams:/l/chat/0/0?users=a%40b.c', 'https://user:pw@it.contoso.example', 'javascript:alert(1)', '\\server\share', 'C:\Windows\notepad.exe')) {
+	$p = Get-SelfXProviderSettings -Name 'Contoso IT' -Url $badUrl
+	Assert-Equal "$($p.Available)|$($p.Uri)|$($p.Warnings.Count)" 'True||1' "provider: '$badUrl' is refused, the name stays"
+}
 
 $self = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\SupportLinks.ps1'))
 foreach ($pattern in 'Start-Process', 'Invoke-Expression', '\biex\b', 'Set-ItemProperty', 'New-Item', 'Out-File', 'Set-Content', 'Invoke-WebRequest', 'Invoke-RestMethod', 'Get-ItemProperty') {

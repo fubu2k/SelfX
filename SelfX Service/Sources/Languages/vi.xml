@@ -194,6 +194,10 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Support_Website_Button>Mở</Support_Website_Button>
 		<Support_Mail_Button>Viết email</Support_Mail_Button>
 		<Support_None_Text>Chưa cấu hình thông tin liên hệ. Vui lòng liên hệ bộ phận CNTT.</Support_None_Text>
+		<Support_Responsible_Text>Bộ phận hỗ trợ của bạn: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Sự cố với chính {0}</Support_SelfX_Label>
+		<Provider_Text>Được cung cấp bởi {0}</Provider_Text>
+		<Provider_Button>Mở trang web</Provider_Button>
 		<Service_Short_Running>Dịch vụ SelfX đang chạy</Service_Short_Running>
 		<Service_Short_Unavailable>Dịch vụ SelfX không khả dụng</Service_Short_Unavailable>
 		<Ticket_Row_Label>Báo cáo sự cố</Ticket_Row_Label>
