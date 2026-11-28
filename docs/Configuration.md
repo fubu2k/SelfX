@@ -25,7 +25,7 @@ administrators. You do not need programming skills. The installation itself is d
 11. [Ticket by e-mail](#ticket-by-e-mail)
 12. [Company wiki](#company-wiki)
 13. [Copilot Chat](#copilot-chat)
-14. [On-premises AI interface: gateway requirements](#on-premises-ai-interface-gateway-requirements)
+14. [On-premises AI interface](#on-premises-ai-interface)
 15. [Logs and retention](#logs-and-retention)
 16. [Branding (company logo and colors)](#branding)
 17. [Languages](#languages)
@@ -826,13 +826,142 @@ network connection and calls no service. The text is created from local values. 
 length and host, never the text. Decide before switching it on whether your policies allow users to paste text
 from SelfX into Copilot Chat.
 
-## On-premises AI interface: gateway requirements
+## On-premises AI interface
 
-The on-premises AI interface lets a user send a problem to an AI service in the own data centre (the AI gateway)
-when no action of the catalogue helps. SelfX delivers only the client; the gateway is built and run by the data
-centre. The client side is not part of a release yet.
+The on-premises AI interface is only for AI services in your own network (your own data centre). It lets a user
+send a problem to such a service (the AI gateway) when no action of the catalogue helps. SelfX delivers only the
+client; the gateway is built and run by the data centre. It exists only on Windows 11: on Windows Server
+(terminal server) it is always off.
 
-What a gateway must do (contract, sign-in with Entra ID or Kerberos, network and firewall rules) is described in
+State of this version: the settings, their checks, the availability and the page of the package wizard are in
+place. SelfX does not connect to an AI service yet and shows no dialog for it. Nothing is sent.
+
+### Settings (`Assist_Config.xml`)
+
+The file `Assist_Config.xml` is a configuration file (folder `Config`, only administrators can change it). It is
+off as delivered. The package wizard writes it on the page "AI help (on-premises)" (only for Windows 11).
+
+| Setting | Default | Rule |
+|---|---|---|
+| `Assist_Enabled` | `False` | `True` or `False`. With `False` the other values are not checked. |
+| `Assist_DisplayName` | `KI-Hilfe (intern)` | 1 to 40 characters, no control characters. |
+| `Assist_Url` | placeholder | Absolute `https://` address, no user name or password, no query, no fragment, path without `..`, up to 300 characters, port 443 or 1024 to 65535, the host is a DNS name (no IP address). |
+| `Assist_AllowedHosts` | placeholder | Required. Up to 5 exact host names, comma separated, no wildcard. Must contain the host of `Assist_Url`. |
+| `Assist_RequirePrivateNetwork` | `True` | `False` only for a test: SelfX writes a warning to the log. |
+| `Assist_Auth` | `EntraId,Kerberos` | See [Sign-in](#sign-in). |
+| `Assist_EntraTenantId`, `Assist_EntraClientId` | empty | With `EntraId`: required, a GUID each. `common` and `organizations` are not allowed. |
+| `Assist_EntraScope` | empty | With `EntraId`: required, exactly one scope `api://<host>/<name>` or `https://<host>/<name>`. Not `.default`. |
+| `Assist_EntraInteractive` | `True` | `True` or `False`. See [Sign-in on click](#sign-in-on-click). |
+| `Assist_KerberosTargetName` | empty | Empty means `HTTP/` plus the host of `Assist_Url`. Otherwise `HTTP/<host>` with a host from `Assist_AllowedHosts`. |
+| `Assist_PinnedCaThumbprints` | empty | Optional, up to 10 SHA-256 fingerprints (64 hex characters) of the issuing CA. An extra check; the normal certificate check always applies. |
+| `Assist_DataMode` | `Pseudonymized` | `Pseudonymized` or `Identified`. See [Data mode](#data-mode). |
+| `Assist_IdentifiedFields` | `ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId` | Only names from the list in [Data mode](#data-mode). |
+| `Assist_UserMayPseudonymize` | `True` | `True` or `False`. Only with `Identified`. |
+| `Assist_PrivacyNotice` | empty | With `Identified`: required, 20 to 500 characters, one line. |
+| `Assist_Include_AppNames` | `True` | `False`: company apps with errors are sent without name and error code. |
+| `Assist_ActionSuggestions` | `True` | `False`: only the text of the answer is shown, no suggested actions. |
+| `Assist_SendOutcome` | `True` | `False`: no feedback ("Did this help?") is sent. |
+| `Assist_TimeoutSeconds` | `60` | 10 to 180. A gateway that searches the web needs longer: 90 to 120. |
+| `Assist_MaxRequestsPerHour` | `10` | 1 to 60 per user and device. |
+| `TerminalServer_Assist` | `Off` | Only `Off`. Any other value is `Off` and a warning is logged. |
+
+Every value is checked when SelfX starts, by the same rules everywhere (`Sources\AssistPolicy.ps1`, function
+`Get-SelfXAssistPolicy`, also used by the package wizard). **One wrong value switches the whole interface off**
+(it never falls back to a default). The log names the setting that is wrong, never its value. A missing element
+has its default value; an element that is there but empty is checked like any other value. An unknown element is
+ignored and a warning is logged. The file is read without DTD and is limited to 64 KB.
+
+Two settings in `Tool_Config.xml` concern both AI ways, the AI help and [Copilot Chat](#copilot-chat):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `Ai_EntryMode` | `Auto` | `Auto` or `Both`. `Auto` is one entry "More help": the AI help when it is available, otherwise Copilot Chat. `Both` adds a quiet reference to Copilot Chat. Any other value is `Auto` and a warning is logged. The entry itself comes with a later version. |
+| `TerminalServer_Copilot` | `Off` | Only `Off`. Any other value is `Off` and a warning is logged. |
+
+The wizard asks for `Ai_EntryMode` only when the AI help is switched on.
+
+### Availability
+
+One function decides for both ways (`Get-SelfXAiAvailability -Feature Copilot|Assist`). On Windows 11 the
+configuration decides. On Windows Server and in every mode that is not exactly `Client` both ways are always off
+(reason `TerminalServer`), also with `Assist_Enabled` = `True` or `Copilot_Enabled` = `True`.
+
+### Sign-in
+
+Microsoft Entra ID leads, Kerberos is the fallback. `Assist_Auth` is a comma separated list of `EntraId` and
+`Kerberos`, each at most once; the order is the order of the attempts. Every other value (`Negotiate`, `Ntlm`,
+`Basic`, `None`, `Adfs`, an empty value) switches the interface off. **NTLM is not supported and never will be,
+also not as a fallback. AD FS is not supported.**
+
+| Device and account | Entra ID | Kerberos | Setting |
+|---|---|---|---|
+| Entra-joined, cloud-only account | yes | no | `EntraId` |
+| Entra-joined, synchronized account | yes | yes, with a reachable domain controller | `EntraId,Kerberos` (default) |
+| Hybrid-joined, synchronized account | yes | yes, with a reachable domain controller | `EntraId,Kerberos` (default) |
+| AD-joined, AD account, no Entra ID | no | yes | `Kerberos` |
+
+With the default `EntraId,Kerberos` the three Entra values must be set as soon as `Assist_Enabled` is `True`;
+without them the interface stays off (reason `EntraTenantId`). An organisation without Entra ID sets
+`Assist_Auth` to `Kerberos`.
+
+Entra ID is set up once per tenant, by hand, not per device. The three values (tenant ID, client ID, scope) travel
+with the Intune package. The steps are in [Set up Entra ID for the AI help](Assist-Entra-Setup.md).
+
+#### Sign-in on click
+
+Most of the time Entra ID signs in silently with the Windows account. If a sign-in is needed (for example because
+of multi-factor authentication), the user gets a button "Sign in" in SelfX; only after the click a Windows sign-in
+window opens, anchored to the SelfX window. SelfX never opens a sign-in window without a click and never from the
+background. `Assist_EntraInteractive` = `False` allows only the silent sign-in. This belongs to the client that
+comes with a later version; the setting is already checked.
+
+#### Kerberos and the service name (SPN)
+
+Kerberos is used as a package of its own, never as `Negotiate`, so there is no fall back to NTLM. The service name
+is `HTTP/<host>`; the gateway runs under a service account with exactly this SPN. `Assist_KerberosTargetName`
+changes it only to another host of `Assist_AllowedHosts`. Mutual authentication is required: a gateway that does
+not prove its identity is refused.
+
+### Data mode
+
+`Assist_DataMode` decides which data may leave the device.
+
+| Value | What is sent |
+|---|---|
+| `Pseudonymized` (default) | All fields pseudonymized: names, UPN, IP and MAC addresses, GUIDs, host names and user paths are replaced by placeholders. |
+| `Identified` | Only the fields of `Assist_IdentifiedFields` in plain text, all others pseudonymized. Needs `Assist_PrivacyNotice`; without it the interface is off. |
+
+Fields for `Assist_IdentifiedFields`:
+
+| Field | Content | In the default list |
+|---|---|---|
+| `ComputerName` | device name | yes |
+| `UserPrincipalName` | UPN of the signed-in user | yes |
+| `EntraDeviceId` | device ID in Entra | yes |
+| `IntuneDeviceId` | device ID in Intune | yes |
+| `SerialNumber` | serial number | no |
+| `NetworkAddresses` | IPv4 and IPv6 of the active interface, gateway, DNS servers | no |
+| `TargetHostnames` | host names of the network targets instead of "target n" | no |
+| `ProxyAddress` | proxy address | no |
+| `FreeTextUnmasked` | the description without pseudonymization (the filter for secrets stays) | no |
+
+With `Identified` and `Assist_UserMayPseudonymize` = `True` the user can tick "Send without my name and device
+name" for one request. The choice only goes one way: a user can never send more than the administrator allows.
+It is not saved. In both modes a filter removes secrets (tokens, passwords, keys) and the payload is at most 16 KB.
+
+In the package wizard "With real data" needs the notice text and the confirmation "Sending real data is approved in
+our organisation". The confirmation is not saved: it is not in `Assist_Config.xml` and not in `selfx-answers.json`,
+and the wizard asks for it again for every build.
+
+### AI label and source
+
+Answers of the AI help are always shown as AI generated, with their source. There is no setting that switches this
+off. An unknown element in `Assist_Config.xml` that looks like such a switch is ignored (and a warning is logged).
+
+### Gateway requirements
+
+SelfX delivers only the client; the gateway is built and run by the data centre. What a gateway must do (contract,
+sign-in with Entra ID or Kerberos, network and firewall rules) is described in
 [Requirements for the AI gateway](Assist-Gateway-Requirements.md). The JSON schemas of the two tools are in
 [`docs/schemas`](schemas/), ready to be used as `inputSchema` and `outputSchema` of the gateway.
 
