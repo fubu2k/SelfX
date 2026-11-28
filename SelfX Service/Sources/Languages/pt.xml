@@ -194,6 +194,10 @@ Descrição do problema:</Report_Mail_Body>
 		<Support_Website_Button>Abrir</Support_Website_Button>
 		<Support_Mail_Button>Escrever e-mail</Support_Mail_Button>
 		<Support_None_Text>Não estão configurados dados de contacto. Contacte o seu departamento de TI.</Support_None_Text>
+		<Support_Responsible_Text>A sua equipa de suporte: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Problemas com o próprio {0}</Support_SelfX_Label>
+		<Provider_Text>Disponibilizado por {0}</Provider_Text>
+		<Provider_Button>Abrir site</Provider_Button>
 		<Service_Short_Running>Serviço SelfX ativo</Service_Short_Running>
 		<Service_Short_Unavailable>Serviço SelfX indisponível</Service_Short_Unavailable>
 		<Ticket_Row_Label>Comunicar um problema</Ticket_Row_Label>

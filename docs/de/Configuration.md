@@ -107,9 +107,40 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `TerminalServer_Support_Mail` | `ts-support@ihre-firma.example`. Nur auf Windows Server: ersetzt `Support_Mail` und `Ticket_Mail` (siehe [Terminalserver](#terminalserver-windows-server)). |
 | `Support_Teams` | Teams-Adresse oder `https://`-Link |
 | `Support_Website` | `https://support.ihre-firma.example` (nur `https://`) |
+| `Provider_Name` | `Contoso IT`. Optionaler Herausgeber, im Hilfe- und Info-Fenster als *Bereitgestellt von …*. Höchstens 60 Zeichen, keine Steuerzeichen. Leer = nicht angezeigt. |
+| `Provider_Url` | `https://it.contoso.example`. Optionale Webseite des Herausgebers (Schaltfläche neben *Bereitgestellt von*). Nur `https://`; alles andere wird ignoriert. Braucht `Provider_Name`. |
 
 `Support_Mail` ist auch der Empfänger der E-Mail mit den Geräteprotokollen. Tragen Sie
-**ein Funktionspostfach** ein, kein persönliches.
+**ein Funktionspostfach** ein, kein persönliches. Bei eingeschaltetem Ticket schickt ein Gerät, das zu einer
+Support-Einheit gehört, die Geräteprotokolle stattdessen an die Adresse dieser Einheit (siehe
+[Hilfe-Fenster](#hilfe-fenster)).
+
+### Hilfe-Fenster
+
+Das Fragezeichen in der Titelleiste öffnet das Hilfe-Fenster. Die Zeilen haben eine feste Reihenfolge; ein
+leerer Wert wird nicht angezeigt:
+
+1. *Problem melden* mit *Ticket erstellen* (nur mit `Ticket_Enabled`), hervorgehoben. Darunter klein die
+   zuständige E-Mail-Adresse.
+2. *Copilot Chat fragen* (nur mit `Copilot_Enabled`, nie auf einem Terminalserver).
+3. Servicezeiten und Telefon.
+4. E-Mail (nur ohne Ticket; mit Ticket steht die Adresse unter der Ticket-Zeile).
+5. Teams und Webseite.
+
+**Adresse der eigenen Organisation (Windows 11, nur mit `Ticket_Enabled`).** SelfX nutzt dieselbe Zuordnung
+wie beim Ticket: zuerst die für das Gerät in der Registry gesetzte Adresse (`TicketMail` in
+`HKLM\SOFTWARE\SelfX\Support`), dann die Regeln aus `Ticket_Config.xml` (Group Tag, OU, Geräteklasse). Findet
+sie eine, zeigt das Hilfe-Fenster diese Adresse und `Phone` und `Hours` der Einheit. Ein leeres `Phone` oder
+`Hours` der Einheit wird nicht angezeigt; die globalen `Support_Phone_number` und `Support_Hours` treten dann
+nicht an ihre Stelle. `Support_Mail` steht dann nur noch klein unter *Probleme mit SelfX selbst* (nicht, wenn
+es dieselbe Adresse ist). Die E-Mail mit den Geräteprotokollen geht an die Adresse der Einheit. Passt keine
+Regel, ist das Ticket aus oder ist das Gerät ein Terminalserver, bleibt alles wie bisher: `Support_Mail` und
+die globalen Angaben zu Telefon und Zeiten (auf einem Terminalserver `TerminalServer_Support_Mail`). Genutzt
+werden nur Werte aus der Konfiguration und aus HKLM, nichts, was der Nutzer eingibt.
+
+**Herausgeber.** Mit `Provider_Name` zeigen das Hilfe- und das Info-Fenster *Bereitgestellt von Contoso IT*.
+Der Name erscheint nur als Text. Mit einer gültigen `Provider_Url` öffnet eine Schaltfläche die Webseite im
+Browser des Nutzers.
 
 ## Aktionen (Fehlerbehebung)
 
@@ -196,7 +227,8 @@ Support-Einheiten, Group Tags und Geräteklassen beschreiben das Gerät einer Pe
 Servers bleibt im Ticket. Ist `TerminalServer_Support_Mail` leer oder keine einzelne Adresse, gelten
 `Support_Mail` und `Ticket_Mail`, weiterhin ohne Zuordnung, und SelfX schreibt eine Warnung in sein
 Protokoll. Der Paket-Assistent fragt bei einem Paket für Windows Server nach der Adresse; auf Windows 11
-wird die Einstellung ignoriert.
+wird die Einstellung ignoriert. Copilot Chat wird auf einem Terminalserver nicht angeboten (siehe
+[Copilot Chat](#copilot-chat)).
 
 **Gerätestatus und Systeminformationen auf einem Terminalserver.** Der Gerätestatus beschreibt den
 Server, nicht den Arbeitsplatz des Nutzers. `TerminalServer_Health` legt fest, wer ihn bekommt:
@@ -561,7 +593,8 @@ E-Mail selbst.
    (Standard) oder `.txt` (`DeviceLogs_Compress`).
 3. Der Ordner ist geschützt: Vollzugriff für SYSTEM und Administratoren, Lesen nur für den
    anfragenden Nutzer. Berichte, die älter als 7 Tage sind, löscht der Dienst einmal am Tag.
-4. Die Oberfläche kopiert den Bericht und öffnet die E-Mail. Empfänger ist `Support_Mail`.
+4. Die Oberfläche kopiert den Bericht und öffnet die E-Mail. Empfänger ist `Support_Mail`, bei
+   eingeschaltetem Ticket die Adresse der eigenen Support-Einheit (siehe [Hilfe-Fenster](#hilfe-fenster)).
 
 **Was ein normaler Nutzer sieht:** Der Bericht wird pro Nutzer gekürzt. Administratoren mit
 erhöhten Rechten erhalten den vollständigen Bericht. Normale Nutzer sehen:
@@ -702,12 +735,15 @@ Empfänger steht im Dialog. Der Nutzer kann ihn nicht ändern.
 **Regeln in `Ticket_Config.xml`:**
 
 ```xml
-<Unit Id="IT1" Mail="it1-service@example.com" Cc="" />
+<Unit Id="IT1" Mail="it1-service@example.com" Cc="" Phone="+49 30 5555" Hours="Mo.-Fr. 08:00-17:00" />
 <Rule Source="GroupTag" Match="DE-IT1-BER" Unit="IT1" />
 <Rule Source="OU" Regex="OU=Berlin" Unit="IT1" />
 ```
 
-- `Unit` legt eine Einheit mit Empfänger und optionaler Kopie fest.
+- `Unit` legt eine Einheit mit Empfänger und optionaler Kopie fest. `Phone` (Ziffern, Leerzeichen und
+  `+ ( ) . / -`, 3 bis 30 Zeichen) und `Hours` (Freitext bis 60 Zeichen) sind optional und erscheinen nur im
+  [Hilfe-Fenster](#hilfe-fenster) der Geräte dieser Einheit. Ein ungültiger Wert wird nicht angezeigt und im
+  Protokoll vermerkt; die Einheit bleibt.
 - `Rule` weist einen Wert einer Einheit zu. `Source` ist `GroupTag`, `OU` oder `Category`.
   `Match` ist ein exakter Wert. Statt `Match` können Sie einen `Regex`-Ausdruck verwenden.
 - Regeln werden von oben nach unten geprüft. **Die erste passende Regel gewinnt.**
@@ -744,6 +780,9 @@ fragt die drei Werte ab.
 
 Optional und standardmäßig aus (`Copilot_Enabled` = `False`). Ist die Funktion an, zeigt der
 Hilfe-Dialog die Zeile *Copilot Chat fragen* mit der Schaltfläche *Text vorbereiten*.
+**Nicht auf einem Terminalserver:** Auf Windows Server bietet SelfX Copilot Chat nie an, auch nicht mit
+`Copilot_Enabled` = `True` (mit Warnung im Protokoll), damit keine Angaben eines Servers in Copilot Chat
+gelangen. Der Paket-Assistent fragt bei einem Paket für Windows Server nicht danach.
 Copilot Chat ist die Chat-Funktion in Microsoft 365. **SelfX nutzt keine Schnittstelle und kein
 Token.** Der Nutzer fügt den Text selbst in Copilot Chat ein.
 

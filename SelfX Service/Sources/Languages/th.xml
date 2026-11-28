@@ -194,6 +194,10 @@
 		<Support_Website_Button>เปิด</Support_Website_Button>
 		<Support_Mail_Button>เขียนอีเมล</Support_Mail_Button>
 		<Support_None_Text>ยังไม่ได้กำหนดข้อมูลติดต่อ โปรดติดต่อฝ่ายไอทีของคุณ</Support_None_Text>
+		<Support_Responsible_Text>ทีมสนับสนุนของคุณ: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>ปัญหาเกี่ยวกับ {0} เอง</Support_SelfX_Label>
+		<Provider_Text>ให้บริการโดย {0}</Provider_Text>
+		<Provider_Button>เปิดเว็บไซต์</Provider_Button>
 		<Service_Short_Running>บริการ SelfX กำลังทำงาน</Service_Short_Running>
 		<Service_Short_Unavailable>บริการ SelfX ไม่พร้อมใช้งาน</Service_Short_Unavailable>
 		<Ticket_Row_Label>แจ้งปัญหา</Ticket_Row_Label>

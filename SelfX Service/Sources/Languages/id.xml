@@ -194,6 +194,10 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Support_Website_Button>Buka</Support_Website_Button>
 		<Support_Mail_Button>Tulis email</Support_Mail_Button>
 		<Support_None_Text>Tidak ada detail kontak yang dikonfigurasi. Silakan hubungi departemen TI Anda.</Support_None_Text>
+		<Support_Responsible_Text>Tim dukungan Anda: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Masalah dengan {0} itu sendiri</Support_SelfX_Label>
+		<Provider_Text>Disediakan oleh {0}</Provider_Text>
+		<Provider_Button>Buka situs web</Provider_Button>
 		<Service_Short_Running>Layanan SelfX berjalan</Service_Short_Running>
 		<Service_Short_Unavailable>Layanan SelfX tidak tersedia</Service_Short_Unavailable>
 		<Ticket_Row_Label>Laporkan masalah</Ticket_Row_Label>

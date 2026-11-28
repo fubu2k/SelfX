@@ -194,6 +194,10 @@
 		<Support_Website_Button>فتح</Support_Website_Button>
 		<Support_Mail_Button>كتابة بريد إلكتروني</Support_Mail_Button>
 		<Support_None_Text>لم يتم تكوين بيانات اتصال. يرجى الاتصال بقسم تكنولوجيا المعلومات.</Support_None_Text>
+		<Support_Responsible_Text>فريق الدعم المسؤول عنك: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>مشكلات في {0} نفسه</Support_SelfX_Label>
+		<Provider_Text>مقدَّم من {0}</Provider_Text>
+		<Provider_Button>فتح الموقع</Provider_Button>
 		<Service_Short_Running>خدمة SelfX تعمل</Service_Short_Running>
 		<Service_Short_Unavailable>خدمة SelfX غير متاحة</Service_Short_Unavailable>
 		<Ticket_Row_Label>الإبلاغ عن مشكلة</Ticket_Row_Label>

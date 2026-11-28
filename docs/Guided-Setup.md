@@ -89,7 +89,7 @@ preferably from the latest release tag). The wizard asks for the path of the fil
 
 ## The questions
 
-1. **Basics:** default language, language choice by users, organisation name, tool name, for which Windows the package is (`Windows11` for PCs and notebooks, `WindowsServer` for a terminal server with Windows Server 2022 or 2025; SelfX takes the mode from Windows itself, see [Configuration](Configuration.md#terminal-server-windows-server)) and, for Windows Server, who sees the device status (`TerminalServer_Health`), and the greeting with the first name (`Greeting_Name`: `FirstName` or `Off`).
+1. **Basics:** default language, language choice by users, organisation name, tool name, for which Windows the package is (`Windows11` for PCs and notebooks, `WindowsServer` for a terminal server with Windows Server 2022 or 2025; SelfX takes the mode from Windows itself, see [Configuration](Configuration.md#terminal-server-windows-server)) and, for Windows Server, who sees the device status (`TerminalServer_Health`), the greeting with the first name (`Greeting_Name`: `FirstName` or `Off`) and the publisher shown as *Provided by ...* in the help and about windows (`ProviderName`, up to 60 characters, and optionally `ProviderUrl`, `https://` only; empty = not shown).
 2. **Support contacts:** shared mailbox, phone, hours, website, Teams; for Windows Server also the fixed support address of the terminal server (`TerminalServer_Support_Mail`, required).
 3. **Branding:** logo (copied) and company color.
 4. **Ticket by e-mail:** on or off, default recipient, subject marker. If **other organisations or
@@ -98,12 +98,16 @@ preferably from the latest release tag). The wizard asks for the path of the fil
    - **Autopilot group tag (Entra ID):** the most reliable criterion for cloud-only devices,
    - **device class** (for example notebook, desktop, tablet) if another team handles tablets or kiosk PCs.
 
+   Each unit can also have a **phone number** and **support hours** (both optional, empty = not shown). With
+   the ticket on, the help window of a device of the unit shows its address, phone and hours (see
+   [Configuration](Configuration.md#help-window)).
+
    SelfX runs on Windows 11 only. **SelfX cannot cover smartphones (iOS, Android).**
    The rules are written to `Ticket_Config.xml` in this order: group tags, then OUs, then device
    classes; the first matching rule wins.
 5. **Connection check:** on or off (default off), the delivered Microsoft targets, host names in the report and your own targets (a loop of questions: name, host, port, group, kind). The answers are `NetworkEnabled`, `NetworkMicrosoft`, `NetworkHostNames` and `NetworkTargets`; a target without `NetworkEnabled` is refused, not ignored. The wizard writes them into `Network_Test_Config.xml` and keeps its comments and the four Microsoft targets.
-6. **Copilot Chat and company wiki:** offer Copilot only if it is licensed; audience of the answer, clear
-   the clipboard. Optionally a wiki button with an `https://` address and a name.
+6. **Copilot Chat and company wiki:** offer Copilot only if it is licensed (not asked for `WindowsServer`:
+   SelfX never offers Copilot Chat on a terminal server); audience of the answer, clear the clipboard. Optionally a wiki button with an `https://` address and a name.
 7. **Behavior on the device:** status icon, hint before disruptive actions (`Disturb_Warning`), shortcuts. In expert mode: log retention, file check
    (`Enforce` or `Audit`) and service rights. Without expert mode the secure defaults stay.
    Monitoring (both default no): *Intune Remediations* puts `Detect-SelfXHealth.ps1` into the output folder (Windows 11 only; signed in the

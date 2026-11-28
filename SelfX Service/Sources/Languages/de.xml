@@ -194,6 +194,10 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Support_Website_Button>Öffnen</Support_Website_Button>
 		<Support_Mail_Button>E-Mail schreiben</Support_Mail_Button>
 		<Support_None_Text>Es sind keine Kontaktdaten hinterlegt. Bitte wenden Sie sich an Ihre IT-Abteilung.</Support_None_Text>
+		<Support_Responsible_Text>Ihr zuständiger Support: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Probleme mit {0} selbst</Support_SelfX_Label>
+		<Provider_Text>Bereitgestellt von {0}</Provider_Text>
+		<Provider_Button>Webseite öffnen</Provider_Button>
 		<Ticket_Row_Label>Problem melden</Ticket_Row_Label>
 		<Ticket_Row_Text>Öffnet eine E-Mail an den IT-Support mit Ihrer Beschreibung und den Geräteinformationen dieses PCs.</Ticket_Row_Text>
 		<Ticket_Button>Ticket erstellen</Ticket_Button>

@@ -10,11 +10,13 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 2.6.10
+    Version: 3.1.0
     History:
     2.4.0  2026-11-02  Wolfgang Baeck  Initial device logs tests.
     2.6.10 2026-11-22  fubu2k          User view: only an elevated administrator (SELFX_CALLER_ADMIN=1) gets the full report;
                                        normal users get the collector with -UserView and no SelfX machine logs.
+    3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
+                                       Support_Mail); an address that is not one plain address is not used.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -532,7 +534,8 @@ try {
     $Form = [pscustomobject]@{ Cursor = $null }
     $SvcAction_Timer = [pscustomobject]@{}
     $SvcAction_Timer | Add-Member -MemberType ScriptMethod -Name Start -Value { }
-    $Support_Mail = 'help@contoso.com'
+    # Recipient of the device logs e-mail: Get-SelfXHelpContact.ReportMail (address of the own support unit, otherwise Support_Mail).
+    $Report_Mail = 'help@contoso.com'
     $Global:SvcAction_Running = $false
     # Stubs instead of the real pipe client and e-mail helper: they only echo what they receive.
     $Global:SelfXClient_Script = 'function Invoke-SelfXSystemAction { param($Script) [pscustomobject]@{ Status = "Success"; ExitCode = 0; Message = "DONE 0"; Script = $Script } }'
@@ -542,7 +545,18 @@ try {
     $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false
     Assert-Equal $result.Script "Selfx_O'Test.ps1" 'Script name with quote passed unchanged'
     Assert-Equal $result.Report.Status 'Outlook' 'MailReport step runs after success'
-    Assert-Equal $result.Report.To 'help@contoso.com' 'Recipient from Support_Mail'
+    Assert-Equal $result.Report.To 'help@contoso.com' 'Recipient from Report_Mail'
+    $Report_Mail = 'it1@contoso.com'
+    Start-SelfXSystemAction -Script 'SelfX_Device_CollectLogs.ps1' -ActionName 'Send logs' -PostAction 'MailReport'
+    $result = @($Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)) | Select-Object -Last 1
+    $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false
+    Assert-Equal $result.Report.To 'it1@contoso.com' 'Recipient is the address of the own support unit when there is one'
+    $Report_Mail = 'a@contoso.com;b@contoso.com'
+    Start-SelfXSystemAction -Script 'SelfX_Device_CollectLogs.ps1' -ActionName 'Send logs' -PostAction 'MailReport'
+    $result = @($Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)) | Select-Object -Last 1
+    $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false
+    Assert-Equal $result.Report.To '' 'A recipient that is not one plain address is not used'
+    $Report_Mail = 'help@contoso.com'
     Assert-Equal $result.Report.Subject ("Geräteprotokolle von $env:COMPUTERNAME") 'Localized subject with computer name'
     Assert-Equal ($result.Report.Body -like "Guten Tag*$env:COMPUTERNAME*Beschreibung des Problems:`r`n`r`n") $true 'Localized body ends with an empty line for the user'
     Assert-Equal $result.Report.Apartment 'STA' 'Background runspace is STA for Outlook COM'
@@ -575,10 +589,10 @@ try {
         Assert-Equal $script:alerts[0][0] $case[1] "Alert type for $($case[0])"
         Assert-Equal ($script:alerts[0][1] -like $case[2]) $true "Alert text for $($case[0]): $($script:alerts[0][1])"
     }
-    $Support_Mail = ''
+    $Report_Mail = ''
     $script:alerts = @()
     Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'OutlookCommandLine' })
-    Assert-Equal ($script:alerts[0][1] -like '*Empfänger „Ihr Support“ ein*') $true 'Fallback recipient text without Support_Mail'
+    Assert-Equal ($script:alerts[0][1] -like '*Empfänger „Ihr Support“ ein*') $true 'Fallback recipient text without a recipient'
 } finally {
     if ($junction -and (Test-Path -LiteralPath $junction)) { [IO.Directory]::Delete($junction) }
     $env:SystemRoot = $originalRoot

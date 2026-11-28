@@ -71,6 +71,12 @@
     3.1.0    2026-11-28  fubu2k               Greeting above the title (Greeting_Name: FirstName or Off; UserName.ps1): neutral at once, the first name of the
                                               user from Windows.System.User is added from a short process of its own within 2 seconds (the window loads
                                               no WinRT library); only TextBlock.Text, not logged, not saved, not sent to the service
+    3.1.0    2026-11-28  fubu2k               Help window: "Open a ticket" first and highlighted with the responsible address below it; with the ticket on,
+                                              the address, phone and hours of the own support unit (same routing as the ticket, Windows 11 only,
+                                              Get-SelfXHelpContact); Support_Mail then only under "Problems with SelfX itself"; the device logs e-mail
+                                              goes to the address of the unit, otherwise Support_Mail. Publisher (Provider_Name, Provider_Url) as
+                                              "Provided by" in the help and about windows (TextBlock.Text only). Copilot Chat is not offered on a
+                                              terminal server
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -378,13 +384,33 @@ If($Ticket_Available -and $Global:SelfX_Support.UseRouting)
 			}
 		Catch { Write-SelfXLog "Ticket_Config.xml could not be read: $($_.Exception.Message)" 'Warning' }
 	}
+# Contact of the help window and recipient of the device logs e-mail (TicketSend.ps1, Get-SelfXHelpContact): with the ticket on and on
+# Windows 11 the address, phone and hours of the own support unit (same routing as the ticket); otherwise Support_Mail and the global
+# Support_Phone_number and Support_Hours. On a terminal server UseRouting is off, so it stays the fixed address of Get-SelfXSupportContact.
+Try { $Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing -Phone $Support_Phone_number -Hours (Get-SelfXText "Support_Hours" "") }
+Catch
+	{
+		Write-SelfXLog "The support unit could not be determined: $($_.Exception.Message)" 'Warning'
+		$Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $False -Phone $Support_Phone_number -Hours (Get-SelfXText "Support_Hours" "")
+	}
+If($Global:SelfX_HelpContact.Organization) { Write-SelfXLog "Help window: support unit '$($Global:SelfX_HelpContact.Unit)' ($($Global:SelfX_HelpContact.Source))." }
+# Recipient of the device logs e-mail: the address of the own support unit, otherwise Support_Mail.
+$Report_Mail = $Global:SelfX_HelpContact.ReportMail
+# Publisher of the package ("Provided by {0}" in the help and about windows; SupportLinks.ps1). Off when Provider_Name is empty.
+$Provider = Get-SelfXProviderSettings -Name (Get-SelfXText "Provider_Name" "") -Url (Get-SelfXText "Provider_Url" "")
+foreach($Provider_Warning in $Provider.Warnings) { Write-SelfXLog $Provider_Warning 'Warning' }
 # Company wiki (off by default): the button opens the configured https address in the web browser (SupportLinks.ps1)
 $Wiki = Get-SelfXWikiSettings -Enabled (Get-SelfXText "Wiki_Enabled" "False") -Url (Get-SelfXText "Wiki_Url" "") -Name (Get-SelfXText "Wiki_Name" "")
 foreach($Wiki_Warning in $Wiki.Warnings) { Write-SelfXLog $Wiki_Warning 'Warning' }
 # Hand-over to Copilot Chat (off by default): only an https address from the configuration is opened, the user pastes the text
 $Copilot_Url = (Get-SelfXText "Copilot_Url" "https://copilot.cloud.microsoft").Trim()
-$Copilot_Available = ((Get-SelfXText "Copilot_Enabled" "False") -eq 'True') -and (Test-SelfXCopilotUrl $Copilot_Url)
-If(((Get-SelfXText "Copilot_Enabled" "False") -eq 'True') -and -not $Copilot_Available) { Write-SelfXLog 'Copilot_Url is not a valid https address: the Copilot Chat button is not shown.' 'Warning' }
+# Never on a terminal server (only mode Client): the text would describe a server for many users and carry its facts to Copilot Chat.
+$Copilot_Available = ((Get-SelfXText "Copilot_Enabled" "False") -eq 'True') -and (Test-SelfXCopilotUrl $Copilot_Url) -and ($Global:SelfX_Environment.Mode -ceq 'Client')
+If((Get-SelfXText "Copilot_Enabled" "False") -eq 'True')
+	{
+		If($Global:SelfX_Environment.Mode -cne 'Client') { Write-SelfXLog 'Terminal server: Copilot Chat is not offered (Copilot_Enabled is ignored).' 'Warning' }
+		ElseIf(-not $Copilot_Available) { Write-SelfXLog 'Copilot_Url is not a valid https address: the Copilot Chat button is not shown.' 'Warning' }
+	}
 $Copilot_Audience = If((Get-SelfXText "Copilot_Audience" "User") -eq 'Admin') { 'Admin' } Else { 'User' }
 $Copilot_AppNames = (Get-SelfXText "Copilot_Include_AppNames" "True") -eq 'True'
 # Optional: empty the clipboard after a time, if the text of this copy is still on it (off by default)
@@ -1894,7 +1920,7 @@ Function Start-SelfXSystemAction
 			{
 				# Texts are prepared here in the language of the user; the background runspace only opens the e-mail.
 				$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXMail', @{
-					To      = $(If(Test-SelfXTicketAddress ("$Support_Mail".Trim())) { "$Support_Mail".Trim() } Else { '' })
+					To      = $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' })
 					Subject = Get-SelfXString 'Report_Mail_Subject' $env:COMPUTERNAME
 					Body    = (Get-SelfXString 'Report_Mail_Body' $env:COMPUTERNAME (ConvertTo-SelfXUserTime ([datetime]::UtcNow)).ToString('g')) + "`r`n`r`n"
 					# Days of the own user logs added to the report (SupportReport.ps1 checks 1-60, default 7).
@@ -1926,7 +1952,7 @@ Function Start-SelfXSystemAction
 Function Show-SelfXReportMailResult
 	{
 		param($Report)
-		$Support_Address = If([string]::IsNullOrWhiteSpace($Support_Mail)) { Get-SelfXString 'Report_Support_Fallback' } Else { $Support_Mail.Trim() }
+		$Support_Address = If([string]::IsNullOrWhiteSpace($Report_Mail)) { Get-SelfXString 'Report_Support_Fallback' } Else { $Report_Mail.Trim() }
 		Switch("$($Report.Status)")
 			{
 				'Outlook'            { $msgbar.SetSuccessAlert((Get-SelfXString 'Report_Mail_Opened_Text')) }
@@ -2644,6 +2670,14 @@ Function Show-SelfXHelpDialog
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Support_Window_Title') -Width 520 -ContentXaml @'
       <TextBlock Name="HelpIntro" Style="{StaticResource SubText}" Margin="0,0,0,12"/>
       <StackPanel Name="HelpRows"/>
+      <StackPanel Name="HelpSelfX" Margin="0,8,0,0" Visibility="Collapsed">
+        <TextBlock Name="HelpSelfXLabel" Style="{StaticResource SubText}"/>
+        <TextBox Name="HelpSelfXValue" IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Padding="0" Margin="0,2,0,0"/>
+      </StackPanel>
+      <DockPanel Name="HelpProvider" Margin="0,14,0,0" Visibility="Collapsed">
+        <Button Name="HelpProviderLink" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="Collapsed"/>
+        <TextBlock Name="HelpProviderText" Style="{StaticResource SubText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
       <Button Name="HelpClose" Style="{StaticResource PrimaryButton}" MinWidth="110" HorizontalAlignment="Right" Margin="0,18,0,0" IsCancel="True" IsDefault="True"/>
 '@
 		$Rows = $Dialog.FindName('HelpRows')
@@ -2652,20 +2686,19 @@ Function Show-SelfXHelpDialog
 		$Close.Content = Get-SelfXString 'Close_Button_Text'
 		$Close.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })
 
-		$Entries = New-Object System.Collections.Generic.List[object]
-		If($Ticket_Available) { $Entries.Add(@(0xE7C3, (Get-SelfXString 'Ticket_Row_Label'), (Get-SelfXString 'Ticket_Row_Text'), (Get-SelfXString 'Ticket_Button'), 'selfx:ticket')) }
-		If($Copilot_Available) { $Entries.Add(@(0xE8F2, (Get-SelfXString 'Copilot_Row_Label'), (Get-SelfXString 'Copilot_Row_Text'), (Get-SelfXString 'Copilot_Button'), 'selfx:copilot')) }
-		$Hours = Get-SelfXText "Support_Hours" ""
-		If($Hours) { $Entries.Add(@(0xE823, (Get-SelfXString 'Support_Hours_Label'), $Hours, '', '')) }
-		If($Support_Phone_number) { $Entries.Add(@(0xE717, (Get-SelfXString 'Support_Phone_Label'), $Support_Phone_number, '', '')) }
-		If($Support_Mail)
+		# Contact from Get-SelfXHelpContact (configuration and HKLM only): the own support unit with the ticket on (Windows 11), otherwise
+		# Support_Mail; on a terminal server the fixed address. The order is fixed by Get-SelfXHelpEntries; values reach the window only as text.
+		$Contact = $Global:SelfX_HelpContact
+		$Mail = "$($Contact.Mail)".Trim()
+		$Mail_Uri = $null
+		If($Mail)
 			{
 				# The button only exists for one plain address (no list, no mailto parameters)
-				$Mail_Uri = Get-SelfXSafeUri "mailto:$($Support_Mail.Trim())"
-				If($Mail_Uri) { $Entries.Add(@(0xE715, (Get-SelfXString 'Support_Mail_Label'), $Support_Mail, (Get-SelfXString 'Support_Mail_Button'), $Mail_Uri)) }
-				Else { Write-SelfXLog "Support_Mail is not one plain e-mail address; shown without a button." 'Warning'; $Entries.Add(@(0xE715, (Get-SelfXString 'Support_Mail_Label'), $Support_Mail, '', '')) }
+				$Mail_Uri = Get-SelfXSafeUri "mailto:$Mail"
+				If(-not $Mail_Uri) { Write-SelfXLog "The support e-mail is not one plain e-mail address; shown without a button." 'Warning' }
 			}
 		$Teams = Get-SelfXText "Support_Teams" ""
+		$Teams_Safe = $null
 		If($Teams)
 			{
 				# A user/channel address opens a chat; a full https link (e.g. a channel or a Teams app) is used as is.
@@ -2673,16 +2706,16 @@ Function Show-SelfXHelpDialog
 				ElseIf(Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\msteams') { $Teams_Uri = 'msteams:/l/chat/0/0?users=' + [uri]::EscapeDataString($Teams) }
 				Else { $Teams_Uri = 'https://teams.microsoft.com/l/chat/0/0?users=' + [uri]::EscapeDataString($Teams) }
 				$Teams_Safe = Get-SelfXSafeUri $Teams_Uri
-				If($Teams_Safe) { $Entries.Add(@(0xE8BD, (Get-SelfXString 'Support_Teams_Label'), $Teams, (Get-SelfXString 'Support_Teams_Button'), $Teams_Safe)) }
-				Else { Write-SelfXLog "Support_Teams gives no valid link (https or a plain address); shown without a button." 'Warning'; $Entries.Add(@(0xE8BD, (Get-SelfXString 'Support_Teams_Label'), $Teams, '', '')) }
+				If(-not $Teams_Safe) { Write-SelfXLog "Support_Teams gives no valid link (https or a plain address); shown without a button." 'Warning' }
 			}
 		$Website = Get-SelfXText "Support_Website" ""
+		$Website_Uri = $null
 		If($Website)
 			{
 				$Website_Uri = ConvertTo-SelfXSupportWebUri $Website
-				If($Website_Uri) { $Entries.Add(@(0xE774, (Get-SelfXString 'Support_Website_Label'), $Website, (Get-SelfXString 'Support_Website_Button'), $Website_Uri)) }
-				Else { Write-SelfXLog "Support_Website is ignored: only https:// links are allowed." 'Warning' }
+				If(-not $Website_Uri) { Write-SelfXLog "Support_Website is ignored: only https:// links are allowed." 'Warning' }
 			}
+		$Entries = @(Get-SelfXHelpEntries -TicketAvailable $Ticket_Available -CopilotAvailable $Copilot_Available -Mail $Mail -MailUri $Mail_Uri -Phone $Contact.Phone -Hours $Contact.Hours -Teams $Teams -TeamsUri $Teams_Safe -Website $Website -WebsiteUri $Website_Uri)
 
 		If(-not $Entries.Count)
 			{
@@ -2694,32 +2727,93 @@ Function Show-SelfXHelpDialog
 		foreach($Entry in $Entries)
 			{
 				$Row = [Windows.Markup.XamlReader]::Parse(@'
-<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" CornerRadius="14" Background="{DynamicResource SurfaceAlt}" Padding="16,14" Margin="0,0,0,10">
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" CornerRadius="14" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Accent}" BorderThickness="0" Padding="16,14" Margin="0,0,0,10">
   <DockPanel>
     <Button Name="Go" DockPanel.Dock="Right" Visibility="Collapsed" VerticalAlignment="Center" Margin="10,0,0,0"/>
     <TextBlock Name="Icon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" VerticalAlignment="Top" Margin="0,2,12,0" Foreground="{DynamicResource AccentText}"/>
     <StackPanel>
       <TextBlock Name="Label" FontWeight="SemiBold"/>
       <TextBox Name="Value" IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" Padding="0" Margin="0,2,0,0"/>
+      <TextBox Name="Note" IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" FontSize="12" Padding="0" Margin="0,6,0,0" Visibility="Collapsed"/>
     </StackPanel>
   </DockPanel>
 </Border>
 '@)
-				$Row.FindName('Icon').Text = [string][char]$Entry[0]
-				$Row.FindName('Label').Text = "$($Entry[1])".Trim().TrimEnd(':', [char]0xFF1A).Trim()
-				$Row.FindName('Value').Text = $Entry[2]
-				If($Entry[4])
+				$Row.FindName('Icon').Text = [string][char]$Entry.Glyph
+				$Row.FindName('Label').Text = "$($Entry.Label)".Trim().TrimEnd(':', [char]0xFF1A).Trim()
+				$Row.FindName('Value').Text = $Entry.Value
+				# The first possibility (ticket) is highlighted: accent border and the primary button; all others have the normal button.
+				If($Entry.Primary) { $Row.BorderThickness = [System.Windows.Thickness]::new(2) }
+				If($Entry.Note)
+					{
+						$Note = $Row.FindName('Note')
+						$Note.Text = $Entry.Note
+						$Note.Visibility = 'Visible'
+					}
+				If($Entry.Uri)
 					{
 						$Go = $Row.FindName('Go')
-						$Go.Style = $Dialog.FindResource('PrimaryButton')
-						$Go.Content = $Entry[3]
-						$Go.Tag = $Entry[4]
+						$Go.Style = $Dialog.FindResource($(If($Entry.Primary) { 'PrimaryButton' } Else { 'BaseButton' }))
+						$Go.Content = $Entry.Button
+						$Go.Tag = $Entry.Uri
 						$Go.Visibility = 'Visible'
 						$Go.Add_Click({ Switch(([string]$this.Tag)) { 'selfx:ticket' { Show-SelfXTicketDialog } 'selfx:copilot' { Show-SelfXCopilotDialog } Default { Open-SelfXUri ([string]$this.Tag) } } })
 					}
 				[void]$Rows.Children.Add($Row)
 			}
+		# Support_Mail in the background when the own unit has another address ("Problems with SelfX itself").
+		If($Contact.SelfXMail)
+			{
+				$Dialog.FindName('HelpSelfXLabel').Text = Get-SelfXString 'Support_SelfX_Label' $Tool_Name
+				$Dialog.FindName('HelpSelfXValue').Text = $Contact.SelfXMail
+				$Dialog.FindName('HelpSelfX').Visibility = 'Visible'
+			}
+		Set-SelfXProviderView -Dialog $Dialog -TextName 'HelpProviderText' -LinkName 'HelpProviderLink' -PanelName 'HelpProvider'
 		[void]$Dialog.ShowDialog()
+	}
+
+# Rows of the help window in a fixed order: 1. ticket (highlighted, the responsible address as a note below), 2. Copilot Chat, 3. hours,
+# 4. phone, 5. e-mail (only without the ticket: with it the address is the note of the ticket row), 6. Teams, 7. website. Empty values are
+# left out. Uri = checked link (or selfx:ticket / selfx:copilot); without it the row has no button. No WPF here (Test-UI.ps1).
+Function Get-SelfXHelpEntries
+	{
+		param(
+			[bool]$TicketAvailable, [bool]$CopilotAvailable,
+			[string]$Mail, [string]$MailUri, [string]$Phone, [string]$Hours,
+			[string]$Teams, [string]$TeamsUri, [string]$Website, [string]$WebsiteUri
+		)
+		$New = { param($Glyph, $Label, $Value, $Button, $Uri, $Primary, $Note) [pscustomobject]@{ Glyph = $Glyph; Label = $Label; Value = $Value; Button = $Button; Uri = $Uri; Primary = [bool]$Primary; Note = $Note } }
+		$List = New-Object System.Collections.Generic.List[object]
+		If($TicketAvailable)
+			{
+				$Note = $(If("$Mail".Trim()) { Get-SelfXString 'Support_Responsible_Text' "$Mail".Trim() } Else { '' })
+				$List.Add((& $New 0xE7C3 (Get-SelfXString 'Ticket_Row_Label') (Get-SelfXString 'Ticket_Row_Text') (Get-SelfXString 'Ticket_Button') 'selfx:ticket' $True $Note))
+			}
+		If($CopilotAvailable) { $List.Add((& $New 0xE8F2 (Get-SelfXString 'Copilot_Row_Label') (Get-SelfXString 'Copilot_Row_Text') (Get-SelfXString 'Copilot_Button') 'selfx:copilot' $False '')) }
+		If("$Hours".Trim()) { $List.Add((& $New 0xE823 (Get-SelfXString 'Support_Hours_Label') "$Hours".Trim() '' '' $False '')) }
+		If("$Phone".Trim()) { $List.Add((& $New 0xE717 (Get-SelfXString 'Support_Phone_Label') "$Phone".Trim() '' '' $False '')) }
+		If("$Mail".Trim() -and -not $TicketAvailable) { $List.Add((& $New 0xE715 (Get-SelfXString 'Support_Mail_Label') "$Mail".Trim() (Get-SelfXString 'Support_Mail_Button') $MailUri $False '')) }
+		If("$Teams".Trim()) { $List.Add((& $New 0xE8BD (Get-SelfXString 'Support_Teams_Label') "$Teams".Trim() (Get-SelfXString 'Support_Teams_Button') $TeamsUri $False '')) }
+		If("$Website".Trim() -and $WebsiteUri) { $List.Add((& $New 0xE774 (Get-SelfXString 'Support_Website_Label') "$Website".Trim() (Get-SelfXString 'Support_Website_Button') $WebsiteUri $False '')) }
+		# Plain output (no leading comma): the caller collects the rows with @().
+		return $List.ToArray()
+	}
+
+# "Provided by {0}" with the name of the publisher (Provider_Name) and, with a valid https Provider_Url, a button that opens it. Only TextBlock.Text.
+Function Set-SelfXProviderView
+	{
+		param($Dialog, [string]$TextName, [string]$LinkName, [string]$PanelName)
+		If(-not $Provider.Available) { return }
+		$Dialog.FindName($TextName).Text = Get-SelfXString 'Provider_Text' $Provider.Name
+		If($Provider.Uri)
+			{
+				$Link = $Dialog.FindName($LinkName)
+				$Link.Content = Get-SelfXString 'Provider_Button'
+				$Link.Tag = $Provider.Uri
+				$Link.Visibility = 'Visible'
+				$Link.Add_Click({ Open-SelfXUri ([string]$this.Tag) })
+			}
+		$Dialog.FindName($PanelName).Visibility = 'Visible'
 	}
 
 #******************************************************************************
@@ -2912,6 +3006,10 @@ Function Show-SelfXAboutDialog
 		$Dialog = New-SelfXDialog -Title $Tool_Name -Width 440 -ContentXaml @'
       <Image Name="AboutLogo" MaxHeight="90" MaxWidth="300" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,14" Visibility="Collapsed"/>
       <TextBlock Name="AboutVersion" TextWrapping="Wrap"/>
+      <DockPanel Name="AboutProvider" Margin="0,10,0,0" Visibility="Collapsed">
+        <Button Name="AboutProviderLink" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="Collapsed"/>
+        <TextBlock Name="AboutProviderText" Style="{StaticResource SubText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
       <Button Name="AboutClose" Style="{StaticResource PrimaryButton}" MinWidth="110" HorizontalAlignment="Right" Margin="0,20,0,0" IsCancel="True" IsDefault="True"/>
 '@
 		$Logo = $Brand_Logo_Image
@@ -2919,6 +3017,7 @@ Function Show-SelfXAboutDialog
 		If($Logo -ne $null) { $Image = $Dialog.FindName('AboutLogo'); $Image.Source = $Logo; $Image.Visibility = 'Visible' }
 		$Catalog_Version = ([string]$List_Issues_XML.Actions.XML_Version).Trim()
 		$Dialog.FindName('AboutVersion').Text = Get-SelfXString 'About_Version_Text' $Tool_Name $Tool_Version $Catalog_Version
+		Set-SelfXProviderView -Dialog $Dialog -TextName 'AboutProviderText' -LinkName 'AboutProviderLink' -PanelName 'AboutProvider'
 		$Close = $Dialog.FindName('AboutClose')
 		$Close.Content = Get-SelfXString 'Close_Button_Text'
 		$Close.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })

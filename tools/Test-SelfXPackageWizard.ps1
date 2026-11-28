@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.9.1
+    Version : 1.12.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -33,6 +33,8 @@
               1.11.0 (2026-11-28, fubu2k) question GreetingName: FirstName or Off, default FirstName, writes Greeting_Name
               1.10.0 (2026-11-28, fubu2k) monitoring: questions HealthRemediation and HealthInventory, Set-SelfXHealthInventory, files of
                                          tools\Intune in the output folder, guide step (Windows 11 and Windows Server)
+              1.12.0 (2026-11-28, fubu2k) questions ProviderName and ProviderUrl (Provider_Name, Provider_Url); units with Phone and Hours in
+                                         Ticket_Config.xml; CopilotEnabled not asked for WindowsServer
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -127,7 +129,7 @@ try {
     # ---------------------------------------------------------- language files
     Write-Host 'Language files'
     $en = Read-WizardTextFile -Path (Join-Path $WizardFolder 'Wizard.en.xml')
-    $questionIds = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('UnitId', 'UnitMail', 'UnitCc', 'UnitGroupTags', 'UnitOUs', 'UnitCategories', 'UnitMore', 'Tool', 'BuildBinaries', 'Output', 'summary')
+    $questionIds = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('UnitId', 'UnitMail', 'UnitCc', 'UnitPhone', 'UnitHours', 'UnitGroupTags', 'UnitOUs', 'UnitCategories', 'UnitMore', 'Tool', 'BuildBinaries', 'Output', 'summary')
     $missing = @($questionIds | Where-Object { -not $en.ContainsKey("$_.ask") -or -not $en.ContainsKey("$_.rec") })
     Assert ($missing.Count -eq 0) ("English has .ask and .rec for every question" + $(if ($missing) { ': ' + ($missing -join ',') }))
     foreach ($language in @(Get-WizardLanguages -Folder $WizardFolder)) {
@@ -216,6 +218,29 @@ Assert ($greetingQuestion.Count -eq 1 -and $greetingQuestion[0].Kind -eq 'choice
 Assert ((Get-WizardToolConfigValues -A @{ GreetingName = 'Off' }).Greeting_Name -eq 'Off' -and (Get-WizardToolConfigValues -A @{ GreetingName = 'FirstName' }).Greeting_Name -eq 'FirstName') 'GreetingName: the answer is written as Greeting_Name'
 Assert ((Get-WizardToolConfigValues -A @{}).Greeting_Name -eq 'FirstName') 'GreetingName: an answer file without it keeps FirstName'
 Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Question $greetingQuestion[0] -Answers @{} -Source @{ GreetingName = 'DisplayName' } } finally { $script:WizardInteractive = $true } } 'GreetingName: another value (DisplayName) is refused'
+    # Publisher (step 27): ProviderName text up to 60 characters, ProviderUrl https only and only asked with a name.
+    $providerName = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ProviderName' })
+    $providerUrl = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ProviderUrl' })
+    Assert ($providerName.Count -eq 1 -and $providerName[0].Kind -eq 'text' -and $providerName[0].Max -eq 60 -and $providerName[0].Default -eq '' -and $null -eq $providerName[0].When) 'ProviderName: one optional text question, up to 60 characters, asked for both systems'
+    Assert ($providerUrl.Count -eq 1 -and $providerUrl[0].Kind -eq 'url' -and ((& $providerUrl[0].When @{ ProviderName = 'Contoso IT' }) -eq $true) -and ((& $providerUrl[0].When @{ ProviderName = '' }) -eq $false) -and ((& $providerUrl[0].When @{}) -eq $false)) 'ProviderUrl: an address question, only asked with a name'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'text' -Value ('a' * 61) -Max 60 } 'ProviderName: 61 characters are refused'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'text' -Value "Contoso`tIT" -Max 60 } 'ProviderName: control characters are refused'
+    foreach ($badUrl in 'http://it.contoso.example', 'https://user:pw@it.contoso.example', 'file:///C:/x', 'javascript:alert(1)') { Assert-Throws { ConvertTo-WizardValue -Kind 'url' -Value $badUrl } "ProviderUrl: '$badUrl' is refused" }
+    $providerValues = Get-WizardToolConfigValues -A @{ ProviderName = 'Contoso IT'; ProviderUrl = 'https://it.contoso.example' }
+    Assert ($providerValues.Provider_Name -eq 'Contoso IT' -and $providerValues.Provider_Url -eq 'https://it.contoso.example') 'Provider: name and address are written'
+    $providerValues = Get-WizardToolConfigValues -A @{ ProviderName = ''; ProviderUrl = 'https://it.contoso.example' }
+    Assert ($providerValues.Provider_Name -eq '' -and $providerValues.Provider_Url -eq '') 'Provider: without a name no address is written'
+    Assert ((Get-WizardToolConfigValues -A @{}).Provider_Name -eq '') 'Provider: an answer file without it writes an empty name (not shown)'
+    # Copilot Chat is never offered on a terminal server: the question is not asked for a package for Windows Server.
+    $copilotQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'CopilotEnabled' })
+    Assert ($copilotQuestion.Count -eq 1 -and ((& $copilotQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $true) -and ((& $copilotQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $false)) 'CopilotEnabled: asked for Windows11 only'
+    $serverAnswers = Test-WizardAnswerSet -Answers @{ OrgName = 'Contoso'; TargetOS = 'WindowsServer'; TerminalServerSupportMail = 'ts@contoso.example'; CopilotEnabled = $true }
+    Assert ((Get-WizardToolConfigValues -A $serverAnswers).Copilot_Enabled -eq $false) 'CopilotEnabled: an answer file for WindowsServer with Copilot on writes Copilot_Enabled False'
+    # Units: optional Phone and Hours.
+    $unitIds = @((Get-WizardUnitQuestions -Answers @{}) | ForEach-Object { $_.Id })
+    Assert (($unitIds -join ',') -eq 'UnitId,UnitMail,UnitCc,UnitPhone,UnitHours') 'Units: Phone and Hours follow Cc'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'phone' -Value '+49 30 1234; x' } 'UnitPhone: other characters are refused'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'text' -Value ('a' * 61) -Max 60 } 'UnitHours: 61 characters are refused'
     $tsMailQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'TerminalServerSupportMail' })
     Assert ($tsMailQuestion.Count -eq 1 -and $tsMailQuestion[0].Kind -eq 'mail' -and $tsMailQuestion[0].Required -and ((& $tsMailQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $true) -and ((& $tsMailQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $false) -and ((& $tsMailQuestion[0].Default @{ SupportMail = 's@contoso.example' }) -eq 's@contoso.example')) 'TerminalServerSupportMail: one required mail question, only for WindowsServer, default the support mail'
     Assert-Throws { ConvertTo-WizardValue -Kind 'mail' -Value 'a@contoso.example;b@contoso.example' } 'TerminalServerSupportMail: a list of addresses is refused'
@@ -271,11 +296,12 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
         TicketEnabled = $true; TicketMail = 'servicedesk@contoso.example'; TicketSubjectTag = 'SelfX'; MultiOrg = $true
         HybridJoin = $true; UseGroupTags = $true; UseDeviceClass = $true
         Units = @(
-            [ordered]@{ UnitId = 'IT-Berlin'; UnitMail = 'it-berlin@contoso.example'; UnitCc = ''; UnitGroupTags = @('DE-IT1-BER'); UnitOUs = @('OU=Berlin'); UnitCategories = @() },
+            [ordered]@{ UnitId = 'IT-Berlin'; UnitMail = 'it-berlin@contoso.example'; UnitCc = ''; UnitPhone = '+49 30 5555'; UnitHours = 'Mo.-Fr. <08-16> & Sa.'; UnitGroupTags = @('DE-IT1-BER'); UnitOUs = @('OU=Berlin'); UnitCategories = @() },
             [ordered]@{ UnitId = 'IT-Mobile'; UnitMail = 'it-mobile@contoso.example'; UnitCc = 'service@contoso.example'; UnitGroupTags = @(); UnitOUs = @(); UnitCategories = @('Tablet') }
         )
         CopilotEnabled = $true; CopilotAudience = 'User'; CopilotClearClipboard = $true
         WikiEnabled = $true; WikiUrl = 'https://wiki.contoso.example/start'; WikiName = 'Contoso <Wiki>'
+        ProviderName = 'Contoso <IT> & Co'; ProviderUrl = 'https://it.contoso.example'
         TrayIcon = $true; ShortcutDesktop = $false; ShortcutStartMenu = $true; Expert = $false
         NetworkEnabled = $true; NetworkMicrosoft = $true; NetworkHostNames = $false
         NetworkTargets = @(
@@ -308,6 +334,7 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     Assert ($g.Service_FileCheck -eq 'Enforce' -and $g.Service_Privileges -eq 'Restricted') 'secure defaults stay without expert mode'
     Assert ($null -eq $g.Environment_Mode -and $g.TerminalServer_Health -eq 'Off') 'Tool_Config: no Environment_Mode (the mode comes from Windows), the delivered TerminalServer_Health Off stays'
     Assert ($g.Disturb_Warning -eq 'True') 'Tool_Config: Disturb_Warning True (default of the question)'
+    Assert ($g.Provider_Name -eq 'Contoso <IT> & Co' -and $g.Provider_Url -eq 'https://it.contoso.example') 'Tool_Config: publisher (escaped, read back unchanged)'
     Assert (-not (Test-Path (Join-Path $out 'package\Service\Projects')) -and @(Get-ChildItem (Join-Path $out 'package') -Recurse -Filter 'Test-*.ps1').Count -eq 0) 'copy has no project files and no tests'
 
     $ticket = Read-SelfXTicketConfig -Path (Join-Path $out 'package\Config\Ticket_Config.xml')
@@ -324,6 +351,8 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     Assert ($r1.Mail -eq 'it-berlin@contoso.example' -and $r2.Mail -eq 'it-berlin@contoso.example') 'routing by group tag and OU'
     Assert ($r3.Mail -eq 'it-mobile@contoso.example' -and $r3.Cc -eq 'service@contoso.example') 'routing by device class with Cc'
     Assert ($null -eq $r4) 'no rule: default recipient'
+    Assert ($r1.Phone -eq '+49 30 5555' -and $r1.Hours -eq 'Mo.-Fr. <08-16> & Sa.') 'Ticket_Config: Phone and Hours of the unit (escaped, read back unchanged)'
+    Assert ($r3.Phone -eq '' -and $r3.Hours -eq '' -and (Get-Content -LiteralPath (Join-Path $out 'package\Config\Ticket_Config.xml') -Raw) -match '<Unit Id="IT-Mobile" Mail="it-mobile@contoso.example" Cc="service@contoso.example" />') 'Ticket_Config: a unit without Phone and Hours gets no empty attributes'
 
     $scripts = @(Get-ChildItem -LiteralPath $out -Filter 'Set-SelfXSupportUnit-*.ps1')
     Assert ($scripts.Count -eq 2) 'one Intune script per unit with group tag or device class (OU-only needs none)'

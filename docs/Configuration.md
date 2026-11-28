@@ -106,9 +106,38 @@ and changing the settings does not change the version.
 | `TerminalServer_Support_Mail` | `ts-support@your-company.example`. Only on Windows Server: replaces `Support_Mail` and `Ticket_Mail` (see [Terminal server](#terminal-server-windows-server)). |
 | `Support_Teams` | Teams address or `https://` link |
 | `Support_Website` | `https://support.your-company.example` (`https://` only) |
+| `Provider_Name` | `Contoso IT`. Optional publisher, shown as *Provided by ...* in the help and about windows. Up to 60 characters, no control characters. Empty = not shown. |
+| `Provider_Url` | `https://it.contoso.example`. Optional website of the publisher (button next to *Provided by*). `https://` only; anything else is ignored. Needs `Provider_Name`. |
 
 `Support_Mail` is also the recipient of the e-mail with the device logs. Enter **a shared
-mailbox**, not a personal one.
+mailbox**, not a personal one. With the ticket on, a device that belongs to a support unit sends the device
+logs to the address of that unit instead (see [Help window](#help-window)).
+
+### Help window
+
+The question mark in the title bar opens the help window. The rows have a fixed order; an empty value is not
+shown:
+
+1. *Report a problem* with *Create ticket* (only with `Ticket_Enabled`), highlighted. Below it, in small type,
+   the responsible e-mail address.
+2. *Ask Copilot Chat* (only with `Copilot_Enabled`, never on a terminal server).
+3. Hours and phone.
+4. E-mail (only without the ticket; with the ticket the address is shown below the ticket row).
+5. Teams and website.
+
+**Address of the own organization (Windows 11, only with `Ticket_Enabled`).** SelfX uses the same routing as
+for the ticket: first the address set for the device in the registry (`TicketMail` in
+`HKLM\SOFTWARE\SelfX\Support`), then the rules of `Ticket_Config.xml` (group tag, OU, device class). When it
+finds one, the help window shows that address and the `Phone` and `Hours` of the unit. An empty `Phone` or
+`Hours` of the unit is not shown; the global `Support_Phone_number` and `Support_Hours` are not used for it.
+`Support_Mail` then appears only in small type under *Problems with SelfX itself* (not when it is the same
+address). The e-mail with the device logs goes to the address of the unit. When no rule matches, the ticket is
+off or the device is a terminal server, everything stays as before: `Support_Mail` and the global phone and
+hours (on a terminal server `TerminalServer_Support_Mail`). Only values of the configuration and of HKLM are
+used, nothing the user enters.
+
+**Publisher.** With `Provider_Name` the help and about windows show *Provided by Contoso IT*. The name is
+shown only as text. With a valid `Provider_Url` a button opens the website in the browser of the user.
 
 ## Actions (troubleshooting)
 
@@ -192,7 +221,8 @@ e-mail, the recipient of the ticket and the address in the help window. The tick
 group tags and device classes describe the device of one person. The computer name of the server stays
 in the ticket. If `TerminalServer_Support_Mail` is empty or not one plain address, `Support_Mail` and
 `Ticket_Mail` are used, still without routing, and SelfX writes a warning to its log. The package wizard
-asks for the address for a package for Windows Server; on Windows 11 the setting is ignored.
+asks for the address for a package for Windows Server; on Windows 11 the setting is ignored. Copilot Chat is
+not offered on a terminal server (see [Copilot Chat](#copilot-chat)).
 
 **Device status and system information on a terminal server.** The device status describes the server,
 not the place of work of the user. `TerminalServer_Health` decides who gets it:
@@ -542,7 +572,8 @@ the problem and sends the e-mail themselves.
    (`DeviceLogs_Compress`).
 3. The folder is protected: full control for SYSTEM and administrators, read only for the requesting user.
    The service deletes reports older than 7 days once a day.
-4. The user interface copies the report and opens the e-mail. The recipient is `Support_Mail`.
+4. The user interface copies the report and opens the e-mail. The recipient is `Support_Mail`, or with the
+   ticket on the address of the own support unit (see [Help window](#help-window)).
 
 **What a normal user sees:** The report is shortened per user. Administrators with elevated rights get the
 complete report. Normal users see:
@@ -678,12 +709,15 @@ dialog. The user cannot change it.
 **Rules in `Ticket_Config.xml`:**
 
 ```xml
-<Unit Id="IT1" Mail="it1-service@example.com" Cc="" />
+<Unit Id="IT1" Mail="it1-service@example.com" Cc="" Phone="+1 555 0101" Hours="Mon-Fri 08:00-17:00" />
 <Rule Source="GroupTag" Match="DE-IT1-BER" Unit="IT1" />
 <Rule Source="OU" Regex="OU=Berlin" Unit="IT1" />
 ```
 
-- `Unit` defines a unit with recipient and optional copy.
+- `Unit` defines a unit with recipient and optional copy. `Phone` (digits, space and `+ ( ) . / -`, 3 to 30
+  characters) and `Hours` (free text up to 60 characters) are optional and only shown in the
+  [help window](#help-window) of the devices of the unit. An invalid value is not shown and noted in the log;
+  the unit stays.
 - `Rule` assigns a value to a unit. `Source` is `GroupTag`, `OU` or `Category`. `Match` is an exact value.
   Instead of `Match` you can use a `Regex` expression.
 - Rules are checked from top to bottom. **The first matching rule wins.**
@@ -717,7 +751,9 @@ asks for the three values.
 ## Copilot Chat
 
 Optional and off by default (`Copilot_Enabled` = `False`). When the function is on, the help dialog shows
-the row *Ask Copilot Chat* with the button *Prepare text*. Copilot Chat is the chat function in Microsoft 365.
+the row *Ask Copilot Chat* with the button *Prepare text*. **Not on a terminal server:** on Windows Server SelfX
+never offers Copilot Chat, also with `Copilot_Enabled` = `True` (a warning is written to the log), so that no
+facts of a server reach Copilot Chat. The package wizard does not ask for it for a package for Windows Server. Copilot Chat is the chat function in Microsoft 365.
 **SelfX uses no interface and no token.** The user pastes the text into Copilot Chat themselves.
 
 **Process:**

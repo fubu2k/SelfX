@@ -194,6 +194,10 @@ SelfX가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Support_Website_Button>열기</Support_Website_Button>
 		<Support_Mail_Button>전자 메일 쓰기</Support_Mail_Button>
 		<Support_None_Text>연락처 정보가 구성되지 않았습니다. IT 부서에 문의하세요.</Support_None_Text>
+		<Support_Responsible_Text>담당 지원팀: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>{0} 자체 문제</Support_SelfX_Label>
+		<Provider_Text>제공: {0}</Provider_Text>
+		<Provider_Button>웹 사이트 열기</Provider_Button>
 		<Service_Short_Running>SelfX 서비스 실행 중</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX 서비스를 사용할 수 없음</Service_Short_Unavailable>
 		<Ticket_Row_Label>문제 신고</Ticket_Row_Label>

@@ -194,6 +194,10 @@ SelfX द्वारा {1} को एकत्र किए गए {0} के 
 		<Support_Website_Button>खोलें</Support_Website_Button>
 		<Support_Mail_Button>ईमेल लिखें</Support_Mail_Button>
 		<Support_None_Text>कोई संपर्क विवरण कॉन्फ़िगर नहीं है। कृपया अपने IT विभाग से संपर्क करें।</Support_None_Text>
+		<Support_Responsible_Text>आपकी सहायता टीम: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>{0} में ही समस्याएँ</Support_SelfX_Label>
+		<Provider_Text>{0} द्वारा प्रदान किया गया</Provider_Text>
+		<Provider_Button>वेबसाइट खोलें</Provider_Button>
 		<Service_Short_Running>SelfX सेवा चल रही है</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX सेवा उपलब्ध नहीं</Service_Short_Unavailable>
 		<Ticket_Row_Label>समस्या की सूचना दें</Ticket_Row_Label>

@@ -194,6 +194,10 @@
 		<Support_Website_Button>打开</Support_Website_Button>
 		<Support_Mail_Button>写电子邮件</Support_Mail_Button>
 		<Support_None_Text>未配置联系信息。请联系您的 IT 部门。</Support_None_Text>
+		<Support_Responsible_Text>负责您的支持团队：{0}</Support_Responsible_Text>
+		<Support_SelfX_Label>{0} 本身的问题</Support_SelfX_Label>
+		<Provider_Text>提供方：{0}</Provider_Text>
+		<Provider_Button>打开网站</Provider_Button>
 		<Service_Short_Running>SelfX 服务正在运行</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX 服务不可用</Service_Short_Unavailable>
 		<Ticket_Row_Label>报告问题</Ticket_Row_Label>

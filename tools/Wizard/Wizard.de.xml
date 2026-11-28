@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.12.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.13.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt Ihre Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Ihre Dateien im Repository werden nicht verändert. Mit Enter übernehmen Sie den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -36,6 +36,10 @@
 	<T Id="TerminalServerHealth.ask">Gerätestatus auf dem Terminalserver: Off (niemand) oder AdminOnly (nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben)</T>
 	<T Id="TerminalServerHealth.rec">Off. Auf einem Terminalserver zeigt der Gerätestatus den Server (Updates, Defender, Neustart), nicht den Arbeitsplatz des Nutzers, und Nutzer könnten nichts davon beheben. Wählen Sie AdminOnly, wenn Ihre Administratoren ihn nutzen wollen.</T>
 	<T Id="GreetingName.ask">Begrüßung im SelfX-Fenster: FirstName („Guten Morgen, Anna.“ mit dem Vornamen, den Windows für das Konto kennt) oder Off (immer „Willkommen.“)</T>
+	<T Id="ProviderName.ask">Herausgeber, den SelfX als „Bereitgestellt von …“ zeigt (leer = ausblenden)</T>
+	<T Id="ProviderName.rec">Der Name Ihrer Firma oder Ihres IT-Dienstes, zum Beispiel Contoso IT. Höchstens 60 Zeichen. Er steht im Hilfe- und im Info-Fenster.</T>
+	<T Id="ProviderUrl.ask">Webseite des Herausgebers (leer = keine)</T>
+	<T Id="ProviderUrl.rec">Optional. Eine https://-Adresse; SelfX zeigt neben „Bereitgestellt von“ eine Schaltfläche. Andere Adressen werden abgelehnt.</T>
 	<T Id="GreetingName.rec">FirstName. Ohne Vornamen oder wenn die Windows-Datenschutzeinstellung „Kontoinformationen“ es nicht erlaubt, grüßt SelfX ohne Namen; den Anzeigenamen oder den Kontonamen nimmt es nie stattdessen. Der Name wird nicht protokolliert, gespeichert oder weitergegeben.</T>
 	<T Id="SupportMail.ask">E-Mail-Adresse des Supports (Funktionspostfach)</T>
 	<T Id="SupportMail.rec">Nehmen Sie ein Funktionspostfach, nie ein persönliches. Die Adresse ist auch der Empfänger der E-Mail mit den Geräteprotokollen.</T>
@@ -78,6 +82,10 @@
 	<T Id="UnitGroupTags.rec">Genau wie in Entra ID, zum Beispiel DE-IT1-BER. Buchstaben, Ziffern, Leerzeichen . _ - bis 64 Zeichen.</T>
 	<T Id="UnitOUs.ask">OU-Namen dieser Einheit (durch Komma getrennt)</T>
 	<T Id="UnitOUs.rec">Teil des Distinguished Name, zum Beispiel OU=Berlin. SelfX sucht ihn in der OU des Computerkontos.</T>
+	<T Id="UnitPhone.ask">Telefonnummer dieser Einheit (leer = ausblenden)</T>
+	<T Id="UnitPhone.rec">Steht im Hilfe-Fenster der Geräte dieser Einheit. Nur Ziffern und + ( ) . / -.</T>
+	<T Id="UnitHours.ask">Servicezeiten dieser Einheit (leer = ausblenden)</T>
+	<T Id="UnitHours.rec">Zum Beispiel Mo.-Fr. 08:00-17:00. Steht im Hilfe-Fenster der Geräte dieser Einheit.</T>
 	<T Id="UnitCategories.ask">Geräteklassen dieser Einheit (durch Komma getrennt)</T>
 	<T Id="UnitCategories.rec">Freie Namen wie Notebook, Desktop, Tablet. Intune setzt den Wert je Gerätegruppe.</T>
 	<T Id="UnitMore.ask">Weitere Einheit anlegen?</T>

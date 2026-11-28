@@ -194,6 +194,10 @@ Description of the issue:</Report_Mail_Body>
 		<Support_Website_Button>Open</Support_Website_Button>
 		<Support_Mail_Button>Write e-mail</Support_Mail_Button>
 		<Support_None_Text>No contact details have been configured. Please contact your IT department.</Support_None_Text>
+		<Support_Responsible_Text>Your support team: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Problems with {0} itself</Support_SelfX_Label>
+		<Provider_Text>Provided by {0}</Provider_Text>
+		<Provider_Button>Open website</Provider_Button>
 		<Ticket_Row_Label>Report an issue</Ticket_Row_Label>
 		<Ticket_Row_Text>Opens an e-mail to the IT support with your description and the device information of this PC.</Ticket_Row_Text>
 		<Ticket_Button>Create ticket</Ticket_Button>

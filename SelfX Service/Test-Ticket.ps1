@@ -17,6 +17,8 @@
     2.8.4    2026-11-22  fubu2k               Initial version
     2.8.7    2026-11-22  fubu2k               Recipient and Cc from the registry
     3.1.0    2026-11-28  fubu2k               Get-SelfXSupportContact: fixed address and no routing on a terminal server
+    3.1.0    2026-11-28  fubu2k               Units with Phone and Hours; Get-SelfXHelpContact (help window and device logs e-mail; terminal
+                                              server unchanged)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -332,6 +334,78 @@ Assert-Equal "$($c.Source)|$($c.UseRouting)" 'Client|True' 'The mode is compared
 $noRouting = [pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = '' }
 $t = Get-SelfXTicketTarget -DefaultMail 'ts-support@example.com' -Config $null -DeviceValues $noRouting
 Assert-Equal "$($t.To)|$($t.Cc)|$($t.Unit)|$($t.GroupTag)|$($t.Source)" 'ts-support@example.com||||Default' 'TerminalServer: the ticket target is the fixed address without unit and group tag'
+
+# --- units with phone and hours; contact of the help window (step 27) ---------------------------
+$helpTemp = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-HelpTest-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $helpTemp | Out-Null
+try {
+	$helpXml = @'
+<Ticket_Config><Units>
+<Unit Id="IT1" Mail="it1@example.com" Phone=" +1 555 0101 " Hours="Mon-Fri 08:00-17:00" />
+<Unit Id="IT2" Mail="it2@example.com" Cc="cc2@example.com" />
+<Unit Id="IT3" Mail="it3@example.com" Phone="call 555; x" Hours="Mon&#9;Fri" />
+<Unit Id="IT4" Mail="Support@Example.com" Phone="" Hours="" />
+</Units><Rules>
+<Rule Source="GroupTag" Match="T1" Unit="IT1" />
+<Rule Source="GroupTag" Match="T2" Unit="IT2" />
+<Rule Source="GroupTag" Match="T3" Unit="IT3" />
+<Rule Source="GroupTag" Match="T4" Unit="IT4" />
+</Rules></Ticket_Config>
+'@
+	$helpFile = Join-Path $helpTemp 'Ticket_Config.xml'
+	[IO.File]::WriteAllText($helpFile, $helpXml)
+	$helpCfg = Read-SelfXTicketConfig -Path $helpFile
+	Assert-Equal "$($helpCfg.Units['IT1'].Phone)|$($helpCfg.Units['IT1'].Hours)" '+1 555 0101|Mon-Fri 08:00-17:00' 'unit: Phone (trimmed) and Hours are read'
+	Assert-Equal "$($helpCfg.Units['IT2'].Phone)|$($helpCfg.Units['IT2'].Hours)" '|' 'unit: Phone and Hours are optional'
+	Assert-Equal "$($helpCfg.Units.ContainsKey('IT3'))|$($helpCfg.Units['IT3'].Phone)|$($helpCfg.Units['IT3'].Hours)" 'True||' 'unit: an invalid Phone or Hours is left out, the unit stays'
+	Assert-Equal @($helpCfg.Errors | Where-Object { $_ -like "Unit 'IT3'*Phone*" -or $_ -like "Unit 'IT3'*Hours*" }).Count 2 'unit: invalid Phone and Hours are named in the log'
+	Assert-Equal @($helpCfg.Errors | Where-Object { $_ -like "Unit 'IT4'*" }).Count 0 'unit: empty Phone and Hours are no error'
+	Assert-Equal (ConvertTo-SelfXSupportPhone ('1' * 31)) '' 'phone: more than 30 characters are refused'
+	Assert-Equal (ConvertTo-SelfXSupportPhone '12') '' 'phone: fewer than 3 characters are refused'
+	Assert-Equal (ConvertTo-SelfXSupportPhone '+49 (30) 123-45/6.7') '+49 (30) 123-45/6.7' 'phone: digits and + ( ) . / - space'
+	Assert-Equal (ConvertTo-SelfXSupportHours ('a' * 61)) '' 'hours: more than 60 characters are refused'
+	Assert-Equal (ConvertTo-SelfXSupportHours "a`r`nb") '' 'hours: line breaks are refused'
+	$r = Resolve-SelfXTicketUnit -Config $helpCfg -GroupTag 'T1' -Category '' -OU ''
+	Assert-Equal "$($r.Phone)|$($r.Hours)" '+1 555 0101|Mon-Fri 08:00-17:00' 'routing: the unit brings Phone and Hours'
+
+	$client = Get-SelfXSupportContact -Mode 'Client' -SupportMail 'support@example.com' -TicketMail 'desk@example.com' -TerminalServerMail 'ts@example.com'
+	$dv = { param($tag, $mail) [pscustomobject]@{ GroupTag = $tag; Category = ''; OU = ''; Mail = $mail; Cc = '' } }
+	$format = { param($h) "$($h.Organization)|$($h.Unit)|$($h.Mail)|$($h.Phone)|$($h.Hours)|$($h.SelfXMail)|$($h.ReportMail)" }
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'T1' '') -Phone '+1 555 0100' -Hours 'global'
+	Assert-Equal (& $format $h) 'True|IT1|it1@example.com|+1 555 0101|Mon-Fri 08:00-17:00|support@example.com|it1@example.com' 'help: the unit of the device (same rule as the ticket), Support_Mail only for SelfX itself, logs to the unit'
+	Assert-Equal $h.Source 'Rule 1 (GroupTag)' 'help: the source of the routing is kept for the log'
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'T2' '') -Phone '+1 555 0100' -Hours 'global'
+	Assert-Equal (& $format $h) 'True|IT2|it2@example.com|||support@example.com|it2@example.com' 'help: a unit without Phone and Hours shows none (not the global ones)'
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'T4' '') -Phone '' -Hours ''
+	Assert-Equal (& $format $h) 'True|IT4|Support@Example.com||||Support@Example.com' 'help: the unit has the address of Support_Mail: no second line for SelfX itself'
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'T1' 'device@example.com') -Phone '' -Hours ''
+	Assert-Equal (& $format $h) 'True||device@example.com|||support@example.com|device@example.com' 'help: the address of the device in the registry comes first (as for the ticket)'
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'NONE' '') -Phone '+1 555 0100' -Hours 'global'
+	Assert-Equal (& $format $h) 'False||support@example.com|+1 555 0100|global||support@example.com' 'help: no match = Support_Mail with the global Phone and Hours (not Ticket_Mail)'
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $false -Routing $helpCfg -DeviceValues (& $dv 'T1' 'device@example.com') -Phone '+1 555 0100' -Hours 'global'
+	Assert-Equal (& $format $h) 'False||support@example.com|+1 555 0100|global||support@example.com' 'help: with the ticket off no routing at all (as before)'
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $null -DeviceValues (& $dv 'T1' '') -Phone '' -Hours ''
+	Assert-Equal (& $format $h) 'False||support@example.com||||support@example.com' 'help: Ticket_Config.xml not readable = Support_Mail'
+	foreach ($tsMail in 'ts@example.com', '') {
+		$ts = Get-SelfXSupportContact -Mode 'TerminalServer' -SupportMail 'support@example.com' -TicketMail 'desk@example.com' -TerminalServerMail $tsMail
+		$expected = $(if ($tsMail) { $tsMail } else { 'support@example.com' })
+		$h = Get-SelfXHelpContact -Contact $ts -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'T1' 'device@example.com') -Phone '+1 555 0100' -Hours 'global'
+		Assert-Equal (& $format $h) "False||$expected|+1 555 0100|global||$expected" "help on a terminal server ('$tsMail'): the fixed address, no unit, no address of the device"
+	}
+	# On a terminal server the device values are not even read.
+	function Get-SelfXTicketDeviceValues { throw 'device values must not be read' }
+	$ts = Get-SelfXSupportContact -Mode 'TerminalServer' -SupportMail 'support@example.com' -TicketMail '' -TerminalServerMail 'ts@example.com'
+	$h = Get-SelfXHelpContact -Contact $ts -TicketAvailable $true -Routing $helpCfg -Phone '' -Hours ''
+	Assert-Equal $h.Mail 'ts@example.com' 'help on a terminal server: HKLM is not read'
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $false -Routing $helpCfg -Phone '' -Hours ''
+	Assert-Equal $h.Mail 'support@example.com' 'help with the ticket off: HKLM is not read'
+	Remove-Item function:Get-SelfXTicketDeviceValues
+	# A device value with a bad address from the registry is never used (Get-SelfXTicketDeviceValues gives '' for it).
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues ([pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = 'a@example.com;b@example.com'; Cc = '' }) -Phone '' -Hours ''
+	Assert-Equal "$($h.Organization)|$($h.Mail)|$($h.ReportMail)" 'False|support@example.com|support@example.com' 'help: an address that is not one plain address is not used'
+} finally {
+	Remove-Item -LiteralPath $helpTemp -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 # --- the file has no side effects ---------------------------------------------------------------
 $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\TicketMail.ps1'))

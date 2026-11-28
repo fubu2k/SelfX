@@ -29,13 +29,14 @@
     Name    : TicketMail.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 2.8.6
+    Version : 3.1.0
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     2.8.4    2026-11-22  fubu2k               Initial version: ticket model and mailto link (no user interface yet)
     2.8.6    2026-11-22  fubu2k               Routing to support units from Ticket_Config.xml (rules for group tag, OU, category), Cc, group tag field
+    3.1.0    2026-11-28  fubu2k               Units: optional Phone and Hours for the help window (ConvertTo-SelfXSupportPhone, ConvertTo-SelfXSupportHours)
 #>
 
 function ConvertTo-SelfXTicketField {
@@ -173,10 +174,26 @@ function ConvertTo-SelfXTicketDeviceValue {
     return ''
 }
 
+function ConvertTo-SelfXSupportPhone {
+    # Phone number of a support unit: digits, space and + ( ) . / - only, 3 to 30 characters. Anything else gives '' (not shown).
+    param($Value)
+    $text = "$Value".Trim()
+    if ($text -match '^[0-9+()./ -]{3,30}\z') { return $text }
+    return ''
+}
+
+function ConvertTo-SelfXSupportHours {
+    # Support hours of a unit (free text such as Mon-Fri 08:00-17:00): no control characters, at most 60 characters. Anything else gives ''.
+    param($Value)
+    $text = "$Value".Trim()
+    if ($text.Length -le 60 -and $text -notmatch '[\x00-\x1F\x7F]') { return $text }
+    return ''
+}
+
 function Read-SelfXTicketConfig {
     <#
     .SYNOPSIS
-        Reads Ticket_Config.xml: Units (Id, Mail, optional Cc) and Rules (Source GroupTag, OU or Category;
+        Reads Ticket_Config.xml: Units (Id, Mail, optional Cc, Phone and Hours) and Rules (Source GroupTag, OU or Category;
         Match = exact value, or Regex; Unit = fixed unit, or the named group "unit" of the Regex).
         Any number of units and rules (limits MaxUnits and MaxRules). Entries that are not valid are skipped and
         named in Errors; a file that cannot be read gives an empty configuration (the default recipient is used).
@@ -212,7 +229,14 @@ function Read-SelfXTicketConfig {
         if ($units.ContainsKey($id)) { $errors.Add("Unit '$id' is listed twice: the first entry is used."); continue }
         if (-not (Test-SelfXTicketAddress $mail)) { $errors.Add("Unit '$id' has no valid Mail address: skipped."); continue }
         if ($cc -and -not (Test-SelfXTicketAddress $cc)) { $errors.Add("Unit '$id' has no valid Cc address: skipped."); continue }
-        $units[$id] = [pscustomobject]@{ Id = $id; Mail = $mail; Cc = $cc }
+        # Phone and Hours are optional and only shown in the help window: an invalid value is left out, the unit stays.
+        $phoneValue = $node.GetAttribute('Phone')
+        $hoursValue = $node.GetAttribute('Hours')
+        $phone = ConvertTo-SelfXSupportPhone $phoneValue
+        $hours = ConvertTo-SelfXSupportHours $hoursValue
+        if ($phoneValue.Trim() -and -not $phone) { $errors.Add("Unit '$id' has no valid Phone (digits, space + ( ) . / -, 3 to 30 characters): not shown.") }
+        if ($hoursValue.Trim() -and -not $hours) { $errors.Add("Unit '$id' has no valid Hours (up to 60 characters without control characters): not shown.") }
+        $units[$id] = [pscustomobject]@{ Id = $id; Mail = $mail; Cc = $cc; Phone = $phone; Hours = $hours }
     }
 
     $count = 0
@@ -242,7 +266,7 @@ function Read-SelfXTicketConfig {
 }
 
 function Resolve-SelfXTicketUnit {
-    # First matching rule wins (order of the file). Returns Unit, Mail, Cc and Source, or $null (default recipient).
+    # First matching rule wins (order of the file). Returns Unit, Mail, Cc, Phone, Hours and Source, or $null (default recipient).
     param([Parameter(Mandatory = $true)]$Config, [string]$GroupTag, [string]$Category, [string]$OU)
     $values = @{
         GroupTag = ConvertTo-SelfXTicketDeviceValue $GroupTag 'GroupTag'
@@ -263,7 +287,7 @@ function Resolve-SelfXTicketUnit {
         }
         if ($unitId -and $Config.Units.ContainsKey($unitId)) {
             $unit = $Config.Units[$unitId]
-            return [pscustomobject]@{ Unit = $unit.Id; Mail = $unit.Mail; Cc = $unit.Cc; Source = "Rule $($rule.Index) ($($rule.Source))" }
+            return [pscustomobject]@{ Unit = $unit.Id; Mail = $unit.Mail; Cc = $unit.Cc; Phone = "$($unit.Phone)"; Hours = "$($unit.Hours)"; Source = "Rule $($rule.Index) ($($rule.Source))" }
         }
     }
     return $null

@@ -194,6 +194,10 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Support_Website_Button>Fungua</Support_Website_Button>
 		<Support_Mail_Button>Andika barua pepe</Support_Mail_Button>
 		<Support_None_Text>Hakuna maelezo ya mawasiliano yaliyowekwa. Tafadhali wasiliana na idara yako ya TEHAMA.</Support_None_Text>
+		<Support_Responsible_Text>Timu yako ya usaidizi: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Matatizo ya {0} yenyewe</Support_SelfX_Label>
+		<Provider_Text>Imetolewa na {0}</Provider_Text>
+		<Provider_Button>Fungua tovuti</Provider_Button>
 		<Service_Short_Running>Huduma ya SelfX inaendeshwa</Service_Short_Running>
 		<Service_Short_Unavailable>Huduma ya SelfX haipatikani</Service_Short_Unavailable>
 		<Ticket_Row_Label>Ripoti tatizo</Ticket_Row_Label>

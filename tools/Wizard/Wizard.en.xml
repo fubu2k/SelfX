@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.12.0">
+<Wizard_Language Culture="en" Name="English" Version="1.13.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -38,6 +38,10 @@
 	<T Id="TerminalServerHealth.ask">Device status on the terminal server: Off (nobody) or AdminOnly (only administrators who started SelfX with elevated rights)</T>
 	<T Id="TerminalServerHealth.rec">Off. On a terminal server the device status shows the server (updates, Defender, restart), not the place of work of the user, and users could not fix it. Choose AdminOnly when your administrators want to use it.</T>
 	<T Id="GreetingName.ask">Greeting in the SelfX window: FirstName ("Good morning, Anna." with the first name that Windows knows for the account) or Off (always "Welcome.")</T>
+	<T Id="ProviderName.ask">Publisher shown in SelfX as "Provided by ..." (empty = hide)</T>
+	<T Id="ProviderName.rec">The name of your company or IT service, for example Contoso IT. Up to 60 characters. It appears in the help and about windows.</T>
+	<T Id="ProviderUrl.ask">Website of the publisher (empty = none)</T>
+	<T Id="ProviderUrl.rec">Optional. An https:// address; SelfX shows a button next to "Provided by". Other addresses are refused.</T>
 	<T Id="GreetingName.rec">FirstName. Without a first name, or when the Windows privacy setting "Account info" does not allow it, SelfX greets without a name; it never takes the display name or the account name instead. The name is not logged, saved or sent anywhere.</T>
 	<T Id="SupportMail.ask">Support e-mail address (shared mailbox)</T>
 	<T Id="SupportMail.rec">Use a shared (functional) mailbox, never a personal one. The address is also the recipient of the device logs e-mail.</T>
@@ -80,6 +84,10 @@
 	<T Id="UnitGroupTags.rec">Exactly as in Entra ID, for example DE-IT1-BER. Letters, digits, space . _ - up to 64 characters.</T>
 	<T Id="UnitOUs.ask">OU names of this unit (comma separated)</T>
 	<T Id="UnitOUs.rec">Part of the distinguished name, for example OU=Berlin. SelfX searches it in the OU of the computer account.</T>
+	<T Id="UnitPhone.ask">Phone number of this unit (empty = hide)</T>
+	<T Id="UnitPhone.rec">Shown in the help window of the devices of this unit. Digits and + ( ) . / - only.</T>
+	<T Id="UnitHours.ask">Support hours of this unit (empty = hide)</T>
+	<T Id="UnitHours.rec">For example Mon-Fri 08:00-17:00. Shown in the help window of the devices of this unit.</T>
 	<T Id="UnitCategories.ask">Device classes of this unit (comma separated)</T>
 	<T Id="UnitCategories.rec">Free names such as Notebook, Desktop, Tablet. Intune sets the value per device group.</T>
 	<T Id="UnitMore.ask">Add another unit?</T>

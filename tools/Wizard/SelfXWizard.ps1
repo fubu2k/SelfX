@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.15
+    Version : 3.1.16
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -55,6 +55,9 @@
                                               Enabled into Health_Config.xml (Set-SelfXHealthInventory) and copies SelfX-Inventory-DCR.json; guide
                                               step 'monitoring'; result MonitoringFiles
     3.1.15   2026-11-28  fubu2k               Question GreetingName (FirstName or Off, default FirstName) on the page Basics writes Greeting_Name
+    3.1.16   2026-11-28  fubu2k               Questions ProviderName and ProviderUrl (page Basics) write Provider_Name and Provider_Url; units get the
+                                              optional fields UnitPhone and UnitHours (Phone and Hours in Ticket_Config.xml); CopilotEnabled is not
+                                              asked for TargetOS = WindowsServer (Copilot Chat is not offered on a terminal server)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -300,7 +303,9 @@ function Set-SelfXTicketConfig {
     param([Parameter(Mandatory = $true)][string]$Path, [object[]]$Units = @())
     $file = Read-WizardFileText -Path $Path
     $esc = { param($s) [System.Security.SecurityElement]::Escape($s) }
-    $unitLines = foreach ($unit in $Units) { "`t`t<Unit Id=`"$(& $esc $unit.Id)`" Mail=`"$(& $esc $unit.Mail)`" Cc=`"$(& $esc $unit.Cc)`" />" }
+    # Phone and Hours only when they are set (an empty value is not shown in SelfX anyway).
+    $optional = { param($name, $value) if ("$value" -ne '') { " $name=`"$(& $esc "$value")`"" } else { '' } }
+    $unitLines = foreach ($unit in $Units) { "`t`t<Unit Id=`"$(& $esc $unit.Id)`" Mail=`"$(& $esc $unit.Mail)`" Cc=`"$(& $esc $unit.Cc)`"$(& $optional 'Phone' $unit.Phone)$(& $optional 'Hours' $unit.Hours) />" }
     $ruleLines = foreach ($rule in (Get-SelfXTicketRuleList -Units $Units)) { "`t`t<Rule Source=`"$($rule.Source)`" $($rule.Attribute)=`"$(& $esc $rule.Value)`" Unit=`"$(& $esc $rule.Unit)`" />" }
     $newline = if ($file.Text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $text = $file.Text
@@ -647,6 +652,8 @@ function Get-WizardQuestions {
     & $add @{ Id = 'TargetOS'; Kind = 'choice'; Choices = @('Windows11', 'WindowsServer'); Default = 'Windows11' }
     & $add @{ Id = 'TerminalServerHealth'; Kind = 'choice'; Choices = @('Off', 'AdminOnly'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off' }
     & $add @{ Id = 'GreetingName'; Kind = 'choice'; Choices = @('FirstName', 'Off'); Default = 'FirstName' }
+    & $add @{ Id = 'ProviderName'; Kind = 'text'; Max = 60; Default = '' }
+    & $add @{ Id = 'ProviderUrl'; Kind = 'url'; When = { param($a) "$($a.ProviderName)" -ne '' }; Default = '' }
     & $add @{ Section = 'support'; Id = 'SupportMail'; Kind = 'mail'; Default = '' }
     & $add @{ Id = 'TerminalServerSupportMail'; Kind = 'mail'; Required = $true; When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = { param($a) $a.SupportMail } }
     & $add @{ Id = 'SupportPhone'; Kind = 'phone'; Default = '' }
@@ -667,7 +674,8 @@ function Get-WizardQuestions {
     & $add @{ Id = 'NetworkMicrosoft'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true }
     & $add @{ Id = 'NetworkHostNames'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true }
     # The own targets are asked in a loop (see Read-WizardNetworkTargets).
-    & $add @{ Section = 'copilot'; Id = 'CopilotEnabled'; Kind = 'bool'; Default = $false }
+    # Copilot Chat is never offered on a terminal server (Self_X.ps1): not asked for a package for Windows Server.
+    & $add @{ Section = 'copilot'; Id = 'CopilotEnabled'; Kind = 'bool'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = $false }
     & $add @{ Id = 'CopilotAudience'; Kind = 'choice'; Choices = @('User', 'Admin'); When = { param($a) $a.CopilotEnabled }; Default = 'User' }
     & $add @{ Id = 'CopilotClearClipboard'; Kind = 'bool'; When = { param($a) $a.CopilotEnabled }; Default = $true }
     & $add @{ Id = 'WikiEnabled'; Kind = 'bool'; Default = $false }
@@ -695,6 +703,8 @@ function Get-WizardUnitQuestions {
     $q.Add(@{ Id = 'UnitId'; Kind = 'unitid'; Required = $true; Default = '' })
     $q.Add(@{ Id = 'UnitMail'; Kind = 'mail'; Required = $true; Default = '' })
     $q.Add(@{ Id = 'UnitCc'; Kind = 'mail'; Default = '' })
+    $q.Add(@{ Id = 'UnitPhone'; Kind = 'phone'; Default = '' })
+    $q.Add(@{ Id = 'UnitHours'; Kind = 'text'; Max = 60; Default = '' })
     if ($Answers.UseGroupTags) { $q.Add(@{ Id = 'UnitGroupTags'; Kind = 'list'; Default = '' }) }
     if ($Answers.HybridJoin) { $q.Add(@{ Id = 'UnitOUs'; Kind = 'list'; Default = '' }) }
     if ($Answers.UseDeviceClass) { $q.Add(@{ Id = 'UnitCategories'; Kind = 'list'; Default = '' }) }
@@ -798,6 +808,8 @@ function New-WizardUnit {
         Id         = [string]$Values.UnitId
         Mail       = [string]$Values.UnitMail
         Cc         = [string]$Values.UnitCc
+        Phone      = [string]$Values.UnitPhone
+        Hours      = [string]$Values.UnitHours
         GroupTags  = @($Values.UnitGroupTags | Where-Object { $_ })
         OUs        = @($Values.UnitOUs | Where-Object { $_ })
         Categories = @($Values.UnitCategories | Where-Object { $_ })
@@ -883,6 +895,9 @@ function Get-WizardToolConfigValues {
         Disturb_Warning             = $(if ($null -eq $A.DisturbWarning) { $true } else { [bool]$A.DisturbWarning })
         # Greeting with the first name (UserName.ps1); an answer file without it keeps the default FirstName.
         Greeting_Name               = $(if ($A.GreetingName -eq 'Off') { 'Off' } else { 'FirstName' })
+        # Publisher ("Provided by" in the help and about windows); empty = not shown.
+        Provider_Name               = "$($A.ProviderName)"
+        Provider_Url                = $(if ("$($A.ProviderName)" -ne '') { "$($A.ProviderUrl)" } else { '' })
         Support_Mail                = $A.SupportMail
         Support_Phone_number        = $A.SupportPhone
         Support_Hours               = $A.SupportHours
@@ -996,7 +1011,7 @@ function Get-WizardSummary {
         $lines.Add(('  Network target {0}: {1}{2}; group {3}{4}' -f $target.Label, $target.Host, $(if ($target.Port) { ':' + $target.Port } else { '' }), $target.Group, $(if ($target.Kind) { ' (' + $target.Kind + ')' } else { '' })))
     }
     foreach ($unit in @($A.Units)) {
-        $lines.Add(('  Unit {0}: {1} (Cc {2}); GroupTags: {3}; OUs: {4}; Classes: {5}' -f $unit.Id, $unit.Mail, $unit.Cc, (@($unit.GroupTags) -join ', '), (@($unit.OUs) -join ', '), (@($unit.Categories) -join ', ')))
+        $lines.Add(('  Unit {0}: {1} (Cc {2}; phone {6}; hours {7}); GroupTags: {3}; OUs: {4}; Classes: {5}' -f $unit.Id, $unit.Mail, $unit.Cc, (@($unit.GroupTags) -join ', '), (@($unit.OUs) -join ', '), (@($unit.Categories) -join ', '), $unit.Phone, $unit.Hours))
     }
     return $lines.ToArray()
 }
@@ -1019,6 +1034,8 @@ function ConvertTo-WizardAnswerSource {
                 UnitId         = (& $get $unit @('UnitId', 'Id'))
                 UnitMail       = (& $get $unit @('UnitMail', 'Mail'))
                 UnitCc         = (& $get $unit @('UnitCc', 'Cc'))
+                UnitPhone      = (& $get $unit @('UnitPhone', 'Phone'))
+                UnitHours      = (& $get $unit @('UnitHours', 'Hours'))
                 UnitGroupTags  = (& $get $unit @('UnitGroupTags', 'GroupTags'))
                 UnitOUs        = (& $get $unit @('UnitOUs', 'OUs'))
                 UnitCategories = (& $get $unit @('UnitCategories', 'Categories'))
@@ -1066,7 +1083,7 @@ function Save-WizardAnswers {
     foreach ($key in ($Answers.Keys | Where-Object { $_ -ne 'Units' -and $_ -ne 'NetworkTargets' } | Sort-Object)) { $saved[$key] = $Answers[$key] }
     if ($stamp -ne '') { $saved['TimestampServer'] = $stamp }
     $saved['NetworkTargets'] = @($Answers.NetworkTargets | ForEach-Object { [ordered]@{ Label = $_.Label; Host = $_.Host; Port = $_.Port; Group = $_.Group; Kind = $_.Kind } })
-    $saved['Units'] = @($Answers.Units | ForEach-Object { [ordered]@{ UnitId = $_.Id; UnitMail = $_.Mail; UnitCc = $_.Cc; UnitGroupTags = @($_.GroupTags); UnitOUs = @($_.OUs); UnitCategories = @($_.Categories) } })
+    $saved['Units'] = @($Answers.Units | ForEach-Object { [ordered]@{ UnitId = $_.Id; UnitMail = $_.Mail; UnitCc = $_.Cc; UnitPhone = $_.Phone; UnitHours = $_.Hours; UnitGroupTags = @($_.GroupTags); UnitOUs = @($_.OUs); UnitCategories = @($_.Categories) } })
     [IO.File]::WriteAllText($Path, ($saved | ConvertTo-Json -Depth 6), (New-Object System.Text.UTF8Encoding($false)))
 }
 

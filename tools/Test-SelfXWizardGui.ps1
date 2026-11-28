@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.4.0
+    Version : 1.5.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -32,6 +32,7 @@
               1.3.0 (2026-11-28, fubu2k) package for Windows Server: no tool field, no step pack, no .intunewin file in the result
               1.4.0 (2026-11-28, fubu2k) time stamp service: one field of the page Signature (300 characters), -NoTimestamp to the build, loaded from
                                          and saved to selfx-answers.json, never in the answers of the settings
+              1.5.0 (2026-11-28, fubu2k) page Basics: ProviderName and ProviderUrl; units: Phone and Hours (window = console)
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -156,6 +157,10 @@ try {
     $consoleIds = @((Get-WizardQuestions) | ForEach-Object { $_.Id })
     Assert (@($consoleIds | Where-Object { @($onPages -eq $_).Count -ne 1 }).Count -eq 0) 'every question of the console is on exactly one page'
     Assert (@($onPages | Where-Object { $consoleIds -notcontains $_ }).Count -eq 0) 'the pages name only questions of the console'
+    # Publisher (step 27): both questions on the page Basics; the units have Phone and Hours.
+    $basics = @($script:WizardGuiPages | Where-Object { $_.Id -eq 'basics' })[0].Questions
+    Assert (($basics -contains 'ProviderName') -and ($basics -contains 'ProviderUrl') -and ([array]::IndexOf($basics, 'ProviderName') + 1 -eq [array]::IndexOf($basics, 'ProviderUrl'))) 'page Basics: ProviderName and then ProviderUrl'
+    Assert ((@((New-WizardGuiUnit).Keys) -contains 'UnitPhone') -and (@((New-WizardGuiUnit).Keys) -contains 'UnitHours')) 'a new unit of the window has Phone and Hours'
     # The time stamp service is a field of the page Signature only: no console question, no other page, one field of the signing list.
     Assert ($consoleIds -notcontains 'Timestamp' -and $consoleIds -notcontains 'TimestampServer' -and $onPages -notcontains 'Timestamp') 'the time stamp service is no question of the settings pages'
     $stampFields = @($script:WizardGuiSigningQuestions | Where-Object { $_.Id -eq 'Timestamp' })
@@ -488,6 +493,7 @@ try {
         HybridJoin = $true; UseGroupTags = $true; UseDeviceClass = $true
         CopilotEnabled = $true; CopilotAudience = 'Admin'; CopilotClearClipboard = $false
         WikiEnabled = $true; WikiUrl = 'https://wiki.contoso.example/start'; WikiName = 'Contoso <Wiki>'
+        ProviderName = 'Contoso IT'; ProviderUrl = 'https://it.contoso.example'
         TrayIcon = $true; ShortcutDesktop = $false; ShortcutStartMenu = $true; Expert = $true; LogRetention = '30'; FileCheck = 'Audit'; Privileges = 'Restricted'
         AppLockerRules = $false; WdacBasePolicyId = ''
         NetworkEnabled = $true; NetworkMicrosoft = $true; NetworkHostNames = $false
@@ -497,8 +503,8 @@ try {
         [ordered]@{ TargetLabel = 'Router printer'; TargetHost = '192.168.1.20'; TargetPort = '9100'; TargetGroup = 'Local'; TargetKind = 'None' }
     )
     $units = @(
-        [ordered]@{ UnitId = 'IT-Berlin'; UnitMail = 'it-berlin@contoso.example'; UnitCc = ''; UnitGroupTags = 'DE-IT1-BER, DE-IT2-BER'; UnitOUs = 'OU=Berlin'; UnitCategories = '' },
-        [ordered]@{ UnitId = 'IT-Mobile'; UnitMail = 'it-mobile@contoso.example'; UnitCc = 'service@contoso.example'; UnitGroupTags = ''; UnitOUs = ''; UnitCategories = 'Tablet' }
+        [ordered]@{ UnitId = 'IT-Berlin'; UnitMail = 'it-berlin@contoso.example'; UnitCc = ''; UnitPhone = '+49 30 5555'; UnitHours = 'Mo.-Fr. 08:00-16:00'; UnitGroupTags = 'DE-IT1-BER, DE-IT2-BER'; UnitOUs = 'OU=Berlin'; UnitCategories = '' },
+        [ordered]@{ UnitId = 'IT-Mobile'; UnitMail = 'it-mobile@contoso.example'; UnitCc = 'service@contoso.example'; UnitPhone = ''; UnitHours = ''; UnitGroupTags = ''; UnitOUs = ''; UnitCategories = 'Tablet' }
     )
     $cases = @(
         @{ Name = 'all answers'; Input = $inputValues; Units = $units; Targets = $netTargets },
@@ -526,7 +532,7 @@ try {
         # Console: the same input as an answer file (lists as arrays, as a saved file has them).
         $file = [ordered]@{ WizardLanguage = 'de' }
         foreach ($key in $case.Input.Keys) { $file[$key] = $case.Input[$key] }
-        $file['Units'] = @($case.Units | ForEach-Object { [ordered]@{ UnitId = $_.UnitId; UnitMail = $_.UnitMail; UnitCc = $_.UnitCc; UnitGroupTags = @($_.UnitGroupTags.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }); UnitOUs = @($_.UnitOUs.Split(',') | Where-Object { $_ }); UnitCategories = @($_.UnitCategories.Split(',') | Where-Object { $_ }) } })
+        $file['Units'] = @($case.Units | ForEach-Object { [ordered]@{ UnitId = $_.UnitId; UnitMail = $_.UnitMail; UnitCc = $_.UnitCc; UnitPhone = $_.UnitPhone; UnitHours = $_.UnitHours; UnitGroupTags = @($_.UnitGroupTags.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }); UnitOUs = @($_.UnitOUs.Split(',') | Where-Object { $_ }); UnitCategories = @($_.UnitCategories.Split(',') | Where-Object { $_ }) } })
         if ($case.Targets.Count) { $file['NetworkTargets'] = @($case.Targets | ForEach-Object { [ordered]@{ Label = $_.TargetLabel; Host = $_.TargetHost; Port = [int]$_.TargetPort; Group = $_.TargetGroup; Kind = $(if ($_.TargetKind -eq 'None') { '' } else { $_.TargetKind }) } }) }
         $answerFile = Join-Path $work ("answers-" + $caseIndex + '.json')
         [IO.File]::WriteAllText($answerFile, ($file | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
