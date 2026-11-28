@@ -3976,6 +3976,7 @@ namespace SelfX
         const uint DISPOSITION_DELETE_POSIX_IGNORE_READONLY = 0x13;
         const int ERROR_FILE_NOT_FOUND = 2;
         const int ERROR_PATH_NOT_FOUND = 3;
+        const int ERROR_SHARING_VIOLATION = 32;
         const int ERROR_DIR_NOT_EMPTY = 145;
         // Reported for an entry whose handle names another path than expected (a parent folder became a link after it was opened).
         const int ERROR_CANT_RESOLVE_FILENAME = 1921;
@@ -3983,7 +3984,6 @@ namespace SelfX
         // RootDirectory), never by a path string: a folder that becomes a link after it was opened then yields nothing outside.
         const uint FILE_LIST_DIRECTORY = 0x00000001;
         const uint SYNCHRONIZE = 0x00100000;
-        const uint FILE_SHARE_ALL = 0x00000007;
         const uint FILE_OPEN = 1;
         const uint FILE_DIRECTORY_FILE = 0x00000001;
         const uint FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020;
@@ -4039,9 +4039,6 @@ namespace SelfX
 
         [DllImport("kernel32.dll", SetLastError = true)]
         static extern bool GetFileInformationByHandleEx(SafeFileHandle handle, int infoClass, IntPtr buffer, uint size);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        static extern SafeFileHandle ReOpenFile(SafeFileHandle original, uint access, uint share, uint flags);
 
         // UNICODE_STRING, OBJECT_ATTRIBUTES and IO_STATUS_BLOCK of NtCreateFile (winternl.h); Length and MaximumLength in bytes.
         [StructLayout(LayoutKind.Sequential)]
@@ -4216,13 +4213,6 @@ namespace SelfX
             redirected = true;
             handle.Dispose();
             return new SafeFileHandle(IntPtr.Zero, false);
-        }
-
-        // A second handle with FILE_LIST_DIRECTORY on the same object (the root), without following a link (it was a real folder when
-        // it was checked; if it became a link meanwhile, its listing is empty).
-        static SafeFileHandle ReopenForListing(SafeFileHandle handle)
-        {
-            return ReOpenFile(handle, FILE_LIST_DIRECTORY | SYNCHRONIZE | FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT);
         }
 
         static bool DeleteByHandle(SafeFileHandle handle, out int error)
@@ -4485,7 +4475,17 @@ namespace SelfX
             {
                 if (mode == "removetree")
                 {
-                    using (SafeFileHandle handle = Open(full, DELETE | FILE_READ_ATTRIBUTES))
+                    // The root is opened with FILE_LIST_DIRECTORY, so a folder can be listed through this handle. A file in use that
+                    // denies read sharing is opened again without it, as before (it is then deleted itself, never listed).
+                    bool listable = true;
+                    SafeFileHandle opened = Open(full, DELETE | FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY);
+                    if (opened.IsInvalid && Marshal.GetLastWin32Error() == ERROR_SHARING_VIOLATION)
+                    {
+                        opened.Dispose();
+                        listable = false;
+                        opened = Open(full, DELETE | FILE_READ_ATTRIBUTES);
+                    }
+                    using (SafeFileHandle handle = opened)
                     {
                         if (handle.IsInvalid)
                         {
@@ -4494,21 +4494,7 @@ namespace SelfX
                             result.Fail(full, error);
                         }
                         else if (!PathMatches(handle, full)) { Console.WriteLine("SELFX-SAFEDELETE-ERROR: a link lies in the path of " + full); return 1; }
-                        else
-                        {
-                            // A real folder is listed through a second handle of the same object; a file or a link is deleted itself.
-                            uint rootAttributes;
-                            bool rootFolder = GetAttributes(handle, out rootAttributes) && (rootAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 && (rootAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0;
-                            if (!rootFolder) RemoveOpen(handle, null, full, result);
-                            else
-                            {
-                                using (SafeFileHandle list = ReopenForListing(handle))
-                                {
-                                    if (list.IsInvalid) result.Fail(full, Marshal.GetLastWin32Error());
-                                    else RemoveOpen(handle, list, full, result);
-                                }
-                            }
-                        }
+                        else RemoveOpen(handle, listable ? handle : null, full, result);
                     }
                 }
                 else

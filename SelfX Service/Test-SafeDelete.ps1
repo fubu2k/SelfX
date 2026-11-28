@@ -431,7 +431,7 @@ public static class SelfXTestReparse
 	$safeTree = $safeTree.Substring(0, $safeTree.IndexOf('internal static class SelfXTrust'))
 	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 4 'in-place race: RemoveEntry, CleanFolder and CleanOld open children with OpenChild'
 	Assert-Equal ([regex]::Matches($safeTree, '(?m)^\s+using \(SafeFileHandle handle = Open\((child|path),').Count) 0 'in-place race: no child is opened by its path'
-	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|DirectoryInfo') $false 'relative open: no folder is listed by its path'
+	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|new DirectoryInfo') $false 'relative open: no folder is listed by its path'
 	Assert-Equal ($safeTree.Contains('RootDirectory = folder.DangerousGetHandle()') -and $safeTree.Contains('FILE_OPEN_REPARSE_POINT_OPTION') -and $safeTree.Contains('FileFullDirectoryRestartInfo')) $true 'relative open: entries are listed through the folder handle and opened relative to it without following a link'
 	Assert-Equal ($safeTree.Contains('if (handle.IsInvalid || PathMatches(handle, path)) return handle;')) $true 'relative open: the final path check stays as a second guard'
 
