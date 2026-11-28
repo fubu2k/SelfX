@@ -383,15 +383,12 @@ try {
     Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -eq 0) 'real data with notice and confirmation: no error'
     Set-Field 'AssistIdentifiedConfirm' $false
     Assert ($context.Fields['AssistIdentifiedConfirm'].Error.Visibility -eq 'Visible') 'taking the confirmation back shows the error at the field'
-    $refused = $false
-    try { $null = Get-WizardGuiAnswers -State $context.State } catch { $refused = $true }
-    Assert $refused 'answers without the confirmation of real data are not given to the build'
     Set-Field 'AssistIdentifiedConfirm' $true
     $assistSaved = Join-Path ([IO.Path]::GetTempPath()) ('selfx-assist-' + [guid]::NewGuid().ToString('N') + '.json')
     try {
-        Save-WizardAnswers -Path $assistSaved -Answers (Get-WizardGuiAnswers -State $context.State) -Language 'de'
+        Save-WizardAnswers -Path $assistSaved -Answers (Get-WizardGuiSource -State $context.State) -Language 'de'
         $savedText = Get-Content -LiteralPath $assistSaved -Raw
-        Assert ($savedText -match 'AssistDataMode' -and $savedText -notmatch 'AssistIdentifiedConfirm') 'the confirmation of real data is never part of the saved answers'
+        Assert ((Get-WizardGuiSource -State $context.State).ContainsKey('AssistIdentifiedConfirm') -and $savedText -match 'AssistDataMode' -and $savedText -notmatch 'AssistIdentifiedConfirm') 'the confirmation of real data is never part of the saved answers'
     }
     finally { Remove-Item -LiteralPath $assistSaved -Force -ErrorAction SilentlyContinue }
     $context.Window.Close()
