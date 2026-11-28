@@ -202,6 +202,12 @@ foreach ($secret in $secretValues) { Assert-Equal ($copilotSecret.Contains($secr
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'sid S-1-5-21-1111111111-2222222222-3333333333-1001 id 123e4567-e89b-12d3-a456-426614174000' -Context $goldenContext) 'sid <id> id <id>' 'copilot: SID and GUID keep <id> (not <secret>)'
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'build 10.0.26200.1234 KB5132061 0x87D1041C Microsoft.WindowsStore_8wekyb3d8bbwe' -Context @{}) 'build 10.0.26200.1234 KB5132061 0x87D1041C Microsoft.WindowsStore_8wekyb3d8bbwe' 'copilot: versions, KB numbers and package names stay'
 
+# A long run without a digit stays, and the filter is fast for long texts.
+Assert-Equal (Remove-SelfXLongTokens ('abcdefghij' * 5)) ('abcdefghij' * 5) 'long tokens: a run without a digit stays'
+$watch = [Diagnostics.Stopwatch]::StartNew()
+$null = ConvertTo-SelfXCopilotText -Value (('a' * 7999) + '1') -MaxLength 2000 -Context $goldenContext
+Assert-Equal ($watch.Elapsed.TotalSeconds -lt 2) $true "long tokens: an 8000-character run is cleaned quickly ($([int]$watch.Elapsed.TotalMilliseconds) ms)"
+
 # Control and direction characters (also C1) are removed in both modes.
 $controlCommon = $common.Clone()
 $controlCommon.Description = "a$([char]0x202E)b$([char]0x0085)c$([char]0x200F)d`te"

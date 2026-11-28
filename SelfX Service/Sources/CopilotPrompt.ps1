@@ -99,7 +99,12 @@ function Remove-SelfXLongTokens {
 	#>
 	param([AllowNull()][AllowEmptyString()][string]$Text)
 	if ([string]::IsNullOrEmpty($Text)) { return '' }
-	return [regex]::Replace($Text, '(?<![A-Za-z0-9+/_=-])(?=[A-Za-z+/_-]*[0-9])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_=-])', '<secret>')
+	# The digit is checked per match (not with a lookahead at every position), so the time stays linear for long texts.
+	return [regex]::Replace($Text, '(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_=-])', [System.Text.RegularExpressions.MatchEvaluator] {
+		param($m)
+		if ($m.Value -match '[0-9]') { return '<secret>' }
+		return $m.Value
+	})
 }
 
 function ConvertTo-SelfXCopilotText {
