@@ -151,7 +151,7 @@ function Read-SelfXAssistXml {
 function Get-SelfXAssistElementTable {
 	# Root element -> hashtable name = text of the known elements. Unknown elements go to $Warnings (name only), a known element
 	# twice or one with child elements breaks the rule 'Format'.
-	param([Parameter(Mandatory = $true)][System.Xml.XmlElement]$Root, [Parameter(Mandatory = $true)][System.Collections.Generic.List[string]]$Warnings)
+	param([Parameter(Mandatory = $true)][System.Xml.XmlElement]$Root, [Parameter(Mandatory = $true)][AllowEmptyCollection()][System.Collections.Generic.List[string]]$Warnings)
 	$table = @{}
 	foreach ($node in @($Root.ChildNodes)) {
 		if ($node.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
