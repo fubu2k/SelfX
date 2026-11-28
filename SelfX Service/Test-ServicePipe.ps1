@@ -65,6 +65,13 @@
                                               TerminalServer, missing remediation, other sessions, the shared pause with RUN; SELFX_APP_ID only for the app
                                               of the service (an inherited value is removed); event 4014 (fields, only on a change, invalid ID or code not
                                               written, rate limit).
+    3.1.0    2026-11-28  fubu2k               Whitelist: every remediation of a script counts (Block or Hide of a second entry), a remediation together
+                                              with a catalog action of the script (Block of the remediation), and a User action that is also named as a
+                                              remediation is refused.
+    3.1.0    2026-11-28  fubu2k               OtherSessions: the counting rule (CountOtherAccounts) counts disconnected sessions of other users (fast user
+                                              switching), skips a disconnected session without a user and fails closed for an active session without one.
+    3.1.0    2026-11-28  fubu2k               When="NotOK" in the service (status rows, cache age, broken cache, administrators, catalog actions, two
+                                              remediations of one script) and HEALTH from a status cache of the last 60 seconds.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -974,6 +981,32 @@ if ($countMethod) {
 	$result = $countMethod.Invoke($null, @('S-1-5-21-1-2-3-1001', $own))
 	Assert-True ($result -ge -1) "N5: the check for the own session returns a number (got $result)"
 }
+# OtherSessions counts signed-in sessions of other users, active (0) or disconnected (4, fast user switching): the counting rule
+# without Windows calls. Each case: states, accounts (null = no readable user), expected result.
+$countRule = [SelfX.SelfXService].GetMethod('CountOtherAccounts', [Reflection.BindingFlags]'NonPublic,Static')
+Assert-True ($null -ne $countRule) 'OtherSessions: the service has the counting rule'
+if ($countRule) {
+	$caller = 'CONTOSO\alice'
+	foreach ($case in @(
+		@(@(), @(), 0, 'no other session'),
+		@(@(0), @('CONTOSO\bob'), 1, 'another user, active session'),
+		@(@(4), @('CONTOSO\bob'), 1, 'another user, disconnected session (fast user switching)'),
+		@(@(4, 0), @('CONTOSO\bob', 'CONTOSO\carol'), 2, 'two other users'),
+		@(@(4), @('contoso\ALICE'), 0, 'a second, disconnected session of the caller'),
+		@(@(0), @('CONTOSO\alice'), 0, 'a second, active session of the caller'),
+		@(@(4), @($null), 0, 'a disconnected session without a user'),
+		@(@(0), @($null), -1, 'an active session without a readable user fails closed'),
+		@(@(6), @('CONTOSO\bob'), 0, 'a listener session is not counted'),
+		@(@(5, 1), @('CONTOSO\bob', 'CONTOSO\bob'), 0, 'idle and connected sessions are not counted'))) {
+		$states = [int[]]@($case[0])
+		$accounts = [string[]]@($case[1])
+		$result = $countRule.Invoke($null, [object[]]@($states, $accounts, $caller))
+		Assert-True ($result -eq $case[2]) "OtherSessions: $($case[3]) = $($case[2]) (got $result)"
+	}
+	Assert-True ($countRule.Invoke($null, [object[]]@([int[]]@(0), [string[]]@(), $caller)) -eq -1) 'OtherSessions: lists of different length fail closed'
+	Assert-True ($countRule.Invoke($null, [object[]]@([int[]]@(), [string[]]@(), '')) -eq -1) 'OtherSessions: no caller account fails closed'
+}
+Assert-True ($sourceText -match 'session\.State != WtsActive && session\.State != WtsDisconnected') 'OtherSessions: the enumeration keeps active and disconnected sessions'
 
 # --- Mode (from Windows): TerminalServer refuses actions that are not classified Show, for every caller ---------------------------
 # A test instance gets its code, configuration and catalogue folders set to a test folder; ProcessRequest is called directly. The mode
@@ -1012,6 +1045,7 @@ $envApp = Join-Path $envRoot 'App'
 $envConfig = Join-Path $envRoot 'Config'
 New-Item -ItemType Directory -Path (Join-Path $envApp 'Scripts_to_run'), $envConfig -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $envApp 'Scripts_to_run\Ts_Block.ps1') -Value 'exit 0'
+foreach ($name in 'Ts_RemTwo.ps1', 'Ts_UserRem.ps1', 'Ts_CatRem.ps1') { Set-Content -LiteralPath (Join-Path $envApp "Scripts_to_run\$name") -Value 'exit 0' }
 Set-Content -LiteralPath (Join-Path $envConfig 'Issues_List.xml') -Value @'
 <Actions><Quick_Solution>
 <Action Id="S_Hide"><Script>Ts_Hide.ps1</Script><Context>System</Context><TerminalServer>Hide</TerminalServer></Action>
@@ -1023,6 +1057,8 @@ Set-Content -LiteralPath (Join-Path $envConfig 'Issues_List.xml') -Value @'
 <Action Id="S_Mixed2"><Script>Ts_Mixed.ps1</Script><Context>System</Context><TerminalServer>Hide</TerminalServer></Action>
 <Action Id="S_Block"><Script>Ts_Block.ps1</Script><Context>System</Context><OtherSessions>Block</OtherSessions><TerminalServer>Show</TerminalServer></Action>
 <Action Id="U_User"><Script>Ts_User.ps1</Script><Context>User</Context><TerminalServer>Show</TerminalServer></Action>
+<Action Id="U_UserRem"><Script>Ts_UserRem.ps1</Script><Context>User</Context><TerminalServer>Show</TerminalServer></Action>
+<Action Id="S_CatRem"><Script>Ts_CatRem.ps1</Script><Context>System</Context><TerminalServer>Show</TerminalServer></Action>
 </Quick_Solution></Actions>
 '@
 Set-Content -LiteralPath (Join-Path $envConfig 'Health_Config.xml') -Value @'
@@ -1030,6 +1066,10 @@ Set-Content -LiteralPath (Join-Path $envConfig 'Health_Config.xml') -Value @'
 <Remediation Id="Disk" Script="Ts_RemHide.ps1" TerminalServer="Hide" />
 <Remediation Id="Updates" Script="Ts_RemShow.ps1" TerminalServer="Show" />
 <Remediation Id="Defender" Script="Ts_RemNone.ps1" />
+<Remediation Id="Two1" Script="Ts_RemTwo.ps1" TerminalServer="Show" />
+<Remediation Id="Two2" Script="Ts_RemTwo.ps1" OtherSessions="Block" TerminalServer="Hide" />
+<Remediation Id="UserRem" Script="Ts_UserRem.ps1" TerminalServer="Show" />
+<Remediation Id="CatRem" Script="Ts_CatRem.ps1" OtherSessions="Block" TerminalServer="Show" />
 </Remediations></HealthConfig>
 '@
 $envService = New-Object SelfX.SelfXService(('SelfX.EnvTest.' + [guid]::NewGuid().ToString('N')), $logDirectory)
@@ -1059,7 +1099,11 @@ foreach ($case in @(
 	@('Ts_RemShow.ps1', $false, 'ERROR Script not found', 'a remediation classified Show passes the check'),
 	@('Ts_User.ps1', $false, 'ERROR Action is not allowed', 'a User action is still not a System action'),
 	@('Unknown.ps1', $false, 'ERROR Action is not allowed', 'an unknown script is still refused by the whitelist'),
-	@('Ts_Block.ps1', $false, 'ERROR OtherSessions', 'the check of other sessions still applies (unknown session = fail closed)'))) {
+	@('Ts_Block.ps1', $false, 'ERROR OtherSessions', 'the check of other sessions still applies (unknown session = fail closed)'),
+	@('Ts_RemTwo.ps1', $false, 'ERROR TerminalServer', 'a second remediation of the script classified Hide is refused'),
+	@('Ts_UserRem.ps1', $false, 'ERROR Action is not allowed', 'a User action that is also named as a remediation is refused'),
+	@('Ts_UserRem.ps1', $true, 'ERROR Action is not allowed', 'a User action that is also named as a remediation is refused for an administrator too'),
+	@('Ts_CatRem.ps1', $false, 'ERROR OtherSessions', 'Block of a remediation applies to the catalog action of the same script'))) {
 	$answer = Invoke-EnvRequest $case[0] $case[1]
 	Assert-True ($answer -ceq $case[2]) "Mode TerminalServer: $($case[3]) ($($case[0]): '$answer')"
 }
@@ -1067,7 +1111,8 @@ foreach ($case in @(
 Set-EnvTerminalServer $false
 foreach ($config in @(@('<GUI_Config><Environment_Mode>TerminalServer</Environment_Mode></GUI_Config>', 'an old Environment_Mode TerminalServer'), @('<GUI_Config />', 'no Environment_Mode'), @('<GUI_Config><Environment_Mode>Client', 'an unreadable Tool_Config.xml'))) {
 	Set-EnvConfig $config[0]
-	foreach ($case in @(@('Ts_Hide.ps1', 'ERROR Script not found'), @('Ts_None.ps1', 'ERROR Script not found'), @('Ts_RemHide.ps1', 'ERROR Script not found'), @('Ts_Block.ps1', 'ERROR OtherSessions'), @('Ts_User.ps1', 'ERROR Action is not allowed'))) {
+	foreach ($case in @(@('Ts_Hide.ps1', 'ERROR Script not found'), @('Ts_None.ps1', 'ERROR Script not found'), @('Ts_RemHide.ps1', 'ERROR Script not found'), @('Ts_Block.ps1', 'ERROR OtherSessions'), @('Ts_User.ps1', 'ERROR Action is not allowed'),
+			@('Ts_RemTwo.ps1', 'ERROR OtherSessions'), @('Ts_UserRem.ps1', 'ERROR Action is not allowed'), @('Ts_CatRem.ps1', 'ERROR OtherSessions'))) {
 		$answer = Invoke-EnvRequest $case[0]
 		Assert-True ($answer -ceq $case[1]) "Mode Client with $($config[1]): $($case[0]) gives '$($case[1])' (got '$answer')"
 	}
@@ -1081,6 +1126,89 @@ Remove-Item -LiteralPath (Join-Path $envConfig 'Tool_Config.xml')
 Assert-True ((Invoke-EnvRequest 'Ts_Hide.ps1') -ceq 'ERROR TerminalServer') 'Mode TerminalServer: a missing Tool_Config.xml does not change the mode'
 $envLog = Join-Path $logDirectory 'SelfXService.log'
 Assert-True ((Test-Path -LiteralPath $envLog) -and ([IO.File]::ReadAllText($envLog) -match 'not available on a terminal server')) 'Mode TerminalServer: a refusal is logged'
+
+# --- When="NotOK" in the service: a normal user starts such a repair only while the status cache lists its row as not OK ----------
+$whenFlags = [Reflection.BindingFlags]'NonPublic,Static'
+$rowRule = [SelfX.SelfXService].GetMethod('AnyHealthRowNotOk', $whenFlags)
+Assert-True ($null -ne $rowRule) 'When: the service has the rule for the status rows'
+if ($rowRule) {
+	$rows = '[{"Id":"Disk","Name":"C:","Status":"Error"},{"Id":"Disk","Name":"D:","Status":"OK"},{"Id":"Defender","Name":"","Status":"OK"},{"Id":"Compliance","Status":"Pending"}]'
+	foreach ($case in @(
+		@($rows, @('Disk'), @('C:'), $true, 'the row of the drive is not OK'),
+		@($rows, @('Disk'), @('D:'), $false, 'the row of another drive does not count'),
+		@($rows, @('Disk'), @($null), $true, 'without a name any row of the check counts'),
+		@($rows, @('Defender'), @($null), $false, 'an OK row does not count'),
+		@($rows, @('Defender', 'Compliance'), @($null, $null), $true, 'one of two remediations of the script is enough'),
+		@($rows, @('Updates'), @($null), $false, 'a check without a row does not count'),
+		@('{"Id":"Disk","Status":"Error"}', @('Disk'), @($null), $false, 'a cache that is no array does not count'),
+		@('[{"Id":"Disk","Status":', @('Disk'), @($null), $false, 'broken JSON does not count'),
+		@('[{"Id":"Disk","Status":""}]', @('Disk'), @($null), $false, 'an empty status does not count'),
+		@('', @('Disk'), @($null), $false, 'an empty cache does not count'))) {
+		# A cast to [string[]] turns $null into '': the names are copied one by one so that "no name" stays null.
+		$names = [string[]]::new(@($case[2]).Count)
+		for ($i = 0; $i -lt $names.Length; $i++) { if ($null -ne @($case[2])[$i]) { $names[$i] = [string]@($case[2])[$i] } }
+		$result = $rowRule.Invoke($null, [object[]]@([string]$case[0], [string[]]@($case[1]), $names))
+		Assert-True ($result -eq $case[3]) "When: $($case[4]) = $($case[3]) (got $result)"
+	}
+}
+$whenRoot = Join-Path $dataRoot ('When-' + [guid]::NewGuid().ToString('N'))
+$whenApp = Join-Path $whenRoot 'App'
+$whenConfig = Join-Path $whenRoot 'Config'
+$whenLogs = Join-Path $whenRoot 'Data\Logs'
+$whenCache = Join-Path $whenRoot 'Data\Cache\Health.json'
+New-Item -ItemType Directory -Path (Join-Path $whenApp 'Scripts_to_run'), $whenConfig, $whenLogs, (Split-Path -Parent $whenCache) -Force | Out-Null
+foreach ($name in 'W_Disk.ps1', 'W_Always.ps1', 'W_Cat.ps1', 'W_Two.ps1') { Set-Content -LiteralPath (Join-Path $whenApp "Scripts_to_run\$name") -Value 'exit 0' }
+Set-Content -LiteralPath (Join-Path $whenApp 'HealthStatus.ps1') -Value 'exit 0'
+Set-Content -LiteralPath (Join-Path $whenConfig 'Issues_List.xml') -Value '<Actions><Quick_Solution><Action Id="S_Cat"><Script>W_Cat.ps1</Script><Context>System</Context><TerminalServer>Show</TerminalServer></Action></Quick_Solution></Actions>'
+Set-Content -LiteralPath (Join-Path $whenConfig 'Health_Config.xml') -Value @'
+<HealthConfig><Remediations>
+<Remediation Id="Disk" Name="C:" Script="W_Disk.ps1" When="NotOK" TerminalServer="Show" />
+<Remediation Id="Updates" Script="W_Always.ps1" TerminalServer="Show" />
+<Remediation Id="Defender" Script="W_Two.ps1" When="NotOK" TerminalServer="Show" />
+<Remediation Id="Compliance" Script="W_Two.ps1" When="NotOK" TerminalServer="Show" />
+<Remediation Id="IME" Script="W_Cat.ps1" When="NotOK" TerminalServer="Show" />
+</Remediations></HealthConfig>
+'@
+$whenService = New-Object SelfX.SelfXService(('SelfX.WhenTest.' + [guid]::NewGuid().ToString('N')), $whenLogs)
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($whenService, $whenApp)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($whenService, $whenConfig)
+[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($whenService, (Join-Path $whenConfig 'Issues_List.xml'))
+$terminalField.SetValue($whenService, [Nullable[bool]]$false)
+$script:whenCaller = 2000
+# Every request comes from another caller, so the pause per user never answers BUSY; an allowed request ends at the file check.
+function Invoke-WhenRequest([string]$Request, [bool]$Admin = $false) {
+	$script:whenCaller++
+	return [string]$processMethod.Invoke($whenService, [object[]]@($Request, "TEST\w$script:whenCaller", "S-1-5-21-1-2-3-$script:whenCaller", $Admin, [long]-1))
+}
+function Set-WhenCache([string]$Json, [int]$AgeMinutes = 0) {
+	[IO.File]::WriteAllText($whenCache, $Json)
+	[IO.File]::SetLastWriteTimeUtc($whenCache, [datetime]::UtcNow.AddMinutes(-$AgeMinutes))
+}
+function Test-WhenAllowed([string]$Answer) { return ($Answer -cne 'ERROR NotNeeded' -and $Answer -notlike 'DONE*' -and $Answer -cne 'BUSY') }
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: without a status cache a normal user cannot start a NotOK repair'
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Disk.ps1' $true)) 'When: an elevated administrator is not restricted'
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Always.ps1')) 'When: a repair without When="NotOK" needs no cache'
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Cat.ps1')) 'When: a script that is also a System action of the catalog needs no cache'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"},{"Id":"Defender","Status":"OK"},{"Id":"Compliance","Status":"OK"}]'
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Disk.ps1')) 'When: the row of the repair is not OK in the cache: allowed'
+Assert-True ((Invoke-WhenRequest 'RUN W_Two.ps1') -ceq 'ERROR NotNeeded') 'When: both rows of a script are OK: refused'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"OK"},{"Id":"Disk","Name":"D:","Status":"Error"},{"Id":"Defender","Status":"OK"},{"Id":"Compliance","Status":"Pending"}]'
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: only another drive is not OK: refused'
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Two.ps1')) 'When: one of the two rows of a script is not OK: allowed'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"}]' 90
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: a cache older than 60 minutes does not count'
+Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"}' 0
+Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: a broken cache does not count'
+$whenSource = [IO.File]::ReadAllText($source)
+Assert-True ($whenSource -match '!callerIsAdmin && !IsRemediationNeeded\(scriptName\)') 'When: the check applies to normal users only'
+# HEALTH without a filter: a cache of the last minute is the answer; an older one is not used.
+$cacheJson = '[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"x"}]'
+Set-WhenCache $cacheJson
+$expected = 'HEALTH ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($cacheJson))
+Assert-True ((Invoke-WhenRequest 'HEALTH') -ceq $expected) 'HEALTH: a full request is answered from a status cache of the last 60 seconds'
+Assert-True ((Invoke-WhenRequest 'HEALTH Disk') -cne $expected) 'HEALTH: a request with a filter runs the check (not the cache)'
+Set-WhenCache $cacheJson 2
+Assert-True ((Invoke-WhenRequest 'HEALTH') -cne $expected) 'HEALTH: an older status cache is not used for the answer'
 
 # --- TerminalServer_Health: HEALTH and STATUS in the mode TerminalServer (Off = nobody, AdminOnly = elevated administrators) ---------
 $accessMethod = [SelfX.SelfXService].GetMethod('GetHealthAccess', $staticFlags)
