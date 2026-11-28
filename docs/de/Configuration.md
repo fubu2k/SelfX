@@ -779,7 +779,7 @@ fragt die drei Werte ab.
 ## Copilot Chat
 
 Optional und standardmäßig aus (`Copilot_Enabled` = `False`). Ist die Funktion an, zeigt der
-Hilfe-Dialog die Zeile *Copilot Chat fragen* mit der Schaltfläche *Text vorbereiten*.
+Hilfe-Dialog die Zeile *Copilot Chat fragen* mit der Schaltfläche *Text vorbereiten* (bei eingeschaltetem Ticket unter dem Ticket).
 **Nicht auf einem Terminalserver:** Auf Windows Server bietet SelfX Copilot Chat nie an, auch nicht mit
 `Copilot_Enabled` = `True` (mit Warnung im Protokoll), damit keine Angaben eines Servers in Copilot Chat
 gelangen. Der Paket-Assistent fragt bei einem Paket für Windows Server nicht danach.
@@ -788,11 +788,35 @@ Token.** Der Nutzer fügt den Text selbst in Copilot Chat ein.
 
 **Ablauf:**
 
-1. Der Nutzer beschreibt das Problem mit eigenen Worten (optional, bis 1000 Zeichen) und wählt
-   *Text erstellen*.
-2. SelfX zeigt den fertigen Text in einer Vorschau. Der Nutzer kann ihn lesen und ändern.
-3. *Kopieren und Copilot öffnen* kopiert den Text und öffnet die Adresse aus `Copilot_Url`.
-   Der Nutzer fügt den Text mit Strg+V ein und sendet ihn selbst ab.
+Der Dialog hat drei Schritte mit der Anzeige „Schritt 1 von 3“. Er bleibt offen, während der Nutzer im Browser
+arbeitet.
+
+1. *Beschreiben:* Der Nutzer beschreibt das Problem mit eigenen Worten (optional, bis 1000 Zeichen) und wählt
+   *Weiter*. SelfX baut den Text.
+2. *Prüfen:* SelfX zeigt den fertigen Text in einer Vorschau. Der Nutzer kann ihn lesen und ändern (*Zurück* führt
+   zu Schritt 1). *Kopieren und Copilot öffnen* kopiert den Text und öffnet die Adresse aus `Copilot_Url`.
+3. *In Copilot einfügen:* Der Dialog zeigt, was im Browser zu tun ist (mit dem Firmenkonto anmelden, in das
+   Eingabefeld klicken, Strg+V, senden, nur verstandene Schritte ausführen, keine Befehle eingeben). *Text erneut
+   kopieren* kopiert den Text noch einmal, *Copilot erneut öffnen* öffnet dieselbe geprüfte Adresse noch einmal
+   (nichts anderes). *Hilfe bei Problemen* erklärt drei Fälle: Copilot öffnet sich nicht, Copilot verlangt eine
+   Anmeldung oder ist nicht verfügbar, Einfügen klappt nicht. SelfX prüft nicht, ob Copilot erreichbar ist, und
+   greift selbst nicht auf das Netz zu.
+
+Danach fragt der Dialog *Hat das geholfen?* *Ja, Problem gelöst* schließt den Dialog. *Nein, Ticket erstellen*
+schließt ihn und öffnet den Ticket-Dialog (nur mit `Ticket_Enabled` und gültiger Ticket-Adresse; sonst heißt die
+Schaltfläche *Nein, Support kontaktieren* und der Dialog zeigt die Adresse des Supports aus dem Hilfe-Fenster,
+oder öffnet das Hilfe-Fenster, wenn es keine gibt). Im Ticket steht dann der Vermerk „Copilot Chat wurde versucht“
+(als Feld `Copilot Chat: tried`; abwählbar) und die Beschreibung aus Schritt 1 (Häkchen *Meine Beschreibung
+übernehmen*, an; bereinigt wie jede andere Ticketbeschreibung). Die Antwort von Copilot wird nie übernommen oder
+gespeichert. Das Protokoll nennt nur Ereignisse ohne Inhalt: Text vorbereitet (Größe), kopiert, geöffnet, erneut
+kopiert, erneut geöffnet, geholfen ja/nein, Ticket aus Copilot Chat.
+
+**Einstiege** (nur mit `Copilot_Enabled`, gültiger `Copilot_Url` und Modus Client): das Hilfe-Fenster (unter dem
+Ticket, mit dem Hinweis „Schnelle Hilfe, bevor Sie ein Ticket erstellen“), die Schaltfläche in der Navigation, die
+Meldungsleiste nach einer fehlgeschlagenen Aktion („Nicht gelöst? Copilot fragen“) und die Seite *Gerätestatus*,
+wenn mindestens eine Karte einen Fehler oder eine Warnung („Bald erledigen“) zeigt. Ein fehlendes Skript, ein
+fehlender Bericht und ein nicht erreichbarer Dienst sind keine fehlgeschlagene Aktion und zeigen kein Angebot. Der
+Dialog kann mit einer vorgegebenen Beschreibung in Schritt 2 starten; sie wird wie eine getippte bereinigt.
 
 **Was im Text steht:** Windows-Version und Build, SelfX-Version und Sprache, Tage seit dem
 letzten Neustart, Laufwerke (belegt in Prozent, frei in GB), der Gerätestatus und die Art der

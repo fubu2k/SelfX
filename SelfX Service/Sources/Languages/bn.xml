@@ -235,6 +235,34 @@ SelfX দ্বারা {1} তারিখে সংগৃহীত {0}-এর
 		<Copilot_Clear_Text>এর মধ্যে আর কিছু কপি না করলে {0} সেকেন্ড পরে ক্লিপবোর্ড খালি হয়ে যাবে। তার আগে লেখাটি পেস্ট করুন।</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>ক্লিপবোর্ড খালি করা হয়েছে। লেখাটি আবার কপি করতে “কপি করুন ও Copilot খুলুন” বেছে নিন।</Copilot_Cleared_Text>
 		<Copilot_Error_Text>লেখা প্রস্তুত করা যায়নি: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>ধাপ {0} / 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>পরবর্তী</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>ফিরে যান</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>কিছুক্ষণ পরে আপনি নিজেই এই লেখা Copilot-কে দেবেন। SelfX কিছু পাঠায় না।</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot এখন আপনার ব্রাউজারে খোলা আছে। এভাবে এগোন:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>বলা হলে আপনার কোম্পানির অ্যাকাউন্ট দিয়ে সাইন ইন করুন।</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>ইনপুট ঘরে ক্লিক করুন।</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Ctrl+V চাপুন।</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>পাঠান-এ ক্লিক করে উত্তরের জন্য অপেক্ষা করুন।</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>শুধু যে ধাপগুলো বোঝেন সেগুলোই করুন। কমান্ড লিখবেন না।</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>লেখা আবার কপি করুন</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Copilot আবার খুলুন</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>লেখাটি আবার ক্লিপবোর্ডে আছে।</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>এতে কি সাহায্য হয়েছে?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>হ্যাঁ, সমস্যা সমাধান হয়েছে</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>না, টিকিট তৈরি করুন</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>না, সহায়তায় যোগাযোগ করুন</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>অনুগ্রহ করে আপনার সহায়তা দলের সঙ্গে যোগাযোগ করুন: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>এখানে কী ঘটে?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX আপনার বিবরণ ও ডিভাইসের কিছু তথ্য হস্তান্তর করে। নাম ও ঠিকানা প্লেসহোল্ডার দিয়ে বদলানো হয়। Copilot ভুল করতে পারে।</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>সমস্যায় সাহায্য</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot খুলছে না: আপনার ডিফল্ট ব্রাউজার দেখুন। লেখাটি এখনও ক্লিপবোর্ডে আছে।</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot সাইন ইন চায় বা পাওয়া যাচ্ছে না: কোম্পানির অ্যাকাউন্ট ব্যবহার করুন। প্রবেশাধিকার না থাকলে টিকিট তৈরি করুন।</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>পেস্ট হচ্ছে না: "লেখা আবার কপি করুন" বেছে নিন, তারপর Ctrl+V চাপুন।</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>সমাধান হয়নি? Copilot-কে জিজ্ঞাসা করুন</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>টিকিট তৈরির আগে দ্রুত সাহায্য।</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>টিকিটে লিখুন: Copilot Chat চেষ্টা করা হয়েছে</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>আমার বিবরণ যুক্ত করুন</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>বিবরণে নাম, পাসওয়ার্ড বা গ্রাহকের তথ্য লিখবেন না। Copilot ভুল করতে পারে: যে কমান্ড বোঝেন না তা চালাবেন না।</Copilot_Warning_Text>
 		<Version_Text>সংস্করণ {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: সব ঠিক আছে</Tray_Tooltip_OK>

@@ -233,6 +233,34 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Copilot_Clear_Text>Die Zwischenablage wird in {0} Sekunden geleert, wenn Sie bis dahin nichts anderes kopieren. Fügen Sie den Text vorher ein.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>Die Zwischenablage wurde geleert. Um den Text erneut zu kopieren, wählen Sie „Kopieren und Copilot öffnen“.</Copilot_Cleared_Text>
 		<Copilot_Error_Text>Der Text konnte nicht vorbereitet werden: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>Schritt {0} von 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>Weiter</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>Zurück</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>Diesen Text geben Sie gleich selbst an Copilot weiter. SelfX sendet nichts.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot ist jetzt in Ihrem Browser geöffnet. Gehen Sie so vor:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>Melden Sie sich mit Ihrem Firmenkonto an, falls Sie gefragt werden.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>Klicken Sie in das Eingabefeld.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Drücken Sie Strg+V.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>Klicken Sie auf Senden und warten Sie auf die Antwort.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>Führen Sie nur Schritte aus, die Sie verstehen. Geben Sie keine Befehle ein.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>Text erneut kopieren</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Copilot erneut öffnen</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>Der Text liegt wieder in der Zwischenablage.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>Hat das geholfen?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>Ja, Problem gelöst</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>Nein, Ticket erstellen</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>Nein, Support kontaktieren</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>Bitte wenden Sie sich an Ihren Support: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>Was passiert hier?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX übergibt Ihre Beschreibung und einige Gerätedaten. Namen und Adressen werden durch Platzhalter ersetzt. Copilot kann sich irren.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>Hilfe bei Problemen</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot öffnet sich nicht: Prüfen Sie Ihren Standardbrowser. Der Text liegt noch in der Zwischenablage.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot verlangt eine Anmeldung oder ist nicht verfügbar: Nutzen Sie Ihr Firmenkonto. Ohne Zugang erstellen Sie ein Ticket.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>Einfügen klappt nicht: Wählen Sie „Text erneut kopieren“ und drücken Sie dann Strg+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Nicht gelöst? Copilot fragen</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>Schnelle Hilfe, bevor Sie ein Ticket erstellen.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>Im Ticket vermerken: Copilot Chat wurde versucht</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Meine Beschreibung übernehmen</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Schreiben Sie keine Namen, Passwörter oder Kundendaten in die Beschreibung. Copilot kann sich irren: Führen Sie keine Befehle aus, die Sie nicht verstehen.</Copilot_Warning_Text>
 		<Copilot_Prompt_User><![CDATA[
 Du hilfst einer Person ohne IT-Kenntnisse bei einem Problem mit ihrem Firmen-PC (Windows, von der IT verwaltet).

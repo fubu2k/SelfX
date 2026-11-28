@@ -172,12 +172,23 @@ Zeile **Problem melden**. So geht es:
 Sie sie dann selbst an.
 
 **Copilot Chat fragen:** Ist diese Funktion eingeschaltet, zeigt der Hilfe-Dialog **Copilot Chat
-fragen**:
+fragen** unter dem Ticket („Schnelle Hilfe, bevor Sie ein Ticket erstellen“). SelfX bietet es auch nach einer
+fehlgeschlagenen Aktion an („Nicht gelöst? Copilot fragen“) und auf der Seite *Gerätestatus*, wenn eine Karte
+einen Fehler oder eine Warnung zeigt. Der Dialog führt Sie in drei Schritten („Schritt 1 von 3“ usw.):
 
-1. Beschreiben Sie das Problem mit eigenen Worten (optional) und klicken Sie auf **Text erstellen**.
-2. Sie sehen eine Vorschau. Lesen oder ändern Sie den Text.
-3. Klicken Sie auf **Kopieren und Copilot öffnen**. Fügen Sie den Text in Copilot Chat ein (Strg+V)
-   und senden Sie ihn selbst ab.
+1. **Beschreiben:** Beschreiben Sie das Problem mit eigenen Worten (optional) und klicken Sie auf **Weiter**.
+2. **Prüfen:** Sie sehen eine Vorschau. Lesen oder ändern Sie den Text. Klicken Sie auf **Kopieren und Copilot
+   öffnen**.
+3. **In Copilot einfügen:** Der Dialog bleibt offen, während Sie im Browser arbeiten. Melden Sie sich mit Ihrem
+   Firmenkonto an, falls Sie gefragt werden, klicken Sie in das Eingabefeld, drücken Sie Strg+V, klicken Sie auf
+   Senden und warten Sie auf die Antwort. Führen Sie nur Schritte aus, die Sie verstehen, und geben Sie keine
+   Befehle ein. **Text erneut kopieren** und **Copilot erneut öffnen** helfen, wenn etwas nicht geklappt hat.
+   **Hilfe bei Problemen** erklärt die häufigsten Fälle.
+
+Danach fragt SelfX **Hat das geholfen?** Mit **Ja, Problem gelöst** schließt sich der Dialog. Mit **Nein, Ticket
+erstellen** öffnet sich das Ticket, mit dem Vermerk „Copilot Chat wurde versucht“ und Ihrer Beschreibung (beides
+lässt sich abwählen). Ohne Ticket zeigt SelfX die Adresse Ihres Supports. SelfX sendet nichts und übernimmt die
+Antwort von Copilot nicht.
 
 Der Text enthält keine Namen, E-Mail-Adressen oder IP-Adressen. Prüfen Sie ihn trotzdem vor dem
 Senden. Schreiben Sie keine Passwörter oder Kundendaten hinein. Der Text bleibt nach dem Kopieren

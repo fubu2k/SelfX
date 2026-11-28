@@ -19,6 +19,8 @@
     3.1.0    2026-11-28  fubu2k               Get-SelfXSupportContact: fixed address and no routing on a terminal server
     3.1.0    2026-11-28  fubu2k               Units with Phone and Hours; Get-SelfXHelpContact (help window and device logs e-mail; terminal
                                               server unchanged)
+    3.1.0    2026-11-28  fubu2k               Copilot Chat: -CopilotTried adds the fixed field "Copilot Chat: tried"; the description of the dialog is
+                                              cleaned like every other description
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -97,6 +99,15 @@ $withInfo = New-SelfXTicket -DeviceName 'PC-1' -UserText 'Problem' -DeviceInfoTe
 Assert-Equal ($withInfo.Body -match 'Device information:\r\n```\n\[System\]\nName : PC-1\n /close\n```$') $true 'ticket: device information comes last in a fenced block, quick action neutralised'
 Assert-Equal ($withInfo.Body.IndexOf('Description of the user:') -lt $withInfo.Body.IndexOf('Device information:')) $true 'ticket: description comes before the device information'
 $noInfo = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time
+# --- ticket after the Copilot Chat dialog (step 27a) -----------------------------------------------
+$tried = New-SelfXTicket -DeviceName 'PC-1' -UserText 'Outlook hangs' -CopilotTried -Timestamp $time
+Assert-Equal ($tried.Body -match '(?m)^Copilot Chat: tried\r?$') $true 'copilot: the fixed field names that Copilot Chat was tried'
+Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -UserText 'Outlook hangs' -Timestamp $time).Body -match 'Copilot Chat') $false 'copilot: no field without the switch (the note can be switched off)'
+Assert-Equal ($tried.Body.IndexOf('Copilot Chat: tried') -lt $tried.Body.IndexOf('Description of the user:')) $true 'copilot: the field is part of the fixed fields, before the description'
+$fromCopilot = New-SelfXTicket -DeviceName 'PC-1' -CopilotTried -UserText "Teams fails`r`n/close`r`nBcc: a@b.de" -Timestamp $time
+Assert-Equal ($fromCopilot.Body -match '(?m)^ /close\r?$') $true 'copilot: the description of the dialog is cleaned (quick action neutralised)'
+Assert-Equal ($fromCopilot.Subject -match "[\r\n]") $false 'copilot: the subject stays one line'
+Assert-Equal ($noInfo.Subject -eq (New-SelfXTicket -DeviceName 'PC-1' -CopilotTried -Timestamp $time).Subject) $true 'copilot: the note does not change the subject'
 Assert-Equal ($noInfo.Body -match 'Device information') $false 'ticket: no device information, no block'
 $cutLink = ConvertTo-SelfXTicketMailto -To 'a@example.com' -Subject 'S' -Body $withInfo.Body
 Assert-Equal ($cutLink.Length -le 1800) $true 'mailto: link with device information stays within the limit'

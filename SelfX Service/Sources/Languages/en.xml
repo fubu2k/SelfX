@@ -233,6 +233,34 @@ Description of the issue:</Report_Mail_Body>
 		<Copilot_Clear_Text>The clipboard is emptied in {0} seconds if you do not copy anything else until then. Paste the text before that.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>The clipboard has been emptied. To copy the text again, choose "Copy and open Copilot".</Copilot_Cleared_Text>
 		<Copilot_Error_Text>The text could not be prepared: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>Step {0} of 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>Next</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>Back</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>You pass this text on to Copilot yourself in a moment. SelfX sends nothing.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot is now open in your browser. Do the following:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>Sign in with your company account if you are asked to.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>Click into the input field.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Press Ctrl+V.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>Click Send and wait for the answer.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>Only follow steps that you understand. Do not type commands.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>Copy text again</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Open Copilot again</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>The text is in the clipboard again.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>Did that help?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>Yes, problem solved</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>No, create a ticket</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>No, contact support</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>Please contact your support: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>What happens here?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX hands over your description and a few device facts. Names and addresses are replaced by placeholders. Copilot can be wrong.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>Help with problems</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot does not open: Check your default browser. The text is still in the clipboard.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot asks you to sign in or is not available: Use your company account. Without access, create a ticket.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>Pasting does not work: Choose "Copy text again", then press Ctrl+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Not solved? Ask Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>Quick help before you create a ticket.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>Note in the ticket: Copilot Chat was tried</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Include my description</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Do not write names, passwords or customer data in the description. Copilot can be wrong: do not carry out commands that you do not understand.</Copilot_Warning_Text>
 		<Copilot_Prompt_User><![CDATA[
 You help a person without IT knowledge with a problem on their company PC (Windows, managed by the IT).

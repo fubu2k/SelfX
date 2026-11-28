@@ -235,6 +235,34 @@
 		<Copilot_Clear_Text>سيتم إفراغ الحافظة بعد {0} ثانية إذا لم تنسخ أي شيء آخر حتى ذلك الحين. الصق النص قبل ذلك.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>تم إفراغ الحافظة. لنسخ النص مرة أخرى، اختر «نسخ وفتح Copilot».</Copilot_Cleared_Text>
 		<Copilot_Error_Text>تعذر إعداد النص: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>الخطوة {0} من 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>التالي</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>رجوع</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>ستمرّر هذا النص بنفسك إلى Copilot بعد قليل. لا يرسل SelfX شيئًا.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>تم فتح Copilot الآن في المتصفح. تابع هكذا:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>سجّل الدخول بحساب الشركة إذا طُلب منك ذلك.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>انقر داخل حقل الإدخال.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>اضغط Ctrl+V.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>انقر فوق إرسال وانتظر الإجابة.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>نفّذ فقط الخطوات التي تفهمها. لا تكتب أوامر.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>نسخ النص مرة أخرى</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>فتح Copilot مرة أخرى</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>النص موجود في الحافظة مرة أخرى.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>هل ساعد ذلك؟</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>نعم، تم حل المشكلة</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>لا، إنشاء تذكرة</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>لا، الاتصال بالدعم</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>يُرجى الاتصال بالدعم: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>ماذا يحدث هنا؟</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>يسلّم SelfX وصفك وبعض بيانات الجهاز. تُستبدل الأسماء والعناوين بعناصر نائبة. قد يخطئ Copilot.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>مساعدة عند حدوث مشكلات</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>لا يفتح Copilot: تحقق من المتصفح الافتراضي. النص ما زال في الحافظة.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>يطلب Copilot تسجيل الدخول أو غير متاح: استخدم حساب الشركة. بدون وصول، أنشئ تذكرة.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>اللصق لا يعمل: اختر «نسخ النص مرة أخرى» ثم اضغط Ctrl+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>لم تُحل؟ اسأل Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>مساعدة سريعة قبل إنشاء تذكرة.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>دوّن في التذكرة: تمت تجربة Copilot Chat</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>تضمين وصفي</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>لا تكتب أسماء أو كلمات مرور أو بيانات عملاء في الوصف. قد يخطئ Copilot: لا تنفذ أوامر لا تفهمها.</Copilot_Warning_Text>
 		<Version_Text>الإصدار {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: كل شيء على ما يرام</Tray_Tooltip_OK>

@@ -751,18 +751,39 @@ asks for the three values.
 ## Copilot Chat
 
 Optional and off by default (`Copilot_Enabled` = `False`). When the function is on, the help dialog shows
-the row *Ask Copilot Chat* with the button *Prepare text*. **Not on a terminal server:** on Windows Server SelfX
+the row *Ask Copilot Chat* with the button *Prepare text* (below the ticket when the ticket is on). **Not on a terminal server:** on Windows Server SelfX
 never offers Copilot Chat, also with `Copilot_Enabled` = `True` (a warning is written to the log), so that no
 facts of a server reach Copilot Chat. The package wizard does not ask for it for a package for Windows Server. Copilot Chat is the chat function in Microsoft 365.
 **SelfX uses no interface and no token.** The user pastes the text into Copilot Chat themselves.
 
 **Process:**
 
-1. The user describes the problem in their own words (optional, up to 1000 characters) and chooses
-   *Create text*.
-2. SelfX shows the finished text in a preview. The user can read and change it.
-3. *Copy and open Copilot* copies the text and opens the address from `Copilot_Url`. The user pastes the
-   text with Ctrl+V and sends it themselves.
+The dialog has three steps with the display "Step 1 of 3" and is not modal to the browser: it stays open while the
+user works there.
+
+1. *Describe:* The user describes the problem in their own words (optional, up to 1000 characters) and chooses
+   *Next*. SelfX builds the text.
+2. *Check:* SelfX shows the finished text in a preview. The user can read and change it (*Back* returns to step 1).
+   *Copy and open Copilot* copies the text and opens the address from `Copilot_Url`.
+3. *Paste into Copilot:* The dialog shows what to do in the browser (sign in with the company account, click into
+   the input field, Ctrl+V, send, only follow steps that are understood, type no commands). *Copy text again* copies
+   the text again, *Open Copilot again* opens the same checked address again (nothing else is opened). *Help with
+   problems* explains three cases: Copilot does not open, Copilot asks for a sign-in or is not available, pasting does
+   not work. SelfX does not check whether Copilot can be reached and makes no network access of its own.
+
+Then the dialog asks *Did that help?* *Yes, problem solved* closes the dialog. *No, create a ticket* closes it and
+opens the ticket dialog (only with `Ticket_Enabled` and a valid ticket address; otherwise the button reads *No, contact
+support* and the dialog shows the address of the support from the help window, or opens the help window when there
+is none). The ticket then has the note "Copilot Chat was tried" (shown as the field `Copilot Chat: tried`; can be
+switched off) and the description of step 1 (check mark *Include my description*, on; cleaned like every other
+ticket description). The answer of Copilot is never taken over or saved. The log names only events without
+content: prompt prepared (size), copied, opened, copied again, opened again, helped yes/no, ticket from Copilot Chat.
+
+**Entry points** (only with `Copilot_Enabled`, a valid `Copilot_Url` and mode Client): the help window (below the
+ticket, with the hint "Quick help before you create a ticket"), the navigation button, the message bar after a failed
+action ("Not solved? Ask Copilot") and the page *Device status* when at least one card shows an error or a warning
+("Fix soon"). A missing script, a missing report and an unreachable service are not failed actions and show no
+offer. The dialog can start at step 2 with a given description; it is cleaned like a typed one.
 
 **What the text contains:** Windows version and build, SelfX version and language, days since the last restart,
 drives (percent used, GB free), the device status and the type of network connection (LAN, Wi-Fi, mobile,

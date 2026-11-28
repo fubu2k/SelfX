@@ -235,6 +235,34 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Copilot_Clear_Text>Het klembord wordt over {0} seconden geleegd als u tot die tijd niets anders kopieert. Plak de tekst eerst.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>Het klembord is geleegd. Kies “Kopiëren en Copilot openen” om de tekst opnieuw te kopiëren.</Copilot_Cleared_Text>
 		<Copilot_Error_Text>De tekst kon niet worden voorbereid: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>Stap {0} van 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>Volgende</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>Terug</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>U geeft deze tekst zo zelf door aan Copilot. SelfX verstuurt niets.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot is nu geopend in uw browser. Ga als volgt te werk:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>Meld u aan met uw bedrijfsaccount als daarom wordt gevraagd.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>Klik in het invoerveld.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Druk op Ctrl+V.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>Klik op Verzenden en wacht op het antwoord.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>Voer alleen stappen uit die u begrijpt. Typ geen opdrachten.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>Tekst opnieuw kopiëren</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Copilot opnieuw openen</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>De tekst staat weer op het klembord.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>Heeft dat geholpen?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>Ja, probleem opgelost</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>Nee, ticket maken</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>Nee, contact opnemen met support</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>Neem contact op met uw support: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>Wat gebeurt hier?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX geeft uw beschrijving en enkele apparaatgegevens door. Namen en adressen worden vervangen door tijdelijke aanduidingen. Copilot kan zich vergissen.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>Hulp bij problemen</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot opent niet: controleer uw standaardbrowser. De tekst staat nog op het klembord.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot vraagt om aanmelding of is niet beschikbaar: gebruik uw bedrijfsaccount. Zonder toegang maakt u een ticket.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>Plakken werkt niet: kies "Tekst opnieuw kopiëren" en druk op Ctrl+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Niet opgelost? Vraag het aan Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>Snelle hulp voordat u een ticket maakt.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>In het ticket vermelden: Copilot Chat is geprobeerd</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Mijn beschrijving opnemen</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Schrijf geen namen, wachtwoorden of klantgegevens in de beschrijving. Copilot kan zich vergissen: voer geen opdrachten uit die u niet begrijpt.</Copilot_Warning_Text>
 		<Version_Text>Versie {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: alles in orde</Tray_Tooltip_OK>

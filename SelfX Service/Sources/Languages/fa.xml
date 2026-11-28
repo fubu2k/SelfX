@@ -235,6 +235,34 @@
 		<Copilot_Clear_Text>اگر تا آن زمان چیز دیگری کپی نکنید، کلیپ‌بورد پس از {0} ثانیه خالی می‌شود. متن را پیش از آن جای‌گذاری کنید.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>کلیپ‌بورد خالی شد. برای کپی دوباره متن، «کپی و باز کردن Copilot» را انتخاب کنید.</Copilot_Cleared_Text>
 		<Copilot_Error_Text>آماده‌سازی متن ممکن نشد: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>مرحله {0} از 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>بعدی</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>بازگشت</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>کمی بعد خودتان این متن را به Copilot می‌دهید. SelfX چیزی نمی‌فرستد.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot اکنون در مرورگر شما باز است. این‌طور ادامه دهید:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>اگر خواسته شد، با حساب شرکت وارد شوید.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>در کادر ورودی کلیک کنید.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Ctrl+V را فشار دهید.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>روی ارسال کلیک کنید و منتظر پاسخ بمانید.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>فقط مراحلی را انجام دهید که می‌فهمید. دستور تایپ نکنید.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>کپی دوباره متن</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>باز کردن دوباره Copilot</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>متن دوباره در کلیپ‌بورد است.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>آیا کمک کرد؟</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>بله، مشکل حل شد</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>خیر، ایجاد تیکت</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>خیر، تماس با پشتیبانی</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>لطفاً با پشتیبانی خود تماس بگیرید: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>اینجا چه اتفاقی می‌افتد؟</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX توضیح شما و چند اطلاعات دستگاه را تحویل می‌دهد. نام‌ها و نشانی‌ها با جای‌نگهدار جایگزین می‌شوند. Copilot ممکن است اشتباه کند.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>کمک در صورت بروز مشکل</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot باز نمی‌شود: مرورگر پیش‌فرض را بررسی کنید. متن هنوز در کلیپ‌بورد است.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot ورود می‌خواهد یا در دسترس نیست: از حساب شرکت استفاده کنید. بدون دسترسی، تیکت ایجاد کنید.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>چسباندن کار نمی‌کند: «کپی دوباره متن» را انتخاب کنید و سپس Ctrl+V را فشار دهید.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>حل نشد؟ از Copilot بپرسید</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>کمک سریع پیش از ایجاد تیکت.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>در تیکت یادداشت شود: Copilot Chat امتحان شد</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>شامل کردن توضیح من</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>در توضیح، نام، گذرواژه یا اطلاعات مشتریان ننویسید. Copilot ممکن است اشتباه کند: دستوراتی را که نمی‌فهمید اجرا نکنید.</Copilot_Warning_Text>
 		<Version_Text>نسخه {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: همه چیز درست است</Tray_Tooltip_OK>

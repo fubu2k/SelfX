@@ -156,11 +156,21 @@ address, Teams address and website. Buttons open an e-mail, a Teams chat or the 
 
 If your mail program does not open with the file, SelfX marks the file in Explorer. Then attach it yourself.
 
-**Ask Copilot Chat:** If this function is switched on, the help dialog shows **Ask Copilot Chat**:
+**Ask Copilot Chat:** If this function is switched on, the help dialog shows **Ask Copilot Chat** below the ticket
+("Quick help before you create a ticket"). SelfX also offers it after an action that failed ("Not solved? Ask
+Copilot") and on the page *Device status* when a card shows an error or a warning. The dialog guides you in
+three steps and shows "Step 1 of 3" and so on:
 
-1. Describe the problem in your own words (optional) and click **Create text**.
-2. You see a preview. Read or change the text.
-3. Click **Copy and open Copilot**. Paste the text into Copilot Chat (Ctrl+V) and send it yourself.
+1. **Describe:** Describe the problem in your own words (optional) and click **Next**.
+2. **Check:** You see a preview. Read or change the text. Click **Copy and open Copilot**.
+3. **Paste into Copilot:** The dialog stays open while you work in the browser. Sign in with your company account
+   if you are asked to, click into the input field, press Ctrl+V, click Send and wait for the answer. Only follow
+   steps that you understand and do not type commands. **Copy text again** and **Open Copilot again** help when
+   something went wrong. **Help with problems** explains the usual cases.
+
+Then SelfX asks **Did that help?** With **Yes, problem solved** the dialog closes. With **No, create a ticket** the
+ticket opens, with the note "Copilot Chat was tried" and your description (both can be switched off). Without a
+ticket, SelfX shows the address of your support. SelfX sends nothing and does not take over the answer of Copilot.
 
 The text contains no names, e-mail addresses or IP addresses. Still check it before sending. Do not write
 passwords or customer data into it. After copying, the text stays in the clipboard for a short time. If

@@ -235,6 +235,34 @@ Descrizione del problema:</Report_Mail_Body>
 		<Copilot_Clear_Text>Gli Appunti vengono svuotati tra {0} secondi se nel frattempo non copia nient’altro. Incolli il testo prima.</Copilot_Clear_Text>
 		<Copilot_Cleared_Text>Gli Appunti sono stati svuotati. Per copiare di nuovo il testo, scelga «Copia e apri Copilot».</Copilot_Cleared_Text>
 		<Copilot_Error_Text>Impossibile preparare il testo: {0}</Copilot_Error_Text>
+		<Copilot_Guide_Step_Text>Passaggio {0} di 3</Copilot_Guide_Step_Text>
+		<Copilot_Guide_Next_Button>Avanti</Copilot_Guide_Next_Button>
+		<Copilot_Guide_Back_Button>Indietro</Copilot_Guide_Back_Button>
+		<Copilot_Guide_Review_Text>Tra poco passerà lei stesso questo testo a Copilot. SelfX non invia nulla.</Copilot_Guide_Review_Text>
+		<Copilot_Guide_Do_Intro>Copilot è ora aperto nel browser. Proceda così:</Copilot_Guide_Do_Intro>
+		<Copilot_Guide_Do_1>Acceda con il suo account aziendale, se richiesto.</Copilot_Guide_Do_1>
+		<Copilot_Guide_Do_2>Faccia clic nel campo di immissione.</Copilot_Guide_Do_2>
+		<Copilot_Guide_Do_3>Prema Ctrl+V.</Copilot_Guide_Do_3>
+		<Copilot_Guide_Do_4>Faccia clic su Invia e attenda la risposta.</Copilot_Guide_Do_4>
+		<Copilot_Guide_Do_5>Esegua solo i passaggi che comprende. Non digiti comandi.</Copilot_Guide_Do_5>
+		<Copilot_Guide_CopyAgain_Button>Copia di nuovo il testo</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Riapri Copilot</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_Copied_Text>Il testo è di nuovo negli appunti.</Copilot_Guide_Copied_Text>
+		<Copilot_Guide_Helped_Label>È stato utile?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Yes_Button>Sì, problema risolto</Copilot_Guide_Yes_Button>
+		<Copilot_Guide_NoTicket_Button>No, crea un ticket</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>No, contatta il supporto</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_Support_Text>Contatti il suo supporto: {0}</Copilot_Guide_Support_Text>
+		<Copilot_Guide_What_Button>Che cosa succede qui?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Text>SelfX trasmette la sua descrizione e alcuni dati del dispositivo. Nomi e indirizzi vengono sostituiti da segnaposto. Copilot può sbagliare.</Copilot_Guide_What_Text>
+		<Copilot_Guide_Trouble_Button>Aiuto in caso di problemi</Copilot_Guide_Trouble_Button>
+		<Copilot_Guide_Trouble_1>Copilot non si apre: controlli il browser predefinito. Il testo è ancora negli appunti.</Copilot_Guide_Trouble_1>
+		<Copilot_Guide_Trouble_2>Copilot chiede l’accesso o non è disponibile: usi il suo account aziendale. Senza accesso, crei un ticket.</Copilot_Guide_Trouble_2>
+		<Copilot_Guide_Trouble_3>Incolla non funziona: scelga «Copia di nuovo il testo», poi prema Ctrl+V.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Entry_Failed>Non risolto? Chiedi a Copilot</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Row_Hint>Un aiuto rapido prima di creare un ticket.</Copilot_Guide_Row_Hint>
+		<Copilot_Guide_Ticket_Tried>Annota nel ticket: è stato provato Copilot Chat</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Includi la mia descrizione</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Non scrivere nomi, password o dati dei clienti nella descrizione. Copilot può sbagliare: non eseguire comandi che non capisci.</Copilot_Warning_Text>
 		<Version_Text>Versione {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX: tutto in ordine</Tray_Tooltip_OK>
