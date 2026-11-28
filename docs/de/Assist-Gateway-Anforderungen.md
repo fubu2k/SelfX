@@ -47,7 +47,7 @@ Windows 11, angemeldeter Nutzer                Rechenzentrum
 - Auf dem Gerät läuft alles im Kontext des angemeldeten Nutzers. Der SelfX-Dienst (SYSTEM) ist nicht beteiligt.
 - Das Modell führt nie etwas auf dem Gerät aus. Es kann nur IDs von SelfX-Aktionen vorschlagen. SelfX prüft jede ID
   gegen den eigenen, signierten Katalog, und der Nutzer bestätigt jede Aktion im normalen Bestätigungsdialog.
-- SelfX vertraut dem Gateway nur so weit wie nötig: Es prüft jede Antwort erneut (Abschnitt 2.3) und zeigt sie nur
+- SelfX vertraut dem Gateway nur so weit wie nötig: Es prüft jede Antwort erneut (Abschnitt 2.5) und zeigt sie nur
   als Text.
 - Das Ticket bleibt bei SelfX (per Mail wie heute). Das Gateway legt kein Ticket an.
 
@@ -60,22 +60,52 @@ Windows 11, angemeldeter Nutzer                Rechenzentrum
 | Protokoll | MCP, Revision **2026-07-28**, Transport **Streamable HTTP**. Die Revision ist zustandslos: kein `initialize`, keine `Mcp-Session-Id`. Das Gateway DARF eine Sitzungs- oder Anfrage-ID NICHT als Anmeldung werten. |
 | Adresse | Eine HTTPS-Adresse (zum Beispiel `https://assist.contoso.com/mcp`). Der Host ist ein DNS-Name, keine IP-Adresse. Port 443 oder 1024-65535. Keine Abfrage, kein Fragment, keine Zugangsdaten in der Adresse. |
 | Weiterleitungen | SelfX folgt keiner Weiterleitung. Das Gateway MUSS unter der eingestellten Adresse antworten. |
-| Werkzeuge | Genau `selfx_analyze_v1` und `selfx_report_outcome_v1`, mit `inputSchema` und `outputSchema` aus `docs/schemas/` (Abschnitt 2.5). Das Gateway KANN weitere Werkzeuge anbieten; SelfX ruft sie nie auf. |
-| `tools/list` | SOLLTE beide Werkzeuge mit ihren Schemas liefern. SelfX nutzt es höchstens, um zu prüfen, dass beide vorhanden sind. |
 | Client-Fähigkeiten | SelfX meldet keine an. Das Gateway DARF NICHT auf Sampling, Roots, Elicitation, Logging oder Abos angewiesen sein. |
-| Zwischenergebnisse | Das Gateway DARF auf `tools/call` NICHT mit `resultType` = `input_required` antworten. SelfX wertet das als ungültige Antwort. |
+| Zwischenergebnisse | Das Gateway DARF auf `tools/call` NICHT mit `resultType` = `input_required` antworten. SelfX wertet das als ungültige Antwort. Fragen an den Nutzer gehören in die normale Antwort (Abschnitt 2.6). |
 | Anfragen des Servers | SelfX lehnt Anfragen des Servers ab und ignoriert Benachrichtigungen. |
 | `x-mcp-header` | DARF an keinem Parameter verwendet werden. Ein Client, der einen solchen Parameter spiegelt, würde Gerätedaten in einen HTTP-Header schreiben, den Proxys sehen können. |
 | Ergebnis | `resultType` = `complete` mit `structuredContent`, das zum `outputSchema` passt. Dasselbe JSON SOLLTE zusätzlich als ein `text`-Block zurückkommen (wie die MCP-Spezifikation empfiehlt). |
 | Fehler | Ungültige Eingabe: ein Ausführungsfehler des Werkzeugs (`isError` = `true`) mit kurzem Text ohne Eingabedaten, Pfade, Hostnamen oder Stack-Traces. SelfX zeigt dem Nutzer eine allgemeine Meldung und nicht den Text. |
 | Größe | Argumente höchstens 16 KB (UTF-8-JSON). Das ganze Ergebnis SOLLTE unter 32 KB bleiben. |
 | Zeit | SelfX wartet standardmäßig 60 Sekunden (einstellbar 10-180). Mit Websuche im Gateway mit 90-120 Sekunden planen. |
-| Drosselung | Je Nutzer und Gerät. Ist die Grenze erreicht, SOLLTE das Gateway mit HTTP `429` und `Retry-After` antworten. SelfX begrenzt die Anfragen je Nutzer und Stunde zusätzlich auf dem Gerät. |
-| Versionen | Der Werkzeugname trägt die Version (`_v1`). Ein geändertes Schema bekommt einen neuen Werkzeugnamen (`_v2`). SelfX ruft nur die Version, die es kennt. |
+| Drosselung | Je Nutzer und Gerät. Ist die Grenze erreicht, SOLLTE das Gateway mit HTTP `429` und `Retry-After` antworten. SelfX begrenzt die Anfragen je Nutzer und Stunde zusätzlich auf dem Gerät. Rückfragen und der zweite Aufruf zählen als eine Analyse. |
 
-### 2.2 `selfx_analyze_v1`: Argumente
+### 2.2 Werkzeuge und Fassungen
 
-Schema: [`schemas/selfx_analyze_v1.input.json`](../schemas/selfx_analyze_v1.input.json).
+- SelfX ruft `tools/list` einmal je Aufruf seines Helfers auf und behält das Ergebnis nur im Speicher. Das Gateway
+  MUSS dort `selfx_analyze_v1` und `selfx_report_outcome_v1` mit ihrem `inputSchema` (und bei `selfx_analyze_v1`
+  mit dem `outputSchema`) nennen.
+- Der Werkzeugname trägt die Fassung (`_v1`). Ein geändertes Schema bekommt einen neuen Werkzeugnamen (`_v2`).
+  SelfX ruft die **höchste Fassung, die es kennt** (heute `v1`), und nie ein Werkzeug mit anderem Namen oder
+  unbekannter Fassung. Bietet das Gateway nur unbekannte Fassungen an, endet SelfX mit einem Fehler. Ein Gateway,
+  das `_v2` ergänzt, SOLLTE `_v1` weiter anbieten, solange Geräte mit älterem SelfX es nutzen.
+- Das Gateway KANN weitere Werkzeuge anbieten; SelfX ruft sie nie auf.
+- Hinter seinem Eingang KANN das Gateway dem Modell so viele interne Werkzeuge geben, wie der Betreiber freigibt
+  (zum Beispiel eine Suche in der Wissensdatenbank). SelfX sieht diese Werkzeuge nicht. Fordert das Modell ein
+  Werkzeug an, das das Gateway ihm nicht anbietet, verwirft das Gateway die Anforderung.
+
+### 2.3 Datenblöcke nach Bedarf des Gateways
+
+Das Gateway legt im `inputSchema` von `selfx_analyze_v1` fest, welche Teile von `device` es braucht. Ein Gateway für
+Netzwerkprobleme bekommt die Netzwerkdaten, ein Gateway nur für Office nicht.
+
+- [`schemas/selfx_analyze_v1.input.json`](../schemas/selfx_analyze_v1.input.json) ist eine Vorlage mit allen
+  Blöcken, die SelfX kennt. Behalten Sie alle Pflichtblöcke (`schemaVersion`, `requestId`, `client`, `dataMode`,
+  `identity`, `problem`, `history`, `catalog`) und, wenn das Gateway Rückfragen stellt, das optionale `followUp`.
+  Unter `properties.device.properties` behalten Sie nur die Blöcke, die das Gateway auswertet: `windows`,
+  `uptimeDays`, `disks`, `health`, `security`, `network`, `apps`, `updates`. Ändern Sie die Felder innerhalb eines
+  Blocks nicht.
+- SelfX liest aus dem Schema nur die Namen unter `properties.device.properties`. Es führt das Schema nicht aus, löst
+  kein `$ref` auf und lädt nichts nach. SelfX sendet die Schnittmenge aus: den Blöcken, die das Schema nennt, den
+  Blöcken, die SelfX kennt, und den Feldern, die seine Datenliste und der Datenmodus erlauben. Ein Block, den SelfX
+  nicht kennt, bleibt leer; zusätzliche Felder innerhalb eines Blocks füllt SelfX nie.
+- Fehlt ein Pflichtblock im Schema, wertet SelfX das Werkzeug als ungültig.
+- Das `inputSchema` DARF KEIN `$ref` auf eine externe Adresse enthalten, MUSS höchstens 16 KB groß sein und darf
+  höchstens 8 Datenebenen tief sein (Objekte und Arrays der beschriebenen Daten, nicht die Verschachtelung der
+  Schemadatei; die Vorlage hat 5).
+- Der Nutzer sieht in der Vorschau genau die Blöcke, die gesendet werden.
+
+### 2.4 `selfx_analyze_v1`: Argumente
 
 | Feld | Inhalt |
 |---|---|
@@ -84,10 +114,11 @@ Schema: [`schemas/selfx_analyze_v1.input.json`](../schemas/selfx_analyze_v1.inpu
 | `client` | `product` (`SelfX`), `version`, `locale` (Sprache der Antwort, zum Beispiel `de-DE`), `audience` (`User` = Person ohne IT-Kenntnisse, `Admin` = IT-Personal). |
 | `dataMode` | `Pseudonymized` (Standard) oder `Identified`; der für diese Anfrage tatsächlich verwendete Modus. Bei `Identified` kann ein Nutzer eine einzelne Anfrage auf `Pseudonymized` herabsetzen, nie umgekehrt. |
 | `identity` | `null` bei `Pseudonymized`. Bei `Identified` nur die Felder, die der Administrator ausgewählt hat: `computerName`, `userPrincipalName`, `entraDeviceId`, `intuneDeviceId`, `serialNumber`, `networkAddresses`, `proxyAddress`. |
-| `problem` | `trigger` (`Help`, `FailedAction`, `HealthCard`), `failedActionId` (Pflicht bei `FailedAction`), `description` (Text des Nutzers, höchstens 2000 Zeichen, von SelfX bereinigt). |
-| `device` | Angaben aus einer festen Liste: Windows-Ausgabe, Version und Build; Betriebszeit; Laufwerke; Zeilen des Gerätestatus; Defender, BitLocker, Firewall, Secure Boot, TPM; ausstehende Updates; Neustart ausstehend; Firmen-Apps mit Fehlercode; Netzwerk (Verbindung, VPN, Proxy-Art, Messwerte als „Target 1“ …). Jedes Feld ist optional. |
-| `history` | Die letzten fünf SelfX-Aktionen der Sitzung (ID, Ergebnis, Exitcode). |
+| `problem` | `trigger` (`Help`, `FailedAction`, `HealthCard`), `failedActionId` (Pflicht bei `FailedAction`), `description` (eigene Worte des Nutzers, höchstens 2000 Zeichen, von SelfX bereinigt). |
+| `device` | Optionale Blöcke (Abschnitt 2.3): `windows` (Ausgabe, Version, Build), `uptimeDays`, `disks`, `health` (Zeilen des Gerätestatus), `security` (Defender, BitLocker, Firewall, Secure Boot, TPM), `network` (Verbindung, VPN, Proxy-Art, Messwerte als „Target 1“ …), `apps` (Firmen-Apps mit Fehlercode), `updates` (ausstehende KB-Nummern, Neustart ausstehend). |
+| `history` | `actions`: bis zu 10 SelfX-Aktionen der letzten 7 Tage, neueste zuerst (`actionId`, `result` = `Success`/`Failed`/`Cancelled`, `exitCode`, `minutesAgo` 0-10080, `origin` = `User` oder `AiSuggestion`). `healthIssues`: bis zu 5 Prüfungen des Gerätestatus, die zuletzt nicht OK waren (`check`, `status`, `minutesAgo`). Nur feste Felder aus dem SelfX-Protokoll dieses Nutzers und dem Cache des Gerätestatus: keine Freitexte früherer Anfragen, keine früheren Antworten, keine Daten anderer Nutzer. |
 | `catalog` | `version` des Aktionskatalogs und `offeredActionIds`: die Aktionen, die dieser Nutzer auf diesem Gerät starten kann (höchstens 100). |
+| `followUp` | Nur im zweiten Aufruf nach Rückfragen (Abschnitt 2.6). |
 
 Was SelfX vor dem Senden tut (in beiden Datenmodi): Es entfernt Geheimnisse (Token, `password=`, PEM-Blöcke, lange
 Base64- und Hex-Folgen, Verbindungszeichenfolgen), Steuerzeichen und zu lange Texte. Bei `Pseudonymized` ersetzt
@@ -117,12 +148,15 @@ Beispiel (`Pseudonymized`):
     "security": { "defender": "On", "signatureAgeDays": 0, "bitLocker": "On", "firewall": "On", "secureBoot": "On", "tpm": "On" },
     "network": { "connection": "LAN", "vpn": false, "proxy": "Script" }
   },
-  "history": [ { "actionId": "Teams_ClearCache", "result": "Failed", "exitCode": 1 } ],
+  "history": {
+    "actions": [ { "actionId": "Teams_ClearCache", "result": "Failed", "exitCode": 1, "minutesAgo": 20, "origin": "User" } ],
+    "healthIssues": [ { "check": "Applications", "status": "Error", "minutesAgo": 45 } ]
+  },
   "catalog": { "version": "2026.11.1", "offeredActionIds": [ "Teams_ClearCache", "Teams_Reset", "Network_DnsFlush" ] }
 }
 ```
 
-Beispiel (`Identified` mit zwei Feldern):
+Beispiel (`Identified` mit zwei Feldern, das Gateway verlangt nur `windows` und `apps`):
 
 ```json
 {
@@ -132,30 +166,36 @@ Beispiel (`Identified` mit zwei Feldern):
   "dataMode": "Identified",
   "identity": { "computerName": "PC-0001", "userPrincipalName": "user1@contoso.com" },
   "problem": { "trigger": "Help", "description": "OneDrive does not sync since this morning." },
-  "device": { "windows": { "edition": "Enterprise", "version": "25H2", "build": "26200.1234" } },
-  "history": [],
+  "device": {
+    "windows": { "edition": "Enterprise", "version": "25H2", "build": "26200.1234" },
+    "apps": [ { "name": "<app 1>", "errorCode": "0x87D1041C" } ]
+  },
+  "history": { "actions": [], "healthIssues": [] },
   "catalog": { "version": "2026.11.1", "offeredActionIds": [ "OneDrive_Restart" ] }
 }
 ```
 
-### 2.3 `selfx_analyze_v1`: Ergebnis
+### 2.5 `selfx_analyze_v1`: Ergebnis
 
 Schema: [`schemas/selfx_analyze_v1.output.json`](../schemas/selfx_analyze_v1.output.json).
 
 | Feld | Pflicht | Inhalt |
 |---|---|---|
 | `schemaVersion` | ja | Immer `1`. |
-| `analysisId` | ja | GUID, die das Gateway erzeugt. SelfX schickt sie mit der Rückmeldung zurück. |
+| `analysisId` | ja | GUID, die das Gateway erzeugt. SelfX schickt sie mit den Antworten auf Rückfragen und mit der Rückmeldung zurück. |
 | `aiGenerated` | ja | Immer `true`: maschinenlesbares Kennzeichen, dass ein KI-System die Antwort erstellt hat. |
 | `answerSource` | ja | `KnowledgeBase`, `Web`, `Mixed` oder `Model`. `Model`, wenn die Antwort auf keiner Quelle beruht. |
 | `generator` | nein | `service` (höchstens 40 Zeichen) und `model` (höchstens 60 Zeichen): Name des Dienstes und des Modells. Empfohlen. |
-| `summary` | ja | Erklärung in einfacher Sprache, höchstens 600 Zeichen, in der Sprache von `client.locale`. |
+| `summary` | ja | Erklärung in einfacher Sprache, höchstens 600 Zeichen, in der Sprache von `client.locale`. Leer nur zusammen mit `followUpQuestions`. |
 | `steps` | nein | Höchstens 5 Schritte, je höchstens 200 Zeichen. |
 | `suggestedActions` | nein | Höchstens 3 Einträge `actionId` (aus `offeredActionIds` der Anfrage) und `reason` (höchstens 200 Zeichen). |
+| `followUpQuestions` | nein | Höchstens 3 Fragen mit festen Antworten, nur in der Antwort auf den ersten Aufruf (Abschnitt 2.6). |
 | `sources` | bei `KnowledgeBase`, `Web`, `Mixed` | Höchstens 5 Einträge `kind` (`KnowledgeBase`, `Document`, `Web`), `title` (höchstens 120 Zeichen), `reference`. |
 | `escalate` | nein | `true`, wenn das Gateway ein Ticket empfiehlt. |
 | `ticketHint` | nein | Kurzer Text für das Ticket, höchstens 500 Zeichen. |
 | `confidence` | nein | `Low`, `Medium` oder `High`. |
+
+Ein Feld `knowledgeRefs` gibt es nicht; Einzelquellen stehen nur in `sources`.
 
 Muster (gleich im Schema und in der Prüfung von SelfX):
 
@@ -165,6 +205,7 @@ Muster (gleich im Schema und in der Prüfung von SelfX):
 | `reference` bei `KnowledgeBase` oder `Document` | `^[A-Za-z0-9_.-]{1,32}$` |
 | `reference` bei `Web` (nur Hostname: kein Schema, kein Pfad, kein Port, keine Zugangsdaten) | `^(?=.{1,253}$)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$` |
 | `generator.service`, `generator.model` | `^[\p{L}\p{N} ._:/()-]{1,60}$` |
+| `id` einer Frage oder Antwort | `^[a-z0-9_]{1,32}$` |
 | alle Texte | keine Steuerzeichen (C0, DEL, C1), keine Zeilen- oder Absatztrenner, keine Zeichen, die die Leserichtung ändern (Marken, Einbettungen, Überschreibungen, Isolierungen) |
 
 Beispiel:
@@ -177,8 +218,9 @@ Beispiel:
   "answerSource": "Mixed",
   "generator": { "service": "AI Gateway Contoso", "model": "example-model" },
   "summary": "Teams lädt seine Oberfläche nicht. Wahrscheinlich ist das App-Paket beschädigt.",
-  "steps": [ "Schließe Teams vollständig.", "Starte in SelfX die Aktion zum Zurücksetzen von Teams." ],
+  "steps": [ "Schließ Teams vollständig.", "Starte in SelfX die Aktion zum Zurücksetzen von Teams." ],
   "suggestedActions": [ { "actionId": "Teams_Reset", "reason": "Setzt das Teams-Paket zurück, Chats bleiben erhalten." } ],
+  "followUpQuestions": [],
   "sources": [
     { "kind": "KnowledgeBase", "title": "Teams-Oberfläche bleibt weiß", "reference": "KB-0123" },
     { "kind": "Web", "title": "Microsoft Teams zurücksetzen", "reference": "learn.microsoft.com" }
@@ -197,8 +239,8 @@ Was SelfX mit dem Ergebnis tut, egal was das Gateway sendet:
   Antwort verworfen, und der Nutzer bekommt eine allgemeine Meldung.
 - Ein unbekannter Wert in `answerSource` zählt als `Model`. `KnowledgeBase`, `Web` oder `Mixed` ohne gültige Quelle
   zählt ebenfalls als `Model`; der Nutzer sieht dann, dass es für die Antwort keinen Beleg gibt.
-- Ungültige Einträge in `sources` und ein ungültiger `generator` werden verworfen. Unbekannte Felder werden
-  verworfen, Steuerzeichen entfernt, zu lange Texte gekürzt.
+- Ungültige Einträge in `sources`, ein ungültiger `generator` und ungültige Rückfragen werden verworfen. Unbekannte
+  Felder werden verworfen, Steuerzeichen entfernt, zu lange Texte gekürzt.
 - Ein Vorschlag erscheint nur, wenn seine ID in `offeredActionIds` der Anfrage **und** im lokalen Katalog steht.
   Seine Beschriftung kommt aus dem lokalen Katalog, nie vom Gateway. Ein Klick öffnet den normalen
   Bestätigungsdialog.
@@ -206,7 +248,65 @@ Was SelfX mit dem Ergebnis tut, egal was das Gateway sendet:
   lassen sich über die Konfiguration weder abschalten noch ersetzen.
 - Alles erscheint als reiner Text: keine Links, keine Auszeichnung, nichts Anklickbares in den Quellen.
 
-### 2.4 `selfx_report_outcome_v1`
+### 2.6 Rückfragen
+
+Fehlt dem Gateway eine Angabe, KANN es statt einer Lösung kurze Rückfragen mit festen Antworten zurückgeben.
+MCP-Elicitation bleibt aus; die Rückfragen sind Teil der normalen Antwort.
+
+- Höchstens 3 Fragen. `id` nach `^[a-z0-9_]{1,32}$` und eindeutig; `text` höchstens 150 Zeichen. Jede Frage hat 2
+  bis 4 Antworten; die `id` einer Antwort folgt demselben Muster und ist innerhalb der Frage eindeutig, ihr `text`
+  hat höchstens 40 Zeichen. SelfX verwirft ungültige Fragen. Die Eindeutigkeit der IDs lässt sich in JSON Schema
+  nicht ausdrücken; das Gateway MUSS sie einhalten.
+- SelfX zeigt die Fragen als Text mit Optionsfeldern. Eine freie Eingabe gibt es nicht.
+- Zweiter Aufruf: dieselben Argumente wie zuvor plus `followUp` mit der `analysisId` der ersten Antwort und den
+  gewählten IDs. Es kommen nur IDs zurück, die das Gateway vorgegeben hat. Das Gateway MUSS prüfen, dass jede
+  `questionId` und `answerId` aus seiner ersten Antwort an dieselbe angemeldete Identität stammt, und den Aufruf
+  sonst ablehnen.
+- Nur eine Runde. Die Antwort auf den zweiten Aufruf DARF KEINE Rückfragen enthalten; SelfX verwirft sie. Ohne
+  Lösung bietet SelfX Copilot Chat und ein Ticket an.
+- Der Nutzer kann die Rückfragen überspringen. SelfX macht dann keinen zweiten Aufruf und bietet Copilot Chat und
+  ein Ticket an.
+
+Antwort mit einer Rückfrage:
+
+```json
+{
+  "schemaVersion": 1,
+  "analysisId": "11111111-1111-1111-1111-111111111101",
+  "aiGenerated": true,
+  "answerSource": "Model",
+  "summary": "",
+  "steps": [],
+  "suggestedActions": [],
+  "followUpQuestions": [
+    { "id": "browser", "text": "Tritt das Problem auch auf, wenn du Teams im Browser öffnest?",
+      "answers": [ { "id": "yes", "text": "Ja" }, { "id": "no", "text": "Nein" }, { "id": "unknown", "text": "Weiß nicht" } ] }
+  ],
+  "escalate": false,
+  "confidence": "Low"
+}
+```
+
+Zweiter Aufruf (unveränderte Argumente plus `followUp`):
+
+```json
+{
+  "schemaVersion": 1,
+  "requestId": "00000000-0000-0000-0000-000000000012",
+  "client": { "product": "SelfX", "version": "3.1.0", "locale": "de-DE", "audience": "User" },
+  "dataMode": "Pseudonymized",
+  "identity": null,
+  "problem": { "trigger": "Help", "description": "Teams zeigt nur ein weißes Fenster." },
+  "history": { "actions": [], "healthIssues": [] },
+  "catalog": { "version": "2026.11.1", "offeredActionIds": [ "Teams_ClearCache", "Teams_Reset" ] },
+  "followUp": {
+    "analysisId": "11111111-1111-1111-1111-111111111101",
+    "answers": [ { "questionId": "browser", "answerId": "no" } ]
+  }
+}
+```
+
+### 2.7 `selfx_report_outcome_v1`
 
 Schema: [`schemas/selfx_report_outcome_v1.input.json`](../schemas/selfx_report_outcome_v1.input.json).
 
@@ -232,18 +332,20 @@ Das Gateway:
 - KANN Einträge in `executedActions` ignorieren, deren `actionId` in dieser Analyse nicht vorgeschlagen wurde.
 - SOLLTE ein leeres Ergebnis ohne `isError` liefern. SelfX liest nichts daraus und zeigt nichts an.
 
-### 2.5 Schemadateien
+### 2.8 Schemadateien
 
 | Datei | Verwenden als |
 |---|---|
-| [`schemas/selfx_analyze_v1.input.json`](../schemas/selfx_analyze_v1.input.json) | `inputSchema` von `selfx_analyze_v1` |
+| [`schemas/selfx_analyze_v1.input.json`](../schemas/selfx_analyze_v1.input.json) | `inputSchema` von `selfx_analyze_v1` (Vorlage: `device`-Blöcke nach Abschnitt 2.3) |
 | [`schemas/selfx_analyze_v1.output.json`](../schemas/selfx_analyze_v1.output.json) | `outputSchema` von `selfx_analyze_v1` |
 | [`schemas/selfx_report_outcome_v1.input.json`](../schemas/selfx_report_outcome_v1.input.json) | `inputSchema` von `selfx_report_outcome_v1` |
 
 - JSON Schema 2020-12 (der Standard von MCP). Kein `$ref`, es muss also nichts aufgelöst werden.
 - Jedes Objekt hat `additionalProperties` = `false`: Das Gateway MUSS unbekannte Felder in den Argumenten ablehnen.
 - Manche Grenzen lassen sich in JSON Schema nicht ausdrücken. Das Gateway prüft sie selbst: die Größe von 16 KB,
-  dass `suggestedActions` nur IDs aus `offeredActionIds` nutzt, eine Rückmeldung je `analysisId`.
+  dass `suggestedActions` nur IDs aus `offeredActionIds` nutzt, eindeutige IDs von Fragen und Antworten, Antworten
+  auf Rückfragen nur mit IDs der eigenen ersten Antwort, Rückfragen nur in der ersten Runde, eine Rückmeldung je
+  `analysisId`.
 - `maxLength` zählt Zeichen (Unicode-Codepunkte).
 - Die Muster folgen ECMA-262 (JSON Schema): `$` passt nur am Ende des Textes, und `\p{L}` / `\p{N}` brauchen
   Unicode-Unterstützung. In .NET und Python passt `$` auch vor einem letzten Zeilenumbruch, sodass `Teams_Reset` mit
@@ -394,8 +496,11 @@ Das Gateway MUSS:
 
 ### 5.1 Muss
 
-- **Vertrag:** MCP-Server nach Abschnitt 2, beide Werkzeuge mit den Schemas aus Abschnitt 2.5. Alle Argumente
+- **Vertrag:** MCP-Server nach Abschnitt 2, beide Werkzeuge mit den Schemas aus Abschnitt 2.8. Alle Argumente
   streng prüfen (Größe, Typen, Muster) und unbekannte Felder ablehnen.
+- **Eingabeschema:** Das `inputSchema` nennt die Pflichtblöcke und genau die optionalen `device`-Blöcke, die das
+  Gateway auswertet (Abschnitt 2.3); kein `$ref` auf eine externe Adresse; höchstens 16 KB.
+- **Rückfragen:** optional nach Abschnitt 2.6: höchstens drei, nur feste Antworten, nur in der ersten Runde.
 - **KI-Kennzeichen:** Jede Antwort hat `aiGenerated` = `true` und `answerSource`. `sources` nennt die Einzelquellen,
   wenn die Antwort auf der Wissensdatenbank, einem Dokument oder einer Webseite beruht. `answerSource` = `Model`,
   wenn es keine Quelle gibt. `generator` (Name des Dienstes und des Modells) ist empfohlen.
@@ -417,8 +522,13 @@ Das Gateway MUSS:
   OpenAI-kompatible Chat-Completions-Schnittstelle. Strukturierte Ausgabe per JSON-Schema. Eine ungültige
   Modellantwort bekommt einen neuen Versuch, danach `escalate` = `true`. Ein Modellwechsel braucht keine Änderung
   an SelfX.
+- **Sprache der Antwort:** `summary`, `steps`, `reason` und die Rückfragen in der Sprache von `client.locale` und
+  in der Anrede, die SelfX gegenüber dem Nutzer verwendet (im Deutschen „du“), damit die Antwort zu den Texten im
+  SelfX-Fenster passt.
 - **Systemprompt:** fest und versioniert. Die Daten des Nutzers sind ein abgegrenzter Datenblock, nie eine
   Anweisung.
+- **Verlauf nutzen:** `history.actions` und `history.healthIssues` auswerten. Keine Aktion vorschlagen, die gerade
+  erfolglos lief, außer es gibt einen Grund dafür; dieser steht dann in `reason`.
 - **Werkzeuge des Modells:** Das Gateway entscheidet, welche Werkzeuge das Modell anfordern darf (zum Beispiel eine
   Suche in der Wissensdatenbank). Die Anforderung eines unbekannten Werkzeugs wird verworfen.
 - **Erster Inhalt der Wissensdatenbank:** die Aktionsbeschreibungen aus dem SelfX-Katalog, bereinigte gelöste
@@ -448,12 +558,19 @@ Schaltet der Betreiber eine Websuche ein, empfiehlt SelfX:
 
 Nichts aus dieser Liste wurde mit einem echten Gateway probiert; sie ist der Testplan für den Betreiber.
 
-- [ ] `tools/list` zeigt beide Werkzeuge; ihre Schemas sind die Dateien aus `docs/schemas/` ohne Änderung.
+- [ ] `tools/list` zeigt beide Werkzeuge mit ihren Schemas; die Ausgabeschemas sind die Dateien aus `docs/schemas/`
+      ohne Änderung, das Eingabeschema von `selfx_analyze_v1` weicht von der Vorlage nur bei den `device`-Blöcken ab.
 - [ ] Argumente mit unbekanntem Feld, zu langem Text oder mehr als 16 KB werden abgelehnt (`isError`).
 - [ ] Jede Antwort hat `aiGenerated` = `true` und eine `answerSource`; bei `KnowledgeBase`, `Web` oder `Mixed`
       mindestens eine Quelle; eine `Web`-Quelle ist nur ein Hostname.
 - [ ] Eine vorgeschlagene Aktions-ID, die nicht in `offeredActionIds` steht, erreicht nie die Antwort.
 - [ ] Kein Parameter hat `x-mcp-header`; keine Antwort hat `resultType` = `input_required`.
+- [ ] Das `inputSchema` nennt alle Pflichtblöcke und nur die `device`-Blöcke, die das Gateway auswertet; es hat kein
+      externes `$ref`, höchstens 16 KB und höchstens 8 Datenebenen.
+- [ ] Rückfragen: höchstens drei, je 2 bis 4 feste Antworten, eindeutige IDs; ein zweiter Aufruf mit einer ID, die
+      das Gateway nicht vorgegeben hat, wird abgelehnt; die Antwort auf den zweiten Aufruf enthält keine Rückfragen.
+- [ ] Eine Aktion, die `history.actions` als gerade fehlgeschlagen zeigt, wird nur mit Begründung erneut
+      vorgeschlagen.
 - [ ] Entra: Nutzer mit Rolle bekommt eine Antwort; Nutzer ohne Rolle bekommt `403`; ein Token eines anderen
       Mandanten oder mit anderem `aud` bekommt `401`; die `401`-Antwort nennt die Adresse der Metadaten; das
       Metadaten-Dokument ist erreichbar.

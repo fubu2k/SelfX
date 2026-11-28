@@ -12,7 +12,10 @@
       - contract: aiGenerated (const true) and answerSource are required in the result, generator is optional; the patterns and
         limits are the ones of the client (actionId, sources by kind, Web source as host name only, generator, lengths, counts);
       - examples: every json block of docs\Assist-Gateway-Requirements.md and docs\de\Assist-Gateway-Anforderungen.md is valid
-        against its schema, both documents have the same examples (two requests, one result, one outcome);
+        against its schema (the examples of the concept 6.1, 6.2, 6.3 and 6.6), both documents have the same examples (three
+        requests with the follow-up call, two results with the question, one outcome);
+      - request: exactly the required blocks, the eight optional device blocks, history as object (actions, healthIssues),
+        followUp; size at most 16 KB and at most 8 levels of data; follow-up questions: count, IDs, lengths, number of answers;
       - negative cases: missing or false aiGenerated, unknown or missing answerSource, case-changed field names, invalid generator,
         Web source with scheme, path, port or credentials, too many sources, KnowledgeBase or Web without source, foreign fields,
         too long texts, control characters (C0, C1, line separators, direction marks), final line breaks, Pseudonymized with identity, Identified without identity, FailedAction without ID,
@@ -121,7 +124,7 @@ function Remove-JsonMember {
 # ---------------------------------------------------------------- validator (subset of JSON Schema 2020-12)
 $script:KnownKeywords = @('$schema', 'title', 'description', 'type', 'const', 'enum', 'required', 'properties', 'additionalProperties',
     'items', 'minItems', 'maxItems', 'uniqueItems', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', 'minProperties',
-    'oneOf', 'anyOf', 'if', 'then', 'else')
+    'oneOf', 'anyOf', 'allOf', 'if', 'then', 'else')
 $script:Annotations = @('$schema', 'title', 'description')
 
 function Test-SchemaNode {
@@ -196,6 +199,9 @@ function Test-SchemaNode {
             if ($keyword -ceq 'oneOf' -and $passed -ne 1) { $Errors.Add("${Path}: matches $passed of the oneOf branches, expected 1") }
             if ($keyword -ceq 'anyOf' -and $passed -lt 1) { $Errors.Add("${Path}: matches none of the anyOf branches") }
         }
+        elseif ($keyword -ceq 'allOf') {
+            foreach ($branch in @($rule)) { Test-SchemaNode -Schema $branch -Value $Value -Path $Path -Errors $Errors }
+        }
         elseif ($keyword -ceq 'if') {
             $conditionErrors = New-Object System.Collections.Generic.List[string]
             Test-SchemaNode -Schema $rule -Value $Value -Path $Path -Errors $conditionErrors
@@ -225,10 +231,33 @@ function Get-SchemaNodes {
         $member = Get-JsonMember $Schema $keyword
         if ($member) { Get-SchemaNodes -Schema $member.Value -Nodes $Nodes }
     }
-    foreach ($keyword in 'oneOf', 'anyOf') {
+    foreach ($keyword in 'oneOf', 'anyOf', 'allOf') {
         $member = Get-JsonMember $Schema $keyword
         if ($member) { foreach ($branch in @($member.Value)) { Get-SchemaNodes -Schema $branch -Nodes $Nodes } }
     }
+}
+
+# Levels of data (objects and arrays) that a schema describes: the measure of the 8-level limit of the client, not the
+# nesting of the schema document.
+function Get-SchemaDataDepth {
+    param($Schema)
+    if ($null -eq $Schema -or $Schema -is [bool]) { return 0 }
+    $depth = 0
+    $properties = Get-JsonMember $Schema 'properties'
+    if ($properties) {
+        $inner = 0
+        foreach ($name in (Get-JsonMemberNames $properties.Value)) { $d = Get-SchemaDataDepth (Get-JsonMember $properties.Value $name).Value; if ($d -gt $inner) { $inner = $d } }
+        $depth = 1 + $inner
+    }
+    $items = Get-JsonMember $Schema 'items'
+    if ($items) { $d = 1 + (Get-SchemaDataDepth $items.Value); if ($d -gt $depth) { $depth = $d } }
+    foreach ($keyword in 'oneOf', 'anyOf', 'allOf') {
+        $member = Get-JsonMember $Schema $keyword
+        if ($member) { foreach ($branch in @($member.Value)) { $d = Get-SchemaDataDepth $branch; if ($d -gt $depth) { $depth = $d } } }
+    }
+    $type = Get-JsonMember $Schema 'type'
+    if ($depth -eq 0 -and $type -and (@($type.Value) | Where-Object { $_ -in 'object', 'array' })) { $depth = 1 }
+    return $depth
 }
 
 # ---------------------------------------------------------------- the schema files
@@ -252,6 +281,9 @@ foreach ($key in @($files.Keys)) {
     Assert ($null -ne $parsed) "$($files[$key]) is valid JSON"
     if ($null -eq $parsed) { continue }
     $schemas[$key] = $parsed
+    Assert ($bytes.Length -le 16384) "$($files[$key]) is at most 16 KB ($($bytes.Length) bytes)"
+    $dataDepth = Get-SchemaDataDepth $parsed
+    Assert ($dataDepth -ge 1 -and $dataDepth -le 8) "$($files[$key]) describes at most 8 levels of data ($dataDepth)"
     Assert ((Get-JsonMember $parsed '$schema').Value -ceq 'https://json-schema.org/draft/2020-12/schema') "$($files[$key]) names JSON Schema 2020-12"
     Assert ((Get-JsonMember $parsed 'type').Value -ceq 'object' -and (Get-JsonMember $parsed 'additionalProperties').Value -eq $false) "$($files[$key]): the root is an object without unknown fields (MCP needs an object as inputSchema)"
     Assert (-not ($texts[$key] -match '"\$ref"|"\$dynamicRef"|"\$id"|x-mcp-header')) "$($files[$key]): no `$ref, `$dynamicRef, `$id and no x-mcp-header"
@@ -276,6 +308,7 @@ $patternActionId = '^[A-Za-z0-9_.-]{1,64}$'
 $patternReference = '^[A-Za-z0-9_.-]{1,32}$'
 $patternHost = '^(?=.{1,253}$)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$'
 $patternGenerator = '^[\p{L}\p{N} ._:/()-]{1,60}$'
+$patternFollowUpId = '^[a-z0-9_]{1,32}$'
 $patternText = '^[^\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]*$'
 $patternGuid = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 function Get-SchemaAt {
@@ -308,10 +341,22 @@ $textFields = @(
     @($out, @('properties', 'summary')), @($out, @('properties', 'steps', 'items')), @($out, @('properties', 'suggestedActions', 'items', 'properties', 'reason')),
     @($out, @('properties', 'sources', 'items', 'oneOf', '0', 'properties', 'title')), @($out, @('properties', 'sources', 'items', 'oneOf', '1', 'properties', 'title')),
     @($out, @('properties', 'ticketHint')), @($in, @('properties', 'problem', 'properties', 'description')),
-    @($in, @('properties', 'device', 'properties', 'health', 'items', 'properties', 'detail')), @($in, @('properties', 'device', 'properties', 'apps', 'items', 'properties', 'name')))
+    @($in, @('properties', 'device', 'properties', 'health', 'items', 'properties', 'detail')), @($in, @('properties', 'device', 'properties', 'apps', 'items', 'properties', 'name')),
+    @($out, @('properties', 'followUpQuestions', 'items', 'properties', 'text')), @($out, @('properties', 'followUpQuestions', 'items', 'properties', 'answers', 'items', 'properties', 'text')))
 $wrongText = @($textFields | Where-Object { (Get-SchemaAt $_[0] $_[1] | ForEach-Object { (Get-JsonMember $_ 'pattern').Value }) -cne $patternText })
 Assert ($wrongText.Count -eq 0) "every displayed text uses the text pattern without control and direction characters ($($wrongText.Count) different)"
 Assert ((@((Get-JsonMember $outcome 'properties').Value | ForEach-Object { Get-JsonMemberNames $_ }) -join ',') -ceq 'schemaVersion,analysisId,helped,executedActions,escalatedToTicket') 'the outcome has no field for free text or device data'
+Assert ((@((Get-JsonMember $in 'required').Value) -join ',') -ceq 'schemaVersion,requestId,client,dataMode,identity,problem,history,catalog') 'request: exactly the required blocks of the concept (device and followUp optional)'
+Assert ((@(Get-JsonMemberNames (Get-SchemaAt $in 'properties', 'device', 'properties')) -join ',') -ceq 'windows,uptimeDays,disks,health,security,network,apps,updates') 'request: the eight optional device blocks of the concept'
+Assert ((@((Get-SchemaAt $in 'properties', 'history', 'required')) -join ',') -ceq 'actions,healthIssues' -and (Get-SchemaAt $in 'properties', 'history', 'type') -ceq 'object') 'history is an object with actions and healthIssues'
+Assert ((Get-SchemaAt $in 'properties', 'history', 'properties', 'actions', 'maxItems') -eq 10 -and (Get-SchemaAt $in 'properties', 'history', 'properties', 'healthIssues', 'maxItems') -eq 5) 'history: at most 10 actions and 5 health issues'
+Assert ((@(Get-SchemaAt $in 'properties', 'history', 'properties', 'actions', 'items', 'properties', 'result', 'enum') -join ',') -ceq 'Success,Failed,Cancelled' -and (@(Get-SchemaAt $in 'properties', 'history', 'properties', 'actions', 'items', 'properties', 'origin', 'enum') -join ',') -ceq 'User,AiSuggestion') 'history.actions: result Success/Failed/Cancelled, origin User/AiSuggestion'
+Assert ((Get-SchemaAt $in 'properties', 'history', 'properties', 'actions', 'items', 'properties', 'minutesAgo', 'maximum') -eq 10080 -and (Get-SchemaAt $in 'properties', 'history', 'properties', 'healthIssues', 'items', 'properties', 'minutesAgo', 'maximum') -eq 10080) 'history: minutesAgo at most 10080 (7 days)'
+Assert ((Get-SchemaAt $in 'properties', 'followUp', 'properties', 'answers', 'maxItems') -eq 3 -and (Get-SchemaAt $in 'properties', 'followUp', 'properties', 'answers', 'items', 'properties', 'questionId', 'pattern') -ceq $patternFollowUpId -and (Get-SchemaAt $in 'properties', 'followUp', 'properties', 'answers', 'items', 'properties', 'answerId', 'pattern') -ceq $patternFollowUpId) 'followUp: at most 3 answers with the ID pattern of the client'
+Assert ('followUpQuestions' -cnotin $required -and (Get-SchemaAt $out 'properties', 'followUpQuestions', 'maxItems') -eq 3) 'followUpQuestions optional, at most 3'
+Assert ((Get-SchemaAt $out 'properties', 'followUpQuestions', 'items', 'properties', 'id', 'pattern') -ceq $patternFollowUpId -and (Get-SchemaAt $out 'properties', 'followUpQuestions', 'items', 'properties', 'text', 'maxLength') -eq 150) 'question: ID pattern, text at most 150 characters'
+Assert ((Get-SchemaAt $out 'properties', 'followUpQuestions', 'items', 'properties', 'answers', 'minItems') -eq 2 -and (Get-SchemaAt $out 'properties', 'followUpQuestions', 'items', 'properties', 'answers', 'maxItems') -eq 4 -and (Get-SchemaAt $out 'properties', 'followUpQuestions', 'items', 'properties', 'answers', 'items', 'properties', 'id', 'pattern') -ceq $patternFollowUpId -and (Get-SchemaAt $out 'properties', 'followUpQuestions', 'items', 'properties', 'answers', 'items', 'properties', 'text', 'maxLength') -eq 40) 'answers: 2 to 4, ID pattern, text at most 40 characters'
+Assert ($null -eq (Get-SchemaAt $out 'properties', 'knowledgeRefs')) 'no knowledgeRefs (replaced by sources)'
 
 # ---------------------------------------------------------------- examples of the documents
 Write-Host 'Examples of the documents'
@@ -339,7 +384,7 @@ foreach ($doc in @($docEn, $docDe)) {
         Assert ($errors.Count -eq 0) "${name}: json block $index is valid against $($files[$key]) ($($errors -join '; '))"
         if ($key -eq 'AnalyzeInput') { Assert ($Utf8.GetByteCount((ConvertTo-Json -InputObject $value -Depth 30 -Compress)) -le 16384) "${name}: json block $index is at most 16 KB" }
     }
-    Assert ($counts.AnalyzeInput -eq 2 -and $counts.AnalyzeOutput -eq 1 -and $counts.OutcomeInput -eq 1) "${name}: two requests, one result, one outcome"
+    Assert ($counts.AnalyzeInput -eq 3 -and $counts.AnalyzeOutput -eq 2 -and $counts.OutcomeInput -eq 1) "${name}: three requests (with the follow-up call), two results (with the question), one outcome"
 }
 if ($examples.Count -eq 2) { Assert ((@($examples[$docEn]) -join "`n") -ceq (@($examples[$docDe]) -join "`n")) 'both documents have the same examples' }
 
@@ -347,11 +392,13 @@ if ($examples.Count -eq 2) { Assert ((@($examples[$docEn]) -join "`n") -ceq (@($
 $base = @{}
 foreach ($block in @($examples[$docEn])) {
     $value = ConvertFrom-Json -InputObject $block
-    if (Get-JsonMember $value 'problem') { if ((Get-JsonMember $value 'dataMode').Value -ceq 'Pseudonymized') { $base.Pseudo = $value } else { $base.Identified = $value } }
+    if (Get-JsonMember $value 'followUp') { $base.FollowUpCall = $value }
+    elseif (Get-JsonMember $value 'problem') { if ((Get-JsonMember $value 'dataMode').Value -ceq 'Pseudonymized') { $base.Pseudo = $value } else { $base.Identified = $value } }
     elseif (Get-JsonMember $value 'helped') { $base.Outcome = $value }
+    elseif (@($value.followUpQuestions).Count -gt 0) { $base.Question = $value }
     else { $base.Result = $value }
 }
-if ($base.Count -ne 4) { Write-Host "FAILED: the examples of $docEn are missing." -ForegroundColor Red; exit 1 }
+if ($base.Count -ne 6) { Write-Host "FAILED: the examples of $docEn are missing." -ForegroundColor Red; exit 1 }
 
 # ---------------------------------------------------------------- result: positive and negative cases
 Write-Host 'Result (selfx_analyze_v1.output.json)'
@@ -423,6 +470,32 @@ Test-ResultCase { param($v) $v.ticketHint = 'T' * 501 } $false 'ticketHint with 
 Test-ResultCase { param($v) $v.confidence = 'Certain' } $false 'unknown confidence: refused'
 Test-ResultCase { param($v) $v.escalate = 'false' } $false 'escalate as text: refused'
 
+# ---------------------------------------------------------------- follow-up questions (concept 6.6)
+Write-Host 'Follow-up questions (selfx_analyze_v1.output.json)'
+function Test-QuestionCase {
+    param([scriptblock]$Change, [bool]$Expected, [string]$Name)
+    $value = Copy-Json $base.Question
+    & $Change $value
+    $errors = Get-SchemaErrors $out $value
+    Assert (($errors.Count -eq 0) -eq $Expected) "$Name ($(if ($errors.Count) { $errors -join '; ' } else { 'valid' }))"
+}
+Test-QuestionCase { param($v) } $true 'the example with a question (empty summary) is valid'
+Test-QuestionCase { param($v) $q = $v.followUpQuestions[0]; Set-JsonMember $v 'followUpQuestions' @($q, $q, $q) } $true 'three questions: valid'
+Test-QuestionCase { param($v) $q = $v.followUpQuestions[0]; Set-JsonMember $v 'followUpQuestions' @($q, $q, $q, $q) } $false 'four questions: refused'
+Test-QuestionCase { param($v) Set-JsonMember $v.followUpQuestions[0] 'answers' @($v.followUpQuestions[0].answers[0]) } $false 'a question with one answer: refused'
+Test-QuestionCase { param($v) $a = $v.followUpQuestions[0].answers[0]; Set-JsonMember $v.followUpQuestions[0] 'answers' @($a, $a, $a, $a, $a) } $false 'a question with five answers: refused'
+Test-QuestionCase { param($v) $v.followUpQuestions[0].id = 'Browser' } $false 'question ID with a capital letter: refused'
+Test-QuestionCase { param($v) $v.followUpQuestions[0].id = 'q' * 33 } $false 'question ID with 33 characters: refused'
+Test-QuestionCase { param($v) $v.followUpQuestions[0].text = 'Q' * 151 } $false 'question text with 151 characters: refused'
+Test-QuestionCase { param($v) $v.followUpQuestions[0].text = "Line 1`nLine 2" } $false 'question text with a line break: refused'
+Test-QuestionCase { param($v) $v.followUpQuestions[0].answers[0].text = 'A' * 41 } $false 'answer text with 41 characters: refused'
+Test-QuestionCase { param($v) $v.followUpQuestions[0].answers[0].id = 'y-es' } $false 'answer ID with a hyphen: refused'
+Test-QuestionCase { param($v) Set-JsonMember $v.followUpQuestions[0] 'freeText' $true } $false 'question with free input: refused'
+Test-QuestionCase { param($v) Set-JsonMember $v.followUpQuestions[0].answers[0] 'action' 'Teams_Reset' } $false 'answer that carries an action: refused'
+Test-QuestionCase { param($v) Set-JsonMember $v 'followUpQuestions' @() } $false 'empty summary without questions: refused'
+Test-QuestionCase { param($v) Remove-JsonMember $v 'aiGenerated' } $false 'question without aiGenerated: refused'
+Test-QuestionCase { param($v) Set-JsonMember $v 'knowledgeRefs' @('KB-0123') } $false 'knowledgeRefs (old field): refused'
+
 # ---------------------------------------------------------------- request: positive and negative cases
 Write-Host 'Request (selfx_analyze_v1.input.json)'
 function Test-RequestCase {
@@ -434,7 +507,27 @@ function Test-RequestCase {
 }
 Test-RequestCase 'Pseudo' { param($v) } $true 'the Pseudonymized example is valid'
 Test-RequestCase 'Identified' { param($v) } $true 'the Identified example is valid'
-Test-RequestCase 'Pseudo' { param($v) Set-JsonMember $v 'device' ([pscustomobject]@{}); Set-JsonMember $v 'history' @() } $true 'empty device facts and history: valid'
+Test-RequestCase 'Pseudo' { param($v) Set-JsonMember $v 'device' ([pscustomobject]@{}); Set-JsonMember $v 'history' ([pscustomobject]@{ actions = @(); healthIssues = @() }) } $true 'empty device facts and history: valid'
+Test-RequestCase 'Pseudo' { param($v) Remove-JsonMember $v 'device' } $true 'without device (the gateway asks for no block): valid'
+Test-RequestCase 'Pseudo' { param($v) Set-JsonMember $v.device 'updates' ([pscustomobject]@{ pending = @('KB5000001'); rebootPending = $true }) } $true 'block updates with pending KB and restart: valid'
+Test-RequestCase 'Pseudo' { param($v) Set-JsonMember $v.device 'browserHistory' @('x') } $false 'unknown device block: refused'
+Test-RequestCase 'Pseudo' { param($v) Set-JsonMember $v.device 'pendingUpdates' @('KB5000001') } $false 'old field pendingUpdates outside the block updates: refused'
+Test-RequestCase 'Pseudo' { param($v) Remove-JsonMember $v 'history' } $false 'history missing: refused'
+Test-RequestCase 'Pseudo' { param($v) Set-JsonMember $v 'history' @($v.history.actions[0]) } $false 'history as a list (old form): refused'
+Test-RequestCase 'Pseudo' { param($v) $v.history.actions[0].result = 'Cancelled'; Remove-JsonMember $v.history.actions[0] 'exitCode' } $true 'cancelled action without exit code: valid'
+Test-RequestCase 'Pseudo' { param($v) $v.history.actions[0].origin = 'AiSuggestion' } $true 'action started from a suggestion: valid'
+Test-RequestCase 'Pseudo' { param($v) $v.history.actions[0].origin = 'Gateway' } $false 'unknown origin: refused'
+Test-RequestCase 'Pseudo' { param($v) $v.history.actions[0].minutesAgo = 10081 } $false 'action older than 7 days: refused'
+Test-RequestCase 'Pseudo' { param($v) Remove-JsonMember $v.history.actions[0] 'minutesAgo' } $false 'action without minutesAgo: refused'
+Test-RequestCase 'Pseudo' { param($v) Set-JsonMember $v.history.actions[0] 'description' 'free text' } $false 'action with free text: refused'
+Test-RequestCase 'Pseudo' { param($v) $v.history.healthIssues[0].status = 'OK' } $false 'health issue with status OK: refused'
+Test-RequestCase 'Pseudo' { param($v) $i = $v.history.healthIssues[0]; Set-JsonMember $v.history 'healthIssues' @($i, $i, $i, $i, $i, $i) } $false 'six health issues: refused'
+Test-RequestCase 'FollowUpCall' { param($v) } $true 'the follow-up call of the document is valid'
+Test-RequestCase 'FollowUpCall' { param($v) $v.followUp.answers[0].answerId = 'No' } $false 'follow-up answer ID with a capital letter: refused'
+Test-RequestCase 'FollowUpCall' { param($v) $v.followUp.answers[0].answerId = 'free text answer' } $false 'follow-up with free text instead of an ID: refused'
+Test-RequestCase 'FollowUpCall' { param($v) $a = $v.followUp.answers[0]; Set-JsonMember $v.followUp 'answers' @($a, $a, $a, $a) } $false 'four follow-up answers: refused'
+Test-RequestCase 'FollowUpCall' { param($v) Set-JsonMember $v.followUp 'answers' @() } $false 'follow-up without answers: refused'
+Test-RequestCase 'FollowUpCall' { param($v) Remove-JsonMember $v.followUp 'analysisId' } $false 'follow-up without analysisId: refused'
 Test-RequestCase 'Pseudo' { param($v) $v.problem.trigger = 'Help'; Remove-JsonMember $v.problem 'failedActionId' } $true 'Help without failedActionId: valid'
 Test-RequestCase 'Pseudo' { param($v) Set-JsonMember $v 'identity' ([pscustomobject]@{ computerName = 'PC-0001' }) } $false 'Pseudonymized with identity data: refused'
 Test-RequestCase 'Identified' { param($v) Set-JsonMember $v 'identity' $null } $false 'Identified without identity: refused'
@@ -452,7 +545,7 @@ Test-RequestCase 'Pseudo' { param($v) $v.problem.description = 'D' * 2001 } $fal
 Test-RequestCase 'Pseudo' { param($v) $v.catalog.offeredActionIds = @('Teams_Reset', 'Teams_Reset') } $false 'an offered action twice: refused'
 Test-RequestCase 'Pseudo' { param($v) $v.catalog.offeredActionIds = @(1..101 | ForEach-Object { "Action_$_" }) } $false '101 offered actions: refused'
 Test-RequestCase 'Pseudo' { param($v) $v.catalog.offeredActionIds = @('C:\Temp\x.ps1') } $false 'offered action with a path: refused'
-Test-RequestCase 'Pseudo' { param($v) $h = $v.history[0]; Set-JsonMember $v 'history' @($h, $h, $h, $h, $h, $h) } $false 'six history entries: refused'
+Test-RequestCase 'Pseudo' { param($v) $h = $v.history.actions[0]; Set-JsonMember $v.history 'actions' @(1..11 | ForEach-Object { $h }) } $false 'eleven history actions: refused'
 Test-RequestCase 'Pseudo' { param($v) $v.device.disks[0].usedPercent = 101 } $false 'disk used 101 percent: refused'
 Test-RequestCase 'Pseudo' { param($v) $v.device.disks[0].usedPercent = 70.5 } $false 'disk used as a fraction: refused'
 Test-RequestCase 'Pseudo' { param($v) $v.device.health[0].status = 'Fine' } $false 'unknown health status: refused'
@@ -511,8 +604,12 @@ if ($testJson -and $PSVersionTable.PSVersion -ge [version]'7.4') {
         @{ Schema = 'AnalyzeOutput'; Value = $base.Result; Expected = $true; Name = 'result example' },
         @{ Schema = 'AnalyzeInput'; Value = $base.Pseudo; Expected = $true; Name = 'Pseudonymized request example' },
         @{ Schema = 'AnalyzeInput'; Value = $base.Identified; Expected = $true; Name = 'Identified request example' },
-        @{ Schema = 'OutcomeInput'; Value = $base.Outcome; Expected = $true; Name = 'outcome example' }
+        @{ Schema = 'OutcomeInput'; Value = $base.Outcome; Expected = $true; Name = 'outcome example' },
+        @{ Schema = 'AnalyzeOutput'; Value = $base.Question; Expected = $true; Name = 'example with a question' },
+        @{ Schema = 'AnalyzeInput'; Value = $base.FollowUpCall; Expected = $true; Name = 'follow-up call example' }
     )
+    $noSummary = Copy-Json $base.Question; Set-JsonMember $noSummary 'followUpQuestions' @()
+    $cases += @{ Schema = 'AnalyzeOutput'; Value = $noSummary; Expected = $false; Name = 'empty summary without questions' }
     $noMark = Copy-Json $base.Result; Remove-JsonMember $noMark 'aiGenerated'
     $badHost = Copy-Json $base.Result; $badHost.sources[1].reference = 'https://learn.microsoft.com'
     $pseudoIdentity = Copy-Json $base.Pseudo; Set-JsonMember $pseudoIdentity 'identity' ([pscustomobject]@{ computerName = 'PC-0001' })

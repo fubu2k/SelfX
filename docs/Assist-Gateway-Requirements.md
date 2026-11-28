@@ -45,7 +45,7 @@ Windows 11, signed-in user                     Data centre
 - Everything on the device runs in the context of the signed-in user. The SelfX service (SYSTEM) takes no part.
 - The model never runs anything on the device. It can only suggest IDs of SelfX actions. SelfX checks each ID
   against its own signed catalogue, and the user confirms each action in the normal confirmation dialog.
-- SelfX trusts the gateway only as far as needed: it checks every answer again (section 2.3) and shows it as
+- SelfX trusts the gateway only as far as needed: it checks every answer again (section 2.5) and shows it as
   text only.
 - The ticket stays with SelfX (e-mail as today). The gateway creates no ticket.
 
@@ -58,22 +58,51 @@ Windows 11, signed-in user                     Data centre
 | Protocol | MCP, revision **2026-07-28**, transport **Streamable HTTP**. The revision is stateless: no `initialize`, no `Mcp-Session-Id`. The gateway MUST NOT treat any session or request ID as a sign-in. |
 | Address | One HTTPS address (for example `https://assist.contoso.com/mcp`). Host is a DNS name, not an IP address. Port 443 or 1024-65535. No query, no fragment, no credentials in the address. |
 | Redirects | SelfX follows no redirect. The gateway MUST answer at the configured address. |
-| Tools | Exactly `selfx_analyze_v1` and `selfx_report_outcome_v1`, with `inputSchema` and `outputSchema` from `docs/schemas/` (section 2.5). The gateway MAY offer other tools; SelfX never calls them. |
-| `tools/list` | SHOULD list both tools with their schemas. SelfX uses it at most to check that both exist. |
 | Client capabilities | SelfX declares none. The gateway MUST NOT depend on sampling, roots, elicitation, logging or subscriptions. |
-| Interim results | The gateway MUST NOT answer `tools/call` with `resultType` = `input_required`. SelfX treats that as an invalid answer. |
+| Interim results | The gateway MUST NOT answer `tools/call` with `resultType` = `input_required`. SelfX treats that as an invalid answer. Questions to the user go into the normal answer (section 2.6). |
 | Server requests | SelfX refuses requests of the server and ignores notifications. |
 | `x-mcp-header` | MUST NOT be used on any parameter. A client that mirrors such a parameter would put device data into an HTTP header that proxies can see. |
 | Result | `resultType` = `complete` with `structuredContent` that matches the `outputSchema`. The same JSON SHOULD also be returned as one `text` content block (as the MCP specification recommends). |
 | Errors | Invalid input: a tool execution error (`isError` = `true`) with a short text without input data, paths, host names or stack traces. SelfX shows the user a general message and does not show the text. |
 | Size | Arguments at most 16 KB (UTF-8 JSON). The whole result SHOULD stay below 32 KB. |
 | Time | SelfX waits 60 seconds by default (10-180 can be set). With web search in the gateway, plan 90-120 seconds. |
-| Rate limit | Per user and device. When the limit is reached the gateway SHOULD answer HTTP `429` with `Retry-After`. SelfX also limits the requests per user and hour on the device. |
-| Versions | The tool name carries the version (`_v1`). A changed schema gets a new tool name (`_v2`). SelfX calls only the version it knows. |
+| Rate limit | Per user and device. When the limit is reached the gateway SHOULD answer HTTP `429` with `Retry-After`. SelfX also limits the requests per user and hour on the device. Follow-up questions and the second call count as one analysis. |
 
-### 2.2 `selfx_analyze_v1`: arguments
+### 2.2 Tools and versions
 
-Schema: [`schemas/selfx_analyze_v1.input.json`](schemas/selfx_analyze_v1.input.json).
+- SelfX calls `tools/list` once per call of its helper and keeps the result only in memory. The gateway MUST list
+  `selfx_analyze_v1` and `selfx_report_outcome_v1` there, each with its `inputSchema` (and for `selfx_analyze_v1`
+  its `outputSchema`).
+- The tool name carries the version (`_v1`). A changed schema gets a new tool name (`_v2`). SelfX calls the
+  **highest version it knows** (today `v1`) and never a tool with another name or an unknown version. When the
+  gateway offers only unknown versions, SelfX ends with an error. A gateway that adds `_v2` SHOULD keep offering
+  `_v1` as long as devices with an older SelfX use it.
+- The gateway MAY offer other tools; SelfX never calls them.
+- Behind its entrance the gateway MAY give the model as many internal tools as the operator allows (for example a
+  search in the knowledge base). These tools are not visible to SelfX. When the model asks for a tool that the
+  gateway does not offer to it, the gateway drops the request.
+
+### 2.3 Data blocks the gateway asks for
+
+The gateway decides in the `inputSchema` of `selfx_analyze_v1` which parts of `device` it needs. A gateway for
+network problems gets the network data; a gateway only for Office does not.
+
+- [`schemas/selfx_analyze_v1.input.json`](schemas/selfx_analyze_v1.input.json) is a template with every block
+  SelfX knows. Keep all required blocks (`schemaVersion`, `requestId`, `client`, `dataMode`, `identity`,
+  `problem`, `history`, `catalog`) and, when the gateway asks follow-up questions, the optional `followUp`. Under
+  `properties.device.properties` keep only the blocks the gateway evaluates: `windows`, `uptimeDays`, `disks`,
+  `health`, `security`, `network`, `apps`, `updates`. Do not change the fields inside a block.
+- SelfX reads from the schema only the names under `properties.device.properties`. It does not run the schema,
+  resolves no `$ref` and loads nothing. SelfX sends the intersection of: the blocks the schema names, the blocks
+  SelfX knows, and the fields that its data list and data mode allow. A block SelfX does not know stays empty;
+  SelfX never fills additional fields inside a block.
+- When a required block is missing in the schema, SelfX treats the tool as invalid.
+- The `inputSchema` MUST NOT contain a `$ref` to an external address, MUST stay at most 16 KB and at most 8 levels
+  of data deep (objects and arrays of the described data, not the nesting of the schema document; the template has
+  5).
+- The user sees in the preview exactly the blocks that will be sent.
+
+### 2.4 `selfx_analyze_v1`: arguments
 
 | Field | Content |
 |---|---|
@@ -82,10 +111,11 @@ Schema: [`schemas/selfx_analyze_v1.input.json`](schemas/selfx_analyze_v1.input.j
 | `client` | `product` (`SelfX`), `version`, `locale` (language of the answer, for example `de-DE`), `audience` (`User` = person without IT knowledge, `Admin` = IT staff). |
 | `dataMode` | `Pseudonymized` (default) or `Identified`; the mode actually used for this request. With `Identified` a user can switch a single request to `Pseudonymized`, never the other way. |
 | `identity` | `null` with `Pseudonymized`. With `Identified` only the fields that the administrator selected: `computerName`, `userPrincipalName`, `entraDeviceId`, `intuneDeviceId`, `serialNumber`, `networkAddresses`, `proxyAddress`. |
-| `problem` | `trigger` (`Help`, `FailedAction`, `HealthCard`), `failedActionId` (required with `FailedAction`), `description` (text of the user, at most 2000 characters, cleaned by SelfX). |
-| `device` | Facts from a fixed list: Windows edition, version and build; uptime; disks; device status rows; Defender, BitLocker, firewall, Secure Boot, TPM; pending updates; restart pending; company apps with an error code; network (connection, VPN, proxy kind, measurements as "Target 1" ...). Every field is optional. |
-| `history` | Last five SelfX actions of the session (ID, result, exit code). |
+| `problem` | `trigger` (`Help`, `FailedAction`, `HealthCard`), `failedActionId` (required with `FailedAction`), `description` (the user's own words, at most 2000 characters, cleaned by SelfX). |
+| `device` | Optional blocks (section 2.3): `windows` (edition, version, build), `uptimeDays`, `disks`, `health` (device status rows), `security` (Defender, BitLocker, firewall, Secure Boot, TPM), `network` (connection, VPN, proxy kind, measurements as "Target 1" ...), `apps` (company apps with an error code), `updates` (pending KB numbers, restart pending). |
+| `history` | `actions`: up to 10 SelfX actions of the last 7 days, newest first (`actionId`, `result` = `Success`/`Failed`/`Cancelled`, `exitCode`, `minutesAgo` 0-10080, `origin` = `User` or `AiSuggestion`). `healthIssues`: up to 5 device status checks that were last not OK (`check`, `status`, `minutesAgo`). Only fixed fields from the SelfX log of this user and the device status cache: no free text of earlier requests, no earlier answers, no data of other users. |
 | `catalog` | `version` of the action catalogue and `offeredActionIds`: the actions this user can start on this device (at most 100). |
+| `followUp` | Only in the second call after follow-up questions (section 2.6). |
 
 What SelfX does before it sends (in both data modes): it removes secrets (tokens, `password=`, PEM blocks, long
 Base64 and hex strings, connection strings), control characters and too long texts. With `Pseudonymized` it
@@ -115,12 +145,15 @@ Example (`Pseudonymized`):
     "security": { "defender": "On", "signatureAgeDays": 0, "bitLocker": "On", "firewall": "On", "secureBoot": "On", "tpm": "On" },
     "network": { "connection": "LAN", "vpn": false, "proxy": "Script" }
   },
-  "history": [ { "actionId": "Teams_ClearCache", "result": "Failed", "exitCode": 1 } ],
+  "history": {
+    "actions": [ { "actionId": "Teams_ClearCache", "result": "Failed", "exitCode": 1, "minutesAgo": 20, "origin": "User" } ],
+    "healthIssues": [ { "check": "Applications", "status": "Error", "minutesAgo": 45 } ]
+  },
   "catalog": { "version": "2026.11.1", "offeredActionIds": [ "Teams_ClearCache", "Teams_Reset", "Network_DnsFlush" ] }
 }
 ```
 
-Example (`Identified` with two fields):
+Example (`Identified` with two fields, gateway asks only for `windows` and `apps`):
 
 ```json
 {
@@ -130,30 +163,36 @@ Example (`Identified` with two fields):
   "dataMode": "Identified",
   "identity": { "computerName": "PC-0001", "userPrincipalName": "user1@contoso.com" },
   "problem": { "trigger": "Help", "description": "OneDrive does not sync since this morning." },
-  "device": { "windows": { "edition": "Enterprise", "version": "25H2", "build": "26200.1234" } },
-  "history": [],
+  "device": {
+    "windows": { "edition": "Enterprise", "version": "25H2", "build": "26200.1234" },
+    "apps": [ { "name": "<app 1>", "errorCode": "0x87D1041C" } ]
+  },
+  "history": { "actions": [], "healthIssues": [] },
   "catalog": { "version": "2026.11.1", "offeredActionIds": [ "OneDrive_Restart" ] }
 }
 ```
 
-### 2.3 `selfx_analyze_v1`: result
+### 2.5 `selfx_analyze_v1`: result
 
 Schema: [`schemas/selfx_analyze_v1.output.json`](schemas/selfx_analyze_v1.output.json).
 
 | Field | Required | Content |
 |---|---|---|
 | `schemaVersion` | yes | Always `1`. |
-| `analysisId` | yes | GUID created by the gateway. SelfX sends it back with the outcome. |
+| `analysisId` | yes | GUID created by the gateway. SelfX sends it back with the follow-up answers and the outcome. |
 | `aiGenerated` | yes | Always `true`: machine-readable mark that an AI system created the answer. |
 | `answerSource` | yes | `KnowledgeBase`, `Web`, `Mixed` or `Model`. `Model` when the answer rests on no source. |
 | `generator` | no | `service` (at most 40 characters) and `model` (at most 60 characters): name of the service and of the model. Recommended. |
-| `summary` | yes | Explanation in plain language, at most 600 characters, in the language of `client.locale`. |
+| `summary` | yes | Explanation in plain language, at most 600 characters, in the language of `client.locale`. Empty only together with `followUpQuestions`. |
 | `steps` | no | At most 5 steps, each at most 200 characters. |
 | `suggestedActions` | no | At most 3 entries `actionId` (from `offeredActionIds` of the request) and `reason` (at most 200 characters). |
+| `followUpQuestions` | no | At most 3 questions with fixed answers, only in the answer to the first call (section 2.6). |
 | `sources` | with `KnowledgeBase`, `Web`, `Mixed` | At most 5 entries `kind` (`KnowledgeBase`, `Document`, `Web`), `title` (at most 120 characters), `reference`. |
 | `escalate` | no | `true` when the gateway recommends a ticket. |
 | `ticketHint` | no | Short text for the ticket, at most 500 characters. |
 | `confidence` | no | `Low`, `Medium` or `High`. |
+
+There is no field `knowledgeRefs`; single sources are only in `sources`.
 
 Patterns (the same in the schema and in the check of SelfX):
 
@@ -163,6 +202,7 @@ Patterns (the same in the schema and in the check of SelfX):
 | `reference` with `KnowledgeBase` or `Document` | `^[A-Za-z0-9_.-]{1,32}$` |
 | `reference` with `Web` (host name only: no scheme, path, port or credentials) | `^(?=.{1,253}$)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$` |
 | `generator.service`, `generator.model` | `^[\p{L}\p{N} ._:/()-]{1,60}$` |
+| `id` of a question or an answer | `^[a-z0-9_]{1,32}$` |
 | all texts | no control characters (C0, DEL, C1), no line or paragraph separators, no characters that change the reading direction (marks, embeddings, overrides, isolates) |
 
 Example:
@@ -175,8 +215,9 @@ Example:
   "answerSource": "Mixed",
   "generator": { "service": "AI Gateway Contoso", "model": "example-model" },
   "summary": "Teams lädt seine Oberfläche nicht. Wahrscheinlich ist das App-Paket beschädigt.",
-  "steps": [ "Schließe Teams vollständig.", "Starte in SelfX die Aktion zum Zurücksetzen von Teams." ],
+  "steps": [ "Schließ Teams vollständig.", "Starte in SelfX die Aktion zum Zurücksetzen von Teams." ],
   "suggestedActions": [ { "actionId": "Teams_Reset", "reason": "Setzt das Teams-Paket zurück, Chats bleiben erhalten." } ],
+  "followUpQuestions": [],
   "sources": [
     { "kind": "KnowledgeBase", "title": "Teams-Oberfläche bleibt weiß", "reference": "KB-0123" },
     { "kind": "Web", "title": "Microsoft Teams zurücksetzen", "reference": "learn.microsoft.com" }
@@ -195,8 +236,8 @@ What SelfX does with the result, whatever the gateway sends:
   dropped and the user gets a general message.
 - An unknown `answerSource` counts as `Model`. `KnowledgeBase`, `Web` or `Mixed` without a valid source counts as
   `Model` too; the user then sees that there is no source for the answer.
-- Invalid entries of `sources` and an invalid `generator` are dropped. Unknown fields are dropped, control
-  characters removed, too long texts shortened.
+- Invalid entries of `sources`, an invalid `generator` and invalid follow-up questions are dropped. Unknown fields
+  are dropped, control characters removed, too long texts shortened.
 - A suggested action appears only when its ID is in `offeredActionIds` of the request **and** in the local
   catalogue. Its label comes from the local catalogue, never from the gateway. A click opens the normal
   confirmation dialog.
@@ -204,7 +245,63 @@ What SelfX does with the result, whatever the gateway sends:
   switched off or replaced by the configuration.
 - Everything is shown as plain text: no links, no markup, nothing to click in sources.
 
-### 2.4 `selfx_report_outcome_v1`
+### 2.6 Follow-up questions
+
+When the gateway lacks a detail, it MAY return short questions with fixed answers instead of a solution. MCP
+elicitation stays off; the questions are part of the normal answer.
+
+- At most 3 questions. `id` matches `^[a-z0-9_]{1,32}$` and is unique; `text` has at most 150 characters.
+  Each question has 2 to 4 answers; answer `id` matches the same pattern and is unique within the question, answer
+  `text` has at most 40 characters. SelfX drops invalid questions. The uniqueness of the IDs cannot be written in
+  JSON Schema; the gateway MUST keep it.
+- SelfX shows the questions as text with option buttons. There is no free input.
+- Second call: the same arguments as before plus `followUp` with the `analysisId` of the first answer and the
+  chosen IDs. Only IDs that the gateway gave come back. The gateway MUST check that every `questionId` and
+  `answerId` comes from its first answer to the same signed-in identity, and refuse the call otherwise.
+- Only one round. The answer to the second call MUST NOT contain follow-up questions; SelfX drops them. Without a
+  solution SelfX offers Copilot Chat and a ticket.
+- The user can skip the questions. SelfX then makes no second call and offers Copilot Chat and a ticket.
+
+Answer with a question:
+
+```json
+{
+  "schemaVersion": 1,
+  "analysisId": "11111111-1111-1111-1111-111111111101",
+  "aiGenerated": true,
+  "answerSource": "Model",
+  "summary": "",
+  "steps": [],
+  "suggestedActions": [],
+  "followUpQuestions": [
+    { "id": "browser", "text": "Tritt das Problem auch auf, wenn du Teams im Browser öffnest?",
+      "answers": [ { "id": "yes", "text": "Ja" }, { "id": "no", "text": "Nein" }, { "id": "unknown", "text": "Weiß nicht" } ] }
+  ],
+  "escalate": false,
+  "confidence": "Low"
+}
+```
+
+Second call (unchanged arguments plus `followUp`):
+
+```json
+{
+  "schemaVersion": 1,
+  "requestId": "00000000-0000-0000-0000-000000000012",
+  "client": { "product": "SelfX", "version": "3.1.0", "locale": "de-DE", "audience": "User" },
+  "dataMode": "Pseudonymized",
+  "identity": null,
+  "problem": { "trigger": "Help", "description": "Teams zeigt nur ein weißes Fenster." },
+  "history": { "actions": [], "healthIssues": [] },
+  "catalog": { "version": "2026.11.1", "offeredActionIds": [ "Teams_ClearCache", "Teams_Reset" ] },
+  "followUp": {
+    "analysisId": "11111111-1111-1111-1111-111111111101",
+    "answers": [ { "questionId": "browser", "answerId": "no" } ]
+  }
+}
+```
+
+### 2.7 `selfx_report_outcome_v1`
 
 Schema: [`schemas/selfx_report_outcome_v1.input.json`](schemas/selfx_report_outcome_v1.input.json).
 
@@ -230,18 +327,19 @@ The gateway:
 - MAY ignore `executedActions` entries whose `actionId` was not suggested in that analysis.
 - SHOULD return an empty result without `isError`. SelfX reads nothing from it and shows nothing.
 
-### 2.5 Schema files
+### 2.8 Schema files
 
 | File | Use as |
 |---|---|
-| [`schemas/selfx_analyze_v1.input.json`](schemas/selfx_analyze_v1.input.json) | `inputSchema` of `selfx_analyze_v1` |
+| [`schemas/selfx_analyze_v1.input.json`](schemas/selfx_analyze_v1.input.json) | `inputSchema` of `selfx_analyze_v1` (template: `device` blocks as in section 2.3) |
 | [`schemas/selfx_analyze_v1.output.json`](schemas/selfx_analyze_v1.output.json) | `outputSchema` of `selfx_analyze_v1` |
 | [`schemas/selfx_report_outcome_v1.input.json`](schemas/selfx_report_outcome_v1.input.json) | `inputSchema` of `selfx_report_outcome_v1` |
 
 - JSON Schema 2020-12 (the default of MCP). No `$ref`, so nothing has to be resolved.
 - Every object has `additionalProperties` = `false`: the gateway MUST refuse unknown fields in the arguments.
 - Some limits cannot be written in JSON Schema. The gateway checks them itself: the size of 16 KB, that
-  `suggestedActions` uses only IDs from `offeredActionIds`, one outcome per `analysisId`.
+  `suggestedActions` uses only IDs from `offeredActionIds`, unique question and answer IDs, follow-up answers only
+  with IDs of its own first answer, follow-up questions only in the first round, one outcome per `analysisId`.
 - `maxLength` counts characters (Unicode code points).
 - The patterns follow ECMA-262 (JSON Schema): `$` matches only at the end of the text, and `\p{L}` / `\p{N}` need
   Unicode support. In .NET and Python `$` also matches before a final line break, so `Teams_Reset` followed by a line
@@ -385,8 +483,11 @@ The gateway MUST:
 
 ### 5.1 Must
 
-- **Contract:** MCP server as in section 2, both tools with the schemas of section 2.5. Check all arguments strictly
+- **Contract:** MCP server as in section 2, both tools with the schemas of section 2.8. Check all arguments strictly
   (size, types, patterns) and refuse unknown fields.
+- **Input schema:** the `inputSchema` names the required blocks and exactly the optional `device` blocks that the
+  gateway evaluates (section 2.3); no `$ref` to an external address; at most 16 KB.
+- **Follow-up questions:** optional, as in section 2.6: at most three, fixed answers only, only in the first round.
 - **AI mark:** every answer has `aiGenerated` = `true` and `answerSource`. `sources` lists the single sources when
   the answer rests on the knowledge base, a document or a web page. `answerSource` = `Model` when there is no
   source. `generator` (name of the service and of the model) is recommended.
@@ -406,7 +507,12 @@ The gateway MUST:
 - **Any model:** any model that the data centre runs, connected for example through an OpenAI-compatible chat
   completions interface. Structured output by JSON schema. An invalid model answer gets one new try, then
   `escalate` = `true`. A change of the model needs no change of SelfX.
+- **Language of the answer:** `summary`, `steps`, `reason` and the follow-up questions in the language of
+  `client.locale` and in the informal address that SelfX uses towards the user (in German "du"), so that the answer
+  fits the texts of the SelfX window.
 - **System prompt:** fixed and versioned. The data of the user is a separate data block, never an instruction.
+- **Use the history:** evaluate `history.actions` and `history.healthIssues`. Do not suggest an action that has just
+  run without success, unless there is a reason, and then give it in `reason`.
 - **Tools of the model:** the gateway decides which tools the model may request (for example a search in the
   knowledge base). A request for an unknown tool is dropped.
 - **First content of the knowledge base:** the action descriptions of the SelfX catalogue, cleaned solved tickets,
@@ -436,12 +542,18 @@ When the operator switches on a web search, SelfX recommends:
 
 Nothing of this list was tried with a real gateway; it is the test plan for the operator.
 
-- [ ] `tools/list` shows both tools; their schemas are the files of `docs/schemas/` without change.
+- [ ] `tools/list` shows both tools with their schemas; the output schemas are the files of `docs/schemas/` without
+      change, the input schema of `selfx_analyze_v1` differs from the template only in the `device` blocks.
 - [ ] Arguments with an unknown field, a too long text or more than 16 KB are refused (`isError`).
 - [ ] Every answer has `aiGenerated` = `true` and an `answerSource`; with `KnowledgeBase`, `Web` or `Mixed` at least
       one source; a `Web` source is a host name only.
 - [ ] A suggested action ID that is not in `offeredActionIds` never reaches the answer.
 - [ ] No parameter has `x-mcp-header`; no answer has `resultType` = `input_required`.
+- [ ] The `inputSchema` names all required blocks and only the `device` blocks the gateway evaluates; it has no
+      external `$ref`, at most 16 KB and at most 8 data levels.
+- [ ] Follow-up questions: at most three, 2 to 4 fixed answers each, unique IDs; a second call with an ID that the
+      gateway did not give is refused; the answer to the second call has no questions.
+- [ ] An action that `history.actions` shows as just failed is suggested again only with a reason.
 - [ ] Entra: user with role gets an answer; user without role gets `403`; a token of another tenant or with another
       `aud` gets `401`; the `401` answer names the metadata address; the metadata document is reachable.
 - [ ] Kerberos: a request with an NTLM message gets `401` (check with a network trace); the `200` answer carries the
