@@ -26,6 +26,7 @@
     2.8.14   2026-11-23  fubu2k               Initial version.
     2.9.0    2026-11-27  fubu2k               The hashes come from SelfX.Code.json.
     3.1.0    2026-11-28  fubu2k               SelfXDisturb.ps1 is a third script that loads a checked library.
+    3.1.0    2026-11-28  fubu2k               SelfXNative.ps1 is a fourth script that loads a checked library.
     3.1.0    2026-11-28  fubu2k               Import-SelfXWinRTProjection (used by UserName.ps1): the same check first, nothing loaded on a difference.
 #>
 $ErrorActionPreference = 'Stop'
@@ -174,8 +175,8 @@ try {
 	Close-Handles
 
 	# --- the callers and the service ---
-	$loaders = @(Get-ChildItem -LiteralPath $sources -Recurse -Filter '*.ps1' -File | Where-Object { $_.Name -notin 'SelfXWinRT.ps1', 'SelfXAudio.ps1', 'SelfXDisturb.ps1' -and (Select-String -LiteralPath $_.FullName -Pattern 'Assembly\]::(LoadFrom|LoadFile|Load)\b' -Quiet) })
-	Assert-Equal ($loaders.Name -join ', ') '' 'no other script loads an assembly (only SelfXWinRT.ps1, SelfXAudio.ps1 and SelfXDisturb.ps1)'
+	$loaders = @(Get-ChildItem -LiteralPath $sources -Recurse -Filter '*.ps1' -File | Where-Object { $_.Name -notin 'SelfXWinRT.ps1', 'SelfXAudio.ps1', 'SelfXDisturb.ps1', 'SelfXNative.ps1' -and (Select-String -LiteralPath $_.FullName -Pattern 'Assembly\]::(LoadFrom|LoadFile|Load)\b' -Quiet) })
+	Assert-Equal ($loaders.Name -join ', ') '' 'no other script loads an assembly (only SelfXWinRT.ps1, SelfXAudio.ps1, SelfXDisturb.ps1 and SelfXNative.ps1)'
 	foreach ($caller in 'HealthStatus.ps1', 'Scripts_to_run\SelfX_Updates_Install.ps1') {
 		$text = Get-Content -LiteralPath (Join-Path $sources $caller) -Raw
 		Assert-Equal ($text -match 'Import-SelfXWinRT -InstallFolder') $true "$caller loads the library through Import-SelfXWinRT"

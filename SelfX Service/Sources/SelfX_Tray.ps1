@@ -42,6 +42,8 @@
                                               notifications; the icon stays a launcher of SelfX. System information without the rows of the
                                               class Server for normal users and without the kinds of connection
     3.1.0    2026-11-28  fubu2k               The mode comes from Windows (Get-SelfXEnvironmentMode), not from Environment_Mode of Tool_Config.xml
+    3.1.0    2026-11-28  fubu2k               DestroyIcon through the built SelfXNative.dll (SelfXNative.ps1, hash check before loading); no Add-Type
+                                              with source text any more
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -100,7 +102,10 @@ If(-not $Owned) { exit }
 $Global:Tray_Command = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, 'Local\SelfX.Tray.Command')
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -Namespace SelfXTray -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr handle);'
+# Native calls (DestroyIcon, check of the pipe server) from SelfXNative.dll, checked against SelfX.Code.json before it is loaded; the
+# background runspaces use the same library. Nothing is compiled on the device.
+. (Join-Path $Global:Tray_Folder 'SelfXNative.ps1')
+$Global:Tray_Native = Initialize-SelfXNative -InstallFolder $Global:Tray_Folder
 
 . (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1')
 . (Join-Path $Global:Tray_Folder 'Localization.ps1')
@@ -110,6 +115,7 @@ Add-Type -Namespace SelfXTray -Name Native -MemberDefinition '[DllImport("user32
 # Logging to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1)
 . (Join-Path $Global:Tray_Folder 'SelfXLog.ps1')
 Initialize-SelfXLog -Component 'SelfX_Tray'
+If(-not $Global:Tray_Native) { Write-SelfXLog 'SelfXNative.dll was not loaded (missing, changed or blocked): icon handles are kept until the end, and actions through the service cannot be sent.' Warning }
 # Same language as SelfX: choice of the user (SelfX > Settings) or Tool_Language / Windows display language.
 Function Get-TrayLanguageSetting
 	{
@@ -214,7 +220,8 @@ Function New-TrayIcon
 		$Bitmap.Dispose()
 		$Icon = [System.Drawing.Icon]::FromHandle($Handle)
 		# The previous icon handle is released, so a long running session does not leak handles.
-		If($Global:Tray_Icon_Handle -ne [IntPtr]::Zero) { [void][SelfXTray.Native]::DestroyIcon($Global:Tray_Icon_Handle) }
+		# Without SelfXNative.dll the handles stay until the status icon ends (the process releases them then).
+		If(($Global:Tray_Icon_Handle -ne [IntPtr]::Zero) -and $Global:Tray_Native) { [void][SelfX.SelfXNative]::DestroyIcon($Global:Tray_Icon_Handle) }
 		$Global:Tray_Icon_Handle = $Handle
 		return $Icon
 	}
