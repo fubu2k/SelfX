@@ -3976,6 +3976,7 @@ namespace SelfX
         const uint DISPOSITION_DELETE_POSIX_IGNORE_READONLY = 0x13;
         const int ERROR_FILE_NOT_FOUND = 2;
         const int ERROR_PATH_NOT_FOUND = 3;
+        const int ERROR_ACCESS_DENIED = 5;
         const int ERROR_SHARING_VIOLATION = 32;
         const int ERROR_DIR_NOT_EMPTY = 145;
         // Reported for an entry whose handle names another path than expected (a parent folder became a link after it was opened).
@@ -4475,11 +4476,12 @@ namespace SelfX
             {
                 if (mode == "removetree")
                 {
-                    // The root is opened with FILE_LIST_DIRECTORY, so a folder can be listed through this handle. A file in use that
-                    // denies read sharing is opened again without it, as before (it is then deleted itself, never listed).
+                    // The root is opened with FILE_LIST_DIRECTORY, so a folder can be listed through this handle. A file that denies
+                    // reading (sharing or rights) is opened again without it, as before: it is then deleted itself, a folder is not entered.
                     bool listable = true;
                     SafeFileHandle opened = Open(full, DELETE | FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY);
-                    if (opened.IsInvalid && Marshal.GetLastWin32Error() == ERROR_SHARING_VIOLATION)
+                    int firstError = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+                    if (firstError == ERROR_SHARING_VIOLATION || firstError == ERROR_ACCESS_DENIED)
                     {
                         opened.Dispose();
                         listable = false;
@@ -4489,7 +4491,7 @@ namespace SelfX
                     {
                         if (handle.IsInvalid)
                         {
-                            int error = Marshal.GetLastWin32Error();
+                            int error = listable ? firstError : Marshal.GetLastWin32Error();
                             if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) { Console.WriteLine("SELFX-SAFEDELETE-OK"); return 0; }
                             result.Fail(full, error);
                         }
