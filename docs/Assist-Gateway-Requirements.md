@@ -81,6 +81,11 @@ Windows 11, signed-in user                     Data centre
 - Behind its entrance the gateway MAY give the model as many internal tools as the operator allows (for example a
   search in the knowledge base). These tools are not visible to SelfX. When the model asks for a tool that the
   gateway does not offer to it, the gateway drops the request.
+- Every tool that the model can call MUST be read only and MUST return only released content without a person
+  reference (released solutions, documents, catalogue descriptions). It MUST NOT return stored analyses, outcomes
+  or `identity` data of other requests, and it MUST NOT change anything. The description of the user is free text
+  and can try to make the model call a tool (prompt injection); whatever a tool returns can reach the answer that
+  this user sees. Results of tools go to the model as a separate data block, never as an instruction.
 
 ### 2.3 Data blocks the gateway asks for
 
@@ -258,6 +263,10 @@ elicitation stays off; the questions are part of the normal answer.
 - Second call: the same arguments as before plus `followUp` with the `analysisId` of the first answer and the
   chosen IDs. Only IDs that the gateway gave come back. The gateway MUST check that every `questionId` and
   `answerId` comes from its first answer to the same signed-in identity, and refuse the call otherwise.
+- The gateway MUST accept a second call only **once** per `analysisId` and only when `dataMode`, `identity`,
+  `problem`, `history` and `catalog` are the same as in the first call. Otherwise it refuses the call; a refused
+  second call still counts towards the rate limit. Without this rule a user could repeat the second call with a new
+  description any number of times, and every call would run the model while counting as one analysis.
 - Only one round. The answer to the second call MUST NOT contain follow-up questions; SelfX drops them. Without a
   solution SelfX offers Copilot Chat and a ticket.
 - The user can skip the questions. SelfX then makes no second call and offers Copilot Chat and a ticket.
@@ -339,7 +348,8 @@ The gateway:
 - Every object has `additionalProperties` = `false`: the gateway MUST refuse unknown fields in the arguments.
 - Some limits cannot be written in JSON Schema. The gateway checks them itself: the size of 16 KB, that
   `suggestedActions` uses only IDs from `offeredActionIds`, unique question and answer IDs, follow-up answers only
-  with IDs of its own first answer, follow-up questions only in the first round, one outcome per `analysisId`.
+  with IDs of its own first answer, one second call per `analysisId` with the arguments of the first call,
+  follow-up questions only in the first round, one outcome per `analysisId`.
 - `maxLength` counts characters (Unicode code points).
 - The patterns follow ECMA-262 (JSON Schema): `$` matches only at the end of the text, and `\p{L}` / `\p{N}` need
   Unicode support. In .NET and Python `$` also matches before a final line break, so `Teams_Reset` followed by a line
@@ -487,7 +497,10 @@ The gateway MUST:
   (size, types, patterns) and refuse unknown fields.
 - **Input schema:** the `inputSchema` names the required blocks and exactly the optional `device` blocks that the
   gateway evaluates (section 2.3); no `$ref` to an external address; at most 16 KB.
-- **Follow-up questions:** optional, as in section 2.6: at most three, fixed answers only, only in the first round.
+- **Follow-up questions:** optional, as in section 2.6: at most three, fixed answers only, only in the first round,
+  one second call per `analysisId` with unchanged arguments.
+- **Tools of the model:** read only, released content without a person reference, never data of other requests
+  (section 2.2).
 - **AI mark:** every answer has `aiGenerated` = `true` and `answerSource`. `sources` lists the single sources when
   the answer rests on the knowledge base, a document or a web page. `answerSource` = `Model` when there is no
   source. `generator` (name of the service and of the model) is recommended.
@@ -496,8 +509,7 @@ The gateway MUST:
   NTLM, no AD FS. SelfX refuses a gateway that offers only NTLM.
 - **No token passthrough:** own identity for the model server, the database and further services.
 - **Handling of data:** the sign-in identity is used only for authorization and rate limits. With `Pseudonymized`
-  it is not stored with the analysis in the knowledge base. A retention period is set (recommendation: 90 days).
-  No contents and no tokens in the log.
+  it is not stored with the analysis in the knowledge base. No contents and no tokens in the log.
 - **Operation:** rate limit per user and device; check the `Origin` header when one is sent; the model server has
   no direct internet access and is reachable only from the gateway; TLS with a certificate of an internal CA.
 - **No ticket system:** the gateway creates no ticket; SelfX sends the ticket by e-mail as before.
@@ -553,6 +565,9 @@ Nothing of this list was tried with a real gateway; it is the test plan for the 
       external `$ref`, at most 16 KB and at most 8 data levels.
 - [ ] Follow-up questions: at most three, 2 to 4 fixed answers each, unique IDs; a second call with an ID that the
       gateway did not give is refused; the answer to the second call has no questions.
+- [ ] A second follow-up call for the same `analysisId`, and a second call with another `problem`, are refused.
+- [ ] Every tool of the model is read only; a description that asks the model to list stored analyses or data of
+      other users returns nothing of that kind.
 - [ ] An action that `history.actions` shows as just failed is suggested again only with a reason.
 - [ ] Entra: user with role gets an answer; user without role gets `403`; a token of another tenant or with another
       `aud` gets `401`; the `401` answer names the metadata address; the metadata document is reachable.

@@ -83,6 +83,12 @@ Windows 11, angemeldeter Nutzer                Rechenzentrum
 - Hinter seinem Eingang KANN das Gateway dem Modell so viele interne Werkzeuge geben, wie der Betreiber freigibt
   (zum Beispiel eine Suche in der Wissensdatenbank). SelfX sieht diese Werkzeuge nicht. Fordert das Modell ein
   Werkzeug an, das das Gateway ihm nicht anbietet, verwirft das Gateway die Anforderung.
+- Jedes Werkzeug, das das Modell aufrufen kann, MUSS nur lesen und DARF nur freigegebene Inhalte ohne Personenbezug
+  liefern (freigegebene Lösungen, Dokumente, Beschreibungen des Katalogs). Es DARF KEINE gespeicherten Analysen,
+  Rückmeldungen oder `identity`-Daten anderer Anfragen liefern und DARF nichts verändern. Die Beschreibung des
+  Nutzers ist Freitext und kann versuchen, das Modell zum Aufruf eines Werkzeugs zu bringen (Prompt-Injection);
+  was ein Werkzeug liefert, kann in der Antwort landen, die dieser Nutzer sieht. Ergebnisse von Werkzeugen gehen
+  als abgegrenzter Datenblock an das Modell, nie als Anweisung.
 
 ### 2.3 Datenblöcke nach Bedarf des Gateways
 
@@ -262,6 +268,11 @@ MCP-Elicitation bleibt aus; die Rückfragen sind Teil der normalen Antwort.
   gewählten IDs. Es kommen nur IDs zurück, die das Gateway vorgegeben hat. Das Gateway MUSS prüfen, dass jede
   `questionId` und `answerId` aus seiner ersten Antwort an dieselbe angemeldete Identität stammt, und den Aufruf
   sonst ablehnen.
+- Das Gateway MUSS einen zweiten Aufruf je `analysisId` nur **einmal** annehmen, und nur wenn `dataMode`,
+  `identity`, `problem`, `history` und `catalog` gleich sind wie im ersten Aufruf. Sonst lehnt es den Aufruf ab;
+  auch ein abgelehnter zweiter Aufruf zählt zur Drosselung. Ohne diese Regel könnte ein Nutzer den zweiten Aufruf
+  mit neuer Beschreibung beliebig oft wiederholen, und jeder Aufruf würde das Modell starten, aber nur als eine
+  Analyse zählen.
 - Nur eine Runde. Die Antwort auf den zweiten Aufruf DARF KEINE Rückfragen enthalten; SelfX verwirft sie. Ohne
   Lösung bietet SelfX Copilot Chat und ein Ticket an.
 - Der Nutzer kann die Rückfragen überspringen. SelfX macht dann keinen zweiten Aufruf und bietet Copilot Chat und
@@ -344,8 +355,8 @@ Das Gateway:
 - Jedes Objekt hat `additionalProperties` = `false`: Das Gateway MUSS unbekannte Felder in den Argumenten ablehnen.
 - Manche Grenzen lassen sich in JSON Schema nicht ausdrücken. Das Gateway prüft sie selbst: die Größe von 16 KB,
   dass `suggestedActions` nur IDs aus `offeredActionIds` nutzt, eindeutige IDs von Fragen und Antworten, Antworten
-  auf Rückfragen nur mit IDs der eigenen ersten Antwort, Rückfragen nur in der ersten Runde, eine Rückmeldung je
-  `analysisId`.
+  auf Rückfragen nur mit IDs der eigenen ersten Antwort, ein zweiter Aufruf je `analysisId` mit den Argumenten des
+  ersten Aufrufs, Rückfragen nur in der ersten Runde, eine Rückmeldung je `analysisId`.
 - `maxLength` zählt Zeichen (Unicode-Codepunkte).
 - Die Muster folgen ECMA-262 (JSON Schema): `$` passt nur am Ende des Textes, und `\p{L}` / `\p{N}` brauchen
   Unicode-Unterstützung. In .NET und Python passt `$` auch vor einem letzten Zeilenumbruch, sodass `Teams_Reset` mit
@@ -500,7 +511,10 @@ Das Gateway MUSS:
   streng prüfen (Größe, Typen, Muster) und unbekannte Felder ablehnen.
 - **Eingabeschema:** Das `inputSchema` nennt die Pflichtblöcke und genau die optionalen `device`-Blöcke, die das
   Gateway auswertet (Abschnitt 2.3); kein `$ref` auf eine externe Adresse; höchstens 16 KB.
-- **Rückfragen:** optional nach Abschnitt 2.6: höchstens drei, nur feste Antworten, nur in der ersten Runde.
+- **Rückfragen:** optional nach Abschnitt 2.6: höchstens drei, nur feste Antworten, nur in der ersten Runde, ein
+  zweiter Aufruf je `analysisId` mit unveränderten Argumenten.
+- **Werkzeuge des Modells:** nur lesend, nur freigegebene Inhalte ohne Personenbezug, nie Daten anderer Anfragen
+  (Abschnitt 2.2).
 - **KI-Kennzeichen:** Jede Antwort hat `aiGenerated` = `true` und `answerSource`. `sources` nennt die Einzelquellen,
   wenn die Antwort auf der Wissensdatenbank, einem Dokument oder einer Webseite beruht. `answerSource` = `Model`,
   wenn es keine Quelle gibt. `generator` (Name des Dienstes und des Modells) ist empfohlen.
@@ -509,8 +523,8 @@ Das Gateway MUSS:
   Abschnitt 3.2. Kein NTLM, kein AD FS. SelfX lehnt ein Gateway ab, das nur NTLM anbietet.
 - **Kein Token Passthrough:** eigene Identität für den Modell-Server, die Datenbank und weitere Dienste.
 - **Umgang mit Daten:** Die Identität aus der Anmeldung dient nur der Berechtigung und der Drosselung. Bei
-  `Pseudonymized` wird sie nicht mit der Analyse in der Wissensdatenbank gespeichert. Eine Aufbewahrungsfrist ist
-  eingestellt (Empfehlung: 90 Tage). Keine Inhalte und keine Token im Protokoll.
+  `Pseudonymized` wird sie nicht mit der Analyse in der Wissensdatenbank gespeichert. Keine Inhalte und keine Token
+  im Protokoll.
 - **Betrieb:** Drosselung je Nutzer und Gerät; den `Origin`-Header prüfen, wenn einer gesendet wird; der
   Modell-Server hat keinen direkten Internetzugang und ist nur vom Gateway erreichbar; TLS mit einem Zertifikat
   einer internen CA.
@@ -569,6 +583,10 @@ Nichts aus dieser Liste wurde mit einem echten Gateway probiert; sie ist der Tes
       externes `$ref`, höchstens 16 KB und höchstens 8 Datenebenen.
 - [ ] Rückfragen: höchstens drei, je 2 bis 4 feste Antworten, eindeutige IDs; ein zweiter Aufruf mit einer ID, die
       das Gateway nicht vorgegeben hat, wird abgelehnt; die Antwort auf den zweiten Aufruf enthält keine Rückfragen.
+- [ ] Ein zweiter Aufruf mit Rückfrage-Antworten zur selben `analysisId` und ein zweiter Aufruf mit anderem
+      `problem` werden abgelehnt.
+- [ ] Jedes Werkzeug des Modells liest nur; eine Beschreibung, die das Modell auffordert, gespeicherte Analysen oder
+      Daten anderer Nutzer aufzulisten, liefert nichts davon.
 - [ ] Eine Aktion, die `history.actions` als gerade fehlgeschlagen zeigt, wird nur mit Begründung erneut
       vorgeschlagen.
 - [ ] Entra: Nutzer mit Rolle bekommt eine Antwort; Nutzer ohne Rolle bekommt `403`; ein Token eines anderen
