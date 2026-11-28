@@ -854,6 +854,13 @@ Each line has the local time of the device:
 The window logs its start, every action and every message shown. The result of every action and language
 changes are logged too. The logs contain no passwords and no secrets.
 
+When a catalogue action ends, the window also writes one line with fixed fields to the log of the user, for
+example `ACTION-RESULT v1 sid=S-1-5-21-... id=D_Teams_Connection result=Failed exit=1 origin=User` (`result`:
+`Success`, `Failed` or `Cancelled` when the action did not start; `exit` = `-` without an exit code; `origin`:
+`User` or `AiSuggestion`). These lines are the history of the payload of the on-premises AI interface
+(`Sources\DiagnosticPayload.ps1`): it reads only lines of this pattern from the own folder (`SelfX_<date>.log`, last
+7 days) and only lines with the SID of the signed-in user. No name, message or path is in the line.
+
 **Retention:** Files older than `Log_Retention_Days` (default **90** days) are deleted:
 
 - The service deletes old logs in `Logs` once a day.
