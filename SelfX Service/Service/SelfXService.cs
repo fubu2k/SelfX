@@ -147,6 +147,13 @@ Notes:
                                               final path of its handle is exactly the expected path. A user could turn an empty folder into a
                                               junction in place while it was open, so that the entries listed and opened through it lay outside
                                               the root (delete as SYSTEM outside Windows\Temp). Such entries are kept and counted.
+    3.1.0    2026-11-28  fubu2k               Whitelist: every remediation of a script counts, not only the first (OtherSessions Block or TerminalServer
+                                              Hide of any entry applies, also together with a catalog action of the script); a script that the catalog
+                                              lists with Context User never runs as SYSTEM, also not as a remediation
+    3.1.0    2026-11-28  fubu2k               OtherSessions = Block also counts disconnected sessions of other users (WTSDisconnected): with fast
+                                              user switching on Windows 11 the session of the other user is disconnected, not active, so a normal
+                                              user could restart the device while another user still had open work. A disconnected session
+                                              without a user is skipped; an active session without a readable account still fails closed
     3.1.0    2026-11-28  fubu2k               When="NotOK" in the service: a normal user can start a repair that Health_Config.xml offers only while its
                                               check is not OK (and that is no System action of the catalog) only while the status cache of the last 60
                                               minutes lists that row as not OK (answer ERROR NotNeeded otherwise; administrators are not restricted).
@@ -266,7 +273,10 @@ namespace SelfX
         const int WtsUserName = 5;
         const int WtsDomainName = 7;
 
+        // WTS_CONNECTSTATE_CLASS (wtsapi32.h). A disconnected session is still signed in (fast user switching on Windows 11, a
+        // closed remote desktop window): its programs and open documents keep running.
         const int WtsActive = 0;
+        const int WtsDisconnected = 4;
 
         // Version data of the running Windows: the product type decides the mode (Client or TerminalServer, IsTerminalServer).
         // RtlGetVersion is not subject to the compatibility manifest like GetVersionEx and VerifyVersionInfo (deprecated since
@@ -1114,7 +1124,8 @@ namespace SelfX
             }
 
             // Disruptive actions (restart, network, disk check, updates): a normal user may not start them while another
-            // user has an active session. Elevated administrators are not restricted. Fail closed if sessions cannot be read.
+            // user is signed in (active or disconnected session). Elevated administrators are not restricted. Fail closed if
+            // sessions cannot be read.
             if (blockOtherSessions && !callerIsAdmin)
             {
                 int others = CountOtherUserSessions(callerSid, callerSession);
@@ -1523,37 +1534,59 @@ namespace SelfX
             }
 
             // scriptName is validated by ScriptNamePattern, so it contains no quotes.
+            // One script, one context: a script that any catalog entry lists with another context than System (User) never runs as
+            // SYSTEM, neither through a System entry nor as a remediation (fail closed; Test-Catalog.ps1 refuses such a catalog).
+            if (catalog.SelectSingleNode("//Action[normalize-space(Script)='" + scriptName + "' and normalize-space(Context)!='System']") != null) return false;
             XmlNode action = catalog.SelectSingleNode(
                 "//Action[normalize-space(Context)='System' and normalize-space(Script)='" + scriptName + "']");
-            if (action == null)
+
+            // All remediations of the script in Health_Config.xml. A script can be named by several remediations (Defender and
+            // Compliance) and also by a catalog action: the strictest setting of all entries applies, as for several catalog entries.
+            XmlNodeList remediations = null;
+            string healthConfig = GetConfigFilePath("Health_Config.xml");
+            if (File.Exists(healthConfig))
             {
-                string healthConfig = GetConfigFilePath("Health_Config.xml");
-                if (!File.Exists(healthConfig)) return false;
                 XmlDocument health = new XmlDocument();
                 health.XmlResolver = null;
                 using (XmlReader reader = XmlReader.Create(healthConfig, settings)) { health.Load(reader); }
-                XmlNode remediation = health.SelectSingleNode("/HealthConfig/Remediations/Remediation[@Script='" + scriptName + "']");
-                if (remediation == null) return false;
-                XmlAttribute remediationSessions = remediation.Attributes["OtherSessions"];
-                blockOtherSessions = remediationSessions != null && remediationSessions.Value.Trim() == "Block";
-                XmlAttribute remediationTerminalServer = remediation.Attributes["TerminalServer"];
-                hideOnTerminalServer = remediationTerminalServer == null || remediationTerminalServer.Value.Trim() != "Show";
-                // Optional TimeoutSeconds attribute (long repairs such as installing updates), bounded like catalog actions.
-                XmlAttribute remediationTimeout = remediation.Attributes["TimeoutSeconds"];
+                remediations = health.SelectNodes("/HealthConfig/Remediations/Remediation[@Script='" + scriptName + "']");
+            }
+            int remediationCount = remediations == null ? 0 : remediations.Count;
+            if (action == null && remediationCount == 0) return false;
+
+            bool remediationBlock = false;
+            bool remediationHide = false;
+            int remediationTimeoutSeconds = 0;
+            for (int i = 0; i < remediationCount; i++)
+            {
+                XmlElement remediation = remediations[i] as XmlElement;
+                if (remediation == null) { remediationHide = true; remediationBlock = true; continue; }
+                if (remediation.GetAttribute("OtherSessions").Trim() == "Block") remediationBlock = true;
+                if (!remediation.HasAttribute("TerminalServer") || remediation.GetAttribute("TerminalServer").Trim() != "Show") remediationHide = true;
+                // Optional TimeoutSeconds attribute (long repairs such as installing updates), bounded like catalog actions; the first
+                // valid value counts (Test-Catalog.ps1 checks the range).
                 int remediationConfigured;
-                if (remediationTimeout != null && int.TryParse(remediationTimeout.Value.Trim(), out remediationConfigured) && remediationConfigured > 0)
+                if (remediationTimeoutSeconds == 0 && int.TryParse(remediation.GetAttribute("TimeoutSeconds").Trim(), out remediationConfigured) && remediationConfigured > 0)
                 {
-                    timeoutSeconds = Math.Min(remediationConfigured, MaxTimeoutSeconds);
+                    remediationTimeoutSeconds = Math.Min(remediationConfigured, MaxTimeoutSeconds);
                 }
+            }
+
+            if (action == null)
+            {
+                blockOtherSessions = remediationBlock;
+                hideOnTerminalServer = remediationHide;
+                if (remediationTimeoutSeconds > 0) timeoutSeconds = remediationTimeoutSeconds;
                 return true;
             }
 
-            // A script can have several catalog entries: Block applies when any System entry of the script says Block.
-            blockOtherSessions = catalog.SelectSingleNode(
+            // A script can have several catalog entries: Block applies when any System entry of the script (or any remediation of it)
+            // says Block.
+            blockOtherSessions = remediationBlock || catalog.SelectSingleNode(
                 "//Action[normalize-space(Context)='System' and normalize-space(Script)='" + scriptName + "' and normalize-space(OtherSessions)='Block']") != null;
             // Hide when any System entry of the script is not classified Show by exactly one element (one script, one classification;
             // Test-Catalog.ps1 checks it). A second TerminalServer element must not turn a Hide into the Show of the first one.
-            hideOnTerminalServer = catalog.SelectSingleNode(
+            hideOnTerminalServer = remediationHide || catalog.SelectSingleNode(
                 "//Action[normalize-space(Context)='System' and normalize-space(Script)='" + scriptName + "' and not(count(TerminalServer)=1 and normalize-space(TerminalServer)='Show')]") != null;
 
             XmlNode timeoutNode = action.SelectSingleNode("TimeoutSeconds");
@@ -1688,8 +1721,8 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Number of ACTIVE sessions of other users (not the caller's session, not session 0, not another session of the
-        /// caller's own account). The accounts are compared by DOMAIN\user as Windows reports it for the sessions, so no
+        /// Number of signed-in sessions of other users, active or disconnected (not the caller's session, not session 0, not
+        /// another session of the caller's own account). The accounts are compared by DOMAIN\user as Windows reports it for the sessions, so no
         /// account lookup and no privilege beyond the service's normal rights is needed (works for local, domain and
         /// Entra ID accounts alike). Returns -1 when the sessions cannot be determined, so that the caller fails closed.
         /// </summary>
@@ -1703,20 +1736,44 @@ namespace SelfX
             if (!WTSEnumerateSessions(IntPtr.Zero, 0, 1, out info, out count)) return -1;
             try
             {
-                int others = 0;
+                List<int> states = new List<int>();
+                List<string> accounts = new List<string>();
                 int size = Marshal.SizeOf(typeof(WtsSessionInfo));
                 for (int i = 0; i < count; i++)
                 {
                     WtsSessionInfo session = (WtsSessionInfo)Marshal.PtrToStructure(new IntPtr(info.ToInt64() + (long)i * size), typeof(WtsSessionInfo));
-                    if (session.State != WtsActive || session.SessionId == 0 || session.SessionId == callerSession) continue;
-                    string account = GetSessionAccount(session.SessionId);
-                    if (account == null) return -1;
-                    if (!string.Equals(account, callerAccount, StringComparison.OrdinalIgnoreCase)) others++;
+                    if (session.SessionId == 0 || session.SessionId == callerSession) continue;
+                    if (session.State != WtsActive && session.State != WtsDisconnected) continue;
+                    states.Add(session.State);
+                    accounts.Add(GetSessionAccount(session.SessionId));
                 }
-                return others;
+                return CountOtherAccounts(states.ToArray(), accounts.ToArray(), callerAccount);
             }
             catch { return -1; }
             finally { WTSFreeMemory(info); }
+        }
+
+        /// <summary>
+        /// The counting rule of CountOtherUserSessions, without Windows calls (tested by Test-ServicePipe.ps1): the sessions other
+        /// than the caller's and session 0, with their state and DOMAIN\user (null or empty = not readable or no user). An active session
+        /// without a readable account fails closed (-1); a disconnected session without a user (the sign-in screen of a closed
+        /// remote desktop connection) holds no user's work and is skipped. Other states (listener, idle) are not counted.
+        /// </summary>
+        static int CountOtherAccounts(int[] states, string[] accounts, string callerAccount)
+        {
+            if (states == null || accounts == null || states.Length != accounts.Length || string.IsNullOrEmpty(callerAccount)) return -1;
+            int others = 0;
+            for (int i = 0; i < states.Length; i++)
+            {
+                if (states[i] != WtsActive && states[i] != WtsDisconnected) continue;
+                if (string.IsNullOrEmpty(accounts[i]))
+                {
+                    if (states[i] == WtsActive) return -1;
+                    continue;
+                }
+                if (!string.Equals(accounts[i], callerAccount, StringComparison.OrdinalIgnoreCase)) others++;
+            }
+            return others;
         }
 
         // The two lists written at package build (tools\SelfXPackage.Common.ps1): code (same for every company) and configuration.

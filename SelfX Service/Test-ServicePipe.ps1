@@ -65,6 +65,11 @@
                                               TerminalServer, missing remediation, other sessions, the shared pause with RUN; SELFX_APP_ID only for the app
                                               of the service (an inherited value is removed); event 4014 (fields, only on a change, invalid ID or code not
                                               written, rate limit).
+    3.1.0    2026-11-28  fubu2k               Whitelist: every remediation of a script counts (Block or Hide of a second entry), a remediation together
+                                              with a catalog action of the script (Block of the remediation), and a User action that is also named as a
+                                              remediation is refused.
+    3.1.0    2026-11-28  fubu2k               OtherSessions: the counting rule (CountOtherAccounts) counts disconnected sessions of other users (fast user
+                                              switching), skips a disconnected session without a user and fails closed for an active session without one.
     3.1.0    2026-11-28  fubu2k               When="NotOK" in the service (status rows, cache age, broken cache, administrators, catalog actions, two
                                               remediations of one script) and HEALTH from a status cache of the last 60 seconds.
 #>
@@ -976,6 +981,32 @@ if ($countMethod) {
 	$result = $countMethod.Invoke($null, @('S-1-5-21-1-2-3-1001', $own))
 	Assert-True ($result -ge -1) "N5: the check for the own session returns a number (got $result)"
 }
+# OtherSessions counts signed-in sessions of other users, active (0) or disconnected (4, fast user switching): the counting rule
+# without Windows calls. Each case: states, accounts (null = no readable user), expected result.
+$countRule = [SelfX.SelfXService].GetMethod('CountOtherAccounts', [Reflection.BindingFlags]'NonPublic,Static')
+Assert-True ($null -ne $countRule) 'OtherSessions: the service has the counting rule'
+if ($countRule) {
+	$caller = 'CONTOSO\alice'
+	foreach ($case in @(
+		@(@(), @(), 0, 'no other session'),
+		@(@(0), @('CONTOSO\bob'), 1, 'another user, active session'),
+		@(@(4), @('CONTOSO\bob'), 1, 'another user, disconnected session (fast user switching)'),
+		@(@(4, 0), @('CONTOSO\bob', 'CONTOSO\carol'), 2, 'two other users'),
+		@(@(4), @('contoso\ALICE'), 0, 'a second, disconnected session of the caller'),
+		@(@(0), @('CONTOSO\alice'), 0, 'a second, active session of the caller'),
+		@(@(4), @($null), 0, 'a disconnected session without a user'),
+		@(@(0), @($null), -1, 'an active session without a readable user fails closed'),
+		@(@(6), @('CONTOSO\bob'), 0, 'a listener session is not counted'),
+		@(@(5, 1), @('CONTOSO\bob', 'CONTOSO\bob'), 0, 'idle and connected sessions are not counted'))) {
+		$states = [int[]]@($case[0])
+		$accounts = [string[]]@($case[1])
+		$result = $countRule.Invoke($null, [object[]]@($states, $accounts, $caller))
+		Assert-True ($result -eq $case[2]) "OtherSessions: $($case[3]) = $($case[2]) (got $result)"
+	}
+	Assert-True ($countRule.Invoke($null, [object[]]@([int[]]@(0), [string[]]@(), $caller)) -eq -1) 'OtherSessions: lists of different length fail closed'
+	Assert-True ($countRule.Invoke($null, [object[]]@([int[]]@(), [string[]]@(), '')) -eq -1) 'OtherSessions: no caller account fails closed'
+}
+Assert-True ($sourceText -match 'session\.State != WtsActive && session\.State != WtsDisconnected') 'OtherSessions: the enumeration keeps active and disconnected sessions'
 
 # --- Mode (from Windows): TerminalServer refuses actions that are not classified Show, for every caller ---------------------------
 # A test instance gets its code, configuration and catalogue folders set to a test folder; ProcessRequest is called directly. The mode
@@ -1014,6 +1045,7 @@ $envApp = Join-Path $envRoot 'App'
 $envConfig = Join-Path $envRoot 'Config'
 New-Item -ItemType Directory -Path (Join-Path $envApp 'Scripts_to_run'), $envConfig -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $envApp 'Scripts_to_run\Ts_Block.ps1') -Value 'exit 0'
+foreach ($name in 'Ts_RemTwo.ps1', 'Ts_UserRem.ps1', 'Ts_CatRem.ps1') { Set-Content -LiteralPath (Join-Path $envApp "Scripts_to_run\$name") -Value 'exit 0' }
 Set-Content -LiteralPath (Join-Path $envConfig 'Issues_List.xml') -Value @'
 <Actions><Quick_Solution>
 <Action Id="S_Hide"><Script>Ts_Hide.ps1</Script><Context>System</Context><TerminalServer>Hide</TerminalServer></Action>
@@ -1025,6 +1057,8 @@ Set-Content -LiteralPath (Join-Path $envConfig 'Issues_List.xml') -Value @'
 <Action Id="S_Mixed2"><Script>Ts_Mixed.ps1</Script><Context>System</Context><TerminalServer>Hide</TerminalServer></Action>
 <Action Id="S_Block"><Script>Ts_Block.ps1</Script><Context>System</Context><OtherSessions>Block</OtherSessions><TerminalServer>Show</TerminalServer></Action>
 <Action Id="U_User"><Script>Ts_User.ps1</Script><Context>User</Context><TerminalServer>Show</TerminalServer></Action>
+<Action Id="U_UserRem"><Script>Ts_UserRem.ps1</Script><Context>User</Context><TerminalServer>Show</TerminalServer></Action>
+<Action Id="S_CatRem"><Script>Ts_CatRem.ps1</Script><Context>System</Context><TerminalServer>Show</TerminalServer></Action>
 </Quick_Solution></Actions>
 '@
 Set-Content -LiteralPath (Join-Path $envConfig 'Health_Config.xml') -Value @'
@@ -1032,6 +1066,10 @@ Set-Content -LiteralPath (Join-Path $envConfig 'Health_Config.xml') -Value @'
 <Remediation Id="Disk" Script="Ts_RemHide.ps1" TerminalServer="Hide" />
 <Remediation Id="Updates" Script="Ts_RemShow.ps1" TerminalServer="Show" />
 <Remediation Id="Defender" Script="Ts_RemNone.ps1" />
+<Remediation Id="Two1" Script="Ts_RemTwo.ps1" TerminalServer="Show" />
+<Remediation Id="Two2" Script="Ts_RemTwo.ps1" OtherSessions="Block" TerminalServer="Hide" />
+<Remediation Id="UserRem" Script="Ts_UserRem.ps1" TerminalServer="Show" />
+<Remediation Id="CatRem" Script="Ts_CatRem.ps1" OtherSessions="Block" TerminalServer="Show" />
 </Remediations></HealthConfig>
 '@
 $envService = New-Object SelfX.SelfXService(('SelfX.EnvTest.' + [guid]::NewGuid().ToString('N')), $logDirectory)
@@ -1061,7 +1099,11 @@ foreach ($case in @(
 	@('Ts_RemShow.ps1', $false, 'ERROR Script not found', 'a remediation classified Show passes the check'),
 	@('Ts_User.ps1', $false, 'ERROR Action is not allowed', 'a User action is still not a System action'),
 	@('Unknown.ps1', $false, 'ERROR Action is not allowed', 'an unknown script is still refused by the whitelist'),
-	@('Ts_Block.ps1', $false, 'ERROR OtherSessions', 'the check of other sessions still applies (unknown session = fail closed)'))) {
+	@('Ts_Block.ps1', $false, 'ERROR OtherSessions', 'the check of other sessions still applies (unknown session = fail closed)'),
+	@('Ts_RemTwo.ps1', $false, 'ERROR TerminalServer', 'a second remediation of the script classified Hide is refused'),
+	@('Ts_UserRem.ps1', $false, 'ERROR Action is not allowed', 'a User action that is also named as a remediation is refused'),
+	@('Ts_UserRem.ps1', $true, 'ERROR Action is not allowed', 'a User action that is also named as a remediation is refused for an administrator too'),
+	@('Ts_CatRem.ps1', $false, 'ERROR OtherSessions', 'Block of a remediation applies to the catalog action of the same script'))) {
 	$answer = Invoke-EnvRequest $case[0] $case[1]
 	Assert-True ($answer -ceq $case[2]) "Mode TerminalServer: $($case[3]) ($($case[0]): '$answer')"
 }
@@ -1069,7 +1111,8 @@ foreach ($case in @(
 Set-EnvTerminalServer $false
 foreach ($config in @(@('<GUI_Config><Environment_Mode>TerminalServer</Environment_Mode></GUI_Config>', 'an old Environment_Mode TerminalServer'), @('<GUI_Config />', 'no Environment_Mode'), @('<GUI_Config><Environment_Mode>Client', 'an unreadable Tool_Config.xml'))) {
 	Set-EnvConfig $config[0]
-	foreach ($case in @(@('Ts_Hide.ps1', 'ERROR Script not found'), @('Ts_None.ps1', 'ERROR Script not found'), @('Ts_RemHide.ps1', 'ERROR Script not found'), @('Ts_Block.ps1', 'ERROR OtherSessions'), @('Ts_User.ps1', 'ERROR Action is not allowed'))) {
+	foreach ($case in @(@('Ts_Hide.ps1', 'ERROR Script not found'), @('Ts_None.ps1', 'ERROR Script not found'), @('Ts_RemHide.ps1', 'ERROR Script not found'), @('Ts_Block.ps1', 'ERROR OtherSessions'), @('Ts_User.ps1', 'ERROR Action is not allowed'),
+			@('Ts_RemTwo.ps1', 'ERROR OtherSessions'), @('Ts_UserRem.ps1', 'ERROR Action is not allowed'), @('Ts_CatRem.ps1', 'ERROR OtherSessions'))) {
 		$answer = Invoke-EnvRequest $case[0]
 		Assert-True ($answer -ceq $case[1]) "Mode Client with $($config[1]): $($case[0]) gives '$($case[1])' (got '$answer')"
 	}
