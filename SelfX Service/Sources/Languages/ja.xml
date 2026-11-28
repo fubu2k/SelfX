@@ -194,6 +194,10 @@ SelfX が {1} に収集した {0} のデバイス ログを添付します。
 		<Support_Website_Button>開く</Support_Website_Button>
 		<Support_Mail_Button>メールを書く</Support_Mail_Button>
 		<Support_None_Text>連絡先が設定されていません。IT 部門にお問い合わせください。</Support_None_Text>
+		<Support_Responsible_Text>担当のサポート: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>{0} 自体の問題</Support_SelfX_Label>
+		<Provider_Text>提供元: {0}</Provider_Text>
+		<Provider_Button>Web サイトを開く</Provider_Button>
 		<Service_Short_Running>SelfX サービス実行中</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX サービス利用不可</Service_Short_Unavailable>
 		<Ticket_Row_Label>問題を報告する</Ticket_Row_Label>

@@ -30,6 +30,9 @@
     2.8.7    2026-11-22  fubu2k               Recipient and Cc can be set per device in the registry (TicketMail, TicketCc)
     3.1.0    2026-11-28  fubu2k               Get-SelfXSupportContact: on a terminal server TerminalServer_Support_Mail is the support e-mail and
                                               the ticket recipient; the ticket routing is not used there
+    3.1.0    2026-11-28  fubu2k               Get-SelfXHelpContact: the help window and the device logs e-mail use the address of the own
+                                              support unit (same routing as the ticket, only with the ticket on, only on Windows 11); Phone and
+                                              Hours of the unit
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -97,7 +100,7 @@ function Get-SelfXTicketTarget {
         $DeviceValues = (Get-SelfXTicketDeviceValues)
     )
     $target = [pscustomobject]@{
-        To = $DefaultMail; Cc = ''; Unit = ''; GroupTag = $DeviceValues.GroupTag; Category = $DeviceValues.Category; Source = 'Default'
+        To = $DefaultMail; Cc = ''; Unit = ''; Phone = ''; Hours = ''; GroupTag = $DeviceValues.GroupTag; Category = $DeviceValues.Category; Source = 'Default'
     }
     if ($DeviceValues.Mail) {
         $target.To = $DeviceValues.Mail; $target.Cc = $DeviceValues.Cc; $target.Source = 'Registry'
@@ -105,9 +108,49 @@ function Get-SelfXTicketTarget {
     }
     if ($Config) {
         $resolved = Resolve-SelfXTicketUnit -Config $Config -GroupTag $DeviceValues.GroupTag -Category $DeviceValues.Category -OU $DeviceValues.OU
-        if ($resolved) { $target.To = $resolved.Mail; $target.Cc = $resolved.Cc; $target.Unit = $resolved.Unit; $target.Source = $resolved.Source }
+        if ($resolved) {
+            $target.To = $resolved.Mail; $target.Cc = $resolved.Cc; $target.Unit = $resolved.Unit; $target.Source = $resolved.Source
+            $target.Phone = "$($resolved.Phone)"; $target.Hours = "$($resolved.Hours)"
+        }
     }
     return $target
+}
+
+function Get-SelfXHelpContact {
+    # Contact of the help window and recipient of the device logs e-mail. Values only from the configuration and HKLM, nothing from the user.
+    #  - Routing (Contact.UseRouting, i.e. Windows 11, and the ticket on): the same routing as the ticket (Get-SelfXTicketTarget: address of
+    #    the device in the registry, then the rules of Ticket_Config.xml). When it finds a unit or an address of the device (Source is not
+    #    Default), that is the address of the own organization: Mail, and Phone and Hours of the unit (empty = not shown). Support_Mail is
+    #    then only SelfXMail ("problems with SelfX itself"), unless it is the same address.
+    #  - Otherwise (no match, ticket off, terminal server): Mail = SupportMail of the contact, the global Phone and Hours; no SelfXMail.
+    # ReportMail is the recipient of the device logs e-mail: the address of the organization, otherwise SupportMail.
+    # Needs Get-SelfXTicketTarget (this file) and Test-SelfXTicketAddress (TicketMail.ps1).
+    param(
+        [Parameter(Mandatory = $true)]$Contact,
+        [bool]$TicketAvailable,
+        $Routing,
+        $DeviceValues,
+        [AllowNull()][AllowEmptyString()][string]$Phone,
+        [AllowNull()][AllowEmptyString()][string]$Hours
+    )
+    $support = "$($Contact.SupportMail)".Trim()
+    $result = [pscustomobject]@{
+        Organization = $false; Unit = ''; Source = 'Default'; Mail = $support; Phone = "$Phone".Trim(); Hours = "$Hours".Trim()
+        SelfXMail = ''; ReportMail = $support
+    }
+    if (-not ($TicketAvailable -and $Contact.UseRouting -eq $true)) { return $result }
+    if ($null -eq $DeviceValues) { $DeviceValues = Get-SelfXTicketDeviceValues }
+    $target = Get-SelfXTicketTarget -DefaultMail "$($Contact.TicketMail)" -Config $Routing -DeviceValues $DeviceValues
+    if ($target.Source -ceq 'Default' -or -not (Test-SelfXTicketAddress $target.To)) { return $result }
+    $result.Organization = $true
+    $result.Unit = "$($target.Unit)"
+    $result.Source = "$($target.Source)"
+    $result.Mail = $target.To
+    $result.Phone = "$($target.Phone)"
+    $result.Hours = "$($target.Hours)"
+    $result.ReportMail = $target.To
+    if ($support -and $support -ine $target.To) { $result.SelfXMail = $support }
+    return $result
 }
 
 function Save-SelfXTicketAttachment {

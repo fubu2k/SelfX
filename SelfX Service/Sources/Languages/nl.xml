@@ -194,6 +194,10 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Support_Website_Button>Openen</Support_Website_Button>
 		<Support_Mail_Button>E-mail schrijven</Support_Mail_Button>
 		<Support_None_Text>Er zijn geen contactgegevens ingesteld. Neem contact op met uw IT-afdeling.</Support_None_Text>
+		<Support_Responsible_Text>Uw supportteam: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Problemen met {0} zelf</Support_SelfX_Label>
+		<Provider_Text>Aangeboden door {0}</Provider_Text>
+		<Provider_Button>Website openen</Provider_Button>
 		<Service_Short_Running>SelfX-service actief</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX-service niet beschikbaar</Service_Short_Unavailable>
 		<Ticket_Row_Label>Een probleem melden</Ticket_Row_Label>

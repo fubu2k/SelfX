@@ -194,6 +194,10 @@ Description du problème :</Report_Mail_Body>
 		<Support_Website_Button>Ouvrir</Support_Website_Button>
 		<Support_Mail_Button>Écrire un e-mail</Support_Mail_Button>
 		<Support_None_Text>Aucune coordonnée n’est configurée. Veuillez contacter votre service informatique.</Support_None_Text>
+		<Support_Responsible_Text>Votre support : {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Problèmes avec {0} lui-même</Support_SelfX_Label>
+		<Provider_Text>Fourni par {0}</Provider_Text>
+		<Provider_Button>Ouvrir le site web</Provider_Button>
 		<Service_Short_Running>Service SelfX actif</Service_Short_Running>
 		<Service_Short_Unavailable>Service SelfX indisponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Signaler un problème</Ticket_Row_Label>

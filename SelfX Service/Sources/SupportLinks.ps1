@@ -21,7 +21,7 @@
     Name    : SupportLinks.ps1
     Package : SelfX Service
     Context : Dot-sourced by Self_X.ps1 (user context); also loaded by Test-SupportLinks.ps1
-    Version : 2.8.26
+    Version : 3.1.0
 
     History:
     Version  Date        Author               Change
@@ -29,6 +29,8 @@
     2.8.0    2026-11-23  fubu2k               Initial version.
     2.8.14   2026-11-23  fubu2k               Resolve-SelfXCatalogLink (links of catalogue actions with Context Link).
     2.8.26   2026-11-24  fubu2k               Get-SelfXWikiSettings (optional wiki button).
+    3.1.0    2026-11-28  fubu2k               Get-SelfXProviderSettings (publisher of the package: "Provided by" in the help and about windows);
+                                              a name with characters that change the reading direction or separate lines is not shown
 #>
 
 function Get-SelfXSafeUri {
@@ -88,5 +90,31 @@ function Get-SelfXWikiSettings {
 	$result.Available = $true
 	$result.Uri = $uri
 	$result.Name = $text
+	return $result
+}
+
+function Get-SelfXProviderSettings {
+	# Publisher of the package (Provider_Name, Provider_Url of Tool_Config.xml) for the line "Provided by {0}" in the help and about windows.
+	# Name: no control characters and no characters that change the reading direction, at most 60 characters; such a name is not shown (a typing mistake or a manipulated
+	# file must not change the layout), a longer name is shortened. Url: optional, https only (ConvertTo-SelfXSupportWebUri); an invalid
+	# address is ignored, the name stays. Result: Available (a name is set), Name, Uri ($null without a valid address) and Warnings (for the log).
+	param($Name, $Url)
+	$warnings = New-Object System.Collections.Generic.List[string]
+	$result = [pscustomobject]@{ Available = $false; Name = ''; Uri = $null; Warnings = $warnings }
+	$text = "$Name".Trim()
+	$address = "$Url".Trim()
+	if (-not $text) {
+		if ($address) { $warnings.Add('Provider_Url is ignored: Provider_Name is empty.') }
+		return $result
+	}
+	# Control characters, marks and embeddings that change the reading direction, line separators (same set as the greeting, UserName.ps1).
+	if ($text -match '[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]') { $warnings.Add('Provider_Name contains control or text direction characters: the publisher is not shown.'); return $result }
+	if ($text.Length -gt 60) { $text = $text.Substring(0, 60).Trim(); $warnings.Add('Provider_Name is longer than 60 characters and was shortened.') }
+	$result.Available = $true
+	$result.Name = $text
+	if ($address) {
+		$uri = ConvertTo-SelfXSupportWebUri $address
+		if ($uri) { $result.Uri = $uri } else { $warnings.Add('Provider_Url is not a valid https address: the publisher is shown without a link.') }
+	}
 	return $result
 }

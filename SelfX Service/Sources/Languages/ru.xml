@@ -194,6 +194,10 @@
 		<Support_Website_Button>Открыть</Support_Website_Button>
 		<Support_Mail_Button>Написать письмо</Support_Mail_Button>
 		<Support_None_Text>Контактные данные не настроены. Обратитесь в ИТ-отдел.</Support_None_Text>
+		<Support_Responsible_Text>Ваша служба поддержки: {0}</Support_Responsible_Text>
+		<Support_SelfX_Label>Проблемы с самим {0}</Support_SelfX_Label>
+		<Provider_Text>Предоставлено: {0}</Provider_Text>
+		<Provider_Button>Открыть сайт</Provider_Button>
 		<Service_Short_Running>Служба SelfX работает</Service_Short_Running>
 		<Service_Short_Unavailable>Служба SelfX недоступна</Service_Short_Unavailable>
 		<Ticket_Row_Label>Сообщить о проблеме</Ticket_Row_Label>
