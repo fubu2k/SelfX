@@ -29,6 +29,7 @@
                                               also while folders are swapped for junctions; fixed folder names only; wrong arguments refused.
     3.1.0    2026-11-28  fubu2k               Race 9: empty folders are turned into junctions in place (FSCTL_SET_REPARSE_POINT on the open
                                               folder, no rename) while /removetree: and /cleanold: run; the outside folder must stay intact.
+    3.1.0    2026-11-28  fubu2k               Static checks of the relative open (listing through the folder handle, NtCreateFile with RootDirectory).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -426,8 +427,13 @@ public static class SelfXTestReparse
 
 	# The helper source checks every child handle (static check; the race above is probabilistic).
 	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService.cs') -Raw
-	Assert-Equal ([regex]::Matches($serviceSource, 'OpenExact\(').Count) 4 'in-place race: RemoveEntry, CleanFolder and CleanOld open children with OpenExact'
-	Assert-Equal ([regex]::Matches($serviceSource, '(?m)^\s+using \(SafeFileHandle handle = Open\((child|path),').Count) 0 'in-place race: no child is opened without the final path check'
+	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
+	$safeTree = $safeTree.Substring(0, $safeTree.IndexOf('internal static class SelfXTrust'))
+	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 4 'in-place race: RemoveEntry, CleanFolder and CleanOld open children with OpenChild'
+	Assert-Equal ([regex]::Matches($safeTree, '(?m)^\s+using \(SafeFileHandle handle = Open\((child|path),').Count) 0 'in-place race: no child is opened by its path'
+	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|DirectoryInfo') $false 'relative open: no folder is listed by its path'
+	Assert-Equal ($safeTree.Contains('RootDirectory = folder.DangerousGetHandle()') -and $safeTree.Contains('FILE_OPEN_REPARSE_POINT_OPTION') -and $safeTree.Contains('FileFullDirectoryRestartInfo')) $true 'relative open: entries are listed through the folder handle and opened relative to it without following a link'
+	Assert-Equal ($safeTree.Contains('if (handle.IsInvalid || PathMatches(handle, path)) return handle;')) $true 'relative open: the final path check stays as a second guard'
 
 } finally {
 	Get-ChildItem -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | ForEach-Object { Remove-TestJunction $_.FullName }
