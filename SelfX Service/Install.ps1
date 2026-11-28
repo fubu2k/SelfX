@@ -318,7 +318,7 @@ function Test-SelfXListPlacement {
 	# script of the project or image can be moved into the list that the company writes.
 	param([string]$Name, [string]$List)
 	If($Name -notmatch '^[A-Za-z0-9_][A-Za-z0-9_ .()\-]*(/[A-Za-z0-9_][A-Za-z0-9_ .()\-]*)*$' -or $Name -match '(^|/)\.\.?(/|$)') { return $false }
-	$ConfigFiles = @('Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
+	$ConfigFiles = @('Assist_Config.xml', 'Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
 	$IsConfigFile = ($ConfigFiles -contains $Name) -or ($Name -match '^Branding/.+')
 	# Nothing below Texts may be in the code list; the configuration list accepts only Texts/<culture>.xml (below).
 	If($List -eq 'Code') { return (-not ($IsConfigFile -or ($Name -match '^Texts/.+'))) }

@@ -56,6 +56,7 @@
                                               such repairs are never part of "Fix all problems"
     3.1.0    2026-11-27  fubu2k               Environment_Mode TerminalServer (Tool_Config.xml): actions and repairs not classified TerminalServer Show are not
                                               shown (SelfXEnvironment.ps1); a refusal of the service (ERROR TerminalServer) has its own message
+    3.1.0    2026-11-28  fubu2k               Assist_Config.xml and Ai_EntryMode are read (AssistPolicy.ps1); Copilot availability comes from Get-SelfXAiAvailability (no change in behaviour)
     3.1.0    2026-11-28  fubu2k               TerminalServer_Health (Off or AdminOnly): page Device status only when the user may see it; system information,
                                               ticket and text for Copilot without rows of the class Server for normal users and without the
                                               kinds of connection (Get-SelfXViewScope)
@@ -182,6 +183,8 @@ $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\Su
 # Payload of the on-premises AI interface (functions only; nothing is sent, the history line is written by Write-SelfXActionRecord)
 . "$Current_Folder\DiagnosticPayload.ps1"
 . "$Current_Folder\CopilotClipboard.ps1"
+# Settings and availability of the on-premises AI interface and of Copilot Chat (functions only; nothing connects, nothing is shown)
+. "$Current_Folder\AssistPolicy.ps1"
 # Logging of the window to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1)
 . "$Current_Folder\SelfXLog.ps1"
 Initialize-SelfXLog -Component 'SelfX'
@@ -364,13 +367,23 @@ $Wiki = Get-SelfXWikiSettings -Enabled (Get-SelfXText "Wiki_Enabled" "False") -U
 foreach($Wiki_Warning in $Wiki.Warnings) { Write-SelfXLog $Wiki_Warning 'Warning' }
 # Hand-over to Copilot Chat (off by default): only an https address from the configuration is opened, the user pastes the text
 $Copilot_Url = (Get-SelfXText "Copilot_Url" "https://copilot.cloud.microsoft").Trim()
-# Never on a terminal server (only mode Client): the text would describe a server for many users and carry its facts to Copilot Chat.
-$Copilot_Available = ((Get-SelfXText "Copilot_Enabled" "False") -eq 'True') -and (Test-SelfXCopilotUrl $Copilot_Url) -and ($Global:SelfX_Environment.Mode -ceq 'Client')
+# Availability from one place (AssistPolicy.ps1): never on a terminal server (only mode Client), the text would describe a server for many
+# users and carry its facts to Copilot Chat. TerminalServer_Copilot accepts only Off.
+$Copilot_State = Get-SelfXAiAvailability -Feature Copilot -Mode $Global:SelfX_Environment.Mode -CopilotEnabled (Get-SelfXText "Copilot_Enabled" "False") -CopilotUrl $Copilot_Url -TerminalServerCopilot (Get-SelfXText "TerminalServer_Copilot" "Off")
+$Copilot_Available = [bool]$Copilot_State.Available
+foreach($Copilot_Warning in $Copilot_State.Warnings) { Write-SelfXLog $Copilot_Warning 'Warning' }
 If((Get-SelfXText "Copilot_Enabled" "False") -eq 'True')
 	{
-		If($Global:SelfX_Environment.Mode -cne 'Client') { Write-SelfXLog 'Terminal server: Copilot Chat is not offered (Copilot_Enabled is ignored).' 'Warning' }
-		ElseIf(-not $Copilot_Available) { Write-SelfXLog 'Copilot_Url is not a valid https address: the Copilot Chat button is not shown.' 'Warning' }
+		If($Copilot_State.Reason -ceq 'TerminalServer') { Write-SelfXLog 'Terminal server: Copilot Chat is not offered (Copilot_Enabled is ignored).' 'Warning' }
+		ElseIf($Copilot_State.Reason -ceq 'Url') { Write-SelfXLog 'Copilot_Url is not a valid https address: the Copilot Chat button is not shown.' 'Warning' }
 	}
+# On-premises AI interface (Assist_Config.xml): settings only, SelfX does not connect to the AI service yet. One wrong value = off, the log names the setting.
+$Assist_Policy = Get-SelfXAssistPolicy -Path (Get-SelfXConfigPath -Name 'Assist_Config.xml' -CodeRoot $Current_Folder)
+foreach($Assist_Warning in $Assist_Policy.Warnings) { Write-SelfXLog $Assist_Warning 'Warning' }
+$Assist_State = Get-SelfXAiAvailability -Feature Assist -Mode $Global:SelfX_Environment.Mode -Policy $Assist_Policy
+$Assist_Available = [bool]$Assist_State.Available
+If($Assist_Policy.Reason -notin @('FileMissing', 'Disabled')) { If($Assist_Available) { Write-SelfXLog 'AI help (Assist_Config.xml): settings are valid.' } Else { Write-SelfXLog "AI help (Assist_Config.xml) is off: $($Assist_State.Reason)." 'Warning' } }
+$Ai_EntryMode = Get-SelfXAiEntryMode (Get-SelfXText "Ai_EntryMode" "Auto")
 $Copilot_Audience = If((Get-SelfXText "Copilot_Audience" "User") -eq 'Admin') { 'Admin' } Else { 'User' }
 $Copilot_AppNames = (Get-SelfXText "Copilot_Include_AppNames" "True") -eq 'True'
 # Optional: empty the clipboard after a time, if the text of this copy is still on it (off by default)

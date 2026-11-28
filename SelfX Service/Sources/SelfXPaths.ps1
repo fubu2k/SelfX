@@ -42,7 +42,7 @@
 #>
 
 # The settings files of SelfX (same list as Install.ps1, tools\SelfXPackage.Common.ps1 and SelfXService.cs).
-$Script:SelfXConfigFileNames = @('Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
+$Script:SelfXConfigFileNames = @('Assist_Config.xml', 'Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
 
 function Get-SelfXCodeRoot {
 	# The code folder: the folder of this file (App on a device, Sources in the repository), or the given folder.
