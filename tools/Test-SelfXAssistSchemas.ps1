@@ -15,7 +15,7 @@
         against its schema, both documents have the same examples (two requests, one result, one outcome);
       - negative cases: missing or false aiGenerated, unknown or missing answerSource, case-changed field names, invalid generator,
         Web source with scheme, path, port or credentials, too many sources, KnowledgeBase or Web without source, foreign fields,
-        too long texts, control characters, Pseudonymized with identity, Identified without identity, FailedAction without ID,
+        too long texts, control characters (C0, C1, line separators, direction marks), final line breaks, Pseudonymized with identity, Identified without identity, FailedAction without ID,
         duplicate or too many offered actions, outcome with free text;
       - documents: first sentence, placeholder IDs only from 0 and 1, host names only of contoso.com and Microsoft, links in
         docs\Configuration.md (both languages) and both changelogs;
@@ -276,6 +276,7 @@ $patternActionId = '^[A-Za-z0-9_.-]{1,64}$'
 $patternReference = '^[A-Za-z0-9_.-]{1,32}$'
 $patternHost = '^(?=.{1,253}$)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$'
 $patternGenerator = '^[\p{L}\p{N} ._:/()-]{1,60}$'
+$patternText = '^[^\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]*$'
 $patternGuid = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 function Get-SchemaAt {
     param($Schema, [string[]]$Path)
@@ -303,6 +304,13 @@ Assert ((Get-SchemaAt $in 'properties', 'catalog', 'properties', 'offeredActionI
 Assert ((Get-SchemaAt $in 'properties', 'catalog', 'properties', 'offeredActionIds', 'maxItems') -eq 100) 'at most 100 offered actions'
 Assert ((Get-SchemaAt $in 'properties', 'requestId', 'pattern') -ceq $patternGuid -and (Get-SchemaAt $out 'properties', 'analysisId', 'pattern') -ceq $patternGuid -and (Get-SchemaAt $outcome 'properties', 'analysisId', 'pattern') -ceq $patternGuid) 'requestId and analysisId are GUIDs'
 Assert ((@(Get-SchemaAt $in 'properties', 'dataMode', 'enum') -join ',') -ceq 'Pseudonymized,Identified') 'dataMode: Pseudonymized, Identified'
+$textFields = @(
+    @($out, @('properties', 'summary')), @($out, @('properties', 'steps', 'items')), @($out, @('properties', 'suggestedActions', 'items', 'properties', 'reason')),
+    @($out, @('properties', 'sources', 'items', 'oneOf', '0', 'properties', 'title')), @($out, @('properties', 'sources', 'items', 'oneOf', '1', 'properties', 'title')),
+    @($out, @('properties', 'ticketHint')), @($in, @('properties', 'problem', 'properties', 'description')),
+    @($in, @('properties', 'device', 'properties', 'health', 'items', 'properties', 'detail')), @($in, @('properties', 'device', 'properties', 'apps', 'items', 'properties', 'name')))
+$wrongText = @($textFields | Where-Object { (Get-SchemaAt $_[0] $_[1] | ForEach-Object { (Get-JsonMember $_ 'pattern').Value }) -cne $patternText })
+Assert ($wrongText.Count -eq 0) "every displayed text uses the text pattern without control and direction characters ($($wrongText.Count) different)"
 Assert ((@((Get-JsonMember $outcome 'properties').Value | ForEach-Object { Get-JsonMemberNames $_ }) -join ',') -ceq 'schemaVersion,analysisId,helped,executedActions,escalatedToTicket') 'the outcome has no field for free text or device data'
 
 # ---------------------------------------------------------------- examples of the documents
@@ -401,6 +409,14 @@ Test-ResultCase { param($v) $v.summary = 'S' * 601 } $false 'summary with 601 ch
 Test-ResultCase { param($v) $v.summary = "Line 1`r`nLine 2" } $false 'summary with a line break: refused'
 Test-ResultCase { param($v) $v.summary = "Text $([char]0x202E)txeT" } $false 'summary with a character that changes the reading direction: refused'
 Test-ResultCase { param($v) $v.summary = '' } $false 'empty summary: refused'
+Test-ResultCase { param($v) $v.summary = "Line 1$([char]0x85)Line 2" } $false 'summary with NEL (C1 line break): refused'
+Test-ResultCase { param($v) $v.summary = "Text $([char]0x200F)RLM" } $false 'summary with a right-to-left mark: refused'
+Test-ResultCase { param($v) $v.summary = "Line 1$([char]0x2028)Line 2" } $false 'summary with a line separator: refused'
+Test-ResultCase { param($v) $v.summary = "Text`n" } $false 'summary with a final line break: refused'
+Test-ResultCase { param($v) $v.sources[0].title = "Title$([char]0x9B)31m" } $false 'source title with a C1 control character: refused'
+Test-ResultCase { param($v) $v.suggestedActions[0].actionId = "Teams_Reset`n" } $false 'actionId with a final line break: refused'
+Test-ResultCase { param($v) $v.analysisId = "$($v.analysisId)`n" } $false 'analysisId with a final line break: refused'
+Test-ResultCase { param($v) $v.sources[1].reference = "learn.microsoft.com`n" } $false 'Web source with a final line break: refused'
 Test-ResultCase { param($v) Set-JsonMember $v 'steps' @('1', '2', '3', '4', '5', '6') } $false 'six steps: refused'
 Test-ResultCase { param($v) $v.steps[0] = 'S' * 201 } $false 'step with 201 characters: refused'
 Test-ResultCase { param($v) $v.ticketHint = 'T' * 501 } $false 'ticketHint with 501 characters: refused'

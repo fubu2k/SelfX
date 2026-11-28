@@ -163,7 +163,7 @@ Patterns (the same in the schema and in the check of SelfX):
 | `reference` with `KnowledgeBase` or `Document` | `^[A-Za-z0-9_.-]{1,32}$` |
 | `reference` with `Web` (host name only: no scheme, path, port or credentials) | `^(?=.{1,253}$)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$` |
 | `generator.service`, `generator.model` | `^[\p{L}\p{N} ._:/()-]{1,60}$` |
-| all texts | no control characters, no line or paragraph separators, no characters that change the reading direction |
+| all texts | no control characters (C0, DEL, C1), no line or paragraph separators, no characters that change the reading direction (marks, embeddings, overrides, isolates) |
 
 Example:
 
@@ -242,9 +242,11 @@ The gateway:
 - Every object has `additionalProperties` = `false`: the gateway MUST refuse unknown fields in the arguments.
 - Some limits cannot be written in JSON Schema. The gateway checks them itself: the size of 16 KB, that
   `suggestedActions` uses only IDs from `offeredActionIds`, one outcome per `analysisId`.
-- `maxLength` counts characters (Unicode code points). A pattern that ends in `$` matches also before a final line
-  break in some regex engines (.NET, Python). Control characters are excluded by the patterns anyway; still use a
-  validator that follows JSON Schema 2020-12.
+- `maxLength` counts characters (Unicode code points).
+- The patterns follow ECMA-262 (JSON Schema): `$` matches only at the end of the text, and `\p{L}` / `\p{N}` need
+  Unicode support. In .NET and Python `$` also matches before a final line break, so `Teams_Reset` followed by a line
+  break would pass a plain `Regex.IsMatch` or `re.search`. When the gateway checks a pattern itself, anchor the end
+  with `\z` (.NET) or `\Z` (Python), or use a full match, or use a validator that follows JSON Schema 2020-12.
 - `tools\Test-SelfXAssistSchemas.ps1` checks the files and the examples of this document.
 
 ## 3. Sign-in

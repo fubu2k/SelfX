@@ -37,12 +37,12 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 600,
-      "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$"
+      "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$"
     },
     "steps": {
       "type": "array",
       "maxItems": 5,
-      "items": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" }
+      "items": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" }
     },
     "suggestedActions": {
       "description": "At most three IDs from catalog.offeredActionIds of the request. SelfX shows the name of the action from its own catalogue, never a text of the gateway.",
@@ -54,12 +54,12 @@
         "required": ["actionId"],
         "properties": {
           "actionId": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
-          "reason": { "type": "string", "maxLength": 200, "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" }
+          "reason": { "type": "string", "maxLength": 200, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" }
         }
       }
     },
     "sources": {
-      "description": "Single sources of the answer. Text only: SelfX shows no link. A Web source is a host name only (no scheme, path, port or credentials).",
+      "description": "Single sources of the answer. Text only: SelfX shows no link. The reference of a Web source is a host name only (no scheme, path, port or credentials).",
       "type": "array",
       "maxItems": 5,
       "items": {
@@ -70,7 +70,7 @@
             "required": ["kind", "title", "reference"],
             "properties": {
               "kind": { "type": "string", "enum": ["KnowledgeBase", "Document"] },
-              "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" },
               "reference": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,32}$" }
             }
           },
@@ -80,7 +80,7 @@
             "required": ["kind", "title", "reference"],
             "properties": {
               "kind": { "type": "string", "const": "Web" },
-              "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" },
+              "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" },
               "reference": { "type": "string", "pattern": "^(?=.{1,253}$)[a-z0-9-]{1,63}(\\.[a-z0-9-]{1,63})+$" }
             }
           }
@@ -91,7 +91,7 @@
       "description": "true when the gateway recommends a ticket (for example after an invalid answer of the model).",
       "type": "boolean"
     },
-    "ticketHint": { "type": "string", "maxLength": 500, "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" },
+    "ticketHint": { "type": "string", "maxLength": 500, "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]*$" },
     "confidence": { "type": "string", "enum": ["Low", "Medium", "High"] }
   },
   "if": {

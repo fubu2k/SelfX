@@ -165,7 +165,7 @@ Muster (gleich im Schema und in der Prüfung von SelfX):
 | `reference` bei `KnowledgeBase` oder `Document` | `^[A-Za-z0-9_.-]{1,32}$` |
 | `reference` bei `Web` (nur Hostname: kein Schema, kein Pfad, kein Port, keine Zugangsdaten) | `^(?=.{1,253}$)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})+$` |
 | `generator.service`, `generator.model` | `^[\p{L}\p{N} ._:/()-]{1,60}$` |
-| alle Texte | keine Steuerzeichen, keine Zeilen- oder Absatztrenner, keine Zeichen, die die Leserichtung ändern |
+| alle Texte | keine Steuerzeichen (C0, DEL, C1), keine Zeilen- oder Absatztrenner, keine Zeichen, die die Leserichtung ändern (Marken, Einbettungen, Überschreibungen, Isolierungen) |
 
 Beispiel:
 
@@ -244,9 +244,12 @@ Das Gateway:
 - Jedes Objekt hat `additionalProperties` = `false`: Das Gateway MUSS unbekannte Felder in den Argumenten ablehnen.
 - Manche Grenzen lassen sich in JSON Schema nicht ausdrücken. Das Gateway prüft sie selbst: die Größe von 16 KB,
   dass `suggestedActions` nur IDs aus `offeredActionIds` nutzt, eine Rückmeldung je `analysisId`.
-- `maxLength` zählt Zeichen (Unicode-Codepunkte). Ein Muster, das auf `$` endet, passt in manchen Regex-Engines
-  (.NET, Python) auch vor einem letzten Zeilenumbruch. Steuerzeichen schließen die Muster ohnehin aus; nutzen Sie
-  trotzdem einen Validator, der JSON Schema 2020-12 umsetzt.
+- `maxLength` zählt Zeichen (Unicode-Codepunkte).
+- Die Muster folgen ECMA-262 (JSON Schema): `$` passt nur am Ende des Textes, und `\p{L}` / `\p{N}` brauchen
+  Unicode-Unterstützung. In .NET und Python passt `$` auch vor einem letzten Zeilenumbruch, sodass `Teams_Reset` mit
+  einem Zeilenumbruch dahinter ein einfaches `Regex.IsMatch` oder `re.search` bestehen würde. Prüft das Gateway ein
+  Muster selbst, verankern Sie das Ende mit `\z` (.NET) bzw. `\Z` (Python), nutzen Sie einen vollständigen Abgleich
+  oder einen Validator, der JSON Schema 2020-12 umsetzt.
 - `tools\Test-SelfXAssistSchemas.ps1` prüft die Dateien und die Beispiele dieses Dokuments.
 
 ## 3. Anmeldung
