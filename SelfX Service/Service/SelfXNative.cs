@@ -37,10 +37,13 @@
 */
 using System;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 
 namespace SelfX
 {
+    // Windows only: every call goes to a Windows system DLL.
+    [SupportedOSPlatform("windows")]
     public static class SelfXNative
     {
         // An AppUserModelID has at most 128 characters (Application User Model IDs, Microsoft Learn).
