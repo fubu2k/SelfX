@@ -49,6 +49,7 @@ Filesystem MCP server. Present but **never** to be used for this repository: `ho
 | Any change to a `.ps1` | `Windows-MCP` PowerShell | Run the tests of section 5 and PSScriptAnalyzer with `.github\PSScriptAnalyzerSettings.psd1`. |
 | Any change to `Service\*.cs` | `Windows-MCP` PowerShell, `microsoft-docs:microsoft-code-reference` | Verify every Windows / .NET API against the documentation first; then `tools\Build-SelfXBinaries.ps1`, `Test-ServicePipe.ps1`, `Test-SafeDelete.ps1`, `Test-InstallBinaries.ps1`. |
 | Question about .NET 10, named pipes, ACLs, signatures, AppLocker, WDAC, ASR, Intune, Autopilot | `Microsoft Learn` | Look it up; do not answer from memory. Name the source in the pull request when a design decision rests on it. |
+| New or updated package, third-party DLL or binary, SDK, library or interface of another vendor | `Microsoft Learn`, `Windows-MCP` PowerShell | Licence check of section 3.5 **before** the code uses it; result in the pull request. |
 | Change to the pipe protocol, the trust check, `Install.ps1`, `Uninstall.ps1`, file or registry rights | `claude-security:claude-security` on the diff (or `:threat-model`) | In addition to the tests, before the pull request. |
 | Pull request, issue, CI log | `gh api` after `add_repo` | Create a pull request with `gh api repos/fubu2k/SelfX/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`. Without access: write title and description into the chat and say that the pull request was not created. |
 | Tests | development PC only | Never run the PowerShell tests in the Linux cloud workspace: it has neither `pwsh` nor `dotnet`, and the code is Windows-only. |
@@ -81,7 +82,6 @@ OneDrive, Outlook, Intune, Windows Update, network) and send device logs to the 
 | Window `Sources\Self_X.ps1`, status icon `Sources\SelfX_Tray.ps1` | PowerShell 7 + plain WPF, no third-party assemblies | signed-in user |
 | Service `Service\SelfXService.cs` (`SelfXService.exe`) | C# / .NET 10, self-contained | LocalSystem |
 | Starter `Service\SelfXLauncher.cs` (`SelfX.exe`), `SelfXSessionStarter.cs`, `SelfXWinRT.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs` | C# / .NET 10 (session starter: netstandard2.0) | user / installer |
-| MCP client of the AI help `Service\SelfXAssist.cs` (`App\Assist\SelfX.Assist.exe`), started by the window through `Sources\AssistHelper.ps1` | C# / .NET 10, self-contained, packages `ModelContextProtocol.Core` and `Microsoft.Extensions.Http` (lock file) | signed-in user (never started by the service) |
 | Action and check scripts `Sources\Scripts_to_run`, `Sources\HealthChecks` | PowerShell 7 | user or SYSTEM, per catalogue |
 | `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Scripts_to_run\Collect-DeviceLogs.ps1` | **Windows PowerShell 5.1** compatible (Intune and Autopilot start them there) | SYSTEM |
 | `tools\Intune\Detect-SelfXHealth.ps1` (detection script of Intune Remediations, uploaded by the administrator, not part of the package) | **Windows PowerShell 5.1**, plain ASCII, read only | SYSTEM (Intune Management Extension) |
@@ -95,12 +95,12 @@ installed catalogue and the files -> `pwsh.exe -File <script>.ps1` as SYSTEM. Pi
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 41 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files, `packages.lock.json` and the test program `SelfXAssistTests` of `SelfX.Assist.exe`), `Sources\` |
-| `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`, `AssistPolicy.ps1`, `AssistHelper.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Assist_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (33), `HealthChecks\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 37 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (33), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` |
 | `tools\` | Build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
-| `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with the owners Microsoft and ModelContextProtocol (exactly this list; the second is the account of the MCP C# SDK of `SelfX.Assist.exe`). Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
-| `docs\`, `docs\de\`, `docs\images\`, `docs\schemas\` | Installation, Configuration, Architecture, Guided-Setup, User-Manual, Assist-Gateway-Requirements (English; German in `docs\de`); JSON schemas of the AI gateway contract in `docs\schemas` |
+| `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with the owner Microsoft (exactly this value). Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
+| `docs\`, `docs\de\`, `docs\images\` | Installation, Configuration, Architecture, Guided-Setup, User-Manual (English; German in `docs\de`) |
 | `.github\` | `workflows\service-ci.yml`, `workflows\release.yml`, `CODEOWNERS`, `dependabot.yml`, `PSScriptAnalyzerSettings.psd1` |
 | `build\`, `.nuget-cache\` | Not in Git (build output) |
 
@@ -188,6 +188,22 @@ pull request. They are constants in `SelfXService.cs`:
 - GitHub Actions stay pinned to a full commit SHA, workflow tokens stay `contents: read` (in `release.yml` only the last
   step of the last job gets a token that can write releases), `persist-credentials: false`.
 
+**3.5 Third-party code, licences and signatures**
+- No third-party DLL in the package. The package ships only DLLs built from the sources of this repository; third-party
+  code is allowed only as an assembly embedded in the single-file programs (the .NET runtime and the packages of
+  `SelfXService.exe`). `Bin\WinRT` (Windows SDK projection) does not meet this rule and is to be removed; never add a
+  file to it. Prefer a direct call of a documented Windows API over a new package.
+- Licence check before any third-party package, library, SDK, binary or interface is used (also a new version or a
+  transitive package): name, version, owner or publisher, signature, licence and its source (licence file in the
+  package or the SPDX expression in the nuspec of a signed package), conditions (licence text, notice) and the result
+  in the pull request. A licence that is missing or unclear means the code is not used. The conditions are met in the
+  same pull request: `NOTICE.en.md` and `NOTICE.md` list every shipped third-party component with version and licence,
+  and the licence texts are delivered with the package.
+- Never re-sign a file that already has a valid signature of another signer (a Microsoft DLL, a vendor binary). The
+  signing paths (`tools\SelfXSigning.ps1`, the signature mode of the package wizard) sign only files of this
+  repository and must refuse such a file (fail closed). The check is still missing and comes together with the removal
+  of `Bin\WinRT`; until then never sign a file of `Bin\WinRT`, and never work around the check once it exists.
+
 State in every pull request that touches section 3: attack surface, rights context, misuse scenarios, the
 countermeasures, remaining risks and the tests.
 
@@ -209,7 +225,7 @@ A new health check or remediation: the same, with `Health_Config.xml` instead of
 
 **4.2 C# and NuGet**
 - Versions are fixed in the `.csproj` files; `packages.lock.json` is checked in and the build restores in locked
-  mode from nuget.org only, with a fresh package cache and required repository signature (owners Microsoft and ModelContextProtocol, nothing else).
+  mode from nuget.org only, with a fresh package cache and required repository signature (owner Microsoft, nothing else).
 - A new or updated package (also from Dependabot) comes with its updated `packages.lock.json` in the **same** pull
   request. The NuGet audit runs during the restore; `NU1901` to `NU1905` are errors. Never switch the audit off
   (`NuGetAudit`, `NoWarn`) to get a build through. `tools\Test-SelfXNuGetConfig.ps1` and the CI job
@@ -246,9 +262,9 @@ as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
 |---|---|---|
-| Package tests | all 41 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
-| Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1`, `Test-SelfXAssistSchemas.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
-| Windows PowerShell 5.1 set (the CI expects exactly fifteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-Uninstall.ps1`, `Test-DiagnosticPayload.ps1` and the eight tool tests | job "Tests in Windows PowerShell 5.1" |
+| Package tests | all 37 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
+| Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
+| Windows PowerShell 5.1 set (the CI expects exactly thirteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-Uninstall.ps1` and the seven tool tests | job "Tests in Windows PowerShell 5.1" |
 | Signing | `tools\Test-SelfXSigning.ps1` | both editions (job "Signing library") |
 | Build | `tools\Build-SelfXBinaries.ps1` twice, SBOM, `Test-InstallBinaries.ps1` and `Test-SafeDelete.ps1` with the built `Bin` (`SELFX_REQUIRE_BIN=1`), DLL load, service in console mode | job "Build with .NET 10 (self-contained)" |
 | Script analysis | PSScriptAnalyzer 1.23.0 on `SelfX Service` and `tools` with `.github\PSScriptAnalyzerSettings.psd1`; zero findings | job "PSScriptAnalyzer (security rules)" |
@@ -260,7 +276,7 @@ Run locally (each test in its own process, so mocks of one test cannot affect th
 
 ```powershell
 $tests = @(Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1') +
-         @(Get-Item .\tools\Test-SelfXPackageWizard.ps1, .\tools\Test-SelfXNuGetConfig.ps1, .\tools\Test-SelfXAppLockerRules.ps1, .\tools\Test-SelfXAsrEvents.ps1, .\tools\Test-SelfXRelease.ps1, .\tools\Test-SelfXWizardGui.ps1, .\tools\Test-SelfXHealthDetection.ps1, .\tools\Test-SelfXAssistSchemas.ps1)
+         @(Get-Item .\tools\Test-SelfXPackageWizard.ps1, .\tools\Test-SelfXNuGetConfig.ps1, .\tools\Test-SelfXAppLockerRules.ps1, .\tools\Test-SelfXAsrEvents.ps1, .\tools\Test-SelfXRelease.ps1, .\tools\Test-SelfXWizardGui.ps1, .\tools\Test-SelfXHealthDetection.ps1)
 foreach ($t in $tests) { pwsh -NoProfile -ExecutionPolicy Bypass -File $t.FullName; if ($LASTEXITCODE -ne 0) { Write-Warning "$($t.Name) failed" } }
 ```
 

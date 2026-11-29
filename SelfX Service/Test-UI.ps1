@@ -31,6 +31,8 @@
     3.1.0  2026-11-28  fubu2k          A finished user action writes the history line (Write-SelfXActionRecord) with its ID, result and exit code.
     3.1.0  2026-11-29  fubu2k          AI availability (Get-SelfXAiAvailability, Get-SelfXAiEntryMode): Copilot only on Windows 11, off on a terminal server.
     3.1.0  2026-11-29  fubu2k          Device status: a blocked repair (FixBlocked) shows its reason, the button is disabled, never part of Fix all.
+    3.1.0  2026-11-29  fubu2k          On-premises AI interface removed: no history line after an action; Copilot availability from
+                                       Get-SelfXCopilotAvailability (CopilotPrompt.ps1).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -290,8 +292,6 @@ try {
     function New-FakeProcess([bool]$Exited, [int]$Code) { $p = [pscustomobject]@{ HasExited = $Exited; ExitCode = $Code; Id = 1 }; $p | Add-Member ScriptMethod Dispose { }; $p }
     $rowA = [pscustomobject]@{ Name = 'Teams'; Running = $false; Id = 'D_Teams_Test' }
     $rowB = [pscustomobject]@{ Name = 'OneDrive'; Running = $false; Id = 'D_OneDrive_Test' }
-    $script:actionRecords = New-Object System.Collections.Generic.List[string]
-    function Write-SelfXActionRecord { param($ActionId, $Result, $ExitCode) $script:actionRecords.Add("$ActionId/$Result/$ExitCode") }
     $Global:SelfX_UserRuns = New-Object System.Collections.Generic.List[object]
     $runA = [pscustomobject]@{ Row = $rowA; Process = (New-FakeProcess $false 0); Name = 'Teams'; Script = 'a.ps1' }
     $runB = [pscustomobject]@{ Row = $rowB; Process = (New-FakeProcess $false 1); Name = 'OneDrive'; Script = 'b.ps1' }
@@ -306,7 +306,6 @@ try {
     $runB.Process.HasExited = $true
     & $userTick
     Assert-Equal "$($rowB.Running)/$($script:alerts[-1])/$script:timerStopped/$($Global:SelfX_UserRuns.Count)" 'False/SetDangerAlert/True/0' 'Failed action (exit 1): button normal, error shown, watching stops'
-    Assert-Equal ($script:actionRecords -join ',') 'D_Teams_Test/Success/0,D_OneDrive_Test/Failed/1' 'Finished user actions write the history line with ID, result and exit code'
 
     # --- Every text used by the GUI and the tray icon exists in en.xml ----------------------------
     $en = New-Object System.Xml.XmlDocument
@@ -547,7 +546,7 @@ try {
     Assert-Equal ($helpText -match '\.Replace\(|ExpandString|XamlReader\]::(Parse|Load)\(\s*"') $false 'Help: no value of the configuration is put into the XAML (only literal XAML, values through .Text)'
     Assert-Equal (@([regex]::Matches($helpText, "XamlReader\]::Parse\(@'")).Count -eq 1 -and $helpText.Contains("-ContentXaml @'")) $true 'Help: the dialog and its rows are literal here-strings'
     Assert-Equal ($guiText.Contains('$Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing') -and $guiText.Contains('$Report_Mail = $Global:SelfX_HelpContact.ReportMail')) $true 'Help: the same routing as the ticket; the device logs e-mail goes to its address'
-    Assert-Equal ($guiText.Contains('Get-SelfXAiAvailability -Feature Copilot -Mode $Global:SelfX_Environment.Mode') -and ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\AssistPolicy.ps1')).Contains('$terminalServer = ($Mode -cne ''Client'')'))) $true 'Copilot: only in the mode Client (never on a terminal server, also not with an unknown mode; decided in AssistPolicy.ps1)'
+    Assert-Equal ($guiText.Contains('Get-SelfXCopilotAvailability -Mode $Global:SelfX_Environment.Mode') -and ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\CopilotPrompt.ps1')).Contains('if ($Mode -cne ''Client'') { $reason = ''TerminalServer'' }'))) $true 'Copilot: only in the mode Client (never on a terminal server, also not with an unknown mode; decided in CopilotPrompt.ps1)'
     $helpXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="HelpRows"') }, $true).Value
     $rowXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="Note"') -and $n.Value.Contains('<Border') }, $true).Value
     . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXProviderView')))

@@ -4,6 +4,7 @@
 
 	Version 1.0.0 (2026-11-27): Initial version.
 	Version 1.1.0 (2026-11-27): Page Signature (no certificate, store, PFX file with a password box), steps of the instructions as cards.
+	Version 1.2.0 (2026-11-29): Page AI help (on-premises) removed with the on-premises AI interface.
 
 	Layout only. The shared styles of the SelfX window (cards, buttons, switches, scroll bars, page title) are taken from
 	Sources\Self_X.ps1 when the window is created and put in place of the marker SELFX-SHARED-STYLES below; the colors are the
@@ -299,10 +300,6 @@
                   </StackPanel>
                 </Border>
               </StackPanel>
-            </StackPanel>
-
-            <StackPanel Name="Page_assist" Visibility="Collapsed">
-              <StackPanel Name="Fields_assist"/>
             </StackPanel>
 
             <StackPanel Name="Page_more" Visibility="Collapsed">

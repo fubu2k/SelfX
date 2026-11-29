@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.14.0
+    Version : 1.15.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -59,6 +59,7 @@
     1.12.0   2026-11-28  fubu2k               Page Basics: question GreetingName (greeting with the first name)
     1.13.0   2026-11-28  fubu2k               Page Basics: questions ProviderName and ProviderUrl (publisher); units: optional fields UnitPhone and UnitHours
     1.14.0   2026-11-29  fubu2k               Page AI help (On-Premises): checks of the answers together; the error of the notice is shown at the notice field
+    1.15.0   2026-11-29  fubu2k               Page AI help (On-Premises) removed with the on-premises AI interface
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -128,7 +129,6 @@ $script:WizardGuiPages = @(
     [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'AccentColor') },
     [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg', 'HybridJoin', 'UseGroupTags', 'UseDeviceClass') },
     [pscustomobject]@{ Id = 'network'; Questions = @('NetworkEnabled', 'NetworkMicrosoft', 'NetworkHostNames') },
-    [pscustomobject]@{ Id = 'assist'; Questions = @('AssistEnabled', 'AssistUrl', 'AssistAuth', 'AssistEntraTenantId', 'AssistEntraClientId', 'AssistEntraScope', 'AssistEntraInteractive', 'AssistDataMode', 'AssistIdentifiedFields', 'AssistPrivacyNotice', 'AssistIdentifiedConfirm', 'AssistUserMayPseudonymize', 'AssistRequirePrivateNetwork', 'AiEntryMode') },
     [pscustomobject]@{ Id = 'more'; Questions = @('CopilotEnabled', 'CopilotAudience', 'CopilotClearClipboard', 'WikiEnabled', 'WikiUrl', 'WikiName', 'TrayIcon', 'DisturbWarning', 'HealthRemediation', 'HealthInventory', 'ShortcutDesktop', 'ShortcutStartMenu', 'Expert', 'LogRetention', 'FileCheck', 'Privileges', 'AppLockerRules', 'WdacBasePolicyId') },
     [pscustomobject]@{ Id = 'signing'; Questions = @() },
     [pscustomobject]@{ Id = 'summary'; Questions = @() },
@@ -184,7 +184,7 @@ function Get-WizardGuiTextIds {
         'gui.units.empty', 'gui.units.duplicate', 'gui.unit.title', 'gui.unit.new', 'gui.unit.invalid', 'gui.targets.title', 'gui.targets.rec', 'gui.targets.add', 'gui.targets.remove', 'gui.targets.duplicate', 'gui.targets.max', 'gui.target.title', 'gui.target.new', 'gui.target.invalid', 'gui.summary.title', 'gui.summary.build', 'Payload.ask', 'Payload.rec', 'Payload.missing',
         'ConfigureOnly.ask', 'ConfigureOnly.rec', 'PackageKind.ask', 'PackageKind.rec', 'Output.ask', 'Output.rec', 'Tool.ask', 'Tool.rec', 'gui.build.start', 'gui.build.cancel', 'gui.build.running', 'gui.build.cancelling',
         'gui.build.cancelled', 'gui.build.failed', 'gui.build.done', 'gui.state.pending', 'gui.state.running', 'gui.state.done', 'gui.state.failed', 'gui.state.cancelled',
-        'gui.result.text', 'gui.result.configured', 'gui.result.files', 'gui.result.open', 'gui.result.copy', 'gui.result.copied', 'gui.result.guide', 'gui.result.guide.server', 'gui.page.errors', 'gui.assist.invalid', 'gui.answers.loaded',
+        'gui.result.text', 'gui.result.configured', 'gui.result.files', 'gui.result.open', 'gui.result.copy', 'gui.result.copied', 'gui.result.guide', 'gui.result.guide.server', 'gui.page.errors', 'gui.answers.loaded',
         'gui.answers.saved', 'gui.answers.invalid', 'gui.answers.unreadable', 'gui.answers.filter', 'gui.logo.filter', 'gui.tool.filter', 'gui.close.build', 'gui.finish',
         'gui.sign.none', 'gui.sign.store', 'gui.sign.file', 'gui.sign.none.info', 'gui.sign.store.rec', 'gui.sign.store.empty', 'gui.sign.store.none', 'gui.sign.refresh',
         'gui.sign.file.ask', 'gui.sign.file.rec', 'gui.sign.password.ask', 'gui.sign.password.rec', 'gui.sign.open', 'gui.sign.file.failed', 'gui.sign.file.notloaded',
@@ -344,18 +344,6 @@ function Get-WizardGuiEvaluation {
         $min = if ($question.Min) { [int]$question.Min } else { 0 }
         $max = if ($question.Max) { [int]$question.Max } else { 0 }
         $answers[$question.Id] = ConvertTo-WizardValue -Kind $question.Kind -Value $raw -Choices $choices -Min $min -Max $max
-    }
-    # The AI help: when every answer of it is valid by itself, the rules of SelfX are applied to all of them together; the error is shown at the address.
-    if ($answers.AssistEnabled -and -not $errors.ContainsKey('AssistUrl') -and -not (@('AssistAuth', 'AssistEntraTenantId', 'AssistEntraClientId', 'AssistEntraScope', 'AssistDataMode', 'AssistPrivacyNotice', 'AssistIdentifiedConfirm') | Where-Object { $errors.ContainsKey($_) })) {
-        $policyPath = Get-WizardAssistPolicyPath
-        if ($policyPath) {
-            try { $null = Test-WizardAssistAnswers -A $answers -PolicyPath $policyPath }
-            catch {
-                # The rule that failed is named in the message ("setting: <Rule>"): show the error at its own field when there is one.
-                $failedField = if ("$($_.Exception.Message)" -match 'setting: PrivacyNotice\b') { 'AssistPrivacyNotice' } else { 'AssistUrl' }
-                $errors[$failedField] = (Get-WText 'gui.assist.invalid' @((Get-WText 'AssistUrl.rec')))
-            }
-        }
     }
     $unitsShown = [bool]($answers.TicketEnabled -and $answers.MultiOrg)
     # Get-WizardUnitQuestions returns one array (return , ...): not wrapped in @() again.
@@ -1372,7 +1360,7 @@ function New-WizardGuiWindow {
         'PfxPasswordBox', 'PfxStatus', 'PfxError', 'SignDetailsPanel', 'CertDetailsTitle', 'CertCard', 'CertSubject', 'CertIssuer', 'CertValid', 'CertThumbprint', 'CertCrl',
         'CertCrlWarningBox', 'CertCrlWarning')
     foreach ($page in $script:WizardGuiPages) { $names += "Page_$($page.Id)" }
-    foreach ($page in @('language', 'basics', 'support', 'branding', 'ticket', 'network', 'assist', 'more', 'signing', 'summary', 'unit', 'target')) { $names += "Fields_$page" }
+    foreach ($page in @('language', 'basics', 'support', 'branding', 'ticket', 'network', 'more', 'signing', 'summary', 'unit', 'target')) { $names += "Fields_$page" }
     foreach ($name in $names) {
         $element = $window.FindName($name)
         if ($null -eq $element) { throw "The window has no element $name." }

@@ -25,11 +25,10 @@ selbst steht in der [Installationsanleitung](Installation.md).
 11. [Ticket per E-Mail](#ticket-per-e-mail)
 12. [Firmen-Wiki](#firmen-wiki)
 13. [Copilot Chat](#copilot-chat)
-14. [On-Premises-KI-Schnittstelle](#on-premises-ki-schnittstelle)
-15. [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)
-16. [Branding (Firmenlogo und Farben)](#branding)
-17. [Sprachen](#sprachen)
-18. [Änderungen sicher ausliefern](#änderungen-sicher-ausliefern)
+14. [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)
+15. [Branding (Firmenlogo und Farben)](#branding)
+16. [Sprachen](#sprachen)
+17. [Änderungen sicher ausliefern](#änderungen-sicher-ausliefern)
 
 ## Wo die Einstellungen liegen
 
@@ -873,6 +872,7 @@ sieht der Nutzer den Text vor dem Kopieren. Der Text ist auf 6000 Zeichen begren
 | `Copilot_Include_AppNames` | `True` (Standard): Namen fehlerhafter Firmen-Apps dürfen im Text stehen. `False`: nur ohne Namen und Fehlercodes. |
 | `Copilot_Clear_Clipboard` | `False` (Standard) oder `True`: SelfX leert die Zwischenablage später. Siehe unten. |
 | `Copilot_Clear_Clipboard_Seconds` | 30 bis 600, Standard 180. |
+| `TerminalServer_Copilot` | Nur `Off` (Standard): Auf Windows Server wird Copilot Chat nie angeboten. Jeder andere Wert gilt als `Off`, und SelfX schreibt eine Warnung ins Protokoll. |
 
 **Zwischenablage leeren (optional):** Mit `Copilot_Clear_Clipboard` = `True` startet SelfX beim
 Kopieren einen Zeitgeber. Nach Ablauf leert SelfX die Zwischenablage, aber nur, wenn der Text
@@ -898,218 +898,6 @@ SelfX stellt keine Netzwerkverbindung her und ruft keinen Dienst auf. Der Text w
 Werten erstellt. Das Protokoll nennt nur Zielgruppe, Länge und Host, nie den Text. Entscheiden
 Sie vor dem Einschalten, ob Ihre Richtlinien erlauben, Text aus SelfX in Copilot Chat einzufügen.
 
-## On-Premises-KI-Schnittstelle
-
-Die On-Premises-KI-Schnittstelle ist nur für KI-Dienste im eigenen Netz (im eigenen Rechenzentrum) gedacht. Über
-sie kann ein Nutzer ein Problem an einen solchen Dienst (das KI-Gateway) schicken, wenn keine Aktion aus dem
-Katalog hilft. SelfX liefert nur den Client; das Gateway baut und betreibt das Rechenzentrum. Es gibt sie nur auf
-Windows 11: Auf Windows Server (Terminalserver) ist sie immer aus.
-
-Stand dieser Version: Die Einstellungen, ihre Prüfung, die Verfügbarkeit, die Seite im Paket-Assistenten und das
-Client-Programm `SelfX.Assist.exe` (siehe [Client](#client-selfxassistexe)) sind vorhanden. Das Fenster startet den
-Client noch nicht und zeigt dafür noch keinen Dialog; es wird also nichts gesendet. Die Anmeldung mit Entra ID folgt mit
-einer späteren Version; bis dahin endet der Client mit Exitcode 11, sobald `Assist_Auth` bei `EntraId` ankommt, und nur
-`Assist_Auth` = `Kerberos` funktioniert.
-
-### Einstellungen (`Assist_Config.xml`)
-
-Die Datei `Assist_Config.xml` ist eine Konfigurationsdatei (Ordner `Config`, nur Administratoren können sie
-ändern). Ausgeliefert ist sie aus. Der Paket-Assistent schreibt sie auf der Seite "KI-Hilfe (On-Premises)" (nur für
-Windows 11).
-
-| Einstellung | Standard | Regel |
-|---|---|---|
-| `Assist_Enabled` | `False` | `True` oder `False`. Bei `False` werden die übrigen Werte nicht geprüft. |
-| `Assist_DisplayName` | `KI-Hilfe (intern)` | 1 bis 40 Zeichen, keine Steuerzeichen. |
-| `Assist_Url` | Platzhalter | Absolute `https://`-Adresse, ohne Benutzername und Kennwort, ohne Abfrage, ohne Fragment, Pfad ohne `..`, bis 300 Zeichen, Port 443 oder 1024 bis 65535, der Host ist ein DNS-Name (keine IP-Adresse). |
-| `Assist_AllowedHosts` | Platzhalter | Pflicht. Bis zu 5 exakte Hostnamen, durch Komma getrennt, kein Platzhalterzeichen. Muss den Host aus `Assist_Url` enthalten. |
-| `Assist_RequirePrivateNetwork` | `True` | `False` nur für einen Test: SelfX schreibt eine Warnung ins Protokoll. |
-| `Assist_Auth` | `EntraId,Kerberos` | Siehe [Anmeldung](#anmeldung). |
-| `Assist_EntraTenantId`, `Assist_EntraClientId` | leer | Mit `EntraId` Pflicht, je eine GUID. `common` und `organizations` sind nicht erlaubt. |
-| `Assist_EntraScope` | leer | Mit `EntraId` Pflicht, genau ein Scope `api://<Host>/<Name>` oder `https://<Host>/<Name>`. Nicht `.default`. |
-| `Assist_EntraInteractive` | `True` | `True` oder `False`. Siehe [Anmeldung auf Klick](#anmeldung-auf-klick). |
-| `Assist_KerberosTargetName` | leer | Leer bedeutet `HTTP/` plus Host aus `Assist_Url`. Sonst `HTTP/<Host>` mit einem Host aus `Assist_AllowedHosts`. |
-| `Assist_PinnedCaThumbprints` | leer | Optional, bis zu 10 SHA-256-Fingerabdrücke (64 Hex-Zeichen) der ausstellenden CA. Eine zusätzliche Prüfung; die normale Zertifikatsprüfung gilt immer. |
-| `Assist_DataMode` | `Pseudonymized` | `Pseudonymized` oder `Identified`. Siehe [Datenmodus](#datenmodus). |
-| `Assist_IdentifiedFields` | `ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId` | Nur Namen aus der Liste unter [Datenmodus](#datenmodus). |
-| `Assist_UserMayPseudonymize` | `True` | `True` oder `False`. Nur mit `Identified`. |
-| `Assist_PrivacyNotice` | leer | Mit `Identified` Pflicht, 20 bis 500 Zeichen, eine Zeile. |
-| `Assist_Include_AppNames` | `True` | `False`: Firmen-Apps mit Fehlern gehen ohne Namen (der Fehlercode bleibt), die Zeile der Firmen-Apps im Gerätestatus ohne Detailtext. Das Fenster lässt die Namen weg, und `SelfX.Assist.exe` entfernt sie vor dem Senden noch einmal. |
-| `Assist_ActionSuggestions` | `True` | `False`: nur der Text der Antwort, keine vorgeschlagenen Aktionen. |
-| `Assist_SendOutcome` | `True` | `False`: keine Rückmeldung ("Hat das geholfen?"). |
-| `Assist_TimeoutSeconds` | `60` | 10 bis 180. Ein Gateway mit Websuche braucht länger: 90 bis 120. |
-| `Assist_MaxRequestsPerHour` | `10` | 1 bis 60 je Nutzer und Gerät. |
-| `TerminalServer_Assist` | `Off` | Nur `Off`. Jeder andere Wert ist `Off`, im Protokoll steht eine Warnung. |
-
-Jeder Wert wird beim Start von SelfX geprüft, überall nach denselben Regeln (`Sources\AssistPolicy.ps1`, Funktion
-`Get-SelfXAssistPolicy`, auch vom Paket-Assistenten genutzt). **Ein falscher Wert schaltet die ganze Schnittstelle
-aus** (es gibt nie einen Rückfall auf einen Standardwert). Das Protokoll nennt die falsche Einstellung, nie ihren
-Wert. Ein fehlendes Element hat seinen Standardwert; ein vorhandenes, aber leeres Element wird wie jeder andere
-Wert geprüft. Ein unbekanntes Element wird ignoriert und im Protokoll gewarnt. Die Datei wird ohne DTD gelesen und
-ist auf 64 KB begrenzt.
-
-Zwei Einstellungen in `Tool_Config.xml` betreffen beide KI-Wege, die KI-Hilfe und [Copilot Chat](#copilot-chat):
-
-| Einstellung | Standard | Bedeutung |
-|---|---|---|
-| `Ai_EntryMode` | `Auto` | `Auto` oder `Both`. `Auto` ist ein Eintrag "Weitere Hilfe": die KI-Hilfe, wenn sie verfügbar ist, sonst Copilot Chat. `Both` fügt einen dezenten Verweis auf Copilot Chat hinzu. Jeder andere Wert ist `Auto`, im Protokoll steht eine Warnung. Den Eintrag selbst bringt eine spätere Version. |
-| `TerminalServer_Copilot` | `Off` | Nur `Off`. Jeder andere Wert ist `Off`, im Protokoll steht eine Warnung. |
-
-Der Assistent fragt `Ai_EntryMode` nur, wenn die KI-Hilfe eingeschaltet ist.
-
-### Verfügbarkeit
-
-Eine Funktion entscheidet für beide Wege (`Get-SelfXAiAvailability -Feature Copilot|Assist`). Auf Windows 11
-entscheidet die Konfiguration. Auf Windows Server und in jedem Modus, der nicht genau `Client` ist, sind beide Wege
-immer aus (Grund `TerminalServer`), auch mit `Assist_Enabled` = `True` oder `Copilot_Enabled` = `True`.
-
-### Anmeldung
-
-Microsoft Entra ID führt, Kerberos ist der Rückfall. `Assist_Auth` ist eine Komma-Liste aus `EntraId` und
-`Kerberos`, jeder Wert höchstens einmal; die Reihenfolge ist die Reihenfolge der Versuche. Jeder andere Wert
-(`Negotiate`, `Ntlm`, `Basic`, `None`, `Adfs`, ein leerer Wert) schaltet die Schnittstelle aus. **NTLM wird nicht
-unterstützt und nie unterstützt werden, auch nicht als Rückfall. AD FS wird nicht unterstützt.**
-
-| Gerät und Konto | Entra ID | Kerberos | Einstellung |
-|---|---|---|---|
-| Entra-joined, reines Cloud-Konto | ja | nein | `EntraId` |
-| Entra-joined, synchronisiertes Konto | ja | ja, mit erreichbarem Domänencontroller | `EntraId,Kerberos` (Standard) |
-| Hybrid-joined, synchronisiertes Konto | ja | ja, mit erreichbarem Domänencontroller | `EntraId,Kerberos` (Standard) |
-| AD-joined, AD-Konto, ohne Entra ID | nein | ja | `Kerberos` |
-
-Mit dem Standard `EntraId,Kerberos` müssen die drei Entra-Werte gesetzt sein, sobald `Assist_Enabled` = `True` ist;
-ohne sie bleibt die Schnittstelle aus (Grund `EntraTenantId`). Eine Organisation ohne Entra ID stellt `Assist_Auth`
-auf `Kerberos`.
-
-Entra ID wird einmal je Mandant eingerichtet, von Hand, nicht je Gerät. Die drei Werte (Mandanten-ID, Client-ID,
-Scope) gehen mit dem Intune-Paket auf die Geräte. Die Schritte stehen in
-[Entra ID für die KI-Hilfe einrichten](Assist-Entra-Einrichtung.md).
-
-#### Anmeldung auf Klick
-
-Meist meldet Entra ID still mit dem Windows-Konto an. Ist doch eine Anmeldung nötig (zum Beispiel wegen
-Mehrfaktor-Anmeldung), erhält der Nutzer in SelfX die Schaltfläche "Anmelden"; erst nach dem Klick öffnet sich ein
-Windows-Anmeldefenster, verankert am SelfX-Fenster. SelfX öffnet nie ein Anmeldefenster ohne Klick und nie aus dem
-Hintergrund. `Assist_EntraInteractive` = `False` erlaubt nur die stille Anmeldung. Das gehört zum Client, den eine
-spätere Version bringt; die Einstellung wird schon geprüft.
-
-#### Kerberos und der Dienstname (SPN)
-
-Kerberos wird als eigenes Paket genutzt, nie als `Negotiate`; so gibt es keinen Rückfall auf NTLM. Der Dienstname
-ist `HTTP/<Host>`; das Gateway läuft unter einem Dienstkonto mit genau diesem SPN. `Assist_KerberosTargetName` ändert
-ihn nur auf einen anderen Host aus `Assist_AllowedHosts`. Gegenseitige Anmeldung ist Pflicht: Ein Gateway, das sich
-nicht ausweist, wird abgelehnt.
-
-### Datenmodus
-
-`Assist_DataMode` bestimmt, welche Daten das Gerät verlassen dürfen.
-
-| Wert | Was gesendet wird |
-|---|---|
-| `Pseudonymized` (Standard) | Alle Felder pseudonymisiert: Namen, UPN, IP- und MAC-Adressen, GUIDs, Hostnamen und Nutzerpfade werden durch Platzhalter ersetzt. |
-| `Identified` | Nur die Felder aus `Assist_IdentifiedFields` im Klartext, alle übrigen pseudonymisiert. Braucht `Assist_PrivacyNotice`; ohne sie ist die Schnittstelle aus. |
-
-Felder für `Assist_IdentifiedFields`:
-
-| Feld | Inhalt | In der Standardliste |
-|---|---|---|
-| `ComputerName` | Gerätename | ja |
-| `UserPrincipalName` | UPN des angemeldeten Nutzers | ja |
-| `EntraDeviceId` | Geräte-ID in Entra | ja |
-| `IntuneDeviceId` | Geräte-ID in Intune | ja |
-| `SerialNumber` | Seriennummer | nein |
-| `NetworkAddresses` | IPv4 und IPv6 der aktiven Schnittstelle, Gateway, DNS-Server | nein |
-| `TargetHostnames` | Hostnamen der Netzwerkziele statt "Ziel n" | nein |
-| `ProxyAddress` | Proxy-Adresse | nein |
-| `FreeTextUnmasked` | die Beschreibung ohne Pseudonymisierung (der Filter für Geheimnisse bleibt) | nein |
-
-Bei `Identified` und `Assist_UserMayPseudonymize` = `True` kann der Nutzer für eine Anfrage "Ohne meinen Namen und
-Gerätenamen senden" ankreuzen. Die Wahl gilt nur in eine Richtung: Ein Nutzer kann nie mehr senden, als der
-Administrator erlaubt. Sie wird nicht gespeichert. In beiden Modi entfernt ein Filter Geheimnisse (Token, Kennwörter,
-Schlüssel); die Nutzlast ist höchstens 16 KB groß.
-
-Im Paket-Assistenten braucht "Mit echten Daten" den Hinweistext und die Bestätigung "Die Übermittlung echter Daten
-ist in unserer Organisation freigegeben". Die Bestätigung wird nicht gespeichert: Sie steht weder in
-`Assist_Config.xml` noch in `selfx-answers.json`, und der Assistent fragt sie bei jedem Bau neu.
-
-### KI-Kennzeichnung und Quelle
-
-Antworten der KI-Hilfe werden immer als KI-generiert gekennzeichnet gezeigt, mit ihrer Quelle. Es gibt keine
-Einstellung, die das abschaltet. Ein unbekanntes Element in `Assist_Config.xml`, das wie ein solcher Schalter
-aussieht, wird ignoriert (und im Protokoll gewarnt).
-
-### Anforderungen an das Gateway
-
-SelfX liefert nur den Client; das Gateway baut und betreibt das Rechenzentrum. Was ein Gateway leisten muss
-(Vertrag, Anmeldung mit Entra ID oder Kerberos, Netzwerk- und Firewall-Regeln), steht in
-[Anforderungen an das KI-Gateway](Assist-Gateway-Anforderungen.md). Die JSON-Schemas der beiden Werkzeuge liegen
-unter [`docs/schemas`](../schemas/) und lassen sich direkt als `inputSchema` und `outputSchema` des Gateways
-übernehmen.
-
-### Client (`SelfX.Assist.exe`)
-
-Nur dieses Programm spricht mit dem Gateway. Es wird als `App\Assist\SelfX.Assist.exe` installiert (mit .NET 10 gebaut,
-self-contained wie `SelfXService.exe`, in `SelfX.Code.json` gelistet), läuft im Kontext des angemeldeten Nutzers und wird
-nur vom SelfX-Fenster gestartet, nie vom Dienst. Das Fenster übergibt ein festes Verb (`analyze`, `outcome`, `schema`),
-nach einem Klick auf „Anmelden“ zusätzlich `--parent-window <Zahl>`, und die Nutzlast über stdin (höchstens 16 KB).
-Adresse, Host und Anmeldeart stehen in `Config\Assist_Config.xml`; das Programm liest die Datei selbst, mit denselben
-Regeln wie `Get-SelfXAssistPolicy`. Vor dem Start prüft das Fenster den SHA256 des Programms gegen `SelfX.Code.json` und hält
-die Datei mit Lesefreigabe offen, bis das Programm beendet ist; dazwischen kann sie nicht ersetzt werden. Das Fenster entfernt die
-Variablen der .NET-Laufzeit (`DOTNET_*`, `COMPlus_*`, `CORECLR_*`) aus der Umgebung des Programms: Sie werden vor dem Programmstart
-gelesen und könnten einen Startup-Hook, einen Profiler oder eine andere Bibliothek hineinladen; stattdessen wird
-`DOTNET_EnableDiagnostics=0` gesetzt, sodass sich später kein Debugger, Profiler oder Diagnose-Port anhängen lässt. Das Programm nimmt keine Startup-Hooks
-an und beschränkt als ersten Schritt die Suche nach DLLs auf den eigenen Ordner und `System32`; eine gleichnamige Bibliothek im
-Arbeitsordner oder in einem Ordner von `PATH` wird nicht geladen.
-
-Was das Programm selbst tut:
-
-- Es läuft nur auf Windows 11 (Produkttyp Arbeitsstation, Build 26200 oder neuer, ohne Obergrenze).
-- `Identified` in der Nutzlast nimmt es nur an, wenn `Assist_DataMode` = `Identified` ist, und nur mit den Identitätsfeldern
-  aus `Assist_IdentifiedFields`; `Pseudonymized` ist immer erlaubt.
-- Es verbindet sich nur per `https` mit den Hosts aus `Assist_AllowedHosts`, ohne Proxy und ohne einer Weiterleitung zu
-  folgen, mit TLS 1.2 oder 1.3 und der normalen Zertifikatsprüfung von Windows samt Sperrprüfung (dazu
-  `Assist_PinnedCaThumbprints`, falls gesetzt). Ein gesperrtes Zertifikat und eine nicht erreichbare Sperrliste enden
-  beide mit Exitcode 20: Die Geräte brauchen Zugriff auf die CRL- oder OCSP-Adresse der ausstellenden CA (HTTP, meist
-  TCP 80). Mit `Assist_RequirePrivateNetwork` = `True` müssen jede aufgelöste und die verbundene Adresse privat sein (10/8,
-  172.16/12, 192.168/16, fc00::/7); Loopback, Link-Local und öffentliche Adressen werden abgelehnt.
-- Kerberos nutzt nur das Paket Kerberos, die gegenseitige Anmeldung ist Pflicht, und das Gateway darf den Nutzer nur
-  erkennen (keine Delegation). Eine abgelehnte Anmeldung (HTTP 401) führt nie zu einer anderen Anmeldeart. NTLM wird nie
-  gesendet.
-- MCP: Revision 2026-07-28 über Streamable HTTP, ohne Client-Fähigkeiten. Es liest `tools/list` einmal und ruft nur die
-  höchste bekannte Fassung von `selfx_analyze_v<N>` und `selfx_report_outcome_v<N>` auf (heute v1).
-- Es sendet nur die Datenblöcke, die das Eingabeschema des Gateways nennt (Schnittmenge mit den Blöcken, die SelfX kennt;
-  ein Feld kommt nie hinzu). Ein Schema über 16 KB, das Daten tiefer als 8 Ebenen beschreibt, mit externem `$ref`, mit
-  `x-mcp-header` oder ohne Pflichtblock wird abgelehnt.
-- Es prüft jedes Feld der Antwort: Ohne `aiGenerated` = `true` wird die Antwort abgelehnt; ein unbekanntes `answerSource`
-  wird zu `Model`, ebenso eine andere Quelle als `Model` ohne gültige Einzelquelle; Vorschläge nur aus `offeredActionIds`
-  der Anfrage; Texte ohne Steuer- und Richtungszeichen, auf ihre Grenzen gekürzt; höchstens eine Runde Rückfragen.
-- Höchstens `Assist_MaxRequestsPerHour` Analysen je Nutzer und Stunde (die zweite Runde der Rückfragen zählt nicht). Der
-  Zähler ist eine Datei im eigenen Protokollordner des Nutzers; wer sie löscht, setzt nur den Zähler auf diesem Gerät
-  zurück, das Gateway drosselt zusätzlich.
-- Ein Eintrag je Aufruf im Windows-Ereignisprotokoll `SelfX`, Quelle `SelfXAssist`, IDs 4020 und 4021 (Felder in
-  [Installation](Installation.md#windows-ereignisprotokoll)).
-
-Exitcodes des Clients:
-
-| Code | Bedeutung |
-|---|---|
-| 0 | Antwort auf stdout |
-| 10 | Nicht verfügbar (ausgeschaltet, `Assist_SendOutcome` = `False` bei der Rückmeldung, nicht Windows 11) |
-| 11 | Konfiguration ungültig; in dieser Version auch, sobald `Assist_Auth` bei `EntraId` ankommt |
-| 20 | Gateway nicht erreichbar, Zeitlimit, TLS- oder Sperrprüfung fehlgeschlagen oder ein HTTP-Fehler des Gateways (`4xx`, `5xx` außer 401, 403, 429) |
-| 21 | Netzwerkregel verletzt (öffentliche oder gemischte Adresse, Host nicht erlaubt, Weiterleitung) |
-| 30 | Anmeldung abgelehnt (401, 403) oder das Gateway hat sich in einer `2xx`-Antwort nicht ausgewiesen (auch: das Gateway bietet nur NTLM an) |
-| 31 | Keine Anmeldeinformation ohne Zutun des Nutzers (zum Beispiel kein Kerberos-Ticket) |
-| 32 | Anmeldung vom Nutzer abgebrochen (bei Entra ID, spätere Version) |
-| 40 | Ungültige Antwort (auch: `aiGenerated` fehlt, leere Zusammenfassung ohne Rückfrage, nur unbekannte Werkzeugfassungen, ungültiges Eingabeschema) |
-| 50 | Zu viele Anfragen (eigener Zähler oder HTTP 429 des Gateways) |
-| 60 | Ungültige Eingabe (Argumente, Fensterhandle, Nutzlast) |
-
-Netzwerk: Der Client braucht HTTPS (TCP 443) zum Gateway, DNS zu den internen DNS-Servern und für Kerberos einen
-Domänencontroller (TCP/UDP 88). Erlauben Sie aus dem Client-Netz nur diese Verbindungen, mit dem Rückweg als
-Established/Related; für den Weg zum Gateway wird kein Proxy genutzt. Die vollständige Firewall-Tabelle steht in
-[Anforderungen an das KI-Gateway](Assist-Gateway-Anforderungen.md).
-
 ## Protokolle und Aufbewahrung
 
 SelfX schreibt Protokolle nach `%ProgramData%\SelfX\Logs`. Es gibt pro Skript und Tag eine Datei
@@ -1128,14 +916,6 @@ SelfX schreibt Protokolle nach `%ProgramData%\SelfX\Logs`. Es gibt pro Skript un
 Das Fenster protokolliert seinen Start, jede Aktion und jede angezeigte Meldung. Protokolliert
 werden auch das Ergebnis jeder Aktion und Sprachwechsel. Die Protokolle enthalten keine
 Passwörter und keine Geheimnisse.
-
-Endet eine Aktion des Katalogs, schreibt das Fenster zusätzlich eine Zeile mit festen Feldern in das
-Protokoll des Nutzers, zum Beispiel `ACTION-RESULT v1 sid=S-1-5-21-... id=D_Teams_Connection result=Failed exit=1 origin=User`
-(`result`: `Success`, `Failed` oder `Cancelled`, wenn die Aktion nicht gestartet ist; `exit` = `-` ohne Exitcode;
-`origin`: `User` oder `AiSuggestion`). Diese Zeilen sind der Verlauf der Nutzlast der On-Premises-KI-Schnittstelle
-(`Sources\DiagnosticPayload.ps1`): Sie liest nur Zeilen dieses Musters aus dem eigenen Ordner (`SelfX_<Datum>.log`,
-letzte 7 Tage) und nur Zeilen mit der SID des angemeldeten Nutzers. Die Zeile enthält keinen Namen, keine Meldung
-und keinen Pfad.
 
 **Aufbewahrung:** Dateien, die älter sind als `Log_Retention_Days` (Standard **90** Tage), werden
 gelöscht:

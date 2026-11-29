@@ -18,8 +18,7 @@
         gets the same placeholder inside one prompt. No mapping is stored.
       - Secrets are always removed (Remove-SelfXSecretValues, Remove-SelfXLongTokens): JSON Web Tokens, values of
         password=, pwd=, secret=, token=, apikey= and similar keys (also in connection strings), Authorization
-        headers, PEM blocks and runs of 40 or more Base64 or hex characters become <secret>. The same rules are used
-        by the payload of the on-premises AI interface (DiagnosticPayload.ps1).
+        headers, PEM blocks and runs of 40 or more Base64 or hex characters become <secret>.
       - The facts block is fenced with BEGIN DATA / END DATA and the instructions say that it contains data only.
         The markers (and the placeholder {DATA}) are removed from all texts, so a text cannot close the block.
       - The length of the prompt is limited (default 6000 characters). Details are shortened first, status names
@@ -55,6 +54,8 @@
     2.8.12   2026-11-22  fubu2k               A template passed in (language files) is used only with exactly one {DATA} and at most 3000 characters, otherwise the built-in text
     3.1.0    2026-11-28  fubu2k               Secret filter in ConvertTo-SelfXCopilotText (shared with DiagnosticPayload.ps1); texts without secrets are unchanged
     3.1.0    2026-11-28  fubu2k               Secret filter: an unquoted value of a key is replaced up to ';', ',' or '&' (values with spaces)
+    3.1.0    2026-11-29  fubu2k               Get-SelfXCopilotAvailability (from AssistPolicy.ps1, which was removed with the on-premises AI interface):
+                                              Copilot Chat only in the mode Client, TerminalServer_Copilot only Off
 #>
 
 # File extensions that are not host names ("setup.exe", "report.txt").
@@ -460,4 +461,32 @@ function New-SelfXCopilotPrompt {
 	if ($body.Length -gt $room) { $body = $body.Substring(0, $room).TrimEnd() + "`n[truncated]" }
 	$data = 'BEGIN DATA' + "`n" + $body + "`n" + 'END DATA'
 	return $Template.Replace('{DATA}', $data)
+}
+
+function Get-SelfXCopilotAvailability {
+	<#
+	.SYNOPSIS
+	    One place that says whether Copilot Chat is offered on this device.
+	.DESCRIPTION
+	    Windows 11 (-Mode exactly Client) follows the configuration. Windows Server (mode TerminalServer, or any value that is not
+	    exactly Client) is always off with the reason TerminalServer: the text would describe a server for many users and carry its
+	    facts to Copilot Chat. TerminalServer_Copilot accepts only Off; any other value is Off with a warning.
+	    -Enabled and -Url come from Tool_Config.xml (Copilot_Enabled, Copilot_Url); the address is checked by Test-SelfXCopilotUrl.
+	    Returns Available, Reason ('' when available; TerminalServer, Disabled or Url) and Warnings.
+	#>
+	[CmdletBinding()]
+	param(
+		[Parameter(Mandatory = $true)][AllowEmptyString()][string]$Mode,
+		[AllowNull()][string]$Enabled = 'False',
+		[AllowNull()][string]$Url = '',
+		[AllowNull()][string]$TerminalServerCopilot = 'Off'
+	)
+	$warnings = New-Object 'System.Collections.Generic.List[string]'
+	$setting = "$TerminalServerCopilot".Trim()
+	if ($setting -ne '' -and $setting -ine 'Off') { $warnings.Add('TerminalServer_Copilot accepts only Off; Off is used.') }
+	$reason = ''
+	if ($Mode -cne 'Client') { $reason = 'TerminalServer' }
+	elseif ("$Enabled".Trim() -ine 'True') { $reason = 'Disabled' }
+	elseif (-not (Test-SelfXCopilotUrl "$Url".Trim())) { $reason = 'Url' }
+	return [pscustomobject]@{ Available = ($reason -eq ''); Reason = $reason; Warnings = @($warnings) }
 }

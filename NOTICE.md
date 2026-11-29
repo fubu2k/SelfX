@@ -1,6 +1,6 @@
 # Hinweise zu Urheberschaft und Lizenzen
 
-Stand: 22.11.2026. Dieses Repository ist ein Fork von SelfX (nur das Paket SelfX Service). Die Lizenzdatei
+Stand: 29.11.2026. Dieses Repository ist ein Fork von SelfX (nur das Paket SelfX Service). Die Lizenzdatei
 [LICENSE.md](LICENSE.md) enthält den Text und die ursprüngliche Copyright-Zeile des ursprünglichen Projekts (MIT-Lizenz) unverändert,
 ergänzt um die Copyright-Zeile für die Änderungen in diesem Fork. Dieser Hinweis ergänzt sie, ersetzt sie aber nicht.
 
@@ -25,8 +25,9 @@ ergänzt um die Copyright-Zeile für die Änderungen in diesem Fork. Dieser Hinw
   verlangt. Wird künftig Code von dort übernommen, muss sein MIT-Hinweis vollständig hierher.
 - **Microsoft Win32 Content Prep Tool**: gehört nicht zu diesem Repository. `tools\New-SelfXIntuneWin.ps1` lädt es nicht
   mit, prüft aber vor der Verwendung die Authenticode-Signatur von Microsoft.
-- **Gebaute Programme** (Dienst und Starter, .NET 10 self-contained) enthalten Teile der Microsoft-.NET-Laufzeit und das
-  NuGet-Paket `System.ServiceProcess.ServiceController` (beide Microsoft, MIT-Lizenz).
+- **Gebaute Programme** (Dienst und Starter, .NET 10 self-contained) enthalten Teile der Microsoft-.NET-Laufzeit und, im
+  Dienst, die NuGet-Pakete `System.ServiceProcess.ServiceController` und `System.Diagnostics.EventLog` (alle Microsoft,
+  MIT-Lizenz).
 
 ## Haftungsausschluss
 

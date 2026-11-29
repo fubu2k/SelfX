@@ -163,6 +163,7 @@ Notes:
                                               instead of by a path string; the check of the final path stays as a second guard
     3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (on-premises AI interface) is a configuration file; no new request
     3.1.0    2026-11-29  fubu2k               Inventory type SearchIndex (row Windows search of the device status)
+    3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: Assist_Config.xml is no configuration file any more
 */
 
 using System;
@@ -1785,7 +1786,7 @@ namespace SelfX
         const string CodeListName = "SelfX.Code.json";
         const string ConfigListName = "SelfX.Config.json";
         static readonly string[] FileListNames = { CodeListName, ConfigListName };
-        static readonly string[] ConfigFileNames = { "Assist_Config.xml", "Health_Config.xml", "Issues_List.xml", "Network_Test_Config.xml", "Ticket_Config.xml", "Tool_Config.xml" };
+        static readonly string[] ConfigFileNames = { "Health_Config.xml", "Issues_List.xml", "Network_Test_Config.xml", "Ticket_Config.xml", "Tool_Config.xml" };
         static readonly Regex ConfigScriptPattern = new Regex(@"^(Scripts_to_run|HealthChecks)/[A-Za-z0-9._-]+\.ps1\z", RegexOptions.CultureInvariant);
         static readonly Regex ConfigLanguagePattern = new Regex(@"^Languages/[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}\.xml\z", RegexOptions.CultureInvariant);
         static readonly Regex ConfigTextPattern = new Regex(@"^Texts/[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}\.xml\z", RegexOptions.CultureInvariant);

@@ -38,8 +38,8 @@ jobs:
           SELFX_TEST_TRACE: '1'
         run: |
           $failed = New-Object System.Collections.Generic.List[string]
-          $tests = @(Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'SelfX Service') -Filter 'Test-*.ps1' | Where-Object { $_.Name -in 'Test-Compat51.ps1', 'Test-Detection.ps1', 'Test-FileManifest.ps1', 'Test-InstallBinaries.ps1', 'Test-InstallConfigOnly.ps1', 'Test-Uninstall.ps1', 'Test-DiagnosticPayload.ps1' }) + @(Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXPackageWizard.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXNuGetConfig.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAppLockerRules.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAsrEvents.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXRelease.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXWizardGui.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXHealthDetection.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAssistSchemas.ps1')) | Sort-Object Name
-          if (@($tests).Count -ne 15) { throw 'The fifteen Windows PowerShell 5.1 tests were not found.' }
+          $tests = @(Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'SelfX Service') -Filter 'Test-*.ps1' | Where-Object { $_.Name -in 'Test-Compat51.ps1', 'Test-Detection.ps1', 'Test-FileManifest.ps1', 'Test-InstallBinaries.ps1', 'Test-InstallConfigOnly.ps1', 'Test-Uninstall.ps1' }) + @(Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXPackageWizard.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXNuGetConfig.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAppLockerRules.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAsrEvents.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXRelease.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXWizardGui.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXHealthDetection.ps1')) | Sort-Object Name
+          if (@($tests).Count -ne 13) { throw 'The thirteen Windows PowerShell 5.1 tests were not found.' }
           foreach ($test in $tests) {
             Write-Output "::group::$($test.Name)"
             # Each test in its own process, so mocks and globals of one test cannot affect the next.
@@ -157,7 +157,7 @@ jobs:
           $pwsh = (Get-Command pwsh).Source
           $rows = New-Object System.Collections.Generic.List[string]
           $failed = 0
-          $tests = @(Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'SelfX Service') -Filter 'Test-*.ps1') + @(Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXPackageWizard.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXNuGetConfig.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAppLockerRules.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAsrEvents.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXRelease.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXWizardGui.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXHealthDetection.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAssistSchemas.ps1')) | Sort-Object Name
+          $tests = @(Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'SelfX Service') -Filter 'Test-*.ps1') + @(Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXPackageWizard.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXNuGetConfig.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAppLockerRules.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAsrEvents.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXRelease.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXWizardGui.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXHealthDetection.ps1')) | Sort-Object Name
           foreach ($test in $tests) {
             Write-Output "::group::$($test.Name)"
             $outFile = Join-Path $env:RUNNER_TEMP "pwsh7-$($test.BaseName).out.txt"
@@ -372,46 +372,6 @@ jobs:
             "Pipe of this job against SelfXService: $state"
             if ($state -eq 1) { throw 'A pipe of this job was confirmed as the service.' }
           } finally { $client.Dispose(); $server.Dispose() }
-
-      - name: SelfX.Assist.exe is one file and refuses what it must refuse (AI help client)
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $folder = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service\Bin\Assist'
-          Get-ChildItem -LiteralPath $folder | Format-Table Name, Length
-          if (@(Get-ChildItem -LiteralPath $folder).Count -ne 1) { throw 'Bin\Assist must contain SelfX.Assist.exe only.' }
-          $exe = Join-Path $folder 'SelfX.Assist.exe'
-          function Invoke-Helper([string[]]$Arguments) {
-            $info = [System.Diagnostics.ProcessStartInfo]::new($exe)
-            foreach ($a in $Arguments) { $info.ArgumentList.Add($a) }
-            $info.UseShellExecute = $false; $info.CreateNoWindow = $true
-            $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
-            $p = [System.Diagnostics.Process]::Start($info)
-            $p.StandardInput.Close()
-            $out = $p.StandardOutput.ReadToEnd(); $err = $p.StandardError.ReadToEnd()
-            if (-not $p.WaitForExit(60000)) { $p.Kill($true); throw 'SelfX.Assist.exe did not end.' }
-            return [pscustomobject]@{ Code = $p.ExitCode; Out = $out; Err = $err }
-          }
-          # Unknown arguments: exit 60, nothing on stdout or stderr.
-          foreach ($arguments in @(@('--help'), @('analyze', '--url', 'https://example.com'), @('analyze', '--parent-window', 'abc', 'x'), @())) {
-            $r = Invoke-Helper $arguments
-            "$($arguments -join ' ') -> $($r.Code)"
-            if ($r.Code -ne 60 -or $r.Out -ne '' -or $r.Err -ne '') { throw "Unexpected result for '$($arguments -join ' ')': $($r.Code)" }
-          }
-          # No startup hooks: a hook that does not exist would stop the runtime before Main; the program must ignore it (exit 60).
-          $info = [System.Diagnostics.ProcessStartInfo]::new($exe)
-          $info.ArgumentList.Add('--help'); $info.UseShellExecute = $false; $info.CreateNoWindow = $true
-          $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
-          $info.Environment['DOTNET_STARTUP_HOOKS'] = Join-Path $env:RUNNER_TEMP 'missing-hook.dll'
-          $p = [System.Diagnostics.Process]::Start($info); $p.StandardInput.Close()
-          $err = $p.StandardError.ReadToEnd(); $null = $p.StandardOutput.ReadToEnd()
-          if (-not $p.WaitForExit(60000)) { $p.Kill($true); throw 'SelfX.Assist.exe did not end.' }
-          "startup hook set -> $($p.ExitCode)"
-          if ($p.ExitCode -ne 60 -or $err -ne '') { throw "SelfX.Assist.exe did not ignore DOTNET_STARTUP_HOOKS: $($p.ExitCode) $err" }
-          # The runner is Windows Server: the helper refuses with exit 10 (no AI interface on terminal servers) and sends nothing.
-          $r = Invoke-Helper @('schema')
-          "schema on Windows Server -> $($r.Code)"
-          if ($r.Code -ne 10 -or $r.Out -ne '') { throw "SelfX.Assist.exe did not refuse on Windows Server: $($r.Code)" }
 
       - name: Start the service in console mode
         shell: pwsh

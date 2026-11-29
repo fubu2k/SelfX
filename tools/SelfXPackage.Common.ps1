@@ -66,16 +66,18 @@
     3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (class Config) and code file AssistPolicy.ps1
     3.1.0    2026-11-29  fubu2k               Program Assist/SelfX.Assist.exe (Bin\Assist, MCP client of the AI help) and code file AssistHelper.ps1 are part of
                                               the package entries and of the required binaries
+    3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no Assist_Config.xml, Assist/SelfX.Assist.exe, AssistHelper.ps1 and
+                                              AssistPolicy.ps1 and DiagnosticPayload.ps1; Bin\Assist is no longer read
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
-$script:SelfXConfigFileNames = @('Assist_Config.xml', 'Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
+$script:SelfXConfigFileNames = @('Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
 
 # Names of all files of the project that are installed and are code (the programs come from Bin, the rest from Sources).
 # WinRT/<name>.dll is code too (the set of DLLs is the output of the build) and is matched by a pattern below.
 # A new file of the project has to be added here; the tests fail until it is.
 $script:SelfXCodeFileNames = @(
-    'Assist/SelfX.Assist.exe', 'AssistHelper.ps1', 'Audio/SelfXAudio.dll', 'AssistPolicy.ps1', 'Branding.ps1', 'CopilotClipboard.ps1', 'CopilotFacts.ps1', 'CopilotPrompt.ps1', 'DiagnosticPayload.ps1',
+    'Audio/SelfXAudio.dll', 'Branding.ps1', 'CopilotClipboard.ps1', 'CopilotFacts.ps1', 'CopilotPrompt.ps1',
     'Disturb/SelfXDisturb.dll', 'HealthChecks/Check-Compliance.ps1', 'HealthStatus.ps1', 'Languages/ar.xml', 'Languages/bn.xml',
     'Languages/de.xml', 'Languages/en.xml', 'Languages/es.xml', 'Languages/fa.xml', 'Languages/fr.xml',
     'Languages/hi.xml', 'Languages/id.xml', 'Languages/it.xml', 'Languages/ja.xml', 'Languages/ko.xml',
@@ -208,7 +210,7 @@ function ConvertTo-SelfXPackageLayout {
 function Get-SelfXPackageEntries {
     # Every file that Install.ps1 installs, with its name (relative to App or Config, '/' as separator), its path in the package
     # and its class: everything below App (except SelfX.Code.json) and Config (except SelfX.Config.json), Uninstall.ps1, the DLLs of
-    # Bin\WinRT (WinRT/<name>), Bin\Audio (Audio/<name>), Bin\Disturb (Disturb/<name>), Bin\Native (Native/<name>), Bin\Search (Search/<name>), Bin\Assist (Assist/<name>) and the two programs SelfXService.exe and SelfX.exe from Bin. Sorted by name
+    # Bin\WinRT (WinRT/<name>), Bin\Audio (Audio/<name>), Bin\Disturb (Disturb/<name>), Bin\Native (Native/<name>), Bin\Search (Search/<name>) and the two programs SelfXService.exe and SelfX.exe from Bin. Sorted by name
     # (ordinal). Throws for the old layout (Sources), a name that is not allowed, a duplicate, a missing program, a file that has no
     # class and a file in the wrong folder (a configuration file in App or a code file in Config).
     param([Parameter(Mandatory = $true)][string]$Stage)
@@ -263,14 +265,6 @@ function Get-SelfXPackageEntries {
         foreach ($item in @(Get-ChildItem -LiteralPath $search -Recurse -File -Force)) {
             if ($item.DirectoryName -ne (Get-Item -LiteralPath $search).FullName) { throw "Unexpected sub folder in Bin\Search: $($item.DirectoryName)" }
             $entries.Add([pscustomobject]@{ Path = $item.FullName; Name = 'Search/' + $item.Name; Folder = 'Code' })
-        }
-    }
-    # The MCP client of the AI help comes from Bin too and is installed into the folder App\Assist.
-    $assist = Join-Path $Stage 'Bin\Assist'
-    if (Test-Path -LiteralPath $assist -PathType Container) {
-        foreach ($item in @(Get-ChildItem -LiteralPath $assist -Recurse -File -Force)) {
-            if ($item.DirectoryName -ne (Get-Item -LiteralPath $assist).FullName) { throw "Unexpected sub folder in Bin\Assist: $($item.DirectoryName)" }
-            $entries.Add([pscustomobject]@{ Path = $item.FullName; Name = 'Assist/' + $item.Name; Folder = 'Code' })
         }
     }
     # The two programs (service and starter) come from Bin and are installed into App next to the scripts; a missing one is an error.
@@ -540,11 +534,11 @@ function Test-SelfXPayloadFolder {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The source $($property.Name) is missing in the payload." }
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne "$($property.Value)".ToUpperInvariant()) { throw "The source $($property.Name) does not match Bin\SelfX.Binaries.json." }
     }
-    foreach ($required in 'SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'WinRT/SelfXWinRT.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll', 'Assist/SelfX.Assist.exe') {
+    foreach ($required in 'SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'WinRT/SelfXWinRT.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') {
         if ($null -eq $manifest.Binaries.PSObject.Properties[$required]) { throw "Bin\SelfX.Binaries.json does not list $required." }
     }
     foreach ($property in @($manifest.Binaries.PSObject.Properties)) {
-        if ($property.Name -notmatch '^((WinRT|Audio|Disturb|Native|Search|Assist)/)?[A-Za-z0-9._-]+\.(exe|dll)$') { throw "Bin\SelfX.Binaries.json lists an unexpected file '$($property.Name)'." }
+        if ($property.Name -notmatch '^((WinRT|Audio|Disturb|Native|Search)/)?[A-Za-z0-9._-]+\.(exe|dll)$') { throw "Bin\SelfX.Binaries.json lists an unexpected file '$($property.Name)'." }
         $path = Join-Path $bin $property.Name.Replace('/', '\')
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Bin\$($property.Name) is missing in the payload." }
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne "$($property.Value)".ToUpperInvariant()) { throw "Bin\$($property.Name) does not match Bin\SelfX.Binaries.json." }

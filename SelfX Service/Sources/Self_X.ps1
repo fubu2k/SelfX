@@ -90,6 +90,9 @@
                                               code, origin) for the history of the payload
     3.1.0    2026-11-29  fubu2k               Device status: a repair that is not possible at the moment (FixBlocked) shows its reason and a disabled
                                               button; blocked rows and the row SearchIndex (Windows search) are never part of "Fix all"
+    3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: AssistPolicy.ps1, DiagnosticPayload.ps1, Assist_Config.xml, Ai_EntryMode and
+                                              the history lines (ACTION-RESULT) are gone; Copilot Chat availability from Get-SelfXCopilotAvailability
+                                              (CopilotPrompt.ps1), behaviour unchanged
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -182,11 +185,7 @@ $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\Su
 # Optional hand-over to Copilot Chat (functions only, nothing runs when they are loaded)
 . "$Current_Folder\CopilotPrompt.ps1"
 . "$Current_Folder\CopilotFacts.ps1"
-# Payload of the on-premises AI interface (functions only; nothing is sent, the history line is written by Write-SelfXActionRecord)
-. "$Current_Folder\DiagnosticPayload.ps1"
 . "$Current_Folder\CopilotClipboard.ps1"
-# Settings and availability of the on-premises AI interface and of Copilot Chat (functions only; nothing connects, nothing is shown)
-. "$Current_Folder\AssistPolicy.ps1"
 # Logging of the window to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1)
 . "$Current_Folder\SelfXLog.ps1"
 Initialize-SelfXLog -Component 'SelfX'
@@ -369,9 +368,9 @@ $Wiki = Get-SelfXWikiSettings -Enabled (Get-SelfXText "Wiki_Enabled" "False") -U
 foreach($Wiki_Warning in $Wiki.Warnings) { Write-SelfXLog $Wiki_Warning 'Warning' }
 # Hand-over to Copilot Chat (off by default): only an https address from the configuration is opened, the user pastes the text
 $Copilot_Url = (Get-SelfXText "Copilot_Url" "https://copilot.cloud.microsoft").Trim()
-# Availability from one place (AssistPolicy.ps1): never on a terminal server (only mode Client), the text would describe a server for many
+# Availability from one place (CopilotPrompt.ps1): never on a terminal server (only mode Client), the text would describe a server for many
 # users and carry its facts to Copilot Chat. TerminalServer_Copilot accepts only Off.
-$Copilot_State = Get-SelfXAiAvailability -Feature Copilot -Mode $Global:SelfX_Environment.Mode -CopilotEnabled (Get-SelfXText "Copilot_Enabled" "False") -CopilotUrl $Copilot_Url -TerminalServerCopilot (Get-SelfXText "TerminalServer_Copilot" "Off")
+$Copilot_State = Get-SelfXCopilotAvailability -Mode $Global:SelfX_Environment.Mode -Enabled (Get-SelfXText "Copilot_Enabled" "False") -Url $Copilot_Url -TerminalServerCopilot (Get-SelfXText "TerminalServer_Copilot" "Off")
 $Copilot_Available = [bool]$Copilot_State.Available
 foreach($Copilot_Warning in $Copilot_State.Warnings) { Write-SelfXLog $Copilot_Warning 'Warning' }
 If((Get-SelfXText "Copilot_Enabled" "False") -eq 'True')
@@ -379,13 +378,6 @@ If((Get-SelfXText "Copilot_Enabled" "False") -eq 'True')
 		If($Copilot_State.Reason -ceq 'TerminalServer') { Write-SelfXLog 'Terminal server: Copilot Chat is not offered (Copilot_Enabled is ignored).' 'Warning' }
 		ElseIf($Copilot_State.Reason -ceq 'Url') { Write-SelfXLog 'Copilot_Url is not a valid https address: the Copilot Chat button is not shown.' 'Warning' }
 	}
-# On-premises AI interface (Assist_Config.xml): settings only, SelfX does not connect to the AI service yet. One wrong value = off, the log names the setting.
-$Assist_Policy = Get-SelfXAssistPolicy -Path (Get-SelfXConfigPath -Name 'Assist_Config.xml' -CodeRoot $Current_Folder)
-foreach($Assist_Warning in $Assist_Policy.Warnings) { Write-SelfXLog $Assist_Warning 'Warning' }
-$Assist_State = Get-SelfXAiAvailability -Feature Assist -Mode $Global:SelfX_Environment.Mode -Policy $Assist_Policy
-$Assist_Available = [bool]$Assist_State.Available
-If($Assist_Policy.Reason -notin @('FileMissing', 'Disabled')) { If($Assist_Available) { Write-SelfXLog 'AI help (Assist_Config.xml): settings are valid.' } Else { Write-SelfXLog "AI help (Assist_Config.xml) is off: $($Assist_State.Reason)." 'Warning' } }
-$Ai_EntryMode = Get-SelfXAiEntryMode (Get-SelfXText "Ai_EntryMode" "Auto")
 $Copilot_Audience = If((Get-SelfXText "Copilot_Audience" "User") -eq 'Admin') { 'Admin' } Else { 'User' }
 $Copilot_AppNames = (Get-SelfXText "Copilot_Include_AppNames" "True") -eq 'True'
 # Optional: empty the clipboard after a time, if the text of this copy is still on it (off by default)
@@ -1576,7 +1568,6 @@ $UserRun_Timer.Add_Tick({
 			$Run.Process.Dispose()
 			[void]$Global:SelfX_UserRuns.Remove($Run)
 			Write-SelfXLog "User action finished: $($Run.Script), exit code $Code." $(If($Code) { 'Warning' } Else { 'Info' })
-			Write-SelfXActionRecord -ActionId "$($Run.Row.Id)" -Result $(If($Code -eq 0) { 'Success' } Else { 'Failed' }) -ExitCode $Code
 			If(-not @($Global:SelfX_UserRuns.ToArray() | Where-Object { [object]::ReferenceEquals($_.Row, $Run.Row) }).Count) { Set-SelfXActionRunning $Run.Row $False }
 			$msgbar.Clear()
 			If($Code -eq 0) { $msgbar.SetSuccessAlert((Get-SelfXString 'Action_Success_Text' $Run.Name)) }
@@ -1674,7 +1665,6 @@ Function Run_Remediation($rowObj)
 									}
 								Catch
 									{
-										Write-SelfXActionRecord -ActionId "$($rowObj.Id)" -Result Failed
 										$msgbar.Clear()
 										$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($rowObj.Name) ($($_.Exception.Message))"), $True)
 									}
@@ -1822,8 +1812,6 @@ $SvcAction_Timer.Add_Tick({
 	Update-SelfXFixAllButton
 	# The action has ended: start / Fix button back to normal.
 	Set-SelfXActionRunning $Global:SvcAction_Row $False
-	# History line only for catalogue actions (a row with an ID); repairs of the device status have no row.
-	If($Global:SvcAction_Row) { Write-SelfXActionRecord -ActionId "$($Global:SvcAction_Row.Id)" -Result (ConvertTo-SelfXActionRecordResult $Result.Status) -ExitCode $Result.ExitCode }
 	$Global:SvcAction_Row = $null
 	Update-SelfXStatusView
 
@@ -2635,7 +2623,7 @@ Function Show-SelfXTicketDialog
 # Copilot Chat hand-over in three steps (1 describe, 2 check, 3 paste into Copilot). The user sees the prompt (descriptions and device facts, names and
 # addresses replaced by placeholders), can change it, copies it and opens the configured address. Nothing is sent by SelfX; the user pastes and sends it.
 # SelfX does not read the clipboard, does not check whether Copilot can be reached and does not take over the answer of Copilot.
-# With -Description (for example from the AI help, step 28d) the dialog starts at step 2; the description is cleaned like a typed one.
+# With -Description the dialog starts at step 2; the description is cleaned like a typed one.
 Function Set-SelfXCopilotStep
 	{
 		param($Dlg, [int]$Step)

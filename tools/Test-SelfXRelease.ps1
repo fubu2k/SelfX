@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -40,6 +40,8 @@
     3.1.5    2026-11-28  fubu2k               Fourteen Windows PowerShell 5.1 tests (tools\Test-SelfXAssistSchemas.ps1)
     3.1.6    2026-11-28  fubu2k               Offline feed removed: Export-SelfXOfflineFeed.ps1 no longer named in the check of the archive contents.
     3.1.7    2026-11-28  fubu2k               Fifteen Windows PowerShell 5.1 tests (Test-DiagnosticPayload.ps1)
+    3.1.8    2026-11-29  fubu2k               Thirteen Windows PowerShell 5.1 tests (on-premises AI interface removed: no Test-DiagnosticPayload.ps1, no
+                                              Test-SelfXAssistSchemas.ps1); the CI builds and checks no SelfX.Assist.exe
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -501,9 +503,8 @@ Write-Host '.github\workflows\service-ci.yml'
 $ci = [IO.File]::ReadAllText((Join-Path $RepositoryRoot '.github/workflows/service-ci.yml'))
 Assert ($ci -match '(?m)^  workflow_call:\s*$') 'the CI workflow can be called by the release workflow'
 Assert ([regex]::Matches($ci, 'Test-SelfXRelease\.ps1').Count -eq 2) 'this test runs in Windows PowerShell 5.1 and in PowerShell 7'
-Assert ($ci -match "Count -ne 15") 'the count of the Windows PowerShell 5.1 tests is 15'
-Assert ($ci -match "'Test-DiagnosticPayload\.ps1' \}\)") 'the payload test of the AI interface runs in Windows PowerShell 5.1'
-Assert ([regex]::Matches($ci, 'Test-SelfXAssistSchemas\.ps1').Count -eq 2) 'the schema test of the AI gateway runs in Windows PowerShell 5.1 and in PowerShell 7'
+Assert ($ci -match "Count -ne 13") 'the count of the Windows PowerShell 5.1 tests is 13'
+Assert ($ci -notmatch 'Test-DiagnosticPayload|Test-SelfXAssistSchemas|SelfX\.Assist|Bin\\Assist') 'no test or step of the removed on-premises AI interface'
 Assert ($ci -match 'Save-Module PSScriptAnalyzer -RequiredVersion 1\.23\.0' -and $ci -match 'Get-AuthenticodeSignature' -and $ci -notmatch 'Install-Module PSScriptAnalyzer') 'PSScriptAnalyzer is loaded only with a valid Microsoft signature'
 
 # ---------------------------------------------------------------- docs

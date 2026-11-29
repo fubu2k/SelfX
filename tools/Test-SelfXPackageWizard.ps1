@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.14.0
+    Version : 1.17.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -39,6 +39,8 @@
               1.14.0 (2026-11-29, fubu2k) AI help (Assist_Config.xml): answers, cross-check with the device policy, confirmation never saved
               1.15.0 (2026-11-29, fubu2k) fake payload with Assist/SelfX.Assist.exe; the guide names seven files for the Defender ASR exclusion
               1.16.0 (2026-11-29, fubu2k) fake payload with Search/SelfXSearch.dll
+              1.17.0 (2026-11-29, fubu2k) on-premises AI interface removed: no Assist questions, an answer file with them is refused, no
+                                         Assist_Config.xml and no Ai_EntryMode in the package; six files for the Defender ASR exclusion
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -88,7 +90,7 @@ function New-FakePayload {
     New-Item -ItemType Directory -Path $repo -Force | Out-Null
     Copy-Item -Path (Join-Path $RepositoryRoot 'SelfX Service\*') -Destination $repo -Recurse -Force
     $bin = Join-Path $repo 'Bin'
-    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs'; 'Assist/SelfX.Assist.exe' = 'Service/SelfXAssist.cs' }
+    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs' }
     $sources = [ordered]@{}; $binaries = [ordered]@{}
     foreach ($name in $programs.Keys) {
         $path = Join-Path $bin $name.Replace('/', '\')
@@ -370,7 +372,7 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     Assert ($guide -match 'Contoso <&> Test' -and $guide -match 'Installationsbefehl' -and $guide -match 'Plattformskript' -and $guide -match 'Detection\.ps1') 'German guide mentions app, commands, detection and scripts'
     Assert ($guide -match 'Get-SelfXAsrEvents\.ps1' -and $guide -match '01443614-cd74-433a-b99e-2ecdc07bfc25' -and $guide -match 'ASR Only Per Rule Exclusions') 'German guide has the step about the Defender ASR rule'
     $asrFiles = @([regex]::Matches($guide, '(?m)^   - (C:\\Program Files\\SelfX\\[^\r\n]+)\r?$') | ForEach-Object { $_.Groups[1].Value })
-    Assert ($asrFiles.Count -eq 7 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfX\\App\\([A-Za-z]+\\)?[A-Za-z][A-Za-z.]*\.(exe|dll)$' }).Count -eq 0) 'guide names exactly seven program files below SelfX\App for the exclusion (no folder, no wildcard)'
+    Assert ($asrFiles.Count -eq 6 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfX\\App\\([A-Za-z]+\\)?[A-Za-z][A-Za-z.]*\.(exe|dll)$' }).Count -eq 0) 'guide names exactly six program files below SelfX\App for the exclusion (no folder, no wildcard)'
     Assert ($guide -match '(?m)^8\. Defender' -and $guide -match '(?m)^9\. Auf einem Pilotger' -and $guide -match '(?m)^7\. Ticket-Zuordnung') 'ASR step comes after the ticket step and before the test step (numbers 8 and 9 with scripts)'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
     $enGuide = New-SelfXIntuneGuide -Answers @{ OrgName = 'Contoso'; Units = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1'
@@ -388,109 +390,28 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     $minimal.Units = @([ordered]@{ UnitId = 'IT1'; UnitMail = 'it1@contoso.example'; UnitGroupTags = @('DE-IT1-BER') })
     Assert ((Invoke-Wizard -Answers $minimal -Folder (Join-Path $work 'minimal')).Exit -eq 0) 'unit without OU and device class keys is accepted'
 
-    # ---- AI help (on-premises): questions, checks with the rules of SelfX, Assist_Config.xml, no saved confirmation
-    Write-Host 'AI help (Assist_Config.xml)'
-    $assistBase = @{ OrgName = 'Contoso'; TargetOS = 'Windows11'; AssistEnabled = $true; AssistUrl = 'https://assist.contoso.example/mcp'
-        AssistEntraTenantId = '00000000-0000-0000-0000-000000000001'; AssistEntraClientId = '11111111-1111-1111-1111-111111111111'
-        AssistEntraScope = 'api://22222222-2222-2222-2222-222222222222/Assist.Use' }
-    function Get-AssistAnswers { param([hashtable]$Change = @{}, [string[]]$Remove = @()) $a = @{}; foreach ($k in $assistBase.Keys) { $a[$k] = $assistBase[$k] }; foreach ($k in $Change.Keys) { $a[$k] = $Change[$k] }; foreach ($k in $Remove) { $a.Remove($k) }; return $a }
-    $assistIds = @((Get-WizardQuestions) | Where-Object { $_.Id -like 'Assist*' -or $_.Id -eq 'AiEntryMode' } | ForEach-Object { $_.Id })
-    Assert ($assistIds.Count -eq 14 -and $assistIds[0] -eq 'AssistEnabled') 'AI help: 14 questions, AssistEnabled first'
-    $assistFirst = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'AssistEnabled' })[0]
-    Assert ($assistFirst.Section -eq 'assist' -and ((& $assistFirst.When @{ TargetOS = 'Windows11' }) -eq $true) -and ((& $assistFirst.When @{ TargetOS = 'WindowsServer' }) -eq $false) -and $assistFirst.Default -eq $false) 'AssistEnabled: off by default, asked for Windows11 only'
-    $assistOn = Test-WizardAnswerSet -Answers (Get-AssistAnswers)
-    Assert ($assistOn.AssistAuth -eq 'EntraKerberos' -and $assistOn.AssistDataMode -eq 'Pseudonymized' -and $assistOn.AssistEntraInteractive -eq $true -and $assistOn.AssistRequirePrivateNetwork -eq $true -and $assistOn.AiEntryMode -eq 'Auto') 'AI help: defaults (Entra ID, Kerberos if needed; pseudonymized; sign-in on click; private network; Auto)'
-    Assert (-not $assistOn.ContainsKey('AssistIdentifiedFields') -and -not $assistOn.ContainsKey('AssistPrivacyNotice') -and -not $assistOn.ContainsKey('AssistIdentifiedConfirm') -and -not $assistOn.ContainsKey('AssistUserMayPseudonymize')) 'AI help: the questions for real data are not asked in the pseudonymized mode'
-    $v = Get-WizardAssistConfigValues -A $assistOn
-    Assert ($v.Assist_Enabled -eq $true -and $v.Assist_Url -eq 'https://assist.contoso.example/mcp' -and $v.Assist_AllowedHosts -eq 'assist.contoso.example' -and $v.Assist_Auth -eq 'EntraId,Kerberos' -and $v.Assist_DataMode -eq 'Pseudonymized' -and $v.Assist_EntraInteractive -eq $true) 'Assist_Config values: default login EntraId,Kerberos, allowed host is the host of the address'
-    Assert (-not $v.Contains('Assist_PrivacyNotice') -and -not $v.Contains('Assist_IdentifiedFields')) 'Assist_Config values: nothing for real data in the pseudonymized mode'
-    $authMap = [ordered]@{ EntraKerberos = 'EntraId,Kerberos'; EntraOnly = 'EntraId'; KerberosOnly = 'Kerberos'; KerberosEntra = 'Kerberos,EntraId' }
-    foreach ($choice in $authMap.Keys) {
-        $a = Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistAuth = $choice })
-        Assert ((Get-WizardAssistConfigValues -A $a).Assist_Auth -eq $authMap[$choice]) "login choice $choice writes Assist_Auth $($authMap[$choice])"
+    # ---- the on-premises AI interface was removed: no question, no setting, no file, no text of it
+    Write-Host 'No on-premises AI interface'
+    $removedIds = @((Get-WizardQuestions) | Where-Object { $_.Id -like 'Assist*' -or $_.Id -eq 'AiEntryMode' -or $_.Section -eq 'assist' } | ForEach-Object { $_.Id })
+    Assert ($removedIds.Count -eq 0) ('no question of the AI interface' + $(if ($removedIds) { ': ' + ($removedIds -join ', ') }))
+    foreach ($oldKey in 'AssistEnabled', 'AiEntryMode') {
+        $oldAnswers = @{} + $answers
+        $oldAnswers[$oldKey] = $(if ($oldKey -eq 'AssistEnabled') { $true } else { 'Auto' })
+        $message = ''
+        try { $null = Test-WizardAnswerSet -Answers $oldAnswers } catch { $message = "$($_.Exception.Message)" }
+        Assert ($message -match "Unknown answer '$oldKey'") "an answer file with $oldKey is refused as an unknown answer ($message)"
     }
-    foreach ($bad in 'Negotiate', 'Ntlm', 'Adfs', 'Basic', 'None', '') { Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistAuth = $bad }) } "login '$bad' does not exist" }
-    $kerberos = Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistAuth = 'KerberosOnly' } -Remove @('AssistEntraTenantId', 'AssistEntraClientId', 'AssistEntraScope'))
-    Assert (-not $kerberos.ContainsKey('AssistEntraTenantId') -and -not $kerberos.ContainsKey('AssistEntraInteractive')) 'Kerberos only: the Entra questions are not asked'
-    $kv = Get-WizardAssistConfigValues -A $kerberos
-    Assert ($kv.Assist_Auth -eq 'Kerberos' -and -not $kv.Contains('Assist_EntraTenantId') -and -not $kv.Contains('Assist_EntraInteractive')) 'Kerberos only: no Entra values are written'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers -Remove @('AssistEntraTenantId')) } 'Entra login without a tenant is refused'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistEntraTenantId = 'common' }) } 'tenant "common" is refused'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistEntraScope = 'api://22222222-2222-2222-2222-222222222222/.default' }) } 'scope .default is refused'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistEntraScope = 'api://x/a api://x/b' }) } 'two scopes are refused'
-    # Rules of SelfX (AssistPolicy.ps1) on the whole: address, mode, notice.
-    foreach ($badUrl in 'http://assist.contoso.example/mcp', 'https://10.1.2.3/mcp', 'https://user:pw@assist.contoso.example/mcp', 'https://assist.contoso.example/mcp?token=1', 'https://assist.contoso.example:80/mcp', 'https://assist.contoso.example/../mcp') {
-        $thrown = $null; try { $null = Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistUrl = $badUrl }) } catch { $thrown = $_.Exception.Message }
-        Assert ($null -ne $thrown -and $thrown -notmatch 'pw@|token=') "address '$badUrl' is refused without repeating it"
-    }
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers -Remove @('AssistUrl')) } 'the address is required'
-    $identifiedChange = @{ AssistDataMode = 'Identified'; AssistPrivacyNotice = 'Die Angaben gehen nur an den KI-Dienst im eigenen Netz.'; AssistIdentifiedConfirm = $true }
-    $identified = Test-WizardAnswerSet -Answers (Get-AssistAnswers $identifiedChange)
-    $iv = Get-WizardAssistConfigValues -A $identified
-    Assert ($iv.Assist_DataMode -eq 'Identified' -and $iv.Assist_IdentifiedFields -eq 'ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId' -and $iv.Assist_UserMayPseudonymize -eq $true -and $iv.Assist_PrivacyNotice -like 'Die Angaben*') 'real data with notice and confirmation: fields, user choice and notice are written'
-    Assert (-not $iv.Contains('AssistIdentifiedConfirm') -and -not (@($iv.Keys) -match 'Confirm')) 'the confirmation is not a setting of Assist_Config.xml'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers $identifiedChange -Remove @('AssistIdentifiedConfirm')) } 'real data without the confirmation is refused'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistDataMode = 'Identified'; AssistPrivacyNotice = 'Die Angaben gehen nur an den KI-Dienst im eigenen Netz.'; AssistIdentifiedConfirm = $false }) } 'real data with the confirmation "no" is refused'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistDataMode = 'Identified'; AssistIdentifiedConfirm = $true }) } 'real data without a notice is refused'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistDataMode = 'Identified'; AssistIdentifiedConfirm = $true; AssistPrivacyNotice = 'zu kurz' }) } 'a notice under 20 characters is refused'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers ($identifiedChange + @{ AssistIdentifiedFields = 'ComputerName,Password' })) } 'a field that does not exist is refused'
-    $noName = Test-WizardAnswerSet -Answers (Get-AssistAnswers ($identifiedChange + @{ AssistUserMayPseudonymize = $false; AssistIdentifiedFields = 'ComputerName, SerialNumber' }))
-    $nv = Get-WizardAssistConfigValues -A $noName
-    Assert ($nv.Assist_UserMayPseudonymize -eq $false -and $nv.Assist_IdentifiedFields -eq 'ComputerName,SerialNumber') 'user choice off and own field list are written'
-    $public = Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AssistRequirePrivateNetwork = $false })
-    Assert ((Get-WizardAssistConfigValues -A $public).Assist_RequirePrivateNetwork -eq $false) 'RequirePrivateNetwork False is written (SelfX logs a warning)'
-    $publicCheck = Test-WizardAssistAnswers -A $public -PolicyPath (Get-WizardAssistPolicyPath)
-    Assert (@($publicCheck.Warnings).Count -eq 1 -and ($publicCheck.Warnings -join ' ') -match 'RequirePrivateNetwork') 'RequirePrivateNetwork False: the wizard gets the warning'
-    # Windows Server: the AI help is never asked for and never switched on.
-    $srv = Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ TargetOS = 'WindowsServer'; TerminalServerSupportMail = 'ts@contoso.example' })
-    Assert (-not $srv.ContainsKey('AssistEnabled') -and (Get-WizardAssistConfigValues -A $srv).Assist_Enabled -eq $false) 'WindowsServer: AssistEnabled is not asked, Assist_Enabled False'
-    Assert ($null -eq (Get-WizardToolConfigValues -A $srv).Ai_EntryMode) 'WindowsServer: Ai_EntryMode is not written'
-    Assert ((Get-WizardToolConfigValues -A $assistOn).Ai_EntryMode -eq 'Auto' -and (Get-WizardToolConfigValues -A (Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AiEntryMode = 'Both' }))).Ai_EntryMode -eq 'Both') 'Ai_EntryMode: Auto by default, Both when chosen'
-    Assert-Throws { Test-WizardAnswerSet -Answers (Get-AssistAnswers @{ AiEntryMode = 'None' }) } 'Ai_EntryMode: another value is refused'
-    Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11' }).Ai_EntryMode -eq 'Auto') 'Ai_EntryMode: without the AI help Auto'
-    # The package: Assist_Config.xml is written, the delivered file stays off without the answer.
-    $assistRun = Invoke-Wizard -Answers (@{} + $answers + (Get-AssistAnswers @{ AssistRequirePrivateNetwork = $true; AiEntryMode = 'Both' } -Remove @('OrgName', 'TargetOS'))) -Folder (Join-Path $work 'assist')
-    Assert ($assistRun.Exit -eq 0) ('AI help: the wizard run exits with 0' + $(if ($assistRun.Exit -ne 0) { ': ' + $assistRun.Output }))
-    $ac = New-Object Xml.XmlDocument; $ac.XmlResolver = $null; $ac.Load((Join-Path $work 'assist\package\Config\Assist_Config.xml'))
-    $a = $ac.Assist_Config
-    Assert ($a.Assist_Enabled -eq 'True' -and $a.Assist_Url -eq 'https://assist.contoso.example/mcp' -and $a.Assist_AllowedHosts -eq 'assist.contoso.example' -and $a.Assist_Auth -eq 'EntraId,Kerberos' -and $a.Assist_EntraTenantId -eq '00000000-0000-0000-0000-000000000001' -and $a.Assist_EntraInteractive -eq 'True' -and $a.Assist_DataMode -eq 'Pseudonymized') 'Assist_Config.xml of the package: values from the answers'
-    Assert ($a.TerminalServer_Assist -eq 'Off' -and $a.Assist_TimeoutSeconds -eq '60') 'Assist_Config.xml of the package: the other settings keep their delivered values'
-    $tc = New-Object Xml.XmlDocument; $tc.XmlResolver = $null; $tc.Load((Join-Path $work 'assist\package\Config\Tool_Config.xml'))
-    Assert ($tc.GUI_Config.Ai_EntryMode -eq 'Both' -and $tc.GUI_Config.TerminalServer_Copilot -eq 'Off') 'Tool_Config.xml of the package: Ai_EntryMode Both, TerminalServer_Copilot Off'
-    $off = New-Object Xml.XmlDocument; $off.XmlResolver = $null; $off.Load((Join-Path $work 'out\package\Config\Assist_Config.xml'))
-    Assert ($off.Assist_Config.Assist_Enabled -eq 'False') 'a package without the AI help: Assist_Config.xml stays as delivered (off)'
-    Assert ((Get-Content -LiteralPath (Join-Path $RepositoryRoot 'SelfX Service\Sources\Assist_Config.xml') -Raw) -match '<Assist_Enabled>False</Assist_Enabled>') 'the repository Assist_Config.xml is still off (the wizard changes copies only)'
-    # The confirmation for real data is given for every build: it is not in selfx-answers.json, so the saved answers alone do not allow real data.
-    $idRun = Invoke-Wizard -Answers (@{} + $answers + (Get-AssistAnswers $identifiedChange -Remove @('OrgName', 'TargetOS'))) -Folder (Join-Path $work 'assistid')
-    Assert ($idRun.Exit -eq 0) ('AI help with real data and confirmation: the wizard run exits with 0' + $(if ($idRun.Exit -ne 0) { ': ' + $idRun.Output }))
-    $savedId = Get-Content -LiteralPath (Join-Path $work 'assistid\selfx-answers.json') -Raw
-    Assert ($savedId -notmatch 'AssistIdentifiedConfirm' -and $savedId -match '"AssistDataMode":\s*"Identified"') 'selfx-answers.json: the confirmation is not saved'
-    $again = & $hostExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ScriptFolder 'New-SelfXPackage.ps1') -AnswerFile (Join-Path $work 'assistid\selfx-answers.json') -OutputFolder (Join-Path $work 'assistid2') -PayloadFolder $fakePayload -ConfigureOnly 2>&1
-    Assert ($LASTEXITCODE -ne 0) 'saved answers with real data are refused until the confirmation is given again'
-    Assert (-not (Test-Path -LiteralPath (Join-Path $work 'assistid2\package'))) 'a refused run leaves no package'
-    $idPackage = New-Object Xml.XmlDocument; $idPackage.XmlResolver = $null; $idPackage.Load((Join-Path $work 'assistid\package\Config\Assist_Config.xml'))
-    Assert ($idPackage.Assist_Config.Assist_DataMode -eq 'Identified' -and $idPackage.Assist_Config.Assist_PrivacyNotice -like 'Die Angaben*' -and $idPackage.OuterXml -notmatch 'Confirm') 'Assist_Config.xml with real data: notice written, no confirmation in the file'
-    # The written file as a whole: a setting that the wizard does not ask for (here the time-out of an older payload) switches the function off on the device, so the build stops.
-    $payloadAssist = Join-Path $fakePayload 'Config\Assist_Config.xml'
-    $payloadAssistText = [IO.File]::ReadAllText($payloadAssist)
-    try {
-        [IO.File]::WriteAllText($payloadAssist, $payloadAssistText.Replace('<Assist_TimeoutSeconds>60<', '<Assist_TimeoutSeconds>300<'))
-        $badRun = Invoke-Wizard -Answers (@{} + $answers + (Get-AssistAnswers @{} -Remove @('OrgName', 'TargetOS'))) -Folder (Join-Path $work 'assistbad')
-        Assert ($badRun.Exit -ne 0 -and $badRun.Output -match 'TimeoutSeconds') 'AI help: an invalid setting that the wizard does not ask for stops the build and names the setting'
-        # A package folder configured before: without the answer the AI help is switched off again.
-        [IO.File]::WriteAllText($payloadAssist, $payloadAssistText.Replace('<Assist_Enabled>False<', '<Assist_Enabled>True<'))
-        $staleRun = Invoke-Wizard -Answers $answers -Folder (Join-Path $work 'assiststale')
-        Assert ($staleRun.Exit -eq 0) ('AI help off: the wizard run exits with 0' + $(if ($staleRun.Exit -ne 0) { ': ' + $staleRun.Output }))
-        $stale = New-Object Xml.XmlDocument; $stale.XmlResolver = $null; $stale.Load((Join-Path $work 'assiststale\package\Config\Assist_Config.xml'))
-        Assert ($stale.Assist_Config.Assist_Enabled -eq 'False') 'AI help off: Assist_Enabled is False again even when the payload had True'
-    }
-    finally { [IO.File]::WriteAllText($payloadAssist, $payloadAssistText) }
-    # Texts: every question and every choice has a text in both languages (the console and the window use them).
+    Assert (-not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11'; CopilotEnabled = $true }).Contains('Ai_EntryMode')) 'Tool_Config.xml values: no Ai_EntryMode'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $work 'out\package\Config\Assist_Config.xml'))) 'the package has no Assist_Config.xml'
+    $outTool = [IO.File]::ReadAllText((Join-Path $work 'out\package\Config\Tool_Config.xml'))
+    Assert ($outTool -notmatch '<Ai_EntryMode|<Assist_') 'Tool_Config.xml of the package: no setting of the AI interface'
+    foreach ($name in 'Get-WizardAssistConfigValues', 'Get-WizardAssistPolicyPath', 'Test-WizardAssistAnswers') { Assert ($null -eq (Get-Command -Name $name -ErrorAction SilentlyContinue)) "the wizard has no function $name" }
+    Assert ($script:SelfXAsrExclusionFiles.Count -eq 6 -and @($script:SelfXAsrExclusionFiles | Where-Object { $_ -match 'Assist' }).Count -eq 0) 'the ASR exclusion list has six files and no AI help client'
     foreach ($culture in 'de', 'en') {
+        $xmlText = [IO.File]::ReadAllText((Join-Path $WizardFolder "Wizard.$culture.xml"))
+        Assert ($xmlText -notmatch 'Id="(Assist[A-Za-z]+|AiEntryMode)\.|Id="section\.assist"|Id="gui\.page\.assist|Id="gui\.assist\.') "Wizard.$culture.xml has no text of the AI interface"
         Initialize-WizardTexts -Folder $WizardFolder -Culture $culture
-        foreach ($id in $assistIds) { Assert ((Get-WText "$id.ask") -notmatch '^\[' -and (Get-WText "$id.rec") -notmatch '^\[') "AI help text $id in $culture" }
-        foreach ($pair in @(@('AssistAuth', $authMap.Keys), @('AssistDataMode', @('Pseudonymized', 'Identified')), @('AiEntryMode', @('Auto', 'Both')))) { foreach ($choice in $pair[1]) { Assert ((Get-WText "$($pair[0]).choice.$choice") -notmatch '^\[') "choice text $($pair[0]).$choice in $culture" } }
-        Assert ((Get-WText 'section.assist') -notmatch '^\[' -and (Get-WText 'section.build') -match '^10/10' -and (Get-WText 'AssistIdentifiedConfirm.required') -notmatch '^\[') "sections are numbered to 10 in $culture"
+        Assert ((Get-WText 'section.basics') -match '^1/9 ' -and (Get-WText 'section.copilot') -match '^6/9 ' -and (Get-WText 'section.behavior') -match '^7/9 ' -and (Get-WText 'section.build') -match '^9/9 ') "sections are numbered to 9 in $culture"
     }
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de-CH'
 
