@@ -20,6 +20,8 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c).
+    3.1.0    2026-11-29  fubu2k               The program file cannot be changed while the helper runs and is released after it ended; variables of the
+                                              .NET runtime are removed from the environment of the helper (any case), others are kept.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -53,6 +55,11 @@ function Reset-Install {
 	[IO.File]::WriteAllBytes($exe, [byte[]](77, 90, 1, 2, 3))
 	Write-List @{ 'Assist/SelfX.Assist.exe' = (Get-Hash $exe) }
 }
+# Can the file be opened for writing now? Used while the stand-in runs (the helper holds the program file open).
+function Test-Replaceable([string]$Path) {
+	try { $s = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite); $s.Dispose(); return $true }
+	catch [System.IO.IOException], [System.UnauthorizedAccessException] { return $false }
+}
 
 # Stand-in of the process start: records the start data and runs a PowerShell 7 script with the same redirection.
 $script:started = New-Object System.Collections.Generic.List[object]
@@ -62,6 +69,7 @@ function Start-SelfXAssistProcess {
 	$script:started.Add([pscustomobject]@{
 			FileName = $StartInfo.FileName; Arguments = @($StartInfo.ArgumentList); UseShellExecute = $StartInfo.UseShellExecute
 			CreateNoWindow = $StartInfo.CreateNoWindow; WorkingDirectory = $StartInfo.WorkingDirectory; RawArguments = $StartInfo.Arguments
+			ProgramReplaceable = (Test-Replaceable $exe); EnvironmentNames = @($StartInfo.Environment.Keys)
 		})
 	$b = $script:behaviour
 	$outFile = Join-Path $root 'answer.txt'
@@ -92,6 +100,8 @@ try {
 	Assert-Equal $s.UseShellExecute $false 'start: no shell'
 	Assert-Equal $s.CreateNoWindow $true 'start: no window'
 	Assert-Equal $s.WorkingDirectory ([IO.Path]::GetFullPath($assist)) 'start: working folder is the folder of the program'
+	Assert-Equal $s.ProgramReplaceable $false 'start: SelfX.Assist.exe cannot be changed while the helper runs'
+	Assert-Equal (Test-Replaceable $exe) $true 'start: SelfX.Assist.exe is released after the helper ended'
 
 	$before = $script:started.Count
 	Reset-Install; [IO.File]::WriteAllBytes($exe, [byte[]](1))
@@ -121,6 +131,22 @@ try {
 	New-Item -ItemType Junction -Path $assist -Target $target | Out-Null
 	Assert-Equal ((Get-ErrorText { Invoke-SelfXAssistHelper -Verb analyze -PayloadJson $payload -InstallFolder $app }) -match 'is a link') $true 'check: the folder Assist as a junction is refused'
 	Assert-Equal $script:started.Count $before 'check: nothing was started after a failed check'
+
+	# --- environment: no variables of the .NET runtime -----------------------------------------------------------------------
+	$runtimeVariables = @('DOTNET_STARTUP_HOOKS', 'dotnet_gcName', 'COMPlus_GCName', 'CORECLR_ENABLE_PROFILING', 'CORECLR_PROFILER_PATH_64')
+	try {
+		foreach ($name in $runtimeVariables) { [Environment]::SetEnvironmentVariable($name, 'C:\Users\Public\x.dll', 'Process') }
+		[Environment]::SetEnvironmentVariable('SELFX_TEST_KEEP', '1', 'Process')
+		Reset-Install
+		$null = Invoke-SelfXAssistHelper -Verb schema -PayloadJson '{}' -InstallFolder $app -TimeoutSeconds 30
+		$names = @($script:started[-1].EnvironmentNames)
+		Assert-Equal (@($names | Where-Object { $_ -match '^(DOTNET_|COMPlus_|CORECLR_)' }).Count) 0 'environment: no DOTNET_, COMPlus_ or CORECLR_ variable reaches the helper (any case)'
+		Assert-Equal ($names -contains 'SELFX_TEST_KEEP') $true 'environment: other variables of the window are kept'
+		Assert-Equal ([Environment]::GetEnvironmentVariable('DOTNET_STARTUP_HOOKS', 'Process')) 'C:\Users\Public\x.dll' 'environment: the environment of the window itself is not changed'
+	}
+	finally {
+		foreach ($name in $runtimeVariables + 'SELFX_TEST_KEEP') { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
+	}
 
 	# --- arguments ---------------------------------------------------------------------------------------------------------
 	Reset-Install

@@ -30,6 +30,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c).
+    3.1.0    2026-11-29  fubu2k               Source checks: the DLL search is restricted as the first step of Main, no further DLL folder, no startup hooks.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -68,6 +69,11 @@ Assert-Equal ([regex]::IsMatch($helperProject, '<TargetFramework>net10\.0-window
 Assert-Equal ([regex]::IsMatch($helperProject, '<RestoreLockedMode>true</RestoreLockedMode>')) $true 'project: restore in locked mode'
 Assert-Equal ([regex]::IsMatch($helperProject, 'PackageReference Include="ModelContextProtocol\.Core" Version="2\.4\.0"')) $true 'project: MCP SDK with a fixed version'
 Assert-Equal (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Service\Projects\SelfXAssist\packages.lock.json') -PathType Leaf) $true 'project: lock file is checked in'
+Assert-Equal ([regex]::IsMatch($helperProject, '<StartupHookSupport>false</StartupHookSupport>')) $true 'project: no startup hooks'
+$main = [regex]::Match($code, 'static int Main\(string\[\] args\)\s*\{\s*(?:// [^\r\n]*\s*)*(?<first>[^\r\n]+)')
+Assert-Equal $main.Groups['first'].Value.Trim() 'if (!AssistDllSearch.Restrict()) return (int)AssistExit.Unavailable;' 'source: the DLL search is restricted as the first step of Main (fail closed)'
+Assert-Equal ([regex]::IsMatch($code, 'Directories\s*=\s*LoadLibrarySearchApplicationDir\s*\|\s*LoadLibrarySearchSystem32;')) $true 'source: DLL search = program folder and System32 only'
+Assert-Equal ([regex]::IsMatch($code, 'SetDllDirectory|AddDllDirectory|LOAD_LIBRARY_SEARCH_USER_DIRS|LoadLibrarySearchUserDirs')) $false 'source: no further DLL folder is added'
 
 # --- build and run the test program -------------------------------------------------------------------------------------
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'

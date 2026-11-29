@@ -35,6 +35,10 @@
       - At most Assist_MaxRequestsPerHour analyses per user and hour (counter in the own log folder of the user).
       - One entry per call in the event log SelfX (source SelfXAssist, IDs 4020 and 4021): fixed fields, no contents, no host,
         no names, no token.
+      - DLL search: as the very first step the program limits the search for DLLs to its own folder and System32
+        (SetDefaultDllDirectories). A library loaded by name (by the program, the .NET runtime or a package) would otherwise also be
+        searched in the working folder and in every folder of PATH, folders a user can write. When the call fails the program ends
+        with exit code 10 before it does anything else. No startup hooks (StartupHookSupport = false in the project).
 
     Exit codes: 0 success, 10 unavailable, 11 configuration invalid (or EntraId of step 28c-2), 20 not reachable or timeout,
     21 network rule, 30 sign-in refused, 31 no credential without the user, 32 sign-in cancelled, 40 invalid answer,
@@ -49,6 +53,8 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c): MCP client, configuration check, network rules, Kerberos,
                                               answer check, follow-up questions, throttle, event log; EntraId follows in 28c-2.
+    3.1.0    2026-11-29  fubu2k               DLL search limited to the program folder and System32 (SetDefaultDllDirectories) as the first step,
+                                              before any library is loaded; no startup hooks.
 */
 #nullable enable
 using System;
@@ -565,6 +571,36 @@ namespace SelfX.Assist
         public uint? GetOwnSession()
         {
             return ProcessIdToSessionId((uint)Environment.ProcessId, out uint session) ? session : null;
+        }
+    }
+
+    /// <summary>
+    /// Limits the DLL search of this process to the program folder and System32. With the standard search order a library loaded by
+    /// name (by this program, the .NET runtime or a package, also later ones such as the WinRT projection for the sign-in) is also
+    /// taken from the working folder or from a folder of PATH (folders a user can write). After SetDefaultDllDirectories every load
+    /// by name (LoadLibrary, LoadLibraryEx without search flags, DllImport) searches
+    /// only these two folders. The setting holds for the life of the process and cannot be undone.
+    /// See https://learn.microsoft.com/windows/win32/api/libloaderapi/nf-libloaderapi-setdefaultdlldirectories and
+    /// https://learn.microsoft.com/windows/win32/dlls/dynamic-link-library-search-order.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    internal static class AssistDllSearch
+    {
+        // libloaderapi.h
+        internal const uint LoadLibrarySearchApplicationDir = 0x00000200;
+        internal const uint LoadLibrarySearchSystem32 = 0x00000800;
+        internal const uint Directories = LoadLibrarySearchApplicationDir | LoadLibrarySearchSystem32;
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool SetDefaultDllDirectories(uint directoryFlags);
+
+        /// <summary>True when the search order was set. Without it the program must not go on (fail closed).</summary>
+        internal static bool Restrict()
+        {
+            try { return SetDefaultDllDirectories(Directories); }
+            catch (Exception) { return false; }
         }
     }
 
@@ -2219,6 +2255,8 @@ namespace SelfX.Assist
 
         static int Main(string[] args)
         {
+            // First step, before any other library is loaded: DLLs by name only from the program folder and System32.
+            if (!AssistDllSearch.Restrict()) return (int)AssistExit.Unavailable;
             AssistEnvironment environment = new AssistEnvironment
             {
                 Windows = new NativeWindows(),
