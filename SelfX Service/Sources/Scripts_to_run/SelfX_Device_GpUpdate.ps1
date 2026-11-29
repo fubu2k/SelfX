@@ -28,7 +28,6 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard, gpupdate with echo y)
-    2.8.16   2026-11-23  fubu2k               Only domain / hybrid devices; time limit and exit code
     3.1.0    2026-11-28  fubu2k               On Windows Server (mode TerminalServer) only "/target:user /force"; the computer part is not refreshed
 #>
 

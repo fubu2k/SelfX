@@ -16,8 +16,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.10   2026-11-22  fubu2k               Initial version
-    2.8.12   2026-11-22  fubu2k               Prompt texts in the language files (en, de), same text as the built-in fallback
     3.1.0    2026-11-28  fubu2k               Environment_Mode TerminalServer: no facts of the server for normal users, no kinds of connection
     3.1.0    2026-11-28  fubu2k               The source checks of the dialog start at Set-SelfXCopilotStep (the dialog now has helper functions; step 27a)
     3.1.0    2026-11-29  fubu2k               Availability of Copilot Chat (Get-SelfXCopilotAvailability, from Test-AssistConfig.ps1, which was removed with the

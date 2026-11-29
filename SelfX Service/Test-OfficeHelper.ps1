@@ -23,8 +23,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.0    2026-11-23  fubu2k               Initial version.
-    2.8.4    2026-11-23  fubu2k               Tests for Get-SelfXOfficeLicenseFolder.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

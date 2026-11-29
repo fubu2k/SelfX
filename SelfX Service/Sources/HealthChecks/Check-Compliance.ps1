@@ -24,8 +24,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.5.5    2026-11-05  Wolfgang Baeck       Initial local compliance criteria check
-    2.6.0    2026-11-06  Wolfgang Baeck       Logging (SelfXLog.ps1); the output line is unchanged
 #>
 
 $ErrorActionPreference = 'Stop'

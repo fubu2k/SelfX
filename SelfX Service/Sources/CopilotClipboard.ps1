@@ -31,8 +31,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.16   2026-11-23  fubu2k               Initial version: text for Copilot Chat is kept out of the clipboard history and the cloud clipboard
-    2.8.17   2026-11-23  fubu2k               Optional clearing of the clipboard after a time (marker format, timer, ConvertTo-SelfXClipboardClearSeconds); an empty marker is accepted and never cleared
 #>
 
 $script:SelfXClipboardPrivateFormats = @(

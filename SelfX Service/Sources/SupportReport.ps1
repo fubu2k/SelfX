@@ -31,8 +31,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.4.0    2026-11-02  Wolfgang Baeck       Initial version: device logs report by e-mail
-    2.8.6    2026-11-22  fubu2k               New-SelfXOutlookMail: optional Cc (ticket e-mail)
     3.1.0    2026-11-29  fubu2k               Own user logs: owner check also on Windows PowerShell 5.1 (File.GetAccessControl);
                                               still fails closed when the owner cannot be read
 #>

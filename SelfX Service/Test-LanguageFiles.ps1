@@ -55,7 +55,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.2.0    2026-10-28  Wolfgang Baeck       Initial version
     3.1.0    2026-11-27  fubu2k               Checks the text overrides Texts\<culture>.xml with the functions of Localization.ps1 (TextsFolder)
     3.1.0    2026-11-29  fubu2k               Checks Catalog/Plain and Catalog/Search (plain-language texts, search words); new switch -RequireComplete
 #>

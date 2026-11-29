@@ -28,7 +28,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.10   2026-11-22  fubu2k               Initial version: CIM instead of Get-NetAdapter / Get-NetRoute / Restart-NetAdapter
 #>
 
 $Script:SelfXNetworkNamespace = 'root\StandardCimv2'

@@ -26,8 +26,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.5    2026-11-22  fubu2k               Initial version
-    2.8.7    2026-11-22  fubu2k               Recipient and Cc can be set per device in the registry (TicketMail, TicketCc)
     3.1.0    2026-11-28  fubu2k               Get-SelfXSupportContact: on a terminal server TerminalServer_Support_Mail is the support e-mail and
                                               the ticket recipient; the ticket routing is not used there
     3.1.0    2026-11-28  fubu2k               Get-SelfXHelpContact: the help window and the device logs e-mail use the address of the own

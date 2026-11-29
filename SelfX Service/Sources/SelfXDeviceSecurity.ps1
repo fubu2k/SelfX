@@ -20,7 +20,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.10   2026-11-22  fubu2k               Initial version: Secure Boot from the registry; BitLocker and TPM through CIM
 #>
 
 # $true / $false. Throws [System.PlatformNotSupportedException] when the value does not exist (legacy BIOS, as Confirm-SecureBootUEFI).

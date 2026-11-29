@@ -34,8 +34,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.4    2026-11-22  fubu2k               Initial version: ticket model and mailto link (no user interface yet)
-    2.8.6    2026-11-22  fubu2k               Routing to support units from Ticket_Config.xml (rules for group tag, OU, category), Cc, group tag field
     3.1.0    2026-11-28  fubu2k               Units: optional Phone and Hours for the help window (ConvertTo-SelfXSupportPhone, ConvertTo-SelfXSupportHours);
                                               Hours with characters that change the reading direction or separate lines are refused
     3.1.0    2026-11-28  fubu2k               New-SelfXTicket: switch -CopilotTried adds the fixed field "Copilot Chat: tried" (ticket after the Copilot Chat dialog)

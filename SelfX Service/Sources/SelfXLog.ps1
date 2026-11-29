@@ -30,7 +30,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.0    2026-11-06  Wolfgang Baeck       Initial version: shared logging and user-side log housekeeping
     3.1.0    2026-11-27  fubu2k               The default Tool_Config.xml is the one of the configuration folder (Config next to App, SelfXPaths.ps1)
 #>
 

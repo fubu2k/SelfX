@@ -17,8 +17,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.0    2026-11-23  fubu2k               Initial version.
-    2.8.14   2026-11-23  fubu2k               Tests for Resolve-SelfXCatalogLink (links of catalogue actions).
     3.1.0    2026-11-28  fubu2k               Tests for Get-SelfXProviderSettings (publisher: name and https address).
 #>
 $ErrorActionPreference = 'Stop'

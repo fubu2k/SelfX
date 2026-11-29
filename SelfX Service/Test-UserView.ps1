@@ -23,8 +23,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.20   2026-11-23  fubu2k               Initial version (finding M3: user view of the device logs).
-    2.8.22   2026-11-23  fubu2k               Tests for the trusted Teams installer logs (finding N9).
     3.1.0    2026-11-28  fubu2k               Collect-DeviceLogs.ps1 1.3.7 (no compiled OOBEComplete call).
 #>
 $ErrorActionPreference = 'Stop'

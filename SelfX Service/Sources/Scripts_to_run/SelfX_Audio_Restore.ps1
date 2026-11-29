@@ -23,7 +23,6 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard, mute key through SendKeys)
-    2.8.18   2026-11-23  fubu2k               Core Audio through SelfXAudio.dll: unmute and minimum volume, no toggle, no SendKeys
 #>
 
 # Logging (SelfXLog.ps1 in the install folder); the action also works without it.

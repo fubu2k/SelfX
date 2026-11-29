@@ -22,8 +22,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.3.4    2026-10-29  Wolfgang Baeck       Initial version: Defender signature update remediation
-    2.6.0    2026-11-06  Wolfgang Baeck       Logging (SelfXLog.ps1)
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.

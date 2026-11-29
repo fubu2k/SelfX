@@ -35,8 +35,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.0    2026-11-06  Wolfgang Baeck       Initial version: retry failed Win32 app installations (Applications row)
-    2.8.22   2026-11-24  fubu2k               Security: the registry keys must match the exact IME Win32Apps form (anchored, app key below the user key)
     3.1.0    2026-11-28  fubu2k               Retry of one app: SELFX_APP_ID (set by the service from its own reading of the IME cache) limits
                                               the reset to the entries of this app while it failed or its download stalled; otherwise exit 4
                                               without a change. No parameter

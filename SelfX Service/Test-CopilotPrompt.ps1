@@ -16,8 +16,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.9    2026-11-22  fubu2k               Initial version
-    2.8.12   2026-11-22  fubu2k               Templates from outside: exactly one {DATA}, at most 3000 characters
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

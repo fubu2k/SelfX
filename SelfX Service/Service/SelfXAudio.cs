@@ -21,7 +21,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.18   2026-11-23  fubu2k               Initial version (replaces the SendKeys mute toggle).
 */
 using System;
 using System.Runtime.InteropServices;

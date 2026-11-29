@@ -29,7 +29,6 @@ Notes:
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.5.8    2026-11-05  Wolfgang Baeck       Initial version: start the status icon right after the installation
 */
 
 using System;

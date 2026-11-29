@@ -37,9 +37,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.0    2026-11-23  fubu2k               Initial version (program path independent of version and bitness, own-session processes).
-    2.8.4    2026-11-23  fubu2k               Get-SelfXOfficeLicenseFolder (folders of the Office license tokens, independent of the version)
-    2.8.19   2026-11-23  fubu2k               Stop-SelfXOfficeApp (shared by the Outlook, Word and Excel restart actions; program path is checked)
 #>
 
 $Script:SelfXOfficeApps = @{

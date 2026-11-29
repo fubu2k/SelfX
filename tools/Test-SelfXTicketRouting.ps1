@@ -20,7 +20,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.6    2026-11-22  fubu2k               Initial version
 #>
 [CmdletBinding()]
 param(

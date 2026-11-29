@@ -23,8 +23,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.10   2026-11-22  fubu2k               Initial version
-    2.8.11   2026-11-22  fubu2k               Fix: Copilot_Include_AppNames = False also removes the details of the company apps row (they name the apps); network facts (connection types, VPN, proxy kind) from local values
     3.1.0    2026-11-28  fubu2k               -TerminalServer (no kinds of connection) and -ServerFacts (Windows, uptime, drives, status rows of the server)
 #>
 

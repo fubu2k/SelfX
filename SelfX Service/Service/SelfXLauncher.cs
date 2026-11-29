@@ -27,7 +27,6 @@ Notes:
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.5.3    2026-11-04  Wolfgang Baeck       Initial version: start SelfX and the status icon without console window
     */
 
 using System;

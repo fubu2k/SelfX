@@ -16,9 +16,6 @@
 .NOTES
     Version: 3.1.0
     History:
-    2.3.0  2026-10-28  Wolfgang Baeck  Initial local health checks and extension contract.
-    2.8.2  2026-11-23  fubu2k          Security: the WinRT libraries are checked against SelfX.Files.json when they are loaded
-                                       (SelfXWinRT.ps1); a difference = no orchestrator information.
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
     3.1.0  2026-11-27  fubu2k          Remediation UserScript (part in the context of the user, started by SelfX before the

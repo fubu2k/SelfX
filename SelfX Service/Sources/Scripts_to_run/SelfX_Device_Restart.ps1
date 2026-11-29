@@ -27,7 +27,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.0    2026-11-06  Wolfgang Baeck       Initial version: restart for the "Restart pending" status row
 #>
 
 [CmdletBinding()]

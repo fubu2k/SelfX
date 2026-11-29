@@ -23,10 +23,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.3    2026-11-23  fubu2k               Initial version.
-    2.8.4    2026-11-27  fubu2k               The policy version comes from Version.txt: the test package gets Version.txt.
-    2.9.0    2026-11-27  fubu2k               Level Publisher: checks of the policy, refusal without a signed file, run with a signed test script
-    2.9.1    2026-11-27  fubu2k               Package layout of the assistant (App, Config, version from SelfX.Code.json) and -DetectionFile: refusal checks
 #>
 $ErrorActionPreference = 'Stop'
 $stopwatch = [Diagnostics.Stopwatch]::StartNew()

@@ -19,7 +19,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.10   2026-11-22  fubu2k               Initial version
     3.1.0    2026-11-27  fubu2k               Also Sources\SelfXPaths.ps1
     3.1.0    2026-11-28  fubu2k               Also tools\Intune\Detect-SelfXHealth.ps1
 #>

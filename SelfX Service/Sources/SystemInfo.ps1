@@ -29,12 +29,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.0.0    2026-10-28  Wolfgang Baeck       Initial version: System information tab
-    2.8.8    2026-11-22  fubu2k               Optional latency measurements (default gateway, DNS lookup and connection time to configured targets;
-                                              Network_Test_Config.xml, off by default)
-    2.8.9    2026-11-23  fubu2k               CSV export: text cells starting with = + - @ tab CR LF get a leading apostrophe (CSV/formula injection, finding N7)
-    2.8.25   2026-11-24  fubu2k               Row "Citrix Workspace" (version of the app, only when installed; also in the support ticket)
-    2.8.26   2026-11-24  fubu2k               Export: the file name is used literally (-LiteralPath); a name with [ ] from the save dialog no longer fails or matches other files
     3.1.0    2026-11-27  fubu2k               Connection check with verdict: targets get Group (Local, Internet, Microsoft, Company) and Kind (Vpn, Intranet), up to 12 targets,
                                               four group rows and one result sentence (pure function Get-SelfXConnectionVerdict), 15 second limit, setting HostNames
     3.1.0    2026-11-27  fubu2k               Health rows carry UserRemediation (part of a repair that SelfX runs in the context of the user)
