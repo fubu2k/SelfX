@@ -462,7 +462,7 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     $idRun = Invoke-Wizard -Answers (@{} + $answers + (Get-AssistAnswers $identifiedChange -Remove @('OrgName', 'TargetOS'))) -Folder (Join-Path $work 'assistid')
     Assert ($idRun.Exit -eq 0) ('AI help with real data and confirmation: the wizard run exits with 0' + $(if ($idRun.Exit -ne 0) { ': ' + $idRun.Output }))
     $savedId = Get-Content -LiteralPath (Join-Path $work 'assistid\selfx-answers.json') -Raw
-    Assert ($savedId -notmatch 'AssistIdentifiedConfirm' -and $savedId -match '"AssistDataMode": "Identified"') 'selfx-answers.json: the confirmation is not saved'
+    Assert ($savedId -notmatch 'AssistIdentifiedConfirm' -and $savedId -match '"AssistDataMode":\s*"Identified"') 'selfx-answers.json: the confirmation is not saved'
     $again = & $hostExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ScriptFolder 'New-SelfXPackage.ps1') -AnswerFile (Join-Path $work 'assistid\selfx-answers.json') -OutputFolder (Join-Path $work 'assistid2') -PayloadFolder $fakePayload -ConfigureOnly 2>&1
     Assert ($LASTEXITCODE -ne 0) 'saved answers with real data are refused until the confirmation is given again'
     Assert (-not (Test-Path -LiteralPath (Join-Path $work 'assistid2\package'))) 'a refused run leaves no package'
