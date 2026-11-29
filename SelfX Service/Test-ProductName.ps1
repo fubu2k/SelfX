@@ -274,6 +274,40 @@ finally {
 	}
 }
 
+# ---- the old default name may stand only in the changelogs and in the cleanup constant of Install.ps1 and Uninstall.ps1
+function Test-LegacyNameAllowed([string]$RelativePath, [string]$Line, [string]$LegacyName) {
+	# True when the line has no legacy name or may have it. A pure function so that the test can check it with samples.
+	if (-not $Line.Contains($LegacyName)) { return $true }
+	$leaf = Split-Path -Leaf $RelativePath
+	if ($leaf -in 'CHANGELOG.md', 'CHANGELOG.en.md') { return $true }
+	if ($leaf -in 'Install.ps1', 'Uninstall.ps1' -and $Line -match '^\$LegacyShortcutName = ') { return $true }
+	return $false
+}
+Assert-True (Test-LegacyNameAllowed 'README.md' 'a line without it' $legacy) 'Checker: a line without the old name passes'
+Assert-True (-not (Test-LegacyNameAllowed 'README.md' "# $legacy" $legacy)) 'Checker: the old name in a README fails'
+Assert-True (-not (Test-LegacyNameAllowed 'SelfX Service\Sources\Tool_Config.xml' "<Tool_Name>$legacy</Tool_Name>" $legacy)) 'Checker: the old name as a default fails'
+Assert-True (Test-LegacyNameAllowed 'CHANGELOG.en.md' "- renamed from $legacy" $legacy) 'Checker: the old name in a changelog passes'
+Assert-True (Test-LegacyNameAllowed 'SelfX Service\Install.ps1' "`$LegacyShortcutName = '$legacy'" $legacy) 'Checker: the cleanup constant of Install.ps1 passes'
+Assert-True (-not (Test-LegacyNameAllowed 'SelfX Service\Install.ps1' "`$ShortcutName = '$legacy'" $legacy)) 'Checker: another use in Install.ps1 fails'
+Assert-True (-not (Test-LegacyNameAllowed 'SelfX Service\Test-X.ps1' "`$LegacyShortcutName = '$legacy'" $legacy)) 'Checker: the constant in another file fails'
+$skipFolders = '\.git\', '\build\', '\.nuget-cache\', '\Bin\', '\obj\'
+$extensions = '.ps1', '.psm1', '.psd1', '.md', '.xml', '.yml', '.yaml', '.json', '.txt', '.cs', '.csproj', '.props', '.cmd'
+$found = New-Object System.Collections.Generic.List[string]
+$scanned = 0
+foreach ($file in Get-ChildItem -LiteralPath $repoRoot -Recurse -File -Force -ErrorAction SilentlyContinue) {
+	$relative = $file.FullName.Substring($repoRoot.Length)
+	$skip = $false
+	foreach ($folder in $skipFolders) { if (($relative + '\').Contains($folder) -or $relative.Contains($folder)) { $skip = $true } }
+	if ($skip -or $file.Extension -notin $extensions) { continue }
+	$scanned++
+	$number = 0
+	foreach ($line in [IO.File]::ReadLines($file.FullName)) {
+		$number++
+		if (-not (Test-LegacyNameAllowed $relative $line $legacy)) { $found.Add("${relative}:$number") }
+	}
+}
+Assert-True ($scanned -gt 100) "The scan looks at the repository ($scanned files)"
+Assert-Equal ($found -join ', ') '' 'The old default name stands only in the changelogs and in the cleanup constants'
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
 	Write-Output "FAILED: $($script:errors.Count) of $script:checks checks."
