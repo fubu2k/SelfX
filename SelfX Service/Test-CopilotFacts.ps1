@@ -178,7 +178,7 @@ if (($start -ge 0) -and ($end -gt $start)) {
 Assert-Equal ($ui -match 'Get-SelfXCopilotFacts [^\r\n]*-IncludeAppNames \$Copilot_AppNames') $true 'window: the setting Copilot_Include_AppNames is passed to the facts'
 Assert-Equal ($ui -match 'Get-SelfXCopilotFacts [^\r\n]*-TerminalServer \(\[bool\]\$Global:SelfX_View\.TerminalServer\) -ServerFacts \(\[bool\]\$Global:SelfX_View\.ServerRows\)') $true 'window: the view of the user is passed to the facts'
 Assert-Equal ($ui -match "FindName\('CopilotWarning'\)\.Text = Get-SelfXString 'Copilot_Warning_Text'") $true 'window: the note for the user is shown'
-Assert-Equal ($ui -match '\$Copilot_Available = \(\(Get-SelfXText "Copilot_Enabled" "False"\) -eq ''True''\) -and \(Test-SelfXCopilotUrl \$Copilot_Url\)') $true 'window: the button needs Copilot_Enabled and a valid address'
+Assert-Equal ($ui -match 'Get-SelfXAiAvailability -Feature Copilot -Mode \$Global:SelfX_Environment\.Mode -CopilotEnabled \(Get-SelfXText "Copilot_Enabled" "False"\) -CopilotUrl \$Copilot_Url') $true 'window: the button needs Copilot_Enabled, a valid address and the Client mode (Get-SelfXAiAvailability)'
 
 if ($script:errors.Count) {
 	foreach ($e in $script:errors) { [Console]::Out.WriteLine("FAIL: $e") }
