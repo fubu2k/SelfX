@@ -80,7 +80,7 @@ installiert (siehe [Ordneraufbau](#ordneraufbau)).
 
 **Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (89 Dateien), `Uninstall.ps1`, die
 DLLs aus `Bin\WinRT` (als `WinRT/<Name>`), `Bin\Audio\SelfXAudio.dll` (als
-`Audio/SelfXAudio.dll`), `Bin\Disturb\SelfXDisturb.dll` (als `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (als `Native/SelfXNative.dll`) und die Programme `SelfXService.exe` und `SelfX.exe` aus `Bin`. Dateien
+`Audio/SelfXAudio.dll`), `Bin\Disturb\SelfXDisturb.dll` (als `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (als `Native/SelfXNative.dll`), `Bin\Assist\SelfX.Assist.exe` (als `Assist/SelfX.Assist.exe`) und die Programme `SelfXService.exe` und `SelfX.exe` aus `Bin`. Dateien
 mit dem Namen `Test-*.ps1` und der Ordner `Service\Projects` werden vor dem Verpacken aus dem
 Zwischenordner entfernt und nicht ausgeliefert.
 
@@ -94,6 +94,7 @@ Zwischenordner entfernt und nicht ausgeliefert.
 | `Bin\Audio\SelfXAudio.dll` | `Audio/SelfXAudio.dll` | Code |
 | `Bin\Disturb\SelfXDisturb.dll` | `Disturb/SelfXDisturb.dll` | Code |
 | `Bin\Native\SelfXNative.dll` | `Native/SelfXNative.dll` | Code |
+| `Bin\Assist\SelfX.Assist.exe` (MCP-Client der KI-Hilfe, Nutzerkontext, eine self-contained Datei) | `Assist/SelfX.Assist.exe` | Code |
 
 ### Ordner `Sources` (unverändert in den Installationsordner kopiert)
 

@@ -868,9 +868,11 @@ sie kann ein Nutzer ein Problem an einen solchen Dienst (das KI-Gateway) schicke
 Katalog hilft. SelfX liefert nur den Client; das Gateway baut und betreibt das Rechenzentrum. Es gibt sie nur auf
 Windows 11: Auf Windows Server (Terminalserver) ist sie immer aus.
 
-Stand dieser Version: Die Einstellungen, ihre Prüfung, die Verfügbarkeit und die Seite im Paket-Assistenten sind
-vorhanden. SelfX verbindet sich noch nicht mit einem KI-Dienst und zeigt dafür noch keinen Dialog. Es wird nichts
-gesendet.
+Stand dieser Version: Die Einstellungen, ihre Prüfung, die Verfügbarkeit, die Seite im Paket-Assistenten und das
+Client-Programm `SelfX.Assist.exe` (siehe [Client](#client-selfxassistexe)) sind vorhanden. Das Fenster startet den
+Client noch nicht und zeigt dafür noch keinen Dialog; es wird also nichts gesendet. Die Anmeldung mit Entra ID folgt mit
+einer späteren Version; bis dahin endet der Client mit Exitcode 11, sobald `Assist_Auth` bei `EntraId` ankommt, und nur
+`Assist_Auth` = `Kerberos` funktioniert.
 
 ### Einstellungen (`Assist_Config.xml`)
 
@@ -1006,6 +1008,62 @@ SelfX liefert nur den Client; das Gateway baut und betreibt das Rechenzentrum. W
 [Anforderungen an das KI-Gateway](Assist-Gateway-Anforderungen.md). Die JSON-Schemas der beiden Werkzeuge liegen
 unter [`docs/schemas`](../schemas/) und lassen sich direkt als `inputSchema` und `outputSchema` des Gateways
 übernehmen.
+
+### Client (`SelfX.Assist.exe`)
+
+Nur dieses Programm spricht mit dem Gateway. Es wird als `App\Assist\SelfX.Assist.exe` installiert (mit .NET 10 gebaut,
+self-contained wie `SelfXService.exe`, in `SelfX.Code.json` gelistet), läuft im Kontext des angemeldeten Nutzers und wird
+nur vom SelfX-Fenster gestartet, nie vom Dienst. Das Fenster übergibt ein festes Verb (`analyze`, `outcome`, `schema`),
+nach einem Klick auf „Anmelden“ zusätzlich `--parent-window <Zahl>`, und die Nutzlast über stdin (höchstens 16 KB).
+Adresse, Host und Anmeldeart stehen in `Config\Assist_Config.xml`; das Programm liest die Datei selbst, mit denselben
+Regeln wie `Get-SelfXAssistPolicy`. Vor dem Start prüft das Fenster den SHA256 des Programms gegen `SelfX.Code.json`.
+
+Was das Programm selbst tut:
+
+- Es läuft nur auf Windows 11 (Produkttyp Arbeitsstation, Build 26200 oder neuer, ohne Obergrenze).
+- `Identified` in der Nutzlast nimmt es nur an, wenn `Assist_DataMode` = `Identified` ist, und nur mit den Identitätsfeldern
+  aus `Assist_IdentifiedFields`; `Pseudonymized` ist immer erlaubt.
+- Es verbindet sich nur per `https` mit den Hosts aus `Assist_AllowedHosts`, ohne Proxy und ohne einer Weiterleitung zu
+  folgen, mit TLS 1.2 oder 1.3 und der normalen Zertifikatsprüfung von Windows (dazu `Assist_PinnedCaThumbprints`, falls
+  gesetzt). Mit `Assist_RequirePrivateNetwork` = `True` müssen jede aufgelöste und die verbundene Adresse privat sein (10/8,
+  172.16/12, 192.168/16, fc00::/7); Loopback, Link-Local und öffentliche Adressen werden abgelehnt.
+- Kerberos nutzt nur das Paket Kerberos, die gegenseitige Anmeldung ist Pflicht, und das Gateway darf den Nutzer nur
+  erkennen (keine Delegation). Eine abgelehnte Anmeldung (HTTP 401) führt nie zu einer anderen Anmeldeart. NTLM wird nie
+  gesendet.
+- MCP: Revision 2026-07-28 über Streamable HTTP, ohne Client-Fähigkeiten. Es liest `tools/list` einmal und ruft nur die
+  höchste bekannte Fassung von `selfx_analyze_v<N>` und `selfx_report_outcome_v<N>` auf (heute v1).
+- Es sendet nur die Datenblöcke, die das Eingabeschema des Gateways nennt (Schnittmenge mit den Blöcken, die SelfX kennt;
+  ein Feld kommt nie hinzu). Ein Schema über 16 KB, tiefer als 8 Ebenen, mit externem `$ref` oder ohne Pflichtblock wird
+  abgelehnt.
+- Es prüft jedes Feld der Antwort: Ohne `aiGenerated` = `true` wird die Antwort abgelehnt; ein unbekanntes `answerSource`
+  wird zu `Model`, ebenso eine andere Quelle als `Model` ohne gültige Einzelquelle; Vorschläge nur aus `offeredActionIds`
+  der Anfrage; Texte ohne Steuer- und Richtungszeichen, auf ihre Grenzen gekürzt; höchstens eine Runde Rückfragen.
+- Höchstens `Assist_MaxRequestsPerHour` Analysen je Nutzer und Stunde (die zweite Runde der Rückfragen zählt nicht). Der
+  Zähler ist eine Datei im eigenen Protokollordner des Nutzers; wer sie löscht, setzt nur den Zähler auf diesem Gerät
+  zurück, das Gateway drosselt zusätzlich.
+- Ein Eintrag je Aufruf im Windows-Ereignisprotokoll `SelfX`, Quelle `SelfXAssist`, IDs 4020 und 4021 (Felder in
+  [Installation](Installation.md#windows-ereignisprotokoll)).
+
+Exitcodes des Clients:
+
+| Code | Bedeutung |
+|---|---|
+| 0 | Antwort auf stdout |
+| 10 | Nicht verfügbar (ausgeschaltet, `Assist_SendOutcome` = `False` bei der Rückmeldung, nicht Windows 11) |
+| 11 | Konfiguration ungültig; in dieser Version auch, sobald `Assist_Auth` bei `EntraId` ankommt |
+| 20 | Gateway nicht erreichbar oder Zeitlimit |
+| 21 | Netzwerkregel verletzt (öffentliche oder gemischte Adresse, Host nicht erlaubt, Weiterleitung) |
+| 30 | Anmeldung abgelehnt oder das Gateway hat sich nicht ausgewiesen (auch: das Gateway bietet nur NTLM an) |
+| 31 | Keine Anmeldeinformation ohne Zutun des Nutzers (zum Beispiel kein Kerberos-Ticket) |
+| 32 | Anmeldung vom Nutzer abgebrochen (bei Entra ID, spätere Version) |
+| 40 | Ungültige Antwort (auch: `aiGenerated` fehlt, nur unbekannte Werkzeugfassungen, ungültiges Eingabeschema) |
+| 50 | Zu viele Anfragen (eigener Zähler oder HTTP 429 des Gateways) |
+| 60 | Ungültige Eingabe (Argumente, Fensterhandle, Nutzlast) |
+
+Netzwerk: Der Client braucht HTTPS (TCP 443) zum Gateway, DNS zu den internen DNS-Servern und für Kerberos einen
+Domänencontroller (TCP/UDP 88). Erlauben Sie aus dem Client-Netz nur diese Verbindungen, mit dem Rückweg als
+Established/Related; für den Weg zum Gateway wird kein Proxy genutzt. Die vollständige Firewall-Tabelle steht in
+[Anforderungen an das KI-Gateway](Assist-Gateway-Anforderungen.md).
 
 ## Protokolle und Aufbewahrung
 

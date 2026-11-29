@@ -100,7 +100,7 @@ Repeat this step for every new version. Open PowerShell in the folder of the rep
    ```
 
    At the end the script shows the built files with their hash. The NuGet packages come from
-   nuget.org; every package must carry the nuget.org repository signature for the owner Microsoft,
+   nuget.org; every package must carry the nuget.org repository signature for the owner Microsoft or ModelContextProtocol,
    and a known vulnerability stops the build (see "Package source" below).
 4. **Adjust AppLocker** (only if you use AppLocker). The script writes
    `build\SelfX.AppLocker.xml`. Take over these rules and delete the rules of the previous
@@ -162,11 +162,13 @@ The build loads its NuGet packages from **nuget.org** and nowhere else. `NuGet.c
 - **One source:** only `https://api.nuget.org/v3/index.json`. `<clear />` removes the sources, fallback folders and trusted
   signers of your user and machine NuGet configuration.
 - **Signature required:** `signatureValidationMode` is `require`. Every package must carry the repository signature of
-  nuget.org with one of the listed certificates, and Microsoft must be among its owners. An unsigned package or a package of
+  nuget.org with one of the listed certificates, and Microsoft or ModelContextProtocol must be among its owners.
+  ModelContextProtocol is the nuget.org account of the official MCP C# SDK (`ModelContextProtocol.Core`), which
+  `SelfX.Assist.exe` needs; its exact version and content hash are fixed in the lock file. An unsigned package or a package of
   anyone else stops the restore (`NU3004`, `NU3034`). This covers the runtime package that ends up in `SelfXService.exe` too,
   although no lock file lists it.
-- **Lock files:** `packages.lock.json` fixes the version and content hash of the packages of `SelfXService` and `SelfXWinRT`
-  (restore in locked mode).
+- **Lock files:** `packages.lock.json` fixes the version and content hash of the packages of `SelfXService`, `SelfXWinRT`,
+  `SelfXAssist` and its test project `SelfXAssistTests` (restore in locked mode).
 - **Vulnerability audit:** the restore checks all packages, also the transitive ones, against the vulnerability data of
   nuget.org. Every finding (`NU1901` to `NU1904`) stops the build, and so does missing vulnerability data (`NU1905`).
 
@@ -193,7 +195,7 @@ dotnet nuget trust sync nuget.org --configfile .\NuGet.config
 ```
 
 Then check `git diff`: only certificates with the subject `CN=NuGet.org Repository by Microsoft` may be added (the list is
-published at `https://api.nuget.org/v3-index/repository-signatures/5.0.0/index.json`), `<owners>Microsoft</owners>` must stay,
+published at `https://api.nuget.org/v3-index/repository-signatures/5.0.0/index.json`), `<owners>Microsoft;ModelContextProtocol</owners>` must stay,
 and `tools\Test-SelfXNuGetConfig.ps1` must pass. Do not remove the older certificates: packages that were signed before a
 change keep their old signature.
 
@@ -811,6 +813,32 @@ Example (PowerShell, as administrator or user):
 `Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4012 } | ForEach-Object { $_.Properties[1].Value }`
 lists the scripts of the failed actions.
 
+**AI help (source `SelfXAssist`).** `SelfX.Assist.exe`, the client of the on-premises AI interface, writes one entry per
+call to the same log with the source `SelfXAssist` (registered by `Install.ps1`). It runs in the context of the signed-in
+user, and every signed-in user may write to the log: treat these entries as a statement of the user's device, not as a
+statement of the service. The entries carry no contents, no address or host, no names and no token.
+
+| ID | Level | Meaning |
+|---|---|---|
+| 4020 | Information | A call of the AI help ended with exit code 0. |
+| 4021 | Warning | A call of the AI help ended with another exit code (see [Configuration](Configuration.md#on-premises-ai-interface)). |
+
+| Field | 4020 and 4021 |
+|---|---|
+| 1 | fixed text |
+| 2 | verb: `analyze`, `outcome` or `schema` |
+| 3 | request ID (GUID created by SelfX) or `-` |
+| 4 | data mode of the request: `Pseudonymized`, `Identified` or `-` |
+| 5 | way of signing in that was used: `Kerberos`, `EntraId` or `-` |
+| 6 | `Silent` or `Click` (sign-in after a click in SelfX) |
+| 7 | source of the answer: `KnowledgeBase`, `Web`, `Mixed`, `Model` or `-` |
+| 8 | number of sources of the answer |
+| 9 | service of the answer (`generator.service`, at most 40 characters) or `-` |
+| 10 | model of the answer (`generator.model`, at most 60 characters) or `-` |
+| 11 | device blocks that were sent (names only, for example `windows,network`) or `-` |
+| 12 | duration in milliseconds |
+| 13 | exit code |
+
 Event 4014 takes its values only from the service's own reading of the local cache of the Intune
 Management Extension (`HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps`, read only): no
 app name, no user, no detail text, nothing that a client sent. An entry without a valid error code
@@ -892,7 +920,7 @@ deployment.
 | `NuGet.config must …` | `NuGet.config` in the repository root was changed. Restore it from the repository (`git checkout -- NuGet.config`). |
 | `These environment variables would bypass NuGet.config: …` | A variable named in the message is set for the user, the machine or the CI job. Remove it for the build (see "Package source"); do not change the build script. |
 | `NU1301` during the build | nuget.org is not reachable. Check the proxy and the firewall (HTTPS to `api.nuget.org`, see "Package source"). |
-| `NU3004` or `NU3034` during the build | A package is not signed by nuget.org for the owner Microsoft. If nuget.org changed its certificate, update `NuGet.config` (see "Package source"); otherwise do not build and check where the package comes from. |
+| `NU3004` or `NU3034` during the build | A package is not signed by nuget.org for the owner Microsoft or ModelContextProtocol. If nuget.org changed its certificate, update `NuGet.config` (see "Package source"); otherwise do not build and check where the package comes from. |
 | `NU3018` during the build | The certificate chain or its revocation could not be checked. Allow the CRL and OCSP addresses in the proxy; a TLS-inspecting proxy needs its root certificate in the Windows certificate store. |
 | `NU1901` to `NU1905` during the build | The vulnerability audit found a known vulnerability in a package (or got no data). Update the package (Dependabot) instead of switching off the audit. |
 | `NU1004` during the build | A package does not match `packages.lock.json`. Do not change the lock file by hand; take the update of the package with its lock file. |

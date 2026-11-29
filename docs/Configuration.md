@@ -833,8 +833,10 @@ send a problem to such a service (the AI gateway) when no action of the catalogu
 client; the gateway is built and run by the data centre. It exists only on Windows 11: on Windows Server
 (terminal server) it is always off.
 
-State of this version: the settings, their checks, the availability and the page of the package wizard are in
-place. SelfX does not connect to an AI service yet and shows no dialog for it. Nothing is sent.
+State of this version: the settings, their checks, the availability, the page of the package wizard and the client
+program `SelfX.Assist.exe` (see [Client](#client-selfxassistexe)) are in place. The window does not start the client
+yet and shows no dialog for it, so nothing is sent. Sign-in with Entra ID follows with a later version; until then the
+client ends with exit code 11 when `Assist_Auth` reaches `EntraId`, and only `Assist_Auth` = `Kerberos` works.
 
 ### Settings (`Assist_Config.xml`)
 
@@ -964,6 +966,62 @@ SelfX delivers only the client; the gateway is built and run by the data centre.
 sign-in with Entra ID or Kerberos, network and firewall rules) is described in
 [Requirements for the AI gateway](Assist-Gateway-Requirements.md). The JSON schemas of the two tools are in
 [`docs/schemas`](schemas/), ready to be used as `inputSchema` and `outputSchema` of the gateway.
+
+### Client (`SelfX.Assist.exe`)
+
+Only this program talks to the gateway. It is installed as `App\Assist\SelfX.Assist.exe` (built with .NET 10,
+self-contained like `SelfXService.exe`, listed in `SelfX.Code.json`), runs in the context of the signed-in user and is
+started by the SelfX window only, never by the service. The window passes a fixed verb (`analyze`, `outcome`, `schema`),
+after a click on "Sign in" also `--parent-window <number>`, and the payload on stdin (at most 16 KB). Address, host and
+way of signing in come from `Config\Assist_Config.xml`, which the program reads itself with the same rules as
+`Get-SelfXAssistPolicy`. Before the start the window checks the SHA256 of the program against `SelfX.Code.json`.
+
+What the program does itself:
+
+- It runs only on Windows 11 (product type workstation, build 26200 or newer, no upper limit).
+- It accepts `Identified` in the payload only when `Assist_DataMode` is `Identified`, and only the identity fields of
+  `Assist_IdentifiedFields`; `Pseudonymized` is always allowed.
+- It connects only with `https` to the hosts of `Assist_AllowedHosts`, without proxy and without following a redirect,
+  with TLS 1.2 or 1.3 and the normal certificate check of Windows (plus `Assist_PinnedCaThumbprints`, if set). With
+  `Assist_RequirePrivateNetwork` = `True` every resolved address and the connected address must be private (10/8,
+  172.16/12, 192.168/16, fc00::/7); loopback, link-local and public addresses are refused.
+- Kerberos is used with the package Kerberos only, mutual authentication is required, the gateway may only identify the
+  user (no delegation). A refused sign-in (HTTP 401) never leads to another way of signing in. NTLM is never sent.
+- MCP: protocol revision 2026-07-28 over Streamable HTTP, no client capabilities. It reads `tools/list` once and calls
+  only the highest version it knows of `selfx_analyze_v<N>` and `selfx_report_outcome_v<N>` (today v1).
+- It sends only the device blocks that the input schema of the gateway names (intersection with the blocks SelfX knows;
+  a field is never added). A schema larger than 16 KB, deeper than 8 levels, with an external `$ref` or without a
+  required block is refused.
+- It checks every field of the answer: without `aiGenerated` = `true` the answer is refused; an unknown `answerSource`
+  becomes `Model`, and so does a source other than `Model` without a valid single source; suggested actions only from
+  `offeredActionIds` of the request; texts without control and direction characters, cut to their limits; at most one
+  round of follow-up questions.
+- At most `Assist_MaxRequestsPerHour` analyses per user and hour (the second round of follow-up questions does not
+  count). The counter is a file in the own log folder of the user; deleting it resets the counter on this device only,
+  the gateway throttles as well.
+- One entry per call in the Windows event log `SelfX`, source `SelfXAssist`, IDs 4020 and 4021 (fields in
+  [Installation](Installation.md#windows-event-log)).
+
+Exit codes of the client:
+
+| Code | Meaning |
+|---|---|
+| 0 | Answer on stdout |
+| 10 | Not available (switched off, `Assist_SendOutcome` = `False` for the feedback, not Windows 11) |
+| 11 | Configuration invalid; in this version also when `Assist_Auth` reaches `EntraId` |
+| 20 | Gateway not reachable or time limit |
+| 21 | Network rule broken (public or mixed address, host not allowed, redirect) |
+| 30 | Sign-in refused or the gateway did not prove its identity (also: the gateway offers only NTLM) |
+| 31 | No credential without the user (for example no Kerberos ticket) |
+| 32 | Sign-in cancelled by the user (with Entra ID, later version) |
+| 40 | Invalid answer (also: `aiGenerated` missing, unknown tool versions only, invalid input schema) |
+| 50 | Too many requests (own counter or HTTP 429 of the gateway) |
+| 60 | Invalid input (arguments, window handle, payload) |
+
+Network: the client needs HTTPS (TCP 443) to the gateway, DNS to the internal DNS servers and, for Kerberos, a
+domain controller (TCP/UDP 88). Allow only these from the client network, with the return traffic as
+established/related; no proxy is used for the way to the gateway. The full firewall table is in
+[Requirements for the AI gateway](Assist-Gateway-Requirements.md).
 
 ## Logs and retention
 
