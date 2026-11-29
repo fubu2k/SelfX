@@ -10,10 +10,15 @@
       - missing or unknown categories, shared messages and actions of the catalogue
       - placeholders ({0}, {1:D2} ...) that differ from the English text
       - a different number of "|" separators in SystemInfo_Export_Filter
+      - the plain-language texts (Catalog/Plain/Group) and search words (Catalog/Search/Entry/Keyword): missing groups, entries and fields,
+        other placeholders than en.xml, a different Loses/Nothing meaning, invalid or duplicate search words, a wrong number of search words
+        (6 to 40 per entry; valid = Get-SelfXPlainKeywordProblem of Localization.ps1, the function that SelfX uses), and in en.xml and de.xml a
+        sentence of more than 14 words
 
     The Copilot prompts (Copilot_Prompt_User / Copilot_Prompt_Admin) exist in en and de only. Every other language uses the English
     prompt on purpose: it tells Copilot to answer in the language of the problem description (Test-CopilotFacts.ps1 checks the files).
-    Missing texts are warnings (SelfX shows the English text instead). Wrong placeholders, unknown
+    Missing texts are warnings (SelfX shows the English text instead); in en.xml and de.xml missing plain-language texts and search words are
+    errors. With -RequireComplete every missing text of every file is an error (use it after the translation). Wrong placeholders, unknown
     Ids and invalid files are errors. The script only reads files; it changes nothing.
 
     Text overrides: every file Texts\<culture>.xml (next to the Sources folder content, in the package Config\Texts) is checked with the
@@ -32,9 +37,13 @@
 .PARAMETER Culture
     Optional list of cultures to check, for example de, fr. Default: all files (language files and text overrides).
 
+.PARAMETER RequireComplete
+    Treat every missing text (UI, SystemInfo, catalogue, plain-language texts, search words) as an error. Use it when all 24 languages are translated.
+
 .EXAMPLE
     .\Test-LanguageFiles.ps1
     .\Test-LanguageFiles.ps1 -Culture de, it
+    .\Test-LanguageFiles.ps1 -RequireComplete
 
 .NOTES
     Name    : Test-LanguageFiles.ps1
@@ -48,11 +57,13 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     2.2.0    2026-10-28  Wolfgang Baeck       Initial version
     3.1.0    2026-11-27  fubu2k               Checks the text overrides Texts\<culture>.xml with the functions of Localization.ps1 (TextsFolder)
+    3.1.0    2026-11-29  fubu2k               Checks Catalog/Plain and Catalog/Search (plain-language texts, search words); new switch -RequireComplete
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources'),
 	[string]$TextsFolder = (Join-Path $SourcesFolder 'Texts'),
-	[string[]]$Culture
+	[string[]]$Culture,
+	[switch]$RequireComplete
 )
 
 $LanguageFolder = Join-Path $SourcesFolder 'Languages'
@@ -95,6 +106,17 @@ Function Get-IdTable([System.Xml.XmlDocument]$Document, [string]$XPath)
 	return $Table
 }
 
+Function Get-LongSentence([string]$Text, [int]$MaxWords)
+{
+	# Sentences of more than $MaxWords words (split at . ! ? followed by a space); used for en and de only
+	$Long = @()
+	foreach($Sentence in ([regex]::Split("$Text".Trim(), '(?<=[.!?])\s+')))
+		{
+			If(@($Sentence -split '\s+' | Where-Object { $_ }).Count -gt $MaxWords) { $Long += $Sentence }
+		}
+	return $Long
+}
+
 $Reference = Read-Xml (Join-Path $LanguageFolder 'en.xml')
 $Catalog = Read-Xml (Join-Path $SourcesFolder 'Issues_List.xml')
 
@@ -103,6 +125,10 @@ $Reference_SystemInfo = Get-Section $Reference '/SelfX_Language/SystemInfo'
 $Reference_Categories = Get-IdTable $Reference '/SelfX_Language/Catalog/Categories/Category'
 $Catalog_Messages = Get-IdTable $Catalog '/Actions/Messages/Message'
 $Catalog_Actions = Get-IdTable $Catalog '/Actions/*/Action'
+$Reference_Groups = Get-IdTable $Reference '/SelfX_Language/Catalog/Plain/Group'
+$Reference_Search = Get-IdTable $Reference '/SelfX_Language/Catalog/Search/Entry'
+$Plain_Fields = 'What', 'Why', 'Keeps', 'Loses', 'Duration', 'Running', 'Success', 'Failure'
+$Plain_OptionalFields = 'What_TerminalServer', 'Finding', 'NotNeeded'
 
 $Files = Get-ChildItem -LiteralPath $LanguageFolder -Filter '*.xml' | Sort-Object Name
 If($Culture) { $Files = $Files | Where-Object { $Culture -contains $_.BaseName } }
@@ -174,8 +200,60 @@ $Results = foreach($File in $Files)
 							}
 						foreach($Id in $Actions.Keys) { If(-not $Catalog_Actions.ContainsKey($Id)) { $Errors.Add("Unknown action $Id") } }
 					}
+
+				# Plain-language texts and search words. en and de must be complete; the other languages fall back to English.
+				$Strict = ($File.BaseName -eq 'en') -or ($File.BaseName -eq 'de') -or $RequireComplete
+				If($Strict) { $Gap = $Errors } Else { $Gap = $Warnings }
+				$Groups = Get-IdTable $Document '/SelfX_Language/Catalog/Plain/Group'
+				foreach($Id in $Reference_Groups.Keys)
+					{
+						If(-not $Groups.ContainsKey($Id)) { $Gap.Add("Missing plain text group $Id"); continue }
+						foreach($Field in ($Plain_Fields + $Plain_OptionalFields))
+							{
+								$Base = $Reference_Groups[$Id].SelectSingleNode($Field)
+								If($Base -eq $null) { continue }
+								$Node = $Groups[$Id].SelectSingleNode($Field)
+								If($Node -eq $null) { $Gap.Add("Missing $Field of plain text group $Id"); continue }
+								If(($Base.GetAttribute('Nothing') -eq 'true') -ne ($Node.GetAttribute('Nothing') -eq 'true')) { $Errors.Add("Nothing differs from en.xml in $Field of plain text group $Id"); continue }
+								If($Base.GetAttribute('Nothing') -eq 'true') { continue }
+								If([string]::IsNullOrWhiteSpace($Node.InnerText)) { $Gap.Add("Empty $Field of plain text group $Id"); continue }
+								If((Get-Placeholders $Node.InnerText) -ne (Get-Placeholders $Base.InnerText)) { $Errors.Add("Placeholders differ in $Field of plain text group $Id") }
+								If(($File.BaseName -eq 'en') -or ($File.BaseName -eq 'de'))
+									{
+										foreach($Long in (Get-LongSentence $Node.InnerText 14)) { $Errors.Add("Sentence of more than 14 words in $Field of plain text group ${Id}: $Long") }
+									}
+							}
+						foreach($Child in $Groups[$Id].ChildNodes)
+							{
+								If(($Child.NodeType -eq 'Element') -and (($Plain_Fields + $Plain_OptionalFields) -notcontains $Child.LocalName)) { $Errors.Add("Unknown field $($Child.LocalName) in plain text group $Id") }
+							}
+					}
+				foreach($Id in $Groups.Keys) { If(-not $Reference_Groups.ContainsKey($Id)) { $Errors.Add("Unknown plain text group $Id") } }
+
+				$Entries = Get-IdTable $Document '/SelfX_Language/Catalog/Search/Entry'
+				foreach($Id in $Reference_Search.Keys) { If(-not $Entries.ContainsKey($Id)) { $Gap.Add("Missing search words $Id") } }
+				foreach($Id in $Entries.Keys)
+					{
+						If(-not $Reference_Search.ContainsKey($Id)) { $Errors.Add("Unknown search word entry $Id"); continue }
+						$Seen = @{}
+						$Count = 0
+						foreach($Node in $Entries[$Id].SelectNodes('Keyword'))
+							{
+								$Count++
+								$Problem = Get-SelfXPlainKeywordProblem -Text $Node.InnerText
+								If($Problem) { $Errors.Add("Search word of ${Id} is not valid ($Problem): '$($Node.InnerText)'") }
+								$Key = $Node.InnerText.ToLowerInvariant()
+								If($Seen.ContainsKey($Key)) { $Errors.Add("Search word of ${Id} twice: '$($Node.InnerText)'") }
+								$Seen[$Key] = $true
+							}
+						If(($Count -lt 6) -or ($Count -gt 40)) { $Errors.Add("Search words of ${Id}: $Count found, 6 to 40 expected") }
+					}
 			}
 
+		If($RequireComplete)
+			{
+				foreach($Message in @($Warnings | Where-Object { $_ -like 'Missing*' })) { $Errors.Add($Message); [void]$Warnings.Remove($Message) }
+			}
 		$Total_Errors += $Errors.Count
 		foreach($Message in $Errors) { Write-Host "[$($File.BaseName)] ERROR   $Message" -ForegroundColor Red }
 		foreach($Message in $Warnings) { Write-Host "[$($File.BaseName)] WARNING $Message" -ForegroundColor Yellow }

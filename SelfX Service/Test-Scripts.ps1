@@ -24,6 +24,8 @@
     3.1.0  2026-11-28  fubu2k          App retry of one app (SELFX_APP_ID): only the entries of this app while it failed or its download
                                        stalled; nothing for an app that changed or disappeared; no IME restart then; OtherSessions Block.
     3.1.0  2026-11-28  fubu2k          No Add-Type with source text in installed files (static check; three files of the window still allowed).
+    3.1.0  2026-11-29  fubu2k          Plain-language texts against the scripts: a group that says "nothing is lost" has no script that deletes or closes user work;
+                                       the optional texts (finding, not needed, terminal server) exist exactly where the script has that case.
     3.1.0  2026-11-28  fubu2k          No exception any more: the window, the status icon and the pipe client use SelfXNative.dll.
     3.1.0  2026-11-29  fubu2k          SelfX_Updates_Install.ps1 removed (the row Updates opens the Settings app): its tests are gone.
     3.1.0  2026-11-29  fubu2k          Rebuild of the Windows search (SelfX_Search_ResetIndex.ps1): every requirement alone and several at once
@@ -236,6 +238,66 @@ try {
 		if ($remediation.HasAttribute('UserScript')) {
 			Assert-Equal ([IO.File]::ReadAllText((Join-Path $scripts $remediation.GetAttribute('UserScript'))) -match 'Context\s*:\s*User') $true "$($remediation.GetAttribute('UserScript')) runs as the user"
 		}
+	}
+
+	# Plain-language texts against the scripts (26b). The texts are written for laypeople; this keeps them true:
+	# - a group that says "nothing can be lost" (Loses Nothing="true") must not belong to a script that deletes files or closes a
+	#   program with user work (Office, Teams, browsers, Outlook). SelfX_Device_GpUpdate.ps1 only removes its own empty input file.
+	# - the optional texts exist exactly where the script has that case: a scan with findings (exit 2), a device that needs no change
+	#   (exit 3 of the group policy update, exit 14 of the search repair) and the user-only arguments on a terminal server.
+	$plainDocs = @{}
+	foreach ($culture in 'en', 'de') { $plainDocs[$culture] = [xml][IO.File]::ReadAllText("$sources\Languages\$culture.xml") }
+	$workPattern = '(?i)Remove-Item|Clear-RecycleBin|Stop-SelfXOfficeApp|ms-teams|\bchrome\b|msedge|firefox|WINWORD|EXCEL\.EXE|OUTLOOK|Remove-SelfX'
+	$ownTempOnly = @('SelfX_Device_GpUpdate.ps1')
+	function Get-ScriptCode([string]$Name) {
+		$text = [IO.File]::ReadAllText((Join-Path $scripts $Name))
+		return $text.Substring($text.IndexOf('#>') + 2)
+	}
+	$groupScripts = @{}
+	foreach ($action in $catalog.SelectNodes('//Action')) {
+		if ($action.Context.Trim() -eq 'Link') { continue }
+		$groupId = $action.Plain.Trim()
+		if (-not $groupScripts.ContainsKey($groupId)) { $groupScripts[$groupId] = New-Object System.Collections.Generic.List[string] }
+		if (-not $groupScripts[$groupId].Contains($action.Script.Trim())) { $groupScripts[$groupId].Add($action.Script.Trim()) }
+	}
+	foreach ($remediation in $health.SelectNodes('//Remediation[not(@Settings)]')) {
+		$groupId = "Fix_$($remediation.GetAttribute('Id'))"
+		$groupScripts[$groupId] = New-Object System.Collections.Generic.List[string]
+		$groupScripts[$groupId].Add($remediation.GetAttribute('Script'))
+		if ($remediation.HasAttribute('UserScript')) { $groupScripts[$groupId].Add($remediation.GetAttribute('UserScript')) }
+	}
+	foreach ($groupId in $groupScripts.Keys) {
+		$isFix = $groupId.StartsWith('Fix_')
+		foreach ($culture in 'en', 'de') {
+			$group = $plainDocs[$culture].SelectSingleNode("/SelfX_Language/Catalog/Plain/Group[@Id='$groupId']")
+			Assert-Equal ($null -ne $group) $true "$culture.xml has the plain-language text group $groupId"
+			if ($null -eq $group) { continue }
+			$nothing = $group.SelectSingleNode('Loses').GetAttribute('Nothing') -eq 'true'
+			foreach ($scriptName in $groupScripts[$groupId]) {
+				if ($ownTempOnly -contains $scriptName) { continue }
+				$pattern = if ($isFix) { $workPattern + '|shutdown\.exe' } else { $workPattern }
+				if ($nothing) { Assert-Equal ((Get-ScriptCode $scriptName) -match $pattern) $false "$culture.xml group ${groupId}: says nothing is lost, but $scriptName deletes files or closes a program" }
+			}
+		}
+	}
+	$optionalCases = @(
+		@{ Group = 'Defender_QuickScan'; Script = 'SelfX_Defender_QuickScan.ps1'; Needs = @('Finding'); Code = @('exit 2') },
+		@{ Group = 'Device_GpUpdate'; Script = 'SelfX_Device_GpUpdate.ps1'; Needs = @('NotNeeded', 'What_TerminalServer'); Code = @('exit 3', '/target:user') },
+		@{ Group = 'Fix_SearchIndex'; Script = 'SelfX_Search_ResetIndex.ps1'; Needs = @('NotNeeded'); Code = @("'ok' { return 14 }") }
+	)
+	foreach ($culture in 'en', 'de') {
+		foreach ($group in $plainDocs[$culture].SelectNodes('/SelfX_Language/Catalog/Plain/Group')) {
+			$case = $optionalCases | Where-Object { $_.Group -ceq $group.GetAttribute('Id') }
+			foreach ($field in 'Finding', 'NotNeeded', 'What_TerminalServer') {
+				$has = $null -ne $group.SelectSingleNode($field)
+				$needed = ($null -ne $case) -and ($case.Needs -contains $field)
+				Assert-Equal $has $needed "$culture.xml group $($group.GetAttribute('Id')): $field exists exactly where the script has that case"
+			}
+		}
+	}
+	foreach ($case in $optionalCases) {
+		$code = (Get-ScriptCode $case.Script).ToLowerInvariant()
+		foreach ($needle in $case.Code) { Assert-Equal $code.Contains($needle) $true "$($case.Script) has the case that the texts of $($case.Group) describe ($needle)" }
 	}
 
 	#------------------------------------------------------------------------------------------------

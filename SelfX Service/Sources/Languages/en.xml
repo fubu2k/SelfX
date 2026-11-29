@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-29  fubu2k               New: Catalog/Plain (plain-language texts per script group), Catalog/Search (search words), UI keys Plain_*
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -329,6 +330,19 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Tray_Notify_Click>Click here to see the details.</Tray_Notify_Click>
 		<Tray_Hidden_Text>The icon is hidden. You can show it again in SelfX under Settings.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Checking the device status ...</Tray_Checking_Text>
+		<Plain_What_Label>What happens</Plain_What_Label>
+		<Plain_Why_Label>Why this helps</Plain_Why_Label>
+		<Plain_Keeps_Label>What stays unchanged</Plain_Keeps_Label>
+		<Plain_Loses_Label>What can be lost</Plain_Loses_Label>
+		<Plain_Loses_Nothing>Nothing is lost.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>How long it takes</Plain_Duration_Label>
+		<Plain_Phase_Preparing>I am getting everything ready.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>I am working on it.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>This takes longer than usual. I am still working.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>I am checking the result.</Plain_Phase_Checking>
+		<Plain_NoCancel>This cannot be stopped now.</Plain_NoCancel>
+		<Plain_Result_Success_Title>That worked</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>That did not work</Plain_Result_Failure_Title>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -465,5 +479,1130 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		</Categories>
 		<Messages/>
 		<Actions/>
+		<!-- Plain-language texts per script group (Issues_List.xml: <Plain>) and per repair button (Fix_<Id>).
+		     Voice: "I" is SelfX, "you" is the user. One sentence has at most 14 words. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<What>I close Teams and delete its cache. Then I start Teams again.</What>
+				<Why>A full or damaged cache often makes Teams slow or unstable.</Why>
+				<Keeps>Your messages and files stay as they are. They are stored in the cloud.</Keeps>
+				<Loses>A running call or meeting ends. You may have to sign in to Teams again.</Loses>
+				<Duration>This takes about a minute.</Duration>
+				<Running>I am closing Teams and cleaning up its cache.</Running>
+				<Success>Teams has started again. Try whether it works now.</Success>
+				<Failure>I could not clean up everything. Sign out of Teams and back in. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Word_Reboot">
+				<What>I close Word and start it again.</What>
+				<Why>A program that is stuck often recovers with a fresh start.</Why>
+				<Keeps>Your saved documents stay unchanged.</Keeps>
+				<Loses>Anything you did not save in Word is lost. I do not reopen your documents.</Loses>
+				<Duration>This takes about half a minute.</Duration>
+				<Running>I am closing Word and starting it again.</Running>
+				<Success>Word has started again. Check whether Word offers a recovered version.</Success>
+				<Failure>I could not close Word. Save your work, close Word yourself and start it again. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<What>I close Excel and start it again.</What>
+				<Why>A program that is stuck often recovers with a fresh start.</Why>
+				<Keeps>Your saved workbooks stay unchanged.</Keeps>
+				<Loses>Anything you did not save in Excel is lost. I do not reopen your workbooks.</Loses>
+				<Duration>This takes about half a minute.</Duration>
+				<Running>I am closing Excel and starting it again.</Running>
+				<Success>Excel has started again. Check whether Excel offers a recovered version.</Success>
+				<Failure>I could not restart Excel. Save your work, close Excel yourself and start it again. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<What>I close Outlook and start it again.</What>
+				<Why>A program that is stuck often recovers with a fresh start.</Why>
+				<Keeps>Your mailbox, contacts and profile stay unchanged. The new Outlook is not affected.</Keeps>
+				<Loses>Mails that you are writing and have not saved as a draft are lost.</Loses>
+				<Duration>This takes about a minute. The first start can take longer.</Duration>
+				<Running>I am closing Outlook and starting it again.</Running>
+				<Success>Outlook has started again. The first start can take a little longer.</Success>
+				<Failure>I could not close Outlook. Save your work and close Outlook yourself. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Store_Reset">
+				<What>I reset the cache of the Microsoft Store. Then the Store opens.</What>
+				<Why>A damaged cache often stops the Store from loading or installing apps.</Why>
+				<Keeps>Your installed apps stay as they are.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This usually takes less than a minute.</Duration>
+				<Running>I am resetting the cache of the Store.</Running>
+				<Success>The Store opens in a moment. Then try your app again.</Success>
+				<Failure>I could not reset the Store. Restart your device and try again. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<What>I close OneDrive and start it again after about ten seconds.</What>
+				<Why>Syncing is often stuck only for a moment. A restart gets it going again.</Why>
+				<Keeps>All your files stay as they are. I delete nothing.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes about half a minute.</Duration>
+				<Running>I am closing OneDrive and starting it again.</Running>
+				<Success>OneDrive is running again and syncs quietly. This can take a moment.</Success>
+				<Failure>I could not find OneDrive or could not close it. Restart your device. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<What>I reset OneDrive. It rebuilds its local sync data.</What>
+				<Why>Damaged sync data causes many OneDrive errors. A reset usually fixes them.</Why>
+				<Keeps>Files in the cloud stay as they are. Files not yet uploaded stay in your OneDrive folder.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes about a minute. The new sync can take longer afterwards.</Duration>
+				<Running>I am resetting OneDrive and starting it again.</Running>
+				<Success>OneDrive is reset and syncs again. This can take a while.</Success>
+				<Failure>I could not find OneDrive. Restart your device. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<What>I switch the Teams add-in for Outlook on again. Then I restart Outlook.</What>
+				<Why>Outlook sometimes switches the add-in off. Then the Teams meeting button is missing.</Why>
+				<Keeps>Your mailbox, contacts and profile stay unchanged. The new Outlook is not affected.</Keeps>
+				<Loses>Mails that you are writing and have not saved as a draft are lost.</Loses>
+				<Duration>This takes about a minute.</Duration>
+				<Running>I am switching the add-in on and restarting Outlook.</Running>
+				<Success>Outlook has started again. The Teams meeting button should be back.</Success>
+				<Failure>I could not switch the add-in on. If the button is still missing, contact the support.</Failure>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<What>I clear the name cache (DNS) of your device.</What>
+				<Why>Windows remembers there which address belongs to a website. Old entries often lead nowhere.</Why>
+				<Keeps>Connections and programs keep running. I close nothing.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes only a few seconds.</Duration>
+				<Running>I am clearing the name cache.</Running>
+				<Success>The cache is empty. Try the website again.</Success>
+				<Failure>I could not clear the cache. Restart your device. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Device_Slow">
+				<What>I empty your recycle bin and delete your temporary files.</What>
+				<Why>This frees space. A nearly full drive makes the device slow.</Why>
+				<Keeps>Your documents and programs stay as they are. I close nothing.</Keeps>
+				<Loses>What is in the recycle bin is gone for good. This cannot be undone.</Loses>
+				<Duration>This takes a few seconds up to a minute.</Duration>
+				<Running>I am emptying the recycle bin and deleting temporary files.</Running>
+				<Success>I have cleaned up. Your device should run a little more freely.</Success>
+				<Failure>The cleanup did not work. Restart your device. If it stays slow, contact the support.</Failure>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<What>I synchronize the clock of your device with your organization's time source.</What>
+				<Why>If the clock is wrong, sign-ins and certificates fail.</Why>
+				<Keeps>The time zone and all settings stay unchanged.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes a few seconds.</Duration>
+				<Running>I am synchronizing the clock.</Running>
+				<Success>The clock is correct now. Try your sign-in again.</Success>
+				<Failure>I could not synchronize the clock. Check your network connection. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Intune_Restart">
+				<What>I restart the Intune service of your device. Then the device checks in with Intune.</What>
+				<Why>This brings new apps and settings to your device faster.</Why>
+				<Keeps>Your files and programs stay unchanged. Windows does not restart.</Keeps>
+				<Loses>If an app installation from Intune is running, it can be interrupted.</Loses>
+				<Duration>The restart takes a few seconds. New apps arrive after a few minutes.</Duration>
+				<Running>I am restarting the Intune service.</Running>
+				<Success>The service is running again. New apps and settings arrive in a few minutes.</Success>
+				<Failure>I could not restart the service. Restart your device. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Network_Restart">
+				<What>I restart the network adapters of your device (LAN and Wi-Fi).</What>
+				<Why>This often fixes stuck connections without restarting the device.</Why>
+				<Keeps>Your files and programs stay unchanged. I close no program.</Keeps>
+				<Loses>The connection is gone for a few seconds. Running downloads, calls and remote connections break off.</Loses>
+				<Duration>This takes about ten seconds.</Duration>
+				<Running>I am restarting the network adapters.</Running>
+				<Success>The network is back. It can take a moment until everything is connected.</Success>
+				<Failure>I could not restart the adapters. Restart your device. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<What>I schedule a check of your system drive (usually C:) for the next restart.</What>
+				<Why>A damaged file link sometimes locks OneDrive files. The check repairs it.</Why>
+				<Keeps>Your files stay as they are. I do not restart your device now.</Keeps>
+				<Loses>You cannot use the device during the check at the restart.</Loses>
+				<Duration>Scheduling takes seconds. The check at the restart takes minutes up to over an hour.</Duration>
+				<Running>I am scheduling the check.</Running>
+				<Success>The check is scheduled. Save your work and restart your device when it suits you.</Success>
+				<Failure>I could not schedule the check. Contact the support.</Failure>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<What>I collect the logs of your device in a report. Then I open an e-mail to the support.</What>
+				<Why>The support finds a problem much faster with the logs.</Why>
+				<Keeps>I change none of your settings or programs. I do not send the e-mail myself.</Keeps>
+				<Loses>Earlier reports of yours are replaced by the new one.</Loses>
+				<Duration>This takes a few minutes.</Duration>
+				<Running>I am collecting the logs of your device.</Running>
+				<Success>The e-mail with the report is open. Describe your problem and send it.</Success>
+				<Failure>I could not create the report. Contact the support and describe your problem.</Failure>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<What>I close Chrome at once. Then I delete cache, cookies, history and saved form data in the default profile.</What>
+				<Why>Old browser data often causes errors on websites.</Why>
+				<Keeps>Bookmarks and saved passwords stay. I do not touch other Chrome profiles.</Keeps>
+				<Loses>Input on web pages that you did not save is lost. You are signed out of many websites.</Loses>
+				<Duration>This takes a few seconds.</Duration>
+				<Running>I am closing Chrome and deleting the browser data.</Running>
+				<Success>The browser data is deleted. Start Chrome and sign in to your websites again.</Success>
+				<Failure>I could not delete everything. Close Chrome completely and try again. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Edge_Cache">
+				<What>I close Edge at once. Then I clear the cache of the default profile.</What>
+				<Why>An old cache often shows outdated or broken web pages.</Why>
+				<Keeps>Cookies, history, passwords and bookmarks stay. You stay signed in.</Keeps>
+				<Loses>Input on web pages that you did not save is lost.</Loses>
+				<Duration>This takes a few seconds.</Duration>
+				<Running>I am closing Edge and clearing the cache.</Running>
+				<Success>The cache is empty. Start Edge and reload the page.</Success>
+				<Failure>I could not delete everything. Close Edge completely and try again. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<What>I close Firefox at once. Then I delete cache, cookies and site data in all profiles.</What>
+				<Why>Old browser data often causes errors on websites.</Why>
+				<Keeps>Bookmarks and saved passwords stay.</Keeps>
+				<Loses>Input on web pages that you did not save is lost. You are signed out of many websites.</Loses>
+				<Duration>This takes a few seconds.</Duration>
+				<Running>I am closing Firefox and deleting the browser data.</Running>
+				<Success>The browser data is deleted. Start Firefox and sign in to your websites again.</Success>
+				<Failure>I could not delete everything. Close Firefox completely and try again. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<What>I close Outlook. Then I clear the list of suggested addresses and start Outlook again.</What>
+				<Why>This removes wrong or outdated address suggestions.</Why>
+				<Keeps>Your mailbox, contacts and profile stay unchanged. The new Outlook is not affected.</Keeps>
+				<Loses>The suggestion list is empty and fills again when you send mail. Unsaved drafts are lost.</Loses>
+				<Duration>This takes about a minute.</Duration>
+				<Running>I am closing Outlook and clearing the suggestion list.</Running>
+				<Success>Outlook has started again. The suggestions build up again as you send mail.</Success>
+				<Failure>I could not close Outlook. Save your work and close Outlook yourself. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<What>I open a second, independent Excel window.</What>
+				<Why>This lets you compare two workbooks side by side, for example on two screens.</Why>
+				<Keeps>Open Excel windows and workbooks stay unchanged. I close nothing.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes a few seconds.</Duration>
+				<Running>I am opening a second Excel window.</Running>
+				<Success>The new Excel window is open. Open your second workbook in it.</Success>
+				<Failure>I could not start Excel. Contact the support.</Failure>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<What>I move program windows that lie outside the screen onto your main screen.</What>
+				<Why>After you unplug a monitor, windows often stay on the screen that is gone.</Why>
+				<Keeps>I close and save nothing. I do not touch windows that you can see.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes a few seconds.</Duration>
+				<Running>I am looking for windows outside the screen.</Running>
+				<Success>I brought the windows back. If you see none, none was outside the screen.</Success>
+				<Failure>I could not move every window. Press the Windows key and P and choose "PC screen only".</Failure>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<What>I close the Citrix Workspace app and start it again.</What>
+				<Why>A stuck background service of the app is often why applications are missing.</Why>
+				<Keeps>I do not end open sessions. Your saved sign-in stays.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes about half a minute.</Duration>
+				<Running>I am closing the Citrix app and starting it again.</Running>
+				<Success>The Citrix app has started again. Sign in if it asks you to.</Success>
+				<Failure>The app could not be restarted. Restart your device. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<What>I close all Office programs. Then I remove the saved license data of your user account.</What>
+				<Why>Faulty license data often triggers the message "Unlicensed product".</Why>
+				<Keeps>Your documents, settings and mailbox stay unchanged. I do not close Teams.</Keeps>
+				<Loses>Unsaved work in Office programs is lost.</Loses>
+				<Duration>This takes about a minute.</Duration>
+				<Running>I am closing Office and removing the license data.</Running>
+				<Success>I removed the license data. Start an Office program and sign in with your work account.</Success>
+				<Failure>An Office program would not close, so I deleted nothing. Save your work, close Office yourself and try again.</Failure>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<What>I start OneDrive if it is not running.</What>
+				<Why>Without OneDrive running, your files do not sync.</Why>
+				<Keeps>I do not change or delete any files.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes a few seconds.</Duration>
+				<Running>I am starting OneDrive.</Running>
+				<Success>OneDrive is running and syncing. This can take a moment.</Success>
+				<Failure>I could not find OneDrive. Contact the support.</Failure>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<What>I start a quick scan with Microsoft Defender. It checks the most common hiding places of malware.</What>
+				<Why>This tells you whether your device has malware.</Why>
+				<Keeps>I do not delete or change any files. You can keep working.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This usually takes 5 to 30 minutes. The device can be slower meanwhile.</Duration>
+				<Running>The quick scan is running. I wait until it is finished.</Running>
+				<Success>The scan is finished. I found nothing suspicious.</Success>
+				<Failure>The scan could not run. Open Windows Security and check whether Defender is active. If that does not help, contact the support.</Failure>
+				<Finding>The scan is finished. Defender found something and handles it by your company's rules. You can see details in Windows Security.</Finding>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<What>I have Windows apply the group policies of your company again.</What>
+				<Why>This brings company settings to your device, for example network drives and printers.</Why>
+				<Keeps>You stay signed in. Windows does not restart. I change no policy myself.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This takes up to five minutes.</Duration>
+				<Running>Windows is applying the policies. I am waiting for it.</Running>
+				<Success>The policies are updated. Some settings apply only after a restart or a new sign-in.</Success>
+				<Failure>The update did not work. Check your connection to the company network or the VPN. If that does not help, contact the support.</Failure>
+				<What_TerminalServer>I have Windows apply your user settings from the group policies again. I do not change the settings of the computer.</What_TerminalServer>
+				<NotNeeded>Your device is not joined to a domain. I changed nothing.</NotNeeded>
+			</Group>
+			<Group Id="Device_NoSound">
+				<What>I switch the sound of your playback device on again. If it is too quiet, I raise it to 30 percent.</What>
+				<Why>A muted or very quiet device is the most common reason for missing sound.</Why>
+				<Keeps>A higher volume stays as it is. I do not change the microphone, drivers or other devices.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This is instant.</Duration>
+				<Running>I am switching the sound on.</Running>
+				<Success>The sound is on. Try whether you can hear something now.</Success>
+				<Failure>I could not switch the sound on. Check whether speakers or headphones are connected. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<What>I open the page for resetting your password in your browser.</What>
+				<Why>There you set a new password yourself. You do not have to call the support.</Why>
+				<Keeps>I do not see or store your password. I change nothing on your device.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. You set the new password in a few minutes.</Duration>
+				<Running>I am opening the page in your browser.</Running>
+				<Success>The page is open. Sign in and follow the steps.</Success>
+				<Failure>I could not open the page. Open your browser yourself or contact the support.</Failure>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<What>I open the page with the security info of your account in your browser.</What>
+				<Why>There you change your phone number, authenticator app and other sign-in methods yourself.</Why>
+				<Keeps>I do not see or store your data. I change nothing on your device.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. The change takes a few minutes.</Duration>
+				<Running>I am opening the page in your browser.</Running>
+				<Success>The page is open. Sign in and change your sign-in methods.</Success>
+				<Failure>I could not open the page. Open your browser yourself or contact the support.</Failure>
+			</Group>
+			<Group Id="Fix_Defender">
+				<What>I download the latest virus signatures for Microsoft Defender.</What>
+				<Why>Outdated signatures are a common reason why a device counts as not compliant.</Why>
+				<Keeps>I change no setting. Windows does not restart, you stay signed in.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This usually takes one to two minutes.</Duration>
+				<Running>I am downloading the latest signatures.</Running>
+				<Success>The signatures are up to date. I check the status again.</Success>
+				<Failure>I could not download the signatures. Check your connection to the company network or the VPN. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<What>I download the latest virus signatures for Microsoft Defender.</What>
+				<Why>Outdated signatures are a common reason why a device counts as not compliant.</Why>
+				<Keeps>I change no setting. Windows does not restart, you stay signed in.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>This usually takes one to two minutes.</Duration>
+				<Running>I am downloading the latest signatures.</Running>
+				<Success>The signatures are up to date. I check the status again.</Success>
+				<Failure>I could not download the signatures. Check your connection to the company network or the VPN. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Fix_Updates">
+				<What>I open the page "Windows Update" in Settings.</What>
+				<Why>There Windows looks for updates and installs them.</Why>
+				<Keeps>I install nothing myself. You can keep working.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The page opens at once. The updates take longer.</Duration>
+				<Running>I am opening Windows Update.</Running>
+				<Success>Windows Update is open. Windows now looks for updates.</Success>
+				<Failure>I could not open Settings. Please open Settings and then Windows Update yourself.</Failure>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<What>I restart Windows in about 30 seconds.</What>
+				<Why>Updates and changes are finished only after a restart.</Why>
+				<Keeps>Your saved files stay unchanged.</Keeps>
+				<Loses>Programs are closed. Anything you did not save is lost.</Loses>
+				<Duration>The restart begins after about 30 seconds. Then it takes a few minutes.</Duration>
+				<Running>I am scheduling the restart.</Running>
+				<Success>Windows restarts in about 30 seconds. Save your work now.</Success>
+				<Failure>I could not schedule the restart. Restart Windows yourself.</Failure>
+			</Group>
+			<Group Id="Fix_Applications">
+				<What>I reset the result of the failed company apps. Then I restart the Intune service.</What>
+				<Why>Otherwise Intune tries again only after about 24 hours. This way the install begins in a few minutes.</Why>
+				<Keeps>Your files and already installed apps stay unchanged. Windows does not restart.</Keeps>
+				<Loses>If an app installation from Intune is running, it can be interrupted.</Loses>
+				<Duration>The installation begins after a few minutes. You see the progress in the Company Portal.</Duration>
+				<Running>I am resetting the apps and restarting the Intune service.</Running>
+				<Success>The installation starts again shortly. You see the progress in the Company Portal.</Success>
+				<Failure>I could not start the installation again. Restart your device. If that does not help, contact the support.</Failure>
+			</Group>
+			<Group Id="Fix_Disk">
+				<What>I free up disk space. I empty your recycle bin and delete temporary and no longer needed Windows files.</What>
+				<Why>A nearly full drive makes the device slow and blocks updates.</Why>
+				<Keeps>Your documents, settings and programs stay as they are.</Keeps>
+				<Loses>What is in the recycle bin is gone for good. If Teams is closed, I also delete its cache. You may have to sign in to Teams again.</Loses>
+				<Duration>This can take up to an hour. You can keep working.</Duration>
+				<Running>I am cleaning up the drive. This can take a long time.</Running>
+				<Success>I cleaned up. I show you the free space in the device status.</Success>
+				<Failure>Not every step worked. If the problem stays, contact the support.</Failure>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<What>I rebuild the index of Windows search. Then I restart the search service.</What>
+				<Why>An oversized index often makes Explorer and search slow.</Why>
+				<Keeps>Your files and mails stay unchanged.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>The rebuild starts in a few minutes. The search is incomplete for a while afterwards.</Duration>
+				<Running>I am rebuilding the search index.</Running>
+				<Success>I restarted the search. It is now rebuilding its index in the background.</Success>
+				<Failure>I could not rebuild the search. Restart your device. If that does not help, contact the support.</Failure>
+				<NotNeeded>The search works normally again. I did not change anything.</NotNeeded>
+			</Group>
+		</Plain>
+		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams will not start</Keyword>
+				<Keyword>Teams not working</Keyword>
+				<Keyword>Teams is stuck</Keyword>
+				<Keyword>Teams is slow</Keyword>
+				<Keyword>Teams shows an error</Keyword>
+				<Keyword>Teams not loading</Keyword>
+				<Keyword>Teams freezes</Keyword>
+				<Keyword>Teams problems</Keyword>
+				<Keyword>restart Teams</Keyword>
+				<Keyword>clear Teams cache</Keyword>
+				<Keyword>cannot sign in to Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word is frozen</Keyword>
+				<Keyword>Word not responding</Keyword>
+				<Keyword>Word hangs</Keyword>
+				<Keyword>Word will not start</Keyword>
+				<Keyword>Word crashes</Keyword>
+				<Keyword>Word does not work</Keyword>
+				<Keyword>restart Word</Keyword>
+				<Keyword>cannot type in Word</Keyword>
+				<Keyword>Word stuck</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel is frozen</Keyword>
+				<Keyword>Excel not responding</Keyword>
+				<Keyword>Excel hangs</Keyword>
+				<Keyword>Excel will not start</Keyword>
+				<Keyword>Excel crashes</Keyword>
+				<Keyword>Excel does not work</Keyword>
+				<Keyword>restart Excel</Keyword>
+				<Keyword>cannot edit spreadsheet</Keyword>
+				<Keyword>Excel stuck</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook is frozen</Keyword>
+				<Keyword>Outlook not responding</Keyword>
+				<Keyword>Outlook will not start</Keyword>
+				<Keyword>Outlook crashes</Keyword>
+				<Keyword>no emails</Keyword>
+				<Keyword>mails do not arrive</Keyword>
+				<Keyword>mails do not send</Keyword>
+				<Keyword>mailbox shows nothing</Keyword>
+				<Keyword>restart Outlook</Keyword>
+				<Keyword>cannot send email</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store will not start</Keyword>
+				<Keyword>Store not loading</Keyword>
+				<Keyword>Microsoft Store not working</Keyword>
+				<Keyword>cannot install app</Keyword>
+				<Keyword>Store shows an error</Keyword>
+				<Keyword>Store is empty</Keyword>
+				<Keyword>apps will not download</Keyword>
+				<Keyword>Store stuck</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive not syncing</Keyword>
+				<Keyword>OneDrive is stuck</Keyword>
+				<Keyword>OneDrive not running</Keyword>
+				<Keyword>files not syncing</Keyword>
+				<Keyword>restart OneDrive</Keyword>
+				<Keyword>OneDrive shows an error</Keyword>
+				<Keyword>files do not appear</Keyword>
+				<Keyword>OneDrive cloud missing</Keyword>
+				<Keyword>sync stopped</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive still not working</Keyword>
+				<Keyword>reset OneDrive</Keyword>
+				<Keyword>repair OneDrive</Keyword>
+				<Keyword>restart did not help</Keyword>
+				<Keyword>OneDrive error stays</Keyword>
+				<Keyword>OneDrive from scratch</Keyword>
+				<Keyword>sync is broken</Keyword>
+				<Keyword>OneDrive broken</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>Teams meeting button missing in Outlook</Keyword>
+				<Keyword>Teams button gone</Keyword>
+				<Keyword>cannot schedule Teams meeting</Keyword>
+				<Keyword>Teams add-in missing</Keyword>
+				<Keyword>cannot create meeting</Keyword>
+				<Keyword>Teams icon missing in calendar</Keyword>
+				<Keyword>no Teams option in Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>websites do not load</Keyword>
+				<Keyword>no internet</Keyword>
+				<Keyword>page not reachable</Keyword>
+				<Keyword>website shows an error</Keyword>
+				<Keyword>browser not loading</Keyword>
+				<Keyword>pages will not open</Keyword>
+				<Keyword>connected but no internet</Keyword>
+				<Keyword>connection problems</Keyword>
+				<Keyword>cannot reach website</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>device is slow</Keyword>
+				<Keyword>PC is slow</Keyword>
+				<Keyword>laptop is sluggish</Keyword>
+				<Keyword>everything takes forever</Keyword>
+				<Keyword>computer lags</Keyword>
+				<Keyword>disk full</Keyword>
+				<Keyword>storage full</Keyword>
+				<Keyword>no space left</Keyword>
+				<Keyword>clean up PC</Keyword>
+				<Keyword>hard drive full</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>wrong time</Keyword>
+				<Keyword>clock is wrong</Keyword>
+				<Keyword>date is wrong</Keyword>
+				<Keyword>time is not correct</Keyword>
+				<Keyword>certificate error</Keyword>
+				<Keyword>sign-in fails because of time</Keyword>
+				<Keyword>incorrect time</Keyword>
+				<Keyword>fix the clock</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune is stuck</Keyword>
+				<Keyword>new apps do not arrive</Keyword>
+				<Keyword>company apps missing</Keyword>
+				<Keyword>settings do not arrive</Keyword>
+				<Keyword>restart Intune</Keyword>
+				<Keyword>device does not check in</Keyword>
+				<Keyword>Company Portal shows nothing</Keyword>
+				<Keyword>apps will not install</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi not working</Keyword>
+				<Keyword>Wi-Fi is stuck</Keyword>
+				<Keyword>no network</Keyword>
+				<Keyword>LAN not working</Keyword>
+				<Keyword>connection dropped</Keyword>
+				<Keyword>network problems</Keyword>
+				<Keyword>restart Wi-Fi</Keyword>
+				<Keyword>internet is gone</Keyword>
+				<Keyword>unstable connection</Keyword>
+				<Keyword>restart network adapter</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>OneDrive file locked</Keyword>
+				<Keyword>cannot open file</Keyword>
+				<Keyword>cannot delete file</Keyword>
+				<Keyword>file is locked</Keyword>
+				<Keyword>error 0x80071129</Keyword>
+				<Keyword>check file system</Keyword>
+				<Keyword>OneDrive file damaged</Keyword>
+				<Keyword>file is stuck</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>support needs logs</Keyword>
+				<Keyword>send logs</Keyword>
+				<Keyword>send protocols</Keyword>
+				<Keyword>support asks for logs</Keyword>
+				<Keyword>send error report</Keyword>
+				<Keyword>send report to IT</Keyword>
+				<Keyword>send diagnostic data</Keyword>
+				<Keyword>help from support</Keyword>
+				<Keyword>send log files</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome shows old page</Keyword>
+				<Keyword>Chrome not loading properly</Keyword>
+				<Keyword>Chrome error</Keyword>
+				<Keyword>Chrome is slow</Keyword>
+				<Keyword>clear Chrome cache</Keyword>
+				<Keyword>delete Chrome cookies</Keyword>
+				<Keyword>delete Chrome history</Keyword>
+				<Keyword>page not loading in Chrome</Keyword>
+				<Keyword>reset Chrome</Keyword>
+				<Keyword>Chrome stuck</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge shows old page</Keyword>
+				<Keyword>Edge not loading properly</Keyword>
+				<Keyword>Edge error</Keyword>
+				<Keyword>Edge is slow</Keyword>
+				<Keyword>clear Edge cache</Keyword>
+				<Keyword>page not loading in Edge</Keyword>
+				<Keyword>website displays wrong</Keyword>
+				<Keyword>Edge stuck</Keyword>
+				<Keyword>browser shows outdated page</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox shows old page</Keyword>
+				<Keyword>Firefox not loading properly</Keyword>
+				<Keyword>Firefox error</Keyword>
+				<Keyword>Firefox is slow</Keyword>
+				<Keyword>clear Firefox cache</Keyword>
+				<Keyword>delete Firefox cookies</Keyword>
+				<Keyword>page not loading in Firefox</Keyword>
+				<Keyword>Firefox stuck</Keyword>
+				<Keyword>reset Firefox</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>Teams meeting missing in Outlook</Keyword>
+				<Keyword>Teams button missing</Keyword>
+				<Keyword>cannot schedule Teams meeting</Keyword>
+				<Keyword>add-in disabled</Keyword>
+				<Keyword>Teams icon gone in Outlook</Keyword>
+				<Keyword>create meeting with Teams</Keyword>
+				<Keyword>button missing in calendar</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook suggests wrong address</Keyword>
+				<Keyword>wrong email address suggested</Keyword>
+				<Keyword>old address in suggestions</Keyword>
+				<Keyword>clear suggestion list</Keyword>
+				<Keyword>address will not go away</Keyword>
+				<Keyword>wrong recipient</Keyword>
+				<Keyword>delete autocomplete</Keyword>
+				<Keyword>mail goes to wrong person</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>Excel two windows</Keyword>
+				<Keyword>two Excel files side by side</Keyword>
+				<Keyword>Excel opens everything in same window</Keyword>
+				<Keyword>compare spreadsheets</Keyword>
+				<Keyword>two screens Excel</Keyword>
+				<Keyword>Excel second window</Keyword>
+				<Keyword>Excel on second monitor</Keyword>
+				<Keyword>open files side by side</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>window disappeared</Keyword>
+				<Keyword>window not visible</Keyword>
+				<Keyword>program runs but no window</Keyword>
+				<Keyword>window off screen</Keyword>
+				<Keyword>monitor unplugged</Keyword>
+				<Keyword>window is gone</Keyword>
+				<Keyword>window is beside the screen</Keyword>
+				<Keyword>program invisible</Keyword>
+				<Keyword>docking station window gone</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix is stuck</Keyword>
+				<Keyword>Citrix will not start</Keyword>
+				<Keyword>Citrix shows no apps</Keyword>
+				<Keyword>Citrix sign-in fails</Keyword>
+				<Keyword>Citrix Workspace not responding</Keyword>
+				<Keyword>remote apps missing</Keyword>
+				<Keyword>restart Citrix</Keyword>
+				<Keyword>applications do not appear</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office not licensed</Keyword>
+				<Keyword>unlicensed product</Keyword>
+				<Keyword>Office wants activation</Keyword>
+				<Keyword>Office asks to sign in</Keyword>
+				<Keyword>Office license missing</Keyword>
+				<Keyword>Word asks for activation</Keyword>
+				<Keyword>Office says no license</Keyword>
+				<Keyword>Office activation</Keyword>
+				<Keyword>Office keeps asking to sign in</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive not running</Keyword>
+				<Keyword>start OneDrive</Keyword>
+				<Keyword>OneDrive icon missing</Keyword>
+				<Keyword>OneDrive is off</Keyword>
+				<Keyword>cloud missing bottom right</Keyword>
+				<Keyword>OneDrive does not start by itself</Keyword>
+				<Keyword>files not backed up</Keyword>
+				<Keyword>OneDrive not active</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>restart OneDrive</Keyword>
+				<Keyword>OneDrive is stuck</Keyword>
+				<Keyword>OneDrive not responding</Keyword>
+				<Keyword>OneDrive not syncing</Keyword>
+				<Keyword>OneDrive stands still</Keyword>
+				<Keyword>OneDrive cloud keeps spinning</Keyword>
+				<Keyword>OneDrive shows an error</Keyword>
+				<Keyword>sync stuck</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>files not syncing</Keyword>
+				<Keyword>folders not syncing</Keyword>
+				<Keyword>OneDrive sync problem</Keyword>
+				<Keyword>files missing in OneDrive</Keyword>
+				<Keyword>new files do not appear</Keyword>
+				<Keyword>sync is stuck</Keyword>
+				<Keyword>OneDrive does not upload</Keyword>
+				<Keyword>OneDrive does not download</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>OneDrive error 0x8004def4</Keyword>
+				<Keyword>OneDrive will not start</Keyword>
+				<Keyword>OneDrive sign-in fails</Keyword>
+				<Keyword>OneDrive error code</Keyword>
+				<Keyword>cannot sign in to OneDrive</Keyword>
+				<Keyword>OneDrive sign-in stuck</Keyword>
+				<Keyword>OneDrive password error</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive uses a lot of memory</Keyword>
+				<Keyword>PC slow because of OneDrive</Keyword>
+				<Keyword>OneDrive eats memory</Keyword>
+				<Keyword>fan runs loud OneDrive</Keyword>
+				<Keyword>OneDrive uses a lot</Keyword>
+				<Keyword>device slow OneDrive</Keyword>
+				<Keyword>OneDrive high load</Keyword>
+				<Keyword>RAM full</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>red cross on OneDrive</Keyword>
+				<Keyword>red X on OneDrive</Keyword>
+				<Keyword>OneDrive red icon</Keyword>
+				<Keyword>OneDrive error icon</Keyword>
+				<Keyword>red cross on files</Keyword>
+				<Keyword>OneDrive cloud with cross</Keyword>
+				<Keyword>sync failed</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive closes by itself</Keyword>
+				<Keyword>OneDrive quits</Keyword>
+				<Keyword>OneDrive shuts down</Keyword>
+				<Keyword>OneDrive crashes</Keyword>
+				<Keyword>OneDrive disappears</Keyword>
+				<Keyword>OneDrive icon disappears</Keyword>
+				<Keyword>OneDrive does not stay running</Keyword>
+				<Keyword>OneDrive will not stay on</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>white cross on OneDrive</Keyword>
+				<Keyword>white cross on files</Keyword>
+				<Keyword>white circle with cross</Keyword>
+				<Keyword>OneDrive icon white</Keyword>
+				<Keyword>file not available</Keyword>
+				<Keyword>files with white X</Keyword>
+				<Keyword>file not synced</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>password changed OneDrive not working</Keyword>
+				<Keyword>OneDrive after password change</Keyword>
+				<Keyword>OneDrive asks to sign in</Keyword>
+				<Keyword>OneDrive sign-in after password</Keyword>
+				<Keyword>password change OneDrive error</Keyword>
+				<Keyword>OneDrive new password</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>files in OneDrive will not open</Keyword>
+				<Keyword>OneDrive file does not open</Keyword>
+				<Keyword>file does not open</Keyword>
+				<Keyword>OneDrive file online only</Keyword>
+				<Keyword>cannot open file</Keyword>
+				<Keyword>OneDrive document will not open</Keyword>
+				<Keyword>error opening file</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>Teams files not syncing</Keyword>
+				<Keyword>Teams folder missing in OneDrive</Keyword>
+				<Keyword>shared files missing</Keyword>
+				<Keyword>Teams folder not syncing</Keyword>
+				<Keyword>Teams files missing in Explorer</Keyword>
+				<Keyword>Teams files not local</Keyword>
+				<Keyword>SharePoint folder missing</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>reset OneDrive</Keyword>
+				<Keyword>repair OneDrive</Keyword>
+				<Keyword>rebuild OneDrive</Keyword>
+				<Keyword>OneDrive reset</Keyword>
+				<Keyword>OneDrive is broken</Keyword>
+				<Keyword>nothing helps OneDrive</Keyword>
+				<Keyword>set up OneDrive again</Keyword>
+				<Keyword>rebuild sync</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>Teams connection</Keyword>
+				<Keyword>Teams will not connect</Keyword>
+				<Keyword>Teams no connection</Keyword>
+				<Keyword>Teams offline</Keyword>
+				<Keyword>Teams network error</Keyword>
+				<Keyword>Teams reports connection problem</Keyword>
+				<Keyword>Teams cannot connect</Keyword>
+				<Keyword>Teams server not reachable</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>Teams profile picture</Keyword>
+				<Keyword>photo in Teams wrong</Keyword>
+				<Keyword>profile picture missing</Keyword>
+				<Keyword>Teams shows old photo</Keyword>
+				<Keyword>profile picture not up to date</Keyword>
+				<Keyword>change picture in Teams</Keyword>
+				<Keyword>profile photo not shown</Keyword>
+				<Keyword>Teams avatar</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>Teams folder not syncing</Keyword>
+				<Keyword>Teams files missing in Explorer</Keyword>
+				<Keyword>Teams files missing in OneDrive</Keyword>
+				<Keyword>shared folders missing</Keyword>
+				<Keyword>Teams folder not local</Keyword>
+				<Keyword>OneDrive Teams folder</Keyword>
+				<Keyword>channel files missing</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams loads forever</Keyword>
+				<Keyword>Teams stuck on loading</Keyword>
+				<Keyword>Teams loading screen</Keyword>
+				<Keyword>Teams Loading</Keyword>
+				<Keyword>Teams never finishes starting</Keyword>
+				<Keyword>Teams white screen</Keyword>
+				<Keyword>Teams stuck at start</Keyword>
+				<Keyword>Teams keeps spinning</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams not syncing</Keyword>
+				<Keyword>Teams shows no new messages</Keyword>
+				<Keyword>Teams does not update</Keyword>
+				<Keyword>messages missing in Teams</Keyword>
+				<Keyword>Teams outdated</Keyword>
+				<Keyword>Teams does not load chats</Keyword>
+				<Keyword>chats missing</Keyword>
+				<Keyword>Teams shows old state</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams does not open</Keyword>
+				<Keyword>Teams will not start</Keyword>
+				<Keyword>Teams window does not appear</Keyword>
+				<Keyword>Teams does not launch</Keyword>
+				<Keyword>Teams will not open</Keyword>
+				<Keyword>clicking Teams does nothing</Keyword>
+				<Keyword>Teams stays closed</Keyword>
+				<Keyword>Teams cannot start</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams freezes during calls</Keyword>
+				<Keyword>Teams stuck in a call</Keyword>
+				<Keyword>sound stuck in Teams</Keyword>
+				<Keyword>Teams call freezes</Keyword>
+				<Keyword>Teams audio stuck</Keyword>
+				<Keyword>Teams stutters in call</Keyword>
+				<Keyword>call stops</Keyword>
+				<Keyword>Teams call lags</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>camera not working in Teams</Keyword>
+				<Keyword>camera image frozen</Keyword>
+				<Keyword>camera shows nothing</Keyword>
+				<Keyword>video missing in Teams</Keyword>
+				<Keyword>camera image stuck</Keyword>
+				<Keyword>Teams camera black</Keyword>
+				<Keyword>Teams video stuck</Keyword>
+				<Keyword>people cannot see me</Keyword>
+				<Keyword>camera not visible</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>cannot send message in Teams</Keyword>
+				<Keyword>message is not sent</Keyword>
+				<Keyword>Teams message stuck</Keyword>
+				<Keyword>Teams sending failed</Keyword>
+				<Keyword>chat does not send</Keyword>
+				<Keyword>message with red exclamation mark</Keyword>
+				<Keyword>Teams message not delivered</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>Teams meeting display wrong</Keyword>
+				<Keyword>meeting black screen</Keyword>
+				<Keyword>Teams meeting display</Keyword>
+				<Keyword>meeting window empty</Keyword>
+				<Keyword>participants not visible</Keyword>
+				<Keyword>Teams meeting white</Keyword>
+				<Keyword>screen share looks wrong</Keyword>
+				<Keyword>meeting shows nothing</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams opens but does not connect</Keyword>
+				<Keyword>Teams stays without connection</Keyword>
+				<Keyword>Teams does not connect</Keyword>
+				<Keyword>Teams shows no chats</Keyword>
+				<Keyword>Teams sign-in without connection</Keyword>
+				<Keyword>Teams stuck after start</Keyword>
+				<Keyword>Teams no connection to server</Keyword>
+				<Keyword>Teams stays gray</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams shows me offline</Keyword>
+				<Keyword>Teams status offline</Keyword>
+				<Keyword>status stays offline</Keyword>
+				<Keyword>I am offline in Teams</Keyword>
+				<Keyword>Teams status gray</Keyword>
+				<Keyword>status away is wrong</Keyword>
+				<Keyword>nobody sees me in Teams</Keyword>
+				<Keyword>status does not turn green</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>Teams call window missing</Keyword>
+				<Keyword>call window does not show</Keyword>
+				<Keyword>incoming call not visible</Keyword>
+				<Keyword>Teams rings but no window</Keyword>
+				<Keyword>cannot answer call</Keyword>
+				<Keyword>Teams call window gone</Keyword>
+				<Keyword>call window does not appear</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>Teams message empty</Keyword>
+				<Keyword>message only preview</Keyword>
+				<Keyword>message content missing</Keyword>
+				<Keyword>Teams message not readable</Keyword>
+				<Keyword>notification without content</Keyword>
+				<Keyword>chat shows nothing</Keyword>
+				<Keyword>message does not load</Keyword>
+				<Keyword>Teams text missing</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams after password change</Keyword>
+				<Keyword>password changed Teams not working</Keyword>
+				<Keyword>Teams sign-in after password</Keyword>
+				<Keyword>Teams asks to sign in</Keyword>
+				<Keyword>Teams says password wrong</Keyword>
+				<Keyword>new password Teams</Keyword>
+				<Keyword>password Teams connection</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>Teams tabs do not load</Keyword>
+				<Keyword>tabs in Teams empty</Keyword>
+				<Keyword>tab shows nothing</Keyword>
+				<Keyword>Teams tab white</Keyword>
+				<Keyword>files tab does not work</Keyword>
+				<Keyword>Teams tab does not load</Keyword>
+				<Keyword>Planner tab missing</Keyword>
+				<Keyword>wiki tab does not load</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>Teams status wrong</Keyword>
+				<Keyword>Teams shows wrong status</Keyword>
+				<Keyword>status is not correct</Keyword>
+				<Keyword>away although present</Keyword>
+				<Keyword>Teams status does not change</Keyword>
+				<Keyword>status stuck</Keyword>
+				<Keyword>Teams shows busy</Keyword>
+				<Keyword>status not up to date</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>Teams meeting does not open</Keyword>
+				<Keyword>meeting link does not work</Keyword>
+				<Keyword>cannot join meeting</Keyword>
+				<Keyword>Teams appointment does not open</Keyword>
+				<Keyword>meeting link does nothing</Keyword>
+				<Keyword>Teams meeting does not start</Keyword>
+				<Keyword>cannot participate</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>sound cuts out in Teams</Keyword>
+				<Keyword>no sound in Teams</Keyword>
+				<Keyword>Teams sound gone</Keyword>
+				<Keyword>sound drops</Keyword>
+				<Keyword>sound choppy</Keyword>
+				<Keyword>voice breaks up</Keyword>
+				<Keyword>Teams sound stutters</Keyword>
+				<Keyword>cannot hear anything in meeting</Keyword>
+				<Keyword>sound gone in meeting</Keyword>
+				<Keyword>sound keeps dropping</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>cannot create Teams meeting in Outlook</Keyword>
+				<Keyword>Teams meeting Outlook calendar</Keyword>
+				<Keyword>Teams button missing in calendar</Keyword>
+				<Keyword>schedule meeting Outlook</Keyword>
+				<Keyword>create Teams appointment fails</Keyword>
+				<Keyword>Outlook Teams appointment error</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>sync Intune</Keyword>
+				<Keyword>force Intune sync</Keyword>
+				<Keyword>new apps right now</Keyword>
+				<Keyword>policies do not arrive</Keyword>
+				<Keyword>apply settings</Keyword>
+				<Keyword>sync device with Intune</Keyword>
+				<Keyword>company apps missing</Keyword>
+				<Keyword>Intune sync stuck</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>check disk</Keyword>
+				<Keyword>check hard drive</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>check drive</Keyword>
+				<Keyword>file system errors</Keyword>
+				<Keyword>OneDrive file locked</Keyword>
+				<Keyword>repair hard drive</Keyword>
+				<Keyword>damaged files</Keyword>
+				<Keyword>drive errors</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>reparse point invalid</Keyword>
+				<Keyword>tag in the reparse point buffer</Keyword>
+				<Keyword>error opening files</Keyword>
+				<Keyword>OneDrive file damaged</Keyword>
+				<Keyword>file system error 0x80071129</Keyword>
+				<Keyword>cannot delete file</Keyword>
+				<Keyword>file not readable</Keyword>
+				<Keyword>invalid tag</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>error 0x80071129</Keyword>
+				<Keyword>OneDrive error 80071129</Keyword>
+				<Keyword>file will not open</Keyword>
+				<Keyword>OneDrive file locked</Keyword>
+				<Keyword>error code 80071129</Keyword>
+				<Keyword>file not accessible</Keyword>
+				<Keyword>OneDrive file broken</Keyword>
+				<Keyword>cannot access file</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>virus</Keyword>
+				<Keyword>virus scan</Keyword>
+				<Keyword>check for viruses</Keyword>
+				<Keyword>scan PC for viruses</Keyword>
+				<Keyword>malware</Keyword>
+				<Keyword>suspicious file</Keyword>
+				<Keyword>trojan</Keyword>
+				<Keyword>Defender scan</Keyword>
+				<Keyword>check antivirus</Keyword>
+				<Keyword>security warning</Keyword>
+				<Keyword>virus found</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>network drive missing</Keyword>
+				<Keyword>mapped drive missing</Keyword>
+				<Keyword>printer missing</Keyword>
+				<Keyword>company settings do not arrive</Keyword>
+				<Keyword>group policy</Keyword>
+				<Keyword>refresh policies</Keyword>
+				<Keyword>settings outdated</Keyword>
+				<Keyword>gpupdate</Keyword>
+				<Keyword>network drive not there</Keyword>
+				<Keyword>update security rules</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>no sound</Keyword>
+				<Keyword>sound missing</Keyword>
+				<Keyword>speakers muted</Keyword>
+				<Keyword>sound not working</Keyword>
+				<Keyword>laptop muted</Keyword>
+				<Keyword>no audio</Keyword>
+				<Keyword>sound is gone</Keyword>
+				<Keyword>headphones no sound</Keyword>
+				<Keyword>too quiet</Keyword>
+				<Keyword>PC is muted</Keyword>
+				<Keyword>volume gone</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>collect logs</Keyword>
+				<Keyword>collect protocols</Keyword>
+				<Keyword>support needs logs</Keyword>
+				<Keyword>create error report</Keyword>
+				<Keyword>protocols by email</Keyword>
+				<Keyword>send logs to IT</Keyword>
+				<Keyword>diagnostic report</Keyword>
+				<Keyword>support asks for logs</Keyword>
+				<Keyword>problem report</Keyword>
+				<Keyword>log files to support</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>forgot password</Keyword>
+				<Keyword>password forgotten</Keyword>
+				<Keyword>password expired</Keyword>
+				<Keyword>account locked</Keyword>
+				<Keyword>reset password</Keyword>
+				<Keyword>change password</Keyword>
+				<Keyword>sign-in does not work</Keyword>
+				<Keyword>cannot sign in anymore</Keyword>
+				<Keyword>password does not work</Keyword>
+				<Keyword>new password</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>new phone</Keyword>
+				<Keyword>authenticator lost</Keyword>
+				<Keyword>changed phone</Keyword>
+				<Keyword>change phone number</Keyword>
+				<Keyword>change sign-in method</Keyword>
+				<Keyword>new authenticator app</Keyword>
+				<Keyword>change two-factor</Keyword>
+				<Keyword>change MFA</Keyword>
+				<Keyword>security info</Keyword>
+				<Keyword>code does not arrive</Keyword>
+				<Keyword>lost phone</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>antivirus outdated</Keyword>
+				<Keyword>Defender outdated</Keyword>
+				<Keyword>update virus signatures</Keyword>
+				<Keyword>Windows Security warning</Keyword>
+				<Keyword>update antivirus</Keyword>
+				<Keyword>protection not up to date</Keyword>
+				<Keyword>Defender warning</Keyword>
+				<Keyword>antivirus out of date</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>device not compliant</Keyword>
+				<Keyword>compliance error</Keyword>
+				<Keyword>device does not meet the rules</Keyword>
+				<Keyword>access to company data blocked</Keyword>
+				<Keyword>device not secure</Keyword>
+				<Keyword>policies not met</Keyword>
+				<Keyword>Company Portal device not compliant</Keyword>
+				<Keyword>security status red</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>updates missing</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows not up to date</Keyword>
+				<Keyword>install updates</Keyword>
+				<Keyword>update stuck</Keyword>
+				<Keyword>update Windows</Keyword>
+				<Keyword>check for updates</Keyword>
+				<Keyword>system outdated</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>restart needed</Keyword>
+				<Keyword>restart pending</Keyword>
+				<Keyword>restart device</Keyword>
+				<Keyword>Windows wants to restart</Keyword>
+				<Keyword>update needs restart</Keyword>
+				<Keyword>restart required</Keyword>
+				<Keyword>restart PC</Keyword>
+				<Keyword>not restarted for a long time</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>app installation failed</Keyword>
+				<Keyword>company app missing</Keyword>
+				<Keyword>app will not install</Keyword>
+				<Keyword>Company Portal app error</Keyword>
+				<Keyword>installation stuck</Keyword>
+				<Keyword>app does not download</Keyword>
+				<Keyword>app missing on device</Keyword>
+				<Keyword>try installation again</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>storage full</Keyword>
+				<Keyword>hard drive full</Keyword>
+				<Keyword>no space left</Keyword>
+				<Keyword>disk full</Keyword>
+				<Keyword>free up space</Keyword>
+				<Keyword>drive C full</Keyword>
+				<Keyword>clean up PC</Keyword>
+				<Keyword>not enough storage</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>search finds nothing</Keyword>
+				<Keyword>Windows search slow</Keyword>
+				<Keyword>search shows nothing</Keyword>
+				<Keyword>Start menu search not working</Keyword>
+				<Keyword>Explorer search stuck</Keyword>
+				<Keyword>file not found</Keyword>
+				<Keyword>Outlook search finds nothing</Keyword>
+				<Keyword>search broken</Keyword>
+				<Keyword>Explorer slow</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

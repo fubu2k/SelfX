@@ -48,6 +48,7 @@
                                               (Initialize-SelfXLanguage -TextOverrideFolder, Read-SelfXTextOverride, Set-SelfXTextOverride)
     3.1.0    2026-11-27  fubu2k               Catalogue field TerminalServer is passed on with each action (Environment_Mode, SelfXEnvironment.ps1)
     3.1.0    2026-11-28  fubu2k               Catalogue field Disruptive is passed on with each action (SelfXDisturb.ps1)
+    3.1.0    2026-11-29  fubu2k               Get-SelfXPlainText, Get-SelfXSearchKeywords, Get-SelfXPlainKeywordProblem (plain-language texts and search words, display only)
 #>
 
 $Script:SelfX_Language = $null
@@ -697,6 +698,92 @@ Function Get-SelfXCatalogField
 		}
 	If($Node -ne $null) { return (Format-SelfXText $Node.InnerText) }
 	return $null
+}
+
+Function Get-SelfXPlainKeywordProblem
+{
+	<#
+	.SYNOPSIS
+		Checks one search word of the catalogue (Catalog/Search/Entry/Keyword). Returns $null when it is valid, otherwise a short reason.
+	.DESCRIPTION
+		A search word is plain text: 2 to 60 characters, no leading or trailing space, no control or line characters, no format characters
+		(except the zero width joiners U+200C and U+200D that Persian and Indic scripts need), no private use or unassigned characters and
+		no markup characters (< >). It only fills the search; it is never run, never passed to a script and never part of a path.
+		The tests use this same function (Test-Catalog.ps1, Test-LanguageFiles.ps1).
+	#>
+	param([AllowNull()][string]$Text)
+	If($null -eq $Text) { return 'empty' }
+	If($Text.Length -lt 2) { return 'too short' }
+	If($Text.Length -gt 60) { return 'too long' }
+	If($Text -ne $Text.Trim()) { return 'space at the start or end' }
+	If($Text.IndexOfAny([char[]]@('<', '>')) -ge 0) { return 'markup character' }
+	foreach($Char in $Text.ToCharArray())
+		{
+			$Category = [System.Globalization.CharUnicodeInfo]::GetUnicodeCategory($Char)
+			switch($Category)
+				{
+					'Control' { return 'control character' }
+					'LineSeparator' { return 'line separator' }
+					'ParagraphSeparator' { return 'paragraph separator' }
+					'PrivateUse' { return 'private use character' }
+					'OtherNotAssigned' { return 'unassigned character' }
+					'Format'
+						{
+							If(($Char -ne [char]0x200C) -and ($Char -ne [char]0x200D)) { return 'format character' }
+						}
+				}
+		}
+	return $null
+}
+
+Function Get-SelfXPlainText
+{
+	<#
+	.SYNOPSIS
+		Returns one plain-language text (What, Why, Keeps, Loses, Duration, Running, Success, Failure, What_TerminalServer, Finding,
+		NotNeeded) of a text group (Catalog/Plain/Group) in the selected language, then in English, else $null.
+	.DESCRIPTION
+		Loses returns an empty string when the group says Nothing="true" (nothing can be lost) in the language that is used.
+		Only for display. The group Id comes from the catalogue (<Plain>), never from a request.
+	#>
+	param(
+		[Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_]{1,60}$')][string]$Group,
+		[Parameter(Mandatory)][ValidateSet('What', 'Why', 'Keeps', 'Loses', 'Duration', 'Running', 'Success', 'Failure', 'What_TerminalServer', 'Finding', 'NotNeeded')][string]$Field
+	)
+	foreach($Document in @($Script:SelfX_Language, $Script:SelfX_LanguageFallback))
+		{
+			If($Document -eq $null) { continue }
+			$Node = $Document.SelectSingleNode("/SelfX_Language/Catalog/Plain/Group[@Id='$Group']/$Field")
+			If($Node -eq $null) { continue }
+			If(($Field -eq 'Loses') -and ($Node.GetAttribute('Nothing') -eq 'true')) { return '' }
+			If(-not [string]::IsNullOrWhiteSpace($Node.InnerText)) { return (Format-SelfXText $Node.InnerText) }
+		}
+	return $null
+}
+
+Function Get-SelfXSearchKeywords
+{
+	<#
+	.SYNOPSIS
+		Returns the valid search words of an action Id (or Fix_<Id> of a repair button) in the selected language; English when the
+		selected language has none.
+	.DESCRIPTION
+		Invalid words (Get-SelfXPlainKeywordProblem) and duplicates are left out. The result only fills the search: nothing is started.
+	#>
+	param([Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_]{1,80}$')][string]$Id)
+	foreach($Document in @($Script:SelfX_Language, $Script:SelfX_LanguageFallback))
+		{
+			If($Document -eq $null) { continue }
+			$Words = New-Object System.Collections.Generic.List[string]
+			$Seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+			foreach($Node in $Document.SelectNodes("/SelfX_Language/Catalog/Search/Entry[@Id='$Id']/Keyword"))
+				{
+					$Word = Format-SelfXText $Node.InnerText
+					If(($null -eq (Get-SelfXPlainKeywordProblem -Text $Word)) -and $Seen.Add($Word)) { $Words.Add($Word) }
+				}
+			If($Words.Count -gt 0) { return ,$Words.ToArray() }
+		}
+	return ,@()
 }
 
 Function Get-SelfXLocalizedActions

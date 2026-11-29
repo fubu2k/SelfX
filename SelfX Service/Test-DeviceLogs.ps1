@@ -17,6 +17,8 @@
                                        normal users get the collector with -UserView and no SelfX machine logs.
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
+    3.1.0  2026-11-29  fubu2k          Expected German texts in the du form (fallback recipient and action name).
+    3.1.0  2026-11-29  fubu2k          Log file names of the test use today's date; a fixed date fell outside the 7-day window.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -25,6 +27,8 @@ Import-Module Microsoft.PowerShell.Management
 Add-Type -AssemblyName PresentationCore
 $PSModuleAutoLoadingPreference = 'None'
 $sources = Join-Path $PSScriptRoot 'Sources'
+# Log files are named with today's date, so the 7-day window of the log filter always selects them.
+$logDay = (Get-Date).ToString('yyyy-MM-dd')
 
 $script:assertions = 0
 function Assert-Equal($Actual, $Expected, $Message) {
@@ -229,18 +233,18 @@ try {
     $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     New-LogFile 'SelfXService.log' 40 'service log'
     New-LogFile 'Install.log' 60 'install log'
-    New-LogFile 'HealthStatus_2026-11-06.log' 0 'health today'
+    New-LogFile "HealthStatus_$logDay.log" 0 'health today'
     New-LogFile 'HealthStatus_2026-09-01.log' 30 'health old'
     New-LogFile 'notes.txt' 0 'not a log'
-    New-LogFile "Users\$me\SelfX_2026-11-06.log" 0 'my gui log'
-    New-LogFile 'Users\S-1-5-21-9-9-9-1001\SelfX_2026-11-06.log' 0 'other user'
+    New-LogFile "Users\$me\SelfX_$logDay.log" 0 'my gui log'
+    New-LogFile "Users\S-1-5-21-9-9-9-1001\SelfX_$logDay.log" 0 'other user'
     $bigContent = (('x' * 1023) + "`n") * 2600
-    New-LogFile 'Big_2026-11-06.log' 0 $bigContent
+    New-LogFile "Big_$logDay.log" 0 $bigContent
     # 2.6.10: the System action reads only the machine logs. Logs\Users is user-writable and is never read as SYSTEM.
     $selected = @(Get-SelfXServiceLogFiles -LogRoot $logRoot -Days 7 | ForEach-Object { $_.Entry })
-    Assert-Equal ($selected -join ';') "SelfX-Logs\Big_2026-11-06.log;SelfX-Logs\HealthStatus_2026-11-06.log;SelfX-Logs\Install.log;SelfX-Logs\SelfXService.log" 'SelfX logs: service/install always, others of the last days, nothing from Logs\Users'
+    Assert-Equal ($selected -join ';') "SelfX-Logs\Big_$logDay.log;SelfX-Logs\HealthStatus_$logDay.log;SelfX-Logs\Install.log;SelfX-Logs\SelfXService.log" 'SelfX logs: service/install always, others of the last days, nothing from Logs\Users'
     Assert-Equal ((Get-Command Get-SelfXServiceLogFiles).Parameters.ContainsKey('CallerSid')) $false 'SelfX logs: the System function has no user (SID) parameter'
-    $tail = Read-SelfXLogText -Path (Join-Path $logRoot 'Big_2026-11-06.log')
+    $tail = Read-SelfXLogText -Path (Join-Path $logRoot "Big_$logDay.log")
     Assert-Equal ($tail.StartsWith('[... only the last 2 MB') -and $tail.Length -lt 2.2MB) $true 'SelfX logs: only the last 2 MB of a large file'
     $env:SELFX_CALLER_SID = $me
     $meFolder = Join-Path $root $me
@@ -403,7 +407,7 @@ try {
     New-LogFile "Users\$me\old_2026-09-01.log" 30 'old user log'
     New-LogFile "Users\$me\notes.txt" 0 'not a log'
     $mine = @(Get-SelfXUserLogFiles -UsersRoot $usersRoot -Sid $me -Days 7 | ForEach-Object { $_.Entry })
-    Assert-Equal ($mine -join ';') 'SelfX-Logs\User\SelfX_2026-11-06.log' 'User logs: only *.log of the last days from the folder of the own SID'
+    Assert-Equal ($mine -join ';') "SelfX-Logs\User\SelfX_$logDay.log" 'User logs: only *.log of the last days from the folder of the own SID'
     # Files that another account owns in a folder (for example planted in a folder created in advance) are skipped.
     Assert-Equal (@(Get-SelfXUserLogFiles -UsersRoot $usersRoot -Sid 'S-1-5-21-9-9-9-1001' -Days 7).Count) 0 'User logs: files not owned by the SID are skipped'
     $outside = Join-Path $temp 'Outside'; [void][IO.Directory]::CreateDirectory($outside); [IO.File]::WriteAllText((Join-Path $outside 'secret.log'), 'secret')
@@ -415,7 +419,7 @@ try {
     foreach ($case in @(@('99', 7), @('0', 7), @('abc', 7), @('', 7), @('14', 14), @('1', 1), @('60', 60))) {
         Assert-Equal (ConvertTo-SelfXLogDays $case[0]) $case[1] "Days '$($case[0])'"
     }
-    $tail = Read-SelfXUserLogText -Path (Join-Path $logRoot 'Big_2026-11-06.log')
+    $tail = Read-SelfXUserLogText -Path (Join-Path $logRoot "Big_$logDay.log")
     Assert-Equal ($tail.StartsWith('[... only the last 2 MB') -and $tail.Length -lt 2.2MB) $true 'User logs: only the last 2 MB of a large file'
 
     # zip copy: the user log is added as SelfX-Logs\User\<name>, other users' logs never
@@ -426,8 +430,8 @@ try {
     $zip = [IO.Compression.ZipFile]::OpenRead($copyZip)
     try {
         $names = @($zip.Entries | ForEach-Object { $_.FullName })
-        Assert-Equal ($names -join ';') 'Report.txt;SelfX-Logs\User\SelfX_2026-11-06.log' 'Zip copy: report and the own user log'
-        $reader = New-Object System.IO.StreamReader($zip.GetEntry('SelfX-Logs\User\SelfX_2026-11-06.log').Open())
+        Assert-Equal ($names -join ';') "Report.txt;SelfX-Logs\User\SelfX_$logDay.log" 'Zip copy: report and the own user log'
+        $reader = New-Object System.IO.StreamReader($zip.GetEntry("SelfX-Logs\User\SelfX_$logDay.log").Open())
         Assert-Equal $reader.ReadToEnd() 'my gui log' 'Zip copy: content of the user log'
         $reader.Dispose()
     } finally { $zip.Dispose() }
@@ -437,7 +441,7 @@ try {
     [IO.File]::WriteAllText($copyTxt, 'report')
     Assert-Equal (Add-SelfXUserLogsToReport -Report $copyTxt -UsersRoot $usersRoot -Sid $me -Days 7) 1 'Text copy: one user log added'
     $text = [IO.File]::ReadAllText($copyTxt)
-    Assert-Equal ($text.StartsWith('report') -and $text.Contains('SelfX logs of the user') -and $text.Contains("----- SelfX-Logs\User\SelfX_2026-11-06.log -----`r`nmy gui log")) $true 'Text copy: user log appended as last section'
+    Assert-Equal ($text.StartsWith('report') -and $text.Contains('SelfX logs of the user') -and $text.Contains("----- SelfX-Logs\User\SelfX_$logDay.log -----`r`nmy gui log")) $true 'Text copy: user log appended as last section'
     Assert-Equal ($text.Contains('other user') -or $text.Contains('old user log') -or $text.Contains('not a log')) $false 'Text copy: no other users, no old logs, no other files'
     Assert-Equal (Add-SelfXUserLogsToReport -Report $copyTxt -UsersRoot (Join-Path $temp 'NoSuchFolder') -Sid $me -Days 7) 0 'Nothing to add: copy unchanged'
 
@@ -476,7 +480,7 @@ try {
         Assert-Equal (Test-Path -LiteralPath (Join-Path "$sources\Scripts_to_run" $action.Script)) $true "$($action.Id) script exists"
     }
     Assert-Equal (Test-Path -LiteralPath "$sources\Scripts_to_run\Collect-DeviceLogs.ps1") $true 'Collector is packaged'
-    Assert-Equal ($quick | Where-Object Id -eq 'Q_Device_SendLogs').Name 'Protokolle Ihres Geräts an den Support senden' 'German action name'
+    Assert-Equal ($quick | Where-Object Id -eq 'Q_Device_SendLogs').Name 'Protokolle deines Geräts an den Support senden' 'German action name'
     Assert-Equal (($quick | Where-Object Id -eq 'Q_Device_SendLogs').Alerte_MSG -like 'SelfX sammelt jetzt*') $true 'German confirmation text'
     Assert-Equal @($quick + $detailed | Where-Object { $_.Id -notlike '*_SendLogs' -and $_.Post_Action -ne '' }).Count 0 'Other actions have no Post_Action'
     $pwAction = $detailed | Where-Object Id -eq 'D_Account_PasswordReset'
@@ -592,7 +596,7 @@ try {
     $Report_Mail = ''
     $script:alerts = @()
     Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'OutlookCommandLine' })
-    Assert-Equal ($script:alerts[0][1] -like '*Empfänger „Ihr Support“ ein*') $true 'Fallback recipient text without a recipient'
+    Assert-Equal ($script:alerts[0][1] -like '*Empfänger „Dein Support“ ein*') $true 'Fallback recipient text without a recipient'
 } finally {
     if ($junction -and (Test-Path -LiteralPath $junction)) { [IO.Directory]::Delete($junction) }
     $env:SystemRoot = $originalRoot

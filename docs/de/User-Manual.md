@@ -59,6 +59,8 @@ Während eine Lösung läuft, zeigt ihre Schaltfläche einen drehenden Pfeil und
 Lösung kannst du in dieser Zeit nicht noch einmal starten. Danach zeigt die Meldungsleiste unten,
 ob es geklappt hat.
 
+SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
+
 Mit **Vereinfachte Ansicht** siehst du eine kurze Liste. Mit **Detaillierte Ansicht** siehst du
 alle einzelnen Probleme. Die Schaltfläche **?** erklärt den Unterschied.
 

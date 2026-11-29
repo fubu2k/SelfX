@@ -55,6 +55,8 @@ Move the mouse over a button to see what it does. **Nothing happens without your
 While a solution runs, its button shows a turning arrow and **Running…**. You cannot start the same
 solution again during this time. Afterwards the message bar at the bottom shows whether it worked.
 
+SelfX writes in short sentences. In German it addresses you as "du".
+
 **Simplified view** shows a short list. **Detailed view** shows every single problem. The **?** button
 explains the difference.
 
