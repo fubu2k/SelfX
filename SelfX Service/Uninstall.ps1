@@ -54,6 +54,7 @@
                                               the Application log; its old entries stay there)
     3.1.0    2026-11-28  fubu2k               Also deletes ProgramData\SelfX\Inventory (inventory file of the service) with the delete helper
     3.1.0    2026-11-28  fubu2k               sc.exe with the full path of System32 (no search through PATH as SYSTEM)
+    3.1.0    2026-11-29  fubu2k               Also ends a running request of the AI help (App\Assist\SelfX.Assist.exe, found by its path)
 #>
 
 [CmdletBinding()]
@@ -202,7 +203,16 @@ ForEach($Process in $SelfXProcesses)
 	Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
 	Write-Output "Closed SelfX process $($Process.ProcessId)."
 }
-If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
+# A running request of the AI help keeps App\Assist\SelfX.Assist.exe open; it is found by the path of the program file.
+$AssistExe = Join-Path (Join-Path (Join-Path $InstallFolder.TrimEnd('\') 'App') 'Assist') 'SelfX.Assist.exe'
+$AssistProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'SelfX.Assist.exe'" -ErrorAction SilentlyContinue |
+	Where-Object { "$($_.ExecutablePath)" -ieq $AssistExe })
+ForEach($Process in $AssistProcesses)
+{
+	Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
+	Write-Output "Closed SelfX process $($Process.ProcessId) (AI help request)."
+}
+If(($SelfXProcesses.Count + $AssistProcesses.Count) -gt 0) { Start-Sleep -Seconds 2 }
 
 # Data of the users: Reports, Cache, Inventory and (with -RemoveLogs) Logs\Users are deleted by the handle-based helper while it still exists in
 # the install folder. Users can create links in their own folders there; the helper never follows them (M1).

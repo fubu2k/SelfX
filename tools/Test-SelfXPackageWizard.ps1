@@ -37,6 +37,7 @@
               1.13.0 (2026-11-28, fubu2k) questions ProviderName and ProviderUrl (Provider_Name, Provider_Url); units with Phone and Hours in
                                          Ticket_Config.xml; CopilotEnabled not asked for WindowsServer
               1.14.0 (2026-11-29, fubu2k) AI help (Assist_Config.xml): answers, cross-check with the device policy, confirmation never saved
+              1.15.0 (2026-11-29, fubu2k) fake payload with Assist/SelfX.Assist.exe; the guide names seven files for the Defender ASR exclusion
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -86,7 +87,7 @@ function New-FakePayload {
     New-Item -ItemType Directory -Path $repo -Force | Out-Null
     Copy-Item -Path (Join-Path $RepositoryRoot 'SelfX Service\*') -Destination $repo -Recurse -Force
     $bin = Join-Path $repo 'Bin'
-    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs' }
+    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Assist/SelfX.Assist.exe' = 'Service/SelfXAssist.cs' }
     $sources = [ordered]@{}; $binaries = [ordered]@{}
     foreach ($name in $programs.Keys) {
         $path = Join-Path $bin $name.Replace('/', '\')
@@ -368,7 +369,7 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     Assert ($guide -match 'Contoso <&> Test' -and $guide -match 'Installationsbefehl' -and $guide -match 'Plattformskript' -and $guide -match 'Detection\.ps1') 'German guide mentions app, commands, detection and scripts'
     Assert ($guide -match 'Get-SelfXAsrEvents\.ps1' -and $guide -match '01443614-cd74-433a-b99e-2ecdc07bfc25' -and $guide -match 'ASR Only Per Rule Exclusions') 'German guide has the step about the Defender ASR rule'
     $asrFiles = @([regex]::Matches($guide, '(?m)^   - (C:\\Program Files\\SelfX\\[^\r\n]+)\r?$') | ForEach-Object { $_.Groups[1].Value })
-    Assert ($asrFiles.Count -eq 6 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfX\\App\\([A-Za-z]+\\)?[A-Za-z]+\.(exe|dll)$' }).Count -eq 0) 'guide names exactly six program files below SelfX\App for the exclusion (no folder, no wildcard)'
+    Assert ($asrFiles.Count -eq 7 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfX\\App\\([A-Za-z]+\\)?[A-Za-z][A-Za-z.]*\.(exe|dll)$' }).Count -eq 0) 'guide names exactly seven program files below SelfX\App for the exclusion (no folder, no wildcard)'
     Assert ($guide -match '(?m)^8\. Defender' -and $guide -match '(?m)^9\. Auf einem Pilotger' -and $guide -match '(?m)^7\. Ticket-Zuordnung') 'ASR step comes after the ticket step and before the test step (numbers 8 and 9 with scripts)'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
     $enGuide = New-SelfXIntuneGuide -Answers @{ OrgName = 'Contoso'; Units = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1'

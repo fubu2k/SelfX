@@ -633,7 +633,7 @@ you cannot set these criteria. The user sees a notification, the rule creates no
 reference](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference), [ASR
 FAQ](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-faq)).
 
-**Why SelfX can be affected.** `SelfXService.exe`, `SelfX.exe`, `SelfXWinRT.dll`, `SelfXAudio.dll`, `SelfXDisturb.dll` and `SelfXNative.dll` are built on your build machine (step 2.3) and
+**Why SelfX can be affected.** `SelfXService.exe`, `SelfX.exe`, `SelfXWinRT.dll`, `SelfXAudio.dll`, `SelfXDisturb.dll`, `SelfXNative.dll` and `SelfX.Assist.exe` are built on your build machine (step 2.3) and
 exist only on your devices. A program that Microsoft has not seen before may not meet the criteria, and the FAQ says that a new
 version of an app can be blocked while it builds reputation. This is a conclusion from the way SelfX is built, not a statement of
 Microsoft about SelfX.
@@ -665,7 +665,7 @@ often.
 policy of the type *Attack surface reduction rules*. After the rule is set to Audit, Block or Warn, the setting **ASR Only Per Rule
 Exclusions** appears for this rule ([configure ASR rules and
 exclusions](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-configure)). Add only the files that
-the events name, at most these six:
+the events name, at most these seven:
 
 ```
 C:\Program Files\SelfX\App\SelfXService.exe
@@ -674,6 +674,7 @@ C:\Program Files\SelfX\App\WinRT\SelfXWinRT.dll
 C:\Program Files\SelfX\App\Audio\SelfXAudio.dll
 C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll
 C:\Program Files\SelfX\App\Native\SelfXNative.dll
+C:\Program Files\SelfX\App\Assist\SelfX.Assist.exe
 ```
 
 - Do **not** exclude the folder `C:\Program Files\SelfX` and do not use a wildcard. Do **not** use the global setting *Attack

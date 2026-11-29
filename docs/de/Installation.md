@@ -665,7 +665,7 @@ einer Vertrauensliste; diese Kriterien können Sie nicht einstellen. Der Benutze
 erzeugt die Regel keine Warnung ([Referenz der ASR-Regeln](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference),
 [ASR-FAQ](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-faq); beide Seiten sind englisch).
 
-**Warum SelfX betroffen sein kann.** `SelfXService.exe`, `SelfX.exe`, `SelfXWinRT.dll`, `SelfXAudio.dll`, `SelfXDisturb.dll` und `SelfXNative.dll` werden auf Ihrem
+**Warum SelfX betroffen sein kann.** `SelfXService.exe`, `SelfX.exe`, `SelfXWinRT.dll`, `SelfXAudio.dll`, `SelfXDisturb.dll`, `SelfXNative.dll` und `SelfX.Assist.exe` werden auf Ihrem
 Build-Rechner gebaut (Schritt 2.3) und gibt es nur auf Ihren Geräten. Ein Programm, das Microsoft noch nie gesehen hat, erfüllt die
 Kriterien unter Umständen nicht, und laut FAQ kann eine neue Version einer App blockiert werden, solange sie Ruf aufbaut. Das ist ein
 Schluss aus dem Aufbau von SelfX, keine Aussage von Microsoft über SelfX.
@@ -699,7 +699,7 @@ brauchen, und für diese Regel, wenn Sie Apps oft aktualisieren.
 Angriffsfläche* und die Richtlinie vom Typ *Attack surface reduction rules*. Sobald die Regel auf Audit, Block oder Warn steht,
 erscheint für sie die Einstellung **ASR Only Per Rule Exclusions** (Namen der englischen Oberfläche; [ASR-Regeln und Ausschlüsse
 konfigurieren](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-configure)). Tragen Sie nur die
-Dateien ein, die die Ereignisse nennen, höchstens diese sechs:
+Dateien ein, die die Ereignisse nennen, höchstens diese sieben:
 
 ```
 C:\Program Files\SelfX\App\SelfXService.exe
@@ -708,6 +708,7 @@ C:\Program Files\SelfX\App\WinRT\SelfXWinRT.dll
 C:\Program Files\SelfX\App\Audio\SelfXAudio.dll
 C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll
 C:\Program Files\SelfX\App\Native\SelfXNative.dll
+C:\Program Files\SelfX\App\Assist\SelfX.Assist.exe
 ```
 
 - Schließen Sie **nicht** den Ordner `C:\Program Files\SelfX` aus und verwenden Sie keinen Platzhalter. Verwenden Sie **nicht** die

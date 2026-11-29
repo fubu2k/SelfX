@@ -56,6 +56,7 @@
                                               step 'monitoring'; result MonitoringFiles
     3.1.15   2026-11-28  fubu2k               Question GreetingName (FirstName or Off, default FirstName) on the page Basics writes Greeting_Name
     3.1.16   2026-11-28  fubu2k               Defender ASR exclusion: six files (SelfXNative.dll added, guide texts de and en)
+    3.1.17   2026-11-29  fubu2k               Defender ASR exclusion: seven files (SelfX.Assist.exe added, guide texts de and en)
     3.1.17   2026-11-28  fubu2k               Questions ProviderName and ProviderUrl (page Basics) write Provider_Name and Provider_Url; units get the
                                               optional fields UnitPhone and UnitHours (Phone and Hours in Ticket_Config.xml); CopilotEnabled is not
                                               asked for TargetOS = WindowsServer (Copilot Chat is not offered on a terminal server)
@@ -76,14 +77,15 @@ $script:WizardAnswerFile = $null
 $script:WizardInteractive = $true
 
 # The files of SelfX that the guide names for a per-rule exclusion of the Defender ASR rule for executable files (installed below
-# %ProgramFiles%\SelfX\App). Exactly these six, no folder and no wildcard; docs\Installation.md lists the same files.
+# %ProgramFiles%\SelfX\App). Exactly these seven, no folder and no wildcard; docs\Installation.md lists the same files.
 $script:SelfXAsrExclusionFiles = @(
     'C:\Program Files\SelfX\App\SelfXService.exe',
     'C:\Program Files\SelfX\App\SelfX.exe',
     'C:\Program Files\SelfX\App\WinRT\SelfXWinRT.dll',
     'C:\Program Files\SelfX\App\Audio\SelfXAudio.dll',
     'C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll',
-    'C:\Program Files\SelfX\App\Native\SelfXNative.dll'
+    'C:\Program Files\SelfX\App\Native\SelfXNative.dll',
+    'C:\Program Files\SelfX\App\Assist\SelfX.Assist.exe'
 )
 
 # ---------------------------------------------------------------- texts

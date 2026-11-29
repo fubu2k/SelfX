@@ -67,7 +67,6 @@ namespace SelfX.Assist.Tests
 
     sealed class FakeKerberos : IKerberosContext
     {
-        public static int Created;
         public bool NoTicket;
         public bool Ntlm;
         public bool NotMutual;
@@ -517,7 +516,7 @@ namespace SelfX.Assist.Tests
 
             string web(string reference) => "\"answerSource\":\"Web\",\"sources\":[{\"kind\":\"Web\",\"title\":\"Teams\",\"reference\":\"" + reference + "\"}]";
             Check(CheckAnswer(Answer(source: web("learn.microsoft.com"))).Result?["sources"]?.AsArray().Count == 1, "answer: web source as host name");
-            foreach (string bad in new[] { "https://learn.microsoft.com", "learn.microsoft.com/teams", "learn.microsoft.com:443", "user:pw@learn.microsoft.com", "Learn.Microsoft.com", "localhost", "10.0.0.1" })
+            foreach (string bad in new[] { "https://learn.microsoft.com", "learn.microsoft.com/teams", "learn.microsoft.com:443", "user:pw@learn.microsoft.com", "Learn.Microsoft.com", "localhost", "learn.microsoft.com." })
             {
                 var (r, _) = CheckAnswer(Answer(source: web(bad)));
                 Check(r?["sources"]?.AsArray().Count == 0 && r?["answerSource"]?.GetValue<string>() == "Model", "answer: web source refused and answer becomes Model: " + bad);

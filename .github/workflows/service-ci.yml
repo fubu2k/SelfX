@@ -351,6 +351,36 @@ jobs:
             if ($state -eq 1) { throw 'A pipe of this job was confirmed as the service.' }
           } finally { $client.Dispose(); $server.Dispose() }
 
+      - name: SelfX.Assist.exe is one file and refuses what it must refuse (AI help client)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service\Bin\Assist'
+          Get-ChildItem -LiteralPath $folder | Format-Table Name, Length
+          if (@(Get-ChildItem -LiteralPath $folder).Count -ne 1) { throw 'Bin\Assist must contain SelfX.Assist.exe only.' }
+          $exe = Join-Path $folder 'SelfX.Assist.exe'
+          function Invoke-Helper([string[]]$Arguments) {
+            $info = [System.Diagnostics.ProcessStartInfo]::new($exe)
+            foreach ($a in $Arguments) { $info.ArgumentList.Add($a) }
+            $info.UseShellExecute = $false; $info.CreateNoWindow = $true
+            $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
+            $p = [System.Diagnostics.Process]::Start($info)
+            $p.StandardInput.Close()
+            $out = $p.StandardOutput.ReadToEnd(); $err = $p.StandardError.ReadToEnd()
+            if (-not $p.WaitForExit(60000)) { $p.Kill($true); throw 'SelfX.Assist.exe did not end.' }
+            return [pscustomobject]@{ Code = $p.ExitCode; Out = $out; Err = $err }
+          }
+          # Unknown arguments: exit 60, nothing on stdout or stderr.
+          foreach ($arguments in @(@('--help'), @('analyze', '--url', 'https://example.com'), @('analyze', '--parent-window', 'abc', 'x'), @())) {
+            $r = Invoke-Helper $arguments
+            "$($arguments -join ' ') -> $($r.Code)"
+            if ($r.Code -ne 60 -or $r.Out -ne '' -or $r.Err -ne '') { throw "Unexpected result for '$($arguments -join ' ')': $($r.Code)" }
+          }
+          # The runner is Windows Server: the helper refuses with exit 10 (no AI interface on terminal servers) and sends nothing.
+          $r = Invoke-Helper @('schema')
+          "schema on Windows Server -> $($r.Code)"
+          if ($r.Code -ne 10 -or $r.Out -ne '') { throw "SelfX.Assist.exe did not refuse on Windows Server: $($r.Code)" }
+
       - name: Start the service in console mode
         shell: pwsh
         run: |
