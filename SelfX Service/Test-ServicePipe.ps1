@@ -1424,7 +1424,8 @@ function Get-LogSince([long]$Offset) {
 }
 # Lines of a log part; an entry line starts with the time stamp of Log(), every other line belongs to the entry above it.
 $stampPattern = '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  '
-function Get-EntryLines([string]$Text) { return @($Text -split "`r`n" | Where-Object { $_ -ne '' }) }
+# The comma keeps a single line as an array (a function would unroll it).
+function Get-EntryLines([string]$Text) { return , @($Text -split "`r`n" | Where-Object { $_ -ne '' }) }
 Set-EventConfig '<GUI_Config />'
 $outLimit = [int][SelfX.SelfXService].GetField('MaxOutputLength', $staticFlags).GetValue($null)
 $lineLimitField = [SelfX.SelfXService].GetField('MaxOutputLineLength', $staticFlags)
