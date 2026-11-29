@@ -424,6 +424,16 @@ Wovor die Prüfungen schützen:
 - vertauschte oder veraltete Versionen,
 - Bedienfehler (defektes oder halbes Update).
 
+Die Rechteprüfung der Installation schließt eine Lücke des Vertrauensmodus Hash: Ein Skript und die
+Liste, die es bindet (`SelfX.Code.json`, `SelfX.Config.json`), liegen in denselben Ordnern. Wer beides
+ändern darf, könnte beides zusammen austauschen, und die Dateiprüfung würde das Paar annehmen. Deshalb
+startet der Dienst nichts, solange eine andere Identität als SYSTEM, Administratoren und
+TrustedInstaller die Installation ändern darf, egal wodurch die Rechte aufgeweicht wurden (andere
+Software, ein Skript, eine Richtlinie). Was bleibt: Die Rechte werden vor der Dateiprüfung gelesen,
+PowerShell liest das Skript danach; eine Änderung dazwischen sieht erst der nächste Start. Im Modus
+Hash bleiben die Dateien in dieser Zeit nicht geöffnet, im Modus Signatur schon. Der Eigentümer eines
+Ordners wird nicht verglichen.
+
 Schutz vor einem Administrator bietet nur **App Control for Business (WDAC)** im Enforce-Modus.
 Genau dort hilft die Signatur am meisten: Eine Signer-Regel ersetzt die Hashregeln jeder Version.
 Siehe [Installation](Installation.md#app-control-for-business-wdac).
@@ -432,8 +442,8 @@ Siehe [Installation](Installation.md#app-control-for-business-wdac).
 
 | Komponente | Läuft als | Heute | Ziel |
 |---|---|---|---|
-| `Install.ps1` | SYSTEM, von Intune gestartet, Windows PowerShell 5.1 | vergleicht das Paket vor dem Kopieren und den installierten Ordner nach dem Kopieren mit beiden Listen | dasselbe mit beiden Listen; im Modus Signatur zusätzlich die Signaturen und der Signierer |
-| `SelfXService.exe` | SYSTEM | vergleicht vor jedem Start `App` mit `SelfX.Code.json` und `Config` mit `SelfX.Config.json`; keine Datei ohne Eintrag, keine Datei neben den zwei Ordnern und keine Verknüpfung darf im Weg sein (Ereignis 4005); ein eigenes Skript unter `Config` nur mit Eintrag und aktuellem SHA256 | liest vor jedem Start den Vertrauensanker (Ereignis 4006). Modus Signatur: Listen gegen die signierten Kataloge, eingebettete Signatur jedes gelisteten Skripts und jeder Bibliothek, Einstellungsdateien gegen `SelfX.Config.cat`, alles über Handles, die während des Laufs offen bleiben (Ereignis 4007) |
+| `Install.ps1` | SYSTEM, von Intune gestartet, Windows PowerShell 5.1 | vergleicht das Paket vor dem Kopieren und den installierten Ordner nach dem Kopieren mit beiden Listen; setzt die Rechte des Installationsordners, von `App` und `Config` neu (Regeln anderer Identitäten von früher werden entfernt) | dasselbe mit beiden Listen; im Modus Signatur zusätzlich die Signaturen und der Signierer |
+| `SelfXService.exe` | SYSTEM | prüft vor jedem Start, dass nur SYSTEM, Administratoren und TrustedInstaller den Installationsordner, `App`, `Config` und jede Datei und jeden Ordner darunter ändern dürfen und dass niemand sonst einen Ordner darüber entfernen oder übernehmen darf (Ereignis 4005, auch mit `Service_FileCheck` = `Audit`); vergleicht danach `App` mit `SelfX.Code.json` und `Config` mit `SelfX.Config.json`; keine Datei ohne Eintrag, keine Datei neben den zwei Ordnern und keine Verknüpfung darf im Weg sein (Ereignis 4005); ein eigenes Skript unter `Config` nur mit Eintrag und aktuellem SHA256 | liest vor jedem Start den Vertrauensanker (Ereignis 4006). Modus Signatur: Listen gegen die signierten Kataloge, eingebettete Signatur jedes gelisteten Skripts und jeder Bibliothek, Einstellungsdateien gegen `SelfX.Config.cat`, alles über Handles, die während des Laufs offen bleiben (Ereignis 4007) |
 | `Detection.ps1` | Intune, Windows PowerShell 5.1 | Version und die Digests beider Listen | Code-Version und Konfigurations-Digest, getrennt |
 | SelfX-Fenster, Statussymbol | der angemeldete Nutzer | nur lesend | nur lesend |
 

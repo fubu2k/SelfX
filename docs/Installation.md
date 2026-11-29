@@ -800,7 +800,7 @@ server.
 | 4002 | Warning | A request or connection was rejected (invalid, not allowed, limit). |
 | 4003 | Warning | PowerShell 7 is not protected against changes by users; actions as SYSTEM are not started. |
 | 4004 | Error | `%ProgramData%\SelfX` is not protected (link or foreign owner); the service writes nothing there until an administrator repairs it (reinstall SelfX). |
-| 4005 | Error | Installed scripts or configurations do not match `SelfX.Code.json` and `SelfX.Config.json`; the service starts nothing. With `Service_FileCheck` = `Audit` only a warning. |
+| 4005 | Error | Installed scripts or configurations do not match `SelfX.Code.json` and `SelfX.Config.json`; the service starts nothing. With `Service_FileCheck` = `Audit` only a warning. Also written with its own text (*The SelfX installation folder or a file in it can be changed by normal users, or its rights cannot be read ...*) when an identity other than SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` or an entry below them, or when the rights cannot be read: then always an error, also with `Audit` and in both trust modes. The SelfX log names the folder or file and the SID. |
 | 4006 | Error | The trust anchor `HKLM\SOFTWARE\SelfX\Trust` is missing, invalid or can be changed by an identity other than SYSTEM and Administrators; the service starts nothing. Install SelfX again. |
 | 4007 | Error | Trust mode signature: an installed script or library has no valid signature of an allowed signer, or a signed catalog (`SelfX.Code.cat`, `SelfX.Config.cat`) is missing or does not match; the service starts nothing, also with `Service_FileCheck` = `Audit`. The SelfX log names the file and the reason. |
 | 4008 | Warning | Terminal server (Windows Server, mode `TerminalServer`): a request for an action that is not classified `TerminalServer` = `Show` was refused. The SelfX log names the action. |
@@ -855,6 +855,14 @@ single list `SelfX.Files.json`; the installation replaces it.
 - The service checks before **every** start (action, health check, background check) that all
   listed files are unchanged, that no file without an entry is in the folder and that no link is
   in the way. On a deviation it starts nothing and writes event 4005.
+- Before the file check, the service checks the rights of the installation: only SYSTEM,
+  Administrators and TrustedInstaller may change the install folder, `App`, `Config` and every
+  file and folder below them, and nobody else may remove or take over a folder above them (the same
+  rule as for PowerShell 7). Otherwise it starts nothing and writes event 4005 with its own text,
+  also with `Service_FileCheck` = `Audit` and in both trust modes. While `Config` is missing for a
+  moment (update with the configuration package) it starts nothing and writes only the SelfX log.
+  `Install.ps1` sets these rights with every full installation and removes rules of other identities
+  on the install folder, `App` and `Config`.
 - Before that, the service reads the trust anchor that `Install.ps1` wrote (event 4006 when it is
   missing, invalid or not protected). A device installed with `-TrustedSigner` additionally checks
   signatures before every start: the two lists against the signed catalogs, every listed script and
@@ -932,6 +940,8 @@ deployment.
 | Intune does not detect an update | `Version.txt` and `$ExpectedVersion` stayed the same, or you uploaded the copy from the repository instead of `build\SelfX-Service-<version>.Detection.ps1`. |
 | Defender blocks a SelfX program (Defender notification, event 1121 for the rule `01443614-cd74-433a-b99e-2ecdc07bfc25`) | The ASR rule for executable files decided against the file. Find the file with `tools\Get-SelfXAsrEvents.ps1` and follow [Defender ASR: rule for executable files](#defender-asr-rule-for-executable-files). |
 | SelfX starts no action | PowerShell 7.6 is missing (warning in `Install.log`), or event 4005 reports a deviating file. The SelfX log names the details. |
+| SelfX starts no action, event 4005 *... can be changed by normal users ...* | An identity other than SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` or a file in them, often a rule added later by other software, a script or a policy. The SelfX log (`The installation is not protected: ...`) names the folder or file and the SID. Install the full package again (the configuration package alone does not change the rights): `Install.ps1` sets the rights of the install folder, `App` and `Config` anew and removes the other rules. When the event comes back, find what adds the rule. Check with `icacls "%ProgramFiles%\SelfX"`. |
+| SelfX starts no action for a moment, SelfX log `The installation is incomplete ...` | `Config` was missing at the start, usually while the configuration package exchanges it. No event is written; the next start works. When it stays, install the full package. |
 | SelfX starts no action, event 4006 | The trust anchor `HKLM\SOFTWARE\SelfX\Trust` is missing (installation of an earlier build), was changed, or its rights allow other identities than SYSTEM and Administrators to change it. Install the package again; `Install.ps1` writes the anchor with the correct rights. |
 | SelfX starts no action, event 4007 | Device installed with `-TrustedSigner`: the SelfX log (`SelfXService.log`) names the file and the reason. `UntrustedRoot` or `Chaining`: the certificate chain of the signer is not (or no longer) trusted on the device. `Expired`: the certificate expired and the signature has no time stamp. `Revoked`: the certificate was revoked. `SignerNotAllowed`: the signer is not in `Signers` of the anchor (install again with the new thumbprint in `-TrustedSigner`). `NoSignature`, `BadDigest`, `NotInCatalogOrCatalogUnsigned`: a file was changed or is not signed; install the package again. |
 

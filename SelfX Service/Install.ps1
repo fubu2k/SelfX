@@ -132,6 +132,10 @@
                                               rest of the install folder); a package with Bin\WinRT or with an unexpected entry in Bin\SelfX.Binaries.json
                                               is refused; before the install folder is emptied every SelfX process is ended (window, status icon, checks
                                               and actions of the service: PowerShell and SelfX.exe with a file of the install folder, Select-SelfXProcess)
+    3.1.0    2026-11-29  fubu2k               S1: the install folder, App and Config get their inherited rights back first (/reset, each folder alone,
+                                              no /T), then the three rules (Set-SelfXInstallFolderRights): a rule of another identity from before no
+                                              longer survives an update. S4: both icacls calls of Logs\Users are checked and stop the installation
+                                              (Initialize-SelfXUserLogFolder); sc.exe description and failure write a warning when they fail
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -1172,6 +1176,34 @@ function Set-SelfXConfigFolderRights {
 	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$Path' (exit code $LASTEXITCODE)." }
 }
 
+function Set-SelfXInstallFolderRights {
+	# Rights of the install folder, which App and Config inherit: SYSTEM and administrators full control, users read and execute, not
+	# inherited from Program Files, by SID. /grant:r replaces only the rules of these three identities: a rule of another identity
+	# that was added later (other software, a script, a policy) would stay, and the service starts nothing while normal users may
+	# change the installation. So the install folder, App and Config first get their inherited rights back (/reset), each folder on
+	# its own: /reset /T would follow a junction below them and reset rights outside the install folder as SYSTEM. The files and
+	# folders below App and Config were copied new and inherit. Every step is checked; a failure stops the installation.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder)
+	ForEach($Folder in @($InstallFolder, (Join-Path $InstallFolder 'App'), (Join-Path $InstallFolder 'Config')))
+	{
+		& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Folder /reset /Q | Out-Null
+		If($LASTEXITCODE -ne 0) { throw "icacls /reset failed for '$Folder' (exit code $LASTEXITCODE)." }
+	}
+	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $InstallFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$InstallFolder' (exit code $LASTEXITCODE)." }
+}
+
+function Initialize-SelfXUserLogFolder {
+	# Logs\Users: owner Administrators; users may only create their own folder (CREATOR OWNER = full control on it); they cannot list the
+	# folder or read the folders of other users. By SID. A failure stops the installation (before, the folder kept the rights of Logs and
+	# the installation reported success).
+	param([Parameter(Mandatory = $true)][string]$Path)
+	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Path /setowner '*S-1-5-32-544' | Out-Null
+	If($LASTEXITCODE -ne 0) { throw "icacls /setowner failed for '$Path' (exit code $LASTEXITCODE)." }
+	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $Path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(AD,X,RA)' '*S-1-3-0:(OI)(CI)(IO)F' | Out-Null
+	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$Path' (exit code $LASTEXITCODE)." }
+}
+
 function Reset-SelfXConfigFolderRights {
 	# After the folder has been moved into the install folder: its rights are the inherited ones again, exactly as after a full
 	# installation (Config inherits from the install folder).
@@ -1509,8 +1541,7 @@ New-Item -ItemType Directory -Path $LogFolder -Force | Out-Null
 # folder or read the folders of other users.
 $UserLogFolder = Join-Path $LogFolder 'Users'
 New-Item -ItemType Directory -Path $UserLogFolder -Force | Out-Null
-& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $UserLogFolder /setowner '*S-1-5-32-544' | Out-Null
-& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $UserLogFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(AD,X,RA)' '*S-1-3-0:(OI)(CI)(IO)F' | Out-Null
+Initialize-SelfXUserLogFolder -Path $UserLogFolder
 Start-Transcript -Path (Join-Path $LogFolder 'Install.log') -Append | Out-Null
 If($SelfXWindows.Kind -eq 'Server') { Write-Output "Windows Server build $($SelfXWindows.Build): SelfX works as on a terminal server (mode TerminalServer)." }
 Else { Write-Output "Windows 11 build $($SelfXWindows.Build): SelfX works in the mode Client." }
@@ -1574,9 +1605,9 @@ Try
 	# Code into App, configuration into Config; the programs and libraries from Bin that were checked at the start (.NET 10, self-contained).
 	Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq 'Signature')
 	Write-Output 'Installed App (code, licence texts, SelfXService.exe, SelfX.exe, audio, disturb, native and search libraries from Bin) and Config (configuration).'
-	# Users may read and run SelfX but must not change scripts that the service runs as SYSTEM (App and Config inherit the rights).
-	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $InstallFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
-	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$InstallFolder' (exit code $LASTEXITCODE)." }
+	# Users may read and run SelfX but must not change scripts that the service runs as SYSTEM (App and Config inherit the rights). Rules
+	# of other identities from before are removed; the service checks these rights before every start.
+	Set-SelfXInstallFolderRights -InstallFolder $InstallFolder
 	# Service host and the starter without console window (shortcuts and status icon).
 	$ServiceExe = Join-Path $AppFolder 'SelfXService.exe'
 	$LauncherExe = Join-Path $AppFolder 'SelfX.exe'
@@ -1599,8 +1630,11 @@ Try
 	Write-Output "Trust anchor written: HKLM\SOFTWARE\SelfX\Trust, Mode = $TrustMode."
 
 	New-Service -Name $ServiceName -DisplayName $ServiceDisplayName -BinaryPathName "`"$ServiceExe`"" -StartupType Automatic | Out-Null
+	# Description and restart after a failure: a failure does not stop the installation (the service works without them), but is written to the log.
 	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') description $ServiceName 'Runs the SelfX actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.' | Out-Null
+	If($LASTEXITCODE -ne 0) { Write-Warning "sc.exe description failed (exit code $LASTEXITCODE): the service has no description." }
 	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') failure $ServiceName reset= 86400 actions= restart/60000/restart/60000/restart/300000 | Out-Null
+	If($LASTEXITCODE -ne 0) { Write-Warning "sc.exe failure failed (exit code $LASTEXITCODE): Windows does not restart the service after a failure." }
 	# Privileges of the service: Restricted (default) or Default (all LocalSystem privileges).
 	$PrivilegeMode = "$($ToolConfig.GUI_Config.Service_Privileges)".Trim()
 	If($PrivilegeMode -notin @('Restricted', 'Default'))

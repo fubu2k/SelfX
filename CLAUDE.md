@@ -161,6 +161,10 @@ pull request. They are constants in `SelfXService.cs`:
   `SelfXService.exe`). `Test-Uninstall.ps1` and `Test-SafeDelete.ps1` must keep passing.
 - `%ProgramFiles%\SelfX`: SYSTEM and administrators write, users read and execute. `%ProgramData%\SelfX\Cache` and
   `Inventory`: SYSTEM and administrators only. `Reports\<SID>`: SYSTEM, administrators and that user.
+  The service checks the install folder, `App`, `Config`, every entry below them and the folders above them before
+  every start (`IsInstallationProtected`, same rules as for PowerShell 7; event 4005, also with
+  `Service_FileCheck` = `Audit`). `Install.ps1` resets the rights of the install folder, `App` and `Config` one folder
+  at a time: never `icacls /reset /T` or `/T` on a folder a user could have written to as SYSTEM (`/T` follows junctions).
 - Accounts and groups **always by SID**, never by name (names are localized: "Everyone" is "Jeder" on German
   Windows): `S-1-1-0`, `S-1-5-18`, `S-1-5-32-544`, `S-1-5-32-545`. This holds for ACLs, icacls, AppLocker, pipe
   rights and group comparisons, in PowerShell and in C#.

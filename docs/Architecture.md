@@ -402,6 +402,15 @@ What the checks do protect against:
 - swapped or outdated versions,
 - operating errors (broken or partial update).
 
+The rights check of the installation closes a gap of the trust mode Hash: a script and the list that
+binds it (`SelfX.Code.json`, `SelfX.Config.json`) are in the same folders. A user who could change
+both could exchange them together, and the file check would accept the pair. So the service starts
+nothing while an identity other than SYSTEM, Administrators and TrustedInstaller may change the
+installation, whatever made the rights weaker (other software, a script, a policy). What stays: the
+rights are read before the file check, and PowerShell reads the script after it; a change in between
+is seen at the next start. In the mode Hash the files are not kept open during that time, in the mode
+Signature they are. The owner of a folder is not compared.
+
 Protection against an administrator comes only from **App Control for Business (WDAC)** in enforce
 mode. This is where the signature helps most: one signer rule replaces the hash rules of each
 version. See [Installation](Installation.md#app-control-for-business-wdac).
@@ -410,8 +419,8 @@ version. See [Installation](Installation.md#app-control-for-business-wdac).
 
 | Component | Runs as | Today | Target |
 |---|---|---|---|
-| `Install.ps1` | SYSTEM, started by Intune, Windows PowerShell 5.1 | compares the package with both lists before copying and the installed folder after copying | the same with both lists; in mode signature also the signatures and the signer |
-| `SelfXService.exe` | SYSTEM | compares `App` with `SelfX.Code.json` and `Config` with `SelfX.Config.json` before every start; no file without an entry, no file next to the two folders and no link may be in the way (event 4005); an own script below `Config` only with its entry and current SHA256 | reads the trust anchor before every start (event 4006). Mode signature: lists against the signed catalogs, embedded signature of every listed script and library, settings files against `SelfX.Config.cat`, all through handles that stay open during the run (event 4007) |
+| `Install.ps1` | SYSTEM, started by Intune, Windows PowerShell 5.1 | compares the package with both lists before copying and the installed folder after copying; sets the rights of the install folder, `App` and `Config` anew (rules of other identities from before are removed) | the same with both lists; in mode signature also the signatures and the signer |
+| `SelfXService.exe` | SYSTEM | checks before every start that only SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` and every file and folder below them, and that nobody else may remove or take over a folder above them (event 4005, also with `Service_FileCheck` = `Audit`); then compares `App` with `SelfX.Code.json` and `Config` with `SelfX.Config.json` before every start; no file without an entry, no file next to the two folders and no link may be in the way (event 4005); an own script below `Config` only with its entry and current SHA256 | reads the trust anchor before every start (event 4006). Mode signature: lists against the signed catalogs, embedded signature of every listed script and library, settings files against `SelfX.Config.cat`, all through handles that stay open during the run (event 4007) |
 | `Detection.ps1` | Intune, Windows PowerShell 5.1 | version and the digests of both lists | code version and configuration digest, separately |
 | SelfX window, status icon | the signed-in user | read only | read only |
 

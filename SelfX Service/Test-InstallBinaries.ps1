@@ -55,6 +55,9 @@
                                               Bin\WinRT are refused; an installation with App\WinRT\Microsoft.Windows.SDK.NET.dll is gone after the update;
                                               the cleanup removes a junction without following it; Select-SelfXProcess (which processes are ended before
                                               the cleanup) and its place in Install.ps1; licence texts are installed into App\Licenses.
+    3.1.0    2026-11-29  fubu2k               S1: Set-SelfXInstallFolderRights removes rules of other identities from before on the install folder and App
+                                              (no /T: a junction below App is not followed), a failed reset stops; its place after the copy step.
+                                              S4: a failed icacls for Logs\Users stops the installation; every icacls.exe and sc.exe checks its exit code.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -496,6 +499,85 @@ else {
 	Assert-Equal (Test-Path -LiteralPath $data3 -PathType Container) $true 'data folder itself is kept (owner and rights are set again)'
 	Assert-Equal (Get-TestOwner $data3) 'S-1-5-32-544' 'data folder after cleaning: owner is Administrators'
 }
+	# --- S1 and S4: rights of the install folder and of Logs\Users (functions of Install.ps1, real icacls below the test folder) ---
+	foreach ($name in 'Set-SelfXInstallFolderRights', 'Initialize-SelfXUserLogFolder') {
+		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
+		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+		if ($definition -and $name -eq 'Set-SelfXInstallFolderRights') { Assert-Equal ((($definition.Extent.Text -split "`r?`n") | Where-Object { $_ -notmatch '^\s*#' }) -join ' ' -match '(?i)\s/T\b') $false 'S1: the reset of the install folder never uses /T (it would follow a junction below it as SYSTEM)' }
+	}
+	function Get-TestRules($Path) { @((Get-Acl -LiteralPath $Path).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) }
+	$writeRights = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+	function Get-TestWriters($Path) { @(Get-TestRules $Path | Where-Object { ($_.FileSystemRights -band $writeRights) -ne 0 -and ($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) -eq 0 -and @('S-1-5-18', 'S-1-5-32-544') -notcontains $_.IdentityReference.Value } | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique) }
+	$rightsRoot = Join-Path $root 'rights'
+	$rightsInstall = Join-Path $rightsRoot 'SelfX'
+	$rightsApp = Join-Path $rightsInstall 'App'
+	$rightsConfig = Join-Path $rightsInstall 'Config'
+	$rightsOutside = Join-Path $rightsRoot 'Outside'
+	$rightsLink = Join-Path $rightsApp 'Link'
+	New-Item -ItemType Directory -Path (Join-Path $rightsApp 'Scripts_to_run'), $rightsConfig, $rightsOutside -Force | Out-Null
+	Set-Content -LiteralPath (Join-Path $rightsApp 'Scripts_to_run\a.ps1') -Value 'exit 0'
+	Set-Content -LiteralPath (Join-Path $rightsConfig 'Tool_Config.xml') -Value '<GUI_Config />'
+	Set-Content -LiteralPath (Join-Path $rightsOutside 'f.txt') -Value 'x'
+	# The test account may no longer delete in App after the reset: it gets the right to delete the junction itself (/L: the rule is set on
+	# the link, the target is not touched).
+	function Remove-TestLink {
+		& icacls.exe $rightsLink /grant "*$($currentUser):(D)" /L | Out-Null
+		[IO.Directory]::Delete($rightsLink)
+	}
+	try {
+		# A device whose rights were made weaker after an installation: a rule of Authenticated Users on the install folder, a rule of
+		# Users on App (a folder that was in use during the update keeps its own rules), and a junction below App to a folder outside
+		# with an own rule on a file.
+		& icacls.exe $rightsInstall /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' "*$($currentUser):(OI)(CI)F" | Out-Null
+		& icacls.exe $rightsInstall /grant '*S-1-5-11:(OI)(CI)M' | Out-Null
+		& icacls.exe $rightsApp /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+		& icacls.exe (Join-Path $rightsOutside 'f.txt') /grant '*S-1-1-0:(R)' | Out-Null
+		New-Item -ItemType Junction -Path $rightsLink -Target $rightsOutside | Out-Null
+		Assert-Equal ((Get-TestWriters $rightsApp) -join ',') ((@('S-1-5-11', 'S-1-5-32-545', $currentUser) | Sort-Object -Unique) -join ',') 'S1: test setup: Authenticated Users and Users may change App'
+		Set-SelfXInstallFolderRights -InstallFolder $rightsInstall
+		$installRules = Get-TestRules $rightsInstall
+		Assert-Equal ((@($installRules | ForEach-Object { $_.IdentityReference.Value }) | Sort-Object -Unique) -join ',') 'S-1-5-18,S-1-5-32-544,S-1-5-32-545' 'S1: install folder after Set-SelfXInstallFolderRights: only SYSTEM, Administrators and Users (the rule of Authenticated Users and of the test account from before are gone)'
+		Assert-Equal (@($installRules | Where-Object { $_.IsInherited }).Count) 0 'S1: install folder: nothing inherited from the folder above'
+		foreach ($folder in @($rightsInstall, $rightsApp, $rightsConfig, (Join-Path $rightsApp 'Scripts_to_run'), (Join-Path $rightsApp 'Scripts_to_run\a.ps1'), (Join-Path $rightsConfig 'Tool_Config.xml'))) {
+			Assert-Equal ((Get-TestWriters $folder) -join ',') '' "S1: only SYSTEM and Administrators may change '$(Split-Path -Leaf $folder)'"
+		}
+		Assert-Equal (@(Get-TestRules $rightsApp | Where-Object { -not $_.IsInherited }).Count) 0 'S1: App has no rules of its own any more (all inherited from the install folder)'
+		Assert-Equal (@(Get-TestRules (Join-Path $rightsOutside 'f.txt') | Where-Object { -not $_.IsInherited -and $_.IdentityReference.Value -eq 'S-1-1-0' }).Count) 1 'S1: the reset does not follow the junction below App (the rule on the file outside stays)'
+		# A failure stops: App missing (the reset of a folder that is not there fails).
+		Remove-TestLink
+		$missingInstall = Join-Path $rightsRoot 'Missing'
+		New-Item -ItemType Directory -Path $missingInstall -Force | Out-Null
+		$refusal = $null
+		try { Set-SelfXInstallFolderRights -InstallFolder $missingInstall } catch { $refusal = $_.Exception.Message }
+		Assert-Equal ("$refusal" -like "icacls /reset failed for '*App' (exit code *).") $true 'S1: a failed reset stops the installation with a clear message'
+		# S4: a failed icacls for Logs\Users stops the installation (here: the folder is not there).
+		$refusal = $null
+		try { Initialize-SelfXUserLogFolder -Path (Join-Path $rightsRoot 'NoUsers') } catch { $refusal = $_.Exception.Message }
+		Assert-Equal ("$refusal" -like "icacls /setowner failed for '*NoUsers' (exit code *).") $true 'S4: a failed icacls /setowner for Logs\Users stops the installation with a clear message'
+		if ($isAdminTest) {
+			$usersFolder = Join-Path $rightsRoot 'Users'
+			New-Item -ItemType Directory -Path $usersFolder -Force | Out-Null
+			Initialize-SelfXUserLogFolder -Path $usersFolder
+			Assert-Equal ((Get-Acl -LiteralPath $usersFolder).GetOwner([Security.Principal.SecurityIdentifier]).Value) 'S-1-5-32-544' 'S4: Logs\Users: owner is Administrators'
+			Assert-Equal ((@(Get-TestRules $usersFolder | ForEach-Object { $_.IdentityReference.Value }) | Sort-Object -Unique) -join ',') 'S-1-3-0,S-1-5-18,S-1-5-32-544,S-1-5-32-545' 'S4: Logs\Users: only SYSTEM, Administrators, Users (create a folder) and CREATOR OWNER'
+		}
+		else { Write-Output 'Skipped: the positive case of Initialize-SelfXUserLogFolder needs administrator rights (icacls /setowner).' }
+	}
+	finally {
+		if (Test-Path -LiteralPath $rightsLink) { Remove-TestLink }
+		# The test account has no rule on the test folders any more: it gets full control back (owner), so the folder can be removed.
+		& icacls.exe $rightsRoot /grant "*$($currentUser):(OI)(CI)F" /T /C /Q | Out-Null
+	}
+	# Every icacls.exe and sc.exe in Install.ps1 checks its exit code on the same or the next line, with two exceptions (below).
+	$installLines = $installText -split "`r?`n"
+	for ($i = 0; $i -lt $installLines.Count - 1; $i++) {
+		$line = $installLines[$i]
+		if ($line -match "^\s*#" -or $line -notmatch "'(icacls|sc)\.exe'") { continue }
+		# sc.exe delete: New-Service fails when the old service is still there; sc.exe qprivs: its output is compared with the list.
+		if ($line -match "'sc\.exe'\) (delete|qprivs) ") { continue }
+		Assert-Equal ($installLines[$i + 1].Contains('$LASTEXITCODE') -or $line.Contains('$LASTEXITCODE')) $true "S4: Install.ps1 line $($i + 1) checks the exit code of $($Matches[1]).exe"
+	}
 	# --- Layout App/Config (3.1.0): update from an installation in the old layout, update in the new layout, no mixed state ---
 	# The functions of the copy step are taken out of Install.ps1; the package is built like tools\New-SelfXIntuneWin.ps1 does it.
 	. (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1')
@@ -1052,6 +1134,7 @@ else {
 		'Stop-Service -Name $ServiceName',
 		'Clear-SelfXInstallFolder -InstallFolder $InstallFolder',
 		'Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq ''Signature'')',
+		'Set-SelfXInstallFolderRights -InstallFolder $InstallFolder',
 		'$InstalledFiles = Test-SelfXInstalledFiles -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq ''Signature'')',
 		'Test-SelfXInstalledLists -InstallFolder $InstallFolder -Verified $VerifiedSignatures',
 		'Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners',

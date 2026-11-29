@@ -68,6 +68,9 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
 - Im Akkubetrieb pausiert die Hintergrundprüfung (`PauseOnBattery`), und mit `Background Enabled="false"` wird der
   Cache nur aktualisiert, wenn jemand SelfX öffnet. Der Cache wird dann älter als zwei Intervalle, und die Zeile
   lautet `SelfX Unavailable | status cache is older than ...` (Exitcode 1).
+- Verweigert der Dienst jeden Start, laufen auch die Hintergrundprüfungen nicht, und die Zeile lautet genauso. Den
+  Grund nennt das Ereignisprotokoll SelfX (siehe [Windows-Ereignisprotokoll](Installation.md#windows-ereignisprotokoll)),
+  zum Beispiel Ereignis 4005, wenn normale Nutzer die Installation ändern dürfen, 4006 oder 4007.
 - Die Datei ist reines ASCII; Intune liest sie deshalb auch mit erzwungener Signaturprüfung als UTF-8.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (Lizenzen, Einstellungen, die Grenze von 2048 Zeichen).

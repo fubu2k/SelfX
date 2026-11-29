@@ -67,6 +67,9 @@ The result is in the package under *Device status*, column *Pre-remediation dete
 - On battery the background checks pause (`PauseOnBattery`), and with `Background Enabled="false"` the cache is only
   updated when a user opens SelfX. The cache then gets older than two intervals and the line says
   `SelfX Unavailable | status cache is older than ...` (exit code 1).
+- When the service refuses every start, the background checks do not run either, and the line says the same. The
+  reason is in the event log SelfX (see [Windows event log](Installation.md#windows-event-log)), for example
+  event 4005 when normal users may change the installation, 4006 or 4007.
 - The file is plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (licenses, settings, the limit of 2048 characters).
