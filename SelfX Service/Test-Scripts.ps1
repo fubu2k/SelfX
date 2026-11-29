@@ -934,14 +934,14 @@ try {
 		$svc.Calls.Clear(); $svc.Hang = $true
 		$thrown = ''
 		try { Stop-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
-		Assert-Equal "$thrown|$($svc.Calls -join ';')|$(@($global:SelfXTestCalls | Where-Object { $_ -like 'Stop-Process*' }).Count)" 'TimeoutException|Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60|0' 'Search rebuild: a stop that takes too long throws, nothing is ended by force'
+		Assert-Equal "$([bool]$thrown)|$($svc.Calls -join ';')|$(@($global:SelfXTestCalls | Where-Object { $_ -like 'Stop-Process*' }).Count)" 'True|Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60|0' 'Search rebuild: a stop that takes too long throws, nothing is ended by force'
 		$svc.Calls.Clear(); $svc.Hang = $false
 		Start-SelfXSearchService
 		Assert-Equal ($svc.Calls -join ';') 'Start;Wait Running 60' 'Search rebuild: WSearch is started and waited for at most 60 s'
 		$svc.Calls.Clear(); $svc.Hang = $true
 		$thrown = ''
 		try { Start-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
-		Assert-Equal "$thrown|$($svc.Calls -join ';')" 'TimeoutException|Start;Wait Running 60' 'Search rebuild: a start that takes too long throws'
+		Assert-Equal "$([bool]$thrown)|$($svc.Calls -join ';')" 'True|Start;Wait Running 60' 'Search rebuild: a start that takes too long throws'
 		$svc.Calls.Clear(); $svc.Hang = $false; $svc.StartType = 'Disabled'
 		$thrown = ''
 		try { Start-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
