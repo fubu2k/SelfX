@@ -404,7 +404,7 @@ $SysInfo_Test_Port = [int](Get-SelfXText "SystemInfo_Internet_Test_Port" "80")
 # Icons (Segoe Fluent Icons / Segoe MDL2 Assets) of the categories, status checks and information sections
 $Global:SelfX_CategoryGlyphs = @{ Teams = 0xE8BD; Office = 0xE8A5; OneDrive = 0xE753; Outlook = 0xE715; Device = 0xE7F4; Intune = 0xE821; Browser = 0xE774; Store = 0xE719 }
 $Global:SelfX_HealthGlyphs = @{ IME = 0xE821; Defender = 0xEA18; Compliance = 0xE9D5; Applications = 0xE71D; Disk = 0xEDA2; BitLocker = 0xE72E
-	PendingReboot = 0xE777; Updates = 0xE895; Service = 0xE713; Custom = 0xE9D9; Collection = 0xE7BA }
+	PendingReboot = 0xE777; Updates = 0xE895; SearchIndex = 0xE721; Service = 0xE713; Custom = 0xE9D9; Collection = 0xE7BA }
 $Global:SelfX_InfoGlyphs = @{}
 # Category names are the localized labels of SystemInfo.ps1 (defaults overlaid with the language file).
 Set-SelfXInfoText $Global:SysInfo_Texts
@@ -731,8 +731,13 @@ $Global:SelfX_TemplatesXaml = @'
           </DockPanel>
           <TextBlock Grid.Row="1" Text="{Binding Detail}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="96"
                      Foreground="{DynamicResource TextSecondary}" Margin="0,10,0,12" ToolTip="{Binding Detail}"/>
-          <StackPanel Grid.Row="2" Orientation="Horizontal">
-            <Button Name="Fix" Tag="Fix" Style="{StaticResource PrimaryButton}" Visibility="Collapsed" Margin="0,0,8,0" ToolTip="{DynamicResource Str_Tooltip_Fix}">
+          <StackPanel Grid.Row="2">
+          <!-- Repair assigned but not possible at the moment (FixBlocked): the reason, as plain text only. -->
+          <TextBlock Name="FixBlockedNote" Text="{Binding FixBlockedText}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,10"
+                     Foreground="{DynamicResource TextSecondary}"/>
+          <StackPanel Orientation="Horizontal">
+            <Button Name="Fix" Tag="Fix" Style="{StaticResource PrimaryButton}" Visibility="Collapsed" Margin="0,0,8,0" ToolTip="{DynamicResource Str_Tooltip_Fix}"
+                    IsEnabled="{Binding FixEnabled}" AutomationProperties.HelpText="{Binding FixBlockedText}">
               <StackPanel Orientation="Horizontal">
                 <Grid>
                   <TextBlock Name="FixIcon" Style="{StaticResource Glyph}" Text="{Binding FixGlyph}" FontSize="13" Foreground="{DynamicResource RunButtonFg}"/>
@@ -747,10 +752,12 @@ $Global:SelfX_TemplatesXaml = @'
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" FontSize="14"/>
             </Button>
           </StackPanel>
+          </StackPanel>
         </Grid>
       </Border>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding HasFix}" Value="True"><Setter TargetName="Fix" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding HasBlock}" Value="True"><Setter TargetName="FixBlockedNote" Property="Visibility" Value="Visible"/></DataTrigger>
         <!-- The repair of this card runs: rotating icon and "Running ..." until the service has answered. -->
         <DataTrigger Binding="{Binding Running}" Value="True">
           <Setter TargetName="FixIcon" Property="Visibility" Value="Collapsed"/>
@@ -2170,12 +2177,28 @@ Function Update-SelfXStatusView
 			$Fix_Running = [bool](($Global:SvcAction_Running -and "$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SvcAction_Script)) -or
 				($Global:FreeSpace_Active -and "$($_.Remediation)" -and ("$($_.Remediation)" -eq "$($Global:FreeSpace_Card.Remediation)")))
 			If($Fix_Running) { $Fix_Text = Get-SelfXString 'Action_Running_Label' }
+			# FixBlocked (HealthStatus.ps1): the repair is assigned but not possible at the moment. The button stays visible, is
+			# disabled and the reason is shown below the text (fixed list; any other value counts as Unavailable).
+			$Blocked = ''
+			$Blocked_Text = ''
+			If($Remediation -and "$($_.FixBlocked)")
+				{
+					$Blocked = "$($_.FixBlocked)"
+					If($Blocked -cnotin @('IndexBusy', 'OnBattery', 'Cooldown', 'LowDisk', 'Unavailable')) { $Blocked = 'Unavailable' }
+					$Blocked_Until = ''
+					If($Blocked -ceq 'Cooldown' -and "$($_.FixBlockedUntil)" -cmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
+						{
+							$Blocked_Until = Format-SelfXTime ([datetime]::ParseExact("$($_.FixBlockedUntil)", "yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]'AssumeUniversal,AdjustToUniversal'))
+						}
+					$Blocked_Text = Get-SelfXString "Health_FixBlocked_$Blocked" $Blocked_Until
+				}
 			[pscustomobject]@{
 				Property = $_.Property; Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" }); Status = "$($_.Status)"
 				Remediation = $Remediation; UserRemediation = $UserRemediation; HasFix = [bool]$Remediation; HealthId = "$($_.HealthId)"; HealthName = "$($_.HealthName)"
 				# Card "Company apps": failed apps and apps with a stalled download, for the retry of one app.
 				Apps = @($(If("$($_.HealthId)" -eq 'Applications' -and $_.PSObject.Properties['Apps']) { @($_.Apps) }))
 				FixText = $Fix_Text; FixGlyph = [string][char]$Fix_Glyph; Running = $Fix_Running
+				FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked)
 				Glyph = [string][char]$Glyph; Rank = $Order["$($_.Status)"]; Index = $Index++
 			}
 		} | Sort-Object Rank, Index)
@@ -2199,7 +2222,9 @@ Function Update-SelfXStatusView
 		# The restart is never part of "Fix all problems": it would end all other repairs and the session. A repair with a part of
 		# the user (UserScript, for example "Free up space") is not either: it has its own confirmation and can take long.
 		$Seen = @{}
-		$Global:Health_FixAll_Cards = @($Cards | Where-Object { $_.HasFix -and $_.Status -in @('Error', 'Pending') -and $_.Remediation -ne $Global:SelfX_RestartScript -and -not $_.UserRemediation } | Where-Object {
+		# A repair that is blocked at the moment (FixBlocked) and the repair of the Windows search (HealthId SearchIndex: it empties the
+		# search index and has its own confirmation) are not part of it either.
+		$Global:Health_FixAll_Cards = @($Cards | Where-Object { $_.HasFix -and $_.Status -in @('Error', 'Pending') -and $_.Remediation -ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne 'SearchIndex' } | Where-Object {
 			$Key = "$($_.Remediation)".ToLowerInvariant()
 			If($Seen.ContainsKey($Key)) { $False } Else { $Seen[$Key] = $True; $True }
 		})
@@ -2237,6 +2262,11 @@ $StatusCards.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 	If($Global:SvcAction_Running -or $Global:FreeSpace_Active -or (Test-SelfXCheckRunning))
 		{
 			$msgbar.SetWarningAlert($Service_Busy_Text)
+			return
+		}
+	If(("$($Button.Tag)" -eq 'Fix') -and $Card.FixBlocked)
+		{
+			Write-SelfXLog "Fix '$($Card.Property)' is blocked ($($Card.FixBlocked)); nothing is started."
 			return
 		}
 	If("$($Button.Tag)" -eq 'Check')

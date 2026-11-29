@@ -75,6 +75,7 @@
     3.1.0    2026-11-27  fubu2k               New parameter -PayloadFile: also writes the payload archive of the release (tools\SelfXRelease.Common.ps1)
     3.1.0    2026-11-28  fubu2k               Checks Service\SelfXDisturb.cs and Disturb\SelfXDisturb.dll of Bin like the other libraries
     3.1.0    2026-11-28  fubu2k               Checks Service\SelfXNative.cs and Native\SelfXNative.dll of Bin like the other libraries
+    3.1.0    2026-11-29  fubu2k               Checks Service\SelfXSearch.cs and Search\SelfXSearch.dll of Bin like the other libraries
     3.1.0    2026-11-29  fubu2k               Checks Service\SelfXAssist.cs and Assist\SelfX.Assist.exe of Bin like the other programs
 #>
 
@@ -142,12 +143,12 @@ function Test-StagedPackage {
         if (-not (Test-Path -LiteralPath (Join-Path $bin 'SelfX.Binaries.json') -PathType Leaf)) { throw 'The folder Bin with SelfX.Binaries.json is missing. Run tools\Build-SelfXBinaries.ps1 first (docs\Installation.md).' }
         $manifest = Get-Content -LiteralPath (Join-Path $bin 'SelfX.Binaries.json') -Raw | ConvertFrom-Json
         if ("$($manifest.ManifestVersion)" -ne '3') { throw 'Bin was built by an older Build-SelfXBinaries.ps1. Run tools\Build-SelfXBinaries.ps1 again.' }
-        foreach ($source in @('Service/SelfXService.cs', 'Service/SelfXLauncher.cs', 'Service/SelfXSessionStarter.cs', 'Service/SelfXWinRT.cs', 'Service/SelfXAudio.cs', 'Service/SelfXDisturb.cs', 'Service/SelfXNative.cs', 'Service/SelfXAssist.cs')) {
+        foreach ($source in @('Service/SelfXService.cs', 'Service/SelfXLauncher.cs', 'Service/SelfXSessionStarter.cs', 'Service/SelfXWinRT.cs', 'Service/SelfXAudio.cs', 'Service/SelfXDisturb.cs', 'Service/SelfXNative.cs', 'Service/SelfXSearch.cs', 'Service/SelfXAssist.cs')) {
             $hash = (Get-FileHash -LiteralPath (Join-Path $Stage ($source.Replace('/', '\'))) -Algorithm SHA256).Hash
             if ($hash -ne "$($manifest.Sources.$source)") { throw "Bin was not built from the current $source. Run tools\Build-SelfXBinaries.ps1 again." }
         }
-        # Every file that the manifest lists (the programs, the DLLs in WinRT, Audio, Disturb and Native and Assist\SelfX.Assist.exe) must exist and match.
-        foreach ($file in @($manifest.Binaries.PSObject.Properties.Name) + @('SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'WinRT/SelfXWinRT.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Assist/SelfX.Assist.exe') | Select-Object -Unique) {
+        # Every file that the manifest lists (the programs, the DLLs in WinRT, Audio, Disturb, Native and Search and Assist\SelfX.Assist.exe) must exist and match.
+        foreach ($file in @($manifest.Binaries.PSObject.Properties.Name) + @('SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'WinRT/SelfXWinRT.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll', 'Assist/SelfX.Assist.exe') | Select-Object -Unique) {
             $hash = (Get-FileHash -LiteralPath (Join-Path $bin $file.Replace('/', '\')) -Algorithm SHA256).Hash
             if ($hash -ne "$($manifest.Binaries.$file)") { throw "Bin\$file does not match the manifest. Run tools\Build-SelfXBinaries.ps1 again." }
         }

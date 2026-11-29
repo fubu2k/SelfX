@@ -426,6 +426,7 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 <HealthConfig>
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
+  <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
   <Applications StalledMinutes="120">
     <Exclude Name="Test application*" />
     <Application Name="Business client" Script="Check-BusinessClient.ps1" TimeoutSeconds="15" />
@@ -440,7 +441,42 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 </HealthConfig>
 ```
 
-**Background check:** The service runs the checks regularly in the background. The result is stored in
+**Windows search (`SearchIndex`):** The row appears only on Windows 11 clients (build 26200 or later). On
+servers, without the service `WSearch` or with it disabled there is no row. A stopped service gives
+*Unknown*: SelfX never starts or stops `WSearch`. The check only reads. The library `App\Search\SelfXSearch.dll`
+reads the state of the catalog `SystemIndex` through the documented Windows Search interface. It changes
+nothing and does not reset the index.
+
+```xml
+<SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
+```
+
+| Attribute | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | `false` switches the row off. Any other value than `true` or `false` makes the settings invalid. |
+| `MemoryThresholdGB` | `4` | 1 to 64. Private bytes of `SearchIndexer.exe` from which the row is an error while the catalog is idle. |
+| `CooldownHours` | `72` | 24 to 720. Time after a repair in which a new repair is blocked. |
+| `MinimumFreeGB` | `2` | 1 to 100. Free space on the drive of `%ProgramData%` that a repair needs. |
+
+An invalid value gives the row *Unknown* ("The settings ... are not valid") and no repair is offered.
+
+| Status | When |
+|---|---|
+| **OK** | The catalog is idle or busy and the memory is below the limit. |
+| **Pending** | The catalog is building its index (state 1 to 5) and the memory is high. SelfX waits. |
+| **Error** | The catalog is idle and the memory is at or above the limit. |
+| **Unknown** | The service is not running, the state or the memory cannot be read, the library is missing, or the settings are invalid. |
+
+**A repair that is blocked at the moment:** If a repair is assigned to a row, its button stays visible. When
+the repair is not possible right now, the button is disabled and the reason is shown below the text. The
+reasons are a fixed list: the index is busy, the device runs on battery, the last repair is within
+`CooldownHours`, there is too little free space, or the state of the catalog is not available. The time of
+the last repair is the value `LastResetUtc` in `HKLM\SOFTWARE\SelfX\SearchIndex` (only the repair writes
+it; an invalid value or one in the future counts as cooldown). This is a general field `FixBlocked` of a row
+(with `FixBlockedUntil` for the cooldown). A blocked repair and the repair of the Windows search are never
+part of *Fix all problems*. This version delivers the check only: the repair line for `SearchIndex` in
+`Health_Config.xml` is commented out until the repair script is delivered, so the row is a hint for now.
+
 `%ProgramData%\SelfX\Cache\Health.json`. Only SYSTEM and administrators can read this file. Settings in
 the element `Background` of `Health_Config.xml`:
 

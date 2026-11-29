@@ -51,6 +51,11 @@
 		<Health_FreeSpace_Done>Zwalnianie miejsca zakończone. Wolne miejsce na {0}: przedtem {1} GB, teraz {2} GB.</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>Zwalnianie miejsca zakończone, ale nie każdy krok się udał. Wolne miejsce na {0}: przedtem {1} GB, teraz {2} GB. Jeśli problem nie ustąpi, skontaktuj się z pomocą techniczną IT.</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams był otwarty, więc jego pamięć podręczna została zachowana. Zamknij Teams i ponownie uruchom Zwolnij miejsce, aby odzyskać więcej miejsca.</Health_FreeSpace_TeamsSkipped>
+		<Health_FixBlocked_IndexBusy>Wyszukiwanie buduje teraz swój indeks. Sprawdzę ponownie później.</Health_FixBlocked_IndexBusy>
+		<Health_FixBlocked_OnBattery>Podłącz urządzenie do zasilania. Odbudowa trwa chwilę i wymaga zasilania.</Health_FixBlocked_OnBattery>
+		<Health_FixBlocked_Cooldown>Wyszukiwanie zostało odbudowane dopiero niedawno. Poczekaj do {0}.</Health_FixBlocked_Cooldown>
+		<Health_FixBlocked_LowDisk>Na dysku jest za mało wolnego miejsca. Najpierw zwolnij trochę miejsca.</Health_FixBlocked_LowDisk>
+		<Health_FixBlocked_Unavailable>Ta naprawa nie jest teraz dostępna na Twoim urządzeniu.</Health_FixBlocked_Unavailable>
 		<Defender_Scan_Clean_Text>Szybkie skanowanie zakończone. Program Microsoft Defender nie znalazł zagrożeń.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Szybkie skanowanie zakończone. Program Microsoft Defender znalazł zagrożenia i obsługuje je zgodnie z ustawieniami Twojej firmy. Szczegóły znajdziesz w aplikacji Zabezpieczenia Windows.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>OK</Health_Check_Button>
@@ -368,6 +373,13 @@ Opis problemu:</Report_Mail_Body>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
 		<Health_PendingReboot>Oczekujące ponowne uruchomienie</Health_PendingReboot>
 		<Health_Updates>Aktualizacje do zainstalowania</Health_Updates>
+		<Health_SearchIndex>Wyszukiwanie systemu Windows</Health_SearchIndex>
+		<Health_SearchIndex_Normal>Wyszukiwanie systemu Windows działa normalnie.</Health_SearchIndex_Normal>
+		<Health_SearchIndex_Busy>Wyszukiwanie buduje teraz swój indeks.</Health_SearchIndex_Busy>
+		<Health_SearchIndex_High>Wyszukiwanie systemu Windows zużywa nietypowo dużo pamięci ({0} GB). Może to spowalniać Eksplorator w folderach OneDrive.</Health_SearchIndex_High>
+		<Health_SearchIndex_NotRunning>Wyszukiwanie systemu Windows nie jest teraz uruchomione.</Health_SearchIndex_NotRunning>
+		<Health_SearchIndex_Unreadable>Nie udało mi się teraz sprawdzić wyszukiwania systemu Windows.</Health_SearchIndex_Unreadable>
+		<Health_SearchIndex_Invalid>Ustawienia sprawdzania wyszukiwania systemu Windows są nieprawidłowe. Skontaktuj się z pomocą techniczną.</Health_SearchIndex_Invalid>
 		<Health_Service>Usługa</Health_Service>
 		<Health_Custom>Kontrola niestandardowa</Health_Custom>
 		<Health_Collection>Zbieranie stanu</Health_Collection>

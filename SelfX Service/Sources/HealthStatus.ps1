@@ -32,6 +32,10 @@
                                        problem; at most 20) for the retry of one app
     3.1.0  2026-11-28  fubu2k          Apps: also Code (error code of a failed app, 0x........) for tools\Intune\Detect-SelfXHealth.ps1 and
                                        the inventory file of the service
+    3.1.0  2026-11-29  fubu2k          Row SearchIndex (Windows search, Windows 11 only, read only): Private Bytes of SearchIndexer.exe and the state of the
+                                       catalog (SelfXSearch.dll); settings in the element SearchIndex of Health_Config.xml
+    3.1.0  2026-11-29  fubu2k          New field FixBlocked (IndexBusy, OnBattery, Cooldown, LowDisk, Unavailable; FixBlockedUntil for Cooldown): a repair that
+                                       is assigned but not possible at the moment; set only when a repair is assigned
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -88,6 +92,8 @@ function Get-SelfXDiskHealth {
 
 # Defender status through CIM (SelfXDefender.ps1, no Defender module).
 . (Join-Path $PSScriptRoot 'SelfXDefender.ps1')
+# State of the Windows Search catalog through the built SelfXSearch.dll (SelfXSearch.ps1, read only, row SearchIndex).
+. (Join-Path $PSScriptRoot 'SelfXSearch.ps1')
 
 function Get-SelfXDefenderHealth {
     try {
@@ -443,6 +449,187 @@ function Get-SelfXApplicationHealth {
     } catch { New-SelfXHealthResult Applications Unknown $_.Exception.Message }
 }
 
+# ---- Row "Windows search" (SearchIndex): Windows 11 client only, read only ----------------------------------------------------
+# Settings, measurement and blocking reasons are kept in small functions, so the tests can replace every source of a value.
+$script:SelfXSearchFixBlockedReasons = @('IndexBusy', 'OnBattery', 'Cooldown', 'LowDisk', 'Unavailable')
+$script:SelfXSearchMinimumBuild = 26200
+
+function Write-SelfXSearchLog {
+    param([string]$Message, [string]$Level = 'Info')
+    if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog $Message $Level }
+}
+
+function Get-SelfXWindowsBuildNumber {
+    # Build number of the running Windows; 0 when it cannot be read.
+    try { return [int](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber -ErrorAction Stop).CurrentBuildNumber }
+    catch { return 0 }
+}
+
+function Read-SelfXSearchIndexSettings {
+    # Element SearchIndex of Health_Config.xml. A missing element or attribute = default. Any other value than the documented
+    # ones makes the settings invalid (Valid = $false): the row is Unknown and offers no repair.
+    param([System.Xml.XmlElement]$Node)
+    $settings = [pscustomobject]@{ Valid = $true; Enabled = $true; MemoryThresholdGB = 4; CooldownHours = 72; MinimumFreeGB = 2 }
+    if (-not $Node) { return $settings }
+    if ($Node.HasAttribute('Enabled')) {
+        $text = $Node.GetAttribute('Enabled')
+        if ($text -ceq 'true') { $settings.Enabled = $true }
+        elseif ($text -ceq 'false') { $settings.Enabled = $false }
+        else { $settings.Valid = $false }
+    }
+    foreach ($limit in @(@('MemoryThresholdGB', 1, 64), @('CooldownHours', 24, 720), @('MinimumFreeGB', 1, 100))) {
+        if (-not $Node.HasAttribute($limit[0])) { continue }
+        $text = $Node.GetAttribute($limit[0])
+        if ($text -notmatch '^[0-9]{1,3}$' -or [int]$text -lt $limit[1] -or [int]$text -gt $limit[2]) { $settings.Valid = $false; continue }
+        $settings.($limit[0]) = [int]$text
+    }
+    return $settings
+}
+
+function Get-SelfXSearchService {
+    # The service WSearch (fixed name): $null when it does not exist.
+    try { return Get-Service -Name 'WSearch' -ErrorAction Stop } catch { return $null }
+}
+
+function Get-SelfXSearchIndexerMemory {
+    # Private Bytes (PrivateMemorySize64) of the largest SearchIndexer.exe process; -1 when no process can be read. The Private
+    # Working Set is only written to the log.
+    try {
+        $processes = @(Get-Process -Name 'SearchIndexer' -ErrorAction Stop)
+        $bytes = [long](($processes | Measure-Object -Property PrivateMemorySize64 -Maximum).Maximum)
+        try {
+            $perf = @(Get-CimInstance -ClassName Win32_PerfFormattedData_PerfProc_Process -Filter "Name='SearchIndexer'" -ErrorAction Stop)
+            if ($perf.Count) { Write-SelfXSearchLog ('SearchIndexer: private bytes {0:N1} MB, private working set {1:N1} MB.' -f ($bytes / 1MB), ([double]$perf[0].WorkingSetPrivate / 1MB)) }
+        } catch { Write-SelfXSearchLog ('SearchIndexer: private bytes {0:N1} MB (private working set not readable).' -f ($bytes / 1MB)) }
+        return $bytes
+    } catch { return [long]-1 }
+}
+
+function Get-SelfXSearchCatalogInfo {
+    # State of the catalog "SystemIndex" through SelfXSearch.dll. Available = $false when the library is missing, changed or
+    # blocked (nothing is loaded then); Status = -1 when a call failed.
+    param([string]$Root = $PSScriptRoot)
+    $info = [pscustomobject]@{ Available = $false; Hresult = 0; Status = -1; PausedReason = -1; ItemCount = -1 }
+    try {
+        if (-not (Initialize-SelfXSearch -InstallFolder $Root)) { Write-SelfXSearchLog 'SelfXSearch.dll was not loaded (missing, changed or blocked).' 'Warning'; return $info }
+        $info.Available = $true
+        $state = [SelfX.SelfXSearch]::GetCatalogState()
+        $info.Hresult = [int]$state.Hresult; $info.Status = [int]$state.Status; $info.PausedReason = [int]$state.PausedReason; $info.ItemCount = [int]$state.ItemCount
+    } catch { Write-SelfXSearchLog "The state of the search catalog could not be read ($($_.Exception.GetType().Name))." 'Warning' }
+    return $info
+}
+
+function Test-SelfXOnBattery {
+    # $true while the device runs on its battery (Win32_Battery: 1 discharging, 4 low, 5 critical). No battery = mains power. An
+    # error while reading counts as battery (the repair stays blocked). Same meaning as IsOnBattery of the service.
+    try {
+        $batteries = @(Get-CimInstance -ClassName Win32_Battery -ErrorAction Stop)
+        foreach ($battery in $batteries) { if ([int]$battery.BatteryStatus -in @(1, 4, 5)) { return $true } }
+        return $false
+    } catch { Write-SelfXSearchLog 'The power source could not be read; the repair stays blocked.' 'Warning'; return $true }
+}
+
+function Get-SelfXSearchLastReset {
+    # HKLM\SOFTWARE\SelfX\SearchIndex, value LastResetUtc (REG_SZ, ISO 8601 UTC, written only by the SYSTEM script of the repair).
+    # State: None (no value), Valid (Time) or Invalid (not readable, wrong format, kind or in the future).
+    $result = [pscustomobject]@{ State = 'None'; Time = $null }
+    try {
+        $key = Get-Item -LiteralPath 'HKLM:\SOFTWARE\SelfX\SearchIndex' -ErrorAction SilentlyContinue
+        if (-not $key) { return $result }
+        if ($null -eq $key.GetValue('LastResetUtc', $null)) { return $result }
+        if ($key.GetValueKind('LastResetUtc') -ne [Microsoft.Win32.RegistryValueKind]::String) { $result.State = 'Invalid'; return $result }
+        $text = [string]$key.GetValue('LastResetUtc')
+        $time = [datetime]::MinValue
+        $formats = [string[]]@("yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'")
+        if ($text -notmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,7})?Z$' -or
+            -not [datetime]::TryParseExact($text, $formats, [Globalization.CultureInfo]::InvariantCulture,
+                [Globalization.DateTimeStyles]'AssumeUniversal,AdjustToUniversal', [ref]$time) -or $time -gt [datetime]::UtcNow.AddMinutes(5)) {
+            $result.State = 'Invalid'; return $result
+        }
+        $result.State = 'Valid'; $result.Time = $time
+        return $result
+    } catch { $result.State = 'Invalid'; return $result }
+}
+
+function Get-SelfXSearchIndexFreeGB {
+    # Free space (GB) on the drive of the index (below ProgramData); -1 when it cannot be read.
+    try {
+        $root = [IO.Path]::GetPathRoot([Environment]::GetFolderPath('CommonApplicationData'))
+        return [double]((New-Object IO.DriveInfo($root)).AvailableFreeSpace / 1GB)
+    } catch { return [double]-1 }
+}
+
+function Get-SelfXSearchFixBlock {
+    # First requirement of the repair that is not met (order V10, V5, V6, V7, V8 of the plan). Returns Reason ('' = none) and, for
+    # Cooldown, Until (UTC, ISO 8601). Reads only. $CatalogAvailable = $false means SelfXSearch.dll cannot be used (V10).
+    param([bool]$CatalogAvailable, [int]$CatalogStatus, [pscustomobject]$Settings)
+    $block = [pscustomobject]@{ Reason = ''; Until = '' }
+    if (-not $CatalogAvailable) { $block.Reason = 'Unavailable'; return $block }
+    if ($CatalogStatus -ne 0) { $block.Reason = 'IndexBusy'; return $block }
+    if (Test-SelfXOnBattery) { $block.Reason = 'OnBattery'; return $block }
+    $last = Get-SelfXSearchLastReset
+    $now = [datetime]::UtcNow
+    $until = $null
+    if ($last.State -eq 'Invalid') {
+        Write-SelfXSearchLog 'LastResetUtc is not valid or lies in the future: the cooldown is active.' 'Warning'
+        $until = $now.AddHours($Settings.CooldownHours)
+    } elseif ($last.State -eq 'Valid' -and $now -lt $last.Time.AddHours($Settings.CooldownHours)) { $until = $last.Time.AddHours($Settings.CooldownHours) }
+    if ($until) { $block.Reason = 'Cooldown'; $block.Until = $until.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture); return $block }
+    $free = Get-SelfXSearchIndexFreeGB
+    if ($free -lt 0 -or $free -lt $Settings.MinimumFreeGB) { $block.Reason = 'LowDisk'; return $block }
+    return $block
+}
+
+function New-SelfXSearchIndexResult {
+    # Result of the row. Reason (Normal, Busy, High, NotRunning, Unreadable, Invalid) selects the text in the language of the user
+    # (SystemInfo.ps1); MemoryGB is only set for High. FixBlockedHint and FixBlockedUntil are taken over (and removed) by Get-SelfXHealth.
+    param([string]$Status, [string]$Reason, [string]$Detail, [double]$MemoryGB = -1, [string]$Hint = '', [string]$Until = '')
+    $result = New-SelfXHealthResult SearchIndex $Status $Detail
+    $result | Add-Member -NotePropertyName Reason -NotePropertyValue $Reason
+    $result | Add-Member -NotePropertyName MemoryGB -NotePropertyValue $(if ($MemoryGB -ge 0) { [math]::Round($MemoryGB, 1) } else { 0 })
+    $result | Add-Member -NotePropertyName FixBlockedHint -NotePropertyValue $Hint
+    $result | Add-Member -NotePropertyName FixBlockedUntil -NotePropertyValue $Until
+    return $result
+}
+
+function Get-SelfXSearchIndexHealth {
+    # Row SearchIndex (Windows search). No row (nothing is returned) on Windows Server, before Windows 11, with Enabled="false" and
+    # without the service WSearch or with it disabled. Nothing is changed on the device; the state of the catalog is read through
+    # SelfXSearch.dll only when WSearch is running (SelfX never starts the service).
+    param([System.Xml.XmlElement]$Configuration, [string]$Root = $PSScriptRoot)
+    $highText = 'Windows Search uses an unusually large amount of memory ({0} GB). This can slow down Explorer in OneDrive folders.'
+    $unreadable = 'I could not check Windows Search just now.'
+    try {
+        if ((Get-SelfXWindowsProductType) -ne 'WinNT' -or (Get-SelfXWindowsBuildNumber) -lt $script:SelfXSearchMinimumBuild) { return }
+        $settings = Read-SelfXSearchIndexSettings -Node $Configuration
+        if ($settings.Valid -and -not $settings.Enabled) { return }
+        $service = Get-SelfXSearchService
+        if (-not $service -or "$($service.StartType)" -eq 'Disabled') { return }
+        if (-not $settings.Valid) { return (New-SelfXSearchIndexResult Unknown Invalid 'The settings of SearchIndex in Health_Config.xml are not valid.') }
+        if ("$($service.Status)" -ne 'Running') { return (New-SelfXSearchIndexResult Unknown NotRunning 'Windows Search is not running at the moment.') }
+        $bytes = Get-SelfXSearchIndexerMemory
+        if ($bytes -lt 0) { return (New-SelfXSearchIndexResult Unknown Unreadable $unreadable) }
+        $catalog = Get-SelfXSearchCatalogInfo -Root $Root
+        $gigabytes = [double]$bytes / 1GB
+        $high = $gigabytes -ge $settings.MemoryThresholdGB
+        $highDetail = $highText -f $gigabytes.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)
+        # Without the library the state of the catalog is not known: a high value is an error whose repair is not available.
+        if (-not $catalog.Available) {
+            if (-not $high) { return (New-SelfXSearchIndexResult Unknown Unreadable $unreadable) }
+            return (New-SelfXSearchIndexResult Error High $highDetail $gigabytes 'Unavailable')
+        }
+        # A failed call or the state SHUTTING_DOWN (6) is not a measurement.
+        if ($catalog.Hresult -ne 0 -or $catalog.Status -lt 0 -or $catalog.Status -gt 5) { return (New-SelfXSearchIndexResult Unknown Unreadable $unreadable) }
+        if (-not $high) { return (New-SelfXSearchIndexResult OK Normal 'Windows Search works normally.') }
+        if ($catalog.Status -ne 0) { return (New-SelfXSearchIndexResult Pending Busy 'Windows Search is building its index at the moment.' $gigabytes 'IndexBusy') }
+        $block = Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus $catalog.Status -Settings $settings
+        return (New-SelfXSearchIndexResult Error High $highDetail $gigabytes $block.Reason $block.Until)
+    } catch {
+        Write-SelfXSearchLog "Row SearchIndex: $($_.Exception.GetType().Name)." 'Warning'
+        return (New-SelfXSearchIndexResult Unknown Unreadable $unreadable)
+    }
+}
+
 function Invoke-SelfXHealthScript {
     param([string]$Path, [int]$TimeoutSeconds)
     # Same PowerShell 7 (fixed machine-wide path) that the service uses for this script.
@@ -564,6 +751,7 @@ function Get-SelfXHealth {
             if (& $want BitLocker) { Get-SelfXBitLockerHealth }
             if (& $want PendingReboot) { Get-SelfXPendingRebootHealth }
             if (& $want Updates) { Get-SelfXUpdateHealth -MaxSearchAgeDays $updateAge }
+            if (& $want SearchIndex) { Get-SelfXSearchIndexHealth -Configuration $config.SelectSingleNode('/HealthConfig/SearchIndex') -Root $Root }
             foreach ($service in $services) {
                 if (-not (& $want Service $service.GetAttribute('Name'))) { continue }
                 if ($service.GetAttribute('Expected') -notin @('Running','Stopped') -or $service.GetAttribute('Name') -notmatch '^[A-Za-z0-9_.-]+$') {
@@ -605,8 +793,23 @@ function Get-SelfXHealth {
                 # Terminal server: a repair that is not classified Show is not offered (the service refuses it as well).
                 if (-not (Test-SelfXShownInEnvironment $environment.Mode $terminalServer)) { $script = ''; $userScript = '' }
             }
+            # FixBlocked: the repair is assigned but not possible at the moment (fixed list; any other value = Unavailable). Set only
+            # when a repair is assigned; the internal hints of the check are removed from the result.
+            $blocked = ''
+            $blockedUntil = ''
+            $hint = ''
+            $hintUntil = ''
+            if ($null -ne $result.PSObject.Properties['FixBlockedHint']) { $hint = "$($result.FixBlockedHint)"; $result.PSObject.Properties.Remove('FixBlockedHint') }
+            if ($null -ne $result.PSObject.Properties['FixBlockedUntil']) { $hintUntil = "$($result.FixBlockedUntil)"; $result.PSObject.Properties.Remove('FixBlockedUntil') }
+            if ($script -and $hint) {
+                if ($hint -cin $script:SelfXSearchFixBlockedReasons) { $blocked = $hint }
+                else { $blocked = 'Unavailable'; Write-SelfXSearchLog "Unknown FixBlocked reason for $($result.Id); Unavailable is used." 'Warning' }
+                if ($blocked -ceq 'Cooldown') { $blockedUntil = $hintUntil }
+            }
             $result | Add-Member -NotePropertyName Remediation -NotePropertyValue $script
             $result | Add-Member -NotePropertyName UserRemediation -NotePropertyValue $userScript
+            $result | Add-Member -NotePropertyName FixBlocked -NotePropertyValue $blocked
+            $result | Add-Member -NotePropertyName FixBlockedUntil -NotePropertyValue $blockedUntil
         }
         return $results
     } catch { New-SelfXHealthResult Collection Error $_.Exception.Message }

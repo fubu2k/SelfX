@@ -51,6 +51,11 @@
 		<Health_FreeSpace_Done>공간 확보가 완료되었습니다. {0}의 여유 공간: 이전 {1}GB, 현재 {2}GB.</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>공간 확보가 완료되었지만 일부 단계가 성공하지 못했습니다. {0}의 여유 공간: 이전 {1}GB, 현재 {2}GB. 문제가 계속되면 IT 지원팀에 문의하세요.</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams가 열려 있어 캐시를 유지했습니다. 공간을 더 확보하려면 Teams를 닫고 공간 확보를 다시 실행하세요.</Health_FreeSpace_TeamsSkipped>
+		<Health_FixBlocked_IndexBusy>검색이 지금 인덱스를 만들고 있습니다. 나중에 다시 확인하겠습니다.</Health_FixBlocked_IndexBusy>
+		<Health_FixBlocked_OnBattery>장치를 전원에 연결하세요. 다시 만드는 데 시간이 걸리며 전원이 필요합니다.</Health_FixBlocked_OnBattery>
+		<Health_FixBlocked_Cooldown>검색을 다시 만든 지 얼마 되지 않았습니다. {0}까지 기다려 주세요.</Health_FixBlocked_Cooldown>
+		<Health_FixBlocked_LowDisk>드라이브의 여유 공간이 너무 적습니다. 먼저 공간을 확보하세요.</Health_FixBlocked_LowDisk>
+		<Health_FixBlocked_Unavailable>이 복구는 현재 장치에서 사용할 수 없습니다.</Health_FixBlocked_Unavailable>
 		<Defender_Scan_Clean_Text>빠른 검사가 완료되었습니다. Microsoft Defender가 위협을 찾지 못했습니다.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>빠른 검사가 완료되었습니다. Microsoft Defender가 위협을 찾았으며 회사의 설정에 따라 처리합니다. 자세한 내용은 Windows 보안에서 확인하세요.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>확인</Health_Check_Button>
@@ -368,6 +373,13 @@ SelfX가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Health_BitLocker>BitLocker</Health_BitLocker>
 		<Health_PendingReboot>보류 중인 다시 시작</Health_PendingReboot>
 		<Health_Updates>설치할 업데이트</Health_Updates>
+		<Health_SearchIndex>Windows 검색</Health_SearchIndex>
+		<Health_SearchIndex_Normal>Windows 검색이 정상적으로 작동하고 있습니다.</Health_SearchIndex_Normal>
+		<Health_SearchIndex_Busy>검색이 지금 인덱스를 만들고 있습니다.</Health_SearchIndex_Busy>
+		<Health_SearchIndex_High>Windows 검색이 평소보다 매우 많은 메모리({0} GB)를 사용하고 있습니다. OneDrive 폴더에서 탐색기가 느려질 수 있습니다.</Health_SearchIndex_High>
+		<Health_SearchIndex_NotRunning>Windows 검색이 지금 실행되고 있지 않습니다.</Health_SearchIndex_NotRunning>
+		<Health_SearchIndex_Unreadable>방금 Windows 검색을 확인하지 못했습니다.</Health_SearchIndex_Unreadable>
+		<Health_SearchIndex_Invalid>Windows 검색 확인 설정이 올바르지 않습니다. 지원팀에 문의하세요.</Health_SearchIndex_Invalid>
 		<Health_Service>서비스</Health_Service>
 		<Health_Custom>사용자 지정 검사</Health_Custom>
 		<Health_Collection>상태 수집</Health_Collection>

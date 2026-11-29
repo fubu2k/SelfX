@@ -51,6 +51,11 @@
 		<Health_FreeSpace_Done>جگہ خالی کرنا مکمل ہو گیا۔ {0} پر خالی جگہ: پہلے {1} GB، اب {2} GB۔</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>جگہ خالی کرنا مکمل ہو گیا، لیکن ہر قدم کامیاب نہیں ہوا۔ {0} پر خالی جگہ: پہلے {1} GB، اب {2} GB۔ اگر مسئلہ برقرار رہے تو IT سپورٹ سے رابطہ کریں۔</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams کھلا تھا، اس لیے اس کا کیش رکھا گیا۔ مزید جگہ خالی کرنے کے لیے Teams بند کریں اور جگہ خالی کریں دوبارہ چلائیں۔</Health_FreeSpace_TeamsSkipped>
+		<Health_FixBlocked_IndexBusy>سرچ اس وقت اپنا انڈیکس بنا رہی ہے۔ میں بعد میں دوبارہ جانچوں گا۔</Health_FixBlocked_IndexBusy>
+		<Health_FixBlocked_OnBattery>اپنے ڈیوائس کو بجلی سے جوڑیں۔ دوبارہ بنانے میں کچھ وقت لگتا ہے اور بجلی درکار ہوتی ہے۔</Health_FixBlocked_OnBattery>
+		<Health_FixBlocked_Cooldown>میں نے سرچ کو ابھی تھوڑی دیر پہلے ہی دوبارہ بنایا ہے۔ {0} تک انتظار کریں۔</Health_FixBlocked_Cooldown>
+		<Health_FixBlocked_LowDisk>آپ کی ڈرائیو پر خالی جگہ بہت کم ہے۔ پہلے کچھ جگہ خالی کریں۔</Health_FixBlocked_LowDisk>
+		<Health_FixBlocked_Unavailable>یہ مرمت اس وقت آپ کے ڈیوائس پر دستیاب نہیں ہے۔</Health_FixBlocked_Unavailable>
 		<Defender_Scan_Clean_Text>فوری اسکین مکمل ہو گئی۔ Microsoft Defender کو کوئی خطرہ نہیں ملا۔</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>فوری اسکین مکمل ہو گئی۔ Microsoft Defender کو خطرات ملے ہیں اور وہ انہیں آپ کی کمپنی کی ترتیب کے مطابق سنبھالتا ہے۔ تفصیلات کے لیے Windows سکیورٹی کھولیں۔</Defender_Scan_Threats_Text>
 		<Health_Check_Button>ٹھیک ہے</Health_Check_Button>
@@ -366,6 +371,13 @@ SelfX کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائس لاگ
 		<Health_BitLocker>BitLocker</Health_BitLocker>
 		<Health_PendingReboot>زیر التوا ری بوٹ</Health_PendingReboot>
 		<Health_Updates>انسٹال کرنے کے لیے اپ ڈیٹس</Health_Updates>
+		<Health_SearchIndex>Windows سرچ</Health_SearchIndex>
+		<Health_SearchIndex_Normal>Windows سرچ معمول کے مطابق کام کر رہی ہے۔</Health_SearchIndex_Normal>
+		<Health_SearchIndex_Busy>سرچ اس وقت اپنا انڈیکس بنا رہی ہے۔</Health_SearchIndex_Busy>
+		<Health_SearchIndex_High>Windows سرچ غیر معمولی طور پر زیادہ میموری استعمال کر رہی ہے ({0} GB)۔ اس سے OneDrive فولڈرز میں ایکسپلورر سست ہو سکتا ہے۔</Health_SearchIndex_High>
+		<Health_SearchIndex_NotRunning>Windows سرچ اس وقت چل نہیں رہی۔</Health_SearchIndex_NotRunning>
+		<Health_SearchIndex_Unreadable>میں ابھی Windows سرچ کی جانچ نہیں کر سکا۔</Health_SearchIndex_Unreadable>
+		<Health_SearchIndex_Invalid>Windows سرچ کی جانچ کی سیٹنگز درست نہیں ہیں۔ براہِ کرم سپورٹ سے رابطہ کریں۔</Health_SearchIndex_Invalid>
 		<Health_Service>سروس</Health_Service>
 		<Health_Custom>حسب ضرورت جانچ</Health_Custom>
 		<Health_Collection>حالت جمع کرنا</Health_Collection>

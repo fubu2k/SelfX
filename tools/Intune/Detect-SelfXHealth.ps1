@@ -44,7 +44,7 @@ $script:SelfXDetectMaxCacheBytes = 60000
 $script:SelfXDetectMaxApps = 20
 $script:SelfXDetectTrustedOwners = @('S-1-5-18', 'S-1-5-32-544')
 # The check types of HealthStatus.ps1 in a fixed order; other types follow sorted by name.
-$script:SelfXDetectTypes = @('Collection', 'IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'Service', 'Custom')
+$script:SelfXDetectTypes = @('Collection', 'IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Custom')
 $script:SelfXDetectStatus = @('OK', 'Unknown', 'Pending', 'Error')
 
 function Get-SelfXDetectProductType {

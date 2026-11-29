@@ -51,6 +51,11 @@
 		<Health_FreeSpace_Done>Liberar espacio ha terminado. Espacio libre en {0}: {1} GB antes, {2} GB ahora.</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>Liberar espacio ha terminado, pero no todos los pasos funcionaron. Espacio libre en {0}: {1} GB antes, {2} GB ahora. Si el problema continúa, contacte con el soporte de TI.</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams estaba abierto, por eso se conservó su caché. Cierre Teams y vuelva a ejecutar Liberar espacio para ganar más espacio.</Health_FreeSpace_TeamsSkipped>
+		<Health_FixBlocked_IndexBusy>La búsqueda está creando su índice en este momento. Lo comprobaré de nuevo más tarde.</Health_FixBlocked_IndexBusy>
+		<Health_FixBlocked_OnBattery>Conecte el dispositivo a la corriente. La reconstrucción tarda un rato y necesita alimentación.</Health_FixBlocked_OnBattery>
+		<Health_FixBlocked_Cooldown>Reconstruí la búsqueda hace muy poco. Espere hasta las {0}.</Health_FixBlocked_Cooldown>
+		<Health_FixBlocked_LowDisk>Queda muy poco espacio libre en la unidad. Libere primero algo de espacio.</Health_FixBlocked_LowDisk>
+		<Health_FixBlocked_Unavailable>Esta reparación no está disponible en su dispositivo en este momento.</Health_FixBlocked_Unavailable>
 		<Defender_Scan_Clean_Text>El análisis rápido ha finalizado. Microsoft Defender no ha encontrado amenazas.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>El análisis rápido ha finalizado. Microsoft Defender ha encontrado amenazas y las trata según lo establecido por su empresa. Abra Seguridad de Windows para ver los detalles.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>OK</Health_Check_Button>
@@ -368,6 +373,13 @@ Descripción del problema:</Report_Mail_Body>
 		<Health_BitLocker>BitLocker</Health_BitLocker>
 		<Health_PendingReboot>Reinicio pendiente</Health_PendingReboot>
 		<Health_Updates>Actualizaciones por instalar</Health_Updates>
+		<Health_SearchIndex>Búsqueda de Windows</Health_SearchIndex>
+		<Health_SearchIndex_Normal>La búsqueda de Windows funciona con normalidad.</Health_SearchIndex_Normal>
+		<Health_SearchIndex_Busy>La búsqueda está creando su índice en este momento.</Health_SearchIndex_Busy>
+		<Health_SearchIndex_High>La búsqueda de Windows usa una cantidad de memoria inusualmente alta ({0} GB). Esto puede ralentizar el Explorador en las carpetas de OneDrive.</Health_SearchIndex_High>
+		<Health_SearchIndex_NotRunning>La búsqueda de Windows no se está ejecutando en este momento.</Health_SearchIndex_NotRunning>
+		<Health_SearchIndex_Unreadable>No he podido comprobar la búsqueda de Windows ahora mismo.</Health_SearchIndex_Unreadable>
+		<Health_SearchIndex_Invalid>La configuración de la comprobación de la búsqueda de Windows no es válida. Póngase en contacto con el soporte.</Health_SearchIndex_Invalid>
 		<Health_Service>Servicio</Health_Service>
 		<Health_Custom>Comprobación personalizada</Health_Custom>
 		<Health_Collection>Consulta de estado</Health_Collection>

@@ -89,7 +89,7 @@ wenden Sie sich an das Support-Team.
 
 Der Bereich **Gerätestatus** zeigt eine Karte für jede Prüfung. Dazu gehören zum Beispiel die
 Verwaltung durch das Unternehmen, Microsoft Defender, die Compliance, Apps, der Speicherplatz,
-BitLocker, ein ausstehender Neustart und Updates. Probleme stehen oben.
+BitLocker, ein ausstehender Neustart, Updates und die Windows-Suche. Probleme stehen oben.
 
 | Farbe | Bedeutung |
 |---|---|
@@ -122,6 +122,9 @@ Prüfung. Die Zeile unter dem Titel zeigt, wann zuletzt geprüft wurde.
 - **Pfeil** auf einer Karte: Prüft nur diesen Status erneut. Oben: prüft alles erneut.
 - **Alle Probleme beheben**: Führt alle möglichen Reparaturen nacheinander aus. Speichern Sie
   vorher Ihre Arbeit.
+- Ein **Beheben**-Knopf, der grau ist und einen Hinweis darunter hat, ist im Moment nicht benutzbar, zum
+  Beispiel weil das Gerät im Akkubetrieb läuft oder die Suche ihren Index noch aufbaut. Der Hinweis sagt,
+  warum und was zu tun ist. Eine solche Reparatur gehört nie zu **Alle Probleme beheben**.
 
 **Beispiele:**
 

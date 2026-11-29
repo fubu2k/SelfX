@@ -82,7 +82,7 @@ with a shield and the device status are not available. Restart your computer or 
 ## Device status
 
 The **Device status** area shows one card for each check. These include company management, Microsoft
-Defender, compliance, apps, disk space, BitLocker, a pending restart and updates. Problems are at the top.
+Defender, compliance, apps, disk space, BitLocker, a pending restart, updates and Windows search. Problems are at the top.
 
 | Color | Meaning |
 |---|---|
@@ -112,6 +112,7 @@ under the title shows when the last check ran.
   restart the device or free up disk space).
 - **Arrow** on a card: checks only this status again. At the top: checks everything again.
 - **Fix all problems**: runs all possible repairs one after another. Save your work first.
+- A **Fix** button that is grey with a note below cannot be used right now, for example because the device runs on battery or the search is still building its index. The note says why and what to do. Such a repair is never part of **Fix all problems**.
 
 **Examples:**
 

@@ -51,6 +51,11 @@
 		<Health_FreeSpace_Done>آزادسازی فضا تمام شد. فضای آزاد روی {0}: قبلاً {1} گیگابایت، اکنون {2} گیگابایت.</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>آزادسازی فضا تمام شد، اما همهٔ مراحل موفق نبودند. فضای آزاد روی {0}: قبلاً {1} گیگابایت، اکنون {2} گیگابایت. اگر مشکل ادامه داشت، با پشتیبانی فناوری اطلاعات تماس بگیرید.</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams باز بود، بنابراین حافظهٔ پنهان آن حفظ شد. Teams را ببندید و آزادسازی فضا را دوباره اجرا کنید تا فضای بیشتری آزاد شود.</Health_FreeSpace_TeamsSkipped>
+		<Health_FixBlocked_IndexBusy>جستجو در حال حاضر نمایه‌ی خود را می‌سازد. بعداً دوباره بررسی می‌کنم.</Health_FixBlocked_IndexBusy>
+		<Health_FixBlocked_OnBattery>دستگاه خود را به برق وصل کنید. بازسازی کمی طول می‌کشد و به برق نیاز دارد.</Health_FixBlocked_OnBattery>
+		<Health_FixBlocked_Cooldown>من جستجو را فقط چند وقت پیش بازسازی کردم. تا {0} صبر کنید.</Health_FixBlocked_Cooldown>
+		<Health_FixBlocked_LowDisk>فضای خالی درایو شما بسیار کم است. ابتدا کمی فضا آزاد کنید.</Health_FixBlocked_LowDisk>
+		<Health_FixBlocked_Unavailable>این تعمیر در حال حاضر روی دستگاه شما در دسترس نیست.</Health_FixBlocked_Unavailable>
 		<Defender_Scan_Clean_Text>اسکن سریع به پایان رسید. Microsoft Defender تهدیدی پیدا نکرد.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>اسکن سریع به پایان رسید. Microsoft Defender تهدیدهایی پیدا کرد و طبق تنظیمات شرکت شما با آن‌ها برخورد می‌کند. برای جزئیات «امنیت ویندوز» را باز کنید.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>تأیید</Health_Check_Button>
@@ -368,6 +373,13 @@
 		<Health_BitLocker>BitLocker</Health_BitLocker>
 		<Health_PendingReboot>راه‌اندازی مجدد در انتظار</Health_PendingReboot>
 		<Health_Updates>به‌روزرسانی‌های در انتظار نصب</Health_Updates>
+		<Health_SearchIndex>جستجوی Windows</Health_SearchIndex>
+		<Health_SearchIndex_Normal>جستجوی Windows به‌طور عادی کار می‌کند.</Health_SearchIndex_Normal>
+		<Health_SearchIndex_Busy>جستجو در حال حاضر نمایه‌ی خود را می‌سازد.</Health_SearchIndex_Busy>
+		<Health_SearchIndex_High>جستجوی Windows به‌طور غیرعادی حافظه‌ی زیادی مصرف می‌کند ({0} GB). این می‌تواند File Explorer را در پوشه‌های OneDrive کند کند.</Health_SearchIndex_High>
+		<Health_SearchIndex_NotRunning>جستجوی Windows در حال حاضر اجرا نمی‌شود.</Health_SearchIndex_NotRunning>
+		<Health_SearchIndex_Unreadable>همین حالا نتوانستم جستجوی Windows را بررسی کنم.</Health_SearchIndex_Unreadable>
+		<Health_SearchIndex_Invalid>تنظیمات بررسی جستجوی Windows معتبر نیستند. با پشتیبانی تماس بگیرید.</Health_SearchIndex_Invalid>
 		<Health_Service>سرویس</Health_Service>
 		<Health_Custom>بررسی سفارشی</Health_Custom>
 		<Health_Collection>گردآوری وضعیت</Health_Collection>
