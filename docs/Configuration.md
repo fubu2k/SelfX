@@ -8,7 +8,7 @@ administrators. You do not need programming skills. The installation itself is d
 
 ![Device status page in the new design](images/selfx-device-status-dark.png)
 
-*The device status in SelfX 3.0. The interface has a light and a dark design.*
+*The device status in SelfX Service 3.0. The interface has a light and a dark design.*
 
 ## Contents
 
@@ -67,7 +67,7 @@ and changing the settings does not change the version.
 |---|---|---|
 | `Tool_Language` | `de` | Default language. `Auto` takes the display language of Windows. You can also write `en`, `fr-CH` or `zh-Hans`. |
 | `Show_Language_Setting` | `True` | Users can choose the language. `False`: always `Tool_Language`. |
-| `Tool_Name` | SelfX | Name in the title bar. |
+| `Tool_Name` | SelfX Service | Name in the title bar. |
 | `TerminalServer_Health` | `Off` | Only on Windows Server (mode `TerminalServer`, see [Terminal server](#terminal-server-windows-server)): who gets the device status. `Off`: nobody. `AdminOnly`: only administrators who started SelfX with elevated rights. Any other value counts as `Off`. |
 | `Tool_Theme` | `Auto` | Default color scheme: `Auto` (follows Windows), `Dark` or `Light`. |
 | `Show_Theme_Button` | `True` | Users can choose the design themselves. |
@@ -85,7 +85,8 @@ and changing the settings does not change the version.
 | `Show_SystemInfo_Intune_Actions` | `True` | Show the tools (Intune, Company Portal, remote support, logs) on the *System information* page. |
 | `SystemInfo_Internet_Test_Host`, `SystemInfo_Internet_Test_Port` | `www.msftconnecttest.com`, `80` | Target of the "Internet reachable" check on the *System information* page. |
 | `Ticket_Subject_Tag` | `SelfX` | Marker at the start of the subject of a ticket e-mail. Letters, digits, `.`, `_`, `-` and at most 20 characters, otherwise `SelfX`. |
-| `Shortcut_Desktop`, `Shortcut_StartMenu`, `Shortcut_Name` | — | Shortcuts that the installation creates for all users. |
+| `Shortcut_Desktop`, `Shortcut_StartMenu` | — | Shortcuts that the installation creates for all users. |
+| `Shortcut_Name` | SelfX Service | Name of these shortcuts. An update removes the shortcut of the old default name (a plain shortcut to SelfX.exe of the install folder); a name that you set yourself is never touched. A pinned icon of the old shortcut must be pinned again. |
 | `Log_Retention_Days` | `90` | How long logs are kept (1 to 3650 days). |
 | `EventLog_CallerSid` | `False` | `True`: the Windows event log SelfX names the SID of the user who started an action as SYSTEM (events 4010 to 4012). Any other value: no SID. See [Logs and retention](#logs-and-retention). |
 | `Service_FileCheck` | `Enforce` | `Enforce`: the service starts nothing if files do not match. `Audit`: the service only reports it. See the [installation guide](Installation.md#the-file-lists-selfxcodejson-and-selfxconfigjson). |

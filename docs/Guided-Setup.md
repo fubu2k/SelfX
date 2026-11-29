@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](de/Assistent.md)
 
-The wizard `tools\New-SelfXPackage.ps1` walks you through the SelfX settings with questions and builds
+The wizard `tools\New-SelfXPackage.ps1` walks you through the SelfX Service settings with questions and builds
 the Intune package from your answers. Every question shows a **recommendation**. At the end it
 explains briefly what to do in Intune. It runs on the build machine in Windows PowerShell 5.1 and
 PowerShell 7 and needs no network access. It asks for a password only when you sign with a PFX file (see

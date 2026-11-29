@@ -1,6 +1,6 @@
 # Überwachung
 
-SelfX prüft den Gerätestatus auf jedem Gerät (siehe [Gerätestatus](Configuration.md#gerätestatus)). Zwei
+SelfX Service prüft den Gerätestatus auf jedem Gerät (siehe [Gerätestatus](Configuration.md#gerätestatus)). Zwei
 optionale Wege zeigen diesen Status zentral. Beide lesen nur, was der SelfX-Dienst ohnehin auf dem Gerät schreibt.
 SelfX selbst sendet nichts und bleibt vollständig offline.
 

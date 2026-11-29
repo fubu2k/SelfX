@@ -1,4 +1,4 @@
-# Code signing certificate for SelfX
+# Code signing certificate for SelfX Service
 
 **English** | [Deutsch](de/Zertifikat.md)
 

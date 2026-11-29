@@ -366,7 +366,8 @@ the [changelog](../CHANGELOG.en.md).
 ## Uninstall
 
 `Uninstall.ps1` removes the service, `%ProgramFiles%\SelfX` (with `App` and `Config`, and also an
-installation in the old layout of 3.0.x), the shortcuts, the entry under Apps
+installation in the old layout of 3.0.x), the shortcuts (the configured name, *SelfX Service* and the old
+default name; only plain shortcut files that point to `SelfX.exe` of the install folder), the entry under Apps
 & features, the autostart of the status icon, the status cache and the reports. Open SelfX
 windows and status icons are closed first. If another program keeps a file open, the uninstaller
 tries again for up to 90 seconds.
@@ -723,7 +724,10 @@ code 1 and the existing installation stays unchanged. Then:
 4. It registers and starts the service `SelfXService` (LocalSystem, automatic start, restart
    after a failure) and limits its rights.
 5. It creates shortcuts on the public desktop and in the Start menu and an entry under Apps &
-   features.
+   features (name: *SelfX Service*). On an update it removes the shortcut of the old default name
+   (the product name with the suffix *(Self fix)*) in these two places, but only a plain shortcut file that points to
+   `SelfX.exe` of the install folder. A pinned icon of the old shortcut (taskbar, Start menu) is gone with
+   it: pin the new one again (hint for administrators).
 6. If `Show_Tray_Icon` = `True` (default), it creates the autostart `SelfXTray`. As SYSTEM the
    installer starts the status icon in every active user session with the normal rights of the
    user. With a manual installation it appears at the next sign-in.

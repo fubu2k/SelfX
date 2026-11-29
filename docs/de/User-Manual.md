@@ -1,4 +1,4 @@
-# SelfX Benutzerhandbuch
+# SelfX Service Benutzerhandbuch
 
 [English](../User-Manual.md) | **Deutsch**
 
