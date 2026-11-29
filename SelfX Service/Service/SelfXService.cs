@@ -53,7 +53,10 @@ Description:
     the background state without running anything, so the GUI and the tray icon show the
     status immediately.
     Starts non-interactive PowerShell 7 (pwsh.exe) with the service identity and captures
-    bounded output in ProgramData\SelfX\Logs by default, rotating SelfXService.log.
+    bounded output in ProgramData\SelfX\Logs by default, rotating SelfXService.log. The output of an action is
+    written below its end line, one cleaned and indented line per output line, so it cannot look like an entry of
+    its own. After PowerShell has ended, the service waits at most OutputDrainTimeoutMs for the rest of the output
+    (a process started by the script may hold the inherited handles) and then frees the run slot.
     Once a day (also while the background checks are disabled) the log housekeeping deletes
     *.log and *.old files in that folder that are older than Log_Retention_Days of
     Tool_Config.xml (1-3650, default 90). Subfolders such as Logs\Users are never cleaned by
@@ -164,6 +167,12 @@ Notes:
     3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (on-premises AI interface) is a configuration file; no new request
     3.1.0    2026-11-29  fubu2k               Inventory type SearchIndex (row Windows search of the device status)
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: Assist_Config.xml is no configuration file any more
+    3.1.0    2026-11-29  fubu2k               D1: the output of a script reaches SelfXService.log complete (up to MaxOutputLength) and line by line;
+                                              every line is cleaned and indented on its own (MaxOutputLineLength), cut output is marked, the JSON of
+                                              a successful health run is not copied. Text from a request stays one line of at most 600 characters.
+                                              S2: after PowerShell has ended the service waits at most OutputDrainTimeoutMs for the end of the
+                                              redirected output (a process started by the script can keep it open); then it stops reading, logs it,
+                                              uses the output collected so far and returns the exit code, so the run slot is freed
 */
 
 using System;
@@ -201,6 +210,12 @@ namespace SelfX
         const int MaxTimeoutSeconds = 7200;
         const int MaxRequestLength = 512;
         const int MaxOutputLength = 20000;
+        // D1: one line of script output in the log is cut at this length (an error record of PowerShell fits well).
+        const int MaxOutputLineLength = 1000;
+        // S2: after PowerShell has ended, how long the service waits for the end of the redirected output. A process started by
+        // the script inherits the write handles and can keep them open long after PowerShell is gone; without a limit the run
+        // slot would stay taken until it ends.
+        const int OutputDrainTimeoutMs = 10000;
         const int MaxCacheLength = 60000;
         const int HealthTimeoutSeconds = 240;
         const long MaxLogBytes = 5 * 1024 * 1024;
@@ -2799,18 +2814,33 @@ namespace SelfX
             StringBuilder output = new StringBuilder();
             bool outputOverflow = false;
             object outputLock = new object();
-            DataReceivedEventHandler collect = delegate(object sender, DataReceivedEventArgs e)
+            // S2: each redirected stream sends a null line when it is closed (all write handles, also inherited ones, are gone).
+            // Both nulls set streamsClosed; after readingStopped nothing is added or signalled any more.
+            bool outputClosed = false;
+            bool errorClosed = false;
+            bool readingStopped = false;
+            ManualResetEventSlim streamsClosed = new ManualResetEventSlim(false);
+            Action<string, bool> collectLine = delegate(string data, bool isError)
             {
-                if (e.Data == null) return;
                 lock (outputLock)
                 {
-                    if (output.Length + e.Data.Length + Environment.NewLine.Length <= MaxOutputLength)
+                    if (readingStopped) return;
+                    if (data == null)
                     {
-                        output.AppendLine(e.Data);
+                        if (isError) errorClosed = true; else outputClosed = true;
+                        if (outputClosed && errorClosed) streamsClosed.Set();
+                        return;
+                    }
+                    if (output.Length + data.Length + Environment.NewLine.Length <= MaxOutputLength)
+                    {
+                        output.AppendLine(data);
                     }
                     else { outputOverflow = true; }
                 }
             };
+            DataReceivedEventHandler collectOutput = delegate(object sender, DataReceivedEventArgs e) { collectLine(e.Data, false); };
+            DataReceivedEventHandler collectError = delegate(object sender, DataReceivedEventArgs e) { collectLine(e.Data, true); };
+            bool outputStillOpen = false;
 
             if (!background)
             {
@@ -2829,8 +2859,8 @@ namespace SelfX
             using (Process process = new Process())
             {
                 process.StartInfo = startInfo;
-                process.OutputDataReceived += collect;
-                process.ErrorDataReceived += collect;
+                process.OutputDataReceived += collectOutput;
+                process.ErrorDataReceived += collectError;
                 try
                 {
                     process.Start();
@@ -2863,14 +2893,27 @@ namespace SelfX
                 }
                 else
                 {
-                    // Finish asynchronous output callbacks before reading the captured output.
-                    process.WaitForExit();
+                    // Finish the asynchronous output callbacks before the captured output is read. WaitForExit() without a limit
+                    // would wait for the end of both streams, which a process started by the script can delay without end (S2).
+                    // The null line of each stream is its last callback, so streamsClosed means all output has been handled.
+                    if (!streamsClosed.Wait(OutputDrainTimeoutMs))
+                    {
+                        outputStillOpen = true;
+                        try { process.CancelOutputRead(); } catch (InvalidOperationException) { }
+                        try { process.CancelErrorRead(); } catch (InvalidOperationException) { }
+                    }
                     result = "DONE " + process.ExitCode;
                 }
+                // Late callbacks (after a timeout or a stopped read) change nothing any more.
+                lock (outputLock) { readingStopped = true; }
                 if (background)
                 {
                     backgroundProcessId = 0;
                 }
+            }
+            if (outputStillOpen)
+            {
+                Log("Output of '" + scriptName + "' is still open " + (OutputDrainTimeoutMs / 1000) + " s after PowerShell ended (a process started by the script may hold it); reading stopped, the output collected until then is used and the exit code is the result.");
             }
 
             string text;
@@ -2908,8 +2951,17 @@ namespace SelfX
                 Log("Background health check: " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s.");
                 return result;
             }
-            Log("End '" + scriptName + "' requested by " + user + ": " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s." +
-                (text.Length > 0 ? Environment.NewLine + "    " + text.Replace(Environment.NewLine, Environment.NewLine + "    ") : ""));
+            // D1: the output follows the end line, one cleaned and indented line per output line. The JSON of a successful health run is
+            // the answer and the status cache; it is not copied into the log.
+            string endLine = "End '" + scriptName + "' requested by " + user + ": " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s.";
+            if (health && result == "DONE 0" && !outputOverflow)
+            {
+                Log(endLine + (text.Length > 0 ? " Status data: " + text.Length + " characters." : ""));
+            }
+            else
+            {
+                LogWithOutput(endLine, text, outputOverflow);
+            }
             if (health && result == "DONE 0")
             {
                 if (outputOverflow) return "ERROR Health response exceeds size limit";
@@ -3390,14 +3442,22 @@ namespace SelfX
         /// </summary>
         static string CleanLogText(string text)
         {
+            return CleanLogText(text, MaxLogMessageLength);
+        }
+
+        /// <summary>
+        /// Clean text for one log line and cut it at maxLength characters (then "..." is added).
+        /// </summary>
+        static string CleanLogText(string text, int maxLength)
+        {
             if (text == null)
             {
                 return "";
             }
-            StringBuilder clean = new StringBuilder(Math.Min(text.Length, MaxLogMessageLength + 3));
+            StringBuilder clean = new StringBuilder(Math.Min(text.Length, maxLength + 3));
             foreach (char c in text)
             {
-                if (clean.Length >= MaxLogMessageLength)
+                if (clean.Length >= maxLength)
                 {
                     clean.Append("...");
                     break;
@@ -3917,11 +3977,41 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Append a timestamped entry with serialized size-based log rotation.
+        /// Log one timestamped line: the text is cleaned and cut at MaxLogMessageLength (text from requests, user names, errors).
         /// </summary>
         void Log(string message)
         {
-            message = CleanLogText(message);
+            WriteLogEntry(CleanLogText(message));
+        }
+
+        /// <summary>
+        /// D1: log one line (cleaned, at most MaxLogMessageLength) and below it the output of a script. Every output line is cleaned on
+        /// its own (control characters, U+2028, U+2029 and U+0085 become '?'), cut at MaxOutputLineLength and indented by four spaces,
+        /// so no output can start a line that looks like an entry with a time stamp. Empty lines are left out; cut output is marked.
+        /// </summary>
+        void LogWithOutput(string message, string output, bool outputCut)
+        {
+            StringBuilder entry = new StringBuilder(CleanLogText(message));
+            if (!string.IsNullOrEmpty(output))
+            {
+                foreach (string line in output.Split(new string[] { "\r\n", "\n", "\r" }, StringSplitOptions.None))
+                {
+                    if (line.Trim().Length == 0) continue;
+                    entry.Append(Environment.NewLine).Append("    ").Append(CleanLogText(line, MaxOutputLineLength));
+                }
+            }
+            if (outputCut)
+            {
+                entry.Append(Environment.NewLine).Append("    [output cut at ").Append(MaxOutputLength).Append(" characters]");
+            }
+            WriteLogEntry(entry.ToString());
+        }
+
+        /// <summary>
+        /// Append a timestamped entry (already cleaned by the caller) with serialized size-based log rotation.
+        /// </summary>
+        void WriteLogEntry(string message)
+        {
             if (!dataFolderSafe) return;
             try
             {
