@@ -26,6 +26,9 @@
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- No startup hooks (DOTNET_STARTUP_HOOKS): no code of another assembly runs before Main. The window also removes the
+         variables of the runtime from the environment of the helper (Sources\AssistHelper.ps1). -->
+    <StartupHookSupport>false</StartupHookSupport>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode>true</RestoreLockedMode>
   </PropertyGroup>

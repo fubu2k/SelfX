@@ -1016,7 +1016,13 @@ self-contained wie `SelfXService.exe`, in `SelfX.Code.json` gelistet), läuft im
 nur vom SelfX-Fenster gestartet, nie vom Dienst. Das Fenster übergibt ein festes Verb (`analyze`, `outcome`, `schema`),
 nach einem Klick auf „Anmelden“ zusätzlich `--parent-window <Zahl>`, und die Nutzlast über stdin (höchstens 16 KB).
 Adresse, Host und Anmeldeart stehen in `Config\Assist_Config.xml`; das Programm liest die Datei selbst, mit denselben
-Regeln wie `Get-SelfXAssistPolicy`. Vor dem Start prüft das Fenster den SHA256 des Programms gegen `SelfX.Code.json`.
+Regeln wie `Get-SelfXAssistPolicy`. Vor dem Start prüft das Fenster den SHA256 des Programms gegen `SelfX.Code.json` und hält
+die Datei mit Lesefreigabe offen, bis das Programm beendet ist; dazwischen kann sie nicht ersetzt werden. Das Fenster entfernt die
+Variablen der .NET-Laufzeit (`DOTNET_*`, `COMPlus_*`, `CORECLR_*`) aus der Umgebung des Programms: Sie werden vor dem Programmstart
+gelesen und könnten einen Startup-Hook, einen Profiler oder eine andere Bibliothek hineinladen; stattdessen wird
+`DOTNET_EnableDiagnostics=0` gesetzt, sodass sich später kein Debugger, Profiler oder Diagnose-Port anhängen lässt. Das Programm nimmt keine Startup-Hooks
+an und beschränkt als ersten Schritt die Suche nach DLLs auf den eigenen Ordner und `System32`; eine gleichnamige Bibliothek im
+Arbeitsordner oder in einem Ordner von `PATH` wird nicht geladen.
 
 Was das Programm selbst tut:
 
