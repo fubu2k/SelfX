@@ -637,7 +637,7 @@ namespace SelfX.Assist
         internal static readonly Regex Generator = new Regex(@"^[\p{L}\p{N} ._:/()-]{1,60}\z", RegexOptions.CultureInvariant);
         // Characters that are dropped from every text of an answer: C0 and C1 controls, line and paragraph separators and the
         // direction marks (same list as the schemas in docs\schemas).
-        internal static readonly Regex Unwanted = new Regex(@"[\u0000-\u001F\u007F-\u009F؜‎‏  ‪-‮⁦-⁩]", RegexOptions.CultureInvariant);
+        internal static readonly Regex Unwanted = new Regex(@"[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]", RegexOptions.CultureInvariant);
     }
 
     internal static class AssistInputCheck
@@ -668,7 +668,7 @@ namespace SelfX.Assist
             string text;
             try { text = new UTF8Encoding(false, true).GetString(bytes); }
             catch (DecoderFallbackException) { throw Invalid("The input is not UTF-8."); }
-            if (text.Length > 0 && text[0] == '﻿') text = text.Substring(1);
+            if (text.Length > 0 && text[0] == '\uFEFF') text = text.Substring(1);
             if (text.Trim().Length == 0) return new JsonObject();
             try
             {
@@ -1731,7 +1731,7 @@ namespace SelfX.Assist
             foreach (char c in text ?? "")
             {
                 if (clean.Length >= maxLength) break;
-                if (char.IsControl(c) || c == ' ' || c == ' ' || c == '\u0085') continue;
+                if (char.IsControl(c) || c == '\u2028' || c == '\u2029' || c == '\u0085') continue;
                 clean.Append(c == '%' ? '_' : c);
             }
             string value = clean.ToString().Trim();
