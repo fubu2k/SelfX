@@ -933,18 +933,18 @@ try {
 		Assert-Equal ($svc.Calls -join ';') 'Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60' 'Search rebuild: Stop-Service WSearch -NoWait without -Force, then at most 60 s for Stopped'
 		$svc.Calls.Clear(); $svc.Hang = $true
 		$thrown = ''
-		try { Stop-SelfXSearchService } catch { $thrown = $_.Exception.GetType().Name }
+		try { Stop-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
 		Assert-Equal "$thrown|$($svc.Calls -join ';')|$(@($global:SelfXTestCalls | Where-Object { $_ -like 'Stop-Process*' }).Count)" 'TimeoutException|Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60|0' 'Search rebuild: a stop that takes too long throws, nothing is ended by force'
 		$svc.Calls.Clear(); $svc.Hang = $false
 		Start-SelfXSearchService
 		Assert-Equal ($svc.Calls -join ';') 'Start;Wait Running 60' 'Search rebuild: WSearch is started and waited for at most 60 s'
 		$svc.Calls.Clear(); $svc.Hang = $true
 		$thrown = ''
-		try { Start-SelfXSearchService } catch { $thrown = $_.Exception.GetType().Name }
+		try { Start-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
 		Assert-Equal "$thrown|$($svc.Calls -join ';')" 'TimeoutException|Start;Wait Running 60' 'Search rebuild: a start that takes too long throws'
 		$svc.Calls.Clear(); $svc.Hang = $false; $svc.StartType = 'Disabled'
 		$thrown = ''
-		try { Start-SelfXSearchService } catch { $thrown = $_.Exception.GetType().Name }
+		try { Start-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
 		Assert-Equal "$thrown|$($svc.Calls.Count)" 'InvalidOperationException|0' 'Search rebuild: a disabled WSearch is never started'
 		$script:calls.Clear()
 		$stamp = Set-SelfXSearchLastResetUtc -Time ([datetime]::new(2026, 11, 29, 21, 44, 5, [DateTimeKind]::Utc))
