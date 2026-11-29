@@ -841,7 +841,7 @@ ausgelassenen Einträge. Auf Windows 11 und auf einem Terminalserver entstehen d
 | 4002 | Warnung | Eine Anfrage oder Verbindung wurde abgelehnt (ungültig, nicht erlaubt, Begrenzung). |
 | 4003 | Warnung | PowerShell 7 ist nicht gegen Änderungen durch Nutzer geschützt; Aktionen als SYSTEM werden nicht gestartet. |
 | 4004 | Fehler | `%ProgramData%\SelfX` ist nicht geschützt (Verknüpfung oder fremder Besitzer); der Dienst schreibt dort nichts, bis ein Administrator es repariert (SelfX neu installieren). |
-| 4005 | Fehler | Installierte Skripte oder Konfigurationen stimmen nicht mit `SelfX.Code.json` und `SelfX.Config.json` überein; der Dienst startet nichts. Mit `Service_FileCheck` = `Audit` nur eine Warnung. |
+| 4005 | Fehler | Installierte Skripte oder Konfigurationen stimmen nicht mit `SelfX.Code.json` und `SelfX.Config.json` überein; der Dienst startet nichts. Mit `Service_FileCheck` = `Audit` nur eine Warnung. Auch mit eigenem Text (*The SelfX installation folder or a file in it can be changed by normal users, or its rights cannot be read ...*), wenn eine andere Identität als SYSTEM, Administratoren und TrustedInstaller den Installationsordner, `App`, `Config` oder einen Eintrag darunter ändern darf oder die Rechte sich nicht lesen lassen: dann immer ein Fehler, auch mit `Audit` und in beiden Vertrauensmodi. Das SelfX-Protokoll nennt Ordner oder Datei und die SID. |
 | 4006 | Fehler | Der Vertrauensanker `HKLM\SOFTWARE\SelfX\Trust` fehlt, ist ungültig oder kann von einer anderen Identität als SYSTEM und Administratoren geändert werden; der Dienst startet nichts. SelfX neu installieren. |
 | 4007 | Fehler | Vertrauensmodus Signatur: Ein installiertes Skript oder eine Bibliothek hat keine gültige Signatur eines erlaubten Signierers, oder ein signierter Katalog (`SelfX.Code.cat`, `SelfX.Config.cat`) fehlt oder passt nicht; der Dienst startet nichts, auch mit `Service_FileCheck` = `Audit`. Das SelfX-Protokoll nennt Datei und Grund. |
 | 4008 | Warnung | Terminalserver (Windows Server, Modus `TerminalServer`): Eine Anfrage für eine Aktion, die nicht als `TerminalServer` = `Show` eingestuft ist, wurde abgelehnt. Das SelfX-Protokoll nennt die Aktion. |
@@ -899,6 +899,14 @@ Installation ersetzt sie.
   alle gelisteten Dateien unverändert sind, dass keine Datei ohne Eintrag im Ordner liegt und
   dass keine Verknüpfung im Weg ist. Bei einer Abweichung startet er nichts und schreibt
   Ereignis 4005.
+- Vor der Dateiprüfung prüft der Dienst die Rechte der Installation: Nur SYSTEM, Administratoren
+  und TrustedInstaller dürfen den Installationsordner, `App`, `Config` und jede Datei und jeden
+  Ordner darunter ändern, und niemand sonst darf einen Ordner darüber entfernen oder übernehmen
+  (dieselbe Regel wie bei PowerShell 7). Sonst startet er nichts und schreibt Ereignis 4005 mit
+  eigenem Text, auch mit `Service_FileCheck` = `Audit` und in beiden Vertrauensmodi. Fehlt `Config`
+  kurz (Update mit dem Konfigurationspaket), startet er nichts und schreibt nur das SelfX-Protokoll.
+  `Install.ps1` setzt diese Rechte bei jeder vollständigen Installation und entfernt Regeln anderer
+  Identitäten auf dem Installationsordner, `App` und `Config`.
 - Davor liest der Dienst den Vertrauensanker, den `Install.ps1` geschrieben hat (Ereignis 4006,
   wenn er fehlt, ungültig oder nicht geschützt ist). Ein mit `-TrustedSigner` installiertes Gerät
   prüft vor jedem Start zusätzlich Signaturen: die zwei Listen gegen die signierten Kataloge, jedes
@@ -979,6 +987,8 @@ einmal auf einem Testgerät.
 | Intune erkennt ein Update nicht | `Version.txt` und `$ExpectedVersion` sind gleich geblieben, oder du hast die Kopie aus dem Repository statt `build\SelfX-Service-<Version>.Detection.ps1` hochgeladen. |
 | Defender blockiert ein SelfX-Programm (Defender-Benachrichtigung, Ereignis 1121 für die Regel `01443614-cd74-433a-b99e-2ecdc07bfc25`) | Die ASR-Regel für ausführbare Dateien hat gegen die Datei entschieden. Finde die Datei mit `tools\Get-SelfXAsrEvents.ps1` und folge [Defender ASR: Regel für ausführbare Dateien](#defender-asr-regel-für-ausführbare-dateien). |
 | SelfX startet keine Aktion | PowerShell 7.6 fehlt (Warnung im `Install.log`), oder Ereignis 4005 meldet eine abweichende Datei. Das SelfX-Protokoll nennt die Einzelheiten. |
+| SelfX startet keine Aktion, Ereignis 4005 *... can be changed by normal users ...* | Eine andere Identität als SYSTEM, Administratoren und TrustedInstaller darf den Installationsordner, `App`, `Config` oder eine Datei darin ändern, oft eine Regel, die andere Software, ein Skript oder eine Richtlinie später ergänzt hat. Das SelfX-Protokoll (`The installation is not protected: ...`) nennt Ordner oder Datei und die SID. Installiere das vollständige Paket neu (das Konfigurationspaket allein ändert die Rechte nicht): `Install.ps1` setzt die Rechte von Installationsordner, `App` und `Config` neu und entfernt die anderen Regeln. Kommt das Ereignis wieder, suche, was die Regel setzt. Prüfen mit `icacls "%ProgramFiles%\SelfX"`. |
+| SelfX startet kurz keine Aktion, SelfX-Protokoll `The installation is incomplete ...` | `Config` fehlte beim Start, meist während das Konfigurationspaket den Ordner tauscht. Es wird kein Ereignis geschrieben; der nächste Start funktioniert. Bleibt es so, installiere das vollständige Paket. |
 | SelfX startet keine Aktion, Ereignis 4006 | Der Vertrauensanker `HKLM\SOFTWARE\SelfX\Trust` fehlt (Installation eines früheren Builds), wurde geändert, oder seine Rechte erlauben anderen Identitäten als SYSTEM und Administratoren eine Änderung. Paket neu installieren; `Install.ps1` schreibt den Anker mit den richtigen Rechten. |
 | SelfX startet keine Aktion, Ereignis 4007 | Gerät mit `-TrustedSigner` installiert: Das SelfX-Protokoll (`SelfXService.log`) nennt Datei und Grund. `UntrustedRoot` oder `Chaining`: Die Zertifikatskette des Signierers ist auf dem Gerät nicht (mehr) vertrauenswürdig. `Expired`: Das Zertifikat ist abgelaufen und die Signatur hat keinen Zeitstempel. `Revoked`: Das Zertifikat wurde gesperrt. `SignerNotAllowed`: Der Signierer steht nicht in `Signers` des Ankers (mit dem neuen Fingerabdruck in `-TrustedSigner` neu installieren). `NoSignature`, `BadDigest`, `NotInCatalogOrCatalogUnsigned`: Eine Datei wurde geändert oder ist nicht signiert; Paket neu installieren. |
 
