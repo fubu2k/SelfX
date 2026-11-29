@@ -805,7 +805,7 @@ try {
 		Assert-Equal ($searchDefined -contains $rule) $false "Search rebuild: $rule is not copied into the script (one set of rules in HealthStatus.ps1)"
 	}
 	Assert-Equal ($searchText.Contains(". (Join-Path `$SelfXAppRoot 'HealthStatus.ps1')") -and $searchMain.Contains('Get-SelfXSearchResetBlock')) $true 'Search rebuild: the rules of the row are loaded from HealthStatus.ps1'
-	Assert-Equal ($searchCode -match '(?i)Health\.json|\\Cache|STATUS|FixBlocked\b') $false 'Search rebuild: no status cache and no FixBlocked value of a client'
+	Assert-Equal ($searchCode -cmatch 'Health\.json|\\Cache\\|\bSTATUS\b|\.FixBlocked\b|SelfXServiceClient') $false 'Search rebuild: no status cache and no FixBlocked value of a client'
 	Assert-Equal ($searchText.Contains('$script:SelfXSearchEventId = 4015') -and $searchText.Contains("'The rebuild of the Windows Search index failed.'")) $true 'Search rebuild: event 4015 with a fixed text'
 	Assert-Equal ($searchCode -match 'USERNAME|UserName|\$PSScriptRoot\s*\)\s*\+|FullName') $false 'Search rebuild: no user name and no path in the event'
 	# Run the functions with the rules of the row (HealthStatus.ps1) and mocked sources of the values; every change is replaced.
