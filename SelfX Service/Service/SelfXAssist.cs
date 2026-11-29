@@ -183,6 +183,11 @@ namespace SelfX.Assist
         // Same limits and lists as AssistPolicy.ps1.
         internal const int MaxFileBytes = 65536;
         internal const int MaxElementLength = 2000;
+        internal const int MaxDisplayNameLength = 40;
+        internal const int MaxAllowedHosts = 5;
+        internal const int MaxAuthWays = 2;
+        internal const int MaxPinnedCas = 10;
+        internal const int MaxIdentifiedFields = 20;
         internal const string SchemaVersion = "1";
         internal static readonly string[] KnownElements =
         {
@@ -366,13 +371,13 @@ namespace SelfX.Assist
                 if (!enabled) return Off("Disabled", warnings);
 
                 string displayName = GetValue(table, "Assist_DisplayName", "KI-Hilfe (intern)");
-                if (displayName.Length < 1 || displayName.Length > 40 || ControlChars.IsMatch(displayName)) Stop("DisplayName");
+                if (displayName.Length < 1 || displayName.Length > MaxDisplayNameLength || ControlChars.IsMatch(displayName)) Stop("DisplayName");
 
                 string urlText = GetValue(table, "Assist_Url", "");
                 string? urlHost = GetUrlHost(urlText);
                 if (urlHost == null) Stop("Url");
 
-                string[] allowed = GetList(GetValue(table, "Assist_AllowedHosts", ""), 5, "AllowedHosts").Select(item => item.ToLowerInvariant()).ToArray();
+                string[] allowed = GetList(GetValue(table, "Assist_AllowedHosts", ""), MaxAllowedHosts, "AllowedHosts").Select(item => item.ToLowerInvariant()).ToArray();
                 if (allowed.Length < 1) Stop("AllowedHosts");
                 foreach (string entry in allowed) { if (!IsHostName(entry)) Stop("AllowedHosts"); }
                 if (!allowed.Contains(urlHost, StringComparer.Ordinal)) Stop("AllowedHosts");
@@ -380,7 +385,7 @@ namespace SelfX.Assist
                 bool privateOnly = ToBool(GetValue(table, "Assist_RequirePrivateNetwork", "True"), "RequirePrivateNetwork");
                 if (!privateOnly) warnings.Add("Assist_Config.xml: Assist_RequirePrivateNetwork is False: public addresses are allowed. Only for a test.");
 
-                string[] authItems = GetList(GetValue(table, "Assist_Auth", "EntraId,Kerberos"), 2, "Auth");
+                string[] authItems = GetList(GetValue(table, "Assist_Auth", "EntraId,Kerberos"), MaxAuthWays, "Auth");
                 if (authItems.Length < 1) Stop("Auth");
                 List<string> auth = new List<string>();
                 foreach (string item in authItems)
@@ -409,7 +414,7 @@ namespace SelfX.Assist
                     if (!allowed.Contains(kerberosName.Substring(5).ToLowerInvariant(), StringComparer.Ordinal)) Stop("KerberosTargetName");
                 }
 
-                string[] pins = GetList(GetValue(table, "Assist_PinnedCaThumbprints", ""), 10, "PinnedCaThumbprints");
+                string[] pins = GetList(GetValue(table, "Assist_PinnedCaThumbprints", ""), MaxPinnedCas, "PinnedCaThumbprints");
                 foreach (string pin in pins) { if (!PinPattern.IsMatch(pin)) Stop("PinnedCaThumbprints"); }
 
                 string dataMode = GetValue(table, "Assist_DataMode", "Pseudonymized");
@@ -417,7 +422,7 @@ namespace SelfX.Assist
                 else if (string.Equals(dataMode, "Identified", StringComparison.OrdinalIgnoreCase)) dataMode = "Identified";
                 else Stop("DataMode");
                 List<string> fields = new List<string>();
-                foreach (string item in GetList(GetValue(table, "Assist_IdentifiedFields", "ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId"), 20, "IdentifiedFields"))
+                foreach (string item in GetList(GetValue(table, "Assist_IdentifiedFields", "ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId"), MaxIdentifiedFields, "IdentifiedFields"))
                 {
                     string[] canonical = IdentifiedFieldNames.Where(name => string.Equals(name, item, StringComparison.OrdinalIgnoreCase)).ToArray();
                     if (canonical.Length != 1) Stop("IdentifiedFields");
@@ -645,6 +650,9 @@ namespace SelfX.Assist
     internal static class AssistInputCheck
     {
         internal const int MaxInputBytes = 16 * 1024;
+        internal const int MaxOfferedActions = 100;
+        internal const int MaxFollowUpAnswers = 3;
+        internal const int MaxExecutedActions = 3;
         internal static readonly string[] DeviceBlocks = { "windows", "uptimeDays", "disks", "health", "security", "network", "apps", "updates" };
         internal static readonly string[] RequiredBlocks = { "schemaVersion", "requestId", "client", "dataMode", "identity", "problem", "history", "catalog" };
         static readonly string[] AnalyzeKeys = { "schemaVersion", "requestId", "client", "dataMode", "identity", "problem", "device", "history", "catalog", "followUp" };
@@ -728,7 +736,7 @@ namespace SelfX.Assist
                 OnlyKeys(device, DeviceBlocks, "device");
             }
             if (arguments["problem"] is not JsonObject || arguments["history"] is not JsonObject || arguments["client"] is not JsonObject) throw Invalid("A block has the wrong type.");
-            if (arguments["catalog"] is not JsonObject catalog || catalog["offeredActionIds"] is not JsonArray offered || offered.Count > 100) throw Invalid("catalog.offeredActionIds is invalid.");
+            if (arguments["catalog"] is not JsonObject catalog || catalog["offeredActionIds"] is not JsonArray offered || offered.Count > MaxOfferedActions) throw Invalid("catalog.offeredActionIds is invalid.");
             AssistInput input = new AssistInput { Arguments = arguments, RequestId = requestId, DataMode = dataMode };
             foreach (JsonNode? item in offered)
             {
@@ -763,7 +771,7 @@ namespace SelfX.Assist
             OnlyKeys(followUp, new[] { "analysisId", "answers" }, "followUp");
             string? analysisId = GetString(followUp, "analysisId");
             if (analysisId == null || !string.Equals(analysisId, previousId, StringComparison.OrdinalIgnoreCase)) throw Invalid("followUp.analysisId is not the one of the first answer.");
-            if (followUp["answers"] is not JsonArray answers || answers.Count < 1 || answers.Count > 3) throw Invalid("followUp.answers is invalid.");
+            if (followUp["answers"] is not JsonArray answers || answers.Count < 1 || answers.Count > MaxFollowUpAnswers) throw Invalid("followUp.answers is invalid.");
             HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (JsonNode? item in answers)
             {
@@ -788,7 +796,7 @@ namespace SelfX.Assist
             if (analysisId == null || !AssistPatterns.Guid.IsMatch(analysisId)) throw Invalid("analysisId is invalid.");
             if (!(arguments["helped"] is JsonValue h && h.TryGetValue(out bool _))) throw Invalid("helped is not a boolean.");
             if (!(arguments["escalatedToTicket"] is JsonValue e && e.TryGetValue(out bool _))) throw Invalid("escalatedToTicket is not a boolean.");
-            if (arguments["executedActions"] is not JsonArray actions || actions.Count > 3) throw Invalid("executedActions is invalid.");
+            if (arguments["executedActions"] is not JsonArray actions || actions.Count > MaxExecutedActions) throw Invalid("executedActions is invalid.");
             foreach (JsonNode? item in actions)
             {
                 if (item is not JsonObject action) throw Invalid("An executed action is not an object.");
@@ -941,6 +949,21 @@ namespace SelfX.Assist
     internal static class AssistResponseCheck
     {
         internal const int MaxOutputBytes = 32 * 1024;
+        // Limits of the answer schema (docs\schemas).
+        internal const int MaxSummaryLength = 600;
+        internal const int MaxSteps = 5;
+        internal const int MaxStepLength = 200;
+        internal const int MaxSuggestions = 3;
+        internal const int MaxReasonLength = 200;
+        internal const int MaxQuestions = 3;
+        internal const int MaxQuestionTextLength = 150;
+        internal const int MinAnswersPerQuestion = 2;
+        internal const int MaxAnswersPerQuestion = 4;
+        internal const int MaxAnswerTextLength = 40;
+        internal const int MaxSources = 5;
+        internal const int MaxSourceTitleLength = 120;
+        internal const int MaxGeneratorServiceLength = 40;
+        internal const int MaxGeneratorModelLength = 60;
         static readonly string[] AnswerSources = { "KnowledgeBase", "Web", "Mixed", "Model" };
         static readonly string[] Confidences = { "Low", "Medium", "High" };
 
@@ -989,22 +1012,22 @@ namespace SelfX.Assist
         internal static List<AssistQuestion> CheckQuestions(JsonElement element)
         {
             List<AssistQuestion> questions = new List<AssistQuestion>();
-            if (element.ValueKind != JsonValueKind.Array || element.GetArrayLength() > 3) return questions;
+            if (element.ValueKind != JsonValueKind.Array || element.GetArrayLength() > MaxQuestions) return questions;
             foreach (JsonElement item in element.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object) continue;
                 if (!TryString(item, "id", out string id) || !AssistPatterns.QuestionId.IsMatch(id)) continue;
                 if (questions.Any(q => q.Id == id)) continue;
-                if (!TryExactText(item, "text", 150, out string text)) continue;
+                if (!TryExactText(item, "text", MaxQuestionTextLength, out string text)) continue;
                 if (!item.TryGetProperty("answers", out JsonElement answers) || answers.ValueKind != JsonValueKind.Array) continue;
                 int count = answers.GetArrayLength();
-                if (count < 2 || count > 4) continue;
+                if (count < MinAnswersPerQuestion || count > MaxAnswersPerQuestion) continue;
                 AssistQuestion question = new AssistQuestion { Id = id, Text = text };
                 bool valid = true;
                 foreach (JsonElement answer in answers.EnumerateArray())
                 {
                     if (answer.ValueKind != JsonValueKind.Object || !TryString(answer, "id", out string answerId) || !AssistPatterns.QuestionId.IsMatch(answerId)
-                        || question.Answers.Any(a => a.Id == answerId) || !TryExactText(answer, "text", 40, out string answerText)) { valid = false; break; }
+                        || question.Answers.Any(a => a.Id == answerId) || !TryExactText(answer, "text", MaxAnswerTextLength, out string answerText)) { valid = false; break; }
                     question.Answers.Add((answerId, answerText));
                 }
                 if (valid) questions.Add(question);
@@ -1037,7 +1060,7 @@ namespace SelfX.Assist
             JsonObject? generator = null;
             if (content.TryGetProperty("generator", out JsonElement gen) && gen.ValueKind == JsonValueKind.Object
                 && TryString(gen, "service", out string service) && TryString(gen, "model", out string model)
-                && service.Length <= 40 && model.Length <= 60 && AssistPatterns.Generator.IsMatch(service) && AssistPatterns.Generator.IsMatch(model))
+                && service.Length <= MaxGeneratorServiceLength && model.Length <= MaxGeneratorModelLength && AssistPatterns.Generator.IsMatch(service) && AssistPatterns.Generator.IsMatch(model))
             {
                 generator = new JsonObject { ["service"] = service, ["model"] = model };
                 facts.GeneratorService = service;
@@ -1049,9 +1072,9 @@ namespace SelfX.Assist
             {
                 foreach (JsonElement step in stepList.EnumerateArray())
                 {
-                    if (steps.Count >= 5) break;
+                    if (steps.Count >= MaxSteps) break;
                     if (step.ValueKind != JsonValueKind.String) continue;
-                    string text = Clean(step.GetString() ?? "", 200);
+                    string text = Clean(step.GetString() ?? "", MaxStepLength);
                     if (text.Length > 0) steps.Add(text);
                 }
             }
@@ -1062,14 +1085,14 @@ namespace SelfX.Assist
                 HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
                 foreach (JsonElement action in actions.EnumerateArray())
                 {
-                    if (suggestions.Count >= 3) break;
+                    if (suggestions.Count >= MaxSuggestions) break;
                     if (action.ValueKind != JsonValueKind.Object || !TryString(action, "actionId", out string id) || !AssistPatterns.ActionId.IsMatch(id)) continue;
                     // Only IDs that this request offered (the window checks them again against its own catalogue).
                     if (!input.OfferedActionIds.Contains(id) || !seen.Add(id)) continue;
                     JsonObject entry = new JsonObject { ["actionId"] = id };
                     if (TryString(action, "reason", out string reason))
                     {
-                        string text = Clean(reason, 200);
+                        string text = Clean(reason, MaxReasonLength);
                         if (text.Length > 0) entry["reason"] = text;
                     }
                     suggestions.Add(entry);
@@ -1088,12 +1111,12 @@ namespace SelfX.Assist
             }
 
             JsonArray sources = new JsonArray();
-            if (content.TryGetProperty("sources", out JsonElement sourceList) && sourceList.ValueKind == JsonValueKind.Array && sourceList.GetArrayLength() <= 5)
+            if (content.TryGetProperty("sources", out JsonElement sourceList) && sourceList.ValueKind == JsonValueKind.Array && sourceList.GetArrayLength() <= MaxSources)
             {
                 foreach (JsonElement item in sourceList.EnumerateArray())
                 {
                     if (item.ValueKind != JsonValueKind.Object || !TryString(item, "kind", out string kind) || !TryString(item, "reference", out string reference)) continue;
-                    if (!TryExactText(item, "title", 120, out string title)) continue;
+                    if (!TryExactText(item, "title", MaxSourceTitleLength, out string title)) continue;
                     bool valid = kind switch
                     {
                         "KnowledgeBase" or "Document" => AssistPatterns.Reference.IsMatch(reference),
@@ -1109,7 +1132,7 @@ namespace SelfX.Assist
 
             result["answerSource"] = answerSource;
             if (generator != null) result["generator"] = generator;
-            result["summary"] = Clean(summaryText, 600);
+            result["summary"] = Clean(summaryText, MaxSummaryLength);
             result["steps"] = steps;
             result["suggestedActions"] = suggestions;
             result["followUpQuestions"] = questions;
@@ -1137,6 +1160,13 @@ namespace SelfX.Assist
 
     internal static class OnPremNetworkGuard
     {
+        // Connections are not kept longer than this, so a changed DNS answer is checked again on the next connection.
+        internal static readonly TimeSpan ConnectionLifetime = TimeSpan.FromMinutes(2);
+        // In kilobytes (unit of SocketsHttpHandler.MaxResponseHeadersLength).
+        internal const int MaxResponseHeadersKilobytes = 64;
+        // The connect timeout is never longer than this, also with a long Assist_TimeoutSeconds.
+        internal const int MaxConnectTimeoutSeconds = 30;
+
         /// <summary>Private (RFC 1918, RFC 4193); loopback, link-local and everything else are not allowed.</summary>
         internal static bool IsPermittedAddress(IPAddress address)
         {
@@ -1182,8 +1212,8 @@ namespace SelfX.Assist
                 PreAuthenticate = false,
                 UseCookies = false,
                 ConnectTimeout = connectTimeout,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-                MaxResponseHeadersLength = 64,
+                PooledConnectionLifetime = ConnectionLifetime,
+                MaxResponseHeadersLength = MaxResponseHeadersKilobytes,
                 AutomaticDecompression = DecompressionMethods.None,
             };
             handler.SslOptions = new SslClientAuthenticationOptions
@@ -1277,6 +1307,12 @@ namespace SelfX.Assist
             if (status == 429) { response.Dispose(); throw new AssistThrottledException(); }
             if (status >= 300 && status < 400) { response.Dispose(); throw new AssistNetworkPolicyException("The gateway answered with a redirect."); }
             return response;
+        }
+
+        /// <summary>The statuses this handler turns into an exit code of their own: 429 (exit 50) and every redirect (exit 21).</summary>
+        internal static bool IsRefusedStatus(int status)
+        {
+            return status == 429 || (status >= 300 && status < 400);
         }
     }
 
@@ -1443,6 +1479,10 @@ namespace SelfX.Assist
                 // No switch to another way and no second attempt (concept 8.6.3); a gateway that offers only NTLM ends here too.
                 throw new AssistAuthenticationException("The assistance gateway refused the Kerberos ticket.");
             }
+            // Throttling (429) and redirects carry no server token (gateway contract): they are passed on unchanged, so that
+            // HostGuardHandler, which runs outside this handler, ends the run with exit 50 or 21 instead of a sign-in error.
+            // Nothing of such a response reaches the window.
+            if (HostGuardHandler.IsRefusedStatus((int)response.StatusCode)) return response;
             if (!TryGetServerToken(response, out byte[]? serverToken) || KerberosTokens.LooksLikeNtlm(serverToken))
             {
                 response.Dispose();
@@ -1578,6 +1618,9 @@ namespace SelfX.Assist
 
     internal static class AssistThrottle
     {
+        // Assist_MaxRequestsPerHour counts the requests of this window.
+        internal const long WindowSeconds = 3600;
+
         /// <summary>
         /// One more analysis in the last hour allowed? Invalid stored data counts as "limit reached" for this call (a changed file never
         /// gives more requests than a correct one) and is replaced. Times in the future count until they have passed.
@@ -1592,7 +1635,7 @@ namespace SelfX.Assist
                 try { store.Write(new List<long>()); } catch (Exception) { }
                 return false;
             }
-            List<long> recent = times.Where(t => t > nowSeconds - 3600).OrderBy(t => t).ToList();
+            List<long> recent = times.Where(t => t > nowSeconds - WindowSeconds).OrderBy(t => t).ToList();
             if (recent.Count >= maxPerHour) return false;
             recent.Add(nowSeconds);
             // A store that cannot be written does not block the request (the gateway throttles too).
@@ -1908,7 +1951,7 @@ namespace SelfX.Assist
             builder.RemoveAllLoggers();
             builder.SetHandlerLifetime(System.Threading.Timeout.InfiniteTimeSpan);
             builder.ConfigurePrimaryHttpMessageHandler(() => environment.PrimaryHandlerForTest
-                ?? OnPremNetworkGuard.CreateHandler(settings, TimeSpan.FromSeconds(Math.Min(settings.TimeoutSeconds, 30)), environment.Resolver));
+                ?? OnPremNetworkGuard.CreateHandler(settings, TimeSpan.FromSeconds(Math.Min(settings.TimeoutSeconds, OnPremNetworkGuard.MaxConnectTimeoutSeconds)), environment.Resolver));
             builder.AddHttpMessageHandler(() => new HostGuardHandler(settings));
             if (way == "Kerberos") builder.AddHttpMessageHandler(() => new KerberosOnlyHandler(settings.KerberosTargetName, environment.KerberosFactory));
             builder.AddHttpMessageHandler(() => new ResponseLimitHandler());

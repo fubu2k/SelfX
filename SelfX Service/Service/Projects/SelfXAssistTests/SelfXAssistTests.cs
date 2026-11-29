@@ -651,6 +651,30 @@ namespace SelfX.Assist.Tests
             inner.Respond = (r, b) => new HttpResponseMessage((HttpStatusCode)429);
             Check(Send("https://assist.contoso.example/mcp") == AssistExit.Throttled, "host guard: 429 = exit 50");
 
+            // The order of BuildServices with Kerberos: host guard outside, Kerberos inside. 429 and redirects carry no server
+            // token, so the Kerberos handler passes them on and the host guard gives exit 50 or 21, not exit 30.
+            RecordingHandler kerberosInner = new RecordingHandler();
+            HttpClient chain = new HttpClient(new HostGuardHandler(settings)
+            {
+                InnerHandler = new KerberosOnlyHandler("HTTP/assist.contoso.example", name => new FakeKerberos()) { InnerHandler = kerberosInner },
+            });
+            AssistExit SendChain()
+            {
+                try { chain.GetAsync("https://assist.contoso.example/mcp").GetAwaiter().GetResult(); return AssistExit.Success; }
+                catch (Exception ex) { return AssistRunner.MapException(ex, out _); }
+            }
+            kerberosInner.Respond = (r, b) => { var m = new HttpResponseMessage((HttpStatusCode)429); m.Headers.TryAddWithoutValidation("Retry-After", "60"); return m; };
+            Check(SendChain() == AssistExit.Throttled, "host guard + kerberos: 429 without server token = exit 50");
+            kerberosInner.Respond = (r, b) => { var m = new HttpResponseMessage(HttpStatusCode.Found); m.Headers.Location = new Uri("https://evil.example/"); return m; };
+            Check(SendChain() == AssistExit.NetworkPolicy, "host guard + kerberos: redirect without server token = exit 21");
+            kerberosInner.Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.OK);
+            Check(SendChain() == AssistExit.AuthFailed, "host guard + kerberos: 200 without server token stays exit 30");
+            kerberosInner.Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.Unauthorized);
+            Check(SendChain() == AssistExit.AuthFailed, "host guard + kerberos: 401 stays exit 30");
+            Check(kerberosInner.Requests.Count == 4, "host guard + kerberos: one request per call, no second attempt");
+            Check(HostGuardHandler.IsRefusedStatus(429) && HostGuardHandler.IsRefusedStatus(300) && HostGuardHandler.IsRefusedStatus(399)
+                && !HostGuardHandler.IsRefusedStatus(200) && !HostGuardHandler.IsRefusedStatus(401) && !HostGuardHandler.IsRefusedStatus(400), "host guard: refused statuses");
+
             // Response limit.
             RecordingHandler big = new RecordingHandler { Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[300 * 1024]) } };
             HttpClient limited = new HttpClient(new ResponseLimitHandler { InnerHandler = big });
