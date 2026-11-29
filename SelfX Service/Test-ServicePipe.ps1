@@ -73,6 +73,7 @@
     3.1.0    2026-11-28  fubu2k               When="NotOK" in the service (status rows, cache age, broken cache, administrators, catalog actions, two
                                               remediations of one script) and HEALTH from a status cache of the last 60 seconds.
     3.1.0    2026-11-29  fubu2k               Assist_Config.xml is no longer a configuration file (on-premises AI interface removed).
+    3.1.0    2026-11-29  fubu2k               Measurement 2f: five settings files (Assist_Config.xml removed).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -902,7 +903,7 @@ if ($anchorMethod -and $signedMethod -and $pinnedType -and $cacheType -and $trus
 			$watch.Restart()
 			for ($i = 0; $i -lt $warmRuns; $i++) { $result = Test-SignedLayout $signersA $cache }
 			$warm = $watch.Elapsed.TotalMilliseconds / $warmRuns
-			Assert-True ($result.Ok -and ((Get-CacheCount 'Misses') -eq ($projectScripts.Count + 2 + 6))) "Measurement: only the first run asks Windows ($(Get-CacheCount 'Misses') checks for $($projectScripts.Count) scripts, 2 lists and 6 settings files)"
+			Assert-True ($result.Ok -and ((Get-CacheCount 'Misses') -eq ($projectScripts.Count + 2 + 5))) "Measurement: only the first run asks Windows ($(Get-CacheCount 'Misses') checks for $($projectScripts.Count) scripts, 2 lists and 5 settings files)"
 			Remove-Item -LiteralPath (Join-Path $signedApp 'SelfX.Code.cat'), (Join-Path $signedConfig 'SelfX.Config.cat') -Force
 			$arguments = [object[]]@([string]$signedApp, [string]$signedConfig, $null)
 			$watch.Restart()
