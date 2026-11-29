@@ -3442,13 +3442,13 @@ namespace SelfX
         /// </summary>
         static string CleanLogText(string text)
         {
-            return CleanLogText(text, MaxLogMessageLength);
+            return CleanLogLine(text, MaxLogMessageLength);
         }
 
         /// <summary>
         /// Clean text for one log line and cut it at maxLength characters (then "..." is added).
         /// </summary>
-        static string CleanLogText(string text, int maxLength)
+        static string CleanLogLine(string text, int maxLength)
         {
             if (text == null)
             {
@@ -3997,7 +3997,7 @@ namespace SelfX
                 foreach (string line in output.Split(new string[] { "\r\n", "\n", "\r" }, StringSplitOptions.None))
                 {
                     if (line.Trim().Length == 0) continue;
-                    entry.Append(Environment.NewLine).Append("    ").Append(CleanLogText(line, MaxOutputLineLength));
+                    entry.Append(Environment.NewLine).Append("    ").Append(CleanLogLine(line, MaxOutputLineLength));
                 }
             }
             if (outputCut)
