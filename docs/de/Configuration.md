@@ -474,7 +474,7 @@ Ein ungültiger Wert ergibt *Unbekannt* („Die Einstellungen ... sind ungültig
 | Status | Wann |
 |---|---|
 | **In Ordnung** | Der Katalog ist im Leerlauf oder ohne kürzliche Reparatur beschäftigt, und der Speicher liegt unter dem Grenzwert. |
-| **Bald erledigen** | Der Katalog baut seinen Index auf (Zustand 1 bis 5) und der Speicher ist hoch, oder die letzte Reparatur durch SelfX liegt innerhalb von `CooldownHours` und der Katalog ist noch nicht im Leerlauf. SelfX wartet ab. |
+| **Bald erledigen** | Der Katalog baut seinen Index auf (Zustand 1 bis 5) und der Speicher ist hoch, oder die letzte Reparatur durch SelfX liegt innerhalb von `CooldownHours` und der Katalog wird noch neu aufgebaut (Zustand 2 oder 3). SelfX wartet ab. |
 | **Fehler** | Der Katalog ist im Leerlauf und der Speicher liegt auf oder über dem Grenzwert. |
 | **Unbekannt** | Der Dienst läuft nicht, Zustand oder Speicher sind nicht lesbar, die Bibliothek fehlt oder die Einstellungen sind ungültig. |
 
@@ -499,8 +499,8 @@ SHA256, Katalog im Leerlauf, Netzbetrieb, Wartezeit vorbei, genug freier Platz. 
 prüft der Dienst (`OtherSessions="Block"`). Ist alles erfüllt, schreibt das Skript zuerst `LastResetUtc`, ruft dann
 `ISearchCatalogManager::Reset` für `SystemIndex` auf (höchstens 60 Sekunden) und startet danach `WSearch` neu:
 `Stop-Service -NoWait` und höchstens 60 Sekunden bis *Beendet*, ein Start und höchstens 60 Sekunden bis *Wird
-ausgeführt*. Es beendet den Prozess nie hart und startet nie einen deaktivierten Dienst. SelfX löscht keine Datei
-des Index. Danach steht die Zeile auf *Bald erledigen*, bis der Katalog wieder im Leerlauf ist; die Suche in
+ausgeführt* (hat Windows `WSearch` inzwischen selbst gestartet, wartet es nur). Es beendet den Prozess nie hart und startet nie einen deaktivierten Dienst. SelfX löscht keine Datei
+des Index. Danach steht die Zeile auf *Bald erledigen*, solange der Katalog neu aufgebaut wird; die Suche in
 Startmenü, Explorer und Outlook ist für Minuten bis Stunden unvollständig. Ereignis 10024 der Windows-Suche
 (Filterhost) ist in dieser Zeit normal.
 

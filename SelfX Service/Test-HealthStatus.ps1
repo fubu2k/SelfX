@@ -36,7 +36,7 @@
                                            Agent (Get-SelfXWuaRebootTitles, IUpdate.RebootRequired); the real readers run against mocked COM
                                            objects (criteria, offline search, result codes, BrowseOnly, RebootRequired).
         3.1.0  2026-11-29  fubu2k          Row SearchIndex: Pending (IndexBusy) while the catalog is busy after a rebuild by SelfX (valid LastResetUtc
-                                           inside the cooldown), OK without it; shipped repair SelfX_Search_ResetIndex.ps1 is active (attributes).
+                                           inside the cooldown, only states 2 and 3), OK without it; shipped repair SelfX_Search_ResetIndex.ps1 is active (attributes).
     #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1487,8 +1487,12 @@ try {
     $script:sLast = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddMinutes(-10) }
     $row = (Get-SearchRow)[0]
     Assert-Equal "$($row.Status)/$($row.Reason)/$($row.FixBlockedHint)" 'Pending/Busy/IndexBusy' 'SearchIndex: after a rebuild a busy catalog is Pending (IndexBusy)'
-    $script:sCatalog.Status = 0
-    Assert-Equal (Get-SearchRow)[0].Status OK 'SearchIndex: after a rebuild an idle catalog is OK again'
+    $script:sCatalog.Status = 2
+    Assert-Equal (Get-SearchRow)[0].Status Pending 'SearchIndex: after a rebuild a recovering catalog is Pending'
+    foreach ($status in 0, 1, 4, 5) {
+        $script:sCatalog.Status = $status
+        Assert-Equal (Get-SearchRow)[0].Status OK "SearchIndex: after a rebuild catalog status $status with a normal memory is OK (only 2 and 3 count as rebuild)"
+    }
     $script:sCatalog.Status = 3
     $script:sLast = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-73) }
     Assert-Equal (Get-SearchRow)[0].Status OK 'SearchIndex: a rebuild older than the cooldown makes no Pending'

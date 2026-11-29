@@ -44,8 +44,8 @@
     3.1.0  2026-11-29  fubu2k          Windows Update orchestrator (SelfXWinRT.dll) removed: updates that are installed and only wait for the
                                        restart come from the Windows Update Agent (IUpdate.RebootRequired, offline search); rows Updates and
                                        PendingReboot no longer load a library
-    3.1.0  2026-11-29  fubu2k          Row SearchIndex: while the catalog is not idle after a rebuild by SelfX (valid LastResetUtc inside the
-                                       cooldown), the row is Pending (IndexBusy) also with low memory
+    3.1.0  2026-11-29  fubu2k          Row SearchIndex: while the catalog is rebuilt after a rebuild by SelfX (state 2 or 3, valid LastResetUtc
+                                       inside the cooldown), the row is Pending (IndexBusy) also with low memory
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -634,9 +634,10 @@ function Get-SelfXSearchIndexHealth {
         # A failed call or the state SHUTTING_DOWN (6) is not a measurement.
         if ($catalog.Hresult -ne 0 -or $catalog.Status -lt 0 -or $catalog.Status -gt 5) { return (New-SelfXSearchIndexResult Unknown Unreadable $unreadable) }
         if (-not $high) {
-            # Right after a rebuild by SelfX the memory is low but the catalog is still being built: Pending until it is idle again
-            # (only with a valid LastResetUtc inside the cooldown, so there is no Pending without a reason).
-            if ($catalog.Status -ne 0 -and (Test-SelfXSearchRecentReset -CooldownHours $settings.CooldownHours)) {
+            # Right after a rebuild by SelfX the memory is low but the catalog is still being rebuilt: Pending while it recovers or
+            # crawls everything (2 RECOVERING, 3 FULL_CRAWL), only with a valid LastResetUtc inside the cooldown. Pauses and the normal
+            # incremental work of the indexer (1, 4, 5) stay OK, so the row does not turn yellow for days.
+            if ($catalog.Status -in @(2, 3) -and (Test-SelfXSearchRecentReset -CooldownHours $settings.CooldownHours)) {
                 return (New-SelfXSearchIndexResult Pending Busy 'Windows Search is building its index at the moment.' $gigabytes 'IndexBusy')
             }
             return (New-SelfXSearchIndexResult OK Normal 'Windows Search works normally.')

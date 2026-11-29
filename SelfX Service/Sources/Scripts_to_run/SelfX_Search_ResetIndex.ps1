@@ -33,7 +33,7 @@
          Stop-Service -NoWait with the fixed name, then a wait of at most 60 s for Stopped; ServiceController.Start() and a wait
          of at most 60 s for Running (Start-Service has no time limit). No -Force (a service that depends on WSearch is not
          stopped; the stop then fails), never a hard end of the process, no taskkill, no sc.exe, no net.exe, never a start of
-         a disabled service. A stop or start that fails or takes too long is exit 22 (the search runs again after a restart of
+         a disabled service. When Windows has started WSearch itself in the meantime, the script only waits for Running. A stop or start that fails or takes too long is exit 22 (the search runs again after a restart of
          the device).
     Logs to ProgramData\SelfX\Logs (SelfXLog.ps1): the requirement that stopped it, Private Bytes before and after, whether the
     process ID of SearchIndexer.exe is new (log only), the HRESULT. Event 4015 in the log SelfX for exit 20 (after the timestamp
@@ -55,6 +55,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (own check of every requirement, timestamp before the call, reset,
                                               time-limited restart of WSearch without a hard end, event 4015)
+    3.1.0    2026-11-29  fubu2k               Start only a stopped WSearch; a start by Windows between stop and start is no error
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -154,10 +155,18 @@ function Stop-SelfXSearchService {
 
 function Start-SelfXSearchService {
 	# Starts WSearch again and waits at most SelfXSearchStartSeconds for Running. A service that is disabled now is not started
-	# (throws). ServiceController.Start() because Start-Service has no time limit.
+	# (throws). ServiceController.Start() because Start-Service has no time limit. Windows can start WSearch itself after the stop
+	# (a program that uses the Search API): then the script does not start it again, it only waits for Running.
 	$service = Get-Service -Name $script:SelfXSearchServiceName -ErrorAction Stop
 	if ("$($service.StartType)" -eq 'Disabled') { throw [InvalidOperationException]::new('WSearch is disabled.') }
-	$service.Start()
+	if ("$($service.Status)" -eq 'Stopped') {
+		try { $service.Start() }
+		catch {
+			$service.Refresh()
+			if ("$($service.Status)" -eq 'Stopped') { throw }
+			Write-SelfXLog "WSearch was started by Windows in the meantime ($($service.Status))."
+		}
+	} else { Write-SelfXLog "WSearch was started by Windows in the meantime ($($service.Status))." }
 	$service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Running, [TimeSpan]::FromSeconds($script:SelfXSearchStartSeconds))
 }
 

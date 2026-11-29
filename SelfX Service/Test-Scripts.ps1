@@ -919,13 +919,17 @@ try {
 	& {
 		foreach ($def in @($searchAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Stop-SelfXSearchService', 'Start-SelfXSearchService', 'Set-SelfXSearchLastResetUtc') }, $false))) { . ([scriptblock]::Create($def.Extent.Text)) }
 		$script:SelfXSearchServiceName = 'WSearch'; $script:SelfXSearchStopSeconds = 60; $script:SelfXSearchStartSeconds = 60
-		$global:SearchService = @{ StartType = 'Automatic'; Hang = $false; Calls = (New-Object System.Collections.Generic.List[string]) }
+		$global:SearchService = @{ StartType = 'Automatic'; Status = 'Stopped'; RefreshStatus = 'Stopped'; StartThrows = $false; Hang = $false; Calls = (New-Object System.Collections.Generic.List[string]) }
+		function Write-SelfXLog { param($Message, $Level) }
+		# Every exception in the chain (a method of a mock wraps what it throws).
+		function Get-ExceptionTypes($Record) { $e = $Record.Exception; $names = @(); while ($e) { $names += $e.GetType().Name; $e = $e.InnerException }; return $names }
 		function Stop-Service { param([string]$Name, [switch]$NoWait, [switch]$Force, $ErrorAction) $global:SearchService.Calls.Add("Stop-Service $Name NoWait=$NoWait Force=$Force") }
 		function Get-Service {
 			param([string]$Name, $ErrorAction)
-			$service = [pscustomobject]@{ Name = $Name; StartType = $global:SearchService.StartType }
+			$service = [pscustomobject]@{ Name = $Name; StartType = $global:SearchService.StartType; Status = $global:SearchService.Status }
 			$service | Add-Member ScriptMethod WaitForStatus { param($Status, $Timeout) $global:SearchService.Calls.Add("Wait $Status $([int]$Timeout.TotalSeconds)"); if ($global:SearchService.Hang) { throw [System.ServiceProcess.TimeoutException]::new('Time out has expired.') } }
-			$service | Add-Member ScriptMethod Start { $global:SearchService.Calls.Add('Start') }
+			$service | Add-Member ScriptMethod Start { $global:SearchService.Calls.Add('Start'); if ($global:SearchService.StartThrows) { throw [InvalidOperationException]::new('Cannot start service.') } }
+			$service | Add-Member ScriptMethod Refresh { $global:SearchService.Calls.Add('Refresh'); $this.Status = $global:SearchService.RefreshStatus }
 			return $service
 		}
 		$svc = $global:SearchService
@@ -933,18 +937,30 @@ try {
 		Assert-Equal ($svc.Calls -join ';') 'Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60' 'Search rebuild: Stop-Service WSearch -NoWait without -Force, then at most 60 s for Stopped'
 		$svc.Calls.Clear(); $svc.Hang = $true
 		$thrown = ''
-		try { Stop-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
-		Assert-Equal "$([bool]$thrown)|$($svc.Calls -join ';')|$(@($global:SelfXTestCalls | Where-Object { $_ -like 'Stop-Process*' }).Count)" 'True|Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60|0' 'Search rebuild: a stop that takes too long throws, nothing is ended by force'
+		try { Stop-SelfXSearchService } catch { $thrown = (Get-ExceptionTypes $_) -contains 'TimeoutException' }
+		Assert-Equal "$thrown|$($svc.Calls -join ';')|$(@($global:SelfXTestCalls | Where-Object { $_ -like 'Stop-Process*' }).Count)" 'True|Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60|0' 'Search rebuild: a stop that takes too long throws a TimeoutException, nothing is ended by force'
 		$svc.Calls.Clear(); $svc.Hang = $false
 		Start-SelfXSearchService
 		Assert-Equal ($svc.Calls -join ';') 'Start;Wait Running 60' 'Search rebuild: WSearch is started and waited for at most 60 s'
 		$svc.Calls.Clear(); $svc.Hang = $true
 		$thrown = ''
-		try { Start-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
-		Assert-Equal "$([bool]$thrown)|$($svc.Calls -join ';')" 'True|Start;Wait Running 60' 'Search rebuild: a start that takes too long throws'
+		try { Start-SelfXSearchService } catch { $thrown = (Get-ExceptionTypes $_) -contains 'TimeoutException' }
+		Assert-Equal "$thrown|$($svc.Calls -join ';')" 'True|Start;Wait Running 60' 'Search rebuild: a start that takes too long throws a TimeoutException'
+		# Windows started WSearch itself after the stop: no second start, only the wait (no false exit 22).
+		$svc.Calls.Clear(); $svc.Hang = $false; $svc.Status = 'StartPending'
+		Start-SelfXSearchService
+		Assert-Equal ($svc.Calls -join ';') 'Wait Running 60' 'Search rebuild: a WSearch that Windows already starts is not started again'
+		$svc.Calls.Clear(); $svc.Status = 'Stopped'; $svc.StartThrows = $true; $svc.RefreshStatus = 'Running'
+		Start-SelfXSearchService
+		Assert-Equal ($svc.Calls -join ';') 'Start;Refresh;Wait Running 60' 'Search rebuild: a start that fails because Windows started WSearch in the meantime is no error'
+		$svc.Calls.Clear(); $svc.RefreshStatus = 'Stopped'
+		$thrown = ''
+		try { Start-SelfXSearchService } catch { $thrown = (Get-ExceptionTypes $_) -contains 'InvalidOperationException' }
+		Assert-Equal "$thrown|$($svc.Calls -join ';')" 'True|Start;Refresh' 'Search rebuild: a start that fails while WSearch stays stopped throws (exit 22)'
+		$svc.StartThrows = $false; $svc.Status = 'Stopped'
 		$svc.Calls.Clear(); $svc.Hang = $false; $svc.StartType = 'Disabled'
 		$thrown = ''
-		try { Start-SelfXSearchService } catch { $thrown = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.GetType().Name } else { $_.Exception.GetType().Name }) }
+		try { Start-SelfXSearchService } catch { $thrown = @(Get-ExceptionTypes $_)[0] }
 		Assert-Equal "$thrown|$($svc.Calls.Count)" 'InvalidOperationException|0' 'Search rebuild: a disabled WSearch is never started'
 		$script:calls.Clear()
 		$stamp = Set-SelfXSearchLastResetUtc -Time ([datetime]::new(2026, 11, 29, 21, 44, 5, [DateTimeKind]::Utc))

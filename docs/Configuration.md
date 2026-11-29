@@ -462,7 +462,7 @@ An invalid value gives the row *Unknown* ("The settings ... are not valid") and 
 | Status | When |
 |---|---|
 | **OK** | The catalog is idle, or busy without a recent repair, and the memory is below the limit. |
-| **Pending** | The catalog is building its index (state 1 to 5) and the memory is high, or the last repair of SelfX is within `CooldownHours` and the catalog is not idle yet. SelfX waits. |
+| **Pending** | The catalog is building its index (state 1 to 5) and the memory is high, or the last repair of SelfX is within `CooldownHours` and the catalog is still being rebuilt (state 2 or 3). SelfX waits. |
 | **Error** | The catalog is idle and the memory is at or above the limit. |
 | **Unknown** | The service is not running, the state or the memory cannot be read, the library is missing, or the settings are invalid. |
 
@@ -484,9 +484,9 @@ client, `Enabled`, `WSearch` present, not disabled and running, memory at or abo
 present with the right SHA256, catalog idle, mains power, cooldown over, enough free space. Another signed-in user
 is checked by the service (`OtherSessions="Block"`). When everything is met, the script writes `LastResetUtc`
 first, then calls `ISearchCatalogManager::Reset` for `SystemIndex` (at most 60 seconds), then restarts `WSearch`:
-`Stop-Service -NoWait` and at most 60 seconds for *Stopped*, a start and at most 60 seconds for *Running*. It never
+`Stop-Service -NoWait` and at most 60 seconds for *Stopped*, a start and at most 60 seconds for *Running* (when Windows has started `WSearch` itself in the meantime, it only waits). It never
 ends the process by force and never starts a disabled service. SelfX deletes no file of the index. Afterwards the
-row is *Pending* until the catalog is idle again; the search in the Start menu, Explorer and Outlook is
+row is *Pending* while the catalog is rebuilt; the search in the Start menu, Explorer and Outlook is
 incomplete for minutes to hours. Event 10024 of Windows Search (filter host) is normal during that time.
 
 | Exit code | Meaning | Message in the window |
