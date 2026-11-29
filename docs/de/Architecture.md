@@ -78,7 +78,7 @@ Repositorys. „Installiert als“ ist der Pfad im Code-Ordner (`%ProgramFiles%\
 der Klasse Konfiguration werden mit demselben relativen Namen nach `%ProgramFiles%\SelfX\Config`
 installiert (siehe [Ordneraufbau](#ordneraufbau)).
 
-**Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (94 Dateien), `Uninstall.ps1`, die
+**Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (95 Dateien), `Uninstall.ps1`, die
 sieben Lizenztexte von `App\Licenses` (als `Licenses/<Name>`), `Bin\Audio\SelfXAudio.dll` (als
 `Audio/SelfXAudio.dll`), `Bin\Disturb\SelfXDisturb.dll` (als `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (als `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (als `Search/SelfXSearch.dll`) und die Programme `SelfXService.exe` und `SelfX.exe` aus `Bin`. Dateien
 mit dem Namen `Test-*.ps1` und der Ordner `Service\Projects` werden vor dem Verpacken aus dem

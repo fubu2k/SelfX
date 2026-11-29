@@ -74,7 +74,7 @@ folder `SelfX Service` of the repository. "Installed as" is the path in the code
 (`%ProgramFiles%\SelfX\App`); files of the class configuration are installed into
 `%ProgramFiles%\SelfX\Config` with the same relative name (see [Folder layout](#folder-layout)).
 
-**Today**, the two lists together contain: every file below `Sources` (94 files), `Uninstall.ps1`, the
+**Today**, the two lists together contain: every file below `Sources` (95 files), `Uninstall.ps1`, the
 seven licence texts of `App\Licenses` (as `Licenses/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
 `Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (as `Search/SelfXSearch.dll`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
 folder `Service\Projects` are removed from the staging folder before packaging and are not
