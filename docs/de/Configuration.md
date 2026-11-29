@@ -2,8 +2,8 @@
 
 [English](../Configuration.md) | **Deutsch**
 
-Diese Anleitung erklärt, welche Einstellungen es gibt und wo Sie sie ändern. Sie ist für
-Administratoren geschrieben. Programmierkenntnisse brauchen Sie nicht. Die Installation
+Diese Anleitung erklärt, welche Einstellungen es gibt und wo du sie änderst. Sie ist für
+Administratoren geschrieben. Programmierkenntnisse brauchst du nicht. Die Installation
 selbst steht in der [Installationsanleitung](Installation.md).
 
 ![Seite Gerätestatus im neuen Design](../images/selfx-device-status-dark.png)
@@ -34,7 +34,7 @@ selbst steht in der [Installationsanleitung](Installation.md).
 
 SelfX wird über XML-Dateien im Ordner `SelfX Service\Sources` eingestellt.
 
-- Sie ändern die Dateien **im Paket, vor der Installation**.
+- Du änderst die Dateien **im Paket, vor der Installation**.
 - Nach der Installation liegen sie in `%ProgramFiles%\SelfX\Config` (der Code liegt in
   `%ProgramFiles%\SelfX\App`). Nur Administratoren können sie dort ändern. Der Paketbau
   sortiert jede Datei aus `Sources` nach ihrer Dateiklasse in `App` oder `Config`
@@ -48,7 +48,7 @@ SelfX wird über XML-Dateien im Ordner `SelfX Service\Sources` eingestellt.
 | `Issues_List.xml` | Aktionen für die Fehlerbehebung |
 | `Health_Config.xml` | Gerätestatus: Prüfungen, Reparaturen, Hintergrundprüfung |
 | `Network_Test_Config.xml` | Verbindungstest und Netzwerk-Messungen (optional, standardmäßig aus) |
-| `Ticket_Config.xml` | Zuordnung von Tickets zu Ihren IT-Einheiten (optional) |
+| `Ticket_Config.xml` | Zuordnung von Tickets zu deinen IT-Einheiten (optional) |
 | `Languages\<Sprache>.xml` | Alle Texte, je Sprache |
 | `Texts\<Sprache>.xml` | Optional: ersetzt einzelne Texte einer mitgelieferten Sprache ([Text-Überschreibungen](#einzelne-texte-ändern-text-überschreibungen)) |
 
@@ -66,18 +66,18 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 
 | Einstellung | Standard | Was sie bewirkt |
 |---|---|---|
-| `Tool_Language` | `de` | Standardsprache. `Auto` nimmt die Anzeigesprache von Windows. Sie können auch `en`, `fr-CH` oder `zh-Hans` schreiben. |
+| `Tool_Language` | `de` | Standardsprache. `Auto` nimmt die Anzeigesprache von Windows. Du kannst auch `en`, `fr-CH` oder `zh-Hans` schreiben. |
 | `Show_Language_Setting` | `True` | Nutzer können die Sprache selbst wählen. `False`: immer `Tool_Language`. |
 | `Tool_Name` | SelfX | Name in der Titelleiste. |
 | `TerminalServer_Health` | `Off` | Nur auf Windows Server (Modus `TerminalServer`, siehe [Terminalserver](#terminalserver-windows-server)): wer den Gerätestatus bekommt. `Off`: niemand. `AdminOnly`: nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben. Jeder andere Wert gilt als `Off`. |
 | `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. |
 | `Show_Theme_Button` | `True` | Nutzer können das Design selbst wählen. |
 | `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Sie sind anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
-| `Greeting_Name` | – | Wirkt nicht mehr: Das Fenster grüßt immer mit dem neutralen Text *Willkommen.* (`Greeting_Neutral` in den Sprachdateien, in `Config\Texts` änderbar) und liest keinen Namen des Nutzers. Ein alter Wert in einer Firmendatei gilt als `Off` und schreibt eine Warnung ins Protokoll (ohne den Wert); entfernen Sie ihn. |
+| `Greeting_Name` | – | Wirkt nicht mehr: Das Fenster grüßt immer mit dem neutralen Text *Willkommen.* (`Greeting_Neutral` in den Sprachdateien, in `Config\Texts` änderbar) und liest keinen Namen des Nutzers. Ein alter Wert in einer Firmendatei gilt als `Off` und schreibt eine Warnung ins Protokoll (ohne den Wert); entferne ihn. |
 | `Default_Solution_Mode` | `Simplified` | Startansicht der Fehlerbehebung: `Simplified` (einfach) oder `Detailed` (ausführlich). |
 | `Show_Status_Page` | `True` | Seite *Gerätestatus* anzeigen. |
 | `Show_SystemInfo_Tab` | `True` | Seite *Systeminformationen* anzeigen. |
-| `Show_Support_Button` | `True` | Hilfe-Schaltfläche (?) mit Ihren Kontakten anzeigen. |
+| `Show_Support_Button` | `True` | Hilfe-Schaltfläche (?) mit deinen Kontakten anzeigen. |
 | `Show_Reboot_Warning` | `True` | Erinnerung an einen ausstehenden Neustart anzeigen. |
 | `Show_Computer_Name_MainGUI` | — | Computername im Fenster anzeigen. |
 | `Show_Computer_Name_title_bar` | `False` | Computername in der Titelleiste anzeigen. |
@@ -110,7 +110,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Provider_Name` | `Contoso IT`. Optionaler Herausgeber, im Hilfe- und Info-Fenster als *Bereitgestellt von …*. Höchstens 60 Zeichen, keine Steuerzeichen. Leer = nicht angezeigt. |
 | `Provider_Url` | `https://it.contoso.example`. Optionale Webseite des Herausgebers (Schaltfläche neben *Bereitgestellt von*). Nur `https://`; alles andere wird ignoriert. Braucht `Provider_Name`. |
 
-`Support_Mail` ist auch der Empfänger der E-Mail mit den Geräteprotokollen. Tragen Sie
+`Support_Mail` ist auch der Empfänger der E-Mail mit den Geräteprotokollen. Trage
 **ein Funktionspostfach** ein, kein persönliches. Bei eingeschaltetem Ticket schickt ein Gerät, das zu einer
 Support-Einheit gehört, die Geräteprotokolle stattdessen an die Adresse dieser Einheit (siehe
 [Hilfe-Fenster](#hilfe-fenster)).
@@ -157,7 +157,7 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 | `Link` | Nur bei `Link`: Name der Einstellung (`Link_<Name>`) in `Tool_Config.xml`. |
 | `TimeoutSeconds` | Nur bei `System`: Zeitlimit von 1 bis 7200 Sekunden, Standard 900. |
 | `OtherSessions` | Nur bei `System`: `Block` verhindert die Aktion für normale Nutzer, solange ein anderer Nutzer angemeldet ist. Eine aktive und eine getrennte Sitzung zählen beide (beim schnellen Benutzerwechsel ist die Sitzung des anderen Nutzers getrennt, seine Programme laufen weiter). Administratoren sind nicht betroffen. |
-| `TerminalServer` | Pflicht. `Show`: Die Aktion betrifft nur die eigene Sitzung oder das eigene Profil und wird auf einem Terminalserver (Windows Server) angeboten. `Hide`: Sie betrifft das ganze Gerät oder alle Nutzer und wird dort ausgeblendet. Verwenden Sie bei allen Einträgen desselben Skripts denselben Wert. |
+| `TerminalServer` | Pflicht. `Show`: Die Aktion betrifft nur die eigene Sitzung oder das eigene Profil und wird auf einem Terminalserver (Windows Server) angeboten. `Hide`: Sie betrifft das ganze Gerät oder alle Nutzer und wird dort ausgeblendet. Verwende bei allen Einträgen desselben Skripts denselben Wert. |
 | `Disruptive` | Optional. `True` kennzeichnet eine Aktion, die ein Programm schließt, die Netzwerkadapter neu startet oder das Gerät neu startet und damit eine Besprechung beenden kann. Gültig ist nur der Wert `True`. Bei allen Einträgen eines Skripts derselbe Wert (`Test-Catalog.ps1` prüft das). Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). |
 | `Post_Action` | Nur bei `System`: `MailReport` öffnet nach einem erfolgreichen Lauf eine E-Mail an den Support mit dem Bericht. |
 
@@ -183,15 +183,15 @@ Do you want to continue?</Alerte_MSG>
 - `Script` ist nur ein Dateiname (Buchstaben, Ziffern, `_`, `-`, `.`), endet auf `.ps1` und liegt
   in `Scripts_to_run`. Alles andere weist der Dienst ab.
 - Nutzer können dem Dienst keine Pfade, Argumente oder Code übergeben.
-- Jeder angemeldete Nutzer kann jede `System`-Aktion starten. Nehmen Sie deshalb nur Aktionen
+- Jeder angemeldete Nutzer kann jede `System`-Aktion starten. Nimm deshalb nur Aktionen
   auf, die für jeden Nutzer sicher sind.
 - Das Skript läuft ohne Profil, ohne Desktop und ohne Eingabeaufforderung. Exitcode `0`
   bedeutet Erfolg. Ausgaben werden protokolliert.
-- Der Dienst übergibt die Kennung des anfragenden Nutzers in `SELFX_CALLER_SID`. Nutzen Sie sie
+- Der Dienst übergibt die Kennung des anfragenden Nutzers in `SELFX_CALLER_SID`. Nutze sie
   nur, um einem Nutzer ein Ergebnis zu schicken, nie um über eine Erlaubnis zu entscheiden.
 
-**Neue Aktion anlegen:** Geben Sie ihr eine neue `Id` und ergänzen Sie die Texte in den
-Sprachdateien. Ohne Übersetzung erscheint der englische Text. Stufen Sie sie mit `TerminalServer`
+**Neue Aktion anlegen:** Gib ihr eine neue `Id` und ergänze die Texte in den
+Sprachdateien. Ohne Übersetzung erscheint der englische Text. Stufe sie mit `TerminalServer`
 ein; ohne diese Angabe schlägt `Test-Catalog.ps1` fehl.
 
 ### Terminalserver (Windows Server)
@@ -253,7 +253,7 @@ Einstufung der mitgelieferten Aktionen:
 | Teams, Word, Excel, Outlook, OneDrive (Neustart, Cache, Zurücksetzen, Add-in, AutoVervollständigen) | eigene Sitzung und eigenes Profil | `Show` |
 | Cache von Edge, Chrome und Firefox | Browser der eigenen Sitzung | `Show` |
 | Gerät langsam, Fenster zurückholen, Citrix Workspace neu starten | eigene Sitzung | `Show` |
-| Office-Lizenz zurücksetzen | eigenes Profil (vorher auf Ihrem Sitzungshost testen) | `Show` |
+| Office-Lizenz zurücksetzen | eigenes Profil (vorher auf deinem Sitzungshost testen) | `Show` |
 | Gruppenrichtlinien aktualisieren (`SelfX_Device_GpUpdate.ps1`) | nur die Richtlinien des angemeldeten Nutzers: Auf Windows Server startet das Skript `gpupdate.exe /target:user /force`, nie den Computer-Teil; auf Windows 11 `gpupdate.exe /force` | `Show` |
 | Kennwort zurücksetzen, Sicherheitsinformationen (Links) | Browser des Nutzers | `Show` |
 | Kein Ton (`SelfX_Audio_Restore.ps1`) | umgeleiteter Ton einer Remotesitzung, nicht getestet | `Hide` |
@@ -270,7 +270,7 @@ Einstufung der mitgelieferten Aktionen:
 | Passwort vergessen oder abgelaufen (`D_Account_PasswordReset`) | `Link_PasswordReset` | `https://passwordreset.microsoftonline.com/` |
 | Anmeldemethoden verwalten (`D_Account_SecurityInfo`) | `Link_SecurityInfo` | `https://mysignins.microsoft.com/security-info` |
 
-- Ersetzen Sie die Adresse, wenn Ihr Unternehmen eine eigene Seite nutzt.
+- Ersetze die Adresse, wenn dein Unternehmen eine eigene Seite nutzt.
 - Leer oder `Off` blendet die Aktion aus.
 - Eine Adresse, die nicht mit `https://` beginnt, ist ungültig. Die Aktion wird dann nicht angezeigt, und SelfX schreibt eine Warnung ins Protokoll.
 - Die Aktion läuft im Nutzerkontext, der Dienst ist nicht beteiligt. Der Nutzer bestätigt vorher im Dialog.
@@ -308,7 +308,7 @@ erscheint die Bestätigung ohne Hinweis. `Disturb_Warning` = `False` in `Tool_Co
 ### Eigene Skripte der Firma
 
 Eigene Skripte für Aktionen (`Scripts_to_run`) und eigene Prüfskripte (`HealthChecks`) sind
-Konfiguration Ihrer Firma. Sie legen sie im Paket in `Sources\Scripts_to_run` oder
+Konfiguration deiner Firma. Du legst sie im Paket in `Sources\Scripts_to_run` oder
 `Sources\HealthChecks` ab; der Paketbau trägt sie in `SelfX.Config.json` ein und installiert sie
 nach `%ProgramFiles%\SelfX\Config\Scripts_to_run` bzw. `Config\HealthChecks`.
 
@@ -317,9 +317,9 @@ nach `%ProgramFiles%\SelfX\Config\Scripts_to_run` bzw. `Config\HealthChecks`.
   auch mit `Service_FileCheck` = `Audit`. Ein Skript ohne Eintrag, ein geändertes Skript und ein
   Skript hinter einer Verknüpfung werden nicht gestartet.
 - Ein Skript des Projekts mit demselben Namen hat immer Vorrang (`App\Scripts_to_run`); ein
-  eigenes Skript kann es nicht ersetzen. Geben Sie Ihren Skripten eigene Namen (zum Beispiel mit
-  dem Kürzel Ihrer Firma).
-- Ein eigenes Skript liegt in einem anderen Ordner als die Hilfsdateien von SelfX. Laden Sie sie
+  eigenes Skript kann es nicht ersetzen. Gib deinen Skripten eigene Namen (zum Beispiel mit
+  dem Kürzel deiner Firma).
+- Ein eigenes Skript liegt in einem anderen Ordner als die Hilfsdateien von SelfX. Lade sie
   aus dem Code-Ordner:
 
   ```powershell
@@ -359,7 +359,7 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
   Netzwerk, Bericht). Ein Doppelklick kopiert einen Wert. Die letzten Werte erscheinen sofort
   und werden im Hintergrund aktualisiert. Export als TXT, HTML, CSV oder JSON.
 - **Titelleiste:** Hilfe (?), Einstellungen (Sprache, Design, Statussymbol) und Info (i).
-- **Hilfe-Dialog:** Zeigt nur die Kontakte, die Sie eingetragen haben. Fehlt ein Kontakt, bittet
+- **Hilfe-Dialog:** Zeigt nur die Kontakte, die du eingetragen hast. Fehlt ein Kontakt, bittet
   der Dialog, die IT-Abteilung zu kontaktieren.
 
 ## Fernwartung: Remote Help oder Quick Assist
@@ -372,11 +372,11 @@ im Unternehmen ein einheitlicher Standard.
   Datei (kein Link) mit gültiger Signatur von „Microsoft Corporation“ vorhanden ist. Eine
   Datei ohne gültige Signatur zählt als nicht installiert. Die Prüfung läuft beim Start des
   Fensters.
-- **Verteilung:** Remote Help ist ein Intune-Zusatz mit eigener Lizenz. Verteilen Sie es als
+- **Verteilung:** Remote Help ist ein Intune-Zusatz mit eigener Lizenz. Verteile es als
   Win32-App mit dem Installationsbefehl `remotehelpinstaller.exe /quiet acceptTerms=1`.
   Ob ein Nutzer lizenziert ist, kann SelfX nicht prüfen. Die Regel lautet: App installiert =
   Remote Help.
-- **Grenze:** SelfX steuert nur die eigene Kachel. Quick Assist selbst sperren Sie über Ihre
+- **Grenze:** SelfX steuert nur die eigene Kachel. Quick Assist selbst sperrst du über deine
   Richtlinien (zum Beispiel Intune, AppLocker oder App Control).
 - Eine Einstellung dafür gibt es nicht.
 
@@ -414,7 +414,7 @@ der Hintergrundprüfung. Mit dem Knopf für erneutes Prüfen startet sie eine ne
 | **Fehler** (rot) | Die Prüfung ist fehlgeschlagen. |
 | **Unbekannt** (grau) | Daten fehlen oder die Quelle ist nicht verfügbar. Das ist **keine** bestandene Prüfung. |
 
-Stellen Sie `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie nicht ändern.
+Stelle `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie nicht ändern.
 
 **Die Prüfungen:**
 
@@ -422,7 +422,7 @@ Stellen Sie `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können s
 |---|---|
 | IME | Läuft der Dienst `IntuneManagementExtension`? Fehlt er oder ist er gestoppt, ist das ein Fehler. |
 | Defender | Dienst, Virenschutz und Echtzeitschutz aktiv, Signaturen höchstens 7 Tage alt. Ein Drittanbieter-Virenschutz kann hier einen Fehler auslösen. |
-| Compliance | Intune bewertet Compliance in der Cloud. Mit `<Compliance Script="Check-Compliance.ps1" />` prüft SelfX die lokalen Kriterien einer typischen Richtlinie: Registrierung, BitLocker, Secure Boot, TPM, Firewall, Defender und optional eine Mindestversion von Windows. Gleichen Sie `$Require` im Skript mit Ihrer Richtlinie ab. Maßgeblich bleibt das Unternehmensportal. |
+| Compliance | Intune bewertet Compliance in der Cloud. Mit `<Compliance Script="Check-Compliance.ps1" />` prüft SelfX die lokalen Kriterien einer typischen Richtlinie: Registrierung, BitLocker, Secure Boot, TPM, Firewall, Defender und optional eine Mindestversion von Windows. Gleiche `$Require` im Skript mit deiner Richtlinie ab. Maßgeblich bleibt das Unternehmensportal. |
 | Anwendungen | Die Win32-Apps aus dem Intune-Bericht. Eine Installation mit Fehler zeigt den Fehlercode. Eine App, die noch nicht installiert ist und deren Download seit `StalledMinutes` (Standard 120) nicht weitergeht, ist ein Fehler *download stalled since ...* (hängt seit ...). Bei eigenen Prüfungen für Apps gilt: Ausgeschlossene Apps werden nicht geprüft. |
 | Datenträger | Je festes Laufwerk ein Fehler, wenn es zu 90 % belegt ist **oder** weniger als 20 GB frei sind. Beides ist einstellbar. |
 | BitLocker | Jedes Systemlaufwerk und jedes feste Datenlaufwerk muss verschlüsselt und geschützt sein. Schlüssel werden nicht erfasst. |
@@ -519,20 +519,20 @@ nichts geschrieben, solange `TerminalServer_Health` auf `Off` steht. Einzelheite
 | `Enabled` | `false` | `true`: Inventardatei schreiben. Jeder andere Wert oder ein fehlendes Element: keine Datei. |
 | `MaxSizeKB` | `1024` | Größengrenze (64 bis 10240). Eine größere Datei wird in `SelfX.Inventory.json.old` umbenannt; eine ältere `.old` wird gelöscht. |
 
-**Eigene Prüfskripte:** Legen Sie sie in `Sources\HealthChecks` ab (installiert nach
+**Eigene Prüfskripte:** Lege sie in `Sources\HealthChecks` ab (installiert nach
 `Config\HealthChecks`, siehe [Eigene Skripte](#eigene-skripte-der-firma)). Erlaubt sind nur einfache
 Dateinamen, keine Unterordner und keine Pfade. Prüfskripte dürfen **nur lesen**. Sie dürfen nie
 neu starten, abmelden, Einstellungen ändern, Eingaben abfragen oder Prozesse im Hintergrund
-starten. Prüfen und signieren Sie sie vor der Verteilung. Schreiben Sie keine Zugangsdaten
+starten. Prüfe und signiere sie vor der Verteilung. Schreibe keine Zugangsdaten
 hinein. Der Exitcode bestimmt den Status. Timeout: 1 bis 30 Sekunden je Skript.
 
 **Hinweis zu Apps:** Der Intune-Zwischenspeicher ist ein internes Detail und kein offizielles
 Inventar. Er kann veraltet sein. Eine erfolgreiche Installation beweist nicht, dass eine App
-funktioniert. Für wichtige Apps sollten Sie eigene Prüfungen anlegen.
+funktioniert. Für wichtige Apps solltest du eigene Prüfungen anlegen.
 
 ## Reparaturen
 
-Die Prüfungen lesen nur. Damit eine Zeile die Schaltfläche *Beheben* zeigt, legen Sie ein
+Die Prüfungen lesen nur. Damit eine Zeile die Schaltfläche *Beheben* zeigt, lege ein
 Reparaturskript in `Sources\Scripts_to_run` ab (ein eigenes Skript wird nach
 `Config\Scripts_to_run` installiert, siehe [Eigene Skripte](#eigene-skripte-der-firma)) und tragen
 es in `Health_Config.xml` ein:
@@ -605,7 +605,7 @@ erneut. Das Ergebnis dieser Prüfung zählt, nicht der Exitcode des Skripts.
      geändert wurde. Das ist eine Heuristik; Windows bietet keine Abfrage für „keine Installation läuft“.
 
   Am Ende zeigt SelfX den freien Platz vorher und nachher. Das kann bis zu einer Stunde dauern (DISM). Es
-  ist nie Teil von *Alle Probleme beheben*. Liegt Windows nicht auf `C:`, ändern Sie `Name` der Reparatur.
+  ist nie Teil von *Alle Probleme beheben*. Liegt Windows nicht auf `C:`, ändere `Name` der Reparatur.
   Schwellen in `Health_Config.xml`:
 
   ```xml
@@ -715,7 +715,7 @@ Es werden höchstens **12 Ziele** gelesen. Die Datei wird mit vier Zielen der Gr
 ausgeliefert: `manage.microsoft.com` (Intune), `login.microsoftonline.com` und `graph.windows.net` (Entra-ID-
 Anmeldung und -Verzeichnis) sowie `enterpriseregistration.windows.net` (Geräteregistrierung). Quelle ist der
 Microsoft-Learn-Artikel *Network endpoints for Microsoft Intune* (geprüft am 27.11.2026); Microsoft ändert die
-Liste von Zeit zu Zeit, vergleichen Sie sie, bevor Sie sich darauf verlassen. Die Gruppe schalten Sie mit
+Liste von Zeit zu Zeit, vergleiche sie, bevor du dich darauf verlässt. Die Gruppe schaltest du mit
 `Microsoft="False"` ab.
 
 **Wie der Satz gewählt wird:** Der Router antwortet nicht und das Internet ist nicht erreichbar: *WLAN oder
@@ -725,8 +725,8 @@ erreichbar: *VPN prüfen* (`Kind="Vpn"`) oder *Netzwerkverbindung am Standort pr
 Firewalls verwerfen Ping: Ein Gateway, das nicht antwortet, während das Internet funktioniert, wird **nicht** als
 „Router ausgefallen“ gemeldet. Der Test *Internet erreichbar* der Systeminformationen zählt als ein Internet-Ziel.
 
-**Ziele wählen:** Sie bestimmen, was gemessen wird. Ein **Firmenname** zeigt, ob VPN oder Standort funktionieren.
-Nehmen Sie nur Adressen, die Ihre Organisation betreibt oder die Microsoft dokumentiert. Benutzer können Ziele
+**Ziele wählen:** Du bestimmst, was gemessen wird. Ein **Firmenname** zeigt, ob VPN oder Standort funktionieren.
+Nimm nur Adressen, die deine Organisation betreibt oder die Microsoft dokumentiert. Benutzer können Ziele
 weder hinzufügen noch ändern.
 
 **Sicherheit:** Die Ziele stammen nur aus der Datei, die nur Administratoren ändern können. `Host`, `Port`,
@@ -786,27 +786,27 @@ Empfänger steht im Dialog. Der Nutzer kann ihn nicht ändern.
   [Hilfe-Fenster](#hilfe-fenster) der Geräte dieser Einheit. Ein ungültiger Wert wird nicht angezeigt und im
   Protokoll vermerkt; die Einheit bleibt.
 - `Rule` weist einen Wert einer Einheit zu. `Source` ist `GroupTag`, `OU` oder `Category`.
-  `Match` ist ein exakter Wert. Statt `Match` können Sie einen `Regex`-Ausdruck verwenden.
+  `Match` ist ein exakter Wert. Statt `Match` kannst du einen `Regex`-Ausdruck verwenden.
 - Regeln werden von oben nach unten geprüft. **Die erste passende Regel gewinnt.**
 - Ungültige Einträge werden übersprungen und im SelfX-Protokoll vermerkt.
 - **Vor der Verteilung prüfen:** `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...`
   zeigt, welche Einheit herauskommt. Das Skript sendet nichts.
 
-**Postfächer:** Verwenden Sie nur gemeinsame Funktionspostfächer. `Ticket_Config.xml` liegt auf
+**Postfächer:** Verwende nur gemeinsame Funktionspostfächer. `Ticket_Config.xml` liegt auf
 jedem Gerät und kann von jedem Nutzer gelesen werden. Adressen, die nicht jeder sehen soll,
 gehören in die Registrywerte pro Gerät.
 
 **Sicherheit:** Empfänger und Kopie kommen nur aus den Administrator-Dateien und der Registry.
 Felder werden bereinigt: keine Zeilenumbrüche im Betreff und feste Längen. Freitext und
 Geräteinformationen stehen in Codeblöcken, damit ein Ticketsystem daraus keine Befehle ausführt.
-Testen Sie vor dem Einschalten, ob Ihr Ticketsystem das so behandelt. Das Protokoll nennt nur
+Teste vor dem Einschalten, ob dein Ticketsystem das so behandelt. Das Protokoll nennt nur
 das Ergebnis, nie den Text.
 
 ## Firmen-Wiki
 
 Optional und standardmäßig aus (`Wiki_Enabled` = `False`). Ist die Funktion an und `Wiki_Url` gültig, zeigt
 SelfX in der Navigation die Schaltfläche *Firmen-Wiki*. Ein Klick öffnet die Adresse im Standard-Webbrowser
-des Nutzers, zum Beispiel eine Seite mit Tipps und Tricks Ihrer Firma. SelfX sendet dabei keine Daten.
+des Nutzers, zum Beispiel eine Seite mit Tipps und Tricks deiner Firma. SelfX sendet dabei keine Daten.
 
 | Einstellung | Bedeutung |
 | --- | --- |
@@ -853,7 +853,7 @@ gespeichert. Das Protokoll nennt nur Ereignisse ohne Inhalt: Text vorbereitet (G
 kopiert, erneut geöffnet, geholfen ja/nein, Ticket aus Copilot Chat.
 
 **Einstiege** (nur mit `Copilot_Enabled`, gültiger `Copilot_Url` und Modus Client): das Hilfe-Fenster (unter dem
-Ticket, mit dem Hinweis „Schnelle Hilfe, bevor Sie ein Ticket erstellen“), die Schaltfläche in der Navigation, die
+Ticket, mit dem Hinweis „Schnelle Hilfe, bevor du ein Ticket erstellst“), die Schaltfläche in der Navigation, die
 Meldungsleiste nach einer fehlgeschlagenen Aktion („Nicht gelöst? Copilot fragen“) und die Seite *Gerätestatus*,
 wenn mindestens eine Karte einen Fehler oder eine Warnung („Bald erledigen“) zeigt. Ein fehlendes Skript, ein
 fehlender Bericht und ein nicht erreichbarer Dienst sind keine fehlgeschlagene Aktion und zeigen kein Angebot. Der
@@ -883,7 +883,7 @@ Kopieren einen Zeitgeber. Nach Ablauf leert SelfX die Zwischenablage, aber nur, 
 dieses Kopiervorgangs noch darin steht. SelfX liest dafür keinen anderen Inhalt. Hat der Nutzer
 inzwischen etwas anderes kopiert, bleibt es unverändert.
 
-Grenzen, die Sie kennen sollten:
+Grenzen, die du kennen solltest:
 
 - SelfX kann nicht erkennen, ob der Nutzer den Text eingefügt hat. Deshalb ist die Zeit mit
   180 Sekunden so gewählt, dass auch Anmeldung und Bestätigung in Copilot Chat Platz haben.
@@ -899,8 +899,8 @@ nicht daran, nimmt SelfX den eingebauten Text.
 
 **Sicherheit:** Die Adresse kommt nur aus `Tool_Config.xml`, die nur Administratoren ändern können.
 SelfX stellt keine Netzwerkverbindung her und ruft keinen Dienst auf. Der Text wird aus lokalen
-Werten erstellt. Das Protokoll nennt nur Zielgruppe, Länge und Host, nie den Text. Entscheiden
-Sie vor dem Einschalten, ob Ihre Richtlinien erlauben, Text aus SelfX in Copilot Chat einzufügen.
+Werten erstellt. Das Protokoll nennt nur Zielgruppe, Länge und Host, nie den Text. Entscheide
+vor dem Einschalten, ob deine Richtlinien erlauben, Text aus SelfX in Copilot Chat einzufügen.
 
 ## Protokolle und Aufbewahrung
 
@@ -934,13 +934,13 @@ gelöscht:
 (Ereignisanzeige: *Anwendungs- und Dienstprotokolle*): Sicherheitsereignisse, Aktionen als SYSTEM (gestartet,
 erfolgreich, fehlgeschlagen) und Zeilen des Gerätestatus, die auf *Fehler* wechseln. Jeder angemeldete Nutzer
 kann dieses Protokoll lesen; es enthält deshalb keine Nutzernamen und keine Detailtexte. Die SID des Nutzers,
-der eine Aktion gestartet hat, steht nur mit `EventLog_CallerSid` = `True` darin; schalten Sie das nur ein, wenn
-Ihr SIEM sie braucht und Ihre Regeln für personenbezogene Daten es erlauben. `Uninstall.ps1` entfernt das
+der eine Aktion gestartet hat, steht nur mit `EventLog_CallerSid` = `True` darin; schalte das nur ein, wenn
+dein SIEM sie braucht und deine Regeln für personenbezogene Daten es erlauben. `Uninstall.ps1` entfernt das
 Protokoll. IDs und Felder: [Installationsanleitung](Installation.md#windows-ereignisprotokoll).
 
 ## Branding
 
-Firmenlogo, Symbol und Farben stehen im Bereich `Branding` von `Tool_Config.xml`. Kopieren Sie die
+Firmenlogo, Symbol und Farben stehen im Bereich `Branding` von `Tool_Config.xml`. Kopiere die
 Bilder vor dem Paketieren nach `SelfX Service\Sources\Branding` (installiert nach
 `%ProgramFiles%\SelfX\Config\Branding`). Ein Wert, der mit `Branding\` beginnt, wird in
 `Config\Branding` gesucht; ein anderer relativer Wert ist ein Standardbild von SelfX in `App`
@@ -949,8 +949,8 @@ relativer Wert mit `..` wird ignoriert. Ein Bild direkt in `Sources` (außerhalb
 hat keine Dateiklasse und bricht den Paketbau ab. Alle Schlüssel sind optional.
 
 Die mitgelieferte `Tool_Config.xml` enthält **Platzhalter**: das Logo „YOUR LOGO“, die Farbe
-`#0072BC` und die Kontakte `support@example.com` und `+1 555 0100`. Ersetzen Sie sie vor dem
-Paketieren durch Ihre Werte, oder leeren Sie sie, um sie auszublenden.
+`#0072BC` und die Kontakte `support@example.com` und `+1 555 0100`. Ersetze sie vor dem
+Paketieren durch deine Werte, oder leere sie, um sie auszublenden.
 
 | Schlüssel | Standard | Bedeutung |
 |---|---|---|
@@ -981,7 +981,7 @@ Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Türki
 (rechts nach links) und Chinesisch.
 
 Englisch ist die Referenz und der Rückfall. Die übrigen Sprachen wurden maschinell übersetzt.
-**Lassen Sie sie vor einem Rollout von Muttersprachlern prüfen.**
+**Lass sie vor einem Rollout von Muttersprachlern prüfen.**
 
 **Welche Sprache gilt?** SelfX prüft der Reihe nach:
 
@@ -1005,11 +1005,11 @@ also nie leer.
 
 **Neue Sprache hinzufügen:**
 
-1. Kopieren Sie `en.xml` nach `<Sprache>.xml`, zum Beispiel `cs.xml`.
-2. Setzen Sie `Culture`, `Name` und `NativeName` am Wurzelelement. Für Schriften von rechts nach
-   links setzen Sie `FlowDirection="RightToLeft"`.
-3. Übersetzen Sie die Texte. Behalten Sie Element-Namen, Kennungen und Platzhalter bei.
-4. Prüfen Sie die Datei:
+1. Kopiere `en.xml` nach `<Sprache>.xml`, zum Beispiel `cs.xml`.
+2. Setze `Culture`, `Name` und `NativeName` am Wurzelelement. Für Schriften von rechts nach
+   links setze `FlowDirection="RightToLeft"`.
+3. Übersetze die Texte. Behalte Element-Namen, Kennungen und Platzhalter bei.
+4. Prüfe die Datei:
 
    ```powershell
    & '.\SelfX Service\Test-LanguageFiles.ps1' -Culture cs
@@ -1022,25 +1022,25 @@ Eine eigene Sprachdatei (eine Kultur, die SelfX nicht mitbringt) ist Konfigurati
 Sprachen (`App\Languages`) an. Eine eigene Datei mit dem Namen einer mitgelieferten Sprache wird
 ignoriert; die mitgelieferte Datei gilt.
 
-Um einen einzelnen Text für Ihr Unternehmen zu ändern, zum Beispiel den Haupttitel, bearbeiten
-Sie keine mitgelieferte Sprachdatei. Nutzen Sie eine Text-Überschreibung (nächster Abschnitt).
+Um einen einzelnen Text für dein Unternehmen zu ändern, zum Beispiel den Haupttitel, bearbeite
+keine mitgelieferte Sprachdatei. Nutze eine Text-Überschreibung (nächster Abschnitt).
 
 ### Einzelne Texte ändern (Text-Überschreibungen)
 
 Die mitgelieferten Sprachdateien (`App\Languages`) sind Code: Sie kommen mit jedem Release, und
-eine geänderte Datei passte nicht mehr zu `SelfX.Code.json`. Ihre eigene Formulierung gehört
+eine geänderte Datei passte nicht mehr zu `SelfX.Code.json`. Deine eigene Formulierung gehört
 deshalb in eine optionale **Text-Überschreibung** (Konfiguration): die Datei
 `Texts\<Sprache>.xml` in `Sources` des Pakets, installiert nach `%ProgramFiles%\SelfX\Config\Texts`.
 Eine Änderung braucht eine neue Konfiguration, keine neue Code-Version, und ein neues SelfX-Release
 überschreibt sie nicht.
 
-Beispiel `Texts\de.xml` (nur die Texte, die Sie ändern):
+Beispiel `Texts\de.xml` (nur die Texte, die du änderst):
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <SelfX_Language Culture="de">
 	<UI>
-		<Main_Title_Text>Haben Sie ein Problem mit Ihrem Gerät? Wir helfen.</Main_Title_Text>
+		<Main_Title_Text>Hast du ein Problem mit deinem Gerät? Wir helfen.</Main_Title_Text>
 		<Action_Success_Text>Erledigt: {0}</Action_Success_Text>
 	</UI>
 	<Catalog>
@@ -1051,20 +1051,20 @@ Beispiel `Texts\de.xml` (nur die Texte, die Sie ändern):
 
 So funktioniert es:
 
-- Die Datei hat das Format einer Sprachdatei, enthält aber nur die Texte, die Sie ändern. Die
+- Die Datei hat das Format einer Sprachdatei, enthält aber nur die Texte, die du änderst. Die
   Abschnitte sind `UI`, `SystemInfo` und `Catalog` (`Categories`, `Messages`, `Actions` mit `Name`,
   `Explanation`, `Alerte_MSG`). Die Kennungen sind die aus `en.xml` und `de.xml`.
 - SelfX lädt erst die mitgelieferte Datei, dann die Überschreibung. Der Name der Überschreibung ist
   die Kultur der **geladenen mitgelieferten Datei**: Ein Nutzer mit `de-CH` bekommt `de.xml` und damit
-  `Texts\de.xml`. Eine Überschreibung ändert nur ihre eigene Sprache; legen Sie also je Sprache, die Sie
+  `Texts\de.xml`. Eine Überschreibung ändert nur ihre eigene Sprache; lege also je Sprache, die du
   ändern wollen, eine Datei an (eine englische Überschreibung ändert keine deutschen Texte).
 - `Culture` muss dem Dateinamen entsprechen. Andere Attribute des Wurzelelements (`NativeName`,
   `FlowDirection`) werden ignoriert. Eine Überschreibung kann keine Sprache hinzufügen und keine
-  mitgelieferte Datei ersetzen; für eine eigene Sprache nutzen Sie `Languages\<Sprache>.xml`.
+  mitgelieferte Datei ersetzen; für eine eigene Sprache nutze `Languages\<Sprache>.xml`.
 - Ein Text gilt nur, wenn alles Folgende zutrifft; sonst behält SelfX den mitgelieferten Text:
   - Er ist nicht leer und nicht länger als **1500 Zeichen**.
   - Er enthält **kein Markup**: kein `<` und keine Folge wie `&amp;` oder `&#60;` im angezeigten Text (ein einfaches `&`
-    ist in Ordnung, in der XML-Datei schreiben Sie es als `&amp;`; ein `>` ist erlaubt).
+    ist in Ordnung, in der XML-Datei schreibe es als `&amp;`; ein `>` ist erlaubt).
   - Er enthält keine Steuerzeichen.
   - Er hat dieselben **Platzhalter** wie der mitgelieferte Text (`{0}` bleibt `{0}`, `{1:D2}` bleibt `{1:D2}`),
     und `SystemInfo_Export_Filter` behält seine Anzahl `|`-Trenner.
@@ -1075,11 +1075,11 @@ So funktioniert es:
   Protokoll nennt Kennung und Grund, nie den Text.
 - Die Datei muss gültiges XML ohne DTD sein, höchstens 256 KB groß und kein Link. Sonst nutzt SelfX
   sie gar nicht.
-- Die Dateien in `Texts` stehen wie Ihre übrigen Konfigurationsdateien in `SelfX.Config.json`. Etwas
+- Die Dateien in `Texts` stehen wie deine übrigen Konfigurationsdateien in `SelfX.Config.json`. Etwas
   anderes darf nicht im Ordner liegen (der Paketbau bricht bei einer Datei ab, die nicht
   `<Kultur>.xml` heißt).
 
-Prüfen Sie Ihre Überschreibung, bevor Sie das Paket bauen. Die Prüfung nutzt denselben Code wie SelfX
+Prüfe deine Überschreibung, bevor du das Paket baust. Die Prüfung nutzt denselben Code wie SelfX
 und meldet, was SelfX ignorieren würde:
 
 ```powershell
@@ -1092,12 +1092,12 @@ mitgelieferte Sprachdatei gleichen Namens.
 
 ## Änderungen sicher ausliefern
 
-1. Sichern Sie die aktuellen XML-Dateien und Skripte.
-2. Prüfen Sie, dass alle XML-Dateien gültig bleiben.
-3. Prüfen Sie, dass jedes Skript, das Sie eintragen, im Paket liegt.
-4. Testen Sie Aktionen und Bestätigungstexte auf einem Testgerät, als Standardnutzer.
-5. Führen Sie die Tests aus (siehe [Installationsanleitung](Installation.md#schritt-4-testen)).
-6. Liefern Sie Änderungen nur als **neue Paketversion** aus (siehe
+1. Sichere die aktuellen XML-Dateien und Skripte.
+2. Prüfe, dass alle XML-Dateien gültig bleiben.
+3. Prüfe, dass jedes Skript, das du eintragst, im Paket liegt.
+4. Teste Aktionen und Bestätigungstexte auf einem Testgerät, als Standardnutzer.
+5. Führe die Tests aus (siehe [Installationsanleitung](Installation.md#schritt-4-testen)).
+6. Liefere Änderungen nur als **neue Paketversion** aus (siehe
    [Installationsanleitung](Installation.md#schritt-2-paket-bauen)).
 
 SelfX lädt keine Konfiguration aus dem Netzwerk nach. Jede Änderung ist im Paket nachvollziehbar.

@@ -2,9 +2,9 @@
 
 [English](../Certificate-Guide.md) | **Deutsch**
 
-Mit einem Codesignatur-Zertifikat Ihrer Organisation signiert der Paketassistent jedes Programm,
+Mit einem Codesignatur-Zertifikat deiner Organisation signiert der Paketassistent jedes Programm,
 jedes Skript und die beiden Kataloge des SelfX-Pakets (Vertrauensmodus **Signatur**). Die Geräte
-nehmen dann nur Dateien an, die mit Ihrem Zertifikat signiert sind, und AppLocker und App Control
+nehmen dann nur Dateien an, die mit deinem Zertifikat signiert sind, und AppLocker und App Control
 brauchen **eine** Herausgeberregel, die für jede Version gleich bleibt, statt neuer Hash-Regeln je
 Version ([Installation](Installation.md#einmal-einrichten-statt-je-version)).
 
@@ -28,9 +28,9 @@ baut. Ohne Zertifikat funktioniert SelfX ebenfalls (Vertrauensmodus **Hash**).
 | Verwendungszweck | Erweiterte Schlüsselverwendung **Codesignatur** (`1.3.6.1.5.5.7.3.3`); Schlüsselverwendung **Digitale Signatur** |
 | Privater Schlüssel | Auf dem PC, der das Paket baut (Zertifikatspeicher des Benutzers oder des Computers, Smartcard), oder in einer PFX-Datei |
 | Algorithmus | RSA mit 2048 Bit oder mehr, Signatur-Hash SHA-256 |
-| Antragsteller | Der Name Ihrer Organisation, mit `O=` (AppLocker zeigt ihn als Herausgeber) |
+| Antragsteller | Der Name deiner Organisation, mit `O=` (AppLocker zeigt ihn als Herausgeber) |
 | Sperrliste | Eine **öffentliche HTTP-Adresse an erster Stelle** der Sperrlisten-Verteilungspunkte |
-| Gültigkeit | Nach den Regeln Ihrer PKI, zum Beispiel ein bis drei Jahre |
+| Gültigkeit | Nach den Regeln deiner PKI, zum Beispiel ein bis drei Jahre |
 
 Warum die HTTP-Adresse wichtig ist: Windows fragt beim Prüfen einer Signatur die Sperrliste ab, die
 im Zertifikat steht. Geräte außerhalb des Firmennetzes (bei Intune der Normalfall) erreichen
@@ -39,9 +39,9 @@ als gültig (Standard von Windows); ein gesperrtes Zertifikat wird nur dort beme
 erreichbar ist. Der Assistent zeigt die Adressen des gewählten Zertifikats und warnt, wenn keine
 HTTP-Adresse dabei ist oder nur interne Namen vorkommen.
 
-Schützen Sie den Schlüssel: Wer damit signieren kann, bekommt Dateien über Ihre Herausgeberregeln
-erlaubt. Nutzen Sie eine Smartcard, ein HSM oder einen einzigen, eingeschränkten Signatur-PC, und
-erlauben Sie den Export des Schlüssels nur, wenn Sie eine PFX-Datei brauchen.
+Schütze den Schlüssel: Wer damit signieren kann, bekommt Dateien über deine Herausgeberregeln
+erlaubt. Nutze eine Smartcard, ein HSM oder einen einzigen, eingeschränkten Signatur-PC, und
+erlaube den Export des Schlüssels nur, wenn du eine PFX-Datei brauchst.
 
 ## Bei einer internen PKI anfordern (AD CS)
 
@@ -73,8 +73,8 @@ SelfX vergleicht den Fingerabdruck des Signierers mit der Liste aus `-TrustedSig
 Installation, **und** Windows muss die Signatur anerkennen: Der Kette des Zertifikats muss auf jedem
 Gerät vertraut werden, bevor SelfX installiert wird (auch während Autopilot).
 
-- **Stamm- und Zwischenzertifikat Ihrer Zertifizierungsstelle:** Geräte einer Domäne vertrauen
-  ihnen oft schon (Gruppenrichtlinie). Sonst verteilen Sie sie mit Intune: **Geräte** →
+- **Stamm- und Zwischenzertifikat deiner Zertifizierungsstelle:** Geräte einer Domäne vertrauen
+  ihnen oft schon (Gruppenrichtlinie). Sonst verteilst du sie mit Intune: **Geräte** →
   **Konfiguration** → **Erstellen** → Plattform **Windows 10 und höher** → **Vorlagen** →
   **Vertrauenswürdiges Zertifikat**. Das Stammzertifikat als DER-codierte `.cer`-Datei (ohne privaten
   Schlüssel) hochladen, Zielspeicher **Computerzertifikatspeicher – Stamm**; ein zweites Profil mit
@@ -82,7 +82,7 @@ Gerät vertraut werden, bevor SelfX installiert wird (auch während Autopilot).
   Beide denselben Geräten wie SelfX zuweisen. Das Profil liefert nur Stamm- und
   Zwischenzertifikate, nicht das Signaturzertifikat selbst.
 - **Signaturzertifikat unter „Vertrauenswürdige Herausgeber“:** SelfX braucht das **nicht**;
-  `Install.ps1` und der Dienst prüfen den Fingerabdruck selbst. Nötig ist es nur, wenn Ihre eigenen
+  `Install.ps1` und der Dienst prüfen den Fingerabdruck selbst. Nötig ist es nur, wenn deine eigenen
   Richtlinien es verlangen (zum Beispiel eine Ausführungsrichtlinie `AllSigned` für PowerShell).
   Intune kann es mit einem benutzerdefinierten Profil (OMA-URI) des RootCATrustedCertificates-CSP
   schreiben: `./Device/Vendor/MSFT/RootCATrustedCertificates/TrustedPublisher/<SHA1-Fingerabdruck>/EncodedCertificate`,
@@ -93,15 +93,15 @@ Gerät vertraut werden, bevor SelfX installiert wird (auch während Autopilot).
 Fenster (`tools\Start-SelfXPackageWizard.cmd`), Seite **Signatur**:
 
 - **Zertifikat aus dem Speicher:** Die Liste zeigt nur Zertifikate mit privatem Schlüssel,
-  Verwendungszweck Codesignatur und gültigem Zeitraum aus den Speichern Ihres Benutzers und des
+  Verwendungszweck Codesignatur und gültigem Zeitraum aus den Speichern deines Benutzers und des
   Computers. Abgelaufene Zertifikate werden nicht angeboten.
 - **Zertifikatsdatei (PFX):** Datei wählen und Kennwort eingeben. Die Datei wird nur im
   Arbeitsspeicher geöffnet (nicht importiert); das Kennwort wird einmal verwendet, danach wird das
   Feld geleert. Das Kennwort wird nie angezeigt, gespeichert, protokolliert oder in
   `selfx-answers.json` geschrieben.
-- **Zeitstempeldienst:** die Adresse des Zeitstempeldienstes des Anbieters Ihres Zertifikats oder
-  Ihrer PKI (`http://` oder `https://`, kein Benutzername oder Kennwort in der Adresse, höchstens 300
-  Zeichen). Lassen Sie das Feld nur zusammen mit dem Schalter „Ohne Zeitstempel signieren“ leer; der
+- **Zeitstempeldienst:** die Adresse des Zeitstempeldienstes des Anbieters deines Zertifikats oder
+  deiner PKI (`http://` oder `https://`, kein Benutzername oder Kennwort in der Adresse, höchstens 300
+  Zeichen). Lass das Feld nur zusammen mit dem Schalter „Ohne Zeitstempel signieren“ leer; der
   ist für Tests gedacht (siehe [Zeitstempel](#zeitstempel)). Die Adresse wird in `selfx-answers.json`
   gespeichert und beim Laden dieser Datei wieder vorgeschlagen.
 - **Weitere erlaubte Signierer:** nur für einen Zertifikatswechsel (unten).
@@ -123,14 +123,14 @@ Die Geräte fragen ihn nicht an, und die Adresse steht weder im Paket noch auf d
 
 Ein interner Zeitserver (NTP) reicht nicht. NTP stellt nur die Uhr eines Rechners; er signiert nichts.
 Für einen Zeitstempel braucht es einen Zeitstempeldienst mit eigenem Zertifikat (RFC 3161), vom
-Anbieter Ihres Zertifikats oder von Ihrer PKI.
+Anbieter deines Zertifikats oder von deiner PKI.
 
 Vor der ersten Datei macht der Assistent eine Testsignatur mit dem Dienst. Liefert er keinen
 Zeitstempel (falsche Adresse, kein Netz, Dienst gestört), bricht der Bau mit einer kurzen Meldung ab,
 und nichts wird signiert.
 
 Ohne Zeitstempel werden die Signaturen am Tag des Ablaufs ungültig (siehe unten). Der Assistent
-signiert deshalb nur dann ohne, wenn Sie das ausdrücklich einschalten (Fenster: „Ohne Zeitstempel
+signiert deshalb nur dann ohne, wenn du das ausdrücklich einschaltest (Fenster: „Ohne Zeitstempel
 signieren“; Konsole: `-NoTimestamp`).
 
 ## Ablauf und Wechsel des Zertifikats
@@ -141,7 +141,7 @@ der Dienst startet nichts mehr (Ereignis 4007, Grund `Expired`; er bemerkt das s
 60 Minuten, auch bei unveränderten Dateien).
 
 Geräte nehmen nur die Signierer an, die in `-TrustedSigner` ihrer letzten Installation stehen
-(höchstens 10 Fingerabdrücke). Wechseln Sie das Zertifikat in drei Schritten:
+(höchstens 10 Fingerabdrücke). Wechsle das Zertifikat in drei Schritten:
 
 1. **Neues Zertifikat ankündigen.** Paket noch mit dem **alten** Zertifikat neu bauen und den
    Fingerabdruck des **neuen** unter „Weitere erlaubte Signierer“ eintragen (Konsole:

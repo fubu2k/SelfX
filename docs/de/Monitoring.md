@@ -4,7 +4,7 @@ SelfX prüft den Gerätestatus auf jedem Gerät (siehe [Gerätestatus](Configura
 optionale Wege zeigen diesen Status zentral. Beide lesen nur, was der SelfX-Dienst ohnehin auf dem Gerät schreibt.
 SelfX selbst sendet nichts und bleibt vollständig offline.
 
-| Weg | Systeme | Was Sie brauchen |
+| Weg | Systeme | Was du brauchst |
 |---|---|---|
 | [Intune-Remediations](#intune-remediations-windows-11) | Windows 11 | Intune und eine Lizenz für Remediations (zum Beispiel Windows Enterprise E3 oder E5) |
 | [Log Analytics](#log-analytics-mit-dem-azure-monitor-agent) | Windows 11 und Windows Server | Die [Inventardatei](#inventardatei), den Azure Monitor Agent, eine Datensammlungsregel und einen Log-Analytics-Arbeitsbereich |
@@ -204,4 +204,4 @@ und kein Detailtext erscheint; die Inventarzeile, die Rotation, Links, `Terminal
 - die Datensammlungsregel `SelfX-Inventory-DCR.json`, die benutzerdefinierte Tabelle, die Transformation und die
   Abfragen,
 - ob der Agent die Datei nach der Rotation nach `.old` wieder richtig liest,
-- ob für JSON-Dateien in Ihrer Umgebung noch ein Datensammlungsendpunkt nötig ist.
+- ob für JSON-Dateien in deiner Umgebung noch ein Datensammlungsendpunkt nötig ist.
