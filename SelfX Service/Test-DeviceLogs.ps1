@@ -592,7 +592,7 @@ try {
     $Report_Mail = ''
     $script:alerts = @()
     Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'OutlookCommandLine' })
-    Assert-Equal ($script:alerts[0][1] -like '*Empfänger „Ihr Support“ ein*') $true 'Fallback recipient text without a recipient'
+    Assert-Equal ($script:alerts[0][1] -like '*Empfänger „Dein Support“ ein*') $true 'Fallback recipient text without a recipient'
 } finally {
     if ($junction -and (Test-Path -LiteralPath $junction)) { [IO.Directory]::Delete($junction) }
     $env:SystemRoot = $originalRoot
