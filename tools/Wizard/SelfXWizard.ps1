@@ -1102,6 +1102,14 @@ function Set-WizardPackageConfiguration {
         $assistFile = Join-Path $sources 'Assist_Config.xml'
         if (-not (Test-Path -LiteralPath $assistFile -PathType Leaf)) { throw 'The package has no Assist_Config.xml.' }
         Set-SelfXToolConfigValues -Path $assistFile -Values (Get-WizardAssistConfigValues -A $Answers)
+        # The written file as a whole (also the settings the wizard does not ask for, e.g. a Kerberos name or a time-out of an older payload).
+        $written = & { . $policyPath; Get-SelfXAssistPolicy -Path $assistFile }
+        if (-not $written.Enabled) { throw "The written Assist_Config.xml is not valid (setting: $($written.Reason)). Check the settings that the wizard does not ask for in the file of the package." }
+    }
+    else {
+        # Without the answer the AI help is off, also when the package folder was configured before.
+        $assistOffFile = Join-Path $sources 'Assist_Config.xml'
+        if (Test-Path -LiteralPath $assistOffFile -PathType Leaf) { Set-SelfXToolConfigValues -Path $assistOffFile -Values ([ordered]@{ Assist_Enabled = $false }) }
     }
     Set-SelfXTicketConfig -Path (Join-Path $sources 'Ticket_Config.xml') -Units @($Answers.Units)
     # Without NetworkEnabled the delivered Network_Test_Config.xml stays as it is (measurements off).

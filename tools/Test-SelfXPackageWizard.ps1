@@ -468,6 +468,21 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     Assert (-not (Test-Path -LiteralPath (Join-Path $work 'assistid2\package'))) 'a refused run leaves no package'
     $idPackage = New-Object Xml.XmlDocument; $idPackage.XmlResolver = $null; $idPackage.Load((Join-Path $work 'assistid\package\Config\Assist_Config.xml'))
     Assert ($idPackage.Assist_Config.Assist_DataMode -eq 'Identified' -and $idPackage.Assist_Config.Assist_PrivacyNotice -like 'Die Angaben*' -and $idPackage.OuterXml -notmatch 'Confirm') 'Assist_Config.xml with real data: notice written, no confirmation in the file'
+    # The written file as a whole: a setting that the wizard does not ask for (here the time-out of an older payload) switches the function off on the device, so the build stops.
+    $payloadAssist = Join-Path $fakePayload 'Config\Assist_Config.xml'
+    $payloadAssistText = [IO.File]::ReadAllText($payloadAssist)
+    try {
+        [IO.File]::WriteAllText($payloadAssist, $payloadAssistText.Replace('<Assist_TimeoutSeconds>60<', '<Assist_TimeoutSeconds>300<'))
+        $badRun = Invoke-Wizard -Answers (@{} + $answers + (Get-AssistAnswers @{} -Remove @('OrgName', 'TargetOS'))) -Folder (Join-Path $work 'assistbad')
+        Assert ($badRun.Exit -ne 0 -and $badRun.Output -match 'TimeoutSeconds') 'AI help: an invalid setting that the wizard does not ask for stops the build and names the setting'
+        # A package folder configured before: without the answer the AI help is switched off again.
+        [IO.File]::WriteAllText($payloadAssist, $payloadAssistText.Replace('<Assist_Enabled>False<', '<Assist_Enabled>True<'))
+        $staleRun = Invoke-Wizard -Answers $answers -Folder (Join-Path $work 'assiststale')
+        Assert ($staleRun.Exit -eq 0) ('AI help off: the wizard run exits with 0' + $(if ($staleRun.Exit -ne 0) { ': ' + $staleRun.Output }))
+        $stale = New-Object Xml.XmlDocument; $stale.XmlResolver = $null; $stale.Load((Join-Path $work 'assiststale\package\Config\Assist_Config.xml'))
+        Assert ($stale.Assist_Config.Assist_Enabled -eq 'False') 'AI help off: Assist_Enabled is False again even when the payload had True'
+    }
+    finally { [IO.File]::WriteAllText($payloadAssist, $payloadAssistText) }
     # Texts: every question and every choice has a text in both languages (the console and the window use them).
     foreach ($culture in 'de', 'en') {
         Initialize-WizardTexts -Folder $WizardFolder -Culture $culture
