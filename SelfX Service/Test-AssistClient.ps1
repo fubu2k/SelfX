@@ -106,8 +106,13 @@ try {
 		$body = ($values.Keys | ForEach-Object { "<$_>$([Security.SecurityElement]::Escape([string]$values[$_]))</$_>" }) -join ''
 		return "<?xml version=`"1.0`" encoding=`"utf-8`"?><$Root SchemaVersion=`"$Schema`">$body$Extra</$Root>"
 	}
-	$cases = New-Object System.Collections.Generic.List[object]
-	function Add-Case([string]$Name, [string]$Text) { $cases.Add([pscustomobject]@{ name = $Name; text = $Text }) }
+	$cases = New-Object 'System.Collections.Generic.List[System.Collections.Generic.Dictionary[string,string]]'
+	function Add-Case([string]$Name, [string]$Text) {
+		$case = New-Object 'System.Collections.Generic.Dictionary[string,string]'
+		$case['name'] = $Name
+		$case['text'] = $Text
+		$cases.Add($case)
+	}
 	Add-Case 'valid' (Get-AssistXml)
 	$delivered = [IO.File]::ReadAllText((Join-Path $sources 'Assist_Config.xml'))
 	Add-Case 'delivered' $delivered
@@ -189,7 +194,7 @@ try {
 		Add-Case "terminal off $value" (Get-AssistXml -Extra "<TerminalServer_Assist>$value</TerminalServer_Assist>" -Set @{ Assist_Enabled = 'False' })
 	}
 
-	$json = ConvertTo-Json -InputObject @($cases) -Depth 3 -Compress
+	$json = [System.Text.Json.JsonSerializer]::Serialize($cases)
 	[IO.File]::WriteAllText($casesFile, $json, [Text.UTF8Encoding]::new($false))
 	$resultText = (& $testExe --policy $casesFile) -join ''
 	Assert-Equal $LASTEXITCODE 0 'policy mode of the test program ran'
@@ -198,16 +203,16 @@ try {
 	for ($i = 0; $i -lt [Math]::Min($results.Count, $cases.Count); $i++) {
 		$case = $cases[$i]
 		$cs = $results[$i]
-		$ps = Get-SelfXAssistPolicy -Text $case.text
-		Assert-Equal $cs.enabled $ps.Enabled "same rules ($($case.name)): Enabled"
-		Assert-Equal $cs.reason $ps.Reason "same rules ($($case.name)): Reason"
-		Assert-Equal $cs.warnings @($ps.Warnings).Count "same rules ($($case.name)): number of warnings"
+		$ps = Get-SelfXAssistPolicy -Text $case['text']
+		Assert-Equal $cs.enabled $ps.Enabled "same rules ($($case['name'])): Enabled"
+		Assert-Equal $cs.reason $ps.Reason "same rules ($($case['name'])): Reason"
+		Assert-Equal $cs.warnings @($ps.Warnings).Count "same rules ($($case['name'])): number of warnings"
 		if ($ps.Enabled) {
 			$v = $ps.Values
 			$expected = @($v.DisplayName, $v.Host, ($v.AllowedHosts -join ','), "$($v.RequirePrivateNetwork)", ($v.Auth -join ','), $v.EntraTenantId, $v.EntraClientId, $v.EntraScope,
 				"$($v.EntraInteractive)", $v.KerberosTargetName, ($v.PinnedCaThumbprints -join ','), $v.DataMode, ($v.IdentifiedFields -join ','), "$($v.UserMayPseudonymize)",
 				$v.PrivacyNotice, "$($v.IncludeAppNames)", "$($v.ActionSuggestions)", "$($v.SendOutcome)", "$($v.TimeoutSeconds)", "$($v.MaxRequestsPerHour)") -join '|'
-			Assert-Equal $cs.values $expected "same rules ($($case.name)): values"
+			Assert-Equal $cs.values $expected "same rules ($($case['name'])): values"
 		}
 	}
 	Assert-Equal ($cases.Count -gt 200) $true "same rules: $($cases.Count) texts compared"

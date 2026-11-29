@@ -66,8 +66,9 @@ function Start-SelfXAssistProcess {
 	$b = $script:behaviour
 	$outFile = Join-Path $root 'answer.txt'
 	[IO.File]::WriteAllText($outFile, [string]$b.Output, [Text.UTF8Encoding]::new($false))
-	$script = '$in = [Console]::In.ReadToEnd(); ' +
-		$(if ($b.Echo) { "[IO.File]::WriteAllText('$((Join-Path $root 'stdin.txt'))', `$in); " } else { '' }) +
+	# The stand-in reads stdin as bytes (the console encoding must not change them).
+	$script = '$ms = [IO.MemoryStream]::new(); [Console]::OpenStandardInput().CopyTo($ms); ' +
+		$(if ($b.Echo) { "[IO.File]::WriteAllBytes('$((Join-Path $root 'stdin.txt'))', `$ms.ToArray()); " } else { '' }) +
 		$(if ($b.Sleep -gt 0) { "Start-Sleep -Seconds $($b.Sleep); " } else { '' }) +
 		"`$o = [Console]::OpenStandardOutput(); `$bytes = [IO.File]::ReadAllBytes('$outFile'); `$o.Write(`$bytes, 0, `$bytes.Length); `$o.Flush(); exit $($b.Exit)"
 	$info = [System.Diagnostics.ProcessStartInfo]::new($pwsh)
