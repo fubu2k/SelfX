@@ -25,7 +25,7 @@ selbst steht in der [Installationsanleitung](Installation.md).
 11. [Ticket per E-Mail](#ticket-per-e-mail)
 12. [Firmen-Wiki](#firmen-wiki)
 13. [Copilot Chat](#copilot-chat)
-14. [On-Premises-KI-Schnittstelle: Anforderungen an das Gateway](#on-premises-ki-schnittstelle-anforderungen-an-das-gateway)
+14. [On-Premises-KI-Schnittstelle](#on-premises-ki-schnittstelle)
 15. [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)
 16. [Branding (Firmenlogo und Farben)](#branding)
 17. [Sprachen](#sprachen)
@@ -861,14 +861,149 @@ SelfX stellt keine Netzwerkverbindung her und ruft keinen Dienst auf. Der Text w
 Werten erstellt. Das Protokoll nennt nur Zielgruppe, Länge und Host, nie den Text. Entscheiden
 Sie vor dem Einschalten, ob Ihre Richtlinien erlauben, Text aus SelfX in Copilot Chat einzufügen.
 
-## On-Premises-KI-Schnittstelle: Anforderungen an das Gateway
+## On-Premises-KI-Schnittstelle
 
-Über die On-Premises-KI-Schnittstelle kann ein Nutzer ein Problem an einen KI-Dienst im eigenen Rechenzentrum
-(das KI-Gateway) schicken, wenn keine Aktion aus dem Katalog hilft. SelfX liefert nur den Client; das Gateway baut
-und betreibt das Rechenzentrum. Die Client-Seite ist noch in keinem Release enthalten.
+Die On-Premises-KI-Schnittstelle ist nur für KI-Dienste im eigenen Netz (im eigenen Rechenzentrum) gedacht. Über
+sie kann ein Nutzer ein Problem an einen solchen Dienst (das KI-Gateway) schicken, wenn keine Aktion aus dem
+Katalog hilft. SelfX liefert nur den Client; das Gateway baut und betreibt das Rechenzentrum. Es gibt sie nur auf
+Windows 11: Auf Windows Server (Terminalserver) ist sie immer aus.
 
-Was ein Gateway leisten muss (Vertrag, Anmeldung mit Entra ID oder Kerberos, Netzwerk- und Firewall-Regeln), steht
-in [Anforderungen an das KI-Gateway](Assist-Gateway-Anforderungen.md). Die JSON-Schemas der beiden Werkzeuge liegen
+Stand dieser Version: Die Einstellungen, ihre Prüfung, die Verfügbarkeit und die Seite im Paket-Assistenten sind
+vorhanden. SelfX verbindet sich noch nicht mit einem KI-Dienst und zeigt dafür noch keinen Dialog. Es wird nichts
+gesendet.
+
+### Einstellungen (`Assist_Config.xml`)
+
+Die Datei `Assist_Config.xml` ist eine Konfigurationsdatei (Ordner `Config`, nur Administratoren können sie
+ändern). Ausgeliefert ist sie aus. Der Paket-Assistent schreibt sie auf der Seite "KI-Hilfe (On-Premises)" (nur für
+Windows 11).
+
+| Einstellung | Standard | Regel |
+|---|---|---|
+| `Assist_Enabled` | `False` | `True` oder `False`. Bei `False` werden die übrigen Werte nicht geprüft. |
+| `Assist_DisplayName` | `KI-Hilfe (intern)` | 1 bis 40 Zeichen, keine Steuerzeichen. |
+| `Assist_Url` | Platzhalter | Absolute `https://`-Adresse, ohne Benutzername und Kennwort, ohne Abfrage, ohne Fragment, Pfad ohne `..`, bis 300 Zeichen, Port 443 oder 1024 bis 65535, der Host ist ein DNS-Name (keine IP-Adresse). |
+| `Assist_AllowedHosts` | Platzhalter | Pflicht. Bis zu 5 exakte Hostnamen, durch Komma getrennt, kein Platzhalterzeichen. Muss den Host aus `Assist_Url` enthalten. |
+| `Assist_RequirePrivateNetwork` | `True` | `False` nur für einen Test: SelfX schreibt eine Warnung ins Protokoll. |
+| `Assist_Auth` | `EntraId,Kerberos` | Siehe [Anmeldung](#anmeldung). |
+| `Assist_EntraTenantId`, `Assist_EntraClientId` | leer | Mit `EntraId` Pflicht, je eine GUID. `common` und `organizations` sind nicht erlaubt. |
+| `Assist_EntraScope` | leer | Mit `EntraId` Pflicht, genau ein Scope `api://<Host>/<Name>` oder `https://<Host>/<Name>`. Nicht `.default`. |
+| `Assist_EntraInteractive` | `True` | `True` oder `False`. Siehe [Anmeldung auf Klick](#anmeldung-auf-klick). |
+| `Assist_KerberosTargetName` | leer | Leer bedeutet `HTTP/` plus Host aus `Assist_Url`. Sonst `HTTP/<Host>` mit einem Host aus `Assist_AllowedHosts`. |
+| `Assist_PinnedCaThumbprints` | leer | Optional, bis zu 10 SHA-256-Fingerabdrücke (64 Hex-Zeichen) der ausstellenden CA. Eine zusätzliche Prüfung; die normale Zertifikatsprüfung gilt immer. |
+| `Assist_DataMode` | `Pseudonymized` | `Pseudonymized` oder `Identified`. Siehe [Datenmodus](#datenmodus). |
+| `Assist_IdentifiedFields` | `ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId` | Nur Namen aus der Liste unter [Datenmodus](#datenmodus). |
+| `Assist_UserMayPseudonymize` | `True` | `True` oder `False`. Nur mit `Identified`. |
+| `Assist_PrivacyNotice` | leer | Mit `Identified` Pflicht, 20 bis 500 Zeichen, eine Zeile. |
+| `Assist_Include_AppNames` | `True` | `False`: Firmen-Apps mit Fehlern gehen ohne Namen und Fehlercode. |
+| `Assist_ActionSuggestions` | `True` | `False`: nur der Text der Antwort, keine vorgeschlagenen Aktionen. |
+| `Assist_SendOutcome` | `True` | `False`: keine Rückmeldung ("Hat das geholfen?"). |
+| `Assist_TimeoutSeconds` | `60` | 10 bis 180. Ein Gateway mit Websuche braucht länger: 90 bis 120. |
+| `Assist_MaxRequestsPerHour` | `10` | 1 bis 60 je Nutzer und Gerät. |
+| `TerminalServer_Assist` | `Off` | Nur `Off`. Jeder andere Wert ist `Off`, im Protokoll steht eine Warnung. |
+
+Jeder Wert wird beim Start von SelfX geprüft, überall nach denselben Regeln (`Sources\AssistPolicy.ps1`, Funktion
+`Get-SelfXAssistPolicy`, auch vom Paket-Assistenten genutzt). **Ein falscher Wert schaltet die ganze Schnittstelle
+aus** (es gibt nie einen Rückfall auf einen Standardwert). Das Protokoll nennt die falsche Einstellung, nie ihren
+Wert. Ein fehlendes Element hat seinen Standardwert; ein vorhandenes, aber leeres Element wird wie jeder andere
+Wert geprüft. Ein unbekanntes Element wird ignoriert und im Protokoll gewarnt. Die Datei wird ohne DTD gelesen und
+ist auf 64 KB begrenzt.
+
+Zwei Einstellungen in `Tool_Config.xml` betreffen beide KI-Wege, die KI-Hilfe und [Copilot Chat](#copilot-chat):
+
+| Einstellung | Standard | Bedeutung |
+|---|---|---|
+| `Ai_EntryMode` | `Auto` | `Auto` oder `Both`. `Auto` ist ein Eintrag "Weitere Hilfe": die KI-Hilfe, wenn sie verfügbar ist, sonst Copilot Chat. `Both` fügt einen dezenten Verweis auf Copilot Chat hinzu. Jeder andere Wert ist `Auto`, im Protokoll steht eine Warnung. Den Eintrag selbst bringt eine spätere Version. |
+| `TerminalServer_Copilot` | `Off` | Nur `Off`. Jeder andere Wert ist `Off`, im Protokoll steht eine Warnung. |
+
+Der Assistent fragt `Ai_EntryMode` nur, wenn die KI-Hilfe eingeschaltet ist.
+
+### Verfügbarkeit
+
+Eine Funktion entscheidet für beide Wege (`Get-SelfXAiAvailability -Feature Copilot|Assist`). Auf Windows 11
+entscheidet die Konfiguration. Auf Windows Server und in jedem Modus, der nicht genau `Client` ist, sind beide Wege
+immer aus (Grund `TerminalServer`), auch mit `Assist_Enabled` = `True` oder `Copilot_Enabled` = `True`.
+
+### Anmeldung
+
+Microsoft Entra ID führt, Kerberos ist der Rückfall. `Assist_Auth` ist eine Komma-Liste aus `EntraId` und
+`Kerberos`, jeder Wert höchstens einmal; die Reihenfolge ist die Reihenfolge der Versuche. Jeder andere Wert
+(`Negotiate`, `Ntlm`, `Basic`, `None`, `Adfs`, ein leerer Wert) schaltet die Schnittstelle aus. **NTLM wird nicht
+unterstützt und nie unterstützt werden, auch nicht als Rückfall. AD FS wird nicht unterstützt.**
+
+| Gerät und Konto | Entra ID | Kerberos | Einstellung |
+|---|---|---|---|
+| Entra-joined, reines Cloud-Konto | ja | nein | `EntraId` |
+| Entra-joined, synchronisiertes Konto | ja | ja, mit erreichbarem Domänencontroller | `EntraId,Kerberos` (Standard) |
+| Hybrid-joined, synchronisiertes Konto | ja | ja, mit erreichbarem Domänencontroller | `EntraId,Kerberos` (Standard) |
+| AD-joined, AD-Konto, ohne Entra ID | nein | ja | `Kerberos` |
+
+Mit dem Standard `EntraId,Kerberos` müssen die drei Entra-Werte gesetzt sein, sobald `Assist_Enabled` = `True` ist;
+ohne sie bleibt die Schnittstelle aus (Grund `EntraTenantId`). Eine Organisation ohne Entra ID stellt `Assist_Auth`
+auf `Kerberos`.
+
+Entra ID wird einmal je Mandant eingerichtet, von Hand, nicht je Gerät. Die drei Werte (Mandanten-ID, Client-ID,
+Scope) gehen mit dem Intune-Paket auf die Geräte. Die Schritte stehen in
+[Entra ID für die KI-Hilfe einrichten](Assist-Entra-Einrichtung.md).
+
+#### Anmeldung auf Klick
+
+Meist meldet Entra ID still mit dem Windows-Konto an. Ist doch eine Anmeldung nötig (zum Beispiel wegen
+Mehrfaktor-Anmeldung), erhält der Nutzer in SelfX die Schaltfläche "Anmelden"; erst nach dem Klick öffnet sich ein
+Windows-Anmeldefenster, verankert am SelfX-Fenster. SelfX öffnet nie ein Anmeldefenster ohne Klick und nie aus dem
+Hintergrund. `Assist_EntraInteractive` = `False` erlaubt nur die stille Anmeldung. Das gehört zum Client, den eine
+spätere Version bringt; die Einstellung wird schon geprüft.
+
+#### Kerberos und der Dienstname (SPN)
+
+Kerberos wird als eigenes Paket genutzt, nie als `Negotiate`; so gibt es keinen Rückfall auf NTLM. Der Dienstname
+ist `HTTP/<Host>`; das Gateway läuft unter einem Dienstkonto mit genau diesem SPN. `Assist_KerberosTargetName` ändert
+ihn nur auf einen anderen Host aus `Assist_AllowedHosts`. Gegenseitige Anmeldung ist Pflicht: Ein Gateway, das sich
+nicht ausweist, wird abgelehnt.
+
+### Datenmodus
+
+`Assist_DataMode` bestimmt, welche Daten das Gerät verlassen dürfen.
+
+| Wert | Was gesendet wird |
+|---|---|
+| `Pseudonymized` (Standard) | Alle Felder pseudonymisiert: Namen, UPN, IP- und MAC-Adressen, GUIDs, Hostnamen und Nutzerpfade werden durch Platzhalter ersetzt. |
+| `Identified` | Nur die Felder aus `Assist_IdentifiedFields` im Klartext, alle übrigen pseudonymisiert. Braucht `Assist_PrivacyNotice`; ohne sie ist die Schnittstelle aus. |
+
+Felder für `Assist_IdentifiedFields`:
+
+| Feld | Inhalt | In der Standardliste |
+|---|---|---|
+| `ComputerName` | Gerätename | ja |
+| `UserPrincipalName` | UPN des angemeldeten Nutzers | ja |
+| `EntraDeviceId` | Geräte-ID in Entra | ja |
+| `IntuneDeviceId` | Geräte-ID in Intune | ja |
+| `SerialNumber` | Seriennummer | nein |
+| `NetworkAddresses` | IPv4 und IPv6 der aktiven Schnittstelle, Gateway, DNS-Server | nein |
+| `TargetHostnames` | Hostnamen der Netzwerkziele statt "Ziel n" | nein |
+| `ProxyAddress` | Proxy-Adresse | nein |
+| `FreeTextUnmasked` | die Beschreibung ohne Pseudonymisierung (der Filter für Geheimnisse bleibt) | nein |
+
+Bei `Identified` und `Assist_UserMayPseudonymize` = `True` kann der Nutzer für eine Anfrage "Ohne meinen Namen und
+Gerätenamen senden" ankreuzen. Die Wahl gilt nur in eine Richtung: Ein Nutzer kann nie mehr senden, als der
+Administrator erlaubt. Sie wird nicht gespeichert. In beiden Modi entfernt ein Filter Geheimnisse (Token, Kennwörter,
+Schlüssel); die Nutzlast ist höchstens 16 KB groß.
+
+Im Paket-Assistenten braucht "Mit echten Daten" den Hinweistext und die Bestätigung "Die Übermittlung echter Daten
+ist in unserer Organisation freigegeben". Die Bestätigung wird nicht gespeichert: Sie steht weder in
+`Assist_Config.xml` noch in `selfx-answers.json`, und der Assistent fragt sie bei jedem Bau neu.
+
+### KI-Kennzeichnung und Quelle
+
+Antworten der KI-Hilfe werden immer als KI-generiert gekennzeichnet gezeigt, mit ihrer Quelle. Es gibt keine
+Einstellung, die das abschaltet. Ein unbekanntes Element in `Assist_Config.xml`, das wie ein solcher Schalter
+aussieht, wird ignoriert (und im Protokoll gewarnt).
+
+### Anforderungen an das Gateway
+
+SelfX liefert nur den Client; das Gateway baut und betreibt das Rechenzentrum. Was ein Gateway leisten muss
+(Vertrag, Anmeldung mit Entra ID oder Kerberos, Netzwerk- und Firewall-Regeln), steht in
+[Anforderungen an das KI-Gateway](Assist-Gateway-Anforderungen.md). Die JSON-Schemas der beiden Werkzeuge liegen
 unter [`docs/schemas`](../schemas/) und lassen sich direkt als `inputSchema` und `outputSchema` des Gateways
 übernehmen.
 

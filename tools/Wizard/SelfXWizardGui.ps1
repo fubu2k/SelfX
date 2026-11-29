@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.13.0
+    Version : 1.14.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -58,6 +58,7 @@
                                               HealthInventory (inventory file); result page lists the files of the monitoring
     1.12.0   2026-11-28  fubu2k               Page Basics: question GreetingName (greeting with the first name)
     1.13.0   2026-11-28  fubu2k               Page Basics: questions ProviderName and ProviderUrl (publisher); units: optional fields UnitPhone and UnitHours
+    1.14.0   2026-11-29  fubu2k               Page AI help (On-Premises): checks of the answers together; the error of the notice is shown at the notice field
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -127,6 +128,7 @@ $script:WizardGuiPages = @(
     [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'AccentColor') },
     [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg', 'HybridJoin', 'UseGroupTags', 'UseDeviceClass') },
     [pscustomobject]@{ Id = 'network'; Questions = @('NetworkEnabled', 'NetworkMicrosoft', 'NetworkHostNames') },
+    [pscustomobject]@{ Id = 'assist'; Questions = @('AssistEnabled', 'AssistUrl', 'AssistAuth', 'AssistEntraTenantId', 'AssistEntraClientId', 'AssistEntraScope', 'AssistEntraInteractive', 'AssistDataMode', 'AssistIdentifiedFields', 'AssistPrivacyNotice', 'AssistIdentifiedConfirm', 'AssistUserMayPseudonymize', 'AssistRequirePrivateNetwork', 'AiEntryMode') },
     [pscustomobject]@{ Id = 'more'; Questions = @('CopilotEnabled', 'CopilotAudience', 'CopilotClearClipboard', 'WikiEnabled', 'WikiUrl', 'WikiName', 'TrayIcon', 'DisturbWarning', 'HealthRemediation', 'HealthInventory', 'ShortcutDesktop', 'ShortcutStartMenu', 'Expert', 'LogRetention', 'FileCheck', 'Privileges', 'AppLockerRules', 'WdacBasePolicyId') },
     [pscustomobject]@{ Id = 'signing'; Questions = @() },
     [pscustomobject]@{ Id = 'summary'; Questions = @() },
@@ -182,7 +184,7 @@ function Get-WizardGuiTextIds {
         'gui.units.empty', 'gui.units.duplicate', 'gui.unit.title', 'gui.unit.new', 'gui.unit.invalid', 'gui.targets.title', 'gui.targets.rec', 'gui.targets.add', 'gui.targets.remove', 'gui.targets.duplicate', 'gui.targets.max', 'gui.target.title', 'gui.target.new', 'gui.target.invalid', 'gui.summary.title', 'gui.summary.build', 'Payload.ask', 'Payload.rec', 'Payload.missing',
         'ConfigureOnly.ask', 'ConfigureOnly.rec', 'PackageKind.ask', 'PackageKind.rec', 'Output.ask', 'Output.rec', 'Tool.ask', 'Tool.rec', 'gui.build.start', 'gui.build.cancel', 'gui.build.running', 'gui.build.cancelling',
         'gui.build.cancelled', 'gui.build.failed', 'gui.build.done', 'gui.state.pending', 'gui.state.running', 'gui.state.done', 'gui.state.failed', 'gui.state.cancelled',
-        'gui.result.text', 'gui.result.configured', 'gui.result.files', 'gui.result.open', 'gui.result.copy', 'gui.result.copied', 'gui.result.guide', 'gui.result.guide.server', 'gui.page.errors', 'gui.answers.loaded',
+        'gui.result.text', 'gui.result.configured', 'gui.result.files', 'gui.result.open', 'gui.result.copy', 'gui.result.copied', 'gui.result.guide', 'gui.result.guide.server', 'gui.page.errors', 'gui.assist.invalid', 'gui.answers.loaded',
         'gui.answers.saved', 'gui.answers.invalid', 'gui.answers.unreadable', 'gui.answers.filter', 'gui.logo.filter', 'gui.tool.filter', 'gui.close.build', 'gui.finish',
         'gui.sign.none', 'gui.sign.store', 'gui.sign.file', 'gui.sign.none.info', 'gui.sign.store.rec', 'gui.sign.store.empty', 'gui.sign.store.none', 'gui.sign.refresh',
         'gui.sign.file.ask', 'gui.sign.file.rec', 'gui.sign.password.ask', 'gui.sign.password.rec', 'gui.sign.open', 'gui.sign.file.failed', 'gui.sign.file.notloaded',
@@ -312,6 +314,7 @@ function Test-WizardGuiValue {
     try { $normalized = ConvertTo-WizardValue -Kind $Question.Kind -Value $Value -Choices $choices -Min $min -Max $max }
     catch { return (Get-WizardGuiErrorText -Question $Question) }
     if ($Question.Required -and ($null -eq $normalized -or "$normalized" -eq '')) { return (Get-WText 'required') }
+    if ($Question.MustBeTrue -and $normalized -ne $true) { return (Get-WText "$($Question.Id).required") }
     return $null
 }
 
@@ -341,6 +344,18 @@ function Get-WizardGuiEvaluation {
         $min = if ($question.Min) { [int]$question.Min } else { 0 }
         $max = if ($question.Max) { [int]$question.Max } else { 0 }
         $answers[$question.Id] = ConvertTo-WizardValue -Kind $question.Kind -Value $raw -Choices $choices -Min $min -Max $max
+    }
+    # The AI help: when every answer of it is valid by itself, the rules of SelfX are applied to all of them together; the error is shown at the address.
+    if ($answers.AssistEnabled -and -not $errors.ContainsKey('AssistUrl') -and -not (@('AssistAuth', 'AssistEntraTenantId', 'AssistEntraClientId', 'AssistEntraScope', 'AssistDataMode', 'AssistPrivacyNotice', 'AssistIdentifiedConfirm') | Where-Object { $errors.ContainsKey($_) })) {
+        $policyPath = Get-WizardAssistPolicyPath
+        if ($policyPath) {
+            try { $null = Test-WizardAssistAnswers -A $answers -PolicyPath $policyPath }
+            catch {
+                # The rule that failed is named in the message ("setting: <Rule>"): show the error at its own field when there is one.
+                $failedField = if ("$($_.Exception.Message)" -match 'setting: PrivacyNotice\b') { 'AssistPrivacyNotice' } else { 'AssistUrl' }
+                $errors[$failedField] = (Get-WText 'gui.assist.invalid' @((Get-WText 'AssistUrl.rec')))
+            }
+        }
     }
     $unitsShown = [bool]($answers.TicketEnabled -and $answers.MultiOrg)
     # Get-WizardUnitQuestions returns one array (return , ...): not wrapped in @() again.
@@ -596,7 +611,16 @@ function New-WizardGuiFieldRow {
             $control = New-Object System.Windows.Controls.ComboBox
             $control.Style = $window.FindResource('FieldCombo')
             $items = if ($Question.Kind -eq 'culture') { $script:Gui.ToolCultures } else { @($Question.Choices) }
-            foreach ($item in $items) { $null = $control.Items.Add([string]$item) }
+            foreach ($item in $items) {
+                if ($Question.ChoiceTexts) {
+                    # The list shows a text of the wizard language; the value is the Tag (Set-WizardGuiFieldTexts changes the text on a language change).
+                    $entry = New-Object System.Windows.Controls.ComboBoxItem
+                    $entry.Tag = [string]$item
+                    $entry.Content = (Get-WText "$($Question.Id).choice.$item")
+                    $null = $control.Items.Add($entry)
+                }
+                else { $null = $control.Items.Add([string]$item) }
+            }
             $null = $row.Children.Add($control)
         }
         else {
@@ -633,8 +657,8 @@ function Set-WizardGuiControlValue {
         elseif ($control -is [System.Windows.Controls.ComboBox]) {
             $text = "$Value"
             $match = $null
-            foreach ($item in $control.Items) { if ("$item" -ieq $text) { $match = $item } }
-            if ($null -eq $match -and $text) { $null = $control.Items.Add($text); $match = $text }
+            foreach ($item in $control.Items) { $itemValue = $(if ($item -is [System.Windows.Controls.ComboBoxItem]) { "$($item.Tag)" } else { "$item" }); if ($itemValue -ieq $text) { $match = $item } }
+            if ($null -eq $match -and $text -and -not $Field.Question.ChoiceTexts) { $null = $control.Items.Add($text); $match = $text }
             $control.SelectedItem = $match
         }
         else { $control.Text = "$Value" }
@@ -646,7 +670,11 @@ function Get-WizardGuiControlValue {
     param($Field)
     $control = $Field.Control
     if ($control -is [System.Windows.Controls.CheckBox]) { return [bool]$control.IsChecked }
-    if ($control -is [System.Windows.Controls.ComboBox]) { return "$($control.SelectedItem)" }
+    if ($control -is [System.Windows.Controls.ComboBox]) {
+        $selected = $control.SelectedItem
+        if ($selected -is [System.Windows.Controls.ComboBoxItem]) { return "$($selected.Tag)" }
+        return "$selected"
+    }
     return $control.Text
 }
 
@@ -965,6 +993,7 @@ function Set-WizardGuiTexts {
         $field.Label.Text = $ask
         $field.Hint.Text = (Get-WText 'rec') + (Get-WText "$($field.Id).rec")
         if ($field.Control -is [System.Windows.Controls.CheckBox]) { $field.Control.Content = $ask }
+        if ($field.Question.ChoiceTexts) { foreach ($entry in $field.Control.Items) { $entry.Content = (Get-WText "$($field.Id).choice.$($entry.Tag)") } }
         [System.Windows.Automation.AutomationProperties]::SetName($field.Control, $ask)
         [System.Windows.Automation.AutomationProperties]::SetHelpText($field.Control, $field.Hint.Text)
         if ($null -ne $field.Browse) {
@@ -1343,7 +1372,7 @@ function New-WizardGuiWindow {
         'PfxPasswordBox', 'PfxStatus', 'PfxError', 'SignDetailsPanel', 'CertDetailsTitle', 'CertCard', 'CertSubject', 'CertIssuer', 'CertValid', 'CertThumbprint', 'CertCrl',
         'CertCrlWarningBox', 'CertCrlWarning')
     foreach ($page in $script:WizardGuiPages) { $names += "Page_$($page.Id)" }
-    foreach ($page in @('language', 'basics', 'support', 'branding', 'ticket', 'network', 'more', 'signing', 'summary', 'unit', 'target')) { $names += "Fields_$page" }
+    foreach ($page in @('language', 'basics', 'support', 'branding', 'ticket', 'network', 'assist', 'more', 'signing', 'summary', 'unit', 'target')) { $names += "Fields_$page" }
     foreach ($name in $names) {
         $element = $window.FindName($name)
         if ($null -eq $element) { throw "The window has no element $name." }

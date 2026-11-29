@@ -29,6 +29,7 @@
     3.1.0  2026-11-28  fubu2k          Copilot Chat in three steps (step 27a): order of the steps, entry points, hint in the help window,
                                        texts in all language files, no Start-Process and no clipboard reading in the dialog.
     3.1.0  2026-11-28  fubu2k          A finished user action writes the history line (Write-SelfXActionRecord) with its ID, result and exit code.
+    3.1.0  2026-11-29  fubu2k          AI availability (Get-SelfXAiAvailability, Get-SelfXAiEntryMode): Copilot only on Windows 11, off on a terminal server.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -534,7 +535,7 @@ try {
     Assert-Equal ($helpText -match '\.Replace\(|ExpandString|XamlReader\]::(Parse|Load)\(\s*"') $false 'Help: no value of the configuration is put into the XAML (only literal XAML, values through .Text)'
     Assert-Equal (@([regex]::Matches($helpText, "XamlReader\]::Parse\(@'")).Count -eq 1 -and $helpText.Contains("-ContentXaml @'")) $true 'Help: the dialog and its rows are literal here-strings'
     Assert-Equal ($guiText.Contains('$Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing') -and $guiText.Contains('$Report_Mail = $Global:SelfX_HelpContact.ReportMail')) $true 'Help: the same routing as the ticket; the device logs e-mail goes to its address'
-    Assert-Equal ($guiText.Contains('-and ($Global:SelfX_Environment.Mode -ceq ''Client'')')) $true 'Copilot: only in the mode Client (never on a terminal server, also not with an unknown mode)'
+    Assert-Equal ($guiText.Contains('Get-SelfXAiAvailability -Feature Copilot -Mode $Global:SelfX_Environment.Mode') -and ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\AssistPolicy.ps1')).Contains('$terminalServer = ($Mode -cne ''Client'')'))) $true 'Copilot: only in the mode Client (never on a terminal server, also not with an unknown mode; decided in AssistPolicy.ps1)'
     $helpXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="HelpRows"') }, $true).Value
     $rowXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="Note"') -and $n.Value.Contains('<Border') }, $true).Value
     . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXProviderView')))

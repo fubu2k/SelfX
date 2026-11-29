@@ -39,10 +39,11 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version: one resolver for the folders App and Config
     3.1.0    2026-11-27  fubu2k               Text overrides: Texts/<culture>.xml is a configuration file; Get-SelfXTextOverrideFolder
+    3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml in the list of the configuration files
 #>
 
 # The settings files of SelfX (same list as Install.ps1, tools\SelfXPackage.Common.ps1 and SelfXService.cs).
-$Script:SelfXConfigFileNames = @('Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
+$Script:SelfXConfigFileNames = @('Assist_Config.xml', 'Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
 
 function Get-SelfXCodeRoot {
 	# The code folder: the folder of this file (App on a device, Sources in the repository), or the given folder.

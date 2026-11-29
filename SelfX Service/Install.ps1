@@ -121,6 +121,7 @@
     3.1.0    2026-11-28  fubu2k               -ConfigOnly: the package may hold Detection.ps1 at the top (the configuration package of the wizard keeps
                                               it); it is neither run nor installed
     3.1.0    2026-11-28  fubu2k               sc.exe and icacls.exe with the full path of System32 (no search through PATH as SYSTEM)
+    3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (on-premises AI interface) in the list of the configuration files
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -318,7 +319,7 @@ function Test-SelfXListPlacement {
 	# script of the project or image can be moved into the list that the company writes.
 	param([string]$Name, [string]$List)
 	If($Name -notmatch '^[A-Za-z0-9_][A-Za-z0-9_ .()\-]*(/[A-Za-z0-9_][A-Za-z0-9_ .()\-]*)*$' -or $Name -match '(^|/)\.\.?(/|$)') { return $false }
-	$ConfigFiles = @('Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
+	$ConfigFiles = @('Assist_Config.xml', 'Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
 	$IsConfigFile = ($ConfigFiles -contains $Name) -or ($Name -match '^Branding/.+')
 	# Nothing below Texts may be in the code list; the configuration list accepts only Texts/<culture>.xml (below).
 	If($List -eq 'Code') { return (-not ($IsConfigFile -or ($Name -match '^Texts/.+'))) }
