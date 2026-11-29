@@ -76,6 +76,10 @@
     3.1.0    2026-11-29  fubu2k               Measurement 2f: five settings files (Assist_Config.xml removed).
     3.1.0    2026-11-29  fubu2k               Rebuild of the Windows search with the shipped settings: refused on a terminal server (also for an
                                               administrator) and while other sessions cannot be ruled out; no argument; similar name refused.
+    3.1.0    2026-11-29  fubu2k               D1 and S2: script output in SelfXService.log line by line (all lines, the error at the end, injection
+                                              with line breaks, a time stamp, Unicode separators and control characters, cut output and long lines);
+                                              a process of the script that keeps the output open: the start path returns after OutputDrainTimeoutMs
+                                              with the exit code, the run slot is free (RUN, HEALTH, background check); HEALTH gives valid JSON.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

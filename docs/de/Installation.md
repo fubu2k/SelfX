@@ -796,6 +796,19 @@ installiert Intune das Update. Das Paket selbst hat die Ordner `App` und `Config
 | Skripte | `%ProgramData%\SelfX\Logs` (eine Datei pro Skript und Tag) | Administratoren, SYSTEM |
 | Fenster, Statussymbol, Nutzeraktionen | `%ProgramData%\SelfX\Logs\Users\<SID>` | jeder Nutzer nur den eigenen Ordner |
 
+`SelfXService.log` hat einen Eintrag pro Zeile, vorne Datum und Uhrzeit. Unter der Endzeile einer
+Aktion steht die Ausgabe des Skripts (Standardausgabe und Fehler, höchstens 20.000 Zeichen), eine
+eingerückte Zeile pro Ausgabezeile. Jede Zeile wird gesäubert (Steuerzeichen und Unicode-
+Zeilentrenner werden zu `?`) und bei 1.000 Zeichen gekürzt, damit keine Ausgabe wie ein eigener
+Eintrag aussieht. Gekürzte Ausgabe endet mit `[output cut at 20000 characters]`. Text aus einer
+Anfrage bleibt eine Zeile mit höchstens 600 Zeichen. Die Statusdaten eines erfolgreichen
+Gerätestatus-Laufs werden nicht ins Protokoll kopiert. Hält ein vom Skript gestarteter Prozess die
+Ausgabe nach dem Ende von PowerShell offen, wartet der Dienst höchstens 10 Sekunden, protokolliert
+`Output of '<Skript>' is still open ...`, behält die bis dahin gelesene Ausgabe und meldet den
+Exitcode des Skripts; der Aktionsplatz ist danach wieder frei. Eine Datei mit 5 MB fasst etwa 240
+Läufe mit den vollen 20.000 Zeichen Ausgabe (weniger bei Text außerhalb von ASCII) und sehr viel
+mehr gewöhnliche Läufe.
+
 Dateien, die älter sind als `Log_Retention_Days` (Standard 90), werden automatisch gelöscht
 (siehe [Protokolle und Aufbewahrung](Configuration.md#protokolle-und-aufbewahrung)).
 
