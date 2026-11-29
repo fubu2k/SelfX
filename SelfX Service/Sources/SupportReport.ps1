@@ -26,13 +26,15 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 2.8.6
+    Version : 3.1.0
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     2.4.0    2026-11-02  Wolfgang Baeck       Initial version: device logs report by e-mail
     2.8.6    2026-11-22  fubu2k               New-SelfXOutlookMail: optional Cc (ticket e-mail)
+    3.1.0    2026-11-29  fubu2k               Own user logs: owner check also on Windows PowerShell 5.1 (File.GetAccessControl);
+                                              still fails closed when the owner cannot be read
 #>
 
 function Get-SelfXReportFolder {
@@ -91,10 +93,14 @@ function Get-SelfXUserLogFiles {
         if ($file.Name -notlike '*.log' -or $file.LastWriteTime -lt $limit) { continue }
         $owner = $null
         # Fails closed: when the owner cannot be read, the file is skipped. .NET 10 (PowerShell 7) has the
-        # FileSystemAclExtensions only.
+        # FileSystemAclExtensions only; .NET Framework (Windows PowerShell 5.1) has File.GetAccessControl.
         try {
-            $sections = [Security.AccessControl.AccessControlSections]::Owner
-            $acl = [IO.FileSystemAclExtensions]::GetAccessControl($file, $sections)
+            if ($PSVersionTable.PSEdition -eq 'Core') {
+                $sections = [Security.AccessControl.AccessControlSections]::Owner
+                $acl = [IO.FileSystemAclExtensions]::GetAccessControl($file, $sections)
+            } else {
+                $acl = [IO.File]::GetAccessControl($file.FullName)
+            }
             $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
         } catch { }
         if ($owner -ne $Sid) { continue }
