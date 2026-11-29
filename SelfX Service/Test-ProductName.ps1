@@ -83,6 +83,12 @@ $installLegacy = Get-FunctionDefinition 'Install.ps1' 'Remove-SelfXLegacyShortcu
 . ([scriptblock]::Create($installOwn.Extent.Text))
 . ([scriptblock]::Create($installLegacy.Extent.Text))
 
+$uninstallOwn = Get-FunctionDefinition 'Uninstall.ps1' 'Remove-SelfXOwnShortcut'
+$uninstallAll = Get-FunctionDefinition 'Uninstall.ps1' 'Remove-SelfXAllShortcut'
+Assert-Equal ($uninstallOwn.Body.Extent.Text -replace '\s+', ' ') ($installOwn.Body.Extent.Text -replace '\s+', ' ') 'Uninstall.ps1 and Install.ps1 have the same text of Remove-SelfXOwnShortcut'
+. ([scriptblock]::Create($uninstallAll.Extent.Text))
+Assert-True ($uninstallText.Contains('Remove-SelfXAllShortcut -Name @($ShortcutName, ''SelfX Service'', $LegacyShortcutName)')) 'Uninstall.ps1 removes the configured name, the default name and the old default name'
+Assert-True ($uninstallText.Contains('$ShortcutName = ''SelfX Service''')) 'Uninstall.ps1: the fallback name is SelfX Service'
 # ---- fixture
 $script:Root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXProductNameTest_' + [guid]::NewGuid().ToString('N'))
 $script:Case = 0
@@ -221,6 +227,45 @@ try {
 		Assert-True ((Remove-SelfXOwnShortcut -Folder $p.Desktop -Name $name -LauncherPath @($launcher)) -like 'Kept: the name is not a plain file name') "The name '$name' is refused"
 	}
 	Assert-Equal (Test-Path -LiteralPath $outside) $true 'A name with path characters does not reach a file outside the folder'
+
+	# ---- uninstall (c): every own shortcut goes, whatever its name; nothing else
+	$lc = @($launcher, $oldLauncher)
+	$p = New-Places
+	foreach ($folder in $p.Values) { foreach ($n in $legacy, 'SelfX Service', 'Contoso Help') { New-Lnk (Join-Path $folder "$n.lnk") $launcher } }
+	$lines = @(Remove-SelfXAllShortcut -Name @('Contoso Help', 'SelfX Service', $legacy) -Folder @($p.Desktop, $p.Menu) -LauncherPath $lc)
+	Assert-Equal $lines.Count 6 'Uninstall: a line for each removed shortcut'
+	foreach ($folder in $p.Values) { Assert-Equal @(Get-ChildItem -LiteralPath $folder -Force).Count 0 'Uninstall: the configured name, the new and the old default name are gone' }
+	# the configured name is the old default (the state before the update): no double work, no error
+	$p = New-Places
+	New-Lnk (Join-Path $p.Desktop "$legacy.lnk") $oldLauncher
+	$lines = @(Remove-SelfXAllShortcut -Name @($legacy, 'SelfX Service', $legacy) -Folder @($p.Desktop, $p.Menu) -LauncherPath $lc)
+	Assert-Equal $lines.Count 1 'Uninstall: a name that appears twice is handled once'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $p.Desktop "$legacy.lnk")) $false 'Uninstall: the shortcut of the old layout is removed'
+	# a company shortcut of another name and a foreign shortcut of one of the names stay
+	$p = New-Places
+	New-Lnk (Join-Path $p.Desktop 'Other Tool.lnk') $launcher
+	New-Lnk (Join-Path $p.Desktop 'SelfX Service.lnk') $otherProgram
+	[IO.File]::WriteAllText((Join-Path $p.Menu "$legacy.lnk"), 'not a shortcut')
+	$lines = @(Remove-SelfXAllShortcut -Name @('SelfX Service', $legacy) -Folder @($p.Desktop, $p.Menu) -LauncherPath $lc)
+	Assert-Equal @(Get-ChildItem -LiteralPath $p.Desktop -Force).Count 2 'Uninstall: another name and a shortcut to another program stay'
+	Assert-Equal ([IO.File]::ReadAllText((Join-Path $p.Menu "$legacy.lnk"))) 'not a shortcut' 'Uninstall: a foreign file of the name stays'
+	Assert-Equal $lines.Count 2 'Uninstall: the kept items are reported'
+	# a name with path characters from a damaged Tool_Config.xml cannot reach a file outside the folder
+	$p = New-Places
+	$outside = Join-Path $script:Root "case$($script:Case)\outside.lnk"
+	New-Lnk $outside $launcher
+	[void](Remove-SelfXAllShortcut -Name @('..\outside', 'SelfX Service') -Folder @($p.Desktop) -LauncherPath $lc)
+	Assert-Equal (Test-Path -LiteralPath $outside) $true 'Uninstall: a name with path characters does not reach a file outside the folder'
+	# a folder that is a junction is not followed
+	$p = New-Places
+	$realDesktop = Join-Path $script:Root "case$($script:Case)\RealDesktop"
+	New-Item -ItemType Directory -Path $realDesktop | Out-Null
+	New-Lnk (Join-Path $realDesktop 'SelfX Service.lnk') $launcher
+	$linkedDesktop = Join-Path $script:Root "case$($script:Case)\LinkedDesktop"
+	New-Item -ItemType Junction -Path $linkedDesktop -Target $realDesktop | Out-Null
+	[void](Remove-SelfXAllShortcut -Name @('SelfX Service') -Folder @($linkedDesktop) -LauncherPath $lc)
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $realDesktop 'SelfX Service.lnk')) $true 'Uninstall: a folder that is a junction is not followed'
+	Remove-Link $linkedDesktop
 }
 finally {
 	if (Test-Path -LiteralPath $script:Root) {
