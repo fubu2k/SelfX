@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.18
+    Version : 3.1.19
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -64,6 +64,8 @@
                                               Ai_EntryMode; the answers are checked with the same rules as SelfX (Sources\AssistPolicy.ps1, Get-SelfXAssistPolicy);
                                               real data (Identified) needs the notice and the confirmation AssistIdentifiedConfirm, which is never saved in
                                               selfx-answers.json; MustBeTrue questions
+    3.1.19   2026-11-29  fubu2k               Page "AI help (on-premises)" removed with the on-premises AI interface (no Assist* questions, no AiEntryMode,
+                                              no Assist_Config.xml, no Ai_EntryMode); Defender ASR exclusion: six files (SelfX.Assist.exe removed)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -77,15 +79,14 @@ $script:WizardAnswerFile = $null
 $script:WizardInteractive = $true
 
 # The files of SelfX that the guide names for a per-rule exclusion of the Defender ASR rule for executable files (installed below
-# %ProgramFiles%\SelfX\App). Exactly these seven, no folder and no wildcard; docs\Installation.md lists the same files.
+# %ProgramFiles%\SelfX\App). Exactly these six, no folder and no wildcard; docs\Installation.md lists the same files.
 $script:SelfXAsrExclusionFiles = @(
     'C:\Program Files\SelfX\App\SelfXService.exe',
     'C:\Program Files\SelfX\App\SelfX.exe',
     'C:\Program Files\SelfX\App\WinRT\SelfXWinRT.dll',
     'C:\Program Files\SelfX\App\Audio\SelfXAudio.dll',
     'C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll',
-    'C:\Program Files\SelfX\App\Native\SelfXNative.dll',
-    'C:\Program Files\SelfX\App\Assist\SelfX.Assist.exe'
+    'C:\Program Files\SelfX\App\Native\SelfXNative.dll'
 )
 
 # ---------------------------------------------------------------- texts
@@ -689,22 +690,6 @@ function Get-WizardQuestions {
     & $add @{ Id = 'WikiEnabled'; Kind = 'bool'; Default = $false }
     & $add @{ Id = 'WikiUrl'; Kind = 'url'; Required = $true; When = { param($a) $a.WikiEnabled }; Default = '' }
     & $add @{ Id = 'WikiName'; Kind = 'text'; Max = 40; When = { param($a) $a.WikiEnabled }; Default = '' }
-    # On-premises AI interface (Assist_Config.xml): only for Windows 11 (never on a terminal server). The values are checked together with the
-    # rules of SelfX (Test-WizardAssistAnswers). AssistAuth and AssistDataMode have texts for their choices (<Id>.choice.<value>).
-    & $add @{ Section = 'assist'; Id = 'AssistEnabled'; Kind = 'bool'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = $false }
-    & $add @{ Id = 'AssistUrl'; Kind = 'url'; Required = $true; When = { param($a) $a.AssistEnabled }; Default = '' }
-    & $add @{ Id = 'AssistAuth'; Kind = 'choice'; Choices = @('EntraKerberos', 'EntraOnly', 'KerberosOnly', 'KerberosEntra'); ChoiceTexts = $true; When = { param($a) $a.AssistEnabled }; Default = 'EntraKerberos' }
-    & $add @{ Id = 'AssistEntraTenantId'; Kind = 'guid'; Required = $true; When = { param($a) $a.AssistEnabled -and $a.AssistAuth -ne 'KerberosOnly' }; Default = '' }
-    & $add @{ Id = 'AssistEntraClientId'; Kind = 'guid'; Required = $true; When = { param($a) $a.AssistEnabled -and $a.AssistAuth -ne 'KerberosOnly' }; Default = '' }
-    & $add @{ Id = 'AssistEntraScope'; Kind = 'text'; Max = 300; Required = $true; When = { param($a) $a.AssistEnabled -and $a.AssistAuth -ne 'KerberosOnly' }; Default = '' }
-    & $add @{ Id = 'AssistEntraInteractive'; Kind = 'bool'; When = { param($a) $a.AssistEnabled -and $a.AssistAuth -ne 'KerberosOnly' }; Default = $true }
-    & $add @{ Id = 'AssistDataMode'; Kind = 'choice'; Choices = @('Pseudonymized', 'Identified'); ChoiceTexts = $true; When = { param($a) $a.AssistEnabled }; Default = 'Pseudonymized' }
-    & $add @{ Id = 'AssistIdentifiedFields'; Kind = 'list'; When = { param($a) $a.AssistEnabled -and $a.AssistDataMode -eq 'Identified' }; Default = 'ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId' }
-    & $add @{ Id = 'AssistPrivacyNotice'; Kind = 'text'; Max = 500; Required = $true; When = { param($a) $a.AssistEnabled -and $a.AssistDataMode -eq 'Identified' }; Default = '' }
-    & $add @{ Id = 'AssistIdentifiedConfirm'; Kind = 'bool'; MustBeTrue = $true; When = { param($a) $a.AssistEnabled -and $a.AssistDataMode -eq 'Identified' }; Default = $false }
-    & $add @{ Id = 'AssistUserMayPseudonymize'; Kind = 'bool'; When = { param($a) $a.AssistEnabled -and $a.AssistDataMode -eq 'Identified' }; Default = $true }
-    & $add @{ Id = 'AssistRequirePrivateNetwork'; Kind = 'bool'; When = { param($a) $a.AssistEnabled }; Default = $true }
-    & $add @{ Id = 'AiEntryMode'; Kind = 'choice'; Choices = @('Auto', 'Both'); ChoiceTexts = $true; When = { param($a) $a.AssistEnabled }; Default = 'Auto' }
     & $add @{ Section = 'behavior'; Id = 'TrayIcon'; Kind = 'bool'; Default = $true }
     & $add @{ Id = 'DisturbWarning'; Kind = 'bool'; Default = $true }
     # Monitoring: Intune Remediations only for Windows 11 (Intune does not manage Windows Server), the inventory file on both.
@@ -904,80 +889,7 @@ function Read-WizardAnswers {
     }
     if ($answers.TicketEnabled -and -not $answers.MultiOrg) { $answers.Units = @() }
     if (-not $answers.ContainsKey('Units')) { $answers.Units = @() }
-    # The AI help: the same rules as SelfX applies when it starts (skipped only when the repository files are not next to the tools).
-    if ($answers.AssistEnabled) {
-        $assistPolicy = Get-WizardAssistPolicyPath
-        if ($assistPolicy) {
-            $assistCheck = Test-WizardAssistAnswers -A $answers -PolicyPath $assistPolicy
-            if ($script:WizardInteractive) { foreach ($warning in $assistCheck.Warnings) { Write-Host $warning -ForegroundColor Yellow } }
-        }
-    }
     return $answers
-}
-
-# ---------------------------------------------------------------- on-premises AI interface (Assist_Config.xml)
-
-# AssistAuth (the choice of the wizard) -> Assist_Auth. NTLM and AD FS do not exist.
-$script:WizardAssistAuthValues = @{ EntraKerberos = 'EntraId,Kerberos'; EntraOnly = 'EntraId'; KerberosOnly = 'Kerberos'; KerberosEntra = 'Kerberos,EntraId' }
-
-# Settings of Assist_Config.xml that follow from the answers (only with AssistEnabled). AllowedHosts is the host of the address.
-function Get-WizardAssistConfigValues {
-    param([Parameter(Mandatory = $true)][hashtable]$A)
-    $values = [ordered]@{ Assist_Enabled = [bool]$A.AssistEnabled }
-    if (-not $A.AssistEnabled) { return $values }
-    $hostName = ''
-    $uri = $null
-    if ([Uri]::TryCreate("$($A.AssistUrl)", [UriKind]::Absolute, [ref]$uri)) { $hostName = $uri.Host.ToLowerInvariant() }
-    $auth = $script:WizardAssistAuthValues["$($A.AssistAuth)"]
-    if (-not $auth) { $auth = $script:WizardAssistAuthValues['EntraKerberos'] }
-    $values['Assist_Url'] = "$($A.AssistUrl)"
-    $values['Assist_AllowedHosts'] = $hostName
-    $values['Assist_RequirePrivateNetwork'] = [bool]$A.AssistRequirePrivateNetwork
-    $values['Assist_Auth'] = $auth
-    if ($auth -match 'EntraId') {
-        $values['Assist_EntraTenantId'] = "$($A.AssistEntraTenantId)"
-        $values['Assist_EntraClientId'] = "$($A.AssistEntraClientId)"
-        $values['Assist_EntraScope'] = "$($A.AssistEntraScope)"
-        $values['Assist_EntraInteractive'] = [bool]$A.AssistEntraInteractive
-    }
-    $values['Assist_DataMode'] = $(if ($A.AssistDataMode -eq 'Identified') { 'Identified' } else { 'Pseudonymized' })
-    if ($A.AssistDataMode -eq 'Identified') {
-        $values['Assist_IdentifiedFields'] = (@($A.AssistIdentifiedFields) -join ',')
-        $values['Assist_UserMayPseudonymize'] = [bool]$A.AssistUserMayPseudonymize
-        $values['Assist_PrivacyNotice'] = "$($A.AssistPrivacyNotice)"
-    }
-    return $values
-}
-
-# Where SelfX's own checks (Sources\AssistPolicy.ps1) are: in the package folder (App or Sources) or, for the repository, next to tools\.
-function Get-WizardAssistPolicyPath {
-    param([string]$PackageFolder = '')
-    $candidates = New-Object System.Collections.Generic.List[string]
-    if ($PackageFolder) { $candidates.Add((Join-Path $PackageFolder 'App\AssistPolicy.ps1')); $candidates.Add((Join-Path $PackageFolder 'Sources\AssistPolicy.ps1')) }
-    $candidates.Add((Join-Path (Split-Path -Parent $script:WizardToolsFolder) 'SelfX Service\Sources\AssistPolicy.ps1'))
-    foreach ($candidate in $candidates) { if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate } }
-    return ''
-}
-
-# Checks the answers for the AI help with Get-SelfXAssistPolicy (the rules SelfX applies when it starts: one wrong value switches the function
-# off). Throws a plain message that names the setting (never its value). Returns the warnings. The text of the file is built only for the check.
-function Test-WizardAssistAnswers {
-    param([Parameter(Mandatory = $true)][hashtable]$A, [Parameter(Mandatory = $true)][string]$PolicyPath)
-    $result = [pscustomobject]@{ Warnings = @() }
-    if (-not $A.AssistEnabled) { return $result }
-    if ($A.AssistDataMode -eq 'Identified' -and $A.AssistIdentifiedConfirm -ne $true) { throw "Answer 'AssistIdentifiedConfirm' must be yes when real data is sent (AssistDataMode = Identified)." }
-    $values = Get-WizardAssistConfigValues -A $A
-    $body = New-Object System.Text.StringBuilder
-    foreach ($name in $values.Keys) {
-        $value = $values[$name]
-        if ($value -is [bool]) { $value = $(if ($value) { 'True' } else { 'False' }) }
-        $null = $body.Append("<$name>$([System.Security.SecurityElement]::Escape("$value"))</$name>")
-    }
-    $text = '<?xml version="1.0" encoding="utf-8"?><Assist_Config SchemaVersion="1">' + $body.ToString() + '</Assist_Config>'
-    $policy = & { . $PolicyPath; Get-SelfXAssistPolicy -Text $text }
-    if (-not $policy.Enabled) { throw "The answers for the AI help are not valid (setting: $($policy.Reason)). The rules are the same as in SelfX: see docs\Configuration.md, section On-premises AI interface." }
-    $result.Warnings = @($policy.Warnings)
-    return $result
 }
 
 # Settings of Tool_Config.xml that follow from the answers.
@@ -1014,8 +926,6 @@ function Get-WizardToolConfigValues {
     }
     if ($A.TicketEnabled) { $values['Ticket_Mail'] = $A.TicketMail; $values['Ticket_Subject_Tag'] = $A.TicketSubjectTag }
     if ($A.CopilotEnabled) { $values['Copilot_Audience'] = $A.CopilotAudience; $values['Copilot_Clear_Clipboard'] = [bool]$A.CopilotClearClipboard }
-    # One entry for the AI help and Copilot Chat (Self_X.ps1): only with the AI help; the delivered value is Auto.
-    if ($A.TargetOS -ne 'WindowsServer') { $values['Ai_EntryMode'] = $(if ($A.AssistEnabled -and $A.AiEntryMode -eq 'Both') { 'Both' } else { 'Auto' }) }
     $values['Wiki_Enabled'] = [bool]$A.WikiEnabled
     if ($A.WikiEnabled) { $values['Wiki_Url'] = $A.WikiUrl; $values['Wiki_Name'] = $A.WikiName }
     if ($A.AccentColor) {
@@ -1096,23 +1006,6 @@ function Set-WizardPackageConfiguration {
         if (Test-Path -LiteralPath $placeholder -PathType Leaf) { Remove-Item -LiteralPath $placeholder -Force }
     }
     Set-SelfXToolConfigValues -Path (Join-Path $sources 'Tool_Config.xml') -Values $values
-    # The AI help: checked with the rules of the package itself, then written into Assist_Config.xml (the delivered file stays off without the answer).
-    if ($Answers.AssistEnabled) {
-        $policyPath = Get-WizardAssistPolicyPath -PackageFolder $PackageFolder
-        if (-not $policyPath) { throw 'The package has no AssistPolicy.ps1: the settings of the AI help cannot be checked.' }
-        $null = Test-WizardAssistAnswers -A $Answers -PolicyPath $policyPath
-        $assistFile = Join-Path $sources 'Assist_Config.xml'
-        if (-not (Test-Path -LiteralPath $assistFile -PathType Leaf)) { throw 'The package has no Assist_Config.xml.' }
-        Set-SelfXToolConfigValues -Path $assistFile -Values (Get-WizardAssistConfigValues -A $Answers)
-        # The written file as a whole (also the settings the wizard does not ask for, e.g. a Kerberos name or a time-out of an older payload).
-        $written = & { . $policyPath; Get-SelfXAssistPolicy -Path $assistFile }
-        if (-not $written.Enabled) { throw "The written Assist_Config.xml is not valid (setting: $($written.Reason)). Check the settings that the wizard does not ask for in the file of the package." }
-    }
-    else {
-        # Without the answer the AI help is off, also when the package folder was configured before.
-        $assistOffFile = Join-Path $sources 'Assist_Config.xml'
-        if (Test-Path -LiteralPath $assistOffFile -PathType Leaf) { Set-SelfXToolConfigValues -Path $assistOffFile -Values ([ordered]@{ Assist_Enabled = $false }) }
-    }
     Set-SelfXTicketConfig -Path (Join-Path $sources 'Ticket_Config.xml') -Units @($Answers.Units)
     # Without NetworkEnabled the delivered Network_Test_Config.xml stays as it is (measurements off).
     if ($Answers.NetworkEnabled) {
@@ -1199,8 +1092,7 @@ function Save-WizardAnswers {
     param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][hashtable]$Answers, [string]$Language = 'en', [string]$TimestampServer)
     $stamp = ConvertTo-WizardValue -Kind 'timestamp' -Value $TimestampServer
     $saved = [ordered]@{ WizardLanguage = $Language }
-    # AssistIdentifiedConfirm (real data may be sent) is never saved: it is given again for every build.
-    foreach ($key in ($Answers.Keys | Where-Object { $_ -ne 'Units' -and $_ -ne 'NetworkTargets' -and $_ -ne 'AssistIdentifiedConfirm' } | Sort-Object)) { $saved[$key] = $Answers[$key] }
+    foreach ($key in ($Answers.Keys | Where-Object { $_ -ne 'Units' -and $_ -ne 'NetworkTargets' } | Sort-Object)) { $saved[$key] = $Answers[$key] }
     if ($stamp -ne '') { $saved['TimestampServer'] = $stamp }
     $saved['NetworkTargets'] = @($Answers.NetworkTargets | ForEach-Object { [ordered]@{ Label = $_.Label; Host = $_.Host; Port = $_.Port; Group = $_.Group; Kind = $_.Kind } })
     $saved['Units'] = @($Answers.Units | ForEach-Object { [ordered]@{ UnitId = $_.Id; UnitMail = $_.Mail; UnitCc = $_.Cc; UnitPhone = $_.Phone; UnitHours = $_.Hours; UnitGroupTags = @($_.GroupTags); UnitOUs = @($_.OUs); UnitCategories = @($_.Categories) } })

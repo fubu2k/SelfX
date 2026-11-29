@@ -7,7 +7,7 @@
     loads nothing from the internet.
 
     The build loads its NuGet packages from nuget.org. The integrity of every package rests on the repository signature of
-    nuget.org (signatureValidationMode=require, trusted repository nuget.org, owners Microsoft and ModelContextProtocol) and, for the packages of the
+    nuget.org (signatureValidationMode=require, trusted repository nuget.org, owner Microsoft) and, for the packages of the
     lock files, also on their contentHash. Test-SelfXNuGetConfig makes sure that NuGet.config still says exactly that.
 
 .NOTES
@@ -21,14 +21,14 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version (replaces SelfXOfflineFeed.Common.ps1; the offline feed was removed).
     3.1.0    2026-11-29  fubu2k               Second owner ModelContextProtocol (MCP C# SDK of SelfX.Assist.exe); the owner list must match exactly.
+    3.1.0    2026-11-29  fubu2k               Owner ModelContextProtocol removed again (SelfX.Assist.exe removed): only Microsoft.
 #>
 
 # The only package source and the only trusted repository of the build.
 $script:SelfXNuGetServiceIndex = 'https://api.nuget.org/v3/index.json'
-# The owners of nuget.org whose packages are accepted, as NuGet.config writes them: Microsoft and ModelContextProtocol (the account
-# of the official MCP C# SDK, ModelContextProtocol.Core, used by SelfX.Assist.exe). The value must match exactly; any other or
-# additional owner is refused.
-$script:SelfXNuGetOwner = 'Microsoft;ModelContextProtocol'
+# The owner of nuget.org whose packages are accepted, as NuGet.config writes it: Microsoft. The value must match exactly; any other
+# or additional owner is refused.
+$script:SelfXNuGetOwner = 'Microsoft'
 
 # The element children of a node (comments and white space do not count). The getter methods (get_Name(), get_ChildNodes() ...)
 # are used on purpose: the XML adapter of PowerShell lets an attribute or child element called "name" hide the property Name.
@@ -108,7 +108,7 @@ function Test-SelfXNuGetConfig {
     $items = Assert-SelfXXmlChildren -Node $sections[3] -Names @('add') -Where '<config>'
     Assert-SelfXXmlAttributes -Element $items[0] -Expected @{ key = 'signatureValidationMode'; value = 'require' } -Where 'signatureValidationMode'
 
-    # Trusted signers: after a <clear />, only the repository nuget.org with SHA256 certificates and the owners Microsoft and ModelContextProtocol.
+    # Trusted signers: after a <clear />, only the repository nuget.org with SHA256 certificates and the owner Microsoft.
     $items = Assert-SelfXXmlChildren -Node $sections[4] -Names @('clear', 'repository') -Where '<trustedSigners>'
     Assert-SelfXXmlAttributes -Element $items[0] -Expected @{} -Where '<trustedSigners><clear>'
     $repository = $items[1]

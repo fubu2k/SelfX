@@ -76,7 +76,7 @@ folder `SelfX Service` of the repository. "Installed as" is the path in the code
 
 **Today**, the two lists together contain: every file below `Sources` (89 files), `Uninstall.ps1`, the
 DLLs of `Bin\WinRT` (as `WinRT/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
-`Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (as `Search/SelfXSearch.dll`), `Bin\Assist\SelfX.Assist.exe` (as `Assist/SelfX.Assist.exe`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
+`Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (as `Search/SelfXSearch.dll`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
 folder `Service\Projects` are removed from the staging folder before packaging and are not
 shipped.
 
@@ -91,13 +91,12 @@ shipped.
 | `Bin\Disturb\SelfXDisturb.dll` | `Disturb/SelfXDisturb.dll` | Code |
 | `Bin\Native\SelfXNative.dll` | `Native/SelfXNative.dll` | Code |
 | `Bin\Search\SelfXSearch.dll` | `Search/SelfXSearch.dll` | Code |
-| `Bin\Assist\SelfX.Assist.exe` (MCP client of the AI help, user context, one self-contained file) | `Assist/SelfX.Assist.exe` | Code |
 
 ### Folder `Sources` (installed unchanged into the installation folder)
 
 | Package path | Class |
 |---|---|
-| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `DiagnosticPayload.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXServiceClient.ps1`, `SelfXWinRT.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (23 files) | Code |
+| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXServiceClient.ps1`, `SelfXWinRT.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (23 files) | Code |
 | `Sources\Tool_Config.xml` | Configuration |
 | `Sources\Issues_List.xml` (action catalog) | Configuration |
 | `Sources\Health_Config.xml` | Configuration |

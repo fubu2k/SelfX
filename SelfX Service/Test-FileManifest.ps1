@@ -47,6 +47,9 @@
     3.1.0    2026-11-29  fubu2k               Library Search/SelfXSearch.dll (Bin\Search): code list, check, extra, changed and missing file.
     3.1.0    2026-11-29  fubu2k               Refusals by the parameter binding are recognised by the exception type, not by the English text (the
                                               tests also pass on Windows in other languages).
+    3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no Assist/SelfX.Assist.exe, no Assist_Config.xml, AssistPolicy.ps1,
+                                              AssistHelper.ps1 or DiagnosticPayload.ps1 in the lists; a left-over Bin\Assist is not listed; Install.ps1,
+                                              the generator and the service name nothing of it.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -125,7 +128,6 @@ function New-InstalledCopy {
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Audio') -Destination (Join-Path $app 'Audio') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Disturb') -Destination (Join-Path $app 'Disturb') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Native') -Destination (Join-Path $app 'Native') -Recurse
-	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Assist') -Destination (Join-Path $app 'Assist') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Search') -Destination (Join-Path $app 'Search') -Recurse
 }
 try {
@@ -148,9 +150,6 @@ try {
 	# Stand-in for Bin\Search\SelfXSearch.dll (read-only state of the Windows Search catalog).
 	New-Item -ItemType Directory -Path (Join-Path $pristine 'Bin\Search') -Force | Out-Null
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\Search\SelfXSearch.dll'), [byte[]](33, 34, 35, 36))
-	# Stand-in for Bin\Assist\SelfX.Assist.exe (MCP client of the AI help).
-	New-Item -ItemType Directory -Path (Join-Path $pristine 'Bin\Assist') -Force | Out-Null
-	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\Assist\SelfX.Assist.exe'), [byte[]](29, 30, 31, 32))
 	# Stand-ins for the two programs of Bin (service and starter).
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\SelfXService.exe'), [byte[]](17, 18, 19, 20))
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\SelfX.exe'), [byte[]](21, 22, 23, 24))
@@ -158,7 +157,7 @@ try {
 	# The package layout of tools\New-SelfXIntuneWin.ps1: code files into App, configuration files into Config, Sources removed.
 	$layout = ConvertTo-SelfXPackageLayout -Stage $pristine
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine 'Sources')) $false 'layout: Sources is removed'
-	Assert-Equal ($layout.Code + $layout.Config) ($expectedCount - 10) 'layout: every file of Sources is sorted (Uninstall.ps1 and the 9 files of Bin stay)'
+	Assert-Equal ($layout.Code + $layout.Config) ($expectedCount - 9) 'layout: every file of Sources is sorted (Uninstall.ps1 and the 8 files of Bin stay)'
 	foreach ($name in 'Self_X.ps1', 'SelfXPaths.ps1', 'Scripts_to_run\SelfX_Device_SyncTime.ps1', 'HealthChecks\Check-Compliance.ps1', 'Languages\de.xml', 'Repair.ico', 'logo.png') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "App\$name") -PathType Leaf) $true "layout: $name is in App"
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "Config\$name")) $false "layout: $name is not in Config"
@@ -187,7 +186,7 @@ try {
 		Assert-Equal $class $expectedClass "class: $name"
 		if ($expectedClass -eq 'Code') { Assert-Equal ($script:SelfXCodeFileNames -ccontains $name) $true "name list of the project contains $name" }
 	}
-	$fromSources = @($script:SelfXCodeFileNames | Where-Object { $_ -notin 'Uninstall.ps1', 'SelfXService.exe', 'SelfX.exe', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Assist/SelfX.Assist.exe', 'Search/SelfXSearch.dll' })
+	$fromSources = @($script:SelfXCodeFileNames | Where-Object { $_ -notin 'Uninstall.ps1', 'SelfXService.exe', 'SelfX.exe', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll' })
 	foreach ($name in $fromSources) { Assert-Equal ($sourceFiles -ccontains $name) $true "name list of the project: $name exists in Sources" }
 	Assert-Equal @($script:SelfXCodeFileNames | Group-Object { $_.ToLowerInvariant() } | Where-Object Count -gt 1).Count 0 'name list of the project has no duplicates'
 	foreach ($case in @(@('Branding/company_logo.png', 'Config'), @('Branding/a/b.xml', 'Config'), @('Tool_Config.xml', 'Config'), @('WinRT/Some.Library.dll', 'Code'), @('Scripts_to_run/Own_Action.ps1', 'Config'), @('HealthChecks/Own-Check.ps1', 'Config'), @('Languages/de-AT.xml', 'Config'), @('Texts/de.xml', 'Config'), @('Texts/zh-Hans.xml', 'Config'))) {
@@ -222,7 +221,7 @@ try {
 	$codeCount = New-SelfXCodeManifest -Stage $pristine -Version '9.9.9'
 	$configCount = New-SelfXConfigManifest -Stage $pristine
 	$count = $codeCount + $configCount
-	Assert-Equal $count $expectedCount 'generator: every file of Sources, Uninstall.ps1, Bin\WinRT, Bin\Audio, Bin\Disturb, Bin\Native, Bin\Assist, Bin\Search and the two programs is listed in one of the two lists'
+	Assert-Equal $count $expectedCount 'generator: every file of Sources, Uninstall.ps1, Bin\WinRT, Bin\Audio, Bin\Disturb, Bin\Native, Bin\Search and the two programs is listed in one of the two lists'
 	$manifest = Get-Content -LiteralPath (Get-ListPath $pristine 'SelfX.Code.json') -Raw | ConvertFrom-Json
 	$configManifest = Get-Content -LiteralPath (Get-ListPath $pristine 'SelfX.Config.json') -Raw | ConvertFrom-Json
 	Assert-Equal $manifest.ManifestVersion 1 'code list: format 1'
@@ -242,7 +241,7 @@ try {
 		Assert-Equal ($null -eq $manifest.Files.$name) $true "code list does not contain $name"
 	}
 	foreach ($listName in 'SelfX.Code.json', 'SelfX.Config.json') { Assert-Equal ($null -eq $manifest.Files.$listName -and $null -eq $configManifest.Files.$listName) $true "no list contains $listName" }
-	foreach ($name in 'WinRT/SelfXWinRT.dll', 'WinRT/Microsoft.Windows.SDK.NET.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Assist/SelfX.Assist.exe', 'Search/SelfXSearch.dll') {
+	foreach ($name in 'WinRT/SelfXWinRT.dll', 'WinRT/Microsoft.Windows.SDK.NET.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') {
 		Assert-Equal ($null -ne $manifest.Files.$name) $true "code list contains $name"
 	}
 	foreach ($name in 'SelfXService.exe', 'SelfX.exe') {
@@ -253,7 +252,28 @@ try {
 	Assert-Equal $manifest.Files.'Audio/SelfXAudio.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Audio\SelfXAudio.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the audio library'
 	Assert-Equal $manifest.Files.'Disturb/SelfXDisturb.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Disturb\SelfXDisturb.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the disturb library'
 	Assert-Equal $manifest.Files.'Native/SelfXNative.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Native\SelfXNative.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the native library'
-	Assert-Equal $manifest.Files.'Assist/SelfX.Assist.exe' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Assist\SelfX.Assist.exe') -Algorithm SHA256).Hash 'code list: SHA256 of the AI help client'
+	# The on-premises AI interface was removed: nothing of it is a file of the project, and no part of the package names it.
+	$removedNames = 'Assist/SelfX.Assist.exe', 'AssistHelper.ps1', 'AssistPolicy.ps1', 'Assist_Config.xml', 'DiagnosticPayload.ps1'
+	foreach ($name in $removedNames) {
+		Assert-Equal (($script:SelfXCodeFileNames + $script:SelfXConfigFileNames) -contains $name) $false "removed AI interface: $name is no file of the project"
+		Assert-Equal ($null -eq $manifest.Files.$name -and $null -eq $configManifest.Files.$name) $true "removed AI interface: no list contains $name"
+	}
+	Assert-Equal (@($manifest.Files.PSObject.Properties.Name) | Where-Object { $_ -like 'Assist/*' }).Count 0 'removed AI interface: nothing below Assist/ in the code list'
+	foreach ($file in 'Install.ps1', 'Uninstall.ps1', 'Service\SelfXService.cs') {
+		$text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $file))
+		$end = if ($file -like '*.cs') { $text.IndexOf('*/') } else { $text.IndexOf('#>') }
+		$body = $text.Substring([Math]::Max(0, $end))
+		Assert-Equal ($body -match 'SelfX\.Assist|Assist_Config|SelfXAssist|Bin\\Assist|''Assist/') $false "removed AI interface: $file names nothing of it (outside the history)"
+	}
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXAssist.cs')) $false 'removed AI interface: no source Service\SelfXAssist.cs'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Service\Projects\SelfXAssist')) $false 'removed AI interface: no project SelfXAssist'
+	# A left-over Bin\Assist of an older build is not taken into the package lists.
+	$stray = Join-Path $pristine 'Bin\Assist'
+	New-Item -ItemType Directory -Path $stray -Force | Out-Null
+	[IO.File]::WriteAllBytes((Join-Path $stray 'SelfX.Assist.exe'), [byte[]](29, 30, 31, 32))
+	$strayEntries = @(Get-SelfXPackageEntries -Stage $pristine | Where-Object { $_.Name -like 'Assist/*' })
+	Assert-Equal $strayEntries.Count 0 'removed AI interface: a left-over Bin\Assist is not an entry of the package'
+	Remove-Item -LiteralPath $stray -Recurse -Force
 	Assert-Equal $manifest.Files.'Search/SelfXSearch.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Search\SelfXSearch.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the search library'
 	# The lists are in App and Config: they must not count as extra files.
 	Assert-Equal (Test-SelfXFileManifest -PackageFolder $pristine) ($count) 'check: the unchanged package is accepted'
@@ -453,12 +473,6 @@ try {
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Native/Extra.dll is in the package but not listed' 'check: an extra native file is refused'
 	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'Bin\Native\SelfXNative.dll')
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'missing in the package' 'check: a missing native library is refused'
-	Reset-Package; Add-Content -LiteralPath (Join-Path $package 'Bin\Assist\SelfX.Assist.exe') -Value 'x'
-	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Assist/SelfX.Assist.exe does not match its SHA256' 'check: a changed AI help client is refused'
-	Reset-Package; Set-Content -LiteralPath (Join-Path $package 'Bin\Assist\version.dll') -Value 'x'
-	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Assist/version.dll is in the package but not listed' 'check: an extra file next to the AI help client (DLL sideloading) is refused'
-	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'Bin\Assist\SelfX.Assist.exe')
-	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'missing in the package' 'check: a missing AI help client is refused'
 	Reset-Package; Add-Content -LiteralPath (Join-Path $package 'Bin\Search\SelfXSearch.dll') -Value 'x'
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Search/SelfXSearch.dll does not match its SHA256' 'check: a changed search library is refused'
 	Reset-Package; Set-Content -LiteralPath (Join-Path $package 'Bin\Search\version.dll') -Value 'x'

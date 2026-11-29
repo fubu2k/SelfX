@@ -29,6 +29,7 @@
     3.1.0    2026-11-28  fubu2k               Uninstall.ps1 starts sc.exe and icacls.exe with their full path (static check).
     3.1.0    2026-11-29  fubu2k               Running requests of the AI help: only App\Assist\SelfX.Assist.exe of this installation is ended (other
                                               paths, look-alike paths and an empty path are not), before the install folder is removed.
+    3.1.0    2026-11-29  fubu2k               AI help removed: Uninstall.ps1 waits only after closing windows and status icons and names no SelfX.Assist.exe.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -100,43 +101,9 @@ if ($patternAssignment) {
 # The uninstallation removes the whole install folder (both layouts) in one step.
 Assert-Equal $uninstallText.Contains('Remove-Item -LiteralPath $InstallFolder -Recurse -Force') $true 'Both layouts: the whole install folder is removed'
 
-# Running requests of the AI help (App\Assist\SelfX.Assist.exe): only the program file of this installation is ended. The
-# statements are taken out of Uninstall.ps1 and run with replaced Get-CimInstance and Stop-Process (nothing is ended on the device).
-$assistExeAssignment = $ast.Find({ param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$AssistExe' }, $true)
-$assistListAssignment = $ast.Find({ param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$AssistProcesses' }, $true)
-$assistLoop = $ast.Find({ param($node) $node -is [Management.Automation.Language.ForEachStatementAst] -and $node.Condition.Extent.Text -eq '$AssistProcesses' }, $true)
-Assert-Equal ($null -ne $assistExeAssignment -and $null -ne $assistListAssignment -and $null -ne $assistLoop) $true 'AI help: Uninstall.ps1 finds and ends SelfX.Assist.exe'
-if ($assistExeAssignment -and $assistListAssignment -and $assistLoop) {
-	$assistBlock = [scriptblock]::Create($assistExeAssignment.Extent.Text + "`n" + $assistListAssignment.Extent.Text + "`n" + $assistLoop.Extent.Text + "`n`$AssistProcesses")
-	$script:cimFilter = ''; $script:cimProcesses = @(); $script:stopped = New-Object System.Collections.Generic.List[int]
-	function Get-CimInstance { [CmdletBinding()] param([string]$ClassName, [string]$Filter) $script:cimFilter = "$ClassName|$Filter"; $script:cimProcesses }
-	function Stop-Process { [CmdletBinding()] param([int]$Id, [switch]$Force) $script:stopped.Add($Id) }
-	$script:cimProcesses = @(
-		[pscustomobject]@{ ProcessId = 101; ExecutablePath = 'C:\Program Files\SelfX\App\Assist\SelfX.Assist.exe' },
-		[pscustomobject]@{ ProcessId = 102; ExecutablePath = 'C:\PROGRAM FILES\SELFX\APP\ASSIST\SELFX.ASSIST.EXE' },
-		[pscustomobject]@{ ProcessId = 103; ExecutablePath = 'C:\Other\SelfX\App\Assist\SelfX.Assist.exe' },
-		[pscustomobject]@{ ProcessId = 104; ExecutablePath = 'C:\Users\Public\SelfX.Assist.exe' },
-		[pscustomobject]@{ ProcessId = 105; ExecutablePath = 'C:\Program Files\SelfX\App\Assist\SelfX.Assist.exe.old' },
-		[pscustomobject]@{ ProcessId = 106; ExecutablePath = 'C:\Program Files\SelfX\App\Assist\..\Assist\SelfX.Assist.exe' },
-		[pscustomobject]@{ ProcessId = 107; ExecutablePath = $null },
-		[pscustomobject]@{ ProcessId = 108; ExecutablePath = '' })
-	foreach ($folder in @('C:\Program Files\SelfX', 'C:\Program Files\SelfX\')) {
-		$InstallFolder = $folder
-		$script:stopped.Clear()
-		$found = @(& $assistBlock | Where-Object { $_ -isnot [string] })
-		Assert-Equal ($script:stopped -join ',') '101,102' "AI help: only the program file of this installation is ended ($folder)"
-		Assert-Equal $found.Count 2 "AI help: two requests found ($folder)"
-	}
-	Assert-Equal $script:cimFilter "Win32_Process|Name = 'SelfX.Assist.exe'" 'AI help: the process list is asked for SelfX.Assist.exe only'
-	$script:cimProcesses = @()
-	$script:stopped.Clear()
-	$InstallFolder = 'C:\Program Files\SelfX'
-	$found = @(& $assistBlock | Where-Object { $_ -isnot [string] })
-	Assert-Equal "$($found.Count)|$($script:stopped.Count)" '0|0' 'AI help: no running request, nothing is ended'
-	Remove-Item -Path Function:\Get-CimInstance, Function:\Stop-Process
-}
-Assert-Equal $uninstallText.Contains('If(($SelfXProcesses.Count + $AssistProcesses.Count) -gt 0) { Start-Sleep -Seconds 2 }') $true 'AI help: the uninstall waits after ending a request too'
-Assert-Equal ($uninstallText.IndexOf('$AssistProcesses = ') -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true 'AI help: requests are ended before the install folder is removed'
+# The AI help was removed: nothing of it is ended, and the wait after closing windows and status icons stays.
+Assert-Equal $uninstallText.Contains('If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }') $true 'the uninstall waits after closing windows and status icons'
+Assert-Equal ($uninstallText.Substring($uninstallText.IndexOf('#>')) -match 'SelfX\.Assist|AssistProcesses') $false 'no request of the removed AI help is looked for'
 
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXUninstallTests-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($temp)

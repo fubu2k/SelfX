@@ -29,6 +29,7 @@
         3.1.0  2026-11-28  fubu2k          The check of the pipe server is made by SelfXNative.dll (static check of the client).
         3.1.0  2026-11-28  fubu2k          A finished catalogue action through the service writes the history line (Write-SelfXActionRecord).
         3.1.0  2026-11-29  fubu2k          Row SearchIndex and field FixBlocked: order of the blocks, Fix all, checks of the client (Reason, FixBlocked, FixBlockedUntil).
+        3.1.0  2026-11-29  fubu2k          On-premises AI interface removed: a finished action writes no history line (DiagnosticPayload.ps1 is gone).
     #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -845,10 +846,6 @@ try {
         function Update-SelfXFixAllButton {}
         function Update-SelfXStatusView {}
         function Set-SelfXActionRunning { param($Row, $Running) if ($Row) { $Row.Running = $Running } }
-        # The history line: the result mapping of DiagnosticPayload.ps1, the writer replaced by a recorder.
-        . "$sources\DiagnosticPayload.ps1"
-        $script:actionRecords = New-Object System.Collections.Generic.List[string]
-        function Write-SelfXActionRecord { param($ActionId, $Result, $ExitCode) $script:actionRecords.Add("$ActionId/$Result/$ExitCode") }
         $Global:FixAll_Active = $false
         function Start-SysInfoHealthCheck { param($Id, $Name) $script:refreshCalls++; $script:refreshTarget = "$Id/$Name" }
         $Global:SvcAction_Handle = [pscustomobject]@{IsCompleted=$true}
@@ -873,7 +870,6 @@ try {
         & $callback
         Assert-Equal $script:refreshCalls 0 'Ordinary troubleshooting action does not force health refresh'
         # The start button of the finished action is no longer shown as running.
-        Assert-Equal $script:actionRecords.Count 0 'Repairs of the device status (no row) write no history line'
         $runningRow = [pscustomobject]@{ Running = $true; Id = 'D_Device_Test' }
         $Global:SvcAction_Row = $runningRow
         $Global:SvcAction_Running = $true
@@ -885,7 +881,7 @@ try {
         $Global:SvcAction_Running = $true
         $script:repairResult = [pscustomobject]@{ Status = 'OtherSessions'; ExitCode = $null; Message = 'Mock action' }
         & $callback
-        Assert-Equal ($script:actionRecords -join ',') 'D_Device_Test/Failed/3,D_Device_Test/Cancelled/' 'Finished catalogue actions write the history line (refused by the service = Cancelled)'
+        Assert-Equal "$($runningRow.Running)/$($null -eq $Global:SvcAction_Row)" 'False/True' 'Action refused by the service: running state cleared'
 
         # "Fix all problems": repairs run one after another, results are counted, then a full recheck.
         foreach ($fn in 'Start-SelfXNextFixAll', 'Update-SelfXFixAllButton', 'Test-SelfXCheckRunning') {

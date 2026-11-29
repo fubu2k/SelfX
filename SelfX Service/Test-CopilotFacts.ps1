@@ -20,6 +20,8 @@
     2.8.12   2026-11-22  fubu2k               Prompt texts in the language files (en, de), same text as the built-in fallback
     3.1.0    2026-11-28  fubu2k               Environment_Mode TerminalServer: no facts of the server for normal users, no kinds of connection
     3.1.0    2026-11-28  fubu2k               The source checks of the dialog start at Set-SelfXCopilotStep (the dialog now has helper functions; step 27a)
+    3.1.0    2026-11-29  fubu2k               Availability of Copilot Chat (Get-SelfXCopilotAvailability, from Test-AssistConfig.ps1, which was removed with the
+                                              on-premises AI interface); Tool_Config.xml without Ai_EntryMode and Assist settings
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -178,7 +180,35 @@ if (($start -ge 0) -and ($end -gt $start)) {
 Assert-Equal ($ui -match 'Get-SelfXCopilotFacts [^\r\n]*-IncludeAppNames \$Copilot_AppNames') $true 'window: the setting Copilot_Include_AppNames is passed to the facts'
 Assert-Equal ($ui -match 'Get-SelfXCopilotFacts [^\r\n]*-TerminalServer \(\[bool\]\$Global:SelfX_View\.TerminalServer\) -ServerFacts \(\[bool\]\$Global:SelfX_View\.ServerRows\)') $true 'window: the view of the user is passed to the facts'
 Assert-Equal ($ui -match "FindName\('CopilotWarning'\)\.Text = Get-SelfXString 'Copilot_Warning_Text'") $true 'window: the note for the user is shown'
-Assert-Equal ($ui -match 'Get-SelfXAiAvailability -Feature Copilot -Mode \$Global:SelfX_Environment\.Mode -CopilotEnabled \(Get-SelfXText "Copilot_Enabled" "False"\) -CopilotUrl \$Copilot_Url') $true 'window: the button needs Copilot_Enabled, a valid address and the Client mode (Get-SelfXAiAvailability)'
+Assert-Equal ($ui -match 'Get-SelfXCopilotAvailability -Mode \$Global:SelfX_Environment\.Mode -Enabled \(Get-SelfXText "Copilot_Enabled" "False"\) -Url \$Copilot_Url') $true 'window: the button needs Copilot_Enabled, a valid address and the Client mode (Get-SelfXCopilotAvailability)'
+Assert-Equal ($ui.Substring($ui.IndexOf('#>')) -match 'AssistPolicy|DiagnosticPayload|Assist_Config|Ai_EntryMode|SelfX\.Assist') $false 'window: no part of the on-premises AI interface is loaded or read'
+
+# --- availability of Copilot Chat (Get-SelfXCopilotAvailability) -----------------------------------------------------
+$c = Get-SelfXCopilotAvailability -Mode 'Client' -Enabled 'True' -Url 'https://copilot.cloud.microsoft'
+Assert-Equal $c.Available $true 'availability: Windows 11, enabled, valid address = available'
+Assert-Equal $c.Reason '' 'availability: no reason when available'
+Assert-Equal (Get-SelfXCopilotAvailability -Mode 'Client' -Enabled 'False' -Url 'https://copilot.cloud.microsoft').Reason 'Disabled' 'availability: not enabled = reason Disabled'
+Assert-Equal (Get-SelfXCopilotAvailability -Mode 'Client' -Enabled 'True' -Url 'http://copilot.example').Reason 'Url' 'availability: address not https = reason Url'
+Assert-Equal (Get-SelfXCopilotAvailability -Mode 'Client' -Enabled 'True' -Url '').Available $false 'availability: empty address = off'
+$c = Get-SelfXCopilotAvailability -Mode 'TerminalServer' -Enabled 'True' -Url 'https://copilot.cloud.microsoft'
+Assert-Equal $c.Available $false 'availability: terminal server despite Copilot_Enabled True = off'
+Assert-Equal $c.Reason 'TerminalServer' 'availability: terminal server = reason TerminalServer'
+Assert-Equal @($c.Warnings).Count 0 'availability: terminal server with TerminalServer_Copilot Off = no warning'
+$c = Get-SelfXCopilotAvailability -Mode 'TerminalServer' -Enabled 'True' -Url 'https://copilot.cloud.microsoft' -TerminalServerCopilot 'On'
+Assert-Equal $c.Available $false 'availability: TerminalServer_Copilot = On on a terminal server = off'
+Assert-Equal (@($c.Warnings) -join ' ' -match 'TerminalServer_Copilot') $true 'availability: TerminalServer_Copilot = On = warning'
+$c = Get-SelfXCopilotAvailability -Mode 'Client' -Enabled 'True' -Url 'https://copilot.cloud.microsoft' -TerminalServerCopilot 'Show'
+Assert-Equal $c.Available $true 'availability: TerminalServer_Copilot has no effect on Windows 11'
+Assert-Equal (@($c.Warnings) -join ' ' -match 'TerminalServer_Copilot') $true 'availability: TerminalServer_Copilot = Show = warning also on Windows 11'
+foreach ($mode in @('', 'client', 'CLIENT', 'Client ', 'Unknown')) {
+	Assert-Equal (Get-SelfXCopilotAvailability -Mode $mode -Enabled 'True' -Url 'https://copilot.cloud.microsoft').Available $false "availability: mode '$mode' (not exactly Client) = off"
+}
+
+# --- the delivered Tool_Config.xml -------------------------------------------------------------------------------------
+$tool = [IO.File]::ReadAllText((Join-Path $sources 'Tool_Config.xml'))
+Assert-Equal ($tool -match '<TerminalServer_Copilot>Off</TerminalServer_Copilot>') $true 'Tool_Config.xml: TerminalServer_Copilot is Off'
+Assert-Equal ($tool -match '<Ai_EntryMode|<Assist_|AiLabel') $false 'Tool_Config.xml: no setting of the on-premises AI interface'
+Assert-Equal (Test-Path -LiteralPath (Join-Path $sources 'Assist_Config.xml')) $false 'Sources: no Assist_Config.xml'
 
 if ($script:errors.Count) {
 	foreach ($e in $script:errors) { [Console]::Out.WriteLine("FAIL: $e") }

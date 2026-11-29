@@ -72,6 +72,7 @@
                                               switching), skips a disconnected session without a user and fails closed for an active session without one.
     3.1.0    2026-11-28  fubu2k               When="NotOK" in the service (status rows, cache age, broken cache, administrators, catalog actions, two
                                               remediations of one script) and HEALTH from a status cache of the last 60 seconds.
+    3.1.0    2026-11-29  fubu2k               Assist_Config.xml is no longer a configuration file (on-premises AI interface removed).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -161,7 +162,7 @@ if ($verifyMethod) {
 	}
 	# Same placement as the package build: settings files and Branding go to SelfX.Config.json, everything else to SelfX.Code.json.
 	function Get-ListOf([string]$Relative) {
-		if ($Relative -in 'Tool_Config.xml', 'Issues_List.xml', 'Health_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Assist_Config.xml' -or $Relative -like 'Branding/*' -or $Relative -like 'Texts/*' -or $Relative -like 'Scripts_to_run/Own_*') { return 'SelfX.Config.json' }
+		if ($Relative -in 'Tool_Config.xml', 'Issues_List.xml', 'Health_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml' -or $Relative -like 'Branding/*' -or $Relative -like 'Texts/*' -or $Relative -like 'Scripts_to_run/Own_*') { return 'SelfX.Config.json' }
 		return 'SelfX.Code.json'
 	}
 	function Write-ListFile([string]$Root, [string]$ListName, $Files) {
@@ -887,7 +888,7 @@ if ($anchorMethod -and $signedMethod -and $pinnedType -and $cacheType -and $trus
 			if (Test-Path -LiteralPath $signedRoot) { Remove-Item -LiteralPath $signedRoot -Recurse -Force }
 			New-Item -ItemType Directory -Path $signedApp, $signedConfig -Force | Out-Null
 			Copy-Item -Path (Join-Path $PSScriptRoot 'Sources\*') -Destination $signedApp -Recurse
-			foreach ($name in 'Tool_Config.xml', 'Issues_List.xml', 'Health_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Assist_Config.xml', 'Branding') { Move-Item -LiteralPath (Join-Path $signedApp $name) -Destination $signedConfig }
+			foreach ($name in 'Tool_Config.xml', 'Issues_List.xml', 'Health_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Branding') { Move-Item -LiteralPath (Join-Path $signedApp $name) -Destination $signedConfig }
 			$projectScripts = @(Get-ChildItem -LiteralPath $signedApp -Recurse -File -Filter '*.ps1' | ForEach-Object { $_.FullName })
 			Set-TestSignature $projectScripts $certA
 			Write-SignedLists $certA

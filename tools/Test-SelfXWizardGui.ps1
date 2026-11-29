@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.7.0
+    Version : 1.10.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -37,6 +37,7 @@
               1.7.0 (2026-11-29, fubu2k) page AI help: errors at the fields, the confirmation is not saved
               1.8.0 (2026-11-29, fubu2k) fake payload with Assist/SelfX.Assist.exe
               1.9.0 (2026-11-29, fubu2k) fake payload with Search/SelfXSearch.dll
+              1.10.0 (2026-11-29, fubu2k) page AI help removed with the on-premises AI interface: no page, no panel, no question of it
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -70,7 +71,7 @@ function New-FakePayload {
     New-Item -ItemType Directory -Path $repo -Force | Out-Null
     Copy-Item -Path (Join-Path $RepositoryRoot 'SelfX Service\*') -Destination $repo -Recurse -Force
     $bin = Join-Path $repo 'Bin'
-    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs'; 'Assist/SelfX.Assist.exe' = 'Service/SelfXAssist.cs' }
+    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs' }
     $sources = [ordered]@{}; $binaries = [ordered]@{}
     foreach ($name in $programs.Keys) {
         $path = Join-Path $bin $name.Replace('/', '\')
@@ -298,7 +299,7 @@ try {
     Write-Host 'Network targets'
     $context = New-WizardGuiWindow -Culture 'de' -Theme 'Light'
     $networkPage = Get-WizardGuiPageIndex 'network'
-    Assert ($networkPage -eq 5 -and (Get-WizardGuiPageIndex 'ticket') -eq 4 -and (Get-WizardGuiPageIndex 'assist') -eq 6 -and (Get-WizardGuiPageIndex 'more') -eq 7) 'the page Network targets is between the ticket and the AI help page'
+    Assert ($networkPage -eq 5 -and (Get-WizardGuiPageIndex 'ticket') -eq 4 -and (Get-WizardGuiPageIndex 'more') -eq 6) 'the page Network targets is between the ticket and the further settings page'
     Set-WizardGuiPage -Index $networkPage -NoFocus
     Assert ($context.Ui.TargetsPanel.Visibility -eq 'Collapsed' -and $context.Fields['NetworkMicrosoft'].Row.Visibility -eq 'Collapsed' -and $context.Fields['NetworkEnabled'].Row.Visibility -eq 'Visible') 'while the measurement is off only its switch is shown'
     Click $context.Ui.NextButton
@@ -344,57 +345,12 @@ try {
     Assert (-not (Get-WizardGuiSource -State $context.State).ContainsKey('NetworkTargets') -and (Get-WizardGuiPageErrors -State $context.State -PageId 'network').Count -eq 0) 'the measurement off: the targets are not in the answers and cause no error'
     $context.Window.Close()
 
-    # ---------------------------------------------------------- AI help page (on-premises)
-    Write-Host 'AI help page'
-    $context = New-WizardGuiWindow -Culture 'de' -Theme 'Light'
-    $assistPage = Get-WizardGuiPageIndex 'assist'
-    function Set-ChoiceByTag {
-        # Choice fields with texts hold ComboBoxItems; the value is the Tag.
-        param([string]$Id, [string]$Value)
-        $control = $context.Fields[$Id].Control
-        $control.SelectedItem = @($control.Items | Where-Object { "$($_.Tag)" -ceq $Value })[0]
-    }
-    Set-WizardGuiPage -Index $assistPage -NoFocus
-    Assert ($context.Fields['AssistEnabled'].Row.Visibility -eq 'Visible' -and $context.Fields['AssistUrl'].Row.Visibility -eq 'Collapsed' -and $context.Fields['AssistAuth'].Row.Visibility -eq 'Collapsed') 'AI help off: only its switch is shown'
-    Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -eq 0) 'AI help off: the page has no error'
-    Set-Field 'AssistEnabled' $true
-    Assert ($context.Fields['AssistUrl'].Row.Visibility -eq 'Visible' -and $context.Fields['AssistAuth'].Row.Visibility -eq 'Visible' -and $context.Fields['AssistEntraTenantId'].Row.Visibility -eq 'Visible') 'AI help on: address, sign-in and the Entra fields appear (default Entra ID, then Kerberos)'
-    Assert ($context.Fields['AssistAuth'].Control.SelectedItem -is [System.Windows.Controls.ComboBoxItem] -and "$($context.Fields['AssistAuth'].Control.SelectedItem.Tag)" -ceq 'EntraKerberos') 'the sign-in choice shows texts and starts with Entra ID, Kerberos if needed'
-    Assert (@($context.Fields['AssistAuth'].Control.Items).Count -eq 4) 'the sign-in choice has exactly four entries (no NTLM, no AD FS)'
-    Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -gt 0) 'AI help on without address and Entra values: the page has errors'
-    Set-ChoiceByTag 'AssistAuth' 'KerberosOnly'
-    Assert ($context.Fields['AssistEntraTenantId'].Row.Visibility -eq 'Collapsed' -and $context.Fields['AssistEntraScope'].Row.Visibility -eq 'Collapsed' -and $context.Fields['AssistEntraInteractive'].Row.Visibility -eq 'Collapsed') 'Kerberos only: the Entra fields are hidden'
-    Set-Field 'AssistUrl' 'https://assist.contoso.com/mcp'
-    Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -eq 0) 'Kerberos only with a valid address: no error (hidden Entra fields cause none)'
-    Set-ChoiceByTag 'AssistAuth' 'EntraOnly'
-    Assert ($context.Fields['AssistEntraTenantId'].Row.Visibility -eq 'Visible' -and (Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -gt 0) 'Entra ID only: the Entra fields come back and are required'
-    Set-Field 'AssistEntraTenantId' '00000000-0000-0000-0000-000000000000'
-    Assert ($context.Fields['AssistEntraTenantId'].Error.Visibility -eq 'Visible') 'the empty GUID (all zeros) is refused as tenant ID'
-    Set-Field 'AssistEntraTenantId' '33333333-3333-3333-3333-333333333333'
-    Set-Field 'AssistEntraClientId' '22222222-2222-2222-2222-222222222222'
-    Set-Field 'AssistEntraScope' 'api://11111111-1111-1111-1111-111111111111/.default'
-    Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -gt 0) 'a scope with .default is refused (cross-check with the policy of the device)'
-    Set-Field 'AssistEntraScope' 'api://11111111-1111-1111-1111-111111111111/Assist.Use'
-    Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -eq 0) 'Entra ID only with valid values: no error'
-    Assert ($context.Fields['AssistPrivacyNotice'].Row.Visibility -eq 'Collapsed' -and $context.Fields['AssistIdentifiedConfirm'].Row.Visibility -eq 'Collapsed') 'pseudonymized: no notice and no confirmation'
-    Set-ChoiceByTag 'AssistDataMode' 'Identified'
-    Assert ($context.Fields['AssistPrivacyNotice'].Row.Visibility -eq 'Visible' -and $context.Fields['AssistIdentifiedConfirm'].Row.Visibility -eq 'Visible' -and $context.Fields['AssistUserMayPseudonymize'].Row.Visibility -eq 'Visible') 'real data: notice, confirmation and the choice of the user appear'
-    Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -gt 0) 'real data without notice and confirmation: the page has errors'
-    Set-Field 'AssistPrivacyNotice' 'Diese Anfrage enthaelt Geraetename und Benutzername.'
-    Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -gt 0) 'real data with a notice but without the confirmation: still an error'
-    Set-Field 'AssistIdentifiedConfirm' $true
-    Assert ((Get-WizardGuiPageErrors -State $context.State -PageId 'assist').Count -eq 0) 'real data with notice and confirmation: no error'
-    Set-Field 'AssistIdentifiedConfirm' $false
-    Assert ($context.Fields['AssistIdentifiedConfirm'].Error.Visibility -eq 'Visible') 'taking the confirmation back shows the error at the field'
-    Set-Field 'AssistIdentifiedConfirm' $true
-    $assistSaved = Join-Path ([IO.Path]::GetTempPath()) ('selfx-assist-' + [guid]::NewGuid().ToString('N') + '.json')
-    try {
-        Save-WizardAnswers -Path $assistSaved -Answers (Get-WizardGuiSource -State $context.State) -Language 'de'
-        $savedText = Get-Content -LiteralPath $assistSaved -Raw
-        Assert ((Get-WizardGuiSource -State $context.State).ContainsKey('AssistIdentifiedConfirm') -and $savedText -match 'AssistDataMode' -and $savedText -notmatch 'AssistIdentifiedConfirm') 'the confirmation of real data is never part of the saved answers'
-    }
-    finally { Remove-Item -LiteralPath $assistSaved -Force -ErrorAction SilentlyContinue }
-    $context.Window.Close()
+    # ---------------------------------------------------------- no AI help page (on-premises AI interface removed)
+    Write-Host 'No AI help page'
+    Assert (@($script:WizardGuiPages | Where-Object { $_.Id -eq 'assist' }).Count -eq 0) 'there is no page assist'
+    Assert (@($script:WizardGuiPages | ForEach-Object { $_.Questions } | Where-Object { $_ -like 'Assist*' -or $_ -eq 'AiEntryMode' }).Count -eq 0) 'no page has a question of the AI interface'
+    $xamlText = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.xaml'))
+    Assert ($xamlText -notmatch 'Page_assist|Fields_assist') 'the window has no panel of the AI help page'
 
     # ---------------------------------------------------------- signature
     Write-Host 'Signature'
@@ -411,7 +367,7 @@ try {
     try {
         $context = New-WizardGuiWindow -Culture 'de' -Theme 'Light'
         $signingPage = Get-WizardGuiPageIndex 'signing'
-        Assert ($signingPage -eq 8 -and (Get-WizardGuiPageIndex 'summary') -eq 9 -and (Get-WizardGuiPageIndex 'result') -eq 11) 'the page Signature comes after the further settings and before the summary'
+        Assert ($signingPage -eq 7 -and (Get-WizardGuiPageIndex 'summary') -eq 8 -and (Get-WizardGuiPageIndex 'result') -eq 10) 'the page Signature comes after the further settings and before the summary'
         Set-WizardGuiPage -Index $signingPage -NoFocus
         Assert ($context.Ui.SignNone.IsChecked -and (Get-WizardGuiPageErrors -State $context.State -PageId 'signing').Count -eq 0 -and $context.Ui.SignNoneInfo.Visibility -eq 'Visible') 'default: no certificate, the consequences are explained, nothing is required'
         Assert ($null -eq (Get-WizardGuiSigning -State $context.State).Certificate) 'without a certificate nothing is signed'
