@@ -269,24 +269,21 @@ jobs:
             }
           }
 
-      - name: SelfXWinRT.dll loads in PowerShell 7 (with the Windows SDK projection)
+      - name: Bin has no third-party library and has the licence texts
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $folder = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service\Bin\WinRT'
-          Get-ChildItem -LiteralPath $folder | Format-Table Name, Length
-          [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'SelfXWinRT.dll'))
-          # An invalid client id is refused before the API is touched; calling the method also loads the projection DLLs.
-          foreach ($bad in '', 'a b', 'x;y', ('a' * 65)) {
-            try { [void][SelfX.SelfXWinRT]::CreateUpdateManager($bad); throw "Client id '$bad' was accepted." }
-            catch [System.ArgumentException] { "Refused client id (length $($bad.Length))." }
-            catch { if ($_.Exception.InnerException -is [System.ArgumentException]) { "Refused client id (length $($bad.Length))." } else { throw } }
+          $bin = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service\Bin'
+          if (Test-Path -LiteralPath (Join-Path $bin 'WinRT')) { throw 'Bin\WinRT must not exist (Windows SDK projection).' }
+          $dlls = @(Get-ChildItem -LiteralPath $bin -Recurse -Filter '*.dll' -File | ForEach-Object { $_.FullName.Substring($bin.Length + 1) } | Sort-Object)
+          $dlls
+          $expected = @('Audio\SelfXAudio.dll', 'Disturb\SelfXDisturb.dll', 'Native\SelfXNative.dll', 'Search\SelfXSearch.dll', 'SelfXSessionStarter.dll')
+          if (($dlls -join '|') -ne (($expected | Sort-Object) -join '|')) { throw "Bin holds other DLLs than the libraries of this repository: $($dlls -join ', ')" }
+          $manifest = Get-Content -LiteralPath (Join-Path $bin 'SelfX.Binaries.json') -Raw | ConvertFrom-Json
+          Get-ChildItem -LiteralPath (Join-Path $bin 'Licenses') -File | Format-Table Name, Length
+          foreach ($name in 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT') {
+            if ($null -eq $manifest.Licenses.PSObject.Properties[$name]) { throw "Bin\SelfX.Binaries.json does not list the licence text $name." }
           }
-          # The orchestrator exists on Windows 11 24H2 and newer only; the runner may not have it.
-          try {
-            $manager = [SelfX.SelfXWinRT]::CreateUpdateManager('SelfX.CI')
-            "Manager created: $($manager.GetType().FullName), IsScanning=$($manager.IsScanning)"
-          } catch { "Orchestrator not available on this runner: $($_.Exception.GetType().FullName): $($_.Exception.Message)" }
 
       - name: SelfXAudio.dll loads in PowerShell 7 (Core Audio, action "No sound")
         shell: pwsh

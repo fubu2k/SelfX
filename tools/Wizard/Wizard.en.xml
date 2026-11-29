@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.13.3">
+<Wizard_Language Culture="en" Name="English" Version="1.13.4">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -15,6 +15,8 @@
 	<T Id="no">n</T>
 	<T Id="yesno">y = yes, n = no</T>
 	<T Id="invalid">This value is not valid: {0}</T>
+	<T Id="sign.foreign">The package has files that someone else has already signed: {0}. SelfX never re-signs files of others. Use the unsigned files of a SelfX release. Nothing was signed.</T>
+	<T Id="answer.retired">The answer {0} in your answer file has no effect any more and is skipped. You can delete it.</T>
 	<T Id="required">This value is required.</T>
 	<T Id="section.basics">1/9 Basics</T>
 	<T Id="section.support">2/9 Support contacts</T>
@@ -37,12 +39,10 @@
 	<T Id="TargetOS.rec">Windows11 for PCs and notebooks. WindowsServer for terminal servers: there SelfX hides actions and repairs that affect the whole server or all users, and the service refuses them. SelfX takes this from Windows itself; the answer chooses the instructions at the end (Intune cannot install apps on Windows Server) and the question about the device status.</T>
 	<T Id="TerminalServerHealth.ask">Device status on the terminal server: Off (nobody) or AdminOnly (only administrators who started SelfX with elevated rights)</T>
 	<T Id="TerminalServerHealth.rec">Off. On a terminal server the device status shows the server (updates, Defender, restart), not the place of work of the user, and users could not fix it. Choose AdminOnly when your administrators want to use it.</T>
-	<T Id="GreetingName.ask">Greeting in the SelfX window: FirstName ("Good morning, Anna." with the first name that Windows knows for the account) or Off (always "Welcome.")</T>
 	<T Id="ProviderName.ask">Publisher shown in SelfX as "Provided by ..." (empty = hide)</T>
 	<T Id="ProviderName.rec">The name of your company or IT service, for example Contoso IT. Up to 60 characters. It appears in the help and about windows.</T>
 	<T Id="ProviderUrl.ask">Website of the publisher (empty = none)</T>
 	<T Id="ProviderUrl.rec">Optional. An https:// address; SelfX shows a button next to "Provided by". Other addresses are refused.</T>
-	<T Id="GreetingName.rec">FirstName. Without a first name, or when the Windows privacy setting "Account info" does not allow it, SelfX greets without a name; it never takes the display name or the account name instead. The name is not logged, saved or sent anywhere.</T>
 	<T Id="SupportMail.ask">Support e-mail address (shared mailbox)</T>
 	<T Id="SupportMail.rec">Use a shared (functional) mailbox, never a personal one. The address is also the recipient of the device logs e-mail.</T>
 	<T Id="TerminalServerSupportMail.ask">Fixed support e-mail address for the terminal server (support e-mail, ticket and help window)</T>
@@ -192,7 +192,7 @@
 	<T Id="guide.rules.signed">{0}. AppLocker / App Control: merge these files from the output folder into your policies once. The rules trust the publisher of your signing certificate and stay the same for every version signed with it: keep the certificate protected.</T>
 	<T Id="guide.asr">{0}. Defender attack surface reduction (only if the rule "Block executable files from running unless they meet a prevalence, age, or trusted list criterion", ID 01443614-cd74-433a-b99e-2ecdc07bfc25, is active in your tenant): the cloud protection of Microsoft decides which programs may start and you cannot set its criteria, so a program of SelfX may be blocked. This is possible, not certain: check it on the pilot devices before you widen the assignment.</T>
 	<T Id="guide.asr1">   Which file is blocked? Copy tools\Get-SelfXAsrEvents.ps1 from the repository to a pilot device and run it there (read only, no user names in the output, add -SelfXOnly for the SelfX files; run it elevated if the log cannot be read). Event 1121 = blocked, 1122 = only recorded in audit mode.</T>
-	<T Id="guide.asr2">   Set the rule to Audit mode first. If the events name SelfX files, add exactly these files (never more than the following six) to the setting "ASR Only Per Rule Exclusions" of this rule: Endpoint security > Attack surface reduction > your policy of the type Attack surface reduction rules.</T>
+	<T Id="guide.asr2">   Set the rule to Audit mode first. If the events name SelfX files, add exactly these files (never more than the following five) to the setting "ASR Only Per Rule Exclusions" of this rule: Endpoint security > Attack surface reduction > your policy of the type Attack surface reduction rules.</T>
 	<T Id="guide.asr3">   Do not exclude the folder SelfX and do not use the global setting "Attack Surface Reduction Only Exclusions" (it applies to every ASR rule). An exclusion applies when the program starts: restart the service SelfXService or the device. Excluded files write no events. Signing the package is no guarantee that the rule lets the files pass. Details: docs\Installation.md, section "Defender ASR: rule for executable files".</T>
 	<T Id="guide.s8">{0}. Test on a pilot device: the Start menu shows SelfX, the service SelfXService runs, the logs are in %ProgramData%\SelfX\Logs. Then widen the assignment.</T>
 	<T Id="guide.mon">{0}. Monitoring (optional):</T>

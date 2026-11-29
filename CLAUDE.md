@@ -81,7 +81,7 @@ OneDrive, Outlook, Intune, Windows Update, network) and send device logs to the 
 |---|---|---|
 | Window `Sources\Self_X.ps1`, status icon `Sources\SelfX_Tray.ps1` | PowerShell 7 + plain WPF, no third-party assemblies | signed-in user |
 | Service `Service\SelfXService.cs` (`SelfXService.exe`) | C# / .NET 10, self-contained | LocalSystem |
-| Starter `Service\SelfXLauncher.cs` (`SelfX.exe`), `SelfXSessionStarter.cs`, `SelfXWinRT.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs` | C# / .NET 10 (session starter: netstandard2.0) | user / installer |
+| Starter `Service\SelfXLauncher.cs` (`SelfX.exe`), `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | C# / .NET 10 (session starter: netstandard2.0) | user / installer |
 | Action and check scripts `Sources\Scripts_to_run`, `Sources\HealthChecks` | PowerShell 7 | user or SYSTEM, per catalogue |
 | `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Scripts_to_run\Collect-DeviceLogs.ps1` | **Windows PowerShell 5.1** compatible (Intune and Autopilot start them there) | SYSTEM |
 | `tools\Intune\Detect-SelfXHealth.ps1` (detection script of Intune Remediations, uploaded by the administrator, not part of the package) | **Windows PowerShell 5.1**, plain ASCII, read only | SYSTEM (Intune Management Extension) |
@@ -95,9 +95,9 @@ installed catalogue and the files -> `pwsh.exe -File <script>.ps1` as SYSTEM. Pi
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 37 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 36 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
 | `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (34), `HealthChecks\` |
-| `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` |
+| `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` and the licence texts in `Bin\Licenses` (the package installs them into `App\Licenses`) |
 | `tools\` | Build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
 | `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with the owner Microsoft (exactly this value). Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
 | `docs\`, `docs\de\`, `docs\images\` | Installation, Configuration, Architecture, Guided-Setup, User-Manual (English; German in `docs\de`) |
@@ -191,18 +191,21 @@ pull request. They are constants in `SelfXService.cs`:
 **3.5 Third-party code, licences and signatures**
 - No third-party DLL in the package. The package ships only DLLs built from the sources of this repository; third-party
   code is allowed only as an assembly embedded in the single-file programs (the .NET runtime and the packages of
-  `SelfXService.exe`). `Bin\WinRT` (Windows SDK projection) does not meet this rule and is to be removed; never add a
-  file to it. Prefer a direct call of a documented Windows API over a new package.
+  `SelfXService.exe`). Every library folder of `Bin` holds only its own DLL (the build stops otherwise); there is no
+  `Bin\WinRT` (Windows SDK projection) any more, and `Install.ps1`, the package tools and `Test-FileManifest.ps1` refuse it
+  and every projection, MSAL, MCP or `Microsoft.Extensions` file. Prefer a direct call of a documented Windows API over a
+  new package.
 - Licence check before any third-party package, library, SDK, binary or interface is used (also a new version or a
   transitive package): name, version, owner or publisher, signature, licence and its source (licence file in the
   package or the SPDX expression in the nuspec of a signed package), conditions (licence text, notice) and the result
   in the pull request. A licence that is missing or unclear means the code is not used. The conditions are met in the
-  same pull request: `NOTICE.en.md` and `NOTICE.md` list every shipped third-party component with version and licence,
-  and the licence texts are delivered with the package.
+  same pull request: `NOTICE.en.md` and `NOTICE.md` list every package of the lock files with version and licence, and the
+  licence texts are delivered with the package in `App\Licenses` (the build copies them from the packages and accepts only
+  MIT; a new package also needs its name in `$script:SelfXLicenseFileNames`). `Test-FileManifest.ps1` checks both.
 - Never re-sign a file that already has a valid signature of another signer (a Microsoft DLL, a vendor binary). The
   signing paths (`tools\SelfXSigning.ps1`, the signature mode of the package wizard) sign only files of this
-  repository and must refuse such a file (fail closed). The check is still missing and comes together with the removal
-  of `Bin\WinRT`; until then never sign a file of `Bin\WinRT`, and never work around the check once it exists.
+  repository and refuse such a file (fail closed, `Test-SelfXForeignSignature`; any signer certificate counts, whatever the
+  status). Never work around the check.
 
 State in every pull request that touches section 3: attack surface, rights context, misuse scenarios, the
 countermeasures, remaining risks and the tests.
@@ -262,7 +265,7 @@ as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
 |---|---|---|
-| Package tests | all 37 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
+| Package tests | all 36 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Windows PowerShell 5.1 set (the CI expects exactly thirteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-Uninstall.ps1` and the seven tool tests | job "Tests in Windows PowerShell 5.1" |
 | Signing | `tools\Test-SelfXSigning.ps1` | both editions (job "Signing library") |

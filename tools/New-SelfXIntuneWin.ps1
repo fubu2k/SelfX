@@ -78,6 +78,8 @@
     3.1.0    2026-11-29  fubu2k               Checks Service\SelfXSearch.cs and Search\SelfXSearch.dll of Bin like the other libraries
     3.1.0    2026-11-29  fubu2k               Checks Service\SelfXAssist.cs and Assist\SelfX.Assist.exe of Bin like the other programs
     3.1.0    2026-11-29  fubu2k               Service\SelfXAssist.cs and Assist\SelfX.Assist.exe removed from the checks (on-premises AI interface removed)
+    3.1.0    2026-11-29  fubu2k               Service\SelfXWinRT.cs and WinRT\SelfXWinRT.dll removed from the checks; licence texts into App\Licenses
+                                              (Add-SelfXLicenseFolder)
 #>
 
 [CmdletBinding()]
@@ -144,12 +146,12 @@ function Test-StagedPackage {
         if (-not (Test-Path -LiteralPath (Join-Path $bin 'SelfX.Binaries.json') -PathType Leaf)) { throw 'The folder Bin with SelfX.Binaries.json is missing. Run tools\Build-SelfXBinaries.ps1 first (docs\Installation.md).' }
         $manifest = Get-Content -LiteralPath (Join-Path $bin 'SelfX.Binaries.json') -Raw | ConvertFrom-Json
         if ("$($manifest.ManifestVersion)" -ne '3') { throw 'Bin was built by an older Build-SelfXBinaries.ps1. Run tools\Build-SelfXBinaries.ps1 again.' }
-        foreach ($source in @('Service/SelfXService.cs', 'Service/SelfXLauncher.cs', 'Service/SelfXSessionStarter.cs', 'Service/SelfXWinRT.cs', 'Service/SelfXAudio.cs', 'Service/SelfXDisturb.cs', 'Service/SelfXNative.cs', 'Service/SelfXSearch.cs')) {
+        foreach ($source in @('Service/SelfXService.cs', 'Service/SelfXLauncher.cs', 'Service/SelfXSessionStarter.cs', 'Service/SelfXAudio.cs', 'Service/SelfXDisturb.cs', 'Service/SelfXNative.cs', 'Service/SelfXSearch.cs')) {
             $hash = (Get-FileHash -LiteralPath (Join-Path $Stage ($source.Replace('/', '\'))) -Algorithm SHA256).Hash
             if ($hash -ne "$($manifest.Sources.$source)") { throw "Bin was not built from the current $source. Run tools\Build-SelfXBinaries.ps1 again." }
         }
-        # Every file that the manifest lists (the programs, the DLLs in WinRT, Audio, Disturb, Native and Search) must exist and match.
-        foreach ($file in @($manifest.Binaries.PSObject.Properties.Name) + @('SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'WinRT/SelfXWinRT.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') | Select-Object -Unique) {
+        # Every file that the manifest lists (the programs, the DLLs in Audio, Disturb, Native and Search) must exist and match.
+        foreach ($file in @($manifest.Binaries.PSObject.Properties.Name) + @('SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') | Select-Object -Unique) {
             $hash = (Get-FileHash -LiteralPath (Join-Path $bin $file.Replace('/', '\')) -Algorithm SHA256).Hash
             if ($hash -ne "$($manifest.Binaries.$file)") { throw "Bin\$file does not match the manifest. Run tools\Build-SelfXBinaries.ps1 again." }
         }
@@ -204,7 +206,9 @@ try {
             if (Test-Path -LiteralPath $projectsInStage) { Remove-Item -LiteralPath $projectsInStage -Recurse -Force }
             Test-StagedPackage -Stage $stage -Name $name -Definition $definition -Version $version
             if ($name -eq 'Service') {
-                # Code and configuration in two folders (App, Config), sorted by file class; a file without a class stops the build.
+                # Licence texts into App\Licenses (from Bin\Licenses and the root of the repository), then code and configuration in two
+                # folders (App, Config), sorted by file class; a file without a class stops the build.
+                Write-Host ('Service: {0} licence texts in App\Licenses.' -f (Add-SelfXLicenseFolder -Stage $stage -LicenseSource $RepositoryRoot))
                 $layout = ConvertTo-SelfXPackageLayout -Stage $stage
                 Write-Host ('Service: {0} code files in App, {1} configuration files in Config.' -f $layout.Code, $layout.Config)
                 Write-Host ('Service: SelfX.Code.json lists {0} files.' -f (New-SelfXCodeManifest -Stage $stage -Version $version))

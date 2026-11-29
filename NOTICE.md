@@ -25,9 +25,32 @@ ergänzt um die Copyright-Zeile für die Änderungen in diesem Fork. Dieser Hinw
   verlangt. Wird künftig Code von dort übernommen, muss sein MIT-Hinweis vollständig hierher.
 - **Microsoft Win32 Content Prep Tool**: gehört nicht zu diesem Repository. `tools\New-SelfXIntuneWin.ps1` lädt es nicht
   mit, prüft aber vor der Verwendung die Authenticode-Signatur von Microsoft.
-- **Gebaute Programme** (Dienst und Starter, .NET 10 self-contained) enthalten Teile der Microsoft-.NET-Laufzeit und, im
-  Dienst, die NuGet-Pakete `System.ServiceProcess.ServiceController` und `System.Diagnostics.EventLog` (alle Microsoft,
-  MIT-Lizenz).
+
+## Fremdkomponenten im Paket
+
+Das Paket liefert keine fremde DLL mit. Fremder Code steckt nur in den beiden eigenständigen Single-File-Programmen
+`SelfXService.exe` und `SelfX.exe`. Die Bibliotheken in `App\Audio`, `App\Disturb`, `App\Native` und `App\Search` sowie
+`SelfXSessionStarter.dll` werden aus den Quellen dieses Repositorys gebaut. Die Windows-SDK-Projektion
+(`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) gehört nicht mehr zu SelfX.
+
+Die Lizenztexte liegen auf jedem Gerät in `%ProgramFiles%\SelfX\App\Licenses` (auch in der `.intunewin`). Der Build
+(`tools\Build-SelfXBinaries.ps1`) kopiert sie aus den wiederhergestellten Paketen. Er bricht ab, wenn ein ausgeliefertes Paket
+keinen Lizenzausdruck oder eine andere Lizenz als MIT hat.
+
+| Komponente | Version | Lizenz (Beleg) | Enthalten in | Lizenztext in `App\Licenses` |
+|---|---|---|---|---|
+| .NET-Laufzeit (`Microsoft.NETCore.App.Runtime.win-x64`) | 10.0.15 | MIT, Copyright (c) .NET Foundation and Contributors (`LICENSE.TXT` des Pakets) | `SelfXService.exe`, `SelfX.exe` | `dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT` |
+| Single-File-Host (`Microsoft.NETCore.App.Host.win-x64`, Teil der .NET-Laufzeit, aus dem .NET SDK) | 10.0.15 | MIT, wie die .NET-Laufzeit | `SelfXService.exe`, `SelfX.exe` | wie die .NET-Laufzeit |
+| `System.ServiceProcess.ServiceController` | 10.0.15 | MIT (SPDX-Ausdruck im nuspec des von nuget.org signierten Pakets) | `SelfXService.exe` | `System.ServiceProcess.ServiceController.LICENSE.txt` |
+| `System.Diagnostics.EventLog` (mit `System.Diagnostics.EventLog.Messages`) | 10.0.15 | MIT (SPDX-Ausdruck im nuspec des von nuget.org signierten Pakets) | `SelfXService.exe` | `System.Diagnostics.EventLog.LICENSE.txt` |
+
+Nur für den Build verwendet, nicht ausgeliefert:
+
+| Komponente | Version | Lizenz |
+|---|---|---|
+| `Microsoft.NET.ILLink.Tasks` (Lock-Datei von `SelfXService`) | 10.0.15 | MIT |
+
+In `App\Licenses` liegen außerdem [LICENSE.md](LICENSE.md), die englische Fassung [NOTICE.en.md](NOTICE.en.md) und diese Datei.
 
 ## Haftungsausschluss
 

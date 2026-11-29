@@ -51,6 +51,10 @@
     3.1.0    2026-11-29  fubu2k               Search library (Search/SelfXSearch.dll) in the fake package, the layout test and its refusal cases.
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no Assist/SelfX.Assist.exe in the fake package and the layout test; a
                                               manifest that still lists it is refused; Install.ps1 ends no AI help request and registers no source SelfXAssist.
+    3.1.0    2026-11-29  fubu2k               Windows SDK projection removed: no WinRT/SelfXWinRT.dll; a manifest that lists a projection DLL and a package with
+                                              Bin\WinRT are refused; an installation with App\WinRT\Microsoft.Windows.SDK.NET.dll is gone after the update;
+                                              the cleanup removes a junction without following it; Select-SelfXProcess (which processes are ended before
+                                              the cleanup) and its place in Install.ps1; licence texts are installed into App\Licenses.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -127,9 +131,28 @@ $eventAt = $installText.IndexOf('"Windows event log: " + (Initialize-SelfXEventL
 Assert-Equal ($eventAt -gt $installText.IndexOf("& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') delete `$ServiceName") -and $eventAt -lt $installText.IndexOf('New-Service -Name $ServiceName')) $true 'Event log: Install.ps1 prepares the log after the old service is removed and before the new one is registered'
 # SYSTEM starts the tools of Windows by their full path, never through a search of PATH.
 Assert-Equal ([regex]::IsMatch($installText, '(?m)^[^#\r\n]*&\s*(sc|icacls)\.exe\b')) $false 'Install.ps1 starts sc.exe and icacls.exe with their full path'
-# An open window and the status icon keep App\Native\SelfXNative.dll loaded: both are closed before the payload is replaced (as in Uninstall.ps1).
-$closeAt = $installText.IndexOf("'\\(App\\)?(Self_X|SelfX_Tray)\.ps1'")
-Assert-Equal ($closeAt -gt 0 -and $closeAt -lt $installText.IndexOf('Clear-SelfXInstallFolder -InstallFolder $InstallFolder')) $true 'Install.ps1 closes SelfX windows and status icons before the install folder is emptied'
+# Every SelfX process (windows and status icons keep App\Native\SelfXNative.dll loaded; a check or action of the service can keep a library
+# of an older version open) is ended before the payload is replaced, after the service was stopped.
+$closeAt = $installText.IndexOf('$SelfXProcesses = @(Select-SelfXProcess -InstallFolder $InstallFolder -OwnId $PID')
+Assert-Equal ($closeAt -gt $installText.IndexOf('Stop-Service -Name $ServiceName -Force') -and $closeAt -lt $installText.IndexOf('Clear-SelfXInstallFolder -InstallFolder $InstallFolder')) $true 'Install.ps1 ends every SelfX process after stopping the service and before the install folder is emptied'
+$selectDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Select-SelfXProcess' }, $true)
+Assert-Equal ($null -ne $selectDefinition) $true 'Install.ps1 defines Select-SelfXProcess'
+. ([scriptblock]::Create($selectDefinition.Extent.Text))
+$candidates = @(
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 11; CommandLine = '"C:\Program Files\PowerShell\7\pwsh.exe" -File "C:\Program Files\SelfX\App\Self_X.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 12; CommandLine = 'pwsh.exe -NoProfile -File "C:\PROGRAM FILES\SELFX\App\HealthStatus.ps1" -Collect'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 13; CommandLine = 'pwsh.exe -File C:\Program Files\SelfX\App\Scripts_to_run\SelfX_Device_FreeSpace.ps1'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+	[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 14; CommandLine = 'powershell.exe -File "C:\Program Files\SelfX\Self_X.ps1"'; ExecutablePath = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' },
+	[pscustomobject]@{ Name = 'SelfX.exe'; ProcessId = 15; CommandLine = $null; ExecutablePath = 'C:\Program Files\SelfX\App\SelfX.exe' },
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 21; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfX2\App\Self_X.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 22; CommandLine = 'pwsh.exe -File "D:\Other\C:\Program Files\SelfXy.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+	[pscustomobject]@{ Name = 'notepad.exe'; ProcessId = 23; CommandLine = 'notepad.exe "C:\Program Files\SelfX\App\Licenses\NOTICE.md"'; ExecutablePath = 'C:\Windows\notepad.exe' },
+	[pscustomobject]@{ Name = 'pwsh.exe'; ProcessId = 24; CommandLine = $null; ExecutablePath = $null },
+	[pscustomobject]@{ Name = 'powershell.exe'; ProcessId = 99; CommandLine = 'powershell.exe -File "C:\Program Files\SelfX\App\Uninstall.ps1"'; ExecutablePath = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' }
+)
+$selected = @(Select-SelfXProcess -InstallFolder 'C:\Program Files\SelfX\' -OwnId 99 -Processes $candidates | ForEach-Object { $_.ProcessId }) -join ','
+Assert-Equal $selected '11,12,13,14,15' 'Select-SelfXProcess: window, check and action of the service (any case, with and without quotes), old layout and SelfX.exe; not SelfX2, not other programs, not an unreadable process, not the installer itself'
+Assert-Equal @(Select-SelfXProcess -InstallFolder 'C:\Program Files\SelfX' -Processes @()).Count 0 'Select-SelfXProcess: an empty process list selects nothing'
 # The on-premises AI interface was removed: Install.ps1 neither ends a request of it nor registers its event source.
 Assert-Equal ($installText.Contains('Get-SelfXAssistProcess') -or $installText.Contains("Initialize-SelfXEventLog -Source 'SelfXAssist'")) $false 'Install.ps1 ends no AI help request and registers no event source SelfXAssist'
 
@@ -140,7 +163,6 @@ $files = [ordered]@{
 	'SelfXService.exe'        = 'Service/SelfXService.cs'
 	'SelfX.exe'               = 'Service/SelfXLauncher.cs'
 	'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'
-	'WinRT/SelfXWinRT.dll'    = 'Service/SelfXWinRT.cs'
 	'Audio/SelfXAudio.dll'    = 'Service/SelfXAudio.cs'
 	'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'
 	'Native/SelfXNative.dll'   = 'Service/SelfXNative.cs'
@@ -179,7 +201,7 @@ try {
 	Reset-Package
 	$verified = Test-SelfXPrebuiltBinaries -BinFolder $bin -PackageFolder $package
 	Assert-Equal $verified['SelfXSessionStarter.dll'] (Get-FileHash -LiteralPath (Join-Path $bin 'SelfXSessionStarter.dll') -Algorithm SHA256).Hash 'N4: the check returns the verified SHA256 of SelfXSessionStarter.dll'
-	Assert-Equal $verified.Count 8 'N4: the check returns one hash per checked file'
+	Assert-Equal $verified.Count 7 'N4: the check returns one hash per checked file'
 
 	Reset-Package
 	Remove-Item -LiteralPath (Join-Path $bin 'SelfX.exe')
@@ -213,25 +235,24 @@ try {
 	Assert-Equal ((Test-Accepted) -like 'refused*unknown format*') $true 'Manifest of the old on-device build (version 1) is refused'
 	$manifest.ManifestVersion = 2
 	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
-	Assert-Equal ((Test-Accepted) -like 'refused*unknown format*') $true 'Manifest without the WinRT library (version 2) is refused'
+	Assert-Equal ((Test-Accepted) -like 'refused*unknown format*') $true 'Manifest of version 2 is refused'
 
-	# --- WinRT library: its DLLs are checked one by one, nothing else may be listed ---
+	# --- No Windows SDK projection and no other third-party DLL: nothing but the expected files may be listed, no folder Bin\WinRT ---
+	foreach ($extraName in 'WinRT/SelfXWinRT.dll', 'WinRT/Microsoft.Windows.SDK.NET.dll', 'WinRT/WinRT.Runtime.dll', 'msalruntime.dll', 'Audio/Microsoft.Extensions.Logging.dll', '..\..\evil.dll') {
+		Reset-Package
+		$extra = Join-Path $bin ($extraName.Replace('/', '\').Replace('..\..\', ''))
+		New-Item -ItemType Directory -Path (Split-Path -Parent $extra) -Force | Out-Null
+		[IO.File]::WriteAllText($extra, 'third-party')
+		$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
+		$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+		$manifest.Binaries | Add-Member -NotePropertyName $extraName -NotePropertyValue (Get-FileHash -LiteralPath $extra -Algorithm SHA256).Hash
+		[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
+		Assert-Equal ((Test-Accepted) -like "refused*unexpected file '$([System.Management.Automation.WildcardPattern]::Escape($extraName))'*") $true "A manifest that lists $extraName is refused (also when the hash matches)"
+	}
 	Reset-Package
-	$extra = Join-Path $bin 'WinRT\Projection.dll'
-	[IO.File]::WriteAllText($extra, 'projection')
-	$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
-	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-	$manifest.Binaries | Add-Member -NotePropertyName 'WinRT/Projection.dll' -NotePropertyValue (Get-FileHash -LiteralPath $extra -Algorithm SHA256).Hash
-	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
-	Assert-Equal (Test-Accepted) 'accepted' 'An additional DLL in WinRT is accepted when it matches the manifest'
-	[IO.File]::WriteAllText($extra, 'changed projection')
-	Assert-Equal ((Test-Accepted) -like 'refused*Projection.dll does not match*') $true 'A changed DLL in WinRT is refused'
-	Remove-Item -LiteralPath $extra -Force
-	Assert-Equal ((Test-Accepted) -like 'refused*Projection.dll is missing*') $true 'A missing DLL in WinRT is refused'
-	$manifest.Binaries | Add-Member -NotePropertyName '..\..\evil.dll' -NotePropertyValue 'AA' -Force
-	$manifest.Binaries.PSObject.Properties.Remove('WinRT/Projection.dll')
-	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
-	Assert-Equal ((Test-Accepted) -like 'refused*unexpected file*') $true 'A manifest entry outside WinRT is refused'
+	New-Item -ItemType Directory -Path (Join-Path $bin 'WinRT') -Force | Out-Null
+	[IO.File]::WriteAllText((Join-Path $bin 'WinRT\Microsoft.Windows.SDK.NET.dll'), 'projection')
+	Assert-Equal ((Test-Accepted) -like 'refused*Bin\WinRT*') $true 'A package with Bin\WinRT\Microsoft.Windows.SDK.NET.dll (not listed) is refused'
 
 	# --- Audio library: expected like the programs, nothing else may be listed below Audio ---
 	Reset-Package
@@ -486,16 +507,22 @@ else {
 	$layoutRoot = Join-Path $root 'layout'
 	$layoutPackage = Join-Path $layoutRoot 'package'
 	$layoutBin = Join-Path $layoutPackage 'Bin'
-	New-Item -ItemType Directory -Path (Join-Path $layoutBin 'WinRT'), (Join-Path $layoutBin 'Audio'), (Join-Path $layoutBin 'Disturb'), (Join-Path $layoutBin 'Native'), (Join-Path $layoutBin 'Search') -Force | Out-Null
+	New-Item -ItemType Directory -Path (Join-Path $layoutBin 'Audio'), (Join-Path $layoutBin 'Disturb'), (Join-Path $layoutBin 'Native'), (Join-Path $layoutBin 'Search'), (Join-Path $layoutBin 'Licenses') -Force | Out-Null
 	Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources') -Destination (Join-Path $layoutPackage 'Sources') -Recurse
 	Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Uninstall.ps1') -Destination $layoutPackage
-	foreach ($name in 'SelfXService.exe', 'SelfX.exe', 'WinRT\SelfXWinRT.dll', 'Audio\SelfXAudio.dll', 'Disturb\SelfXDisturb.dll', 'Native\SelfXNative.dll', 'Search\SelfXSearch.dll', 'SelfXSessionStarter.dll') { [IO.File]::WriteAllText((Join-Path $layoutBin $name), "binary $name") }
-	[IO.File]::WriteAllText((Join-Path $layoutBin 'SelfX.Binaries.json'), '{ "ManifestVersion": 3, "Sources": {}, "Binaries": { "WinRT/SelfXWinRT.dll": "00", "Audio/SelfXAudio.dll": "00", "Disturb/SelfXDisturb.dll": "00", "Native/SelfXNative.dll": "00", "Search/SelfXSearch.dll": "00" } }')
+	foreach ($name in 'SelfXService.exe', 'SelfX.exe', 'Audio\SelfXAudio.dll', 'Disturb\SelfXDisturb.dll', 'Native\SelfXNative.dll', 'Search\SelfXSearch.dll', 'SelfXSessionStarter.dll') { [IO.File]::WriteAllText((Join-Path $layoutBin $name), "binary $name") }
+	$layoutLicences = [ordered]@{}
+	foreach ($licence in @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) } | Where-Object { $script:SelfXRepositoryLicenseFiles -notcontains $_ })) {
+		[IO.File]::WriteAllText((Join-Path $layoutBin "Licenses\$licence"), "licence $licence")
+		$layoutLicences[$licence] = (Get-FileHash -LiteralPath (Join-Path $layoutBin "Licenses\$licence") -Algorithm SHA256).Hash
+	}
+	[IO.File]::WriteAllText((Join-Path $layoutBin 'SelfX.Binaries.json'), ([ordered]@{ ManifestVersion = 3; Sources = @{}; Binaries = [ordered]@{ 'Audio/SelfXAudio.dll' = '00'; 'Disturb/SelfXDisturb.dll' = '00'; 'Native/SelfXNative.dll' = '00'; 'Search/SelfXSearch.dll' = '00' }; Licenses = $layoutLicences } | ConvertTo-Json -Depth 3))
+	$licenceCount = Add-SelfXLicenseFolder -Stage $layoutPackage -LicenseSource (Split-Path -Parent $PSScriptRoot)
 	$sorted = ConvertTo-SelfXPackageLayout -Stage $layoutPackage
 	[void](New-SelfXCodeManifest -Stage $layoutPackage -Version '3.1.0')
 	[void](New-SelfXConfigManifest -Stage $layoutPackage)
 	$packageCount = Test-SelfXFileManifest -PackageFolder $layoutPackage
-	Assert-Equal ($packageCount -eq ($sorted.Code + $sorted.Config + 8)) $true "layout: the package lists the sorted files, Uninstall.ps1 and the seven files of Bin ($packageCount)"
+	Assert-Equal ($packageCount -eq ($sorted.Code + $sorted.Config + 7)) $true "layout: the package lists the sorted files with the $licenceCount licence texts, Uninstall.ps1 and the six files of Bin ($packageCount)"
 	Assert-Equal (Get-SelfXPackageToolVersion -PackageFolder $layoutPackage) '3.1.0' 'layout: the version comes from App\SelfX.Code.json'
 
 	$device = Join-Path $layoutRoot 'SelfX'
@@ -518,12 +545,41 @@ else {
 	Assert-Equal (Get-TopEntries) 'App,Config' 'old layout -> new: the install folder holds only App and Config'
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
 	Assert-Equal $installedCount $packageCount 'old layout -> new: the installed folders match both lists'
-	foreach ($name in 'App\SelfXService.exe', 'App\SelfX.exe', 'App\Uninstall.ps1', 'App\SelfX.Code.json', 'App\SelfXPaths.ps1', 'App\WinRT\SelfXWinRT.dll', 'App\Audio\SelfXAudio.dll', 'App\Disturb\SelfXDisturb.dll', 'App\Native\SelfXNative.dll', 'App\Search\SelfXSearch.dll', 'App\Scripts_to_run\SelfX_Device_Restart.ps1', 'Config\Tool_Config.xml', 'Config\Issues_List.xml', 'Config\SelfX.Config.json', 'Config\Branding\company_logo.png') {
+	foreach ($name in 'App\SelfXService.exe', 'App\SelfX.exe', 'App\Uninstall.ps1', 'App\SelfX.Code.json', 'App\SelfXPaths.ps1', 'App\Licenses\NOTICE.en.md', 'App\Licenses\dotnet-runtime.LICENSE.TXT', 'App\Audio\SelfXAudio.dll', 'App\Disturb\SelfXDisturb.dll', 'App\Native\SelfXNative.dll', 'App\Search\SelfXSearch.dll', 'App\Scripts_to_run\SelfX_Device_Restart.ps1', 'Config\Tool_Config.xml', 'Config\Issues_List.xml', 'Config\SelfX.Config.json', 'Config\Branding\company_logo.png') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $device $name) -PathType Leaf) $true "old layout -> new: $name is installed"
 	}
-	foreach ($name in 'App\Tool_Config.xml', 'Config\Self_X.ps1', 'Config\SelfX.Code.json', 'App\SelfX.Config.json', 'App\SelfX.Files.json', 'App\Scripts_to_run\Own_Old.ps1', 'Config\Scripts_to_run\Own_Old.ps1') {
+	foreach ($name in 'App\Tool_Config.xml', 'Config\Self_X.ps1', 'Config\SelfX.Code.json', 'App\SelfX.Config.json', 'App\SelfX.Files.json', 'App\Scripts_to_run\Own_Old.ps1', 'Config\Scripts_to_run\Own_Old.ps1', 'App\WinRT\Microsoft.Windows.SDK.NET.dll', 'App\WinRT\WinRT.Runtime.dll', 'App\WinRT\SelfXWinRT.dll', 'App\WinRT') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $device $name)) $false "old layout -> new: $name does not exist"
 	}
+	# Update of a 3.1.0 build with App\WinRT (Windows SDK projection) in the new layout: the folder is gone after the update.
+	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
+	New-Item -ItemType Directory -Path (Join-Path $device 'App\WinRT') -Force | Out-Null
+	foreach ($old in 'SelfXWinRT.dll', 'Microsoft.Windows.SDK.NET.dll', 'WinRT.Runtime.dll') { [IO.File]::WriteAllText((Join-Path $device "App\WinRT\$old"), "old $old") }
+	try { Test-SelfXInstalledFiles -InstallFolder $device | Out-Null; $withWinRT = 'accepted' } catch { $withWinRT = $_.Exception.Message }
+	Assert-Equal ($withWinRT -match 'WinRT/') $true "an installation with App\WinRT does not match the new lists ($withWinRT)"
+	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $device 'App\WinRT')) $false 'update from a build with App\WinRT: App\WinRT\Microsoft.Windows.SDK.NET.dll and the folder are gone'
+	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
+	Assert-Equal $installedCount $packageCount 'update from a build with App\WinRT: the installed folders match both lists'
+	# The cleanup never follows a junction (Remove-Item -Recurse -Force in Windows PowerShell 5.1 and PowerShell 7): a junction in the
+	# install folder (nested and at the top) is removed as a link, the folder it points to and its files stay.
+	$outside = Join-Path $layoutRoot 'outside'
+	New-Item -ItemType Directory -Path $outside -Force | Out-Null
+	[IO.File]::WriteAllText((Join-Path $outside 'keep.txt'), 'keep')
+	$junctions = @((Join-Path $device 'App\WinRT'), (Join-Path $device 'Linked'))
+	$made = 0
+	foreach ($junction in $junctions) {
+		$null = & (Join-Path ([Environment]::SystemDirectory) 'cmd.exe') /c mklink /J "$junction" "$outside" 2>&1
+		if ((Test-Path -LiteralPath $junction) -and ((Get-Item -LiteralPath $junction -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { $made++ }
+	}
+	if ($made -eq $junctions.Count) {
+		Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "junction ($($PSVersionTable.PSEdition)): the cleanup does not follow it, the target file stays"
+		Assert-Equal @(Get-ChildItem -LiteralPath $device -Recurse -Force).Count 0 "junction ($($PSVersionTable.PSEdition)): the junctions themselves are removed"
+	} else { Write-Output 'SKIP junction test (mklink /J did not create the junctions)' }
+	Remove-Item -LiteralPath $outside -Recurse -Force
 	# Update 3.1.0 -> 3.1.0 (new layout over new layout).
 	Clear-SelfXInstallFolder -InstallFolder $device -Attempts 1 -DelaySeconds 0
 	Copy-SelfXPayload -PackageFolder $layoutPackage -InstallFolder $device
@@ -559,7 +615,7 @@ else {
 		Assert-Equal $installText.Contains($expected) $true "Install.ps1 contains: $expected"
 	}
 	Assert-Equal ($installText -match '\[xml\]\(Get-Content') $false 'Install.ps1 reads no XML with [xml] (DTD processing is prohibited explicitly)'
-	Assert-Equal ($installText.Contains('''\\(App\\)?(Self_X|SelfX_Tray)\.ps1''')) $true 'Install.ps1 closes windows and status icons of both layouts'
+	Assert-Equal ($installText.Contains('Select-SelfXProcess -InstallFolder $InstallFolder')) $true 'Install.ps1 closes the SelfX processes of both layouts (Select-SelfXProcess matches every file below the install folder, tested above)'
 	$trayPattern = [regex]::Escape('C:\Program Files\SelfX') + '\\(App\\)?SelfX_Tray\.ps1'
 	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfX\SelfX_Tray.ps1"' -match $trayPattern) $true 'tray pattern: old layout'
 	Assert-Equal ('pwsh.exe -File "C:\Program Files\SelfX\App\SelfX_Tray.ps1"' -match $trayPattern) $true 'tray pattern: new layout'
@@ -684,7 +740,7 @@ else {
 		if ($Full) { Copy-Item -LiteralPath $layoutPackage -Destination $signedPackage -Recurse }
 		else {
 			foreach ($name in 'Uninstall.ps1', 'App\Self_X.ps1', 'App\SelfX_Tray.ps1', 'App\Localization.ps1', 'App\Scripts_to_run\SelfX_Device_Restart.ps1', 'App\SelfX.Code.json', 'App\Languages\de.xml', 'App\Languages\fr.xml', 'App\logo.png',
-				'Bin\SelfXService.exe', 'Bin\SelfX.exe', 'Bin\SelfXSessionStarter.dll', 'Bin\WinRT\SelfXWinRT.dll', 'Bin\Audio\SelfXAudio.dll', 'Bin\SelfX.Binaries.json', 'Config\Tool_Config.xml', 'Config\Health_Config.xml', 'Config\SelfX.Config.json') {
+				'Bin\SelfXService.exe', 'Bin\SelfX.exe', 'Bin\SelfXSessionStarter.dll', 'Bin\Native\SelfXNative.dll', 'Bin\Audio\SelfXAudio.dll', 'Bin\SelfX.Binaries.json', 'Config\Tool_Config.xml', 'Config\Health_Config.xml', 'Config\SelfX.Config.json') {
 				$path = Join-Path $signedPackage $name
 				New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
 				[IO.File]::WriteAllText($path, "content of $name")
@@ -741,9 +797,9 @@ else {
 	Set-FakeSignature (Join-Path $signedPackage 'Bin\SelfXService.exe') $signerA 'NotSupportedFileFormat'
 	Assert-Equal ((Test-Signed) -match 'SelfXService\.exe \(NotSupported\)') $true 'status NotSupportedFileFormat is refused'
 	New-SignedPackage
-	Set-FakeSignature (Join-Path $signedPackage 'Bin\WinRT\SelfXWinRT.dll') $signerB
+	Set-FakeSignature (Join-Path $signedPackage 'Bin\Native\SelfXNative.dll') $signerB
 	$answer = Test-Signed
-	Assert-Equal ($answer -match 'Bin\\WinRT\\SelfXWinRT\.dll \(SignerNotAllowed\)') $true "library of another publisher: a valid signature of another signer is refused ($answer)"
+	Assert-Equal ($answer -match 'Bin\\Native\\SelfXNative\.dll \(SignerNotAllowed\)') $true "library of another publisher: a valid signature of another signer is refused ($answer)"
 	New-SignedPackage
 	$script:fakeSignatures.Remove((Get-FakeKey (Join-Path $signedPackage 'Install.ps1')))
 	Assert-Equal ((Test-Signed) -match 'Install\.ps1 \(NotSigned\)') $true 'Install.ps1 itself must be signed'

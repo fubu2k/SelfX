@@ -78,8 +78,8 @@ Repositorys. „Installiert als“ ist der Pfad im Code-Ordner (`%ProgramFiles%\
 der Klasse Konfiguration werden mit demselben relativen Namen nach `%ProgramFiles%\SelfX\Config`
 installiert (siehe [Ordneraufbau](#ordneraufbau)).
 
-**Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (96 Dateien), `Uninstall.ps1`, die
-DLLs aus `Bin\WinRT` (als `WinRT/<Name>`), `Bin\Audio\SelfXAudio.dll` (als
+**Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (94 Dateien), `Uninstall.ps1`, die
+sieben Lizenztexte von `App\Licenses` (als `Licenses/<Name>`), `Bin\Audio\SelfXAudio.dll` (als
 `Audio/SelfXAudio.dll`), `Bin\Disturb\SelfXDisturb.dll` (als `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (als `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (als `Search/SelfXSearch.dll`) und die Programme `SelfXService.exe` und `SelfX.exe` aus `Bin`. Dateien
 mit dem Namen `Test-*.ps1` und der Ordner `Service\Projects` werden vor dem Verpacken aus dem
 Zwischenordner entfernt und nicht ausgeliefert.
@@ -90,17 +90,33 @@ Zwischenordner entfernt und nicht ausgeliefert.
 |---|---|---|
 | `Bin\SelfXService.exe` | `SelfXService.exe` | Code |
 | `Bin\SelfX.exe` | `SelfX.exe` | Code |
-| `Bin\WinRT\*.dll` (`SelfXWinRT.dll` und die Windows-SDK-Projektions-DLLs des Builds) | `WinRT/<Name>` | Code |
 | `Bin\Audio\SelfXAudio.dll` | `Audio/SelfXAudio.dll` | Code |
 | `Bin\Disturb\SelfXDisturb.dll` | `Disturb/SelfXDisturb.dll` | Code |
 | `Bin\Native\SelfXNative.dll` | `Native/SelfXNative.dll` | Code |
 | `Bin\Search\SelfXSearch.dll` | `Search/SelfXSearch.dll` | Code |
 
+Jeder Bibliotheksordner enthält genau die eine Bibliothek aus den Quellen dieses Repositorys; der Build bricht ab, wenn die
+Ausgabe von `dotnet publish` eine weitere DLL enthält. Einen Ordner `Bin\WinRT` gibt es nicht mehr: `Install.ps1` und die
+Paketwerkzeuge lehnen ein Paket ab, das ihn noch hat.
+
+### Lizenztexte (Ordner `App\Licenses`)
+
+| Quelle | Installiert als | Klasse |
+|---|---|---|
+| `Bin\Licenses\dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT` (vom Build aus dem Paket der .NET-Laufzeit kopiert) | `Licenses/<Name>` | Code |
+| `Bin\Licenses\System.Diagnostics.EventLog.LICENSE.txt`, `System.ServiceProcess.ServiceController.LICENSE.txt` (vom Build geschrieben: ID, Version, Lizenz und Copyright aus dem nuspec, danach der MIT-Text der .NET-Laufzeit) | `Licenses/<Name>` | Code |
+| `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md` aus dem Stamm des Repositorys | `Licenses/<Name>` | Code |
+
+`Bin\SelfX.Binaries.json` listet die Texte aus `Bin\Licenses` mit ihrem SHA256 (`Licenses`). Die Paketierung prüft sie, verschiebt
+sie zusammen mit den drei Dateien aus dem Repository-Stamm nach `Licenses` und entfernt `Bin\Licenses` (`Add-SelfXLicenseFolder`).
+Die Namen sind eine feste Liste (`$script:SelfXLicenseFileNames`); ein neues Paket in einer Lock-Datei stoppt die Paketierung, bis
+sein Text dort eingetragen ist.
+
 ### Ordner `Sources` (unverändert in den Installationsordner kopiert)
 
 | Paketpfad | Klasse |
 |---|---|
-| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXPaths.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWinRT.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1`, `UserName.ps1` (28 Dateien) | Code |
+| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXPaths.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (26 Dateien) | Code |
 | `Sources\Tool_Config.xml` | Konfiguration |
 | `Sources\Issues_List.xml` (Aktionskatalog) | Konfiguration |
 | `Sources\Health_Config.xml` | Konfiguration |
@@ -112,7 +128,7 @@ Zwischenordner entfernt und nicht ausgeliefert.
 | `Sources\Repair.ico`, `Sources\icon_systray.ico`, `Sources\logo.png` | Code (Standardbilder). Firmenbilder gehören nach `Sources\Branding\`; ein Standardbild an Ort und Stelle zu überschreiben ist nicht vorgesehen |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `SelfX_Apps_RetryInstall.ps1`, `SelfX_Audio_Restore.ps1`, `SelfX_Browser_ClearChromeCache.ps1`, `SelfX_Browser_ClearEdgeCache.ps1`, `SelfX_Browser_ClearFirefoxCache.ps1`, `SelfX_Citrix_RestartWorkspace.ps1`, `SelfX_Defender_QuickScan.ps1`, `SelfX_Defender_UpdateSignature.ps1`, `SelfX_Device_AirePlaneMode.ps1`, `SelfX_Device_BringWindowsBack.ps1`, `SelfX_Device_ClearCache.ps1`, `SelfX_Device_CollectLogs.ps1`, `SelfX_Device_DeviceSlow.ps1`, `SelfX_Device_FreeSpace.ps1`, `SelfX_Device_FreeSpaceUser.ps1`, `SelfX_Device_GpUpdate.ps1`, `SelfX_Device_Restart.ps1`, `SelfX_Device_SyncTime.ps1`, `SelfX_Excel_NewInstance.ps1`, `SelfX_Excel_Reboot.ps1`, `SelfX_Intune_RestartService.ps1`, `SelfX_Office_ResetLicence.ps1`, `SelfX_OneDrive_CHKDSK.ps1`, `SelfX_OneDrive_Reboot.ps1`, `SelfX_OneDrive_Reset.ps1`, `SelfX_OneDrive_Run.ps1`, `SelfX_Outlook_CleanAutoComplete.ps1`, `SelfX_Outlook_Reboot.ps1`, `SelfX_Outlook_TeamsAddIn.ps1`, `SelfX_Poste_WSReset.ps1`, `SelfX_Teams_Reboot.ps1`, `SelfX_Teams_ResetCache.ps1`, `SelfX_Word_Reboot.ps1` (34 Dateien) | Code |
 
-Die 96 Dateien unter `Sources` ergeben sich aus den Zeilen oben: 28 + 5 + 1 + 24 + 1 + 3 + 34.
+Die 94 Dateien unter `Sources` ergeben sich aus den Zeilen oben: 26 + 5 + 1 + 24 + 1 + 3 + 34.
 
 ### Weitere Dateien des Pakets
 
@@ -122,7 +138,7 @@ Die 96 Dateien unter `Sources` ergeben sich aus den Zeilen oben: 28 + 5 + 1 + 24
 | `Install.ps1` | nein | Code, nicht gelistet, **offen** (Punkt 1) |
 | `Detection.ps1` | nein (wird getrennt nach Intune hochgeladen) | Code-Vorlage, nicht gelistet, **offen** (Punkt 1) |
 | `README.md`, `README.en.md` | nein | kein Code, nicht gelistet, **offen** (Punkt 1) |
-| `Service\SelfXService.cs`, `SelfXLauncher.cs`, `SelfXSessionStarter.cs`, `SelfXWinRT.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | nein | Code (Quelltext der Programme), nicht gelistet, **offen** (Punkt 1) |
+| `Service\SelfXService.cs`, `SelfXLauncher.cs`, `SelfXSessionStarter.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | nein | Code (Quelltext der Programme), nicht gelistet, **offen** (Punkt 1) |
 | `Bin\SelfXSessionStarter.dll` | nein (wird nur von `Install.ps1` geladen) | Code, nicht gelistet, **offen** (Punkt 1) |
 | `Bin\SelfX.Binaries.json` | nein | Bauprotokoll der Programme, nicht gelistet, **offen** (Punkt 1) |
 | `SelfX.Code.json`, `SelfX.Config.json` | ja (beim Bau geschrieben) | die zwei Listen selbst; sie listen jede andere installierte Datei, nicht sich selbst |
@@ -444,9 +460,8 @@ geprüft. Diese Punkte lassen sich ohne eine weitere Regel nicht klären:
    ausgeliefert, aber nicht installiert und stehen heute nicht in den Listen.
 2. **Firmendateien in Projektordnern:** geklärt. Die Namensliste des Projekts unterscheidet eine
    Projektdatei von einer Firmendatei im selben Ordner (siehe oben).
-3. **`Bin\WinRT\*.dll`:** Die Windows-SDK-Projektions-DLLs neben `SelfXWinRT.dll` sind die Ausgabe
-   von `dotnet publish`. Der Ordner `Bin` gehört nicht zum Repository, daher lassen sich ihre
-   Namen hier nicht aufführen.
+3. **Bibliotheken aus `Bin`:** geklärt. Jeder Bibliotheksordner enthält nur seine eigene DLL, also steht jeder Name in
+   der Liste des Projekts; auch die Lizenztexte haben feste Namen (siehe oben).
 
 ## Ordneraufbau
 
@@ -461,7 +476,7 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
 +- Install.ps1  Uninstall.ps1             +- App\     (nur Code)
 +- Detection.ps1                          |   +- SelfXService.exe  SelfX.exe  Uninstall.ps1
 +- Bin\       (Programme, Bau-Nachweis)   |   +- *.ps1  Scripts_to_run\  HealthChecks\  Languages\
-+- Service\*.cs (Quellen der Programme)   |   +- WinRT\  Audio\  Disturb\  Native\  Repair.ico  logo.png  icon_systray.ico
++- Service\*.cs (Quellen der Programme)   |   +- Licenses\  Audio\  Disturb\  Native\  Search\  Repair.ico  logo.png  icon_systray.ico
 +- App\       (Code aus Sources)          |   +- SelfX.Code.json
 |   +- SelfX.Code.json                    +- Config\  (nur Konfiguration)
 +- Config\    (Konfiguration aus Sources)     +- *.xml  Branding\  eigene Scripts_to_run\, HealthChecks\, Languages\, Texts\

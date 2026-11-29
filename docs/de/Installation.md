@@ -173,7 +173,7 @@ Repositorys fest:
   nuget.org mit einem der eingetragenen Zertifikate tragen, und Microsoft muss zu seinen Besitzern
   gehören. Ein unsigniertes Paket oder ein Paket von jemand anderem bricht die Wiederherstellung ab (`NU3004`, `NU3034`). Das gilt auch für das
   Runtime-Paket, das in `SelfXService.exe` landet, obwohl es in keiner Lock-Datei steht.
-- **Lock-Dateien:** `packages.lock.json` legt Version und Inhalts-Hash der Pakete von `SelfXService` und `SelfXWinRT`
+- **Lock-Dateien:** `packages.lock.json` legt Version und Inhalts-Hash der Pakete von `SelfXService`
   fest (Wiederherstellung im Locked Mode).
 - **Schwachstellenprüfung:** Die Wiederherstellung prüft alle Pakete, auch die indirekten, gegen die Schwachstellendaten von
   nuget.org. Jeder Fund (`NU1901` bis `NU1904`) bricht den Bau ab, ebenso fehlende Schwachstellendaten (`NU1905`).
@@ -365,6 +365,12 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 5. Prüfen Sie vor dem Paketieren die Support-Kontakte in `Tool_Config.xml` und
    `Health_Config.xml` (siehe [Konfiguration](Configuration.md)).
 6. Ändern sich nur die Einstellungen, reicht ein [zweites Paket für die Konfiguration](#zweites-intune-paket-nur-die-konfiguration).
+
+**Update von 3.1.0-Builds mit `App\WinRT`:** Das Update entfernt `App\WinRT` (Windows-SDK-Projektion) mit dem Rest des
+Installationsordners und beendet vorher jeden SelfX-Prozess, auch eine Prüfung des Dienstes, die eine Bibliothek des alten Ordners
+offen hält. Die Begrüßung im Fenster ist immer neutral (*Willkommen.*); ein `Greeting_Name` in Ihrer `Tool_Config.xml` wirkt nicht
+mehr und schreibt eine Warnung ins Protokoll, entfernen Sie es. Eine Antwortdatei des Paket-Assistenten mit `GreetingName`
+funktioniert weiter (die Antwort wird mit einem Hinweis übergangen).
 
 **Update von SelfX 2.6.9 (Upstream):** Zusätzlich brauchen die Geräte Windows 11 25H2 und
 PowerShell 7.6 (Schritt 3). Das Paket muss mit dem .NET SDK 10 neu gebaut werden; die alte
@@ -665,7 +671,7 @@ einer Vertrauensliste; diese Kriterien können Sie nicht einstellen. Der Benutze
 erzeugt die Regel keine Warnung ([Referenz der ASR-Regeln](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference),
 [ASR-FAQ](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-faq); beide Seiten sind englisch).
 
-**Warum SelfX betroffen sein kann.** `SelfXService.exe`, `SelfX.exe`, `SelfXWinRT.dll`, `SelfXAudio.dll`, `SelfXDisturb.dll` und `SelfXNative.dll` werden auf Ihrem
+**Warum SelfX betroffen sein kann.** `SelfXService.exe`, `SelfX.exe`, `SelfXAudio.dll`, `SelfXDisturb.dll` und `SelfXNative.dll` werden auf Ihrem
 Build-Rechner gebaut (Schritt 2.3) und gibt es nur auf Ihren Geräten. Ein Programm, das Microsoft noch nie gesehen hat, erfüllt die
 Kriterien unter Umständen nicht, und laut FAQ kann eine neue Version einer App blockiert werden, solange sie Ruf aufbaut. Das ist ein
 Schluss aus dem Aufbau von SelfX, keine Aussage von Microsoft über SelfX.
@@ -699,12 +705,11 @@ brauchen, und für diese Regel, wenn Sie Apps oft aktualisieren.
 Angriffsfläche* und die Richtlinie vom Typ *Attack surface reduction rules*. Sobald die Regel auf Audit, Block oder Warn steht,
 erscheint für sie die Einstellung **ASR Only Per Rule Exclusions** (Namen der englischen Oberfläche; [ASR-Regeln und Ausschlüsse
 konfigurieren](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-configure)). Tragen Sie nur die
-Dateien ein, die die Ereignisse nennen, höchstens diese sechs:
+Dateien ein, die die Ereignisse nennen, höchstens diese fünf:
 
 ```
 C:\Program Files\SelfX\App\SelfXService.exe
 C:\Program Files\SelfX\App\SelfX.exe
-C:\Program Files\SelfX\App\WinRT\SelfXWinRT.dll
 C:\Program Files\SelfX\App\Audio\SelfXAudio.dll
 C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll
 C:\Program Files\SelfX\App\Native\SelfXNative.dll
@@ -712,8 +717,7 @@ C:\Program Files\SelfX\App\Native\SelfXNative.dll
 
 - Schließen Sie **nicht** den Ordner `C:\Program Files\SelfX` aus und verwenden Sie keinen Platzhalter. Verwenden Sie **nicht** die
   globale Einstellung *Attack Surface Reduction Only Exclusions*: Sie gilt für jede ASR-Regel auf dem Gerät.
-- Nennt ein Ereignis eine andere Bibliothek in `App\WinRT` (die Windows-SDK-Projektion), schließen Sie genau diese Datei aus, und erst
-  nachdem Sie ihren SHA256 mit `SelfX.Code.json` verglichen haben.
+
 - Die Regel beachtet Ausschlüsse je Regel ([Übersicht der ASR-Regeln](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview)).
   Ein Ausschluss gilt erst, wenn das Programm startet: Starten Sie den Dienst `SelfXService` oder das Gerät neu. Ausgeschlossene
   Dateien schreiben keine Ereignisse; die Liste des Skripts wird nach dem Ausschluss also kürzer, und der Beleg ist, dass die
@@ -745,7 +749,7 @@ und die bisherige Installation bleibt unverändert. Danach:
 1. Es stoppt und entfernt einen vorhandenen `SelfXService`.
 2. Es leert `%ProgramFiles%\SelfX` (der Ordner selbst bleibt) und legt darin zwei Ordner an:
    `App` (Code: Programme, Bibliotheken, Skripte und Sprachdateien des Projekts,
-   `Uninstall.ps1`, `SelfX.Code.json`) und `Config` (Konfiguration: die Einstellungsdateien,
+   `Uninstall.ps1`, die Lizenztexte in `App\Licenses`, `SelfX.Code.json`) und `Config` (Konfiguration: die Einstellungsdateien,
    `Branding`, Ihre eigenen Skripte und Sprachdateien, `SelfX.Config.json`). Benutzer dürfen
    dort nur lesen und ausführen; SYSTEM und Administratoren haben Vollzugriff (dieselben
    Rechte wie bisher).
@@ -762,8 +766,16 @@ und die bisherige Installation bleibt unverändert. Danach:
    normalen Rechten des Nutzers. Bei manueller Installation erscheint es bei der nächsten
    Anmeldung.
 
-Ein Update bricht nicht ab, wenn ein Nutzer SelfX geöffnet hat: Der Installer leert den
-Ordner, statt ihn zu löschen, und wiederholt gesperrte Dateien 20 Sekunden lang.
+Ein Update bricht nicht ab, wenn ein Nutzer SelfX geöffnet hat: Vor dem Leeren beendet der Installer jeden SelfX-Prozess (Fenster
+und Statussymbole aller Nutzer, Prüfungen und Aktionen, die der Dienst gestartet hat; auch eine laufende Aktion wird beendet). Dann
+leert er den Ordner, statt ihn zu löschen, und wiederholt gesperrte Dateien 20 Sekunden lang. Der Löschcode folgt keiner
+Junction: Eine Junction im Ordner wird als Verweis entfernt, ihr Ziel bleibt.
+
+**Lizenztexte auf dem Gerät.** `%ProgramFiles%\SelfX\App\Licenses` enthält die Lizenztexte von SelfX (`LICENSE.md`,
+`NOTICE.en.md`, `NOTICE.md`) und des fremden Codes in `SelfXService.exe` und `SelfX.exe` (.NET-Laufzeit mit ihren
+Drittanbieter-Hinweisen, `System.ServiceProcess.ServiceController`, `System.Diagnostics.EventLog`). Sie sind Code-Dateien, stehen in
+`SelfX.Code.json` und gehören zur `.intunewin`. Das Paket enthält keine fremde DLL und keine Windows-SDK-Projektion (`App\WinRT`
+gibt es nicht mehr; ein Update entfernt den Ordner einer älteren Version mit dem Rest des Installationsordners).
 
 **Update von Version 3.0.x (alter Aufbau).** Bis 3.0.x lagen alle Dateien direkt in
 `%ProgramFiles%\SelfX`. Ab 3.1.0 entfernt der Installer diesen Inhalt zuerst vollständig und
@@ -882,7 +894,7 @@ Installation ersetzt sie.
   ([Architektur](Architecture.md#der-modus-signatur-im-dienst)).
 - Für den ersten Rollout können Sie `Service_FileCheck` auf `Audit` stellen (nur
   protokollieren).
-- Die Bibliotheken `WinRT\*.dll` (Windows-Update-Schnittstelle) `Audio\SelfXAudio.dll`
+- Die Bibliotheken `Audio\SelfXAudio.dll`
   (Aktion „Kein Ton an diesem PC“), `Disturb\SelfXDisturb.dll` (Hinweis vor störenden Aktionen) und `Native\SelfXNative.dll`
   (Taskleisten-Kennung des Fensters, Symbol-Handles des Status-Symbols, Prüfung, dass die Pipe zum Dienst gehört) werden zusätzlich **beim Laden** geprüft und dabei
   geöffnet gehalten, damit sie nicht zwischen Prüfung und Laden ersetzt werden können.

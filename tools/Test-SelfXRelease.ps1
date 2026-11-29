@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.8
+    Version : 3.1.9
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -42,6 +42,7 @@
     3.1.7    2026-11-28  fubu2k               Fifteen Windows PowerShell 5.1 tests (Test-DiagnosticPayload.ps1)
     3.1.8    2026-11-29  fubu2k               Thirteen Windows PowerShell 5.1 tests (on-premises AI interface removed: no Test-DiagnosticPayload.ps1, no
                                               Test-SelfXAssistSchemas.ps1); the CI builds and checks no SelfX.Assist.exe
+    3.1.9    2026-11-29  fubu2k               Fake payload with Bin/Native/SelfXNative.dll instead of Bin/WinRT/SelfXWinRT.dll (Windows SDK projection removed)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -79,7 +80,7 @@ function New-TestStage {
     param([string]$Root)
     $files = [ordered]@{
         'Install.ps1' = '# install'; 'Uninstall.ps1' = '# uninstall'; 'Detection.ps1' = '# detection'; 'README.md' = 'readme'
-        'Bin/SelfX.Binaries.json' = '{}'; 'Bin/SelfXService.exe' = 'MZ1'; 'Bin/SelfX.exe' = 'MZ2'; 'Bin/WinRT/SelfXWinRT.dll' = 'MZ3'
+        'Bin/SelfX.Binaries.json' = '{}'; 'Bin/SelfXService.exe' = 'MZ1'; 'Bin/SelfX.exe' = 'MZ2'; 'Bin/Native/SelfXNative.dll' = 'MZ3'
         'App/SelfX.Code.json' = '{}'; 'App/Self_X.ps1' = '# window'; 'Config/SelfX.Config.json' = '{}'; 'Config/Tool_Config.xml' = '<a/>'
         'Config/Issues_List.xml' = '<a/>'; 'Config/Branding/logo.png' = 'png'; 'Service/SelfXService.cs' = '// service'
     }
@@ -338,7 +339,7 @@ Assert (@(Get-SelfXPayloadArchiveProblems -Path $archive).Count -eq 0) 'the arch
 $sorted = @($zipNames); [Array]::Sort($sorted, [StringComparer]::Ordinal)
 Assert (($sorted -join '|') -eq ($zipNames -join '|')) 'the entries are in ordinal order'
 Assert (@($zipNames | Where-Object { $_.Contains('\') -or $_.StartsWith('/') -or $_.EndsWith('/') -or $_ -match '\.\.' }).Count -eq 0) "the names use '/', are relative and have no folder entries"
-foreach ($name in 'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfXService.exe', 'Bin/WinRT/SelfXWinRT.dll', 'App/SelfX.Code.json', 'Config/SelfX.Config.json', 'Config/Branding/logo.png', 'Service/SelfXService.cs', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'tools/Wizard/SelfXWizard.ps1', 'tools/Wizard/Wizard.de.xml', 'tools/Wizard/Wizard.en.xml') {
+foreach ($name in 'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfXService.exe', 'Bin/Native/SelfXNative.dll', 'App/SelfX.Code.json', 'Config/SelfX.Config.json', 'Config/Branding/logo.png', 'Service/SelfXService.cs', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'tools/Wizard/SelfXWizard.ps1', 'tools/Wizard/Wizard.de.xml', 'tools/Wizard/Wizard.en.xml') {
     Assert ($name -in $zipNames) "the archive has $name"
 }
 $missingTools = @($script:SelfXPayloadToolFiles | Where-Object { $_ -notin $zipNames })

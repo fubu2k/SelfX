@@ -30,9 +30,6 @@
 		<Button_Restart_Now>Reiniciar ahora</Button_Restart_Now>
 		<Health_Restart_Started>Windows se reiniciará en unos 30 segundos. Guarde su trabajo ahora.</Health_Restart_Started>
 		<Disturb_Warning_Text>Parece que está en una reunión o en una presentación. Esta acción puede interrumpirla.</Disturb_Warning_Text>
-		<Greeting_Morning>Buenos días, {0}.</Greeting_Morning>
-		<Greeting_Day>Buenas tardes, {0}.</Greeting_Day>
-		<Greeting_Evening>Buenas noches, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Le damos la bienvenida.</Greeting_Neutral>
 		<Health_Updates_Button>Abrir Windows Update</Health_Updates_Button>
 		<Health_Updates_Opened>Windows Update está abierto en Configuración. Busca las actualizaciones y las instala. Puede seguir trabajando.</Health_Updates_Opened>

@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.17.0
+    Version : 1.18.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -41,6 +41,9 @@
               1.16.0 (2026-11-29, fubu2k) fake payload with Search/SelfXSearch.dll
               1.17.0 (2026-11-29, fubu2k) on-premises AI interface removed: no Assist questions, an answer file with them is refused, no
                                          Assist_Config.xml and no Ai_EntryMode in the package; six files for the Defender ASR exclusion
+              1.18.0 (2026-11-29, fubu2k) Windows SDK projection removed: no question GreetingName and no Greeting_Name; the retired answer
+                                         GreetingName is read (FirstName/Off, then skipped with a hint), any other value stops the build; five
+                                         files for the Defender ASR exclusion; the signature mode refuses a file with a signature of another signer
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -90,7 +93,16 @@ function New-FakePayload {
     New-Item -ItemType Directory -Path $repo -Force | Out-Null
     Copy-Item -Path (Join-Path $RepositoryRoot 'SelfX Service\*') -Destination $repo -Recurse -Force
     $bin = Join-Path $repo 'Bin'
-    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs' }
+    if (Test-Path -LiteralPath $bin) { Remove-Item -LiteralPath $bin -Recurse -Force }
+    # Stand-ins for the licence texts that the build writes into Bin\Licenses (listed under Licenses); a Bin of a real build is not used.
+    $licenceBin = Join-Path $bin 'Licenses'
+    New-Item -ItemType Directory -Path $licenceBin -Force | Out-Null
+    $licences = [ordered]@{}
+    foreach ($licence in @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) } | Where-Object { $script:SelfXRepositoryLicenseFiles -notcontains $_ })) {
+        [IO.File]::WriteAllText((Join-Path $licenceBin $licence), "licence $licence")
+        $licences[$licence] = (Get-FileHash -LiteralPath (Join-Path $licenceBin $licence) -Algorithm SHA256).Hash
+    }
+    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs' }
     $sources = [ordered]@{}; $binaries = [ordered]@{}
     foreach ($name in $programs.Keys) {
         $path = Join-Path $bin $name.Replace('/', '\')
@@ -100,11 +112,11 @@ function New-FakePayload {
         $binaries[$name] = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
         $sources[$programs[$name]] = (Get-FileHash -LiteralPath (Join-Path $repo $programs[$name].Replace('/', '\')) -Algorithm SHA256).Hash
     }
-    $manifest = [ordered]@{ ManifestVersion = 3; ToolVersion = 'test'; BuiltUtc = ''; Sources = $sources; Binaries = $binaries }
+    $manifest = [ordered]@{ ManifestVersion = 3; ToolVersion = 'test'; BuiltUtc = ''; Sources = $sources; Binaries = $binaries; Licenses = $licences }
     [IO.File]::WriteAllText((Join-Path $bin 'SelfX.Binaries.json'), ($manifest | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
     $payload = Join-Path $Folder 'payload'
     $version = Get-SelfXVersionFromFile -Path (Join-Path $repo 'Version.txt')
-    $null = New-SelfXPayloadFromRepository -SourceFolder $repo -Target $payload
+    $null = New-SelfXPayloadFromRepository -SourceFolder $repo -Target $payload -LicenseSource $RepositoryRoot
     New-Item -ItemType Directory -Path (Join-Path $payload 'tools') -Force | Out-Null
     [IO.File]::WriteAllText((Join-Path $payload 'tools\note.txt'), 'tools')
     [IO.File]::WriteAllText((Join-Path $payload 'LICENSE.md'), 'licence')
@@ -219,11 +231,27 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
     Assert ($disturbQuestion.Count -eq 1 -and $disturbQuestion[0].Kind -eq 'bool' -and $disturbQuestion[0].Default -eq $true -and $null -eq $disturbQuestion[0].When) 'DisturbWarning: one yes/no question, default yes, always asked'
     Assert ((Get-WizardToolConfigValues -A @{ DisturbWarning = $false }).Disturb_Warning -eq $false -and (Get-WizardToolConfigValues -A @{ DisturbWarning = $true }).Disturb_Warning -eq $true) 'DisturbWarning: the answer is written as Disturb_Warning'
     Assert ((Get-WizardToolConfigValues -A @{}).Disturb_Warning -eq $true) 'DisturbWarning: an answer file without it keeps the hint on'
-$greetingQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'GreetingName' })
-Assert ($greetingQuestion.Count -eq 1 -and $greetingQuestion[0].Kind -eq 'choice' -and $greetingQuestion[0].Default -eq 'FirstName' -and (($greetingQuestion[0].Choices) -join ',') -eq 'FirstName,Off' -and $null -eq $greetingQuestion[0].When) 'GreetingName: one choice FirstName or Off, default FirstName, asked for both systems'
-Assert ((Get-WizardToolConfigValues -A @{ GreetingName = 'Off' }).Greeting_Name -eq 'Off' -and (Get-WizardToolConfigValues -A @{ GreetingName = 'FirstName' }).Greeting_Name -eq 'FirstName') 'GreetingName: the answer is written as Greeting_Name'
-Assert ((Get-WizardToolConfigValues -A @{}).Greeting_Name -eq 'FirstName') 'GreetingName: an answer file without it keeps FirstName'
-Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Question $greetingQuestion[0] -Answers @{} -Source @{ GreetingName = 'DisplayName' } } finally { $script:WizardInteractive = $true } } 'GreetingName: another value (DisplayName) is refused'
+# Greeting: no question and no setting any more; GreetingName is a retired answer (read, checked, skipped with a hint).
+Assert (@((Get-WizardQuestions) | Where-Object { $_.Id -eq 'GreetingName' }).Count -eq 0) 'GreetingName: no question any more'
+Assert (-not (Get-WizardToolConfigValues -A @{ GreetingName = 'Off' }).Contains('Greeting_Name')) 'GreetingName: Greeting_Name is not written'
+foreach ($value in 'FirstName', 'Off', ' Off ') {
+    $retiredSource = @{ OrgName = 'C'; GreetingName = $value }
+    $removed = @(Remove-WizardRetiredAnswers -Source $retiredSource -WarningAction SilentlyContinue)
+    Assert (($removed -join ',') -eq 'GreetingName' -and -not $retiredSource.Contains('GreetingName') -and $retiredSource.OrgName -eq 'C') "GreetingName '$value': taken out of the answers (hashtable), the other answers stay"
+}
+$retiredJson = '{ "OrgName": "C", "GreetingName": "Off" }' | ConvertFrom-Json
+$null = Remove-WizardRetiredAnswers -Source $retiredJson -WarningVariable retiredWarning -WarningAction SilentlyContinue
+Assert ($null -eq $retiredJson.PSObject.Properties['GreetingName'] -and $retiredJson.OrgName -eq 'C') 'GreetingName: taken out of the answers (object of an answer file in the window)'
+Assert (@($retiredWarning).Count -eq 1 -and "$($retiredWarning[0])".Contains('GreetingName')) 'GreetingName: one hint names the answer'
+foreach ($value in 'DisplayName', '', 'FirstName;Off') {
+    Assert-Throws { Remove-WizardRetiredAnswers -Source @{ GreetingName = $value } -WarningAction SilentlyContinue } "GreetingName '$value': another value stops the build"
+}
+$untouched = @{ OrgName = 'C'; Unknown = 'x' }
+Assert (@(Remove-WizardRetiredAnswers -Source $untouched).Count -eq 0 -and $untouched.Contains('Unknown')) 'Retired answers: other unknown answers are not taken out (they stay refused)'
+$retiredSet = @{ OrgName = 'Contoso'; GreetingName = 'Off' }
+Assert ($null -ne (Test-WizardAnswerSet -Answers $retiredSet -WarningAction SilentlyContinue)) 'Test-WizardAnswerSet: an answer set with GreetingName is accepted'
+$guiWizardText = [IO.File]::ReadAllText((Join-Path $ScriptFolder 'Wizard\SelfXWizardGui.ps1'))
+Assert ($guiWizardText.IndexOf('[void](Remove-WizardRetiredAnswers -Source $json)') -gt 0 -and $guiWizardText.IndexOf('[void](Remove-WizardRetiredAnswers -Source $json)') -lt $guiWizardText.IndexOf('foreach ($property in $json.PSObject.Properties) { if ($known -notcontains $property.Name)')) 'Window: retired answers are taken out before unknown answers are refused'
     # Publisher (step 27): ProviderName text up to 60 characters, ProviderUrl https only and only asked with a name.
     $providerName = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ProviderName' })
     $providerUrl = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ProviderUrl' })
@@ -372,7 +400,7 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     Assert ($guide -match 'Contoso <&> Test' -and $guide -match 'Installationsbefehl' -and $guide -match 'Plattformskript' -and $guide -match 'Detection\.ps1') 'German guide mentions app, commands, detection and scripts'
     Assert ($guide -match 'Get-SelfXAsrEvents\.ps1' -and $guide -match '01443614-cd74-433a-b99e-2ecdc07bfc25' -and $guide -match 'ASR Only Per Rule Exclusions') 'German guide has the step about the Defender ASR rule'
     $asrFiles = @([regex]::Matches($guide, '(?m)^   - (C:\\Program Files\\SelfX\\[^\r\n]+)\r?$') | ForEach-Object { $_.Groups[1].Value })
-    Assert ($asrFiles.Count -eq 6 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfX\\App\\([A-Za-z]+\\)?[A-Za-z][A-Za-z.]*\.(exe|dll)$' }).Count -eq 0) 'guide names exactly six program files below SelfX\App for the exclusion (no folder, no wildcard)'
+    Assert ($asrFiles.Count -eq 5 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfX\\App\\([A-Za-z]+\\)?[A-Za-z][A-Za-z.]*\.(exe|dll)$' }).Count -eq 0) 'guide names exactly five program files below SelfX\App for the exclusion (no folder, no wildcard)'
     Assert ($guide -match '(?m)^8\. Defender' -and $guide -match '(?m)^9\. Auf einem Pilotger' -and $guide -match '(?m)^7\. Ticket-Zuordnung') 'ASR step comes after the ticket step and before the test step (numbers 8 and 9 with scripts)'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
     $enGuide = New-SelfXIntuneGuide -Answers @{ OrgName = 'Contoso'; Units = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1'
@@ -406,7 +434,7 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     $outTool = [IO.File]::ReadAllText((Join-Path $work 'out\package\Config\Tool_Config.xml'))
     Assert ($outTool -notmatch '<Ai_EntryMode|<Assist_') 'Tool_Config.xml of the package: no setting of the AI interface'
     foreach ($name in 'Get-WizardAssistConfigValues', 'Get-WizardAssistPolicyPath', 'Test-WizardAssistAnswers') { Assert ($null -eq (Get-Command -Name $name -ErrorAction SilentlyContinue)) "the wizard has no function $name" }
-    Assert ($script:SelfXAsrExclusionFiles.Count -eq 6 -and @($script:SelfXAsrExclusionFiles | Where-Object { $_ -match 'Assist' }).Count -eq 0) 'the ASR exclusion list has six files and no AI help client'
+    Assert ($script:SelfXAsrExclusionFiles.Count -eq 5 -and @($script:SelfXAsrExclusionFiles | Where-Object { $_ -match 'Assist|WinRT' }).Count -eq 0) 'the ASR exclusion list has five files, no AI help client and no WinRT library'
     foreach ($culture in 'de', 'en') {
         $xmlText = [IO.File]::ReadAllText((Join-Path $WizardFolder "Wizard.$culture.xml"))
         Assert ($xmlText -notmatch 'Id="(Assist[A-Za-z]+|AiEntryMode)\.|Id="section\.assist"|Id="gui\.page\.assist|Id="gui\.assist\.') "Wizard.$culture.xml has no text of the AI interface"
@@ -470,6 +498,15 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.Unknown = 'x'
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'bad2')).Exit -eq 1) 'unknown answer fails (typo protection)'
+    # An answer file of an older version with GreetingName: the build works, with a hint; another value fails.
+    $old = [ordered]@{} ; foreach ($key in $answers.Keys) { $old[$key] = $answers[$key] }
+    $old.GreetingName = 'Off'
+    $oldRun = Invoke-Wizard -Answers $old -Folder (Join-Path $work 'retired')
+    Assert ($oldRun.Exit -eq 0 -and $oldRun.Output.Contains('GreetingName')) ('answer file with GreetingName = Off: the build works and names the skipped answer' + $(if ($oldRun.Exit -ne 0) { ': ' + $oldRun.Output }))
+    $oldConfig = New-Object Xml.XmlDocument; $oldConfig.XmlResolver = $null; $oldConfig.Load((Join-Path $work 'retired\package\Config\Tool_Config.xml'))
+    Assert ($null -eq $oldConfig.GUI_Config.SelectSingleNode('Greeting_Name')) 'answer file with GreetingName: the package has no Greeting_Name'
+    $old.GreetingName = 'DisplayName'
+    Assert ((Invoke-Wizard -Answers $old -Folder (Join-Path $work 'retired2')).Exit -eq 1) 'answer file with GreetingName = DisplayName fails'
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.OrgName = ''
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'bad3')).Exit -eq 1) 'missing organisation name fails'
@@ -915,7 +952,7 @@ Assert-Throws { $script:WizardInteractive = $false; try { Get-WizardAnswer -Ques
         $stampInPackage = @(Get-ChildItem -LiteralPath $pkg -Recurse -File | Where-Object { [IO.File]::ReadAllText($_.FullName).Contains('timestamp.example') })
         Assert ($stampInPackage.Count -eq 0) 'the time stamp service is in no file of the package (not in Config, not in Tool_Config.xml)'
         $signedNames = @($script:SignedFiles | ForEach-Object { $_.Substring($_.IndexOf('\package\') + 9) -replace '^.*\\', '' })
-        Assert (($signedNames -contains 'Install.ps1') -and ($signedNames -contains 'Detection.ps1') -and ($signedNames -contains 'Uninstall.ps1') -and ($signedNames -contains 'SelfXService.exe') -and ($signedNames -contains 'SelfXWinRT.dll') -and ($signedNames -contains 'SelfXAudio.dll') -and ($signedNames -contains 'SelfXDisturb.dll')) 'every program, library and script of the package is signed'
+        Assert (($signedNames -contains 'Install.ps1') -and ($signedNames -contains 'Detection.ps1') -and ($signedNames -contains 'Uninstall.ps1') -and ($signedNames -contains 'SelfXService.exe') -and ($signedNames -notcontains 'SelfXWinRT.dll') -and ($signedNames -contains 'SelfXAudio.dll') -and ($signedNames -contains 'SelfXDisturb.dll')) 'every program, library and script of the package is signed'
         Assert (@($script:SignedFiles | Where-Object { $_ -match '\.(xml|json|png|cs|cat)$' }).Count -eq 0) 'no data file is signed (they are covered by the catalogs)'
         Assert (@($script:SignedFiles | Where-Object { $_ -like '*Detection.ps1' }).Count -eq 2) 'the Detection.ps1 of the package and the generated detection script are signed'
         $codeCatalog = @($script:CatalogCalls | Where-Object { $_.Folder -eq 'package' })

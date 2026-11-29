@@ -30,9 +30,6 @@
 		<Button_Restart_Now>Nu opnieuw opstarten</Button_Restart_Now>
 		<Health_Restart_Started>Windows wordt over ongeveer 30 seconden opnieuw opgestart. Sla nu uw werk op.</Health_Restart_Started>
 		<Disturb_Warning_Text>U lijkt in een vergadering of presentatie te zitten. Deze actie kan die onderbreken.</Disturb_Warning_Text>
-		<Greeting_Morning>Goedemorgen, {0}.</Greeting_Morning>
-		<Greeting_Day>Goedemiddag, {0}.</Greeting_Day>
-		<Greeting_Evening>Goedenavond, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Welkom.</Greeting_Neutral>
 		<Health_Updates_Button>Windows Update openen</Health_Updates_Button>
 		<Health_Updates_Opened>Windows Update is geopend in Instellingen. Het zoekt naar updates en installeert ze. U kunt doorwerken.</Health_Updates_Opened>

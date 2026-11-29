@@ -5,7 +5,7 @@
 .DESCRIPTION
     Dot-sourced by SelfX_Audio_Restore.ps1 (PowerShell 7, user context). Install.ps1 checks the library against the manifest
     of the package and installs it into the folder Audio of the install folder (writable only by administrators). This helper
-    adds the check at the moment of loading, in the same way as SelfXWinRT.ps1 (defense in depth):
+    adds the check at the moment of loading, in the same way as SelfXNative.ps1 (defense in depth):
       - SelfX.Code.json of the install folder lists the library as "Audio/SelfXAudio.dll" with its SHA256 (written at package
         build). The file list, the folder Audio and the DLL must not be a link (junction, symbolic link).
       - Audio must contain exactly this one file. Anything else (changed, missing, additional file, folder, link, missing or
@@ -18,13 +18,14 @@
     Name    : SelfXAudio.ps1
     Package : SelfX Service
     Context : User, dot-sourced, PowerShell 7
-    Version : 2.9.0
+    Version : 2.9.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     2.8.18   2026-11-23  fubu2k               Initial version (hash check before SelfXAudio.dll is loaded).
     2.9.0    2026-11-27  fubu2k               The hash is read from SelfX.Code.json (the library is code), no longer from SelfX.Files.json.
+    2.9.1    2026-11-29  fubu2k               Comment only: SelfXWinRT.ps1 is removed (reference to SelfXNative.ps1).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).

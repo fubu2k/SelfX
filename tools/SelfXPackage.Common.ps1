@@ -26,7 +26,8 @@
     the version changes no configuration file and a change of the configuration does not change the version.
 
     Layout of the package (ConvertTo-SelfXPackageLayout; the repository keeps the folder Sources):
-      App\     the code files of Sources (names unchanged) and SelfX.Code.json
+      App\     the code files of Sources (names unchanged), the licence texts in App\Licenses (Add-SelfXLicenseFolder: the texts of
+               Bin\Licenses written by the build, LICENSE.md, NOTICE.md and NOTICE.en.md of the repository) and SelfX.Code.json
       Config\  the configuration files of Sources (names unchanged) and SelfX.Config.json
       Bin\, Service\*.cs, Install.ps1, Uninstall.ps1, Detection.ps1 stay at the top of the package. Install.ps1 installs App\, the
       programs and libraries of Bin and Uninstall.ps1 into %ProgramFiles%\SelfX\App and Config\ into %ProgramFiles%\SelfX\Config.
@@ -69,13 +70,25 @@
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no Assist_Config.xml, Assist/SelfX.Assist.exe, AssistHelper.ps1 and
                                               AssistPolicy.ps1 and DiagnosticPayload.ps1; Bin\Assist is no longer read
     3.1.0    2026-11-29  fubu2k               Code file Scripts_to_run/SelfX_Updates_Install.ps1 removed (the row Updates opens the Settings app)
+    3.1.0    2026-11-29  fubu2k               Windows SDK projection removed: no WinRT/<name>.dll (pattern and Bin\WinRT gone), code files SelfXWinRT.ps1 and
+                                              UserName.ps1 removed; licence texts Licenses/<name> (fixed list $script:SelfXLicenseFileNames, class Code) staged
+                                              by Add-SelfXLicenseFolder from Bin\Licenses (checked against SelfX.Binaries.json) and the repository root
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
 $script:SelfXConfigFileNames = @('Health_Config.xml', 'Issues_List.xml', 'Network_Test_Config.xml', 'Ticket_Config.xml', 'Tool_Config.xml')
 
+# Licence texts of the third-party code and of SelfX, installed into App\Licenses (Add-SelfXLicenseFolder). The names are fixed: a new
+# package in a lock file gives a new <package id>.LICENSE.txt, and the build of the package stops until the name is added here.
+$script:SelfXLicenseFileNames = @(
+    'Licenses/LICENSE.md', 'Licenses/NOTICE.en.md', 'Licenses/NOTICE.md',
+    'Licenses/System.Diagnostics.EventLog.LICENSE.txt', 'Licenses/System.ServiceProcess.ServiceController.LICENSE.txt',
+    'Licenses/dotnet-runtime.LICENSE.TXT', 'Licenses/dotnet-runtime.THIRD-PARTY-NOTICES.TXT'
+)
+# The licence texts that the build writes into Bin\Licenses (the others come from the root of the repository).
+$script:SelfXRepositoryLicenseFiles = @('LICENSE.md', 'NOTICE.en.md', 'NOTICE.md')
+
 # Names of all files of the project that are installed and are code (the programs come from Bin, the rest from Sources).
-# WinRT/<name>.dll is code too (the set of DLLs is the output of the build) and is matched by a pattern below.
 # A new file of the project has to be added here; the tests fail until it is.
 $script:SelfXCodeFileNames = @(
     'Audio/SelfXAudio.dll', 'Branding.ps1', 'CopilotClipboard.ps1', 'CopilotFacts.ps1', 'CopilotPrompt.ps1',
@@ -104,10 +117,10 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_Teams_ResetCache.ps1',
     'Scripts_to_run/SelfX_Word_Reboot.ps1', 'Search/SelfXSearch.dll', 'SelfX.exe', 'SelfXAudio.ps1', 'SelfXDefender.ps1',
     'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXPaths.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',
-    'SelfXServiceClient.ps1', 'SelfXWinRT.ps1', 'SelfXWindows.ps1', 'SelfX_Tray.ps1', 'Self_X.ps1',
-    'SupportLinks.ps1', 'SupportReport.ps1', 'SystemInfo.ps1', 'TicketMail.ps1', 'TicketSend.ps1', 'Uninstall.ps1', 'UserName.ps1',
+    'SelfXServiceClient.ps1', 'SelfXWindows.ps1', 'SelfX_Tray.ps1', 'Self_X.ps1',
+    'SupportLinks.ps1', 'SupportReport.ps1', 'SystemInfo.ps1', 'TicketMail.ps1', 'TicketSend.ps1', 'Uninstall.ps1',
     'icon_systray.ico', 'logo.png'
-)
+) + $script:SelfXLicenseFileNames
 
 # One file name of a list: plain relative names, never '.' or '..' as a segment.
 $script:SelfXListedNamePattern = '^[A-Za-z0-9_][A-Za-z0-9_ .()\-]*(/[A-Za-z0-9_][A-Za-z0-9_ .()\-]*)*$'
@@ -169,10 +182,59 @@ function Get-SelfXFileClass {
     foreach ($known in $script:SelfXConfigFileNames) { if ($comparer.Equals($known, $Name)) { return 'Config' } }
     if ($Name -match '^Branding/.+') { return 'Config' }
     foreach ($known in $script:SelfXCodeFileNames) { if ($comparer.Equals($known, $Name)) { return 'Code' } }
-    if ($Name -match '^WinRT/[A-Za-z0-9._-]+\.dll$') { return 'Code' }
     # Not a file of the project: an own script or language file of the company.
     if (Test-SelfXConfigName $Name) { return 'Config' }
     throw "The file '$Name' belongs to no file class (see docs\Architecture.md)."
+}
+
+function Add-SelfXLicenseFolder {
+    # Puts the licence texts into Stage\Sources\Licenses before the files are sorted into App and Config: the texts that the build wrote
+    # into Stage\Bin\Licenses (each one listed under Licenses in Bin\SelfX.Binaries.json with its SHA256) and LICENSE.md, NOTICE.md and
+    # NOTICE.en.md of LicenseSource (the root of the repository or of the payload). Bin\Licenses is removed from the stage afterwards, so
+    # Bin holds only programs and libraries. Throws when a text is missing, changed, not listed or not one of $script:SelfXLicenseFileNames,
+    # or when Sources\Licenses exists already (fail closed). Returns the number of licence texts.
+    param([Parameter(Mandatory = $true)][string]$Stage, [Parameter(Mandatory = $true)][string]$LicenseSource)
+    $sources = Join-Path $Stage 'Sources'
+    if (-not (Test-Path -LiteralPath $sources -PathType Container)) { throw 'The folder Sources is missing in the package.' }
+    $target = Join-Path $sources 'Licenses'
+    if (Test-Path -LiteralPath $target) { throw 'The package already has a folder Sources\Licenses.' }
+    $binLicenses = Join-Path $Stage 'Bin\Licenses'
+    $manifestPath = Join-Path $Stage 'Bin\SelfX.Binaries.json'
+    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'Bin\SelfX.Binaries.json is missing. Run tools\Build-SelfXBinaries.ps1 first.' }
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    if ($null -eq $manifest.Licenses) { throw 'Bin\SelfX.Binaries.json lists no licence texts. Run tools\Build-SelfXBinaries.ps1 again.' }
+    if (-not (Test-Path -LiteralPath $binLicenses -PathType Container)) { throw 'The folder Bin\Licenses is missing. Run tools\Build-SelfXBinaries.ps1 again.' }
+    $listed = @{}
+    foreach ($property in @($manifest.Licenses.PSObject.Properties)) { $listed[$property.Name.ToLowerInvariant()] = @{ Name = $property.Name; Hash = "$($property.Value)".ToUpperInvariant() } }
+    $root = (Get-Item -LiteralPath $binLicenses -Force).FullName.TrimEnd('\')
+    $copies = New-Object System.Collections.Generic.List[object]
+    foreach ($item in @(Get-ChildItem -LiteralPath $root -Recurse -Force)) {
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "A link is not allowed in Bin\Licenses: $($item.Name)" }
+        if ($item.PSIsContainer -or $item.DirectoryName -ne $root) { throw "Unexpected sub folder in Bin\Licenses: $($item.Name)" }
+        $entry = $listed[$item.Name.ToLowerInvariant()]
+        if ($null -eq $entry) { throw "Bin\Licenses\$($item.Name) is not listed in Bin\SelfX.Binaries.json." }
+        if ((Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash -ne $entry.Hash) { throw "Bin\Licenses\$($item.Name) does not match its SHA256 in Bin\SelfX.Binaries.json." }
+        $copies.Add([pscustomobject]@{ Path = $item.FullName; Name = $entry.Name })
+        $listed.Remove($item.Name.ToLowerInvariant())
+    }
+    if ($listed.Count -gt 0) { throw "Bin\Licenses\$(@($listed.Values)[0].Name) is listed in Bin\SelfX.Binaries.json but missing." }
+    foreach ($name in $script:SelfXRepositoryLicenseFiles) {
+        $path = Join-Path $LicenseSource $name
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "$name is missing next to the package folder ($LicenseSource)." }
+        if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$name is a link." }
+        $copies.Add([pscustomobject]@{ Path = $path; Name = $name })
+    }
+    $comparer = [StringComparer]::OrdinalIgnoreCase
+    $names = @($copies | ForEach-Object { 'Licenses/' + $_.Name })
+    foreach ($name in $names) { if (-not @($script:SelfXLicenseFileNames | Where-Object { $comparer.Equals($_, $name) }).Count) { throw "The licence text $name is not in the list of licence texts (SelfXPackage.Common.ps1)." } }
+    foreach ($name in $script:SelfXLicenseFileNames) { if (-not @($names | Where-Object { $comparer.Equals($_, $name) }).Count) { throw "The licence text $name is missing." } }
+    New-Item -ItemType Directory -Path $target | Out-Null
+    foreach ($copy in $copies) {
+        $known = @($script:SelfXLicenseFileNames | Where-Object { $comparer.Equals($_, 'Licenses/' + $copy.Name) })[0]
+        Copy-Item -LiteralPath $copy.Path -Destination (Join-Path $target $known.Substring('Licenses/'.Length))
+    }
+    Remove-Item -LiteralPath $binLicenses -Recurse -Force
+    return $copies.Count
 }
 
 function ConvertTo-SelfXPackageLayout {
@@ -211,7 +273,7 @@ function ConvertTo-SelfXPackageLayout {
 function Get-SelfXPackageEntries {
     # Every file that Install.ps1 installs, with its name (relative to App or Config, '/' as separator), its path in the package
     # and its class: everything below App (except SelfX.Code.json) and Config (except SelfX.Config.json), Uninstall.ps1, the DLLs of
-    # Bin\WinRT (WinRT/<name>), Bin\Audio (Audio/<name>), Bin\Disturb (Disturb/<name>), Bin\Native (Native/<name>), Bin\Search (Search/<name>) and the two programs SelfXService.exe and SelfX.exe from Bin. Sorted by name
+    # Bin\Audio (Audio/<name>), Bin\Disturb (Disturb/<name>), Bin\Native (Native/<name>), Bin\Search (Search/<name>) and the two programs SelfXService.exe and SelfX.exe from Bin. Sorted by name
     # (ordinal). Throws for the old layout (Sources), a name that is not allowed, a duplicate, a missing program, a file that has no
     # class and a file in the wrong folder (a configuration file in App or a code file in Config).
     param([Parameter(Mandatory = $true)][string]$Stage)
@@ -228,15 +290,9 @@ function Get-SelfXPackageEntries {
         }
     }
     $entries.Add([pscustomobject]@{ Path = (Get-Item -LiteralPath (Join-Path $Stage 'Uninstall.ps1') -Force).FullName; Name = 'Uninstall.ps1'; Folder = 'Code' })
-    # The WinRT libraries come from Bin (built by tools\Build-SelfXBinaries.ps1) and are installed into the folder App\WinRT.
-    $winRT = Join-Path $Stage 'Bin\WinRT'
-    if (Test-Path -LiteralPath $winRT -PathType Container) {
-        foreach ($item in @(Get-ChildItem -LiteralPath $winRT -Recurse -File -Force)) {
-            if ($item.DirectoryName -ne (Get-Item -LiteralPath $winRT).FullName) { throw "Unexpected sub folder in Bin\WinRT: $($item.DirectoryName)" }
-            $entries.Add([pscustomobject]@{ Path = $item.FullName; Name = 'WinRT/' + $item.Name; Folder = 'Code' })
-        }
-    }
-    # The audio library comes from Bin too and is installed into the folder App\Audio.
+    # Bin\WinRT (Windows SDK projection) is not part of SelfX any more: a package that still has it is refused.
+    if (Test-Path -LiteralPath (Join-Path $Stage 'Bin\WinRT')) { throw 'The package has the folder Bin\WinRT (Windows SDK projection); it is not part of SelfX any more. Build Bin again with tools\Build-SelfXBinaries.ps1.' }
+    # The audio library comes from Bin (built by tools\Build-SelfXBinaries.ps1) and is installed into the folder App\Audio.
     $audio = Join-Path $Stage 'Bin\Audio'
     if (Test-Path -LiteralPath $audio -PathType Container) {
         foreach ($item in @(Get-ChildItem -LiteralPath $audio -Recurse -File -Force)) {
@@ -535,11 +591,11 @@ function Test-SelfXPayloadFolder {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The source $($property.Name) is missing in the payload." }
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne "$($property.Value)".ToUpperInvariant()) { throw "The source $($property.Name) does not match Bin\SelfX.Binaries.json." }
     }
-    foreach ($required in 'SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'WinRT/SelfXWinRT.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') {
+    foreach ($required in 'SelfXService.exe', 'SelfX.exe', 'SelfXSessionStarter.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') {
         if ($null -eq $manifest.Binaries.PSObject.Properties[$required]) { throw "Bin\SelfX.Binaries.json does not list $required." }
     }
     foreach ($property in @($manifest.Binaries.PSObject.Properties)) {
-        if ($property.Name -notmatch '^((WinRT|Audio|Disturb|Native|Search)/)?[A-Za-z0-9._-]+\.(exe|dll)$') { throw "Bin\SelfX.Binaries.json lists an unexpected file '$($property.Name)'." }
+        if ($property.Name -notmatch '^((Audio|Disturb|Native|Search)/)?[A-Za-z0-9._-]+\.(exe|dll)$') { throw "Bin\SelfX.Binaries.json lists an unexpected file '$($property.Name)'." }
         $path = Join-Path $bin $property.Name.Replace('/', '\')
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Bin\$($property.Name) is missing in the payload." }
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne "$($property.Value)".ToUpperInvariant()) { throw "Bin\$($property.Name) does not match Bin\SelfX.Binaries.json." }
@@ -559,7 +615,9 @@ function New-SelfXPayloadFromRepository {
     # Makes a payload-like package folder from the package folder of the repository ('SelfX Service' with the built folder Bin), the same
     # way as tools\New-SelfXIntuneWin.ps1 stages it: without tests, Version.txt and the project files, sorted into App and Config, with
     # SelfX.Code.json and SelfX.Config.json. Target must not exist. Returns the version.
-    param([Parameter(Mandatory = $true)][string]$SourceFolder, [Parameter(Mandatory = $true)][string]$Target)
+    # LicenseSource: folder with LICENSE.md, NOTICE.md and NOTICE.en.md (default: the parent of SourceFolder, the root of the repository).
+    param([Parameter(Mandatory = $true)][string]$SourceFolder, [Parameter(Mandatory = $true)][string]$Target, [string]$LicenseSource)
+    if (-not $LicenseSource) { $LicenseSource = Split-Path -Parent ([IO.Path]::GetFullPath($SourceFolder).TrimEnd('\')) }
     $version = Get-SelfXVersionFromFile -Path (Join-Path $SourceFolder 'Version.txt')
     if (-not (Test-Path -LiteralPath (Join-Path $SourceFolder 'Bin\SelfX.Binaries.json') -PathType Leaf)) {
         throw 'The folder Bin with SelfX.Binaries.json is missing. Run tools\Build-SelfXBinaries.ps1 first or use -BuildBinaries.'
@@ -571,6 +629,7 @@ function New-SelfXPayloadFromRepository {
     Remove-Item -LiteralPath (Join-Path $Target 'Version.txt') -Force -ErrorAction SilentlyContinue
     $projects = Join-Path $Target 'Service\Projects'
     if (Test-Path -LiteralPath $projects) { Remove-Item -LiteralPath $projects -Recurse -Force }
+    $null = Add-SelfXLicenseFolder -Stage $Target -LicenseSource $LicenseSource
     $null = ConvertTo-SelfXPackageLayout -Stage $Target
     $null = New-SelfXCodeManifest -Stage $Target -Version $version
     $null = New-SelfXConfigManifest -Stage $Target

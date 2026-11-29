@@ -28,7 +28,7 @@
     Name    : Test-SelfXSigning.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all tests passed or skipped, 1 = at least one failed
 
     History:
@@ -41,6 +41,9 @@
     3.1.1    2026-11-28  fubu2k               Time stamp: address of 300 characters accepted, 301 refused; Assert-SelfXTimestampService with replaced
                                               signing (accepted, failure with a plain text, no time stamp, refused addresses, test script removed)
                                               and with an unreachable server
+    3.1.2    2026-11-29  fubu2k               A file that already carries a signature of another signer is refused before anything is signed (also
+                                              untrusted and changed signatures), the message names the file and the signer but no path; a file of
+                                              the same signer can be signed again (Test-SelfXForeignSignature)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -79,7 +82,7 @@ $text = [IO.File]::ReadAllText($libraryPath)
 Assert ($ps7Syntax.Count -eq 0 -and $text -notmatch '(?m)\?\?=?|ForEach-Object\s+-Parallel') 'no PowerShell 7 only syntax (ternary, && ||, ??, -Parallel)'
 Assert (-not ($text -match '[^\x00-\x7F]')) 'the file has only ASCII characters (signature and encoding of 5.1 and 7 agree)'
 $functionNames = @($ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object { $_.Name })
-foreach ($name in 'Get-SelfXSigningCertificate', 'Set-SelfXCodeSignature', 'Assert-SelfXTimestampService', 'New-SelfXSignedCatalog', 'Test-SelfXSignature', 'Test-SelfXSignedCatalog') {
+foreach ($name in 'Get-SelfXSigningCertificate', 'Set-SelfXCodeSignature', 'Test-SelfXForeignSignature', 'Assert-SelfXTimestampService', 'New-SelfXSignedCatalog', 'Test-SelfXSignature', 'Test-SelfXSignedCatalog') {
     Assert ($functionNames -contains $name) "function $name exists"
 }
 # The file only defines functions: nothing but function definitions and the three constants at the top level.
@@ -370,6 +373,22 @@ try {
             Assert ((Get-SignatureStatus $plain) -eq 'NotSigned') 'no file was signed after the refused time stamp addresses'
             $null = Assert-Throws { Set-SelfXCodeSignature -Path $plain -Certificate $publicTemplate } 'a certificate without private key stops the signing'
             $null = Assert-Throws { Set-SelfXCodeSignature -Path @() -Certificate $certA } 'an empty list of files stops the signing'
+            # A file of someone else: signed with certificate B (not trusted here, status NotTrusted or UnknownError). Signing with A refuses it
+            # and signs nothing; the message has the file name and the signer, never the folder.
+            $foreign = Join-Path $work 'foreign.ps1'; Write-TestScript $foreign
+            $null = Set-AuthenticodeSignature -LiteralPath $foreign -Certificate $certB -HashAlgorithm SHA256
+            $foreignHash = (Get-FileHash -LiteralPath $foreign -Algorithm SHA256).Hash
+            $own = Join-Path $work 'own.ps1'; Write-TestScript $own
+            $foreignInfo = Test-SelfXForeignSignature -Path $foreign -Thumbprint $thumbA
+            Assert ($null -ne $foreignInfo -and $foreignInfo.Name -eq 'foreign.ps1' -and $foreignInfo.Signer -like 'SelfX Signing Test B *') 'Test-SelfXForeignSignature: a signature of another signer is found (also when it is not trusted)'
+            Assert ($null -eq (Test-SelfXForeignSignature -Path $foreign -Thumbprint $thumbB)) 'Test-SelfXForeignSignature: the same signer is not foreign'
+            Assert ($null -eq (Test-SelfXForeignSignature -Path $own -Thumbprint $thumbA)) 'Test-SelfXForeignSignature: an unsigned file is not foreign'
+            $foreignMessage = Assert-Throws { Set-SelfXCodeSignature -Path $own, $foreign -Certificate $certA } 'a file with a signature of another signer stops the whole call'
+            Assert ("$foreignMessage" -match '^1 file\(s\) already carry' -and "$foreignMessage" -match 'foreign\.ps1 \(SelfX Signing Test B ' -and "$foreignMessage" -match 'Nothing was signed' -and "$foreignMessage".IndexOf($work, [StringComparison]::OrdinalIgnoreCase) -lt 0) "the refusal names the file and the signer, not the folder ($foreignMessage)"
+            Assert ((Get-SignatureStatus $own) -eq 'NotSigned') 'the own file of that call was not signed'
+            Assert ((Get-FileHash -LiteralPath $foreign -Algorithm SHA256).Hash -eq $foreignHash) 'the file of the other signer is unchanged'
+            Add-Content -LiteralPath $foreign -Value '# changed'
+            $null = Assert-Throws { Set-SelfXCodeSignature -Path $foreign -Certificate $certA } 'a changed file with a signature of another signer is refused too'
             $unsigned = Test-SelfXSignature -Path $plain -AllowedThumbprint $thumbA
             Assert ((-not $unsigned.IsValid) -and $unsigned.Reason -eq 'NotSigned') 'an unsigned file is not valid (NotSigned)'
 
@@ -423,6 +442,14 @@ try {
                 Assert ((-not $afterBlock.IsValid) -and $afterBlock.Reason -eq 'NotSigned') "a script with text added after the signature block is not valid (NotSigned; found $($afterBlock.Reason))"
                 $notSupported = Test-SelfXSignature -Path $xml -AllowedThumbprint $thumbA
                 Assert (-not $notSupported.IsValid) 'an XML file has no signature and is not valid'
+                # Valid signature of another signer (trusted root B): refused; a file signed with A is signed with A again.
+                $validForeign = Join-Path $work 'validforeign.ps1'; Write-TestScript $validForeign
+                $null = Set-SelfXCodeSignature -Path $validForeign -Certificate $certB
+                Assert ((Get-SignatureStatus $validForeign) -eq 'Valid') 'the file of the other signer has a valid signature'
+                $null = Assert-Throws { Set-SelfXCodeSignature -Path $validForeign -Certificate $certA } 'a file with a valid signature of another signer is not re-signed'
+                Assert ((Test-SelfXSignature -Path $validForeign -AllowedThumbprint $thumbB).IsValid) 'the valid signature of the other signer stays'
+                $again = @(Set-SelfXCodeSignature -Path $plain -Certificate $certA)
+                Assert ($again.Count -eq 1 -and $again[0].Thumbprint -eq $thumbA) 'a file signed with the same certificate can be signed again'
 
                 Write-Host 'Part 2: signing with a certificate from a PFX file (password in no output)'
                 $pfxScript = Join-Path $work 'pfxsigned.ps1'; Write-TestScript $pfxScript

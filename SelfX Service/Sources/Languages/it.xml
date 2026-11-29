@@ -30,9 +30,6 @@
 		<Button_Restart_Now>Riavvia ora</Button_Restart_Now>
 		<Health_Restart_Started>Windows si riavvia tra circa 30 secondi. Salva ora il tuo lavoro.</Health_Restart_Started>
 		<Disturb_Warning_Text>Sembra che lei sia in una riunione o in una presentazione. Questa azione può interromperla.</Disturb_Warning_Text>
-		<Greeting_Morning>Buongiorno, {0}.</Greeting_Morning>
-		<Greeting_Day>Buongiorno, {0}.</Greeting_Day>
-		<Greeting_Evening>Buonasera, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Le diamo il benvenuto.</Greeting_Neutral>
 		<Health_Updates_Button>Apri Windows Update</Health_Updates_Button>
 		<Health_Updates_Opened>Windows Update è aperto in Impostazioni. Cerca gli aggiornamenti e li installa. Puoi continuare a lavorare.</Health_Updates_Opened>

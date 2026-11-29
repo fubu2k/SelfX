@@ -39,6 +39,7 @@
     3.1.0    2026-11-28  fubu2k               Units: optional Phone and Hours for the help window (ConvertTo-SelfXSupportPhone, ConvertTo-SelfXSupportHours);
                                               Hours with characters that change the reading direction or separate lines are refused
     3.1.0    2026-11-28  fubu2k               New-SelfXTicket: switch -CopilotTried adds the fixed field "Copilot Chat: tried" (ticket after the Copilot Chat dialog)
+    3.1.0    2026-11-29  fubu2k               Comment only: UserName.ps1 (greeting with the first name) is removed
 #>
 
 function ConvertTo-SelfXTicketField {
@@ -187,7 +188,7 @@ function ConvertTo-SelfXSupportPhone {
 }
 
 # Characters that a shown text must not contain: control characters, the marks and embeddings that change the reading direction
-# (they could turn the shown text around) and line separators. Same set as the greeting (UserName.ps1).
+# (they could turn the shown text around) and line separators. Same set as SupportLinks.ps1.
 $script:SelfXDisplayTextForbidden = '[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]'
 
 function ConvertTo-SelfXSupportHours {

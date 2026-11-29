@@ -30,9 +30,6 @@
 		<Button_Restart_Now>立即重新啟動</Button_Restart_Now>
 		<Health_Restart_Started>Windows 將在約 30 秒後重新啟動。請立即儲存您的工作。</Health_Restart_Started>
 		<Disturb_Warning_Text>您似乎正在開會或進行簡報。此操作可能會將其中斷。</Disturb_Warning_Text>
-		<Greeting_Morning>早安，{0}。</Greeting_Morning>
-		<Greeting_Day>你好，{0}。</Greeting_Day>
-		<Greeting_Evening>晚上好，{0}。</Greeting_Evening>
 		<Greeting_Neutral>歡迎。</Greeting_Neutral>
 		<Health_Updates_Button>開啟 Windows Update</Health_Updates_Button>
 		<Health_Updates_Opened>已在「設定」中開啟 Windows Update。它會搜尋並安裝更新。您可以繼續工作。</Health_Updates_Opened>

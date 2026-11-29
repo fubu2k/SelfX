@@ -32,6 +32,9 @@
         3.1.0  2026-11-29  fubu2k          On-premises AI interface removed: a finished action writes no history line (DiagnosticPayload.ps1 is gone).
         3.1.0  2026-11-29  fubu2k          Row Updates: Remediation Settings (page windowsupdate-action of the Settings app) returned as
                                            SettingsPage, never a script; invalid pages and Settings with Script rejected; client check.
+        3.1.0  2026-11-29  fubu2k          Windows Update orchestrator removed: updates that wait for the restart come from the Windows Update
+                                           Agent (Get-SelfXWuaRebootTitles, IUpdate.RebootRequired); the real readers run against mocked COM
+                                           objects (criteria, offline search, result codes, BrowseOnly, RebootRequired).
     #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -52,6 +55,8 @@ function Get-SelfXWindowsProductType { $script:productType }
 . "$sources\SelfXLog.ps1"
 $appReader = (Get-Command Get-SelfXAppReports).ScriptBlock
 $rebootReader = (Get-Command Get-SelfXPendingRebootMarkers).ScriptBlock
+$updateSearchReader = (Get-Command Get-SelfXUpdateSearchResult).ScriptBlock
+$wuaRebootTitlesReader = (Get-Command Get-SelfXWuaRebootTitles).ScriptBlock
 $downloadReader = (Get-Command Get-SelfXAppDownloads).ScriptBlock
 
 # Makes the service type available: loads the program built from the real project file (same compiler settings and
@@ -91,7 +96,7 @@ function Get-SelfXAppDownloads { $script:downloads }
 function Get-SelfXPendingRebootMarkers { if ($script:rebootFails) { throw 'Mock registry denied' }; $script:rebootMarkers }
 function Get-SelfXUpdateSearchResult { if ($script:updateFails) { throw 'Mock WUA unavailable' }; $script:updateSearch }
 function Get-SelfXWuaRebootRequired { if ($script:wuaRebootFails) { throw 'Mock WUA denied' }; [bool]$script:wuaReboot }
-function Get-SelfXOrchestratorRebootTitles { @($script:orchestratorReboot) }
+function Get-SelfXWuaRebootTitles { if ($script:wuaTitlesFail) { throw 'Mock WUA search denied' }; @($script:wuaRebootTitles) }
 function Get-SelfXRestartTimes { if ($script:restartTimesFail) { throw 'Mock times denied' }; [pscustomobject]@{ LastBoot = $script:restartBoot; LastInstall = $script:restartInstall } }
 function Invoke-SelfXHealthScript { param($Path, $TimeoutSeconds) if ($script:timeout) { throw 'Mock timeout' }; [pscustomobject]@{ ExitCode = $script:exitCode; Output = $script:checkOutput } }
 function Start-Process { throw 'Forbidden in tests' }
@@ -103,7 +108,7 @@ function New-ScheduledTaskTrigger { throw 'Forbidden in tests' }
 function New-ScheduledTaskPrincipal { throw 'Forbidden in tests' }
 function New-ScheduledTaskSettingsSet { throw 'Forbidden in tests' }
 foreach ($name in @('Get-Service','Get-CimInstance','Get-SelfXDefenderStatus','Get-SelfXBitLockerVolumes',
-    'Get-SelfXAppReports','Get-SelfXAppDownloads','Get-SelfXPendingRebootMarkers','Get-SelfXUpdateSearchResult','Get-SelfXWuaRebootRequired','Get-SelfXOrchestratorRebootTitles','Get-SelfXRestartTimes',
+    'Get-SelfXAppReports','Get-SelfXAppDownloads','Get-SelfXPendingRebootMarkers','Get-SelfXUpdateSearchResult','Get-SelfXWuaRebootRequired','Get-SelfXWuaRebootTitles','Get-SelfXRestartTimes',
     'Invoke-SelfXHealthScript','Start-Process','Invoke-CimMethod',
     'Register-ScheduledTask','New-ScheduledTask','New-ScheduledTaskAction','New-ScheduledTaskTrigger',
     'New-ScheduledTaskPrincipal','New-ScheduledTaskSettingsSet')) {
@@ -207,19 +212,25 @@ try {
         Assert-Equal (@(Get-SelfXPendingRebootMarkers) -join ',') 'Component Based Servicing,Windows Update' 'CBS and WU markers'
         $script:regKeys = @(); $script:newName = 'PC2'
         Assert-Equal (@(Get-SelfXPendingRebootMarkers) -join ',') 'Computer rename' 'Rename marker'
-        # Windows 11 24H2+: the orchestrator does not always set the registry key (Settings shows "Restart now").
+        # Windows 11 24H2+: an installed update does not always set the registry key (Settings shows "Restart now").
         $script:newName = 'PC1'
         $script:wuaReboot = $true
         Assert-Equal (@(Get-SelfXPendingRebootMarkers) -join ',') 'Windows Update' 'Windows Update Agent RebootRequired without registry key'
         $script:wuaReboot = $false
-        $script:orchestratorReboot = @('2026-11 Security Update (KB5132061) (26200.9974)')
-        Assert-Equal (@(Get-SelfXPendingRebootMarkers) -join ',') 'Windows Update (2026-11 Security Update (KB5132061) (26200.9974))' 'Orchestrator ReadyToReboot names the update'
+        $script:wuaRebootTitles = @('2026-11 Security Update (KB5132061) (26200.9974)')
+        Assert-Equal (@(Get-SelfXPendingRebootMarkers) -join ',') 'Windows Update (2026-11 Security Update (KB5132061) (26200.9974))' 'Windows Update Agent RebootRequired names the update'
+        $script:wuaRebootTitles = @('2026-11 Security Update (KB5132061)', '2026-11 Security Update (KB5132061)')
+        Assert-Equal (@(Get-SelfXPendingRebootMarkers) -join ',') 'Windows Update (2026-11 Security Update (KB5132061))' 'An update reported twice (installed and not installed) is named once'
+        $script:wuaRebootTitles = @('2026-11 Security Update (KB5132061) (26200.9974)')
         $script:regKeys = @('RebootRequired'); $script:wuaReboot = $true
         Assert-Equal @(Get-SelfXPendingRebootMarkers).Count 1 'Windows Update named once when several sources report it'
-        $script:regKeys = @(); $script:wuaReboot = $false; $script:orchestratorReboot = @()
+        $script:regKeys = @(); $script:wuaReboot = $false; $script:wuaRebootTitles = @()
         $script:wuaRebootFails = $true
         Assert-Equal @(Get-SelfXPendingRebootMarkers).Count 0 'A failing Windows Update Agent does not make the check fail'
         $script:wuaRebootFails = $false
+        $script:wuaTitlesFail = $true; $script:regKeys = @('RebootRequired')
+        Assert-Equal (@(Get-SelfXPendingRebootMarkers) -join ',') 'Windows Update' 'A failing search of the waiting updates does not hide the registry marker'
+        $script:wuaTitlesFail = $false; $script:regKeys = @()
         $script:newName = ''
         Assert-Equal (Get-SelfXPendingRebootHealth).Status Unknown 'Missing computer name is Unknown'
     }
@@ -240,14 +251,63 @@ try {
     $script:updateFails = $true
     Assert-Equal (Get-SelfXUpdateHealth).Status Unknown 'Update search failure is Unknown'
     $script:updateFails = $false
-    # An update installed by the orchestrator that only waits for the restart is not "to install".
+    # An installed update that only waits for the restart is not "to install".
     $script:updateSearch = [pscustomobject]@{ Titles = @('2026-11 Security Update (KB5132061)', 'Audio driver'); LastSearch = [datetime]::Now.AddDays(-1) }
-    $script:orchestratorReboot = @('2026-11 Security Update (KB5132061)')
+    $script:wuaRebootTitles = @('2026-11 Security Update (KB5132061)')
     $updatesWaiting = Get-SelfXUpdateHealth
     Assert-Equal "$($updatesWaiting.Status)|$($updatesWaiting.Detail -like '1 update(s) to install*: Audio driver 1 installed update(s) wait for the restart.')" 'Pending|True' 'Update waiting for the restart is not listed to install'
     $script:updateSearch = [pscustomobject]@{ Titles = @('2026-11 Security Update (KB5132061)'); LastSearch = [datetime]::Now.AddDays(-30) }
     Assert-Equal (Get-SelfXUpdateHealth).Status OK 'Only updates waiting for the restart: nothing to install'
-    $script:orchestratorReboot = @()
+    $script:wuaTitlesFail = $true
+    Assert-Equal (Get-SelfXUpdateHealth).Status Pending 'A failing search of the waiting updates does not fail the row (the update counts as to install)'
+    $script:wuaTitlesFail = $false
+    $script:wuaRebootTitles = @()
+
+    # The real readers of the Windows Update Agent against mocked COM objects: offline search, criteria, result codes, BrowseOnly and
+    # RebootRequired. Nothing on this computer is asked.
+    & {
+        $script:wuaCriteria = New-Object System.Collections.Generic.List[string]
+        $script:wuaOnline = New-Object System.Collections.Generic.List[object]
+        function New-Object {
+            param([string]$ComObject, [Parameter(Position = 0)][string]$TypeName)
+            if ($ComObject -eq 'Microsoft.Update.AutoUpdate') { return [pscustomobject]@{ Results = [pscustomobject]@{ LastSearchSuccessDate = [datetime]::UtcNow.AddDays(-1) } } }
+            if ($ComObject -ne 'Microsoft.Update.Session') { throw "Unexpected New-Object $ComObject$TypeName" }
+            $searcher = [pscustomobject]@{ Online = $true }
+            $searcher | Add-Member -MemberType ScriptMethod -Name Search -Value {
+                param($Criteria)
+                $script:wuaCriteria.Add($Criteria); $script:wuaOnline.Add($this.Online)
+                [pscustomobject]@{ ResultCode = $script:wuaResultCode; Updates = @($script:wuaUpdates) }
+            }
+            $session = [pscustomobject]@{ Searcher = $searcher }
+            $session | Add-Member -MemberType ScriptMethod -Name CreateUpdateSearcher -Value { $this.Searcher }
+            $session
+        }
+        Assert-Equal (Get-Command New-Object).CommandType Function 'WUA mock: New-Object'
+        function Get-SelfXUpdateSearchResult { & $updateSearchReader }
+        function Get-SelfXWuaRebootTitles { & $wuaRebootTitlesReader }
+        $script:wuaResultCode = 2
+        $script:wuaUpdates = @(
+            [pscustomobject]@{ Title = 'Cumulative Update'; BrowseOnly = $false; RebootRequired = $false },
+            [pscustomobject]@{ Title = 'Optional driver'; BrowseOnly = $true; RebootRequired = $false },
+            [pscustomobject]@{ Title = 'Waits for restart'; BrowseOnly = $false; RebootRequired = $true })
+        $search = Get-SelfXUpdateSearchResult
+        Assert-Equal ($search.Titles -join '|') 'Cumulative Update' 'WUA reader: optional updates and updates that wait for the restart are not "to install"'
+        Assert-Equal $script:wuaCriteria[-1] 'IsInstalled=0 and IsHidden=0' 'WUA reader: criteria of the updates to install'
+        Assert-Equal $script:wuaOnline[-1] $false 'WUA reader: the search is offline (local cache only)'
+        $script:wuaUpdates = @([pscustomobject]@{ Title = 'Waits for restart' }, [pscustomobject]@{ Title = 'Installed, waits' })
+        Assert-Equal ((Get-SelfXWuaRebootTitles) -join '|') 'Waits for restart|Installed, waits' 'WUA reboot reader: returns the titles of the result'
+        Assert-Equal $script:wuaCriteria[-1] 'IsInstalled=1 and RebootRequired=1 or IsInstalled=0 and IsHidden=0 and RebootRequired=1' 'WUA reboot reader: installed and not yet installed updates that wait for the restart'
+        Assert-Equal $script:wuaOnline[-1] $false 'WUA reboot reader: the search is offline (local cache only)'
+        $script:wuaResultCode = 3
+        Assert-Equal @(Get-SelfXWuaRebootTitles).Count 2 'WUA reboot reader: SucceededWithErrors is accepted'
+        foreach ($code in 0, 1, 4, 5) {
+            $script:wuaResultCode = $code
+            Assert-Throws { Get-SelfXWuaRebootTitles } "WUA reboot reader: result code $code throws"
+            Assert-Throws { Get-SelfXUpdateSearchResult } "WUA reader: result code $code throws"
+        }
+        $script:wuaUpdates = @(); $script:wuaResultCode = 2
+        Assert-Equal @(Get-SelfXWuaRebootTitles).Count 0 'WUA reboot reader: an empty result is an empty list'
+    }
     $script:updateSearch = [pscustomobject]@{ Titles = @(); LastSearch = [datetime]::Now.AddDays(-1) }
 
     [xml]$apps = '<Applications><Exclude Name="Ignored*"/><Application Id="id-2" Name="Ignored broken app"/></Applications>'
