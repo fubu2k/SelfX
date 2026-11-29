@@ -1172,10 +1172,11 @@ namespace SelfX.Assist
                 UseProxy = false,
                 Proxy = null,
                 AllowAutoRedirect = false,
-                // Never Negotiate by the handler itself: Windows could fall back to NTLM (concept 8.4). Sign-in is done by the
-                // delegating handler of the configured way only.
-                UseDefaultCredentials = false,
+                // No credentials at all, so the handler never answers a challenge itself (Negotiate could fall back to NTLM,
+                // concept 8.4; SocketsHttpHandler has no UseDefaultCredentials, Credentials = null is the same). Sign-in is done by
+                // the delegating handler of the configured way only.
                 Credentials = null,
+                DefaultProxyCredentials = null,
                 PreAuthenticate = false,
                 UseCookies = false,
                 ConnectTimeout = connectTimeout,

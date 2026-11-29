@@ -623,7 +623,7 @@ namespace SelfX.Assist.Tests
             {
                 Check(!handler.AllowAutoRedirect, "handler: no redirect");
                 Check(!handler.UseProxy && handler.Proxy == null, "handler: no proxy");
-                Check(!handler.UseDefaultCredentials && handler.Credentials == null, "handler: no default credentials (no Negotiate by the handler)");
+                Check(handler.Credentials == null && handler.DefaultProxyCredentials == null && !handler.PreAuthenticate, "handler: no credentials (no Negotiate by the handler)");
                 Check(handler.SslOptions.EnabledSslProtocols == (System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13), "handler: TLS 1.2 and 1.3 only");
                 Check(handler.ConnectCallback != null, "handler: own connect callback");
             }
