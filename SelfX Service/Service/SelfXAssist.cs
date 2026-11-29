@@ -19,9 +19,10 @@
       - Assist_Config.xml in the protected configuration folder (App\..\Config), read once, with the same rules as
         Get-SelfXAssistPolicy (Sources\AssistPolicy.ps1). Off = exit 10, a broken rule = exit 11.
       - The data mode of the payload: Identified only when the configuration says Identified; Pseudonymized always.
+      - Assist_Include_AppNames = False: app names are removed from the payload, also when the window sent them.
       - The window handle (--parent-window): pattern, IsWindow and the same Windows session as this program.
       - Network: only https to the host of Assist_Url and the hosts of Assist_AllowedHosts, no proxy, no redirect, no default
-        credentials, TLS 1.2/1.3 with the normal certificate check of Windows, optionally the issuing CA against
+        credentials, TLS 1.2/1.3 with the normal certificate check of Windows including revocation, optionally the issuing CA against
         Assist_PinnedCaThumbprints; with Assist_RequirePrivateNetwork every resolved and the connected address must be private
         (10/8, 172.16/12, 192.168/16, fc00::/7).
       - Sign-in: Assist_Auth in its order. Kerberos only with the package Kerberos (never Negotiate with a fallback, never NTLM),
@@ -188,6 +189,18 @@ namespace SelfX.Assist
         internal const int MaxAuthWays = 2;
         internal const int MaxPinnedCas = 10;
         internal const int MaxIdentifiedFields = 20;
+        internal const int MinUrlLength = 9;
+        internal const int MaxUrlLength = 300;
+        internal const int MaxHostNameLength = 253;
+        internal const int MaxPrivacyNoticeLength = 500;
+        // With Identified the notice must say something (a few words at least).
+        internal const int MinPrivacyNoticeLengthIdentified = 20;
+        internal const int MinTimeoutSeconds = 10;
+        internal const int MaxTimeoutSeconds = 180;
+        internal const int MinRequestsPerHour = 1;
+        internal const int MaxRequestsPerHour = 60;
+        // Length of an unknown element name in a warning.
+        internal const int MaxShownNameLength = 40;
         internal const string SchemaVersion = "1";
         internal static readonly string[] KnownElements =
         {
@@ -247,7 +260,7 @@ namespace SelfX.Assist
         internal static bool IsHostName(string? hostName)
         {
             string text = hostName ?? "";
-            if (text.Length < 1 || text.Length > 253) return false;
+            if (text.Length < 1 || text.Length > MaxHostNameLength) return false;
             if (IPAddress.TryParse(text, out _)) return false;
             if (TrailingDigits.IsMatch(text)) return false;
             return HostPattern.IsMatch(text.ToLowerInvariant());
@@ -257,7 +270,7 @@ namespace SelfX.Assist
         internal static string? GetUrlHost(string? url)
         {
             string text = url ?? "";
-            if (text.Length < 9 || text.Length > 300) return null;
+            if (text.Length < MinUrlLength || text.Length > MaxUrlLength) return null;
             if (UrlForbidden.IsMatch(text)) return null;
             if (UrlEncodedDot.IsMatch(text)) return null;
             if (UrlDotDot.IsMatch(text)) return null;
@@ -353,7 +366,7 @@ namespace SelfX.Assist
                     if (!KnownElements.Contains(name, StringComparer.Ordinal))
                     {
                         string shown = Regex.Replace(name, "[^A-Za-z0-9_.-]", "?");
-                        if (shown.Length > 40) shown = shown.Substring(0, 40);
+                        if (shown.Length > MaxShownNameLength) shown = shown.Substring(0, MaxShownNameLength);
                         warnings.Add("Assist_Config.xml: the unknown element " + shown + " is ignored.");
                         continue;
                     }
@@ -430,14 +443,14 @@ namespace SelfX.Assist
                 }
                 bool mayPseudonymize = ToBool(GetValue(table, "Assist_UserMayPseudonymize", "True"), "UserMayPseudonymize");
                 string notice = GetValue(table, "Assist_PrivacyNotice", "");
-                if (notice.Length > 500 || ControlChars.IsMatch(notice)) Stop("PrivacyNotice");
-                if (dataMode == "Identified" && notice.Length < 20) Stop("PrivacyNotice");
+                if (notice.Length > MaxPrivacyNoticeLength || ControlChars.IsMatch(notice)) Stop("PrivacyNotice");
+                if (dataMode == "Identified" && notice.Length < MinPrivacyNoticeLengthIdentified) Stop("PrivacyNotice");
 
                 bool appNames = ToBool(GetValue(table, "Assist_Include_AppNames", "True"), "IncludeAppNames");
                 bool suggestions = ToBool(GetValue(table, "Assist_ActionSuggestions", "True"), "ActionSuggestions");
                 bool sendOutcome = ToBool(GetValue(table, "Assist_SendOutcome", "True"), "SendOutcome");
-                int timeout = ToInt(GetValue(table, "Assist_TimeoutSeconds", "60"), 10, 180, "TimeoutSeconds");
-                int perHour = ToInt(GetValue(table, "Assist_MaxRequestsPerHour", "10"), 1, 60, "MaxRequestsPerHour");
+                int timeout = ToInt(GetValue(table, "Assist_TimeoutSeconds", "60"), MinTimeoutSeconds, MaxTimeoutSeconds, "TimeoutSeconds");
+                int perHour = ToInt(GetValue(table, "Assist_MaxRequestsPerHour", "10"), MinRequestsPerHour, MaxRequestsPerHour, "MaxRequestsPerHour");
 
                 bool entra = auth.Contains("EntraId");
                 AssistSettings values = new AssistSettings
@@ -653,6 +666,8 @@ namespace SelfX.Assist
         internal const int MaxOfferedActions = 100;
         internal const int MaxFollowUpAnswers = 3;
         internal const int MaxExecutedActions = 3;
+        // The health row of the company apps; its detail text names the apps.
+        internal const string ApplicationsCheck = "Applications";
         internal static readonly string[] DeviceBlocks = { "windows", "uptimeDays", "disks", "health", "security", "network", "apps", "updates" };
         internal static readonly string[] RequiredBlocks = { "schemaVersion", "requestId", "client", "dataMode", "identity", "problem", "history", "catalog" };
         static readonly string[] AnalyzeKeys = { "schemaVersion", "requestId", "client", "dataMode", "identity", "problem", "device", "history", "catalog", "followUp" };
@@ -810,6 +825,28 @@ namespace SelfX.Assist
         }
 
         /// <summary>
+        /// Assist_Include_AppNames = False: the names of the company apps do not leave the device, also when the window sent them.
+        /// Same rule as the window (DiagnosticPayload.ps1): device.apps without "name" (the error code stays) and the health row
+        /// "Applications" without "detail" (it names the apps). Nothing is added.
+        /// </summary>
+        internal static void RemoveAppNames(JsonObject arguments, AssistSettings settings)
+        {
+            if (settings.IncludeAppNames) return;
+            if (arguments["device"] is not JsonObject device) return;
+            if (device["apps"] is JsonArray apps)
+            {
+                foreach (JsonNode? item in apps) { if (item is JsonObject app) app.Remove("name"); }
+            }
+            if (device["health"] is JsonArray health)
+            {
+                foreach (JsonNode? item in health)
+                {
+                    if (item is JsonObject row && string.Equals(GetString(row, "check"), ApplicationsCheck, StringComparison.Ordinal)) row.Remove("detail");
+                }
+            }
+        }
+
+        /// <summary>
         /// Device blocks of the gateway (concept 6.5): only blocks that the input schema names and that SelfX knows stay; a block is
         /// never added and no field inside a block is added. Returns the names that are sent.
         /// </summary>
@@ -849,6 +886,7 @@ namespace SelfX.Assist
         internal static readonly int[] KnownAnalyzeVersions = { 1 };
         internal static readonly int[] KnownOutcomeVersions = { 1 };
         internal const int MaxSchemaBytes = 16 * 1024;
+        // Levels of the described data, not of the schema document (see DataDepth).
         internal const int MaxSchemaDepth = 8;
 
         /// <summary>The highest known version of prefix + N that the gateway offers, or null (exit 40).</summary>
@@ -869,18 +907,71 @@ namespace SelfX.Assist
             return best;
         }
 
-        static int Depth(JsonElement element, int level)
+        static readonly string[] ChildSchemaMaps = { "properties", "patternProperties" };
+        static readonly string[] ChildSchemaLists = { "prefixItems" };
+        static readonly string[] SameLevelLists = { "oneOf", "anyOf", "allOf" };
+
+        /// <summary>
+        /// Levels of the described data (gateway contract 2.1): every object or array a schema describes is one level, a plain value
+        /// none. The nesting of the schema document itself does not count. The arguments object is level 1.
+        /// </summary>
+        internal static int DataDepth(JsonElement schema)
         {
-            int max = level;
+            if (schema.ValueKind != JsonValueKind.Object) return 0;
+            int below = 0;
+            bool container = false;
+            foreach (string name in ChildSchemaMaps)
+            {
+                if (!schema.TryGetProperty(name, out JsonElement map) || map.ValueKind != JsonValueKind.Object) continue;
+                container = true;
+                foreach (JsonProperty property in map.EnumerateObject()) below = Math.Max(below, DataDepth(property.Value));
+            }
+            foreach (string name in new[] { "items", "additionalProperties" })
+            {
+                if (!schema.TryGetProperty(name, out JsonElement child) || child.ValueKind != JsonValueKind.Object) continue;
+                container = true;
+                below = Math.Max(below, DataDepth(child));
+            }
+            foreach (string name in ChildSchemaLists)
+            {
+                if (!schema.TryGetProperty(name, out JsonElement list) || list.ValueKind != JsonValueKind.Array) continue;
+                container = true;
+                foreach (JsonElement item in list.EnumerateArray()) below = Math.Max(below, DataDepth(item));
+            }
+            if (schema.TryGetProperty("type", out JsonElement type) && type.ValueKind == JsonValueKind.String)
+            {
+                string? kind = type.GetString();
+                if (kind == "object" || kind == "array") container = true;
+            }
+            int same = 0;
+            foreach (string name in SameLevelLists)
+            {
+                if (!schema.TryGetProperty(name, out JsonElement list) || list.ValueKind != JsonValueKind.Array) continue;
+                foreach (JsonElement item in list.EnumerateArray()) same = Math.Max(same, DataDepth(item));
+            }
+            return Math.Max(same, container ? below + 1 : 0);
+        }
+
+        /// <summary>
+        /// The annotation "x-mcp-header" (gateway contract 2.1: MUST NOT be used): a client that follows it copies a value of the
+        /// payload into an HTTP header. A schema that names it anywhere is refused.
+        /// </summary>
+        internal const string HeaderAnnotation = "x-mcp-header";
+
+        static bool HasHeaderAnnotation(JsonElement element)
+        {
             if (element.ValueKind == JsonValueKind.Object)
             {
-                foreach (JsonProperty property in element.EnumerateObject()) max = Math.Max(max, Depth(property.Value, level + 1));
+                foreach (JsonProperty property in element.EnumerateObject())
+                {
+                    if (property.NameEquals(HeaderAnnotation) || HasHeaderAnnotation(property.Value)) return true;
+                }
             }
             else if (element.ValueKind == JsonValueKind.Array)
             {
-                foreach (JsonElement item in element.EnumerateArray()) max = Math.Max(max, Depth(item, level + 1));
+                foreach (JsonElement item in element.EnumerateArray()) { if (HasHeaderAnnotation(item)) return true; }
             }
-            return max;
+            return false;
         }
 
         static bool HasExternalReference(JsonElement element)
@@ -905,14 +996,16 @@ namespace SelfX.Assist
         }
 
         /// <summary>
-        /// Reads the input schema of selfx_analyze_v1 without running it: size at most 16 KB, depth at most 8, no external $ref,
+        /// Reads the input schema of selfx_analyze_v1 without running it: size at most 16 KB, at most 8 levels of data, no external $ref,
+        /// no x-mcp-header,
         /// every required block under properties. Returns the known device blocks it names under properties.device.properties.
         /// </summary>
         internal static AssistSchemaInfo ReadSchema(JsonElement schema)
         {
             if (schema.ValueKind != JsonValueKind.Object) throw new AssistStopException(AssistExit.InvalidResponse, "The input schema is not an object.");
             if (Encoding.UTF8.GetByteCount(schema.GetRawText()) > MaxSchemaBytes) throw new AssistStopException(AssistExit.InvalidResponse, "The input schema is larger than 16 KB.");
-            if (Depth(schema, 1) > MaxSchemaDepth) throw new AssistStopException(AssistExit.InvalidResponse, "The input schema is nested too deeply.");
+            if (DataDepth(schema) > MaxSchemaDepth) throw new AssistStopException(AssistExit.InvalidResponse, "The input schema describes data that is nested too deeply.");
+            if (HasHeaderAnnotation(schema)) throw new AssistStopException(AssistExit.InvalidResponse, "The input schema asks for a value in an HTTP header.");
             if (HasExternalReference(schema)) throw new AssistStopException(AssistExit.InvalidResponse, "The input schema refers to an external document.");
             if (!schema.TryGetProperty("properties", out JsonElement properties) || properties.ValueKind != JsonValueKind.Object) throw new AssistStopException(AssistExit.InvalidResponse, "The input schema has no properties.");
             foreach (string required in AssistInputCheck.RequiredBlocks)
@@ -964,6 +1057,7 @@ namespace SelfX.Assist
         internal const int MaxSourceTitleLength = 120;
         internal const int MaxGeneratorServiceLength = 40;
         internal const int MaxGeneratorModelLength = 60;
+        internal const int MaxTicketHintLength = 500;
         static readonly string[] AnswerSources = { "KnowledgeBase", "Web", "Mixed", "Model" };
         static readonly string[] Confidences = { "Low", "Medium", "High" };
 
@@ -1132,7 +1226,10 @@ namespace SelfX.Assist
 
             result["answerSource"] = answerSource;
             if (generator != null) result["generator"] = generator;
-            result["summary"] = Clean(summaryText, MaxSummaryLength);
+            string summary = Clean(summaryText, MaxSummaryLength);
+            // An empty summary is an answer only together with a question (gateway contract 2.2); else nothing could be shown.
+            if (summary.Length == 0 && questions.Count == 0) throw Invalid("summary is empty and there is no follow-up question.");
+            result["summary"] = summary;
             result["steps"] = steps;
             result["suggestedActions"] = suggestions;
             result["followUpQuestions"] = questions;
@@ -1140,7 +1237,7 @@ namespace SelfX.Assist
             result["escalate"] = content.TryGetProperty("escalate", out JsonElement escalate) && escalate.ValueKind == JsonValueKind.True;
             if (TryString(content, "ticketHint", out string hint))
             {
-                string text = Clean(hint, 500);
+                string text = Clean(hint, MaxTicketHintLength);
                 if (text.Length > 0) result["ticketHint"] = text;
             }
             if (TryString(content, "confidence", out string confidence) && Confidences.Contains(confidence, StringComparer.Ordinal)) result["confidence"] = confidence;
@@ -1219,7 +1316,9 @@ namespace SelfX.Assist
             handler.SslOptions = new SslClientAuthenticationOptions
             {
                 EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
-                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
+                // A revoked certificate of the gateway is refused. A revocation list that cannot be reached is an error of the
+                // chain too (fail closed): the devices must reach the CRL or OCSP address of the issuing CA.
+                CertificateRevocationCheckMode = X509RevocationMode.Online,
                 RemoteCertificateValidationCallback = (sender, certificate, chain, errors) => CheckCertificate(errors, chain, pins),
             };
             handler.ConnectCallback = (context, cancellationToken) => ConnectAsync(context.DnsEndPoint, allowedHosts, requirePrivate, resolver, cancellationToken);
@@ -1281,7 +1380,8 @@ namespace SelfX.Assist
 
     /// <summary>
     /// Outermost handler: every request goes with https to one of the allowed hosts and the port of Assist_Url, or it is refused
-    /// before anything is sent. Answers 429 are throttling (exit 50), any redirect status is refused.
+    /// before anything is sent. Answers 429 are throttling (exit 50), 403 is a refused sign-in (exit 30), any redirect status is
+    /// refused (exit 21).
     /// </summary>
     internal sealed class HostGuardHandler : DelegatingHandler
     {
@@ -1305,14 +1405,10 @@ namespace SelfX.Assist
             HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
             int status = (int)response.StatusCode;
             if (status == 429) { response.Dispose(); throw new AssistThrottledException(); }
+            // Signed in, but not allowed (for example not in the group): a refused sign-in, no switch to another way.
+            if (status == 403) { response.Dispose(); throw new AssistAuthenticationException("The assistance gateway refused the access (403)."); }
             if (status >= 300 && status < 400) { response.Dispose(); throw new AssistNetworkPolicyException("The gateway answered with a redirect."); }
             return response;
-        }
-
-        /// <summary>The statuses this handler turns into an exit code of their own: 429 (exit 50) and every redirect (exit 21).</summary>
-        internal static bool IsRefusedStatus(int status)
-        {
-            return status == 429 || (status >= 300 && status < 400);
         }
     }
 
@@ -1479,10 +1575,10 @@ namespace SelfX.Assist
                 // No switch to another way and no second attempt (concept 8.6.3); a gateway that offers only NTLM ends here too.
                 throw new AssistAuthenticationException("The assistance gateway refused the Kerberos ticket.");
             }
-            // Throttling (429) and redirects carry no server token (gateway contract): they are passed on unchanged, so that
-            // HostGuardHandler, which runs outside this handler, ends the run with exit 50 or 21 instead of a sign-in error.
-            // Nothing of such a response reaches the window.
-            if (HostGuardHandler.IsRefusedStatus((int)response.StatusCode)) return response;
+            // Only an answer whose content is used (2xx) must prove the identity of the gateway. Every other status (429,
+            // redirects, 403, 4xx and 5xx of the gateway or of a device in front of it) is passed on unchanged: the handlers outside
+            // and the MCP client turn it into its own exit code (50, 21, 30, 20), and nothing of such a response reaches the window.
+            if (!response.IsSuccessStatusCode) return response;
             if (!TryGetServerToken(response, out byte[]? serverToken) || KerberosTokens.LooksLikeNtlm(serverToken))
             {
                 response.Dispose();
@@ -1769,6 +1865,8 @@ namespace SelfX.Assist
         internal const int EventFinished = 4020;
         internal const int EventFailed = 4021;
         internal const int MaxFieldLength = 64;
+        internal const int RequestIdLength = 36;
+        internal const int MaxDeviceBlocksLength = 200;
 
         /// <summary>Same cleaning as CleanEventField of the service: no control characters, no "%", length limit, "-" for empty.</summary>
         internal static string Clean(string text, int maxLength)
@@ -1793,15 +1891,15 @@ namespace SelfX.Assist
             {
                 message,
                 Clean(record.Verb, MaxFieldLength),
-                Clean(record.RequestId, 36),
+                Clean(record.RequestId, RequestIdLength),
                 Clean(record.DataMode, MaxFieldLength),
                 Clean(record.Auth, MaxFieldLength),
                 Clean(record.SignIn, MaxFieldLength),
                 Clean(record.AnswerSource, MaxFieldLength),
                 record.SourceCount.ToString(CultureInfo.InvariantCulture),
-                Clean(record.GeneratorService, 40),
-                Clean(record.GeneratorModel, 60),
-                Clean(record.DeviceBlocks, 200),
+                Clean(record.GeneratorService, AssistResponseCheck.MaxGeneratorServiceLength),
+                Clean(record.GeneratorModel, AssistResponseCheck.MaxGeneratorModelLength),
+                Clean(record.DeviceBlocks, MaxDeviceBlocksLength),
                 record.DurationMs.ToString(CultureInfo.InvariantCulture),
                 record.ExitCode.ToString(CultureInfo.InvariantCulture),
             };
@@ -1987,9 +2085,11 @@ namespace SelfX.Assist
             throw new AssistStopException(AssistExit.NoCredential, "No credential without the user.");
         }
 
-        async Task<T> WithGatewayAsync<T>(AssistSettings settings, bool withWindow, AssistRecord record, Func<IAssistGateway, CancellationToken, Task<T>> work)
+        async Task<T> WithGatewayAsync<T>(AssistSettings settings, bool withWindow, AssistRecord record, Func<IAssistGateway, CancellationToken, Task<T>> work, Action? beforeConnect = null)
         {
             string way = ChooseWay(settings, withWindow, record);
+            // Runs only when a credential is there and before anything is sent (the throttle of analyze).
+            beforeConnect?.Invoke();
             using CancellationTokenSource timeout = new CancellationTokenSource(TimeSpan.FromSeconds(settings.TimeoutSeconds));
             using ServiceProvider provider = BuildServices(settings, way);
             HttpClient httpClient = CreateHttpClient(provider);
@@ -2018,11 +2118,7 @@ namespace SelfX.Assist
             AssistInput input = AssistInputCheck.CheckAnalyze(envelope, settings);
             record.RequestId = input.RequestId;
             record.DataMode = input.DataMode;
-            // The second round of follow-up questions belongs to the same analysis and is not counted again (concept 6.6).
-            if (!input.IsFollowUp && !AssistThrottle.TryTake(environment.Throttle, settings.MaxRequestsPerHour, environment.Clock()))
-            {
-                throw new AssistStopException(AssistExit.Throttled, "Too many requests in the last hour.");
-            }
+            AssistInputCheck.RemoveAppNames(input.Arguments, settings);
             return await WithGatewayAsync(settings, withWindow, record, async (gateway, token) =>
             {
                 IReadOnlyList<AssistToolInfo> tools = await gateway.ListToolsAsync(token).ConfigureAwait(false);
@@ -2043,6 +2139,14 @@ namespace SelfX.Assist
                 record.SourceCount = facts.SourceCount;
                 if (facts.GeneratorService.Length > 0) { record.GeneratorService = facts.GeneratorService; record.GeneratorModel = facts.GeneratorModel; }
                 return answer.ToJsonString(OutputOptions);
+            }, () =>
+            {
+                // Counted only when the request can be sent (a call without a credential uses up nothing). The second round of
+                // follow-up questions belongs to the same analysis and is not counted again (concept 6.6).
+                if (!input.IsFollowUp && !AssistThrottle.TryTake(environment.Throttle, settings.MaxRequestsPerHour, environment.Clock()))
+                {
+                    throw new AssistStopException(AssistExit.Throttled, "Too many requests in the last hour.");
+                }
             }).ConfigureAwait(false);
         }
 

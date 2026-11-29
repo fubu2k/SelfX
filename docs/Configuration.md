@@ -860,7 +860,7 @@ off as delivered. The package wizard writes it on the page "AI help (on-premises
 | `Assist_IdentifiedFields` | `ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId` | Only names from the list in [Data mode](#data-mode). |
 | `Assist_UserMayPseudonymize` | `True` | `True` or `False`. Only with `Identified`. |
 | `Assist_PrivacyNotice` | empty | With `Identified`: required, 20 to 500 characters, one line. |
-| `Assist_Include_AppNames` | `True` | `False`: company apps with errors are sent without name and error code. |
+| `Assist_Include_AppNames` | `True` | `False`: company apps with errors are sent without their name (the error code stays) and the health row of the company apps without its detail text. The window leaves the names out and `SelfX.Assist.exe` removes them again before it sends. |
 | `Assist_ActionSuggestions` | `True` | `False`: only the text of the answer is shown, no suggested actions. |
 | `Assist_SendOutcome` | `True` | `False`: no feedback ("Did this help?") is sent. |
 | `Assist_TimeoutSeconds` | `60` | 10 to 180. A gateway that searches the web needs longer: 90 to 120. |
@@ -982,7 +982,9 @@ What the program does itself:
 - It accepts `Identified` in the payload only when `Assist_DataMode` is `Identified`, and only the identity fields of
   `Assist_IdentifiedFields`; `Pseudonymized` is always allowed.
 - It connects only with `https` to the hosts of `Assist_AllowedHosts`, without proxy and without following a redirect,
-  with TLS 1.2 or 1.3 and the normal certificate check of Windows (plus `Assist_PinnedCaThumbprints`, if set). With
+  with TLS 1.2 or 1.3 and the normal certificate check of Windows including revocation (plus
+  `Assist_PinnedCaThumbprints`, if set). A revoked certificate and a revocation list that cannot be reached both end
+  with exit code 20: the devices need access to the CRL or OCSP address of the issuing CA (HTTP, usually TCP 80). With
   `Assist_RequirePrivateNetwork` = `True` every resolved address and the connected address must be private (10/8,
   172.16/12, 192.168/16, fc00::/7); loopback, link-local and public addresses are refused.
 - Kerberos is used with the package Kerberos only, mutual authentication is required, the gateway may only identify the
@@ -990,8 +992,8 @@ What the program does itself:
 - MCP: protocol revision 2026-07-28 over Streamable HTTP, no client capabilities. It reads `tools/list` once and calls
   only the highest version it knows of `selfx_analyze_v<N>` and `selfx_report_outcome_v<N>` (today v1).
 - It sends only the device blocks that the input schema of the gateway names (intersection with the blocks SelfX knows;
-  a field is never added). A schema larger than 16 KB, deeper than 8 levels, with an external `$ref` or without a
-  required block is refused.
+  a field is never added). A schema larger than 16 KB, that describes data deeper than 8 levels, with an external `$ref`,
+  with `x-mcp-header` or without a required block is refused.
 - It checks every field of the answer: without `aiGenerated` = `true` the answer is refused; an unknown `answerSource`
   becomes `Model`, and so does a source other than `Model` without a valid single source; suggested actions only from
   `offeredActionIds` of the request; texts without control and direction characters, cut to their limits; at most one
@@ -1009,12 +1011,12 @@ Exit codes of the client:
 | 0 | Answer on stdout |
 | 10 | Not available (switched off, `Assist_SendOutcome` = `False` for the feedback, not Windows 11) |
 | 11 | Configuration invalid; in this version also when `Assist_Auth` reaches `EntraId` |
-| 20 | Gateway not reachable or time limit |
+| 20 | Gateway not reachable, time limit, TLS or revocation check failed, or an HTTP error of the gateway (`4xx`, `5xx` other than 401, 403, 429) |
 | 21 | Network rule broken (public or mixed address, host not allowed, redirect) |
-| 30 | Sign-in refused or the gateway did not prove its identity (also: the gateway offers only NTLM) |
+| 30 | Sign-in refused (401, 403) or the gateway did not prove its identity in a `2xx` answer (also: the gateway offers only NTLM) |
 | 31 | No credential without the user (for example no Kerberos ticket) |
 | 32 | Sign-in cancelled by the user (with Entra ID, later version) |
-| 40 | Invalid answer (also: `aiGenerated` missing, unknown tool versions only, invalid input schema) |
+| 40 | Invalid answer (also: `aiGenerated` missing, empty summary without a follow-up question, unknown tool versions only, invalid input schema) |
 | 50 | Too many requests (own counter or HTTP 429 of the gateway) |
 | 60 | Invalid input (arguments, window handle, payload) |
 

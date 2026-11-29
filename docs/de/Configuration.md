@@ -897,7 +897,7 @@ Windows 11).
 | `Assist_IdentifiedFields` | `ComputerName,UserPrincipalName,EntraDeviceId,IntuneDeviceId` | Nur Namen aus der Liste unter [Datenmodus](#datenmodus). |
 | `Assist_UserMayPseudonymize` | `True` | `True` oder `False`. Nur mit `Identified`. |
 | `Assist_PrivacyNotice` | leer | Mit `Identified` Pflicht, 20 bis 500 Zeichen, eine Zeile. |
-| `Assist_Include_AppNames` | `True` | `False`: Firmen-Apps mit Fehlern gehen ohne Namen und Fehlercode. |
+| `Assist_Include_AppNames` | `True` | `False`: Firmen-Apps mit Fehlern gehen ohne Namen (der Fehlercode bleibt), die Zeile der Firmen-Apps im Gerätestatus ohne Detailtext. Das Fenster lässt die Namen weg, und `SelfX.Assist.exe` entfernt sie vor dem Senden noch einmal. |
 | `Assist_ActionSuggestions` | `True` | `False`: nur der Text der Antwort, keine vorgeschlagenen Aktionen. |
 | `Assist_SendOutcome` | `True` | `False`: keine Rückmeldung ("Hat das geholfen?"). |
 | `Assist_TimeoutSeconds` | `60` | 10 bis 180. Ein Gateway mit Websuche braucht länger: 90 bis 120. |
@@ -1024,8 +1024,10 @@ Was das Programm selbst tut:
 - `Identified` in der Nutzlast nimmt es nur an, wenn `Assist_DataMode` = `Identified` ist, und nur mit den Identitätsfeldern
   aus `Assist_IdentifiedFields`; `Pseudonymized` ist immer erlaubt.
 - Es verbindet sich nur per `https` mit den Hosts aus `Assist_AllowedHosts`, ohne Proxy und ohne einer Weiterleitung zu
-  folgen, mit TLS 1.2 oder 1.3 und der normalen Zertifikatsprüfung von Windows (dazu `Assist_PinnedCaThumbprints`, falls
-  gesetzt). Mit `Assist_RequirePrivateNetwork` = `True` müssen jede aufgelöste und die verbundene Adresse privat sein (10/8,
+  folgen, mit TLS 1.2 oder 1.3 und der normalen Zertifikatsprüfung von Windows samt Sperrprüfung (dazu
+  `Assist_PinnedCaThumbprints`, falls gesetzt). Ein gesperrtes Zertifikat und eine nicht erreichbare Sperrliste enden
+  beide mit Exitcode 20: Die Geräte brauchen Zugriff auf die CRL- oder OCSP-Adresse der ausstellenden CA (HTTP, meist
+  TCP 80). Mit `Assist_RequirePrivateNetwork` = `True` müssen jede aufgelöste und die verbundene Adresse privat sein (10/8,
   172.16/12, 192.168/16, fc00::/7); Loopback, Link-Local und öffentliche Adressen werden abgelehnt.
 - Kerberos nutzt nur das Paket Kerberos, die gegenseitige Anmeldung ist Pflicht, und das Gateway darf den Nutzer nur
   erkennen (keine Delegation). Eine abgelehnte Anmeldung (HTTP 401) führt nie zu einer anderen Anmeldeart. NTLM wird nie
@@ -1033,8 +1035,8 @@ Was das Programm selbst tut:
 - MCP: Revision 2026-07-28 über Streamable HTTP, ohne Client-Fähigkeiten. Es liest `tools/list` einmal und ruft nur die
   höchste bekannte Fassung von `selfx_analyze_v<N>` und `selfx_report_outcome_v<N>` auf (heute v1).
 - Es sendet nur die Datenblöcke, die das Eingabeschema des Gateways nennt (Schnittmenge mit den Blöcken, die SelfX kennt;
-  ein Feld kommt nie hinzu). Ein Schema über 16 KB, tiefer als 8 Ebenen, mit externem `$ref` oder ohne Pflichtblock wird
-  abgelehnt.
+  ein Feld kommt nie hinzu). Ein Schema über 16 KB, das Daten tiefer als 8 Ebenen beschreibt, mit externem `$ref`, mit
+  `x-mcp-header` oder ohne Pflichtblock wird abgelehnt.
 - Es prüft jedes Feld der Antwort: Ohne `aiGenerated` = `true` wird die Antwort abgelehnt; ein unbekanntes `answerSource`
   wird zu `Model`, ebenso eine andere Quelle als `Model` ohne gültige Einzelquelle; Vorschläge nur aus `offeredActionIds`
   der Anfrage; Texte ohne Steuer- und Richtungszeichen, auf ihre Grenzen gekürzt; höchstens eine Runde Rückfragen.
@@ -1051,12 +1053,12 @@ Exitcodes des Clients:
 | 0 | Antwort auf stdout |
 | 10 | Nicht verfügbar (ausgeschaltet, `Assist_SendOutcome` = `False` bei der Rückmeldung, nicht Windows 11) |
 | 11 | Konfiguration ungültig; in dieser Version auch, sobald `Assist_Auth` bei `EntraId` ankommt |
-| 20 | Gateway nicht erreichbar oder Zeitlimit |
+| 20 | Gateway nicht erreichbar, Zeitlimit, TLS- oder Sperrprüfung fehlgeschlagen oder ein HTTP-Fehler des Gateways (`4xx`, `5xx` außer 401, 403, 429) |
 | 21 | Netzwerkregel verletzt (öffentliche oder gemischte Adresse, Host nicht erlaubt, Weiterleitung) |
-| 30 | Anmeldung abgelehnt oder das Gateway hat sich nicht ausgewiesen (auch: das Gateway bietet nur NTLM an) |
+| 30 | Anmeldung abgelehnt (401, 403) oder das Gateway hat sich in einer `2xx`-Antwort nicht ausgewiesen (auch: das Gateway bietet nur NTLM an) |
 | 31 | Keine Anmeldeinformation ohne Zutun des Nutzers (zum Beispiel kein Kerberos-Ticket) |
 | 32 | Anmeldung vom Nutzer abgebrochen (bei Entra ID, spätere Version) |
-| 40 | Ungültige Antwort (auch: `aiGenerated` fehlt, nur unbekannte Werkzeugfassungen, ungültiges Eingabeschema) |
+| 40 | Ungültige Antwort (auch: `aiGenerated` fehlt, leere Zusammenfassung ohne Rückfrage, nur unbekannte Werkzeugfassungen, ungültiges Eingabeschema) |
 | 50 | Zu viele Anfragen (eigener Zähler oder HTTP 429 des Gateways) |
 | 60 | Ungültige Eingabe (Argumente, Fensterhandle, Nutzlast) |
 

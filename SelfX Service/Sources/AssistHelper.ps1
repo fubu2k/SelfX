@@ -27,6 +27,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c): Invoke-SelfXAssistHelper with the check of the program file.
+    3.1.0    2026-11-29  fubu2k               Writing the input counts into the time limit (a helper that does not read is ended).
 #>
 
 $Script:SelfXAssistMaxInputBytes = 16384
@@ -146,17 +147,29 @@ function Invoke-SelfXAssistHelper {
 	try {
 		$stdoutTask = $process.StandardOutput.ReadToEndAsync()
 		$stderrTask = $process.StandardError.ReadToEndAsync()
+		# One time limit for the whole call: writing the input counts too (a helper that does not read must not block the window).
+		$watch = [System.Diagnostics.Stopwatch]::StartNew()
+		$limitMs = $TimeoutSeconds * 1000
+		$timedOut = $false
 		try {
-			$process.StandardInput.BaseStream.Write($payloadBytes, 0, $payloadBytes.Length)
-			$process.StandardInput.BaseStream.Flush()
+			$writeTask = $process.StandardInput.BaseStream.WriteAsync($payloadBytes, 0, $payloadBytes.Length)
+			try {
+				if ($writeTask.Wait($limitMs)) { $process.StandardInput.BaseStream.Flush() }
+				else { $timedOut = $true }
+			}
+			catch [System.AggregateException], [System.IO.IOException] {
+				# The helper ended before it read the input (for example invalid arguments): its exit code tells why.
+				Write-Verbose 'The assistance helper did not read the whole input.'
+			}
 		}
-		catch [System.IO.IOException] {
-			# The helper ended before it read the input (for example invalid arguments): its exit code tells why.
-			Write-Verbose 'The assistance helper did not read the whole input.'
+		finally {
+			if (-not $timedOut) {
+				try { $process.StandardInput.Close() } catch [System.IO.IOException] { Write-Verbose 'The input of the assistance helper was already closed.' }
+			}
 		}
-		finally { $process.StandardInput.Close() }
 
-		if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+		$remainingMs = [int][Math]::Max(0, $limitMs - $watch.ElapsedMilliseconds)
+		if ($timedOut -or -not $process.WaitForExit($remainingMs)) {
 			try { $process.Kill($true) } catch [System.InvalidOperationException] { Write-Verbose 'The assistance helper had already ended.' }
 			throw [System.TimeoutException]::new('The assistance helper did not respond in time.')
 		}

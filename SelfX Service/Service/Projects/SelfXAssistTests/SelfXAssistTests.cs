@@ -485,7 +485,37 @@ namespace SelfX.Assist.Tests
             Check(SchemaExit(SchemaJson().Replace("\"history\":{},", "")) == AssistExit.InvalidResponse, "schema: required block missing = exit 40");
             Check(SchemaExit("{\"type\":\"object\"}") == AssistExit.InvalidResponse, "schema: no properties = exit 40");
             Check(SchemaExit(SchemaJson(extraRoot: ",\"x\":\"" + new string('a', 17000) + "\"")) == AssistExit.InvalidResponse, "schema: larger than 16 KB = exit 40");
-            Check(SchemaExit(SchemaJson(extraRoot: ",\"a\":{\"b\":{\"c\":{\"d\":{\"e\":{\"f\":{\"g\":{\"h\":{}}}}}}}}")) == AssistExit.InvalidResponse, "schema: deeper than 8 levels = exit 40");
+            // Levels of the described data count, not the nesting of the schema document (gateway contract 2.1).
+            string Nested(int levels)
+            {
+                string inner = "{\"type\":\"string\"}";
+                for (int i = 0; i < levels; i++) inner = i % 2 == 0 ? "{\"type\":\"object\",\"properties\":{\"x\":" + inner + "}}" : "{\"type\":\"array\",\"items\":" + inner + "}";
+                return inner;
+            }
+            // The arguments object is level 1, so "catalog" with 7 levels of its own is level 8.
+            Check(SchemaExit(SchemaJson().Replace("\"catalog\":{}", "\"catalog\":" + Nested(7))) == AssistExit.Success, "schema: 8 levels of data are accepted");
+            Check(SchemaExit(SchemaJson().Replace("\"catalog\":{}", "\"catalog\":" + Nested(8))) == AssistExit.InvalidResponse, "schema: 9 levels of data = exit 40");
+            Check(SchemaExit(SchemaJson().Replace("\"catalog\":{}", "\"catalog\":{\"oneOf\":[{\"type\":\"null\"}," + Nested(8) + "]}")) == AssistExit.InvalidResponse, "schema: 9 levels of data inside oneOf = exit 40");
+            Check(SchemaExit(SchemaJson(extraRoot: ",\"a\":{\"b\":{\"c\":{\"d\":{\"e\":{\"f\":{\"g\":{\"h\":{\"i\":{\"j\":{}}}}}}}}}}")) == AssistExit.Success, "schema: the nesting of the schema document itself does not count");
+            using (JsonDocument d = JsonDocument.Parse("{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"b\":{\"type\":\"string\"}}}}}}"))
+            {
+                Check(AssistTools.DataDepth(d.RootElement) == 3, "schema: object, array, object = 3 levels of data");
+            }
+            Check(SchemaExit(SchemaJson().Replace("\"catalog\":{}", "\"catalog\":{\"type\":\"string\",\"x-mcp-header\":\"X-Catalog\"}")) == AssistExit.InvalidResponse, "schema: x-mcp-header = exit 40");
+            Check(SchemaExit(SchemaJson(new[] { "network" }, true, "\"targets\":{\"type\":\"array\",\"items\":{\"x-mcp-header\":\"X-Host\"}}")) == AssistExit.InvalidResponse, "schema: x-mcp-header deep inside = exit 40");
+
+            // The schema the repository delivers as the template of the gateway must pass (docs\schemas).
+            string? delivered = FindRepositoryFile(Path.Combine("docs", "schemas", "selfx_analyze_v1.input.json"));
+            Check(delivered != null, "schema: docs\\schemas\\selfx_analyze_v1.input.json found");
+            if (delivered != null)
+            {
+                using JsonDocument d = JsonDocument.Parse(File.ReadAllText(delivered));
+                AssistSchemaInfo? info = null;
+                try { info = AssistTools.ReadSchema(d.RootElement); } catch (AssistStopException) { }
+                Check(info != null, "schema: the delivered input schema is accepted");
+                Check(info != null && info.HasFollowUp && AssistInputCheck.DeviceBlocks.All(b => info.DeviceBlocks.Contains(b)), "schema: the delivered input schema names every device block and followUp");
+                Check(AssistTools.DataDepth(d.RootElement) <= AssistTools.MaxSchemaDepth, "schema: the delivered input schema is at most 8 levels of data deep (" + AssistTools.DataDepth(d.RootElement) + ")");
+            }
             Check(SchemaExit(SchemaJson().Replace("\"catalog\":{}", "\"catalog\":{\"$ref\":\"https://evil.example/s.json\"}")) == AssistExit.InvalidResponse, "schema: external $ref = exit 40");
             Check(SchemaExit(SchemaJson().Replace("\"catalog\":{}", "\"catalog\":{\"$ref\":\"#/$defs/c\"}")) == AssistExit.Success, "schema: internal $ref is tolerated (not resolved)");
             Check(SchemaExit("[1]") == AssistExit.InvalidResponse, "schema: not an object = exit 40");
@@ -505,6 +535,12 @@ namespace SelfX.Assist.Tests
             Check(CheckAnswer(Answer().Replace(AnalysisId, "x")).Exit == AssistExit.InvalidResponse, "answer: analysisId invalid = exit 40");
             Check(CheckAnswer(Answer().Replace("\"summary\":\"Teams lädt nicht.\",", "")).Exit == AssistExit.InvalidResponse, "answer: summary missing = exit 40");
             Check(CheckAnswer(Answer().Replace("\"summary\":\"Teams lädt nicht.\"", "\"summary\":5")).Exit == AssistExit.InvalidResponse, "answer: summary of the wrong type = exit 40");
+            // An empty summary is an answer only together with a follow-up question (gateway contract 2.2).
+            string emptySummary = Answer(extra: "\"followUpQuestions\":" + Questions(1)).Replace("\"summary\":\"Teams lädt nicht.\"", "\"summary\":\"\"");
+            Check(CheckAnswer(emptySummary).Exit == AssistExit.Success, "answer: empty summary with a follow-up question is accepted");
+            Check(CheckAnswer(emptySummary, allowQuestions: false).Exit == AssistExit.InvalidResponse, "answer: empty summary in the second round (questions dropped) = exit 40");
+            Check(CheckAnswer(Answer().Replace("\"summary\":\"Teams lädt nicht.\"", "\"summary\":\"\"")).Exit == AssistExit.InvalidResponse, "answer: empty summary without a question = exit 40");
+            Check(CheckAnswer(Answer().Replace("\"summary\":\"Teams lädt nicht.\"", "\"summary\":\" \\u200E\\u0007 \"")).Exit == AssistExit.InvalidResponse, "answer: summary that is empty after cleaning = exit 40");
             Check(CheckAnswer("[]").Exit == AssistExit.InvalidResponse, "answer: not an object = exit 40");
 
             var (unknownSource, _) = CheckAnswer(Answer(source: "\"answerSource\":\"Oracle\",\"sources\":[]"));
@@ -669,11 +705,34 @@ namespace SelfX.Assist.Tests
             Check(SendChain() == AssistExit.NetworkPolicy, "host guard + kerberos: redirect without server token = exit 21");
             kerberosInner.Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.OK);
             Check(SendChain() == AssistExit.AuthFailed, "host guard + kerberos: 200 without server token stays exit 30");
+            kerberosInner.Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.Accepted);
+            Check(SendChain() == AssistExit.AuthFailed, "host guard + kerberos: 202 without server token stays exit 30 (every 2xx must prove the gateway)");
             kerberosInner.Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.Unauthorized);
             Check(SendChain() == AssistExit.AuthFailed, "host guard + kerberos: 401 stays exit 30");
-            Check(kerberosInner.Requests.Count == 4, "host guard + kerberos: one request per call, no second attempt");
-            Check(HostGuardHandler.IsRefusedStatus(429) && HostGuardHandler.IsRefusedStatus(300) && HostGuardHandler.IsRefusedStatus(399)
-                && !HostGuardHandler.IsRefusedStatus(200) && !HostGuardHandler.IsRefusedStatus(401) && !HostGuardHandler.IsRefusedStatus(400), "host guard: refused statuses");
+            kerberosInner.Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.Forbidden);
+            Check(SendChain() == AssistExit.AuthFailed, "host guard + kerberos: 403 without server token = exit 30");
+            kerberosInner.Respond = (r, b) => { var m = new HttpResponseMessage(HttpStatusCode.Forbidden); m.Headers.WwwAuthenticate.Add(new AuthenticationHeaderValue("Negotiate", "oYGZMIGWoAMKAQA=")); return m; };
+            Check(SendChain() == AssistExit.AuthFailed, "host guard + kerberos: 403 with server token = exit 30 (not in the group)");
+            // Errors of the gateway or of a device in front of it are no sign-in errors: they reach the caller as a status.
+            foreach (HttpStatusCode code in new[] { HttpStatusCode.BadRequest, HttpStatusCode.NotFound, HttpStatusCode.InternalServerError, HttpStatusCode.BadGateway, HttpStatusCode.ServiceUnavailable })
+            {
+                kerberosInner.Respond = (r, b) => new HttpResponseMessage(code);
+                HttpStatusCode? seenStatus = null;
+                AssistExit chainExit = AssistExit.Success;
+                try { seenStatus = chain.GetAsync("https://assist.contoso.example/mcp").GetAwaiter().GetResult().StatusCode; }
+                catch (Exception ex) { chainExit = AssistRunner.MapException(ex, out _); }
+                Check(chainExit == AssistExit.Success && seenStatus == code, "host guard + kerberos: " + (int)code + " without server token is passed on, not exit 30");
+                AssistExit ensured;
+                try { new HttpResponseMessage(code).EnsureSuccessStatusCode(); ensured = AssistExit.Success; }
+                catch (Exception ex) { ensured = AssistRunner.MapException(ex, out _); }
+                Check(ensured == AssistExit.NotReachable, "status " + (int)code + " as an HTTP error = exit 20");
+            }
+            Check(kerberosInner.Requests.Count == 12, "host guard + kerberos: one request per call, no second attempt");
+            HttpClient guardOnly = new HttpClient(new HostGuardHandler(settings) { InnerHandler = new RecordingHandler { Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.Forbidden) } });
+            AssistExit forbidden;
+            try { guardOnly.GetAsync("https://assist.contoso.example/mcp").GetAwaiter().GetResult(); forbidden = AssistExit.Success; }
+            catch (Exception ex) { forbidden = AssistRunner.MapException(ex, out _); }
+            Check(forbidden == AssistExit.AuthFailed, "host guard: 403 = exit 30");
 
             // Response limit.
             RecordingHandler big = new RecordingHandler { Respond = (r, b) => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[300 * 1024]) } };
@@ -810,6 +869,30 @@ namespace SelfX.Assist.Tests
             Check(h.Run(new[] { "analyze" }, Envelope(Arguments())).Exit == AssistExit.Throttled, "throttle: second analysis in the hour = exit 50");
             string previous = "{\"analysisId\":\"" + AnalysisId + "\",\"followUpQuestions\":" + Questions(1) + "}";
             Check(h.Run(new[] { "analyze" }, Envelope(Arguments(followUp: "{\"analysisId\":\"" + AnalysisId + "\",\"answers\":[{\"questionId\":\"q1\",\"answerId\":\"a1\"}]}"), previous)).Exit == AssistExit.Success, "throttle: the follow-up round is not counted");
+            // A call without a credential uses up nothing of the hour; the throttle still comes before anything is sent.
+            h = new Harness { ConfigText = Xml(new Dictionary<string, string> { ["Assist_MaxRequestsPerHour"] = "1" }) };
+            h.Gateway.Tools.Add(Tool("selfx_analyze_v1", schema)); h.Gateway.Answer = Answer();
+            h.Kerberos.NoTicket = true;
+            Check(h.Run(new[] { "analyze" }, Envelope(Arguments())).Exit == AssistExit.NoCredential && h.Throttle.Times!.Count == 0, "throttle: a call without a ticket is not counted");
+            h.Kerberos.NoTicket = false;
+            Check(h.Run(new[] { "analyze" }, Envelope(Arguments())).Exit == AssistExit.Success && h.Throttle.Times!.Count == 1, "throttle: the call with a ticket is counted");
+            int callsBefore = h.Gateway.Calls.Count;
+            Check(h.Run(new[] { "analyze" }, Envelope(Arguments())).Exit == AssistExit.Throttled && h.Gateway.Calls.Count == callsBefore, "throttle: a refused call sends nothing");
+
+            // Assist_Include_AppNames = False: the names do not leave the device, also when the window sent them.
+            string withNames = "{\"windows\":{\"build\":\"26200\"},\"apps\":[{\"name\":\"Contoso Viewer\",\"errorCode\":\"0x87D1041C\"},{\"errorCode\":\"Stalled\"}],"
+                + "\"health\":[{\"check\":\"Applications\",\"status\":\"Error\",\"detail\":\"Contoso Viewer failed\"},{\"check\":\"Disk\",\"status\":\"Ok\",\"detail\":\"12 GB free\"}]}";
+            string allBlocks = SchemaJson(new[] { "windows", "apps", "health" });
+            h = new Harness { ConfigText = Xml(new Dictionary<string, string> { ["Assist_Include_AppNames"] = "False" }) };
+            h.Gateway.Tools.Add(Tool("selfx_analyze_v1", allBlocks)); h.Gateway.Answer = Answer();
+            Check(h.Run(new[] { "analyze" }, Envelope(Arguments(device: withNames))).Exit == AssistExit.Success, "app names: analysis with Assist_Include_AppNames False");
+            string sentWithout = h.Gateway.Calls.Last().Arguments;
+            Check(!sentWithout.Contains("Contoso Viewer") && sentWithout.Contains("0x87D1041C") && sentWithout.Contains("Stalled"), "app names: False = no app name is sent, the error codes stay");
+            Check(sentWithout.Contains("12 GB free") && sentWithout.Contains("\"check\":\"Applications\""), "app names: False = only the detail of the row Applications is removed");
+            h = new Harness();
+            h.Gateway.Tools.Add(Tool("selfx_analyze_v1", allBlocks)); h.Gateway.Answer = Answer();
+            h.Run(new[] { "analyze" }, Envelope(Arguments(device: withNames)));
+            Check(h.Gateway.Calls.Last().Arguments.Contains("Contoso Viewer failed") && h.Gateway.Calls.Last().Arguments.Contains("\"name\":\"Contoso Viewer\""), "app names: True = the payload is unchanged");
 
             // Follow-up round: the questions of the second answer are dropped.
             h = new Harness();
@@ -887,7 +970,8 @@ namespace SelfX.Assist.Tests
                     JsonObject reply = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result };
                     response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(reply.ToJsonString(), Encoding.UTF8, "application/json") };
                 }
-                response.Headers.WwwAuthenticate.Add(new AuthenticationHeaderValue("Negotiate", "oYGZMIGWoAMKAQA="));
+                // The final Kerberos token only in answers whose content is used (gateway contract 3.2: every 2xx answer).
+                if (response.IsSuccessStatusCode) response.Headers.WwwAuthenticate.Add(new AuthenticationHeaderValue("Negotiate", "oYGZMIGWoAMKAQA="));
                 return response;
             };
             h.Http = server;

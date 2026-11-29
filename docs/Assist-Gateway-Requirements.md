@@ -450,8 +450,9 @@ The gateway MUST:
   Removing an NTLM provider of the web server alone can be not enough, because a `Negotiate` provider can still
   accept NTLM. Recommended in addition: the policy "Network security: Restrict NTLM: Incoming NTLM traffic" =
   "Deny all accounts" on the gateway server. Check it with a test (section 6);
-- send the final Kerberos token of the server in the successful answer (`WWW-Authenticate: Negotiate <token>` in the
-  `200` answer). Without it SelfX cannot check the identity of the gateway and drops the answer;
+- send the final Kerberos token of the server in every successful answer (`WWW-Authenticate: Negotiate <token>` in
+  every `2xx` answer, also `202`). Without it SelfX cannot check the identity of the gateway and drops the answer.
+  Other answers (`4xx`, `5xx`) need no token; SelfX uses nothing of their content;
 - announce `WWW-Authenticate: Negotiate` in the `401` answer (not `NTLM`);
 - authorize by AD group, compared by SID, not by name.
 
@@ -488,6 +489,8 @@ The gateway MUST:
 - TLS 1.2 or 1.3 with a certificate of an internal CA that the devices trust (Windows certificate store); the host
   name is in the subject alternative names. SelfX can additionally pin the SHA-256 fingerprint of the issuing CA;
   this never replaces the normal check.
+- The revocation of the certificate is checked (CRL or OCSP as named in the certificate). The devices MUST reach
+  that address; when the revocation status cannot be read, SelfX does not connect.
 
 ## 5. Requirements
 
@@ -571,9 +574,10 @@ Nothing of this list was tried with a real gateway; it is the test plan for the 
 - [ ] An action that `history.actions` shows as just failed is suggested again only with a reason.
 - [ ] Entra: user with role gets an answer; user without role gets `403`; a token of another tenant or with another
       `aud` gets `401`; the `401` answer names the metadata address; the metadata document is reachable.
-- [ ] Kerberos: a request with an NTLM message gets `401` (check with a network trace); the `200` answer carries the
+- [ ] Kerberos: a request with an NTLM message gets `401` (check with a network trace); every `2xx` answer carries the
       final `Negotiate` token; the service account is not trusted for delegation.
 - [ ] A second outcome for the same `analysisId` and an outcome of another user are refused.
 - [ ] The rate limit answers `429` with `Retry-After`.
-- [ ] Every address that the host name resolves to is private; the certificate chain ends at the internal CA.
+- [ ] Every address that the host name resolves to is private; the certificate chain ends at the internal CA and its
+      revocation address is reachable from the devices.
 - [ ] The log of the gateway contains no description, no token and no `identity` data.
