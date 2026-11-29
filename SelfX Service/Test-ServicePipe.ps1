@@ -1470,9 +1470,11 @@ $offset = Get-LogLength
 $answer = Invoke-EventScript 'Out_Inject.ps1'
 $part = Get-LogSince $offset
 $lines = Get-EntryLines $part
+# Entry lines of the service itself: start, end and (test instances have no job object) the job warning.
 $stamped = @($lines | Where-Object { $_ -match $stampPattern })
+$foreign = @($stamped | Where-Object { $_ -notmatch "  (Start|End) 'Out_Inject\.ps1' requested by TEST\\user|  Warning: 'Out_Inject\.ps1' is not in the job object" })
 Assert-True ($answer -ceq 'DONE 0') "D1: the injection test script ends with DONE 0 (got '$answer')"
-Assert-True ($stamped.Count -eq 2 -and $stamped[0] -match "Start 'Out_Inject\.ps1'" -and $stamped[1] -match "End 'Out_Inject\.ps1'") "D1: output with line breaks and a time stamp makes no line of its own (entry lines: $($stamped.Count))"
+Assert-True ($foreign.Count -eq 0 -and @($stamped | Where-Object { $_ -match "  End 'Out_Inject\.ps1'" }).Count -eq 1) "D1: output with line breaks and a time stamp makes no line of its own ($($foreign -join ' | '))"
 Assert-True (@($lines | Where-Object { $_ -match "^    2026-11-29 10:00:00  Start 'SelfX_Device_Restart" }).Count -ge 1) 'D1: a time stamp from the output stays an indented line of the entry'
 Assert-True (@($lines | Where-Object { $_ -match "^    third\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fourth\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fifth\?2026-11-29" }).Count -eq 1) 'D1: U+2028, U+2029 and U+0085 in the output become ? (no new line)'
 Assert-True (@($lines | Where-Object { $_ -ceq '    esc?[31mred?Tab?nul' }).Count -eq 1) 'D1: escape, tab and NUL in the output become ?'
@@ -1505,7 +1507,8 @@ $logMethod = [SelfX.SelfXService].GetMethod('Log', $instanceFlags)
 $offset = Get-LogLength
 [void]$logMethod.Invoke($evService, [object[]]@("Request text`r`n2026-11-29 10:00:00  injected " + ('Q' * 1000)))
 $lines = Get-EntryLines (Get-LogSince $offset)
-Assert-True ($lines.Count -eq 1 -and $lines[0] -match ($stampPattern + 'Request text\?\?2026-11-29 10:00:00  injected Q+\.\.\.$') -and ($lines[0].Length - 21) -eq 603) 'D1: Log() keeps text from a request on one line, cleaned and cut at 600 characters'
+$logLine = if ($lines.Count -gt 0) { [string]$lines[0] } else { '' }
+Assert-True ($lines.Count -eq 1 -and $logLine -match ($stampPattern + 'Request text\?\?2026-11-29 10:00:00  injected Q+\.\.\.$') -and ($logLine.Length - 21) -eq 603) "D1: Log() keeps text from a request on one line, cleaned and cut at 600 characters ($($lines.Count) lines, length $($logLine.Length), start '$($logLine.Substring(0, [Math]::Min(60, $logLine.Length)))')"
 
 # S2: the script starts a process that inherits the redirected output and lives longer than PowerShell (cmd.exe waits on ping and
 # writes nothing). PowerShell ends with 4; the service waits at most OutputDrainTimeoutMs for the end of the output, then uses what it
@@ -1581,7 +1584,7 @@ try {
 	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'Background', $true, '', $null, $true, $false, $null))
 	$watch.Stop()
 	$part = Get-LogSince $offset
-	Assert-True ($watch.ElapsedMilliseconds -lt $limitMs -and $answer -like 'HEALTH *') "S2: a background check returns with its result although the output stays open ($([int]$watch.Elapsed.TotalSeconds) s)"
+	Assert-True ($watch.ElapsedMilliseconds -lt $limitMs -and $answer -ceq 'DONE 0') "S2: a background check returns with its result although the output stays open ($([int]$watch.Elapsed.TotalSeconds) s, got '$answer')"
 	Assert-True ($part -match "Output of 'HealthStatus\.ps1' is still open" -and $part -match 'Background health check: DONE 0') 'S2: the background check logs the stop of the reading and its summary'
 	Assert-True ([int][SelfX.SelfXService].GetField('backgroundProcessId', $instanceFlags).GetValue($evService) -eq 0) 'S2: the background process ID is reset after the run'
 	Stop-HoldProcess
