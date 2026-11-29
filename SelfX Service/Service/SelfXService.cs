@@ -15,7 +15,9 @@ Description:
     started from App\Scripts_to_run; an own script of the company from Config\Scripts_to_run
     only when it is listed in Config\SelfX.Config.json with its current SHA256 (also with
     Service_FileCheck=Audit). The file check compares App with SelfX.Code.json and Config with
-    SelfX.Config.json; the install folder above them may hold nothing but App and Config.
+    SelfX.Config.json; the install folder above them may hold nothing but App and Config. Before the file check only SYSTEM,
+    Administrators and TrustedInstaller may change the install folder, App, Config and every entry below them, and nobody
+    else may remove or take over a folder above them (IsInstallationProtected; event 4005, also with Service_FileCheck=Audit).
     Trust mode (docs\Architecture.md): before every start the service reads the anchor HKLM\SOFTWARE\SelfX\Trust that
     Install.ps1 wrote (64-bit view; Mode = Hash or Signature, Signers = SHA1 thumbprints). The anchor counts only when the key
     is owned by SYSTEM or Administrators and no other identity may change it; a missing, invalid or unprotected anchor starts
@@ -173,6 +175,11 @@ Notes:
                                               S2: after PowerShell has ended the service waits at most OutputDrainTimeoutMs for the end of the
                                               redirected output (a process started by the script can keep it open); then it stops reading, logs it,
                                               uses the output collected so far and returns the exit code, so the run slot is freed
+    3.1.0    2026-11-29  fubu2k               S1: before every start (RUN, APPRETRY, HEALTH, background check) only SYSTEM, Administrators and
+                                              TrustedInstaller may change the install folder, App, Config and every entry below them; the folders
+                                              above are checked as above pwsh.exe (IsInstallationProtected). A finding or unreadable rights start
+                                              nothing in both trust modes, also with Service_FileCheck=Audit (event 4005, own text); a missing
+                                              folder (Config during an update) starts nothing and writes only the log
 */
 
 using System;
@@ -2667,30 +2674,25 @@ namespace SelfX
         /// file that is no longer checked, so a test folder below %TEMP% is not judged by the rights of the user profile;
         /// trustedSids (null = TrustedWriterSids) lets a test that runs as a normal user trust its own account.
         /// </summary>
+        // A file that SelfX runs and its own folder (pwsh.exe, the installation): any right that changes, replaces or adds code.
+        const FileSystemRights DirectChangeRights = FileSystemRights.WriteData | FileSystemRights.AppendData | FileSystemRights.Delete |
+            FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+        // Folders above it: rights that remove or take over the folder below them. Creating new entries (drive root: normal
+        // users may create folders) does not replace an existing folder; rules that only apply to children are skipped.
+        const FileSystemRights ParentChangeRights = FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+
         static bool IsPathChainProtected(string executable, string stopBefore, string[] trustedSids, out string reason)
         {
             reason = "";
             if (trustedSids == null) trustedSids = TrustedWriterSids;
-            // pwsh.exe and its own folder: any right that changes, replaces or adds code.
-            FileSystemRights direct = FileSystemRights.WriteData | FileSystemRights.AppendData | FileSystemRights.Delete |
-                FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
-            // Folders above it: rights that remove or take over the folder below them. Creating new entries (drive root: normal
-            // users may create folders) does not replace an existing folder; rules that only apply to children are skipped.
-            FileSystemRights above = FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
             try
             {
                 FileInfo file = new FileInfo(executable);
-                if (!IsProtectedAgainstChange(file.GetAccessControl(), executable, direct, trustedSids, out reason)) return false;
+                if (!IsProtectedAgainstChange(file.GetAccessControl(), executable, DirectChangeRights, trustedSids, out reason)) return false;
                 DirectoryInfo folder = file.Directory;
                 if (folder == null) { reason = "'" + executable + "' has no folder"; return false; }
-                if (!IsProtectedAgainstChange(folder.GetAccessControl(), folder.FullName, direct, trustedSids, out reason)) return false;
-                string limit = stopBefore == null ? null : Path.GetFullPath(stopBefore).TrimEnd('\\');
-                for (DirectoryInfo parent = folder.Parent; parent != null; parent = parent.Parent)
-                {
-                    if (limit != null && string.Equals(parent.FullName.TrimEnd('\\'), limit, StringComparison.OrdinalIgnoreCase)) break;
-                    if (!IsProtectedAgainstChange(parent.GetAccessControl(), parent.FullName, above, trustedSids, out reason)) return false;
-                }
-                return true;
+                if (!IsProtectedAgainstChange(folder.GetAccessControl(), folder.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+                return AreParentsProtected(folder, stopBefore, trustedSids, out reason);
             }
             catch (Exception ex)
             {
@@ -2698,6 +2700,149 @@ namespace SelfX
                 reason = "the rights could not be read (" + ex.GetType().Name + ")";
                 return false;
             }
+        }
+
+        /// <summary>
+        /// The folders above start, up to the drive root (tests only: up to stopBefore, see IsPathChainProtected), with
+        /// ParentChangeRights. Throws when rights cannot be read; the callers fail closed.
+        /// </summary>
+        static bool AreParentsProtected(DirectoryInfo start, string stopBefore, string[] trustedSids, out string reason)
+        {
+            reason = "";
+            string limit = stopBefore == null ? null : Path.GetFullPath(stopBefore).TrimEnd('\\');
+            for (DirectoryInfo parent = start.Parent; parent != null; parent = parent.Parent)
+            {
+                if (limit != null && string.Equals(parent.FullName.TrimEnd('\\'), limit, StringComparison.OrdinalIgnoreCase)) break;
+                if (!IsProtectedAgainstChange(parent.GetAccessControl(), parent.FullName, ParentChangeRights, trustedSids, out reason)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// S1: the second line of defense behind the rights that Install.ps1 sets. In the trust mode Hash a script and the lists that
+        /// bind it (SelfX.Code.json, SelfX.Config.json) are in the same folders: a normal user who may change them could exchange a
+        /// script together with its entry, and the file check would accept it. So before every start (RUN, APPRETRY, HEALTH,
+        /// background check) only SYSTEM, Administrators and TrustedInstaller may change the install folder that holds App and Config,
+        /// the two folders and every file and folder below them (DirectChangeRights); the folders above the install folder up to
+        /// the drive root are checked as the folders above pwsh.exe (ParentChangeRights). Every entry is checked, not only the
+        /// folders: a right added to one file or subfolder is not visible on its folder. Links below the roots are neither read
+        /// nor followed (the file check refuses them, event 4005); a root that is a link is refused. The owner is not compared (same
+        /// rule as IsPathChainProtected). Returns false with missing = true when a folder or an entry is not there (an update
+        /// exchanges Config by two renames), with missing = false when another identity may change something or the rights cannot
+        /// be read. Both start nothing. Flat layout (code folder = configuration folder, tests): that folder and the folders above.
+        /// Tests only: stopBefore and trustedSids as in IsPathChainProtected.
+        /// </summary>
+        static bool IsInstallationProtected(string codeRoot, string configRoot, string stopBefore, string[] trustedSids, out bool missing, out string reason)
+        {
+            missing = false;
+            reason = "";
+            if (trustedSids == null) trustedSids = TrustedWriterSids;
+            try
+            {
+                DirectoryInfo code = new DirectoryInfo(Path.GetFullPath(codeRoot).TrimEnd('\\'));
+                DirectoryInfo config = new DirectoryInfo(Path.GetFullPath(configRoot).TrimEnd('\\'));
+                bool flat = string.Equals(code.FullName, config.FullName, StringComparison.OrdinalIgnoreCase);
+                DirectoryInfo top = code;
+                if (!flat)
+                {
+                    // Layout App/Config: the install folder holds both and is checked like them.
+                    top = code.Parent;
+                    if (top == null || config.Parent == null || !string.Equals(top.FullName, config.Parent.FullName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        reason = "the code and configuration folders are not in one install folder";
+                        return false;
+                    }
+                    if (!IsProtectedAgainstChange(top.GetAccessControl(), top.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+                }
+                // The folders above first: a user who may take over one of them could replace everything below it.
+                if (!AreParentsProtected(top, stopBefore, trustedSids, out reason)) return false;
+                foreach (DirectoryInfo root in flat ? new DirectoryInfo[] { code } : new DirectoryInfo[] { code, config })
+                {
+                    if (!root.Exists)
+                    {
+                        missing = true;
+                        reason = "'" + root.FullName + "' is missing";
+                        return false;
+                    }
+                    if (!IsTreeProtected(root, trustedSids, out reason)) return false;
+                }
+                return true;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                missing = true;
+                reason = "a folder disappeared during the check";
+                return false;
+            }
+            catch (FileNotFoundException)
+            {
+                missing = true;
+                reason = "a file disappeared during the check";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                // Fail closed: when the rights cannot be read, nothing is started.
+                reason = "the rights could not be read (" + ex.GetType().Name + ")";
+                return false;
+            }
+        }
+
+        // Tests only: stop folder and trusted identities of the installation check of a test instance (null = the whole chain and
+        // TrustedWriterSids, as on a device).
+        string installationStopForTest;
+        string[] installationTrustedForTest;
+
+        /// <summary>
+        /// Called by RunScript before every start, before the file check (IsInstallationProtected). Returns false when nothing may be
+        /// started. Applies in both trust modes; Service_FileCheck=Audit is not read here, so it cannot let a start through. A finding
+        /// or unreadable rights: log with the reason, event 4005 (Error) with a fixed text. A missing folder or entry (Config during
+        /// an update with -ConfigOnly): log only, no security event, so the short moment of the exchange does not flood the event log.
+        /// </summary>
+        bool CheckInstallationRights(string scriptName)
+        {
+            bool missing;
+            string reason;
+            if (IsInstallationProtected(installRoot, configRoot, installationStopForTest, installationTrustedForTest, out missing, out reason)) return true;
+            if (missing)
+            {
+                Log("The installation is incomplete (" + reason + "; an update may be running); '" + scriptName + "' was not started.");
+                return false;
+            }
+            Log("The installation is not protected: " + reason + "; '" + scriptName + "' was not started.");
+            // Fixed text: the reason (it can name the SID of an account and a path) is written to the SelfX log only.
+            SecurityEvent(EventFilesChanged, EventLogEntryType.Error, "The SelfX installation folder or a file in it can be changed by normal users, or its rights cannot be read; SelfX actions as SYSTEM are not started (also with Service_FileCheck=Audit). Install SelfX again. See the SelfX log.");
+            return false;
+        }
+
+        /// <summary>
+        /// The root and every file and folder below it with DirectChangeRights. Entries that are links (reparse points) are neither
+        /// read nor followed; a root that is a link is refused. Throws when rights or entries cannot be read.
+        /// </summary>
+        static bool IsTreeProtected(DirectoryInfo root, string[] trustedSids, out string reason)
+        {
+            reason = "";
+            if ((root.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                reason = "'" + root.FullName + "' is a link";
+                return false;
+            }
+            if (!IsProtectedAgainstChange(root.GetAccessControl(), root.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+            Stack<DirectoryInfo> folders = new Stack<DirectoryInfo>();
+            folders.Push(root);
+            while (folders.Count > 0)
+            {
+                DirectoryInfo folder = folders.Pop();
+                foreach (FileSystemInfo entry in folder.EnumerateFileSystemInfos())
+                {
+                    if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                    DirectoryInfo subfolder = entry as DirectoryInfo;
+                    FileSystemSecurity security = subfolder != null ? (FileSystemSecurity)subfolder.GetAccessControl() : ((FileInfo)entry).GetAccessControl();
+                    if (!IsProtectedAgainstChange(security, entry.FullName, DirectChangeRights, trustedSids, out reason)) return false;
+                    if (subfolder != null) folders.Push(subfolder);
+                }
+            }
+            return true;
         }
 
         static bool IsProtectedAgainstChange(FileSystemSecurity security, string path, FileSystemRights dangerous, string[] trustedSids, out string reason)
@@ -2751,6 +2896,12 @@ namespace SelfX
             {
                 Log("PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; 7.6 or newer is required; '" + scriptName + "' was not started.");
                 return "ERROR PowerShell 7.6 or newer is required";
+            }
+            // S1: only SYSTEM, Administrators and TrustedInstaller may change the installation. The file check below cannot tell a
+            // script that a user exchanged together with its entry in the list from the one of the package.
+            if (!CheckInstallationRights(scriptName))
+            {
+                return "ERROR Installed files are not intact";
             }
             // Scripts and configuration must be exactly what the package contained (trust mode Hash) or what the allowed signer
             // signed (trust mode Signature; the checked files then stay open until the script has ended).

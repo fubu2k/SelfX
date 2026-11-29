@@ -80,6 +80,10 @@
                                               with line breaks, a time stamp, Unicode separators and control characters, cut output and long lines);
                                               a process of the script that keeps the output open: the start path returns after OutputDrainTimeoutMs
                                               with the exit code, the run slot is free (RUN, HEALTH, background check); HEALTH gives valid JSON.
+    3.1.0    2026-11-29  fubu2k               S1: rights of the installation with a test layout (Users may change App, Config, the install folder, one
+                                              file, one subfolder; delete or create in the folder above; inherit-only rules; a folder that cannot be
+                                              listed; Config missing; links), event 4005 also with Service_FileCheck=Audit, rate limit, no event
+                                              while Config is missing; RunScript checks after PowerShell 7 and before the file check.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1655,6 +1659,183 @@ $evClock.SetValue($evService, [Nullable[datetime]]$evNow.AddMinutes(11))
 [void]$securityEvent.Invoke($evService, [object[]]@(4005, [Diagnostics.EventLogEntryType]::Error, 'Files changed.'))
 $suppressed = @(Get-TestEvents 4099 | Where-Object { [string]$_[2][1] -ceq '4005' })
 Assert-True ($suppressed.Count -eq 1 -and [string]$suppressed[0][2][2] -ceq '3' -and (Get-TestEvents 4005).Count -eq 11) 'Rate limit: 10 minutes after the first of them 4099 reports 3 left-out security events, then the event is written'
+
+# --- S1: only SYSTEM, Administrators and TrustedInstaller may change the installation (checked before every start) -------------
+# Test layout <S1>\Parent\SelfX\App and Config with the rights that Install.ps1 sets (inheritance off, SYSTEM and Administrators
+# full control, Users read and execute) plus the own account, so the test runs without administrator rights. The check stops at
+# <S1> (stopBefore), so the rights of %TEMP% and the user profile do not count; Parent stands for the folders above the install
+# folder (%ProgramFiles%, the drive root).
+$installMethod = [SelfX.SelfXService].GetMethod('IsInstallationProtected', $staticFlags)
+$checkRights = [SelfX.SelfXService].GetMethod('CheckInstallationRights', $instanceFlags)
+Assert-True ($null -ne $installMethod -and $null -ne $checkRights) 'S1: the service has the rights check of the installation'
+$runScriptStart = $sourceText.IndexOf('string RunScript(')
+$runScriptBody = $sourceText.Substring($runScriptStart, $sourceText.IndexOf('string StartScript(') - $runScriptStart)
+Assert-True ($runScriptBody.IndexOf('IsPowerShellProtected(powershell') -gt 0 -and $runScriptBody.IndexOf('IsPowerShellProtected(powershell') -lt $runScriptBody.IndexOf('CheckInstallationRights(scriptName)') -and $runScriptBody.IndexOf('CheckInstallationRights(scriptName)') -lt $runScriptBody.IndexOf('CheckInstalledFiles(scriptName, scriptPath, out pinned)')) 'S1: RunScript checks the installation after PowerShell 7 and before the file check'
+Assert-True (([regex]::Matches($sourceText, '\bRunScript\(')).Count -eq 5 -and ([regex]::Matches($sourceText, '\bStartScript\(powershell')).Count -eq 1) 'S1: RUN, APPRETRY, HEALTH and the background check start only through RunScript (four calls), StartScript only from RunScript'
+$checkRightsStart = $sourceText.IndexOf('bool CheckInstallationRights(')
+$checkRightsBody = $sourceText.Substring($checkRightsStart, $sourceText.IndexOf('static bool IsTreeProtected(') - $checkRightsStart)
+Assert-True ($checkRightsBody -notmatch 'ReadToolConfigValue|ReadTrustAnchor|CheckInstalledFiles') 'S1: the check reads neither Service_FileCheck nor the trust mode (Audit and both modes cannot let a start through)'
+$s1Base = Join-Path $dataRoot 'S1'
+$s1Parent = Join-Path $s1Base 'Parent'
+$s1Install = Join-Path $s1Parent 'SelfX'
+$s1App = Join-Path $s1Install 'App'
+$s1Config = Join-Path $s1Install 'Config'
+New-Item -ItemType Directory -Path (Join-Path $s1App 'Scripts_to_run'), (Join-Path $s1Config 'Scripts_to_run'), (Join-Path $s1Config 'Empty') -Force | Out-Null
+$s1Script = Join-Path $s1App 'Scripts_to_run\SelfX_Test.ps1'
+$s1ConfigList = Join-Path $s1Config 'SelfX.Config.json'
+Set-Content -LiteralPath (Join-Path $s1App 'SelfX.Code.json') -Value '{}'
+Set-Content -LiteralPath $s1Script -Value 'exit 0'
+Set-Content -LiteralPath $s1ConfigList -Value '{}'
+Set-Content -LiteralPath (Join-Path $s1Config 'Tool_Config.xml') -Value '<GUI_Config><Service_FileCheck>Audit</Service_FileCheck></GUI_Config>'
+foreach ($folder in @($s1Parent, $s1Install)) {
+	& icacls.exe $folder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "*$($currentSid):(OI)(CI)F" '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
+}
+function Test-InstallRights([string]$Code = $s1App, [string]$Config = $s1Config, [string[]]$Trusted = $testTrusted) {
+	$arguments = [object[]]@([string]$Code, [string]$Config, [string]$s1Base, $Trusted, $false, $null)
+	$ok = [bool]$installMethod.Invoke($null, $arguments)
+	return [pscustomobject]@{ Ok = $ok; Missing = [bool]$arguments[4]; Reason = [string]$arguments[5] }
+}
+function Assert-InstallRefused([string]$Message, [string]$ReasonPart = 'S-1-5-32-545') {
+	$r = Test-InstallRights
+	Assert-True ((-not $r.Ok) -and (-not $r.Missing) -and $r.Reason.Contains($ReasonPart)) "S1: $Message (got Ok=$($r.Ok) Missing=$($r.Missing) '$($r.Reason)')"
+}
+$r = Test-InstallRights
+Assert-True ($r.Ok -and -not $r.Missing) "S1: the rights of Install.ps1: protected (got '$($r.Reason)')"
+$r = Test-InstallRights -Trusted $defaultTrusted
+Assert-True ((-not $r.Ok) -and $r.Reason.Contains($currentSid)) 'S1: an account outside SYSTEM, Administrators and TrustedInstaller with full control is refused'
+# Write rights of Users on the code folder, the configuration folder and the install folder above them.
+foreach ($case in @(@($s1App, 'Users can modify App: refused'), @($s1Config, 'Users can modify Config: refused'), @($s1Install, 'Users can modify the install folder above App and Config: refused'))) {
+	& icacls.exe $case[0] /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+	Assert-InstallRefused $case[1]
+	& icacls.exe $case[0] /remove:g '*S-1-5-32-545' | Out-Null
+	if ($case[0] -ceq $s1Install) { & icacls.exe $s1Install /grant '*S-1-5-32-545:(OI)(CI)RX' | Out-Null }
+}
+$r = Test-InstallRights
+Assert-True ($r.Ok) "S1: after the rights are back: protected (got '$($r.Reason)')"
+# A right on one file or one subfolder is not visible on the folders: every entry is checked.
+foreach ($case in @(@($s1ConfigList, '(W)', 'Users can write SelfX.Config.json only: refused'), @($s1Script, '(M)', 'Users can modify one script only: refused'), @((Join-Path $s1App 'Scripts_to_run'), '(OI)(CI)M', 'Users can modify the subfolder Scripts_to_run: refused'))) {
+	& icacls.exe $case[0] /grant ('*S-1-5-32-545:' + $case[1]) | Out-Null
+	Assert-InstallRefused $case[2]
+	& icacls.exe $case[0] /remove:g '*S-1-5-32-545' | Out-Null
+}
+# The folder above the install folder (here Parent): deleting items in it is refused, creating new folders is not (drive root).
+& icacls.exe $s1Parent /grant '*S-1-5-32-545:(DC)' | Out-Null
+Assert-InstallRefused 'Users may delete items in the folder above the install folder: refused'
+& icacls.exe $s1Parent /remove:g '*S-1-5-32-545' | Out-Null
+& icacls.exe $s1Parent /grant '*S-1-5-32-545:(RX)' '*S-1-5-11:(AD)' | Out-Null
+$r = Test-InstallRights
+Assert-True ($r.Ok) "S1: Users may only read and create folders in the folder above the install folder: protected (got '$($r.Reason)')"
+# Rules that only apply to child items (inherit only) say nothing about the item itself.
+& icacls.exe $s1Install /grant '*S-1-3-0:(OI)(CI)(IO)F' | Out-Null
+$r = Test-InstallRights
+Assert-True ($r.Ok) "S1: CREATOR OWNER rule for child items only (inherit only) on the install folder: protected (got '$($r.Reason)')"
+& icacls.exe $s1Install /remove:g '*S-1-3-0' | Out-Null
+$s1Empty = Join-Path $s1Config 'Empty'
+& icacls.exe $s1Empty /grant '*S-1-5-32-545:(OI)(CI)(IO)M' | Out-Null
+$r = Test-InstallRights
+Assert-True ($r.Ok) "S1: an inherit-only rule of Users on an empty folder: protected (got '$($r.Reason)')"
+Set-Content -LiteralPath (Join-Path $s1Empty 'New.xml') -Value '<x/>'
+Assert-InstallRefused 'a file below that inherit-only rule (Users may modify it): refused'
+Remove-Item -LiteralPath (Join-Path $s1Empty 'New.xml') -Force
+& icacls.exe $s1Empty /remove:g '*S-1-5-32-545' | Out-Null
+# Rights that cannot be read: nothing starts (here a folder that the own account may not list).
+$s1Scripts = Join-Path $s1App 'Scripts_to_run'
+& icacls.exe $s1Scripts /deny "*$($currentSid):(RD)" | Out-Null
+Assert-InstallRefused 'a folder that cannot be listed: refused (fail closed)' 'could not be read'
+& icacls.exe $s1Scripts /remove:d "*$currentSid" | Out-Null
+$r = Test-InstallRights
+Assert-True ($r.Ok) "S1: the deny rule removed: protected (got '$($r.Reason)')"
+# A missing folder (Config during an update with -ConfigOnly): refused with missing = true.
+$s1ConfigAway = $s1Config + '.Away'
+[IO.Directory]::Move($s1Config, $s1ConfigAway)
+$r = Test-InstallRights
+Assert-True ((-not $r.Ok) -and $r.Missing) "S1: Config missing: refused as missing (got Ok=$($r.Ok) Missing=$($r.Missing) '$($r.Reason)')"
+# A root that is a link is refused (not missing); a link below a root is left to the file check (event 4005 there).
+New-Item -ItemType Junction -Path $s1Config -Target $s1ConfigAway | Out-Null
+Assert-InstallRefused 'Config is a link: refused' 'is a link'
+[IO.Directory]::Delete($s1Config)
+[IO.Directory]::Move($s1ConfigAway, $s1Config)
+$s1Outside = Join-Path $s1Base 'Outside'
+New-Item -ItemType Directory -Path $s1Outside -Force | Out-Null
+& icacls.exe $s1Outside /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+$s1Link = Join-Path $s1App 'Link'
+New-Item -ItemType Junction -Path $s1Link -Target $s1Outside | Out-Null
+$r = Test-InstallRights
+Assert-True ($r.Ok) "S1: a link below App is not followed (the file check refuses it) (got '$($r.Reason)')"
+[IO.Directory]::Delete($s1Link)
+Assert-True (Test-Path -LiteralPath $s1Outside) 'S1: removing the test link left its target in place'
+# Code and configuration folder without a common install folder: refused. Flat layout: the folder and the folders above it.
+$r = Test-InstallRights -Config $s1Outside
+Assert-True ((-not $r.Ok) -and (-not $r.Missing)) 'S1: code and configuration folder in different folders: refused'
+$r = Test-InstallRights -Code $s1App -Config $s1App
+Assert-True ($r.Ok) "S1: flat layout (code folder = configuration folder): protected (got '$($r.Reason)')"
+
+# The check of an instance before every start: event 4005 (Error, fixed text), also with Service_FileCheck=Audit in Config; the
+# rate limit of security events applies; a missing Config writes only the log.
+$s1Service = New-Object SelfX.SelfXService(('SelfX.S1Test.' + [guid]::NewGuid().ToString('N')), $logDirectory)
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($s1Service, [string]$s1App)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($s1Service, [string]$s1Config)
+[SelfX.SelfXService].GetField('installationStopForTest', $instanceFlags).SetValue($s1Service, [string]$s1Base)
+[SelfX.SelfXService].GetField('installationTrustedForTest', $instanceFlags).SetValue($s1Service, $testTrusted)
+$s1Events = [System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($s1Service, $s1Events)
+[SelfX.SelfXService].GetField('eventClockForTest', $instanceFlags).SetValue($s1Service, [Nullable[datetime]]$evNow)
+$s1Log = Join-Path $logDirectory 'SelfXService.log'
+function Get-S1LogLength { if (Test-Path -LiteralPath $s1Log) { return (Get-Content -LiteralPath $s1Log -Raw).Length } return 0 }
+function Get-S1LogSince([int]$Start) { $text = Get-Content -LiteralPath $s1Log -Raw; return $text.Substring([Math]::Min($Start, $text.Length)) }
+$ok = [bool]$checkRights.Invoke($s1Service, [object[]]@('SelfX_Test.ps1'))
+Assert-True ($ok -and $s1Events.Count -eq 0) 'S1: protected installation: the start goes on, no event'
+& icacls.exe $s1Config /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+$logStart = Get-S1LogLength
+$ok = [bool]$checkRights.Invoke($s1Service, [object[]]@('SelfX_Test.ps1'))
+$s1Entry = @($s1Events | Where-Object { [int]$_[0] -eq 4005 })
+$s1Text = if ($s1Entry.Count -eq 1) { [string]$s1Entry[0][2][0] } else { '' }
+Assert-True ((-not $ok) -and $s1Entry.Count -eq 1 -and [string]$s1Entry[0][1] -ceq 'Error') 'S1: Users can modify Config: nothing starts, one event 4005 of type Error (Service_FileCheck=Audit in Config does not change it)'
+Assert-True ($s1Text.Contains('can be changed by normal users') -and -not $s1Text.Contains('S-1-5-32-545') -and -not $s1Text.Contains($s1Base)) 'S1: the event has the fixed text, without SID and path'
+$s1LogText = Get-S1LogSince $logStart
+Assert-True ($s1LogText.Contains('The installation is not protected') -and $s1LogText.Contains('S-1-5-32-545') -and $s1LogText.Contains("'SelfX_Test.ps1' was not started")) 'S1: the SelfX log names the reason and the script'
+for ($i = 0; $i -lt 11; $i++) { [void]$checkRights.Invoke($s1Service, [object[]]@('SelfX_Test.ps1')) }
+Assert-True (@($s1Events | Where-Object { [int]$_[0] -eq 4005 }).Count -eq 10) 'S1: twelve refused starts write ten events 4005 (rate limit of security events)'
+& icacls.exe $s1Config /remove:g '*S-1-5-32-545' | Out-Null
+$s1Events.Clear()
+[SelfX.SelfXService].GetField('eventClockForTest', $instanceFlags).SetValue($s1Service, [Nullable[datetime]]$evNow.AddHours(1))
+[IO.Directory]::Move($s1Config, $s1ConfigAway)
+$logStart = Get-S1LogLength
+$refused = 0
+for ($i = 0; $i -lt 12; $i++) { if (-not [bool]$checkRights.Invoke($s1Service, [object[]]@('SelfX_Test.ps1'))) { $refused++ } }
+Assert-True ($refused -eq 12 -and $s1Events.Count -eq 0) "S1: Config missing (update): nothing starts and no security event (got $refused refused, $($s1Events.Count) events)"
+Assert-True ((Get-S1LogSince $logStart).Contains('The installation is incomplete')) 'S1: Config missing: the SelfX log says that the installation is incomplete'
+[IO.Directory]::Move($s1ConfigAway, $s1Config)
+$ok = [bool]$checkRights.Invoke($s1Service, [object[]]@('SelfX_Test.ps1'))
+Assert-True ($ok -and $s1Events.Count -eq 0) 'S1: Config back: the start goes on, no event'
+
+# Install.ps1 repairs such a device: Set-SelfXInstallFolderRights (taken out of Install.ps1) on a layout with a rule of Authenticated
+# Users on the install folder and a rule of Users on App; afterwards the check passes with only the identities of a device (SYSTEM,
+# Administrators, TrustedInstaller; the test account is not trusted any more and has no rule left).
+$installAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$null, [ref]$null)
+$rightsDefinition = $installAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Set-SelfXInstallFolderRights' }, $true)
+Assert-True ($null -ne $rightsDefinition) 'S1: Install.ps1 defines Set-SelfXInstallFolderRights'
+if ($rightsDefinition) {
+	. ([scriptblock]::Create($rightsDefinition.Extent.Text))
+	$s2Base = Join-Path $dataRoot 'S1Install'
+	$s2Install = Join-Path $s2Base 'SelfX'
+	New-Item -ItemType Directory -Path (Join-Path $s2Install 'App\Scripts_to_run'), (Join-Path $s2Install 'Config') -Force | Out-Null
+	Set-Content -LiteralPath (Join-Path $s2Install 'App\Scripts_to_run\SelfX_Test.ps1') -Value 'exit 0'
+	Set-Content -LiteralPath (Join-Path $s2Install 'Config\Tool_Config.xml') -Value '<GUI_Config />'
+	& icacls.exe $s2Install /grant '*S-1-5-11:(OI)(CI)M' | Out-Null
+	& icacls.exe (Join-Path $s2Install 'App') /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+	$arguments = [object[]]@([string](Join-Path $s2Install 'App'), [string](Join-Path $s2Install 'Config'), [string]$s2Base, $defaultTrusted, $false, $null)
+	Assert-True (-not [bool]$installMethod.Invoke($null, $arguments)) 'S1: before the installation the weakened layout is refused'
+	try {
+		Set-SelfXInstallFolderRights -InstallFolder $s2Install
+		$arguments = [object[]]@([string](Join-Path $s2Install 'App'), [string](Join-Path $s2Install 'Config'), [string]$s2Base, $defaultTrusted, $false, $null)
+		Assert-True ([bool]$installMethod.Invoke($null, $arguments)) "S1: after Set-SelfXInstallFolderRights of Install.ps1 the installation passes the check of the service (got '$($arguments[5])')"
+	}
+	finally {
+		# The test account gets full control back (owner), so the data folder can be removed; there is no link below it.
+		& icacls.exe $s2Base /grant "*$($currentSid):(OI)(CI)F" /T /C /Q | Out-Null
+	}
+}
 
 # --- APPRETRY: retry of one Intune app; the ID must be listed as not installed in the own reading of the IME cache -----------------
 # The IME cache of a test instance is a key of the current user (field win32AppsKeyForTest); nothing below HKLM is read or changed.
