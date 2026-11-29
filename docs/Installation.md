@@ -757,6 +757,17 @@ folders `App` and `Config` instead of `Sources`; build it with `tools\New-SelfXI
 | Scripts | `%ProgramData%\SelfX\Logs` (one file per script and day) | administrators, SYSTEM |
 | Window, status icon, user actions | `%ProgramData%\SelfX\Logs\Users\<SID>` | each user only their own folder |
 
+`SelfXService.log` has one entry per line, starting with date and time. Below the end line of an
+action follows the output of the script (standard output and errors, at most 20,000 characters),
+one indented line per output line. Every line is cleaned (control characters and Unicode line
+separators become `?`) and cut at 1,000 characters, so output cannot look like an entry of its own.
+Cut output ends with `[output cut at 20000 characters]`. Text from a request stays one line of at
+most 600 characters. The status data of a successful health run is not copied into the log. When a
+process started by a script keeps the output open after PowerShell has ended, the service waits at
+most 10 seconds, logs `Output of '<script>' is still open ...`, keeps the output read until then and
+reports the exit code of the script; the run slot is free again. One file of 5 MB holds about 240
+runs with the full 20,000 characters of output (fewer with non-ASCII text) and many more usual runs.
+
 Files older than `Log_Retention_Days` (default 90) are deleted automatically (see
 [Logs and retention](Configuration.md#logs-and-retention)).
 

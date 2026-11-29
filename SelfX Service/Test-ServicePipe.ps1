@@ -76,6 +76,10 @@
     3.1.0    2026-11-29  fubu2k               Measurement 2f: five settings files (Assist_Config.xml removed).
     3.1.0    2026-11-29  fubu2k               Rebuild of the Windows search with the shipped settings: refused on a terminal server (also for an
                                               administrator) and while other sessions cannot be ruled out; no argument; similar name refused.
+    3.1.0    2026-11-29  fubu2k               D1 and S2: script output in SelfXService.log line by line (all lines, the error at the end, injection
+                                              with line breaks, a time stamp, Unicode separators and control characters, cut output and long lines);
+                                              a process of the script that keeps the output open: the start path returns after OutputDrainTimeoutMs
+                                              with the exit code, the run slot is free (RUN, HEALTH, background check); HEALTH gives valid JSON.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1408,6 +1412,194 @@ foreach ($case in @(
 	Assert-True ($s1.Count -eq 1 -and [string]$s1[0][2][3] -ceq 'True') "Event log: 4010 marks an elevated caller ($($case[3]))"
 }
 Assert-True ($sourceText.Contains('if (health)') -and $sourceText.Contains('ReportHealthChanges(text)')) 'Event log: a health run reports rows that changed to Error, no action events'
+
+# --- D1: the output of a script is logged complete (up to MaxOutputLength) and line by line; S2: a process started by the script
+# that keeps the inherited output open does not hold the run slot after PowerShell has ended --------------------------------------
+# Every check reads only the part of SelfXService.log that the call wrote (the log is shared by the test instances).
+$runLog = Join-Path $logDirectory 'SelfXService.log'
+function Get-LogLength { if (Test-Path -LiteralPath $runLog) { return (Get-Item -LiteralPath $runLog).Length } return 0 }
+function Get-LogSince([long]$Offset) {
+	$bytes = [IO.File]::ReadAllBytes($runLog)
+	return [Text.Encoding]::UTF8.GetString($bytes, [int]$Offset, $bytes.Length - [int]$Offset)
+}
+# Lines of a log part; an entry line starts with the time stamp of Log(), every other line belongs to the entry above it.
+$stampPattern = '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  '
+# The comma keeps a single line as an array (a function would unroll it).
+function Get-EntryLines([string]$Text) { return , @($Text -split "`r`n" | Where-Object { $_ -ne '' }) }
+Set-EventConfig '<GUI_Config />'
+$outLimit = [int][SelfX.SelfXService].GetField('MaxOutputLength', $staticFlags).GetValue($null)
+$lineLimitField = [SelfX.SelfXService].GetField('MaxOutputLineLength', $staticFlags)
+$drainField = [SelfX.SelfXService].GetField('OutputDrainTimeoutMs', $staticFlags)
+Assert-True ($null -ne $lineLimitField) 'D1: the service has a named limit for one line of the script output (MaxOutputLineLength)'
+Assert-True ($null -ne $drainField) 'S2: the service has a named limit for the wait on the end of the output (OutputDrainTimeoutMs)'
+$lineLimit = if ($null -ne $lineLimitField) { [int]$lineLimitField.GetValue($null) } else { 0 }
+$drainMs = if ($null -ne $drainField) { [int]$drainField.GetValue($null) } else { 10000 }
+Assert-True ([int][SelfX.SelfXService].GetField('MaxLogMessageLength', $staticFlags).GetValue($null) -eq 600) 'D1: text from a request stays limited to 600 characters'
+Assert-True ($outLimit -eq 20000) 'D1: the limit of the collected output stays 20000 characters'
+
+# Multi-line output with the error of PowerShell at the end: every line is in the log, indented, the error included.
+$multi = @(1..40 | ForEach-Object { "Write-Output 'Output line {0:D2} of the test script with some more text to pass 600 characters'" -f $_ }) +
+	"Write-Error 'Final error of the test script: access to the test key was denied'" + 'exit 3'
+Set-Content -LiteralPath (Join-Path $evScripts 'Out_Multi.ps1') -Value $multi
+$offset = Get-LogLength
+$answer = Invoke-EventScript 'Out_Multi.ps1'
+$part = Get-LogSince $offset
+$lines = Get-EntryLines $part
+Assert-True ($answer -ceq 'DONE 3') "D1: the multi-line test script ends with DONE 3 (got '$answer')"
+$missing = @(1..40 | Where-Object { -not ($lines -contains ('    Output line {0:D2} of the test script with some more text to pass 600 characters' -f $_)) })
+Assert-True ($missing.Count -eq 0) "D1: all 40 lines of the output are in the log, each on its own indented line ($($missing.Count) missing)"
+Assert-True (@($lines | Where-Object { $_ -match '^    .*Final error of the test script: access to the test key was denied' }).Count -ge 1) 'D1: the error message of PowerShell at the end of the output is in the log'
+$endIndex = -1
+for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match ($stampPattern + "End 'Out_Multi\.ps1'")) { $endIndex = $i } }
+Assert-True ($endIndex -ge 0) 'D1: the end line of the run is in the log'
+Assert-True ($endIndex -ge 0 -and @($lines[($endIndex + 1)..($lines.Count - 1)] | Where-Object { $_ -notmatch '^    ' }).Count -eq 0) 'D1: every line after the end line is indented (part of the entry)'
+Assert-True (-not ($part -match '\?Output line')) 'D1: line breaks of the output do not become ? any more'
+
+# Injection: output with an embedded line break, a time stamp of the log, Unicode separators and control characters makes no
+# line that looks like an own entry; the characters become ?.
+$fake = "2026-11-29 10:00:00  Start 'SelfX_Device_Restart.ps1' requested by NT AUTHORITY\SYSTEM (timeout 900 s)."
+$inject = @(
+	('Write-Output "first`r{0}"' -f $fake),
+	('Write-Output "second`n{0}"' -f $fake),
+	('[Console]::Out.Write("third{0}{1}`r`n")' -f '$([char]0x2028)', $fake),
+	('[Console]::Out.Write("fourth{0}{1}`r`n")' -f '$([char]0x2029)', $fake),
+	('[Console]::Out.Write("fifth{0}{1}`r`n")' -f '$([char]0x85)', $fake),
+	'[Console]::Out.Write("esc$([char]0x1b)[31mred`tTab$([char]0)nul`r`n")',
+	'exit 0')
+Set-Content -LiteralPath (Join-Path $evScripts 'Out_Inject.ps1') -Value $inject
+$offset = Get-LogLength
+$answer = Invoke-EventScript 'Out_Inject.ps1'
+$part = Get-LogSince $offset
+$lines = Get-EntryLines $part
+# Entry lines of the service itself: start, end and (test instances have no job object) the job warning.
+$stamped = @($lines | Where-Object { $_ -match $stampPattern })
+$foreign = @($stamped | Where-Object { $_ -notmatch "  (Start|End) 'Out_Inject\.ps1' requested by TEST\\user|  Warning: 'Out_Inject\.ps1' is not in the job object" })
+Assert-True ($answer -ceq 'DONE 0') "D1: the injection test script ends with DONE 0 (got '$answer')"
+Assert-True ($foreign.Count -eq 0 -and @($stamped | Where-Object { $_ -match "  End 'Out_Inject\.ps1'" }).Count -eq 1) "D1: output with line breaks and a time stamp makes no line of its own ($($foreign -join ' | '))"
+Assert-True (@($lines | Where-Object { $_ -match "^    2026-11-29 10:00:00  Start 'SelfX_Device_Restart" }).Count -ge 1) 'D1: a time stamp from the output stays an indented line of the entry'
+Assert-True (@($lines | Where-Object { $_ -match "^    third\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fourth\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fifth\?2026-11-29" }).Count -eq 1) 'D1: U+2028, U+2029 and U+0085 in the output become ? (no new line)'
+Assert-True (@($lines | Where-Object { $_ -ceq '    esc?[31mred?Tab?nul' }).Count -eq 1) 'D1: escape, tab and NUL in the output become ?'
+Assert-True (-not ($part -match "[\u2028\u2029\u0085\u001b\t\u0000]")) 'D1: no control character or Unicode separator of the output reaches the log'
+
+# Output above the limits: the collected output stays at MaxOutputLength and is marked as cut; a long line is cut at
+# MaxOutputLineLength and marked.
+$big = @('$row = "R" * 99', 'for ($i = 0; $i -lt 400; $i++) { Write-Output $row }', 'exit 0')
+Set-Content -LiteralPath (Join-Path $evScripts 'Out_Big.ps1') -Value $big
+$offset = Get-LogLength
+$answer = Invoke-EventScript 'Out_Big.ps1'
+$part = Get-LogSince $offset
+$lines = Get-EntryLines $part
+$rows = @($lines | Where-Object { $_ -ceq ('    ' + ('R' * 99)) })
+Assert-True ($answer -ceq 'DONE 0') "D1: the test script with too much output ends with DONE 0 (got '$answer')"
+Assert-True ($rows.Count -gt 150 -and ($rows.Count * 101) -le $outLimit) "D1: output above $outLimit characters is cut at the limit ($($rows.Count) of 400 lines logged)"
+Assert-True (@($lines | Where-Object { $_ -match "^    \[output cut at $outLimit characters\]$" }).Count -eq 1) 'D1: cut output is marked as cut in the log'
+$long = @(('Write-Output ("L" * {0})' -f ($lineLimit + 500)), 'exit 0')
+Set-Content -LiteralPath (Join-Path $evScripts 'Out_Long.ps1') -Value $long
+$offset = Get-LogLength
+[void](Invoke-EventScript 'Out_Long.ps1')
+$lines = Get-EntryLines (Get-LogSince $offset)
+Assert-True ($lineLimit -gt 0 -and @($lines | Where-Object { $_ -ceq ('    ' + ('L' * $lineLimit) + '...') }).Count -eq 1) "D1: a line longer than MaxOutputLineLength ($lineLimit) is cut and marked with ..."
+$offset = Get-LogLength
+[void](Invoke-EventScript 'Ev_Ok.ps1')
+$lines = Get-EntryLines (Get-LogSince $offset)
+Assert-True (@($lines | Where-Object { $_ -notmatch $stampPattern }).Count -eq 0 -and @($lines | Where-Object { $_ -match "End 'Ev_Ok\.ps1'" }).Count -eq 1) 'D1: a script without output writes only its start and end line'
+# Text from a request stays one cleaned line of at most 600 characters.
+$logMethod = [SelfX.SelfXService].GetMethod('Log', $instanceFlags)
+$offset = Get-LogLength
+[void]$logMethod.Invoke($evService, [object[]]@("Request text`r`n2026-11-29 10:00:00  injected " + ('Q' * 1000)))
+$lines = Get-EntryLines (Get-LogSince $offset)
+$logLine = if ($lines.Count -gt 0) { [string]$lines[0] } else { '' }
+Assert-True ($lines.Count -eq 1 -and $logLine -match ($stampPattern + 'Request text\?\?2026-11-29 10:00:00  injected Q+\.\.\.$') -and ($logLine.Length - 21) -eq 603) "D1: Log() keeps text from a request on one line, cleaned and cut at 600 characters ($($lines.Count) lines, length $($logLine.Length), start '$($logLine.Substring(0, [Math]::Min(60, $logLine.Length)))')"
+
+# S2: the script starts a process that inherits the redirected output and lives longer than PowerShell (cmd.exe waits on ping and
+# writes nothing). PowerShell ends with 4; the service waits at most OutputDrainTimeoutMs for the end of the output, then uses what it
+# has, logs it and frees the slot. The result is the exit code (no TIMEOUT); the process is not ended by the service (finding S3).
+$holdPidFile = Join-Path $evScripts 'hold.pid'
+$hold = @(
+	'$info = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $env:SystemRoot "System32\cmd.exe"), "/d /c ping.exe -n 46 127.0.0.1 >nul")',
+	'$info.UseShellExecute = $false',
+	'$info.CreateNoWindow = $true',
+	'$child = [System.Diagnostics.Process]::Start($info)',
+	('Set-Content -LiteralPath ''{0}'' -Value $child.Id' -f $holdPidFile),
+	'Write-Output "Output before the end of the script"',
+	'exit 4')
+Set-Content -LiteralPath (Join-Path $evScripts 'Out_Hold.ps1') -Value $hold
+$holdHealth = @(
+	'param([switch]$Collect, [string]$OnlyId, [string]$CacheFile)',
+	'$info = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $env:SystemRoot "System32\cmd.exe"), "/d /c ping.exe -n 46 127.0.0.1 >nul")',
+	'$info.UseShellExecute = $false',
+	'$info.CreateNoWindow = $true',
+	'$child = [System.Diagnostics.Process]::Start($info)',
+	('Set-Content -LiteralPath ''{0}'' -Value $child.Id' -f $holdPidFile),
+	'Write-Output ''[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"test"}]''',
+	'exit 0')
+Set-Content -LiteralPath (Join-Path $evScripts 'Out_HoldHealth.ps1') -Value $holdHealth
+function Stop-HoldProcess {
+	if (Test-Path -LiteralPath $holdPidFile) {
+		$holdId = [int](Get-Content -LiteralPath $holdPidFile -Raw).Trim()
+		& (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $holdId /T /F 2>&1 | Out-Null
+		Remove-Item -LiteralPath $holdPidFile -Force -ErrorAction SilentlyContinue
+	}
+}
+$runLock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($evService)
+$limitMs = $drainMs + 15000
+try {
+	# RUN: the slot is taken as ProcessRequest takes it (runLock), the start path runs, the slot is released as there.
+	Clear-TestEvents
+	$offset = Get-LogLength
+	Assert-True ($runLock.Wait(0)) 'S2: the run slot of the test instance is free before the run'
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	try { $answer = Invoke-EventScript 'Out_Hold.ps1' } finally { [void]$runLock.Release() }
+	$watch.Stop()
+	$part = Get-LogSince $offset
+	Assert-True ($watch.ElapsedMilliseconds -lt $limitMs) "S2: the start path returns although a process of the script keeps the output open ($([int]$watch.Elapsed.TotalSeconds) s, limit $([int]($limitMs / 1000)) s)"
+	Assert-True ($watch.ElapsedMilliseconds -ge ($drainMs - 1000)) "S2: the service waits up to OutputDrainTimeoutMs for the rest of the output ($([int]$watch.Elapsed.TotalSeconds) s)"
+	Assert-True ($answer -ceq 'DONE 4') "S2: the result is the exit code of the script, not TIMEOUT (got '$answer')"
+	Assert-True ($part -match "Output of 'Out_Hold\.ps1' is still open") 'S2: the stop of the reading is logged'
+	Assert-True (@(Get-EntryLines $part | Where-Object { $_ -ceq '    Output before the end of the script' }).Count -eq 1) 'S2: the output collected until then is logged'
+	$failed = @(Get-TestEvents 4012)
+	Assert-True ($failed.Count -eq 1 -and [string]$failed[0][2][2] -ceq 'ExitCode' -and [string]$failed[0][2][3] -ceq '4') 'S2: event 4012 has the exit code of the script'
+	$holdAlive = $false
+	if (Test-Path -LiteralPath $holdPidFile) { $holdAlive = $null -ne (Get-Process -Id ([int](Get-Content -LiteralPath $holdPidFile -Raw).Trim()) -ErrorAction SilentlyContinue) }
+	Assert-True $holdAlive 'S2: the process started by the script is not ended by the service (finding S3, not this change)'
+	Assert-True ($runLock.Wait(0)) 'S2: the run slot is free after the run (the next RUN does not get BUSY)'
+	try { $answer = Invoke-EventScript 'Ev_Ok.ps1' } finally { [void]$runLock.Release() }
+	Assert-True ($answer -ceq 'DONE 0') "S2: the next action runs while the process of the first one still lives (got '$answer')"
+	Stop-HoldProcess
+
+	# HEALTH: the JSON of the script stays a valid HEALTH answer.
+	$offset = Get-LogLength
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', $null, $false, $false, $null))
+	$watch.Stop()
+	Assert-True ($watch.ElapsedMilliseconds -lt $limitMs) "S2: a health run returns although a process of the script keeps the output open ($([int]$watch.Elapsed.TotalSeconds) s)"
+	$json = $null
+	if ($answer -like 'HEALTH *') { try { $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($answer.Substring(7))) | ConvertFrom-Json } catch { $json = $null } }
+	Assert-True ($null -ne $json -and [string]@($json)[0].Id -ceq 'Disk') "S2: HEALTH still gives valid JSON (got '$($answer.Substring(0, [Math]::Min(40, $answer.Length)))')"
+	Assert-True ((Get-LogSince $offset) -match "Output of 'HealthStatus\.ps1' is still open") 'S2: the stop of the reading is logged for a health run'
+	Stop-HoldProcess
+
+	# Background check: the same wait, the summary line stays.
+	$offset = Get-LogLength
+	$watch = [Diagnostics.Stopwatch]::StartNew()
+	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'Background', $true, '', $null, $true, $false, $null))
+	$watch.Stop()
+	$part = Get-LogSince $offset
+	Assert-True ($watch.ElapsedMilliseconds -lt $limitMs -and $answer -ceq 'DONE 0') "S2: a background check returns with its result although the output stays open ($([int]$watch.Elapsed.TotalSeconds) s, got '$answer')"
+	Assert-True ($part -match "Output of 'HealthStatus\.ps1' is still open" -and $part -match 'Background health check: DONE 0') 'S2: the background check logs the stop of the reading and its summary'
+	Assert-True ([int][SelfX.SelfXService].GetField('backgroundProcessId', $instanceFlags).GetValue($evService) -eq 0) 'S2: the background process ID is reset after the run'
+	Stop-HoldProcess
+}
+finally { Stop-HoldProcess }
+
+# HEALTH without a held output: valid JSON, and the JSON of a successful health run is not copied into the log.
+Set-Content -LiteralPath (Join-Path $evScripts 'Out_Health.ps1') -Value @('param([switch]$Collect, [string]$OnlyId, [string]$CacheFile)', 'Write-Output ''[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"C:\\Users\\someone"}]''', 'exit 0')
+$offset = Get-LogLength
+$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_Health.ps1'), 'HealthStatus.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', $null, $false, $false, $null))
+$json = $null
+if ($answer -like 'HEALTH *') { try { $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($answer.Substring(7))) | ConvertFrom-Json } catch { $json = $null } }
+Assert-True ($null -ne $json -and [string]@($json)[0].Status -ceq 'OK') 'HEALTH: a health run answers with valid JSON'
+Assert-True (-not ((Get-LogSince $offset) -match 'someone')) 'HEALTH: the JSON of a successful health run is not copied into the service log'
 
 # Health rows: only a change to Error, Detail is never read; invalid JSON and the placeholder Collection change nothing.
 $state = [System.Collections.Generic.Dictionary[string, string]]::new()
