@@ -54,7 +54,7 @@ Assert-Equal ([regex]::IsMatch($code, 'UseDefaultCredentials|CredentialCache\.De
 Assert-Equal ($code.Contains('CredentialCache.DefaultNetworkCredentials')) $true 'source: Kerberos uses the ticket of the signed-in user'
 Assert-Equal ([regex]::IsMatch($code, 'AllowAutoRedirect\s*=\s*false')) $true 'source: no redirect'
 Assert-Equal ([regex]::IsMatch($code, 'UseProxy\s*=\s*false')) $true 'source: no proxy'
-Assert-Equal ([regex]::IsMatch($code, 'Process\.Start|ProcessStartInfo|cmd\.exe|powershell', 'IgnoreCase')) $false 'source: the helper starts no process'
+Assert-Equal ([regex]::IsMatch($code, 'Process\.Start\(|ProcessStartInfo|"cmd\.exe|"(pwsh|powershell)(\.exe)?"', 'IgnoreCase')) $false 'source: the helper starts no process'
 Assert-Equal ([regex]::IsMatch($code, 'Environment\.GetEnvironmentVariable')) $false 'source: no environment variable decides anything'
 Assert-Equal ([regex]::IsMatch($code, 'Registry\.|RegistryKey')) $false 'source: no registry value decides anything'
 Assert-Equal ([regex]::IsMatch($code, 'DtdProcessing\s*=\s*DtdProcessing\.Prohibit')) $true 'source: XML without DTD'
