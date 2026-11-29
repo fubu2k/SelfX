@@ -53,8 +53,8 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c): MCP client, configuration check, network rules, Kerberos,
                                               answer check, follow-up questions, throttle, event log; EntraId follows in 28c-2.
-    3.1.0    2026-11-29  fubu2k               DLL search limited to the program folder and System32 (SetDefaultDllDirectories) as the first step,
-                                              before any library is loaded; no startup hooks.
+    3.1.0    2026-11-29  fubu2k               DLL search limited to the program folder and System32 (SetDefaultDllDirectories) as the first step of
+                                              Main, before the program loads any library itself; no startup hooks.
 */
 #nullable enable
 using System;
@@ -2255,7 +2255,8 @@ namespace SelfX.Assist
 
         static int Main(string[] args)
         {
-            // First step, before any other library is loaded: DLLs by name only from the program folder and System32.
+            // First step, before the program loads any library itself: DLLs by name only from the program folder and System32.
+            // (The runtime and the imports of the host are loaded before Main; they come from System32 and the admin-only program folder.)
             if (!AssistDllSearch.Restrict()) return (int)AssistExit.Unavailable;
             AssistEnvironment environment = new AssistEnvironment
             {

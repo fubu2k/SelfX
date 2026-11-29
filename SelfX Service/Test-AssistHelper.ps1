@@ -21,7 +21,8 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c).
     3.1.0    2026-11-29  fubu2k               The program file cannot be changed while the helper runs and is released after it ended; variables of the
-                                              .NET runtime are removed from the environment of the helper (any case), others are kept.
+                                              .NET runtime are removed from the environment of the helper (any case), DOTNET_EnableDiagnostics=0
+                                              is set, others are kept; the stand-in runs with the cleaned environment.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -70,6 +71,7 @@ function Start-SelfXAssistProcess {
 			FileName = $StartInfo.FileName; Arguments = @($StartInfo.ArgumentList); UseShellExecute = $StartInfo.UseShellExecute
 			CreateNoWindow = $StartInfo.CreateNoWindow; WorkingDirectory = $StartInfo.WorkingDirectory; RawArguments = $StartInfo.Arguments
 			ProgramReplaceable = (Test-Replaceable $exe); EnvironmentNames = @($StartInfo.Environment.Keys)
+			EnableDiagnostics = $StartInfo.Environment['DOTNET_EnableDiagnostics']
 		})
 	$b = $script:behaviour
 	$outFile = Join-Path $root 'answer.txt'
@@ -81,6 +83,8 @@ function Start-SelfXAssistProcess {
 		"`$o = [Console]::OpenStandardOutput(); `$bytes = [IO.File]::ReadAllBytes('$outFile'); `$o.Write(`$bytes, 0, `$bytes.Length); `$o.Flush(); exit $($b.Exit)"
 	$info = [System.Diagnostics.ProcessStartInfo]::new($pwsh)
 	foreach ($a in @('-NoProfile', '-NonInteractive', '-Command', $script)) { $info.ArgumentList.Add($a) }
+	# The stand-in gets the same (cleaned) environment as the real start would.
+	$info.Environment.Clear(); foreach ($key in @($StartInfo.Environment.Keys)) { $info.Environment[$key] = $StartInfo.Environment[$key] }
 	$info.UseShellExecute = $false; $info.CreateNoWindow = $true
 	$info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
 	$info.StandardOutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -135,14 +139,18 @@ try {
 	# --- environment: no variables of the .NET runtime -----------------------------------------------------------------------
 	$runtimeVariables = @('DOTNET_STARTUP_HOOKS', 'dotnet_gcName', 'COMPlus_GCName', 'CORECLR_ENABLE_PROFILING', 'CORECLR_PROFILER_PATH_64')
 	try {
-		foreach ($name in $runtimeVariables) { [Environment]::SetEnvironmentVariable($name, 'C:\Users\Public\x.dll', 'Process') }
+		# A path in the own temporary folder that does not exist (never a folder that other users can write).
+		$noFile = Join-Path $root 'missing-hook.dll'
+		foreach ($name in $runtimeVariables) { [Environment]::SetEnvironmentVariable($name, $noFile, 'Process') }
 		[Environment]::SetEnvironmentVariable('SELFX_TEST_KEEP', '1', 'Process')
 		Reset-Install
-		$null = Invoke-SelfXAssistHelper -Verb schema -PayloadJson '{}' -InstallFolder $app -TimeoutSeconds 30
+		$envResult = Invoke-SelfXAssistHelper -Verb schema -PayloadJson '{}' -InstallFolder $app -TimeoutSeconds 30
+		Assert-Equal $envResult.ExitCode 0 'environment: the stand-in with the cleaned environment runs (no hook of the test is loaded)'
 		$names = @($script:started[-1].EnvironmentNames)
-		Assert-Equal (@($names | Where-Object { $_ -match '^(DOTNET_|COMPlus_|CORECLR_)' }).Count) 0 'environment: no DOTNET_, COMPlus_ or CORECLR_ variable reaches the helper (any case)'
+		Assert-Equal ((@($names | Where-Object { $_ -match '^(DOTNET_|COMPlus_|CORECLR_)' }) | Sort-Object) -join ',') 'DOTNET_EnableDiagnostics' 'environment: no DOTNET_, COMPlus_ or CORECLR_ variable of the window reaches the helper (any case), only DOTNET_EnableDiagnostics'
+		Assert-Equal $script:started[-1].EnableDiagnostics '0' 'environment: diagnostics of the runtime are switched off for the helper'
 		Assert-Equal ($names -contains 'SELFX_TEST_KEEP') $true 'environment: other variables of the window are kept'
-		Assert-Equal ([Environment]::GetEnvironmentVariable('DOTNET_STARTUP_HOOKS', 'Process')) 'C:\Users\Public\x.dll' 'environment: the environment of the window itself is not changed'
+		Assert-Equal ([Environment]::GetEnvironmentVariable('DOTNET_STARTUP_HOOKS', 'Process')) $noFile 'environment: the environment of the window itself is not changed'
 	}
 	finally {
 		foreach ($name in $runtimeVariables + 'SELFX_TEST_KEEP') { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }

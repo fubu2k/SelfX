@@ -977,7 +977,8 @@ way of signing in come from `Config\Assist_Config.xml`, which the program reads 
 `Get-SelfXAssistPolicy`. Before the start the window checks the SHA256 of the program against `SelfX.Code.json` and keeps the
 file open with read sharing until the program has ended, so it cannot be replaced in between. The window removes the variables of
 the .NET runtime (`DOTNET_*`, `COMPlus_*`, `CORECLR_*`) from the environment of the program: they are read before the program starts
-and could load a startup hook, a profiler or another library into it. The program accepts no startup hooks and, as its first step,
+and could load a startup hook, a profiler or another library into it; `DOTNET_EnableDiagnostics=0` is set instead, so no debugger,
+profiler or diagnostic port can be attached later. The program accepts no startup hooks and, as its first step,
 limits the search for DLLs to its own folder and `System32`; a library of the same name in the working folder or in a folder of
 `PATH` is not loaded.
 

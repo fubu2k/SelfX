@@ -14,7 +14,8 @@
     SelfXNative.ps1): a changed, missing or additional file, a link or an invalid list means nothing is started. The checked file
     stays open (read sharing only) until the helper has ended, so it cannot be replaced in between or while the helper runs.
     Variables of the .NET runtime (DOTNET_*, COMPlus_*, CORECLR_*) are removed from the environment of the helper: they are read
-    before Main and could load a startup hook, a profiler or another GC library into it.
+    before Main and could load a startup hook, a profiler or another GC library into it. DOTNET_EnableDiagnostics=0 is set instead:
+    no debugger, profiler or diagnostic port can be attached to the helper later.
 
     Limits: payload at most 16 KB (UTF-8, stdin), answer at most 32 KB (stdout), time limit 10 to 300 seconds (the process and its
     children are ended when it is reached). Exit codes of the helper: docs\Configuration.md, section "On-premises AI interface".
@@ -31,7 +32,8 @@
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c): Invoke-SelfXAssistHelper with the check of the program file.
     3.1.0    2026-11-29  fubu2k               Writing the input counts into the time limit (a helper that does not read is ended).
     3.1.0    2026-11-29  fubu2k               The checked file stays open until the helper has ended (not only during the start); variables of the
-                                              .NET runtime (DOTNET_*, COMPlus_*, CORECLR_*) are removed from the environment of the helper.
+                                              .NET runtime (DOTNET_*, COMPlus_*, CORECLR_*) are removed from the environment of the helper;
+                                              DOTNET_EnableDiagnostics=0 (no debugger, profiler or diagnostic port).
 #>
 
 $Script:SelfXAssistMaxInputBytes = 16384
@@ -143,6 +145,8 @@ function Invoke-SelfXAssistHelper {
 		foreach ($name in @($startInfo.Environment.Keys)) {
 			if ($name -match $Script:SelfXAssistRuntimeVariablePattern) { [void]$startInfo.Environment.Remove($name) }
 		}
+		# No debugger, profiler or diagnostic port of the runtime (the process will hold the answers and later a sign-in token).
+		$startInfo.Environment['DOTNET_EnableDiagnostics'] = '0'
 		# Only the fixed verb and, after a click, the switch with the handle as an invariant number: no text of the user.
 		$startInfo.ArgumentList.Add($Verb)
 		if ($ParentWindow -gt 0) {
