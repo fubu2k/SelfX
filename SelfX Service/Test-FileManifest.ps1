@@ -44,6 +44,8 @@
     3.1.0    2026-11-28  fubu2k               Library Disturb/SelfXDisturb.dll (Bin\Disturb): code list, check, extra, changed and missing file.
     3.1.0    2026-11-28  fubu2k               Library Native/SelfXNative.dll (Bin\Native): code list, check, extra, changed and missing file.
     3.1.0    2026-11-29  fubu2k               Program Assist/SelfX.Assist.exe (Bin\Assist): code list, check, extra, changed and missing file.
+    3.1.0    2026-11-29  fubu2k               Refusals by the parameter binding are recognised by the exception type, not by the English text (the
+                                              tests also pass on Windows in other languages).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -52,10 +54,15 @@ function Assert-Equal($Actual, $Expected, $Message) {
 	$script:checks++
 	if ("$Actual" -ne "$Expected") { $script:errors.Add("$Message (expected '$Expected', found '$Actual')") }
 }
-function Assert-Throws([scriptblock]$Action, [string]$Pattern, [string]$Message) {
+# -OrBinding: a refusal by the parameter binding of PowerShell ([ValidateNotNullOrEmpty()], [ValidateSet()], ...) counts as well. It is
+# recognised by the type of the exception, not by its text, because PowerShell writes that text in the language of Windows.
+function Assert-Throws([scriptblock]$Action, [string]$Pattern, [string]$Message, [switch]$OrBinding) {
 	$script:checks++
 	try { & $Action | Out-Null; $script:errors.Add("$Message (no error)") }
-	catch { if ($_.Exception.Message -notmatch $Pattern) { $script:errors.Add("$Message (wrong error: $($_.Exception.Message))") } }
+	catch {
+		if ($OrBinding -and ($_.Exception -is [System.Management.Automation.ParameterBindingException])) { return }
+		if ($_.Exception.Message -notmatch $Pattern) { $script:errors.Add("$Message (wrong error: $($_.Exception.Message))") }
+	}
 }
 
 # Load only the two functions, never the rest of the scripts.
@@ -329,7 +336,7 @@ try {
 	Assert-Equal ($legacyA.ConfigDigest -ne $legacyB.ConfigDigest) $true 'legacy Tool_Version: the element is only a changed configuration file (the configuration digest)'
 	# The generators refuse a version or revision that is not allowed (fail closed).
 	foreach ($bad in '', ' ', '3.0.2 beta', '..\x', '3.0.2;calc', ('1' * 31), "3.0.2`n3.0.3") {
-		Assert-Throws { New-SelfXCodeManifest -Stage $versionStage -Version $bad } 'Invalid version|Cannot bind' "generator: the version '$($bad -replace '\s', '_')' is refused"
+		Assert-Throws { New-SelfXCodeManifest -Stage $versionStage -Version $bad } 'Invalid version' "generator: the version '$($bad -replace '\s', '_')' is refused" -OrBinding
 	}
 	foreach ($bad in 'now', '2026-11-27', '2026-11-27 10:00:00', '2026-11-27T10:00:00+01:00', "2026-11-27T10:00:00Z`n", '2026-11-27T10:00:00Z;x') {
 		Assert-Throws { New-SelfXConfigManifest -Stage $versionStage -ConfigRevision $bad } 'Invalid ConfigRevision' "generator: the ConfigRevision '$($bad -replace '\s', '_')' is refused"

@@ -34,6 +34,8 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version.
     3.1.0    2026-11-27  fubu2k               Text overrides: Texts\<culture>.xml is a configuration file (the texts themselves: Test-TextOverrides.ps1).
+    3.1.0    2026-11-29  fubu2k               Refusals by the parameter binding are recognised by the exception type, not by the English text (the
+                                              tests also pass on Windows in other languages).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -43,10 +45,15 @@ function Assert-Equal($Actual, $Expected, $Message) {
 	if ($env:SELFX_TEST_TRACE) { [Console]::Out.WriteLine("ok: $Message") }
 	if ("$Actual" -ne "$Expected") { $script:errors.Add("$Message (expected '$Expected', found '$Actual')") }
 }
-function Assert-Throws([scriptblock]$Action, [string]$Pattern, [string]$Message) {
+# -OrBinding: a refusal by the parameter binding of PowerShell ([ValidateNotNullOrEmpty()], [ValidateSet()], ...) counts as well. It is
+# recognised by the type of the exception, not by its text, because PowerShell writes that text in the language of Windows.
+function Assert-Throws([scriptblock]$Action, [string]$Pattern, [string]$Message, [switch]$OrBinding) {
 	$script:checks++
 	try { & $Action | Out-Null; $script:errors.Add("$Message (no error)") }
-	catch { if ($_.Exception.Message -notmatch $Pattern) { $script:errors.Add("$Message (wrong error: $($_.Exception.Message))") } }
+	catch {
+		if ($OrBinding -and ($_.Exception -is [System.Management.Automation.ParameterBindingException])) { return }
+		if ($_.Exception.Message -notmatch $Pattern) { $script:errors.Add("$Message (wrong error: $($_.Exception.Message))") }
+	}
 }
 
 $sources = Join-Path $PSScriptRoot 'Sources'
@@ -100,7 +107,7 @@ try {
 		'Self_X.ps1', 'SelfXService.exe', 'Uninstall.ps1', 'Scripts_to_run\sub\Own.ps1', 'Scripts_to_run\Own.exe', 'Languages\x.ps1', 'Languages\toolong-language-name.xml',
 		'tool_config.xml ', 'Branding\', 'Branding', '', ' ', 'Tool_Config.xml|x', 'Branding\<x>.png', "Branding\x`n.png", 'Branding\*.png')
 	foreach ($bad in $badNames) {
-		Assert-Throws { Get-SelfXConfigPath -Name $bad -CodeRoot $app } 'is not a configuration file|outside the configuration folder|Cannot bind|empty' "config path: '$($bad -replace '\s', '_')' is refused"
+		Assert-Throws { Get-SelfXConfigPath -Name $bad -CodeRoot $app } 'is not a configuration file|outside the configuration folder' "config path: '$($bad -replace '\s', '_')' is refused" -OrBinding
 	}
 	# The rule equals the placement rule of the configuration list of the package tools (for names with '/').
 	foreach ($name in @($script:SelfXCodeFileNames) + $script:SelfXConfigFileNames + @('Branding/x.png', 'Branding/', 'Scripts_to_run/Own.ps1', 'Scripts_to_run/Own.exe', 'Scripts_to_run/a/b.ps1', 'HealthChecks/Own-Check.ps1', 'Languages/it.xml', 'Languages/it-CH.xml', 'Languages/x.ps1', 'Texts/de.xml', 'Texts/de-CH.xml', 'Texts/x.ps1', 'Texts/sub/de.xml', 'Texts/', 'WinRT/A.dll', 'Evil.ps1', '../x', 'a/../b')) {
@@ -135,11 +142,11 @@ try {
 	Assert-Equal (Test-SelfXConfigListed -Name 'Scripts_to_run/Own_Action.ps1' -CodeRoot $app) $true 'listed: a listed file with its SHA256 is listed'
 	Assert-Equal (Test-SelfXConfigListed -Name 'scripts_to_run/own_action.ps1' -CodeRoot $app) $false 'listed: the name in the list is compared exactly'
 	Remove-Item -LiteralPath (Join-Path $config 'Scripts_to_run\Unlisted.ps1')
-	Assert-Throws { Resolve-SelfXScriptPath -Folder 'Scripts_to_run' -FileName '' -CodeRoot $app } 'empty string' 'script: an empty name is refused'
+	Assert-Throws { Resolve-SelfXScriptPath -Folder 'Scripts_to_run' -FileName '' -CodeRoot $app } '(?!)' 'script: an empty name is refused' -OrBinding
 	foreach ($bad in '..\Own_Action.ps1', '..\..\App\Scripts_to_run\SelfX_Project.ps1', 'Scripts_to_run\Own_Action.ps1', 'C:\Windows\x.ps1', 'Own_Action.ps1:x', 'Own_Action', 'Own Action.ps1', ' ', '.ps1x') {
 		Assert-Equal ($null -eq (Resolve-SelfXScriptPath -Folder 'Scripts_to_run' -FileName $bad -CodeRoot $app)) $true "script: the name '$bad' is refused"
 	}
-	Assert-Throws { Resolve-SelfXScriptPath -Folder 'Branding' -FileName 'Own_Action.ps1' -CodeRoot $app } 'Cannot validate|does not belong to the set' 'script: only Scripts_to_run and HealthChecks'
+	Assert-Throws { Resolve-SelfXScriptPath -Folder 'Branding' -FileName 'Own_Action.ps1' -CodeRoot $app } '(?!)' 'script: only Scripts_to_run and HealthChecks' -OrBinding
 	Assert-Equal ($null -eq (Resolve-SelfXScriptPath -Folder 'Scripts_to_run' -FileName 'Own_Action.ps1' -CodeRoot (Join-Path $root 'Flat'))) $true 'script: the flat layout never looks into another folder'
 	# The list: missing, broken, unknown format, a wrong hash text.
 	$listPath = Join-Path $config 'SelfX.Config.json'
