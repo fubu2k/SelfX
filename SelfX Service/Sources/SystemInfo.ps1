@@ -44,6 +44,8 @@
                                               user (texts AppError_<code>, Add-SelfXAppErrorText); unknown codes stay as they are
     3.1.0    2026-11-28  fubu2k               Row "Company apps": a download stalled for a long time gets a short note (AppStalled_Note); the apps for the
                                               retry of one app (Apps: ID, name, problem) are passed on to the window
+    3.1.0    2026-11-29  fubu2k               Row SearchIndex (Windows search): text in the language of the user from Reason (Health_SearchIndex_*);
+                                              FixBlocked and FixBlockedUntil are passed on to the window
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.

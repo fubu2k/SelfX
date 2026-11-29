@@ -9,7 +9,10 @@
 
     GetCatalogState     CSearchManager -> ISearchManager::GetCatalog("SystemIndex") -> ISearchCatalogManager::GetCatalogStatus,
                         NumberOfItems and NumberOfItemsToIndex. Returns a SearchCatalogState with the HRESULT of the first call that
-                        failed (0 = S_OK). Never throws.
+                        failed (0 = S_OK). Never throws. The calls go to the Search service in another process and have no timeout
+                        of their own; they run on a worker thread, and after ReadTimeoutMs (15 s) the result is ERROR_TIMEOUT, so a
+                        hung indexer cannot hold up the other rows of the health collection. While a timed-out read is still
+                        running, the next call returns ERROR_TIMEOUT at once and starts no second thread.
     VerifySlotLayout    Checks the declared COM interfaces against the vtable order of searchapi.h (see below). Returns the
                         differences; an empty array = in order.
     CheckInterfaceSlots The check itself, for one interface and a list of names; public so that a test can show that a shifted
@@ -48,12 +51,15 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (row "Windows search": state of the catalog, read only).
+    3.1.0    2026-11-29  fubu2k               COM read on a worker thread with a timeout of 15 s (ERROR_TIMEOUT); no second
+                                              thread while a timed-out read is still running.
 */
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Threading;
 
 namespace SelfX
 {
@@ -84,6 +90,12 @@ namespace SelfX
         private const string CatalogName = "SystemIndex";
         // E_FAIL; also used when the slot check fails (no COM call is made then).
         private const int EFail = unchecked((int)0x80004005);
+        // HRESULT_FROM_WIN32(ERROR_TIMEOUT): the Search service did not answer within ReadTimeoutMs.
+        private const int ETimeout = unchecked((int)0x800705B4);
+        // Longest wait for one read. The health collection as a whole has 240 s; one row must not use them up.
+        private const int ReadTimeoutMs = 15000;
+        // 1 while a read thread runs (also after its timeout). A hung call cannot be cancelled; it must not be joined by more.
+        private static int readRunning;
         // CSearchManager (searchapi.h; also in the registry of Windows).
         private static readonly Guid ClsidSearchManager = new Guid("7D096C5F-AC08-4F1F-BEB7-5C22C517CE39");
 
@@ -206,11 +218,44 @@ namespace SelfX
         }
 
         /// <summary>Reads the state of the catalog "SystemIndex". Never throws: a failure is the HRESULT in the result and the
-        /// other fields stay -1. Makes no COM call when the slot check fails (Hresult = E_FAIL).</summary>
+        /// other fields stay -1. Makes no COM call when the slot check fails (Hresult = E_FAIL). Waits at most ReadTimeoutMs
+        /// (Hresult = ERROR_TIMEOUT after that).</summary>
         public static SearchCatalogState GetCatalogState()
         {
+            SearchCatalogState timedOut = new SearchCatalogState();
+            timedOut.Hresult = ETimeout;
+            if (!SlotsAreInOrder()) { timedOut.Hresult = EFail; return timedOut; }
+            // A read that timed out earlier may still hang in the Search service: do not start another one.
+            if (Interlocked.CompareExchange(ref readRunning, 1, 0) != 0) { return timedOut; }
+            SearchCatalogState result = null;
+            Thread worker;
+            try
+            {
+                worker = new Thread(delegate ()
+                {
+                    try { result = ReadCatalogState(); }
+                    finally { Interlocked.Exchange(ref readRunning, 0); }
+                });
+                // Background thread: a hung call does not keep the process alive. MTA: the COM objects are created, used and
+                // released on this thread only; the Search service is an out-of-process server.
+                worker.IsBackground = true;
+                worker.SetApartmentState(ApartmentState.MTA);
+                worker.Start();
+            }
+            catch (Exception)
+            {
+                Interlocked.Exchange(ref readRunning, 0);
+                timedOut.Hresult = EFail;
+                return timedOut;
+            }
+            if (!worker.Join(ReadTimeoutMs)) { return timedOut; }
+            return result ?? timedOut;
+        }
+
+        // The read itself (runs on the worker thread of GetCatalogState).
+        private static SearchCatalogState ReadCatalogState()
+        {
             SearchCatalogState state = new SearchCatalogState();
-            if (!SlotsAreInOrder()) { state.Hresult = EFail; return state; }
             object managerObject = null;
             ISearchCatalogManager catalog = null;
             try

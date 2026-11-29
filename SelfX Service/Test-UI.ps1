@@ -30,6 +30,7 @@
                                        texts in all language files, no Start-Process and no clipboard reading in the dialog.
     3.1.0  2026-11-28  fubu2k          A finished user action writes the history line (Write-SelfXActionRecord) with its ID, result and exit code.
     3.1.0  2026-11-29  fubu2k          AI availability (Get-SelfXAiAvailability, Get-SelfXAiEntryMode): Copilot only on Windows 11, off on a terminal server.
+    3.1.0  2026-11-29  fubu2k          Device status: a blocked repair (FixBlocked) shows its reason, the button is disabled, never part of Fix all.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

@@ -36,6 +36,7 @@
               1.6.0 (2026-11-28, fubu2k) page Basics: ProviderName and ProviderUrl; units: Phone and Hours (window = console)
               1.7.0 (2026-11-29, fubu2k) page AI help: errors at the fields, the confirmation is not saved
               1.8.0 (2026-11-29, fubu2k) fake payload with Assist/SelfX.Assist.exe
+              1.9.0 (2026-11-29, fubu2k) fake payload with Search/SelfXSearch.dll
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'

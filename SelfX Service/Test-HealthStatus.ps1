@@ -28,6 +28,7 @@
         3.1.0  2026-11-28  fubu2k          Pipe server check: RUN and APPRETRY require a confirmed server (undetermined, failed and foreign refused).
         3.1.0  2026-11-28  fubu2k          The check of the pipe server is made by SelfXNative.dll (static check of the client).
         3.1.0  2026-11-28  fubu2k          A finished catalogue action through the service writes the history line (Write-SelfXActionRecord).
+        3.1.0  2026-11-29  fubu2k          Row SearchIndex and field FixBlocked: order of the blocks, Fix all, checks of the client (Reason, FixBlocked, FixBlockedUntil).
     #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

@@ -40,6 +40,9 @@
                                               state no longer lets them through; PING, STATUS and HEALTH as before)
     3.1.0    2026-11-28  fubu2k               The check of the pipe server is made by the built SelfXNative.dll (loaded by the window and the
                                               status icon after a hash check); no Add-Type with source text any more
+    3.1.0    2026-11-29  fubu2k               Health rows: Reason, MemoryGB, FixBlocked and FixBlockedUntil are checked against fixed lists (Reason and
+                                              MemoryGB for SearchIndex only, FixBlocked only with a repair); a FixBlockedUntil that ConvertFrom-Json
+                                              read as a date is turned back into UTC text before the check
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'

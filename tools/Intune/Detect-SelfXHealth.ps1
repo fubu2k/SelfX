@@ -37,6 +37,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version
+    3.1.0    2026-11-29  fubu2k               Type SearchIndex (row Windows search)
 #>
 
 $script:SelfXDetectMaxLength = 2000

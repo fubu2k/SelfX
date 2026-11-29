@@ -88,6 +88,8 @@
     3.1.0    2026-11-28  fubu2k               DiagnosticPayload.ps1 loaded (payload of the on-premises AI interface, no user interface yet); when a
                                               catalogue action ends, one log line with fixed fields (ACTION-RESULT v1: SID, action ID, result, exit
                                               code, origin) for the history of the payload
+    3.1.0    2026-11-29  fubu2k               Device status: a repair that is not possible at the moment (FixBlocked) shows its reason and a disabled
+                                              button; blocked rows and the row SearchIndex (Windows search) are never part of "Fix all"
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]

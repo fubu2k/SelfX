@@ -27,7 +27,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (check of SelfXSearch.dll before it is loaded, slot order).
-#>#>
+#>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -203,6 +203,12 @@ try {
 	Assert-Equal ([regex]::Matches($code, '\[ComImport').Count) 2 'SelfXSearch.cs declares exactly the two COM interfaces'
 	Assert-Equal ([regex]::Matches($code, '\bGetCatalog\s*\(').Count) 2 'SelfXSearch.cs asks for a catalog in one place only (declaration and one call)'
 	Assert-Equal $code.Contains('"SystemIndex"') $true 'the catalog name is the constant SystemIndex'
+	# A hung Search service must not hold up the health collection: the read runs on a background thread with a timeout.
+	Assert-Equal ([regex]::IsMatch($code, 'const int ReadTimeoutMs = 15000;')) $true 'SelfXSearch.cs waits at most 15 s for the Search service'
+	Assert-Equal ([regex]::IsMatch($code, '\.Join\(ReadTimeoutMs\)')) $true 'SelfXSearch.cs joins the read thread with the timeout'
+	Assert-Equal ([regex]::IsMatch($code, 'IsBackground = true;')) $true 'the read thread is a background thread'
+	Assert-Equal ([regex]::IsMatch($code, 'Interlocked\.CompareExchange\(ref readRunning, 1, 0\)')) $true 'no second read thread while one still runs'
+	Assert-Equal ([regex]::IsMatch($code, '\.(Abort|Interrupt)\s*\(')) $false 'SelfXSearch.cs does not abort a thread'
 }
 finally {
 	Close-Handle

@@ -36,6 +36,8 @@
                                        catalog (SelfXSearch.dll); settings in the element SearchIndex of Health_Config.xml
     3.1.0  2026-11-29  fubu2k          New field FixBlocked (IndexBusy, OnBattery, Cooldown, LowDisk, Unavailable; FixBlockedUntil for Cooldown): a repair that
                                        is assigned but not possible at the moment; set only when a repair is assigned
+    3.1.0  2026-11-29  fubu2k          Row SearchIndex: SelfXSearch.dll ends a read after 15 s when the Search service does not answer (ERROR_TIMEOUT,
+                                       state unreadable), so the other rows are not held up
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -515,6 +517,8 @@ function Get-SelfXSearchCatalogInfo {
         $info.Available = $true
         $state = [SelfX.SelfXSearch]::GetCatalogState()
         $info.Hresult = [int]$state.Hresult; $info.Status = [int]$state.Status; $info.PausedReason = [int]$state.PausedReason; $info.ItemCount = [int]$state.ItemCount
+        # 0x800705B4 (ERROR_TIMEOUT): the Search service did not answer within 15 s; the row reports the state as unreadable.
+        if ($info.Hresult -eq -2147023436) { Write-SelfXSearchLog 'The Search service did not answer within 15 seconds; the state of the catalog is unreadable.' 'Warning' }
     } catch { Write-SelfXSearchLog "The state of the search catalog could not be read ($($_.Exception.GetType().Name))." 'Warning' }
     return $info
 }
