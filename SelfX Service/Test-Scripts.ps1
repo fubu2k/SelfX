@@ -794,7 +794,7 @@ try {
 	Assert-Equal ($searchText.Contains("`$script:SelfXSearchServiceName = 'WSearch'")) $true 'Search rebuild: the service name is the constant WSearch'
 	Assert-Equal ($searchText.Contains('$script:SelfXSearchStopSeconds = 60') -and $searchText.Contains('$script:SelfXSearchStartSeconds = 60')) $true 'Search rebuild: 60 s to stop and 60 s to start'
 	Assert-Equal ([regex]::Matches($searchCode, 'WaitForStatus').Count) 2 'Search rebuild: both waits are time-limited (WaitForStatus with a TimeSpan)'
-	Assert-Equal ([regex]::Matches($searchCode, '::ResetCatalog\(').Count) 1 'Search rebuild: one call of ResetCatalog'
+	Assert-Equal ([regex]::Matches($searchCode, '::\s*ResetCatalog\s*\(').Count) 1 'Search rebuild: one call of ResetCatalog'
 	Assert-Equal ([regex]::Matches($searchCode, 'Set-ItemProperty').Count) 1 'Search rebuild: one registry write'
 	Assert-Equal ($searchText.Contains("`$key = 'HKLM:\SOFTWARE\SelfX\SearchIndex'") -and $searchText.Contains("-Name 'LastResetUtc'")) $true 'Search rebuild: the only value is HKLM\SOFTWARE\SelfX\SearchIndex\LastResetUtc'
 	$searchMain = $searchAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-SelfXSearchIndexReset' }, $true).Body.Extent.Text
