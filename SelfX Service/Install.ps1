@@ -296,7 +296,7 @@ function Test-SelfXPrebuiltBinaries {
 		If($FileHash -ne "$($Manifest.Binaries.$Name)") { throw "Bin\$Name does not match its SHA256 in the manifest." }
 		$Verified[$Name] = $FileHash
 	}
-	# Nothing else: no other program or library (no third-party DLL, no Windows SDK projection in WinRT).
+	# Nothing else: no other program or library (no third-party DLL, no Windows SDK projection).
 	ForEach($Name in @($Manifest.Binaries.PSObject.Properties.Name))
 	{
 		If(-not $Expected.Contains($Name)) { throw "Bin\SelfX.Binaries.json lists an unexpected file '$Name'." }
@@ -1573,7 +1573,7 @@ Try
 
 	# End every SelfX process of all users and of the service: windows and status icons keep App\Native\SelfXNative.dll loaded, and a
 	# check or action that the service started (PowerShell as SYSTEM, a child process of its own that Stop-Service does not end) can
-	# keep a library of an older version open (for example App\WinRT of 3.1.0, held with read sharing until the process ends). Windows
+	# keep a library of an older version open (for example a library of an older build, held with read sharing until the process ends). Windows
 	# does not delete a loaded or open file, so the folder App could not be replaced and the update would stop. The status icon is
 	# started again at the end. Old layout (scripts directly in the install folder) and new layout (App\...).
 	$SelfXProcesses = @(Select-SelfXProcess -InstallFolder $InstallFolder -OwnId $PID -Processes @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue))

@@ -1900,7 +1900,7 @@ namespace SelfX
         // Same rule as the generator (tools\SelfXPackage.Common.ps1): plain relative names with forward slashes.
         static readonly Regex ListedNamePattern = new Regex(@"^[A-Za-z0-9_][A-Za-z0-9_ .()\-]*(/[A-Za-z0-9_][A-Za-z0-9_ .()\-]*)*\z", RegexOptions.CultureInvariant);
         static readonly Regex Sha256Pattern = new Regex(@"^[0-9A-Fa-f]{64}\z", RegexOptions.CultureInvariant);
-        // The generator lists every file of the installation (scripts, configuration, images, WinRT and Audio libraries, both
+        // The generator lists every file of the installation (scripts, configuration, images, the audio libraries, both
         // programs), so no file of any type may exist in the install folder without an entry in the list (a stray .config,
         // .json, .cmd, .manifest or .dll.config next to a checked program would otherwise go unnoticed). Only the two lists
         // themselves are exempt. A replaced SelfXService.exe skips its own check: this detects accidents (broken update); the protection
