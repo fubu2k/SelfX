@@ -35,6 +35,8 @@
     3.1.0  2026-11-29  fubu2k          Device status: a repair with SettingsPage opens only a page of the fixed list as the user (static check), never in Fix all.
     3.1.0  2026-11-29  fubu2k          Greeting always neutral: UserName.ps1 and the lookup process are gone, no texts with a name, Greeting_Name only
                                        gives a fixed warning, not in the delivered Tool_Config.xml.
+    3.1.0  2026-11-29  fubu2k          Rebuild of the Windows search: own button and confirmation (no default button, Escape cancels), texts per
+                                       exit code (12-16, 21, 22, general text with ticket), never in Fix all, no cancel and no progress.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -513,7 +515,38 @@ try {
     Assert-Equal ($guiText.Contains('Get-SelfXString "Health_FixBlocked_$Blocked" $Blocked_Until')) $true 'FixBlocked: the text comes from the language files by the reason'
     Assert-Equal ($guiText.Contains('If($Remediation -and "$($_.FixBlocked)")')) $true 'FixBlocked: only a card with an assigned repair can be blocked'
     Assert-Equal ($guiText.Contains('If($Blocked -cnotin @(''IndexBusy'', ''OnBattery'', ''Cooldown'', ''LowDisk'', ''Unavailable'')) { $Blocked = ''Unavailable'' }')) $true 'FixBlocked: an unknown reason counts as Unavailable'
-    Assert-Equal ($guiText.Contains('-and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' }')) $true 'FixBlocked: a blocked repair and the repair of the Windows search are never part of Fix all'
+    Assert-Equal ($guiText.Contains('-and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript }')) $true 'FixBlocked: a blocked repair and the repair of the Windows search (by row and by script) are never part of Fix all'
+    # Rebuild of the Windows search (SelfX_Search_ResetIndex.ps1): own button, own confirmation without a default button, texts per exit code.
+    Assert-Equal ($guiText.Contains("`$Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'")) $true 'Search rebuild: the script name is a fixed value of the window'
+    Assert-Equal ($guiText.Contains("ElseIf(`"`$(`$_.Remediation)`" -and (`"`$(`$_.Remediation)`" -eq `$Global:SelfX_SearchIndexScript)) { `$Fix_Text = Get-SelfXString 'Health_SearchIndex_Button'")) $true 'Search rebuild: the button has its own text'
+    Assert-Equal (Get-SelfXString 'Health_SearchIndex_Button') 'Rebuild search' 'Search rebuild: button text in en.xml'
+    Assert-Equal ($guiText -match "Show-SelfXDialog -Title \(Get-SelfXString 'Health_SearchIndex_Title'\) -Message \(Get-SelfXString 'Health_SearchIndex_Confirm'\) ``\s+-AffirmativeText \(Get-SelfXString 'Health_SearchIndex_Button'\) -NegativeText \(Get-SelfXString 'Button_Cancel'\) -Kind Warning -NoDefault") $true 'Search rebuild: own confirmation with Cancel and without a default button'
+    $dialogText = Get-FunctionText $gui 'Show-SelfXDialog'
+    Assert-Equal ($dialogText.Contains('If($NoDefault) { $Yes.IsDefault = $False }') -and $dialogText.Contains('IsCancel="True"') -and $dialogText.Contains("`$Global:SelfX_DialogResult = 'Negative'")) $true 'Search rebuild: without a default button Enter does not confirm; Escape and Cancel answer Negative'
+    $confirm = Get-SelfXString 'Health_SearchIndex_Confirm'
+    Assert-Equal ($confirm.Contains('Your files and mails stay as they are') -and $confirm.Contains('Start menu, Explorer and Outlook') -and $confirm.Contains('a few hours')) $true 'Search rebuild: the confirmation says what stays, what is incomplete and how long it can take'
+    $searchClick = $guiText.Substring($guiText.IndexOf('ElseIf($Card.Remediation -eq $Global:SelfX_SearchIndexScript)'), 700)
+    Assert-Equal ($guiText.IndexOf('If(("$($Button.Tag)" -eq ''Fix'') -and $Card.FixBlocked)') -lt $guiText.IndexOf('ElseIf($Card.Remediation -eq $Global:SelfX_SearchIndexScript)')) $true 'Search rebuild: a blocked card returns before the confirmation'
+    Assert-Equal ($searchClick -match 'Start-SelfXSystemAction|Invoke-SelfXService') $false 'Search rebuild: the confirmation branch itself starts nothing (only the common start after Affirmative)'
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXSearchIndexResult')))
+    foreach ($case in @(
+        @(12, 'Warning', 'Health_FixBlocked_OnBattery', $false), @(13, 'Warning', 'Health_SearchIndex_Cooldown', $false), @(14, 'Information', 'Health_SearchIndex_NotNeeded', $false),
+        @(15, 'Information', 'Health_FixBlocked_IndexBusy', $false), @(16, 'Warning', 'Health_FixBlocked_LowDisk', $false), @(21, 'Warning', 'Health_FixBlocked_Unavailable', $false),
+        @(22, 'Danger', 'Health_SearchIndex_RestartFailed', $true))) {
+        $result = Get-SelfXSearchIndexResult -ExitCode $case[0] -ActionName 'Windows search'
+        Assert-Equal "$($result.Kind)|$($result.Text)|$($result.Ticket)" "$($case[1])|$(Get-SelfXString $case[2])|$($case[3])" "Search rebuild: exit $($case[0]) shows $($case[2])"
+        Assert-Equal ([bool]$result.Text) $true "Search rebuild: the text of exit $($case[0]) exists in en.xml"
+    }
+    foreach ($code in 10, 11, 20, 1, 99, $null) {
+        $result = Get-SelfXSearchIndexResult -ExitCode $code -ActionName 'Windows search'
+        Assert-Equal "$($result.Kind)|$($result.Ticket)|$($result.Text)" "Danger|True|$(Get-SelfXString 'Action_Failed_ExitCode_Text' 'Windows search' "$code")" "Search rebuild: exit '$code' gets the general text with the way to a ticket"
+    }
+    Assert-Equal ($guiText.Contains("ElseIf(`$Global:SvcAction_Script -and (`$Global:SvcAction_Script -eq `$Global:SelfX_SearchIndexScript)) { `$msgbar.SetSuccessAlert((Get-SelfXString 'Health_SearchIndex_Done')) }")) $true 'Search rebuild: success has its own text'
+    Assert-Equal ((Get-SelfXString 'Health_SearchIndex_Done') -match 'background') $true 'Search rebuild: the success text says that the index is built in the background'
+    # No cancel during the run, no invented progress: the running card only shows "Running ..." like every repair.
+    $searchTexts = @('Button', 'Title', 'Confirm', 'Done', 'NotNeeded', 'Cooldown', 'RestartFailed') | ForEach-Object { Get-SelfXString "Health_SearchIndex_$_" }
+    Assert-Equal (@($searchTexts | Where-Object { $_ -match '%|\d+\s*(percent|minutes)' }).Count) 0 'Search rebuild: no texts with a percentage or a promised duration in minutes'
+    Assert-Equal ($guiText -match '(?i)SearchIndex\w*(Cancel|Abort|Stop)|Stop-SelfXSearch|Cancel_SearchIndex') $false 'Search rebuild: the window has no cancel for the rebuild'
     $blockedAt = $guiText.IndexOf('If(("$($Button.Tag)" -eq ''Fix'') -and $Card.FixBlocked)')
     Assert-Equal ($blockedAt -gt 0 -and $guiText.IndexOf('return', $blockedAt) -gt $blockedAt -and $guiText.IndexOf('return', $blockedAt) -lt $blockedAt + 250 -and $blockedAt -lt $guiText.IndexOf('If("$($Button.Tag)" -eq ''Check'')')) $true 'FixBlocked: the click handler returns before anything is started for a blocked card'
     Assert-Equal ($guiText.Contains('"$($_.FixBlockedUntil)" -cmatch ''^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$''')) $true 'FixBlocked: the end of the cooldown is checked as an ISO 8601 UTC time before it is shown'

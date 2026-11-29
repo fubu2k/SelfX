@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>আমি অল্প আগেই সার্চ পুনর্নির্মাণ করেছি। {0} পর্যন্ত অপেক্ষা করুন।</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>আপনার ড্রাইভে ফাঁকা জায়গা খুব কম। আগে কিছু জায়গা খালি করুন।</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>এই মুহূর্তে আপনার ডিভাইসে এই মেরামত উপলব্ধ নেই।</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>অনুসন্ধান নতুন করে তৈরি করুন</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Windows সার্চ নতুন করে তৈরি করুন</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>আমি Windows সার্চ নতুন করে তৈরি করব। আপনার ফাইল ও মেইল আগের মতোই থাকবে। এরপর কিছু সময় Start মেনু, এক্সপ্লোরার ও Outlook-এ সব কিছু খুঁজে পাওয়া যাবে না। এতে কয়েক ঘণ্টা লাগতে পারে।</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>আমি সার্চ পুনরায় চালু করেছি। এটি এখন পটভূমিতে নতুন করে সূচি তৈরি করছে।</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>সার্চ আবার স্বাভাবিকভাবে কাজ করছে। আমি কিছু পরিবর্তন করিনি।</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>একটু আগেই আমি সার্চ নতুন করে তৈরি করেছি। আর একটু সময় দিন।</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>আমি নতুন করে তৈরি শুরু করেছি, কিন্তু পরে Windows সার্চ পুনরায় চালু করতে পারিনি। আপনার ডিভাইস পুনরায় চালু করার পর সার্চ আবার চলবে। এতেও সমস্যা না মিটলে সাপোর্টের সঙ্গে যোগাযোগ করুন।</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>দ্রুত স্ক্যান শেষ হয়েছে। Microsoft Defender কোনো হুমকি পায়নি।</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>দ্রুত স্ক্যান শেষ হয়েছে। Microsoft Defender হুমকি পেয়েছে এবং আপনার কোম্পানির সেটিং অনুযায়ী সেগুলো সামলায়। বিস্তারিত জানতে Windows নিরাপত্তা খুলুন।</Defender_Scan_Threats_Text>
 		<Health_Check_Button>ঠিক আছে</Health_Check_Button>
@@ -482,7 +489,7 @@ SelfX দ্বারা {1} তারিখে সংগৃহীত {0}-এর
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>OneDrive দিয়ে একটি সমস্যা সমাধান করুন (পদ্ধতি 1)</Name>
-				<Explanation>আপনি OneDrive ক্লায়েন্ট (ফাইল বা ফোল্ডার সিঙ্ক্রোনাইজেশন, ফাইল খোলা ইত্যাদি) নিয়ে সমস্যার সম্মুখীন হচ্ছেন।</Explanation>
+				<Explanation>আপনি OneDrive ক্লায়েন্ট (ফাইল বা ফোল্ডার সিঙ্ক্রোনাইজেশন, ফাইল খোলা ইত্যাদি) নিয়ে সমস্যার সম্মুখীন হচ্ছেন। যদি শুধু OneDrive ফোল্ডারে এক্সপ্লোরার আটকে যায়, তাহলে আগে ডিভাইসের অবস্থায় Windows সার্চ দেখুন।</Explanation>
 				<Alerte_MSG>OneDrive বন্ধ হয়ে যাবে এবং স্বয়ংক্রিয়ভাবে আবার খুলবে।
 
 যদি সমস্যাটি থেকে যায়, পদ্ধতি 2.

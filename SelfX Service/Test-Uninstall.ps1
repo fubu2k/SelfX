@@ -30,6 +30,7 @@
     3.1.0    2026-11-29  fubu2k               Running requests of the AI help: only App\Assist\SelfX.Assist.exe of this installation is ended (other
                                               paths, look-alike paths and an empty path are not), before the install folder is removed.
     3.1.0    2026-11-29  fubu2k               AI help removed: Uninstall.ps1 waits only after closing windows and status icons and names no SelfX.Assist.exe.
+    3.1.0    2026-11-29  fubu2k               HKLM\SOFTWARE\SelfX\SearchIndex (LastResetUtc) is removed in the 64-bit view; Support stays (static check).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -75,6 +76,11 @@ $uninstallSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps
 Assert-Equal ($uninstallSource.IndexOf('Write-Output (Remove-SelfXEventLog)') -gt $uninstallSource.IndexOf("& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') delete `$ServiceName")) $true 'Event log: removed after the service is stopped and deleted'
 # SYSTEM starts the tools of Windows by their full path, never through a search of PATH.
 Assert-Equal ([regex]::IsMatch($uninstallSource, '(?m)^[^#\r\n]*&\s*(sc|icacls)\.exe\b')) $false 'Uninstall.ps1 starts sc.exe and icacls.exe with their full path'
+
+# Windows search (29b): the key of LastResetUtc is removed in the 64-bit view; HKLM\SOFTWARE\SelfX\Support (ticket routing) stays.
+Assert-Equal $uninstallSource.Contains("`$SearchBase.DeleteSubKeyTree('SOFTWARE\SelfX\SearchIndex', `$false)") $true 'HKLM\SOFTWARE\SelfX\SearchIndex is removed'
+Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*SearchBase = \[Microsoft\.Win32\.RegistryKey\]::OpenBaseKey\(\[Microsoft\.Win32\.RegistryHive\]::LocalMachine, \[Microsoft\.Win32\.RegistryView\]::Registry64\)")) $true 'SearchIndex: 64-bit view of HKLM'
+Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*(DeleteSubKey(Tree)?|Remove-Item)[^\r\n]*SelfX\\Support")) $false 'HKLM\SOFTWARE\SelfX\Support is not removed'
 
 # Both layouts (3.1.0): App\ and Config\ and, for an installation of an older version, everything directly in the install folder.
 $uninstallText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Uninstall.ps1'))

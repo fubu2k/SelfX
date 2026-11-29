@@ -98,6 +98,8 @@
                                               updates through the service (SelfX_Updates_Install.ps1 removed). Such rows are never part of "Fix all"
     3.1.0    2026-11-29  fubu2k               Greeting always neutral (Greeting_Neutral): the first name lookup (UserName.ps1, Windows.System.User) is removed
                                               with the Windows SDK projection; an old Greeting_Name setting has no effect and writes a warning in the log
+    3.1.0    2026-11-29  fubu2k               Device status, row Windows search: button "Rebuild search", own confirmation without a default button (Esc
+                                              cancels), result and blocking texts per exit code of SelfX_Search_ResetIndex.ps1; never part of "Fix all"
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1373,7 +1375,9 @@ Function Show-SelfXDialog
 			[string]$Message,
 			[string]$AffirmativeText,
 			[string]$NegativeText = '',
-			[ValidateSet('Info', 'Question', 'Warning')][string]$Kind = 'Info'
+			[ValidateSet('Info', 'Question', 'Warning')][string]$Kind = 'Info',
+			# No default button: Enter does not confirm, only a click does (Escape still cancels).
+			[switch]$NoDefault
 		)
 		$Content = @'
       <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto"><TextBlock Name="DialogText" TextWrapping="Wrap" LineHeight="20"/></ScrollViewer>
@@ -1391,6 +1395,7 @@ Function Show-SelfXDialog
 		$Yes = $Dialog.FindName('DialogYes')
 		$No = $Dialog.FindName('DialogNo')
 		$Yes.Content = $AffirmativeText
+		If($NoDefault) { $Yes.IsDefault = $False }
 		$Yes.Add_Click({ $Global:SelfX_DialogResult = 'Affirmative'; [System.Windows.Window]::GetWindow($this).Close() })
 		If($NegativeText)
 			{
@@ -1682,6 +1687,27 @@ $Global:SvcAction_Running = $False
 $Global:SelfX_RestartScript = 'SelfX_Device_Restart.ps1'
 $Global:SelfX_AppsScript = 'SelfX_Apps_RetryInstall.ps1'
 $Global:SelfX_FreeSpaceScript = 'SelfX_Device_FreeSpace.ps1'
+# Rebuild of the Windows search (row SearchIndex): own button, own confirmation, own texts per exit code; never in "Fix all problems".
+$Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'
+
+# Message of the rebuild of the Windows search for an exit code other than 0 (SelfX_Search_ResetIndex.ps1): Kind (Information,
+# Warning, Danger), the text and whether the way to a ticket is offered. 10, 11, 20 and every unknown code get the general text.
+Function Get-SelfXSearchIndexResult
+	{
+		param($ExitCode, [string]$ActionName)
+		$Code = "$ExitCode"
+		Switch -CaseSensitive ($Code)
+			{
+				'12' { Return [pscustomobject]@{ Kind = 'Warning'; Text = (Get-SelfXString 'Health_FixBlocked_OnBattery'); Ticket = $False } }
+				'13' { Return [pscustomobject]@{ Kind = 'Warning'; Text = (Get-SelfXString 'Health_SearchIndex_Cooldown'); Ticket = $False } }
+				'14' { Return [pscustomobject]@{ Kind = 'Information'; Text = (Get-SelfXString 'Health_SearchIndex_NotNeeded'); Ticket = $False } }
+				'15' { Return [pscustomobject]@{ Kind = 'Information'; Text = (Get-SelfXString 'Health_FixBlocked_IndexBusy'); Ticket = $False } }
+				'16' { Return [pscustomobject]@{ Kind = 'Warning'; Text = (Get-SelfXString 'Health_FixBlocked_LowDisk'); Ticket = $False } }
+				'21' { Return [pscustomobject]@{ Kind = 'Warning'; Text = (Get-SelfXString 'Health_FixBlocked_Unavailable'); Ticket = $False } }
+				'22' { Return [pscustomobject]@{ Kind = 'Danger'; Text = (Get-SelfXString 'Health_SearchIndex_RestartFailed'); Ticket = $True } }
+				Default { Return [pscustomobject]@{ Kind = 'Danger'; Text = (Get-SelfXString 'Action_Failed_ExitCode_Text' $ActionName $Code); Ticket = $True } }
+			}
+	}
 
 # Repair that only opens a page of the Settings app (Health_Config.xml, Remediation Settings), for example "Check for updates".
 # Runs as the signed-in user, never through the service. Only a page of the fixed list of Get-SelfXSettingsUri is opened, also
@@ -1824,6 +1850,7 @@ $SvcAction_Timer.Add_Tick({
 		{
 			'Success'     {
 				If($Global:FreeSpace_Pending) { $msgbar.SetSuccessAlert((Get-SelfXFreeSpaceResultText 'Health_FreeSpace_Done')) }
+				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_SearchIndexScript)) { $msgbar.SetSuccessAlert((Get-SelfXString 'Health_SearchIndex_Done')) }
 				ElseIf($Global:SvcAction_PostAction -eq 'MailReport') { Show-SelfXReportMailResult -Report $Result.Report }
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_RestartScript)) { $msgbar.SetWarningAlert((Get-SelfXString 'Health_Restart_Started')) }
 				ElseIf($Global:SvcAction_AppId) { $msgbar.SetSuccessAlert((Get-SelfXString 'Health_Apps_One_Started' "$Global:SvcAction_AppName")) }
@@ -1833,6 +1860,17 @@ $SvcAction_Timer.Add_Tick({
 			}
 			'Failed'      {
 				If($Global:FreeSpace_Pending) { $msgbar.SetWarningAlert((Get-SelfXFreeSpaceResultText 'Health_FreeSpace_Partial')) }
+				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_SearchIndexScript))
+					{
+						# The script changed nothing when a requirement was not met (12-16, 21); 20 and 22 offer the way to a ticket.
+						$Search_Result = Get-SelfXSearchIndexResult -ExitCode $Result.ExitCode -ActionName $Global:SvcAction_Name
+						Switch($Search_Result.Kind)
+							{
+								'Information' { $msgbar.SetInformationAlert($Search_Result.Text) }
+								'Warning'     { $msgbar.SetWarningAlert($Search_Result.Text) }
+								Default       { $msgbar.SetDangerAlert($Search_Result.Text, $Search_Result.Ticket) }
+							}
+					}
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_ScanScript) -and ($Result.ExitCode -eq 2)) { $msgbar.SetWarningAlert((Get-SelfXString 'Defender_Scan_Threats_Text')) }
 				# Retry of one app, exit code 4: the app needs no retry any more (nothing was changed).
 				ElseIf($Global:SvcAction_AppId -and ($Result.ExitCode -eq 4)) { $msgbar.SetInformationAlert((Get-SelfXString 'Health_Apps_Gone' "$Global:SvcAction_AppName")) }
@@ -2164,6 +2202,7 @@ Function Update-SelfXStatusView
 			If("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_RestartScript)) { $Fix_Text = Get-SelfXString 'Health_Restart_Button'; $Fix_Glyph = 0xE777 }
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_AppsScript)) { $Fix_Text = Get-SelfXString 'Health_Apps_Button'; $Fix_Glyph = 0xE896 }
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_FreeSpaceScript)) { $Fix_Text = Get-SelfXString 'Health_FreeSpace_Button'; $Fix_Glyph = 0xE74D }
+			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_SearchIndexScript)) { $Fix_Text = Get-SelfXString 'Health_SearchIndex_Button'; $Fix_Glyph = 0xE721 }
 			ElseIf($SettingsPage) { $Fix_Text = Get-SelfXString 'Health_Updates_Button'; $Fix_Glyph = 0xE713 }
 			# The repair of this card runs right now (Fix button with rotating icon and "Running ..."), also its part of the user.
 			$Fix_Running = [bool](($Global:SvcAction_Running -and "$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SvcAction_Script)) -or
@@ -2216,7 +2255,7 @@ Function Update-SelfXStatusView
 		$Seen = @{}
 		# A repair that is blocked at the moment (FixBlocked) and the repair of the Windows search (HealthId SearchIndex: it empties the
 		# search index and has its own confirmation) are not part of it either.
-		$Global:Health_FixAll_Cards = @($Cards | Where-Object { $_.HasFix -and -not $_.SettingsPage -and $_.Status -in @('Error', 'Pending') -and $_.Remediation -ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne 'SearchIndex' } | Where-Object {
+		$Global:Health_FixAll_Cards = @($Cards | Where-Object { $_.HasFix -and -not $_.SettingsPage -and $_.Status -in @('Error', 'Pending') -and $_.Remediation -ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne 'SearchIndex' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript } | Where-Object {
 			$Key = "$($_.Remediation)".ToLowerInvariant()
 			If($Seen.ContainsKey($Key)) { $False } Else { $Seen[$Key] = $True; $True }
 		})
@@ -2312,6 +2351,13 @@ $StatusCards.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 					If($Disturb_Text) { $Restart_Text = "$Restart_Text`n`n$Disturb_Text"; Write-SelfXLog 'Restart: disturbance hint added to the confirmation.' }
 					$Answer = Show-SelfXDialog -Title (Get-SelfXString 'Health_Restart_Title') -Message $Restart_Text `
 						-AffirmativeText (Get-SelfXString 'Button_Restart_Now') -NegativeText (Get-SelfXString 'Button_Cancel') -Kind Warning
+				}
+			ElseIf($Card.Remediation -eq $Global:SelfX_SearchIndexScript)
+				{
+					# Rebuild of the Windows search: own text (files and mails stay, the search is incomplete for a while), no default
+					# button (Enter does not start it), Escape cancels.
+					$Answer = Show-SelfXDialog -Title (Get-SelfXString 'Health_SearchIndex_Title') -Message (Get-SelfXString 'Health_SearchIndex_Confirm') `
+						-AffirmativeText (Get-SelfXString 'Health_SearchIndex_Button') -NegativeText (Get-SelfXString 'Button_Cancel') -Kind Warning -NoDefault
 				}
 			Else
 				{

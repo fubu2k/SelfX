@@ -819,7 +819,7 @@ siehe [Konfiguration](Configuration.md#protokolle-und-aufbewahrung)). Jedes Feld
 Zeichen); ein leeres Feld ist `-`.
 
 Begrenzung je Ereignis-ID: Sicherheitsereignisse (4001-4008) höchstens 10 Einträge in 10 Minuten,
-Betriebsereignisse (4010-4014) höchstens 20 Einträge je Minute. Danach meldet 4099 die Zahl der
+Betriebsereignisse (4010-4014) höchstens 20 Einträge je Minute (Ereignis 4015 schreibt das Reparaturskript selbst, höchstens einmal je Wartezeit der Reparatur). Danach meldet 4099 die Zahl der
 ausgelassenen Einträge. Auf Windows 11 und auf einem Terminalserver entstehen dieselben Ereignisse.
 
 | ID | Stufe | Bedeutung |
@@ -838,6 +838,7 @@ ausgelassenen Einträge. Auf Windows 11 und auf einem Terminalserver entstehen d
 | 4012 | Warnung / Fehler | Eine Aktion als SYSTEM ist fehlgeschlagen: Warnung bei einem Exitcode ungleich 0, Fehler bei Zeitüberschreitung oder wenn PowerShell 7 nicht gestartet werden konnte. |
 | 4013 | Warnung | Eine Zeile des Gerätestatus hat auf *Fehler* gewechselt. Auch für eine Zeile, die bei der ersten Prüfung nach dem Start des Dienstes auf *Fehler* steht. |
 | 4014 | Warnung | Eine Intune-App (Win32-App der Intune Management Extension) hat im lokalen Cache der Intune Management Extension auf *fehlgeschlagen* gewechselt. Geschrieben nach einer Prüfung des Gerätestatus, nur wenn die App vorher nicht fehlgeschlagen war (und einmal für eine App, die bei der ersten Prüfung nach dem Start des Dienstes fehlgeschlagen ist). |
+| 4015 | Warnung | Der Neuaufbau der Windows-Suche (`SelfX_Search_ResetIndex.ps1`, SYSTEM) ist fehlgeschlagen, nachdem `LastResetUtc` geschrieben war: `Reset` schlug fehl oder antwortete nicht rechtzeitig (Exitcode 20), oder `WSearch` ließ sich nicht rechtzeitig beenden oder starten (22). Geschrieben vom Skript, nicht vom Dienst; 4012 folgt mit dem Exitcode. |
 | 4099 | Warnung | Weitere Ereignisse einer ID wurden nicht geschrieben (Begrenzung). |
 
 #### Felder für ein SIEM
@@ -855,6 +856,7 @@ Ereignisanzeige zeigt Feld 1 als Beschreibung.
 | 4012 | fester Text | Skript | Ergebnis: `ExitCode`, `Timeout` oder `StartError` | Exitcode, `-` ohne | Dauer in Sekunden | SID des Aufrufers oder `-` |
 | 4013 | fester Text | Art der Prüfung (`Id` in `Health_Config.xml`, zum Beispiel `Disk`, `Services`) | Name der Zeile (zum Beispiel Laufwerk oder Dienst, kann leer sein = `-`) | vorheriger Status (`OK`, `Pending`, `Unknown` oder `-` bei der ersten Prüfung) | - | - |
 | 4014 | fester Text | App-ID (GUID der Intune-App, Kleinbuchstaben) | Fehlercode als `0x` und acht Hexadezimalziffern (zum Beispiel `0x87D1041C`) | vorheriger Zustand (`EnforcementState` des Caches, zum Beispiel `2000`, oder `-` bei der ersten Prüfung) | - | - |
+| 4015 | fester Text | Exitcode (`20` oder `22`) | HRESULT als `0x` und acht Hexadezimalziffern (`0x00000000` bei 22) | Schritt: `Reset`, `Stop` oder `Start` | - | - |
 | 4099 | fester Text | begrenzte Ereignis-ID | Zahl der ausgelassenen Einträge | - | - | - |
 
 Beispiel (PowerShell, als Administrator oder Nutzer):

@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>Aramayı çok kısa süre önce yeniden oluşturdum. {0} saatine kadar bekleyin.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>Sürücünüzde çok az boş alan var. Önce biraz yer açın.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>Bu onarım şu anda cihazınızda kullanılamıyor.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>Aramayı yeniden oluşturun</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Windows aramasını yeniden oluşturun</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Windows aramasını yeniden oluşturacağım. Dosyalarınız ve e-postalarınız olduğu gibi kalacak. Bundan sonra bir süre Başlat menüsünde, Dosya Gezgini'nde ve Outlook'ta arama her şeyi bulamayabilir. Bu işlem birkaç saat sürebilir.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Aramayı yeniden başlattım. Şimdi arka planda dizinini yeniden oluşturuyor.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Arama yeniden normal çalışıyor. Hiçbir şeyi değiştirmedim.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Aramayı yeni bir süre önce yeniden oluşturdum. Biraz daha zaman verin.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Yeniden oluşturmayı başlattım ama ardından Windows aramasını yeniden başlatamadım. Cihazınızı yeniden başlattığınızda arama tekrar çalışır. Bu da yardımcı olmazsa destek ekibiyle iletişime geçin.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Hızlı tarama tamamlandı. Microsoft Defender tehdit bulmadı.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Hızlı tarama tamamlandı. Microsoft Defender tehditler buldu ve bunları şirketinizin belirlediği şekilde işliyor. Ayrıntılar için Windows Güvenliği'ni açın.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>Tamam</Health_Check_Button>
@@ -482,7 +489,7 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>OneDrive sorununu çözün (yöntem 1)</Name>
-				<Explanation>OneDrive istemcisiyle ilgili sorunlar yaşıyorsunuz (dosya veya klasör eşitleme, dosya açma vb.).</Explanation>
+				<Explanation>OneDrive istemcisiyle ilgili sorunlar yaşıyorsunuz (dosya veya klasör eşitleme, dosya açma vb.). Dosya Gezgini yalnızca OneDrive klasörlerinde takılıyorsa, önce Cihaz durumu altındaki Windows aramasına bakın.</Explanation>
 				<Alerte_MSG>OneDrive kapatılacak ve otomatik olarak yeniden açılacak.
 
 Sorun devam ederse yöntem 2'yi kullanın.

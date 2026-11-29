@@ -110,6 +110,12 @@ under the title shows when the last check ran.
   nothing. If it fails again, send the logs to support.
   For known error codes the card says in one sentence what went wrong and what you can do (for example
   restart the device or free up disk space).
+- **Rebuild search** (for **Windows search**, only when the search uses an unusually large amount of memory):
+  rebuilds the index of Windows search. Your files and mails stay as they are. Afterwards the search in the
+  Start menu, Explorer and Outlook does not find everything for a while, sometimes for a few hours; the card
+  shows *Pending* until the search is done. Connect the device to power first. You can start it again only
+  after a few days. **Cancel** or Escape changes nothing. *Fix all problems* never does this. If Explorer
+  hangs only in OneDrive folders, look at this card first.
 - **Arrow** on a card: checks only this status again. At the top: checks everything again.
 - **Fix all problems**: runs all possible repairs one after another. Save your work first.
 - A **Fix** button that is grey with a note below cannot be used right now, for example because the device runs on battery or the search is still building its index. The note says why and what to do. Such a repair is never part of **Fix all problems**.

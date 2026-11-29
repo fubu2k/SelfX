@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>Поиск был перестроен совсем недавно. Подождите до {0}.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>На диске слишком мало свободного места. Сначала освободите место.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>Это исправление сейчас недоступно на вашем устройстве.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>Перестроить поиск</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Перестроить поиск Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Я перестрою поиск Windows. Ваши файлы и письма останутся без изменений. После этого поиск в меню «Пуск», в Проводнике и в Outlook некоторое время может находить не всё. Это может занять несколько часов.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Я перезапустил поиск. Теперь он перестраивает индекс в фоновом режиме.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Поиск снова работает нормально. Я ничего не менял.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Я перестроил поиск совсем недавно. Дайте ему ещё немного времени.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Я запустил перестроение, но потом не смог перезапустить поиск Windows. Поиск снова заработает после перезагрузки устройства. Если это не помогло, обратитесь в службу поддержки.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Быстрая проверка завершена. Microsoft Defender не обнаружил угроз.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Быстрая проверка завершена. Microsoft Defender обнаружил угрозы и обрабатывает их согласно правилам вашей компании. Подробности смотрите в «Безопасности Windows».</Defender_Scan_Threats_Text>
 		<Health_Check_Button>OK</Health_Check_Button>
@@ -482,7 +489,7 @@
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Устранить проблему с OneDrive (способ 1)</Name>
-				<Explanation>Возникли проблемы с клиентом OneDrive (синхронизация файлов или папок, открытие файлов и т. д.).</Explanation>
+				<Explanation>Возникли проблемы с клиентом OneDrive (синхронизация файлов или папок, открытие файлов и т. д.). Если Проводник зависает только в папках OneDrive, сначала проверьте поиск Windows в разделе «Состояние устройства».</Explanation>
 				<Alerte_MSG>OneDrive будет закрыт и автоматически открыт снова.
 
 Если проблема не исчезнет, используйте способ 2.

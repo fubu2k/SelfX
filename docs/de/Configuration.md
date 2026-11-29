@@ -454,9 +454,9 @@ Stelle `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie ni
 
 **Windows-Suche (`SearchIndex`):** Die Zeile erscheint nur auf Windows-11-Clients (Build 26200 oder neuer).
 Auf Servern, ohne den Dienst `WSearch` oder wenn er deaktiviert ist, gibt es keine Zeile. Ein angehaltener
-Dienst ergibt *Unbekannt*: SelfX startet und beendet `WSearch` nie. Die Prüfung liest nur. Die Bibliothek
+Dienst ergibt *Unbekannt*: Die Prüfung startet und beendet `WSearch` nie. Die Prüfung liest nur. Die Bibliothek
 `App\Search\SelfXSearch.dll` liest den Zustand des Katalogs `SystemIndex` über die dokumentierte Schnittstelle
-der Windows-Suche. Sie ändert nichts und setzt den Index nicht zurück.
+der Windows-Suche. Nur die Reparatur (unten) ändert den Index.
 
 ```xml
 <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
@@ -473,8 +473,8 @@ Ein ungültiger Wert ergibt *Unbekannt* („Die Einstellungen ... sind ungültig
 
 | Status | Wann |
 |---|---|
-| **In Ordnung** | Der Katalog ist im Leerlauf oder beschäftigt und der Speicher liegt unter dem Grenzwert. |
-| **Bald erledigen** | Der Katalog baut seinen Index auf (Zustand 1 bis 5) und der Speicher ist hoch. SelfX wartet ab. |
+| **In Ordnung** | Der Katalog ist im Leerlauf oder ohne kürzliche Reparatur beschäftigt, und der Speicher liegt unter dem Grenzwert. |
+| **Bald erledigen** | Der Katalog baut seinen Index auf (Zustand 1 bis 5) und der Speicher ist hoch, oder die letzte Reparatur durch SelfX liegt innerhalb von `CooldownHours` und der Katalog wird noch neu aufgebaut (Zustand 2 oder 3). SelfX wartet ab. |
 | **Fehler** | Der Katalog ist im Leerlauf und der Speicher liegt auf oder über dem Grenzwert. |
 | **Unbekannt** | Der Dienst läuft nicht, Zustand oder Speicher sind nicht lesbar, die Bibliothek fehlt oder die Einstellungen sind ungültig. |
 
@@ -486,8 +486,40 @@ ist nicht verfügbar. Den Zeitpunkt der letzten Reparatur hält der Wert `LastRe
 `HKLM\SOFTWARE\SelfX\SearchIndex` (nur die Reparatur schreibt ihn; ein ungültiger Wert oder einer in der
 Zukunft zählt als Wartezeit). Das ist ein allgemeines Feld `FixBlocked` einer Zeile (mit `FixBlockedUntil` für
 die Wartezeit). Eine gesperrte Reparatur und die Reparatur der Windows-Suche gehören nie zu *Alle Probleme
-beheben*. Diese Version liefert nur die Prüfung: Die Reparaturzeile für `SearchIndex` in `Health_Config.xml`
-ist auskommentiert, bis das Reparaturskript geliefert wird. Die Zeile ist vorerst nur ein Hinweis.
+beheben*.
+
+**Reparatur „Suche neu aufbauen“:** Die mitgelieferte `Health_Config.xml` weist der Zeile
+`SelfX_Search_ResetIndex.ps1` zu (`When="NotOK"`, `TimeoutSeconds="240"`, `OtherSessions="Block"`,
+`TerminalServer="Hide"`). Der Nutzer bestätigt einen eigenen Text (Dateien und Mails bleiben, die Suche ist eine
+Weile unvollständig, das kann einige Stunden dauern); die Eingabetaste bestätigt nicht, Esc bricht ab. Der Dienst
+startet das Skript als SYSTEM ohne Parameter. Das Skript prüft jede Voraussetzung selbst noch einmal mit denselben
+Funktionen wie die Zeile und ändert nichts, wenn eine fehlt: Windows-11-Client, `Enabled`, `WSearch` vorhanden,
+nicht deaktiviert und gestartet, Speicher auf oder über `MemoryThresholdGB`, Bibliothek vorhanden mit passendem
+SHA256, Katalog im Leerlauf, Netzbetrieb, Wartezeit vorbei, genug freier Platz. Einen weiteren angemeldeten Nutzer
+prüft der Dienst (`OtherSessions="Block"`). Ist alles erfüllt, schreibt das Skript zuerst `LastResetUtc`, ruft dann
+`ISearchCatalogManager::Reset` für `SystemIndex` auf (höchstens 60 Sekunden) und startet danach `WSearch` neu:
+`Stop-Service -NoWait` und höchstens 60 Sekunden bis *Beendet*, ein Start und höchstens 60 Sekunden bis *Wird
+ausgeführt* (hat Windows `WSearch` inzwischen selbst gestartet, wartet es nur). Es beendet den Prozess nie hart und startet nie einen deaktivierten Dienst. SelfX löscht keine Datei
+des Index. Danach steht die Zeile auf *Bald erledigen*, solange der Katalog neu aufgebaut wird; die Suche in
+Startmenü, Explorer und Outlook ist für Minuten bis Stunden unvollständig. Ereignis 10024 der Windows-Suche
+(Filterhost) ist in dieser Zeit normal.
+
+| Exitcode | Bedeutung | Meldung im Fenster |
+|---|---|---|
+| 0 | Neuaufbau gestartet, `WSearch` läuft wieder | die Suche baut ihren Index jetzt im Hintergrund auf |
+| 10, 11 | kein Windows-11-Client; Zeile abgeschaltet, `WSearch` fehlt, ist deaktiviert oder angehalten, Zustand nicht lesbar | allgemeiner Fehlertext mit dem Weg zum Ticket |
+| 12 | Akkubetrieb | Text von `OnBattery` |
+| 13 | Wartezeit läuft | die Suche wurde erst vor Kurzem neu aufgebaut |
+| 14 | Speicher unter dem Grenzwert | die Suche arbeitet wieder normal, nichts wurde geändert |
+| 15 | Katalog nicht im Leerlauf | Text von `IndexBusy` |
+| 16 | zu wenig Platz frei | Text von `LowDisk` |
+| 20 | `LastResetUtc` ließ sich nicht schreiben, oder `Reset` schlug fehl oder antwortete nicht innerhalb von 60 Sekunden (HRESULT im Protokoll und in Ereignis 4015) | allgemeiner Fehlertext mit dem Weg zum Ticket |
+| 21 | `SelfXSearch.dll` fehlt oder ist verändert | Text von `Unavailable` |
+| 22 | `WSearch` ließ sich nach dem Reset nicht innerhalb von 60 Sekunden beenden oder starten (Ereignis 4015) | die Suche läuft nach einem Neustart des Geräts wieder; Weg zum Ticket |
+
+Um eine Wartezeit vorzeitig zu beenden, löscht ein Administrator den Wert `LastResetUtc`. `Uninstall.ps1` entfernt
+den Schlüssel `HKLM\SOFTWARE\SelfX\SearchIndex`. Um die Reparatur abzuschalten, die `Remediation`-Zeile entfernen;
+um die Zeile abzuschalten, `Enabled="false"` setzen.
 
 Ergebnis steht in `%ProgramData%\SelfX\Cache\Health.json`. Nur SYSTEM und Administratoren
 können diese Datei lesen. Einstellungen im Element `Background` von `Health_Config.xml`:
@@ -553,7 +585,7 @@ es in `Health_Config.xml` ein:
 | `Settings` | Statt `Script`: Der Button öffnet nur eine Seite der Einstellungen-App **als angemeldeter Nutzer**. Nichts läuft als SYSTEM, der Dienst wird nicht gefragt. Der Wert ist eine Seite aus einer festen Liste im Code von SelfX (heute nur `windowsupdate-action`, die Seite *Nach Updates suchen*); die Adresse `ms-settings:<Seite>` baut SelfX selbst. Jeder andere Wert lässt die Statusprüfung mit einem Fehler enden. Nie zusammen mit `Script`, `UserScript`, `TimeoutSeconds` oder `OtherSessions`; nie Teil von *Alle Probleme beheben*. |
 | `When` | `NotOK`: nur anbieten, solange die Zeile nicht in Ordnung ist. `Always` (Standard): immer anbieten. Bei `NotOK` lehnt auch der Dienst die Reparatur für einen normalen Nutzer ab (Antwort `ERROR NotNeeded`, Hinweis im Fenster), außer der Status-Cache der letzten 60 Minuten führt die Zeile als nicht in Ordnung; Administratoren mit erhöhten Rechten und ein Skript, das zugleich `System`-Aktion des Katalogs ist, sind nicht eingeschränkt. |
 | `TimeoutSeconds` | Zeitlimit, 1 bis 7200 Sekunden. Standard 900. |
-| `OtherSessions` | `Block` wie bei Aktionen. Die mitgelieferte Konfiguration setzt es für `PendingReboot`, `Applications` und die auskommentierte Zeile `SearchIndex`. |
+| `OtherSessions` | `Block` wie bei Aktionen. Die mitgelieferte Konfiguration setzt es für `PendingReboot`, `Applications` und `SearchIndex`. |
 | `TerminalServer` | Pflicht: `Show` oder `Hide` wie bei Aktionen. `Hide` blendet auch den Teil `UserScript` aus. Alle mitgelieferten Reparaturen sind `Hide`. |
 | `UserScript` | Optional. Ein erster Teil, den SelfX **als angemeldeter Nutzer** vor `Script` ausführt. Der Dienst führt ihn nie aus. Es muss ein Skript mit `Context : User` sein und darf nicht dieselbe Datei wie `Script` sein. Eine Reparatur mit `UserScript` hat eine eigene Bestätigung und ist nie Teil von *Alle Probleme beheben*. |
 

@@ -20,6 +20,8 @@
                                                 Intune Management Extension and is OtherSessions="Block"; retry of one app.
   Version 3.1.0 | 2026-11-28 | fubu2k         | Inventory: optional inventory file for a log collector (default off).
   Version 3.1.0 | 2026-11-29 | fubu2k         | Row Windows search (SearchIndex element, read only); the repair line is prepared but commented out.
+  Version 3.1.0 | 2026-11-29 | fubu2k         | Repair of the row Windows search is active (SelfX_Search_ResetIndex.ps1, as SYSTEM, after a
+                                                confirmation; OtherSessions="Block", TerminalServer="Hide", 240 s).
   Version 3.1.0 | 2026-11-29 | fubu2k         | Updates button opens "Check for updates" in the Settings app as the user (Settings attribute);
                                                 SelfX_Updates_Install.ps1 is removed.
   -->
@@ -129,9 +131,9 @@
          Name="C:" limits the button to the system drive; change it when Windows is on another drive. -->
     <Remediation Id="Disk" Name="C:" Script="SelfX_Device_FreeSpace.ps1" UserScript="SelfX_Device_FreeSpaceUser.ps1" When="NotOK" TimeoutSeconds="3600" TerminalServer="Hide" />
     <!-- Rebuild the Windows search index (ISearchCatalogManager::Reset) as SYSTEM, then restart the WSearch service, only after the
-         user confirmed it. Never part of "Fix all problems". The line is commented out: it becomes active with step 29b (the script
-         SelfX_Search_ResetIndex.ps1 does not exist yet).
+         user confirmed it. Never part of "Fix all problems". The script checks every requirement of the row again itself (power,
+         cooldown, free space, idle catalog, library) and changes nothing when one is not met. The search is incomplete for a while
+         afterwards. Restarting WSearch stops the search for other users too: OtherSessions="Block". -->
     <Remediation Id="SearchIndex" Script="SelfX_Search_ResetIndex.ps1" When="NotOK" TimeoutSeconds="240" OtherSessions="Block" TerminalServer="Hide" />
-    -->
   </Remediations>
 </HealthConfig>

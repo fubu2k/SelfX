@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>Reconstruí a pesquisa há muito pouco tempo. Aguarde até às {0}.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>Há muito pouco espaço livre na unidade. Liberte primeiro algum espaço.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>Esta reparação não está disponível no seu dispositivo neste momento.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>Reconstruir a pesquisa</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Reconstruir a pesquisa do Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Vou reconstruir a pesquisa do Windows. Os seus ficheiros e e-mails mantêm-se como estão. Depois, a pesquisa no menu Iniciar, no Explorador e no Outlook não encontrará tudo durante algum tempo. Isto pode demorar algumas horas.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Reiniciei a pesquisa. Agora está a reconstruir o índice em segundo plano.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>A pesquisa voltou a funcionar normalmente. Não alterei nada.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Reconstruí a pesquisa há pouco tempo. Dê-lhe mais algum tempo.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Iniciei a reconstrução, mas depois não consegui reiniciar a pesquisa do Windows. A pesquisa volta a funcionar depois de reiniciar o seu dispositivo. Se isso não ajudar, contacte o suporte.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>A análise rápida terminou. O Microsoft Defender não encontrou ameaças.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>A análise rápida terminou. O Microsoft Defender encontrou ameaças e trata-as conforme definido pela sua empresa. Abra a Segurança do Windows para ver os detalhes.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>OK</Health_Check_Button>
@@ -482,7 +489,7 @@ Pretende continuar?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Resolver um problema do OneDrive (método 1)</Name>
-				<Explanation>Tem problemas com o cliente do OneDrive (sincronização de ficheiros ou pastas, abertura de ficheiros, etc.).</Explanation>
+				<Explanation>Tem problemas com o cliente do OneDrive (sincronização de ficheiros ou pastas, abertura de ficheiros, etc.). Se o Explorador só bloquear nas pastas do OneDrive, verifique primeiro a Pesquisa do Windows no Estado do dispositivo.</Explanation>
 				<Alerte_MSG>O OneDrive será fechado e aberto novamente de forma automática.
 
 Se o problema persistir, utilize o método 2.

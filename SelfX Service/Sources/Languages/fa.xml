@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>من جستجو را فقط چند وقت پیش بازسازی کردم. تا {0} صبر کنید.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>فضای خالی درایو شما بسیار کم است. ابتدا کمی فضا آزاد کنید.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>این تعمیر در حال حاضر روی دستگاه شما در دسترس نیست.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>ساختن دوباره جستجو</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>ساختن دوباره جستجوی Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>جستجوی Windows را دوباره می‌سازم. فایل‌ها و ایمیل‌های شما همان‌طور که هستند باقی می‌مانند. پس از آن، جستجو در منوی Start، File Explorer و Outlook برای مدتی همه چیز را پیدا نمی‌کند. این کار ممکن است چند ساعت طول بکشد.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>جستجو را دوباره راه‌اندازی کردم. اکنون فهرست آن را در پس‌زمینه دوباره می‌سازد.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>جستجو دوباره به‌طور عادی کار می‌کند. من چیزی را تغییر ندادم.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>جستجو را همین چند وقت پیش دوباره ساخته‌ام. لطفاً کمی بیشتر صبر کنید.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>ساختن دوباره را شروع کردم، اما بعد نتوانستم جستجوی Windows را دوباره راه‌اندازی کنم. پس از راه‌اندازی مجدد دستگاه، جستجو دوباره کار می‌کند. اگر این کمکی نکرد، با پشتیبانی تماس بگیرید.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>اسکن سریع به پایان رسید. Microsoft Defender تهدیدی پیدا نکرد.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>اسکن سریع به پایان رسید. Microsoft Defender تهدیدهایی پیدا کرد و طبق تنظیمات شرکت شما با آن‌ها برخورد می‌کند. برای جزئیات «امنیت ویندوز» را باز کنید.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>تأیید</Health_Check_Button>
@@ -482,7 +489,7 @@
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>حل یک مشکل با OneDrive (روش 1)</Name>
-				<Explanation>شما با مشتری OneDrive مشکل دارید (همگام سازی فایل یا پوشه، باز کردن فایل ها و غیره).</Explanation>
+				<Explanation>شما با مشتری OneDrive مشکل دارید (همگام سازی فایل یا پوشه، باز کردن فایل ها و غیره). اگر File Explorer فقط در پوشه‌های OneDrive قفل می‌کند، ابتدا جستجوی Windows را در وضعیت دستگاه بررسی کنید.</Explanation>
 				<Alerte_MSG>OneDrive به طور خودکار بسته می شود و دوباره باز می شود.
 
 اگر مشکل ادامه داشت، از روش 2.

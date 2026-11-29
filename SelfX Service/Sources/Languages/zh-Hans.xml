@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>我不久前刚重建过搜索。请等到 {0}。</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>您的驱动器可用空间太少。请先释放一些空间。</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>此修复目前在您的设备上不可用。</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>重建搜索</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>重建 Windows 搜索</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>我将重建 Windows 搜索。您的文件和邮件保持不变。之后一段时间内，开始菜单、文件资源管理器和 Outlook 中的搜索可能找不到全部内容。这可能需要几个小时。</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>我已重新启动搜索。现在它正在后台重建索引。</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>搜索已恢复正常。我没有更改任何内容。</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>我不久前才重建过搜索。请再给它一些时间。</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>我已开始重建，但之后无法重新启动 Windows 搜索。重新启动设备后，搜索会再次运行。如果仍然无效，请联系支持人员。</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>快速扫描已完成。Microsoft Defender 未发现威胁。</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>快速扫描已完成。Microsoft Defender 发现了威胁，并按公司的设置进行处理。请在 Windows 安全中心查看详细信息。</Defender_Scan_Threats_Text>
 		<Health_Check_Button>确定</Health_Check_Button>
@@ -482,7 +489,7 @@
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>解决 OneDrive 问题（方法 1）</Name>
-				<Explanation>OneDrive 客户端出现问题（文件或文件夹同步、打开文件等）。</Explanation>
+				<Explanation>OneDrive 客户端出现问题（文件或文件夹同步、打开文件等）。 如果只有 OneDrive 文件夹中的文件资源管理器卡住，请先在设备状态中检查 Windows 搜索。</Explanation>
 				<Alerte_MSG>OneDrive 将关闭并自动重新打开。
 
 如果问题仍未解决，请使用方法 2。
