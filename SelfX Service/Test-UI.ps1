@@ -30,6 +30,7 @@
                                        texts in all language files, no Start-Process and no clipboard reading in the dialog.
     3.1.0  2026-11-28  fubu2k          A finished user action writes the history line (Write-SelfXActionRecord) with its ID, result and exit code.
     3.1.0  2026-11-29  fubu2k          AI availability (Get-SelfXAiAvailability, Get-SelfXAiEntryMode): Copilot only on Windows 11, off on a terminal server.
+    3.1.0  2026-11-29  fubu2k          Device status: a blocked repair (FixBlocked) shows its reason, the button is disabled, never part of Fix all.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -497,6 +498,17 @@ try {
     Assert-Equal ($guiText.Contains('$Global:SelfX_Quick_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_Quick_Actions $Global:SelfX_Environment.Mode)') -and $guiText.Contains('$Global:SelfX_Detailed_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_Detailed_Actions $Global:SelfX_Environment.Mode)')) $true 'Environment_Mode: both lists of actions are filtered'
     Assert-Equal ($guiText.IndexOf('Select-SelfXEnvironmentActions $Global:SelfX_Detailed_Actions') -lt $guiText.IndexOf('$Global:SysInfo_SendLogs_Action = ')) $true 'Environment_Mode: "Send logs" is chosen from the filtered actions'
     Assert-Equal ($guiText.Contains('$Offered = Test-SelfXRemediationOffered') -and $guiText.Contains('Remediation = $Remediation; UserRemediation = $UserRemediation; HasFix = [bool]$Remediation;')) $true 'Environment_Mode: status cards offer only repairs that are offered in the mode (also no part of the user)'
+    # FixBlocked: a repair that is assigned but blocked keeps its button, shows the reason as plain text and is never started.
+    Assert-Equal ($guiText.Contains('IsEnabled="{Binding FixEnabled}"') -and $guiText.Contains('<TextBlock Name="FixBlockedNote" Text="{Binding FixBlockedText}"')) $true 'FixBlocked: the button follows FixEnabled and the reason is a TextBlock (plain text, no markup)'
+    Assert-Equal ($guiText.Contains('FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked)')) $true 'FixBlocked: the card carries the reason, its text and FixEnabled'
+    Assert-Equal ($guiText.Contains('Get-SelfXString "Health_FixBlocked_$Blocked" $Blocked_Until')) $true 'FixBlocked: the text comes from the language files by the reason'
+    Assert-Equal ($guiText.Contains('If($Remediation -and "$($_.FixBlocked)")')) $true 'FixBlocked: only a card with an assigned repair can be blocked'
+    Assert-Equal ($guiText.Contains('If($Blocked -cnotin @(''IndexBusy'', ''OnBattery'', ''Cooldown'', ''LowDisk'', ''Unavailable'')) { $Blocked = ''Unavailable'' }')) $true 'FixBlocked: an unknown reason counts as Unavailable'
+    Assert-Equal ($guiText.Contains('-and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' }')) $true 'FixBlocked: a blocked repair and the repair of the Windows search are never part of Fix all'
+    $blockedAt = $guiText.IndexOf('If(("$($Button.Tag)" -eq ''Fix'') -and $Card.FixBlocked)')
+    Assert-Equal ($blockedAt -gt 0 -and $guiText.IndexOf('return', $blockedAt) -gt $blockedAt -and $guiText.IndexOf('return', $blockedAt) -lt $blockedAt + 250 -and $blockedAt -lt $guiText.IndexOf('If("$($Button.Tag)" -eq ''Check'')')) $true 'FixBlocked: the click handler returns before anything is started for a blocked card'
+    Assert-Equal ($guiText.Contains('"$($_.FixBlockedUntil)" -cmatch ''^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$''')) $true 'FixBlocked: the end of the cooldown is checked as an ISO 8601 UTC time before it is shown'
+    Assert-Equal ($guiText.Contains('$Blocked = ''''') -and $guiText.Contains('HasBlock = [bool]$Blocked')) $true 'FixBlocked: a card without a block has no note and an enabled button'
     Assert-Equal ($trayText.Contains('Test-SelfXShownInEnvironment $Tray_Mode')) $true 'Environment_Mode: the tray offers "Send logs" only when the action is shown'
     $clientText = [IO.File]::ReadAllText("$sources\SelfXServiceClient.ps1")
     Assert-Equal ($clientText.Contains("'^ERROR TerminalServer`$' { return [pscustomobject]@{ Status = 'TerminalServer'") -and $guiText.Contains("'TerminalServer' { `$msgbar.SetWarningAlert((Get-SelfXString 'Service_TerminalServer_Text')) }")) $true 'Environment_Mode: the refusal of the service has its own message'

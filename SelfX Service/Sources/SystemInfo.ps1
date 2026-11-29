@@ -44,6 +44,8 @@
                                               user (texts AppError_<code>, Add-SelfXAppErrorText); unknown codes stay as they are
     3.1.0    2026-11-28  fubu2k               Row "Company apps": a download stalled for a long time gets a short note (AppStalled_Note); the apps for the
                                               retry of one app (Apps: ID, name, problem) are passed on to the window
+    3.1.0    2026-11-29  fubu2k               Row SearchIndex (Windows search): text in the language of the user from Reason (Health_SearchIndex_*);
+                                              FixBlocked and FixBlockedUntil are passed on to the window
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -81,10 +83,18 @@ $Script:SelfXInfoDefaultText = @{
 	Category_Health = 'Health status'; Health_IME = 'IME service'; Health_Defender = 'Microsoft Defender'
 	Health_Compliance = 'Compliance'; Health_Applications = 'Company apps (Intune)'
 	Health_Disk = 'Disk capacity'; Health_BitLocker = 'BitLocker'; Health_PendingReboot = 'Pending reboot'
-	Health_Updates = 'Updates to install'; Health_Service = 'Service'
+	Health_Updates = 'Updates to install'; Health_SearchIndex = 'Windows search'; Health_Service = 'Service'
 	Health_Custom = 'Custom check'; Health_Collection = 'Health collection'
 	Health_OK = 'OK'; Health_Pending = 'Pending'; Health_Error = 'Error'; Health_Unknown = 'Unknown'
 	Health_Unavailable = 'Local health report unavailable: {0}'
+	# Row "Windows search": HealthStatus.ps1 (SYSTEM) names the case (Reason); the text in the language of the user comes from here.
+	# {0} = memory in GB. Only numbers and fixed texts, no paths.
+	Health_SearchIndex_Normal = 'Windows search works normally.'
+	Health_SearchIndex_Busy = 'The search is building its index at the moment.'
+	Health_SearchIndex_High = 'Windows search uses an unusually large amount of memory ({0} GB). This can slow down Explorer in OneDrive folders.'
+	Health_SearchIndex_NotRunning = 'Windows search is not running at the moment.'
+	Health_SearchIndex_Unreadable = 'I could not check Windows search just now.'
+	Health_SearchIndex_Invalid = 'The settings for the Windows search check are not valid. Contact the support.'
 	# Error codes of app installations (Intune Management Extension), as HRESULT. Only codes with a source; the key is AppError_ and the
 	# eight hex digits. Sources (Microsoft Learn): "Intune app installation error reference" (0x87D1041C, 0x8000FFFF); "MsiExec.exe and
 	# InstMsi.exe error messages" (Windows Installer 1602, 1603, 1618, 1619, 1625, 1632, 1638, 3010 as 0x8007xxxx); "System error codes
@@ -279,11 +289,18 @@ function ConvertTo-SelfXHealthInfo {
         if ($result.Name) { $property += " ($($result.Name))" }
         $detailText = Format-SelfXUserTimeText "$($result.Detail)"
         if ("$($result.Id)" -eq 'Applications') { $detailText = Add-SelfXAppErrorText $detailText }
+        # Row "Windows search": the case (Reason, a fixed list checked by ConvertFrom-SelfXHealthJson) selects the text in the language of the user.
+        if ("$($result.Id)" -eq 'SearchIndex' -and $result.PSObject.Properties['Reason'] -and "$($result.Reason)" -cmatch '^(Normal|Busy|High|NotRunning|Unreadable|Invalid)$') {
+            $detailText = Get-SelfXInfoText "Health_SearchIndex_$($result.Reason)" ([double]$result.MemoryGB).ToString('N1')
+        }
         $value = (Get-SelfXInfoText "Health_$($result.Status)") + ' - ' + $detailText
         $item = New-SelfXInfoItem (Get-SelfXInfoText 'Category_Health') $property $value $result.Status
         $item | Add-Member -NotePropertyName Remediation -NotePropertyValue "$($result.Remediation)"
         # Optional first part of the repair in the context of the user (Health_Config.xml UserScript).
         $item | Add-Member -NotePropertyName UserRemediation -NotePropertyValue "$($result.UserRemediation)"
+        # The repair is assigned but not possible at the moment (HealthStatus.ps1, field FixBlocked; checked by ConvertFrom-SelfXHealthJson).
+        $item | Add-Member -NotePropertyName FixBlocked -NotePropertyValue "$($result.FixBlocked)"
+        $item | Add-Member -NotePropertyName FixBlockedUntil -NotePropertyValue "$($result.FixBlockedUntil)"
         # Technical identity of the check, used by the per-row recheck button.
         $item | Add-Member -NotePropertyName HealthId -NotePropertyValue "$($result.Id)"
         $item | Add-Member -NotePropertyName HealthName -NotePropertyValue "$($result.Name)"
@@ -315,6 +332,8 @@ function Get-SelfXHealthCheckInfo {
         $item = New-SelfXInfoItem (Get-SelfXInfoText 'Category_Health') $property (Get-SelfXInfoText 'Health_Unavailable' $_.Exception.Message) 'Unknown'
         $item | Add-Member -NotePropertyName Remediation -NotePropertyValue ''
         $item | Add-Member -NotePropertyName UserRemediation -NotePropertyValue ''
+        $item | Add-Member -NotePropertyName FixBlocked -NotePropertyValue ''
+        $item | Add-Member -NotePropertyName FixBlockedUntil -NotePropertyValue ''
         $item | Add-Member -NotePropertyName HealthId -NotePropertyValue $Id
         $item | Add-Member -NotePropertyName HealthName -NotePropertyValue $Name
         $item | Add-Member -NotePropertyName Detail -NotePropertyValue (Get-SelfXInfoText 'Health_Unavailable' $_.Exception.Message)

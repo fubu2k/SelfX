@@ -40,6 +40,9 @@
                                               state no longer lets them through; PING, STATUS and HEALTH as before)
     3.1.0    2026-11-28  fubu2k               The check of the pipe server is made by the built SelfXNative.dll (loaded by the window and the
                                               status icon after a hash check); no Add-Type with source text any more
+    3.1.0    2026-11-29  fubu2k               Health rows: Reason, MemoryGB, FixBlocked and FixBlockedUntil are checked against fixed lists (Reason and
+                                              MemoryGB for SearchIndex only, FixBlocked only with a repair); a FixBlockedUntil that ConvertFrom-Json
+                                              read as a date is turned back into UTC text before the check
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -230,8 +233,17 @@ function ConvertFrom-SelfXHealthJson {
     if (-not $items.Count -or $items.Count -gt 128) { throw 'Invalid health result count.' }
     foreach ($item in $items) {
         if ($item.Status -notin @('OK','Pending','Error','Unknown') -or
-            $item.Id -notin @('IME','Defender','Compliance','Applications','Disk','BitLocker','PendingReboot','Updates','Service','Custom','Collection') -or
+            $item.Id -notin @('IME','Defender','Compliance','Applications','Disk','BitLocker','PendingReboot','Updates','SearchIndex','Service','Custom','Collection') -or
             $null -eq $item.Detail) { throw 'Invalid health result.' }
+        # Row SearchIndex: reason of the text, memory and the reason why the repair is blocked (fixed lists; nothing else is shown).
+        if ($null -ne $item.PSObject.Properties['Reason']) {
+            if ("$($item.Id)" -ne 'SearchIndex' -or "$($item.Reason)" -cnotin @('Normal', 'Busy', 'High', 'NotRunning', 'Unreadable', 'Invalid')) { throw 'Invalid health reason.' }
+            if ($null -ne $item.MemoryGB -and (($item.MemoryGB -isnot [ValueType]) -or ([double]$item.MemoryGB -lt 0) -or ([double]$item.MemoryGB -gt 100000))) { throw 'Invalid health reason.' }
+        }
+        if ($item.FixBlocked -and (("$($item.FixBlocked)" -cnotin @('IndexBusy', 'OnBattery', 'Cooldown', 'LowDisk', 'Unavailable')) -or -not $item.Remediation)) { throw 'Invalid health block reason.' }
+        # PowerShell 7 turns an ISO 8601 text into a date: it is written back as the UTC text with the letter Z before it is checked.
+        if ($item.FixBlockedUntil -is [datetime]) { $item.FixBlockedUntil = ([datetime]$item.FixBlockedUntil).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture) }
+        if ($item.FixBlockedUntil -and (("$($item.FixBlockedUntil)" -cnotmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$') -or ("$($item.FixBlocked)" -cne 'Cooldown'))) { throw 'Invalid health block time.' }
         if ($item.Remediation -and ("$($item.Remediation)" -notmatch '^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,90}\.ps1$' -or
             "$($item.Remediation)".Contains('..'))) { throw 'Invalid health remediation filename.' }
         if ($item.UserRemediation -and ("$($item.UserRemediation)" -notmatch '^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,90}\.ps1$' -or

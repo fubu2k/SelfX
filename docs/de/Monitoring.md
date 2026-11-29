@@ -94,13 +94,13 @@ jeder vollständigen Prüfung eine Zeile an `%ProgramData%\SelfX\Inventory\SelfX
 | `TimeGenerated` | datetime | Zeit der Prüfung in UTC, ISO 8601 |
 | `Mode` | string | `Client` (Windows 11) oder `TerminalServer` (Windows Server) |
 | `Overall` | string | Schlechtester Status aller Zeilen: `OK`, `Unknown`, `Pending`, `Error` |
-| `IME`, `Defender`, `Compliance`, `Applications`, `Disk`, `BitLocker`, `PendingReboot`, `Updates`, `Service`, `Custom` | string | Schlechtester Status der Zeilen dieser Art; leer = nicht geprüft |
+| `IME`, `Defender`, `Compliance`, `Applications`, `Disk`, `BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`, `Service`, `Custom` | string | Schlechtester Status der Zeilen dieser Art; leer = nicht geprüft |
 | `FailedApps` | string | `<App-ID>:<Fehlercode>` (oder `:Stalled`, `:-` ohne gültigen Code), getrennt durch `;`, höchstens 20 |
 
 Beispiel:
 
 ```json
-{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Error","IME":"OK","Defender":"OK","Compliance":"Pending","Applications":"Error","Disk":"OK","BitLocker":"OK","PendingReboot":"OK","Updates":"Pending","Service":"","Custom":"","FailedApps":"0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C"}
+{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Error","IME":"OK","Defender":"OK","Compliance":"Pending","Applications":"Error","Disk":"OK","BitLocker":"OK","PendingReboot":"OK","Updates":"Pending","SearchIndex":"OK","Service":"","Custom":"","FailedApps":"0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C"}
 ```
 
 Die Datei enthält keine Namen, keine Detailtexte und keine Benutzernamen. Den Gerätenamen ergänzt der Sammler
@@ -119,7 +119,7 @@ Die Schritte folgen Microsoft Learn (geprüft am 28.11.2026). Sie wurden mit Sel
    $columns = @(
        @{ name = 'TimeGenerated'; type = 'dateTime' }, @{ name = 'Computer'; type = 'string' }, @{ name = 'FilePath'; type = 'string' },
        @{ name = 'SchemaVersion'; type = 'int' }, @{ name = 'Mode'; type = 'string' }, @{ name = 'Overall'; type = 'string' }
-   ) + @('IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'Service', 'Custom', 'FailedApps' |
+   ) + @('IME', 'Defender', 'Compliance', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Custom', 'FailedApps' |
        ForEach-Object { @{ name = $_; type = 'string' } })
    $body = @{ properties = @{ schema = @{ name = 'SelfXInventory_CL'; columns = $columns } } } | ConvertTo-Json -Depth 5
    Invoke-AzRestMethod -Method PUT -Payload $body -Path '/subscriptions/<subscription-id>/resourcegroups/<resource-group>/providers/microsoft.operationalinsights/workspaces/<workspace-name>/tables/SelfXInventory_CL?api-version=2021-12-01-preview'
@@ -156,7 +156,7 @@ Letzter Status je Gerät:
 ```kusto
 SelfXInventory_CL
 | summarize arg_max(TimeGenerated, *) by Computer
-| project Computer, TimeGenerated, Mode, Overall, IME, Defender, Compliance, Applications, Disk, BitLocker, PendingReboot, Updates, FailedApps
+| project Computer, TimeGenerated, Mode, Overall, IME, Defender, Compliance, Applications, Disk, BitLocker, PendingReboot, Updates, SearchIndex, FailedApps
 ```
 
 Geräte, deren letzter Status ein Fehler ist:

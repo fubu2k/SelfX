@@ -438,6 +438,7 @@ Stellen Sie `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können s
 <HealthConfig>
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
+  <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
   <Applications StalledMinutes="120">
     <Exclude Name="Test application*" />
     <Application Name="Business client" Script="Check-BusinessClient.ps1" TimeoutSeconds="15" />
@@ -452,7 +453,43 @@ Stellen Sie `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können s
 </HealthConfig>
 ```
 
-**Hintergrundprüfung:** Der Dienst führt die Prüfungen regelmäßig im Hintergrund aus. Das
+**Windows-Suche (`SearchIndex`):** Die Zeile erscheint nur auf Windows-11-Clients (Build 26200 oder neuer).
+Auf Servern, ohne den Dienst `WSearch` oder wenn er deaktiviert ist, gibt es keine Zeile. Ein angehaltener
+Dienst ergibt *Unbekannt*: SelfX startet und beendet `WSearch` nie. Die Prüfung liest nur. Die Bibliothek
+`App\Search\SelfXSearch.dll` liest den Zustand des Katalogs `SystemIndex` über die dokumentierte Schnittstelle
+der Windows-Suche. Sie ändert nichts und setzt den Index nicht zurück.
+
+```xml
+<SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
+```
+
+| Attribut | Standard | Bedeutung |
+|---|---|---|
+| `Enabled` | `true` | `false` schaltet die Zeile ab. Jeder andere Wert als `true` oder `false` macht die Einstellungen ungültig. |
+| `MemoryThresholdGB` | `4` | 1 bis 64. Private Bytes von `SearchIndexer.exe`, ab denen die Zeile ein Fehler ist, solange der Katalog im Leerlauf ist. |
+| `CooldownHours` | `72` | 24 bis 720. Zeit nach einer Reparatur, in der eine neue Reparatur gesperrt ist. |
+| `MinimumFreeGB` | `2` | 1 bis 100. Freier Platz auf dem Laufwerk von `%ProgramData%`, den eine Reparatur braucht. |
+
+Ein ungültiger Wert ergibt *Unbekannt* („Die Einstellungen ... sind ungültig“); eine Reparatur wird dann nicht angeboten.
+
+| Status | Wann |
+|---|---|
+| **In Ordnung** | Der Katalog ist im Leerlauf oder beschäftigt und der Speicher liegt unter dem Grenzwert. |
+| **Bald erledigen** | Der Katalog baut seinen Index auf (Zustand 1 bis 5) und der Speicher ist hoch. SelfX wartet ab. |
+| **Fehler** | Der Katalog ist im Leerlauf und der Speicher liegt auf oder über dem Grenzwert. |
+| **Unbekannt** | Der Dienst läuft nicht, Zustand oder Speicher sind nicht lesbar, die Bibliothek fehlt oder die Einstellungen sind ungültig. |
+
+**Eine Reparatur, die im Moment gesperrt ist:** Ist einer Zeile eine Reparatur zugewiesen, bleibt ihr Knopf
+sichtbar. Ist die Reparatur gerade nicht möglich, ist der Knopf deaktiviert und der Grund steht unter dem
+Text. Die Gründe sind eine feste Liste: Der Index wird gerade aufgebaut, das Gerät läuft im Akkubetrieb, die
+letzte Reparatur liegt innerhalb von `CooldownHours`, es ist zu wenig Platz frei oder der Zustand des Katalogs
+ist nicht verfügbar. Den Zeitpunkt der letzten Reparatur hält der Wert `LastResetUtc` in
+`HKLM\SOFTWARE\SelfX\SearchIndex` (nur die Reparatur schreibt ihn; ein ungültiger Wert oder einer in der
+Zukunft zählt als Wartezeit). Das ist ein allgemeines Feld `FixBlocked` einer Zeile (mit `FixBlockedUntil` für
+die Wartezeit). Eine gesperrte Reparatur und die Reparatur der Windows-Suche gehören nie zu *Alle Probleme
+beheben*. Diese Version liefert nur die Prüfung: Die Reparaturzeile für `SearchIndex` in `Health_Config.xml`
+ist auskommentiert, bis das Reparaturskript geliefert wird. Die Zeile ist vorerst nur ein Hinweis.
+
 Ergebnis steht in `%ProgramData%\SelfX\Cache\Health.json`. Nur SYSTEM und Administratoren
 können diese Datei lesen. Einstellungen im Element `Background` von `Health_Config.xml`:
 

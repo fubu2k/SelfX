@@ -38,6 +38,7 @@
                                          Ticket_Config.xml; CopilotEnabled not asked for WindowsServer
               1.14.0 (2026-11-29, fubu2k) AI help (Assist_Config.xml): answers, cross-check with the device policy, confirmation never saved
               1.15.0 (2026-11-29, fubu2k) fake payload with Assist/SelfX.Assist.exe; the guide names seven files for the Defender ASR exclusion
+              1.16.0 (2026-11-29, fubu2k) fake payload with Search/SelfXSearch.dll
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -87,7 +88,7 @@ function New-FakePayload {
     New-Item -ItemType Directory -Path $repo -Force | Out-Null
     Copy-Item -Path (Join-Path $RepositoryRoot 'SelfX Service\*') -Destination $repo -Recurse -Force
     $bin = Join-Path $repo 'Bin'
-    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Assist/SelfX.Assist.exe' = 'Service/SelfXAssist.cs' }
+    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs'; 'Assist/SelfX.Assist.exe' = 'Service/SelfXAssist.cs' }
     $sources = [ordered]@{}; $binaries = [ordered]@{}
     foreach ($name in $programs.Keys) {
         $path = Join-Path $bin $name.Replace('/', '\')

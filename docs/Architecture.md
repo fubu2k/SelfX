@@ -76,7 +76,7 @@ folder `SelfX Service` of the repository. "Installed as" is the path in the code
 
 **Today**, the two lists together contain: every file below `Sources` (89 files), `Uninstall.ps1`, the
 DLLs of `Bin\WinRT` (as `WinRT/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
-`Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Assist\SelfX.Assist.exe` (as `Assist/SelfX.Assist.exe`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
+`Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (as `Search/SelfXSearch.dll`), `Bin\Assist\SelfX.Assist.exe` (as `Assist/SelfX.Assist.exe`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
 folder `Service\Projects` are removed from the staging folder before packaging and are not
 shipped.
 
@@ -90,6 +90,7 @@ shipped.
 | `Bin\Audio\SelfXAudio.dll` | `Audio/SelfXAudio.dll` | Code |
 | `Bin\Disturb\SelfXDisturb.dll` | `Disturb/SelfXDisturb.dll` | Code |
 | `Bin\Native\SelfXNative.dll` | `Native/SelfXNative.dll` | Code |
+| `Bin\Search\SelfXSearch.dll` | `Search/SelfXSearch.dll` | Code |
 | `Bin\Assist\SelfX.Assist.exe` (MCP client of the AI help, user context, one self-contained file) | `Assist/SelfX.Assist.exe` | Code |
 
 ### Folder `Sources` (installed unchanged into the installation folder)
@@ -118,7 +119,7 @@ The 89 files of `Sources` are: 22 + 5 + 1 + 24 + 1 + 3 + 33 from the rows above.
 | `Install.ps1` | no | Code, not listed, **open** (item 1) |
 | `Detection.ps1` | no (uploaded to Intune separately) | Code template, not listed, **open** (item 1) |
 | `README.md`, `README.en.md` | no | not code, not listed, **open** (item 1) |
-| `Service\SelfXService.cs`, `SelfXLauncher.cs`, `SelfXSessionStarter.cs`, `SelfXWinRT.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs` | no | Code (sources of the programs), not listed, **open** (item 1) |
+| `Service\SelfXService.cs`, `SelfXLauncher.cs`, `SelfXSessionStarter.cs`, `SelfXWinRT.cs`, `SelfXAudio.cs`, `SelfXDisturb.cs`, `SelfXNative.cs`, `SelfXSearch.cs` | no | Code (sources of the programs), not listed, **open** (item 1) |
 | `Bin\SelfXSessionStarter.dll` | no (loaded by `Install.ps1` only) | Code, not listed, **open** (item 1) |
 | `Bin\SelfX.Binaries.json` | no | build record of the programs, not listed, **open** (item 1) |
 | `SelfX.Code.json`, `SelfX.Config.json` | yes (written at build) | the two lists themselves; they list every other installed file, not themselves |

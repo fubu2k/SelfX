@@ -11,6 +11,7 @@
       SelfX Service\Bin\SelfX.exe                 starter without console window (Service\SelfXLauncher.cs)
       SelfX Service\Bin\SelfXSessionStarter.dll   used by Install.ps1 only (Service\SelfXSessionStarter.cs)
       SelfX Service\Bin\Assist\SelfX.Assist.exe   MCP client of the AI help, user context (Service\SelfXAssist.cs)
+      SelfX Service\Bin\Search\SelfXSearch.dll    state of the Windows Search catalog, read only, SYSTEM (Service\SelfXSearch.cs)
       SelfX Service\Bin\SelfX.Binaries.json       manifest: SHA256 of the three sources and the three files
 
     The project files are in SelfX Service\Service\Projects. The packages come from nuget.org: NuGet.config in the
@@ -52,6 +53,7 @@
      3.1.0    2026-11-28  fubu2k               Also builds Bin\Disturb\SelfXDisturb.dll (Service\SelfXDisturb.cs)
      3.1.0    2026-11-28  fubu2k               Also builds Bin\Native\SelfXNative.dll (Service\SelfXNative.cs)
      3.1.0    2026-11-29  fubu2k               Also builds Bin\Assist\SelfX.Assist.exe (Service\SelfXAssist.cs, one file, self-contained); a folder may hold a program
+    3.1.0    2026-11-29  fubu2k               Also builds Bin\Search\SelfXSearch.dll (Service\SelfXSearch.cs); the COM slot order of the built file is checked in a child PowerShell 7 process (Test-SelfXSearchSlotOrder), a difference deletes the file and stops the build
      3.1.0    2026-11-28  fubu2k               Offline feed removed: packages from nuget.org with required repository signature (NuGet.config checked), NuGet audit during the restore; stops when an environment variable would bypass NuGet.config
 #>
 
@@ -89,6 +91,28 @@ $Programs = [ordered]@{
     # MCP client of the AI help (user context, one self-contained file). Bin\Assist holds only SelfX.Assist.exe: the packages are
     # inside the file, and the build stops when the publish folder has any other file (for example a native library to extract).
     'Service/SelfXAssist.cs'         = @{ Project = 'SelfXAssist';         Folder = 'Assist'; Output = 'SelfX.Assist.exe'; Single = $true }
+    # Library for PowerShell 7 as SYSTEM (state of the Windows Search catalog, read only). No dependencies: Bin\Search holds only
+    # SelfXSearch.dll. SlotCheck: the build runs the check of the COM slot order on the built file (see Test-SelfXSearchSlotOrder).
+    'Service/SelfXSearch.cs'         = @{ Project = 'SelfXSearch';         Folder = 'Search'; Output = 'SelfXSearch.dll'; SlotCheck = $true }
+}
+
+function Test-SelfXSearchSlotOrder {
+    # Runs SelfXSearch.VerifySlotLayout() of the built library in a child PowerShell 7 process (so no file stays locked in this
+    # process). A difference in the vtable order of the declared COM interfaces would turn a read into a rebuild of the search
+    # index; the build then deletes the file and stops.
+    param([Parameter(Mandatory = $true)][string]$DllPath)
+    $pwsh = $null
+    if ($PSVersionTable.PSEdition -eq 'Core') { $pwsh = (Get-Process -Id $PID).Path }
+    else { $found = Get-Command -Name pwsh.exe -ErrorAction SilentlyContinue; if ($found) { $pwsh = $found.Source } }
+    if (-not $pwsh) { Remove-Item -LiteralPath $DllPath -Force -ErrorAction SilentlyContinue; throw 'PowerShell 7 (pwsh.exe) is needed to check the COM slot order of SelfXSearch.dll. Install it and build again.' }
+    $escaped = $DllPath.Replace("'", "''")
+    $script = "`$ErrorActionPreference = 'Stop'; [void][Reflection.Assembly]::LoadFrom('$escaped'); `$problems = @([SelfX.SelfXSearch]::VerifySlotLayout()); if (`$problems.Count -gt 0) { `$problems | ForEach-Object { [Console]::Error.WriteLine(`$_) }; exit 1 }; exit 0"
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+    $output = & $pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $encoded 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        Remove-Item -LiteralPath $DllPath -Force -ErrorAction SilentlyContinue
+        throw "The COM slot order of SelfXSearch.dll does not match searchapi.h; the file was deleted. $("$output".Trim())"
+    }
 }
 
 # The .NET SDK 10 is required: another major version would build other files than the ones that were tested.
@@ -153,6 +177,7 @@ try {
             New-Item -ItemType Directory -Path $targetFolder -Force | Out-Null
             foreach ($dll in Get-ChildItem -LiteralPath $publishFolder -Filter '*.dll' -File | Sort-Object Name) {
                 Copy-Item -LiteralPath $dll.FullName -Destination (Join-Path $targetFolder $dll.Name) -Force
+                if ($definition.SlotCheck -and $dll.Name -eq $definition.Output) { Test-SelfXSearchSlotOrder -DllPath (Join-Path $targetFolder $dll.Name) }
                 $manifestBinaries["$($definition.Folder)/$($dll.Name)"] = (Get-FileHash -LiteralPath (Join-Path $targetFolder $dll.Name) -Algorithm SHA256).Hash
             }
             continue

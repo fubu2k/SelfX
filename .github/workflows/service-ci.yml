@@ -321,6 +321,28 @@ jobs:
           "State: $state"
           if ($state -isnot [int] -or $state -lt 0 -or $state -gt 7) { throw "Unexpected state '$state'." }
 
+      - name: SelfXSearch.dll loads in PowerShell 7 (state of the Windows Search catalog, COM slot order)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = Join-Path $env:GITHUB_WORKSPACE 'SelfX Service\Bin\Search'
+          Get-ChildItem -LiteralPath $folder | Format-Table Name, Length
+          if (@(Get-ChildItem -LiteralPath $folder).Count -ne 1) { throw 'Bin\Search must contain SelfXSearch.dll only.' }
+          [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'SelfXSearch.dll'))
+          $methods = @([SelfX.SelfXSearch].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
+          if (($methods -join ',') -ne 'CheckInterfaceSlots,GetCatalogState,VerifySlotLayout') { throw "Unexpected public methods: $($methods -join ', ')" }
+          # The vtable order of the declared COM interfaces is the one of searchapi.h (a shift would turn a read into a rebuild).
+          $problems = @([SelfX.SelfXSearch]::VerifySlotLayout())
+          if ($problems.Count -gt 0) { throw "COM slot order differs: $($problems -join ' | ')" }
+          # A shifted order is detected: ISearchCatalogManager with the names of two slots swapped must be reported.
+          $type = [SelfX.SelfXSearch].Assembly.GetTypes() | Where-Object Name -eq 'ISearchCatalogManager'
+          $names = @('Slot03_GetName_NotUsed', 'Slot04_GetParameter_NotUsed', 'Slot05_SetParameter_NotUsed', 'Slot07_Reset_NotUsed', 'GetCatalogStatus', 'Slot08_Reindex_NotUsed', 'Slot09_ReindexMatchingUrls_NotUsed', 'Slot10_ReindexSearchRoot_NotUsed', 'Slot11_PutConnectTimeout_NotUsed', 'Slot12_GetConnectTimeout_NotUsed', 'Slot13_PutDataTimeout_NotUsed', 'Slot14_GetDataTimeout_NotUsed', 'NumberOfItems', 'NumberOfItemsToIndex')
+          if (@([SelfX.SelfXSearch]::CheckInterfaceSlots($type, 3, [string[]]$names)).Count -lt 2) { throw 'A shifted slot order was not detected.' }
+          # The runner may have no Windows Search catalog: the call must return a result and never throw.
+          $state = [SelfX.SelfXSearch]::GetCatalogState()
+          "HRESULT: $($state.Hresult), status: $($state.Status)"
+          if ($state.Hresult -eq 0 -and ($state.Status -lt 0 -or $state.Status -gt 6)) { throw "Unexpected status $($state.Status)." }
+
       - name: SelfXNative.dll loads in PowerShell 7 (native calls of the window and the status icon)
         shell: pwsh
         run: |

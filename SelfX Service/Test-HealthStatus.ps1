@@ -28,6 +28,7 @@
         3.1.0  2026-11-28  fubu2k          Pipe server check: RUN and APPRETRY require a confirmed server (undetermined, failed and foreign refused).
         3.1.0  2026-11-28  fubu2k          The check of the pipe server is made by SelfXNative.dll (static check of the client).
         3.1.0  2026-11-28  fubu2k          A finished catalogue action through the service writes the history line (Write-SelfXActionRecord).
+        3.1.0  2026-11-29  fubu2k          Row SearchIndex and field FixBlocked: order of the blocks, Fix all, checks of the client (Reason, FixBlocked, FixBlockedUntil).
     #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -613,6 +614,34 @@ try {
         else { $json = $json.Replace('"Name":"Teams"', $bad[0]) }
         Assert-Throws { ConvertFrom-SelfXHealthJson -Json $json } "Client rejects an app list with $($bad[1])"
     }
+    # Row SearchIndex and FixBlocked: fixed lists, the block only with a repair, the end only for Cooldown.
+    $searchRow = '[{"Id":"SearchIndex","Name":"","Status":"Error","Detail":"x","Reason":"High","MemoryGB":6.5,"Remediation":"A.ps1","FixBlocked":"Cooldown","FixBlockedUntil":"2026-12-01T10:00:00Z"}]'
+    $accepted = @(ConvertFrom-SelfXHealthJson -Json $searchRow)[0]
+    Assert-Equal "$($accepted.Reason)/$($accepted.FixBlocked)/$($accepted.FixBlockedUntil)" 'High/Cooldown/2026-12-01T10:00:00Z' 'Client (ConvertFrom-Json of PowerShell 7 makes a date of the text; it is written back as text) accepts Reason, FixBlocked and the end of the cooldown'
+    foreach ($reason in 'Normal', 'Busy', 'High', 'NotRunning', 'Unreadable', 'Invalid') {
+        Assert-Equal (@(ConvertFrom-SelfXHealthJson -Json $searchRow.Replace('"Reason":"High"', '"Reason":"' + $reason + '"'))[0].Reason) $reason "Client accepts the reason $reason"
+    }
+    foreach ($block in 'IndexBusy', 'OnBattery', 'LowDisk', 'Unavailable') {
+        $json = $searchRow.Replace('"FixBlocked":"Cooldown"', '"FixBlocked":"' + $block + '"').Replace(',"FixBlockedUntil":"2026-12-01T10:00:00Z"', '')
+        Assert-Equal (@(ConvertFrom-SelfXHealthJson -Json $json)[0].FixBlocked) $block "Client accepts the block reason $block"
+    }
+    foreach ($bad in @(
+        @('"Reason":"High"', '"Reason":"high"', 'a reason in other case'),
+        @('"Reason":"High"', '"Reason":"Other"', 'an unknown reason'),
+        @('"Reason":"High"', '"Reason":"..\\\\x"', 'a reason that is a path'),
+        @('"Id":"SearchIndex"', '"Id":"Disk"', 'a reason on another row'),
+        @('"MemoryGB":6.5', '"MemoryGB":-1', 'a negative memory'),
+        @('"MemoryGB":6.5', '"MemoryGB":"6"', 'a memory that is a text'),
+        @('"MemoryGB":6.5', '"MemoryGB":200000', 'a memory above the limit'),
+        @('"FixBlocked":"Cooldown"', '"FixBlocked":"cooldown"', 'a block reason in other case'),
+        @('"FixBlocked":"Cooldown"', '"FixBlocked":"Other"', 'an unknown block reason'),
+        @('"Remediation":"A.ps1"', '"Remediation":""', 'a block without a repair'),
+        @('"FixBlockedUntil":"2026-12-01T10:00:00Z"', '"FixBlockedUntil":"tomorrow"', 'an end that is no time'),
+        @('"FixBlockedUntil":"2026-12-01T10:00:00Z"', '"FixBlockedUntil":"01.12.2026 10:00"', 'an end in another format'),
+        @('"FixBlocked":"Cooldown"', '"FixBlocked":"OnBattery"', 'an end for another block'))) {
+        $json = $searchRow.Replace($bad[0], $bad[1])
+        Assert-Throws { ConvertFrom-SelfXHealthJson -Json $json } "Client rejects $($bad[2])"
+    }
     $manyApps = '[{"Id":"Applications","Name":"","Status":"Error","Detail":"x","Apps":[' + ((1..21 | ForEach-Object { '{"Id":"' + ('{0:x8}-aaaa-4aaa-8aaa-aaaaaaaaaaaa' -f $_) + '","Name":"A","Problem":"Failed"}' }) -join ',') + ']}]'
     Assert-Throws { ConvertFrom-SelfXHealthJson -Json $manyApps } 'Client rejects more than 20 apps'
     # APPRETRY: only a GUID is sent, in lower case; the answers are mapped like RUN, ERROR Unknown app = AppGone.
@@ -1005,7 +1034,7 @@ try {
         Assert-Equal "$script:userStarted/$Global:FreeSpace_Active/$(($script:alerts -join ';') -like 'SetDangerAlert=Script_Not_Found_Text|Missing.ps1*')" '/False/True' 'Two parts: an unknown user script is not started'
         # "Fix all problems" never contains a repair with a part of the user.
         $selfx = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-        Assert-Equal ($selfx.Contains('-ne $Global:SelfX_RestartScript -and -not $_.UserRemediation }')) $true 'Fix all excludes repairs with a part of the user'
+        Assert-Equal ($selfx.Contains('-ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' }')) $true 'Fix all excludes repairs with a part of the user'
         $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false; $Global:FreeSpace_Pending = $false
     }
     & {
@@ -1262,7 +1291,7 @@ try {
                         [ordered]@{ Id = '..\..\x'; Name = 'D'; Problem = 'Failed'; Code = '0x80070643' },
                         [ordered]@{ Id = '0a1b2c3d-0000-4000-8000-00000000000e'; Name = 'E'; Problem = 'Other'; Code = '0x80070643' }) })
             $line = $build.Invoke($null, @([string]$answer, $false, $when))
-            $expected = '{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Error","IME":"OK","Defender":"","Compliance":"","Applications":"Error","Disk":"Pending","BitLocker":"","PendingReboot":"","Updates":"","Service":"","Custom":"Unknown","FailedApps":"' + $appA + ':0x87D1041C;0a1b2c3d-0000-4000-8000-00000000000b:Stalled;0a1b2c3d-0000-4000-8000-00000000000c:-"}'
+            $expected = '{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Error","IME":"OK","Defender":"","Compliance":"","Applications":"Error","Disk":"Pending","BitLocker":"","PendingReboot":"","Updates":"","SearchIndex":"","Service":"","Custom":"Unknown","FailedApps":"' + $appA + ':0x87D1041C;0a1b2c3d-0000-4000-8000-00000000000b:Stalled;0a1b2c3d-0000-4000-8000-00000000000c:-"}'
             Assert-Equal $line $expected 'Inventory: fixed schema, worst status per type, failed apps with code'
             Assert-Equal ($line -cmatch 'jdoe|contoso|Users|Tool|running') $false 'Inventory: no name, no detail text, no user name, no path'
             Assert-Equal ($line.Contains("`n")) $false 'Inventory: one line'
@@ -1345,6 +1374,133 @@ try {
             [IO.File]::Delete("$temp\Tool_Config.xml")
         } finally { $instance.Dispose() }
     }
+    # --- Row SearchIndex (Windows search): read only; every probe is replaced by a mock, nothing is loaded or changed. ---
+    $script:sBuild = 26200; $script:sService = [pscustomobject]@{ Status = 'Running'; StartType = 'Automatic' }; $script:sBytes = [long](6GB)
+    $script:sCatalog = [pscustomobject]@{ Available = $true; Hresult = 0; Status = 0; PausedReason = -1; ItemCount = 1000 }
+    $script:sBattery = $false; $script:sLast = [pscustomobject]@{ State = 'None'; Time = $null }; $script:sFree = [double]50
+    function Get-SelfXWindowsBuildNumber { $script:sBuild }
+    function Get-SelfXSearchService { $script:sService }
+    function Get-SelfXSearchIndexerMemory { $script:sBytes }
+    function Get-SelfXSearchCatalogInfo { param([string]$Root) $script:sCatalog }
+    function Test-SelfXOnBattery { $script:sBattery }
+    function Get-SelfXSearchLastReset { $script:sLast }
+    function Get-SelfXSearchIndexFreeGB { $script:sFree }
+    function Get-SearchRow([string]$Attributes = '') {
+        [xml]$cfg = "<HealthConfig><SearchIndex $Attributes /></HealthConfig>"
+        return @(Get-SelfXSearchIndexHealth -Configuration $cfg.SelectSingleNode('/HealthConfig/SearchIndex') -Root $temp)
+    }
+    $script:productType = 'WinNT'
+    $row = Get-SearchRow
+    Assert-Equal "$($row[0].Status)/$($row[0].Reason)/$($row[0].Id)" 'Error/High/SearchIndex' 'SearchIndex: idle catalog with a high memory is an error'
+    Assert-Equal "$($row[0].MemoryGB)" '6' 'SearchIndex: the memory is rounded to one digit'
+    Assert-Equal ($row[0].Detail -match '[A-Za-z]:\\|\\\\|@') $false 'SearchIndex: the detail holds no path, user or address'
+    $block = Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus 0 -Settings (Read-SelfXSearchIndexSettings -Node $null)
+    Assert-Equal "[$($block.Reason)]" '[]' 'SearchIndex: nothing blocks the repair when all requirements are met'
+    $script:sBytes = [long](2GB)
+    Assert-Equal (Get-SearchRow)[0].Status OK 'SearchIndex: idle catalog with a normal memory is OK'
+    $script:sBytes = [long](4GB)
+    Assert-Equal (Get-SearchRow)[0].Status Error 'SearchIndex: the threshold itself counts as high'
+    Assert-Equal (Get-SearchRow 'MemoryThresholdGB="5"')[0].Status OK 'SearchIndex: MemoryThresholdGB moves the limit'
+    $script:sBytes = [long](6GB)
+    foreach ($status in 1, 2, 3, 4, 5) {
+        $script:sCatalog.Status = $status
+        $row = (Get-SearchRow)[0]
+        Assert-Equal "$($row.Status)/$($row.Reason)/$($row.FixBlockedHint)" 'Pending/Busy/IndexBusy' "SearchIndex: catalog status $status with a high memory is Pending, repair blocked (IndexBusy)"
+    }
+    $script:sBytes = [long](2GB); $script:sCatalog.Status = 3
+    Assert-Equal (Get-SearchRow)[0].Status OK 'SearchIndex: a busy catalog with a normal memory is OK'
+    $script:sBytes = [long](6GB)
+    foreach ($status in 6, -1, 7) {
+        $script:sCatalog.Status = $status
+        Assert-Equal (Get-SearchRow)[0].Status Unknown "SearchIndex: catalog status $status is not a measurement (Unknown)"
+    }
+    $script:sCatalog.Status = 0; $script:sCatalog.Hresult = -2147467259
+    Assert-Equal (Get-SearchRow)[0].Status Unknown 'SearchIndex: a failed COM call is Unknown'
+    $script:sCatalog.Hresult = 0
+    $script:sCatalog = [pscustomobject]@{ Available = $false; Hresult = 0; Status = -1; PausedReason = -1; ItemCount = -1 }
+    $row = (Get-SearchRow)[0]
+    Assert-Equal "$($row.Status)/$($row.FixBlockedHint)" 'Error/Unavailable' 'SearchIndex: without the library a high memory is an error whose repair is not available'
+    $script:sBytes = [long](2GB)
+    Assert-Equal (Get-SearchRow)[0].Status Unknown 'SearchIndex: without the library and with a normal memory the row is Unknown'
+    $script:sBytes = [long](6GB); $script:sCatalog = [pscustomobject]@{ Available = $true; Hresult = 0; Status = 0; PausedReason = -1; ItemCount = 1000 }
+    $script:sBytes = [long]-1
+    Assert-Equal (Get-SearchRow)[0].Status Unknown 'SearchIndex: an unreadable memory is Unknown'
+    $script:sBytes = [long](6GB)
+    # No row.
+    $script:productType = 'Server'; Assert-Equal (Get-SearchRow).Count 0 'SearchIndex: no row on a server'
+    $script:productType = 'WinNT'; $script:sBuild = 22631; Assert-Equal (Get-SearchRow).Count 0 'SearchIndex: no row before Windows 11 25H2 (build 26200)'
+    $script:sBuild = 0; Assert-Equal (Get-SearchRow).Count 0 'SearchIndex: no row when the build cannot be read'
+    $script:sBuild = 26200
+    Assert-Equal (Get-SearchRow 'Enabled="false"').Count 0 'SearchIndex: Enabled="false" switches the row off'
+    $script:sService = $null; Assert-Equal (Get-SearchRow).Count 0 'SearchIndex: no row without the service WSearch'
+    $script:sService = [pscustomobject]@{ Status = 'Stopped'; StartType = 'Disabled' }; Assert-Equal (Get-SearchRow).Count 0 'SearchIndex: no row while WSearch is disabled'
+    $script:sService = [pscustomobject]@{ Status = 'Stopped'; StartType = 'Manual' }
+    $row = (Get-SearchRow)[0]
+    Assert-Equal "$($row.Status)/$($row.Reason)" 'Unknown/NotRunning' 'SearchIndex: a stopped WSearch is Unknown (SelfX never starts it)'
+    $script:sService = [pscustomobject]@{ Status = 'Running'; StartType = 'Automatic' }
+    # Invalid settings: Unknown without a repair, also for a disabled value that is not true/false.
+    foreach ($bad in 'Enabled="yes"', 'MemoryThresholdGB="0"', 'MemoryThresholdGB="65"', 'MemoryThresholdGB="abc"', 'CooldownHours="23"', 'CooldownHours="721"', 'MinimumFreeGB="0"', 'MinimumFreeGB="1e1"') {
+        $row = (Get-SearchRow $bad)[0]
+        Assert-Equal "$($row.Status)/$($row.Reason)" 'Unknown/Invalid' "SearchIndex: invalid setting $bad is Unknown"
+    }
+    Assert-Equal ((Get-SearchRow 'MemoryThresholdGB="64" CooldownHours="720" MinimumFreeGB="100"')[0].Reason) 'Normal' 'SearchIndex: the upper limits of the settings are accepted'
+    # Order of the blocks: V10 (Unavailable), V5 (IndexBusy), V6 (OnBattery), V7 (Cooldown), V8 (LowDisk).
+    $settings = Read-SelfXSearchIndexSettings -Node $null
+    $script:sBattery = $true; $script:sFree = [double]0; $script:sLast = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-1) }
+    Assert-Equal (Get-SelfXSearchFixBlock -CatalogAvailable $false -CatalogStatus 0 -Settings $settings).Reason Unavailable 'FixBlock order: Unavailable first'
+    Assert-Equal (Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus 2 -Settings $settings).Reason IndexBusy 'FixBlock order: IndexBusy before OnBattery'
+    Assert-Equal (Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus 0 -Settings $settings).Reason OnBattery 'FixBlock order: OnBattery before Cooldown'
+    $script:sBattery = $false
+    $block = Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus 0 -Settings $settings
+    Assert-Equal $block.Reason Cooldown 'FixBlock order: Cooldown before LowDisk'
+    Assert-Equal ($block.Until -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$') $true 'FixBlock: the end of the cooldown is an ISO 8601 UTC time'
+    $script:sLast = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-73) }
+    Assert-Equal (Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus 0 -Settings $settings).Reason LowDisk 'FixBlock: after the cooldown the free space decides'
+    $script:sFree = [double]2; Assert-Equal "[$((Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus 0 -Settings $settings).Reason)]" '[]' 'FixBlock: the minimum free space itself is enough'
+    $script:sFree = [double]-1; Assert-Equal (Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus 0 -Settings $settings).Reason LowDisk 'FixBlock: unreadable free space blocks (fail closed)'
+    $script:sFree = [double]50
+    $script:sLast = [pscustomobject]@{ State = 'Invalid'; Time = $null }
+    Assert-Equal (Get-SelfXSearchFixBlock -CatalogAvailable $true -CatalogStatus 0 -Settings $settings).Reason Cooldown 'FixBlock: an invalid LastResetUtc means cooldown'
+    $script:sLast = [pscustomobject]@{ State = 'None'; Time = $null }
+    # Through Get-SelfXHealth: FixBlocked only with an assigned repair; the internal hints are removed; Cooldown carries its end.
+    $script:sCatalog = [pscustomobject]@{ Available = $true; Hresult = 0; Status = 0; PausedReason = -1; ItemCount = 1000 }
+    $script:sBytes = [long](6GB); $script:sBattery = $false; $script:sFree = [double]50; $script:sLast = [pscustomobject]@{ State = 'None'; Time = $null }
+    $shippedText = [IO.File]::ReadAllText("$sources\Health_Config.xml")
+    $withFix = $shippedText.Replace('</Remediations>', '<Remediation Id="SearchIndex" Script="SelfX_Search_Rebuild.ps1" When="NotOK" TerminalServer="Hide" /></Remediations>')
+    [IO.File]::WriteAllText("$temp\Health_Config.xml", $withFix)
+    $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
+    Assert-Equal "$($row.Count)/$($row[0].Remediation)/[$($row[0].FixBlocked)]" '1/SelfX_Search_Rebuild.ps1/[]' 'SearchIndex via Get-SelfXHealth: the repair is offered when nothing blocks it'
+    Assert-Equal ($null -eq $row[0].PSObject.Properties['FixBlockedHint']) $true 'SearchIndex via Get-SelfXHealth: the internal hint is removed from the row'
+    $script:sBattery = $true
+    $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
+    Assert-Equal "$($row[0].Remediation)/$($row[0].FixBlocked)" 'SelfX_Search_Rebuild.ps1/OnBattery' 'SearchIndex via Get-SelfXHealth: on battery the button is blocked'
+    $script:sBattery = $false; $script:sLast = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-2) }
+    $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
+    Assert-Equal $row[0].FixBlocked Cooldown 'SearchIndex via Get-SelfXHealth: cooldown blocks'
+    Assert-Equal ($row[0].FixBlockedUntil -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$') $true 'SearchIndex via Get-SelfXHealth: the cooldown carries its end'
+    $script:sLast = [pscustomobject]@{ State = 'None'; Time = $null }; $script:sFree = [double]0.5
+    Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId SearchIndex))[0].FixBlocked LowDisk 'SearchIndex via Get-SelfXHealth: too little free space blocks'
+    $script:sFree = [double]50; $script:sCatalog.Status = 2
+    $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
+    Assert-Equal "$($row[0].Status)/$($row[0].FixBlocked)" 'Pending/IndexBusy' 'SearchIndex via Get-SelfXHealth: a busy catalog blocks'
+    $script:sCatalog.Status = 0
+    # Without an assigned repair no FixBlocked value is set (a button that does not exist is not blocked).
+    [IO.File]::WriteAllText("$temp\Health_Config.xml", $shippedText)
+    $script:sBattery = $true
+    $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
+    Assert-Equal "[$($row[0].Remediation)]/[$($row[0].FixBlocked)]/[$($row[0].FixBlockedUntil)]" '[]/[]/[]' 'SearchIndex via Get-SelfXHealth: without an assigned repair nothing is blocked'
+    $script:sBattery = $false
+    # Other rows never carry a block.
+    [IO.File]::WriteAllText("$temp\Health_Config.xml", $withFix)
+    $script:serviceState = 'Stopped'
+    $row = @(Get-SelfXHealth -Root $temp -OnlyId IME)
+    Assert-Equal "[$($row[0].FixBlocked)]" '[]' 'Other rows have an empty FixBlocked'
+    $script:serviceState = 'Running'
+    # The shipped configuration has the repair line only as a comment.
+    [xml]$shippedSearch = [IO.File]::ReadAllText("$sources\Health_Config.xml")
+    Assert-Equal @($shippedSearch.SelectNodes('/HealthConfig/Remediations/Remediation[@Id="SearchIndex"]')).Count 0 'Shipped Health_Config.xml: no active SearchIndex repair before step 29b'
+    Assert-Equal ([IO.File]::ReadAllText("$sources\Health_Config.xml").Contains('29b')) $true 'Shipped Health_Config.xml: the prepared repair line mentions step 29b'
+    Assert-Equal @($shippedSearch.SelectNodes('/HealthConfig/SearchIndex')).Count 1 'Shipped Health_Config.xml: SearchIndex element present'
     Write-Output "PASS: $script:assertions assertions. System probes and script execution mocked; service whitelist tested without starting the service."
 } finally {
     $env:SystemRoot = $originalRoot

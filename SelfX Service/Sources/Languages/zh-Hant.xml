@@ -51,6 +51,11 @@
 		<Health_FreeSpace_Done>釋放空間已完成。{0} 上的可用空間:之前 {1} GB,現在 {2} GB。</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>釋放空間已完成,但並非所有步驟都成功。{0} 上的可用空間:之前 {1} GB,現在 {2} GB。如果問題持續,請聯絡 IT 支援。</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams 處於開啟狀態,因此保留了它的快取。關閉 Teams 後再次執行「釋放空間」即可釋放更多空間。</Health_FreeSpace_TeamsSkipped>
+		<Health_FixBlocked_IndexBusy>搜尋目前正在建立索引。我稍後會再檢查。</Health_FixBlocked_IndexBusy>
+		<Health_FixBlocked_OnBattery>請將裝置連接到電源。重建需要一些時間，而且需要供電。</Health_FixBlocked_OnBattery>
+		<Health_FixBlocked_Cooldown>我不久前剛重建過搜尋。請等到 {0}。</Health_FixBlocked_Cooldown>
+		<Health_FixBlocked_LowDisk>您的磁碟機可用空間太少。請先釋放一些空間。</Health_FixBlocked_LowDisk>
+		<Health_FixBlocked_Unavailable>此修復目前在您的裝置上無法使用。</Health_FixBlocked_Unavailable>
 		<Defender_Scan_Clean_Text>快速掃描已完成。Microsoft Defender 未發現威脅。</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>快速掃描已完成。Microsoft Defender 發現了威脅，並依公司的設定處理。請在 Windows 安全性中查看詳細資料。</Defender_Scan_Threats_Text>
 		<Health_Check_Button>確定</Health_Check_Button>
@@ -368,6 +373,13 @@
 		<Health_BitLocker>BitLocker</Health_BitLocker>
 		<Health_PendingReboot>等待重新啟動</Health_PendingReboot>
 		<Health_Updates>待安裝的更新</Health_Updates>
+		<Health_SearchIndex>Windows 搜尋</Health_SearchIndex>
+		<Health_SearchIndex_Normal>Windows 搜尋運作正常。</Health_SearchIndex_Normal>
+		<Health_SearchIndex_Busy>搜尋目前正在建立索引。</Health_SearchIndex_Busy>
+		<Health_SearchIndex_High>Windows 搜尋佔用的記憶體異常大 ({0} GB)。這可能會使 OneDrive 資料夾中的檔案總管變慢。</Health_SearchIndex_High>
+		<Health_SearchIndex_NotRunning>Windows 搜尋目前沒有執行。</Health_SearchIndex_NotRunning>
+		<Health_SearchIndex_Unreadable>我剛才無法檢查 Windows 搜尋。</Health_SearchIndex_Unreadable>
+		<Health_SearchIndex_Invalid>Windows 搜尋檢查的設定無效。請聯絡支援人員。</Health_SearchIndex_Invalid>
 		<Health_Service>服務</Health_Service>
 		<Health_Custom>自訂檢查</Health_Custom>
 		<Health_Collection>狀態收集</Health_Collection>

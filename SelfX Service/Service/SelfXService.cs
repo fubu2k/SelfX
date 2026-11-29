@@ -162,6 +162,7 @@ Notes:
                                               and opens every entry relative to that handle (NtCreateFile with RootDirectory, FILE_OPEN_REPARSE_POINT)
                                               instead of by a path string; the check of the final path stays as a second guard
     3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (on-premises AI interface) is a configuration file; no new request
+    3.1.0    2026-11-29  fubu2k               Inventory type SearchIndex (row Windows search of the device status)
 */
 
 using System;
@@ -359,7 +360,7 @@ namespace SelfX
         const int MaxInventoryMaxKB = 10240;
         const int MaxInventoryApps = 20;
         // The check types of HealthStatus.ps1 in the fixed order of the schema (Service and Custom can have several rows).
-        static readonly string[] InventoryTypes = { "IME", "Defender", "Compliance", "Applications", "Disk", "BitLocker", "PendingReboot", "Updates", "Service", "Custom" };
+        static readonly string[] InventoryTypes = { "IME", "Defender", "Compliance", "Applications", "Disk", "BitLocker", "PendingReboot", "Updates", "SearchIndex", "Service", "Custom" };
         static readonly Regex InventoryAppCodePattern = new Regex(@"^0x[0-9A-F]{8}\z", RegexOptions.CultureInvariant);
         readonly string pipeName;
         readonly object logLock = new object();

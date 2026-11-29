@@ -19,6 +19,7 @@
   Version 3.1.0 | 2026-11-28 | fubu2k         | Applications StalledMinutes (download without progress); the app retry restarts the
                                                 Intune Management Extension and is OtherSessions="Block"; retry of one app.
   Version 3.1.0 | 2026-11-28 | fubu2k         | Inventory: optional inventory file for a log collector (default off).
+  Version 3.1.0 | 2026-11-29 | fubu2k         | Row Windows search (SearchIndex element, read only); the repair line is prepared but commented out.
   -->
 <HealthConfig>
   <!-- Background checks: the service runs all checks regularly and keeps the result for SelfX and the tray icon.
@@ -42,6 +43,13 @@
                          when something in these folders changed during the last ImeQuietMinutes (an installation may run).
        An invalid value stops the SYSTEM part before anything is deleted. -->
   <DiskCleanup MinimumAgeDays="7" ImeQuietMinutes="60" />
+  <!-- Windows search index (Windows 11 only; no row on Windows Server, without the service WSearch or with it disabled):
+       Enabled           : true (default) | false. false = no row, no measurement.
+       MemoryThresholdGB : 1-64, default 4. Private bytes of SearchIndexer.exe above this value while the catalog is idle = Error.
+       CooldownHours     : 24-720, default 72. Minimum time between two rebuilds started by SelfX.
+       MinimumFreeGB     : 1-100, default 2. Free space on the index drive needed for the rebuild.
+       The row only reads the state (SelfXSearch.dll); it changes nothing. An invalid value makes the row Unknown and offers no repair. -->
+  <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
   <!-- Updates to install are read from the local Windows Update cache (no online scan). An empty
        cache whose last successful scan is older than MaxSearchAgeDays (1-365, default 14) is Unknown.
   <Updates MaxSearchAgeDays="14" />
@@ -117,5 +125,10 @@
          Optional UserScript: a script of the user context, started by SelfX itself (never by the service) before Script.
          Name="C:" limits the button to the system drive; change it when Windows is on another drive. -->
     <Remediation Id="Disk" Name="C:" Script="SelfX_Device_FreeSpace.ps1" UserScript="SelfX_Device_FreeSpaceUser.ps1" When="NotOK" TimeoutSeconds="3600" TerminalServer="Hide" />
+    <!-- Rebuild the Windows search index (ISearchCatalogManager::Reset) as SYSTEM, then restart the WSearch service, only after the
+         user confirmed it. Never part of "Fix all problems". The line is commented out: it becomes active with step 29b (the script
+         SelfX_Search_ResetIndex.ps1 does not exist yet).
+    <Remediation Id="SearchIndex" Script="SelfX_Search_ResetIndex.ps1" When="NotOK" TimeoutSeconds="240" OtherSessions="Block" TerminalServer="Hide" />
+    -->
   </Remediations>
 </HealthConfig>

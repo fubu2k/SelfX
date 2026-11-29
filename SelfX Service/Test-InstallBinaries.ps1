@@ -48,6 +48,7 @@
     3.1.0    2026-11-28  fubu2k               Install.ps1 starts sc.exe and icacls.exe with their full path (static check).
     3.1.0    2026-11-29  fubu2k               AI help client (Assist/SelfX.Assist.exe) in the fake package, the layout test and its refusal cases; a running
                                               request is ended (found by the path of the program) before the payload is replaced; event source SelfXAssist.
+    3.1.0    2026-11-29  fubu2k               Search library (Search/SelfXSearch.dll) in the fake package, the layout test and its refusal cases.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -158,6 +159,7 @@ $files = [ordered]@{
 	'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'
 	'Native/SelfXNative.dll'   = 'Service/SelfXNative.cs'
 	'Assist/SelfX.Assist.exe'  = 'Service/SelfXAssist.cs'
+	'Search/SelfXSearch.dll'   = 'Service/SelfXSearch.cs'
 }
 
 function Reset-Package {
@@ -192,7 +194,7 @@ try {
 	Reset-Package
 	$verified = Test-SelfXPrebuiltBinaries -BinFolder $bin -PackageFolder $package
 	Assert-Equal $verified['SelfXSessionStarter.dll'] (Get-FileHash -LiteralPath (Join-Path $bin 'SelfXSessionStarter.dll') -Algorithm SHA256).Hash 'N4: the check returns the verified SHA256 of SelfXSessionStarter.dll'
-	Assert-Equal $verified.Count 8 'N4: the check returns one hash per checked file'
+	Assert-Equal $verified.Count 9 'N4: the check returns one hash per checked file'
 
 	Reset-Package
 	Remove-Item -LiteralPath (Join-Path $bin 'SelfX.exe')
@@ -302,6 +304,25 @@ try {
 	$manifest.Binaries | Add-Member -NotePropertyName 'Native/Other.dll' -NotePropertyValue (Get-FileHash -LiteralPath $extraNative -Algorithm SHA256).Hash
 	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
 	Assert-Equal ((Test-Accepted) -like 'refused*unexpected file*Native/Other.dll*') $true 'An additional file listed below Native is refused'
+
+	# --- Search library: expected like the programs, nothing else may be listed below Search ---
+	Reset-Package
+	Remove-Item -LiteralPath (Join-Path $bin 'Search\SelfXSearch.dll')
+	Assert-Equal ((Test-Accepted) -like 'refused*Search/SelfXSearch.dll is missing*') $true 'A missing search library is refused'
+	Reset-Package
+	[IO.File]::WriteAllText((Join-Path $bin 'Search\SelfXSearch.dll'), 'replaced')
+	Assert-Equal ((Test-Accepted) -like 'refused*Search/SelfXSearch.dll does not match*') $true 'A changed search library is refused'
+	Reset-Package
+	[IO.File]::WriteAllText((Join-Path $package 'Service\SelfXSearch.cs'), '// changed source')
+	Assert-Equal ((Test-Accepted) -like 'refused*not built from*SelfXSearch.cs*') $true 'A search library built from other sources is refused'
+	Reset-Package
+	$extraSearch = Join-Path $bin 'Search\version.dll'
+	[IO.File]::WriteAllText($extraSearch, 'other')
+	$manifestPath = Join-Path $bin 'SelfX.Binaries.json'
+	$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+	$manifest.Binaries | Add-Member -NotePropertyName 'Search/version.dll' -NotePropertyValue (Get-FileHash -LiteralPath $extraSearch -Algorithm SHA256).Hash
+	[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 4))
+	Assert-Equal ((Test-Accepted) -like 'refused*unexpected file*Search/version.dll*') $true 'An additional file listed below Search is refused'
 
 	# --- AI help client: expected like the programs, nothing else may be listed below Assist ---
 	Reset-Package
@@ -488,16 +509,16 @@ else {
 	$layoutRoot = Join-Path $root 'layout'
 	$layoutPackage = Join-Path $layoutRoot 'package'
 	$layoutBin = Join-Path $layoutPackage 'Bin'
-	New-Item -ItemType Directory -Path (Join-Path $layoutBin 'WinRT'), (Join-Path $layoutBin 'Audio'), (Join-Path $layoutBin 'Disturb'), (Join-Path $layoutBin 'Native'), (Join-Path $layoutBin 'Assist') -Force | Out-Null
+	New-Item -ItemType Directory -Path (Join-Path $layoutBin 'WinRT'), (Join-Path $layoutBin 'Audio'), (Join-Path $layoutBin 'Disturb'), (Join-Path $layoutBin 'Native'), (Join-Path $layoutBin 'Assist'), (Join-Path $layoutBin 'Search') -Force | Out-Null
 	Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources') -Destination (Join-Path $layoutPackage 'Sources') -Recurse
 	Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Uninstall.ps1') -Destination $layoutPackage
-	foreach ($name in 'SelfXService.exe', 'SelfX.exe', 'WinRT\SelfXWinRT.dll', 'Audio\SelfXAudio.dll', 'Disturb\SelfXDisturb.dll', 'Native\SelfXNative.dll', 'Assist\SelfX.Assist.exe', 'SelfXSessionStarter.dll') { [IO.File]::WriteAllText((Join-Path $layoutBin $name), "binary $name") }
-	[IO.File]::WriteAllText((Join-Path $layoutBin 'SelfX.Binaries.json'), '{ "ManifestVersion": 3, "Sources": {}, "Binaries": { "WinRT/SelfXWinRT.dll": "00", "Audio/SelfXAudio.dll": "00", "Disturb/SelfXDisturb.dll": "00", "Native/SelfXNative.dll": "00", "Assist/SelfX.Assist.exe": "00" } }')
+	foreach ($name in 'SelfXService.exe', 'SelfX.exe', 'WinRT\SelfXWinRT.dll', 'Audio\SelfXAudio.dll', 'Disturb\SelfXDisturb.dll', 'Native\SelfXNative.dll', 'Assist\SelfX.Assist.exe', 'Search\SelfXSearch.dll', 'SelfXSessionStarter.dll') { [IO.File]::WriteAllText((Join-Path $layoutBin $name), "binary $name") }
+	[IO.File]::WriteAllText((Join-Path $layoutBin 'SelfX.Binaries.json'), '{ "ManifestVersion": 3, "Sources": {}, "Binaries": { "WinRT/SelfXWinRT.dll": "00", "Audio/SelfXAudio.dll": "00", "Disturb/SelfXDisturb.dll": "00", "Native/SelfXNative.dll": "00", "Assist/SelfX.Assist.exe": "00", "Search/SelfXSearch.dll": "00" } }')
 	$sorted = ConvertTo-SelfXPackageLayout -Stage $layoutPackage
 	[void](New-SelfXCodeManifest -Stage $layoutPackage -Version '3.1.0')
 	[void](New-SelfXConfigManifest -Stage $layoutPackage)
 	$packageCount = Test-SelfXFileManifest -PackageFolder $layoutPackage
-	Assert-Equal ($packageCount -eq ($sorted.Code + $sorted.Config + 8)) $true "layout: the package lists the sorted files, Uninstall.ps1 and the seven files of Bin ($packageCount)"
+	Assert-Equal ($packageCount -eq ($sorted.Code + $sorted.Config + 9)) $true "layout: the package lists the sorted files, Uninstall.ps1 and the eight files of Bin ($packageCount)"
 	Assert-Equal (Get-SelfXPackageToolVersion -PackageFolder $layoutPackage) '3.1.0' 'layout: the version comes from App\SelfX.Code.json'
 
 	$device = Join-Path $layoutRoot 'SelfX'
@@ -520,7 +541,7 @@ else {
 	Assert-Equal (Get-TopEntries) 'App,Config' 'old layout -> new: the install folder holds only App and Config'
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
 	Assert-Equal $installedCount $packageCount 'old layout -> new: the installed folders match both lists'
-	foreach ($name in 'App\SelfXService.exe', 'App\SelfX.exe', 'App\Uninstall.ps1', 'App\SelfX.Code.json', 'App\SelfXPaths.ps1', 'App\WinRT\SelfXWinRT.dll', 'App\Audio\SelfXAudio.dll', 'App\Disturb\SelfXDisturb.dll', 'App\Native\SelfXNative.dll', 'App\Assist\SelfX.Assist.exe', 'App\Scripts_to_run\SelfX_Device_Restart.ps1', 'Config\Tool_Config.xml', 'Config\Issues_List.xml', 'Config\SelfX.Config.json', 'Config\Branding\company_logo.png') {
+	foreach ($name in 'App\SelfXService.exe', 'App\SelfX.exe', 'App\Uninstall.ps1', 'App\SelfX.Code.json', 'App\SelfXPaths.ps1', 'App\WinRT\SelfXWinRT.dll', 'App\Audio\SelfXAudio.dll', 'App\Disturb\SelfXDisturb.dll', 'App\Native\SelfXNative.dll', 'App\Assist\SelfX.Assist.exe', 'App\Search\SelfXSearch.dll', 'App\Scripts_to_run\SelfX_Device_Restart.ps1', 'Config\Tool_Config.xml', 'Config\Issues_List.xml', 'Config\SelfX.Config.json', 'Config\Branding\company_logo.png') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $device $name) -PathType Leaf) $true "old layout -> new: $name is installed"
 	}
 	foreach ($name in 'App\Tool_Config.xml', 'Config\Self_X.ps1', 'Config\SelfX.Code.json', 'App\SelfX.Config.json', 'App\SelfX.Files.json', 'App\Scripts_to_run\Own_Old.ps1', 'Config\Scripts_to_run\Own_Old.ps1') {
