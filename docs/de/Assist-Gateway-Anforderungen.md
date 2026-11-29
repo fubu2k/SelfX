@@ -462,9 +462,9 @@ Das Gateway MUSS:
   `Negotiate`-Anbieter NTLM trotzdem annehmen kann. Zusätzlich empfohlen: die Richtlinie „Netzwerksicherheit:
   NTLM einschränken: Eingehender NTLM-Datenverkehr“ = „Alle Konten verweigern“ auf dem Gateway-Server. Prüfen Sie
   das mit einem Test (Abschnitt 6);
-- das letzte Kerberos-Token des Servers in der erfolgreichen Antwort mitsenden (`WWW-Authenticate: Negotiate <Token>`
-  in der `200`-Antwort). Ohne dieses Token kann SelfX die Identität des Gateways nicht prüfen und verwirft die
-  Antwort;
+- das letzte Kerberos-Token des Servers in jeder erfolgreichen Antwort mitsenden (`WWW-Authenticate: Negotiate <Token>`
+  in jeder `2xx`-Antwort, auch `202`). Ohne dieses Token kann SelfX die Identität des Gateways nicht prüfen und verwirft
+  die Antwort. Andere Antworten (`4xx`, `5xx`) brauchen kein Token; SelfX verwendet nichts aus ihrem Inhalt;
 - in der `401`-Antwort `WWW-Authenticate: Negotiate` ankündigen (nicht `NTLM`);
 - über eine AD-Gruppe berechtigen, verglichen per SID, nicht per Name.
 
@@ -502,6 +502,8 @@ Das Gateway MUSS:
 - TLS 1.2 oder 1.3 mit einem Zertifikat einer internen CA, der die Geräte vertrauen (Windows-Zertifikatspeicher);
   der Hostname steht in den alternativen Antragstellernamen. SelfX kann zusätzlich den SHA-256-Fingerabdruck der
   ausstellenden CA festlegen; das ersetzt nie die normale Prüfung.
+- Die Sperrung des Zertifikats wird geprüft (CRL oder OCSP, wie im Zertifikat genannt). Die Geräte MÜSSEN diese
+  Adresse erreichen; lässt sich der Sperrstatus nicht lesen, verbindet sich SelfX nicht.
 
 ## 5. Anforderungen
 
@@ -593,7 +595,7 @@ Nichts aus dieser Liste wurde mit einem echten Gateway probiert; sie ist der Tes
       Mandanten oder mit anderem `aud` bekommt `401`; die `401`-Antwort nennt die Adresse der Metadaten; das
       Metadaten-Dokument ist erreichbar.
 - [ ] Kerberos: Eine Anfrage mit NTLM-Nachricht bekommt `401` (mit einem Netzwerkmitschnitt prüfen); die
-      `200`-Antwort trägt das letzte `Negotiate`-Token; das Dienstkonto ist ohne Delegierung eingerichtet.
+      jede `2xx`-Antwort trägt das letzte `Negotiate`-Token; das Dienstkonto ist ohne Delegierung eingerichtet.
 - [ ] Eine zweite Rückmeldung zur selben `analysisId` und eine Rückmeldung eines anderen Nutzers werden abgelehnt.
 - [ ] Die Drosselung antwortet mit `429` und `Retry-After`.
 - [ ] Jede Adresse, auf die der Hostname auflöst, ist privat; die Zertifikatskette endet bei der internen CA.

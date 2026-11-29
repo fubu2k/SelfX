@@ -122,6 +122,8 @@
                                               it); it is neither run nor installed
     3.1.0    2026-11-28  fubu2k               sc.exe and icacls.exe with the full path of System32 (no search through PATH as SYSTEM)
     3.1.0    2026-11-29  fubu2k               Settings file Assist_Config.xml (on-premises AI interface) in the list of the configuration files
+    3.1.0    2026-11-29  fubu2k               New program Assist\SelfX.Assist.exe (MCP client of the AI help): expected, checked and installed like the other files
+                                              of Bin; a running request is ended before the payload is replaced; event source SelfXAssist in the log SelfX
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -277,6 +279,7 @@ function Test-SelfXPrebuiltBinaries {
 		'Audio/SelfXAudio.dll'    = 'Service/SelfXAudio.cs'
 		'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'
 		'Native/SelfXNative.dll'   = 'Service/SelfXNative.cs'
+		'Assist/SelfX.Assist.exe'  = 'Service/SelfXAssist.cs'
 	}
 	$Verified = @{}
 	$ManifestPath = Join-Path $BinFolder 'SelfX.Binaries.json'
@@ -360,9 +363,9 @@ function Read-SelfXFileList {
 
 function Test-SelfXFileManifest {
 	# Checks the package against App\SelfX.Code.json and Config\SelfX.Config.json. Code names are relative to the code folder:
-	# Uninstall.ps1 (top of the package), the programs SelfXService.exe and SelfX.exe and the DLLs WinRT/<name>, Audio/<name>, Disturb/<name> and Native/<name>
+	# Uninstall.ps1 (top of the package), the programs SelfXService.exe, SelfX.exe and Assist/SelfX.Assist.exe and the DLLs WinRT/<name>, Audio/<name>, Disturb/<name> and Native/<name>
 	# (from Bin), everything else from App. Configuration names are relative to Config. Every file below App and Config, every DLL
-	# of Bin\WinRT, Bin\Audio, Bin\Disturb and Bin\Native, Uninstall.ps1 and both programs must be listed in exactly one of the two lists and unchanged,
+	# of Bin\WinRT, Bin\Audio, Bin\Disturb and Bin\Native, the file of Bin\Assist, Uninstall.ps1 and both programs must be listed in exactly one of the two lists and unchanged,
 	# and nothing may be in App or Config that is not listed. Returns the number of checked files, or $null when the package has
 	# neither list (the caller refuses it: no version). A package in the old layout (folder Sources), a mismatch, a missing list
 	# or a file in both lists throws before anything is installed.
@@ -394,21 +397,22 @@ function Test-SelfXFileManifest {
 			}
 			If($ListName -eq 'SelfX.Config.json') { $File = Join-Path $ConfigSource $Relative.Replace('/', '\') }
 			ElseIf($Relative -eq 'Uninstall.ps1') { $File = Join-Path $PackageFolder 'Uninstall.ps1' }
-			ElseIf(($Relative -like 'WinRT/*') -or ($Relative -like 'Audio/*') -or ($Relative -like 'Disturb/*') -or ($Relative -like 'Native/*') -or ($ProgramNames -contains $Relative)) { $File = Join-Path (Join-Path $PackageFolder 'Bin') $Relative.Replace('/', '\') }
+			ElseIf(($Relative -like 'WinRT/*') -or ($Relative -like 'Audio/*') -or ($Relative -like 'Disturb/*') -or ($Relative -like 'Native/*') -or ($Relative -like 'Assist/*') -or ($ProgramNames -contains $Relative)) { $File = Join-Path (Join-Path $PackageFolder 'Bin') $Relative.Replace('/', '\') }
 			Else { $File = Join-Path $AppSource $Relative.Replace('/', '\') }
 			If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "$Relative is listed in $ListName but missing in the package." }
 			If((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Entry.Hash) { throw "$Relative does not match its SHA256 in $ListName." }
 			$Listed[$Relative.ToLowerInvariant()] = $ListName
 		}
 	}
-	# Every file of App, Config and of the libraries in Bin\WinRT, Bin\Audio, Bin\Disturb and Bin\Native must be listed in the list of its folder.
+	# Every file of App, Config, of the libraries in Bin\WinRT, Bin\Audio, Bin\Disturb and Bin\Native and of Bin\Assist must be listed in the list of its folder.
 	$Folders = @(
 		@{ Path = $AppSource; Prefix = ''; List = 'SelfX.Code.json' },
 		@{ Path = $ConfigSource; Prefix = ''; List = 'SelfX.Config.json' },
 		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'WinRT'); Prefix = 'WinRT/'; List = 'SelfX.Code.json' },
 		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'Audio'); Prefix = 'Audio/'; List = 'SelfX.Code.json' },
 		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'Disturb'); Prefix = 'Disturb/'; List = 'SelfX.Code.json' },
-		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'Native'); Prefix = 'Native/'; List = 'SelfX.Code.json' }
+		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'Native'); Prefix = 'Native/'; List = 'SelfX.Code.json' },
+		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'Assist'); Prefix = 'Assist/'; List = 'SelfX.Code.json' }
 	)
 	ForEach($Folder in $Folders)
 	{
@@ -447,7 +451,7 @@ function Get-SelfXPackageToolVersion {
 
 function Test-SelfXInstalledFiles {
 	# After copying: compares the installed folders with the lists copied into them. App\SelfX.Code.json lists the code folder App
-	# (scripts, WinRT, Audio, Disturb and Native libraries, SelfXService.exe, SelfX.exe, Uninstall.ps1; names relative to App), Config\SelfX.Config.json
+	# (scripts, WinRT, Audio, Disturb and Native libraries, SelfXService.exe, SelfX.exe, Assist\SelfX.Assist.exe, Uninstall.ps1; names relative to App), Config\SelfX.Config.json
 	# the configuration folder Config (names relative to Config). This closes the gap between the check of the package and the copy:
 	# every listed file must exist with the listed SHA256, in exactly one of the two lists; no file in App or Config may be unlisted;
 	# no link may be in the way; and the install folder itself may hold nothing but App and Config (no mixed state with an older
@@ -546,7 +550,7 @@ function Clear-SelfXInstallFolder {
 
 function Copy-SelfXPayload {
 	# Copies the checked package into the emptied install folder: App\* (code, SelfX.Code.json), Uninstall.ps1, SelfXService.exe,
-	# SelfX.exe, Bin\WinRT\*.dll (as listed in Bin\SelfX.Binaries.json), Bin\Audio\SelfXAudio.dll, Bin\Disturb\SelfXDisturb.dll and Bin\Native\SelfXNative.dll into InstallFolder\App, and
+	# SelfX.exe, Bin\WinRT\*.dll (as listed in Bin\SelfX.Binaries.json), Bin\Audio\SelfXAudio.dll, Bin\Disturb\SelfXDisturb.dll, Bin\Native\SelfXNative.dll and Bin\Assist\SelfX.Assist.exe into InstallFolder\App, and
 	# Config\* (configuration, SelfX.Config.json) into InstallFolder\Config. Nothing is copied to the install folder itself.
 	# With -SignedPackage (trust mode Signature) the two signed catalogs are installed next to their lists: SelfX.Code.cat from
 	# the top of the package into App, Config\SelfX.Config.cat into Config. The service checks the lists against them.
@@ -588,6 +592,10 @@ function Copy-SelfXPayload {
 	$Native = Join-Path $App 'Native'
 	New-Item -ItemType Directory -Path $Native -Force | Out-Null
 	Copy-Item -LiteralPath (Join-Path (Join-Path $Bin 'Native') 'SelfXNative.dll') -Destination $Native -Force
+	# MCP client of the AI help (started by the window in the user context, never by the service).
+	$Assist = Join-Path $App 'Assist'
+	New-Item -ItemType Directory -Path $Assist -Force | Out-Null
+	Copy-Item -LiteralPath (Join-Path (Join-Path $Bin 'Assist') 'SelfX.Assist.exe') -Destination $Assist -Force
 }
 
 function ConvertTo-SelfXTrustedSignerList {
@@ -1354,6 +1362,15 @@ function Get-SelfXEventSourceLog {
 	return "$([Diagnostics.EventLog]::LogNameFromSourceName($Source, '.'))"
 }
 
+function Get-SelfXAssistProcess {
+	# Running processes of the MCP client of the AI help from this installation (App\Assist\SelfX.Assist.exe), found by the path of the
+	# program file, never by the name alone.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder)
+	$Expected = (Join-Path (Join-Path (Join-Path $InstallFolder.TrimEnd('\') 'App') 'Assist') 'SelfX.Assist.exe')
+	return @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'SelfX.Assist.exe'" -ErrorAction SilentlyContinue |
+		Where-Object { "$($_.ExecutablePath)" -ieq $Expected })
+}
+
 function Initialize-SelfXEventLog {
 	# Creates the log and the source when they are missing, moves the source out of another log (the old entries stay there) and
 	# sets size and overflow (overwrite the oldest entries as needed). A failure is a warning only: the event log is monitoring,
@@ -1551,13 +1568,20 @@ Try
 		Write-Output "Closed SelfX process $($Process.ProcessId) (window or status icon)."
 	}
 	# The loaded libraries are released when the processes have ended.
-	If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
+	# A running request of the AI help (App\Assist\SelfX.Assist.exe, ends after at most a few minutes) keeps its file open: it ends too.
+	$AssistProcesses = @(Get-SelfXAssistProcess -InstallFolder $InstallFolder)
+	ForEach($Process in $AssistProcesses)
+	{
+		Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
+		Write-Output "Closed SelfX process $($Process.ProcessId) (AI help request)."
+	}
+	If(($SelfXProcesses.Count + $AssistProcesses.Count) -gt 0) { Start-Sleep -Seconds 2 }
 
 	# Replace the complete payload so old scripts cannot survive a package upgrade (also an installation in the old layout).
 	Clear-SelfXInstallFolder -InstallFolder $InstallFolder
 	# Code into App, configuration into Config; the programs and libraries from Bin that were checked at the start (.NET 10, self-contained).
 	Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq 'Signature')
-	Write-Output 'Installed App (code, SelfXService.exe, SelfX.exe, WinRT, audio, disturb and native libraries from Bin) and Config (configuration).'
+	Write-Output 'Installed App (code, SelfXService.exe, SelfX.exe, WinRT, audio, disturb and native libraries and the AI help client from Bin) and Config (configuration).'
 	# Users may read and run SelfX but must not change scripts that the service runs as SYSTEM (App and Config inherit the rights).
 	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $InstallFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
 	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$InstallFolder' (exit code $LASTEXITCODE)." }
@@ -1578,6 +1602,8 @@ Try
 	}
 	# Event log SelfX, while the service is not registered (an older service wrote with the same source to the Application log).
 	Write-Output ("Windows event log: " + (Initialize-SelfXEventLog))
+	# Second source of the same log for the MCP client of the AI help (user context, events 4020 and 4021).
+	Write-Output ("Windows event log (AI help): " + (Initialize-SelfXEventLog -Source 'SelfXAssist'))
 	# The trust anchor, before the service is registered and started (the service reads it).
 	Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners
 	Write-Output "Trust anchor written: HKLM\SOFTWARE\SelfX\Trust, Mode = $TrustMode."

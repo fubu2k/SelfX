@@ -76,7 +76,7 @@ folder `SelfX Service` of the repository. "Installed as" is the path in the code
 
 **Today**, the two lists together contain: every file below `Sources` (89 files), `Uninstall.ps1`, the
 DLLs of `Bin\WinRT` (as `WinRT/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
-`Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
+`Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Assist\SelfX.Assist.exe` (as `Assist/SelfX.Assist.exe`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
 folder `Service\Projects` are removed from the staging folder before packaging and are not
 shipped.
 
@@ -90,6 +90,7 @@ shipped.
 | `Bin\Audio\SelfXAudio.dll` | `Audio/SelfXAudio.dll` | Code |
 | `Bin\Disturb\SelfXDisturb.dll` | `Disturb/SelfXDisturb.dll` | Code |
 | `Bin\Native\SelfXNative.dll` | `Native/SelfXNative.dll` | Code |
+| `Bin\Assist\SelfX.Assist.exe` (MCP client of the AI help, user context, one self-contained file) | `Assist/SelfX.Assist.exe` | Code |
 
 ### Folder `Sources` (installed unchanged into the installation folder)
 

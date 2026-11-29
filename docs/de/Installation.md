@@ -106,8 +106,8 @@ des Repositorys.
    ```
 
    Am Ende zeigt das Skript die gebauten Dateien mit ihrem Hash. Die NuGet-Pakete kommen von
-   nuget.org. Jedes Paket muss die Repository-Signatur von nuget.org für den Besitzer Microsoft
-   tragen, und eine bekannte Schwachstelle bricht den Bau ab (siehe „Paketquelle“ unten).
+   nuget.org. Jedes Paket muss die Repository-Signatur von nuget.org für den Besitzer Microsoft oder
+   ModelContextProtocol tragen, und eine bekannte Schwachstelle bricht den Bau ab (siehe „Paketquelle“ unten).
 4. **AppLocker anpassen** (nur wenn Sie AppLocker nutzen). Das Skript schreibt
    `build\SelfX.AppLocker.xml`. Übernehmen Sie diese Regeln und löschen Sie die Regeln der
    vorherigen Version, bevor das Paket die Geräte erreicht. Für ein **signiertes** Paket nehmen
@@ -170,11 +170,13 @@ Repositorys fest:
 - **Eine Quelle:** nur `https://api.nuget.org/v3/index.json`. `<clear />` entfernt die Quellen, Ausweichordner und
   vertrauenswürdigen Signierer aus Ihrer Benutzer- und Computer-Konfiguration von NuGet.
 - **Signatur ist Pflicht:** `signatureValidationMode` steht auf `require`. Jedes Paket muss die Repository-Signatur von
-  nuget.org mit einem der eingetragenen Zertifikate tragen, und Microsoft muss zu seinen Besitzern gehören. Ein unsigniertes
+  nuget.org mit einem der eingetragenen Zertifikate tragen, und Microsoft oder ModelContextProtocol muss zu seinen Besitzern
+  gehören. ModelContextProtocol ist das nuget.org-Konto des offiziellen MCP-SDK für C# (`ModelContextProtocol.Core`), das
+  `SelfX.Assist.exe` braucht; Version und Inhalts-Hash stehen fest in der Lock-Datei. Ein unsigniertes
   Paket oder ein Paket von jemand anderem bricht die Wiederherstellung ab (`NU3004`, `NU3034`). Das gilt auch für das
   Runtime-Paket, das in `SelfXService.exe` landet, obwohl es in keiner Lock-Datei steht.
-- **Lock-Dateien:** `packages.lock.json` legt Version und Inhalts-Hash der Pakete von `SelfXService` und `SelfXWinRT` fest
-  (Wiederherstellung im Locked Mode).
+- **Lock-Dateien:** `packages.lock.json` legt Version und Inhalts-Hash der Pakete von `SelfXService`, `SelfXWinRT`,
+  `SelfXAssist` und seinem Testprojekt `SelfXAssistTests` fest (Wiederherstellung im Locked Mode).
 - **Schwachstellenprüfung:** Die Wiederherstellung prüft alle Pakete, auch die indirekten, gegen die Schwachstellendaten von
   nuget.org. Jeder Fund (`NU1901` bis `NU1904`) bricht den Bau ab, ebenso fehlende Schwachstellendaten (`NU1905`).
 
@@ -201,7 +203,7 @@ dotnet nuget trust sync nuget.org --configfile .\NuGet.config
 ```
 
 Prüfen Sie danach `git diff`: Hinzukommen dürfen nur Zertifikate mit dem Antragsteller `CN=NuGet.org Repository by Microsoft`
-(die Liste steht unter `https://api.nuget.org/v3-index/repository-signatures/5.0.0/index.json`), `<owners>Microsoft</owners>`
+(die Liste steht unter `https://api.nuget.org/v3-index/repository-signatures/5.0.0/index.json`), `<owners>Microsoft;ModelContextProtocol</owners>`
 muss bleiben, und `tools\Test-SelfXNuGetConfig.ps1` muss bestehen. Entfernen Sie die älteren Zertifikate nicht: Pakete, die vor
 einem Wechsel signiert wurden, behalten ihre alte Signatur.
 
@@ -665,7 +667,7 @@ einer Vertrauensliste; diese Kriterien können Sie nicht einstellen. Der Benutze
 erzeugt die Regel keine Warnung ([Referenz der ASR-Regeln](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference),
 [ASR-FAQ](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-faq); beide Seiten sind englisch).
 
-**Warum SelfX betroffen sein kann.** `SelfXService.exe`, `SelfX.exe`, `SelfXWinRT.dll`, `SelfXAudio.dll`, `SelfXDisturb.dll` und `SelfXNative.dll` werden auf Ihrem
+**Warum SelfX betroffen sein kann.** `SelfXService.exe`, `SelfX.exe`, `SelfXWinRT.dll`, `SelfXAudio.dll`, `SelfXDisturb.dll`, `SelfXNative.dll` und `SelfX.Assist.exe` werden auf Ihrem
 Build-Rechner gebaut (Schritt 2.3) und gibt es nur auf Ihren Geräten. Ein Programm, das Microsoft noch nie gesehen hat, erfüllt die
 Kriterien unter Umständen nicht, und laut FAQ kann eine neue Version einer App blockiert werden, solange sie Ruf aufbaut. Das ist ein
 Schluss aus dem Aufbau von SelfX, keine Aussage von Microsoft über SelfX.
@@ -699,7 +701,7 @@ brauchen, und für diese Regel, wenn Sie Apps oft aktualisieren.
 Angriffsfläche* und die Richtlinie vom Typ *Attack surface reduction rules*. Sobald die Regel auf Audit, Block oder Warn steht,
 erscheint für sie die Einstellung **ASR Only Per Rule Exclusions** (Namen der englischen Oberfläche; [ASR-Regeln und Ausschlüsse
 konfigurieren](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-configure)). Tragen Sie nur die
-Dateien ein, die die Ereignisse nennen, höchstens diese sechs:
+Dateien ein, die die Ereignisse nennen, höchstens diese sieben:
 
 ```
 C:\Program Files\SelfX\App\SelfXService.exe
@@ -708,6 +710,7 @@ C:\Program Files\SelfX\App\WinRT\SelfXWinRT.dll
 C:\Program Files\SelfX\App\Audio\SelfXAudio.dll
 C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll
 C:\Program Files\SelfX\App\Native\SelfXNative.dll
+C:\Program Files\SelfX\App\Assist\SelfX.Assist.exe
 ```
 
 - Schließen Sie **nicht** den Ordner `C:\Program Files\SelfX` aus und verwenden Sie keinen Platzhalter. Verwenden Sie **nicht** die
@@ -849,6 +852,33 @@ Beispiel (PowerShell, als Administrator oder Nutzer):
 `Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4012 } | ForEach-Object { $_.Properties[1].Value }`
 listet die Skripte der fehlgeschlagenen Aktionen.
 
+**KI-Hilfe (Quelle `SelfXAssist`).** `SelfX.Assist.exe`, der Client der On-Premises-KI-Schnittstelle, schreibt je Aufruf
+einen Eintrag in dasselbe Protokoll, mit der Quelle `SelfXAssist` (von `Install.ps1` angelegt). Er läuft im Kontext des
+angemeldeten Nutzers, und jeder angemeldete Nutzer darf in das Protokoll schreiben: Werten Sie diese Einträge als Angabe des
+Geräts des Nutzers, nicht als Angabe des Dienstes. Die Einträge enthalten keine Inhalte, keine Adresse und keinen Host,
+keine Namen und kein Token.
+
+| ID | Stufe | Bedeutung |
+|---|---|---|
+| 4020 | Information | Ein Aufruf der KI-Hilfe endete mit Exitcode 0. |
+| 4021 | Warnung | Ein Aufruf der KI-Hilfe endete mit einem anderen Exitcode (siehe [Konfiguration](Configuration.md#on-premises-ki-schnittstelle)). |
+
+| Feld | 4020 und 4021 |
+|---|---|
+| 1 | fester Text |
+| 2 | Verb: `analyze`, `outcome` oder `schema` |
+| 3 | Anfrage-ID (von SelfX erzeugte GUID) oder `-` |
+| 4 | Datenmodus der Anfrage: `Pseudonymized`, `Identified` oder `-` |
+| 5 | genutzte Anmeldeart: `Kerberos`, `EntraId` oder `-` |
+| 6 | `Silent` oder `Click` (Anmeldung nach einem Klick in SelfX) |
+| 7 | Quelle der Antwort: `KnowledgeBase`, `Web`, `Mixed`, `Model` oder `-` |
+| 8 | Anzahl der Quellen der Antwort |
+| 9 | Dienst der Antwort (`generator.service`, höchstens 40 Zeichen) oder `-` |
+| 10 | Modell der Antwort (`generator.model`, höchstens 60 Zeichen) oder `-` |
+| 11 | gesendete Datenblöcke (nur Namen, zum Beispiel `windows,network`) oder `-` |
+| 12 | Dauer in Millisekunden |
+| 13 | Exitcode |
+
 Ereignis 4014 nimmt seine Werte nur aus der eigenen Lesung des Dienstes im lokalen Cache der
 Intune Management Extension (`HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps`, nur
 lesend): kein App-Name, kein Nutzer, kein Detailtext, nichts, was ein Client geschickt hat. Ein
@@ -936,7 +966,7 @@ einmal auf einem Testgerät.
 | `NuGet.config must …` | `NuGet.config` im Hauptordner wurde verändert. Stellen Sie die Datei aus dem Repository wieder her (`git checkout -- NuGet.config`). |
 | `These environment variables would bypass NuGet.config: …` | Eine der genannten Variablen ist für den Benutzer, den Computer oder den CI-Job gesetzt. Entfernen Sie sie für den Bau (siehe „Paketquelle“); ändern Sie nicht das Build-Skript. |
 | `NU1301` beim Bau | nuget.org ist nicht erreichbar. Prüfen Sie Proxy und Firewall (HTTPS zu `api.nuget.org`, siehe „Paketquelle“). |
-| `NU3004` oder `NU3034` beim Bau | Ein Paket ist nicht von nuget.org für den Besitzer Microsoft signiert. Hat nuget.org sein Zertifikat gewechselt, aktualisieren Sie `NuGet.config` (siehe „Paketquelle“); sonst nicht bauen und prüfen, woher das Paket kommt. |
+| `NU3004` oder `NU3034` beim Bau | Ein Paket ist nicht von nuget.org für den Besitzer Microsoft oder ModelContextProtocol signiert. Hat nuget.org sein Zertifikat gewechselt, aktualisieren Sie `NuGet.config` (siehe „Paketquelle“); sonst nicht bauen und prüfen, woher das Paket kommt. |
 | `NU3018` beim Bau | Die Zertifikatskette oder ihre Sperrung ließ sich nicht prüfen. Geben Sie die CRL- und OCSP-Adressen im Proxy frei; ein Proxy, der TLS aufbricht, braucht sein Stammzertifikat im Windows-Zertifikatspeicher. |
 | `NU1901` bis `NU1905` beim Bau | Die Schwachstellenprüfung hat eine bekannte Schwachstelle in einem Paket gefunden (oder keine Daten bekommen). Aktualisieren Sie das Paket (Dependabot), statt die Prüfung abzuschalten. |
 | `NU1004` beim Bau | Ein Paket passt nicht zu `packages.lock.json`. Ändern Sie die Lock-Datei nicht von Hand, sondern übernehmen Sie das Paket-Update mit seiner Lock-Datei. |

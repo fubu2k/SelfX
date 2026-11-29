@@ -10,6 +10,7 @@
       SelfX Service\Bin\SelfXService.exe          service (Service\SelfXService.cs)
       SelfX Service\Bin\SelfX.exe                 starter without console window (Service\SelfXLauncher.cs)
       SelfX Service\Bin\SelfXSessionStarter.dll   used by Install.ps1 only (Service\SelfXSessionStarter.cs)
+      SelfX Service\Bin\Assist\SelfX.Assist.exe   MCP client of the AI help, user context (Service\SelfXAssist.cs)
       SelfX Service\Bin\SelfX.Binaries.json       manifest: SHA256 of the three sources and the three files
 
     The project files are in SelfX Service\Service\Projects. The packages come from nuget.org: NuGet.config in the
@@ -50,6 +51,7 @@
     2.8.21   2026-11-27  fubu2k               ToolVersion of SelfX.Binaries.json comes from Version.txt (no longer from Tool_Config.xml)
      3.1.0    2026-11-28  fubu2k               Also builds Bin\Disturb\SelfXDisturb.dll (Service\SelfXDisturb.cs)
      3.1.0    2026-11-28  fubu2k               Also builds Bin\Native\SelfXNative.dll (Service\SelfXNative.cs)
+     3.1.0    2026-11-29  fubu2k               Also builds Bin\Assist\SelfX.Assist.exe (Service\SelfXAssist.cs, one file, self-contained); a folder may hold a program
      3.1.0    2026-11-28  fubu2k               Offline feed removed: packages from nuget.org with required repository signature (NuGet.config checked), NuGet audit during the restore; stops when an environment variable would bypass NuGet.config
 #>
 
@@ -84,6 +86,9 @@ $Programs = [ordered]@{
     'Service/SelfXDisturb.cs'        = @{ Project = 'SelfXDisturb';        Folder = 'Disturb'; Output = 'SelfXDisturb.dll' }
     # Library for PowerShell 7 (native calls of the window and the status icon). No dependencies: Bin\Native holds only SelfXNative.dll.
     'Service/SelfXNative.cs'         = @{ Project = 'SelfXNative';         Folder = 'Native'; Output = 'SelfXNative.dll' }
+    # MCP client of the AI help (user context, one self-contained file). Bin\Assist holds only SelfX.Assist.exe: the packages are
+    # inside the file, and the build stops when the publish folder has any other file (for example a native library to extract).
+    'Service/SelfXAssist.cs'         = @{ Project = 'SelfXAssist';         Folder = 'Assist'; Output = 'SelfX.Assist.exe'; Single = $true }
 }
 
 # The .NET SDK 10 is required: another major version would build other files than the ones that were tested.
@@ -132,6 +137,16 @@ try {
         if (-not (Test-Path -LiteralPath $built -PathType Leaf)) { throw "dotnet publish did not create $($definition.Output)." }
         $sourcePath = Join-Path $PackageFolder $relative.Replace('/', '\')
         $manifestSources[$relative] = (Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash
+        if ($definition.Single) {
+            # One program in its own folder: the publish folder must hold exactly this file.
+            $others = @(Get-ChildItem -LiteralPath $publishFolder -Recurse -File | Where-Object { $_.Name -ne $definition.Output })
+            if ($others.Count -gt 0) { throw "dotnet publish of $($definition.Project) created more than $($definition.Output): $(($others | ForEach-Object Name) -join ', ')." }
+            $targetFolder = Join-Path $OutputFolder $definition.Folder
+            New-Item -ItemType Directory -Path $targetFolder -Force | Out-Null
+            Copy-Item -LiteralPath $built -Destination (Join-Path $targetFolder $definition.Output) -Force
+            $manifestBinaries["$($definition.Folder)/$($definition.Output)"] = (Get-FileHash -LiteralPath (Join-Path $targetFolder $definition.Output) -Algorithm SHA256).Hash
+            continue
+        }
         if ($definition.Folder) {
             # The library and the Windows SDK projection DLLs it needs, each with its own SHA256.
             $targetFolder = Join-Path $OutputFolder $definition.Folder

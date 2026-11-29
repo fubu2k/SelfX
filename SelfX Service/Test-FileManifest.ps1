@@ -43,6 +43,7 @@
                                               Get-SelfXImagePath.
     3.1.0    2026-11-28  fubu2k               Library Disturb/SelfXDisturb.dll (Bin\Disturb): code list, check, extra, changed and missing file.
     3.1.0    2026-11-28  fubu2k               Library Native/SelfXNative.dll (Bin\Native): code list, check, extra, changed and missing file.
+    3.1.0    2026-11-29  fubu2k               Program Assist/SelfX.Assist.exe (Bin\Assist): code list, check, extra, changed and missing file.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -116,6 +117,7 @@ function New-InstalledCopy {
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Audio') -Destination (Join-Path $app 'Audio') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Disturb') -Destination (Join-Path $app 'Disturb') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Native') -Destination (Join-Path $app 'Native') -Recurse
+	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Assist') -Destination (Join-Path $app 'Assist') -Recurse
 }
 try {
 	New-Item -ItemType Directory -Path $pristine -Force | Out-Null
@@ -134,6 +136,9 @@ try {
 	# Stand-in for Bin\Native\SelfXNative.dll (native calls of the window and the status icon).
 	New-Item -ItemType Directory -Path (Join-Path $pristine 'Bin\Native') -Force | Out-Null
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\Native\SelfXNative.dll'), [byte[]](25, 26, 27, 28))
+	# Stand-in for Bin\Assist\SelfX.Assist.exe (MCP client of the AI help).
+	New-Item -ItemType Directory -Path (Join-Path $pristine 'Bin\Assist') -Force | Out-Null
+	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\Assist\SelfX.Assist.exe'), [byte[]](29, 30, 31, 32))
 	# Stand-ins for the two programs of Bin (service and starter).
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\SelfXService.exe'), [byte[]](17, 18, 19, 20))
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\SelfX.exe'), [byte[]](21, 22, 23, 24))
@@ -141,7 +146,7 @@ try {
 	# The package layout of tools\New-SelfXIntuneWin.ps1: code files into App, configuration files into Config, Sources removed.
 	$layout = ConvertTo-SelfXPackageLayout -Stage $pristine
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine 'Sources')) $false 'layout: Sources is removed'
-	Assert-Equal ($layout.Code + $layout.Config) ($expectedCount - 8) 'layout: every file of Sources is sorted (Uninstall.ps1 and the 7 files of Bin stay)'
+	Assert-Equal ($layout.Code + $layout.Config) ($expectedCount - 9) 'layout: every file of Sources is sorted (Uninstall.ps1 and the 8 files of Bin stay)'
 	foreach ($name in 'Self_X.ps1', 'SelfXPaths.ps1', 'Scripts_to_run\SelfX_Device_SyncTime.ps1', 'HealthChecks\Check-Compliance.ps1', 'Languages\de.xml', 'Repair.ico', 'logo.png') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "App\$name") -PathType Leaf) $true "layout: $name is in App"
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "Config\$name")) $false "layout: $name is not in Config"
@@ -170,7 +175,7 @@ try {
 		Assert-Equal $class $expectedClass "class: $name"
 		if ($expectedClass -eq 'Code') { Assert-Equal ($script:SelfXCodeFileNames -ccontains $name) $true "name list of the project contains $name" }
 	}
-	$fromSources = @($script:SelfXCodeFileNames | Where-Object { $_ -notin 'Uninstall.ps1', 'SelfXService.exe', 'SelfX.exe', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll' })
+	$fromSources = @($script:SelfXCodeFileNames | Where-Object { $_ -notin 'Uninstall.ps1', 'SelfXService.exe', 'SelfX.exe', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Assist/SelfX.Assist.exe' })
 	foreach ($name in $fromSources) { Assert-Equal ($sourceFiles -ccontains $name) $true "name list of the project: $name exists in Sources" }
 	Assert-Equal @($script:SelfXCodeFileNames | Group-Object { $_.ToLowerInvariant() } | Where-Object Count -gt 1).Count 0 'name list of the project has no duplicates'
 	foreach ($case in @(@('Branding/company_logo.png', 'Config'), @('Branding/a/b.xml', 'Config'), @('Tool_Config.xml', 'Config'), @('WinRT/Some.Library.dll', 'Code'), @('Scripts_to_run/Own_Action.ps1', 'Config'), @('HealthChecks/Own-Check.ps1', 'Config'), @('Languages/de-AT.xml', 'Config'), @('Texts/de.xml', 'Config'), @('Texts/zh-Hans.xml', 'Config'))) {
@@ -205,7 +210,7 @@ try {
 	$codeCount = New-SelfXCodeManifest -Stage $pristine -Version '9.9.9'
 	$configCount = New-SelfXConfigManifest -Stage $pristine
 	$count = $codeCount + $configCount
-	Assert-Equal $count $expectedCount 'generator: every file of Sources, Uninstall.ps1, Bin\WinRT, Bin\Audio, Bin\Disturb, Bin\Native and the two programs is listed in one of the two lists'
+	Assert-Equal $count $expectedCount 'generator: every file of Sources, Uninstall.ps1, Bin\WinRT, Bin\Audio, Bin\Disturb, Bin\Native, Bin\Assist and the two programs is listed in one of the two lists'
 	$manifest = Get-Content -LiteralPath (Get-ListPath $pristine 'SelfX.Code.json') -Raw | ConvertFrom-Json
 	$configManifest = Get-Content -LiteralPath (Get-ListPath $pristine 'SelfX.Config.json') -Raw | ConvertFrom-Json
 	Assert-Equal $manifest.ManifestVersion 1 'code list: format 1'
@@ -225,7 +230,7 @@ try {
 		Assert-Equal ($null -eq $manifest.Files.$name) $true "code list does not contain $name"
 	}
 	foreach ($listName in 'SelfX.Code.json', 'SelfX.Config.json') { Assert-Equal ($null -eq $manifest.Files.$listName -and $null -eq $configManifest.Files.$listName) $true "no list contains $listName" }
-	foreach ($name in 'WinRT/SelfXWinRT.dll', 'WinRT/Microsoft.Windows.SDK.NET.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll') {
+	foreach ($name in 'WinRT/SelfXWinRT.dll', 'WinRT/Microsoft.Windows.SDK.NET.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Assist/SelfX.Assist.exe') {
 		Assert-Equal ($null -ne $manifest.Files.$name) $true "code list contains $name"
 	}
 	foreach ($name in 'SelfXService.exe', 'SelfX.exe') {
@@ -236,6 +241,7 @@ try {
 	Assert-Equal $manifest.Files.'Audio/SelfXAudio.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Audio\SelfXAudio.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the audio library'
 	Assert-Equal $manifest.Files.'Disturb/SelfXDisturb.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Disturb\SelfXDisturb.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the disturb library'
 	Assert-Equal $manifest.Files.'Native/SelfXNative.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Native\SelfXNative.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the native library'
+	Assert-Equal $manifest.Files.'Assist/SelfX.Assist.exe' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Assist\SelfX.Assist.exe') -Algorithm SHA256).Hash 'code list: SHA256 of the AI help client'
 	# The lists are in App and Config: they must not count as extra files.
 	Assert-Equal (Test-SelfXFileManifest -PackageFolder $pristine) ($count) 'check: the unchanged package is accepted'
 
@@ -434,6 +440,12 @@ try {
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Native/Extra.dll is in the package but not listed' 'check: an extra native file is refused'
 	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'Bin\Native\SelfXNative.dll')
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'missing in the package' 'check: a missing native library is refused'
+	Reset-Package; Add-Content -LiteralPath (Join-Path $package 'Bin\Assist\SelfX.Assist.exe') -Value 'x'
+	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Assist/SelfX.Assist.exe does not match its SHA256' 'check: a changed AI help client is refused'
+	Reset-Package; Set-Content -LiteralPath (Join-Path $package 'Bin\Assist\version.dll') -Value 'x'
+	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Assist/version.dll is in the package but not listed' 'check: an extra file next to the AI help client (DLL sideloading) is refused'
+	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'Bin\Assist\SelfX.Assist.exe')
+	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'missing in the package' 'check: a missing AI help client is refused'
 	Reset-Package; Set-Content -LiteralPath (Join-Path $package 'Bin\WinRT\Extra.dll') -Value 'x'
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'WinRT/Extra.dll is in the package but not listed' 'check: an extra WinRT library is refused'
 	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'Bin\WinRT\Microsoft.Windows.SDK.NET.dll')

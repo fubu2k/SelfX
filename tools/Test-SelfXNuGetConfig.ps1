@@ -20,6 +20,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version (replaces Test-SelfXOfflineFeed.ps1; the offline feed was removed).
+    3.1.0    2026-11-29  fubu2k               Owners Microsoft;ModelContextProtocol: exact value, an additional, a missing or a reordered owner is refused.
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -66,7 +67,7 @@ try {
     Write-Host 'Refused configurations'
     $sourceLine = '<add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />'
     $modeLine = '<add key="signatureValidationMode" value="require" />'
-    $owners = '<owners>Microsoft</owners>'
+    $owners = '<owners>Microsoft;ModelContextProtocol</owners>'
     $cert = '1F4B311D9ACC115C8DC8018B5A49E00FCE6DA8E2855F9F014CA6F34570BC482D" hashAlgorithm="SHA256" allowUntrustedRoot="false"'
     Assert-Throws { Test-SelfXNuGetConfig -Path (Join-Path $work 'missing.config') } 'file missing' 'is missing'
     Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Replace '<configuration><packageSources>') } 'not valid XML' 'not valid XML'
@@ -95,7 +96,11 @@ try {
     Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find '</configuration>' -Replace '<disabledPackageSources><add key="nuget.org" value="true" /></disabledPackageSources></configuration>') } 'disabled sources are refused' '<configuration> must contain exactly'
     # Trusted signers
     Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $owners -Replace '') } 'no owner restriction is refused' 'certificates, then <owners>'
-    Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $owners -Replace '<owners>Microsoft;Contoso</owners>') } 'an additional owner is refused' 'owner Microsoft'
+    Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $owners -Replace '<owners>Microsoft;ModelContextProtocol;Contoso</owners>') } 'an additional owner is refused' 'owners Microsoft;ModelContextProtocol'
+    Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $owners -Replace '<owners>Microsoft;Contoso</owners>') } 'another owner instead of ModelContextProtocol is refused' 'owners Microsoft;ModelContextProtocol'
+    Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $owners -Replace '<owners>Microsoft</owners>') } 'Microsoft alone does not match (the SDK of SelfX.Assist.exe would not restore)' 'owners Microsoft;ModelContextProtocol'
+    Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $owners -Replace '<owners>ModelContextProtocol;Microsoft</owners>') } 'another order of the owners is refused (exact value)' 'owners Microsoft;ModelContextProtocol'
+    Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $owners -Replace '<owners>microsoft;modelcontextprotocol</owners>') } 'owners in lower case are refused' 'owners Microsoft;ModelContextProtocol'
     Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $owners -Replace ('<certificate fingerprint="AA" hashAlgorithm="SHA256" allowUntrustedRoot="false" />' + $owners)) } 'an invalid fingerprint is refused' 'not a SHA256 fingerprint'
     Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find '1F4B311D9ACC115C8DC8018B5A49E00FCE6DA8E2855F9F014CA6F34570BC482D' -Replace '1f4b311d9acc115c8dc8018b5a49e00fce6da8e2855f9f014ca6f34570bc482d') } 'a fingerprint in lower case is refused' 'not a SHA256 fingerprint'
     Assert-Throws { Test-SelfXNuGetConfig -Path (New-Config -Find $cert -Replace '1F4B311D9ACC115C8DC8018B5A49E00FCE6DA8E2855F9F014CA6F34570BC482D" hashAlgorithm="SHA256" allowUntrustedRoot="true"') } 'allowUntrustedRoot=true is refused' 'allowUntrustedRoot="false"'
