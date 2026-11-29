@@ -56,6 +56,7 @@
     3.1.0    2026-11-28  fubu2k               Secret filter: an unquoted value of a key is replaced up to ';', ',' or '&' (values with spaces)
     3.1.0    2026-11-29  fubu2k               Get-SelfXCopilotAvailability (from AssistPolicy.ps1, which was removed with the on-premises AI interface):
                                               Copilot Chat only in the mode Client, TerminalServer_Copilot only Off
+    3.1.0    2026-11-29  fubu2k               Fallback prompt in the du form (same wording as de.xml)
 #>
 
 # File extensions that are not host names ("setup.exe", "report.txt").

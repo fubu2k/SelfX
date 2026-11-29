@@ -17,6 +17,7 @@
                                        normal users get the collector with -UserView and no SelfX machine logs.
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
+    3.1.0  2026-11-29  fubu2k          Expected German texts in the du form (fallback recipient and action name).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
