@@ -70,7 +70,9 @@ using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using System.Text.Encodings.Web;
 using System.Text.Json.Nodes;
+using System.Text.Unicode;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -1608,12 +1610,10 @@ namespace SelfX.Assist
     {
         const string FileName = "Assist.Requests.txt";
         const int MaxBytes = 4096;
-        readonly string path;
+        string? path;
 
-        public FileThrottleStore()
-        {
-            path = Path.Combine(GetFolder(), FileName);
-        }
+        // The folder is found at the first use: an error there is handled like an unreadable store (AssistThrottle.TryTake).
+        string FilePath => path ??= Path.Combine(GetFolder(), FileName);
 
         static string GetFolder()
         {
@@ -1636,6 +1636,7 @@ namespace SelfX.Assist
 
         public List<long>? Read()
         {
+            string path = FilePath;
             FileInfo info = new FileInfo(path);
             if (!info.Exists) return new List<long>();
             if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || info.Length > MaxBytes) return null;
@@ -1651,6 +1652,7 @@ namespace SelfX.Assist
 
         public void Write(List<long> times)
         {
+            string path = FilePath;
             FileInfo info = new FileInfo(path);
             if (info.Exists && (info.Attributes & FileAttributes.ReparsePoint) != 0) return;
             File.WriteAllLines(path, times.Select(t => t.ToString(CultureInfo.InvariantCulture)), Encoding.ASCII);
@@ -1793,6 +1795,10 @@ namespace SelfX.Assist
     internal sealed class AssistRunner
     {
         readonly AssistEnvironment environment;
+
+        // Output for the window: letters of every language stay readable, characters that matter in HTML or XML and control
+        // characters stay escaped (the window shows the texts only as TextBlock.Text anyway).
+        internal static readonly JsonSerializerOptions OutputOptions = new JsonSerializerOptions { Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
 
         internal AssistRunner(AssistEnvironment environment) { this.environment = environment; }
 
@@ -1960,7 +1966,7 @@ namespace SelfX.Assist
                 record.DeviceBlocks = schema.DeviceBlocks.Length == 0 ? "-" : string.Join(",", schema.DeviceBlocks);
                 JsonArray list = new JsonArray();
                 foreach (string block in schema.DeviceBlocks) list.Add(block);
-                return list.ToJsonString();
+                return list.ToJsonString(OutputOptions);
             }).ConfigureAwait(false);
         }
 
@@ -1993,7 +1999,7 @@ namespace SelfX.Assist
                 record.AnswerSource = facts.AnswerSource;
                 record.SourceCount = facts.SourceCount;
                 if (facts.GeneratorService.Length > 0) { record.GeneratorService = facts.GeneratorService; record.GeneratorModel = facts.GeneratorModel; }
-                return answer.ToJsonString();
+                return answer.ToJsonString(OutputOptions);
             }).ConfigureAwait(false);
         }
 
@@ -2008,7 +2014,7 @@ namespace SelfX.Assist
                     ?? throw new AssistStopException(AssistExit.InvalidResponse, "No known version of selfx_report_outcome.");
                 AssistCallResult result = await gateway.CallToolAsync(tool.Name, arguments, token).ConfigureAwait(false);
                 if (result.IsError) throw new AssistStopException(AssistExit.InvalidResponse, "The gateway reported an error of the tool.");
-                return new JsonObject { ["schemaVersion"] = 1, ["reported"] = true }.ToJsonString();
+                return new JsonObject { ["schemaVersion"] = 1, ["reported"] = true }.ToJsonString(OutputOptions);
             }).ConfigureAwait(false);
         }
     }
