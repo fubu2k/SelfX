@@ -67,8 +67,14 @@ Description:
     Runs one action at a time; concurrent requests return BUSY. The default timeout is
     900 seconds, with positive catalog overrides (and TimeoutSeconds on a Health_Config
     Remediation) capped at 7200 seconds. A timeout
-    attempts to kill the child process tree and returns TIMEOUT; completed actions
-    return DONE with their exit code. ERROR reports request/authorization failures.
+    attempts to kill the child process tree and returns TIMEOUT <run id>; completed actions
+    return DONE <exit code> <run id>. ERROR reports request/authorization failures.
+    Run ID (protocol 1.3.0): every run gets 8 characters from a fixed alphabet without characters that are easy to mix up,
+    drawn from the cryptographic random number generator. It is in the start and end line of SelfXService.log, in the last
+    field of the events 4010-4012 and in the answer to RUN and APPRETRY (HEALTH: log only). It is a value from the service to
+    the client; no request carries one. The log lines of a run also give the time of the checks (file or signature check), of
+    the process start and the run time in milliseconds. Every refusal has a fixed reason code (R01 ...) at the start of its
+    log line; the answers to the client are unchanged.
     Action side effects may include application closure, network/service interruption
     or disk-check scheduling; termination cannot undo completed changes. The service
     does not itself restart Windows. /console runs with the invoking user's rights;
@@ -180,6 +186,13 @@ Notes:
                                               above are checked as above pwsh.exe (IsInstallationProtected). A finding or unreadable rights start
                                               nothing in both trust modes, also with Service_FileCheck=Audit (event 4005, own text); a missing
                                               folder (Config during an update) starts nothing and writes only the log
+    3.1.0    2026-11-29  fubu2k               Run ID (protocol 1.3.0): each run (RUN, APPRETRY, HEALTH, background check) gets an ID of 8
+                                              characters from a fixed alphabet (RandomNumberGenerator.GetString); start and end line of the log,
+                                              new last field of 4010-4012, answers DONE <code> <run id> and TIMEOUT <run id> (HEALTH unchanged).
+                                              Reason codes R01-R31 for every refusal of ProcessRequest and ProcessAppRetry and every start that
+                                              RunScript refuses (log line only, answers unchanged; refusals that were not logged are now logged
+                                              through the rate limit without an event). Times in milliseconds: rights and file or signature
+                                              check, process start, run time
 */
 
 using System;
@@ -211,7 +224,63 @@ namespace SelfX
     {
         public const string DefaultServiceName = "SelfXService";
         public const string DefaultPipeName = "SelfX.Service";
-        public const string Version = "1.2.0";
+        public const string Version = "1.3.0";
+
+        // Run ID: every run (RUN, APPRETRY, HEALTH, background check) gets an ID of RunIdLength characters from RunIdAlphabet, drawn
+        // from the cryptographic random number generator (NewRunId). The alphabet has no characters that are easy to mix up (0/O,
+        // 1/I/L, U/V). The ID is a value from the service to the client only: it is in the start and end line of the log, in the
+        // events 4010-4012 and in the answers "DONE <code> <run id>" and "TIMEOUT <run id>" (not in HEALTH answers). No request
+        // carries a run ID and the service never reads one; it grants nothing. It holds no SID, no time and no counter.
+        const string RunIdAlphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+        const int RunIdLength = 8;
+        static readonly Regex RunIdPattern = new Regex(@"^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z", RegexOptions.CultureInvariant);
+
+        // Reason codes: every refusal of a request (ProcessRequest, ProcessAppRetry) and every start that RunScript refuses has one
+        // fixed code. The code is written at the start of the log line ("[R15] ..."). The answers to the client do not change
+        // (ERROR OtherSessions and so on), so older windows keep working. A code is never reused for another reason; a new reason
+        // gets the next free number. List in docs\Architecture.md (section "Reason codes").
+        const string ReasonEmptyRequest = "R01";
+        const string ReasonHealthUnavailable = "R02";
+        const string ReasonHealthNotInstalled = "R03";
+        const string ReasonHealthInvalidName = "R04";
+        const string ReasonHealthRateLimit = "R05";
+        const string ReasonHealthSlotBusy = "R06";
+        const string ReasonHealthLockTimeout = "R07";
+        const string ReasonHealthInvalidRequest = "R08";
+        const string ReasonAppInvalidRequest = "R09";
+        const string ReasonUnknownCommand = "R10";
+        const string ReasonInvalidScriptName = "R11";
+        const string ReasonNotSystemAction = "R12";
+        const string ReasonTerminalServer = "R13";
+        const string ReasonScriptNotFound = "R14";
+        const string ReasonOtherUserSignedIn = "R15";
+        const string ReasonSessionsUnreadable = "R16";
+        const string ReasonNotNeeded = "R17";
+        const string ReasonRunRateLimit = "R18";
+        const string ReasonRunSlotBusy = "R19";
+        const string ReasonUnknownApp = "R20";
+        const string ReasonServiceStopping = "R21";
+        const string ReasonDataFolderUnsafe = "R22";
+        const string ReasonPowerShellMissing = "R23";
+        const string ReasonPowerShellUnprotected = "R24";
+        const string ReasonPowerShellTooOld = "R25";
+        const string ReasonInstallationUnprotected = "R26";
+        const string ReasonInstallationIncomplete = "R27";
+        const string ReasonTrustAnchor = "R28";
+        const string ReasonSignature = "R29";
+        const string ReasonFilesDiffer = "R30";
+        const string ReasonInternalError = "R31";
+
+        /// <summary>How a refusal is logged (Refuse).</summary>
+        enum RefusalLog
+        {
+            // Rate limited (LogRejected) with a security event (4002 or the given ID).
+            Rejected,
+            // Rate limited (LogRejected) without an event: refusals that were not logged before this list of codes.
+            Quiet,
+            // Always logged (Log), without an event: a busy run slot.
+            Busy
+        }
 
         const int DefaultTimeoutSeconds = 900;
         const int MaxTimeoutSeconds = 7200;
@@ -946,7 +1015,7 @@ namespace SelfX
                     {
                         // N5: the client gets a fixed answer without details (instead of waiting for a timeout);
                         // the log has the type and the cleaned message, never the request content.
-                        Log("Request error (" + CleanLogText(user) + "): " + ex.GetType().Name + ": " + CleanLogText(ex.Message));
+                        Log(ReasonTag(ReasonInternalError) + "Request error (" + CleanLogText(user) + "): " + ex.GetType().Name + ": " + CleanLogText(ex.Message));
                         response = "ERROR Internal error";
                     }
                     // A client that does not read the answer must not block this thread.
@@ -1023,13 +1092,42 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Validate a request and run one approved action, or return a protocol rejection.
+        /// Log one refusal with its reason code at the start of the line ("[R15] ...") and return the unchanged answer for the client.
+        /// Rejected and Quiet share the rate limit of LogRejected (20 lines per minute); only Rejected writes a security event.
+        /// </summary>
+        string Refuse(string reasonCode, string answer, string message, RefusalLog log, int eventId = EventRejected, string eventText = null)
+        {
+            string line = ReasonTag(reasonCode) + message;
+            if (log == RefusalLog.Busy) Log(line);
+            else LogRejected(line, log == RefusalLog.Rejected ? eventId : 0, eventText);
+            return answer;
+        }
+
+        /// <summary>The prefix of a log line with a reason code: "[R15] ".</summary>
+        static string ReasonTag(string reasonCode)
+        {
+            return "[" + reasonCode + "] ";
+        }
+
+        /// <summary>
+        /// A new run ID: RunIdLength characters from RunIdAlphabet, chosen by the cryptographic random number generator without bias
+        /// (RandomNumberGenerator.GetString). It depends on nothing of the request, the caller or the time.
+        /// </summary>
+        static string NewRunId()
+        {
+            return RandomNumberGenerator.GetString(RunIdAlphabet, RunIdLength);
+        }
+
+        /// <summary>
+        /// Validate a request and run one approved action, or return a protocol rejection. Every rejection goes through Refuse with
+        /// its reason code. The only answer without a code is UNAVAILABLE to STATUS: it is the normal state answer on a terminal
+        /// server and the status icon of every user asks regularly, so it is not logged.
         /// </summary>
         string ProcessRequest(string request, string user, string callerSid, bool callerIsAdmin, long callerSession)
         {
             if (string.IsNullOrEmpty(request))
             {
-                return "ERROR Empty request";
+                return Refuse(ReasonEmptyRequest, "ERROR Empty request", "Empty request from " + user + ".", RefusalLog.Quiet);
             }
             if (request == "PING")
             {
@@ -1048,11 +1146,14 @@ namespace SelfX
                 // Mode TerminalServer: checks run only as TerminalServer_Health allows (before anything is started).
                 if (!IsHealthAllowed(callerIsAdmin))
                 {
-                    LogRejected("HEALTH request from " + user + " refused: the device status is not available on a terminal server (TerminalServer_Health).");
-                    return HealthUnavailableResponse;
+                    return Refuse(ReasonHealthUnavailable, HealthUnavailableResponse,
+                        "HEALTH request from " + user + " refused: the device status is not available on a terminal server (TerminalServer_Health).", RefusalLog.Rejected);
                 }
                 string healthScript = Path.Combine(installRoot, "HealthStatus.ps1");
-                if (!File.Exists(healthScript)) return "ERROR Health collector not installed";
+                if (!File.Exists(healthScript))
+                {
+                    return Refuse(ReasonHealthNotInstalled, "ERROR Health collector not installed", "HEALTH request from " + user + " refused: HealthStatus.ps1 is not installed.", RefusalLog.Quiet);
+                }
                 // Single-check filter: Id is whitelisted, Name is base64 so no quoting reaches the command line.
                 string filter = "";
                 if (healthMatch.Groups[1].Success)
@@ -1061,7 +1162,10 @@ namespace SelfX
                     if (healthMatch.Groups[2].Success)
                     {
                         try { Convert.FromBase64String(healthMatch.Groups[2].Value); }
-                        catch (FormatException) { return "ERROR Invalid health check name"; }
+                        catch (FormatException)
+                        {
+                            return Refuse(ReasonHealthInvalidName, "ERROR Invalid health check name", "HEALTH request from " + user + " refused: the check name is not valid base64.", RefusalLog.Quiet);
+                        }
                         filter += " -OnlyName " + healthMatch.Groups[2].Value;
                     }
                 }
@@ -1075,14 +1179,19 @@ namespace SelfX
                 string healthKey = "HEALTH|" + LimitKey(user, callerSid);
                 if (InCooldown(healthKey))
                 {
-                    LogRejected("Rate limit: HEALTH request from " + user + " refused.");
-                    return "BUSY";
+                    return Refuse(ReasonHealthRateLimit, "BUSY", "Rate limit: HEALTH request from " + user + " refused.", RefusalLog.Rejected);
                 }
-                if (!runLock.Wait(0)) return "BUSY";
+                if (!runLock.Wait(0))
+                {
+                    return Refuse(ReasonHealthSlotBusy, "BUSY", "Busy: HEALTH request from " + user + " refused (an action is running).", RefusalLog.Quiet);
+                }
                 try
                 {
                     // A running background collection finishes first (at most HealthTimeoutSeconds).
-                    if (!healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10))) return "BUSY";
+                    if (!healthLock.Wait(TimeSpan.FromSeconds(HealthTimeoutSeconds + 10)))
+                    {
+                        return Refuse(ReasonHealthLockTimeout, "BUSY", "Busy: HEALTH request from " + user + " refused (a health run did not end in time).", RefusalLog.Quiet);
+                    }
                     try
                     {
                         return RunScript(healthScript, "HealthStatus.ps1", HealthTimeoutSeconds, user, true, filter);
@@ -1097,7 +1206,8 @@ namespace SelfX
             }
             if (request.StartsWith("HEALTH", StringComparison.Ordinal))
             {
-                return "ERROR Invalid health request";
+                // The request text is not logged: it does not match the pattern and may carry anything.
+                return Refuse(ReasonHealthInvalidRequest, "ERROR Invalid health request", "Rejected invalid health request from " + user + ".", RefusalLog.Quiet);
             }
             Match appMatch = AppRetryRequestPattern.Match(request);
             if (appMatch.Success)
@@ -1107,19 +1217,18 @@ namespace SelfX
             if (request.StartsWith("APPRETRY", StringComparison.Ordinal))
             {
                 // The request text is not logged: it is not a GUID and may carry anything.
-                LogRejected("Rejected invalid app retry request from " + user + ".");
-                return "ERROR Invalid app";
+                return Refuse(ReasonAppInvalidRequest, "ERROR Invalid app", "Rejected invalid app retry request from " + user + ".", RefusalLog.Rejected);
             }
             if (!request.StartsWith("RUN ", StringComparison.Ordinal))
             {
-                return "ERROR Unknown command";
+                // The request text is not logged.
+                return Refuse(ReasonUnknownCommand, "ERROR Unknown command", "Rejected unknown command from " + user + ".", RefusalLog.Quiet);
             }
 
             string scriptName = request.Substring(4).Trim();
             if (!ScriptNamePattern.IsMatch(scriptName) || scriptName.Contains(".."))
             {
-                LogRejected("Rejected invalid request from " + user + ": '" + scriptName + "'.");
-                return "ERROR Invalid action";
+                return Refuse(ReasonInvalidScriptName, "ERROR Invalid action", "Rejected invalid request from " + user + ": '" + scriptName + "'.", RefusalLog.Rejected);
             }
 
             int timeoutSeconds;
@@ -1128,8 +1237,7 @@ namespace SelfX
             // Elevation is granted only to System entries, never arbitrary client-supplied scripts.
             if (!TryGetSystemAction(scriptName, out timeoutSeconds, out blockOtherSessions, out hideOnTerminalServer))
             {
-                LogRejected("Rejected request from " + user + ": '" + scriptName + "' is not a System action in the catalog.");
-                return "ERROR Action is not allowed";
+                return Refuse(ReasonNotSystemAction, "ERROR Action is not allowed", "Rejected request from " + user + ": '" + scriptName + "' is not a System action in the catalog.", RefusalLog.Rejected);
             }
 
             // Mode TerminalServer (from Windows, IsTerminalServer): an action that is not classified TerminalServer Show is refused for
@@ -1137,9 +1245,9 @@ namespace SelfX
             // No file, setting or request can switch the mode; version data that cannot be read count as TerminalServer (fail closed).
             if (hideOnTerminalServer && IsTerminalServer())
             {
-                LogRejected("Request from " + user + " for '" + scriptName + "' refused: the action is not available on a terminal server (mode TerminalServer).",
-                    EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.log in the protected log folder.");
-                return "ERROR TerminalServer";
+                return Refuse(ReasonTerminalServer, "ERROR TerminalServer",
+                    "Request from " + user + " for '" + scriptName + "' refused: the action is not available on a terminal server (mode TerminalServer).",
+                    RefusalLog.Rejected, EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.log in the protected log folder.");
             }
 
             // The script of the project (App\Scripts_to_run) or an own script of the company that SelfX.Config.json lists with its
@@ -1147,8 +1255,7 @@ namespace SelfX
             string scriptPath = ResolveScriptPath(installRoot, configRoot, "Scripts_to_run", scriptName);
             if (scriptPath == null)
             {
-                LogRejected("Rejected request from " + user + ": script '" + scriptName + "' not found.");
-                return "ERROR Script not found";
+                return Refuse(ReasonScriptNotFound, "ERROR Script not found", "Rejected request from " + user + ": script '" + scriptName + "' not found.", RefusalLog.Rejected);
             }
 
             // Disruptive actions (restart, network, disk check, updates): a normal user may not start them while another
@@ -1159,8 +1266,8 @@ namespace SelfX
                 int others = CountOtherUserSessions(callerSid, callerSession);
                 if (others != 0)
                 {
-                    LogRejected("Request from " + user + " for '" + scriptName + "' refused: " + (others < 0 ? "sessions could not be checked" : "another user is signed in") + ".");
-                    return "ERROR OtherSessions";
+                    return Refuse(others < 0 ? ReasonSessionsUnreadable : ReasonOtherUserSignedIn, "ERROR OtherSessions",
+                        "Request from " + user + " for '" + scriptName + "' refused: " + (others < 0 ? "sessions could not be checked" : "another user is signed in") + ".", RefusalLog.Rejected);
                 }
             }
 
@@ -1168,22 +1275,19 @@ namespace SelfX
             // while the status cache says so. The window hides the button otherwise, but the window is no security boundary.
             if (!callerIsAdmin && !IsRemediationNeeded(scriptName))
             {
-                LogRejected("Request from " + user + " for '" + scriptName + "' refused: the status cache does not list its check as not OK (When=NotOK).");
-                return "ERROR NotNeeded";
+                return Refuse(ReasonNotNeeded, "ERROR NotNeeded", "Request from " + user + " for '" + scriptName + "' refused: the status cache does not list its check as not OK (When=NotOK).", RefusalLog.Rejected);
             }
 
             // The same user cannot start the same action again right after it ended (the run slot is shared by all users).
             string runKey = "RUN|" + LimitKey(user, callerSid) + "|" + scriptName.ToLowerInvariant();
             if (InCooldown(runKey))
             {
-                LogRejected("Rate limit: request from " + user + " for '" + scriptName + "' refused.");
-                return "BUSY";
+                return Refuse(ReasonRunRateLimit, "BUSY", "Rate limit: request from " + user + " for '" + scriptName + "' refused.", RefusalLog.Rejected);
             }
             // Refuse concurrent repairs rather than queueing potentially conflicting changes.
             if (!runLock.Wait(0))
             {
-                Log("Busy: request from " + user + " for '" + scriptName + "' refused.");
-                return "BUSY";
+                return Refuse(ReasonRunSlotBusy, "BUSY", "Busy: request from " + user + " for '" + scriptName + "' refused.", RefusalLog.Busy);
             }
             try
             {
@@ -1201,6 +1305,7 @@ namespace SelfX
         /// Health_Config.xml or the catalog, TerminalServer before anything else, other sessions, pause per user, one action at a time);
         /// in addition the ID must be listed as not installed in the own reading of the IME cache, read right before the start.
         /// The script gets the ID of that reading in SELFX_APP_ID; it reads the cache again and changes only the entries of this app.
+        /// Every rejection goes through Refuse with the same reason code as the matching refusal of RUN (R20 is its own).
         /// </summary>
         string ProcessAppRetry(string requestedId, string user, string callerSid, bool callerIsAdmin, long callerSession)
         {
@@ -1209,21 +1314,19 @@ namespace SelfX
             bool hideOnTerminalServer;
             if (!TryGetSystemAction(AppRetryScript, out timeoutSeconds, out blockOtherSessions, out hideOnTerminalServer))
             {
-                LogRejected("Rejected app retry from " + user + ": '" + AppRetryScript + "' is not a System action or remediation.");
-                return "ERROR Action is not allowed";
+                return Refuse(ReasonNotSystemAction, "ERROR Action is not allowed", "Rejected app retry from " + user + ": '" + AppRetryScript + "' is not a System action or remediation.", RefusalLog.Rejected);
             }
             // Intune installs no apps on Windows Server; the repair is classified Hide there and refused for every caller.
             if (hideOnTerminalServer && IsTerminalServer())
             {
-                LogRejected("App retry from " + user + " refused: the action is not available on a terminal server (mode TerminalServer).",
-                    EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.log in the protected log folder.");
-                return "ERROR TerminalServer";
+                return Refuse(ReasonTerminalServer, "ERROR TerminalServer",
+                    "App retry from " + user + " refused: the action is not available on a terminal server (mode TerminalServer).",
+                    RefusalLog.Rejected, EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.log in the protected log folder.");
             }
             string scriptPath = ResolveScriptPath(installRoot, configRoot, "Scripts_to_run", AppRetryScript);
             if (scriptPath == null)
             {
-                LogRejected("Rejected app retry from " + user + ": script '" + AppRetryScript + "' not found.");
-                return "ERROR Script not found";
+                return Refuse(ReasonScriptNotFound, "ERROR Script not found", "Rejected app retry from " + user + ": script '" + AppRetryScript + "' not found.", RefusalLog.Rejected);
             }
             // The repair restarts the Intune Management Extension (OtherSessions = Block in Health_Config.xml).
             if (blockOtherSessions && !callerIsAdmin)
@@ -1231,28 +1334,25 @@ namespace SelfX
                 int others = CountOtherUserSessions(callerSid, callerSession);
                 if (others != 0)
                 {
-                    LogRejected("App retry from " + user + " refused: " + (others < 0 ? "sessions could not be checked" : "another user is signed in") + ".");
-                    return "ERROR OtherSessions";
+                    return Refuse(others < 0 ? ReasonSessionsUnreadable : ReasonOtherUserSignedIn, "ERROR OtherSessions",
+                        "App retry from " + user + " refused: " + (others < 0 ? "sessions could not be checked" : "another user is signed in") + ".", RefusalLog.Rejected);
                 }
             }
             // Same pause key as RUN of this script: a user cannot restart the IME every few seconds through the other request.
             string runKey = "RUN|" + LimitKey(user, callerSid) + "|" + AppRetryScript.ToLowerInvariant();
             if (InCooldown(runKey))
             {
-                LogRejected("Rate limit: app retry from " + user + " refused.");
-                return "BUSY";
+                return Refuse(ReasonRunRateLimit, "BUSY", "Rate limit: app retry from " + user + " refused.", RefusalLog.Rejected);
             }
             // Only an ID that the service itself reads from the IME cache reaches the script.
             string appId = FindRetryableApp(requestedId);
             if (appId == null)
             {
-                LogRejected("App retry from " + user + " refused: app " + requestedId + " is not in the IME cache or does not need a retry.");
-                return "ERROR Unknown app";
+                return Refuse(ReasonUnknownApp, "ERROR Unknown app", "App retry from " + user + " refused: app " + requestedId + " is not in the IME cache or does not need a retry.", RefusalLog.Rejected);
             }
             if (!runLock.Wait(0))
             {
-                Log("Busy: app retry from " + user + " refused.");
-                return "BUSY";
+                return Refuse(ReasonRunSlotBusy, "BUSY", "Busy: app retry from " + user + " refused.", RefusalLog.Busy);
             }
             try
             {
@@ -2199,7 +2299,7 @@ namespace SelfX
             TrustAnchor anchor = ReadTrustAnchor(RegistryHive.LocalMachine, TrustKeyPath, TrustAnchorWriterSids, out anchorProblem);
             if (anchor == null)
             {
-                Log("The trust anchor HKLM\\" + TrustKeyPath + " cannot be used (" + anchorProblem + "); '" + scriptName + "' was not started.");
+                Log(ReasonTag(ReasonTrustAnchor) + "The trust anchor HKLM\\" + TrustKeyPath + " cannot be used (" + anchorProblem + "); '" + scriptName + "' was not started.");
                 // Fixed text: the reason (it can name the SID of an account) is written to the SelfX log only.
                 SecurityEvent(EventTrustAnchor, EventLogEntryType.Error, "The trust anchor HKLM\\" + TrustKeyPath + " is missing, invalid or can be changed by normal users; SelfX actions as SYSTEM are not started. Install SelfX again. See the SelfX log.");
                 return false;
@@ -2217,7 +2317,7 @@ namespace SelfX
                 if (signatureProblems.Count > 0)
                 {
                     string shown = string.Join("; ", signatureProblems.GetRange(0, Math.Min(5, signatureProblems.Count)));
-                    Log("Trust mode Signature: the signature check failed (" + shown + (signatureProblems.Count > 5 ? "; and " + (signatureProblems.Count - 5) + " more" : "") + "). '" + scriptName + "' was not started.");
+                    Log(ReasonTag(ReasonSignature) + "Trust mode Signature: the signature check failed (" + shown + (signatureProblems.Count > 5 ? "; and " + (signatureProblems.Count - 5) + " more" : "") + "). '" + scriptName + "' was not started.");
                     SecurityEvent(EventSignature, EventLogEntryType.Error, "Trust mode Signature: an installed SelfX file has no valid signature of an allowed signer, or a signed catalog is missing or does not match; SelfX actions as SYSTEM are not started. See the SelfX log.");
                     return false;
                 }
@@ -2255,7 +2355,7 @@ namespace SelfX
             if (settingTrusted) audit = string.Equals(ReadToolConfigValue("Service_FileCheck"), "Audit", StringComparison.OrdinalIgnoreCase);
             string shown = string.Join("; ", problems.GetRange(0, Math.Min(5, problems.Count)));
             string cutOff = truncated ? " The check stopped after " + MaxFileProblems + " problems; the list is incomplete." : "";
-            Log("Installed files do not match " + CodeListName + " and " + ConfigListName + " (" + shown + ")." + cutOff + " '" + scriptName + (audit ? "' is started anyway (Service_FileCheck=Audit)." : "' was not started."));
+            Log((audit ? "" : ReasonTag(ReasonFilesDiffer)) + "Installed files do not match " + CodeListName + " and " + ConfigListName + " (" + shown + ")." + cutOff + " '" + scriptName + (audit ? "' is started anyway (Service_FileCheck=Audit)." : "' was not started."));
             SecurityEvent(EventFilesChanged, audit ? EventLogEntryType.Warning : EventLogEntryType.Error,
                 (audit ? "Installed SelfX files do not match SelfX.Code.json and SelfX.Config.json (Audit: actions as SYSTEM are still started). See the SelfX log."
                        : "Installed SelfX files do not match SelfX.Code.json and SelfX.Config.json; SelfX actions as SYSTEM are not started. See the SelfX log.") + cutOff);
@@ -2806,10 +2906,10 @@ namespace SelfX
             if (IsInstallationProtected(installRoot, configRoot, installationStopForTest, installationTrustedForTest, out missing, out reason)) return true;
             if (missing)
             {
-                Log("The installation is incomplete (" + reason + "; an update may be running); '" + scriptName + "' was not started.");
+                Log(ReasonTag(ReasonInstallationIncomplete) + "The installation is incomplete (" + reason + "; an update may be running); '" + scriptName + "' was not started.");
                 return false;
             }
-            Log("The installation is not protected: " + reason + "; '" + scriptName + "' was not started.");
+            Log(ReasonTag(ReasonInstallationUnprotected) + "The installation is not protected: " + reason + "; '" + scriptName + "' was not started.");
             // Fixed text: the reason (it can name the SID of an account and a path) is written to the SelfX log only.
             SecurityEvent(EventFilesChanged, EventLogEntryType.Error, "The SelfX installation folder or a file in it can be changed by normal users, or its rights cannot be read; SelfX actions as SYSTEM are not started (also with Service_FileCheck=Audit). Install SelfX again. See the SelfX log.");
             return false;
@@ -2870,33 +2970,38 @@ namespace SelfX
             // N6: no new process while the service stops (it would outlive the job object that was just ended).
             if (stopping)
             {
+                Log(ReasonTag(ReasonServiceStopping) + "The service is stopping; '" + scriptName + "' was not started.");
                 return "ERROR Service is stopping";
             }
             // PowerShell 7 at its fixed machine-wide location (no PATH search, no user-writable folder). A missing
             // installation fails the action with a clear text instead of running anything else.
             if (health && !dataFolderSafe)
             {
+                // Log writes nothing while the data folder is not protected (event 4004 reports it); the line is kept for the list of codes.
+                Log(ReasonTag(ReasonDataFolderUnsafe) + "The data folder is not protected; '" + scriptName + "' was not started.");
                 return "ERROR Data folder is not protected";
             }
             string powershell = PowerShellPath;
             if (!File.Exists(powershell))
             {
-                Log("PowerShell 7 not found at '" + powershell + "'; '" + scriptName + "' was not started.");
+                Log(ReasonTag(ReasonPowerShellMissing) + "PowerShell 7 not found at '" + powershell + "'; '" + scriptName + "' was not started.");
                 return "ERROR PowerShell 7 is not installed";
             }
             string unprotectedReason;
             if (!IsPowerShellProtected(powershell, out unprotectedReason))
             {
-                Log("PowerShell 7 is not protected: " + unprotectedReason + "; '" + scriptName + "' was not started.");
+                Log(ReasonTag(ReasonPowerShellUnprotected) + "PowerShell 7 is not protected: " + unprotectedReason + "; '" + scriptName + "' was not started.");
                 SecurityEvent(EventPowerShellUnprotected, EventLogEntryType.Warning, "PowerShell 7 is not protected against changes by normal users: " + unprotectedReason + ". SelfX actions as SYSTEM are not started.");
                 return "ERROR PowerShell 7 is not protected";
             }
             FileVersionInfo version = FileVersionInfo.GetVersionInfo(powershell);
             if (version.FileMajorPart < 7 || (version.FileMajorPart == 7 && version.FileMinorPart < 6))
             {
-                Log("PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; 7.6 or newer is required; '" + scriptName + "' was not started.");
+                Log(ReasonTag(ReasonPowerShellTooOld) + "PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; 7.6 or newer is required; '" + scriptName + "' was not started.");
                 return "ERROR PowerShell 7.6 or newer is required";
             }
+            // Time of the rights and file check (trust mode Hash) or the rights and signature check (Signature), for the start line.
+            Stopwatch checkWatch = Stopwatch.StartNew();
             // S1: only SYSTEM, Administrators and TrustedInstaller may change the installation. The file check below cannot tell a
             // script that a user exchanged together with its entry in the list from the one of the package.
             if (!CheckInstallationRights(scriptName))
@@ -2910,9 +3015,11 @@ namespace SelfX
             {
                 return "ERROR Installed files are not intact";
             }
+            // pinned is set only in trust mode Signature (the checked files stay open), so it tells which check ran.
+            string checkNote = (pinned != null ? "signature check " : "file check ") + checkWatch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms";
             try
             {
-                return StartScript(powershell, scriptPath, scriptName, timeoutSeconds, user, health, healthFilter, callerSid, background, callerIsAdmin, appId);
+                return StartScript(powershell, scriptPath, scriptName, timeoutSeconds, user, health, healthFilter, callerSid, background, callerIsAdmin, appId, checkNote);
             }
             finally
             {
@@ -2922,10 +3029,13 @@ namespace SelfX
 
         /// <summary>
         /// The second half of RunScript: starts PowerShell with the checked script, waits for the end or the timeout and
-        /// returns the protocol answer.
+        /// returns the protocol answer. Every run gets a new run ID (NewRunId); it is in the start and end line of the log, in the
+        /// events 4010-4012 and, for an action (not HEALTH, not the background check), in the answer: "DONE <code> <run id>" or
+        /// "TIMEOUT <run id>". checkNote is the time of the checks of RunScript ("file check 12 ms"), null when there was none.
         /// </summary>
-        string StartScript(string powershell, string scriptPath, string scriptName, int timeoutSeconds, string user, bool health, string healthFilter, string callerSid, bool background, bool callerIsAdmin, string appId)
+        string StartScript(string powershell, string scriptPath, string scriptName, int timeoutSeconds, string user, bool health, string healthFilter, string callerSid, bool background, bool callerIsAdmin, string appId, string checkNote)
         {
+            string runId = NewRunId();
             // Health runs also update the status cache; the path contains no quotes.
             ProcessStartInfo startInfo = new ProcessStartInfo(powershell,
                 "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + scriptPath + "\"" +
@@ -2995,7 +3105,8 @@ namespace SelfX
 
             if (!background)
             {
-                Log("Start '" + scriptName + "' requested by " + user + " (timeout " + timeoutSeconds + " s).");
+                Log("Start '" + scriptName + "' requested by " + user + " (timeout " + timeoutSeconds + " s, run " + runId +
+                    (string.IsNullOrEmpty(checkNote) ? "" : ", " + checkNote) + ").");
             }
             // Events 4010-4012 for System actions (RUN, also a remediation); health runs only report rows that changed to Error (4013).
             // The script name is the checked file name of the catalog; the SID only with EventLog_CallerSid = True.
@@ -3003,9 +3114,12 @@ namespace SelfX
             if (!health)
             {
                 WriteEventRecord(EventActionStarted, EventLogEntryType.Information,
-                    ActionEventFields(EventActionStarted, scriptName, null, null, 0, eventSid, callerIsAdmin));
+                    ActionEventFields(EventActionStarted, scriptName, null, null, 0, eventSid, callerIsAdmin, runId));
             }
             Stopwatch watch = Stopwatch.StartNew();
+            // Time of Process.Start (creating the process) and run time from the start to the end of PowerShell, in milliseconds.
+            long processStartMs = 0;
+            long runTimeMs = 0;
             string result;
             using (Process process = new Process())
             {
@@ -3021,10 +3135,12 @@ namespace SelfX
                     if (!health)
                     {
                         WriteEventRecord(EventActionFailed, EventLogEntryType.Error,
-                            ActionEventFields(EventActionFailed, scriptName, "StartError", EventNoValue, (long)watch.Elapsed.TotalSeconds, eventSid, callerIsAdmin));
+                            ActionEventFields(EventActionFailed, scriptName, "StartError", EventNoValue, (long)watch.Elapsed.TotalSeconds, eventSid, callerIsAdmin, runId));
                     }
+                    Log("Run " + runId + " of '" + scriptName + "': PowerShell could not be started (after " + watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms).");
                     throw;
                 }
+                processStartMs = watch.ElapsedMilliseconds;
                 AttachToJob(process, scriptName);
                 if (background)
                 {
@@ -3038,12 +3154,14 @@ namespace SelfX
 
                 if (!process.WaitForExit(timeoutSeconds * 1000))
                 {
+                    runTimeMs = watch.ElapsedMilliseconds - processStartMs;
                     // Descendants may outlive PowerShell; attempt tree termination on timeout.
                     KillProcessTree(process.Id);
                     result = "TIMEOUT";
                 }
                 else
                 {
+                    runTimeMs = watch.ElapsedMilliseconds - processStartMs;
                     // Finish the asynchronous output callbacks before the captured output is read. WaitForExit() without a limit
                     // would wait for the end of both streams, which a process started by the script can delay without end (S2).
                     // The null line of each stream is its last callback, so streamsClosed means all output has been handled.
@@ -3087,24 +3205,27 @@ namespace SelfX
             else if (result == "DONE 0")
             {
                 WriteEventRecord(EventActionSucceeded, EventLogEntryType.Information,
-                    ActionEventFields(EventActionSucceeded, scriptName, "ExitCode", "0", seconds, eventSid, callerIsAdmin));
+                    ActionEventFields(EventActionSucceeded, scriptName, "ExitCode", "0", seconds, eventSid, callerIsAdmin, runId));
             }
             else
             {
                 bool timeout = result == "TIMEOUT";
                 WriteEventRecord(EventActionFailed, timeout ? EventLogEntryType.Error : EventLogEntryType.Warning,
                     ActionEventFields(EventActionFailed, scriptName, timeout ? "Timeout" : "ExitCode",
-                        timeout ? EventNoValue : result.Substring("DONE ".Length), seconds, eventSid, callerIsAdmin));
+                        timeout ? EventNoValue : result.Substring("DONE ".Length), seconds, eventSid, callerIsAdmin, runId));
             }
+            // Times of the run in milliseconds: the checks of RunScript (in the start line), process start, run time.
+            string times = "run " + runId + (string.IsNullOrEmpty(checkNote) ? "" : ", " + checkNote) +
+                ", process start " + processStartMs.ToString(CultureInfo.InvariantCulture) + " ms, run time " + runTimeMs.ToString(CultureInfo.InvariantCulture) + " ms";
             if (background)
             {
                 // Only a summary: the result is in the status cache and would fill the log every interval.
-                Log("Background health check: " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s.");
+                Log("Background health check: " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s (" + times + ").");
                 return result;
             }
             // D1: the output follows the end line, one cleaned and indented line per output line. The JSON of a successful health run is
             // the answer and the status cache; it is not copied into the log.
-            string endLine = "End '" + scriptName + "' requested by " + user + ": " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s.";
+            string endLine = "End '" + scriptName + "' requested by " + user + ": " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s (" + times + ").";
             if (health && result == "DONE 0" && !outputOverflow)
             {
                 Log(endLine + (text.Length > 0 ? " Status data: " + text.Length + " characters." : ""));
@@ -3118,7 +3239,9 @@ namespace SelfX
                 if (outputOverflow) return "ERROR Health response exceeds size limit";
                 return "HEALTH " + Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
             }
-            return result;
+            // HEALTH answers stay as they were (the run ID is in the log only); an action answer carries the run ID at the end.
+            if (health) return result;
+            return result + " " + runId;
         }
 
         /// <summary>
@@ -3620,7 +3743,7 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Log a rejected request, at most MaxRejectedLogsPerWindow per minute; the rest is only counted.
+        /// Log a rejected request, at most MaxRejectedLogsPerWindow per minute; the rest is only counted. eventId 0 writes no event.
         /// </summary>
         void LogRejected(string message, int eventId = EventRejected, string eventText = null)
         {
@@ -3656,7 +3779,7 @@ namespace SelfX
             if (write)
             {
                 Log(message);
-                SecurityEvent(eventId, EventLogEntryType.Warning, eventText ?? "A request or connection to the SelfX service was rejected. Details are in SelfXService.log in the protected log folder.");
+                if (eventId != 0) SecurityEvent(eventId, EventLogEntryType.Warning, eventText ?? "A request or connection to the SelfX service was rejected. Details are in SelfXService.log in the protected log folder.");
             }
         }
 
@@ -3861,18 +3984,20 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Fields of 4010 (started): message, script, caller SID, caller elevated (True/False).
+        /// Fields of 4010 (started): message, script, caller SID, caller elevated (True/False), run ID.
         /// Fields of 4011 (succeeded) and 4012 (failed): message, script, result (ExitCode, Timeout, StartError), exit code
-        /// ("-" without one), duration in whole seconds, caller SID.
+        /// ("-" without one), duration in whole seconds, caller SID, run ID. The run ID is the last field (added in protocol 1.3.0),
+        /// so the order of the older fields stays; a value that is not a run ID becomes "-".
         /// </summary>
-        static string[] ActionEventFields(int id, string scriptName, string result, string exitCode, long durationSeconds, string sid, bool callerIsAdmin)
+        static string[] ActionEventFields(int id, string scriptName, string result, string exitCode, long durationSeconds, string sid, bool callerIsAdmin, string runId)
         {
+            string runField = runId != null && RunIdPattern.IsMatch(runId) ? runId : EventNoValue;
             if (id == EventActionStarted)
             {
-                return new string[] { "A SelfX action was started as SYSTEM.", scriptName, sid, callerIsAdmin ? "True" : "False" };
+                return new string[] { "A SelfX action was started as SYSTEM.", scriptName, sid, callerIsAdmin ? "True" : "False", runField };
             }
             string message = id == EventActionSucceeded ? "A SelfX action as SYSTEM ended successfully." : "A SelfX action as SYSTEM failed.";
-            return new string[] { message, scriptName, result, exitCode, durationSeconds.ToString(CultureInfo.InvariantCulture), sid };
+            return new string[] { message, scriptName, result, exitCode, durationSeconds.ToString(CultureInfo.InvariantCulture), sid, runField };
         }
 
         /// <summary>

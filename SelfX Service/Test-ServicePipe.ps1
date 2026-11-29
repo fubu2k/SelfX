@@ -84,6 +84,14 @@
                                               file, one subfolder; delete or create in the folder above; inherit-only rules; a folder that cannot be
                                               listed; Config missing; links), event 4005 also with Service_FileCheck=Audit, rate limit, no event
                                               while Config is missing; RunScript checks after PowerShell 7 and before the file check.
+    3.1.0    2026-11-29  fubu2k               Run ID (protocol 1.3.0): answers DONE <code> <run id> and TIMEOUT <run id> (HEALTH and the background
+                                              check without), the same run ID in the start and end line of the log, in the last field of 4010-4012
+                                              (old fields keep count and order) and in the ticket; two runs have different IDs; the generator gives
+                                              only the fixed alphabet and length; the client understands answers with and without a run ID and
+                                              refuses a wrong length, foreign or lower-case characters and extra text. Reason codes: a fixed list
+                                              without doubles, every refusal of ProcessRequest and ProcessAppRetry goes through Refuse with a code,
+                                              the answers to the client are unchanged, the code is in the log line. Times of the checks, the
+                                              process start and the run time are in the log.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1048,7 +1056,7 @@ Assert-True (($terminalMethod.Invoke($modeService, @())) -eq $hostNow) "Mode: wi
 Assert-True ($sourceText -match 'return !host\.HasValue \|\| host\.Value;') 'Mode: version data that cannot be read count as TerminalServer (fail closed)'
 Assert-True ($sourceText -match 'if \(hideOnTerminalServer && IsTerminalServer\(\)\)' -and $sourceText -match 'GetHealthAccess\(IsTerminalServer\(\), ReadToolConfigValue\("TerminalServer_Health"\)\)') 'Mode: RUN and the device status ask Windows, not Tool_Config.xml'
 Assert-True ([regex]::Matches($sourceText, 'ReadToolConfigValue\("Environment_Mode"\)').Count -eq 1 -and $sourceText -match 'Environment_Mode in Tool_Config.xml is not used any more and is ignored') 'Mode: Environment_Mode is read only for a note in the log'
-Assert-True ($sourceText.IndexOf('return "ERROR TerminalServer"') -gt 0 -and $sourceText.IndexOf('return "ERROR TerminalServer"') -lt $sourceText.IndexOf('ResolveScriptPath(installRoot, configRoot, "Scripts_to_run", scriptName)')) 'Mode: the refusal comes before the script is resolved or started'
+Assert-True ($sourceText.IndexOf('return Refuse(ReasonTerminalServer, "ERROR TerminalServer"') -gt 0 -and $sourceText.IndexOf('return Refuse(ReasonTerminalServer, "ERROR TerminalServer"') -lt $sourceText.IndexOf('ResolveScriptPath(installRoot, configRoot, "Scripts_to_run", scriptName)')) 'Mode: the refusal comes before the script is resolved or started'
 Assert-True ($sourceText.Contains('if (blockOtherSessions && !callerIsAdmin)') -and $sourceText -notmatch 'blockOtherSessions\s*&&\s*[^;]*TerminalServer') 'Mode: the check of other sessions does not depend on the mode'
 Assert-True ($sourceText -match 'EventTerminalServerRefused\s*=\s*4008' -and $sourceText -notmatch 'EventSessionHostClient') 'Mode: event 4008 is defined; event 4009 (session host but Client) is gone'
 
@@ -1275,8 +1283,9 @@ foreach ($mode in @(
 		}
 	}
 }
-# The log of the earlier requests may already be at its limit of 20 lines per minute, so the source is checked: the refusal goes through LogRejected.
-Assert-True ($sourceText -match 'LogRejected\("HEALTH request from " \+ user \+ " refused: the device status is not available') 'TerminalServer_Health: a refused HEALTH request is logged through the rate-limited LogRejected'
+# The log of the earlier requests may already be at its limit of 20 lines per minute, so the source is checked: the refusal goes through
+# Refuse with RefusalLog.Rejected (the rate-limited LogRejected).
+Assert-True ($sourceText -match 'Refuse\(ReasonHealthUnavailable, HealthUnavailableResponse,\s+"HEALTH request from " \+ user \+ " refused: the device status is not available[^;]+RefusalLog\.Rejected\);') 'TerminalServer_Health: a refused HEALTH request is logged through the rate-limited LogRejected (Refuse, R02)'
 $loopStart = $sourceText.IndexOf('void BackgroundLoop()')
 $loop = $sourceText.Substring($loopStart, $sourceText.IndexOf('int ReadLogRetentionDays()') - $loopStart)
 $offAt = $loop.IndexOf('ReadHealthAccess() == HealthAccess.Off')
@@ -1369,34 +1378,68 @@ Set-Content -LiteralPath (Join-Path $evScripts 'Ev_Slow.ps1') -Value 'Start-Slee
 $pwshPath = [string](Get-Process -Id $PID).Path
 # The working directory of an action is the scripts folder of the instance.
 [SelfX.SelfXService].GetField('scriptsRoot', $instanceFlags).SetValue($evService, [string]$evScripts)
+# Run ID of the service (protocol 1.3.0): an action answers "DONE <code> <run id>" or "TIMEOUT <run id>".
+$runIdRx = '[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}'
+function Test-Done([string]$Answer, [string]$Code) { return ($Answer -cmatch ('^DONE ' + [regex]::Escape($Code) + ' ' + $runIdRx + '\z')) }
+function Get-RunId([string]$Answer) { if ($Answer -cmatch (' (' + $runIdRx + ')\z')) { return $Matches[1] } return '' }
 function Invoke-EventScript([string]$Name, [int]$Timeout = 60, [string]$Sid = 'S-1-5-21-1-2-3-1001', [bool]$Admin = $false) {
-	return [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts $Name), $Name, [int]$Timeout, 'TEST\user', $false, '', $Sid, $false, $Admin, $null))
+	return [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts $Name), $Name, [int]$Timeout, 'TEST\user', $false, '', $Sid, $false, $Admin, $null, $null))
 }
 Set-EventConfig '<GUI_Config />'
 Clear-TestEvents
 $answer = Invoke-EventScript 'Ev_Ok.ps1'
 $started = @(Get-TestEvents 4010)
 $succeeded = @(Get-TestEvents 4011)
-Assert-True ($answer -ceq 'DONE 0') "Event log: the test script ends with DONE 0 (got '$answer')"
-Assert-True ($started.Count -eq 1 -and @($started[0][2]).Count -eq 4) 'Event log: 4010 (started) has 4 fields'
-Assert-True ($started.Count -eq 1 -and [string]$started[0][2][1] -ceq 'Ev_Ok.ps1' -and [string]$started[0][2][2] -ceq '-' -and [string]$started[0][2][3] -ceq 'False') 'Event log: 4010 = message, script, SID (- without the setting), elevated'
-Assert-True ($succeeded.Count -eq 1 -and @($succeeded[0][2]).Count -eq 6) 'Event log: 4011 (succeeded) has 6 fields'
-Assert-True ($succeeded.Count -eq 1 -and "$($succeeded[0][1])" -eq 'Information' -and [string]$succeeded[0][2][2] -ceq 'ExitCode' -and [string]$succeeded[0][2][3] -ceq '0' -and [string]$succeeded[0][2][4] -match '^\d+$' -and [string]$succeeded[0][2][5] -ceq '-') 'Event log: 4011 = message, script, ExitCode, 0, seconds, SID'
+Assert-True (Test-Done $answer '0') "Event log: the test script ends with DONE 0 and a run ID (got '$answer')"
+$okRunId = Get-RunId $answer
+# The run ID is a new last field; the older fields keep their number and order (4010: 4, 4011 and 4012: 6).
+Assert-True ($started.Count -eq 1 -and @($started[0][2]).Count -eq 5) 'Event log: 4010 (started) has 5 fields (4 as before and the run ID)'
+Assert-True ($started.Count -eq 1 -and [string]$started[0][2][0] -ceq 'A SelfX action was started as SYSTEM.' -and [string]$started[0][2][1] -ceq 'Ev_Ok.ps1' -and [string]$started[0][2][2] -ceq '-' -and [string]$started[0][2][3] -ceq 'False') 'Event log: 4010 = message, script, SID (- without the setting), elevated'
+Assert-True ($started.Count -eq 1 -and $okRunId -ne '' -and [string]$started[0][2][4] -ceq $okRunId) "Event log: the last field of 4010 is the run ID of the answer ($okRunId)"
+Assert-True ($succeeded.Count -eq 1 -and @($succeeded[0][2]).Count -eq 7) 'Event log: 4011 (succeeded) has 7 fields (6 as before and the run ID)'
+Assert-True ($succeeded.Count -eq 1 -and "$($succeeded[0][1])" -eq 'Information' -and [string]$succeeded[0][2][0] -ceq 'A SelfX action as SYSTEM ended successfully.' -and [string]$succeeded[0][2][1] -ceq 'Ev_Ok.ps1' -and [string]$succeeded[0][2][2] -ceq 'ExitCode' -and [string]$succeeded[0][2][3] -ceq '0' -and [string]$succeeded[0][2][4] -match '^\d+$' -and [string]$succeeded[0][2][5] -ceq '-') 'Event log: 4011 = message, script, ExitCode, 0, seconds, SID'
+Assert-True ($succeeded.Count -eq 1 -and [string]$succeeded[0][2][6] -ceq $okRunId) 'Event log: the last field of 4011 is the run ID of the answer'
 Assert-True (@(Get-TestEvents 4012).Count -eq 0) 'Event log: no 4012 for a successful action'
 Clear-TestEvents
+$runOffset = if (Test-Path -LiteralPath (Join-Path $logDirectory 'SelfXService.log')) { (Get-Item -LiteralPath (Join-Path $logDirectory 'SelfXService.log')).Length } else { 0 }
 $answer = Invoke-EventScript 'Ev_Fail.ps1'
 $failed = @(Get-TestEvents 4012)
-Assert-True ($answer -ceq 'DONE 3' -and $failed.Count -eq 1 -and @($failed[0][2]).Count -eq 6) 'Event log: 4012 (failed) has 6 fields'
-Assert-True ($failed.Count -eq 1 -and "$($failed[0][1])" -eq 'Warning' -and [string]$failed[0][2][2] -ceq 'ExitCode' -and [string]$failed[0][2][3] -ceq '3') 'Event log: 4012 for an exit code other than 0 = Warning with the exit code'
+$failRunId = Get-RunId $answer
+Assert-True ((Test-Done $answer '3') -and $failed.Count -eq 1 -and @($failed[0][2]).Count -eq 7) 'Event log: 4012 (failed) has 7 fields (6 as before and the run ID)'
+Assert-True ($failed.Count -eq 1 -and "$($failed[0][1])" -eq 'Warning' -and [string]$failed[0][2][0] -ceq 'A SelfX action as SYSTEM failed.' -and [string]$failed[0][2][1] -ceq 'Ev_Fail.ps1' -and [string]$failed[0][2][2] -ceq 'ExitCode' -and [string]$failed[0][2][3] -ceq '3' -and [string]$failed[0][2][5] -ceq '-') 'Event log: 4012 for an exit code other than 0 = Warning with the exit code'
+Assert-True ($failed.Count -eq 1 -and [string]$failed[0][2][6] -ceq $failRunId) 'Event log: the last field of 4012 is the run ID of the answer'
+Assert-True ($okRunId -ne '' -and $failRunId -ne '' -and $okRunId -cne $failRunId) "Run ID: two runs have different run IDs ($okRunId, $failRunId)"
+# The same run ID in the start and the end line of SelfXService.log, with the times of the process start and the run time.
+$runLogText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $logDirectory 'SelfXService.log')))
+$runLogText = $runLogText.Substring([Math]::Min([int]$runOffset, $runLogText.Length))
+Assert-True ($runLogText -match ("Start 'Ev_Fail\.ps1' requested by TEST\\user \(timeout 60 s, run " + $failRunId + "\)\.")) 'Run ID: the start line of the log has the run ID of the answer'
+Assert-True ($runLogText -match ("End 'Ev_Fail\.ps1' requested by TEST\\user: DONE 3 after \d+ s \(run " + $failRunId + ", process start \d+ ms, run time \d+ ms\)\.")) 'Run ID: the end line of the log has the run ID, the process start and the run time in milliseconds'
+# The ticket of the window gets the same run ID through the client (ConvertFrom-SelfXActionResponse, New-SelfXTicket).
+. (Join-Path $PSScriptRoot 'Sources\SelfXServiceClient.ps1')
+. (Join-Path $PSScriptRoot 'Sources\TicketMail.ps1')
+$parsed = ConvertFrom-SelfXActionResponse -Response $answer
+$ticketBody = (New-SelfXTicket -DeviceName 'PC-1' -RunId $parsed.RunId).Body
+Assert-True ($parsed.Status -ceq 'Failed' -and $parsed.ExitCode -eq 3 -and $parsed.RunId -ceq $failRunId) 'Run ID: the client reads exit code and run ID from the answer'
+Assert-True ($ticketBody -match ('(?m)^Run ID: ' + $failRunId + '\r?$')) 'Run ID: the ticket has the same run ID as the answer, the log and event 4012'
 Clear-TestEvents
 $answer = Invoke-EventScript 'Ev_Slow.ps1' 1
 $failed = @(Get-TestEvents 4012)
-Assert-True ($answer -ceq 'TIMEOUT' -and $failed.Count -eq 1 -and "$($failed[0][1])" -eq 'Error' -and [string]$failed[0][2][2] -ceq 'Timeout' -and [string]$failed[0][2][3] -ceq '-') 'Event log: 4012 for a timeout = Error, result Timeout, no exit code'
+Assert-True (($answer -cmatch ('^TIMEOUT ' + $runIdRx + '\z')) -and $failed.Count -eq 1 -and "$($failed[0][1])" -eq 'Error' -and [string]$failed[0][2][2] -ceq 'Timeout' -and [string]$failed[0][2][3] -ceq '-' -and [string]$failed[0][2][6] -ceq (Get-RunId $answer)) "Event log: 4012 for a timeout = Error, result Timeout, no exit code; answer TIMEOUT with the run ID (got '$answer')"
+# The times of the checks of RunScript go into the start line.
+$runOffset = (Get-Item -LiteralPath (Join-Path $logDirectory 'SelfXService.log')).Length
+$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Ev_Ok.ps1'), 'Ev_Ok.ps1', 60, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, 'file check 7 ms'))
+$runLogText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $logDirectory 'SelfXService.log')))
+$runLogText = $runLogText.Substring([Math]::Min([int]$runOffset, $runLogText.Length))
+Assert-True ($runLogText -match ("Start 'Ev_Ok\.ps1' requested by TEST\\user \(timeout 60 s, run " + (Get-RunId $answer) + ", file check 7 ms\)\.") -and $runLogText -match ("run " + (Get-RunId $answer) + ", file check 7 ms, process start \d+ ms, run time \d+ ms\)")) 'Run ID: the time of the file or signature check is in the start and the end line'
+$runScriptText = $sourceText.Substring($sourceText.IndexOf('string RunScript('), $sourceText.IndexOf('string StartScript(') - $sourceText.IndexOf('string RunScript('))
+Assert-True ($runScriptText.Contains('(pinned != null ? "signature check " : "file check ")') -and $runScriptText.Contains('Stopwatch checkWatch = Stopwatch.StartNew();')) 'Run ID: RunScript measures the rights and file check (Hash) or signature check (Signature)'
 Clear-TestEvents
 $startError = $null
-try { [void]$startScript.Invoke($evService, [object[]]@([string](Join-Path $evScripts 'missing-pwsh.exe'), [string](Join-Path $evScripts 'Ev_Ok.ps1'), 'Ev_Ok.ps1', 60, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null)) } catch { $startError = $_ }
+try { [void]$startScript.Invoke($evService, [object[]]@([string](Join-Path $evScripts 'missing-pwsh.exe'), [string](Join-Path $evScripts 'Ev_Ok.ps1'), 'Ev_Ok.ps1', 60, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, $null)) } catch { $startError = $_ }
 $failed = @(Get-TestEvents 4012)
-Assert-True ($null -ne $startError -and $failed.Count -eq 1 -and [string]$failed[0][2][2] -ceq 'StartError') 'Event log: 4012 with StartError when PowerShell cannot be started (the error is passed on)'
+Assert-True ($null -ne $startError -and $failed.Count -eq 1 -and [string]$failed[0][2][2] -ceq 'StartError' -and @($failed[0][2]).Count -eq 7 -and [string]$failed[0][2][6] -cmatch ('^' + $runIdRx + '\z')) 'Event log: 4012 with StartError when PowerShell cannot be started (the error is passed on), with a run ID'
+# HEALTH answers and the background check keep their form: no run ID in the answer.
+Assert-True ($sourceText.Contains('if (health) return result;') -and $sourceText.Contains('return result + " " + runId;')) 'Run ID: only an action answer carries the run ID (HEALTH and the background check return the result alone)'
 
 # The SID only with EventLog_CallerSid = True, and only in the form of a SID.
 foreach ($case in @(
@@ -1416,6 +1459,123 @@ foreach ($case in @(
 	Assert-True ($s1.Count -eq 1 -and [string]$s1[0][2][3] -ceq 'True') "Event log: 4010 marks an elevated caller ($($case[3]))"
 }
 Assert-True ($sourceText.Contains('if (health)') -and $sourceText.Contains('ReportHealthChanges(text)')) 'Event log: a health run reports rows that changed to Error, no action events'
+
+# --- Run ID and reason codes (protocol 1.3.0) --------------------------------------------------------------------------------------
+# The generator: the fixed alphabet (no 0, 1, I, L, O, U), the fixed length, the cryptographic generator, no input.
+$newRunId = [SelfX.SelfXService].GetMethod('NewRunId', $staticFlags)
+$alphabet = [string][SelfX.SelfXService].GetField('RunIdAlphabet', $staticFlags).GetValue($null)
+$idLength = [int][SelfX.SelfXService].GetField('RunIdLength', $staticFlags).GetValue($null)
+Assert-True ($null -ne $newRunId -and $newRunId.GetParameters().Count -eq 0) 'Run ID: NewRunId takes no input (nothing of the request, the caller or the time)'
+Assert-True ($alphabet -ceq '23456789ABCDEFGHJKMNPQRSTVWXYZ' -and $idLength -eq 8) "Run ID: alphabet without characters that are easy to mix up, length 8 (got '$alphabet', $idLength)"
+Assert-True ($alphabet -cnotmatch '[01ILOU]' -and ($alphabet.ToCharArray() | Select-Object -Unique).Count -eq $alphabet.Length) 'Run ID: no 0, 1, I, L, O or U and no character twice in the alphabet'
+Assert-True ($runIdRx -ceq ('[' + $alphabet + ']{' + $idLength + '}')) 'Run ID: the pattern of the tests is the alphabet of the service'
+Assert-True ($sourceText.Contains('return RandomNumberGenerator.GetString(RunIdAlphabet, RunIdLength);') -and $sourceText -notmatch 'new Random\(') 'Run ID: drawn by RandomNumberGenerator.GetString (cryptographic, without bias), never by System.Random'
+$ids = @(1..500 | ForEach-Object { [string]$newRunId.Invoke($null, @()) })
+Assert-True (@($ids | Where-Object { $_ -cnotmatch ('^' + $runIdRx + '\z') }).Count -eq 0) 'Run ID: 500 IDs have only the fixed alphabet and the fixed length'
+Assert-True (@($ids | Select-Object -Unique).Count -eq 500) 'Run ID: 500 IDs are all different'
+$usedChars = @(($ids -join '').ToCharArray() | Select-Object -Unique)
+Assert-True ($usedChars.Count -eq $alphabet.Length) "Run ID: 500 IDs use every character of the alphabet ($($usedChars.Count) of $($alphabet.Length))"
+$runIdPattern = [regex][SelfX.SelfXService].GetField('RunIdPattern', $staticFlags).GetValue($null)
+foreach ($case in @(@($ids[0], $true), @('ABCDEFG2', $true), @('ABCDEFG', $false), @('ABCDEFGHJ', $false), @('abcdefgh', $false), @('ABCDEFG0', $false), @('ABCDEFGI', $false), @("ABCDEFGH`n", $false), @('', $false))) {
+	Assert-True ($runIdPattern.IsMatch([string]$case[0]) -eq $case[1]) "Run ID: RunIdPattern for '$($case[0] -replace "`n", '\n')' is $($case[1])"
+}
+# The event field takes only a run ID; anything else becomes '-'.
+$eventFields = [SelfX.SelfXService].GetMethod('ActionEventFields', $staticFlags)
+$f = [string[]]$eventFields.Invoke($null, [object[]]@(4011, 'X.ps1', 'ExitCode', '0', [long]1, '-', $false, 'abc%1'))
+Assert-True ($f.Count -eq 7 -and $f[6] -ceq '-') 'Run ID: a value that is not a run ID is not written into the event'
+$f = [string[]]$eventFields.Invoke($null, [object[]]@(4010, 'X.ps1', $null, $null, [long]0, '-', $true, $null))
+Assert-True ($f.Count -eq 5 -and $f[4] -ceq '-' -and $f[3] -ceq 'True') 'Run ID: 4010 without a run ID has "-" in the last field'
+# No request carries a run ID: the service reads none.
+$processText = $sourceText.Substring($sourceText.IndexOf('string ProcessRequest('), $sourceText.IndexOf('static bool IsRetryableAppState(') - $sourceText.IndexOf('string ProcessRequest('))
+Assert-True ($processText -notmatch 'RunIdPattern|runId') 'Run ID: ProcessRequest and ProcessAppRetry read no run ID from a request'
+Assert-True (([regex]::Matches($sourceText, '= NewRunId\(\);')).Count -eq 1 -and $sourceText.Contains('string runId = NewRunId();')) 'Run ID: created at one place only (StartScript)'
+
+# Reason codes: one list of constants, no code twice, every refusal of ProcessRequest and ProcessAppRetry has one.
+$reasonFields = @([SelfX.SelfXService].GetFields($staticFlags) | Where-Object { $_.IsLiteral -and $_.FieldType -eq [string] -and $_.Name -like 'Reason*' })
+$reasonCodes = @($reasonFields | ForEach-Object { [string]$_.GetRawConstantValue() })
+Assert-True ($reasonFields.Count -eq 31) "Reason codes: 31 codes (got $($reasonFields.Count))"
+Assert-True (@($reasonCodes | Where-Object { $_ -cnotmatch '^R\d{2}\z' }).Count -eq 0) 'Reason codes: every code has the form R and two digits'
+Assert-True (@($reasonCodes | Select-Object -Unique).Count -eq $reasonCodes.Count) "Reason codes: no code twice ($(($reasonCodes | Group-Object | Where-Object Count -gt 1 | ForEach-Object Name) -join ', '))"
+$expected = @(1..31 | ForEach-Object { 'R{0:D2}' -f $_ })
+Assert-True ((@($reasonCodes | Sort-Object) -join ',') -ceq ($expected -join ',')) 'Reason codes: R01 to R31 without a gap'
+foreach ($field in $reasonFields) {
+	$uses = ([regex]::Matches($sourceText, '\b' + $field.Name + '\b')).Count
+	Assert-True ($uses -ge 2) "Reason codes: $($field.Name) is used (found $($uses - 1) use)"
+}
+$definitionStart = $sourceText.IndexOf('const string ReasonEmptyRequest')
+$definitionEnd = $sourceText.IndexOf('const string ReasonInternalError')
+Assert-True ($definitionStart -gt 0 -and $definitionEnd -gt $definitionStart -and $sourceText.Substring($definitionStart, $definitionEnd - $definitionStart) -cnotmatch '\n\s*\n') 'Reason codes: the codes stand in one block'
+# In ProcessRequest and ProcessAppRetry every ERROR, BUSY and UNAVAILABLE answer goes through Refuse with a code; the only exception is
+# UNAVAILABLE to STATUS (state answer of the status icon, not logged).
+Assert-True ($processText -cnotmatch 'return "(ERROR|BUSY|UNAVAILABLE)') 'Reason codes: no answer ERROR, BUSY or UNAVAILABLE without Refuse'
+Assert-True (([regex]::Matches($processText, 'return HealthUnavailableResponse;')).Count -eq 1 -and $processText.Contains('if (!IsHealthAllowed(callerIsAdmin)) return HealthUnavailableResponse;')) 'Reason codes: only STATUS answers UNAVAILABLE without a code'
+$refusals = @([regex]::Matches($processText, 'Refuse\((?<code>[^,]+), (?<answer>"[^"]*"|HealthUnavailableResponse)'))
+Assert-True ($refusals.Count -eq 25) "Reason codes: 25 refusals in ProcessRequest and ProcessAppRetry (got $($refusals.Count))"
+Assert-True (@($refusals | Where-Object { $_.Groups['code'].Value -cnotmatch '^(Reason\w+|others < 0 \? ReasonSessionsUnreadable : ReasonOtherUserSignedIn)$' }).Count -eq 0) 'Reason codes: every Refuse names a code constant'
+# The answers to the client are the answers of protocol 1.2.0 (older windows keep working).
+$oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR Health collector not installed"', '"ERROR Invalid health check name"', '"BUSY"', '"ERROR Invalid health request"',
+	'"ERROR Invalid app"', '"ERROR Unknown command"', '"ERROR Invalid action"', '"ERROR Action is not allowed"', '"ERROR TerminalServer"', '"ERROR Script not found"',
+	'"ERROR OtherSessions"', '"ERROR NotNeeded"', '"ERROR Unknown app"')
+$newAnswers = @($refusals | ForEach-Object { $_.Groups['answer'].Value } | Sort-Object -Unique)
+Assert-True ((@($oldAnswers | Sort-Object -Unique) -join '|') -ceq ($newAnswers -join '|')) "Reason codes: the answers to the client are unchanged ($($newAnswers -join ', '))"
+Assert-True ($sourceText.Contains('response = "ERROR Internal error";') -and $sourceText.Contains('Log(ReasonTag(ReasonInternalError) + "Request error (')) 'Reason codes: an unexpected exception keeps its answer and logs R31'
+foreach ($pair in @(@('ReasonPowerShellMissing', 'PowerShell 7 not found'), @('ReasonPowerShellUnprotected', 'PowerShell 7 is not protected'), @('ReasonPowerShellTooOld', '" found; 7.6 or newer'),
+		@('ReasonInstallationIncomplete', 'The installation is incomplete'), @('ReasonInstallationUnprotected', 'The installation is not protected'), @('ReasonTrustAnchor', 'The trust anchor HKLM'),
+		@('ReasonSignature', 'Trust mode Signature: the signature check failed'), @('ReasonFilesDiffer', 'Installed files do not match'), @('ReasonServiceStopping', 'The service is stopping'), @('ReasonDataFolderUnsafe', 'The data folder is not protected'))) {
+	Assert-True ($sourceText -match ('ReasonTag\(' + $pair[0] + '\)[^;]*' + [regex]::Escape($pair[1]))) "Reason codes: the log line '$($pair[1])' of RunScript has $($pair[0])"
+}
+# Through ProcessRequest of a fresh test instance (own rate limit, own log folder): answer unchanged, code at the start of the log line.
+# The configuration of the instance is the shipped catalog and Health_Config.xml (copied above for the rebuild of the Windows search).
+$reasonLogDir = Join-Path $dataRoot 'ReasonLog'
+New-Item -ItemType Directory -Path $reasonLogDir -Force | Out-Null
+$rcService = New-Object SelfX.SelfXService(('SelfX.ReasonTest.' + [guid]::NewGuid().ToString('N')), $reasonLogDir)
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($rcService, $envApp)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($rcService, $envConfig)
+[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($rcService, (Join-Path $envConfig 'Issues_List.xml'))
+$rcEvents = [System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($rcService, $rcEvents)
+Set-Content -LiteralPath (Join-Path $envConfig 'Tool_Config.xml') -Value '<GUI_Config />'
+$rcLog = Join-Path $reasonLogDir 'SelfXService.log'
+foreach ($case in @(
+		@('', $false, 'ERROR Empty request', 'R01', $false), @('HEALTH Nope', $false, 'ERROR Invalid health request', 'R08', $false),
+		@('APPRETRY C:\x', $false, 'ERROR Invalid app', 'R09', $true), @('NOPE', $false, 'ERROR Unknown command', 'R10', $false),
+		@('RUN ..\x.ps1', $false, 'ERROR Invalid action', 'R11', $true), @('RUN Unknown.ps1', $false, 'ERROR Action is not allowed', 'R12', $true),
+		@('RUN SelfX_Search_ResetIndex.ps1', $true, 'ERROR TerminalServer', 'R13', $true), @('RUN SelfX_Defender_QuickScan.ps1', $false, 'ERROR Script not found', 'R14', $true),
+		@('RUN SelfX_Search_ResetIndex.ps1', $false, 'ERROR OtherSessions', 'R16', $true))) {
+	$terminalField.SetValue($rcService, [Nullable[bool]]$case[1])
+	$before = if (Test-Path -LiteralPath $rcLog) { [IO.File]::ReadAllText($rcLog).Length } else { 0 }
+	$rcEvents.Clear()
+	$answer = [string]$processMethod.Invoke($rcService, [object[]]@([string]$case[0], 'TEST\user', 'S-1-5-21-1-2-3-1001', $false, [long]-1))
+	$text = if (Test-Path -LiteralPath $rcLog) { [IO.File]::ReadAllText($rcLog) } else { '' }
+	$added = @(($text.Substring([Math]::Min($before, $text.Length)) -split "`r`n") | Where-Object { $_ -ne '' })
+	Assert-True ($answer -ceq $case[2]) "Reason codes: '$($case[0])' keeps the answer '$($case[2])' (got '$answer')"
+	Assert-True ($added.Count -eq 1 -and $added[0] -match ('^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  \[' + $case[3] + '\] ')) "Reason codes: '$($case[0])' logs one line that starts with [$($case[3])] ($($added -join ' | '))"
+	Assert-True (($rcEvents.Count -gt 0) -eq $case[4]) "Reason codes: '$($case[0])' writes $(if ($case[4]) { 'a' } else { 'no' }) security event as before"
+	Assert-True ($added.Count -eq 0 -or $added[0] -notmatch 'C:\\x|NOPE|Nope') "Reason codes: the text of a refused request is not logged ('$($case[0])')"
+}
+$terminalField.SetValue($rcService, [Nullable[bool]]$false)
+$statusAnswer = [string]$processMethod.Invoke($rcService, [object[]]@('PING', 'TEST\user', 'S-1-5-21-1-2-3-1001', $false, [long]-1))
+Assert-True ($statusAnswer -ceq 'PONG 1.3.0') "Run ID: the protocol version is 1.3.0 (got '$statusAnswer')"
+
+# The client understands answers with and without a run ID; a wrong run ID makes the answer an error.
+. (Join-Path $PSScriptRoot 'Sources\SelfXServiceClient.ps1')
+Assert-True ($Script:SelfXRunIdPattern -ceq $runIdRx) 'Run ID: the client checks the alphabet and the length of the service'
+$validId = [string]$newRunId.Invoke($null, @())
+foreach ($case in @(
+		@("DONE 0 $validId", 'Success', 0, $validId), @('DONE 0', 'Success', 0, ''), @("DONE 3 $validId", 'Failed', 3, $validId), @('DONE 3', 'Failed', 3, ''),
+		@("DONE -1 $validId", 'Failed', -1, $validId), @("TIMEOUT $validId", 'Timeout', $null, $validId), @('TIMEOUT', 'Timeout', $null, ''),
+		@('DONE 0 ABCDEFG', 'Error', $null, ''), @('DONE 0 ABCDEFGHJ', 'Error', $null, ''), @('DONE 0 abcdefgh', 'Error', $null, ''), @('DONE 0 ABCDEFG0', 'Error', $null, ''),
+		@('DONE 0 ABCD-EFG', 'Error', $null, ''), @("DONE 0 $validId x", 'Error', $null, ''), @("DONE 0  $validId", 'Error', $null, ''), @("DONE 0 $validId`n", 'Error', $null, ''),
+		@("DONE $validId", 'Error', $null, ''), @('DONE 99999999999', 'Error', $null, ''), @('TIMEOUT ABCDEFG', 'Error', $null, ''), @("TIMEOUT $validId $validId", 'Error', $null, ''),
+		@('TIMEOUTX', 'Error', $null, ''), @("done 0 $validId", 'Error', $null, ''),
+		@('BUSY', 'Busy', $null, ''), @('ERROR OtherSessions', 'OtherSessions', $null, ''), @('ERROR TerminalServer', 'TerminalServer', $null, ''), @('ERROR NotNeeded', 'NotNeeded', $null, ''),
+		@('ERROR Unknown app', 'AppGone', $null, ''), @('ERROR Action is not allowed', 'Error', $null, ''), @('', 'Error', $null, ''), @($null, 'Error', $null, ''))) {
+	$r = ConvertFrom-SelfXActionResponse -Response $case[0]
+	$shown = "$($case[0])" -replace "`n", '\n'
+	Assert-True ($r.Status -ceq $case[1] -and $r.ExitCode -eq $case[2] -and "$($r.RunId)" -ceq $case[3] -and ($r.psobject.Properties.Name -contains 'RunId')) "Client: '$shown' = $($case[1]), exit code $($case[2]), run ID '$($case[3])' (got $($r.Status), $($r.ExitCode), '$($r.RunId)')"
+}
+# Mixed operation: the pattern of the old client ('^DONE (-?\d+)$') does not read the new answer; the old client shows it as an error.
+Assert-True (-not ("DONE 0 $validId" -match '^DONE (-?\d+)$') -and ("TIMEOUT $validId" -match '^TIMEOUT')) 'Mixed operation: an old window reads DONE with a run ID as an error, TIMEOUT with a run ID still as a timeout'
 
 # --- D1: the output of a script is logged complete (up to MaxOutputLength) and line by line; S2: a process started by the script
 # that keeps the inherited output open does not hold the run slot after PowerShell has ended --------------------------------------
@@ -1449,7 +1609,7 @@ $offset = Get-LogLength
 $answer = Invoke-EventScript 'Out_Multi.ps1'
 $part = Get-LogSince $offset
 $lines = Get-EntryLines $part
-Assert-True ($answer -ceq 'DONE 3') "D1: the multi-line test script ends with DONE 3 (got '$answer')"
+Assert-True (Test-Done $answer '3') "D1: the multi-line test script ends with DONE 3 (got '$answer')"
 $missing = @(1..40 | Where-Object { -not ($lines -contains ('    Output line {0:D2} of the test script with some more text to pass 600 characters' -f $_)) })
 Assert-True ($missing.Count -eq 0) "D1: all 40 lines of the output are in the log, each on its own indented line ($($missing.Count) missing)"
 Assert-True (@($lines | Where-Object { $_ -match '^    .*Final error of the test script: access to the test key was denied' }).Count -ge 1) 'D1: the error message of PowerShell at the end of the output is in the log'
@@ -1478,7 +1638,7 @@ $lines = Get-EntryLines $part
 # Entry lines of the service itself: start, end and (test instances have no job object) the job warning.
 $stamped = @($lines | Where-Object { $_ -match $stampPattern })
 $foreign = @($stamped | Where-Object { $_ -notmatch "  (Start|End) 'Out_Inject\.ps1' requested by TEST\\user|  Warning: 'Out_Inject\.ps1' is not in the job object" })
-Assert-True ($answer -ceq 'DONE 0') "D1: the injection test script ends with DONE 0 (got '$answer')"
+Assert-True (Test-Done $answer '0') "D1: the injection test script ends with DONE 0 (got '$answer')"
 Assert-True ($foreign.Count -eq 0 -and @($stamped | Where-Object { $_ -match "  End 'Out_Inject\.ps1'" }).Count -eq 1) "D1: output with line breaks and a time stamp makes no line of its own ($($foreign -join ' | '))"
 Assert-True (@($lines | Where-Object { $_ -match "^    2026-11-29 10:00:00  Start 'SelfX_Device_Restart" }).Count -ge 1) 'D1: a time stamp from the output stays an indented line of the entry'
 Assert-True (@($lines | Where-Object { $_ -match "^    third\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fourth\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fifth\?2026-11-29" }).Count -eq 1) 'D1: U+2028, U+2029 and U+0085 in the output become ? (no new line)'
@@ -1494,7 +1654,7 @@ $answer = Invoke-EventScript 'Out_Big.ps1'
 $part = Get-LogSince $offset
 $lines = Get-EntryLines $part
 $rows = @($lines | Where-Object { $_ -ceq ('    ' + ('R' * 99)) })
-Assert-True ($answer -ceq 'DONE 0') "D1: the test script with too much output ends with DONE 0 (got '$answer')"
+Assert-True (Test-Done $answer '0') "D1: the test script with too much output ends with DONE 0 (got '$answer')"
 Assert-True ($rows.Count -gt 150 -and ($rows.Count * 101) -le $outLimit) "D1: output above $outLimit characters is cut at the limit ($($rows.Count) of 400 lines logged)"
 Assert-True (@($lines | Where-Object { $_ -match "^    \[output cut at $outLimit characters\]$" }).Count -eq 1) 'D1: cut output is marked as cut in the log'
 $long = @(('Write-Output ("L" * {0})' -f ($lineLimit + 500)), 'exit 0')
@@ -1558,7 +1718,7 @@ try {
 	$part = Get-LogSince $offset
 	Assert-True ($watch.ElapsedMilliseconds -lt $limitMs) "S2: the start path returns although a process of the script keeps the output open ($([int]$watch.Elapsed.TotalSeconds) s, limit $([int]($limitMs / 1000)) s)"
 	Assert-True ($watch.ElapsedMilliseconds -ge ($drainMs - 1000)) "S2: the service waits up to OutputDrainTimeoutMs for the rest of the output ($([int]$watch.Elapsed.TotalSeconds) s)"
-	Assert-True ($answer -ceq 'DONE 4') "S2: the result is the exit code of the script, not TIMEOUT (got '$answer')"
+	Assert-True (Test-Done $answer '4') "S2: the result is the exit code of the script, not TIMEOUT (got '$answer')"
 	Assert-True ($part -match "Output of 'Out_Hold\.ps1' is still open") 'S2: the stop of the reading is logged'
 	Assert-True (@(Get-EntryLines $part | Where-Object { $_ -ceq '    Output before the end of the script' }).Count -eq 1) 'S2: the output collected until then is logged'
 	$failed = @(Get-TestEvents 4012)
@@ -1568,13 +1728,13 @@ try {
 	Assert-True $holdAlive 'S2: the process started by the script is not ended by the service (finding S3, not this change)'
 	Assert-True ($runLock.Wait(0)) 'S2: the run slot is free after the run (the next RUN does not get BUSY)'
 	try { $answer = Invoke-EventScript 'Ev_Ok.ps1' } finally { [void]$runLock.Release() }
-	Assert-True ($answer -ceq 'DONE 0') "S2: the next action runs while the process of the first one still lives (got '$answer')"
+	Assert-True (Test-Done $answer '0') "S2: the next action runs while the process of the first one still lives (got '$answer')"
 	Stop-HoldProcess
 
 	# HEALTH: the JSON of the script stays a valid HEALTH answer.
 	$offset = Get-LogLength
 	$watch = [Diagnostics.Stopwatch]::StartNew()
-	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', $null, $false, $false, $null))
+	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', $null, $false, $false, $null, $null))
 	$watch.Stop()
 	Assert-True ($watch.ElapsedMilliseconds -lt $limitMs) "S2: a health run returns although a process of the script keeps the output open ($([int]$watch.Elapsed.TotalSeconds) s)"
 	$json = $null
@@ -1586,7 +1746,7 @@ try {
 	# Background check: the same wait, the summary line stays.
 	$offset = Get-LogLength
 	$watch = [Diagnostics.Stopwatch]::StartNew()
-	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'Background', $true, '', $null, $true, $false, $null))
+	$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_HoldHealth.ps1'), 'HealthStatus.ps1', 60, 'Background', $true, '', $null, $true, $false, $null, $null))
 	$watch.Stop()
 	$part = Get-LogSince $offset
 	Assert-True ($watch.ElapsedMilliseconds -lt $limitMs -and $answer -ceq 'DONE 0') "S2: a background check returns with its result although the output stays open ($([int]$watch.Elapsed.TotalSeconds) s, got '$answer')"
@@ -1599,7 +1759,7 @@ finally { Stop-HoldProcess }
 # HEALTH without a held output: valid JSON, and the JSON of a successful health run is not copied into the log.
 Set-Content -LiteralPath (Join-Path $evScripts 'Out_Health.ps1') -Value @('param([switch]$Collect, [string]$OnlyId, [string]$CacheFile)', 'Write-Output ''[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"C:\\Users\\someone"}]''', 'exit 0')
 $offset = Get-LogLength
-$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_Health.ps1'), 'HealthStatus.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', $null, $false, $false, $null))
+$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Out_Health.ps1'), 'HealthStatus.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', $null, $false, $false, $null, $null))
 $json = $null
 if ($answer -like 'HEALTH *') { try { $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($answer.Substring(7))) | ConvertFrom-Json } catch { $json = $null } }
 Assert-True ($null -ne $json -and [string]@($json)[0].Status -ceq 'OK') 'HEALTH: a health run answers with valid JSON'
@@ -1942,7 +2102,7 @@ try {
 	$appScript = 'if ("$env:SELFX_APP_ID" -ceq ''' + $failedId + ''') { exit 7 } elseif ("$env:SELFX_APP_ID") { exit 8 } else { exit 0 }'
 	Set-Content -LiteralPath (Join-Path $evScripts 'Ev_App.ps1') -Value $appScript
 	function Invoke-AppScript($AppId) {
-		return [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Ev_App.ps1'), 'Ev_App.ps1', 60, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $AppId))
+		return [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Ev_App.ps1'), 'Ev_App.ps1', 60, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $AppId, $null))
 	}
 	$env:SELFX_APP_ID = 'inherited-value'
 	try {
@@ -1951,9 +2111,9 @@ try {
 		$invalid = Invoke-AppScript "..\$failedId"
 	}
 	finally { Remove-Item Env:\SELFX_APP_ID -ErrorAction SilentlyContinue }
-	Assert-True ($withId -ceq 'DONE 7') "APPRETRY: the script gets the app ID of the service in SELFX_APP_ID (got '$withId')"
-	Assert-True ($without -ceq 'DONE 0') "APPRETRY: without an app the variable is removed, also an inherited value (got '$without')"
-	Assert-True ($invalid -ceq 'DONE 0') "APPRETRY: a value that is not a GUID is never passed (got '$invalid')"
+	Assert-True (Test-Done $withId '7') "APPRETRY: the script gets the app ID of the service in SELFX_APP_ID (got '$withId')"
+	Assert-True (Test-Done $without '0') "APPRETRY: without an app the variable is removed, also an inherited value (got '$without')"
+	Assert-True (Test-Done $invalid '0') "APPRETRY: a value that is not a GUID is never passed (got '$invalid')"
 
 	# --- Event 4014: an app that changed to failed, from the own reading of the IME cache ---
 	$reportApps = [SelfX.SelfXService].GetMethod('ReportAppFailures', $instanceFlags)
