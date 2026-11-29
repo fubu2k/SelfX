@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    SelfX (Self fix) - self-service troubleshooting window for the signed-in user.
+    SelfX Service - self-service troubleshooting window for the signed-in user.
 
 .DESCRIPTION
     Modern, resizable window with three areas in the navigation bar on the left:
@@ -98,6 +98,7 @@
                                               cancels), result and blocking texts per exit code of SelfX_Search_ResetIndex.ps1; never part of "Fix all"
     3.1.0    2026-11-29  fubu2k               Run ID of the service (protocol 1.3.0): the log line of a System action names it; the run ID of the last
                                               System action that returned one goes into the ticket (field "Run ID"). No change to the texts of the window
+    3.1.0    2026-11-29  fubu2k               Product name SelfX Service: default of Tool_Name (fallback when the setting is missing) is SelfX Service
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -325,7 +326,7 @@ If(-not $Tool_Version)
 		Write-SelfXLog 'The version could not be read from SelfX.Code.json.' 'Warning'
 	}
 Write-SelfXLog "SelfX $Tool_Version opened: language $($SelfX_UI_Language.Culture) (setting $Global:SelfX_Language_Setting), page '$Page'."
-$Tool_Name = Get-SelfXText "Tool_Name" "SelfX"
+$Tool_Name = Get-SelfXText "Tool_Name" "SelfX Service"
 # Hint before a disruptive action when the own session looks busy (presentation, full screen, quiet time); only a text, nothing is blocked.
 $Global:SelfX_DisturbWarning = (Get-SelfXText "Disturb_Warning" "True") -ne 'False'
 # The greeting is always neutral. Greeting_Name of older versions has no effect (every value acts as Off); its value is not logged.
@@ -1216,7 +1217,7 @@ foreach($State in 'OK', 'Pending', 'Error', 'Unknown') { $Global:SelfX_Theme["St
 $Main_Title_Text = Get-SelfXString 'Main_Title_Text'
 $Main_Title.Text = $(If((Get-SelfXText "Show_Computer_Name_MainGUI" "False") -eq 'True') { "$Main_Title_Text ($env:COMPUTERNAME)" } Else { $Main_Title_Text })
 $Form.Title = $(If((Get-SelfXText "Show_Computer_Name_title_bar" "False") -eq 'True') { "$Tool_Name ($env:COMPUTERNAME)" } Else { $Tool_Name })
-# Right-to-left languages: keep Latin names with brackets, for example "SelfX (Self fix)", in the right order
+# Right-to-left languages: keep Latin names with brackets (a company name such as "Contoso Help (IT)") in the right order
 If($SelfX_UI_Language.FlowDirection -eq 'RightToLeft')
 	{
 		$LRM = [string][char]0x200E

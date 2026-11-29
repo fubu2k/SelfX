@@ -34,7 +34,7 @@
 	<T Id="OrgName.ask">Name of your organisation (used for the Intune app name and the instructions)</T>
 	<T Id="OrgName.rec">The short name of your company or authority, for example Contoso.</T>
 	<T Id="ToolName.ask">Name of the tool in the title bar and the shortcuts</T>
-	<T Id="ToolName.rec">Keep SelfX. Users find it faster when the name is the same everywhere.</T>
+	<T Id="ToolName.rec">Keep SelfX Service. Users find it faster when the name is the same everywhere.</T>
 	<T Id="TargetOS.ask">For which Windows is this package? Windows11 (PCs and notebooks, installed with Intune) or WindowsServer (Windows Server 2022 or 2025 as a terminal server, installed without Intune)</T>
 	<T Id="TargetOS.rec">Windows11 for PCs and notebooks. WindowsServer for terminal servers: there SelfX hides actions and repairs that affect the whole server or all users, and the service refuses them. SelfX takes this from Windows itself; the answer chooses the instructions at the end (Intune cannot install apps on Windows Server) and the question about the device status.</T>
 	<T Id="TerminalServerHealth.ask">Device status on the terminal server: Off (nobody) or AdminOnly (only administrators who started SelfX with elevated rights)</T>

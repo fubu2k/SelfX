@@ -41,6 +41,7 @@
     3.1.0    2026-11-28  fubu2k               The mode comes from Windows (Get-SelfXEnvironmentMode), not from Environment_Mode of Tool_Config.xml
     3.1.0    2026-11-28  fubu2k               DestroyIcon through the built SelfXNative.dll (SelfXNative.ps1, hash check before loading); no Add-Type
                                               with source text any more
+    3.1.0    2026-11-29  fubu2k               Product name SelfX Service: default of Tool_Name (fallback when the setting is missing) is SelfX Service
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -123,7 +124,7 @@ $Global:Tray_Language_Setting = Get-TrayLanguageSetting
 $Language = Initialize-SelfXLanguage -LanguageFolder (Get-SelfXLanguageFolders -CodeRoot $Global:Tray_Folder) -Language $Global:Tray_Language_Setting -TextOverrideFolder (Get-SelfXTextOverrideFolder -CodeRoot $Global:Tray_Folder)
 $Global:Tray_Texts = Get-SelfXSystemInfoTexts
 $Global:Tray_Job_Script = (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SystemInfo.ps1') -Raw)
-$Global:Tray_Tool_Name = Get-TrayConfig 'Tool_Name' 'SelfX'
+$Global:Tray_Tool_Name = Get-TrayConfig 'Tool_Name' 'SelfX Service'
 $Global:Tray_Notify = (Get-TrayConfig 'Tray_Notifications' 'True') -eq 'True'
 # Mode TerminalServer (from Windows): device status only as TerminalServer_Health allows (the service checks it again); normal users see
 # no rows of the class Server (SelfXEnvironment.ps1, the same rule as SelfX).
