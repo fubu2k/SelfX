@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>故障排除</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>切换深色和浅色主题</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>联系支持团队</Support_Button_ToolTip>
-		<About_Button_ToolTip>关于 SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>关于 SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>通过本地 SelfX 服务以管理员权限运行</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@
 		<Report_Mail_Subject>{0} 的设备日志</Report_Mail_Subject>
 		<Report_Mail_Body>您好：
 
-附件是 SelfX 于 {1} 收集的 {0} 的设备日志。
+附件是 SelfX Service 于 {1} 收集的 {0} 的设备日志。
 
 问题描述：</Report_Mail_Body>
 		<Report_Mail_Opened_Text>已打开一封附有设备日志的电子邮件。请描述您的问题并发送电子邮件。</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@
 		<Copilot_Guide_Ticket_UseDescription>包含我的描述</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>请勿在描述中写入姓名、密码或客户数据。Copilot 可能出错：请勿执行您不理解的命令。</Copilot_Warning_Text>
 		<Version_Text>版本 {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: 一切正常</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} 个问题，{1} 个警告</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: 设备状态尚不可用</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>打开 SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: 一切正常</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} 个问题，{1} 个警告</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: 设备状态尚不可用</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>打开 SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>显示设备状态</Tray_Menu_Status>
 		<Tray_Menu_Check>立即检查状态</Tray_Menu_Check>
 		<Tray_Menu_Notify>显示通知</Tray_Menu_Notify>

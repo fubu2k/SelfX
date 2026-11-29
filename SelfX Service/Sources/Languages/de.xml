@@ -79,7 +79,7 @@
 		<Troubleshooting_Tab_Text>Probleme lösen</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Zwischen dunklem und hellem Design wechseln</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Supportteam kontaktieren</Support_Button_ToolTip>
-		<About_Button_ToolTip>Informationen zu SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Informationen zu SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Diese Lösung braucht Administratorrechte. SelfX führt sie für dich aus. Du brauchst kein Administratorkonto.</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -142,7 +142,7 @@ Probiere zuerst die einfache Ansicht. Hilft sie nicht oder findest du dein Probl
 		<Report_Mail_Subject>Geräteprotokolle von {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Guten Tag
 
-Im Anhang findest du die Geräteprotokolle von {0}, erfasst durch SelfX am {1}.
+Im Anhang findest du die Geräteprotokolle von {0}, erfasst durch SelfX Service am {1}.
 
 Beschreibung des Problems:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Eine neue E-Mail mit den Protokollen im Anhang ist geöffnet. Beschreibe dein Problem und sende die E-Mail ab.</Report_Mail_Opened_Text>
@@ -317,10 +317,10 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Service_Short_Running>SelfX-Dienst aktiv</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX-Dienst läuft nicht</Service_Short_Unavailable>
 		<Version_Text>Version {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: alles in Ordnung</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} Problem(e), {1} Warnung(en)</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: Gerätestatus noch nicht verfügbar</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>SelfX öffnen</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: alles in Ordnung</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} Problem(e), {1} Warnung(en)</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: Gerätestatus noch nicht verfügbar</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>SelfX Service öffnen</Tray_Menu_Open>
 		<Tray_Menu_Status>Gerätestatus anzeigen</Tray_Menu_Status>
 		<Tray_Menu_Check>Status jetzt prüfen</Tray_Menu_Check>
 		<Tray_Menu_Notify>Benachrichtigungen anzeigen</Tray_Menu_Notify>

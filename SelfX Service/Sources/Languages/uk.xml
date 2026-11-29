@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>Виправлення неполадок</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Перемкнути світлу або темну тему</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Звернутися до служби підтримки</Support_Button_ToolTip>
-		<About_Button_ToolTip>Про SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Про SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Запускається з правами адміністратора через локальну службу SelfX</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@
 		<Report_Mail_Subject>Журнали пристрою {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Добрий день!
 
-У вкладенні журнали пристрою {0}, зібрані SelfX {1}.
+У вкладенні журнали пристрою {0}, зібрані SelfX Service {1}.
 
 Опис проблеми:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Відкрито лист із журналами пристрою у вкладенні. Опишіть проблему та надішліть лист.</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@
 		<Copilot_Guide_Ticket_UseDescription>Додати мій опис</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Не вказуйте в описі імена, паролі чи дані клієнтів. Copilot може помилятися: не виконуйте команди, яких ви не розумієте.</Copilot_Warning_Text>
 		<Version_Text>Версія {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: усе гаразд</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: проблем: {0}, попереджень: {1}</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: стан ще недоступний</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Відкрити SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: усе гаразд</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: проблем: {0}, попереджень: {1}</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: стан ще недоступний</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Відкрити SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Показати стан пристрою</Tray_Menu_Status>
 		<Tray_Menu_Check>Перевірити стан зараз</Tray_Menu_Check>
 		<Tray_Menu_Notify>Показувати сповіщення</Tray_Menu_Notify>

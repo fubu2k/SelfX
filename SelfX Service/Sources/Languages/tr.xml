@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>Sorun giderme</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Açık ve koyu tema arasında geçiş yap</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Destek ekibinizle iletişime geçin</Support_Button_ToolTip>
-		<About_Button_ToolTip>SelfX hakkında</About_Button_ToolTip>
+		<About_Button_ToolTip>SelfX Service hakkında</About_Button_ToolTip>
 		<Shield_ToolTip>Yerel SelfX hizmeti aracılığıyla yönetici haklarıyla çalışır</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@ Basit görünüm sorununuzu çözmezse veya içermiyorsa ayrıntılı görünüm
 		<Report_Mail_Subject>{0} cihaz günlükleri</Report_Mail_Subject>
 		<Report_Mail_Body>Merhaba,
 
-SelfX tarafından {1} tarihinde toplanan {0} cihaz günlüklerini ekte bulabilirsiniz.
+SelfX Service tarafından {1} tarihinde toplanan {0} cihaz günlüklerini ekte bulabilirsiniz.
 
 Sorunun açıklaması:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Cihaz günlüklerinin eklendiği bir e-posta açıldı. Sorununuzu açıklayın ve e-postayı gönderin.</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Açıklamamı ekle</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Açıklamaya ad, parola veya müşteri verisi yazmayın. Copilot yanılabilir: anlamadığınız komutları çalıştırmayın.</Copilot_Warning_Text>
 		<Version_Text>Sürüm {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: her şey yolunda</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} sorun, {1} uyarı</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: durum henüz kullanılamıyor</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>SelfX’i aç</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: her şey yolunda</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} sorun, {1} uyarı</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: durum henüz kullanılamıyor</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>SelfX Service’i aç</Tray_Menu_Open>
 		<Tray_Menu_Status>Cihaz durumunu göster</Tray_Menu_Status>
 		<Tray_Menu_Check>Durumu şimdi denetle</Tray_Menu_Check>
 		<Tray_Menu_Notify>Bildirimleri göster</Tray_Menu_Notify>

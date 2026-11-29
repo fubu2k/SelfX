@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>Utatuzi wa matatizo</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Badilisha mandhari ya giza au mwanga</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Wasiliana na timu yako ya usaidizi</Support_Button_ToolTip>
-		<About_Button_ToolTip>Kuhusu SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Kuhusu SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Huendeshwa kwa haki za msimamizi kupitia huduma ya ndani ya SelfX</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@ Tunapendekeza mwonekano wa kina ikiwa mwonekano rahisi hautatui au hauna tatizo 
 		<Report_Mail_Subject>Kumbukumbu za kifaa {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Habari,
 
-Tafadhali pata kumbukumbu za kifaa {0} zilizoambatishwa, zilizokusanywa na SelfX tarehe {1}.
+Tafadhali pata kumbukumbu za kifaa {0} zilizoambatishwa, zilizokusanywa na SelfX Service tarehe {1}.
 
 Maelezo ya tatizo:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Barua pepe yenye kumbukumbu za kifaa zilizoambatishwa imefunguliwa. Eleza tatizo lako na utume barua pepe.</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Jumuisha maelezo yangu</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Usiandike majina, nywila au data za wateja kwenye maelezo. Copilot inaweza kukosea: usitekeleze amri ambazo huzielewi.</Copilot_Warning_Text>
 		<Version_Text>Toleo {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: kila kitu kiko sawa</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: matatizo {0}, maonyo {1}</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: hali bado haipatikani</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Fungua SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: kila kitu kiko sawa</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: matatizo {0}, maonyo {1}</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: hali bado haipatikani</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Fungua SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Onyesha hali ya kifaa</Tray_Menu_Status>
 		<Tray_Menu_Check>Kagua hali sasa</Tray_Menu_Check>
 		<Tray_Menu_Notify>Onyesha arifa</Tray_Menu_Notify>

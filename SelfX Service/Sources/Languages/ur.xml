@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>خرابی کا سراغ لگانا</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>تاریک اور ہلکی تھیم کے درمیان سوئچ کریں۔</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>اپنی سپورٹ ٹیم سے رابطہ کریں۔</Support_Button_ToolTip>
-		<About_Button_ToolTip>SelfX کے بارے میں</About_Button_ToolTip>
+		<About_Button_ToolTip>SelfX Service کے بارے میں</About_Button_ToolTip>
 		<Shield_ToolTip>مقامی SelfX سروس کے ذریعے منتظم کے حقوق کے ساتھ چلتا ہے۔</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -139,7 +139,7 @@
 		<Report_Mail_Subject>{0} کے ڈیوائس لاگز</Report_Mail_Subject>
 		<Report_Mail_Body>السلام علیکم،
 
-SelfX کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائس لاگز منسلک ہیں۔
+SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائس لاگز منسلک ہیں۔
 
 مسئلے کی تفصیل:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>ڈیوائس لاگز کے ساتھ ایک ای میل کھول دی گئی ہے۔ اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔</Report_Mail_Opened_Text>
@@ -273,10 +273,10 @@ SelfX کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائس لاگ
 		<Copilot_Guide_Ticket_UseDescription>میری تفصیل شامل کریں</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>وضاحت میں نام، پاس ورڈ یا گاہکوں کا ڈیٹا نہ لکھیں۔ Copilot غلط ہو سکتا ہے: ایسے احکامات نہ چلائیں جو آپ کی سمجھ میں نہ آئیں۔</Copilot_Warning_Text>
 		<Version_Text>ورژن {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: سب کچھ ٹھیک ہے</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} مسائل، {1} انتباہات</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: حالت ابھی دستیاب نہیں</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>SelfX کھولیں</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: سب کچھ ٹھیک ہے</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} مسائل، {1} انتباہات</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: حالت ابھی دستیاب نہیں</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>SelfX Service کھولیں</Tray_Menu_Open>
 		<Tray_Menu_Status>ڈیوائس کی حالت دکھائیں</Tray_Menu_Status>
 		<Tray_Menu_Check>ابھی حالت جانچیں</Tray_Menu_Check>
 		<Tray_Menu_Notify>اطلاعات دکھائیں</Tray_Menu_Notify>

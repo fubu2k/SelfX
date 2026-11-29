@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>Устранение неполадок</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Переключить светлую или темную тему</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Связаться со службой поддержки</Support_Button_ToolTip>
-		<About_Button_ToolTip>О программе SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>О программе SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Запускается с правами администратора через локальную службу SelfX</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@
 		<Report_Mail_Subject>Журналы устройства {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Здравствуйте!
 
-Во вложении журналы устройства {0}, собранные SelfX {1}.
+Во вложении журналы устройства {0}, собранные SelfX Service {1}.
 
 Описание проблемы:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Открыто письмо с журналами устройства во вложении. Опишите проблему и отправьте письмо.</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@
 		<Copilot_Guide_Ticket_UseDescription>Добавить моё описание</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Не указывайте в описании имена, пароли или данные клиентов. Copilot может ошибаться: не выполняйте команды, которых вы не понимаете.</Copilot_Warning_Text>
 		<Version_Text>Версия {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: всё в порядке</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: проблем: {0}, предупреждений: {1}</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: состояние пока недоступно</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Открыть SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: всё в порядке</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: проблем: {0}, предупреждений: {1}</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: состояние пока недоступно</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Открыть SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Показать состояние устройства</Tray_Menu_Status>
 		<Tray_Menu_Check>Проверить состояние сейчас</Tray_Menu_Check>
 		<Tray_Menu_Notify>Показывать уведомления</Tray_Menu_Notify>

@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>Dépannage</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Basculer entre le thème sombre et clair</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contacter votre support</Support_Button_ToolTip>
-		<About_Button_ToolTip>À propos de SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>À propos de SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Exécuté avec des droits d’administrateur via le service SelfX local</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@ Nous recommandons la vue détaillée si la vue simplifiée ne résout pas votre 
 		<Report_Mail_Subject>Journaux de l’appareil {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Bonjour,
 
-Vous trouverez en pièce jointe les journaux de l’appareil {0}, collectés par SelfX le {1}.
+Vous trouverez en pièce jointe les journaux de l’appareil {0}, collectés par SelfX Service le {1}.
 
 Description du problème :</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Un e-mail contenant les journaux de l’appareil en pièce jointe a été ouvert. Décrivez votre problème et envoyez l’e-mail.</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@ Description du problème :</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Inclure ma description</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>N’écrivez pas de noms, de mots de passe ni de données clients dans la description. Copilot peut se tromper : n’exécutez pas de commandes que vous ne comprenez pas.</Copilot_Warning_Text>
 		<Version_Text>Version {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX : tout est en ordre</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX : {0} problème(s), {1} avertissement(s)</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX : état pas encore disponible</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Ouvrir SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service : tout est en ordre</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service : {0} problème(s), {1} avertissement(s)</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service : état pas encore disponible</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Ouvrir SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Afficher l’état de l’appareil</Tray_Menu_Status>
 		<Tray_Menu_Check>Vérifier l’état maintenant</Tray_Menu_Check>
 		<Tray_Menu_Notify>Afficher les notifications</Tray_Menu_Notify>

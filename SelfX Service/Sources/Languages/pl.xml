@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>Rozwiązywanie problemów</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Przełącz motyw jasny/ciemny</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Skontaktuj się z pomocą techniczną</Support_Button_ToolTip>
-		<About_Button_ToolTip>Informacje o SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Informacje o SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Uruchamiane jako administrator przez lokalną usługę SelfX</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@ Jeśli widok uproszczony nie rozwiązuje problemu, wybierz widok szczegółowy.<
 		<Report_Mail_Subject>Dzienniki urządzenia {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Dzień dobry,
 
-w załączniku przesyłam dzienniki urządzenia {0} zebrane przez SelfX w dniu {1}.
+w załączniku przesyłam dzienniki urządzenia {0} zebrane przez SelfX Service w dniu {1}.
 
 Opis problemu:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Otwarto wiadomość e-mail z dziennikami urządzenia w załączniku. Opisz problem i wyślij wiadomość.</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@ Opis problemu:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Dołącz mój opis</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Nie wpisuj w opisie imion i nazwisk, haseł ani danych klientów. Copilot może się mylić: nie wykonuj poleceń, których nie rozumiesz.</Copilot_Warning_Text>
 		<Version_Text>Wersja {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: wszystko w porządku</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: problemy: {0}, ostrzeżenia: {1}</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: stan jeszcze niedostępny</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Otwórz SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: wszystko w porządku</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: problemy: {0}, ostrzeżenia: {1}</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: stan jeszcze niedostępny</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Otwórz SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Pokaż stan urządzenia</Tray_Menu_Status>
 		<Tray_Menu_Check>Sprawdź stan teraz</Tray_Menu_Check>
 		<Tray_Menu_Notify>Pokazuj powiadomienia</Tray_Menu_Notify>

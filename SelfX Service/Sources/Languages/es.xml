@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>Solución de problemas</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Cambiar entre el tema oscuro y el claro</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contactar con soporte</Support_Button_ToolTip>
-		<About_Button_ToolTip>Acerca de SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Acerca de SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Se ejecuta con derechos de administrador mediante el servicio local de SelfX</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@ Recomendamos la vista detallada si la vista simplificada no resuelve su problema
 		<Report_Mail_Subject>Registros del dispositivo {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Hola:
 
-Adjunto encontrará los registros del dispositivo {0}, recopilados por SelfX el {1}.
+Adjunto encontrará los registros del dispositivo {0}, recopilados por SelfX Service el {1}.
 
 Descripción del problema:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Se ha abierto un correo electrónico con los registros del dispositivo adjuntos. Describa el problema y envíe el correo.</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@ Descripción del problema:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Incluir mi descripción</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>No escriba nombres, contraseñas ni datos de clientes en la descripción. Copilot puede equivocarse: no ejecute comandos que no entienda.</Copilot_Warning_Text>
 		<Version_Text>Versión {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: todo está bien</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} problema(s), {1} advertencia(s)</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: estado aún no disponible</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Abrir SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: todo está bien</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} problema(s), {1} advertencia(s)</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: estado aún no disponible</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Abrir SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Mostrar estado del dispositivo</Tray_Menu_Status>
 		<Tray_Menu_Check>Comprobar estado ahora</Tray_Menu_Check>
 		<Tray_Menu_Notify>Mostrar notificaciones</Tray_Menu_Notify>

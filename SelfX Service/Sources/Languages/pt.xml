@@ -78,7 +78,7 @@
 		<Troubleshooting_Tab_Text>Resolução de problemas</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Alternar entre o tema escuro e claro</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contactar o suporte</Support_Button_ToolTip>
-		<About_Button_ToolTip>Acerca do SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Acerca do SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Executado com direitos de administrador através do serviço SelfX local</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +141,7 @@ Recomendamos a vista detalhada se a vista simplificada não resolver ou não inc
 		<Report_Mail_Subject>Registos do dispositivo {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Olá,
 
-Em anexo encontra os registos do dispositivo {0}, recolhidos pelo SelfX em {1}.
+Em anexo encontra os registos do dispositivo {0}, recolhidos pelo SelfX Service em {1}.
 
 Descrição do problema:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Foi aberto um e-mail com os registos do dispositivo em anexo. Descreva o problema e envie o e-mail.</Report_Mail_Opened_Text>
@@ -275,10 +275,10 @@ Descrição do problema:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Incluir a minha descrição</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Não escreva nomes, senhas nem dados de clientes na descrição. O Copilot pode errar: não execute comandos que você não entende.</Copilot_Warning_Text>
 		<Version_Text>Versão {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: está tudo bem</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} problema(s), {1} aviso(s)</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: estado ainda não disponível</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Abrir SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: está tudo bem</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} problema(s), {1} aviso(s)</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: estado ainda não disponível</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Abrir SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Mostrar estado do dispositivo</Tray_Menu_Status>
 		<Tray_Menu_Check>Verificar estado agora</Tray_Menu_Check>
 		<Tray_Menu_Notify>Mostrar notificações</Tray_Menu_Notify>
