@@ -165,7 +165,7 @@ The build loads its NuGet packages from **nuget.org** and nowhere else. `NuGet.c
   nuget.org with one of the listed certificates, and Microsoft must be among its owners. An unsigned package or a package of
   anyone else stops the restore (`NU3004`, `NU3034`). This covers the runtime package that ends up in `SelfXService.exe` too,
   although no lock file lists it.
-- **Lock files:** `packages.lock.json` fixes the version and content hash of the packages of `SelfXService` and `SelfXWinRT`
+- **Lock files:** `packages.lock.json` fixes the version and content hash of the packages of `SelfXService`
   (restore in locked mode).
 - **Vulnerability audit:** the restore checks all packages, also the transitive ones, against the vulnerability data of
   nuget.org. Every finding (`NU1901` to `NU1904`) stops the build, and so does missing vulnerability data (`NU1905`).
@@ -350,6 +350,12 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 5. Before packaging, check the support contacts in `Tool_Config.xml` and `Health_Config.xml`
    (see [Configuration](Configuration.md)).
 6. If only the settings change, a [second package for the configuration](#second-intune-package-the-configuration-only) is enough.
+
+**Update from 3.1.0 builds with `App\WinRT`:** the update removes `App\WinRT` (Windows SDK projection) with the rest of the
+install folder and ends every SelfX process first, also a check of the service that keeps a library of the old folder open. The
+greeting of the window is always neutral (*Welcome.*); a `Greeting_Name` in your `Tool_Config.xml` has no effect and writes a
+warning in the log, so remove it. An answer file of the package wizard with `GreetingName` still works (the answer is skipped
+with a hint).
 
 **Update from SelfX 2.6.9 (upstream):** In addition the devices need Windows 11 25H2 and
 PowerShell 7.6 (step 3). The package must be built again with the .NET SDK 10; the old method of
@@ -633,7 +639,7 @@ you cannot set these criteria. The user sees a notification, the rule creates no
 reference](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference), [ASR
 FAQ](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-faq)).
 
-**Why SelfX can be affected.** `SelfXService.exe`, `SelfX.exe`, `SelfXWinRT.dll`, `SelfXAudio.dll`, `SelfXDisturb.dll` and `SelfXNative.dll` are built on your build machine (step 2.3) and
+**Why SelfX can be affected.** `SelfXService.exe`, `SelfX.exe`, `SelfXAudio.dll`, `SelfXDisturb.dll` and `SelfXNative.dll` are built on your build machine (step 2.3) and
 exist only on your devices. A program that Microsoft has not seen before may not meet the criteria, and the FAQ says that a new
 version of an app can be blocked while it builds reputation. This is a conclusion from the way SelfX is built, not a statement of
 Microsoft about SelfX.
@@ -665,12 +671,11 @@ often.
 policy of the type *Attack surface reduction rules*. After the rule is set to Audit, Block or Warn, the setting **ASR Only Per Rule
 Exclusions** appears for this rule ([configure ASR rules and
 exclusions](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-configure)). Add only the files that
-the events name, at most these six:
+the events name, at most these five:
 
 ```
 C:\Program Files\SelfX\App\SelfXService.exe
 C:\Program Files\SelfX\App\SelfX.exe
-C:\Program Files\SelfX\App\WinRT\SelfXWinRT.dll
 C:\Program Files\SelfX\App\Audio\SelfXAudio.dll
 C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll
 C:\Program Files\SelfX\App\Native\SelfXNative.dll
@@ -678,8 +683,7 @@ C:\Program Files\SelfX\App\Native\SelfXNative.dll
 
 - Do **not** exclude the folder `C:\Program Files\SelfX` and do not use a wildcard. Do **not** use the global setting *Attack
   Surface Reduction Only Exclusions*: it applies to every ASR rule on the device.
-- If an event names another library of `App\WinRT` (the Windows SDK projection), exclude exactly that file, and only after you
-  compared its SHA256 with `SelfX.Code.json`.
+
 - The rule honors per-rule exclusions ([ASR rules overview](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-overview)).
   An exclusion applies only when the program starts: restart the service `SelfXService` or the device. Excluded files write no
   events, so the list of the script gets shorter after the exclusion; the proof is that the notification stops and SelfX starts.
@@ -709,7 +713,7 @@ code 1 and the existing installation stays unchanged. Then:
 1. It stops and removes an existing `SelfXService`.
 2. It empties `%ProgramFiles%\SelfX` (the folder itself stays) and creates two folders in it:
    `App` (code: programs, libraries, scripts and language files of the project, `Uninstall.ps1`,
-   `SelfX.Code.json`) and `Config` (configuration: the settings files, `Branding`, your own
+   the licence texts in `App\Licenses`, `SelfX.Code.json`) and `Config` (configuration: the settings files, `Branding`, your own
    scripts and language files, `SelfX.Config.json`). Users may only read and run there; SYSTEM
    and administrators have full control (the same rights as before).
 3. It installs `SelfXService.exe` (the service) and `SelfX.exe` (a small starter without a
@@ -724,8 +728,16 @@ code 1 and the existing installation stays unchanged. Then:
    installer starts the status icon in every active user session with the normal rights of the
    user. With a manual installation it appears at the next sign-in.
 
-An update does not fail when a user has SelfX open: the installer empties the folder instead of
-deleting it and retries locked files for 20 seconds.
+An update does not fail when a user has SelfX open: before it empties the folder, the installer ends every SelfX process (windows
+and status icons of all users, checks and actions that the service started; a running action is ended too), empties the folder
+instead of deleting it and retries locked files for 20 seconds. Delete code follows no junction: a junction in the folder is
+removed as a link, its target stays.
+
+**Licence texts on the device.** `%ProgramFiles%\SelfX\App\Licenses` holds the licence texts of SelfX (`LICENSE.md`,
+`NOTICE.en.md`, `NOTICE.md`) and of the third-party code inside `SelfXService.exe` and `SelfX.exe` (.NET runtime with its
+third-party notices, `System.ServiceProcess.ServiceController`, `System.Diagnostics.EventLog`). They are code files, listed in
+`SelfX.Code.json`, and are part of the `.intunewin`. The package has no third-party DLL and no Windows SDK projection
+(`App\WinRT` is gone; an update removes the folder of an older version with the rest of the install folder).
 
 **Update from version 3.0.x (old layout).** Up to 3.0.x all files were directly in
 `%ProgramFiles%\SelfX`. From 3.1.0 on the installer first removes that content completely and
@@ -838,7 +850,7 @@ single list `SelfX.Files.json`; the installation replaces it.
   from the local cache only, so the service does not wait on a device without a network
   ([Architecture](Architecture.md#the-mode-signature-in-the-service)).
 - For the first rollout you can set `Service_FileCheck` to `Audit` (log only).
-- The libraries `WinRT\*.dll` (Windows Update interface) `Audio\SelfXAudio.dll` (action "No
+- The libraries `Audio\SelfXAudio.dll` (action "No
   sound on this PC"), `Disturb\SelfXDisturb.dll` (hint before disruptive actions) and `Native\SelfXNative.dll` (taskbar identity of the window,
   icon handles of the status icon, check that the pipe belongs to the service) are also checked **when loaded** and kept open meanwhile, so that they cannot
   be replaced between the check and loading.

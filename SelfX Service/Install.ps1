@@ -128,6 +128,10 @@
                                               of Bin; a running request is ended before the payload is replaced; event source SelfXAssist in the log SelfX
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no program Assist\SelfX.Assist.exe, no settings file Assist_Config.xml,
                                               no event source SelfXAssist
+    3.1.0    2026-11-29  fubu2k               Windows SDK projection removed: no Bin\WinRT and no App\WinRT (an update removes the old folder with the
+                                              rest of the install folder); a package with Bin\WinRT or with an unexpected entry in Bin\SelfX.Binaries.json
+                                              is refused; before the install folder is emptied every SelfX process is ended (window, status icon, checks
+                                              and actions of the service: PowerShell and SelfX.exe with a file of the install folder, Select-SelfXProcess)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -279,7 +283,6 @@ function Test-SelfXPrebuiltBinaries {
 		'SelfXService.exe'        = 'Service/SelfXService.cs'
 		'SelfX.exe'               = 'Service/SelfXLauncher.cs'
 		'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'
-		'WinRT/SelfXWinRT.dll'    = 'Service/SelfXWinRT.cs'
 		'Audio/SelfXAudio.dll'    = 'Service/SelfXAudio.cs'
 		'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'
 		'Native/SelfXNative.dll'   = 'Service/SelfXNative.cs'
@@ -304,17 +307,12 @@ function Test-SelfXPrebuiltBinaries {
 		If($FileHash -ne "$($Manifest.Binaries.$Name)") { throw "Bin\$Name does not match its SHA256 in the manifest." }
 		$Verified[$Name] = $FileHash
 	}
-	# The DLLs of the Windows SDK projection in WinRT: only plain file names, each one present and unchanged.
+	# Nothing else: no other program or library (no third-party DLL, no Windows SDK projection in WinRT).
 	ForEach($Name in @($Manifest.Binaries.PSObject.Properties.Name))
 	{
-		If($Expected.Contains($Name)) { continue }
-		If($Name -notmatch '^WinRT/[A-Za-z0-9._-]+\.dll$') { throw "Bin\SelfX.Binaries.json lists an unexpected file '$Name'." }
-		$File = Join-Path $BinFolder $Name.Replace('/', '\')
-		If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "Bin\$Name is missing." }
-		$FileHash = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash
-		If($FileHash -ne "$($Manifest.Binaries.$Name)") { throw "Bin\$Name does not match its SHA256 in the manifest." }
-		$Verified[$Name] = $FileHash
+		If(-not $Expected.Contains($Name)) { throw "Bin\SelfX.Binaries.json lists an unexpected file '$Name'." }
 	}
+	If(Test-Path -LiteralPath (Join-Path $BinFolder 'WinRT')) { throw 'The package has the folder Bin\WinRT (Windows SDK projection); it is not part of SelfX any more. Build the package again.' }
 	Return $Verified
 }
 
@@ -367,9 +365,9 @@ function Read-SelfXFileList {
 
 function Test-SelfXFileManifest {
 	# Checks the package against App\SelfX.Code.json and Config\SelfX.Config.json. Code names are relative to the code folder:
-	# Uninstall.ps1 (top of the package), the programs SelfXService.exe and SelfX.exe and the DLLs WinRT/<name>, Audio/<name>, Disturb/<name>, Native/<name> and Search/<name>
+	# Uninstall.ps1 (top of the package), the programs SelfXService.exe and SelfX.exe and the DLLs Audio/<name>, Disturb/<name>, Native/<name> and Search/<name>
 	# (from Bin), everything else from App. Configuration names are relative to Config. Every file below App and Config, every DLL
-	# of Bin\WinRT, Bin\Audio, Bin\Disturb, Bin\Native and Bin\Search, Uninstall.ps1 and both programs must be listed in exactly one of the two lists and unchanged,
+	# of Bin\Audio, Bin\Disturb, Bin\Native and Bin\Search, Uninstall.ps1 and both programs must be listed in exactly one of the two lists and unchanged,
 	# and nothing may be in App or Config that is not listed. Returns the number of checked files, or $null when the package has
 	# neither list (the caller refuses it: no version). A package in the old layout (folder Sources), a mismatch, a missing list
 	# or a file in both lists throws before anything is installed.
@@ -401,18 +399,17 @@ function Test-SelfXFileManifest {
 			}
 			If($ListName -eq 'SelfX.Config.json') { $File = Join-Path $ConfigSource $Relative.Replace('/', '\') }
 			ElseIf($Relative -eq 'Uninstall.ps1') { $File = Join-Path $PackageFolder 'Uninstall.ps1' }
-			ElseIf(($Relative -like 'WinRT/*') -or ($Relative -like 'Audio/*') -or ($Relative -like 'Disturb/*') -or ($Relative -like 'Native/*') -or ($Relative -like 'Search/*') -or ($ProgramNames -contains $Relative)) { $File = Join-Path (Join-Path $PackageFolder 'Bin') $Relative.Replace('/', '\') }
+			ElseIf(($Relative -like 'Audio/*') -or ($Relative -like 'Disturb/*') -or ($Relative -like 'Native/*') -or ($Relative -like 'Search/*') -or ($ProgramNames -contains $Relative)) { $File = Join-Path (Join-Path $PackageFolder 'Bin') $Relative.Replace('/', '\') }
 			Else { $File = Join-Path $AppSource $Relative.Replace('/', '\') }
 			If(-not (Test-Path -LiteralPath $File -PathType Leaf)) { throw "$Relative is listed in $ListName but missing in the package." }
 			If((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Entry.Hash) { throw "$Relative does not match its SHA256 in $ListName." }
 			$Listed[$Relative.ToLowerInvariant()] = $ListName
 		}
 	}
-	# Every file of App, Config, of the libraries in Bin\WinRT, Bin\Audio, Bin\Disturb, Bin\Native and Bin\Search must be listed in the list of its folder.
+	# Every file of App, Config, of the libraries in Bin\Audio, Bin\Disturb, Bin\Native and Bin\Search must be listed in the list of its folder.
 	$Folders = @(
 		@{ Path = $AppSource; Prefix = ''; List = 'SelfX.Code.json' },
 		@{ Path = $ConfigSource; Prefix = ''; List = 'SelfX.Config.json' },
-		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'WinRT'); Prefix = 'WinRT/'; List = 'SelfX.Code.json' },
 		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'Audio'); Prefix = 'Audio/'; List = 'SelfX.Code.json' },
 		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'Disturb'); Prefix = 'Disturb/'; List = 'SelfX.Code.json' },
 		@{ Path = (Join-Path (Join-Path $PackageFolder 'Bin') 'Native'); Prefix = 'Native/'; List = 'SelfX.Code.json' },
@@ -455,7 +452,7 @@ function Get-SelfXPackageToolVersion {
 
 function Test-SelfXInstalledFiles {
 	# After copying: compares the installed folders with the lists copied into them. App\SelfX.Code.json lists the code folder App
-	# (scripts, WinRT, Audio, Disturb, Native and Search libraries, SelfXService.exe, SelfX.exe, Uninstall.ps1; names relative to App), Config\SelfX.Config.json
+	# (scripts, licence texts, Audio, Disturb, Native and Search libraries, SelfXService.exe, SelfX.exe, Uninstall.ps1; names relative to App), Config\SelfX.Config.json
 	# the configuration folder Config (names relative to Config). This closes the gap between the check of the package and the copy:
 	# every listed file must exist with the listed SHA256, in exactly one of the two lists; no file in App or Config may be unlisted;
 	# no link may be in the way; and the install folder itself may hold nothing but App and Config (no mixed state with an older
@@ -529,6 +526,20 @@ function Resolve-SelfXInstalledImage {
 	Return $Full
 }
 
+function Select-SelfXProcess {
+	# Pure: the processes of a Win32_Process list (Name, ProcessId, CommandLine, ExecutablePath) that belong to SelfX: PowerShell or
+	# SelfX.exe whose command line or program file is below the install folder (followed by '\', so "SelfX2" does not match). OwnId is
+	# never returned (the installer itself). A process without readable command line and path is not selected.
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [int]$OwnId = -1, [object[]]$Processes = @())
+	$Folder = '(?i)(^|[\s"''])' + [regex]::Escape([IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')) + '\\'
+	ForEach($Process in @($Processes))
+	{
+		If($null -eq $Process -or $Process.ProcessId -eq $OwnId) { continue }
+		If(@('powershell.exe', 'pwsh.exe', 'SelfX.exe') -notcontains "$($Process.Name)") { continue }
+		If(("$($Process.CommandLine)" -match $Folder) -or ("$($Process.ExecutablePath)" -match $Folder)) { $Process }
+	}
+}
+
 function Clear-SelfXInstallFolder {
 	# Deletes the whole content of the install folder, so that no old script survives an update. This also removes an installation
 	# in the old layout (scripts, configuration and programs directly in the install folder) completely; Test-SelfXInstalledFiles
@@ -554,7 +565,7 @@ function Clear-SelfXInstallFolder {
 
 function Copy-SelfXPayload {
 	# Copies the checked package into the emptied install folder: App\* (code, SelfX.Code.json), Uninstall.ps1, SelfXService.exe,
-	# SelfX.exe, Bin\WinRT\*.dll (as listed in Bin\SelfX.Binaries.json), Bin\Audio\SelfXAudio.dll, Bin\Disturb\SelfXDisturb.dll, Bin\Native\SelfXNative.dll and Bin\Search\SelfXSearch.dll into InstallFolder\App, and
+	# SelfX.exe, Bin\Audio\SelfXAudio.dll, Bin\Disturb\SelfXDisturb.dll, Bin\Native\SelfXNative.dll and Bin\Search\SelfXSearch.dll into InstallFolder\App, and
 	# Config\* (configuration, SelfX.Config.json) into InstallFolder\Config. Nothing is copied to the install folder itself.
 	# With -SignedPackage (trust mode Signature) the two signed catalogs are installed next to their lists: SelfX.Code.cat from
 	# the top of the package into App, Config\SelfX.Config.cat into Config. The service checks the lists against them.
@@ -577,13 +588,7 @@ function Copy-SelfXPayload {
 	ElseIf(Test-Path -LiteralPath $ConfigCatalog -PathType Leaf) { Remove-Item -LiteralPath $ConfigCatalog -Force }
 	Copy-Item -LiteralPath (Join-Path $PackageFolder 'Uninstall.ps1') -Destination $App -Force
 	ForEach($Program in @('SelfXService.exe', 'SelfX.exe')) { Copy-Item -LiteralPath (Join-Path $Bin $Program) -Destination (Join-Path $App $Program) -Force }
-	# Library for PowerShell 7 (Windows Update orchestrator).
-	$WinRT = Join-Path $App 'WinRT'
-	New-Item -ItemType Directory -Path $WinRT -Force | Out-Null
-	ForEach($Name in @((Get-Content -LiteralPath (Join-Path $Bin 'SelfX.Binaries.json') -Raw | ConvertFrom-Json).Binaries.PSObject.Properties.Name | Where-Object { $_ -like 'WinRT/*' }))
-	{
-		Copy-Item -LiteralPath (Join-Path $Bin $Name.Replace('/', '\')) -Destination $WinRT -Force
-	}
+
 	# Library for PowerShell 7 (Core Audio, action "No sound").
 	$Audio = Join-Path $App 'Audio'
 	New-Item -ItemType Directory -Path $Audio -Force | Out-Null
@@ -1550,17 +1555,16 @@ Try
 		For($i = 0; ($i -lt 30) -and (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
 	}
 
-	# Close running status icons and SelfX windows of all users (same rule as Uninstall.ps1): both keep App\Native\SelfXNative.dll
-	# loaded, and Windows does not delete a loaded library, so the folder App could not be replaced. The status icon is started again
-	# at the end; a running SYSTEM action of the service is a process of its own and is not affected.
-	# Old layout (scripts directly in the install folder) and new layout (App\Self_X.ps1, App\SelfX_Tray.ps1).
-	$SelfXPattern = [regex]::Escape($InstallFolder.TrimEnd('\')) + '\\(App\\)?(Self_X|SelfX_Tray)\.ps1'
-	$SelfXProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
-		Where-Object { ($_.ProcessId -ne $PID) -and ("$($_.CommandLine)" -match $SelfXPattern) })
+	# End every SelfX process of all users and of the service: windows and status icons keep App\Native\SelfXNative.dll loaded, and a
+	# check or action that the service started (PowerShell as SYSTEM, a child process of its own that Stop-Service does not end) can
+	# keep a library of an older version open (for example App\WinRT of 3.1.0, held with read sharing until the process ends). Windows
+	# does not delete a loaded or open file, so the folder App could not be replaced and the update would stop. The status icon is
+	# started again at the end. Old layout (scripts directly in the install folder) and new layout (App\...).
+	$SelfXProcesses = @(Select-SelfXProcess -InstallFolder $InstallFolder -OwnId $PID -Processes @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue))
 	ForEach($Process in $SelfXProcesses)
 	{
 		Stop-Process -Id $Process.ProcessId -Force -ErrorAction SilentlyContinue
-		Write-Output "Closed SelfX process $($Process.ProcessId) (window or status icon)."
+		Write-Output "Closed SelfX process $($Process.ProcessId) ($($Process.Name))."
 	}
 	# The loaded libraries are released when the processes have ended.
 	If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
@@ -1569,7 +1573,7 @@ Try
 	Clear-SelfXInstallFolder -InstallFolder $InstallFolder
 	# Code into App, configuration into Config; the programs and libraries from Bin that were checked at the start (.NET 10, self-contained).
 	Copy-SelfXPayload -PackageFolder $PackageFolder -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq 'Signature')
-	Write-Output 'Installed App (code, SelfXService.exe, SelfX.exe, WinRT, audio, disturb, native and search libraries from Bin) and Config (configuration).'
+	Write-Output 'Installed App (code, licence texts, SelfXService.exe, SelfX.exe, audio, disturb, native and search libraries from Bin) and Config (configuration).'
 	# Users may read and run SelfX but must not change scripts that the service runs as SYSTEM (App and Config inherit the rights).
 	& (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $InstallFolder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
 	If($LASTEXITCODE -ne 0) { throw "icacls failed for '$InstallFolder' (exit code $LASTEXITCODE)." }
@@ -1578,7 +1582,7 @@ Try
 	$LauncherExe = Join-Path $AppFolder 'SelfX.exe'
 	If(-not (Test-Path -LiteralPath $ServiceExe)) { throw 'SelfXService.exe is missing after the installation step.' }
 	If(-not (Test-Path -LiteralPath $LauncherExe)) { throw 'SelfX.exe is missing after the installation step.' }
-	# The installed folders must equal the checked package (scripts, configuration, WinRT libraries, both programs), and nothing of
+	# The installed folders must equal the checked package (scripts, configuration, libraries, both programs), and nothing of
 	# an older layout may be left next to App and Config.
 	$InstalledFiles = Test-SelfXInstalledFiles -InstallFolder $InstallFolder -SignedPackage:($TrustMode -eq 'Signature')
 	Write-Output "Installed files checked against App\SelfX.Code.json and Config\SelfX.Config.json ($InstalledFiles files)."

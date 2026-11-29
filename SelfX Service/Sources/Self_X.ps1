@@ -96,6 +96,8 @@
     3.1.0    2026-11-29  fubu2k               Device status, row Updates: the button opens the page "Check for updates" of the Settings app in the
                                               context of the user (Remediation Settings, fixed list of Get-SelfXSettingsUri); SelfX no longer installs
                                               updates through the service (SelfX_Updates_Install.ps1 removed). Such rows are never part of "Fix all"
+    3.1.0    2026-11-29  fubu2k               Greeting always neutral (Greeting_Neutral): the first name lookup (UserName.ps1, Windows.System.User) is removed
+                                              with the Windows SDK projection; an old Greeting_Name setting has no effect and writes a warning in the log
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -173,8 +175,6 @@ $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\Su
 . "$Current_Folder\SelfXPaths.ps1"
 . "$Current_Folder\SelfXEnvironment.ps1"
 . "$Current_Folder\SelfXDisturb.ps1"
-# Greeting (UserName.ps1): the first name is read by a short process of its own, so the window loads no WinRT library.
-. "$Current_Folder\UserName.ps1"
 . "$Current_Folder\SelfXServiceClient.ps1"
 . "$Current_Folder\Branding.ps1"
 . "$Current_Folder\Localization.ps1"
@@ -328,8 +328,8 @@ Write-SelfXLog "SelfX $Tool_Version opened: language $($SelfX_UI_Language.Cultur
 $Tool_Name = Get-SelfXText "Tool_Name" "SelfX"
 # Hint before a disruptive action when the own session looks busy (presentation, full screen, quiet time); only a text, nothing is blocked.
 $Global:SelfX_DisturbWarning = (Get-SelfXText "Disturb_Warning" "True") -ne 'False'
-# Greeting with the first name of the user (Greeting_Name: FirstName = default, Off; any other value = Off). The name is never logged.
-$Global:SelfX_GreetingMode = ConvertTo-SelfXGreetingMode -Value (Get-SelfXText "Greeting_Name" "FirstName")
+# The greeting is always neutral. Greeting_Name of older versions has no effect (every value acts as Off); its value is not logged.
+If(-not [string]::IsNullOrWhiteSpace((Get-SelfXText "Greeting_Name" ""))) { Write-SelfXLog "Tool_Config.xml: the setting Greeting_Name has no effect any more (the greeting is always neutral); remove it." 'Warning' }
 $Support_Phone_number = Get-SelfXText "Support_Phone_number" ""
 # Support e-mail and ticket recipient only from the configuration (TicketSend.ps1, Get-SelfXSupportContact): Ticket_Mail empty =
 # Support_Mail. On a terminal server TerminalServer_Support_Mail replaces both (also in the help window) and the ticket routing is not used.
@@ -1224,33 +1224,8 @@ If($SelfX_UI_Language.FlowDirection -eq 'RightToLeft')
 	}
 $TitleText.Text = $Form.Title
 $Subtitle.Text = Get-SelfXString 'Subtitle_Text'
-# Greeting: neutral at once; with Greeting_Name = FirstName the first name is added from a short process of its own (UserName.ps1
-# -PrintFirstName, time limit 2 seconds; then it is ended). The name is set only through TextBlock.Text, never placed in XAML.
-$Global:SelfX_GreetingTexts = @{
-	Morning = [string](Get-SelfXString 'Greeting_Morning'); Day = [string](Get-SelfXString 'Greeting_Day')
-	Evening = [string](Get-SelfXString 'Greeting_Evening'); Neutral = [string](Get-SelfXString 'Greeting_Neutral')
-}
-$Greeting.Text = Get-SelfXGreetingText -Name '' -Hour (Get-Date).Hour -Texts $Global:SelfX_GreetingTexts
-$Greeting_Timer = New-Object System.Windows.Threading.DispatcherTimer
-$Greeting_Timer.Interval = [TimeSpan]::FromMilliseconds(100)
-$Greeting_Timer.Add_Tick({
-	# Time limit 2 seconds: then the process is ended and the greeting stays neutral.
-	$Greeting_State = Get-SelfXFirstNameLookupState -Lookup $Global:Greeting_Lookup -TimeoutMs 2000
-	If(-not $Greeting_State.Done) { return }
-	$Greeting_Timer.Stop()
-	$Global:Greeting_Lookup = $null
-	$Greeting.Text = Get-SelfXGreetingText -Name $Greeting_State.Name -Hour (Get-Date).Hour -Texts $Global:SelfX_GreetingTexts
-	$Greeting_State = $null
-})
-If($Global:SelfX_GreetingMode -eq 'FirstName')
-	{
-		Try
-			{
-				$Global:Greeting_Lookup = Start-SelfXFirstNameLookup -InstallFolder $Current_Folder
-				$Greeting_Timer.Start()
-			}
-		Catch { Write-SelfXLog "Greeting: the first name is not looked up ($($_.Exception.GetType().Name))." 'Warning' }
-	}
+# Greeting: always the neutral text (no name of the user is read). Set only through TextBlock.Text.
+$Greeting.Text = [string](Get-SelfXString 'Greeting_Neutral')
 $NavText1.Text = Get-SelfXString 'Troubleshooting_Tab_Text'
 $NavText2.Text = Get-SelfXString 'Nav_Status_Text'
 $NavText3.Text = Get-SelfXString 'SystemInfo_Tab_Text'

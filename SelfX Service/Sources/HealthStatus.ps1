@@ -41,6 +41,9 @@
     3.1.0  2026-11-29  fubu2k          Remediation Settings (instead of Script): the repair only opens a page of the fixed list of
                                        Get-SelfXSettingsUri (SelfXEnvironment.ps1) in the Settings app of the user; returned as
                                        SettingsPage, never together with Script or UserScript
+    3.1.0  2026-11-29  fubu2k          Windows Update orchestrator (SelfXWinRT.dll) removed: updates that are installed and only wait for the
+                                       restart come from the Windows Update Agent (IUpdate.RebootRequired, offline search); rows Updates and
+                                       PendingReboot no longer load a library
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -139,30 +142,23 @@ function Get-SelfXBitLockerHealth {
     } catch { New-SelfXHealthResult BitLocker Unknown $_.Exception.Message }
 }
 
-# Check and load of the WinRT libraries for the orchestrator (SelfXWinRT.ps1).
-. (Join-Path $PSScriptRoot 'SelfXWinRT.ps1')
 
 # Windows Update Agent: ISystemInformation.RebootRequired (documented, readable without administrator rights).
 function Get-SelfXWuaRebootRequired {
     return [bool](New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired
 }
 
-# Windows Update orchestrator (Windows 11 24H2+, what Settings > Windows Update shows): titles of the updates
-# that are installed and wait for the restart (AttentionRequiredReason ReadyToReboot).
-function New-SelfXOrchestratorManager {
-    # PowerShell 7 cannot load the Windows Runtime type by name: it uses SelfXWinRT.dll from the folder WinRT of the
-    # install folder. Import-SelfXWinRT (SelfXWinRT.ps1) checks the DLLs against SelfX.Code.json and keeps them open
-    # while it loads them; any difference throws and nothing is loaded. Throws when the API is not available.
-    param([string]$ClientId)
-    Import-SelfXWinRT -InstallFolder $PSScriptRoot
-    return [SelfX.SelfXWinRT]::CreateUpdateManager($ClientId)
-}
-
-function Get-SelfXOrchestratorRebootTitles {
-    try { $manager = New-SelfXOrchestratorManager 'SelfX.Health' } catch { return @() }
-    @(foreach ($update in @($manager.GetApplicableUpdates())) {
-        if ($update -and $update.AttentionRequiredInfo -and "$($update.AttentionRequiredInfo.Reason)" -eq 'ReadyToReboot') { "$($update.Title)" }
-    })
+# Windows Update Agent: titles of the updates that are installed and only wait for the restart (IUpdate.RebootRequired:
+# "a system restart is required to complete the installation"). Searches only the local cache (Online = false): no network
+# scan, no download, no installation. An update can be reported as installed (IsInstalled=1) or not yet (IsInstalled=0)
+# while it waits; both are asked in one search (OR is allowed at the top level of the criteria).
+function Get-SelfXWuaRebootTitles {
+    $searcher = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
+    $searcher.Online = $false
+    $result = $searcher.Search('IsInstalled=1 and RebootRequired=1 or IsInstalled=0 and IsHidden=0 and RebootRequired=1')
+    # OperationResultCode: 2 = Succeeded, 3 = SucceededWithErrors.
+    if ($result.ResultCode -notin @(2, 3)) { throw "Windows Update search result code $($result.ResultCode)." }
+    @(foreach ($update in $result.Updates) { "$($update.Title)" })
 }
 
 function Get-SelfXPendingRebootMarkers {
@@ -172,12 +168,12 @@ function Get-SelfXPendingRebootMarkers {
     if (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') {
         $markers += 'Component Based Servicing'
     }
-    # Updates installed by the orchestrator (Windows 11 24H2+) do not always set this key: the documented
-    # Windows Update APIs below are asked as well. They only add markers; failing APIs do not hide the registry.
+    # Updates installed on Windows 11 24H2+ do not always set this key: the documented Windows Update Agent
+    # APIs below are asked as well. They only add markers; failing APIs do not hide the registry.
     $wuaReboot = $false
     try { $wuaReboot = Get-SelfXWuaRebootRequired } catch { }
     $waiting = @()
-    try { $waiting = @(Get-SelfXOrchestratorRebootTitles | Where-Object { $_ }) } catch { }
+    try { $waiting = @(Get-SelfXWuaRebootTitles | Where-Object { $_ } | Select-Object -Unique) } catch { }
     if ($waiting.Count) { $markers += 'Windows Update (' + ($waiting -join ', ') + ')' }
     elseif ($wuaReboot -or (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')) {
         $markers += 'Windows Update'
@@ -236,7 +232,8 @@ function Get-SelfXUpdateSearchResult {
     $result = $searcher.Search('IsInstalled=0 and IsHidden=0')
     # OperationResultCode: 2 = Succeeded, 3 = SucceededWithErrors.
     if ($result.ResultCode -notin @(2, 3)) { throw "Windows Update search result code $($result.ResultCode)." }
-    $titles = @(foreach ($update in $result.Updates) { if (-not $update.BrowseOnly) { "$($update.Title)" } })
+    # An update that only waits for the restart (RebootRequired) is not "to install": it is named on the row PendingReboot.
+    $titles = @(foreach ($update in $result.Updates) { if (-not $update.BrowseOnly -and -not $update.RebootRequired) { "$($update.Title)" } })
     $lastSearch = $null
     try { $lastSearch = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastSearchSuccessDate } catch { $lastSearch = $null }
     [pscustomobject]@{ Titles = $titles; LastSearch = $lastSearch }
@@ -247,9 +244,9 @@ function Get-SelfXUpdateHealth {
     try {
         $search = Get-SelfXUpdateSearchResult
         $titles = @($search.Titles | Where-Object { $_ })
-        # Installed by the orchestrator and only waiting for the restart: shown on the "Restart pending" row.
+        # Installed and only waiting for the restart (Windows Update Agent): shown on the "Restart pending" row.
         $restart = @()
-        try { $restart = @(Get-SelfXOrchestratorRebootTitles | Where-Object { $_ }) } catch { }
+        try { $restart = @(Get-SelfXWuaRebootTitles | Where-Object { $_ } | Select-Object -Unique) } catch { }
         $titles = @($titles | Where-Object { $restart -notcontains $_ })
         $restartText = ''
         if ($restart.Count) { $restartText = " $($restart.Count) installed update(s) wait for the restart." }

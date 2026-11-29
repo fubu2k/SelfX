@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.10.0
+    Version : 1.11.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -38,6 +38,7 @@
               1.8.0 (2026-11-29, fubu2k) fake payload with Assist/SelfX.Assist.exe
               1.9.0 (2026-11-29, fubu2k) fake payload with Search/SelfXSearch.dll
               1.10.0 (2026-11-29, fubu2k) page AI help removed with the on-premises AI interface: no page, no panel, no question of it
+              1.11.0 (2026-11-29, fubu2k) fake payload without WinRT/SelfXWinRT.dll, with licence texts in Bin\Licenses; no question GreetingName
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -71,7 +72,16 @@ function New-FakePayload {
     New-Item -ItemType Directory -Path $repo -Force | Out-Null
     Copy-Item -Path (Join-Path $RepositoryRoot 'SelfX Service\*') -Destination $repo -Recurse -Force
     $bin = Join-Path $repo 'Bin'
-    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'WinRT/SelfXWinRT.dll' = 'Service/SelfXWinRT.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs' }
+    if (Test-Path -LiteralPath $bin) { Remove-Item -LiteralPath $bin -Recurse -Force }
+    # Stand-ins for the licence texts that the build writes into Bin\Licenses (listed under Licenses); a Bin of a real build is not used.
+    $licenceBin = Join-Path $bin 'Licenses'
+    New-Item -ItemType Directory -Path $licenceBin -Force | Out-Null
+    $licences = [ordered]@{}
+    foreach ($licence in @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) } | Where-Object { $script:SelfXRepositoryLicenseFiles -notcontains $_ })) {
+        [IO.File]::WriteAllText((Join-Path $licenceBin $licence), "licence $licence")
+        $licences[$licence] = (Get-FileHash -LiteralPath (Join-Path $licenceBin $licence) -Algorithm SHA256).Hash
+    }
+    $programs = [ordered]@{ 'SelfXService.exe' = 'Service/SelfXService.cs'; 'SelfX.exe' = 'Service/SelfXLauncher.cs'; 'SelfXSessionStarter.dll' = 'Service/SelfXSessionStarter.cs'; 'Audio/SelfXAudio.dll' = 'Service/SelfXAudio.cs'; 'Disturb/SelfXDisturb.dll' = 'Service/SelfXDisturb.cs'; 'Native/SelfXNative.dll' = 'Service/SelfXNative.cs'; 'Search/SelfXSearch.dll' = 'Service/SelfXSearch.cs' }
     $sources = [ordered]@{}; $binaries = [ordered]@{}
     foreach ($name in $programs.Keys) {
         $path = Join-Path $bin $name.Replace('/', '\')
@@ -80,10 +90,10 @@ function New-FakePayload {
         $binaries[$name] = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
         $sources[$programs[$name]] = (Get-FileHash -LiteralPath (Join-Path $repo $programs[$name].Replace('/', '\')) -Algorithm SHA256).Hash
     }
-    $manifest = [ordered]@{ ManifestVersion = 3; ToolVersion = 'test'; BuiltUtc = ''; Sources = $sources; Binaries = $binaries }
+    $manifest = [ordered]@{ ManifestVersion = 3; ToolVersion = 'test'; BuiltUtc = ''; Sources = $sources; Binaries = $binaries; Licenses = $licences }
     [IO.File]::WriteAllText((Join-Path $bin 'SelfX.Binaries.json'), ($manifest | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
     $payload = Join-Path $Folder 'payload'
-    $null = New-SelfXPayloadFromRepository -SourceFolder $repo -Target $payload
+    $null = New-SelfXPayloadFromRepository -SourceFolder $repo -Target $payload -LicenseSource $RepositoryRoot
     Remove-Item -LiteralPath $repo -Recurse -Force
     return $payload
 }

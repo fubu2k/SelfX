@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.19
+    Version : 3.1.20
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -66,6 +66,10 @@
                                               selfx-answers.json; MustBeTrue questions
     3.1.19   2026-11-29  fubu2k               Page "AI help (on-premises)" removed with the on-premises AI interface (no Assist* questions, no AiEntryMode,
                                               no Assist_Config.xml, no Ai_EntryMode); Defender ASR exclusion: six files (SelfX.Assist.exe removed)
+    3.1.20   2026-11-29  fubu2k               Windows SDK projection removed: question GreetingName removed (the greeting is neutral); an answer file with
+                                              GreetingName is still read (value checked, then skipped with a hint: Remove-WizardRetiredAnswers); Defender
+                                              ASR exclusion: five files (SelfXWinRT.dll removed); signature mode refuses a file that already has a valid
+                                              signature of another signer (Test-SelfXForeignSignature)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -79,11 +83,10 @@ $script:WizardAnswerFile = $null
 $script:WizardInteractive = $true
 
 # The files of SelfX that the guide names for a per-rule exclusion of the Defender ASR rule for executable files (installed below
-# %ProgramFiles%\SelfX\App). Exactly these six, no folder and no wildcard; docs\Installation.md lists the same files.
+# %ProgramFiles%\SelfX\App). Exactly these five, no folder and no wildcard; docs\Installation.md lists the same files.
 $script:SelfXAsrExclusionFiles = @(
     'C:\Program Files\SelfX\App\SelfXService.exe',
     'C:\Program Files\SelfX\App\SelfX.exe',
-    'C:\Program Files\SelfX\App\WinRT\SelfXWinRT.dll',
     'C:\Program Files\SelfX\App\Audio\SelfXAudio.dll',
     'C:\Program Files\SelfX\App\Disturb\SelfXDisturb.dll',
     'C:\Program Files\SelfX\App\Native\SelfXNative.dll'
@@ -660,7 +663,6 @@ function Get-WizardQuestions {
     & $add @{ Id = 'ToolName'; Kind = 'text'; Max = 40; Required = $true; Default = 'SelfX' }
     & $add @{ Id = 'TargetOS'; Kind = 'choice'; Choices = @('Windows11', 'WindowsServer'); Default = 'Windows11' }
     & $add @{ Id = 'TerminalServerHealth'; Kind = 'choice'; Choices = @('Off', 'AdminOnly'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off' }
-    & $add @{ Id = 'GreetingName'; Kind = 'choice'; Choices = @('FirstName', 'Off'); Default = 'FirstName' }
     & $add @{ Id = 'ProviderName'; Kind = 'text'; Max = 60; Default = '' }
     & $add @{ Id = 'ProviderUrl'; Kind = 'url'; When = { param($a) "$($a.ProviderName)" -ne '' }; Default = '' }
     & $add @{ Section = 'support'; Id = 'SupportMail'; Kind = 'mail'; Default = '' }
@@ -905,8 +907,6 @@ function Get-WizardToolConfigValues {
         Show_Tray_Icon              = $A.TrayIcon
         # Hint before disruptive actions (Self_X.ps1, SelfXDisturb.ps1); an answer file without it keeps the default True.
         Disturb_Warning             = $(if ($null -eq $A.DisturbWarning) { $true } else { [bool]$A.DisturbWarning })
-        # Greeting with the first name (UserName.ps1); an answer file without it keeps the default FirstName.
-        Greeting_Name               = $(if ($A.GreetingName -eq 'Off') { 'Off' } else { 'FirstName' })
         # Publisher ("Provided by" in the help and about windows); empty = not shown.
         Provider_Name               = "$($A.ProviderName)"
         Provider_Url                = $(if ("$($A.ProviderName)" -ne '') { "$($A.ProviderUrl)" } else { '' })
@@ -1057,11 +1057,33 @@ function ConvertTo-WizardAnswerSource {
     return $source
 }
 
+# Answers that older versions of the wizard asked and that have no effect any more, with the values they allowed. An answer file that
+# still has one is read: the value must be one of these (anything else stops the build, as for any wrong value), then the answer is
+# taken out with a hint. Every other unknown answer still stops the build.
+$script:WizardRetiredAnswers = @{ GreetingName = @('FirstName', 'Off') }
+
+function Remove-WizardRetiredAnswers {
+    # Source: hashtable (console) or the object of ConvertFrom-Json (window). Changes Source in place; returns the names taken out.
+    param([Parameter(Mandatory = $true)]$Source)
+    $removed = New-Object System.Collections.Generic.List[string]
+    foreach ($name in @($script:WizardRetiredAnswers.Keys)) {
+        $present = $(if ($Source -is [System.Collections.IDictionary]) { $Source.Contains($name) } else { $null -ne $Source.PSObject.Properties[$name] })
+        if (-not $present) { continue }
+        $value = "$($Source.$name)".Trim()
+        if (@($script:WizardRetiredAnswers[$name]) -notcontains $value) { throw (Get-WText 'invalid' @($name)) }
+        if ($Source -is [System.Collections.IDictionary]) { $Source.Remove($name) } else { $Source.PSObject.Properties.Remove($name) }
+        $removed.Add($name)
+        Write-Warning (Get-WText 'answer.retired' @($name))
+    }
+    return $removed.ToArray()
+}
+
 # Checks all answers again like an answer file (every value normalized, unknown answers refused) and returns the normalized answers.
 # There is no place for a password or a key: such a name is an unknown answer and stops the build.
 function Test-WizardAnswerSet {
     param([Parameter(Mandatory = $true)]$Answers)
     $source = ConvertTo-WizardAnswerSource -Answers $Answers
+    [void](Remove-WizardRetiredAnswers -Source $source)
     # TimestampServer is not an answer here: the build gets the address as the parameter -TimestampServer.
     $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('Units', 'NetworkTargets', 'WizardLanguage')
     foreach ($key in $source.Keys) { if ($known -notcontains $key) { throw "Unknown answer '$key'. The answers contain no password and no key." } }
@@ -1282,6 +1304,14 @@ function Invoke-SelfXPackageBuild {
         Copy-SelfXPayloadPackage -PayloadFolder $PayloadFolder -Target $package
         $payload = Test-SelfXPayloadFolder -Package $package
         $version = $payload.Version
+        if ($signed) {
+            # Signature mode: a file that already carries a signature of another signer is never re-signed (CLAUDE.md 3.5). Checked here,
+            # before anything is changed; Set-SelfXCodeSignature checks again before it signs.
+            $signTypes = @('.exe', '.dll', '.ps1', '.psm1', '.psd1')
+            $foreign = @(Get-ChildItem -LiteralPath $package -Recurse -File -Force | Where-Object { $signTypes -contains $_.Extension.ToLowerInvariant() } |
+                ForEach-Object { Test-SelfXForeignSignature -Path $_.FullName -Thumbprint $Certificate.Thumbprint } | Where-Object { $null -ne $_ })
+            if ($foreign.Count -gt 0) { throw (Get-WText 'sign.foreign' @((@($foreign | Select-Object -First 5 | ForEach-Object { "$($_.Name) ($($_.Signer))" })) -join ', ')) }
+        }
 
         # ---- settings and logo
         & $progress 'config'

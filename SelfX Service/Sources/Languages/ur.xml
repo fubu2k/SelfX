@@ -30,9 +30,6 @@
 		<Button_Restart_Now>ابھی دوبارہ شروع کریں</Button_Restart_Now>
 		<Health_Restart_Started>Windows تقریباً 30 سیکنڈ میں دوبارہ شروع ہوگا۔ ابھی اپنا کام محفوظ کریں۔</Health_Restart_Started>
 		<Disturb_Warning_Text>ایسا لگتا ہے کہ آپ کسی میٹنگ یا پریزنٹیشن میں ہیں۔ یہ عمل اسے منقطع کر سکتا ہے۔</Disturb_Warning_Text>
-		<Greeting_Morning>صبح بخیر، {0}۔</Greeting_Morning>
-		<Greeting_Day>سلام، {0}۔</Greeting_Day>
-		<Greeting_Evening>شام بخیر، {0}۔</Greeting_Evening>
 		<Greeting_Neutral>خوش آمدید۔</Greeting_Neutral>
 		<Health_Updates_Button>Windows Update کھولیں</Health_Updates_Button>
 		<Health_Updates_Opened>ترتیبات میں Windows Update کھل گیا ہے۔ یہ اپ ڈیٹس تلاش کرتا اور انسٹال کرتا ہے۔ آپ کام جاری رکھ سکتے ہیں۔</Health_Updates_Opened>

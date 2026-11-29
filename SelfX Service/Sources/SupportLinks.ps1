@@ -31,6 +31,7 @@
     2.8.26   2026-11-24  fubu2k               Get-SelfXWikiSettings (optional wiki button).
     3.1.0    2026-11-28  fubu2k               Get-SelfXProviderSettings (publisher of the package: "Provided by" in the help and about windows);
                                               a name with characters that change the reading direction or separate lines is not shown
+    3.1.0    2026-11-29  fubu2k               Comment only: UserName.ps1 (greeting with the first name) is removed
 #>
 
 function Get-SelfXSafeUri {
@@ -107,7 +108,7 @@ function Get-SelfXProviderSettings {
 		if ($address) { $warnings.Add('Provider_Url is ignored: Provider_Name is empty.') }
 		return $result
 	}
-	# Control characters, marks and embeddings that change the reading direction, line separators (same set as the greeting, UserName.ps1).
+	# Control characters, marks and embeddings that change the reading direction, line separators (same set as TicketMail.ps1).
 	if ($text -match '[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]') { $warnings.Add('Provider_Name contains control or text direction characters: the publisher is not shown.'); return $result }
 	if ($text.Length -gt 60) { $text = $text.Substring(0, 60).Trim(); $warnings.Add('Provider_Name is longer than 60 characters and was shortened.') }
 	$result.Available = $true

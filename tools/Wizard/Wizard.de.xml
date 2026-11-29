@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.13.3">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.13.4">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt Ihre Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Ihre Dateien im Repository werden nicht verändert. Mit Enter übernehmen Sie den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -13,6 +13,8 @@
 	<T Id="no">n</T>
 	<T Id="yesno">j = ja, n = nein</T>
 	<T Id="invalid">Dieser Wert ist nicht gültig: {0}</T>
+	<T Id="sign.foreign">Das Paket enthält Dateien, die schon jemand anderes signiert hat: {0}. SelfX signiert fremde Dateien nie neu. Nimm die unsignierten Dateien eines SelfX-Release. Es wurde nichts signiert.</T>
+	<T Id="answer.retired">Die Antwort {0} in deiner Antwortdatei wirkt nicht mehr und wird übergangen. Du kannst sie löschen.</T>
 	<T Id="required">Dieser Wert ist erforderlich.</T>
 	<T Id="section.basics">1/9 Grundlagen</T>
 	<T Id="section.support">2/9 Support-Kontakte</T>
@@ -35,12 +37,10 @@
 	<T Id="TargetOS.rec">Windows11 für PCs und Notebooks. WindowsServer für Terminalserver: Dort blendet SelfX Aktionen und Reparaturen aus, die den ganzen Server oder alle Nutzer betreffen, und der Dienst lehnt sie ab. SelfX erkennt das selbst an Windows; die Antwort wählt die Anleitung am Ende (Intune kann auf Windows Server keine Apps installieren) und die Frage zum Gerätestatus.</T>
 	<T Id="TerminalServerHealth.ask">Gerätestatus auf dem Terminalserver: Off (niemand) oder AdminOnly (nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben)</T>
 	<T Id="TerminalServerHealth.rec">Off. Auf einem Terminalserver zeigt der Gerätestatus den Server (Updates, Defender, Neustart), nicht den Arbeitsplatz des Nutzers, und Nutzer könnten nichts davon beheben. Wählen Sie AdminOnly, wenn Ihre Administratoren ihn nutzen wollen.</T>
-	<T Id="GreetingName.ask">Begrüßung im SelfX-Fenster: FirstName („Guten Morgen, Anna.“ mit dem Vornamen, den Windows für das Konto kennt) oder Off (immer „Willkommen.“)</T>
 	<T Id="ProviderName.ask">Herausgeber, den SelfX als „Bereitgestellt von …“ zeigt (leer = ausblenden)</T>
 	<T Id="ProviderName.rec">Der Name Ihrer Firma oder Ihres IT-Dienstes, zum Beispiel Contoso IT. Höchstens 60 Zeichen. Er steht im Hilfe- und im Info-Fenster.</T>
 	<T Id="ProviderUrl.ask">Webseite des Herausgebers (leer = keine)</T>
 	<T Id="ProviderUrl.rec">Optional. Eine https://-Adresse; SelfX zeigt neben „Bereitgestellt von“ eine Schaltfläche. Andere Adressen werden abgelehnt.</T>
-	<T Id="GreetingName.rec">FirstName. Ohne Vornamen oder wenn die Windows-Datenschutzeinstellung „Kontoinformationen“ es nicht erlaubt, grüßt SelfX ohne Namen; den Anzeigenamen oder den Kontonamen nimmt es nie stattdessen. Der Name wird nicht protokolliert, gespeichert oder weitergegeben.</T>
 	<T Id="SupportMail.ask">E-Mail-Adresse des Supports (Funktionspostfach)</T>
 	<T Id="SupportMail.rec">Nehmen Sie ein Funktionspostfach, nie ein persönliches. Die Adresse ist auch der Empfänger der E-Mail mit den Geräteprotokollen.</T>
 	<T Id="TerminalServerSupportMail.ask">Feste Support-E-Mail-Adresse für den Terminalserver (Support-E-Mail, Ticket und Hilfe-Fenster)</T>
@@ -190,7 +190,7 @@
 	<T Id="guide.rules.signed">{0}. AppLocker / App Control: Führen Sie diese Dateien aus dem Ausgabeordner einmal in Ihre Richtlinien ein. Die Regeln vertrauen dem Herausgeber Ihres Signaturzertifikats und bleiben für jede damit signierte Version gleich: Schützen Sie das Zertifikat.</T>
 	<T Id="guide.asr">{0}. Defender-Verringerung der Angriffsfläche (nur wenn die Regel "Block executable files from running unless they meet a prevalence, age, or trusted list criterion", ID 01443614-cd74-433a-b99e-2ecdc07bfc25, in Ihrem Mandanten aktiv ist): Der Cloud-Schutz von Microsoft entscheidet, welche Programme starten dürfen, und Sie können seine Kriterien nicht einstellen. Ein Programm von SelfX kann deshalb blockiert werden. Das ist möglich, nicht sicher: Prüfen Sie es auf den Pilotgeräten, bevor Sie die Zuweisung erweitern.</T>
 	<T Id="guide.asr1">   Welche Datei wird blockiert? Kopieren Sie tools\Get-SelfXAsrEvents.ps1 aus dem Repository auf ein Pilotgerät und führen Sie es dort aus (nur lesend, keine Benutzernamen in der Ausgabe, mit -SelfXOnly nur die SelfX-Dateien; mit erhöhten Rechten, wenn das Protokoll sonst nicht lesbar ist). Ereignis 1121 = blockiert, 1122 = nur im Überwachungsmodus protokolliert.</T>
-	<T Id="guide.asr2">   Stellen Sie die Regel zuerst auf den Überwachungsmodus (Audit). Nennen die Ereignisse SelfX-Dateien, tragen Sie genau diese Dateien (nie mehr als die folgenden sechs) in die Einstellung "ASR Only Per Rule Exclusions" dieser Regel ein (Name der englischen Oberfläche): Endpoint Security > Verringerung der Angriffsfläche > Ihre Richtlinie vom Typ "Attack surface reduction rules".</T>
+	<T Id="guide.asr2">   Stellen Sie die Regel zuerst auf den Überwachungsmodus (Audit). Nennen die Ereignisse SelfX-Dateien, tragen Sie genau diese Dateien (nie mehr als die folgenden fünf) in die Einstellung "ASR Only Per Rule Exclusions" dieser Regel ein (Name der englischen Oberfläche): Endpoint Security > Verringerung der Angriffsfläche > Ihre Richtlinie vom Typ "Attack surface reduction rules".</T>
 	<T Id="guide.asr3">   Schließen Sie nicht den Ordner SelfX aus und nutzen Sie nicht die globale Einstellung "Attack Surface Reduction Only Exclusions" (sie gilt für jede ASR-Regel). Ein Ausschluss gilt erst, wenn das Programm startet: starten Sie den Dienst SelfXService oder das Gerät neu. Ausgeschlossene Dateien schreiben keine Ereignisse. Das Signieren des Pakets ist keine Zusage, dass die Regel die Dateien durchlässt. Einzelheiten: docs\de\Installation.md, Abschnitt "Defender ASR: Regel für ausführbare Dateien".</T>
 	<T Id="guide.s8">{0}. Auf einem Pilotgerät testen: Das Startmenü zeigt SelfX, der Dienst SelfXService läuft, die Protokolle liegen in %ProgramData%\SelfX\Logs. Danach die Zuweisung erweitern.</T>
 	<T Id="guide.mon">{0}. Überwachung (optional):</T>

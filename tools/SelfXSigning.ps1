@@ -43,7 +43,7 @@
     Name    : SelfXSigning.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.1
+    Version : 3.1.2
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -53,6 +53,8 @@
                                               Test-SelfXSignature, Test-SelfXSignedCatalog
     3.1.1    2026-11-28  fubu2k               Time stamp address at most 300 characters; Assert-SelfXTimestampService (one test signature before
                                               the package is signed)
+    3.1.2    2026-11-29  fubu2k               Test-SelfXForeignSignature: Set-SelfXCodeSignature refuses a file that already carries a signature of
+                                              another signer (a Microsoft DLL, a vendor binary) before anything is signed (fail closed)
 #>
 
 # OID of the key usage "Code Signing".
@@ -225,6 +227,24 @@ function Get-SelfXSigningCertificate {
     foreach ($certificate in @($found.ToArray() | Sort-Object -Property NotAfter -Descending)) { $certificate }
 }
 
+function Test-SelfXForeignSignature {
+    <#
+    .SYNOPSIS
+        Returns Name (file name only), Status and Signer when the file already carries a signature of another signer than the
+        certificate with Thumbprint, otherwise $null.
+    .DESCRIPTION
+        Any signer certificate counts, whatever the status of the signature (Valid, NotTrusted, HashMismatch ...): SelfX signs only its
+        own unsigned files and never replaces the signature of someone else (CLAUDE.md 3.5). A file signed with the same certificate
+        is not foreign. The text carries the file name and the common name of the signer, no path.
+    #>
+    param([Parameter(Mandatory = $true)][string]$Path, [string]$Thumbprint)
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path -ErrorAction Stop
+    if ($null -eq $signature.SignerCertificate) { return $null }
+    if ($Thumbprint -and $signature.SignerCertificate.Thumbprint -eq $Thumbprint) { return $null }
+    $signer = ConvertTo-SelfXSafeText ($signature.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false))
+    return [pscustomobject]@{ Name = [IO.Path]::GetFileName($Path); Status = [string]$signature.Status; Signer = $signer }
+}
+
 function Set-SelfXCodeSignature {
     <#
     .SYNOPSIS
@@ -232,8 +252,8 @@ function Set-SelfXCodeSignature {
 
     .DESCRIPTION
         All input is checked before the first file is signed: certificate, time stamp address (http or https only), every path (a file,
-        no link, an extension that can carry a signature, scripts with a byte order mark when they have non-ASCII characters). When
-        something is wrong nothing is signed. After signing, every file is read back: the status must be Valid, the signer must be
+        no link, an extension that can carry a signature, scripts with a byte order mark when they have non-ASCII characters, no
+        signature of another signer: Test-SelfXForeignSignature). When something is wrong nothing is signed. After signing, every file is read back: the status must be Valid, the signer must be
         the given certificate and, with -TimestampServer, a time stamp must be present. When a file fails the function stops after
         the last file with a message that lists the files and the reasons; a time stamp server that cannot be reached is a failure,
         not a signature without a time stamp.
@@ -268,6 +288,12 @@ function Set-SelfXCodeSignature {
         if (-not $files.Contains($full)) { $files.Add($full) }
     }
     if ($files.Count -eq 0) { throw 'There is no file to sign.' }
+    # Never re-sign a file of someone else: one such file stops the signing before anything is changed.
+    $foreign = @($files | ForEach-Object { Test-SelfXForeignSignature -Path $_ -Thumbprint $Certificate.Thumbprint } | Where-Object { $null -ne $_ })
+    if ($foreign.Count -gt 0) {
+        $named = (@($foreign | Select-Object -First 5 | ForEach-Object { "$($_.Name) ($($_.Signer))" })) -join ', '
+        throw "$($foreign.Count) file(s) already carry a signature of another signer and are not re-signed: $named. Nothing was signed. Use the unsigned files of a SelfX release."
+    }
 
     $results = New-Object System.Collections.Generic.List[object]
     $failures = New-Object System.Collections.Generic.List[string]

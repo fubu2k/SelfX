@@ -30,9 +30,6 @@
 		<Button_Restart_Now>Restart now</Button_Restart_Now>
 		<Health_Restart_Started>Windows restarts in about 30 seconds. Save your work now.</Health_Restart_Started>
 		<Disturb_Warning_Text>You appear to be in a meeting or presentation. This action can interrupt it.</Disturb_Warning_Text>
-		<Greeting_Morning>Good morning, {0}.</Greeting_Morning>
-		<Greeting_Day>Hello, {0}.</Greeting_Day>
-		<Greeting_Evening>Good evening, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Welcome.</Greeting_Neutral>
 		<Health_Updates_Button>Open Windows Update</Health_Updates_Button>
 		<Health_Updates_Opened>Windows Update is open in Settings. It looks for updates and installs them. You can keep working.</Health_Updates_Opened>

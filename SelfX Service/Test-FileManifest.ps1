@@ -50,6 +50,11 @@
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no Assist/SelfX.Assist.exe, no Assist_Config.xml, AssistPolicy.ps1,
                                               AssistHelper.ps1 or DiagnosticPayload.ps1 in the lists; a left-over Bin\Assist is not listed; Install.ps1,
                                               the generator and the service name nothing of it.
+    3.1.0    2026-11-29  fubu2k               Windows SDK projection removed: no WinRT/<name> (class refused, a package with Bin\WinRT refused); licence
+                                              texts Licenses/<name> (Add-SelfXLicenseFolder: listed, changed, missing, unlisted and unknown texts); fall-back
+                                              checks: package, Bin, SelfX.Code.json, SelfX.Binaries.json and the deps.json of the bundles hold no projection,
+                                              MSAL, MCP or Microsoft.Extensions file; no project for windows10 or C#/WinRT; every package of the lock files
+                                              is in NOTICE.en.md; App\Licenses holds the required texts.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -94,6 +99,38 @@ function Reset-Package {
 	if (Test-Path -LiteralPath $package) { Remove-Item -LiteralPath $package -Recurse -Force }
 	Copy-Item -LiteralPath $pristine -Destination $package -Recurse
 }
+# Reads the bundle manifest of a single-file program (.NET bundle format, header version 2 or newer): the names of the embedded files
+# and the text of the embedded deps.json. Read only; nothing of the file is loaded or run.
+function Get-BundleContent([string]$Path) {
+	$bytes = [IO.File]::ReadAllBytes($Path)
+	# The single-file host keeps the offset of the bundle header in the 8 bytes before this fixed signature.
+	$signature = [byte[]](0x8b, 0x12, 0x02, 0xb9, 0x6a, 0x61, 0x20, 0x38, 0x72, 0x7b, 0x93, 0x02, 0x14, 0xd7, 0xa0, 0x32, 0x13, 0xf5, 0xb9, 0xe6, 0xef, 0xae, 0x33, 0x18, 0xee, 0x3b, 0x2d, 0xce, 0x24, 0xb3, 0x6a, 0xae)
+	$latin = [Text.Encoding]::GetEncoding(28591)
+	$index = $latin.GetString($bytes).IndexOf($latin.GetString($signature), [StringComparison]::Ordinal)
+	if ($index -lt 8) { throw "No bundle signature in $([IO.Path]::GetFileName($Path))." }
+	$headerOffset = [BitConverter]::ToInt64($bytes, $index - 8)
+	if ($headerOffset -le 0 -or $headerOffset -ge $bytes.Length) { throw "No bundle header in $([IO.Path]::GetFileName($Path))." }
+	$reader = New-Object IO.BinaryReader((New-Object IO.MemoryStream(, $bytes)), [Text.Encoding]::UTF8)
+	try {
+		[void]$reader.BaseStream.Seek($headerOffset, 'Begin')
+		$major = $reader.ReadUInt32(); [void]$reader.ReadUInt32()
+		$count = $reader.ReadInt32()
+		[void]$reader.ReadString()
+		if ($major -lt 2) { throw "Bundle format $major is too old." }
+		$depsOffset = $reader.ReadInt64(); $depsSize = $reader.ReadInt64()
+		[void]$reader.ReadInt64(); [void]$reader.ReadInt64(); [void]$reader.ReadUInt64()
+		$names = New-Object System.Collections.Generic.List[string]
+		for ($i = 0; $i -lt $count; $i++) {
+			[void]$reader.ReadInt64(); [void]$reader.ReadInt64()
+			if ($major -ge 6) { [void]$reader.ReadInt64() }
+			[void]$reader.ReadByte()
+			$names.Add($reader.ReadString())
+		}
+	} finally { $reader.Dispose() }
+	$deps = ''
+	if ($depsSize -gt 0) { $deps = [Text.Encoding]::UTF8.GetString($bytes, [int]$depsOffset, [int]$depsSize) }
+	return [pscustomobject]@{ Names = $names.ToArray(); Deps = $deps; Major = $major }
+}
 # Path of a list in a package or an installed folder: App\SelfX.Code.json or Config\SelfX.Config.json.
 function Get-ListPath([string]$Root, [string]$ListName) {
 	if ($ListName -eq 'SelfX.Code.json') { return (Join-Path $Root 'App\SelfX.Code.json') }
@@ -112,7 +149,7 @@ function Get-ListFiles([string]$Path) {
 	$files = [ordered]@{}; foreach ($property in $list.Files.PSObject.Properties) { $files[$property.Name] = $property.Value }
 	return $files
 }
-# What Install.ps1 does: App\* (with SelfX.Code.json), Uninstall.ps1, the programs from Bin, the DLLs from Bin\WinRT, Bin\Audio, Bin\Disturb, Bin\Native and Bin\Search into
+# What Install.ps1 does: App\* (with SelfX.Code.json and Licenses), Uninstall.ps1, the programs from Bin, the DLLs from Bin\Audio, Bin\Disturb, Bin\Native and Bin\Search into
 # App, and Config\* (with SelfX.Config.json) into Config.
 $installed = Join-Path $root 'installed'
 function New-InstalledCopy {
@@ -124,7 +161,6 @@ function New-InstalledCopy {
 	Copy-Item -Path (Join-Path $pristine 'Config\*') -Destination $config -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Uninstall.ps1') -Destination $app
 	foreach ($name in 'SelfXService.exe', 'SelfX.exe') { Copy-Item -LiteralPath (Join-Path $pristine "Bin\$name") -Destination $app }
-	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\WinRT') -Destination (Join-Path $app 'WinRT') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Audio') -Destination (Join-Path $app 'Audio') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Disturb') -Destination (Join-Path $app 'Disturb') -Recurse
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin\Native') -Destination (Join-Path $app 'Native') -Recurse
@@ -134,10 +170,18 @@ try {
 	New-Item -ItemType Directory -Path $pristine -Force | Out-Null
 	Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources') -Destination (Join-Path $pristine 'Sources') -Recurse
 	Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Uninstall.ps1') -Destination $pristine
-	# Stand-ins for the DLLs of Bin\WinRT (the real ones are built on the build machine); only their bytes matter here.
-	New-Item -ItemType Directory -Path (Join-Path $pristine 'Bin\WinRT') -Force | Out-Null
-	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\WinRT\SelfXWinRT.dll'), [byte[]](1, 2, 3, 4))
-	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\WinRT\Microsoft.Windows.SDK.NET.dll'), [byte[]](5, 6, 7, 8))
+	# Stand-ins for the licence texts of Bin\Licenses (the build copies the real ones from the packages), listed in SelfX.Binaries.json.
+	$licenseBin = Join-Path $pristine 'Bin\Licenses'
+	New-Item -ItemType Directory -Path $licenseBin -Force | Out-Null
+	$licenseList = [ordered]@{}
+	foreach ($name in @($script:SelfXLicenseFileNames | ForEach-Object { $_.Substring('Licenses/'.Length) } | Where-Object { $script:SelfXRepositoryLicenseFiles -notcontains $_ })) {
+		[IO.File]::WriteAllText((Join-Path $licenseBin $name), "licence text $name")
+		$licenseList[$name] = (Get-FileHash -LiteralPath (Join-Path $licenseBin $name) -Algorithm SHA256).Hash
+	}
+	[IO.File]::WriteAllText((Join-Path $pristine 'Bin\SelfX.Binaries.json'), ([ordered]@{ ManifestVersion = 3; Sources = @{}; Binaries = @{}; Licenses = $licenseList } | ConvertTo-Json -Depth 3))
+	$licenseSource = Join-Path $root 'licence-source'
+	New-Item -ItemType Directory -Path $licenseSource -Force | Out-Null
+	foreach ($name in $script:SelfXRepositoryLicenseFiles) { Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) $name) -Destination $licenseSource }
 	# Stand-in for Bin\Audio\SelfXAudio.dll (audio library of the action "No sound").
 	New-Item -ItemType Directory -Path (Join-Path $pristine 'Bin\Audio') -Force | Out-Null
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\Audio\SelfXAudio.dll'), [byte[]](9, 10, 11, 12))
@@ -153,11 +197,39 @@ try {
 	# Stand-ins for the two programs of Bin (service and starter).
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\SelfXService.exe'), [byte[]](17, 18, 19, 20))
 	[IO.File]::WriteAllBytes((Join-Path $pristine 'Bin\SelfX.exe'), [byte[]](21, 22, 23, 24))
+	# Add-SelfXLicenseFolder: fail closed for a changed, unlisted, missing or unknown text and a missing file of the root; then the real step.
+	$licenseCases = @(
+		@{ Name = 'a changed text'; Change = { Add-Content -LiteralPath (Join-Path $args[0] 'Bin\Licenses\dotnet-runtime.LICENSE.TXT') -Value 'x' }; Pattern = 'does not match its SHA256' },
+		@{ Name = 'an unlisted text'; Change = { Set-Content -LiteralPath (Join-Path $args[0] 'Bin\Licenses\Extra.txt') -Value 'x' }; Pattern = 'is not listed' },
+		@{ Name = 'a missing text'; Change = { Remove-Item -LiteralPath (Join-Path $args[0] 'Bin\Licenses\dotnet-runtime.THIRD-PARTY-NOTICES.TXT') }; Pattern = 'listed in Bin\\SelfX.Binaries.json but missing' },
+		@{ Name = 'a sub folder'; Change = { New-Item -ItemType Directory -Path (Join-Path $args[0] 'Bin\Licenses\sub') | Out-Null }; Pattern = 'Unexpected sub folder' },
+		@{ Name = 'a manifest without Licenses'; Change = { [IO.File]::WriteAllText((Join-Path $args[0] 'Bin\SelfX.Binaries.json'), '{ "ManifestVersion": 3, "Sources": {}, "Binaries": {} }') }; Pattern = 'lists no licence texts' },
+		@{ Name = 'a missing Bin\Licenses'; Change = { Remove-Item -LiteralPath (Join-Path $args[0] 'Bin\Licenses') -Recurse -Force }; Pattern = 'Bin\\Licenses is missing' },
+		@{ Name = 'an existing Sources\Licenses'; Change = { New-Item -ItemType Directory -Path (Join-Path $args[0] 'Sources\Licenses') | Out-Null }; Pattern = 'already has a folder Sources\\Licenses' }
+	)
+	$licenseStage = Join-Path $root 'licence-stage'
+	foreach ($case in $licenseCases) {
+		if (Test-Path -LiteralPath $licenseStage) { Remove-Item -LiteralPath $licenseStage -Recurse -Force }
+		New-Item -ItemType Directory -Path (Join-Path $licenseStage 'Sources') -Force | Out-Null
+		Copy-Item -LiteralPath (Join-Path $pristine 'Bin') -Destination (Join-Path $licenseStage 'Bin') -Recurse
+		& $case.Change $licenseStage
+		Assert-Throws { Add-SelfXLicenseFolder -Stage $licenseStage -LicenseSource $licenseSource } $case.Pattern "licences: $($case.Name) is refused"
+	}
+	$emptySource = Join-Path $root 'licence-empty'
+	New-Item -ItemType Directory -Path $emptySource -Force | Out-Null
+	Remove-Item -LiteralPath $licenseStage -Recurse -Force; New-Item -ItemType Directory -Path (Join-Path $licenseStage 'Sources') -Force | Out-Null
+	Copy-Item -LiteralPath (Join-Path $pristine 'Bin') -Destination (Join-Path $licenseStage 'Bin') -Recurse
+	Assert-Throws { Add-SelfXLicenseFolder -Stage $licenseStage -LicenseSource $emptySource } 'LICENSE.md is missing next to the package folder' 'licences: a missing LICENSE.md of the root is refused'
+	Remove-Item -LiteralPath $licenseStage -Recurse -Force
+	Assert-Equal (Add-SelfXLicenseFolder -Stage $pristine -LicenseSource $licenseSource) $script:SelfXLicenseFileNames.Count 'licences: every text of the list is put into Sources\Licenses'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine 'Bin\Licenses')) $false 'licences: Bin\Licenses is removed from the package'
+	Remove-Item -LiteralPath (Join-Path $pristine 'Bin\SelfX.Binaries.json')
 	$expectedCount = @(Get-ChildItem -LiteralPath $pristine -Recurse -File).Count
 	# The package layout of tools\New-SelfXIntuneWin.ps1: code files into App, configuration files into Config, Sources removed.
 	$layout = ConvertTo-SelfXPackageLayout -Stage $pristine
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine 'Sources')) $false 'layout: Sources is removed'
-	Assert-Equal ($layout.Code + $layout.Config) ($expectedCount - 9) 'layout: every file of Sources is sorted (Uninstall.ps1 and the 8 files of Bin stay)'
+	Assert-Equal ($layout.Code + $layout.Config) ($expectedCount - 7) 'layout: every file of Sources is sorted (Uninstall.ps1 and the 6 files of Bin stay)'
+	foreach ($name in $script:SelfXLicenseFileNames) { Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine ('App\' + $name.Replace('/', '\'))) -PathType Leaf) $true "layout: $name is in App" }
 	foreach ($name in 'Self_X.ps1', 'SelfXPaths.ps1', 'Scripts_to_run\SelfX_Device_SyncTime.ps1', 'HealthChecks\Check-Compliance.ps1', 'Languages\de.xml', 'Repair.ico', 'logo.png') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "App\$name") -PathType Leaf) $true "layout: $name is in App"
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "Config\$name")) $false "layout: $name is not in Config"
@@ -186,13 +258,13 @@ try {
 		Assert-Equal $class $expectedClass "class: $name"
 		if ($expectedClass -eq 'Code') { Assert-Equal ($script:SelfXCodeFileNames -ccontains $name) $true "name list of the project contains $name" }
 	}
-	$fromSources = @($script:SelfXCodeFileNames | Where-Object { $_ -notin 'Uninstall.ps1', 'SelfXService.exe', 'SelfX.exe', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll' })
+	$fromSources = @($script:SelfXCodeFileNames | Where-Object { $_ -notin 'Uninstall.ps1', 'SelfXService.exe', 'SelfX.exe', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll' -and $script:SelfXLicenseFileNames -notcontains $_ })
 	foreach ($name in $fromSources) { Assert-Equal ($sourceFiles -ccontains $name) $true "name list of the project: $name exists in Sources" }
 	Assert-Equal @($script:SelfXCodeFileNames | Group-Object { $_.ToLowerInvariant() } | Where-Object Count -gt 1).Count 0 'name list of the project has no duplicates'
-	foreach ($case in @(@('Branding/company_logo.png', 'Config'), @('Branding/a/b.xml', 'Config'), @('Tool_Config.xml', 'Config'), @('WinRT/Some.Library.dll', 'Code'), @('Scripts_to_run/Own_Action.ps1', 'Config'), @('HealthChecks/Own-Check.ps1', 'Config'), @('Languages/de-AT.xml', 'Config'), @('Texts/de.xml', 'Config'), @('Texts/zh-Hans.xml', 'Config'))) {
+	foreach ($case in @(@('Branding/company_logo.png', 'Config'), @('Branding/a/b.xml', 'Config'), @('Tool_Config.xml', 'Config'), @('Licenses/NOTICE.en.md', 'Code'), @('Scripts_to_run/Own_Action.ps1', 'Config'), @('HealthChecks/Own-Check.ps1', 'Config'), @('Languages/de-AT.xml', 'Config'), @('Texts/de.xml', 'Config'), @('Texts/zh-Hans.xml', 'Config'))) {
 		Assert-Equal (Get-SelfXFileClass -Name $case[0]) $case[1] "class: $($case[0])"
 	}
-	foreach ($bad in 'Extra.dll', 'Evil.ps1', 'Sources/Self_X.ps1', 'Scripts_to_run/sub/Own.ps1', 'Languages/xx_yy.xml', 'Texts/x.ps1', 'Texts/sub/de.xml', 'Texts/de.xml.txt', 'Texts/xx_yy.xml', 'Texts/', 'Bin/SelfX.exe', '../Install.ps1', 'a//b.ps1', 'Branding/../Self_X.ps1') {
+	foreach ($bad in 'Extra.dll', 'Evil.ps1', 'WinRT/SelfXWinRT.dll', 'WinRT/Microsoft.Windows.SDK.NET.dll', 'Licenses/Other.txt', 'Sources/Self_X.ps1', 'Scripts_to_run/sub/Own.ps1', 'Languages/xx_yy.xml', 'Texts/x.ps1', 'Texts/sub/de.xml', 'Texts/de.xml.txt', 'Texts/xx_yy.xml', 'Texts/', 'Bin/SelfX.exe', '../Install.ps1', 'a//b.ps1', 'Branding/../Self_X.ps1') {
 		Assert-Throws { Get-SelfXFileClass -Name $bad } 'belongs to no file class|Unsupported file name' "class: '$bad' is refused (fail closed)"
 	}
 	# The placement rules of the generator and of Install.ps1 give the same answer for every name.
@@ -221,7 +293,7 @@ try {
 	$codeCount = New-SelfXCodeManifest -Stage $pristine -Version '9.9.9'
 	$configCount = New-SelfXConfigManifest -Stage $pristine
 	$count = $codeCount + $configCount
-	Assert-Equal $count $expectedCount 'generator: every file of Sources, Uninstall.ps1, Bin\WinRT, Bin\Audio, Bin\Disturb, Bin\Native, Bin\Search and the two programs is listed in one of the two lists'
+	Assert-Equal $count $expectedCount 'generator: every file of Sources, the licence texts, Uninstall.ps1, Bin\Audio, Bin\Disturb, Bin\Native, Bin\Search and the two programs is listed in one of the two lists'
 	$manifest = Get-Content -LiteralPath (Get-ListPath $pristine 'SelfX.Code.json') -Raw | ConvertFrom-Json
 	$configManifest = Get-Content -LiteralPath (Get-ListPath $pristine 'SelfX.Config.json') -Raw | ConvertFrom-Json
 	Assert-Equal $manifest.ManifestVersion 1 'code list: format 1'
@@ -241,14 +313,15 @@ try {
 		Assert-Equal ($null -eq $manifest.Files.$name) $true "code list does not contain $name"
 	}
 	foreach ($listName in 'SelfX.Code.json', 'SelfX.Config.json') { Assert-Equal ($null -eq $manifest.Files.$listName -and $null -eq $configManifest.Files.$listName) $true "no list contains $listName" }
-	foreach ($name in 'WinRT/SelfXWinRT.dll', 'WinRT/Microsoft.Windows.SDK.NET.dll', 'Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') {
+	foreach ($name in @('Audio/SelfXAudio.dll', 'Disturb/SelfXDisturb.dll', 'Native/SelfXNative.dll', 'Search/SelfXSearch.dll') + $script:SelfXLicenseFileNames) {
 		Assert-Equal ($null -ne $manifest.Files.$name) $true "code list contains $name"
 	}
 	foreach ($name in 'SelfXService.exe', 'SelfX.exe') {
 		Assert-Equal ($null -ne $manifest.Files.$name) $true "code list contains $name"
 		Assert-Equal $manifest.Files.$name (Get-FileHash -LiteralPath (Join-Path $pristine "Bin\$name") -Algorithm SHA256).Hash "code list: SHA256 of $name"
 	}
-	Assert-Equal $manifest.Files.'WinRT/SelfXWinRT.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\WinRT\SelfXWinRT.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the WinRT library'
+	Assert-Equal $manifest.Files.'Licenses/NOTICE.en.md' (Get-FileHash -LiteralPath (Join-Path $pristine 'App\Licenses\NOTICE.en.md') -Algorithm SHA256).Hash 'code list: SHA256 of a licence text'
+	Assert-Equal (@($manifest.Files.PSObject.Properties.Name) | Where-Object { $_ -like 'WinRT/*' }).Count 0 'removed projection: nothing below WinRT/ in the code list'
 	Assert-Equal $manifest.Files.'Audio/SelfXAudio.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Audio\SelfXAudio.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the audio library'
 	Assert-Equal $manifest.Files.'Disturb/SelfXDisturb.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Disturb\SelfXDisturb.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the disturb library'
 	Assert-Equal $manifest.Files.'Native/SelfXNative.dll' (Get-FileHash -LiteralPath (Join-Path $pristine 'Bin\Native\SelfXNative.dll') -Algorithm SHA256).Hash 'code list: SHA256 of the native library'
@@ -453,8 +526,10 @@ try {
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'old layout' 'check: a package with the folder Sources is refused'
 	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'Config\Issues_List.xml')
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'missing in the package' 'check: a missing file is refused'
-	Reset-Package; Add-Content -LiteralPath (Join-Path $package 'Bin\WinRT\SelfXWinRT.dll') -Value 'x'
-	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'WinRT/SelfXWinRT.dll does not match its SHA256' 'check: a changed WinRT library is refused'
+	Reset-Package; Add-Content -LiteralPath (Join-Path $package 'App\Licenses\NOTICE.en.md') -Value 'x'
+	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Licenses/NOTICE.en.md does not match its SHA256' 'check: a changed licence text is refused'
+	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'App\Licenses\dotnet-runtime.LICENSE.TXT')
+	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'missing in the package' 'check: a missing licence text is refused'
 	Reset-Package; Add-Content -LiteralPath (Join-Path $package 'Bin\Audio\SelfXAudio.dll') -Value 'x'
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Audio/SelfXAudio.dll does not match its SHA256' 'check: a changed audio library is refused'
 	Reset-Package; Set-Content -LiteralPath (Join-Path $package 'Bin\Audio\Extra.dll') -Value 'x'
@@ -479,10 +554,11 @@ try {
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Search/version.dll is in the package but not listed' 'check: an extra file next to the search library (DLL sideloading) is refused'
 	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'Bin\Search\SelfXSearch.dll')
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'missing in the package' 'check: a missing search library is refused'
-	Reset-Package; Set-Content -LiteralPath (Join-Path $package 'Bin\WinRT\Extra.dll') -Value 'x'
-	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'WinRT/Extra.dll is in the package but not listed' 'check: an extra WinRT library is refused'
-	Reset-Package; Remove-Item -LiteralPath (Join-Path $package 'Bin\WinRT\Microsoft.Windows.SDK.NET.dll')
-	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'missing in the package' 'check: a missing WinRT library is refused'
+	# Fall-back: a package with the Windows SDK projection in Bin\WinRT is refused by the generator; a projection DLL in App by the check.
+	Reset-Package; New-Item -ItemType Directory -Path (Join-Path $package 'Bin\WinRT') -Force | Out-Null; [IO.File]::WriteAllBytes((Join-Path $package 'Bin\WinRT\Microsoft.Windows.SDK.NET.dll'), [byte[]](5, 6, 7, 8))
+	Assert-Throws { New-SelfXCodeManifest -Stage $package -Version '9.9.9' } 'Bin\\WinRT' 'generator: a package with Bin\WinRT is refused'
+	Reset-Package; New-Item -ItemType Directory -Path (Join-Path $package 'App\WinRT') -Force | Out-Null; [IO.File]::WriteAllBytes((Join-Path $package 'App\WinRT\WinRT.Runtime.dll'), [byte[]](5, 6))
+	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'WinRT/WinRT.Runtime.dll is in the package but not listed' 'check: a projection DLL in App is refused'
 	foreach ($program in 'SelfXService.exe', 'SelfX.exe') {
 		Reset-Package; [IO.File]::WriteAllBytes((Join-Path $package "Bin\$program"), [byte[]](99, 99))
 		Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } "$([regex]::Escape($program)) does not match its SHA256" "check: a changed $program is refused"
@@ -531,7 +607,7 @@ try {
 	$configFiles['Branding/company_logo.png'] = $configFiles['Branding/company_logo.png']; $codeFiles['Branding/company_logo.png'] = $configFiles['Branding/company_logo.png']; $configFiles.Remove('Branding/company_logo.png')
 	Set-List (Get-ListPath $package 'SelfX.Code.json') $codeFiles; Set-List (Get-ListPath $package 'SelfX.Config.json') $configFiles
 	Assert-Throws { Test-SelfXFileManifest -PackageFolder $package } 'Branding/company_logo.png must not be listed in SelfX.Code.json' 'check: a file of Branding in the code list is refused'
-	foreach ($moved in 'SelfXService.exe', 'Uninstall.ps1', 'Self_X.ps1', 'logo.png', 'WinRT/SelfXWinRT.dll', 'Languages/de.xml/../x') {
+	foreach ($moved in 'SelfXService.exe', 'Uninstall.ps1', 'Self_X.ps1', 'logo.png', 'Licenses/LICENSE.md', 'Languages/de.xml/../x') {
 		Reset-Package; $codeFiles = Get-ListFiles (Get-ListPath $package 'SelfX.Code.json'); $configFiles = Get-ListFiles (Get-ListPath $package 'SelfX.Config.json')
 		if ($codeFiles.Contains($moved)) { $configFiles[$moved] = $codeFiles[$moved]; $codeFiles.Remove($moved) } else { $configFiles[$moved] = 'AA' }
 		Set-List (Get-ListPath $package 'SelfX.Code.json') $codeFiles; Set-List (Get-ListPath $package 'SelfX.Config.json') $configFiles
@@ -560,8 +636,10 @@ try {
 	}
 	New-InstalledCopy; Add-Content -LiteralPath (Join-Path $installed 'App\Scripts_to_run\SelfX_Device_SyncTime.ps1') -Value '# changed'
 	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'does not match its SHA256' 'installed: a changed script is refused'
-	New-InstalledCopy; Add-Content -LiteralPath (Join-Path $installed 'App\WinRT\SelfXWinRT.dll') -Value 'x'
-	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'WinRT/SelfXWinRT.dll in the folder App does not match' 'installed: a changed WinRT library is refused'
+	New-InstalledCopy; Add-Content -LiteralPath (Join-Path $installed 'App\Licenses\NOTICE.md') -Value 'x'
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'Licenses/NOTICE.md in the folder App does not match' 'installed: a changed licence text is refused'
+	New-InstalledCopy; New-Item -ItemType Directory -Path (Join-Path $installed 'App\WinRT') | Out-Null; [IO.File]::WriteAllBytes((Join-Path $installed 'App\WinRT\Microsoft.Windows.SDK.NET.dll'), [byte[]](1, 2))
+	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'WinRT/Microsoft.Windows.SDK.NET.dll' 'installed: a left-over App\WinRT is refused'
 	New-InstalledCopy; Remove-Item -LiteralPath (Join-Path $installed 'Config\Issues_List.xml')
 	Assert-Throws { Test-SelfXInstalledFiles -InstallFolder $installed } 'Issues_List.xml is missing in the folder Config' 'installed: a missing configuration file is refused'
 	# Unlisted files in App and Config are refused (also a settings file copied into App).
@@ -659,6 +737,67 @@ try {
 	foreach ($copy in @(@('Install.ps1', 'Install.ps1'), @('Detection.ps1', 'Detection.ps1'), @('Self_X.ps1', 'Sources\Self_X.ps1'), @('SelfXPackage.Common.ps1', '..\tools\SelfXPackage.Common.ps1'))) {
 		Assert-Equal ([IO.File]::ReadAllText((Join-Path $PSScriptRoot $copy[1])) -match $versionPattern) $true "readers: $($copy[0]) has the version pattern"
 	}
+
+	# ---- Fall-back checks (CLAUDE.md 3.5): no Windows SDK projection, no MSAL, no MCP SDK, no Microsoft.Extensions, no third-party DLL.
+	$forbidden = '(?i)(^|[\\/"\s])(Microsoft\.Windows\.SDK\.NET|WinRT\.Runtime|msalruntime|Microsoft\.Identity\.|ModelContextProtocol|Microsoft\.Extensions\.)'
+	$packageNames = @(Get-ChildItem -LiteralPath $pristine -Recurse -File | ForEach-Object { $_.FullName.Substring($pristine.Length) })
+	Assert-Equal (@($packageNames | Where-Object { $_ -match $forbidden }) -join ', ') '' 'fall-back: the package holds no projection, MSAL, MCP or Microsoft.Extensions file'
+	Assert-Equal (@($manifest.Files.PSObject.Properties.Name | Where-Object { ('/' + $_) -match $forbidden -or $_ -like 'WinRT/*' }) -join ', ') '' 'fall-back: SelfX.Code.json lists no such file and nothing below WinRT/'
+	$projects = Join-Path $PSScriptRoot 'Service\Projects'
+	foreach ($project in @(Get-ChildItem -LiteralPath $projects -Recurse -Filter '*.csproj' -File)) {
+		$projectText = [IO.File]::ReadAllText($project.FullName)
+		Assert-Equal ($projectText -match '(?i)<TargetFrameworks?>[^<]*-windows10\.') $false "fall-back: $($project.Name) does not target windows10 (no Windows SDK projection)"
+		Assert-Equal ($projectText -match '(?i)CsWinRT|UseWinRT|Microsoft\.Windows\.SDK\.NET|Microsoft\.Identity|ModelContextProtocol|Microsoft\.Extensions\.') $false "fall-back: $($project.Name) references no C#/WinRT, MSAL, MCP or Microsoft.Extensions package"
+	}
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $projects 'SelfXWinRT')) $false 'fall-back: the project SelfXWinRT is removed'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXWinRT.cs')) $false 'fall-back: Service\SelfXWinRT.cs is removed'
+	# Every package of the lock files is named with its version in both notice files; every package of the RID part (shipped in a
+	# single-file program) has a licence text in the list of App\Licenses.
+	$noticeEn = [IO.File]::ReadAllText((Join-Path $repository 'NOTICE.en.md'))
+	$noticeDe = [IO.File]::ReadAllText((Join-Path $repository 'NOTICE.md'))
+	$lockFiles = @(Get-ChildItem -LiteralPath $projects -Recurse -Filter 'packages.lock.json' -File)
+	Assert-Equal ($lockFiles.Count -ge 1) $true 'fall-back: the lock files are found'
+	foreach ($lockFile in $lockFiles) {
+		$lock = Get-Content -LiteralPath $lockFile.FullName -Raw | ConvertFrom-Json
+		foreach ($framework in @($lock.dependencies.PSObject.Properties)) {
+			foreach ($package in @($framework.Value.PSObject.Properties)) {
+				$line = '(?m)^\|[^\r\n]*`' + [regex]::Escape($package.Name) + '`[^\r\n]*\|\s*' + [regex]::Escape("$($package.Value.resolved)") + '\s*\|'
+				Assert-Equal ($noticeEn -match $line) $true "fall-back: NOTICE.en.md names $($package.Name) $($package.Value.resolved) ($($lockFile.Directory.Name))"
+				Assert-Equal ($noticeDe -match $line) $true "fall-back: NOTICE.md names $($package.Name) $($package.Value.resolved) ($($lockFile.Directory.Name))"
+				if ($framework.Name -match '/win-x64$') { Assert-Equal ($script:SelfXLicenseFileNames -contains "Licenses/$($package.Name).LICENSE.txt") $true "fall-back: App\Licenses has the text of $($package.Name)" }
+			}
+		}
+	}
+	foreach ($required in 'LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT') {
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "App\Licenses\$required") -PathType Leaf) $true "fall-back: App\Licenses holds $required"
+	}
+	# The built Bin (when present; required with SELFX_REQUIRE_BIN=1): no forbidden file, the libraries of the project only, the licence
+	# texts listed and real, and no forbidden assembly embedded in the two single-file programs (bundle manifest and deps.json).
+	$builtBin = Join-Path $PSScriptRoot 'Bin'
+	if (Test-Path -LiteralPath (Join-Path $builtBin 'SelfX.Binaries.json') -PathType Leaf) {
+		$binNames = @(Get-ChildItem -LiteralPath $builtBin -Recurse -File | ForEach-Object { $_.FullName.Substring($builtBin.Length) })
+		Assert-Equal (@($binNames | Where-Object { $_ -match $forbidden }) -join ', ') '' 'fall-back (Bin): no projection, MSAL, MCP or Microsoft.Extensions file'
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $builtBin 'WinRT')) $false 'fall-back (Bin): no folder WinRT'
+		$dlls = @($binNames | Where-Object { $_ -like '*.dll' } | Sort-Object)
+		Assert-Equal ($dlls -join ',') ((@('\Audio\SelfXAudio.dll', '\Disturb\SelfXDisturb.dll', '\Native\SelfXNative.dll', '\Search\SelfXSearch.dll', '\SelfXSessionStarter.dll') | Sort-Object) -join ',') 'fall-back (Bin): only the libraries built from this repository'
+		$built = Get-Content -LiteralPath (Join-Path $builtBin 'SelfX.Binaries.json') -Raw | ConvertFrom-Json
+		Assert-Equal (@($built.Binaries.PSObject.Properties.Name | Where-Object { ('/' + $_) -match $forbidden -or $_ -like 'WinRT/*' }) -join ', ') '' 'fall-back (Bin): SelfX.Binaries.json lists no such file'
+		foreach ($property in @($built.Licenses.PSObject.Properties)) {
+			$text = Join-Path $builtBin "Licenses\$($property.Name)"
+			Assert-Equal ((Test-Path -LiteralPath $text -PathType Leaf) -and (Get-FileHash -LiteralPath $text -Algorithm SHA256).Hash -eq "$($property.Value)") $true "fall-back (Bin): licence text $($property.Name) is listed with its SHA256"
+			Assert-Equal ($script:SelfXLicenseFileNames -contains "Licenses/$($property.Name)") $true "fall-back (Bin): $($property.Name) is in the list of licence texts"
+		}
+		Assert-Equal ([IO.File]::ReadAllText((Join-Path $builtBin 'Licenses\dotnet-runtime.LICENSE.TXT')).StartsWith('The MIT License (MIT)')) $true 'fall-back (Bin): the licence text of the .NET runtime is the MIT licence'
+		foreach ($program in 'SelfXService.exe', 'SelfX.exe') {
+			$bundle = Get-BundleContent (Join-Path $builtBin $program)
+			Assert-Equal ($bundle.Names.Count -gt 50 -and $bundle.Deps.Length -gt 100) $true "fall-back (Bin): the bundle of $program is read ($($bundle.Names.Count) files, format $($bundle.Major))"
+			Assert-Equal (@($bundle.Names | Where-Object { ('/' + $_) -match $forbidden }) -join ', ') '' "fall-back (Bin): $program embeds no projection, MSAL, MCP or Microsoft.Extensions assembly"
+			Assert-Equal ($bundle.Deps -match $forbidden.Replace('(^|[\\/"\s])', '"')) $false "fall-back (Bin): the deps.json of $program names no such package"
+			Assert-Equal ($bundle.Names -contains 'System.Private.CoreLib.dll') $true "fall-back (Bin): $program embeds the .NET runtime (licence text in App\Licenses)"
+		}
+	} elseif ($env:SELFX_REQUIRE_BIN -eq '1') {
+		Assert-Equal 'missing' 'present' 'fall-back (Bin): SELFX_REQUIRE_BIN=1 but Bin\SelfX.Binaries.json is missing'
+	} else { Write-Output 'SKIP fall-back checks of the built Bin (no Bin; set SELFX_REQUIRE_BIN=1 to require it)' }
 }
 finally { if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue } }
 
