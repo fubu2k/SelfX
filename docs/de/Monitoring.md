@@ -71,6 +71,10 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
 - Verweigert der Dienst jeden Start, laufen auch die Hintergrundprüfungen nicht, und die Zeile lautet genauso. Den
   Grund nennt das Ereignisprotokoll SelfX (siehe [Windows-Ereignisprotokoll](Installation.md#windows-ereignisprotokoll)),
   zum Beispiel Ereignis 4005, wenn normale Nutzer die Installation ändern dürfen, 4006 oder 4007.
+- Eine Aktion als SYSTEM schreibt 4010 und danach 4011 oder 4012. Seit Protokoll 1.3.0 ist das letzte Feld dieser drei
+  Ereignisse die Vorgangsnummer des Laufs (Feld 5 von 4010, Feld 7 von 4011 und 4012; die älteren Felder behalten ihren
+  Platz). Dieselbe Nummer steht in `SelfXService.log` und im Ticket des Nutzers, so führt eine fehlgeschlagene Aktion im
+  Ereignisprotokoll zu ihren Logzeilen. Feldliste: [Felder für ein SIEM](Installation.md#felder-für-ein-siem).
 - Die Datei ist reines ASCII; Intune liest sie deshalb auch mit erzwungener Signaturprüfung als UTF-8.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (Lizenzen, Einstellungen, die Grenze von 2048 Zeichen).

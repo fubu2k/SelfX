@@ -817,19 +817,23 @@ server.
 
 Every entry carries its values as separate strings (insertion strings; in the XML view of Event
 Viewer `EventData`, in PowerShell `(Get-WinEvent -LogName SelfX).Properties`). Field 1 is always
-a fixed English text; the order of the fields does not change. Event Viewer shows field 1 as the
-description.
+a fixed English text; the order of the fields does not change: a new field is only added at the end (the run ID in
+4010-4012 since protocol 1.3.0). Event Viewer shows field 1 as the description.
 
-| ID | Field 1 | Field 2 | Field 3 | Field 4 | Field 5 | Field 6 |
-|---|---|---|---|---|---|---|
-| 4001-4008 | fixed text | - | - | - | - | - |
-| 4010 | fixed text | script (file name from the catalog) | SID of the caller or `-` | caller is an elevated administrator: `True` / `False` | - | - |
-| 4011 | fixed text | script | result: `ExitCode` | exit code: `0` | duration in seconds | SID of the caller or `-` |
-| 4012 | fixed text | script | result: `ExitCode`, `Timeout` or `StartError` | exit code, `-` without one | duration in seconds | SID of the caller or `-` |
-| 4013 | fixed text | type of the check (`Id` in `Health_Config.xml`, for example `Disk`, `Services`) | name of the row (for example the drive or the service, can be empty = `-`) | previous status (`OK`, `Pending`, `Unknown` or `-` at the first check) | - | - |
-| 4014 | fixed text | app ID (GUID of the Intune app, lower case) | error code as `0x` and eight hex digits (for example `0x87D1041C`) | previous state (`EnforcementState` of the cache, for example `2000`, or `-` at the first check) | - | - |
-| 4015 | fixed text | exit code (`20` or `22`) | HRESULT as `0x` and eight hex digits (`0x00000000` for 22) | step: `Reset`, `Stop` or `Start` | - | - |
-| 4099 | fixed text | event ID that was limited | number of entries left out | - | - | - |
+| ID | Field 1 | Field 2 | Field 3 | Field 4 | Field 5 | Field 6 | Field 7 |
+|---|---|---|---|---|---|---|---|
+| 4001-4008 | fixed text | - | - | - | - | - | - |
+| 4010 | fixed text | script (file name from the catalog) | SID of the caller or `-` | caller is an elevated administrator: `True` / `False` | run ID | - | - |
+| 4011 | fixed text | script | result: `ExitCode` | exit code: `0` | duration in seconds | SID of the caller or `-` | run ID |
+| 4012 | fixed text | script | result: `ExitCode`, `Timeout` or `StartError` | exit code, `-` without one | duration in seconds | SID of the caller or `-` | run ID |
+| 4013 | fixed text | type of the check (`Id` in `Health_Config.xml`, for example `Disk`, `Services`) | name of the row (for example the drive or the service, can be empty = `-`) | previous status (`OK`, `Pending`, `Unknown` or `-` at the first check) | - | - | - |
+| 4014 | fixed text | app ID (GUID of the Intune app, lower case) | error code as `0x` and eight hex digits (for example `0x87D1041C`) | previous state (`EnforcementState` of the cache, for example `2000`, or `-` at the first check) | - | - | - |
+| 4015 | fixed text | exit code (`20` or `22`) | HRESULT as `0x` and eight hex digits (`0x00000000` for 22) | step: `Reset`, `Stop` or `Start` | - | - | - |
+| 4099 | fixed text | event ID that was limited | number of entries left out | - | - | - | - |
+
+The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in the
+answer to the window and in the ticket (see [Architecture](Architecture.md#pipe-protocol)). 4010 and its 4011 or 4012
+carry the same run ID; `-` when there is none. A query on 4012 that reads field 7 finds the run in the log.
 
 Example (PowerShell, as administrator or user):
 `Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4012 } | ForEach-Object { $_.Properties[1].Value }`

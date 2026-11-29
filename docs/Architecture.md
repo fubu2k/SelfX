@@ -24,8 +24,9 @@ written for administrators and reviewers.
 7. [The signing library](#the-signing-library)
 8. [The limit: local administrator](#the-limit-local-administrator)
 9. [Who checks what](#who-checks-what)
-10. [Files whose class is open](#files-whose-class-is-open)
-11. [Folder layout](#folder-layout)
+10. [Pipe protocol](#pipe-protocol)
+11. [Files whose class is open](#files-whose-class-is-open)
+12. [Folder layout](#folder-layout)
 
 ## Overview
 
@@ -433,6 +434,85 @@ repair), from `App\Scripts_to_run` or, for an own script listed in `SelfX.Config
 `Audit`, read by the service) and `Service_Privileges` (read by `Install.ps1`). The service
 accepts `Audit` only when the file list is intact, `Tool_Config.xml` is not among the differences
 and the check was not cut off at its limit of 20 problems.
+
+## Pipe protocol
+
+The window and the status icon talk to the service through the local named pipe `\\.\pipe\SelfX.Service` (network
+access denied). One request is one line of at most 512 characters; the service answers with one line. Protocol version
+**1.3.0** (`PING` answers `PONG 1.3.0`).
+
+| Request | Answer |
+|---|---|
+| `PING` | `PONG <protocol version>` |
+| `STATUS` | `STATUS <time UTC or NONE> <interval minutes> <state> <base64 JSON or ->`; `UNAVAILABLE TerminalServer` when the device status is off |
+| `HEALTH [<Id> [<base64 name>]]` | `HEALTH <base64 JSON>`, `BUSY`, `ERROR <reason>` or `UNAVAILABLE TerminalServer` |
+| `RUN <script>.ps1` | `DONE <exit code> <run id>`, `TIMEOUT <run id>`, `BUSY` or `ERROR <reason>` |
+| `APPRETRY <app id>` | as `RUN` |
+
+**Run ID.** Every run (`RUN`, `APPRETRY`, `HEALTH`, background check) gets a run ID: 8 characters of the alphabet
+`23456789ABCDEFGHJKMNPQRSTVWXYZ` (no 0, 1, I, L, O, U, which are easy to mix up), drawn from the cryptographic random
+number generator of .NET (`RandomNumberGenerator.GetString`). It holds no SID, no time and no counter. It is in the start
+and the end line of `SelfXService.log`, in the last field of the events 4010 to 4012 (see
+[Installation](Installation.md#fields-for-a-siem)) and in the answer to `RUN` and `APPRETRY`. `HEALTH` answers and the
+background check do not carry it (log only). The run ID goes from the service to the client only: no request carries one,
+the service never reads one, and it grants nothing. The window writes it into its own log line and into the ticket
+(field `Run ID`), so the support finds the run in `SelfXService.log`.
+
+The log lines of a run also name the times in milliseconds: the rights and file check (trust mode Hash) or the rights and
+signature check (trust mode Signature) in the start line, then the process start and the run time in the end line:
+
+```
+Start 'SelfX_Device_SyncTime.ps1' requested by <user> (timeout 900 s, run K7M2QX4P, file check 41 ms).
+End 'SelfX_Device_SyncTime.ps1' requested by <user>: DONE 3 after 4 s (run K7M2QX4P, file check 41 ms, process start 28 ms, run time 4112 ms).
+```
+
+**Older windows and services.** The client accepts `DONE <code>` and `TIMEOUT` without a run ID (service before 1.3.0)
+and with one; after the code only a run ID in the exact form is allowed, anything else makes the answer an error. A window
+before 1.3.0 reads `DONE <code> <run id>` as an error and `TIMEOUT <run id>` still as a timeout. This mix does not occur in
+a normal update: `Install.ps1` stops and removes the service and ends every SelfX process of all users, open windows
+included, before it copies the new version.
+
+**Reason codes.** Every refusal of a request and every start that the service refuses has a fixed code at the start of its
+log line (`[R15] Request from ... refused: another user is signed in.`). The answers to the client do not change. A code
+keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
+limit) are marked with *limited*.
+
+| Code | Answer | Reason |
+|---|---|---|
+| R01 | `ERROR Empty request` | empty request (limited) |
+| R02 | `UNAVAILABLE TerminalServer` | `HEALTH` while the device status is off on a terminal server (limited, event 4002) |
+| R03 | `ERROR Health collector not installed` | `HealthStatus.ps1` missing (limited) |
+| R04 | `ERROR Invalid health check name` | name of a single check is no valid base64 (limited) |
+| R05 | `BUSY` | `HEALTH` again within the pause of 3 s (limited, event 4002) |
+| R06 | `BUSY` | `HEALTH` while an action runs (limited) |
+| R07 | `BUSY` | `HEALTH` while a health run did not end in time (limited) |
+| R08 | `ERROR Invalid health request` | request starts with `HEALTH` but has the wrong form (limited) |
+| R09 | `ERROR Invalid app` | request starts with `APPRETRY` but has no GUID (limited, event 4002) |
+| R10 | `ERROR Unknown command` | unknown request (limited) |
+| R11 | `ERROR Invalid action` | `RUN` with a name that is no plain script file name (limited, event 4002) |
+| R12 | `ERROR Action is not allowed` | script is no System action of the installed catalog or `Health_Config.xml` (limited, event 4002) |
+| R13 | `ERROR TerminalServer` | action not classified `TerminalServer` = `Show` on a terminal server (limited, event 4008) |
+| R14 | `ERROR Script not found` | script file missing (limited, event 4002) |
+| R15 | `ERROR OtherSessions` | `OtherSessions` = `Block` and another user is signed in (limited, event 4002) |
+| R16 | `ERROR OtherSessions` | `OtherSessions` = `Block` and the sessions cannot be read (limited, event 4002) |
+| R17 | `ERROR NotNeeded` | repair with `When="NotOK"` whose check is OK in the status cache (limited, event 4002) |
+| R18 | `BUSY` | the same action again within the pause of 15 s (limited, event 4002) |
+| R19 | `BUSY` | another action is running |
+| R20 | `ERROR Unknown app` | `APPRETRY`: the app is not in the IME cache or needs no retry (limited, event 4002) |
+| R21 | `ERROR Service is stopping` | the service is stopping |
+| R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfX` is not protected (nothing is written to the log then; event 4004) |
+| R23 | `ERROR PowerShell 7 is not installed` | `pwsh.exe` missing |
+| R24 | `ERROR PowerShell 7 is not protected` | normal users may change PowerShell 7 (event 4003) |
+| R25 | `ERROR PowerShell 7.6 or newer is required` | PowerShell 7 older than 7.6 |
+| R26 | `ERROR Installed files are not intact` | normal users may change the installation (event 4005) |
+| R27 | `ERROR Installed files are not intact` | installation incomplete, for example `Config` during an update |
+| R28 | `ERROR Installed files are not intact` | trust anchor missing, invalid or not protected (event 4006) |
+| R29 | `ERROR Installed files are not intact` | trust mode Signature: signature check failed (event 4007) |
+| R30 | `ERROR Installed files are not intact` | files differ from `SelfX.Code.json` / `SelfX.Config.json` (event 4005) |
+| R31 | `ERROR Internal error` | unexpected error while a request was processed (type and cleaned message in the log) |
+
+`STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
+terminal server, and the status icon of every user asks regularly.
 
 ## Files whose class is open
 

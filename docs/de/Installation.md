@@ -858,19 +858,24 @@ ausgelassenen Einträge. Auf Windows 11 und auf einem Terminalserver entstehen d
 
 Jeder Eintrag trägt seine Werte als getrennte Zeichenfolgen (Einfügezeichenfolgen; in der
 XML-Ansicht der Ereignisanzeige `EventData`, in PowerShell `(Get-WinEvent -LogName SelfX).Properties`).
-Feld 1 ist immer ein fester englischer Text; die Reihenfolge der Felder ändert sich nicht. Die
-Ereignisanzeige zeigt Feld 1 als Beschreibung.
+Feld 1 ist immer ein fester englischer Text; die Reihenfolge der Felder ändert sich nicht: Ein neues Feld kommt nur
+ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanzeige zeigt Feld 1 als Beschreibung.
 
-| ID | Feld 1 | Feld 2 | Feld 3 | Feld 4 | Feld 5 | Feld 6 |
-|---|---|---|---|---|---|---|
-| 4001-4008 | fester Text | - | - | - | - | - |
-| 4010 | fester Text | Skript (Dateiname aus dem Katalog) | SID des Aufrufers oder `-` | Aufrufer ist erhöhter Administrator: `True` / `False` | - | - |
-| 4011 | fester Text | Skript | Ergebnis: `ExitCode` | Exitcode: `0` | Dauer in Sekunden | SID des Aufrufers oder `-` |
-| 4012 | fester Text | Skript | Ergebnis: `ExitCode`, `Timeout` oder `StartError` | Exitcode, `-` ohne | Dauer in Sekunden | SID des Aufrufers oder `-` |
-| 4013 | fester Text | Art der Prüfung (`Id` in `Health_Config.xml`, zum Beispiel `Disk`, `Services`) | Name der Zeile (zum Beispiel Laufwerk oder Dienst, kann leer sein = `-`) | vorheriger Status (`OK`, `Pending`, `Unknown` oder `-` bei der ersten Prüfung) | - | - |
-| 4014 | fester Text | App-ID (GUID der Intune-App, Kleinbuchstaben) | Fehlercode als `0x` und acht Hexadezimalziffern (zum Beispiel `0x87D1041C`) | vorheriger Zustand (`EnforcementState` des Caches, zum Beispiel `2000`, oder `-` bei der ersten Prüfung) | - | - |
-| 4015 | fester Text | Exitcode (`20` oder `22`) | HRESULT als `0x` und acht Hexadezimalziffern (`0x00000000` bei 22) | Schritt: `Reset`, `Stop` oder `Start` | - | - |
-| 4099 | fester Text | begrenzte Ereignis-ID | Zahl der ausgelassenen Einträge | - | - | - |
+| ID | Feld 1 | Feld 2 | Feld 3 | Feld 4 | Feld 5 | Feld 6 | Feld 7 |
+|---|---|---|---|---|---|---|---|
+| 4001-4008 | fester Text | - | - | - | - | - | - |
+| 4010 | fester Text | Skript (Dateiname aus dem Katalog) | SID des Aufrufers oder `-` | Aufrufer ist erhöhter Administrator: `True` / `False` | Vorgangsnummer | - | - |
+| 4011 | fester Text | Skript | Ergebnis: `ExitCode` | Exitcode: `0` | Dauer in Sekunden | SID des Aufrufers oder `-` | Vorgangsnummer |
+| 4012 | fester Text | Skript | Ergebnis: `ExitCode`, `Timeout` oder `StartError` | Exitcode, `-` ohne | Dauer in Sekunden | SID des Aufrufers oder `-` | Vorgangsnummer |
+| 4013 | fester Text | Art der Prüfung (`Id` in `Health_Config.xml`, zum Beispiel `Disk`, `Services`) | Name der Zeile (zum Beispiel Laufwerk oder Dienst, kann leer sein = `-`) | vorheriger Status (`OK`, `Pending`, `Unknown` oder `-` bei der ersten Prüfung) | - | - | - |
+| 4014 | fester Text | App-ID (GUID der Intune-App, Kleinbuchstaben) | Fehlercode als `0x` und acht Hexadezimalziffern (zum Beispiel `0x87D1041C`) | vorheriger Zustand (`EnforcementState` des Caches, zum Beispiel `2000`, oder `-` bei der ersten Prüfung) | - | - | - |
+| 4015 | fester Text | Exitcode (`20` oder `22`) | HRESULT als `0x` und acht Hexadezimalziffern (`0x00000000` bei 22) | Schritt: `Reset`, `Stop` oder `Start` | - | - | - |
+| 4099 | fester Text | begrenzte Ereignis-ID | Zahl der ausgelassenen Einträge | - | - | - | - |
+
+Die Vorgangsnummer (8 Zeichen wie `K7M2QX4P`) ist derselbe Wert wie in der Start- und Endzeile von `SelfXService.log`,
+in der Antwort an das Fenster und im Ticket (siehe [Architektur](Architecture.md#pipe-protokoll)). 4010 und das
+zugehörige 4011 oder 4012 tragen dieselbe Nummer; `-`, wenn es keine gibt. Eine Abfrage auf 4012, die Feld 7 liest,
+findet den Lauf im Log.
 
 Beispiel (PowerShell, als Administrator oder Nutzer):
 `Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4012 } | ForEach-Object { $_.Properties[1].Value }`
