@@ -96,23 +96,6 @@ Notes:
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.0.0    2026-10-28  Wolfgang Baeck       Initial version for SelfX Service
-    2.8.4    2026-11-23  fubu2k               The file check also covers .dll files: a DLL below the install folder (WinRT) must be listed in
-    2.8.5    2026-11-23  fubu2k               The file check also covers .exe files: SelfXService.exe and SelfX.exe are compared by SHA256,
-                                              an unlisted .exe below the install folder is refused
-    2.8.19   2026-11-23  fubu2k               Installer helper SafeTree (/removetree:, /cleandata:): deletes folder trees through handles opened
-                                              with FILE_FLAG_OPEN_REPARSE_POINT, without a time window between check and delete (M1)
-    2.8.20   2026-11-23  fubu2k               N1: Tool_Config.xml and Issues_List.xml are checked first, a check cut off at 20 problems is noted
-                                              (log, event 4005; Service_FileCheck=Audit is then ignored). N2: a file of any type without an entry
-                                              in the list is refused. N3: the rights check of PowerShell 7 accepts only SYSTEM, Administrators and
-                                              TrustedInstaller as writers, also for the folders above pwsh.exe up to the drive root
-    2.8.21   2026-11-23  fubu2k               N5: an unexpected exception while a request is processed is logged (type and cleaned message) and answered
-                                              with the fixed text "ERROR Internal error" (no details; the client shows Error, not a timeout).
-                                              N6: every PowerShell child (RUN, HEALTH, background) is put into a job object with
-                                              KILL_ON_JOB_CLOSE; when the service stops, the whole process tree is ended, so an update or
-                                              uninstall finds no SYSTEM process that still holds files. No new action starts while stopping.
-    2.9.0    2026-11-27  fubu2k               The file check reads two lists, SelfX.Code.json and SelfX.Config.json, instead of SelfX.Files.json; a file
-                                              in both lists or in the wrong list (placement rule) is an invalid entry (event 4005)
     3.1.0    2026-11-27  fubu2k               Code and configuration in two folders: catalog, Health_Config.xml and Tool_Config.xml are read only from
                                               Config (GetConfigFilePath), scripts of the project only from App; an own script below Config is started
                                               only when SelfX.Config.json lists it with its current SHA256 and the catalog or Health_Config.xml names

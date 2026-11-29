@@ -23,9 +23,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.18   2026-11-23  fubu2k               Initial version (hash check before SelfXAudio.dll is loaded).
-    2.9.0    2026-11-27  fubu2k               The hash is read from SelfX.Code.json (the library is code), no longer from SelfX.Files.json.
-    2.9.1    2026-11-29  fubu2k               Comment only: SelfXWinRT.ps1 is removed (reference to SelfXNative.ps1).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).

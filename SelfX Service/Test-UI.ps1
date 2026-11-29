@@ -11,8 +11,6 @@
 .NOTES
     Version: 3.1.0
     History:
-    2.5.0  2026-11-04  Wolfgang Baeck  Initial UI tests (modern UI, tray icon, theme, caches).
-    2.6.9  2026-11-19  Wolfgang Baeck  Test that the cached status read does not block a repair.
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
     3.1.0  2026-11-28  fubu2k          TerminalServer_Health and the view of the user: device status page, status icon, system information,

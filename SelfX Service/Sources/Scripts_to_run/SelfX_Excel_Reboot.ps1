@@ -23,8 +23,6 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2026-10-28  Wolfgang Baeck       Initial version (based on SelfX_Word_Reboot.ps1)
-    2.6.0    2026-11-06  Wolfgang Baeck       Logging (SelfXLog.ps1); only processes of the user's session
-    2.8.19   2026-11-23  fubu2k               Program path and restart through Stop-SelfXOfficeApp (SelfXOffice.ps1); path is checked (Program Files, no link)
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.

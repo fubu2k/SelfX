@@ -27,9 +27,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.11   2026-11-22  fubu2k               Initial version.
-    2.8.18   2026-11-23  fubu2k               Audio library (Audio/SelfXAudio.dll) in the fake package and its refusal cases.
-    2.8.21   2026-11-23  fubu2k               N4: the check returns the verified hashes (Install.ps1 loads SelfXSessionStarter.dll from checked bytes).
     3.1.0    2026-11-27  fubu2k               Layout App/Config: update from the old layout (3.0.2) and from the new layout, mixed state, empty left-over
                                               folder, locked file, package in the old layout, paths of service, starter, shortcut and uninstall entry.
     3.1.0    2026-11-27  fubu2k               Trust mode Signature: list of -TrustedSigner, mode and downgrade, signatures and both catalogs of the package

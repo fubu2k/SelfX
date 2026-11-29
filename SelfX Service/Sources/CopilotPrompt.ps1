@@ -50,8 +50,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.9    2026-11-22  fubu2k               Initial version: prompt builder with cleaning, placeholders, length limit and URL check (no user interface yet)
-    2.8.12   2026-11-22  fubu2k               A template passed in (language files) is used only with exactly one {DATA} and at most 3000 characters, otherwise the built-in text
     3.1.0    2026-11-28  fubu2k               Secret filter in ConvertTo-SelfXCopilotText (shared with DiagnosticPayload.ps1); texts without secrets are unchanged
     3.1.0    2026-11-28  fubu2k               Secret filter: an unquoted value of a key is replaced up to ';', ',' or '&' (values with spaces)
     3.1.0    2026-11-29  fubu2k               Get-SelfXCopilotAvailability (from AssistPolicy.ps1, which was removed with the on-premises AI interface):

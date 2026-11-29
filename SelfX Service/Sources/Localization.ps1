@@ -40,8 +40,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
-    2.8.14   2026-11-23  fubu2k               Pass the Link field of catalogue actions (Context Link)
     3.1.0    2026-11-27  fubu2k               LanguageFolder can name several folders (bundled files in App\Languages first, own files of the company
                                               in Config\Languages); a culture found in an earlier folder wins
     3.1.0    2026-11-27  fubu2k               Text overrides: Config\Texts\<culture>.xml replaces single texts after the bundled file is loaded

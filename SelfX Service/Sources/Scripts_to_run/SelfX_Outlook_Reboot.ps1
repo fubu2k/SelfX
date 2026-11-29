@@ -23,9 +23,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.2    2026-11-22  fubu2k               Initial version (own session, classic Outlook only)
-    2.8.0    2026-11-23  fubu2k               Program path from the closed process or from App Paths; nothing is closed when it is unknown
-    2.8.19   2026-11-23  fubu2k               Program path and restart through Stop-SelfXOfficeApp (SelfXOffice.ps1); path is checked (Program Files, no link)
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.

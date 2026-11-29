@@ -28,13 +28,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.1    2026-11-23  fubu2k               Initial version.
-    2.8.19   2026-11-23  fubu2k               Also SelfXService.exe and SelfX.exe, the check of the installed folder after copying
-                                              and the .exe entry of the service file check.
-    2.9.0    2026-11-27  fubu2k               Two lists (SelfX.Code.json, SelfX.Config.json) by file class; logo test, placement and
-                                              class tests, negative tests for a file in both lists, in none and in the wrong list.
-    2.9.1    2026-11-27  fubu2k               Version in the code list: version and configuration are independent, Version.txt, ConfigRevision, Install.ps1 reads the
-                                              version from SelfX.Code.json, no reader of Tool_Version is left.
     3.1.0    2026-11-27  fubu2k               Text overrides: class and placement of Texts/<culture>.xml, same pattern in the service.
     3.1.0    2026-11-27  fubu2k               Layout App\ and Config\ in the package and on the device: sorting by file class, lists in App and Config,
                                               a package in the old layout, a configuration file in App and a code file in Config are refused, the

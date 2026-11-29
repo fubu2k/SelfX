@@ -22,7 +22,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.10   2026-11-22  fubu2k               Initial version.
     3.1.0    2026-11-27  fubu2k               Both layouts: Tool_Config.xml in Config and in the install folder, delete helper in App, pattern of the
                                               open windows for App and the old layout, Tool_Config.xml without DTD.
     3.1.0    2026-11-28  fubu2k               Event log SelfX: log and source removed, a source in the Application log (older version) too, failure reported.

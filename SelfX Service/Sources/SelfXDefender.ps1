@@ -26,8 +26,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.10   2026-11-22  fubu2k               Initial version: CIM instead of Get-MpComputerStatus / Update-MpSignature
-    2.8.15   2026-11-23  fubu2k               Start-SelfXDefenderQuickScan, Get-SelfXDefenderDetection (quick scan action)
 #>
 
 $Script:SelfXDefenderNamespace = 'root\Microsoft\Windows\Defender'

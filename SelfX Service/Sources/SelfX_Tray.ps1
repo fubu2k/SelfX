@@ -31,9 +31,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.5.0    2026-11-04  Wolfgang Baeck       Initial version: status icon, notifications, menu
-    2.8.9    2026-11-23  fubu2k               Windows 11: the icon is shown permanently next to the clock (IsPromoted; Tray_Pin_Icon, user value TrayPin)
-    2.8.19   2026-11-23  fubu2k               New app icon with a frame for every size; the status icon is drawn in the size of the display (sharp at 100 to 200 % scaling)
     3.1.0    2026-11-27  fubu2k               Code and configuration in two folders (App, Config): Tool_Config.xml, the catalog, the icon and own
                                               language files are resolved by SelfXPaths.ps1
     3.1.0    2026-11-27  fubu2k               Text overrides: Config\Texts\<culture>.xml replaces single texts of the language file (Localization.ps1)

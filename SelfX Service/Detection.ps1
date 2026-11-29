@@ -37,10 +37,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.0.0    2026-10-28  Wolfgang Baeck       Initial version for SelfX Service
-    2.8.0    2026-11-22  fubu2k               Detect version 2.8.0 (PowerShell 7, Windows 11 25H2)
-    2.8.1    2026-11-23  fubu2k               Security (M2): also compares the digest of the file list SelfX.Files.json with the value
-                                              embedded by the packaging tool (changed files are detected without a version change)
     3.0.0    2026-11-23  fubu2k               Detect version 3.0.0 (release)
     3.0.1    2026-11-24  fubu2k               Detect version 3.0.1
     3.0.2    2026-11-24  fubu2k               Detect version 3.0.2

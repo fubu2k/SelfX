@@ -14,8 +14,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.4    2026-11-22  fubu2k               Initial version
-    2.8.7    2026-11-22  fubu2k               Recipient and Cc from the registry
     3.1.0    2026-11-28  fubu2k               Get-SelfXSupportContact: fixed address and no routing on a terminal server
     3.1.0    2026-11-28  fubu2k               Units with Phone and Hours; Get-SelfXHelpContact (help window and device logs e-mail; terminal
                                               server unchanged)

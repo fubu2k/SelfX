@@ -19,7 +19,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.24   2026-11-24  fubu2k               Initial version.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

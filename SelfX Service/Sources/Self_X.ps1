@@ -43,10 +43,6 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX, http://www.systanddeploy.com)
-    2.8.17   2026-11-23  fubu2k               Copilot Chat: optional clearing of the clipboard after a time (Copilot_Clear_Clipboard, Copilot_Clear_Clipboard_Seconds)
-    2.8.18   2026-11-23  fubu2k               Calmer look: larger radii and spacing, three-step hint, status chips with icon, help buttons (ticket, Copilot) in the navigation
-    2.8.26   2026-11-24  fubu2k               Optional wiki button in the navigation (Wiki_Enabled, Wiki_Url, Wiki_Name)
-    2.8.27   2026-11-27  fubu2k               The displayed version is ToolVersion of SelfX.Code.json (the version is a property of the code), no longer Tool_Version of Tool_Config.xml
     3.1.0    2026-11-27  fubu2k               Code and configuration in two folders (App, Config): settings, catalog, ticket routing, network targets,
                                               images and own scripts and language files are resolved by SelfXPaths.ps1
     3.1.0    2026-11-27  fubu2k               Text overrides: Config\Texts\<culture>.xml replaces single texts of the language file (Localization.ps1)

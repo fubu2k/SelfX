@@ -16,7 +16,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.8    2026-11-22  fubu2k               Initial version
     3.1.0    2026-11-27  fubu2k               Connection check: Group and Kind, 12 targets, group rows, verdict table, HostNames, Microsoft switch, order, time limit
 #>
 $ErrorActionPreference = 'Stop'

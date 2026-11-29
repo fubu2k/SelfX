@@ -29,7 +29,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.8    2026-11-22  fubu2k               Initial version
     3.1.0    2026-11-27  fubu2k               Prints Microsoft, HostNames, group and kind of the targets; -Run also prints the rows and the verdict
 #>
 [CmdletBinding()]

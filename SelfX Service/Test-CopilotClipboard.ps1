@@ -15,8 +15,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.16   2026-11-23  fubu2k               Initial version
-    2.8.17   2026-11-23  fubu2k               Marker, clearing logic with the retry on a locked clipboard, seconds setting, configuration, texts, wiring in the window
     3.1.0    2026-11-28  fubu2k               The source checks of the dialog start at Set-SelfXCopilotStep (the dialog now has helper functions; step 27a)
 #>
 $ErrorActionPreference = 'Stop'

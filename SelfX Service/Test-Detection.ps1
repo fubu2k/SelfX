@@ -23,10 +23,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.1    2026-11-23  fubu2k               Initial version (M2).
-    2.9.0    2026-11-27  fubu2k               Two lists and two digests; a changed logo changes only the configuration digest.
-    2.9.1    2026-11-27  fubu2k               The version comes from SelfX.Code.json: tests of Get-SelfXInstalledVersion and Test-SelfXInstalledPackage (code
-                                              version, code files and configuration detected separately; an old Tool_Version in Tool_Config.xml is ignored).
     3.1.0    2026-11-27  fubu2k               Layout App/Config: lists in App and Config, the old layout is not detected, paths of the programs and of
                                               Tool_Config.xml.
     3.1.0    2026-11-27  fubu2k               Trust anchor: Test-SelfXTrustAnchor against a test key in HKCU (missing, Hash, Signature, other values).

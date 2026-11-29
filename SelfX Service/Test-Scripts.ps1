@@ -14,8 +14,6 @@
 .NOTES
     Version: 3.1.0
     History:
-    2.6.0  2026-11-06  Wolfgang Baeck  Initial version: sandbox tests of all action, repair and check scripts.
-    2.6.9  2026-11-19  Wolfgang Baeck  Updates: simulated Windows Update orchestrator; WUA skips feature updates.
     3.1.0  2026-11-27  fubu2k          Free up space: part of the user (recycle bin, TEMP, Teams cache only while Teams is closed) and SYSTEM
                                        part (fixed DISM arguments, Delivery Optimization cache, fixed folders of the delete helper,
                                        Intune check, thresholds); header versions 2.x.y or 3.x.y; UserScript of Health_Config.xml.

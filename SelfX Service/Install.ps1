@@ -74,21 +74,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.0.0    2026-10-28  Wolfgang Baeck       Initial version for SelfX Service
-    2.8.3    2026-11-23  fubu2k               SelfX.Files.json also lists SelfXService.exe and SelfX.exe; after copying, the installed
-                                              folder is checked against the list again
-    2.8.4    2026-11-23  fubu2k               Security (M1): the data folder is cleaned by the delete helper of SelfXService.exe (handle-based, no
-                                              time window between link check and delete); the Bin check runs before the data folder is prepared
-    2.8.5    2026-11-23  fubu2k               Security (N4): SelfXSessionStarter.dll is read once, compared with the hash verified at the start and
-                                              loaded from these bytes (no time between check and load in the Intune staging folder)
-    2.8.6    2026-11-24  fubu2k               Security: the PowerShell 7 rights check is the same as the service's (SID based, only SYSTEM,
-                                              Administrators and TrustedInstaller, folders above pwsh.exe included, unreadable rights refuse)
-    2.9.0    2026-11-27  fubu2k               Two file lists instead of SelfX.Files.json: SelfX.Code.json (programs, libraries, scripts, language
-                                              files, images of the project) and SelfX.Config.json (settings, Branding, own scripts and language
-                                              files); every file in exactly one list, a file in the wrong list is refused
-    2.9.1    2026-11-27  fubu2k               The version is read from ToolVersion of SelfX.Code.json (the version is a property of the code), no
-                                              longer from Tool_Version of Tool_Config.xml (an old element there is ignored); a package without
-                                              SelfX.Code.json has no version and is refused before anything is changed
     3.1.0    2026-11-27  fubu2k               Code and configuration in two folders: the package has App\ and Config\, the device gets
                                               InstallFolder\App (programs, libraries, scripts, Uninstall.ps1, SelfX.Code.json) and InstallFolder\Config
                                               (settings, Branding, own scripts and language files, SelfX.Config.json), rights unchanged; an

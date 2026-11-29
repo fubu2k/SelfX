@@ -25,10 +25,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.1.0    2026-10-28  Wolfgang Baeck       Initial version: company logo, icon and colors
-    2.5.0    2026-11-04  Wolfgang Baeck       Modern UI: theme colors without MahApps (dark/light), named
-                                              accent colors, readable accent text, title bar text color
-    2.5.1    2026-11-23  fubu2k               Calmer base colors (softer surfaces and borders)
     3.1.0    2026-11-27  fubu2k               Get-SelfXImage resolves Branding\... in the configuration folder (Config) and other relative values in
                                               the code folder (App) through Get-SelfXImagePath (SelfXPaths.ps1)
 #>

@@ -7,9 +7,6 @@
 .NOTES
     Version: 2.6.12
     History:
-    2.3.0  2026-10-28  Wolfgang Baeck  Initial isolated health-check tests.
-        2.6.10 2026-11-22  fubu2k          Test the pipe limits (connections per user, pause after an action) and the read deadline.
-        2.6.12 2026-11-23  fubu2k          Test the CSV export against formula injection (finding N7).
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
         3.1.0  2026-11-27  fubu2k          Environment_Mode: repairs not classified Show are not returned with TerminalServer (also with a

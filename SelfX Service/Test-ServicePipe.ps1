@@ -36,13 +36,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.6.11   2026-11-22  fubu2k               Initial version.
-    2.8.5    2026-11-23  fubu2k               The file list check covers .exe: changed and unlisted programs are refused.
-    2.8.20   2026-11-23  fubu2k               N1: configuration and catalog are checked first, a cut-off is noted. N2: every file type in the install
-                                              folder must be listed. N3: rights check of PowerShell 7 for all identities and parent folders.
-    2.8.21   2026-11-23  fubu2k               N5 (pass 2): unexpected exceptions in a request are answered with a fixed text. N6: the job object ends a
-                                              child process and its descendants; nothing is added after it has ended.
-    2.9.0    2026-11-27  fubu2k               Two lists (SelfX.Code.json, SelfX.Config.json): placement, both lists, one list missing, left-over SelfX.Files.json.
     3.1.0    2026-11-27  fubu2k               Layout App/Config: configuration folder, fixed names of the settings files, file check of App, Config and the
                                               install folder above them, scripts of the company only with their entry in SelfX.Config.json.
     3.1.0    2026-11-27  fubu2k               Text overrides: Texts/<culture>.xml in the configuration list, nothing below Texts in the code list.

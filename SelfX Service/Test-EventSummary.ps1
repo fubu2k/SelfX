@@ -20,7 +20,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.17   2026-11-23  fubu2k               Initial version (event log summary in the device logs report).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

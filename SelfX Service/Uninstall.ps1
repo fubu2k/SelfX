@@ -37,12 +37,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.0.0    2026-10-28  Wolfgang Baeck       Initial version for SelfX Service
-    2.6.10   2026-11-22  fubu2k               Security: the data folders are deleted without following junctions or symbolic
-                                              links (users own subfolders of Logs\Users and can create links there); a
-                                              link is removed itself, never its target
-    2.6.11   2026-11-23  fubu2k               Security (M1): Reports, Cache and Logs\Users are deleted by the handle-based helper of
-                                              SelfXService.exe (no time window between link check and delete)
     3.1.0    2026-11-27  fubu2k               Both layouts: Tool_Config.xml, the delete helper and the open windows are found in App and Config
                                               and, for an installation of an older version, directly in InstallFolder; Tool_Config.xml is read
                                               without DTD

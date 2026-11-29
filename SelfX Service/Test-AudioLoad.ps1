@@ -23,8 +23,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.8.18   2026-11-23  fubu2k               Initial version (audio library load check).
-    2.9.0    2026-11-27  fubu2k               The hash comes from SelfX.Code.json.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

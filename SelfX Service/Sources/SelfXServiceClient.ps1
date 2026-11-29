@@ -27,11 +27,6 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    2.0.0    2026-10-28  Wolfgang Baeck       Initial version for SelfX Service
-    2.6.10   2026-11-22  fubu2k               Security: before a request is sent, the client checks that the process behind
-                                              the pipe is the running SelfXService (process ID from the service control
-                                              manager); a process of a user that created the pipe name while the service
-                                              was stopped is refused
     3.1.0    2026-11-27  fubu2k               Health results may carry UserRemediation (first part of a repair in the context of the user);
                                               checked with the same name rule and only together with a Remediation
     3.1.0    2026-11-27  fubu2k               Answer ERROR TerminalServer (action refused in Environment_Mode TerminalServer) = status TerminalServer
