@@ -9,7 +9,7 @@
     Checked: the unchanged folder is accepted and every DLL stays open (no writing while the check holds it); a changed, missing,
     unlisted or additional DLL, a sub folder, a link (folder, entry), a missing, broken, oversized or unknown list, an invalid
     hash and a list without SelfXWinRT.dll are refused and leave no handle open; Import-SelfXWinRT refuses before it loads
-    anything; the callers (HealthStatus.ps1, SelfX_Updates_Install.ps1) use Import-SelfXWinRT and nothing else loads a DLL
+    anything; the caller HealthStatus.ps1 uses Import-SelfXWinRT and nothing else loads a DLL
     from WinRT; the service checks .dll files against the list too.
     PowerShell 7 (the library needs SHA256.HashData): pwsh -NoProfile -File .\Test-WinRTLoad.ps1
 
@@ -28,6 +28,7 @@
     3.1.0    2026-11-28  fubu2k               SelfXDisturb.ps1 is a third script that loads a checked library.
     3.1.0    2026-11-28  fubu2k               SelfXNative.ps1 is a fourth script that loads a checked library.
     3.1.0    2026-11-29  fubu2k               SelfXSearch.ps1 is a fifth script that loads a checked library.
+    3.1.0    2026-11-29  fubu2k               SelfX_Updates_Install.ps1 removed: HealthStatus.ps1 is the only caller of Import-SelfXWinRT.
     3.1.0    2026-11-28  fubu2k               Import-SelfXWinRTProjection (used by UserName.ps1): the same check first, nothing loaded on a difference.
 #>
 $ErrorActionPreference = 'Stop'
@@ -178,7 +179,7 @@ try {
 	# --- the callers and the service ---
 	$loaders = @(Get-ChildItem -LiteralPath $sources -Recurse -Filter '*.ps1' -File | Where-Object { $_.Name -notin 'SelfXWinRT.ps1', 'SelfXAudio.ps1', 'SelfXDisturb.ps1', 'SelfXNative.ps1', 'SelfXSearch.ps1' -and (Select-String -LiteralPath $_.FullName -Pattern 'Assembly\]::(LoadFrom|LoadFile|Load)\b' -Quiet) })
 	Assert-Equal ($loaders.Name -join ', ') '' 'no other script loads an assembly (only SelfXWinRT.ps1, SelfXAudio.ps1, SelfXDisturb.ps1, SelfXNative.ps1 and SelfXSearch.ps1)'
-	foreach ($caller in 'HealthStatus.ps1', 'Scripts_to_run\SelfX_Updates_Install.ps1') {
+	foreach ($caller in @('HealthStatus.ps1')) {
 		$text = Get-Content -LiteralPath (Join-Path $sources $caller) -Raw
 		Assert-Equal ($text -match 'Import-SelfXWinRT -InstallFolder') $true "$caller loads the library through Import-SelfXWinRT"
 		Assert-Equal ($text -match 'SelfXWinRT\.dll''') $false "$caller does not build the DLL path itself"

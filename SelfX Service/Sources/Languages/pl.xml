@@ -34,8 +34,9 @@
 		<Greeting_Day>Dzień dobry, {0}.</Greeting_Day>
 		<Greeting_Evening>Dobry wieczór, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Witamy.</Greeting_Neutral>
-		<Health_Updates_Started>Aktualizacje systemu Windows są wyszukiwane, pobierane i instalowane. Może to potrwać kilka minut; możesz dalej pracować.</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update zakończył działanie. Stan urządzenia jest sprawdzany ponownie i pokazuje, czy potrzebne jest ponowne uruchomienie.</Health_Updates_Done>
+		<Health_Updates_Button>Otwórz Windows Update</Health_Updates_Button>
+		<Health_Updates_Opened>Windows Update jest otwarte w Ustawieniach. Wyszukuje i instaluje aktualizacje. Możesz dalej pracować.</Health_Updates_Opened>
+		<Health_Settings_Failed>Nie udało się otworzyć Ustawień. Otwórz samodzielnie Ustawienia &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Spróbuj ponownie</Health_Apps_Button>
 		<Health_Apps_Started>Instalacja aplikacji, których nie udało się zainstalować, rozpoczyna się ponownie. Może to potrwać kilka minut; postęp widać w Portalu firmy.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Spróbuj ponownie dla jednej aplikacji</Health_Apps_Choose_Title>

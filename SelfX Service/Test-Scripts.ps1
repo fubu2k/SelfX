@@ -25,6 +25,7 @@
                                        stalled; nothing for an app that changed or disappeared; no IME restart then; OtherSessions Block.
     3.1.0  2026-11-28  fubu2k          No Add-Type with source text in installed files (static check; three files of the window still allowed).
     3.1.0  2026-11-28  fubu2k          No exception any more: the window, the status icon and the pipe client use SelfXNative.dll.
+    3.1.0  2026-11-29  fubu2k          SelfX_Updates_Install.ps1 removed (the row Updates opens the Settings app): its tests are gone.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -225,7 +226,8 @@ try {
 		$text = [IO.File]::ReadAllText((Join-Path $scripts $action.Script.Trim()))
 		Assert-Equal ($text -match "Context\s*:\s*$($action.Context.Trim())") $true "$($action.Script) header context matches the catalog ($($action.GetAttribute('Id')))"
 	}
-	foreach ($remediation in $health.SelectNodes('//Remediation')) {
+	# A repair with Settings opens a page of the Settings app and has no script (Test-Catalog.ps1 checks it).
+	foreach ($remediation in $health.SelectNodes('//Remediation[not(@Settings)]')) {
 		Assert-Equal ([IO.File]::ReadAllText((Join-Path $scripts $remediation.GetAttribute('Script'))) -match 'Context\s*:\s*System') $true "$($remediation.GetAttribute('Script')) runs as System"
 		if ($remediation.HasAttribute('UserScript')) {
 			Assert-Equal ([IO.File]::ReadAllText((Join-Path $scripts $remediation.GetAttribute('UserScript'))) -match 'Context\s*:\s*User') $true "$($remediation.GetAttribute('UserScript')) runs as the user"
@@ -818,61 +820,6 @@ try {
 	$failed = $false
 	try { [void](Invoke-SelfXRestart -ShutdownExe $dummy -DelaySeconds 30) } catch { $failed = $_.Exception.Message -like 'shutdown.exe not found*' }
 	Assert-Equal $failed $true 'Restart: missing shutdown.exe is reported'
-
-	# Updates: only the Windows Update orchestrator (no Windows Update Agent API).
-	. (Join-Path $scripts 'SelfX_Updates_Install.ps1')
-	function Write-SelfXLog { param($Message, $Level) $script:updateLog.Add("$Level|$Message") }
-	$script:updateLog = New-Object System.Collections.Generic.List[string]
-	$updatesText = [IO.File]::ReadAllText((Join-Path $scripts 'SelfX_Updates_Install.ps1'))
-	$updatesCode = $updatesText.Substring($updatesText.IndexOf('#>') + 2)
-	Assert-Equal ($updatesCode -match '(?i)UsoClient|shutdown|Restart-Computer|RebootRequired\\') $false 'Updates: no UsoClient (fails on Windows 11 24H2), never restarts, no registry restart markers'
-	Assert-Equal ($updatesCode -match '(?i)Microsoft\.Update\.(Session|UpdateColl)|CreateUpdateInstaller|PSEdition') $false 'Updates: no Windows Update Agent API and no PowerShell 5.1 branch any more'
-
-	# Orchestrator (Windows 11 25H2+): simulated WindowsUpdateManager. Each poll step plays the next state.
-	function New-FakeOrchestratorUpdate([string]$Id, [string]$Title, [object[]]$Steps, [bool]$Feature = $false) {
-		$u = [pscustomobject]@{ UpdateId = $Id; Title = $Title; IsEulaAccepted = $false; IsFeatureUpdate = $Feature; Steps = $Steps; Step = 0
-			CurrentAction = ''; ActionProgress = $null; AttentionRequiredInfo = $null }
-		$u | Add-Member ScriptMethod AcceptEula { $this.IsEulaAccepted = $true }
-		$u
-	}
-	function New-FakeManager([object[]]$Updates, [int]$ScanPolls = 1, [switch]$ThrowOnScan) {
-		$m = [pscustomobject]@{ Updates = $Updates; ScanPolls = $ScanPolls; Polls = 0; Scans = (New-Object System.Collections.Generic.List[string]); ThrowOnScan = [bool]$ThrowOnScan }
-		$m | Add-Member ScriptMethod StartScan { param($user) if ($this.ThrowOnScan) { throw 'Access denied' }; $this.Scans.Add("user=$user") }
-		$m | Add-Member ScriptProperty IsScanning { $this.Polls -lt $this.ScanPolls }
-		$m | Add-Member ScriptMethod GetApplicableUpdates {
-			$this.Polls++
-			foreach ($u in $this.Updates) {
-				$s = $u.Steps[[Math]::Min($u.Step, $u.Steps.Count - 1)]; $u.Step++
-				$u.CurrentAction = "$($s[0])"
-				$u.ActionProgress = $(if ($s[0]) { [pscustomobject]@{ Action = $s[0]; Progress = $s[1] } } else { $null })
-				$u.AttentionRequiredInfo = $(if ($s[2]) { [pscustomobject]@{ Reason = $s[2] } } else { $null })
-			}
-			@($this.Updates | Where-Object { "$($_.Steps[[Math]::Min($_.Step - 1, $_.Steps.Count - 1)][0])" -ne 'Gone' })
-		}
-		$m
-	}
-	$script:updateLog.Clear()
-	$lcu = New-FakeOrchestratorUpdate 'a1' '2026-11 Security Update (KB5132061)' @(@('Download', 40, ''), @('Install', 70, ''), @('', 0, 'ReadyToReboot'))
-	$drv = New-FakeOrchestratorUpdate 'b2' 'Audio driver' @(@('Download', 10, ''), @('Install', 90, ''), @('Gone', 0, ''))
-	$manager = New-FakeManager @($lcu, $drv)
-	$result = Install-SelfXOrchestratorUpdates -Manager $manager -PollSeconds 1 -IdleSeconds 3 -ScanStartSeconds 2 -TimeoutSeconds 100
-	Assert-Equal ($manager.Scans -join ';') 'user=True' 'Updates: orchestrator scan as "Check for updates" in Settings (user initiated)'
-	Assert-Equal "$($result.Ok)|$($result.TimedOut)|$($result.Text)" 'True|False|Windows Update orchestrator: all updates processed; restart required to complete: 2026-11 Security Update (KB5132061)' 'Updates: orchestrator installs, restart reported'
-	Assert-Equal "$($lcu.IsEulaAccepted)/$($drv.IsEulaAccepted)" 'True/True' 'Updates: EULAs accepted for the orchestrator'
-	Assert-Equal (@($script:updateLog | Where-Object { $_ -like '*KB5132061): action Install, progress Install 70' }).Count) 1 'Updates: orchestrator progress logged per update'
-
-	$seeker = New-FakeOrchestratorUpdate 'c3' 'Optional driver' @(,@('', 0, 'SeekerUpdate'))
-	$upgrade = New-FakeOrchestratorUpdate 'd4' 'Windows 11, version 26H2' @(,@('', 0, 'SeekerUpdate')) -Feature $true
-	$result = Install-SelfXOrchestratorUpdates -Manager (New-FakeManager @($seeker, $upgrade)) -PollSeconds 1 -IdleSeconds 3 -ScanStartSeconds 2 -TimeoutSeconds 100
-	Assert-Equal "$($result.Ok)|$($result.Remaining -join ',')" 'False|Optional driver' 'Updates: an update the orchestrator does not install remains for the WUA API; feature update left to the policy'
-	Assert-Equal ($result.Text -like '*1 update(s) not installed: Optional driver (SeekerUpdate)*feature update(s) left to the update policy: Windows 11, version 26H2') $true 'Updates: waiting reason and feature update reported'
-
-	$busy = New-FakeOrchestratorUpdate 'e5' 'Cumulative update' @(,@('Install', 50, ''))
-	$result = Install-SelfXOrchestratorUpdates -Manager (New-FakeManager @($busy)) -PollSeconds 1 -IdleSeconds 3 -ScanStartSeconds 2 -TimeoutSeconds 6
-	Assert-Equal "$($result.Ok)|$($result.TimedOut)" 'False|True' 'Updates: orchestrator still installing after the time limit (no parallel WUA installation)'
-	Assert-Equal ($updatesCode.Contains('if (-not $orchestrator.Ok) { $failed = $true }') -and $updatesCode.Contains('$manager.StartScan($false)')) $true 'Updates: orchestrator result decides the exit code; Settings refreshed afterwards'
-	Assert-Equal ($updatesCode.Contains('if (-not $manager) {') -and $updatesCode.Contains('$failed = $true')) $true 'Updates: missing orchestrator API is an error, not a silent skip'
-	Assert-Equal ((Get-SelfXUpdateManager) -eq $null -or (Get-SelfXUpdateManager).GetType().FullName -eq 'Windows.Management.Update.WindowsUpdateManager') $true 'Updates: orchestrator API is created or missing, never an exception'
 
 	# App retry: reset of the cached error and the retry schedule of failed apps (registry mocked).
 	. "$sources\HealthStatus.ps1"

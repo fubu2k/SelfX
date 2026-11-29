@@ -38,6 +38,9 @@
                                        is assigned but not possible at the moment; set only when a repair is assigned
     3.1.0  2026-11-29  fubu2k          Row SearchIndex: SelfXSearch.dll ends a read after 15 s when the Search service does not answer (ERROR_TIMEOUT,
                                        state unreadable), so the other rows are not held up
+    3.1.0  2026-11-29  fubu2k          Remediation Settings (instead of Script): the repair only opens a page of the fixed list of
+                                       Get-SelfXSettingsUri (SelfXEnvironment.ps1) in the Settings app of the user; returned as
+                                       SettingsPage, never together with Script or UserScript
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -777,6 +780,7 @@ function Get-SelfXHealth {
             })
             $script = ''
             $userScript = ''
+            $settingsPage = ''
             if ($matches.Count -gt 1) { throw "Ambiguous remediation for $($result.Id) / $($result.Name)." }
             if ($matches.Count -eq 1) {
                 $when = 'Always'
@@ -786,6 +790,21 @@ function Get-SelfXHealth {
                 # Read before the first -match/-notmatch below: they overwrite the automatic variable $Matches (= $matches).
                 $userScript = $matches[0].GetAttribute('UserScript')
                 $terminalServer = $matches[0].GetAttribute('TerminalServer')
+                $hasSettings = $matches[0].HasAttribute('Settings')
+                $settingsValue = $matches[0].GetAttribute('Settings')
+            }
+            if ($matches.Count -eq 1 -and $hasSettings) {
+                # Repair that only opens a page of the Settings app in the window of the user: no script, nothing runs as SYSTEM.
+                # Only a page of the fixed list (SelfXEnvironment.ps1); never together with Script or UserScript.
+                if ($script -or $userScript -or -not (Get-SelfXSettingsUri $settingsValue)) {
+                    throw "Invalid remediation Settings value for $($result.Id)."
+                }
+                $script = ''
+                $settingsPage = $settingsValue
+                if ($when -eq 'NotOK' -and $result.Status -eq 'OK') { $settingsPage = '' }
+                if (-not (Test-SelfXShownInEnvironment $environment.Mode $terminalServer)) { $settingsPage = '' }
+            }
+            elseif ($matches.Count -eq 1) {
                 if ($script -notmatch '^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,90}\.ps1$' -or $script.Contains('..')) {
                     throw "Invalid remediation filename for $($result.Id)."
                 }
@@ -812,6 +831,7 @@ function Get-SelfXHealth {
             }
             $result | Add-Member -NotePropertyName Remediation -NotePropertyValue $script
             $result | Add-Member -NotePropertyName UserRemediation -NotePropertyValue $userScript
+            $result | Add-Member -NotePropertyName SettingsPage -NotePropertyValue $settingsPage
             $result | Add-Member -NotePropertyName FixBlocked -NotePropertyValue $blocked
             $result | Add-Member -NotePropertyName FixBlockedUntil -NotePropertyValue $blockedUntil
         }

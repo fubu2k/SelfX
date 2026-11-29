@@ -34,8 +34,9 @@
 		<Greeting_Day>سلام، {0}۔</Greeting_Day>
 		<Greeting_Evening>شام بخیر، {0}۔</Greeting_Evening>
 		<Greeting_Neutral>خوش آمدید۔</Greeting_Neutral>
-		<Health_Updates_Started>Windows اپ ڈیٹس تلاش، ڈاؤن لوڈ اور انسٹال کی جا رہی ہیں۔ اس میں کئی منٹ لگ سکتے ہیں؛ آپ کام جاری رکھ سکتے ہیں۔</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update مکمل ہو گیا۔ ڈیوائس کی حالت دوبارہ جانچی جا رہی ہے اور دکھاتی ہے کہ آیا دوبارہ شروع کرنا ضروری ہے۔</Health_Updates_Done>
+		<Health_Updates_Button>Windows Update کھولیں</Health_Updates_Button>
+		<Health_Updates_Opened>ترتیبات میں Windows Update کھل گیا ہے۔ یہ اپ ڈیٹس تلاش کرتا اور انسٹال کرتا ہے۔ آپ کام جاری رکھ سکتے ہیں۔</Health_Updates_Opened>
+		<Health_Settings_Failed>ترتیبات نہیں کھل سکیں۔ خود ترتیبات &gt; Windows Update کھولیں۔</Health_Settings_Failed>
 		<Health_Apps_Button>دوبارہ کوشش کریں</Health_Apps_Button>
 		<Health_Apps_Started>ناکام ایپس کی انسٹالیشن دوبارہ شروع ہو رہی ہے۔ اس میں چند منٹ لگ سکتے ہیں؛ آپ اسے کمپنی پورٹل میں دیکھ سکتے ہیں۔</Health_Apps_Started>
 		<Health_Apps_Choose_Title>ایک ایپ کے لیے دوبارہ کوشش کریں</Health_Apps_Choose_Title>

@@ -30,6 +30,8 @@
         3.1.0  2026-11-28  fubu2k          A finished catalogue action through the service writes the history line (Write-SelfXActionRecord).
         3.1.0  2026-11-29  fubu2k          Row SearchIndex and field FixBlocked: order of the blocks, Fix all, checks of the client (Reason, FixBlocked, FixBlockedUntil).
         3.1.0  2026-11-29  fubu2k          On-premises AI interface removed: a finished action writes no history line (DiagnosticPayload.ps1 is gone).
+        3.1.0  2026-11-29  fubu2k          Row Updates: Remediation Settings (page windowsupdate-action of the Settings app) returned as
+                                           SettingsPage, never a script; invalid pages and Settings with Script rejected; client check.
     #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -389,18 +391,27 @@ try {
     Assert-Equal (@($withRepair | Where-Object Id -eq Defender)[0].Remediation) '' 'Default Defender signature update hidden while OK'
     Assert-Equal ((@($withRepair | Where-Object Id -eq Compliance)[0].Status) -ne 'OK') $true 'Compliance without a readable check is not OK'
     Assert-Equal (@($withRepair | Where-Object Id -eq Compliance)[0].Remediation) 'SelfX_Defender_UpdateSignature.ps1' 'Signature update offered while compliance is not OK'
-    Assert-Equal (@($withRepair | Where-Object Id -eq Updates)[0].Remediation) '' 'Update install hidden while no updates are pending'
+    Assert-Equal (@($withRepair | Where-Object Id -eq Updates)[0].SettingsPage) '' 'Settings page hidden while no updates are pending'
     $script:updateSearch.Titles = @('2026-10 Cumulative Update')
-    Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId Updates)[0].Remediation) 'SelfX_Updates_Install.ps1' 'Update install offered while updates are pending'
+    $updatesRow = @(Get-SelfXHealth -Root $temp -OnlyId Updates)[0]
+    Assert-Equal $updatesRow.SettingsPage 'windowsupdate-action' 'Settings page "Check for updates" offered while updates are pending'
+    Assert-Equal "$($updatesRow.Remediation)/$($updatesRow.UserRemediation)" '/' 'Row Updates has no script for the service'
+    # Settings: only a page of the fixed list, never together with a script (the collection fails closed).
+    $updatesNode = $remConfig.SelectSingleNode("/HealthConfig/Remediations/Remediation[@Id='Updates']")
+    foreach ($badPage in @('windowsupdate', 'WindowsUpdate-Action', 'ms-settings:windowsupdate-action', 'https://example.com', '')) {
+        $updatesNode.SetAttribute('Settings', $badPage)
+        $remConfig.Save("$temp\Health_Config.xml")
+        Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId Updates)[0].Id) 'Collection' "Settings page '$badPage' is rejected"
+    }
+    $updatesNode.SetAttribute('Settings', 'windowsupdate-action')
+    $updatesNode.SetAttribute('Script', 'SelfX_Defender_UpdateSignature.ps1')
+    $remConfig.Save("$temp\Health_Config.xml")
+    Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId Updates)[0].Id) 'Collection' 'Settings together with Script is rejected'
+    $updatesNode.RemoveAttribute('Script')
+    $remConfig.Save("$temp\Health_Config.xml")
     $script:updateSearch.Titles = @()
-    # The install script is only parsed, never executed (it would install updates on this machine).
-    $tokens = $null; $parseErrors = $null
-    $installAst = [Management.Automation.Language.Parser]::ParseFile("$sources\Scripts_to_run\SelfX_Updates_Install.ps1",[ref]$tokens,[ref]$parseErrors)
-    Assert-Equal $parseErrors.Count 0 'Update install script parses'
-    $installText = $installAst.Extent.Text
-    Assert-Equal ($installText -match '(?i)Restart-Computer|shutdown|Stop-Computer|logoff|ExitWindowsEx') $false 'Update install script never restarts or signs out'
-    Assert-Equal $installText.Contains('UpdateScanMethod') $true 'Update install script starts the Store app updates'
-    foreach ($node in $remConfig.SelectNodes('/HealthConfig/Remediations/Remediation')) {
+    Assert-Equal ([IO.File]::Exists("$sources\Scripts_to_run\SelfX_Updates_Install.ps1")) $false 'No update install script is delivered'
+    foreach ($node in $remConfig.SelectNodes('/HealthConfig/Remediations/Remediation[not(@Settings)]')) {
         Assert-Equal ([IO.File]::Exists((Join-Path "$sources\Scripts_to_run" $node.GetAttribute('Script'))) -or $node.GetAttribute('Script') -eq 'Repair-IME.ps1') $true "Default remediation script shipped: $($node.GetAttribute('Script'))"
     }
     # When="NotOK": the remediation disappears as soon as the status is OK.
@@ -601,6 +612,11 @@ try {
     Assert-Throws { ConvertFrom-SelfXHealthJson -Json '[{"Id":"Disk","Name":"C:","Status":"Error","Detail":"x","Remediation":"","UserRemediation":"B.ps1"}]' } 'Client rejects UserRemediation without Remediation'
     Assert-Throws { ConvertFrom-SelfXHealthJson -Json '[{"Id":"Disk","Name":"C:","Status":"Error","Detail":"x","Remediation":"A.ps1","UserRemediation":"..\\\\B.ps1"}]' } 'Client rejects a path as UserRemediation'
     Assert-Throws { ConvertFrom-SelfXHealthJson -Json '[{"Id":"Disk","Name":"C:","Status":"Error","Detail":"x","Remediation":"A.ps1","UserRemediation":"B.ps1 -x"}]' } 'Client rejects arguments in UserRemediation'
+    # SettingsPage: a plain page name, never together with a script or a block reason.
+    Assert-Equal (@(ConvertFrom-SelfXHealthJson -Json '[{"Id":"Updates","Name":"","Status":"Pending","Detail":"x","Remediation":"","SettingsPage":"windowsupdate-action"}]')[0].SettingsPage) 'windowsupdate-action' 'Client accepts SettingsPage'
+    Assert-Throws { ConvertFrom-SelfXHealthJson -Json '[{"Id":"Updates","Name":"","Status":"Pending","Detail":"x","Remediation":"A.ps1","SettingsPage":"windowsupdate-action"}]' } 'Client rejects SettingsPage with a Remediation'
+    Assert-Throws { ConvertFrom-SelfXHealthJson -Json '[{"Id":"Updates","Name":"","Status":"Pending","Detail":"x","Remediation":"","SettingsPage":"ms-settings:windowsupdate-action"}]' } 'Client rejects a full address as SettingsPage'
+    Assert-Throws { ConvertFrom-SelfXHealthJson -Json '[{"Id":"Updates","Name":"","Status":"Pending","Detail":"x","Remediation":"","SettingsPage":"windowsupdate-action calc"}]' } 'Client rejects arguments in SettingsPage'
     # Apps of the row "Company apps" (retry of one app): checked by the client before the window shows them.
     $appsRow = '[{"Id":"Applications","Name":"","Status":"Error","Detail":"x","Remediation":"SelfX_Apps_RetryInstall.ps1","Apps":[{"Id":"046f98d8-667e-4463-b776-d69d48a632d3","Name":"Teams","Problem":"Failed"}]}]'
     Assert-Equal (@(ConvertFrom-SelfXHealthJson -Json $appsRow)[0].Apps[0].Name) 'Teams' 'Client accepts the app list of the row Applications'

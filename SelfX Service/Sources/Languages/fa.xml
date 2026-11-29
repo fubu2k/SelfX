@@ -34,8 +34,9 @@
 		<Greeting_Day>سلام، {0}.</Greeting_Day>
 		<Greeting_Evening>عصر بخیر، {0}.</Greeting_Evening>
 		<Greeting_Neutral>خوش آمدید.</Greeting_Neutral>
-		<Health_Updates_Started>به‌روزرسانی‌های Windows در حال جستجو، دانلود و نصب هستند. این کار ممکن است چند دقیقه طول بکشد؛ می‌توانید به کار ادامه دهید.</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update به پایان رسید. وضعیت دستگاه دوباره بررسی می‌شود و نشان می‌دهد آیا راه‌اندازی مجدد لازم است.</Health_Updates_Done>
+		<Health_Updates_Button>باز کردن Windows Update</Health_Updates_Button>
+		<Health_Updates_Opened>Windows Update در تنظیمات باز است. به‌روزرسانی‌ها را جست‌وجو و نصب می‌کند. می‌توانید به کار ادامه دهید.</Health_Updates_Opened>
+		<Health_Settings_Failed>تنظیمات باز نشد. خودتان تنظیمات &gt; Windows Update را باز کنید.</Health_Settings_Failed>
 		<Health_Apps_Button>تلاش دوباره</Health_Apps_Button>
 		<Health_Apps_Started>نصب برنامه‌هایی که نصب نشده بودند دوباره آغاز می‌شود. این کار ممکن است چند دقیقه طول بکشد؛ می‌توانید آن را در پورتال شرکت دنبال کنید.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>تلاش دوباره برای یک برنامه</Health_Apps_Choose_Title>

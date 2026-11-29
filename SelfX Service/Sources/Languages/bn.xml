@@ -34,8 +34,9 @@
 		<Greeting_Day>নমস্কার, {0}।</Greeting_Day>
 		<Greeting_Evening>শুভ সন্ধ্যা, {0}।</Greeting_Evening>
 		<Greeting_Neutral>স্বাগতম।</Greeting_Neutral>
-		<Health_Updates_Started>Windows আপডেট খোঁজা, ডাউনলোড ও ইনস্টল করা হচ্ছে। এতে কয়েক মিনিট লাগতে পারে; আপনি কাজ চালিয়ে যেতে পারেন।</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update শেষ হয়েছে। ডিভাইসের অবস্থা আবার পরীক্ষা করা হচ্ছে এবং পুনরায় চালু করা দরকার কি না তা দেখায়।</Health_Updates_Done>
+		<Health_Updates_Button>Windows Update খুলুন</Health_Updates_Button>
+		<Health_Updates_Opened>সেটিংসে Windows Update খোলা হয়েছে। এটি আপডেট খোঁজে এবং ইনস্টল করে। আপনি কাজ চালিয়ে যেতে পারেন।</Health_Updates_Opened>
+		<Health_Settings_Failed>সেটিংস খোলা যায়নি। নিজে সেটিংস &gt; Windows Update খুলুন।</Health_Settings_Failed>
 		<Health_Apps_Button>আবার চেষ্টা করুন</Health_Apps_Button>
 		<Health_Apps_Started>ব্যর্থ অ্যাপগুলোর ইনস্টলেশন আবার শুরু হচ্ছে। এতে কয়েক মিনিট লাগতে পারে; আপনি কোম্পানি পোর্টালে তা দেখতে পারবেন।</Health_Apps_Started>
 		<Health_Apps_Choose_Title>একটি অ্যাপের জন্য আবার চেষ্টা করুন</Health_Apps_Choose_Title>

@@ -33,6 +33,7 @@
     3.1.0  2026-11-29  fubu2k          Device status: a blocked repair (FixBlocked) shows its reason, the button is disabled, never part of Fix all.
     3.1.0  2026-11-29  fubu2k          On-premises AI interface removed: no history line after an action; Copilot availability from
                                        Get-SelfXCopilotAvailability (CopilotPrompt.ps1).
+    3.1.0  2026-11-29  fubu2k          Device status: a repair with SettingsPage opens only a page of the fixed list as the user (static check), never in Fix all.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -496,7 +497,15 @@ try {
     Assert-Equal ($tsDelivered.Count -gt 0 -and $tsDelivered.Count -lt $delivered.Count) $true "Environment_Mode TerminalServer: actions of the own session stay ($($tsDelivered.Count) of $($delivered.Count))"
     Assert-Equal ($guiText.Contains('$Global:SelfX_Quick_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_Quick_Actions $Global:SelfX_Environment.Mode)') -and $guiText.Contains('$Global:SelfX_Detailed_Actions = @(Select-SelfXEnvironmentActions $Global:SelfX_Detailed_Actions $Global:SelfX_Environment.Mode)')) $true 'Environment_Mode: both lists of actions are filtered'
     Assert-Equal ($guiText.IndexOf('Select-SelfXEnvironmentActions $Global:SelfX_Detailed_Actions') -lt $guiText.IndexOf('$Global:SysInfo_SendLogs_Action = ')) $true 'Environment_Mode: "Send logs" is chosen from the filtered actions'
-    Assert-Equal ($guiText.Contains('$Offered = Test-SelfXRemediationOffered') -and $guiText.Contains('Remediation = $Remediation; UserRemediation = $UserRemediation; HasFix = [bool]$Remediation;')) $true 'Environment_Mode: status cards offer only repairs that are offered in the mode (also no part of the user)'
+    Assert-Equal ($guiText.Contains('$Offered = Test-SelfXRemediationOffered') -and $guiText.Contains('Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage);')) $true 'Environment_Mode: status cards offer only repairs that are offered in the mode (also no part of the user)'
+    # SettingsPage: the page of the Settings app is checked against the fixed list (also the terminal server rule) and opened as the user.
+    Assert-Equal ($guiText.Contains('$Settings_Uri = Get-SelfXSettingsUri "$($_.SettingsPage)"') -and $guiText.Contains('Test-SelfXRemediationOffered -Mode "$($Global:SelfX_Environment.Mode)" -Script $Settings_Uri')) $true 'SettingsPage: the card offers only a page of the fixed list, with the terminal server rule'
+    $openSettings = $guiText.Substring($guiText.IndexOf('Function Open-SelfXSettingsPage'))
+    $openSettings = $openSettings.Substring(0, $openSettings.IndexOf("`n`t}") + 3)
+    Assert-Equal ($openSettings.Contains('$Uri = Get-SelfXSettingsUri $Page') -and $openSettings.Contains('Start-Process -FilePath $Uri -ErrorAction Stop') -and $openSettings.IndexOf('If(-not $Uri)') -lt $openSettings.IndexOf('Start-Process')) $true 'SettingsPage: the window checks the page again before it opens it'
+    Assert-Equal ($openSettings -match '(?i)Invoke-SelfXService|Start-SelfXSystemAction|-ArgumentList|-Verb') $false 'SettingsPage: nothing goes to the service, no arguments and no elevation'
+    Assert-Equal $guiText.Contains('$_.HasFix -and -not $_.SettingsPage -and') $true 'SettingsPage: never part of "Fix all problems"'
+    Assert-Equal ($guiText.Substring($guiText.IndexOf('#>')) -match 'SelfX_Updates_Install|SelfX_UpdatesScript') $false 'Updates: no script installs updates through the service any more'
     # FixBlocked: a repair that is assigned but blocked keeps its button, shows the reason as plain text and is never started.
     Assert-Equal ($guiText.Contains('IsEnabled="{Binding FixEnabled}"') -and $guiText.Contains('<TextBlock Name="FixBlockedNote" Text="{Binding FixBlockedText}"')) $true 'FixBlocked: the button follows FixEnabled and the reason is a TextBlock (plain text, no markup)'
     Assert-Equal ($guiText.Contains('FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked)')) $true 'FixBlocked: the card carries the reason, its text and FixEnabled'

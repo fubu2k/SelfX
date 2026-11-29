@@ -34,8 +34,9 @@
 		<Greeting_Day>Xin chào, {0}.</Greeting_Day>
 		<Greeting_Evening>Chào buổi tối, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Chào mừng bạn.</Greeting_Neutral>
-		<Health_Updates_Started>Đang tìm, tải xuống và cài đặt các bản cập nhật Windows. Việc này có thể mất vài phút; bạn có thể tiếp tục làm việc.</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update đã hoàn tất. Trạng thái thiết bị được kiểm tra lại và cho biết có cần khởi động lại hay không.</Health_Updates_Done>
+		<Health_Updates_Button>Mở Windows Update</Health_Updates_Button>
+		<Health_Updates_Opened>Windows Update đã mở trong Cài đặt. Windows Update tìm và cài đặt các bản cập nhật. Bạn có thể tiếp tục làm việc.</Health_Updates_Opened>
+		<Health_Settings_Failed>Không thể mở Cài đặt. Hãy tự mở Cài đặt &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Thử lại</Health_Apps_Button>
 		<Health_Apps_Started>Việc cài đặt các ứng dụng bị lỗi đang được bắt đầu lại. Việc này có thể mất vài phút; bạn có thể theo dõi trong Cổng thông tin công ty.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Thử lại một ứng dụng</Health_Apps_Choose_Title>

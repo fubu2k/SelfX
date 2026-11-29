@@ -534,10 +534,11 @@ The checks only read. For a row to show the *Fix* button, store a repair script 
 |---|---|
 | `Id` | Kind of check, for example `IME`, `Defender`, `Disk`, `Updates`, `PendingReboot`. |
 | `Name` | Optional. The exact technical name of the row. Without `Name` the repair applies to all rows of this kind. |
-| `Script` | Script in `Scripts_to_run`. |
+| `Script` | Script in `Scripts_to_run`. Required unless `Settings` is set. |
+| `Settings` | Instead of `Script`: the button only opens a page of the Settings app **as the signed-in user**. Nothing runs as SYSTEM and the service is not asked. The value is a page of a fixed list in the code of SelfX (today only `windowsupdate-action`, the page *Check for updates*); SelfX builds the address `ms-settings:<page>` itself. Any other value stops the status collection with an error. Never together with `Script`, `UserScript`, `TimeoutSeconds` or `OtherSessions`; never part of *Fix all problems*. |
 | `When` | `NotOK`: offer only while the row is not OK. `Always` (default): always offer. With `NotOK` the service also refuses the repair for a normal user (answer `ERROR NotNeeded`, message in the window) unless the status cache of the last 60 minutes lists the row as not OK; elevated administrators and a script that is also a `System` action of the catalogue are not restricted. |
 | `TimeoutSeconds` | Time limit, 1 to 7200 seconds. Default 900. |
-| `OtherSessions` | `Block` as for actions. The bundled configuration sets it for `Updates` and `PendingReboot`. |
+| `OtherSessions` | `Block` as for actions. The bundled configuration sets it for `PendingReboot`, `Applications` and the commented-out `SearchIndex` line. |
 | `TerminalServer` | Required: `Show` or `Hide` as for actions. `Hide` also hides the `UserScript` part. All bundled repairs are `Hide`. |
 | `UserScript` | Optional. A first part that SelfX runs **as the signed-in user** before `Script`. The service never runs it. It must be a script with `Context : User` and must not be the same file as `Script`. A repair with `UserScript` has its own confirmation and is never part of *Fix all problems*. |
 
@@ -549,9 +550,12 @@ checks only the affected row again. The result of that check counts, not the exi
 
 - **Defender signatures** (`SelfX_Defender_UpdateSignature.ps1`): updates the antivirus signatures.
   Needs a reachable update source.
-- **Updates** (`SelfX_Updates_Install.ps1`): starts the search and installation through the Windows
-  Update orchestrator. The script **never** restarts Windows itself. A required restart then appears in
-  the row *Pending restart*. The logs are in `%ProgramData%\SelfX\Logs`.
+- **Updates** (`Settings="windowsupdate-action"`): the button *Open Windows Update* opens the page
+  *Check for updates* of the Settings app for the signed-in user. Windows Update searches, downloads and
+  installs there; the update policies of the device apply. SelfX installs nothing itself and the service
+  is not involved. Microsoft Store app updates are no longer started by SelfX. When the Settings app is
+  restricted by policy (*Settings Page Visibility*), Windows decides what the user sees. A required
+  restart appears in the row *Pending restart*.
 - **Restart** (`SelfX_Device_Restart.ps1`): the user gets a warning. Windows restarts about 30 seconds
   after confirmation. The restart is never part of *Fix all problems*.
 - **App retry** (`SelfX_Apps_RetryInstall.ps1`): resets the cached result and the retry plan of a failed

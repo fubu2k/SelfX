@@ -20,6 +20,8 @@
                                                 Intune Management Extension and is OtherSessions="Block"; retry of one app.
   Version 3.1.0 | 2026-11-28 | fubu2k         | Inventory: optional inventory file for a log collector (default off).
   Version 3.1.0 | 2026-11-29 | fubu2k         | Row Windows search (SearchIndex element, read only); the repair line is prepared but commented out.
+  Version 3.1.0 | 2026-11-29 | fubu2k         | Updates button opens "Check for updates" in the Settings app as the user (Settings attribute);
+                                                SelfX_Updates_Install.ps1 is removed.
   -->
 <HealthConfig>
   <!-- Background checks: the service runs all checks regularly and keeps the result for SelfX and the tray icon.
@@ -97,6 +99,8 @@
          Required TerminalServer="Show" or "Hide": on a terminal server (Windows Server, mode TerminalServer) only Show is offered;
          Hide hides the button (also the UserScript part) and the service refuses the repair for every caller.
          Test-Catalog.ps1 requires the attribute.
+         Settings="<page>" instead of Script: the button only opens this page of the Settings app as the signed-in user (fixed list
+         in the code; today windowsupdate-action).
     <Remediation Id="IME" Script="SelfX_Intune_RestartService.ps1" />
     <Remediation Id="Service" Name="Spooler" Script="Repair-Spooler.ps1" />
     -->
@@ -105,12 +109,11 @@
          cause of non-compliance. -->
     <Remediation Id="Defender" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" TerminalServer="Hide" />
     <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" TerminalServer="Hide" />
-    <!-- Install the pending Windows updates now (policies of the device apply, never restarts) and start the
-         Microsoft Store app updates as SYSTEM. Windows 11 24H2+: through the Windows Update orchestrator, as
-         "Check for updates" in Settings; the Windows Update Agent installs only what is left. SelfX shows
-         "Running..." until the installation has finished and then checks the whole status again.
-         Optional TimeoutSeconds (max. 7200); the orchestrator is watched at most 90 minutes. -->
-    <Remediation Id="Updates" Script="SelfX_Updates_Install.ps1" When="NotOK" TimeoutSeconds="7200" OtherSessions="Block" TerminalServer="Hide" />
+    <!-- Open the page "Check for updates" of the Settings app (ms-settings:windowsupdate-action) for the signed-in user. Windows
+         Update itself searches, downloads and installs; the policies of the device apply. Nothing runs as SYSTEM and the service
+         is not asked. Settings (instead of Script) names a page of the fixed list in the code of SelfX: only windowsupdate-action.
+         Never together with Script, UserScript, TimeoutSeconds or OtherSessions; never part of "Fix all problems". -->
+    <Remediation Id="Updates" Settings="windowsupdate-action" When="NotOK" TerminalServer="Hide" />
     <!-- Restart Windows to complete a pending restart, only after the user confirmed the restart warning. -->
     <Remediation Id="PendingReboot" Script="SelfX_Device_Restart.ps1" When="NotOK" OtherSessions="Block" TerminalServer="Hide" />
     <!-- Retry failed Intune app installations now (instead of after the IME retry schedule of 24 hours):

@@ -34,8 +34,9 @@
 		<Greeting_Day>你好，{0}。</Greeting_Day>
 		<Greeting_Evening>晚上好，{0}。</Greeting_Evening>
 		<Greeting_Neutral>歡迎。</Greeting_Neutral>
-		<Health_Updates_Started>正在搜尋、下載並安裝 Windows 更新。這可能需要幾分鐘；您可以繼續工作。</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update 已完成。將重新檢查裝置狀態，並顯示是否需要重新啟動。</Health_Updates_Done>
+		<Health_Updates_Button>開啟 Windows Update</Health_Updates_Button>
+		<Health_Updates_Opened>已在「設定」中開啟 Windows Update。它會搜尋並安裝更新。您可以繼續工作。</Health_Updates_Opened>
+		<Health_Settings_Failed>無法開啟「設定」。請自行開啟「設定」&gt;「Windows Update」。</Health_Settings_Failed>
 		<Health_Apps_Button>重試</Health_Apps_Button>
 		<Health_Apps_Started>正在重新開始安裝失敗的應用程式。這可能需要幾分鐘；您可以在公司入口網站中查看進度。</Health_Apps_Started>
 		<Health_Apps_Choose_Title>重試單一應用程式</Health_Apps_Choose_Title>

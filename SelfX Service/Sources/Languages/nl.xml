@@ -34,8 +34,9 @@
 		<Greeting_Day>Goedemiddag, {0}.</Greeting_Day>
 		<Greeting_Evening>Goedenavond, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Welkom.</Greeting_Neutral>
-		<Health_Updates_Started>Windows-updates worden gezocht, gedownload en geïnstalleerd. Dit kan enkele minuten duren; u kunt doorwerken.</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update is klaar. De apparaatstatus wordt opnieuw gecontroleerd en toont of opnieuw opstarten nodig is.</Health_Updates_Done>
+		<Health_Updates_Button>Windows Update openen</Health_Updates_Button>
+		<Health_Updates_Opened>Windows Update is geopend in Instellingen. Het zoekt naar updates en installeert ze. U kunt doorwerken.</Health_Updates_Opened>
+		<Health_Settings_Failed>Instellingen kon niet worden geopend. Open zelf Instellingen &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Opnieuw proberen</Health_Apps_Button>
 		<Health_Apps_Started>De installatie van de mislukte apps wordt opnieuw gestart. Dit kan enkele minuten duren; u kunt het volgen in de Bedrijfsportal.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Eén app opnieuw proberen</Health_Apps_Choose_Title>

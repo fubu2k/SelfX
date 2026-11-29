@@ -34,8 +34,9 @@
 		<Greeting_Day>Добрый день, {0}.</Greeting_Day>
 		<Greeting_Evening>Добрый вечер, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Добро пожаловать.</Greeting_Neutral>
-		<Health_Updates_Started>Выполняется поиск, загрузка и установка обновлений Windows. Это может занять несколько минут; вы можете продолжать работу.</Health_Updates_Started>
-		<Health_Updates_Done>Центр обновления Windows завершил работу. Состояние устройства проверяется снова и показывает, нужна ли перезагрузка.</Health_Updates_Done>
+		<Health_Updates_Button>Открыть Центр обновления Windows</Health_Updates_Button>
+		<Health_Updates_Opened>Центр обновления Windows открыт в Параметрах. Он ищет и устанавливает обновления. Вы можете продолжать работу.</Health_Updates_Opened>
+		<Health_Settings_Failed>Не удалось открыть Параметры. Откройте самостоятельно Параметры &gt; Центр обновления Windows.</Health_Settings_Failed>
 		<Health_Apps_Button>Повторить</Health_Apps_Button>
 		<Health_Apps_Started>Установка приложений, которые не удалось установить, запускается снова. Это может занять несколько минут; ход установки виден на корпоративном портале.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Повторить для одного приложения</Health_Apps_Choose_Title>

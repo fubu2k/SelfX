@@ -40,6 +40,8 @@
                                               state no longer lets them through; PING, STATUS and HEALTH as before)
     3.1.0    2026-11-28  fubu2k               The check of the pipe server is made by the built SelfXNative.dll (loaded by the window and the
                                               status icon after a hash check); no Add-Type with source text any more
+    3.1.0    2026-11-29  fubu2k               Health results may carry SettingsPage (plain page name of the Settings app), never together with
+                                              Remediation, UserRemediation or FixBlocked
     3.1.0    2026-11-29  fubu2k               Health rows: Reason, MemoryGB, FixBlocked and FixBlockedUntil are checked against fixed lists (Reason and
                                               MemoryGB for SearchIndex only, FixBlocked only with a repair); a FixBlockedUntil that ConvertFrom-Json
                                               read as a date is turned back into UTC text before the check
@@ -248,6 +250,11 @@ function ConvertFrom-SelfXHealthJson {
             "$($item.Remediation)".Contains('..'))) { throw 'Invalid health remediation filename.' }
         if ($item.UserRemediation -and ("$($item.UserRemediation)" -notmatch '^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,90}\.ps1$' -or
             "$($item.UserRemediation)".Contains('..') -or -not $item.Remediation)) { throw 'Invalid health remediation filename.' }
+        # Repair that only opens a page of the Settings app: a plain page name, never together with a script. The window opens it only
+        # when the page is on the fixed list (Get-SelfXSettingsUri, SelfXEnvironment.ps1).
+        if ($item.SettingsPage -and ("$($item.SettingsPage)" -cnotmatch '^[a-z][a-z0-9-]{0,63}$' -or $item.Remediation -or $item.UserRemediation -or $item.FixBlocked)) {
+            throw 'Invalid health settings page.'
+        }
         # Apps of the row Applications for the retry of one app (the service checks the ID again against its own reading).
         if ($null -ne $item.PSObject.Properties['Apps']) {
             $apps = @($item.Apps)
