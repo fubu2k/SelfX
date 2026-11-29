@@ -194,7 +194,7 @@ try {
 		Add-Case "terminal off $value" (Get-AssistXml -Extra "<TerminalServer_Assist>$value</TerminalServer_Assist>" -Set @{ Assist_Enabled = 'False' })
 	}
 
-	$json = [System.Text.Json.JsonSerializer]::Serialize($cases)
+	$json = [System.Text.Json.JsonSerializer]::Serialize([object]$cases, $cases.GetType(), [System.Text.Json.JsonSerializerOptions]::new())
 	[IO.File]::WriteAllText($casesFile, $json, [Text.UTF8Encoding]::new($false))
 	$resultText = (& $testExe --policy $casesFile) -join ''
 	Assert-Equal $LASTEXITCODE 0 'policy mode of the test program ran'
