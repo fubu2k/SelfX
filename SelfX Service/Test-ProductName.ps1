@@ -68,6 +68,15 @@ $wizard = Get-Content -LiteralPath (Join-Path $repoRoot 'tools\Wizard\SelfXWizar
 Assert-True ($wizard -match "Id = 'ToolName'[^}]*Default = 'SelfX Service'") 'SelfXWizard.ps1: the default of the question ToolName is SelfX Service'
 Assert-True ($wizard -match 'Tool_Name\s+=\s+\$A\.ToolName' -and $wizard -match 'Shortcut_Name\s+=\s+\$A\.ToolName') 'SelfXWizard.ps1: the answer goes to Tool_Name and Shortcut_Name unchanged (a company value stays)'
 
+# ---- Apps & Features (d): DisplayName changes, key name and Publisher stay
+$installText = Get-Content -LiteralPath (Join-Path $packageRoot 'Install.ps1') -Raw
+Assert-True ($installText.Contains("-Name DisplayName -Value 'SelfX Service'")) 'Install.ps1: the DisplayName of the uninstall entry is SelfX Service'
+Assert-True ($installText.Contains("-Name Publisher -Value 'SelfX'")) 'Install.ps1: the Publisher stays SelfX'
+Assert-True ($installText.Contains("CurrentVersion\Uninstall\SelfX'")) 'Install.ps1: the key name stays SelfX'
+$uninstallText = Get-Content -LiteralPath (Join-Path $packageRoot 'Uninstall.ps1') -Raw
+Assert-True ($uninstallText.Contains("CurrentVersion\Uninstall\SelfX'")) 'Uninstall.ps1: the key name stays SelfX'
+$detectionText = Get-Content -LiteralPath (Join-Path $packageRoot 'Detection.ps1') -Raw
+Assert-True (-not ($detectionText -match 'DisplayName|CurrentVersion\\Uninstall')) 'Detection.ps1 does not read the uninstall entry (the name change cannot break the detection)'
 # ---- the functions of Install.ps1
 $installOwn = Get-FunctionDefinition 'Install.ps1' 'Remove-SelfXOwnShortcut'
 $installLegacy = Get-FunctionDefinition 'Install.ps1' 'Remove-SelfXLegacyShortcut'

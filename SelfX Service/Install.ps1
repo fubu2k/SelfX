@@ -123,6 +123,7 @@
                                               (Initialize-SelfXUserLogFolder); sc.exe description and failure write a warning when they fail
     3.1.0    2026-11-29  fubu2k               An update removes the shortcut of the old default name at the public desktop and the machine Start Menu, but only a plain
                                               file that points to SelfX.exe of the install folder (no link is followed; a company name is never touched)
+    3.1.0    2026-11-29  fubu2k               Apps & Features: DisplayName is SelfX Service (the key name SelfX and the Publisher SelfX stay)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -1663,7 +1664,7 @@ Try
 
 	New-Service -Name $ServiceName -DisplayName $ServiceDisplayName -BinaryPathName "`"$ServiceExe`"" -StartupType Automatic | Out-Null
 	# Description and restart after a failure: a failure does not stop the installation (the service works without them), but is written to the log.
-	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') description $ServiceName 'Runs the SelfX actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.' | Out-Null
+	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') description $ServiceName 'Runs the SelfX Service actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.' | Out-Null
 	If($LASTEXITCODE -ne 0) { Write-Warning "sc.exe description failed (exit code $LASTEXITCODE): the service has no description." }
 	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') failure $ServiceName reset= 86400 actions= restart/60000/restart/60000/restart/300000 | Out-Null
 	If($LASTEXITCODE -ne 0) { Write-Warning "sc.exe failure failed (exit code $LASTEXITCODE): Windows does not restart the service after a failure." }
@@ -1702,7 +1703,7 @@ Try
 	ForEach($Line in (Remove-SelfXLegacyShortcut -ShortcutName $ShortcutName -LegacyName $LegacyShortcutName -LauncherPath @($LauncherExe, (Join-Path $InstallFolder 'SelfX.exe')) -Folder @((Join-Path $env:PUBLIC 'Desktop'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')))) { Write-Output $Line }
 	# Entry in Apps & Features
 	New-Item -Path $UninstallKey -Force | Out-Null
-	Set-ItemProperty -Path $UninstallKey -Name DisplayName -Value 'SelfX'
+	Set-ItemProperty -Path $UninstallKey -Name DisplayName -Value 'SelfX Service'
 	Set-ItemProperty -Path $UninstallKey -Name DisplayVersion -Value $ToolVersion
 	Set-ItemProperty -Path $UninstallKey -Name Publisher -Value 'SelfX'
 	Set-ItemProperty -Path $UninstallKey -Name InstallLocation -Value $InstallFolder
