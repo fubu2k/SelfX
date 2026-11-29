@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>검색을 다시 만든 지 얼마 되지 않았습니다. {0}까지 기다려 주세요.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>드라이브의 여유 공간이 너무 적습니다. 먼저 공간을 확보하세요.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>이 복구는 현재 장치에서 사용할 수 없습니다.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>검색 다시 만들기</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Windows 검색 다시 만들기</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Windows 검색을 다시 만들겠습니다. 파일과 메일은 그대로 유지됩니다. 그 후 한동안 시작 메뉴, 탐색기, Outlook에서 검색이 모든 항목을 찾지 못할 수 있습니다. 몇 시간 정도 걸릴 수 있습니다.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>검색을 다시 시작했습니다. 이제 백그라운드에서 색인을 다시 만들고 있습니다.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>검색이 다시 정상적으로 작동합니다. 아무것도 변경하지 않았습니다.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>검색은 조금 전에 다시 만들었습니다. 조금 더 기다려 주세요.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>다시 만들기를 시작했지만 그 후 Windows 검색을 다시 시작하지 못했습니다. 장치를 다시 시작하면 검색이 다시 실행됩니다. 그래도 해결되지 않으면 지원팀에 문의하세요.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>빠른 검사가 완료되었습니다. Microsoft Defender가 위협을 찾지 못했습니다.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>빠른 검사가 완료되었습니다. Microsoft Defender가 위협을 찾았으며 회사의 설정에 따라 처리합니다. 자세한 내용은 Windows 보안에서 확인하세요.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>확인</Health_Check_Button>
@@ -378,13 +385,6 @@ SelfX가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Health_SearchIndex_NotRunning>Windows 검색이 지금 실행되고 있지 않습니다.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>방금 Windows 검색을 확인하지 못했습니다.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Windows 검색 확인 설정이 올바르지 않습니다. 지원팀에 문의하세요.</Health_SearchIndex_Invalid>
-		<Health_SearchIndex_Button>검색 다시 만들기</Health_SearchIndex_Button>
-		<Health_SearchIndex_Title>Windows 검색 다시 만들기</Health_SearchIndex_Title>
-		<Health_SearchIndex_Confirm>Windows 검색을 다시 만들겠습니다. 파일과 메일은 그대로 유지됩니다. 그 후 한동안 시작 메뉴, 탐색기, Outlook에서 검색이 모든 항목을 찾지 못할 수 있습니다. 몇 시간 정도 걸릴 수 있습니다.</Health_SearchIndex_Confirm>
-		<Health_SearchIndex_Done>검색을 다시 시작했습니다. 이제 백그라운드에서 색인을 다시 만들고 있습니다.</Health_SearchIndex_Done>
-		<Health_SearchIndex_NotNeeded>검색이 다시 정상적으로 작동합니다. 아무것도 변경하지 않았습니다.</Health_SearchIndex_NotNeeded>
-		<Health_SearchIndex_Cooldown>검색은 조금 전에 다시 만들었습니다. 조금 더 기다려 주세요.</Health_SearchIndex_Cooldown>
-		<Health_SearchIndex_RestartFailed>다시 만들기를 시작했지만 그 후 Windows 검색을 다시 시작하지 못했습니다. 장치를 다시 시작하면 검색이 다시 실행됩니다. 그래도 해결되지 않으면 지원팀에 문의하세요.</Health_SearchIndex_RestartFailed>
 		<Health_Service>서비스</Health_Service>
 		<Health_Custom>사용자 지정 검사</Health_Custom>
 		<Health_Collection>상태 수집</Health_Collection>

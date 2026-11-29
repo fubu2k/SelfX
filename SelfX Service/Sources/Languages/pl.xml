@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>Wyszukiwanie zostało odbudowane dopiero niedawno. Poczekaj do {0}.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>Na dysku jest za mało wolnego miejsca. Najpierw zwolnij trochę miejsca.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>Ta naprawa nie jest teraz dostępna na Twoim urządzeniu.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>Odbuduj wyszukiwanie</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Odbuduj wyszukiwanie systemu Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Odbuduję wyszukiwanie systemu Windows. Twoje pliki i maile pozostaną bez zmian. Potem wyszukiwanie w menu Start, Eksploratorze i Outlooku przez jakiś czas nie znajdzie wszystkiego. Może to potrwać kilka godzin.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Uruchomiłem ponownie wyszukiwanie. Teraz w tle odbudowuje swój indeks.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Wyszukiwanie znowu działa normalnie. Niczego nie zmieniałem.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Odbudowałem wyszukiwanie dopiero co. Daj mu jeszcze trochę czasu.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Rozpocząłem odbudowę, ale potem nie udało mi się uruchomić ponownie wyszukiwania systemu Windows. Wyszukiwanie zacznie działać po ponownym uruchomieniu urządzenia. Jeśli to nie pomoże, skontaktuj się z pomocą techniczną.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Szybkie skanowanie zakończone. Program Microsoft Defender nie znalazł zagrożeń.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Szybkie skanowanie zakończone. Program Microsoft Defender znalazł zagrożenia i obsługuje je zgodnie z ustawieniami Twojej firmy. Szczegóły znajdziesz w aplikacji Zabezpieczenia Windows.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>OK</Health_Check_Button>
@@ -378,13 +385,6 @@ Opis problemu:</Report_Mail_Body>
 		<Health_SearchIndex_NotRunning>Wyszukiwanie systemu Windows nie jest teraz uruchomione.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Nie udało mi się teraz sprawdzić wyszukiwania systemu Windows.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Ustawienia sprawdzania wyszukiwania systemu Windows są nieprawidłowe. Skontaktuj się z pomocą techniczną.</Health_SearchIndex_Invalid>
-		<Health_SearchIndex_Button>Odbuduj wyszukiwanie</Health_SearchIndex_Button>
-		<Health_SearchIndex_Title>Odbuduj wyszukiwanie systemu Windows</Health_SearchIndex_Title>
-		<Health_SearchIndex_Confirm>Odbuduję wyszukiwanie systemu Windows. Twoje pliki i maile pozostaną bez zmian. Potem wyszukiwanie w menu Start, Eksploratorze i Outlooku przez jakiś czas nie znajdzie wszystkiego. Może to potrwać kilka godzin.</Health_SearchIndex_Confirm>
-		<Health_SearchIndex_Done>Uruchomiłem ponownie wyszukiwanie. Teraz w tle odbudowuje swój indeks.</Health_SearchIndex_Done>
-		<Health_SearchIndex_NotNeeded>Wyszukiwanie znowu działa normalnie. Niczego nie zmieniałem.</Health_SearchIndex_NotNeeded>
-		<Health_SearchIndex_Cooldown>Odbudowałem wyszukiwanie dopiero co. Daj mu jeszcze trochę czasu.</Health_SearchIndex_Cooldown>
-		<Health_SearchIndex_RestartFailed>Rozpocząłem odbudowę, ale potem nie udało mi się uruchomić ponownie wyszukiwania systemu Windows. Wyszukiwanie zacznie działać po ponownym uruchomieniu urządzenia. Jeśli to nie pomoże, skontaktuj się z pomocą techniczną.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Usługa</Health_Service>
 		<Health_Custom>Kontrola niestandardowa</Health_Custom>
 		<Health_Collection>Zbieranie stanu</Health_Collection>

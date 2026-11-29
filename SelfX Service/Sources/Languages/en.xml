@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>I rebuilt the search only a short time ago. Give it time until {0}.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>There is too little free space on your drive. Free up some space first.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>This repair is not available on your device at the moment.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>Rebuild search</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Rebuild Windows search</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>I will rebuild Windows search. Your files and mails stay as they are. Afterwards the search in the Start menu, Explorer and Outlook will not find everything for a while. This can take a few hours.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>I restarted the search. It is now rebuilding its index in the background.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>The search works normally again. I did not change anything.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>I rebuilt the search only a short time ago. Give it some more time.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>I started the rebuild, but I could not restart Windows search afterwards. The search runs again after you restart your device. If that does not help, contact the support.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>The quick scan has finished. Microsoft Defender found no threats.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>The quick scan has finished. Microsoft Defender found threats and handles them as set by your company. Open Windows Security for details.</Defender_Scan_Threats_Text>
 		<Health_Check_Button>OK</Health_Check_Button>
@@ -421,13 +428,6 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Health_SearchIndex_NotRunning>Windows search is not running at the moment.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>I could not check Windows search just now.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>The settings for the Windows search check are not valid. Contact the support.</Health_SearchIndex_Invalid>
-		<Health_SearchIndex_Button>Rebuild search</Health_SearchIndex_Button>
-		<Health_SearchIndex_Title>Rebuild Windows search</Health_SearchIndex_Title>
-		<Health_SearchIndex_Confirm>I will rebuild Windows search. Your files and mails stay as they are. Afterwards the search in the Start menu, Explorer and Outlook will not find everything for a while. This can take a few hours.</Health_SearchIndex_Confirm>
-		<Health_SearchIndex_Done>I restarted the search. It is now rebuilding its index in the background.</Health_SearchIndex_Done>
-		<Health_SearchIndex_NotNeeded>The search works normally again. I did not change anything.</Health_SearchIndex_NotNeeded>
-		<Health_SearchIndex_Cooldown>I rebuilt the search only a short time ago. Give it some more time.</Health_SearchIndex_Cooldown>
-		<Health_SearchIndex_RestartFailed>I started the rebuild, but I could not restart Windows search afterwards. The search runs again after you restart your device. If that does not help, contact the support.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Service</Health_Service>
 		<Health_Custom>Custom check</Health_Custom>
 		<Health_Collection>Health collection</Health_Collection>

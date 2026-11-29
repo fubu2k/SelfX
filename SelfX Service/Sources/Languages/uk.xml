@@ -54,6 +54,13 @@
 		<Health_FixBlocked_Cooldown>Пошук було перебудовано зовсім нещодавно. Зачекайте до {0}.</Health_FixBlocked_Cooldown>
 		<Health_FixBlocked_LowDisk>На диску замало вільного місця. Спершу звільніть місце.</Health_FixBlocked_LowDisk>
 		<Health_FixBlocked_Unavailable>Це виправлення зараз недоступне на вашому пристрої.</Health_FixBlocked_Unavailable>
+		<Health_SearchIndex_Button>Перебудувати пошук</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Перебудувати пошук Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Я перебудую пошук Windows. Ваші файли та листи залишаться без змін. Після цього пошук у меню «Пуск», у Провіднику та в Outlook деякий час може знаходити не все. Це може тривати кілька годин.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Я перезапустив пошук. Тепер він перебудовує свій індекс у фоновому режимі.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Пошук знову працює нормально. Я нічого не змінював.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Я перебудував пошук зовсім недавно. Дайте йому ще трохи часу.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Я почав перебудову, але після цього не зміг перезапустити пошук Windows. Пошук знову запрацює після перезапуску пристрою. Якщо це не допоможе, зверніться до служби підтримки.</Health_SearchIndex_RestartFailed>
 		<Defender_Scan_Clean_Text>Швидку перевірку завершено. Microsoft Defender не виявив загроз.</Defender_Scan_Clean_Text>
 		<Defender_Scan_Threats_Text>Швидку перевірку завершено. Microsoft Defender виявив загрози й обробляє їх відповідно до правил вашої компанії. Докладніше дивіться в «Безпеці Windows».</Defender_Scan_Threats_Text>
 		<Health_Check_Button>OK</Health_Check_Button>
@@ -378,13 +385,6 @@
 		<Health_SearchIndex_NotRunning>Пошук Windows зараз не запущено.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Мені не вдалося перевірити пошук Windows.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Параметри перевірки пошуку Windows недійсні. Зверніться до служби підтримки.</Health_SearchIndex_Invalid>
-		<Health_SearchIndex_Button>Перебудувати пошук</Health_SearchIndex_Button>
-		<Health_SearchIndex_Title>Перебудувати пошук Windows</Health_SearchIndex_Title>
-		<Health_SearchIndex_Confirm>Я перебудую пошук Windows. Ваші файли та листи залишаться без змін. Після цього пошук у меню «Пуск», у Провіднику та в Outlook деякий час може знаходити не все. Це може тривати кілька годин.</Health_SearchIndex_Confirm>
-		<Health_SearchIndex_Done>Я перезапустив пошук. Тепер він перебудовує свій індекс у фоновому режимі.</Health_SearchIndex_Done>
-		<Health_SearchIndex_NotNeeded>Пошук знову працює нормально. Я нічого не змінював.</Health_SearchIndex_NotNeeded>
-		<Health_SearchIndex_Cooldown>Я перебудував пошук зовсім недавно. Дайте йому ще трохи часу.</Health_SearchIndex_Cooldown>
-		<Health_SearchIndex_RestartFailed>Я почав перебудову, але після цього не зміг перезапустити пошук Windows. Пошук знову запрацює після перезапуску пристрою. Якщо це не допоможе, зверніться до служби підтримки.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Служба</Health_Service>
 		<Health_Custom>Користувацька перевірка</Health_Custom>
 		<Health_Collection>Збирання стану</Health_Collection>

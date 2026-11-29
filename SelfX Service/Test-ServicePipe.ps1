@@ -1135,11 +1135,13 @@ Assert-True ((Test-Path -LiteralPath $envLog) -and ([IO.File]::ReadAllText($envL
 # remediation; refused on a terminal server (also for an administrator) and while another session cannot be ruled out. -----------
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources\Health_Config.xml') -Destination (Join-Path $envConfig 'Health_Config.xml') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources\Issues_List.xml') -Destination (Join-Path $envConfig 'Issues_List.xml') -Force
+Set-Content -LiteralPath (Join-Path $envApp 'Scripts_to_run\SelfX_Search_ResetIndex.ps1') -Value 'exit 0'
 Set-EnvTerminalServer $true
 Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1') -ceq 'ERROR TerminalServer') 'Search rebuild: refused on a terminal server (shipped TerminalServer="Hide")'
 Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1' $true) -ceq 'ERROR TerminalServer') 'Search rebuild: refused on a terminal server for an elevated administrator too'
 Set-EnvTerminalServer $false
-Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1') -ceq 'ERROR OtherSessions') 'Search rebuild: a normal user is refused while the other sessions cannot be read (shipped OtherSessions="Block")'
+$searchAnswer = Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1'
+Assert-True ($searchAnswer -ceq 'ERROR OtherSessions') "Search rebuild: a normal user is refused while the other sessions cannot be read (shipped OtherSessions=Block; got '$searchAnswer')"
 Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1 x') -ceq 'ERROR Invalid action') 'Search rebuild: RUN accepts no argument for the script'
 Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex2.ps1') -ceq 'ERROR Action is not allowed') 'Search rebuild: another file name is not on the whitelist'
 Set-EnvTerminalServer $true
