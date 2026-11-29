@@ -549,10 +549,11 @@ es in `Health_Config.xml` ein:
 |---|---|
 | `Id` | Art der Prüfung, zum Beispiel `IME`, `Defender`, `Disk`, `Updates`, `PendingReboot`. |
 | `Name` | Optional. Der genaue technische Name der Zeile. Ohne `Name` gilt die Reparatur für alle Zeilen dieser Art. |
-| `Script` | Skript in `Scripts_to_run`. |
+| `Script` | Skript in `Scripts_to_run`. Pflicht, außer `Settings` ist gesetzt. |
+| `Settings` | Statt `Script`: Der Button öffnet nur eine Seite der Einstellungen-App **als angemeldeter Nutzer**. Nichts läuft als SYSTEM, der Dienst wird nicht gefragt. Der Wert ist eine Seite aus einer festen Liste im Code von SelfX (heute nur `windowsupdate-action`, die Seite *Nach Updates suchen*); die Adresse `ms-settings:<Seite>` baut SelfX selbst. Jeder andere Wert lässt die Statusprüfung mit einem Fehler enden. Nie zusammen mit `Script`, `UserScript`, `TimeoutSeconds` oder `OtherSessions`; nie Teil von *Alle Probleme beheben*. |
 | `When` | `NotOK`: nur anbieten, solange die Zeile nicht in Ordnung ist. `Always` (Standard): immer anbieten. Bei `NotOK` lehnt auch der Dienst die Reparatur für einen normalen Nutzer ab (Antwort `ERROR NotNeeded`, Hinweis im Fenster), außer der Status-Cache der letzten 60 Minuten führt die Zeile als nicht in Ordnung; Administratoren mit erhöhten Rechten und ein Skript, das zugleich `System`-Aktion des Katalogs ist, sind nicht eingeschränkt. |
 | `TimeoutSeconds` | Zeitlimit, 1 bis 7200 Sekunden. Standard 900. |
-| `OtherSessions` | `Block` wie bei Aktionen. Die mitgelieferte Konfiguration setzt es für `Updates` und `PendingReboot`. |
+| `OtherSessions` | `Block` wie bei Aktionen. Die mitgelieferte Konfiguration setzt es für `PendingReboot`, `Applications` und die auskommentierte Zeile `SearchIndex`. |
 | `TerminalServer` | Pflicht: `Show` oder `Hide` wie bei Aktionen. `Hide` blendet auch den Teil `UserScript` aus. Alle mitgelieferten Reparaturen sind `Hide`. |
 | `UserScript` | Optional. Ein erster Teil, den SelfX **als angemeldeter Nutzer** vor `Script` ausführt. Der Dienst führt ihn nie aus. Es muss ein Skript mit `Context : User` sein und darf nicht dieselbe Datei wie `Script` sein. Eine Reparatur mit `UserScript` hat eine eigene Bestätigung und ist nie Teil von *Alle Probleme beheben*. |
 
@@ -565,10 +566,13 @@ erneut. Das Ergebnis dieser Prüfung zählt, nicht der Exitcode des Skripts.
 
 - **Defender-Signaturen** (`SelfX_Defender_UpdateSignature.ps1`): aktualisiert die
   Virenschutz-Signaturen. Braucht eine erreichbare Update-Quelle.
-- **Updates** (`SelfX_Updates_Install.ps1`): startet die Suche und Installation über den
-  Windows-Update-Orchestrator. Das Skript startet Windows **nie** selbst neu. Ein Neustart
-  erscheint danach in der Zeile *Neustart ausstehend*. Die Protokolle liegen in
-  `%ProgramData%\SelfX\Logs`.
+- **Updates** (`Settings="windowsupdate-action"`): Der Button *Windows Update öffnen* öffnet für
+  den angemeldeten Nutzer die Seite *Nach Updates suchen* der Einstellungen-App. Dort sucht, lädt
+  und installiert Windows Update; die Update-Richtlinien des Geräts gelten. SelfX installiert
+  selbst nichts, der Dienst ist nicht beteiligt. Updates der Microsoft-Store-Apps startet SelfX
+  nicht mehr. Ist die Einstellungen-App per Richtlinie eingeschränkt (*Sichtbarkeit der
+  Einstellungsseiten*), entscheidet Windows, was der Nutzer sieht. Ein nötiger Neustart erscheint
+  in der Zeile *Neustart ausstehend*.
 - **Neustart** (`SelfX_Device_Restart.ps1`): Der Nutzer bekommt eine Warnung. Windows startet
   etwa 30 Sekunden nach der Bestätigung neu. Der Neustart ist nie Teil von *Alle Probleme
   beheben*.

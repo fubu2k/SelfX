@@ -68,6 +68,7 @@
                                               the package entries and of the required binaries
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no Assist_Config.xml, Assist/SelfX.Assist.exe, AssistHelper.ps1 and
                                               AssistPolicy.ps1 and DiagnosticPayload.ps1; Bin\Assist is no longer read
+    3.1.0    2026-11-29  fubu2k               Code file Scripts_to_run/SelfX_Updates_Install.ps1 removed (the row Updates opens the Settings app)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -100,7 +101,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_OneDrive_Run.ps1', 'Scripts_to_run/SelfX_Outlook_CleanAutoComplete.ps1',
     'Scripts_to_run/SelfX_Outlook_Reboot.ps1', 'Scripts_to_run/SelfX_Outlook_TeamsAddIn.ps1',
     'Scripts_to_run/SelfX_Poste_WSReset.ps1', 'Scripts_to_run/SelfX_Teams_Reboot.ps1',
-    'Scripts_to_run/SelfX_Teams_ResetCache.ps1', 'Scripts_to_run/SelfX_Updates_Install.ps1',
+    'Scripts_to_run/SelfX_Teams_ResetCache.ps1',
     'Scripts_to_run/SelfX_Word_Reboot.ps1', 'Search/SelfXSearch.dll', 'SelfX.exe', 'SelfXAudio.ps1', 'SelfXDefender.ps1',
     'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXPaths.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',
     'SelfXServiceClient.ps1', 'SelfXWinRT.ps1', 'SelfXWindows.ps1', 'SelfX_Tray.ps1', 'Self_X.ps1',

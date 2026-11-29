@@ -34,8 +34,9 @@
 		<Greeting_Day>Merhaba {0}.</Greeting_Day>
 		<Greeting_Evening>İyi akşamlar {0}.</Greeting_Evening>
 		<Greeting_Neutral>Hoş geldiniz.</Greeting_Neutral>
-		<Health_Updates_Started>Windows güncelleştirmeleri aranıyor, indiriliyor ve yükleniyor. Bu birkaç dakika sürebilir; çalışmaya devam edebilirsiniz.</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update tamamlandı. Cihaz durumu yeniden denetleniyor ve yeniden başlatma gerekip gerekmediğini gösteriyor.</Health_Updates_Done>
+		<Health_Updates_Button>Windows Update'i aç</Health_Updates_Button>
+		<Health_Updates_Opened>Windows Update, Ayarlar'da açıldı. Güncelleştirmeleri arar ve yükler. Çalışmaya devam edebilirsiniz.</Health_Updates_Opened>
+		<Health_Settings_Failed>Ayarlar açılamadı. Ayarlar &gt; Windows Update'i kendiniz açın.</Health_Settings_Failed>
 		<Health_Apps_Button>Yeniden dene</Health_Apps_Button>
 		<Health_Apps_Started>Yüklenemeyen uygulamaların yüklemesi yeniden başlatılıyor. Bu birkaç dakika sürebilir; Şirket Portalı’nda izleyebilirsiniz.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Bir uygulamayı yeniden dene</Health_Apps_Choose_Title>

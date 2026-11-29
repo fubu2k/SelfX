@@ -3,7 +3,7 @@
     Loads the WinRT libraries of SelfX (Windows Update orchestrator) only after their SHA256 was checked.
 
 .DESCRIPTION
-    Dot-sourced by HealthStatus.ps1, SelfX_Updates_Install.ps1 and UserName.ps1 (own short process of the window, -PrintFirstName). PowerShell 7 loads SelfXWinRT.dll and the Windows SDK
+    Dot-sourced by HealthStatus.ps1 and UserName.ps1 (own short process of the window, -PrintFirstName). PowerShell 7 loads SelfXWinRT.dll and the Windows SDK
     projection DLLs from the folder WinRT of the install folder. Install.ps1 checks them against the manifest of the package
     and the service checks the file list before it starts a SYSTEM script. This helper adds the check at the moment of
     loading (defense in depth):
@@ -23,7 +23,7 @@
 .NOTES
     Name    : SelfXWinRT.ps1
     Package : SelfX Service
-    Context : User (status checks) and System (service actions), dot-sourced, PowerShell 7
+    Context : User (first name of the window) and System (health collection), dot-sourced, PowerShell 7
     Version : 2.9.0
 
     History:
@@ -33,6 +33,7 @@
     2.9.0    2026-11-27  fubu2k               The hashes are read from SelfX.Code.json (the libraries are code), no longer from SelfX.Files.json.
     3.1.0    2026-11-28  fubu2k               Import-SelfXWinRTProjection: after the same check also loads the Windows SDK projection (WinRT.Runtime.dll,
                                               Microsoft.Windows.SDK.NET.dll), so a caller can use a WinRT type directly (UserName.ps1)
+    3.1.0    2026-11-29  fubu2k               SelfX_Updates_Install.ps1 removed; the callers are HealthStatus.ps1 and UserName.ps1
 #>
 
 # Open file handles of the checked DLLs; they stay open until the process ends (see above).

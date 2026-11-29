@@ -93,6 +93,9 @@
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: AssistPolicy.ps1, DiagnosticPayload.ps1, Assist_Config.xml, Ai_EntryMode and
                                               the history lines (ACTION-RESULT) are gone; Copilot Chat availability from Get-SelfXCopilotAvailability
                                               (CopilotPrompt.ps1), behaviour unchanged
+    3.1.0    2026-11-29  fubu2k               Device status, row Updates: the button opens the page "Check for updates" of the Settings app in the
+                                              context of the user (Remediation Settings, fixed list of Get-SelfXSettingsUri); SelfX no longer installs
+                                              updates through the service (SelfX_Updates_Install.ps1 removed). Such rows are never part of "Fix all"
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1700,11 +1703,36 @@ $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 #******************************************************************************
 $Global:SvcAction_Running = $False
 # Repairs that SelfX treats specially (Health_Config.xml): the restart needs its own warning and never runs in
-# "Fix all problems"; the update and app repairs report that they continue in the background.
+# "Fix all problems"; the app repair reports that it continues in the background.
 $Global:SelfX_RestartScript = 'SelfX_Device_Restart.ps1'
-$Global:SelfX_UpdatesScript = 'SelfX_Updates_Install.ps1'
 $Global:SelfX_AppsScript = 'SelfX_Apps_RetryInstall.ps1'
 $Global:SelfX_FreeSpaceScript = 'SelfX_Device_FreeSpace.ps1'
+
+# Repair that only opens a page of the Settings app (Health_Config.xml, Remediation Settings), for example "Check for updates".
+# Runs as the signed-in user, never through the service. Only a page of the fixed list of Get-SelfXSettingsUri is opened, also
+# when the status rows say otherwise; the address is built in the code (ms-settings:<page>), never taken from a file.
+Function Open-SelfXSettingsPage
+	{
+		param([string]$Page, [string]$ActionName)
+		$Uri = Get-SelfXSettingsUri $Page
+		If(-not $Uri)
+			{
+				Write-SelfXLog "Repair '$ActionName': the page of the Settings app is not on the fixed list; nothing is opened." 'Warning'
+				$msgbar.SetDangerAlert((Get-SelfXString 'Health_Settings_Failed'))
+				return
+			}
+		Try
+			{
+				Start-Process -FilePath $Uri -ErrorAction Stop
+				Write-SelfXLog "Repair '$ActionName': page '$Page' of the Settings app opened."
+				$msgbar.SetInformationAlert((Get-SelfXString 'Health_Updates_Opened'))
+			}
+		Catch
+			{
+				Write-SelfXLog "Repair '$ActionName': page '$Page' of the Settings app could not be opened: $($_.Exception.Message)" 'Warning'
+				$msgbar.SetDangerAlert((Get-SelfXString 'Health_Settings_Failed'))
+			}
+	}
 
 # Repairs with two parts (Health_Config.xml, Remediation UserScript): SelfX starts the part of the user itself (with the rights of
 # the user, never through the service) and, when it has ended, the SYSTEM part through the service. Only names that the health
@@ -1823,7 +1851,6 @@ $SvcAction_Timer.Add_Tick({
 				If($Global:FreeSpace_Pending) { $msgbar.SetSuccessAlert((Get-SelfXFreeSpaceResultText 'Health_FreeSpace_Done')) }
 				ElseIf($Global:SvcAction_PostAction -eq 'MailReport') { Show-SelfXReportMailResult -Report $Result.Report }
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_RestartScript)) { $msgbar.SetWarningAlert((Get-SelfXString 'Health_Restart_Started')) }
-				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_UpdatesScript) -and -not $Global:FixAll_Active) { $msgbar.SetSuccessAlert((Get-SelfXString 'Health_Updates_Done')) }
 				ElseIf($Global:SvcAction_AppId) { $msgbar.SetSuccessAlert((Get-SelfXString 'Health_Apps_One_Started' "$Global:SvcAction_AppName")) }
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_AppsScript) -and -not $Global:FixAll_Active) { $msgbar.SetSuccessAlert((Get-SelfXString 'Health_Apps_Started')) }
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_ScanScript)) { $msgbar.SetSuccessAlert((Get-SelfXString 'Defender_Scan_Clean_Text')) }
@@ -1864,8 +1891,6 @@ $SvcAction_Timer.Add_Tick({
 		$Global:SvcAction_RefreshHealth = $False
 		# Windows restarts in a few seconds: no further check.
 		If(($Result.Status -eq 'Success') -and $Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_RestartScript)) { return }
-		# Installed updates change several rows (updates, pending restart, compliance): check everything.
-		If($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_UpdatesScript)) { Start-SysInfoHealthCheck -Id '' -Name ''; return }
 		# Re-check only the remediated status; Start-SysInfoHealthCheck falls back to a full refresh.
 		Start-SysInfoHealthCheck -Id $Global:SvcAction_HealthId -Name $Global:SvcAction_HealthName
 	}
@@ -1930,9 +1955,7 @@ Function Start-SelfXSystemAction
 		$Global:SvcAction_Handle = $Global:SvcAction_PS.BeginInvoke()
 		$Form.Cursor = [System.Windows.Input.Cursors]::AppStarting
 		$msgbar.Clear()
-		# Installing updates takes minutes: say so, the Fix button shows "Running..." meanwhile.
-		If(($Script -eq $Global:SelfX_UpdatesScript) -and -not $Global:FixAll_Active) { $msgbar.SetInformationAlert((Get-SelfXString 'Health_Updates_Started')) }
-		Else { $msgbar.SetInformationAlert((Get-SelfXString 'Action_Running_Text' $ActionName)) }
+		$msgbar.SetInformationAlert((Get-SelfXString 'Action_Running_Text' $ActionName))
 		$SvcAction_Timer.Start()
 		Update-SelfXFixAllButton
 		# Start button of the action (or Fix button of the status card) shows that the action runs.
@@ -2156,6 +2179,9 @@ Function Update-SelfXStatusView
 			$Offered = Test-SelfXRemediationOffered -Mode "$($Global:SelfX_Environment.Mode)" -Script "$($_.Remediation)" -Classification $Global:SelfX_RemediationClassification
 			$Remediation = $(If($Offered) { "$($_.Remediation)" } Else { '' })
 			$UserRemediation = $(If($Offered) { "$($_.UserRemediation)" } Else { '' })
+			# Repair that only opens a page of the Settings app: only a page of the fixed list (Get-SelfXSettingsUri), same terminal server rule.
+			$Settings_Uri = Get-SelfXSettingsUri "$($_.SettingsPage)"
+			$SettingsPage = $(If($Settings_Uri -and (Test-SelfXRemediationOffered -Mode "$($Global:SelfX_Environment.Mode)" -Script $Settings_Uri -Classification $Global:SelfX_RemediationClassification)) { "$($_.SettingsPage)" } Else { '' })
 			$Glyph = $Global:SelfX_HealthGlyphs["$($_.HealthId)"]
 			If(-not $Glyph) { $Glyph = 0xE9D9 }
 			$Fix_Text = Get-SelfXString 'Health_Fix'
@@ -2163,6 +2189,7 @@ Function Update-SelfXStatusView
 			If("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_RestartScript)) { $Fix_Text = Get-SelfXString 'Health_Restart_Button'; $Fix_Glyph = 0xE777 }
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_AppsScript)) { $Fix_Text = Get-SelfXString 'Health_Apps_Button'; $Fix_Glyph = 0xE896 }
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_FreeSpaceScript)) { $Fix_Text = Get-SelfXString 'Health_FreeSpace_Button'; $Fix_Glyph = 0xE74D }
+			ElseIf($SettingsPage) { $Fix_Text = Get-SelfXString 'Health_Updates_Button'; $Fix_Glyph = 0xE713 }
 			# The repair of this card runs right now (Fix button with rotating icon and "Running ..."), also its part of the user.
 			$Fix_Running = [bool](($Global:SvcAction_Running -and "$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SvcAction_Script)) -or
 				($Global:FreeSpace_Active -and "$($_.Remediation)" -and ("$($_.Remediation)" -eq "$($Global:FreeSpace_Card.Remediation)")))
@@ -2184,7 +2211,7 @@ Function Update-SelfXStatusView
 				}
 			[pscustomobject]@{
 				Property = $_.Property; Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" }); Status = "$($_.Status)"
-				Remediation = $Remediation; UserRemediation = $UserRemediation; HasFix = [bool]$Remediation; HealthId = "$($_.HealthId)"; HealthName = "$($_.HealthName)"
+				Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage); HealthId = "$($_.HealthId)"; HealthName = "$($_.HealthName)"
 				# Card "Company apps": failed apps and apps with a stalled download, for the retry of one app.
 				Apps = @($(If("$($_.HealthId)" -eq 'Applications' -and $_.PSObject.Properties['Apps']) { @($_.Apps) }))
 				FixText = $Fix_Text; FixGlyph = [string][char]$Fix_Glyph; Running = $Fix_Running
@@ -2214,7 +2241,7 @@ Function Update-SelfXStatusView
 		$Seen = @{}
 		# A repair that is blocked at the moment (FixBlocked) and the repair of the Windows search (HealthId SearchIndex: it empties the
 		# search index and has its own confirmation) are not part of it either.
-		$Global:Health_FixAll_Cards = @($Cards | Where-Object { $_.HasFix -and $_.Status -in @('Error', 'Pending') -and $_.Remediation -ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne 'SearchIndex' } | Where-Object {
+		$Global:Health_FixAll_Cards = @($Cards | Where-Object { $_.HasFix -and -not $_.SettingsPage -and $_.Status -in @('Error', 'Pending') -and $_.Remediation -ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne 'SearchIndex' } | Where-Object {
 			$Key = "$($_.Remediation)".ToLowerInvariant()
 			If($Seen.ContainsKey($Key)) { $False } Else { $Seen[$Key] = $True; $True }
 		})
@@ -2249,6 +2276,12 @@ $StatusCards.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 	$event.Handled = $True
 	$Card = $Button.DataContext
 	If(-not $Card) { return }
+	If(("$($Button.Tag)" -eq 'Fix') -and $Card.SettingsPage)
+		{
+			# Only opens a page of the Settings app as the signed-in user; nothing runs through the service.
+			Open-SelfXSettingsPage -Page "$($Card.SettingsPage)" -ActionName "$($Card.Property)"
+			return
+		}
 	If($Global:SvcAction_Running -or $Global:FreeSpace_Active -or (Test-SelfXCheckRunning))
 		{
 			$msgbar.SetWarningAlert($Service_Busy_Text)

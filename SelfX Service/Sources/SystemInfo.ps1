@@ -42,6 +42,7 @@
                                               not shown is not read. Status request answered UNAVAILABLE TerminalServer: no status rows
     3.1.0    2026-11-28  fubu2k               Row "Company apps": a known error code of an app gets a short explanation with a tip in the language of the
                                               user (texts AppError_<code>, Add-SelfXAppErrorText); unknown codes stay as they are
+    3.1.0    2026-11-29  fubu2k               Health rows carry SettingsPage (repair that only opens a page of the Settings app)
     3.1.0    2026-11-28  fubu2k               Row "Company apps": a download stalled for a long time gets a short note (AppStalled_Note); the apps for the
                                               retry of one app (Apps: ID, name, problem) are passed on to the window
     3.1.0    2026-11-29  fubu2k               Row SearchIndex (Windows search): text in the language of the user from Reason (Health_SearchIndex_*);
@@ -298,6 +299,8 @@ function ConvertTo-SelfXHealthInfo {
         $item | Add-Member -NotePropertyName Remediation -NotePropertyValue "$($result.Remediation)"
         # Optional first part of the repair in the context of the user (Health_Config.xml UserScript).
         $item | Add-Member -NotePropertyName UserRemediation -NotePropertyValue "$($result.UserRemediation)"
+        # Repair that only opens a page of the Settings app in the window of the user (Health_Config.xml Settings).
+        $item | Add-Member -NotePropertyName SettingsPage -NotePropertyValue "$($result.SettingsPage)"
         # The repair is assigned but not possible at the moment (HealthStatus.ps1, field FixBlocked; checked by ConvertFrom-SelfXHealthJson).
         $item | Add-Member -NotePropertyName FixBlocked -NotePropertyValue "$($result.FixBlocked)"
         $item | Add-Member -NotePropertyName FixBlockedUntil -NotePropertyValue "$($result.FixBlockedUntil)"
@@ -332,6 +335,7 @@ function Get-SelfXHealthCheckInfo {
         $item = New-SelfXInfoItem (Get-SelfXInfoText 'Category_Health') $property (Get-SelfXInfoText 'Health_Unavailable' $_.Exception.Message) 'Unknown'
         $item | Add-Member -NotePropertyName Remediation -NotePropertyValue ''
         $item | Add-Member -NotePropertyName UserRemediation -NotePropertyValue ''
+        $item | Add-Member -NotePropertyName SettingsPage -NotePropertyValue ''
         $item | Add-Member -NotePropertyName FixBlocked -NotePropertyValue ''
         $item | Add-Member -NotePropertyName FixBlockedUntil -NotePropertyValue ''
         $item | Add-Member -NotePropertyName HealthId -NotePropertyValue $Id

@@ -28,6 +28,8 @@
                                               kinds of connection (ConvertTo-SelfXHealthAccess, Test-SelfXElevatedAdministrator, Get-SelfXViewScope)
     3.1.0    2026-11-28  fubu2k               The mode comes from the product type of Windows (Get-SelfXWindowsProductType); Environment_Mode of
                                               Tool_Config.xml is no longer read
+    3.1.0    2026-11-29  fubu2k               Repairs that only open a fixed page of the Settings app (Remediation Settings in Health_Config.xml):
+                                              fixed list of pages (Get-SelfXSettingsUri), classified under the key ms-settings:<page>
 #>
 
 function ConvertTo-SelfXEnvironmentMode {
@@ -103,8 +105,20 @@ function Get-SelfXViewScope {
 	}
 }
 
+# Pages of the Settings app that a repair may open (Remediation Settings in Health_Config.xml). Fixed list in the code: the
+# configuration only chooses one of them, it can never name another address, protocol or program.
+$script:SelfXSettingsPages = @('windowsupdate-action')
+
+function Get-SelfXSettingsUri {
+	# Page of the fixed list -> 'ms-settings:<page>'; any other value (also another case, spaces or a full address) -> ''.
+	param([AllowNull()][AllowEmptyString()][string]$Page)
+	if ("$Page" -cin $script:SelfXSettingsPages) { return "ms-settings:$Page" }
+	return ''
+}
+
 function Get-SelfXRemediationClassification {
 	# Script name (lower case) -> $true when every remediation of Health_Config.xml with this Script is classified Show.
+	# A repair that opens a page of the Settings app (attribute Settings) has the key ms-settings:<page>.
 	# An unreadable file gives an empty table: with TerminalServer no repair is then offered.
 	param([Parameter(Mandatory = $true)][string]$HealthConfigPath)
 	$table = @{}
@@ -112,6 +126,7 @@ function Get-SelfXRemediationClassification {
 	catch { return $table }
 	foreach ($remediation in @($document.SelectNodes('/HealthConfig/Remediations/Remediation'))) {
 		$key = "$($remediation.GetAttribute('Script'))".Trim().ToLowerInvariant()
+		if (-not $key) { $key = (Get-SelfXSettingsUri $remediation.GetAttribute('Settings')).ToLowerInvariant() }
 		if (-not $key) { continue }
 		$shown = Test-SelfXShownInEnvironment 'TerminalServer' $remediation.GetAttribute('TerminalServer')
 		if ($table.ContainsKey($key)) { $table[$key] = $table[$key] -and $shown } else { $table[$key] = $shown }

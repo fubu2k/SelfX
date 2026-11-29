@@ -34,8 +34,9 @@
 		<Greeting_Day>مرحبًا، {0}.</Greeting_Day>
 		<Greeting_Evening>مساء الخير، {0}.</Greeting_Evening>
 		<Greeting_Neutral>أهلًا بك.</Greeting_Neutral>
-		<Health_Updates_Started>يتم البحث عن تحديثات Windows وتنزيلها وتثبيتها. قد يستغرق ذلك عدة دقائق؛ يمكنك متابعة العمل.</Health_Updates_Started>
-		<Health_Updates_Done>انتهى Windows Update. يتم فحص حالة الجهاز مرة أخرى لتوضيح ما إذا كانت إعادة التشغيل مطلوبة.</Health_Updates_Done>
+		<Health_Updates_Button>فتح Windows Update</Health_Updates_Button>
+		<Health_Updates_Opened>تم فتح Windows Update في الإعدادات. يبحث عن التحديثات ويثبّتها. يمكنك متابعة العمل.</Health_Updates_Opened>
+		<Health_Settings_Failed>تعذّر فتح الإعدادات. افتح الإعدادات &gt; Windows Update بنفسك.</Health_Settings_Failed>
 		<Health_Apps_Button>إعادة المحاولة</Health_Apps_Button>
 		<Health_Apps_Started>تبدأ من جديد عملية تثبيت التطبيقات التي فشل تثبيتها. قد يستغرق ذلك بضع دقائق؛ يمكنك متابعته في مدخل الشركة.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>إعادة محاولة تطبيق واحد</Health_Apps_Choose_Title>

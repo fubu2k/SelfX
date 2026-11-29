@@ -47,6 +47,8 @@
                                               what a terminal server offers is decided by Test-SelfXShownInEnvironment (the rule of the window)
     3.1.0    2026-11-28  fubu2k               OtherSessions the same on every remediation and System action of a script (the service applies the
                                               strictest entry)
+    3.1.0    2026-11-29  fubu2k               Remediation Settings (opens a page of the Settings app): page of the fixed list, never with Script,
+                                              UserScript, TimeoutSeconds or OtherSessions; the row Updates uses it and no script installs updates
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
@@ -165,7 +167,7 @@ foreach ($remediation in @($health.SelectNodes('//Remediation[@OtherSessions]'))
 # The service applies Block when any entry of a script says Block (every remediation and every System action of the script): the
 # entries must agree, otherwise the window would offer what the service refuses.
 $remediationSessions = @{}
-foreach ($remediation in @($health.SelectNodes('//Remediation'))) {
+foreach ($remediation in @($health.SelectNodes('//Remediation[not(@Settings)]'))) {
 	$scriptKey = "$($remediation.GetAttribute('Script'))".Trim().ToLowerInvariant()
 	if (-not $remediationSessions.ContainsKey($scriptKey)) {
 		$remediationSessions[$scriptKey] = New-Object System.Collections.Generic.List[string]
@@ -313,6 +315,15 @@ foreach ($name in $disruptiveExamples.Keys) {
 # --- Remediations of Health_Config.xml -------------------------------------------------------------
 $remediationScripts = New-Object System.Collections.Generic.List[string]
 foreach ($remediation in @($health.SelectNodes('//Remediation'))) {
+	if ($remediation.HasAttribute('Settings')) {
+		# Opens a page of the Settings app as the user: only a page of the fixed list, nothing for the service.
+		$page = $remediation.GetAttribute('Settings')
+		Assert-True ([bool](Get-SelfXSettingsUri $page)) "Remediation $($remediation.GetAttribute('Id')) Settings is a page of the fixed list (found '$page')"
+		foreach ($attribute in 'Script', 'UserScript', 'TimeoutSeconds', 'OtherSessions') {
+			Assert-True (-not $remediation.HasAttribute($attribute)) "Remediation $($remediation.GetAttribute('Id')) with Settings has no $attribute"
+		}
+		continue
+	}
 	$scriptName = $remediation.GetAttribute('Script')
 	Assert-True (Test-PlainScriptName $scriptName) "Remediation $($remediation.GetAttribute('Id')) uses a plain script file name (found '$scriptName')"
 	Assert-True (Test-Path -LiteralPath (Join-Path $scripts $scriptName) -PathType Leaf) "Remediation script exists: $scriptName"
@@ -323,6 +334,14 @@ foreach ($remediation in @($health.SelectNodes('//Remediation'))) {
 		Assert-True $valid "Remediation $scriptName TimeoutSeconds is a number from 1 to 7200 (found '$($remediation.GetAttribute('TimeoutSeconds'))')"
 	}
 	$remediationScripts.Add($scriptName)
+}
+# Row Updates: SelfX opens "Check for updates" of the Settings app; no script installs updates as SYSTEM.
+$updatesRemediation = @($health.SelectNodes("//Remediation[@Id='Updates']"))
+Assert-True ($updatesRemediation.Count -eq 1 -and $updatesRemediation[0].GetAttribute('Settings') -ceq 'windowsupdate-action') 'Remediation Updates opens the page windowsupdate-action of the Settings app'
+Assert-True (-not (Test-Path -LiteralPath (Join-Path $scripts 'SelfX_Updates_Install.ps1'))) 'No script SelfX_Updates_Install.ps1 is delivered'
+Assert-True ((Get-SelfXSettingsUri 'windowsupdate-action') -ceq 'ms-settings:windowsupdate-action') 'Settings page windowsupdate-action gives ms-settings:windowsupdate-action'
+foreach ($badPage in @('', 'WindowsUpdate-Action', ' windowsupdate-action', 'windowsupdate-action ', 'ms-settings:windowsupdate-action', 'windowsupdate', 'https://example.com', 'windowsupdate-action;calc', '..\x')) {
+	Assert-True ((Get-SelfXSettingsUri $badPage) -ceq '') "Settings page '$badPage' is not on the fixed list"
 }
 
 # --- Scripts that can run as SYSTEM ----------------------------------------------------------------

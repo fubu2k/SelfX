@@ -34,8 +34,9 @@
 		<Greeting_Day>Bonjour, {0}.</Greeting_Day>
 		<Greeting_Evening>Bonsoir, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Bienvenue.</Greeting_Neutral>
-		<Health_Updates_Started>Les mises à jour Windows sont recherchées, téléchargées et installées. Cela peut prendre plusieurs minutes ; vous pouvez continuer à travailler.</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update a terminé. L’état de l’appareil est vérifié à nouveau et indique si un redémarrage est nécessaire.</Health_Updates_Done>
+		<Health_Updates_Button>Ouvrir Windows Update</Health_Updates_Button>
+		<Health_Updates_Opened>Windows Update est ouvert dans Paramètres. Il recherche les mises à jour et les installe. Vous pouvez continuer à travailler.</Health_Updates_Opened>
+		<Health_Settings_Failed>Impossible d'ouvrir Paramètres. Ouvrez vous-même Paramètres &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Réessayer</Health_Apps_Button>
 		<Health_Apps_Started>L’installation des applications en échec redémarre. Cela peut prendre quelques minutes ; vous pouvez la suivre dans le Portail d’entreprise.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Réessayer une application</Health_Apps_Choose_Title>

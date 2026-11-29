@@ -34,8 +34,9 @@
 		<Greeting_Day>Habari za mchana, {0}.</Greeting_Day>
 		<Greeting_Evening>Habari za jioni, {0}.</Greeting_Evening>
 		<Greeting_Neutral>Karibu.</Greeting_Neutral>
-		<Health_Updates_Started>Masasisho ya Windows yanatafutwa, kupakuliwa na kusakinishwa. Hii inaweza kuchukua dakika kadhaa; unaweza kuendelea kufanya kazi.</Health_Updates_Started>
-		<Health_Updates_Done>Windows Update imemaliza. Hali ya kifaa inakaguliwa tena na inaonyesha kama kuanzisha upya kunahitajika.</Health_Updates_Done>
+		<Health_Updates_Button>Fungua Windows Update</Health_Updates_Button>
+		<Health_Updates_Opened>Windows Update imefunguliwa katika Mipangilio. Inatafuta masasisho na kuyasakinisha. Unaweza kuendelea kufanya kazi.</Health_Updates_Opened>
+		<Health_Settings_Failed>Mipangilio haikuweza kufunguliwa. Fungua mwenyewe Mipangilio &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Jaribu tena</Health_Apps_Button>
 		<Health_Apps_Started>Usakinishaji wa programu zilizoshindwa unaanza tena. Hii inaweza kuchukua dakika chache; unaweza kuufuatilia katika Lango la Kampuni.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Jaribu tena programu moja</Health_Apps_Choose_Title>
