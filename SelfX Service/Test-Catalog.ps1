@@ -51,6 +51,8 @@
                                               UserScript, TimeoutSeconds or OtherSessions; the row Updates uses it and no script installs updates
     3.1.0    2026-11-29  fubu2k               Repair SearchIndex: one remediation SelfX_Search_ResetIndex.ps1 (SYSTEM, no parameter, Hide, Block,
                                               NotOK, 240 s, no Settings), not in the catalogue, code file of the package, not offered on a server
+    3.1.0    2026-11-29  fubu2k               Plain-language texts and search words: every action names a text group (<Plain>), every repair button has Fix_<Id>;
+                                              en.xml and de.xml have all groups and 6 to 40 valid search words per entry (Get-SelfXPlainKeywordProblem, negative examples)
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
@@ -111,6 +113,7 @@ Assert-True (Test-Path -LiteralPath $toolConfigPath) "Tool_Config.xml exists ($t
 $toolConfig = [xml][IO.File]::ReadAllText($toolConfigPath)
 . (Join-Path $SourcesFolder 'SupportLinks.ps1')   # pure functions: Resolve-SelfXCatalogLink
 $health = [xml][IO.File]::ReadAllText($healthPath)
+. (Join-Path $SourcesFolder 'Localization.ps1')   # Get-SelfXPlainKeywordProblem: the same validator that SelfX uses
 
 # --- Catalogue ------------------------------------------------------------------------------------
 $contexts = @{}       # script name (lower case) -> list of contexts
@@ -399,6 +402,77 @@ $searchInfo = Get-ScriptInfo 'SelfX_Search_ResetIndex.ps1'
 Assert-True ($searchInfo.HeaderContext -ceq 'System' -and $searchInfo.MandatoryParameters.Count -eq 0) 'SearchIndex: the script declares Context System and has no mandatory parameter'
 $packageCommon = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1'))
 Assert-True ($packageCommon.Contains("'Scripts_to_run/SelfX_Search_ResetIndex.ps1'")) 'SearchIndex: the script is a code file of the package (SelfX.Code.json)'
+
+# --- Plain-language texts and search words (26b) -----------------------------------------------------------------------------------
+# Every action names a text group (<Plain>) and every repair button of Health_Config.xml has the group and the search words Fix_<Id>.
+# en.xml and de.xml must hold all of them. The texts are only displayed; the search words only fill the search (nothing is started).
+$languageDocuments = @{}
+foreach ($culture in 'en', 'de') {
+	$languagePath = Join-Path (Join-Path $SourcesFolder 'Languages') "$culture.xml"
+	Assert-True (Test-Path -LiteralPath $languagePath) "Language file $culture.xml exists"
+	if (Test-Path -LiteralPath $languagePath) { $languageDocuments[$culture] = [xml][IO.File]::ReadAllText($languagePath) }
+}
+$groupBySript = @{}
+$expectedGroups = New-Object System.Collections.Generic.List[string]
+$expectedSearchIds = New-Object System.Collections.Generic.List[string]
+foreach ($action in @($catalog.SelectNodes('//Action'))) {
+	$id = $action.GetAttribute('Id')
+	$plainNodes = @($action.SelectNodes('Plain'))
+	Assert-True ($plainNodes.Count -eq 1) "Action $id has exactly one Plain element (found $($plainNodes.Count))"
+	if ($plainNodes.Count -ne 1) { continue }
+	$group = "$($plainNodes[0].InnerText)".Trim()
+	Assert-True ($group -cmatch '^[A-Za-z0-9_]{1,60}$') "Action ${id}: Plain is a text group Id (found '$group')"
+	Assert-True (-not $group.StartsWith('Fix_')) "Action ${id}: Plain is not a repair group (Fix_...)"
+	$scriptKey = "$($action.Script)$($action.Link)".Trim().ToLowerInvariant()
+	if (-not $groupBySript.ContainsKey($scriptKey)) { $groupBySript[$scriptKey] = $group }
+	Assert-True ($groupBySript[$scriptKey] -ceq $group) "Action ${id}: every entry of $scriptKey uses the same text group (found '$group', expected '$($groupBySript[$scriptKey])')"
+	$expectedGroups.Add($group)
+	$expectedSearchIds.Add($id)
+}
+foreach ($remediation in @($health.SelectNodes('//Remediation'))) {
+	$fixId = "Fix_$($remediation.GetAttribute('Id'))"
+	$expectedGroups.Add($fixId)
+	$expectedSearchIds.Add($fixId)
+}
+foreach ($culture in $languageDocuments.Keys) {
+	$languageDocument = $languageDocuments[$culture]
+	foreach ($group in @($expectedGroups | Sort-Object -Unique)) {
+		$node = $languageDocument.SelectSingleNode("/SelfX_Language/Catalog/Plain/Group[@Id='$group']")
+		Assert-True ($null -ne $node) "$culture.xml has the plain-language text group $group"
+		if ($null -eq $node) { continue }
+		foreach ($field in 'What', 'Why', 'Keeps', 'Duration', 'Running', 'Success', 'Failure') {
+			Assert-True (-not [string]::IsNullOrWhiteSpace("$($node.SelectSingleNode($field).InnerText)")) "$culture.xml group ${group}: $field has a text"
+		}
+		$loses = $node.SelectSingleNode('Loses')
+		Assert-True ($null -ne $loses -and (($loses.GetAttribute('Nothing') -ceq 'true' -and [string]::IsNullOrWhiteSpace($loses.InnerText)) -or ($loses.GetAttribute('Nothing') -ne 'true' -and -not [string]::IsNullOrWhiteSpace($loses.InnerText)))) "$culture.xml group ${group}: Loses has a text, or is empty with Nothing=true"
+	}
+	foreach ($searchId in @($expectedSearchIds | Sort-Object -Unique)) {
+		$words = @($languageDocument.SelectNodes("/SelfX_Language/Catalog/Search/Entry[@Id='$searchId']/Keyword") | ForEach-Object { $_.InnerText })
+		Assert-True ($words.Count -ge 6 -and $words.Count -le 40) "$culture.xml search words of ${searchId}: 6 to 40 (found $($words.Count))"
+		Assert-True (@($words | ForEach-Object { $_.ToLowerInvariant() } | Sort-Object -Unique).Count -eq $words.Count) "$culture.xml search words of ${searchId} have no duplicates"
+		foreach ($word in $words) {
+			$problem = Get-SelfXPlainKeywordProblem -Text $word
+			Assert-True ($null -eq $problem) "$culture.xml search word of ${searchId} is valid ('$word': $problem)"
+		}
+	}
+	foreach ($entry in @($languageDocument.SelectNodes('/SelfX_Language/Catalog/Search/Entry'))) {
+		Assert-True ($expectedSearchIds -ccontains $entry.GetAttribute('Id')) "$culture.xml search entry $($entry.GetAttribute('Id')) belongs to an action or repair button"
+	}
+	foreach ($key in 'Plain_What_Label', 'Plain_Why_Label', 'Plain_Keeps_Label', 'Plain_Loses_Label', 'Plain_Loses_Nothing', 'Plain_Duration_Label', 'Plain_Phase_Preparing', 'Plain_Phase_Running', 'Plain_Phase_Waiting', 'Plain_Phase_Checking', 'Plain_NoCancel', 'Plain_Result_Success_Title', 'Plain_Result_Failure_Title') {
+		Assert-True (-not [string]::IsNullOrWhiteSpace("$($languageDocument.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)")) "$culture.xml has the text $key"
+	}
+}
+# Negative examples of the search word validator (the loader and the language file test use the same function)
+$badWords = @(
+	@('', 'empty'), @('a', 'too short'), @(('x' * 61), 'too long'), @(' Teams', 'leading space'), @("Teams`tstartet", 'control character'),
+	@("Teams`nstartet", 'line feed'), @('Teams <b>', 'markup'), @("Tea$([char]0x200B)ms", 'format character'), @("Tea$([char]0xE000)ms", 'private use')
+)
+foreach ($pair in $badWords) {
+	Assert-True ($null -ne (Get-SelfXPlainKeywordProblem -Text $pair[0])) "Search word validator refuses: $($pair[1])"
+}
+foreach ($goodWord in 'Teams startet nicht', 'kein Ton', 'Q&A', ('x' * 60), "$([char]0x0645)$([char]0x06CC)$([char]0x200C)$([char]0x062E)") {
+	Assert-True ($null -eq (Get-SelfXPlainKeywordProblem -Text $goodWord)) "Search word validator accepts: $goodWord"
+}
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

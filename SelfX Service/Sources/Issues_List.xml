@@ -39,6 +39,12 @@
 	  Post_Action    Optional. MailReport = after a successful System action the GUI attaches the newest report of the user
 	                 (ProgramData\SelfX\Reports\<user SID>) to a new e-mail to Support_Mail (Outlook, otherwise mail app + Explorer).
 	                 The first System action with MailReport is also offered as "Send logs to support" in System information.
+	  Plain          Required. Id of the text group in the language file (Catalog/Plain/Group): short plain-language texts for the
+	                 dialog and the result (what happens, why it helps, what stays, what can be lost, how long, progress, success, failure).
+	                 One group per script, so every entry of a script has the same texts. Texts and search words are not in this file:
+	                 they are in the language file (en.xml and de.xml are complete, other languages fall back to English).
+	                 Search words (Catalog/Search/Entry[@Id=<action Id>]/Keyword, 6-40 per language) only fill the search, they never start
+	                 anything. A keyword is plain text, 2-60 characters, no control or format characters, no markup, no duplicates.
 	  Category       Category Id (Teams, Office, OneDrive, Outlook, Device, Intune, Browser, Account). The display name comes from the language file.
 	  Alerte_MSG     Confirmation text shown before the script runs. Ref="<Message Id>" uses a shared text from <Messages>.
 
@@ -52,9 +58,11 @@
 	  2.4.14   2026-11-28  fubu2k               New optional field Disruptive (True) on the actions that close Teams or Office programs or restart the network adapters
 	  2.4.15   2026-11-28  fubu2k               D_Device_GpUpdate: the confirmation says that on a terminal server only the user settings are updated
 	  2.4.16   2026-11-29  fubu2k               Q_OneDrive_Restart: the explanation points to the row Windows search of the device status
+	  2.4.17   2026-11-29  fubu2k               New required field Plain (text group of the language file) on every action; wording of Q_Teams, Q_Device_Slow and
+	                                            Msg_Intune_Restart matches the script (Teams always starts again; recycle bin cannot be restored; running installations)
 -->
 <Actions>
-	<XML_Version>2.4.16</XML_Version>
+	<XML_Version>2.4.17</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -85,7 +93,7 @@ If the issue persists afterwards, please contact your support.
 Do you want to continue?</Message>
 		<Message Id="Msg_OneDrive_Teams_Sync">Folders are synchronized in OneDrive, but files shared in Teams are not synchronized.</Message>
 		<Message Id="Msg_Intune_Sync_Explanation">You want to force a synchronization between your device and Intune, for example to speed up the deployment of policies or applications. This action runs with administrator rights through the local SelfX service.</Message>
-		<Message Id="Msg_Intune_Restart">The Intune Management Extension service will be restarted in the background. Try again in a few minutes.
+		<Message Id="Msg_Intune_Restart">The Intune Management Extension service will be restarted in the background. If an app installation or script from Intune is running, it can be interrupted. New apps and settings arrive after a few minutes.
 
 Do you want to continue?</Message>
 		<Message Id="Msg_Chkdsk_Explanation">You have issues with OneDrive and get the error "0x80071129: The tag present in the reparse point buffer is invalid". This action runs with administrator rights through the local SelfX service.</Message>
@@ -93,7 +101,7 @@ Do you want to continue?</Message>
 
 Do you want to continue?</Message>
 		<Message Id="Msg_SendLogs_Explanation">The support needs the logs of your device to analyze an issue, for example a failed app installation, a failed setup or an error message. This action collects all relevant logs and system information with administrator rights through the local SelfX service and opens a new e-mail to the support with the report attached. Nothing is sent automatically.</Message>
-		<Message Id="Msg_SendLogs">SelfX now collects the logs of your device. This can take several minutes. Nothing on your device is changed.
+		<Message Id="Msg_SendLogs">SelfX now collects the logs of your device. This can take several minutes. Apart from the new report, nothing on your device is changed.
 
 The report contains the name of your device and your user name. When it is ready, a new e-mail with the report attached opens. Describe your issue and send the e-mail to the support.
 
@@ -110,9 +118,10 @@ Do you want to continue?</Message>
 			<TerminalServer>Show</TerminalServer>
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
-			<Alerte_MSG>Teams will close and its local cache folders will be cleared. Save any open work before continuing. Teams will reopen if it was running.
+			<Alerte_MSG>Teams will close and its local cache folders will be cleared. Save any open work before continuing. Teams starts again afterwards.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="Q_Word">
@@ -127,6 +136,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>Word will close and start again. Documents are not reopened automatically. Unsaved work is lost.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Word_Reboot</Plain>
 		</Action>
 
 		<Action Id="Q_Excel">
@@ -141,6 +151,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>Excel will close and start again. Workbooks are not reopened automatically. Unsaved work is lost.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Excel_Reboot</Plain>
 		</Action>
 
 		<Action Id="Q_Outlook">
@@ -155,6 +166,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>Outlook will close and start again. Mails you are writing that are not saved as a draft are lost. After the start Outlook may need some time to check its data. Your profile and mailbox are not changed. The new Outlook is not affected.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Outlook_Reboot</Plain>
 		</Action>
 
 		<Action Id="Q_Store">
@@ -168,6 +180,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>The Microsoft Store cache will be reset and the Store will open.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Store_Reset</Plain>
 		</Action>
 
 		<Action Id="Q_OneDrive_Restart">
@@ -183,6 +196,7 @@ Do you want to continue?</Alerte_MSG>
 If the issue persists, use method 2.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>OneDrive_Restart</Plain>
 		</Action>
 
 		<Action Id="Q_OneDrive_Reset">
@@ -194,6 +208,7 @@ Do you want to continue?</Alerte_MSG>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
+			<Plain>OneDrive_Reset</Plain>
 		</Action>
 
 		<Action Id="Q_Outlook_TeamsAddIn">
@@ -210,6 +225,7 @@ Do you want to continue?</Alerte_MSG>
 If the issue persists, please contact your support.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Outlook_TeamsAddIn</Plain>
 		</Action>
 
 		<Action Id="Q_Device_Connection">
@@ -223,6 +239,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>The DNS cache of your device will be cleared in the background. Try again after clicking OK.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Device_ClearCache</Plain>
 		</Action>
 
 		<Action Id="Q_Device_Slow">
@@ -233,9 +250,10 @@ Do you want to continue?</Alerte_MSG>
 			<Context>User</Context>
 			<TerminalServer>Show</TerminalServer>
 			<Category>Device</Category>
-			<Alerte_MSG>Temporary files and the content of the recycle bin will be deleted.
+			<Alerte_MSG>Temporary files and the content of the recycle bin will be deleted. Files in the recycle bin cannot be restored. No program is closed.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Device_Slow</Plain>
 		</Action>
 
 		<Action Id="Q_Device_SyncTime">
@@ -251,6 +269,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>The clock of your device will be synchronized with the time source of your organization. The time zone is not changed. Try again after clicking OK.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Device_SyncTime</Plain>
 		</Action>
 
 		<Action Id="Q_Intune_Restart">
@@ -264,6 +283,7 @@ Do you want to continue?</Alerte_MSG>
 			<TimeoutSeconds>300</TimeoutSeconds>
 			<Category>Intune</Category>
 			<Alerte_MSG Ref="Msg_Intune_Restart"/>
+			<Plain>Intune_Restart</Plain>
 		</Action>
 
 		<Action Id="Q_Network_Restart">
@@ -280,6 +300,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>All network adapters will be restarted. Network access will be interrupted for a short time.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Network_Restart</Plain>
 		</Action>
 
 		<Action Id="Q_OneDrive_Chkdsk">
@@ -293,6 +314,7 @@ Do you want to continue?</Alerte_MSG>
 			<TimeoutSeconds>600</TimeoutSeconds>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_Chkdsk"/>
+			<Plain>OneDrive_Chkdsk</Plain>
 		</Action>
 
 		<Action Id="Q_Device_SendLogs">
@@ -306,6 +328,7 @@ Do you want to continue?</Alerte_MSG>
 			<Post_Action>MailReport</Post_Action>
 			<Category>Device</Category>
 			<Alerte_MSG Ref="Msg_SendLogs"/>
+			<Plain>Device_SendLogs</Plain>
 		</Action>
 	</Quick_Solution>
 
@@ -321,6 +344,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>Google Chrome will close immediately; unsaved input on websites is lost. In the default profile the cache, cookies, history, visited links, top sites and saved form data (autofill) are deleted. You will be signed out of many websites. Bookmarks and saved passwords are kept. Other Chrome profiles are not affected.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Chrome_Cache</Plain>
 		</Action>
 
 		<Action Id="D_Edge_Cache">
@@ -334,6 +358,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>Microsoft Edge will close immediately; unsaved input on websites is lost. Then the cache of the default profile is cleared. Cookies, history, saved passwords, bookmarks and other profiles are not affected, so you stay signed in to websites.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Edge_Cache</Plain>
 		</Action>
 
 		<Action Id="D_Firefox_Cache">
@@ -347,6 +372,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>Firefox will close immediately; unsaved input on websites is lost. In all profiles the cache, cookies and stored website data are deleted. You will be signed out of many websites. Bookmarks and saved passwords are kept.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Firefox_Cache</Plain>
 		</Action>
 
 		<Action Id="D_Outlook_TeamsAddIn">
@@ -361,6 +387,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>Outlook will close and then open again automatically. Unsaved work may be lost.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Outlook_TeamsAddIn</Plain>
 		</Action>
 
 		<Action Id="D_Outlook_AutoComplete">
@@ -374,6 +401,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>The list of suggested e-mail addresses (auto-complete list) of Outlook will be cleared. Outlook will close and start again. Mails you are writing that are not saved as a draft may be lost. Outlook builds the list again while you send new mails. Your mailbox, contacts and profile are not changed. The new Outlook is not affected.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Outlook_AutoComplete</Plain>
 		</Action>
 
 		<Action Id="D_Excel_NewInstance">
@@ -389,6 +417,7 @@ Do you want to continue?</Alerte_MSG>
 Open the second workbook in the new window (File &gt; Open) and move the window to your other screen. Files that you open by double-click may still open in the first window.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Excel_NewInstance</Plain>
 		</Action>
 
 		<Action Id="D_Device_BringWindowsBack">
@@ -404,6 +433,7 @@ Do you want to continue?</Alerte_MSG>
 If nothing changes: press the Windows key + P and choose "PC screen only". Then click the program in the taskbar.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Device_BringWindowsBack</Plain>
 		</Action>
 
 		<Action Id="D_Citrix_RestartWorkspace">
@@ -419,6 +449,7 @@ Do you want to continue?</Alerte_MSG>
 Sign in again afterwards if the app asks you to.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Citrix_Restart</Plain>
 		</Action>
 
 		<Action Id="D_Office_ResetLicence">
@@ -434,6 +465,7 @@ Do you want to continue?</Alerte_MSG>
 The next time you start an Office app, you are asked to sign in with your work account. Office then gets a new license.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Office_ResetLicence</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_Start">
@@ -447,6 +479,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>Your OneDrive client will be started.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>OneDrive_Start</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_Restart">
@@ -458,6 +491,7 @@ Do you want to continue?</Alerte_MSG>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart"/>
+			<Plain>OneDrive_Restart</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_Sync_Step1">
@@ -473,6 +507,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
+			<Plain>OneDrive_Restart</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_Error_8004def4">
@@ -484,6 +519,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
+			<Plain>OneDrive_Reset</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_Memory">
@@ -495,6 +531,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
+			<Plain>OneDrive_Reset</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_RedCross">
@@ -506,6 +543,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
+			<Plain>OneDrive_Restart</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_ClosesItself">
@@ -517,6 +555,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
+			<Plain>OneDrive_Restart</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_WhiteCross">
@@ -528,6 +567,7 @@ If the issue persists, run the action "Reset the OneDrive client".</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
+			<Plain>OneDrive_Restart</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_PasswordChange">
@@ -541,6 +581,7 @@ This step restarts the OneDrive client.</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
+			<Plain>OneDrive_Restart</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_CannotOpen">
@@ -552,6 +593,7 @@ This step restarts the OneDrive client.</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Restart_Step1"/>
+			<Plain>OneDrive_Restart</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_TeamsSync">
@@ -563,6 +605,7 @@ This step restarts the OneDrive client.</Explanation>
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
+			<Plain>OneDrive_Reset</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_Reset">
@@ -576,6 +619,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<TerminalServer>Show</TerminalServer>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
+			<Plain>OneDrive_Reset</Plain>
 		</Action>
 
 		<Action Id="D_Teams_Connection">
@@ -588,6 +632,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_ProfilePicture">
@@ -600,6 +645,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_OneDriveSync">
@@ -611,6 +657,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<TerminalServer>Show</TerminalServer>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_OneDrive_Reset"/>
+			<Plain>OneDrive_Reset</Plain>
 		</Action>
 
 		<Action Id="D_Teams_Loading">
@@ -623,6 +670,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_Sync">
@@ -635,6 +683,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_DoesNotOpen">
@@ -647,6 +696,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_AudioFreeze">
@@ -659,6 +709,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_Camera">
@@ -671,6 +722,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart_Short"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_SendFailed">
@@ -683,6 +735,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_MeetingDisplay">
@@ -695,6 +748,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_NoConnect">
@@ -707,6 +761,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_StatusOffline">
@@ -719,6 +774,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_CallWindow">
@@ -731,6 +787,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_MessageContent">
@@ -743,6 +800,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_PasswordChange">
@@ -755,6 +813,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_Tabs">
@@ -767,6 +826,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_StatusWrong">
@@ -779,6 +839,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_MeetingOpen">
@@ -791,6 +852,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_SoundCuts">
@@ -803,6 +865,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Teams_OutlookMeeting">
@@ -815,6 +878,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<Disruptive>True</Disruptive>
 			<Category>Teams</Category>
 			<Alerte_MSG Ref="Msg_Teams_Restart"/>
+			<Plain>Teams_ResetCache</Plain>
 		</Action>
 
 		<Action Id="D_Intune_Sync">
@@ -828,6 +892,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<TimeoutSeconds>300</TimeoutSeconds>
 			<Category>Intune</Category>
 			<Alerte_MSG Ref="Msg_Intune_Restart"/>
+			<Plain>Intune_Restart</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_Chkdsk">
@@ -841,6 +906,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<TimeoutSeconds>600</TimeoutSeconds>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_Chkdsk"/>
+			<Plain>OneDrive_Chkdsk</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_ReparsePoint">
@@ -854,6 +920,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<TimeoutSeconds>600</TimeoutSeconds>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_Chkdsk"/>
+			<Plain>OneDrive_Chkdsk</Plain>
 		</Action>
 
 		<Action Id="D_OneDrive_Error_80071129">
@@ -867,6 +934,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 			<TimeoutSeconds>600</TimeoutSeconds>
 			<Category>OneDrive</Category>
 			<Alerte_MSG Ref="Msg_Chkdsk"/>
+			<Plain>OneDrive_Chkdsk</Plain>
 		</Action>
 
 		<Action Id="D_Defender_QuickScan">
@@ -883,6 +951,7 @@ This step resets your OneDrive client. Resetting the OneDrive client does not ca
 SelfX does not delete or change any files. If Defender finds a threat, it handles it as set by your company; you find the details in Windows Security.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Defender_QuickScan</Plain>
 		</Action>
 
 		<Action Id="D_Device_GpUpdate">
@@ -894,9 +963,10 @@ Do you want to continue?</Alerte_MSG>
 			<TerminalServer>Show</TerminalServer>
 			<Requires>DomainJoined</Requires>
 			<Category>Device</Category>
-			<Alerte_MSG>Windows checks and applies the group policies of your company again. This can take a few minutes. You are not signed out and Windows does not restart; a setting that needs a restart or a new sign-in takes effect after the next one. If your device is not joined to a domain, the action ends with the exit code 3 and changes nothing. On a terminal server (Windows Server), only your own user settings are updated, not the settings of the computer.
+			<Alerte_MSG>Windows checks and applies the group policies of your company again. This can take a few minutes. You are not signed out and Windows does not restart; a setting that needs a restart or a new sign-in takes effect after the next one. If your device is not joined to a domain, the action changes nothing. On a terminal server (Windows Server), only your own user settings are updated, not the settings of the computer.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Device_GpUpdate</Plain>
 		</Action>
 
 		<Action Id="D_Device_NoSound">
@@ -910,6 +980,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>SelfX switches the sound of your current playback device (speakers or headphones) on again. If it is muted, the sound is switched on; if the volume is below 30 %, it is raised to 30 %. A higher volume stays as it is. Other devices, the microphone and drivers are not changed.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Device_NoSound</Plain>
 		</Action>
 
 		<Action Id="D_Device_SendLogs">
@@ -923,6 +994,7 @@ Do you want to continue?</Alerte_MSG>
 			<Post_Action>MailReport</Post_Action>
 			<Category>Device</Category>
 			<Alerte_MSG Ref="Msg_SendLogs"/>
+			<Plain>Device_SendLogs</Plain>
 		</Action>
 
 		<Action Id="D_Account_PasswordReset">
@@ -936,6 +1008,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>The page to reset your password opens in your web browser. Sign in with your work e-mail address and follow the steps. You may be asked to confirm your identity, for example with your phone or the authenticator app. SelfX does not see or save your password.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Account_PasswordReset</Plain>
 		</Action>
 
 		<Action Id="D_Account_SecurityInfo">
@@ -949,6 +1022,7 @@ Do you want to continue?</Alerte_MSG>
 			<Alerte_MSG>The security info page of your account opens in your web browser. Sign in with your work account to add, change or remove sign-in methods such as the authenticator app or your phone number. SelfX does not see or save your data.
 
 Do you want to continue?</Alerte_MSG>
+			<Plain>Account_SecurityInfo</Plain>
 		</Action>
 	</Detailed_Solution>
 </Actions>
