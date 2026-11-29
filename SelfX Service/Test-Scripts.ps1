@@ -283,7 +283,7 @@ try {
 	$optionalCases = @(
 		@{ Group = 'Defender_QuickScan'; Script = 'SelfX_Defender_QuickScan.ps1'; Needs = @('Finding'); Code = @('exit 2') },
 		@{ Group = 'Device_GpUpdate'; Script = 'SelfX_Device_GpUpdate.ps1'; Needs = @('NotNeeded', 'What_TerminalServer'); Code = @('exit 3', '/target:user') },
-		@{ Group = 'Fix_SearchIndex'; Script = 'SelfX_Search_ResetIndex.ps1'; Needs = @('NotNeeded'); Code = @('exit 14') }
+		@{ Group = 'Fix_SearchIndex'; Script = 'SelfX_Search_ResetIndex.ps1'; Needs = @('NotNeeded'); Code = @("'ok' { return 14 }") }
 	)
 	foreach ($culture in 'en', 'de') {
 		foreach ($group in $plainDocs[$culture].SelectNodes('/SelfX_Language/Catalog/Plain/Group')) {

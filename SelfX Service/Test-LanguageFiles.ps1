@@ -203,7 +203,7 @@ $Results = foreach($File in $Files)
 
 				# Plain-language texts and search words. en and de must be complete; the other languages fall back to English.
 				$Strict = ($File.BaseName -eq 'en') -or ($File.BaseName -eq 'de') -or $RequireComplete
-				$Gap = $(If($Strict) { $Errors } Else { $Warnings })
+				If($Strict) { $Gap = $Errors } Else { $Gap = $Warnings }
 				$Groups = Get-IdTable $Document '/SelfX_Language/Catalog/Plain/Group'
 				foreach($Id in $Reference_Groups.Keys)
 					{
