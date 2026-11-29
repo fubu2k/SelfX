@@ -923,6 +923,12 @@ changes are logged too. The logs contain no passwords and no secrets.
 
 `Uninstall.ps1` keeps the logs. With `-RemoveLogs` they are deleted.
 
+**Finding an action as SYSTEM:** every run of the service has a run ID of 8 characters (for example `K7M2QX4P`). It is
+in the start and end line of `SelfXService.log` (with the times of the file or signature check, the process start and
+the run time in milliseconds), in the log line of the window in `Logs\Users\<SID>`, in the events 4010 to 4012 and in
+the field `Run ID` of a ticket. A refused request has a reason code at the start of its line in `SelfXService.log`
+(`[R15] ...`). List of the codes: [Architecture](Architecture.md#pipe-protocol).
+
 **Windows event log:** The service also writes events to its own log *SelfX* (Event Viewer: *Applications and
 Services Logs*): security events, actions as SYSTEM (started, succeeded, failed) and health rows that change to
 *Error*. Every signed-in user can read this log, so it contains no user names and no detail texts. The SID of

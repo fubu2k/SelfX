@@ -24,8 +24,9 @@ dieses Vertrauens liegen. Es ist für Administratoren und Prüfer geschrieben.
 7. [Die Signaturbibliothek](#die-signaturbibliothek)
 8. [Die Grenze: lokaler Administrator](#die-grenze-lokaler-administrator)
 9. [Wer prüft was](#wer-prüft-was)
-10. [Dateien mit offener Klasse](#dateien-mit-offener-klasse)
-11. [Ordneraufbau](#ordneraufbau)
+10. [Pipe-Protokoll](#pipe-protokoll)
+11. [Dateien mit offener Klasse](#dateien-mit-offener-klasse)
+12. [Ordneraufbau](#ordneraufbau)
 
 ## Überblick
 
@@ -457,6 +458,86 @@ Skript, aus `Config\Scripts_to_run`.
 gelesen). Der Dienst akzeptiert `Audit` nur, wenn die Dateiliste intakt ist, `Tool_Config.xml`
 nicht zu den Abweichungen gehört und die Prüfung nicht an ihrer Grenze von 20 Problemen
 abgebrochen wurde.
+
+## Pipe-Protokoll
+
+Fenster und Status-Symbol sprechen mit dem Dienst über die lokale Named Pipe `\\.\pipe\SelfX.Service` (Netzwerkzugriff
+verweigert). Eine Anfrage ist eine Zeile mit höchstens 512 Zeichen; der Dienst antwortet mit einer Zeile.
+Protokollversion **1.3.0** (`PING` antwortet `PONG 1.3.0`).
+
+| Anfrage | Antwort |
+|---|---|
+| `PING` | `PONG <Protokollversion>` |
+| `STATUS` | `STATUS <Zeit UTC oder NONE> <Intervall Minuten> <Zustand> <base64-JSON oder ->`; `UNAVAILABLE TerminalServer`, wenn der Gerätestatus aus ist |
+| `HEALTH [<Id> [<base64-Name>]]` | `HEALTH <base64-JSON>`, `BUSY`, `ERROR <Grund>` oder `UNAVAILABLE TerminalServer` |
+| `RUN <Skript>.ps1` | `DONE <Exitcode> <Vorgangsnummer>`, `TIMEOUT <Vorgangsnummer>`, `BUSY` oder `ERROR <Grund>` |
+| `APPRETRY <App-ID>` | wie `RUN` |
+
+**Vorgangsnummer.** Jeder Lauf (`RUN`, `APPRETRY`, `HEALTH`, Hintergrundprüfung) bekommt eine Vorgangsnummer: 8 Zeichen
+aus dem Alphabet `23456789ABCDEFGHJKMNPQRSTVWXYZ` (ohne 0, 1, I, L, O, U, die man leicht verwechselt), gezogen aus dem
+kryptografischen Zufallsgenerator von .NET (`RandomNumberGenerator.GetString`). Sie enthält keine SID, keine Zeit und
+keinen Zähler. Sie steht in der Start- und der Endzeile von `SelfXService.log`, im letzten Feld der Ereignisse 4010 bis
+4012 (siehe [Installation](Installation.md#felder-für-ein-siem)) und in der Antwort auf `RUN` und `APPRETRY`.
+`HEALTH`-Antworten und die Hintergrundprüfung tragen sie nicht (nur im Log). Die Nummer geht nur vom Dienst zum Client:
+Keine Anfrage enthält eine, der Dienst liest nie eine, und sie berechtigt zu nichts. Das Fenster schreibt sie in seine
+eigene Logzeile und ins Ticket (Feld `Run ID`), damit der Support den Lauf in `SelfXService.log` findet.
+
+Die Logzeilen eines Laufs nennen außerdem die Zeiten in Millisekunden: die Rechte- und Dateiprüfung (Vertrauensmodus
+Hash) oder die Rechte- und Signaturprüfung (Vertrauensmodus Signatur) in der Startzeile, dann Prozessstart und Laufzeit in
+der Endzeile:
+
+```
+Start 'SelfX_Device_SyncTime.ps1' requested by <user> (timeout 900 s, run K7M2QX4P, file check 41 ms).
+End 'SelfX_Device_SyncTime.ps1' requested by <user>: DONE 3 after 4 s (run K7M2QX4P, file check 41 ms, process start 28 ms, run time 4112 ms).
+```
+
+**Ältere Fenster und Dienste.** Der Client versteht `DONE <Code>` und `TIMEOUT` ohne Vorgangsnummer (Dienst vor 1.3.0)
+und mit ihr; nach dem Code ist nur eine Vorgangsnummer in genau der festen Form erlaubt, alles andere macht die Antwort zum
+Fehler. Ein Fenster vor 1.3.0 liest `DONE <Code> <Vorgangsnummer>` als Fehler und `TIMEOUT <Vorgangsnummer>` weiter als
+Zeitüberschreitung. Bei einem normalen Update kommt diese Mischung nicht vor: `Install.ps1` stoppt und entfernt den Dienst
+und beendet alle SelfX-Prozesse aller Nutzer, auch offene Fenster, bevor es die neue Version kopiert.
+
+**Grundcodes.** Jede Ablehnung einer Anfrage und jeder Start, den der Dienst verweigert, hat einen festen Code am Anfang
+seiner Logzeile (`[R15] Request from ... refused: another user is signed in.`). Die Antworten an den Client ändern sich
+nicht. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste freie Nummer. Ablehnungen, die höchstens
+20-mal je Minute ins Log kommen (Drosselung), sind mit *gedrosselt* markiert.
+
+| Code | Antwort | Grund |
+|---|---|---|
+| R01 | `ERROR Empty request` | leere Anfrage (gedrosselt) |
+| R02 | `UNAVAILABLE TerminalServer` | `HEALTH`, während der Gerätestatus auf einem Terminalserver aus ist (gedrosselt, Ereignis 4002) |
+| R03 | `ERROR Health collector not installed` | `HealthStatus.ps1` fehlt (gedrosselt) |
+| R04 | `ERROR Invalid health check name` | Name einer Einzelprüfung ist kein gültiges base64 (gedrosselt) |
+| R05 | `BUSY` | `HEALTH` erneut innerhalb der Pause von 3 s (gedrosselt, Ereignis 4002) |
+| R06 | `BUSY` | `HEALTH`, während eine Aktion läuft (gedrosselt) |
+| R07 | `BUSY` | `HEALTH`, während ein Statuslauf nicht rechtzeitig endete (gedrosselt) |
+| R08 | `ERROR Invalid health request` | Anfrage beginnt mit `HEALTH`, hat aber die falsche Form (gedrosselt) |
+| R09 | `ERROR Invalid app` | Anfrage beginnt mit `APPRETRY`, enthält aber keine GUID (gedrosselt, Ereignis 4002) |
+| R10 | `ERROR Unknown command` | unbekannte Anfrage (gedrosselt) |
+| R11 | `ERROR Invalid action` | `RUN` mit einem Namen, der kein reiner Skript-Dateiname ist (gedrosselt, Ereignis 4002) |
+| R12 | `ERROR Action is not allowed` | Skript ist keine System-Aktion des installierten Katalogs oder von `Health_Config.xml` (gedrosselt, Ereignis 4002) |
+| R13 | `ERROR TerminalServer` | Aktion auf einem Terminalserver nicht als `TerminalServer` = `Show` eingestuft (gedrosselt, Ereignis 4008) |
+| R14 | `ERROR Script not found` | Skriptdatei fehlt (gedrosselt, Ereignis 4002) |
+| R15 | `ERROR OtherSessions` | `OtherSessions` = `Block` und ein anderer Nutzer ist angemeldet (gedrosselt, Ereignis 4002) |
+| R16 | `ERROR OtherSessions` | `OtherSessions` = `Block` und die Sitzungen sind nicht lesbar (gedrosselt, Ereignis 4002) |
+| R17 | `ERROR NotNeeded` | Reparatur mit `When="NotOK"`, deren Prüfung im Statuscache OK ist (gedrosselt, Ereignis 4002) |
+| R18 | `BUSY` | dieselbe Aktion erneut innerhalb der Pause von 15 s (gedrosselt, Ereignis 4002) |
+| R19 | `BUSY` | eine andere Aktion läuft |
+| R20 | `ERROR Unknown app` | `APPRETRY`: die App steht nicht im IME-Cache oder braucht keinen neuen Versuch (gedrosselt, Ereignis 4002) |
+| R21 | `ERROR Service is stopping` | der Dienst wird beendet |
+| R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfX` ist nicht geschützt (dann wird nichts ins Log geschrieben; Ereignis 4004) |
+| R23 | `ERROR PowerShell 7 is not installed` | `pwsh.exe` fehlt |
+| R24 | `ERROR PowerShell 7 is not protected` | normale Nutzer dürfen PowerShell 7 ändern (Ereignis 4003) |
+| R25 | `ERROR PowerShell 7.6 or newer is required` | PowerShell 7 älter als 7.6 |
+| R26 | `ERROR Installed files are not intact` | normale Nutzer dürfen die Installation ändern (Ereignis 4005) |
+| R27 | `ERROR Installed files are not intact` | Installation unvollständig, zum Beispiel `Config` während eines Updates |
+| R28 | `ERROR Installed files are not intact` | Vertrauensanker fehlt, ist ungültig oder nicht geschützt (Ereignis 4006) |
+| R29 | `ERROR Installed files are not intact` | Vertrauensmodus Signatur: Signaturprüfung fehlgeschlagen (Ereignis 4007) |
+| R30 | `ERROR Installed files are not intact` | Dateien weichen von `SelfX.Code.json` / `SelfX.Config.json` ab (Ereignis 4005) |
+| R31 | `ERROR Internal error` | unerwarteter Fehler bei der Bearbeitung einer Anfrage (Typ und gesäuberte Meldung im Log) |
+
+`STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
+Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.
 
 ## Dateien mit offener Klasse
 

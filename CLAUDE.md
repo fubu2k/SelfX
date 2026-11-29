@@ -89,7 +89,14 @@ OneDrive, Outlook, Intune, Windows Update, network) and send device logs to the 
 
 Flow of a System action: window -> named pipe `\\.\pipe\SelfX.Service` (local only) -> service checks the
 installed catalogue and the files -> `pwsh.exe -File <script>.ps1` as SYSTEM. Pipe requests: `PING`, `STATUS`,
-`HEALTH [<Id> [<base64 name>]]`, `RUN <script>.ps1`, `APPRETRY <app id>` (retry of one Intune app).
+`HEALTH [<Id> [<base64 name>]]`, `RUN <script>.ps1`, `APPRETRY <app id>` (retry of one Intune app). Answers of the pipe
+(protocol 1.3.0, `PING` answers `PONG 1.3.0`): `RUN` and `APPRETRY` end with `DONE <exit code> <run id>` or
+`TIMEOUT <run id>`, otherwise `BUSY` or `ERROR <reason>`; `HEALTH` answers `HEALTH <base64 JSON>`, `STATUS` answers
+`STATUS ...`, both `UNAVAILABLE TerminalServer` when the device status is off. The run ID (8 characters of a fixed alphabet,
+`RunIdAlphabet`) is a value from the service to the client only: no request carries one and the service never reads one;
+the client accepts answers with and without it and refuses any other text after the code. Every refusal has a fixed reason
+code (`R01` ...) in its log line only; the answer texts do not change (older windows rely on them). List of codes and
+protocol: `docs\Architecture.md`, section "Pipe protocol".
 
 ### Layout
 

@@ -21,6 +21,8 @@
                                               server unchanged)
     3.1.0    2026-11-28  fubu2k               Copilot Chat: -CopilotTried adds the fixed field "Copilot Chat: tried"; the description of the dialog is
                                               cleaned like every other description
+    3.1.0    2026-11-29  fubu2k               Field "Run ID": written only for 8 characters of the fixed alphabet of the service; a wrong length,
+                                              foreign or lower-case characters, line breaks and an empty value leave the field out
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -80,6 +82,18 @@ Assert-Equal ($bad.Subject -match 'PC.*Bcc') $false 'ticket: invalid computer na
 Assert-Equal ($bad.Subject.EndsWith(' unknown')) $true 'ticket: invalid computer name shows unknown'
 $field = New-SelfXTicket -DeviceName 'PC-1' -ActionResult "ok`r`nBcc: a@b.de" -Timestamp $time
 Assert-Equal ($field.Body -match '(?m)^Bcc') $false 'ticket: no field can add a line to the body'
+
+# --- run ID of the last System action (answer of the service, protocol 1.3.0) --------------------
+$withRun = New-SelfXTicket -DeviceName 'PC-1' -ActionResult 'Failed' -RunId 'K7M2QX4P' -Timestamp $time
+Assert-Equal ($withRun.Body -match '(?m)^Run ID: K7M2QX4P\r?$') $true 'run ID: a valid run ID is a field of its own'
+Assert-Equal ($withRun.Body.IndexOf('Action result:') -lt $withRun.Body.IndexOf('Run ID:')) $true 'run ID: the field follows the action result'
+Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -RunId ' K7M2QX4P ' -Timestamp $time).Body -match '(?m)^Run ID: K7M2QX4P\r?$') $true 'run ID: spaces around it are removed'
+foreach ($badRun in @('', $null, 'K7M2QX4', 'K7M2QX4PZ', 'k7m2qx4p', 'K7M2QX40', 'K7M2QX4I', 'K7M2-X4P', "K7M2`r`nBcc: a@b.de", "K7M2QX4P`nX", 'K7M2QX4P K7M2QX4P')) {
+	$t = New-SelfXTicket -DeviceName 'PC-1' -RunId $badRun -Timestamp $time
+	$shown = "$badRun" -replace "`r", '\r' -replace "`n", '\n'
+	Assert-Equal ($t.Body -match 'Run ID') $false "run ID: '$shown' is left out"
+	Assert-Equal ($t.Body -match '(?m)^Bcc') $false "run ID: '$shown' adds no line"
+}
 
 # --- mailto -------------------------------------------------------------------------------------
 $link = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject '[SelfX] A b' -Body "Line 1`r`nLine 2"

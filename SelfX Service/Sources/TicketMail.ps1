@@ -40,6 +40,8 @@
                                               Hours with characters that change the reading direction or separate lines are refused
     3.1.0    2026-11-28  fubu2k               New-SelfXTicket: switch -CopilotTried adds the fixed field "Copilot Chat: tried" (ticket after the Copilot Chat dialog)
     3.1.0    2026-11-29  fubu2k               Comment only: UserName.ps1 (greeting with the first name) is removed
+    3.1.0    2026-11-29  fubu2k               New-SelfXTicket: field "Run ID" (run ID of the last System action, from the answer of the service);
+                                              cleaned by ConvertTo-SelfXTicketField and written only when it is 8 characters of the fixed alphabet
 #>
 
 function ConvertTo-SelfXTicketField {
@@ -77,6 +79,8 @@ function New-SelfXTicket {
         Builds the ticket: Subject (one line) and Body (fixed fields, then the free text).
         Tag is the subject marker from the configuration (letters, digits . _ -, up to 20, otherwise SelfX).
         KindText is the short type shown in the subject (language of the user), Timestamp is UTC.
+        RunId is the run ID of the last System action (answer of the service); anything that is not 8 characters of the fixed
+        alphabet of the service is left out.
     #>
     param(
         [string]$Tag = 'SelfX',
@@ -89,6 +93,7 @@ function New-SelfXTicket {
         [string]$SelfXVersion,
         [string]$ActionId,
         [string]$ActionResult,
+        [string]$RunId,
         [string]$DeviceStatus,
         [string]$UserText,
         [string]$DeviceInfoText,
@@ -100,6 +105,10 @@ function New-SelfXTicket {
     $kind = ConvertTo-SelfXTicketField $KindText 30
     if (-not $kind) { $kind = 'Incident' }
     $categoryText = ConvertTo-SelfXTicketField $Category 40
+    # Same alphabet as the service (RunIdAlphabet in SelfXService.cs), case-sensitive.
+    # Cleaned with room for more than 8 characters, so a longer value fails the check and is not cut to a valid-looking one.
+    $runIdText = ConvertTo-SelfXTicketField $RunId 20
+    if ($runIdText -cnotmatch '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z') { $runIdText = '' }
     $subject = "[$Tag][$kind] "
     if ($categoryText) { $subject += "$categoryText - " }
     $subject += $computer
@@ -114,6 +123,7 @@ function New-SelfXTicket {
         'SelfX version'   = ConvertTo-SelfXTicketField $SelfXVersion 20
         'Action'          = ConvertTo-SelfXTicketField $ActionId 60
         'Action result'   = ConvertTo-SelfXTicketField $ActionResult 60
+        'Run ID'          = $runIdText
         'Copilot Chat'    = if ($CopilotTried) { 'tried' } else { '' }
         'Device status'   = ConvertTo-SelfXTicketField $DeviceStatus 200
     }

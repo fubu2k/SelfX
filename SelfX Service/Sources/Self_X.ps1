@@ -100,6 +100,8 @@
                                               with the Windows SDK projection; an old Greeting_Name setting has no effect and writes a warning in the log
     3.1.0    2026-11-29  fubu2k               Device status, row Windows search: button "Rebuild search", own confirmation without a default button (Esc
                                               cancels), result and blocking texts per exit code of SelfX_Search_ResetIndex.ps1; never part of "Fix all"
+    3.1.0    2026-11-29  fubu2k               Run ID of the service (protocol 1.3.0): the log line of a System action names it; the run ID of the last
+                                              System action that returned one goes into the ticket (field "Run ID"). No change to the texts of the window
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1682,6 +1684,9 @@ $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 # Actions with Context "System" are sent to the local SelfX service (runs as SYSTEM)
 #******************************************************************************
 $Global:SvcAction_Running = $False
+# Run ID of the last System action that the service answered with one (DONE <code> <run id>, TIMEOUT <run id>); it goes into the
+# ticket, so the support finds the run in SelfXService.log. Only a value checked by ConvertFrom-SelfXActionResponse is kept.
+$Global:SelfX_LastRunId = ''
 # Repairs that SelfX treats specially (Health_Config.xml): the restart needs its own warning and never runs in
 # "Fix all problems"; the app repair reports that it continues in the background.
 $Global:SelfX_RestartScript = 'SelfX_Device_Restart.ps1'
@@ -1832,7 +1837,7 @@ $SvcAction_Timer.Add_Tick({
 		}
 	Catch
 		{
-			$Result = [pscustomobject]@{ Status = 'Error'; ExitCode = $null; Message = $_.Exception.Message }
+			$Result = [pscustomobject]@{ Status = 'Error'; ExitCode = $null; Message = $_.Exception.Message; RunId = '' }
 		}
 	$Global:SvcAction_PS.Dispose()
 	If($Global:SvcAction_Runspace) { $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Runspace = $null }
@@ -1845,7 +1850,10 @@ $SvcAction_Timer.Add_Tick({
 	Update-SelfXStatusView
 
 	$msgbar.Clear()
-	Write-SelfXLog ("Service action '{0}' ({1}): {2}, exit code {3}. {4}" -f $Global:SvcAction_Name, $Global:SvcAction_Script, $Result.Status, $Result.ExitCode, $Result.Message) $(If($Result.Status -eq 'Success') { 'Info' } Else { 'Warning' })
+	# The run ID was checked by ConvertFrom-SelfXActionResponse (8 characters of the fixed alphabet or empty).
+	$Run_Id = "$($Result.RunId)"
+	If($Run_Id) { $Global:SelfX_LastRunId = $Run_Id }
+	Write-SelfXLog ("Service action '{0}' ({1}): {2}, exit code {3}, run {4}. {5}" -f $Global:SvcAction_Name, $Global:SvcAction_Script, $Result.Status, $Result.ExitCode, $(If($Run_Id) { $Run_Id } Else { '-' }), $Result.Message) $(If($Result.Status -eq 'Success') { 'Info' } Else { 'Warning' })
 	Switch($Result.Status)
 		{
 			'Success'     {
@@ -2651,7 +2659,7 @@ Function Show-SelfXTicketDialog
 				{
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
-					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
+					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_LastRunId -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -DeviceInfoText $Info_Text
 					# The log names the result only, never the text of the user or the device information.
 					Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $($Items.Count)"

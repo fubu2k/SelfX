@@ -963,6 +963,13 @@ gelöscht:
 
 `Uninstall.ps1` behält die Protokolle. Mit `-RemoveLogs` werden sie gelöscht.
 
+**Eine Aktion als SYSTEM wiederfinden:** Jeder Lauf des Dienstes hat eine Vorgangsnummer mit 8 Zeichen (zum Beispiel
+`K7M2QX4P`). Sie steht in der Start- und Endzeile von `SelfXService.log` (mit den Zeiten der Datei- oder
+Signaturprüfung, des Prozessstarts und der Laufzeit in Millisekunden), in der Logzeile des Fensters in
+`Logs\Users\<SID>`, in den Ereignissen 4010 bis 4012 und im Feld `Run ID` eines Tickets. Eine abgelehnte Anfrage hat
+am Anfang ihrer Zeile in `SelfXService.log` einen Grundcode (`[R15] ...`). Liste der Codes:
+[Architektur](Architecture.md#pipe-protokoll).
+
 **Windows-Ereignisprotokoll:** Der Dienst schreibt außerdem Ereignisse in ein eigenes Protokoll *SelfX*
 (Ereignisanzeige: *Anwendungs- und Dienstprotokolle*): Sicherheitsereignisse, Aktionen als SYSTEM (gestartet,
 erfolgreich, fehlgeschlagen) und Zeilen des Gerätestatus, die auf *Fehler* wechseln. Jeder angemeldete Nutzer
