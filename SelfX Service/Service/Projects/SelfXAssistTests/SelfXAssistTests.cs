@@ -21,6 +21,8 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c).
+    3.1.0    2026-11-29  fubu2k               DLL search of the helper (AssistDllSearch): flags, a DLL in the working folder or in PATH is not loaded
+                                              after the restriction, a DLL in the program folder is (runs last: the setting cannot be undone).
 */
 #nullable enable
 using System;
@@ -31,6 +33,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Security;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -272,6 +275,8 @@ namespace SelfX.Assist.Tests
             TestThrottle();
             TestRunner();
             TestRealSdk();
+            // Last: SetDefaultDllDirectories holds for the rest of the process.
+            TestDllSearch();
             Console.WriteLine("checks=" + checks + " failures=" + failures.Count);
             return failures.Count == 0 ? 0 : 1;
         }
@@ -934,6 +939,57 @@ namespace SelfX.Assist.Tests
             h = new Harness();
             h.Gateway.ListThrows = new InvalidOperationException("protocol");
             Check(h.Run(new[] { "analyze" }, Envelope(Arguments())).Exit == AssistExit.InvalidResponse, "errors: unexpected answer = exit 40");
+        }
+
+        /// <summary>
+        /// The DLL search of the helper. A copy of a DLL of System32 under a new name stands in for a planted library; it is loaded
+        /// the way DllImport loads a library by name (with the assembly of the caller). Before the
+        /// restriction the copy in the working folder is loaded (control); after it neither a copy in the working folder nor one in a
+        /// folder of PATH is loaded, while a DLL next to the program still is.
+        /// </summary>
+        static void TestDllSearch()
+        {
+            Check(AssistDllSearch.Directories == 0x00000A00u, "dll search: program folder and System32 only (0x200 | 0x800)");
+            string root = Path.Combine(Path.GetTempPath(), "SelfXAssistDllTest_" + Guid.NewGuid().ToString("N"));
+            string work = Path.Combine(root, "work");
+            string onPath = Path.Combine(root, "path");
+            Directory.CreateDirectory(work);
+            Directory.CreateDirectory(onPath);
+            string source = Path.Combine(Environment.SystemDirectory, "version.dll");
+            // The build folder of the test program (a temporary folder of Test-AssistClient.ps1) stands in for App\Assist.
+            string besideProgram = Path.Combine(AppContext.BaseDirectory, "selfx_plant_program.dll");
+            string oldWork = Environment.CurrentDirectory;
+            string? oldPath = Environment.GetEnvironmentVariable("PATH");
+            try
+            {
+                File.Copy(source, Path.Combine(work, "selfx_plant_control.dll"));
+                File.Copy(source, Path.Combine(work, "selfx_plant_work.dll"));
+                File.Copy(source, Path.Combine(onPath, "selfx_plant_path.dll"));
+                File.Copy(source, besideProgram, true);
+                Environment.CurrentDirectory = work;
+                Environment.SetEnvironmentVariable("PATH", onPath + ";" + oldPath);
+                bool control = NativeLibrary.TryLoad("selfx_plant_control.dll", typeof(Program).Assembly, null, out IntPtr controlHandle);
+                Check(control, "dll search: control, without the restriction a DLL of the working folder is loaded");
+                if (control) NativeLibrary.Free(controlHandle);
+                Check(AssistDllSearch.Restrict(), "dll search: SetDefaultDllDirectories succeeds");
+                bool fromWork = NativeLibrary.TryLoad("selfx_plant_work.dll", typeof(Program).Assembly, null, out IntPtr workHandle);
+                Check(!fromWork, "dll search: a DLL in the working folder is not loaded");
+                if (fromWork) NativeLibrary.Free(workHandle);
+                bool fromPath = NativeLibrary.TryLoad("selfx_plant_path.dll", typeof(Program).Assembly, null, out IntPtr pathHandle);
+                Check(!fromPath, "dll search: a DLL in a folder of PATH is not loaded");
+                if (fromPath) NativeLibrary.Free(pathHandle);
+                bool beside = NativeLibrary.TryLoad("selfx_plant_program.dll", typeof(Program).Assembly, null, out IntPtr besideHandle);
+                Check(beside, "dll search: a DLL next to the program is still loaded by name");
+                if (beside) NativeLibrary.Free(besideHandle);
+            }
+            finally
+            {
+                Environment.CurrentDirectory = oldWork;
+                Environment.SetEnvironmentVariable("PATH", oldPath);
+                // Clean-up of the temporary files only; a file that is still in use stays in the temporary folder.
+                try { Directory.Delete(root, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                try { File.Delete(besideProgram); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
         }
 
         /// <summary>

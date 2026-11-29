@@ -398,6 +398,16 @@ jobs:
             "$($arguments -join ' ') -> $($r.Code)"
             if ($r.Code -ne 60 -or $r.Out -ne '' -or $r.Err -ne '') { throw "Unexpected result for '$($arguments -join ' ')': $($r.Code)" }
           }
+          # No startup hooks: a hook that does not exist would stop the runtime before Main; the program must ignore it (exit 60).
+          $info = [System.Diagnostics.ProcessStartInfo]::new($exe)
+          $info.ArgumentList.Add('--help'); $info.UseShellExecute = $false; $info.CreateNoWindow = $true
+          $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true
+          $info.Environment['DOTNET_STARTUP_HOOKS'] = Join-Path $env:RUNNER_TEMP 'missing-hook.dll'
+          $p = [System.Diagnostics.Process]::Start($info); $p.StandardInput.Close()
+          $err = $p.StandardError.ReadToEnd(); $null = $p.StandardOutput.ReadToEnd()
+          if (-not $p.WaitForExit(60000)) { $p.Kill($true); throw 'SelfX.Assist.exe did not end.' }
+          "startup hook set -> $($p.ExitCode)"
+          if ($p.ExitCode -ne 60 -or $err -ne '') { throw "SelfX.Assist.exe did not ignore DOTNET_STARTUP_HOOKS: $($p.ExitCode) $err" }
           # The runner is Windows Server: the helper refuses with exit 10 (no AI interface on terminal servers) and sends nothing.
           $r = Invoke-Helper @('schema')
           "schema on Windows Server -> $($r.Code)"

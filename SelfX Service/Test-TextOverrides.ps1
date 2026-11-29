@@ -35,6 +35,8 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version.
+    3.1.0    2026-11-29  fubu2k               Refusals by the parameter binding are recognised by the exception type, not by the English text (the
+                                              tests also pass on Windows in other languages).
 #>
 $ErrorActionPreference = 'Stop'
 trap { [Console]::Out.WriteLine("ERROR: $($_.Exception.GetType().FullName): $($_.Exception.Message)`n$($_.ScriptStackTrace)"); break }
@@ -45,10 +47,15 @@ function Assert-Equal($Actual, $Expected, $Message) {
 	if ($env:SELFX_TEST_TRACE) { [Console]::Out.WriteLine("ok: $Message") }
 	if ("$Actual" -ne "$Expected") { $script:errors.Add("$Message (expected '$Expected', found '$Actual')") }
 }
-function Assert-Throws([scriptblock]$Action, [string]$Pattern, [string]$Message) {
+# -OrBinding: a refusal by the parameter binding of PowerShell ([ValidateNotNullOrEmpty()], [ValidateSet()], ...) counts as well. It is
+# recognised by the type of the exception, not by its text, because PowerShell writes that text in the language of Windows.
+function Assert-Throws([scriptblock]$Action, [string]$Pattern, [string]$Message, [switch]$OrBinding) {
 	$script:checks++
 	try { & $Action | Out-Null; $script:errors.Add("$Message (no error)") }
-	catch { if ($_.Exception.Message -notmatch $Pattern) { $script:errors.Add("$Message (wrong error: $($_.Exception.Message))") } }
+	catch {
+		if ($OrBinding -and ($_.Exception -is [System.Management.Automation.ParameterBindingException])) { return }
+		if ($_.Exception.Message -notmatch $Pattern) { $script:errors.Add("$Message (wrong error: $($_.Exception.Message))") }
+	}
 }
 
 $sources = Join-Path $PSScriptRoot 'Sources'
@@ -304,7 +311,7 @@ try {
 		Assert-Equal (Get-SelfXConfigPath -Name $name -CodeRoot $app) ([IO.Path]::GetFullPath((Join-Path $config $name.Replace('/', '\')))) "config path: $name is in Config"
 	}
 	foreach ($bad in 'Texts', 'Texts\', 'Texts\x.ps1', 'Texts\de.xml.txt', 'Texts\sub\de.xml', 'Texts\..\Tool_Config.xml', 'Texts\..\..\App\Self_X.ps1', 'Texts\toolong-language-name.xml', 'Texts\de.xml:stream', 'Texts\d.xml', 'Texts\de_CH.xml') {
-		Assert-Throws { Get-SelfXConfigPath -Name $bad -CodeRoot $app } 'is not a configuration file|outside the configuration folder|Cannot bind|empty' "config path: '$bad' is refused"
+		Assert-Throws { Get-SelfXConfigPath -Name $bad -CodeRoot $app } 'is not a configuration file|outside the configuration folder' "config path: '$bad' is refused" -OrBinding
 	}
 }
 finally {

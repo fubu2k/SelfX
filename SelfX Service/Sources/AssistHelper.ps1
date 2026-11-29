@@ -12,7 +12,10 @@
 
     Before the start, the SHA256 of Assist\SelfX.Assist.exe is compared with SelfX.Code.json of the install folder (same check as
     SelfXNative.ps1): a changed, missing or additional file, a link or an invalid list means nothing is started. The checked file
-    stays open (read sharing only) until the process has started, so it cannot be replaced in between.
+    stays open (read sharing only) until the helper has ended, so it cannot be replaced in between or while the helper runs.
+    Variables of the .NET runtime (DOTNET_*, COMPlus_*, CORECLR_*) are removed from the environment of the helper: they are read
+    before Main and could load a startup hook, a profiler or another GC library into it. DOTNET_EnableDiagnostics=0 is set instead:
+    no debugger, profiler or diagnostic port can be attached to the helper later.
 
     Limits: payload at most 16 KB (UTF-8, stdin), answer at most 32 KB (stdout), time limit 10 to 300 seconds (the process and its
     children are ended when it is reached). Exit codes of the helper: docs\Configuration.md, section "On-premises AI interface".
@@ -28,11 +31,17 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (step 28c): Invoke-SelfXAssistHelper with the check of the program file.
     3.1.0    2026-11-29  fubu2k               Writing the input counts into the time limit (a helper that does not read is ended).
+    3.1.0    2026-11-29  fubu2k               The checked file stays open until the helper has ended (not only during the start); variables of the
+                                              .NET runtime (DOTNET_*, COMPlus_*, CORECLR_*) are removed from the environment of the helper;
+                                              DOTNET_EnableDiagnostics=0 (no debugger, profiler or diagnostic port).
 #>
 
 $Script:SelfXAssistMaxInputBytes = 16384
 $Script:SelfXAssistMaxOutputChars = 32768
 $Script:SelfXAssistRelativePath = 'Assist/SelfX.Assist.exe'
+# Environment variables that the .NET runtime reads before Main (startup hooks, profiler, GC library, runtime settings); removed
+# from the environment of the helper, whatever their case.
+$Script:SelfXAssistRuntimeVariablePattern = '^(DOTNET_|COMPlus_|CORECLR_)'
 
 # SHA256 of Assist/SelfX.Assist.exe from SelfX.Code.json of the install folder. Throws when the list is missing, too large, a link,
 # invalid or does not list the program.
@@ -131,6 +140,13 @@ function Invoke-SelfXAssistHelper {
 		$startInfo.RedirectStandardError = $true
 		$startInfo.StandardOutputEncoding = [System.Text.UTF8Encoding]::new($false)
 		$startInfo.WorkingDirectory = Split-Path -Path $file.Name -Parent
+		# The runtime reads these variables before Main: a value the user set (for example in HKCU\Environment) must not load code into
+		# the helper. The rest of the environment of the window is kept.
+		foreach ($name in @($startInfo.Environment.Keys)) {
+			if ($name -match $Script:SelfXAssistRuntimeVariablePattern) { [void]$startInfo.Environment.Remove($name) }
+		}
+		# No debugger, profiler or diagnostic port of the runtime (the process will hold the answers and later a sign-in token).
+		$startInfo.Environment['DOTNET_EnableDiagnostics'] = '0'
 		# Only the fixed verb and, after a click, the switch with the handle as an invariant number: no text of the user.
 		$startInfo.ArgumentList.Add($Verb)
 		if ($ParentWindow -gt 0) {
@@ -139,11 +155,15 @@ function Invoke-SelfXAssistHelper {
 		}
 		$process = Start-SelfXAssistProcess -StartInfo $startInfo
 	}
-	finally {
-		# The file was open during the start; the running program keeps its own handle.
+	catch {
+		# The start failed: the file is released at once.
 		$file.Dispose()
+		throw
 	}
-	if ($null -eq $process) { throw [System.InvalidOperationException]::new('The assistance helper could not be started.') }
+	if ($null -eq $process) {
+		$file.Dispose()
+		throw [System.InvalidOperationException]::new('The assistance helper could not be started.')
+	}
 	try {
 		$stdoutTask = $process.StandardOutput.ReadToEndAsync()
 		$stderrTask = $process.StandardError.ReadToEndAsync()
@@ -187,6 +207,8 @@ function Invoke-SelfXAssistHelper {
 		return [pscustomobject]@{ ExitCode = $exitCode; Result = $result }
 	}
 	finally {
-		$process.Dispose()
+		# The file stays open with read sharing until the helper has ended: it cannot be replaced while the helper runs.
+		try { $process.Dispose() }
+		finally { $file.Dispose() }
 	}
 }
