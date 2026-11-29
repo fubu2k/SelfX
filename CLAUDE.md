@@ -49,6 +49,7 @@ Filesystem MCP server. Present but **never** to be used for this repository: `ho
 | Any change to a `.ps1` | `Windows-MCP` PowerShell | Run the tests of section 5 and PSScriptAnalyzer with `.github\PSScriptAnalyzerSettings.psd1`. |
 | Any change to `Service\*.cs` | `Windows-MCP` PowerShell, `microsoft-docs:microsoft-code-reference` | Verify every Windows / .NET API against the documentation first; then `tools\Build-SelfXBinaries.ps1`, `Test-ServicePipe.ps1`, `Test-SafeDelete.ps1`, `Test-InstallBinaries.ps1`. |
 | Question about .NET 10, named pipes, ACLs, signatures, AppLocker, WDAC, ASR, Intune, Autopilot | `Microsoft Learn` | Look it up; do not answer from memory. Name the source in the pull request when a design decision rests on it. |
+| New or updated package, third-party DLL or binary, SDK, library or interface of another vendor | `Microsoft Learn`, `Windows-MCP` PowerShell | Licence check of section 3.5 **before** the code uses it; result in the pull request. |
 | Change to the pipe protocol, the trust check, `Install.ps1`, `Uninstall.ps1`, file or registry rights | `claude-security:claude-security` on the diff (or `:threat-model`) | In addition to the tests, before the pull request. |
 | Pull request, issue, CI log | `gh api` after `add_repo` | Create a pull request with `gh api repos/fubu2k/SelfX/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`. Without access: write title and description into the chat and say that the pull request was not created. |
 | Tests | development PC only | Never run the PowerShell tests in the Linux cloud workspace: it has neither `pwsh` nor `dotnet`, and the code is Windows-only. |
@@ -186,6 +187,22 @@ pull request. They are constants in `SelfXService.cs`:
   request is cleaned first.
 - GitHub Actions stay pinned to a full commit SHA, workflow tokens stay `contents: read` (in `release.yml` only the last
   step of the last job gets a token that can write releases), `persist-credentials: false`.
+
+**3.5 Third-party code, licences and signatures**
+- No third-party DLL in the package. The package ships only DLLs built from the sources of this repository; third-party
+  code is allowed only as an assembly embedded in the single-file programs (the .NET runtime and the packages of
+  `SelfXService.exe`). `Bin\WinRT` (Windows SDK projection) does not meet this rule and is to be removed; never add a
+  file to it. Prefer a direct call of a documented Windows API over a new package.
+- Licence check before any third-party package, library, SDK, binary or interface is used (also a new version or a
+  transitive package): name, version, owner or publisher, signature, licence and its source (licence file in the
+  package or the SPDX expression in the nuspec of a signed package), conditions (licence text, notice) and the result
+  in the pull request. A licence that is missing or unclear means the code is not used. The conditions are met in the
+  same pull request: `NOTICE.en.md` and `NOTICE.md` list every shipped third-party component with version and licence,
+  and the licence texts are delivered with the package.
+- Never re-sign a file that already has a valid signature of another signer (a Microsoft DLL, a vendor binary). The
+  signing paths (`tools\SelfXSigning.ps1`, the signature mode of the package wizard) sign only files of this
+  repository and must refuse such a file (fail closed). The check is still missing and comes together with the removal
+  of `Bin\WinRT`; until then never sign a file of `Bin\WinRT`, and never work around the check once it exists.
 
 State in every pull request that touches section 3: attack surface, rights context, misuse scenarios, the
 countermeasures, remaining risks and the tests.
