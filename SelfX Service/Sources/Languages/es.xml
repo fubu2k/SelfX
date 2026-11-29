@@ -378,6 +378,13 @@ Descripción del problema:</Report_Mail_Body>
 		<Health_SearchIndex_NotRunning>La búsqueda de Windows no se está ejecutando en este momento.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>No he podido comprobar la búsqueda de Windows ahora mismo.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>La configuración de la comprobación de la búsqueda de Windows no es válida. Póngase en contacto con el soporte.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>Reconstruir la búsqueda</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Reconstruir la búsqueda de Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Voy a reconstruir la búsqueda de Windows. Sus archivos y correos siguen como están. Después, la búsqueda del menú Inicio, del Explorador y de Outlook no encontrará todo durante un tiempo. Puede tardar unas horas.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>He reiniciado la búsqueda. Ahora reconstruye su índice en segundo plano.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>La búsqueda vuelve a funcionar con normalidad. No he cambiado nada.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Reconstruí la búsqueda hace muy poco. Dele un poco más de tiempo.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Inicié la reconstrucción, pero después no pude reiniciar la búsqueda de Windows. La búsqueda volverá a funcionar cuando reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Servicio</Health_Service>
 		<Health_Custom>Comprobación personalizada</Health_Custom>
 		<Health_Collection>Consulta de estado</Health_Collection>
@@ -482,7 +489,7 @@ El informe contiene el nombre de su dispositivo y su nombre de usuario. Cuando e
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Solucionar un problema de OneDrive (método 1)</Name>
-				<Explanation>Tiene problemas con el cliente de OneDrive (sincronización de archivos o carpetas, apertura de archivos, etc.).</Explanation>
+				<Explanation>Tiene problemas con el cliente de OneDrive (sincronización de archivos o carpetas, apertura de archivos, etc.). Si el Explorador se bloquea solo en las carpetas de OneDrive, revise primero la Búsqueda de Windows en Estado del dispositivo.</Explanation>
 				<Alerte_MSG>OneDrive se cerrará y se volverá a abrir automáticamente.
 
 Si el problema persiste, use el método 2.

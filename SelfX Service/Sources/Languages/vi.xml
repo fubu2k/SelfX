@@ -378,6 +378,13 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Health_SearchIndex_NotRunning>Tìm kiếm của Windows hiện không chạy.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Tôi chưa thể kiểm tra Tìm kiếm của Windows lúc này.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Cài đặt kiểm tra Tìm kiếm của Windows không hợp lệ. Hãy liên hệ bộ phận hỗ trợ.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>Xây dựng lại tìm kiếm</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Xây dựng lại Tìm kiếm của Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Tôi sẽ xây dựng lại Tìm kiếm của Windows. Tệp và thư của bạn vẫn giữ nguyên. Sau đó, tìm kiếm trong menu Start, File Explorer và Outlook sẽ chưa tìm được mọi thứ trong một thời gian. Việc này có thể mất vài giờ.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Tôi đã khởi động lại tìm kiếm. Hiện nó đang xây dựng lại chỉ mục ở chế độ nền.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Tìm kiếm đã hoạt động bình thường trở lại. Tôi không thay đổi gì cả.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Tôi vừa xây dựng lại tìm kiếm cách đây không lâu. Hãy cho nó thêm chút thời gian.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Tôi đã bắt đầu xây dựng lại, nhưng sau đó không thể khởi động lại Tìm kiếm của Windows. Tìm kiếm sẽ hoạt động trở lại sau khi bạn khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Dịch vụ</Health_Service>
 		<Health_Custom>Kiểm tra tùy chỉnh</Health_Custom>
 		<Health_Collection>Thu thập trạng thái</Health_Collection>
@@ -482,7 +489,7 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Khắc phục sự cố OneDrive (phương pháp 1)</Name>
-				<Explanation>Bạn đang gặp sự cố với ứng dụng OneDrive (đồng bộ tệp hoặc thư mục, mở tệp, v.v.).</Explanation>
+				<Explanation>Bạn đang gặp sự cố với ứng dụng OneDrive (đồng bộ tệp hoặc thư mục, mở tệp, v.v.). Nếu File Explorer chỉ bị treo trong thư mục OneDrive, hãy kiểm tra trước Tìm kiếm của Windows trong Trạng thái thiết bị.</Explanation>
 				<Alerte_MSG>OneDrive sẽ đóng rồi tự động mở lại.
 
 Nếu sự cố vẫn tiếp diễn, hãy dùng phương pháp 2.

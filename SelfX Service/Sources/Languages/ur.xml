@@ -376,6 +376,13 @@ SelfX کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائس لاگ
 		<Health_SearchIndex_NotRunning>Windows سرچ اس وقت چل نہیں رہی۔</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>میں ابھی Windows سرچ کی جانچ نہیں کر سکا۔</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Windows سرچ کی جانچ کی سیٹنگز درست نہیں ہیں۔ براہِ کرم سپورٹ سے رابطہ کریں۔</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>سرچ دوبارہ بنائیں</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Windows سرچ دوبارہ بنائیں</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>میں Windows سرچ دوبارہ بناؤں گا۔ آپ کی فائلیں اور میلز جیسی ہیں ویسی ہی رہیں گی۔ اس کے بعد کچھ دیر تک اسٹارٹ مینو، ایکسپلورر اور Outlook میں سرچ ہر چیز نہیں ڈھونڈ پائے گی۔ اس میں چند گھنٹے لگ سکتے ہیں۔</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>میں نے سرچ دوبارہ شروع کر دی ہے۔ اب یہ پس منظر میں اپنا انڈیکس دوبارہ بنا رہی ہے۔</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>سرچ دوبارہ معمول کے مطابق کام کر رہی ہے۔ میں نے کچھ نہیں بدلا۔</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>میں نے سرچ ابھی کچھ ہی دیر پہلے دوبارہ بنائی تھی۔ براہِ کرم اسے کچھ اور وقت دیں۔</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>میں نے دوبارہ بنانا شروع کیا، لیکن اس کے بعد Windows سرچ دوبارہ شروع نہیں کر سکا۔ آپ کا ڈیوائس دوبارہ شروع کرنے کے بعد سرچ پھر سے چلے گی۔ اگر اس سے مدد نہ ملے تو سپورٹ سے رابطہ کریں۔</Health_SearchIndex_RestartFailed>
 		<Health_Service>سروس</Health_Service>
 		<Health_Custom>حسب ضرورت جانچ</Health_Custom>
 		<Health_Collection>حالت جمع کرنا</Health_Collection>
@@ -470,7 +477,7 @@ SelfX کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائس لاگ
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>OneDrive کے ساتھ مسئلہ حل کریں (طریقہ 1)</Name>
-				<Explanation>آپ OneDrive کلائنٹ (فائل یا فولڈر کی مطابقت پذیری، فائلیں کھولنا وغیرہ) کے ساتھ مسائل کا سامنا کر رہے ہیں۔</Explanation>
+				<Explanation>آپ OneDrive کلائنٹ (فائل یا فولڈر کی مطابقت پذیری، فائلیں کھولنا وغیرہ) کے ساتھ مسائل کا سامنا کر رہے ہیں۔ اگر ایکسپلورر صرف OneDrive فولڈرز میں اٹکتا ہے تو پہلے ڈیوائس کی حالت میں Windows سرچ دیکھیں۔</Explanation>
 				<Alerte_MSG>OneDrive خود بخود بند اور دوبارہ کھل جائے گا۔
 
 اگر مسئلہ برقرار رہتا ہے تو طریقہ 2 استعمال کریں۔</Alerte_MSG>

@@ -49,6 +49,8 @@
                                               strictest entry)
     3.1.0    2026-11-29  fubu2k               Remediation Settings (opens a page of the Settings app): page of the fixed list, never with Script,
                                               UserScript, TimeoutSeconds or OtherSessions; the row Updates uses it and no script installs updates
+    3.1.0    2026-11-29  fubu2k               Repair SearchIndex: one remediation SelfX_Search_ResetIndex.ps1 (SYSTEM, no parameter, Hide, Block,
+                                              NotOK, 240 s, no Settings), not in the catalogue, code file of the package, not offered on a server
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
@@ -377,6 +379,26 @@ foreach ($key in $contexts.Keys) {
 	$info = Get-ScriptInfo $file.Name
 	Assert-True ($info.HeaderContext -cne 'System') "User script $($file.Name) does not declare 'Context : System'"
 }
+
+# --- Rebuild of the Windows search (row SearchIndex) ----------------------------------------------------------------------------
+# On the whitelist only as the repair of the row: one remediation, a SYSTEM script without mandatory parameters, not in the
+# catalogue, part of the code files of the package, hidden and refused on a terminal server, OtherSessions Block, never Settings.
+$searchRepairs = @($health.SelectNodes('//Remediation[@Id="SearchIndex"]'))
+Assert-True ($searchRepairs.Count -eq 1) "SearchIndex: exactly one remediation (found $($searchRepairs.Count))"
+if ($searchRepairs.Count -eq 1) {
+	$searchRepair = $searchRepairs[0]
+	Assert-True ($searchRepair.GetAttribute('Script') -ceq 'SelfX_Search_ResetIndex.ps1') 'SearchIndex: the remediation runs SelfX_Search_ResetIndex.ps1'
+	Assert-True ($searchRepair.GetAttribute('TerminalServer') -ceq 'Hide' -and $searchRepair.GetAttribute('OtherSessions') -ceq 'Block' -and $searchRepair.GetAttribute('When') -ceq 'NotOK' -and $searchRepair.GetAttribute('TimeoutSeconds') -ceq '240') 'SearchIndex: TerminalServer Hide, OtherSessions Block, When NotOK, TimeoutSeconds 240'
+	Assert-True (-not $searchRepair.HasAttribute('Settings') -and -not $searchRepair.HasAttribute('UserScript')) 'SearchIndex: never together with Settings or UserScript'
+	$searchClassification = @{ 'selfx_search_resetindex.ps1' = [bool](Test-SelfXShownInEnvironment 'TerminalServer' $searchRepair.GetAttribute('TerminalServer')) }
+	Assert-True (-not (Test-SelfXRemediationOffered -Mode 'TerminalServer' -Script 'SelfX_Search_ResetIndex.ps1' -Classification $searchClassification)) 'SearchIndex: the repair is not offered on a terminal server'
+	Assert-True (Test-SelfXRemediationOffered -Mode 'Client' -Script 'SelfX_Search_ResetIndex.ps1' -Classification $searchClassification) 'SearchIndex: the repair is offered on Windows 11'
+}
+Assert-True (@($catalog.SelectNodes('//Action[Script="SelfX_Search_ResetIndex.ps1"]')).Count -eq 0) 'SearchIndex: SelfX_Search_ResetIndex.ps1 is no catalogue action (only the repair of the row)'
+$searchInfo = Get-ScriptInfo 'SelfX_Search_ResetIndex.ps1'
+Assert-True ($searchInfo.HeaderContext -ceq 'System' -and $searchInfo.MandatoryParameters.Count -eq 0) 'SearchIndex: the script declares Context System and has no mandatory parameter'
+$packageCommon = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\SelfXPackage.Common.ps1'))
+Assert-True ($packageCommon.Contains("'Scripts_to_run/SelfX_Search_ResetIndex.ps1'")) 'SearchIndex: the script is a code file of the package (SelfX.Code.json)'
 
 if ($script:errors.Count) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }

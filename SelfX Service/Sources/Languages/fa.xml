@@ -378,6 +378,13 @@
 		<Health_SearchIndex_NotRunning>جستجوی Windows در حال حاضر اجرا نمی‌شود.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>همین حالا نتوانستم جستجوی Windows را بررسی کنم.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>تنظیمات بررسی جستجوی Windows معتبر نیستند. با پشتیبانی تماس بگیرید.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>ساختن دوباره جستجو</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>ساختن دوباره جستجوی Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>جستجوی Windows را دوباره می‌سازم. فایل‌ها و ایمیل‌های شما همان‌طور که هستند باقی می‌مانند. پس از آن، جستجو در منوی Start، File Explorer و Outlook برای مدتی همه چیز را پیدا نمی‌کند. این کار ممکن است چند ساعت طول بکشد.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>جستجو را دوباره راه‌اندازی کردم. اکنون فهرست آن را در پس‌زمینه دوباره می‌سازد.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>جستجو دوباره به‌طور عادی کار می‌کند. من چیزی را تغییر ندادم.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>جستجو را همین چند وقت پیش دوباره ساخته‌ام. لطفاً کمی بیشتر صبر کنید.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>ساختن دوباره را شروع کردم، اما بعد نتوانستم جستجوی Windows را دوباره راه‌اندازی کنم. پس از راه‌اندازی مجدد دستگاه، جستجو دوباره کار می‌کند. اگر این کمکی نکرد، با پشتیبانی تماس بگیرید.</Health_SearchIndex_RestartFailed>
 		<Health_Service>سرویس</Health_Service>
 		<Health_Custom>بررسی سفارشی</Health_Custom>
 		<Health_Collection>گردآوری وضعیت</Health_Collection>
@@ -482,7 +489,7 @@
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>حل یک مشکل با OneDrive (روش 1)</Name>
-				<Explanation>شما با مشتری OneDrive مشکل دارید (همگام سازی فایل یا پوشه، باز کردن فایل ها و غیره).</Explanation>
+				<Explanation>شما با مشتری OneDrive مشکل دارید (همگام سازی فایل یا پوشه، باز کردن فایل ها و غیره). اگر File Explorer فقط در پوشه‌های OneDrive قفل می‌کند، ابتدا جستجوی Windows را در وضعیت دستگاه بررسی کنید.</Explanation>
 				<Alerte_MSG>OneDrive به طور خودکار بسته می شود و دوباره باز می شود.
 
 اگر مشکل ادامه داشت، از روش 2.

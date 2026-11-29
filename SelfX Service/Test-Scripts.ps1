@@ -26,6 +26,10 @@
     3.1.0  2026-11-28  fubu2k          No Add-Type with source text in installed files (static check; three files of the window still allowed).
     3.1.0  2026-11-28  fubu2k          No exception any more: the window, the status icon and the pipe client use SelfXNative.dll.
     3.1.0  2026-11-29  fubu2k          SelfX_Updates_Install.ps1 removed (the row Updates opens the Settings app): its tests are gone.
+    3.1.0  2026-11-29  fubu2k          Rebuild of the Windows search (SelfX_Search_ResetIndex.ps1): every requirement alone and several at once
+                                       (exit 10-16, 21, nothing changed), timestamp before the reset, HRESULT error and timeout (exit 20),
+                                       wrong hash with the real loader (21), stop or start of WSearch too slow (22, no hard end), wrappers
+                                       with mocked service and registry, static checks (no deletion, no process start, no sc.exe, net.exe).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -775,6 +779,179 @@ try {
 		$global:ProcExit = $null
 		Remove-Item -LiteralPath 'Function:\Import-Module', 'Function:\Delete-DeliveryOptimizationCache' -ErrorAction SilentlyContinue
 	}
+
+	# Rebuild of the Windows search (SYSTEM, row SearchIndex). Static: no parameter, nothing from the caller, no deletion, no process
+	# start, no hard end; one registry value; the order timestamp -> reset -> stop -> start; the rules come from HealthStatus.ps1.
+	$searchText = [IO.File]::ReadAllText((Join-Path $scripts 'SelfX_Search_ResetIndex.ps1'))
+	$searchAst = [Management.Automation.Language.Parser]::ParseInput($searchText, [ref]$null, [ref]$null)
+	Assert-Equal ($null -eq $searchAst.ParamBlock) $true 'Search rebuild: script has no parameters'
+	$searchTokens = $null
+	[void][Management.Automation.Language.Parser]::ParseInput($searchText.Substring($searchText.IndexOf('#>') + 2), [ref]$searchTokens, [ref]$null)
+	$searchCode = (@($searchTokens | Where-Object { $_.Kind -ne 'Comment' } | ForEach-Object { $_.Text })) -join ' '
+	Assert-Equal ($searchCode -match '(?i)Remove-Item|Remove-ItemProperty|New-ItemProperty|Start-Process|Stop-Process|taskkill|\bsc(\.exe)?\b|\bnet(\.exe)?\b|\.Kill\b|Invoke-Expression|\biex\b|Set-Service|Restart-Service|Restart-Computer|\$env:|\$args') $false 'Search rebuild: no deletion, no process start or end, no sc.exe or net.exe, no change of the start type, no environment, no caller input'
+	Assert-Equal ([regex]::Matches($searchCode, 'Stop-Service').Count) 1 'Search rebuild: one Stop-Service'
+	Assert-Equal ($searchText.Contains('Stop-Service -Name $script:SelfXSearchServiceName -NoWait -ErrorAction Stop')) $true 'Search rebuild: Stop-Service with the fixed name, -NoWait and without -Force'
+	Assert-Equal ($searchText.Contains("`$script:SelfXSearchServiceName = 'WSearch'")) $true 'Search rebuild: the service name is the constant WSearch'
+	Assert-Equal ($searchText.Contains('$script:SelfXSearchStopSeconds = 60') -and $searchText.Contains('$script:SelfXSearchStartSeconds = 60')) $true 'Search rebuild: 60 s to stop and 60 s to start'
+	Assert-Equal ([regex]::Matches($searchCode, 'WaitForStatus').Count) 2 'Search rebuild: both waits are time-limited (WaitForStatus with a TimeSpan)'
+	Assert-Equal ([regex]::Matches($searchCode, '::ResetCatalog\(').Count) 1 'Search rebuild: one call of ResetCatalog'
+	Assert-Equal ([regex]::Matches($searchCode, 'Set-ItemProperty').Count) 1 'Search rebuild: one registry write'
+	Assert-Equal ($searchText.Contains("`$key = 'HKLM:\SOFTWARE\SelfX\SearchIndex'") -and $searchText.Contains("-Name 'LastResetUtc'")) $true 'Search rebuild: the only value is HKLM\SOFTWARE\SelfX\SearchIndex\LastResetUtc'
+	$searchMain = $searchAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-SelfXSearchIndexReset' }, $true).Body.Extent.Text
+	$searchOrder = @('Get-SelfXSearchResetBlock', 'Test-SelfXSearchLibraryLoaded', 'Set-SelfXSearchLastResetUtc', 'Invoke-SelfXSearchCatalogReset', 'Stop-SelfXSearchService', 'Start-SelfXSearchService') | ForEach-Object { $searchMain.IndexOf($_) }
+	Assert-Equal (($searchOrder -join ',') -eq ((@($searchOrder | Sort-Object)) -join ',') -and $searchOrder[0] -ge 0) $true "Search rebuild: requirements, library, timestamp, reset, stop, start in this order ($($searchOrder -join ','))"
+	$searchDefined = @($searchAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object { $_.Name })
+	foreach ($rule in 'Get-SelfXSearchIndexHealth', 'Get-SelfXSearchFixBlock', 'Read-SelfXSearchIndexSettings', 'Test-SelfXOnBattery', 'Get-SelfXSearchLastReset', 'Get-SelfXSearchIndexFreeGB', 'Get-SelfXSearchCatalogInfo', 'Get-SelfXSearchIndexerMemory') {
+		Assert-Equal ($searchDefined -contains $rule) $false "Search rebuild: $rule is not copied into the script (one set of rules in HealthStatus.ps1)"
+	}
+	Assert-Equal ($searchText.Contains(". (Join-Path `$SelfXAppRoot 'HealthStatus.ps1')") -and $searchMain.Contains('Get-SelfXSearchResetBlock')) $true 'Search rebuild: the rules of the row are loaded from HealthStatus.ps1'
+	Assert-Equal ($searchCode -match '(?i)Health\.json|\\Cache|STATUS|FixBlocked\b') $false 'Search rebuild: no status cache and no FixBlocked value of a client'
+	Assert-Equal ($searchText.Contains('$script:SelfXSearchEventId = 4015') -and $searchText.Contains("'The rebuild of the Windows Search index failed.'")) $true 'Search rebuild: event 4015 with a fixed text'
+	Assert-Equal ($searchCode -match 'USERNAME|UserName|\$PSScriptRoot\s*\)\s*\+|FullName') $false 'Search rebuild: no user name and no path in the event'
+	# Run the functions with the rules of the row (HealthStatus.ps1) and mocked sources of the values; every change is replaced.
+	& {
+		. (Join-Path $sources 'HealthStatus.ps1')
+		foreach ($def in @($searchAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] }, $false))) { . ([scriptblock]::Create($def.Extent.Text)) }
+		foreach ($assign in @($searchAst.EndBlock.Statements | Where-Object { $_ -is [Management.Automation.Language.AssignmentStatementAst] -and $_.Left.Extent.Text -like '$script:SelfXSearch*' })) { . ([scriptblock]::Create($assign.Extent.Text)) }
+		$t = $global:SearchTest = @{ Calls = (New-Object System.Collections.Generic.List[string]); Log = (New-Object System.Collections.Generic.List[string]) }
+		function Write-SelfXLog { param($Message, $Level) $global:SearchTest.Log.Add("$Message") }
+		function Get-SelfXWindowsProductType { $global:SearchTest.Product }
+		function Get-SelfXWindowsBuildNumber { $global:SearchTest.Build }
+		function Get-SelfXSearchService { $global:SearchTest.Service }
+		function Get-SelfXSearchIndexerMemory { $global:SearchTest.Bytes }
+		$realCatalog = ${function:Get-SelfXSearchCatalogInfo}
+		function Get-SelfXSearchCatalogInfo { param([string]$Root) if ($global:SearchTest.RealLoader) { & $realCatalog -Root $Root } else { $global:SearchTest.Catalog } }
+		function Test-SelfXOnBattery { $global:SearchTest.Battery }
+		function Get-SelfXSearchLastReset { $global:SearchTest.Last }
+		function Get-SelfXSearchIndexFreeGB { $global:SearchTest.Free }
+		$realRead = ${function:Read-SelfXHealthConfig}
+		function Read-SelfXHealthConfig { param([string]$Root) if ($global:SearchTest.ConfigXml) { $x = New-Object System.Xml.XmlDocument; $x.LoadXml($global:SearchTest.ConfigXml); return , $x }; & $realRead -Root $Root }
+		function Test-SelfXSearchLibraryLoaded { $global:SearchTest.Loaded }
+		function Get-SelfXSearchIndexerSnapshot { $global:SearchTest.Snapshots.Dequeue() }
+		function Set-SelfXSearchLastResetUtc { param([datetime]$Time) $global:SearchTest.Calls.Add('LastResetUtc'); if ($global:SearchTest.StampFails) { throw [UnauthorizedAccessException]::new('denied') }; 'stamp' }
+		function Invoke-SelfXSearchCatalogReset { $global:SearchTest.Calls.Add('ResetCatalog'); $global:SearchTest.Hresult }
+		function Stop-SelfXSearchService { $global:SearchTest.Calls.Add('Stop'); if ($global:SearchTest.StopHangs) { throw [System.ServiceProcess.TimeoutException]::new('Time out has expired.') } }
+		function Start-SelfXSearchService { $global:SearchTest.Calls.Add('Start'); if ($global:SearchTest.StartFails) { throw [InvalidOperationException]::new('cannot start') } }
+		function Write-SelfXSearchResetEvent { param([int]$ExitCode, [int]$Hresult, [string]$Step) $global:SearchTest.Calls.Add("Event $ExitCode $(Format-SelfXSearchHresult $Hresult) $Step") }
+		function Reset-SearchTest {
+			$s = $global:SearchTest
+			$s.Calls.Clear(); $s.Log.Clear()
+			$s.Product = 'WinNT'; $s.Build = 26300; $s.Service = [pscustomobject]@{ Status = 'Running'; StartType = 'Automatic' }; $s.Bytes = [long](6GB)
+			$s.Catalog = [pscustomobject]@{ Available = $true; Hresult = 0; Status = 0; PausedReason = 0; ItemCount = 40000 }
+			$s.Battery = $false; $s.Last = [pscustomobject]@{ State = 'None'; Time = $null }; $s.Free = [double]50; $s.ConfigXml = ''; $s.RealLoader = $false
+			$s.Loaded = $true; $s.StampFails = $false; $s.Hresult = 0; $s.StopHangs = $false; $s.StartFails = $false
+			$s.Snapshots = New-Object System.Collections.Generic.Queue[object]
+			$s.Snapshots.Enqueue([pscustomobject]@{ Id = 3144; Bytes = [long](6GB) }); $s.Snapshots.Enqueue([pscustomobject]@{ Id = 7710; Bytes = [long](20MB) })
+		}
+		function Invoke-SearchRebuild([string]$Root = $sources) { Invoke-SelfXSearchIndexReset -Root $Root }
+		# Every requirement is met: the timestamp is written before the call, then stop and start.
+		Reset-SearchTest
+		Assert-Equal "$(Invoke-SearchRebuild)|$($t.Calls -join ';')" '0|LastResetUtc;ResetCatalog;Stop;Start' 'Search rebuild: all requirements met = timestamp before ResetCatalog, then WSearch stopped and started (exit 0)'
+		Assert-Equal (($t.Log -join "`n") -match 'private bytes 6.?144[.,]0 MB' -and ($t.Log -join "`n") -match 'new process: True') $true "Search rebuild: Private Bytes before and after and the new process ID are logged ($($t.Log -join ' | '))"
+		# One requirement after the other is not met: the matching exit code and no change at all.
+		$searchCases = @(
+			@('Windows Server', { $global:SearchTest.Product = 'ServerNT' }, 10),
+			@('domain controller', { $global:SearchTest.Product = 'LanmanNT' }, 10),
+			@('unreadable product type', { $global:SearchTest.Product = '' }, 10),
+			@('build before Windows 11 25H2', { $global:SearchTest.Build = 22631 }, 10),
+			@('switched off (Enabled=false)', { $global:SearchTest.ConfigXml = '<HealthConfig><Applications/><SearchIndex Enabled="false"/></HealthConfig>' }, 11),
+			@('invalid settings', { $global:SearchTest.ConfigXml = '<HealthConfig><Applications/><SearchIndex CooldownHours="1"/></HealthConfig>' }, 11),
+			@('WSearch missing', { $global:SearchTest.Service = $null }, 11),
+			@('WSearch disabled', { $global:SearchTest.Service = [pscustomobject]@{ Status = 'Stopped'; StartType = 'Disabled' } }, 11),
+			@('WSearch stopped', { $global:SearchTest.Service = [pscustomobject]@{ Status = 'Stopped'; StartType = 'Manual' } }, 11),
+			@('memory not readable', { $global:SearchTest.Bytes = [long]-1 }, 11),
+			@('catalog state not readable', { $global:SearchTest.Catalog.Hresult = -2147023436 }, 11),
+			@('catalog shutting down', { $global:SearchTest.Catalog.Status = 6 }, 11),
+			@('memory below the threshold', { $global:SearchTest.Bytes = [long](3GB) }, 14),
+			@('library missing or changed', { $global:SearchTest.Catalog = [pscustomobject]@{ Available = $false; Hresult = 0; Status = -1; PausedReason = -1; ItemCount = -1 } }, 21),
+			@('index being built', { $global:SearchTest.Catalog.Status = 3 }, 15),
+			@('index paused', { $global:SearchTest.Catalog.Status = 1 }, 15),
+			@('on battery', { $global:SearchTest.Battery = $true }, 12),
+			@('cooldown', { $global:SearchTest.Last = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-1) } }, 13),
+			@('LastResetUtc invalid or in the future', { $global:SearchTest.Last = [pscustomobject]@{ State = 'Invalid'; Time = $null } }, 13),
+			@('too little free space', { $global:SearchTest.Free = [double]1.5 }, 16),
+			@('free space not readable', { $global:SearchTest.Free = [double]-1 }, 16),
+			@('just rebuilt, index still being built, memory low', { $global:SearchTest.Bytes = [long](20MB); $global:SearchTest.Catalog.Status = 3; $global:SearchTest.Last = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddMinutes(-5) } }, 15),
+			@('library not loaded in the process', { $global:SearchTest.Loaded = $false }, 21))
+		foreach ($case in $searchCases) {
+			Reset-SearchTest
+			& $case[1]
+			$code = Invoke-SearchRebuild
+			Assert-Equal "$code|$($t.Calls.Count)" "$($case[2])|0" "Search rebuild: $($case[0]) = exit $($case[2]), no LastResetUtc, no ResetCatalog, no Stop-Service"
+		}
+		# A direct start through the pipe (no window, no cache) is checked the same way: several blocks at once, the first one counts.
+		Reset-SearchTest
+		$t.Battery = $true; $t.Free = [double]0; $t.Last = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-2) }; $t.Catalog.Status = 4
+		Assert-Equal "$(Invoke-SearchRebuild)|$($t.Calls.Count)" '15|0' 'Search rebuild: direct start while the index is built, on battery, in the cooldown and with little space = no reset'
+		Reset-SearchTest
+		$t.Battery = $true; $t.Free = [double]0; $t.Last = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-2) }
+		Assert-Equal "$(Invoke-SearchRebuild)|$($t.Calls.Count)" '12|0' 'Search rebuild: direct start on battery, in the cooldown and with little space = no reset (battery first)'
+		# Real check of the loader: a library whose SHA256 differs from SelfX.Code.json is not loaded (exit 21, nothing changed).
+		$searchRoot = Join-Path $sandbox 'SearchInstall'
+		[void][IO.Directory]::CreateDirectory((Join-Path $searchRoot 'Search'))
+		[IO.File]::WriteAllText((Join-Path $searchRoot 'Search\SelfXSearch.dll'), 'not the built library')
+		[IO.File]::WriteAllText((Join-Path $searchRoot 'SelfX.Code.json'), (@{ ManifestVersion = 1; Files = @{ 'Search/SelfXSearch.dll' = ('A' * 64) } } | ConvertTo-Json))
+		Copy-Item -LiteralPath (Join-Path $sources 'Health_Config.xml') -Destination (Join-Path $searchRoot 'Health_Config.xml')
+		Reset-SearchTest
+		$t.RealLoader = $true
+		Assert-Equal "$(Invoke-SearchRebuild -Root $searchRoot)|$($t.Calls.Count)|$($null -eq ('SelfX.SelfXSearch' -as [type]))" '21|0|True' 'Search rebuild: wrong hash of SelfXSearch.dll = exit 21, nothing loaded, nothing changed'
+		if ($Script:SelfXSearchHandle) { $Script:SelfXSearchHandle.Dispose(); $Script:SelfXSearchHandle = $null }
+		# Failures after the timestamp: the timestamp stays (the cooldown runs), WSearch is not touched after a failed reset.
+		Reset-SearchTest
+		$t.Hresult = -2147467259
+		Assert-Equal "$(Invoke-SearchRebuild)|$($t.Calls -join ';')" '20|LastResetUtc;ResetCatalog;Event 20 0x80004005 Reset' 'Search rebuild: an HRESULT error = exit 20, event with the HRESULT, timestamp stays, no restart'
+		Reset-SearchTest
+		$t.Hresult = -2147023436
+		Assert-Equal "$(Invoke-SearchRebuild)|$($t.Calls -join ';')" '20|LastResetUtc;ResetCatalog;Event 20 0x800705B4 Reset' 'Search rebuild: no answer within the time limit (ERROR_TIMEOUT) = exit 20, no restart'
+		Reset-SearchTest
+		$t.StampFails = $true
+		Assert-Equal "$(Invoke-SearchRebuild)|$($t.Calls -join ';')" '20|LastResetUtc' 'Search rebuild: LastResetUtc cannot be written = exit 20, no reset'
+		Reset-SearchTest
+		$t.StopHangs = $true
+		Assert-Equal "$(Invoke-SearchRebuild)|$($t.Calls -join ';')" '22|LastResetUtc;ResetCatalog;Stop;Event 22 0x00000000 Stop' 'Search rebuild: WSearch does not stop in time = exit 22, not started, no hard end'
+		Assert-Equal (($t.Log -join "`n") -match 'not ended by force') $true 'Search rebuild: the log says that WSearch was not ended by force'
+		Reset-SearchTest
+		$t.StartFails = $true
+		Assert-Equal "$(Invoke-SearchRebuild)|$($t.Calls -join ';')" '22|LastResetUtc;ResetCatalog;Stop;Start;Event 22 0x00000000 Start' 'Search rebuild: WSearch does not start = exit 22'
+		Assert-Equal (Format-SelfXSearchHresult -2147024891) '0x80070005' 'Search rebuild: HRESULT as 0x and eight hex digits'
+	}
+	# The wrappers of the service and the registry, with the commands mocked (nothing is stopped, started or written).
+	& {
+		foreach ($def in @($searchAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Stop-SelfXSearchService', 'Start-SelfXSearchService', 'Set-SelfXSearchLastResetUtc') }, $false))) { . ([scriptblock]::Create($def.Extent.Text)) }
+		$script:SelfXSearchServiceName = 'WSearch'; $script:SelfXSearchStopSeconds = 60; $script:SelfXSearchStartSeconds = 60
+		$global:SearchService = @{ StartType = 'Automatic'; Hang = $false; Calls = (New-Object System.Collections.Generic.List[string]) }
+		function Stop-Service { param([string]$Name, [switch]$NoWait, [switch]$Force, $ErrorAction) $global:SearchService.Calls.Add("Stop-Service $Name NoWait=$NoWait Force=$Force") }
+		function Get-Service {
+			param([string]$Name, $ErrorAction)
+			$service = [pscustomobject]@{ Name = $Name; StartType = $global:SearchService.StartType }
+			$service | Add-Member ScriptMethod WaitForStatus { param($Status, $Timeout) $global:SearchService.Calls.Add("Wait $Status $([int]$Timeout.TotalSeconds)"); if ($global:SearchService.Hang) { throw [System.ServiceProcess.TimeoutException]::new('Time out has expired.') } }
+			$service | Add-Member ScriptMethod Start { $global:SearchService.Calls.Add('Start') }
+			return $service
+		}
+		$svc = $global:SearchService
+		Stop-SelfXSearchService
+		Assert-Equal ($svc.Calls -join ';') 'Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60' 'Search rebuild: Stop-Service WSearch -NoWait without -Force, then at most 60 s for Stopped'
+		$svc.Calls.Clear(); $svc.Hang = $true
+		$thrown = ''
+		try { Stop-SelfXSearchService } catch { $thrown = $_.Exception.GetType().Name }
+		Assert-Equal "$thrown|$($svc.Calls -join ';')|$(@($global:SelfXTestCalls | Where-Object { $_ -like 'Stop-Process*' }).Count)" 'TimeoutException|Stop-Service WSearch NoWait=True Force=False;Wait Stopped 60|0' 'Search rebuild: a stop that takes too long throws, nothing is ended by force'
+		$svc.Calls.Clear(); $svc.Hang = $false
+		Start-SelfXSearchService
+		Assert-Equal ($svc.Calls -join ';') 'Start;Wait Running 60' 'Search rebuild: WSearch is started and waited for at most 60 s'
+		$svc.Calls.Clear(); $svc.Hang = $true
+		$thrown = ''
+		try { Start-SelfXSearchService } catch { $thrown = $_.Exception.GetType().Name }
+		Assert-Equal "$thrown|$($svc.Calls -join ';')" 'TimeoutException|Start;Wait Running 60' 'Search rebuild: a start that takes too long throws'
+		$svc.Calls.Clear(); $svc.Hang = $false; $svc.StartType = 'Disabled'
+		$thrown = ''
+		try { Start-SelfXSearchService } catch { $thrown = $_.Exception.GetType().Name }
+		Assert-Equal "$thrown|$($svc.Calls.Count)" 'InvalidOperationException|0' 'Search rebuild: a disabled WSearch is never started'
+		$script:calls.Clear()
+		$stamp = Set-SelfXSearchLastResetUtc -Time ([datetime]::new(2026, 11, 29, 21, 44, 5, [DateTimeKind]::Utc))
+		Assert-Equal "$stamp|$(@($script:calls | Where-Object { $_ -like 'Set-ItemProperty*' }) -join ';')" '2026-11-29T21:44:05Z|Set-ItemProperty HKLM:\SOFTWARE\SelfX\SearchIndex LastResetUtc=2026-11-29T21:44:05Z' 'Search rebuild: LastResetUtc as ISO 8601 UTC, the only value'
+		Remove-Variable -Name SearchService -Scope Global
+	}
+	Remove-Variable -Name SearchTest -Scope Global -ErrorAction SilentlyContinue
 
 	$run = Invoke-TestScript 'SelfX_OneDrive_CHKDSK.ps1'
 	Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Repair $("$env:SystemDrive".TrimEnd(':', '\')) offline=True" 'Disk check: offline scan and fix scheduled through CIM (language independent)'

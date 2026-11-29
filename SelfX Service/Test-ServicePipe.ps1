@@ -74,6 +74,8 @@
                                               remediations of one script) and HEALTH from a status cache of the last 60 seconds.
     3.1.0    2026-11-29  fubu2k               Assist_Config.xml is no longer a configuration file (on-premises AI interface removed).
     3.1.0    2026-11-29  fubu2k               Measurement 2f: five settings files (Assist_Config.xml removed).
+    3.1.0    2026-11-29  fubu2k               Rebuild of the Windows search with the shipped settings: refused on a terminal server (also for an
+                                              administrator) and while other sessions cannot be ruled out; no argument; similar name refused.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1128,6 +1130,19 @@ Remove-Item -LiteralPath (Join-Path $envConfig 'Tool_Config.xml')
 Assert-True ((Invoke-EnvRequest 'Ts_Hide.ps1') -ceq 'ERROR TerminalServer') 'Mode TerminalServer: a missing Tool_Config.xml does not change the mode'
 $envLog = Join-Path $logDirectory 'SelfXService.log'
 Assert-True ((Test-Path -LiteralPath $envLog) -and ([IO.File]::ReadAllText($envLog) -match 'not available on a terminal server')) 'Mode TerminalServer: a refusal is logged'
+
+# --- Rebuild of the Windows search with the shipped Health_Config.xml and Issues_List.xml: the script is on the whitelist only as a
+# remediation; refused on a terminal server (also for an administrator) and while another session cannot be ruled out. -----------
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources\Health_Config.xml') -Destination (Join-Path $envConfig 'Health_Config.xml') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources\Issues_List.xml') -Destination (Join-Path $envConfig 'Issues_List.xml') -Force
+Set-EnvTerminalServer $true
+Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1') -ceq 'ERROR TerminalServer') 'Search rebuild: refused on a terminal server (shipped TerminalServer="Hide")'
+Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1' $true) -ceq 'ERROR TerminalServer') 'Search rebuild: refused on a terminal server for an elevated administrator too'
+Set-EnvTerminalServer $false
+Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1') -ceq 'ERROR OtherSessions') 'Search rebuild: a normal user is refused while the other sessions cannot be read (shipped OtherSessions="Block")'
+Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex.ps1 x') -ceq 'ERROR Invalid action') 'Search rebuild: RUN accepts no argument for the script'
+Assert-True ((Invoke-EnvRequest 'SelfX_Search_ResetIndex2.ps1') -ceq 'ERROR Action is not allowed') 'Search rebuild: another file name is not on the whitelist'
+Set-EnvTerminalServer $true
 
 # --- When="NotOK" in the service: a normal user starts such a repair only while the status cache lists its row as not OK ----------
 $whenFlags = [Reflection.BindingFlags]'NonPublic,Static'

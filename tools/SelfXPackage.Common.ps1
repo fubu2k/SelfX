@@ -73,6 +73,7 @@
     3.1.0    2026-11-29  fubu2k               Windows SDK projection removed: no WinRT/<name>.dll (pattern and Bin\WinRT gone), code files SelfXWinRT.ps1 and
                                               UserName.ps1 removed; licence texts Licenses/<name> (fixed list $script:SelfXLicenseFileNames, class Code) staged
                                               by Add-SelfXLicenseFolder from Bin\Licenses (checked against SelfX.Binaries.json) and the repository root
+    3.1.0    2026-11-29  fubu2k               Code file Scripts_to_run/SelfX_Search_ResetIndex.ps1 (repair of the row Windows search)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -113,7 +114,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_OneDrive_Reboot.ps1', 'Scripts_to_run/SelfX_OneDrive_Reset.ps1',
     'Scripts_to_run/SelfX_OneDrive_Run.ps1', 'Scripts_to_run/SelfX_Outlook_CleanAutoComplete.ps1',
     'Scripts_to_run/SelfX_Outlook_Reboot.ps1', 'Scripts_to_run/SelfX_Outlook_TeamsAddIn.ps1',
-    'Scripts_to_run/SelfX_Poste_WSReset.ps1', 'Scripts_to_run/SelfX_Teams_Reboot.ps1',
+    'Scripts_to_run/SelfX_Poste_WSReset.ps1', 'Scripts_to_run/SelfX_Search_ResetIndex.ps1', 'Scripts_to_run/SelfX_Teams_Reboot.ps1',
     'Scripts_to_run/SelfX_Teams_ResetCache.ps1',
     'Scripts_to_run/SelfX_Word_Reboot.ps1', 'Search/SelfXSearch.dll', 'SelfX.exe', 'SelfXAudio.ps1', 'SelfXDefender.ps1',
     'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXPaths.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',

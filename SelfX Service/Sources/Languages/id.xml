@@ -378,6 +378,13 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Health_SearchIndex_NotRunning>Pencarian Windows sedang tidak berjalan.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Saya tidak dapat memeriksa Pencarian Windows saat ini.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Pengaturan untuk pemeriksaan Pencarian Windows tidak valid. Hubungi dukungan.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>Bangun ulang pencarian</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Bangun ulang Pencarian Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Saya akan membangun ulang Pencarian Windows. File dan email Anda tetap seperti semula. Setelah itu, pencarian di menu Start, Explorer, dan Outlook belum tentu menemukan semuanya untuk sementara waktu. Proses ini bisa memakan waktu beberapa jam.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Saya sudah memulai ulang pencarian. Sekarang pencarian sedang membangun ulang indeksnya di latar belakang.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Pencarian sudah berfungsi normal kembali. Saya tidak mengubah apa pun.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Saya baru saja membangun ulang pencarian beberapa waktu lalu. Beri waktu sedikit lagi.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Saya sudah memulai pembangunan ulang, tetapi setelah itu saya tidak bisa memulai ulang Pencarian Windows. Pencarian akan berjalan lagi setelah Anda memulai ulang perangkat. Jika itu tidak membantu, hubungi dukungan.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Layanan</Health_Service>
 		<Health_Custom>Pemeriksaan khusus</Health_Custom>
 		<Health_Collection>Pengumpulan status</Health_Collection>
@@ -482,7 +489,7 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Atasi masalah pada OneDrive (metode 1)</Name>
-				<Explanation>Anda mengalami masalah dengan klien OneDrive (sinkronisasi file atau folder, membuka file, dll.).</Explanation>
+				<Explanation>Anda mengalami masalah dengan klien OneDrive (sinkronisasi file atau folder, membuka file, dll.). Jika Explorer hanya macet di folder OneDrive, periksa dulu Pencarian Windows di Status perangkat.</Explanation>
 				<Alerte_MSG>OneDrive akan ditutup dan dibuka kembali secara otomatis.
 
 Jika masalah berlanjut, gunakan metode 2.

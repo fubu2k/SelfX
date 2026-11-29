@@ -378,6 +378,13 @@
 		<Health_SearchIndex_NotRunning>ขณะนี้การค้นหาของ Windows ไม่ได้ทำงานอยู่</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>ฉันตรวจสอบการค้นหาของ Windows เมื่อสักครู่ไม่ได้</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>การตั้งค่าสำหรับการตรวจสอบการค้นหาของ Windows ไม่ถูกต้อง โปรดติดต่อฝ่ายสนับสนุน</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>สร้างการค้นหาใหม่</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>สร้างการค้นหาของ Windows ใหม่</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>ฉันจะสร้างการค้นหาของ Windows ใหม่ ไฟล์และอีเมลของคุณจะยังคงเหมือนเดิม หลังจากนั้นสักพัก การค้นหาในเมนูเริ่ม File Explorer และ Outlook อาจหาไม่พบทุกอย่าง ซึ่งอาจใช้เวลาหลายชั่วโมง</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>ฉันได้เริ่มการค้นหาใหม่แล้ว ตอนนี้กำลังสร้างดัชนีใหม่อยู่เบื้องหลัง</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>การค้นหาทำงานได้ตามปกติอีกครั้ง ฉันไม่ได้เปลี่ยนแปลงอะไร</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>ฉันเพิ่งสร้างการค้นหาใหม่ไปเมื่อไม่นานนี้ โปรดให้เวลากับมันอีกสักพัก</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>ฉันเริ่มการสร้างใหม่แล้ว แต่หลังจากนั้นไม่สามารถเริ่มการค้นหาของ Windows ใหม่ได้ การค้นหาจะกลับมาทำงานอีกครั้งหลังจากคุณรีสตาร์ทอุปกรณ์ หากยังไม่ช่วย โปรดติดต่อฝ่ายสนับสนุน</Health_SearchIndex_RestartFailed>
 		<Health_Service>บริการ</Health_Service>
 		<Health_Custom>การตรวจสอบแบบกำหนดเอง</Health_Custom>
 		<Health_Collection>การรวบรวมสถานะ</Health_Collection>
@@ -482,7 +489,7 @@
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>แก้ไขปัญหาด้วย OneDrive (วิธีที่ 1)</Name>
-				<Explanation>คุณกำลังประสบปัญหากับไคลเอ็นต์ OneDrive (การซิงโครไนซ์ไฟล์หรือโฟลเดอร์ การเปิดไฟล์ ฯลฯ)</Explanation>
+				<Explanation>คุณกำลังประสบปัญหากับไคลเอ็นต์ OneDrive (การซิงโครไนซ์ไฟล์หรือโฟลเดอร์ การเปิดไฟล์ ฯลฯ) หาก File Explorer ค้างเฉพาะในโฟลเดอร์ OneDrive ให้ตรวจสอบการค้นหาของ Windows ในสถานะอุปกรณ์ก่อน</Explanation>
 				<Alerte_MSG>OneDrive จะปิดและเปิดใหม่โดยอัตโนมัติ
 
 หากปัญหายังคงอยู่ ให้ใช้วิธีที่ 2.

@@ -378,6 +378,13 @@ Opis problemu:</Report_Mail_Body>
 		<Health_SearchIndex_NotRunning>Wyszukiwanie systemu Windows nie jest teraz uruchomione.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Nie udało mi się teraz sprawdzić wyszukiwania systemu Windows.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Ustawienia sprawdzania wyszukiwania systemu Windows są nieprawidłowe. Skontaktuj się z pomocą techniczną.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>Odbuduj wyszukiwanie</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Odbuduj wyszukiwanie systemu Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Odbuduję wyszukiwanie systemu Windows. Twoje pliki i maile pozostaną bez zmian. Potem wyszukiwanie w menu Start, Eksploratorze i Outlooku przez jakiś czas nie znajdzie wszystkiego. Może to potrwać kilka godzin.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Uruchomiłem ponownie wyszukiwanie. Teraz w tle odbudowuje swój indeks.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Wyszukiwanie znowu działa normalnie. Niczego nie zmieniałem.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Odbudowałem wyszukiwanie dopiero co. Daj mu jeszcze trochę czasu.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Rozpocząłem odbudowę, ale potem nie udało mi się uruchomić ponownie wyszukiwania systemu Windows. Wyszukiwanie zacznie działać po ponownym uruchomieniu urządzenia. Jeśli to nie pomoże, skontaktuj się z pomocą techniczną.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Usługa</Health_Service>
 		<Health_Custom>Kontrola niestandardowa</Health_Custom>
 		<Health_Collection>Zbieranie stanu</Health_Collection>
@@ -482,7 +489,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Rozwiąż problem z usługą OneDrive (metoda 1)</Name>
-				<Explanation>Występują problemy z klientem OneDrive (synchronizacja plików lub folderów, otwieranie plików itp.).</Explanation>
+				<Explanation>Występują problemy z klientem OneDrive (synchronizacja plików lub folderów, otwieranie plików itp.). Jeśli Eksplorator zawiesza się tylko w folderach OneDrive, najpierw sprawdź wyszukiwanie systemu Windows w Stanie urządzenia.</Explanation>
 				<Alerte_MSG>Usługa OneDrive zostanie zamknięta i automatycznie uruchomiona ponownie.
 
 Jeśli problem nie zniknie, użyj metody 2.

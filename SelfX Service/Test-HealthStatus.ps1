@@ -35,6 +35,8 @@
         3.1.0  2026-11-29  fubu2k          Windows Update orchestrator removed: updates that wait for the restart come from the Windows Update
                                            Agent (Get-SelfXWuaRebootTitles, IUpdate.RebootRequired); the real readers run against mocked COM
                                            objects (criteria, offline search, result codes, BrowseOnly, RebootRequired).
+        3.1.0  2026-11-29  fubu2k          Row SearchIndex: Pending (IndexBusy) while the catalog is busy after a rebuild by SelfX (valid LastResetUtc
+                                           inside the cooldown), OK without it; shipped repair SelfX_Search_ResetIndex.ps1 is active (attributes).
     #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1106,7 +1108,7 @@ try {
         Assert-Equal "$script:userStarted/$Global:FreeSpace_Active/$(($script:alerts -join ';') -like 'SetDangerAlert=Script_Not_Found_Text|Missing.ps1*')" '/False/True' 'Two parts: an unknown user script is not started'
         # "Fix all problems" never contains a repair with a part of the user.
         $selfx = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-        Assert-Equal ($selfx.Contains('-ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' }')) $true 'Fix all excludes repairs with a part of the user'
+        Assert-Equal ($selfx.Contains('-ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript }')) $true 'Fix all excludes repairs with a part of the user, blocked repairs and the rebuild of the Windows search'
         $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false; $Global:FreeSpace_Pending = $false
     }
     & {
@@ -1481,6 +1483,19 @@ try {
     }
     $script:sBytes = [long](2GB); $script:sCatalog.Status = 3
     Assert-Equal (Get-SearchRow)[0].Status OK 'SearchIndex: a busy catalog with a normal memory is OK'
+    # Right after a rebuild by SelfX (valid LastResetUtc inside the cooldown) a busy catalog is Pending (IndexBusy), also with low memory.
+    $script:sLast = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddMinutes(-10) }
+    $row = (Get-SearchRow)[0]
+    Assert-Equal "$($row.Status)/$($row.Reason)/$($row.FixBlockedHint)" 'Pending/Busy/IndexBusy' 'SearchIndex: after a rebuild a busy catalog is Pending (IndexBusy)'
+    $script:sCatalog.Status = 0
+    Assert-Equal (Get-SearchRow)[0].Status OK 'SearchIndex: after a rebuild an idle catalog is OK again'
+    $script:sCatalog.Status = 3
+    $script:sLast = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-73) }
+    Assert-Equal (Get-SearchRow)[0].Status OK 'SearchIndex: a rebuild older than the cooldown makes no Pending'
+    Assert-Equal (Get-SearchRow 'CooldownHours="96"')[0].Status Pending 'SearchIndex: CooldownHours decides how long a rebuild counts as recent'
+    $script:sLast = [pscustomobject]@{ State = 'Invalid'; Time = $null }
+    Assert-Equal (Get-SearchRow)[0].Status OK 'SearchIndex: an invalid LastResetUtc makes no Pending (only a valid time is a reason)'
+    $script:sLast = [pscustomobject]@{ State = 'None'; Time = $null }
     $script:sBytes = [long](6GB)
     foreach ($status in 6, -1, 7) {
         $script:sCatalog.Status = $status
@@ -1538,14 +1553,16 @@ try {
     $script:sCatalog = [pscustomobject]@{ Available = $true; Hresult = 0; Status = 0; PausedReason = -1; ItemCount = 1000 }
     $script:sBytes = [long](6GB); $script:sBattery = $false; $script:sFree = [double]50; $script:sLast = [pscustomobject]@{ State = 'None'; Time = $null }
     $shippedText = [IO.File]::ReadAllText("$sources\Health_Config.xml")
-    $withFix = $shippedText.Replace('</Remediations>', '<Remediation Id="SearchIndex" Script="SelfX_Search_Rebuild.ps1" When="NotOK" TerminalServer="Hide" /></Remediations>')
+    # The shipped configuration has the repair; the copy without it shows that no block is set without a repair.
+    $withFix = $shippedText
+    $withoutFix = [regex]::Replace($shippedText, '<Remediation Id="SearchIndex"[^>]*/>', '')
     [IO.File]::WriteAllText("$temp\Health_Config.xml", $withFix)
     $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
-    Assert-Equal "$($row.Count)/$($row[0].Remediation)/[$($row[0].FixBlocked)]" '1/SelfX_Search_Rebuild.ps1/[]' 'SearchIndex via Get-SelfXHealth: the repair is offered when nothing blocks it'
+    Assert-Equal "$($row.Count)/$($row[0].Remediation)/[$($row[0].FixBlocked)]" '1/SelfX_Search_ResetIndex.ps1/[]' 'SearchIndex via Get-SelfXHealth: the repair is offered when nothing blocks it'
     Assert-Equal ($null -eq $row[0].PSObject.Properties['FixBlockedHint']) $true 'SearchIndex via Get-SelfXHealth: the internal hint is removed from the row'
     $script:sBattery = $true
     $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
-    Assert-Equal "$($row[0].Remediation)/$($row[0].FixBlocked)" 'SelfX_Search_Rebuild.ps1/OnBattery' 'SearchIndex via Get-SelfXHealth: on battery the button is blocked'
+    Assert-Equal "$($row[0].Remediation)/$($row[0].FixBlocked)" 'SelfX_Search_ResetIndex.ps1/OnBattery' 'SearchIndex via Get-SelfXHealth: on battery the button is blocked'
     $script:sBattery = $false; $script:sLast = [pscustomobject]@{ State = 'Valid'; Time = [datetime]::UtcNow.AddHours(-2) }
     $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
     Assert-Equal $row[0].FixBlocked Cooldown 'SearchIndex via Get-SelfXHealth: cooldown blocks'
@@ -1557,7 +1574,7 @@ try {
     Assert-Equal "$($row[0].Status)/$($row[0].FixBlocked)" 'Pending/IndexBusy' 'SearchIndex via Get-SelfXHealth: a busy catalog blocks'
     $script:sCatalog.Status = 0
     # Without an assigned repair no FixBlocked value is set (a button that does not exist is not blocked).
-    [IO.File]::WriteAllText("$temp\Health_Config.xml", $shippedText)
+    [IO.File]::WriteAllText("$temp\Health_Config.xml", $withoutFix)
     $script:sBattery = $true
     $row = @(Get-SelfXHealth -Root $temp -OnlyId SearchIndex)
     Assert-Equal "[$($row[0].Remediation)]/[$($row[0].FixBlocked)]/[$($row[0].FixBlockedUntil)]" '[]/[]/[]' 'SearchIndex via Get-SelfXHealth: without an assigned repair nothing is blocked'
@@ -1568,10 +1585,13 @@ try {
     $row = @(Get-SelfXHealth -Root $temp -OnlyId IME)
     Assert-Equal "[$($row[0].FixBlocked)]" '[]' 'Other rows have an empty FixBlocked'
     $script:serviceState = 'Running'
-    # The shipped configuration has the repair line only as a comment.
+    # The shipped configuration has exactly one active repair of the row, with the attributes of the plan and never Settings.
     [xml]$shippedSearch = [IO.File]::ReadAllText("$sources\Health_Config.xml")
-    Assert-Equal @($shippedSearch.SelectNodes('/HealthConfig/Remediations/Remediation[@Id="SearchIndex"]')).Count 0 'Shipped Health_Config.xml: no active SearchIndex repair before step 29b'
-    Assert-Equal ([IO.File]::ReadAllText("$sources\Health_Config.xml").Contains('29b')) $true 'Shipped Health_Config.xml: the prepared repair line mentions step 29b'
+    $shippedRepair = @($shippedSearch.SelectNodes('/HealthConfig/Remediations/Remediation[@Id="SearchIndex"]'))
+    Assert-Equal $shippedRepair.Count 1 'Shipped Health_Config.xml: one active SearchIndex repair'
+    Assert-Equal ('{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $shippedRepair[0].GetAttribute('Script'), $shippedRepair[0].GetAttribute('When'), $shippedRepair[0].GetAttribute('TimeoutSeconds'),
+        $shippedRepair[0].GetAttribute('OtherSessions'), $shippedRepair[0].GetAttribute('TerminalServer'), $shippedRepair[0].HasAttribute('Settings'), $shippedRepair[0].HasAttribute('UserScript')) `
+        'SelfX_Search_ResetIndex.ps1|NotOK|240|Block|Hide|False|False' 'Shipped Health_Config.xml: SearchIndex repair as SYSTEM script, 240 s, OtherSessions Block, TerminalServer Hide, no Settings'
     Assert-Equal @($shippedSearch.SelectNodes('/HealthConfig/SearchIndex')).Count 1 'Shipped Health_Config.xml: SearchIndex element present'
     Write-Output "PASS: $script:assertions assertions. System probes and script execution mocked; service whitelist tested without starting the service."
 } finally {

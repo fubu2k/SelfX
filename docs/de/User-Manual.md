@@ -119,6 +119,12 @@ Prüfung. Die Zeile unter dem Titel zeigt, wann zuletzt geprüft wurde.
   wieder fehl, sende die Protokolle an den Support.
   Bei bekannten Fehlercodes sagt die Karte in einem Satz, was schiefging und was du tun kannst
   (zum Beispiel das Gerät neu starten oder Speicherplatz freigeben).
+- **Suche neu aufbauen** (bei **Windows-Suche**, nur wenn die Suche ungewöhnlich viel Speicher braucht):
+  Baut den Index der Windows-Suche neu auf. Deine Dateien und Mails bleiben unverändert. Danach findet die
+  Suche in Startmenü, Explorer und Outlook eine Weile nicht alles, manchmal einige Stunden; die Karte zeigt
+  *Bald erledigen*, bis die Suche fertig ist. Schließ das Gerät vorher ans Netzteil an. Erneut starten
+  kannst du es erst nach einigen Tagen. **Abbrechen** oder Esc ändert nichts. *Alle Probleme beheben* macht
+  das nie. Hängt der Explorer nur in OneDrive-Ordnern, schau zuerst auf diese Karte.
 - **Pfeil** auf einer Karte: Prüft nur diesen Status erneut. Oben: prüft alles erneut.
 - **Alle Probleme beheben**: Führt alle möglichen Reparaturen nacheinander aus. Speichere
   vorher deine Arbeit.

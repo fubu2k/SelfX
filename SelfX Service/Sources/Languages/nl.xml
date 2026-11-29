@@ -378,6 +378,13 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Health_SearchIndex_NotRunning>Windows Zoeken wordt op dit moment niet uitgevoerd.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Ik kon Windows Zoeken zojuist niet controleren.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>De instellingen voor de controle van Windows Zoeken zijn ongeldig. Neem contact op met de support.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>Zoeken opnieuw opbouwen</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Windows Zoeken opnieuw opbouwen</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Ik bouw Windows Zoeken opnieuw op. Uw bestanden en mails blijven zoals ze zijn. Daarna vindt het zoeken in het Startmenu, Verkenner en Outlook een tijdlang niet alles. Dit kan enkele uren duren.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Ik heb het zoeken opnieuw gestart. Het bouwt nu op de achtergrond zijn index opnieuw op.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Zoeken werkt weer normaal. Ik heb niets veranderd.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Ik heb het zoeken pas kort geleden opnieuw opgebouwd. Geef het nog wat meer tijd.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Ik ben begonnen met opnieuw opbouwen, maar daarna kon ik Windows Zoeken niet opnieuw starten. Het zoeken werkt weer na het opnieuw opstarten van uw apparaat. Helpt dat niet, neem dan contact op met de support.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Service</Health_Service>
 		<Health_Custom>Aangepaste controle</Health_Custom>
 		<Health_Collection>Status ophalen</Health_Collection>
@@ -482,7 +489,7 @@ Wilt u doorgaan?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Een probleem met OneDrive oplossen (methode 1)</Name>
-				<Explanation>U ondervindt problemen met de OneDrive-client (bestanden of mappen synchroniseren, bestanden openen enzovoort).</Explanation>
+				<Explanation>U ondervindt problemen met de OneDrive-client (bestanden of mappen synchroniseren, bestanden openen enzovoort). Als Verkenner alleen in OneDrive-mappen vastloopt, kijk dan eerst naar Windows Zoeken onder Apparaatstatus.</Explanation>
 				<Alerte_MSG>OneDrive wordt gesloten en automatisch opnieuw geopend.
 
 Gebruik methode 2 als het probleem zich blijft voordoen.

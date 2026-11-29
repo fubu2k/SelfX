@@ -378,6 +378,13 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Health_SearchIndex_NotRunning>Utafutaji wa Windows haufanyi kazi kwa sasa.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Sikuweza kukagua Utafutaji wa Windows sasa hivi.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Mipangilio ya ukaguzi wa Utafutaji wa Windows si sahihi. Wasiliana na usaidizi.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>Jenga upya utafutaji</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Jenga upya Utafutaji wa Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Nitajenga upya Utafutaji wa Windows. Faili na barua pepe zako zitabaki kama zilivyo. Baadaye, utafutaji kwenye menyu ya Anza, Explorer na Outlook hautapata kila kitu kwa muda. Hii inaweza kuchukua saa kadhaa.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Nimeanzisha upya utafutaji. Sasa inajenga upya fahirisi yake chinichini.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Utafutaji unafanya kazi kawaida tena. Sijabadilisha chochote.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Nilijenga upya utafutaji hivi karibuni tu. Mpe muda zaidi.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Nimeanza kujenga upya, lakini baadaye sikuweza kuanzisha upya Utafutaji wa Windows. Utafutaji utafanya kazi tena baada ya wewe kuanzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na usaidizi.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Huduma</Health_Service>
 		<Health_Custom>Ukaguzi maalum</Health_Custom>
 		<Health_Collection>Ukusanyaji wa hali</Health_Collection>
@@ -482,7 +489,7 @@ Je, ungependa kuendelea?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>Tatua tatizo la OneDrive (njia ya 1)</Name>
-				<Explanation>Una matatizo na programu ya OneDrive (kusawazisha faili au folda, kufungua faili, n.k.).</Explanation>
+				<Explanation>Una matatizo na programu ya OneDrive (kusawazisha faili au folda, kufungua faili, n.k.). Ikiwa Explorer inakwama tu kwenye folda za OneDrive, kwanza angalia Utafutaji wa Windows chini ya Hali ya kifaa.</Explanation>
 				<Alerte_MSG>OneDrive itafungwa na kufunguliwa tena kiotomatiki.
 
 Tatizo likiendelea, tumia njia ya 2.

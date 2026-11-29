@@ -51,9 +51,10 @@
 	  2.4.13   2026-11-28  fubu2k               Description of TerminalServer: the mode comes from Windows (Windows Server = TerminalServer); no change of an action
 	  2.4.14   2026-11-28  fubu2k               New optional field Disruptive (True) on the actions that close Teams or Office programs or restart the network adapters
 	  2.4.15   2026-11-28  fubu2k               D_Device_GpUpdate: the confirmation says that on a terminal server only the user settings are updated
+	  2.4.16   2026-11-29  fubu2k               Q_OneDrive_Restart: the explanation points to the row Windows search of the device status
 -->
 <Actions>
-	<XML_Version>2.4.15</XML_Version>
+	<XML_Version>2.4.16</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -172,7 +173,7 @@ Do you want to continue?</Alerte_MSG>
 		<Action Id="Q_OneDrive_Restart">
 			<Name>Solve an issue with OneDrive (method 1)</Name>
 			<Buttons>Ok_Cancel</Buttons>
-			<Explanation>You are experiencing issues with the OneDrive client (file or folder synchronization, opening files, etc.).</Explanation>
+			<Explanation>You are experiencing issues with the OneDrive client (file or folder synchronization, opening files, etc.). If Explorer hangs only in OneDrive folders, look at Windows search under Device status first.</Explanation>
 			<Script>SelfX_OneDrive_Reboot.ps1</Script>
 			<Context>User</Context>
 			<TerminalServer>Show</TerminalServer>

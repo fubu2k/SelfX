@@ -378,6 +378,13 @@
 		<Health_SearchIndex_NotRunning>بحث Windows لا يعمل في الوقت الحالي.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>لم أتمكن من فحص بحث Windows الآن.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>إعدادات فحص بحث Windows غير صالحة. تواصل مع الدعم.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>إعادة بناء البحث</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>إعادة بناء بحث Windows</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>سأعيد بناء بحث Windows. ستبقى ملفاتك ورسائلك كما هي. بعد ذلك لن يجد البحث في قائمة ابدأ ومستكشف الملفات و Outlook كل شيء لفترة. قد يستغرق ذلك بضع ساعات.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>أعدت تشغيل البحث. يعيد الآن بناء فهرسه في الخلفية.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>يعمل البحث بشكل طبيعي مرة أخرى. لم أغيّر أي شيء.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>أعدت بناء البحث قبل وقت قصير فقط. امنحه بعض الوقت أكثر.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>بدأت إعادة البناء، لكن لم أتمكن من إعادة تشغيل بحث Windows بعد ذلك. سيعمل البحث مرة أخرى بعد أن تعيد تشغيل جهازك. إذا لم يساعد ذلك، فتواصل مع الدعم.</Health_SearchIndex_RestartFailed>
 		<Health_Service>الخدمة</Health_Service>
 		<Health_Custom>فحص مخصص</Health_Custom>
 		<Health_Collection>جمع الحالة</Health_Collection>
@@ -482,7 +489,7 @@
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>حل مشكلة OneDrive (الطريقة الأولى)</Name>
-				<Explanation>أنت تواجه مشكلات مع عميل OneDrive (مزامنة الملفات أو المجلدات، وفتح الملفات، وما إلى ذلك).</Explanation>
+				<Explanation>أنت تواجه مشكلات مع عميل OneDrive (مزامنة الملفات أو المجلدات، وفتح الملفات، وما إلى ذلك). إذا كان مستكشف الملفات يتوقف فقط في مجلدات OneDrive، فتحقق أولًا من بحث Windows في حالة الجهاز.</Explanation>
 				<Alerte_MSG>سيتم إغلاق OneDrive وإعادة فتحه تلقائيًا.
 
 إذا استمرت المشكلة، استخدم الطريقة 2.

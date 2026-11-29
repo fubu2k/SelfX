@@ -419,6 +419,13 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Health_SearchIndex_NotRunning>Die Windows-Suche läuft im Moment nicht.</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>Ich konnte die Windows-Suche gerade nicht prüfen.</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Die Einstellungen für die Prüfung der Windows-Suche sind ungültig. Wenden Sie sich an den Support.</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>Suche neu aufbauen</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>Windows-Suche neu aufbauen</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>Ich baue die Windows-Suche neu auf. Ihre Dateien und Mails bleiben unverändert. Danach findet die Suche in Startmenü, Explorer und Outlook eine Weile nicht alles. Das kann einige Stunden dauern.</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>Ich habe die Suche neu gestartet. Sie baut ihren Index jetzt im Hintergrund auf.</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>Die Suche arbeitet inzwischen wieder normal. Ich habe nichts geändert.</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>Ich habe die Suche erst vor Kurzem neu aufgebaut. Geben Sie ihr noch etwas Zeit.</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>Ich habe den Neuaufbau gestartet, konnte die Windows-Suche danach aber nicht neu starten. Nach einem Neustart Ihres Geräts läuft die Suche wieder. Hilft das nicht, wenden Sie sich an den Support.</Health_SearchIndex_RestartFailed>
 		<Health_Service>Dienst</Health_Service>
 		<Health_Custom>Zusätzliche Prüfung Ihrer Firma</Health_Custom>
 		<Health_Collection>Prüfung des Gerätestatus</Health_Collection>
@@ -542,7 +549,7 @@ Möchten Sie fortfahren?</Alerte_MSG>
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>OneDrive funktioniert nicht richtig (Schritt 1)</Name>
-				<Explanation>OneDrive synchronisiert Dateien oder Ordner nicht, oder Dateien lassen sich nicht öffnen. Probieren Sie zuerst diesen Schritt.</Explanation>
+				<Explanation>OneDrive synchronisiert Dateien oder Ordner nicht, oder Dateien lassen sich nicht öffnen. Probieren Sie zuerst diesen Schritt. Hängt der Explorer nur in OneDrive-Ordnern, sehen Sie zuerst unter Gerätestatus bei Windows-Suche nach.</Explanation>
 				<Alerte_MSG>OneDrive wird geschlossen und nach etwa zehn Sekunden wieder gestartet. Die Synchronisierung ist kurz unterbrochen. Es werden keine Dateien gelöscht.
 
 Hilft das nicht, führen Sie danach Schritt 2 aus.

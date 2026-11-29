@@ -56,6 +56,7 @@
     3.1.0    2026-11-28  fubu2k               sc.exe with the full path of System32 (no search through PATH as SYSTEM)
     3.1.0    2026-11-29  fubu2k               Also ends a running request of the AI help (App\Assist\SelfX.Assist.exe, found by its path)
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no request of the AI help to end
+    3.1.0    2026-11-29  fubu2k               Removes HKLM\SOFTWARE\SelfX\SearchIndex (LastResetUtc of the repair of the row Windows search)
 #>
 
 [CmdletBinding()]
@@ -193,6 +194,13 @@ Try
 	Try { $TrustBase.DeleteSubKeyTree('SOFTWARE\SelfX\Trust', $false) } Finally { $TrustBase.Dispose() }
 }
 Catch { Write-Output "The trust anchor HKLM\SOFTWARE\SelfX\Trust could not be removed: $($_.Exception.GetType().Name)" }
+# Time of the last rebuild of the Windows search (LastResetUtc, written by SelfX_Search_ResetIndex.ps1 as SYSTEM; 64-bit view).
+Try
+{
+	$SearchBase = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+	Try { $SearchBase.DeleteSubKeyTree('SOFTWARE\SelfX\SearchIndex', $false) } Finally { $SearchBase.Dispose() }
+}
+Catch { Write-Output "HKLM\SOFTWARE\SelfX\SearchIndex could not be removed: $($_.Exception.GetType().Name)" }
 
 # Close open SelfX windows and status icons of all signed-in users: they use the install folder (working
 # directory, scripts) and would otherwise make the uninstallation fail.

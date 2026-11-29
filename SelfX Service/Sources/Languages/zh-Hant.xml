@@ -378,6 +378,13 @@
 		<Health_SearchIndex_NotRunning>Windows 搜尋目前沒有執行。</Health_SearchIndex_NotRunning>
 		<Health_SearchIndex_Unreadable>我剛才無法檢查 Windows 搜尋。</Health_SearchIndex_Unreadable>
 		<Health_SearchIndex_Invalid>Windows 搜尋檢查的設定無效。請聯絡支援人員。</Health_SearchIndex_Invalid>
+		<Health_SearchIndex_Button>重建搜尋</Health_SearchIndex_Button>
+		<Health_SearchIndex_Title>重建 Windows 搜尋</Health_SearchIndex_Title>
+		<Health_SearchIndex_Confirm>我將重建 Windows 搜尋。您的檔案和郵件維持不變。之後一段時間內，開始功能表、檔案總管和 Outlook 中的搜尋可能找不到全部內容。這可能需要幾個小時。</Health_SearchIndex_Confirm>
+		<Health_SearchIndex_Done>我已重新啟動搜尋。現在它正在背景重建索引。</Health_SearchIndex_Done>
+		<Health_SearchIndex_NotNeeded>搜尋已恢復正常。我沒有變更任何內容。</Health_SearchIndex_NotNeeded>
+		<Health_SearchIndex_Cooldown>我不久前才重建過搜尋。請再給它一些時間。</Health_SearchIndex_Cooldown>
+		<Health_SearchIndex_RestartFailed>我已開始重建，但之後無法重新啟動 Windows 搜尋。重新啟動裝置後，搜尋會再次運作。如果仍然無效，請聯絡支援人員。</Health_SearchIndex_RestartFailed>
 		<Health_Service>服務</Health_Service>
 		<Health_Custom>自訂檢查</Health_Custom>
 		<Health_Collection>狀態收集</Health_Collection>
@@ -482,7 +489,7 @@
 			</Action>
 			<Action Id="Q_OneDrive_Restart">
 				<Name>解決 OneDrive 問題（方法 1）</Name>
-				<Explanation>OneDrive 客戶端出現問題（檔案或資料夾同步、開啟檔案等）。</Explanation>
+				<Explanation>OneDrive 客戶端出現問題（檔案或資料夾同步、開啟檔案等）。 如果只有 OneDrive 資料夾中的檔案總管卡住，請先在裝置狀態中檢查 Windows 搜尋。</Explanation>
 				<Alerte_MSG>OneDrive 將關閉並自動重新開啟。
 
 如果問題仍未解決，請使用方法 2。

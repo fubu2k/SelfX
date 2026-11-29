@@ -442,9 +442,9 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 
 **Windows search (`SearchIndex`):** The row appears only on Windows 11 clients (build 26200 or later). On
 servers, without the service `WSearch` or with it disabled there is no row. A stopped service gives
-*Unknown*: SelfX never starts or stops `WSearch`. The check only reads. The library `App\Search\SelfXSearch.dll`
-reads the state of the catalog `SystemIndex` through the documented Windows Search interface. It changes
-nothing and does not reset the index.
+*Unknown*: the check never starts or stops `WSearch`. The check only reads. The library `App\Search\SelfXSearch.dll`
+reads the state of the catalog `SystemIndex` through the documented Windows Search interface. Only the repair
+(below) changes the index.
 
 ```xml
 <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
@@ -461,8 +461,8 @@ An invalid value gives the row *Unknown* ("The settings ... are not valid") and 
 
 | Status | When |
 |---|---|
-| **OK** | The catalog is idle or busy and the memory is below the limit. |
-| **Pending** | The catalog is building its index (state 1 to 5) and the memory is high. SelfX waits. |
+| **OK** | The catalog is idle, or busy without a recent repair, and the memory is below the limit. |
+| **Pending** | The catalog is building its index (state 1 to 5) and the memory is high, or the last repair of SelfX is within `CooldownHours` and the catalog is not idle yet. SelfX waits. |
 | **Error** | The catalog is idle and the memory is at or above the limit. |
 | **Unknown** | The service is not running, the state or the memory cannot be read, the library is missing, or the settings are invalid. |
 
@@ -473,8 +473,38 @@ reasons are a fixed list: the index is busy, the device runs on battery, the las
 the last repair is the value `LastResetUtc` in `HKLM\SOFTWARE\SelfX\SearchIndex` (only the repair writes
 it; an invalid value or one in the future counts as cooldown). This is a general field `FixBlocked` of a row
 (with `FixBlockedUntil` for the cooldown). A blocked repair and the repair of the Windows search are never
-part of *Fix all problems*. This version delivers the check only: the repair line for `SearchIndex` in
-`Health_Config.xml` is commented out until the repair script is delivered, so the row is a hint for now.
+part of *Fix all problems*.
+
+**Repair "Rebuild search":** The bundled `Health_Config.xml` assigns `SelfX_Search_ResetIndex.ps1` to the row
+(`When="NotOK"`, `TimeoutSeconds="240"`, `OtherSessions="Block"`, `TerminalServer="Hide"`). The user confirms a
+text of its own (files and mails stay, the search is incomplete for a while, it can take a few hours); Enter does
+not confirm, Escape cancels. The service runs the script as SYSTEM without parameters. The script checks every
+requirement again itself with the same functions as the row and changes nothing when one is not met: Windows 11
+client, `Enabled`, `WSearch` present, not disabled and running, memory at or above `MemoryThresholdGB`, library
+present with the right SHA256, catalog idle, mains power, cooldown over, enough free space. Another signed-in user
+is checked by the service (`OtherSessions="Block"`). When everything is met, the script writes `LastResetUtc`
+first, then calls `ISearchCatalogManager::Reset` for `SystemIndex` (at most 60 seconds), then restarts `WSearch`:
+`Stop-Service -NoWait` and at most 60 seconds for *Stopped*, a start and at most 60 seconds for *Running*. It never
+ends the process by force and never starts a disabled service. SelfX deletes no file of the index. Afterwards the
+row is *Pending* until the catalog is idle again; the search in the Start menu, Explorer and Outlook is
+incomplete for minutes to hours. Event 10024 of Windows Search (filter host) is normal during that time.
+
+| Exit code | Meaning | Message in the window |
+|---|---|---|
+| 0 | Rebuild started, `WSearch` runs again | the search now rebuilds its index in the background |
+| 10, 11 | not a Windows 11 client; row switched off, `WSearch` missing, disabled or not running, state not readable | general error text with the way to a ticket |
+| 12 | on battery | text of `OnBattery` |
+| 13 | cooldown | the search was rebuilt only a short time ago |
+| 14 | memory below the limit | the search works normally again, nothing was changed |
+| 15 | catalog not idle | text of `IndexBusy` |
+| 16 | too little free space | text of `LowDisk` |
+| 20 | `LastResetUtc` could not be written, or `Reset` failed or did not answer within 60 seconds (HRESULT in the log and in event 4015) | general error text with the way to a ticket |
+| 21 | `SelfXSearch.dll` missing or changed | text of `Unavailable` |
+| 22 | `WSearch` did not stop or start within 60 seconds after the reset (event 4015) | the search runs again after a restart of the device; way to a ticket |
+
+To end a cooldown early, an administrator deletes the value `LastResetUtc`. `Uninstall.ps1` removes the key
+`HKLM\SOFTWARE\SelfX\SearchIndex`. To switch the repair off, remove its `Remediation` line; to switch the row off,
+set `Enabled="false"`.
 
 `%ProgramData%\SelfX\Cache\Health.json`. Only SYSTEM and administrators can read this file. Settings in
 the element `Background` of `Health_Config.xml`:
@@ -538,7 +568,7 @@ The checks only read. For a row to show the *Fix* button, store a repair script 
 | `Settings` | Instead of `Script`: the button only opens a page of the Settings app **as the signed-in user**. Nothing runs as SYSTEM and the service is not asked. The value is a page of a fixed list in the code of SelfX (today only `windowsupdate-action`, the page *Check for updates*); SelfX builds the address `ms-settings:<page>` itself. Any other value stops the status collection with an error. Never together with `Script`, `UserScript`, `TimeoutSeconds` or `OtherSessions`; never part of *Fix all problems*. |
 | `When` | `NotOK`: offer only while the row is not OK. `Always` (default): always offer. With `NotOK` the service also refuses the repair for a normal user (answer `ERROR NotNeeded`, message in the window) unless the status cache of the last 60 minutes lists the row as not OK; elevated administrators and a script that is also a `System` action of the catalogue are not restricted. |
 | `TimeoutSeconds` | Time limit, 1 to 7200 seconds. Default 900. |
-| `OtherSessions` | `Block` as for actions. The bundled configuration sets it for `PendingReboot`, `Applications` and the commented-out `SearchIndex` line. |
+| `OtherSessions` | `Block` as for actions. The bundled configuration sets it for `PendingReboot`, `Applications` and `SearchIndex`. |
 | `TerminalServer` | Required: `Show` or `Hide` as for actions. `Hide` also hides the `UserScript` part. All bundled repairs are `Hide`. |
 | `UserScript` | Optional. A first part that SelfX runs **as the signed-in user** before `Script`. The service never runs it. It must be a script with `Context : User` and must not be the same file as `Script`. A repair with `UserScript` has its own confirmation and is never part of *Fix all problems*. |
 

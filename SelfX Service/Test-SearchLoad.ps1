@@ -9,11 +9,12 @@
     Checked: the unchanged folder is accepted and the DLL stays open; a changed, missing, additional or unlisted file, a sub
     folder, a link, a missing, broken, oversized or unknown list, an invalid hash and a list without SelfXSearch.dll are refused
     and leave no handle open; Import-SelfXSearch refuses before it loads anything; Initialize-SelfXSearch returns $false when the
-    check fails. With a built Bin\Search\SelfXSearch.dll the real library is also loaded: exactly the three public methods, the
+    check fails. With a built Bin\Search\SelfXSearch.dll the real library is also loaded: exactly the four public methods, the
     slot check of the COM interfaces passes and detects a shifted order (a swap of GetCatalogStatus and Reset, an inserted and
-    a missing method), GetCatalogState returns a result without an exception. The test never calls Reset or any other writing
-    method of the catalog. Source scans: the library declares no Reset call, no Reindex call and no write method; the loader
-    and HealthStatus.ps1 compile nothing on the device.
+    a missing method), GetCatalogState returns a result without an exception. The test never calls ResetCatalog, Reset or any
+    other writing method of the catalog. Source scans: the library calls Reset exactly once (in ResetCatalog, on a worker thread
+    with a timeout of 60 s and no second thread) and no Reindex or other write method; the loader and HealthStatus.ps1 compile
+    nothing on the device.
     PowerShell 7 (the loader needs SHA256.HashData): pwsh -NoProfile -File .\Test-SearchLoad.ps1
 
 .NOTES
@@ -27,6 +28,8 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Initial version (check of SelfXSearch.dll before it is loaded, slot order).
+    3.1.0    2026-11-29  fubu2k               Slot 7 is declared as Reset (name in the expected lists); four public methods with
+                                              ResetCatalog; source scans: one Reset call, timeout 60 s, no second reset thread.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -158,21 +161,21 @@ try {
 		Assert-Equal (Initialize-SelfXSearch -InstallFolder $install) $true 'built library: the checked DLL is loaded'
 		Assert-Equal (Initialize-SelfXSearch -InstallFolder (Join-Path $root 'does-not-exist')) $true 'built library: a second call uses the loaded library'
 		$methods = @([SelfX.SelfXSearch].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
-		Assert-Equal ($methods -join ',') 'CheckInterfaceSlots,GetCatalogState,VerifySlotLayout' 'built library: exactly the three public methods'
+		Assert-Equal ($methods -join ',') 'CheckInterfaceSlots,GetCatalogState,ResetCatalog,VerifySlotLayout' 'built library: exactly the four public methods'
 		# Slot order: the declarations match searchapi.h.
 		Assert-Equal @([SelfX.SelfXSearch]::VerifySlotLayout()).Count 0 'built library: the COM slot order is in order'
 		$catalogType = [SelfX.SelfXSearch].Assembly.GetTypes() | Where-Object Name -eq 'ISearchCatalogManager'
 		$managerType = [SelfX.SelfXSearch].Assembly.GetTypes() | Where-Object Name -eq 'ISearchManager'
-		$catalogNames = @('Slot03_GetName_NotUsed', 'Slot04_GetParameter_NotUsed', 'Slot05_SetParameter_NotUsed', 'GetCatalogStatus', 'Slot07_Reset_NotUsed', 'Slot08_Reindex_NotUsed', 'Slot09_ReindexMatchingUrls_NotUsed', 'Slot10_ReindexSearchRoot_NotUsed', 'Slot11_PutConnectTimeout_NotUsed', 'Slot12_GetConnectTimeout_NotUsed', 'Slot13_PutDataTimeout_NotUsed', 'Slot14_GetDataTimeout_NotUsed', 'NumberOfItems', 'NumberOfItemsToIndex')
+		$catalogNames = @('Slot03_GetName_NotUsed', 'Slot04_GetParameter_NotUsed', 'Slot05_SetParameter_NotUsed', 'GetCatalogStatus', 'Reset', 'Slot08_Reindex_NotUsed', 'Slot09_ReindexMatchingUrls_NotUsed', 'Slot10_ReindexSearchRoot_NotUsed', 'Slot11_PutConnectTimeout_NotUsed', 'Slot12_GetConnectTimeout_NotUsed', 'Slot13_PutDataTimeout_NotUsed', 'Slot14_GetDataTimeout_NotUsed', 'NumberOfItems', 'NumberOfItemsToIndex')
 		Assert-Equal @([SelfX.SelfXSearch]::CheckInterfaceSlots($catalogType, 3, [string[]]$catalogNames)).Count 0 'slot check: the expected list passes'
-		$swapped = $catalogNames.Clone(); $swapped[3] = 'Slot07_Reset_NotUsed'; $swapped[4] = 'GetCatalogStatus'
+		$swapped = $catalogNames.Clone(); $swapped[3] = 'Reset'; $swapped[4] = 'GetCatalogStatus'
 		Assert-Equal (@([SelfX.SelfXSearch]::CheckInterfaceSlots($catalogType, 3, [string[]]$swapped)).Count -ge 2) $true 'slot check: GetCatalogStatus and Reset swapped is detected'
 		Assert-Equal (@([SelfX.SelfXSearch]::CheckInterfaceSlots($catalogType, 3, [string[]]($catalogNames[0..12]))).Count -ge 1) $true 'slot check: a missing method is detected'
 		Assert-Equal (@([SelfX.SelfXSearch]::CheckInterfaceSlots($catalogType, 3, [string[]](@('Extra') + $catalogNames))).Count -ge 1) $true 'slot check: an inserted method is detected'
 		Assert-Equal (@([SelfX.SelfXSearch]::CheckInterfaceSlots($null, 3, [string[]]$catalogNames)).Count -ge 1) $true 'slot check: no interface gives a problem, no exception'
 		Assert-Equal (@([SelfX.SelfXSearch]::CheckInterfaceSlots($managerType, 3, [string[]]$catalogNames)).Count -ge 1) $true 'slot check: the list of another interface is detected'
-		$reset = @($catalogType.GetMethods() | Where-Object Name -eq 'Slot07_Reset_NotUsed')
-		Assert-Equal ($reset.Count -eq 1 -and $reset[0].GetParameters().Count -eq 0) $true 'the Reset slot is a placeholder without parameters'
+		$reset = @($catalogType.GetMethods() | Where-Object Name -eq 'Reset')
+		Assert-Equal ($reset.Count -eq 1 -and $reset[0].GetParameters().Count -eq 0) $true 'the Reset slot has no parameters (HRESULT Reset(void))'
 		$status = @($catalogType.GetMethods() | Where-Object Name -eq 'NumberOfItemsToIndex')
 		Assert-Equal $status[0].GetParameters().Count 3 'NumberOfItemsToIndex has the three out parameters of searchapi.h'
 		# The call returns a result and never throws (without a Windows Search catalog the HRESULT is not 0 and every value is -1).
@@ -198,7 +201,16 @@ try {
 	# The library source: no call of a writing method of the catalog.
 	$cs = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXSearch.cs'))
 	$code = [regex]::Replace([regex]::Replace($cs, '(?s)/\*.*?\*/', ''), '(?m)//.*$', '')
-	Assert-Equal ([regex]::IsMatch($code, '\.\s*(Reset|Reindex|ReindexMatchingUrls|ReindexSearchRoot|SetParameter|put_\w+)\s*\(')) $false 'SelfXSearch.cs calls no writing method of the catalog'
+	Assert-Equal ([regex]::IsMatch($code, '\.\s*(Reindex|ReindexMatchingUrls|ReindexSearchRoot|SetParameter|put_\w+|Slot\d\d_\w+)\s*\(')) $false 'SelfXSearch.cs calls no other writing method of the catalog and no placeholder'
+	Assert-Equal ([regex]::Matches($code, '\.\s*Reset\s*\(\s*\)').Count) 1 'SelfXSearch.cs calls Reset exactly once'
+	$resetWorker = [regex]::Match($code, '(?s)private static int ResetOnWorker\(\).*?\n        }')
+	Assert-Equal ($resetWorker.Success -and $resetWorker.Value -match '\.\s*Reset\s*\(\s*\)') $true 'the call of Reset is in ResetOnWorker (worker thread of ResetCatalog)'
+	Assert-Equal ([regex]::IsMatch($code, 'const int ResetTimeoutMs = 60000;')) $true 'SelfXSearch.cs waits at most 60 s for the reset'
+	Assert-Equal ([regex]::IsMatch($code, '\.Join\(ResetTimeoutMs\)')) $true 'SelfXSearch.cs joins the reset thread with the timeout'
+	Assert-Equal ([regex]::IsMatch($code, 'Interlocked\.CompareExchange\(ref resetRunning, 1, 0\)')) $true 'no second reset thread while one still runs'
+	Assert-Equal ([regex]::IsMatch($code, 'Volatile\.Read\(ref readRunning\) != 0\) \{ return ETimeout; \}')) $true 'no reset while a timed-out read still runs'
+	Assert-Equal ([regex]::IsMatch($code, '(?s)public static int ResetCatalog\(\)\s*\{\s*if \(!SlotsAreInOrder\(\)\) \{ return EFail; \}')) $true 'ResetCatalog checks the slot order before anything else'
+	Assert-Equal ([regex]::IsMatch($code, 'public static int ResetCatalog\(\s*\)')) $true 'ResetCatalog takes no parameter'
 	Assert-Equal ([regex]::IsMatch($code, '\b(Process|File|Registry|Directory|ServiceController)\b\s*\.')) $false 'SelfXSearch.cs starts no process and touches no file, folder, registry value or service'
 	Assert-Equal ([regex]::Matches($code, '\[ComImport').Count) 2 'SelfXSearch.cs declares exactly the two COM interfaces'
 	Assert-Equal ([regex]::Matches($code, '\bGetCatalog\s*\(').Count) 2 'SelfXSearch.cs asks for a catalog in one place only (declaration and one call)'
