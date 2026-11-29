@@ -151,6 +151,7 @@ Aktion hat eine eindeutige `Id`. Die Übersetzungen werden über diese `Id` zuge
 |---|---|
 | `Id` (Attribut) | Eindeutiger Name, zum Beispiel `D_Teams_SoundCuts`. |
 | `Name`, `Explanation`, `Alerte_MSG` | Titel, Erklärung und Bestätigungstext. Der Basistext ist Englisch. |
+| `Plain` | Pflicht. Kennung einer Textgruppe der Sprachdatei (`Catalog/Plain/Group`) mit kurzen Texten in einfacher Sprache: was passiert, warum es hilft, was unverändert bleibt, was verloren gehen kann, wie lange es dauert, Fortschritt, Erfolg und Misserfolg. Eine Gruppe je Skript, alle Einträge eines Skripts teilen sie. Der Text wird nur angezeigt. |
 | `Category` | Kategorie, zum Beispiel `Teams`, `Outlook`, `Intune`, `Device`. Der Anzeigename kommt aus der Sprachdatei. |
 | `Context` | `User`: Das Skript läuft als angemeldeter Nutzer. `System`: Der Dienst führt es als SYSTEM aus. `Link`: Es öffnet nur eine Internetadresse aus `Tool_Config.xml`. Fehlt das Element, gilt `User`. |
 | `Script` | Name des Skripts in `Scripts_to_run`. Bei `Link` nicht nötig. |
@@ -1034,6 +1035,8 @@ also nie leer.
 | `SystemInfo` | Beschriftungen der Systeminformationen. |
 | `Catalog/Categories` | Namen der Kategorien. |
 | `Catalog/Actions` | `Name`, `Explanation` und `Alerte_MSG` je Aktions-`Id`. |
+| `Catalog/Plain` | Eine `Group` je Skript (und `Fix_<Id>` je Reparatur-Schaltfläche aus `Health_Config.xml`) mit den Feldern `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"`, wenn nichts verloren gehen kann), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. Ich-Form für SelfX, Du-Form für den Nutzer; ein Satz hat höchstens 14 Wörter. |
+| `Catalog/Search` | Ein `Entry` je Aktions-`Id` (und `Fix_<Id>`) mit 6 bis 40 `Keyword`-Elementen: so beschreibt ein Laie das Problem, zum Beispiel *Teams startet nicht* oder *kein Ton*. Je Sprache eigens geschrieben, nicht Wort für Wort übersetzt. Ein Suchwort ist Text mit 2 bis 60 Zeichen, ohne Steuerzeichen, Formatzeichen (außer U+200C und U+200D), Markup (`<`, `>`) und Doppelte. Es füllt nur die Suche und startet nie etwas. |
 
 **Neue Sprache hinzufügen:**
 

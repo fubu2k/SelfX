@@ -148,6 +148,7 @@ has a unique `Id`. The translations are linked through this `Id`.
 |---|---|
 | `Id` (attribute) | Unique name, for example `D_Teams_SoundCuts`. |
 | `Name`, `Explanation`, `Alerte_MSG` | Title, explanation and confirmation text. The base text is English. |
+| `Plain` | Required. Id of a text group of the language file (`Catalog/Plain/Group`) with short plain-language texts: what happens, why it helps, what stays unchanged, what can be lost, how long it takes, progress, success and failure. One group per script, so all entries of a script share it. The text is only displayed. |
 | `Category` | Category, for example `Teams`, `Outlook`, `Intune`, `Device`. The display name comes from the language file. |
 | `Context` | `User`: the script runs as the signed-in user. `System`: the service runs it as SYSTEM. `Link`: it only opens an internet address from `Tool_Config.xml`. If the element is missing, `User` applies. |
 | `Script` | Name of the script in `Scripts_to_run`. Not needed for `Link`. |
@@ -990,6 +991,8 @@ If a text is missing in the chosen language, it appears in English. A label ther
 | `SystemInfo` | Labels of the system information. |
 | `Catalog/Categories` | Names of the categories. |
 | `Catalog/Actions` | `Name`, `Explanation` and `Alerte_MSG` for each action `Id`. |
+| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
+| `Catalog/Search` | One `Entry` per action `Id` (and `Fix_<Id>`) with 6 to 40 `Keyword` elements: how a person without IT knowledge describes the problem, for example *Teams will not start* or *no sound*. Written per language, not translated word by word. A search word is plain text of 2 to 60 characters without control characters, format characters (except U+200C and U+200D), markup (`<`, `>`) and duplicates. It only fills the search; it never starts anything. |
 
 **Add a new language:**
 
