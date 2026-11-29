@@ -13,6 +13,10 @@
     read; execution timeouts are enforced by the service. Maps DONE 0 to Success and other
     DONE codes to Failed, preserving the child exit code; Busy, Timeout, Unavailable and
     Error results have no child exit code. Test-SelfXService returns a Boolean.
+    Answers of the service from protocol 1.3.0 carry the run ID at the end ("DONE <code> <run id>",
+    "TIMEOUT <run id>"); older services answer without it. Both are understood. A run ID must be
+    exactly 8 characters of the fixed alphabet of the service; any other text there makes the
+    answer an error. The result has RunId (empty without one). The client never sends a run ID.
 
 .NOTES
     Name    : SelfXServiceClient.ps1
@@ -45,6 +49,9 @@
     3.1.0    2026-11-29  fubu2k               Health rows: Reason, MemoryGB, FixBlocked and FixBlockedUntil are checked against fixed lists (Reason and
                                               MemoryGB for SearchIndex only, FixBlocked only with a repair); a FixBlockedUntil that ConvertFrom-Json
                                               read as a date is turned back into UTC text before the check
+    3.1.0    2026-11-29  fubu2k               Run ID: answers DONE <code> <run id> and TIMEOUT <run id> of protocol 1.3.0 and the older
+                                              answers without it are understood; the run ID is checked strictly (8 characters of the fixed
+                                              alphabet, otherwise the answer is an error); every result has RunId
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -156,7 +163,7 @@ function Invoke-SelfXSystemAction {
 	}
 
 	catch {
-		return [pscustomobject]@{ Status = 'Unavailable'; ExitCode = $null; Message = $_.Exception.Message }
+		return [pscustomobject]@{ Status = 'Unavailable'; ExitCode = $null; Message = $_.Exception.Message; RunId = '' }
 	}
 	return (ConvertFrom-SelfXActionResponse -Response $response)
 }
@@ -172,30 +179,43 @@ function Invoke-SelfXAppRetry {
 		$response = Invoke-SelfXServiceRequest -Request ('APPRETRY ' + $AppId.ToLowerInvariant()) -PipeName $PipeName
 	}
 	catch {
-		return [pscustomobject]@{ Status = 'Unavailable'; ExitCode = $null; Message = $_.Exception.Message }
+		return [pscustomobject]@{ Status = 'Unavailable'; ExitCode = $null; Message = $_.Exception.Message; RunId = '' }
 	}
 	return (ConvertFrom-SelfXActionResponse -Response $response)
 }
 
+# Run ID of the service (protocol 1.3.0): exactly 8 characters of this alphabet (no 0, 1, I, L, O, U). Same characters as
+# RunIdAlphabet in SelfXService.cs; Test-ServicePipe.ps1 checks that both agree.
+$Script:SelfXRunIdPattern = '[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}'
+
 function ConvertFrom-SelfXActionResponse {
 	param([AllowNull()][AllowEmptyString()][string]$Response)
 	$response = $Response
-	# Only DONE carries a process exit code; transport and scheduling failures do not.
-	if ($response -match '^DONE (-?\d+)$') {
-		$exitCode = [int]$Matches[1]
-		$status = if ($exitCode -eq 0) { 'Success' } else { 'Failed' }
-		return [pscustomobject]@{ Status = $status; ExitCode = $exitCode; Message = $response }
+	# Only DONE carries a process exit code; transport and scheduling failures do not. The run ID at the end is optional (a
+	# service before protocol 1.3.0 sends none); when there is text after the code it must be a run ID, checked case-sensitively
+	# (-cmatch), otherwise the answer is an error.
+	if ($response -cmatch ('^DONE (-?\d{1,10})(?: (' + $Script:SelfXRunIdPattern + '))?\z')) {
+		$code = [long]$Matches[1]
+		$runId = "$($Matches[2])"
+		if ($code -ge [int]::MinValue -and $code -le [int]::MaxValue) {
+			$exitCode = [int]$code
+			$status = if ($exitCode -eq 0) { 'Success' } else { 'Failed' }
+			return [pscustomobject]@{ Status = $status; ExitCode = $exitCode; Message = $response; RunId = $runId }
+		}
+	}
+	elseif ($response -cmatch ('^TIMEOUT(?: (' + $Script:SelfXRunIdPattern + '))?\z')) {
+		return [pscustomobject]@{ Status = 'Timeout'; ExitCode = $null; Message = $response; RunId = "$($Matches[1])" }
 	}
 	switch -Regex ($response) {
-		'^BUSY'    { return [pscustomobject]@{ Status = 'Busy'; ExitCode = $null; Message = $response } }
-		'^ERROR OtherSessions$' { return [pscustomobject]@{ Status = 'OtherSessions'; ExitCode = $null; Message = $response } }
-		'^ERROR TerminalServer$' { return [pscustomobject]@{ Status = 'TerminalServer'; ExitCode = $null; Message = $response } }
+		'^BUSY'    { return [pscustomobject]@{ Status = 'Busy'; ExitCode = $null; Message = $response; RunId = '' } }
+		'^ERROR OtherSessions$' { return [pscustomobject]@{ Status = 'OtherSessions'; ExitCode = $null; Message = $response; RunId = '' } }
+		'^ERROR TerminalServer$' { return [pscustomobject]@{ Status = 'TerminalServer'; ExitCode = $null; Message = $response; RunId = '' } }
 		# A repair with When="NotOK" whose check the status cache of the service does not list as not OK (any more).
-		'^ERROR NotNeeded$' { return [pscustomobject]@{ Status = 'NotNeeded'; ExitCode = $null; Message = $response } }
+		'^ERROR NotNeeded$' { return [pscustomobject]@{ Status = 'NotNeeded'; ExitCode = $null; Message = $response; RunId = '' } }
 		# APPRETRY: the app is not (any more) in the IME cache of the service or does not need a retry.
-		'^ERROR Unknown app$' { return [pscustomobject]@{ Status = 'AppGone'; ExitCode = $null; Message = $response } }
-		'^TIMEOUT' { return [pscustomobject]@{ Status = 'Timeout'; ExitCode = $null; Message = $response } }
-		default    { return [pscustomobject]@{ Status = 'Error'; ExitCode = $null; Message = "$response" } }
+		'^ERROR Unknown app$' { return [pscustomobject]@{ Status = 'AppGone'; ExitCode = $null; Message = $response; RunId = '' } }
+		# DONE or TIMEOUT with anything else after it (a wrong run ID, a second value, an exit code out of range) is no valid answer.
+		default    { return [pscustomobject]@{ Status = 'Error'; ExitCode = $null; Message = "$response"; RunId = '' } }
 	}
 }
 

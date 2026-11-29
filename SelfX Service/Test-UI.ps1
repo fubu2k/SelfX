@@ -37,6 +37,8 @@
                                        gives a fixed warning, not in the delivered Tool_Config.xml.
     3.1.0  2026-11-29  fubu2k          Rebuild of the Windows search: own button and confirmation (no default button, Escape cancels), texts per
                                        exit code (12-16, 21, 22, general text with ticket), never in Fix all, no cancel and no progress.
+    3.1.0  2026-11-29  fubu2k          Run ID of the service: the log line of a System action names it, the last one goes into the ticket, no new
+                                       text of the window (the message with the run ID belongs to the redesign).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -706,6 +708,22 @@ try {
         $neutralText = "$($lang.SelfX_Language.UI.Greeting_Neutral)"
         Assert-Equal ($neutralText.Length -gt 0 -and $neutralText -notmatch '[{}<>&]') $true "$($file.Name): Greeting_Neutral has no placeholder"
     }
+
+    # Run ID of the service (protocol 1.3.0): logged and passed to the ticket, never shown in a message of the window (that is step 26c).
+    $guiText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    Assert-Equal ($guiText.Contains('-RunId $Global:SelfX_LastRunId')) $true 'Run ID: the ticket gets the run ID of the last System action'
+    Assert-Equal ([regex]::Matches($guiText, '\$Global:SelfX_LastRunId = ').Count) 2 'Run ID: the run ID is set only at the start (empty) and after a System action'
+    Assert-Equal ($guiText.Contains("`$Global:SelfX_LastRunId = ''") -and $guiText.Contains('$Run_Id = "$($Result.RunId)"') -and $guiText.Contains('If($Run_Id) { $Global:SelfX_LastRunId = $Run_Id }')) $true 'Run ID: only the run ID checked by the client is kept, an answer without one keeps the last one'
+    Assert-Equal ($guiText -match "Service action '\{0\}' \(\{1\}\): \{2\}, exit code \{3\}, run \{4\}\. \{5\}") $true 'Run ID: the log line of the window names the run ID'
+    Assert-Equal ($guiText -match 'Set\w+Alert[^\r\n]*(RunId|Run_Id)') $false 'Run ID: no message of the window shows the run ID'
+    foreach ($file in Get-ChildItem -LiteralPath "$sources\Languages" -Filter '*.xml') {
+        Assert-Equal ([IO.File]::ReadAllText($file.FullName) -match 'RunId|Run_Id|Vorgangsnummer') $false "$($file.Name): no text for the run ID (no new text in this step)"
+    }
+    # The window takes the run ID only from ConvertFrom-SelfXActionResponse; a result without RunId (older service) keeps the field empty.
+    . "$sources\SelfXServiceClient.ps1"
+    Assert-Equal "$((ConvertFrom-SelfXActionResponse -Response 'DONE 0').RunId)" '' 'Run ID: an answer of an older service has no run ID'
+    Assert-Equal "$((ConvertFrom-SelfXActionResponse -Response 'DONE 0 K7M2QX4P').RunId)" 'K7M2QX4P' 'Run ID: an answer of protocol 1.3.0 has the run ID'
+    Assert-Equal "$((ConvertFrom-SelfXActionResponse -Response 'DONE 0 K7M2QX4P').Status)/$((ConvertFrom-SelfXActionResponse -Response 'DONE 0 k7m2qx4p').Status)" 'Success/Error' 'Run ID: a wrong run ID makes the answer an error'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
