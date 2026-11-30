@@ -246,7 +246,7 @@ try {
     Assert ($consoleAnswer -eq 'Contoso Help') 'console: after the question mark the question is asked again and the next answer counts'
     foreach ($part in $script:WizardHelpParts) { Assert ($shown.Contains((Get-WText "ToolName.help.$part"))) "console: the text $part of ToolName is shown" }
     Assert ($shown -match 'Tool_Config\.xml') 'console: the facts are shown'
-    Assert (($shownWithoutHelp -notmatch '\[NoHelpTexts') -and $repliesLeft -eq 0) 'console: a question without help data and texts shows no "[id]"'
+    Assert (($shownWithoutHelp -notmatch '\[NoHelpTexts\.help') -and $shownWithoutHelp.Contains((Get-WText 'help.none')) -and $repliesLeft -eq 0) 'console: a question without help data and texts says so and shows no "[id]" of a help text'
     $script:WizardInteractive = $interactiveBefore
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
     Assert ((@(Get-WizardHelpFacts -Question $toolName) -join "`n") -match 'Schreibt: Tool_Config\.xml' -and (@(Get-WizardHelpFacts -Question $toolName) -join "`n") -match 'docs/de/Configuration\.md') 'facts in German name the German document'
