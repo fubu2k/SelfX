@@ -74,7 +74,7 @@ and changing the settings does not change the version.
 | `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; a choice saved before stays in effect. |
 | `Disturb_Warning` | `True` | Before an action that closes Teams or Office programs, restarts the network adapters or restarts the device, SelfX adds the hint *You appear to be in a meeting or presentation* to the confirmation when Windows reports presentation settings, a full-screen program or quiet time for the own session of the user. See [Hint before disruptive actions](#hint-before-disruptive-actions). `False`: no hint. |
 | `Greeting_Name` | – | No effect any more: the window always greets with the neutral text *Welcome.* (`Greeting_Neutral` in the language files, can be changed in `Config\Texts`) and reads no name of the user. An old value in a company file acts as `Off` and writes one warning in the log (without the value); remove it. |
-| `Default_Solution_Mode` | `Simplified` | Start view of troubleshooting: `Simplified` (easy) or `Detailed`. |
+| `Default_Solution_Mode` | `Simplified` | Start page of troubleshooting: `Simplified` shows the simple solutions, `Detailed` opens *Show more solutions* at the start. The search always finds all solutions. |
 | `Show_Status_Page` | `True` | Show the *Device status* page. |
 | `Show_SystemInfo_Tab` | `True` | Show the *System information* page. |
 | `Show_Support_Button` | `True` | Show the help button (?) with your contacts. |
