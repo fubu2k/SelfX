@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.12.0
+    Version : 1.14.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -40,6 +40,8 @@
               1.10.0 (2026-11-29, fubu2k) page AI help removed with the on-premises AI interface: no page, no panel, no question of it
               1.11.0 (2026-11-29, fubu2k) fake payload without WinRT/SelfXWinRT.dll, with licence texts in Bin\Licenses; no question GreetingName
               1.12.0 (2026-11-30, fubu2k) window color of the dark theme as in Branding.ps1 (#1A1A1F)
+              1.13.0 (2026-11-30, fubu2k) step 26d: color variant UiAccent and company color, preview of the status icon, foldable explanations (New-WizardGuiFoldout), page intros
+              1.14.0 (2026-11-30, fubu2k) preview checks independent of the taskbar and the high contrast setting of this PC; high contrast, no shared colors, help text of the toggle, limits and missing ids of a foldout, source check of the three explanation functions
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -53,6 +55,9 @@ $RepositoryRoot = Split-Path -Parent $ScriptFolder
 $WizardFolder = Join-Path $ScriptFolder 'Wizard'
 . (Join-Path $WizardFolder 'SelfXWizardGui.ps1')
 . (Join-Path $ScriptFolder 'SelfXTestCertificate.ps1')
+
+# The tests do not depend on the settings of this PC: no high contrast unless a test sets it, the taskbar is set where a test needs it.
+Set-Item -Path Function:\Get-WizardGuiHighContrast -Value { $false }
 
 $script:Failed = 0
 function Assert {
@@ -105,7 +110,7 @@ function Set-Field {
     $field = $script:Gui.Fields[$Id]
     $control = $field.Control
     if ($control -is [System.Windows.Controls.CheckBox]) { $control.IsChecked = [bool]$Value }
-    elseif ($control -is [System.Windows.Controls.ComboBox]) { $control.SelectedItem = @($control.Items | Where-Object { "$_" -ieq "$Value" })[0] }
+    elseif ($control -is [System.Windows.Controls.ComboBox]) { $control.SelectedItem = @($control.Items | Where-Object { $(if ($_ -is [System.Windows.Controls.ComboBoxItem]) { "$($_.Tag)" } else { "$_" }) -ieq "$Value" })[0] }
     else { $control.Text = "$Value" }
 }
 
@@ -158,6 +163,8 @@ try {
     foreach ($id in (Get-WizardGuiTextIds)) { $ids.Add($id) }
     $questions = Get-WizardGuiQuestionTable
     foreach ($id in $questions.Keys) { $ids.Add("$id.ask"); $ids.Add("$id.rec") }
+    # The list of a choice with ChoiceTexts shows a text of the language for every value (the color variant).
+    foreach ($question in @($questions.Values | Where-Object { $_.ChoiceTexts })) { foreach ($choice in $question.Choices) { $ids.Add("$($question.Id).choice.$choice") } }
     foreach ($table in @(@('en', $en), @('de', $de))) {
         $missing = @($ids | Where-Object { -not $table[1].ContainsKey($_) -or -not $table[1][$_] })
         Assert ($missing.Count -eq 0) ("$($table[0]): every text id of the window exists" + $(if ($missing) { ': ' + ($missing -join ', ') }))
@@ -200,6 +207,19 @@ try {
     $xaml = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.xaml'))
     Assert ($xaml -notmatch 'x:Key="(Card|BaseButton|PrimaryButton|Switch|SubText|PageTitle|Glyph)"') 'the window does not copy the styles of Self_X.ps1'
     Assert ($xaml -notmatch '#[0-9A-Fa-f]{6}') 'the window XAML has no fixed color (all colors come from Branding.ps1)'
+    # Step 26d: the styles of the foldable explanation are part of the wizard window; the shared resource file keeps colors and shapes only.
+    Assert ($xaml -match 'x:Key="HelpToggle"' -and $xaml -match 'x:Key="HelpPanel"') 'the window XAML has the styles HelpToggle and HelpPanel'
+    $sharedFile = [IO.File]::ReadAllText((Join-Path $RepositoryRoot 'SelfX Service\Sources\SelfX_Styles.xaml'))
+    Assert ($sharedFile -notmatch 'HelpToggle|HelpPanel|<Style[\s>]|ControlTemplate') 'the shared resource file SelfX_Styles.xaml has no style and no template (colors and shapes only)'
+    $guiSource = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.ps1'))
+    $foldoutSource = [regex]::Match($guiSource, '(?s)function New-WizardGuiFoldout .*?\r?\n\}\r?\n').Value
+    Assert ($foldoutSource.Length -gt 300 -and $foldoutSource -notmatch 'Start-Process|XamlReader|Invoke-Expression|Invoke-Item|Hyperlink|NavigateUri|Get-Content|ReadAllText|\.Inlines') 'New-WizardGuiFoldout only writes plain text into text blocks (no markup, no link, no file, no process)'
+    $foldoutTextSource = [regex]::Match($guiSource, '(?s)function Set-WizardGuiFoldoutText .*?\r?\n\}\r?\n').Value
+    Assert ($foldoutTextSource.Length -gt 200 -and $foldoutTextSource -match '\.Text = ' -and $foldoutTextSource -notmatch 'Start-Process|XamlReader|Invoke-Expression|Hyperlink|\.Inlines|\.Content = ') 'the explanations are set with the property Text only'
+    $termsSource = [regex]::Match($guiSource, '(?s)function Add-WizardGuiTerms .*?\r?\n\}\r?\n').Value
+    foreach ($pair in @(@('New-WizardGuiFoldout', $foldoutSource), @('Set-WizardGuiFoldoutText', $foldoutTextSource), @('Add-WizardGuiTerms', $termsSource))) {
+        Assert ($pair[1].Length -gt 150 -and $pair[1] -notmatch 'add_|AddHandler|Start-Process|\bProcess\b|Invoke-Item|XamlReader|Invoke-Expression|Get-Content|ReadAllText|\[IO\.File\]|\[System\.IO|Test-Path|Import-|Hyperlink|NavigateUri') ('the explanation function ' + $pair[0] + ' has no event handler, no process, no XamlReader and no file access')
+    }
     $fake = Join-Path $work 'fake-selfx.ps1'
     [IO.File]::WriteAllText($fake, "`$x = 1`n`$Global:SelfX_StylesXaml = `"<Style x:Key='A'/> `$x`"`n")
     Assert-Throws { Get-WizardGuiSharedStyles -SelfXScript $fake } 'styles that are an expression (not a constant text) are refused'
@@ -281,8 +301,111 @@ try {
     Set-Field 'AccentColor' '#E20074'
     Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FFE20074') 'a valid company color is shown at once'
     Set-Field 'AccentColor' 'red'
-    Assert ($context.Fields['AccentColor'].Error.Visibility -eq 'Visible' -and $context.Window.Resources['Accent'].Color.ToString() -eq '#FF0072BC') 'a wrong color is refused, the window keeps the SelfX blue'
+    Assert ($context.Fields['AccentColor'].Error.Visibility -eq 'Visible' -and $context.Window.Resources['Accent'].Color.ToString() -eq '#FFD6336C') 'a wrong color is refused, the window keeps the color variant Pink'
     Set-Field 'AccentColor' ''
+    # The preview checks need a fixed tone of the taskbar (the real one is read from this PC): Light, restored afterwards.
+    $realTaskbarFixed = ${function:Get-SelfXTaskbarTheme}
+    try {
+    Set-Item -Path Function:\Get-SelfXTaskbarTheme -Value { 'Light' }
+    $pinkLight = (Get-SelfXAccentPalette -Name 'Pink').TrayLightTaskbar.ToString()
+    $blueLight = (Get-SelfXAccentPalette -Name 'Blue').TrayLightTaskbar.ToString()
+    Set-WizardGuiAccentPreview
+    # Color variant (step 26d): Pink is the default; the window shows a valid company color, else the variant; the status icon always shows the variant.
+    $uiAccent = $script:Gui.Fields['UiAccent']
+    Assert ($uiAccent.Control.SelectedItem.Tag -eq 'Pink' -and @($uiAccent.Control.Items).Count -eq 2 -and (Get-WizardGuiAnswers -State $context.State).UiAccent -eq 'Pink') 'color variant: Pink is the default, the list offers Pink and Blue'
+    Assert ($uiAccent.Control.Items[1].Content -eq (Get-WText 'UiAccent.choice.Blue') -and $uiAccent.Control.Items[1].Tag -eq 'Blue') 'color variant: the list shows the text of the language, the value is the tag'
+    Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FFD6336C' -and $context.Ui.IconSwatch.Background.Color.ToString() -eq $pinkLight -and $context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.variant' @((Get-WText 'UiAccent.choice.Pink')))) 'preview: Pink colors the window and the status icon, the note says so'
+    Set-Field 'UiAccent' 'Blue'
+    Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FF2F5DA8' -and $context.Ui.IconSwatch.Background.Color.ToString() -eq $blueLight -and (Get-WizardGuiAnswers -State $context.State).UiAccent -eq 'Blue') 'preview: Blue colors the window and the status icon'
+    Set-Field 'AccentColor' '#E20074'
+    Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FFE20074' -and $context.Ui.IconSwatch.Background.Color.ToString() -eq $blueLight -and $context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.company' @((Get-WText 'UiAccent.choice.Blue')))) 'preview: with a company color the window has it and the status icon keeps the variant, the note says so'
+    Set-Field 'AccentColor' 'red'
+    Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FF2F5DA8') 'a wrong company color is refused, the window shows the variant'
+    # High contrast (step 26d): the system colors as in SelfX, no company color and no variant; the note names the variant of the status icon.
+    $realContrast = ${function:Get-WizardGuiHighContrast}
+    try {
+        Set-Field 'AccentColor' '#E20074'
+        Set-Item -Path Function:\Get-WizardGuiHighContrast -Value { $true }
+        Update-WizardGuiView
+        $system = New-SelfXHighContrastColors
+        Assert ($context.Window.Resources['Accent'].Color.ToString() -eq $system['Accent'].ToString() -and $context.Window.Resources['Accent'].Color.ToString() -ne '#FFE20074' -and $context.Window.Resources['WindowBg'].Color.ToString() -eq $system['WindowBg'].ToString()) 'high contrast: the window has the system colors, not the company color'
+        Assert ($context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.contrast' @((Get-WText 'UiAccent.choice.Blue'))) -and $context.Ui.IconSwatch.Background.Color.ToString() -eq $blueLight) 'high contrast: the note says so and the status icon keeps the color variant'
+        Set-Item -Path Function:\Get-WizardGuiHighContrast -Value { $false }
+        Update-WizardGuiView
+        Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FFE20074' -and $context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.company' @((Get-WText 'UiAccent.choice.Blue')))) 'high contrast off: the company color is shown again'
+        Set-Field 'AccentColor' 'red'
+    } finally { Set-Item -Path Function:\Get-WizardGuiHighContrast -Value $realContrast }
+    # No usable SelfX_Styles.xaml (step 26d): no palette, so the icon preview stays empty and the note says the colors are not available.
+    $realPalette = ${function:Get-SelfXAccentPalette}
+    try {
+        Set-Item -Path Function:\Get-SelfXAccentPalette -Value { $null }
+        Set-WizardGuiAccentPreview
+        Assert ($context.Ui.IconSwatch.Background.Color.A -eq 0 -and $context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.fallback') -and $context.Ui.AccentNote.Text -notmatch '[\\/]') 'no shared colors: the icon preview stays empty, the note says so and names no path'
+        Assert ((Get-SelfXWindowAccent -BrandColor '' -ToolColor '' -AccentName 'Pink').Source -eq 'Fallback') 'no shared colors: the window color is the fallback color'
+        Set-Field 'AccentColor' '#E20074'
+        Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FFE20074' -and $context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.company' @((Get-WText 'UiAccent.choice.Blue')))) 'no shared colors but a company color: the window has the company color and the note says so, not the fallback'
+        Set-Field 'AccentColor' 'red'
+    } finally { Set-Item -Path Function:\Get-SelfXAccentPalette -Value $realPalette }
+    Set-WizardGuiAccentPreview
+    } finally { Set-Item -Path Function:\Get-SelfXTaskbarTheme -Value $realTaskbarFixed }
+    # the status icon preview follows the taskbar (SystemUsesLightTheme), not the app mode of the window
+    $realTaskbar = ${function:Get-SelfXTaskbarTheme}
+    try {
+        $bluePalette = Get-SelfXAccentPalette -Name 'Blue'
+        foreach ($tone in 'Dark', 'Light') {
+            Set-Item -Path Function:\Get-SelfXTaskbarTheme -Value ([scriptblock]::Create("'$tone'"))
+            $script:Gui.Theme = $(if ($tone -eq 'Dark') { 'Light' } else { 'Dark' })
+            Set-WizardGuiAccentPreview
+            $expected = $(if ($tone -eq 'Dark') { $bluePalette.TrayDarkTaskbar } else { $bluePalette.TrayLightTaskbar })
+            Assert ($context.Ui.IconSwatch.Background.Color.ToString() -eq $expected.ToString()) "preview: the status icon has the $tone taskbar tone although the app mode is the other one"
+        }
+    } finally { Set-Item -Path Function:\Get-SelfXTaskbarTheme -Value $realTaskbar }
+    Set-Field 'AccentColor' ''
+    $context.State.Raw['UiAccent'] = 'Green'
+    Update-WizardGuiView
+    Assert ((Get-WizardGuiEvaluation -State $context.State).Errors.ContainsKey('UiAccent')) 'a value that is neither Pink nor Blue is an error of the field'
+    Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FFD6336C') 'a wrong variant shows Pink in the window'
+    foreach ($badVariant in 'pink; calc', '..\x', '#E20074', '') { Assert-Throws { ConvertTo-WizardValue -Kind 'choice' -Value $badVariant -Choices @('Pink', 'Blue') } "color variant: '$badVariant' is refused" }
+    $context.State.Raw.Remove('UiAccent')
+    Update-WizardGuiView
+    Set-Field 'UiAccent' 'Pink'
+    # Foldable explanations of technical terms (step 26d): at the top of their pages, closed at the start, texts of the language of the window.
+    Assert ($context.Foldouts.Count -eq (@($script:WizardGuiTerms.Values | ForEach-Object { $_ } | ForEach-Object { $_ })).Count) 'foldouts: one for every term of the table'
+    foreach ($pageId in $script:WizardGuiTerms.Keys) {
+        $holder = $context.Ui["Page_$pageId"].Children[0]
+        Assert ($holder.Name -eq "Terms_$pageId" -and $holder.Children.Count -eq @($script:WizardGuiTerms[$pageId]).Count) "foldouts: page $pageId starts with its terms"
+    }
+    $hash = @($context.Foldouts | Where-Object { $_.TitleId -eq 'gui.term.hash.title' })[0]
+    Assert ($hash.Title.Text -eq (Get-WText 'gui.term.hash.title') -and $hash.Blocks[0].Text -eq (Get-WText 'gui.term.hash.text') -and $hash.Panel.Visibility -eq 'Collapsed' -and -not $hash.Toggle.IsChecked) 'foldout: closed at the start, with the texts of the window language'
+    Assert ([System.Windows.Automation.AutomationProperties]::GetName($hash.Toggle) -eq (Get-WText 'gui.term.hash.title')) 'foldout: the toggle has a name for screen readers'
+    Assert ([System.Windows.Automation.AutomationProperties]::GetHelpText($hash.Toggle) -eq (Get-WText 'gui.foldout.help')) 'foldout: the toggle has a help text for screen readers (what it switches)'
+    $hash.Toggle.IsChecked = $true
+    Assert ($hash.Panel.Visibility -eq 'Visible') 'foldout: opening the toggle shows the explanation'
+    $hash.Toggle.IsChecked = $false
+    Assert ($hash.Panel.Visibility -eq 'Collapsed') 'foldout: closing the toggle hides the explanation'
+    Assert ($hash.Blocks[0] -is [System.Windows.Controls.TextBlock] -and $hash.Panel.Child.Children.Count -eq 1 -and $hash.Panel.Child.Children[0] -is [System.Windows.Controls.TextBlock]) 'foldout: the explanation is a plain text block'
+    $numbered = New-WizardGuiFoldout -TitleId 'gui.term.hash.title' -TextIds @('gui.term.hash.text', 'gui.term.timestamp.text', 'gui.term.certificate.text') -Numbered
+    $numberedFoldout = $context.Foldouts[$context.Foldouts.Count - 1]
+    Assert ($numberedFoldout.Blocks.Count -eq 3 -and $numberedFoldout.Blocks[0].Text -eq ('1. ' + (Get-WText 'gui.term.hash.text')) -and $numberedFoldout.Blocks[2].Text -eq ('3. ' + (Get-WText 'gui.term.certificate.text'))) 'foldout: -Numbered shows a numbered list of the texts'
+    Assert-Throws { New-WizardGuiFoldout -TitleId 'bad id <b>' -TextIds @('gui.term.hash.text') } 'foldout: a title that is no plain text id is refused'
+    Assert-Throws { New-WizardGuiFoldout -TitleId 'gui.term.hash.title' -TextIds @('gui.term.hash.text; calc') } 'foldout: a text that is no plain text id is refused'
+    Assert-Throws { New-WizardGuiFoldout -TitleId 'gui.term.hash.title' -TextIds @() } 'foldout: no text is refused'
+    Assert-Throws { New-WizardGuiFoldout -TitleId 'gui.term.hash.title' -TextIds @(1..21 | ForEach-Object { 'gui.term.hash.text' }) } 'foldout: more than 20 texts are refused'
+    $null = New-WizardGuiFoldout -TitleId 'gui.term.hash.title' -TextIds @(1..20 | ForEach-Object { 'gui.term.hash.text' })
+    Assert ($context.Foldouts[$context.Foldouts.Count - 1].Blocks.Count -eq 20) 'foldout: exactly 20 texts are accepted'
+    Assert-Throws { New-WizardGuiFoldout -TitleId ('a' * 81) -TextIds @('gui.term.hash.text') } 'foldout: a title id of 81 characters is refused'
+    $null = New-WizardGuiFoldout -TitleId ('a' * 80) -TextIds @('gui.term.hash.text')
+    Assert ($context.Foldouts[$context.Foldouts.Count - 1].Title.Text -eq ('[' + ('a' * 80) + ']')) 'foldout: a title id of 80 characters is accepted'
+    $null = New-WizardGuiFoldout -TitleId 'gui.test.missing.title' -TextIds @('gui.term.hash.text', 'gui.test.missing.text', 'gui.term.hash.text') -Numbered
+    $missingFoldout = $context.Foldouts[$context.Foldouts.Count - 1]
+    Assert ($missingFoldout.Title.Text -eq '[gui.test.missing.title]' -and $missingFoldout.Blocks[1].Text -eq '2. [gui.test.missing.text]' -and $missingFoldout.Blocks[2].Text -match '^3\. \S') 'foldout: a text id that is not in the language file shows [id], never an empty line or a number without text'
+    $before = $hash.Title.Text
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+    Set-WizardGuiTexts
+    Assert ($hash.Title.Text -eq 'What is a hash?' -and $hash.Title.Text -ne $before -and $numberedFoldout.Blocks[0].Text.StartsWith('1. A hash')) 'foldout: the texts follow a change of the language'
+    Assert ([System.Windows.Automation.AutomationProperties]::GetHelpText($hash.Toggle) -eq 'Shows or hides the explanation.') 'foldout: the help text follows a change of the language'
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+    Set-WizardGuiTexts
     Set-WizardGuiPage -Index 4 -NoFocus
     Assert ($context.Fields['TicketMail'].Row.Visibility -eq 'Collapsed') 'ticket questions are hidden while the ticket function is off'
     Set-Field 'TicketEnabled' $true

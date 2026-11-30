@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.19.0
+    Version : 1.21.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -46,6 +46,9 @@
                                          files for the Defender ASR exclusion; the signature mode refuses a file with a signature of another signer
               1.19.0 (2026-11-30, fubu2k) question TerminalServerRemoteHelp: only for WindowsServer, default Off, Off or On, writes
                                          TerminalServer_RemoteHelp; Windows11 writes nothing; on the page Basics
+              1.20.0 (2026-11-30, fubu2k) question UiAccent (Pink or Blue, default Pink): Ui_Accent is written, other values are refused, the company color
+                                         stays a separate answer
+              1.21.0 (2026-11-30, fubu2k) UiAccent with odd values (spaces, line breaks, control characters, number, list, null); Tool_Color empty in the delivered Tool_Config.xml
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -232,6 +235,35 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
     $remoteQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'TerminalServerRemoteHelp' })
     Assert ($remoteQuestion.Count -eq 1 -and $remoteQuestion[0].Kind -eq 'choice' -and $remoteQuestion[0].Default -eq 'Off' -and (($remoteQuestion[0].Choices -join ',') -ceq 'Off,On') -and ((& $remoteQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $true) -and ((& $remoteQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $false) -and ((& $remoteQuestion[0].When @{}) -eq $false)) 'TerminalServerRemoteHelp: one question Off or On, default Off, asked only for WindowsServer'
     foreach ($badRemote in 'Yes', 'AdminOnly', 'C:\Program Files\Remote Help\RemoteHelp.exe', '..\x.exe', 'On;calc') { Assert-Throws { ConvertTo-WizardValue -Kind 'choice' -Value $badRemote -Choices $remoteQuestion[0].Choices } "TerminalServerRemoteHelp: the value '$badRemote' is refused" }
+    # Color variant (step 26d): one choice question with the two names, default Pink, always asked; Ui_Accent gets only Pink or Blue.
+    $accentQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'UiAccent' })
+    Assert ($accentQuestion.Count -eq 1 -and $accentQuestion[0].Kind -eq 'choice' -and $accentQuestion[0].Default -eq 'Pink' -and (($accentQuestion[0].Choices -join ',') -ceq 'Pink,Blue') -and $null -eq $accentQuestion[0].When -and $accentQuestion[0].ChoiceTexts) 'UiAccent: one choice question, Pink or Blue, default Pink, always asked, with a text for each value'
+    foreach ($badAccent in 'Brand', 'Green', 'Pink; calc', '..\x.xaml', '#E20074', 'Blue,Pink', '') { Assert-Throws { ConvertTo-WizardValue -Kind 'choice' -Value $badAccent -Choices $accentQuestion[0].Choices } "UiAccent: '$badAccent' is refused" }
+    Assert ((ConvertTo-WizardValue -Kind 'choice' -Value 'blue' -Choices $accentQuestion[0].Choices) -ceq 'Blue') 'UiAccent: the spelling is normalized to Blue'
+    # Odd values: spaces and line breaks around the name are trimmed and the name is normalized; anything else is refused, and the message never has the value.
+    foreach ($pair in @(@(' Blue ', 'Blue'), @("Blue`n", 'Blue'), @("Pink`r`n", 'Pink'), @('PINK', 'Pink'), @(@('Blue'), 'Blue'))) {
+        Assert ((ConvertTo-WizardValue -Kind 'choice' -Value $pair[0] -Choices $accentQuestion[0].Choices) -ceq $pair[1]) ('UiAccent: the value is accepted and normalized to ' + $pair[1])
+    }
+    foreach ($oddAccent in @("Pi`tnk", "Blue`nPink", 'Blue Pink', 'Gr33n-secret', 5, 1.5, $true, @('Blue', 'Pink'), $null)) {
+        $message = $null
+        try { $null = ConvertTo-WizardValue -Kind 'choice' -Value $oddAccent -Choices $accentQuestion[0].Choices } catch { $message = $_.Exception.Message }
+        $leaks = ($oddAccent -is [string]) -and $oddAccent.Trim() -ne '' -and $message -like ('*' + $oddAccent.Trim() + '*')
+        Assert ($null -ne $message -and -not $leaks) 'UiAccent: an odd value (control character, number, boolean, list, null) is refused and the message does not repeat it'
+    }
+    foreach ($weirdAccent in @(' Blue ', "Blue`n", "Pi`tnk", $null, 5, @('Blue'), 'blue', '<x/>', "Blue`0")) {
+        Assert ((Get-WizardToolConfigValues -A @{ UiAccent = $weirdAccent; AccentColor = ''; TargetOS = 'Windows11' })['Ui_Accent'] -cin @('Pink', 'Blue')) 'Ui_Accent: whatever the answer is, only Pink or Blue is written'
+    }
+    # The delivered Tool_Config.xml keeps Tool_Color empty (the wizard does not write it, so the preview shows the color of the package).
+    $shippedConfig = New-Object Xml.XmlDocument; $shippedConfig.XmlResolver = $null; $shippedConfig.Load((Join-Path $RepositoryRoot 'SelfX Service\Sources\Tool_Config.xml'))
+    Assert ([string]::IsNullOrEmpty($shippedConfig.GUI_Config.Tool_Color) -and [string]::IsNullOrEmpty($shippedConfig.GUI_Config.Brand_Accent_Color) -and -not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11' }).Contains('Tool_Color')) 'Tool_Config.xml: Tool_Color is empty in the delivered file and the wizard does not write it'
+    $valuesBlue = Get-WizardToolConfigValues -A @{ UiAccent = 'Blue'; AccentColor = ''; TargetOS = 'Windows11' }
+    $valuesNone = Get-WizardToolConfigValues -A @{ AccentColor = ''; TargetOS = 'Windows11' }
+    $valuesBad = Get-WizardToolConfigValues -A @{ UiAccent = 'Blue; calc'; AccentColor = ''; TargetOS = 'Windows11' }
+    $valuesBoth = Get-WizardToolConfigValues -A @{ UiAccent = 'Blue'; AccentColor = '#E20074'; TargetOS = 'Windows11' }
+    Assert ($valuesBlue['Ui_Accent'] -ceq 'Blue' -and -not $valuesBlue.Contains('Brand_Accent_Color')) 'Ui_Accent: Blue is written, no company color'
+    Assert ($valuesNone['Ui_Accent'] -ceq 'Pink' -and $valuesBad['Ui_Accent'] -ceq 'Pink') 'Ui_Accent: a missing or an invalid answer gives Pink'
+    Assert ($valuesBoth['Ui_Accent'] -ceq 'Blue' -and $valuesBoth['Brand_Accent_Color'] -eq '#E20074' -and $valuesBoth['Brand_TitleBar_Color'] -eq '#E20074') 'Ui_Accent and the company color are two separate settings'
+    foreach ($cultureName in 'en', 'de') { $colorTable = Read-WizardTextFile -Path (Join-Path $WizardFolder "Wizard.$cultureName.xml"); foreach ($choice in 'Pink', 'Blue') { Assert ($colorTable.ContainsKey("UiAccent.choice.$choice") -and $colorTable["UiAccent.choice.$choice"]) "${cultureName}: a text for the color variant $choice" } }
     Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerRemoteHelp = 'On' }).TerminalServer_RemoteHelp -eq 'On') 'TerminalServerRemoteHelp: On is written'
     Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer' }).TerminalServer_RemoteHelp -eq 'Off' -and (Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerRemoteHelp = 'Off' }).TerminalServer_RemoteHelp -eq 'Off') 'TerminalServerRemoteHelp: WindowsServer without the answer or with Off writes Off'
     Assert (-not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11'; TerminalServerRemoteHelp = 'On' }).Contains('TerminalServer_RemoteHelp')) 'TerminalServerRemoteHelp: Windows11 writes nothing (the delivered Off stays)'
@@ -372,11 +404,28 @@ Assert ($guiWizardText.IndexOf('[void](Remove-WizardRetiredAnswers -Source $json
     Assert ($g.Wiki_Enabled -eq 'True' -and $g.Wiki_Url -eq 'https://wiki.contoso.example/start' -and $g.Wiki_Name -eq 'Contoso <Wiki>') 'Tool_Config: wiki button'
     Assert ($g.Shortcut_Desktop -eq 'False' -and $g.Shortcut_StartMenu -eq 'True') 'Tool_Config: shortcuts'
     Assert ($g.Brand_Accent_Color -eq '#E20074' -and $g.Brand_Logo -eq 'Branding\logo.png') 'Tool_Config: branding'
+    Assert ($g.Ui_Accent -eq 'Pink') 'Tool_Config: an answer file without UiAccent keeps the color variant Pink next to the company color'
     Assert ((Test-Path (Join-Path $out 'package\Config\Branding\logo.png')) -and -not (Test-Path (Join-Path $out 'package\Config\Branding\company_logo.png'))) 'logo copied, placeholder removed'
     Assert ($g.Service_FileCheck -eq 'Enforce' -and $g.Service_Privileges -eq 'Restricted') 'secure defaults stay without expert mode'
     Assert ($null -eq $g.Environment_Mode -and $g.TerminalServer_Health -eq 'Off') 'Tool_Config: no Environment_Mode (the mode comes from Windows), the delivered TerminalServer_Health Off stays'
     Assert ($g.Disturb_Warning -eq 'True') 'Tool_Config: Disturb_Warning True (default of the question)'
     Assert ($g.Provider_Name -eq 'Contoso <IT> & Co' -and $g.Provider_Url -eq 'https://it.contoso.example') 'Tool_Config: publisher (escaped, read back unchanged)'
+    # Color variant Blue without a company color; wrong variants stop the build before anything is written.
+    $blueAnswers = @{}; foreach ($key in $answers.Keys) { $blueAnswers[$key] = $answers[$key] }
+    $blueAnswers.UiAccent = 'Blue'; $blueAnswers.AccentColor = ''
+    $blueOut = Join-Path $work 'out-blue'
+    $blueRun = Invoke-Wizard -Answers $blueAnswers -Folder $blueOut
+    Assert ($blueRun.Exit -eq 0) ('color variant Blue: the build exits with 0' + $(if ($blueRun.Exit -ne 0) { ': ' + $blueRun.Output }))
+    $blueCfg = New-Object Xml.XmlDocument; $blueCfg.XmlResolver = $null; $blueCfg.Load((Join-Path $blueOut 'package\Config\Tool_Config.xml'))
+    Assert ($blueCfg.GUI_Config.Ui_Accent -eq 'Blue' -and -not $blueCfg.GUI_Config.Brand_Accent_Color) 'Tool_Config: UiAccent Blue writes Ui_Accent Blue and no company color'
+    $savedAnswers = Get-Content -LiteralPath (Join-Path $blueOut 'selfx-answers.json') -Raw | ConvertFrom-Json
+    Assert ($savedAnswers.UiAccent -eq 'Blue') 'selfx-answers.json keeps the color variant'
+    foreach ($badVariant in 'Green', 'Brand', 'Blue; calc') {
+        $badAnswers = @{}; foreach ($key in $answers.Keys) { $badAnswers[$key] = $answers[$key] }
+        $badAnswers.UiAccent = $badVariant
+        $badRun = Invoke-Wizard -Answers $badAnswers -Folder (Join-Path $work ('out-bad-' + [guid]::NewGuid().ToString('N').Substring(0, 6)))
+        Assert ($badRun.Exit -eq 1) "color variant '$badVariant' in an answer file stops the build"
+    }
     Assert (-not (Test-Path (Join-Path $out 'package\Service\Projects')) -and @(Get-ChildItem (Join-Path $out 'package') -Recurse -Filter 'Test-*.ps1').Count -eq 0) 'copy has no project files and no tests'
 
     $ticket = Read-SelfXTicketConfig -Path (Join-Path $out 'package\Config\Ticket_Config.xml')
