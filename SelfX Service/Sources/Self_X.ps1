@@ -2174,7 +2174,8 @@ Update-SelfXActionList
 Function Get-SelfXFocusViewRect
 	{
 		param([System.Windows.Rect]$Rect, [double]$Width, [double]$Height, [double]$Margin = 6)
-		If($Rect.IsEmpty -or ($Rect.Width -le 0) -or ($Rect.Height -le 0)) { $Rect = [System.Windows.Rect]::new(0, 0, [Math]::Max(0, $Width), [Math]::Max(0, $Height)) }
+		# A size that is not a positive number (also NaN) counts as 0.
+		If($Rect.IsEmpty -or -not ($Rect.Width -gt 0) -or -not ($Rect.Height -gt 0)) { $Rect = [System.Windows.Rect]::new(0, 0, $(If($Width -gt 0) { $Width } Else { 0 }), $(If($Height -gt 0) { $Height } Else { 0 })) }
 		return [System.Windows.Rect]::new($Rect.X, $Rect.Y - $Margin, $Rect.Width, $Rect.Height + 2 * $Margin)
 	}
 $Global:SelfX_BringIntoViewBusy = $False

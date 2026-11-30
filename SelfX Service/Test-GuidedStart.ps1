@@ -266,8 +266,8 @@ try {
     Assert-True ($updateHead.Contains("-Shown (`$Nav_Status.Visibility -eq 'Visible')") -and $updateHead -cnotmatch 'Invoke-SelfXService|Start-SelfXHealthJob|Start-SysInfoHealthCheck|Send-SelfX') 'Status head: data only from the status cards, no request of its own to the service'
     Assert-True ((Get-FunctionText 'Update-SelfXStatusView').Contains('Update-SelfXStatusHead -Cards $Cards')) 'Status head follows every update of the device status'
     Assert-True ($guiText.Contains('$StatusHead_Action.Add_Click({ Show-SelfXPage ''Status'' })')) 'The recommendation only opens the device status page'
-    Assert-True ($guiText -match 'Name="StatusHead_Text"[^>]*LiveSetting="Polite"' -and $guiText.Contains('$SysInfo_Status, $StatusHead_Text)')) 'Status head is a live region'
-    Assert-True ($guiText -match 'Name="StatusHead_Action" DockPanel\.Dock="Right" Style="\{StaticResource AccentButton\}"') 'The recommendation is a button in the accent'
+    Assert-True ($guiText -match 'Name="StatusHead_Text"[^>]*LiveSetting="Polite"' -and $guiText.Contains('$SysInfo_Status, $StatusHead_Text,')) 'Status head is a live region'
+    Assert-True ($guiText -match 'Name="StatusHead_Action" Grid\.Column="1" Style="\{StaticResource AccentButton\}"') 'The recommendation is a button in the accent'
 
     # --- Explanation in the row ------------------------------------------------------------------------------------------------
     $teams = @($client.All | Where-Object Id -eq 'Q_Teams')[0]
@@ -287,7 +287,8 @@ try {
     Assert-True ($info.More -eq '') 'Explanation of one line: nothing more'
     $oneDrive = @($client.All | Where-Object { "$($_.Explanation)" -match '\n' -and $_.Plain })
     Assert-True ($oneDrive.Count -gt 0 -and @($oneDrive | Where-Object { -not $_.InfoMore }).Count -eq 0) "Delivered catalogue: every multi-line explanation shows its further lines ($($oneDrive.Count))"
-    Assert-True ($templates -match 'Name="InfoMoreText" Text="\{Binding InfoMore\}"' -and $templates -match 'Binding="\{Binding InfoMore\}" Value=""><Setter TargetName="InfoMoreText" Property="Visibility" Value="Collapsed"/>') 'Further lines: own text in the row, hidden when empty'
+    $rowTemplates = Get-AssignedText '$Global:SelfX_TemplatesXaml'
+    Assert-True ($rowTemplates -match 'Name="InfoMoreText" Text="\{Binding InfoMore\}"' -and $rowTemplates -match 'Binding="\{Binding InfoMore\}" Value=""><Setter TargetName="InfoMoreText" Property="Visibility" Value="Collapsed"/>') 'Further lines: own text in the row, hidden when empty'
     foreach ($group in '', 'No_Such_Group', '../Teams', "Teams_ResetCache']|//x", ('a' * 61)) {
         $info = Get-SelfXActionInfo -Action ([pscustomobject]@{ Plain = $group; Explanation = "Catalogue text`nsecond line" }) -Mode 'Client'
         Assert-True ($info.What -eq "Catalogue text`nsecond line" -and $info.Why -eq '' -and $info.More -eq '') "Explanation without a valid group ('$group'): the explanation of the catalogue, no Why"
@@ -347,7 +348,7 @@ try {
     $rect = Get-SelfXFocusViewRect -Rect ([System.Windows.Rect]::new(10, 20, 30, 40)) -Width 120 -Height 80
     Assert-True ("$($rect.X),$($rect.Y),$($rect.Width),$($rect.Height)" -eq '10,14,30,52') "Focus ring: a given part plus 6 pixels ($rect)"
     $rect = Get-SelfXFocusViewRect -Rect ([System.Windows.Rect]::new(0, 0, 0, 0)) -Width -5 -Height ([double]::NaN)
-    Assert-True ($rect.Height -ge 12 -or [double]::IsNaN($rect.Height)) 'Focus ring: no exception for an element without a size'
+    Assert-True ("$($rect.X),$($rect.Y),$($rect.Width),$($rect.Height)" -eq '0,-6,0,12') "Focus ring: an element without a size (negative, NaN) counts as 0, no exception ($rect)"
     Assert-True ($guiText -match '(?s)\$Page_Actions_Content\.AddHandler\(\[System\.Windows\.FrameworkElement\]::RequestBringIntoViewEvent.*?SelfX_BringIntoViewBusy.*?Get-SelfXFocusViewRect.*?Catch \{ Write-SelfXLog') 'Start page: every request to scroll an element into view keeps 6 pixels for the focus ring (no endless loop, errors logged)'
 
     # --- Removed parts and texts -----------------------------------------------------------------------------------------------

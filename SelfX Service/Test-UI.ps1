@@ -391,7 +391,10 @@ try {
             $head.Measure([System.Windows.Size]::new($case[0], 2000)); $head.Arrange([System.Windows.Rect]::new(0, 0, $case[0], $head.DesiredSize.Height))
             Update-SelfXStatusHeadLayout
         }
+        # Moving the button changes the layout: measure the status head again (without a shown window there is no layout pass of its own).
+        foreach ($element in $StatusHead_Grid, $head) { $element.InvalidateMeasure(); $element.InvalidateArrange() }
         $head.Measure([System.Windows.Size]::new($case[0], 2000)); $head.Arrange([System.Windows.Rect]::new(0, 0, $case[0], $head.DesiredSize.Height))
+        $head.UpdateLayout()
         $row = [System.Windows.Controls.Grid]::GetRow($StatusHead_Action)
         Assert-Equal $(if ($row -eq 1) { 'Below' } else { 'Side' }) $case[1] "Status head at 200 % text size, $($case[0]) pixels wide: recommendation $($case[1])"
         $sentence = $headWindow.FindName('StatusHead_Text')
