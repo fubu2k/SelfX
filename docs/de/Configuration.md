@@ -126,7 +126,7 @@ leerer Wert wird nicht angezeigt:
 1. *Problem melden* mit *Ticket erstellen* (nur mit `Ticket_Enabled`), hervorgehoben. Darunter klein die
    zuständige E-Mail-Adresse.
 2. Fernhilfe als dezente Zeile: *Der Support kann sich mit deiner Zustimmung auf deinen Bildschirm schalten.* mit
-   *Remote Help öffnen* bzw. *Remotehilfe (Quick Assist) öffnen*. Nur wenn die Kachel *Fernwartung* sichtbar ist (siehe
+   *Remote Help öffnen* bzw. *Remotehilfe (Quick Assist) öffnen*. Nur wenn die Kachel *Remote Help* bzw. *Remotehilfe (Quick Assist)* sichtbar ist (siehe
    [Fernwartung](#fernwartung-remote-help-oder-quick-assist)).
 3. *Copilot Chat fragen* (nur mit `Copilot_Enabled`, nie auf einem Terminalserver).
 4. Unter *Weitere Wege zum Support* als dezente Zeilen: Servicezeiten und Telefon.
@@ -239,13 +239,19 @@ Protokoll. Der Paket-Assistent fragt bei einem Paket für Windows Server nach de
 wird die Einstellung ignoriert. Copilot Chat wird auf einem Terminalserver nicht angeboten (siehe
 [Copilot Chat](#copilot-chat)).
 
-**Fernhilfe auf einem Terminalserver.** Die Kachel *Fernwartung* und die Fernhilfe-Zeile im Hilfe-Fenster sind auf
-Windows Server ausgeblendet, solange `TerminalServer_RemoteHelp` auf `Off` steht (Standard, auch wenn der Wert fehlt
-oder ungültig ist). Mit `On` erscheinen sie wie auf einem PC, mit denselben Regeln (siehe
+**Fernhilfe auf einem Terminalserver.** Die Kachel *Remote Help* bzw. *Remotehilfe (Quick Assist)* in den Werkzeugen und
+die Fernhilfe-Zeile im Hilfe-Fenster sind auf Windows Server ausgeblendet, solange `TerminalServer_RemoteHelp` auf `Off`
+steht (Standard, auch wenn der Wert fehlt oder ungültig ist). Geändertes Verhalten: Bisher erschien die Kachel auf Windows
+Server zusammen mit den Werkzeugen; nach dem Update ist sie dort ausgeblendet, bis `TerminalServer_RemoteHelp` auf `On` steht
+(ein vorhandenes `Tool_Config.xml` ohne den Wert zählt als `Off`). Mit `On` erscheinen sie wie auf einem PC, mit denselben
+Regeln (siehe
 [Fernwartung](#fernwartung-remote-help-oder-quick-assist)). Ist weder Remote Help noch Quick Assist auf dem Server
 installiert, bleibt `On` ohne Wirkung: Es erscheint nichts, der Nutzer bekommt keine Meldung, und SelfX schreibt eine
 Zeile in sein Protokoll. Microsoft Learn nennt weder Windows Server noch Remotedesktopdienste- oder Citrix-Sitzungen als
-unterstützte Plattform für Remote Help oder Quick Assist (Stand 30.11.2026). Teste es zuerst auf einem Sitzungshost.
+unterstützte Plattform für Remote Help oder Quick Assist (Stand 30.11.2026). Die Store-App Quick Assist braucht die
+Microsoft Edge WebView2-Laufzeit: In Windows 11 ist sie eingebaut, auf Windows Server kann sie fehlen und muss dann
+installiert werden (Microsoft Learn, *Use Quick Assist to help users* und die WebView2-Doku). Teste es zuerst auf einem
+Sitzungshost.
 
 **Gerätestatus und Systeminformationen auf einem Terminalserver.** Der Gerätestatus beschreibt den
 Server, nicht den Arbeitsplatz des Nutzers. `TerminalServer_Health` legt fest, wer ihn bekommt:

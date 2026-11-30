@@ -212,7 +212,8 @@ If your mail program does not open with the file, SelfX marks the file in Explor
 
 **Remote support:** Below the ticket the help dialog shows the line "With your consent, the support can connect to your
 screen." with **Open Remote Help** or **Open Quick Assist**. It opens the same tool as the tile under *System information*
-and appears only when that tile is there. Let someone connect only when you asked the support for help yourself.
+and appears only when that tile is there. If it cannot be opened, the help dialog says so in that line. Let someone connect
+only when you asked the support for help yourself.
 
 **Ask Copilot Chat:** If this function is switched on, the help dialog shows **Ask Copilot Chat** below the ticket
 ("Quick help before you create a ticket"). SelfX also offers it after an action that failed ("Not solved? Ask

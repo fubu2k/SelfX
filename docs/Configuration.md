@@ -124,7 +124,7 @@ shown:
 1. *Report a problem* with *Create ticket* (only with `Ticket_Enabled`), highlighted. Below it, in small type,
    the responsible e-mail address.
 2. Remote help as a quiet line: *With your consent, the support can connect to your screen.* with *Open Remote Help* or
-   *Open Quick Assist*. Only when the tile *Remote support* is shown (see [Remote support](#remote-support-remote-help-or-quick-assist)).
+   *Open Quick Assist*. Only when the tile *Remote Help* or *Quick Assist* is shown (see [Remote support](#remote-support-remote-help-or-quick-assist)).
 3. *Ask Copilot Chat* (only with `Copilot_Enabled`, never on a terminal server).
 4. Below *Other ways to reach the support*, as quiet rows: hours and phone.
 5. E-mail (only without the ticket; with the ticket the address is shown below the ticket row).
@@ -232,13 +232,16 @@ in the ticket. If `TerminalServer_Support_Mail` is empty or not one plain addres
 asks for the address for a package for Windows Server; on Windows 11 the setting is ignored. Copilot Chat is
 not offered on a terminal server (see [Copilot Chat](#copilot-chat)).
 
-**Remote help on a terminal server.** The tile *Remote support* and the remote help row of the help window are hidden
-on Windows Server while `TerminalServer_RemoteHelp` is `Off` (default, also when it is missing or invalid). With `On` they
-appear as on a PC, with the same rules (see [Remote support](#remote-support-remote-help-or-quick-assist)). If neither
+**Remote help on a terminal server.** The tile *Remote Help* or *Quick Assist* in the tools and the remote help row of the
+help window are hidden on Windows Server while `TerminalServer_RemoteHelp` is `Off` (default, also when it is missing or
+invalid). Changed behaviour: until now the tile appeared on Windows Server together with the tools; after the update it is
+hidden there until `TerminalServer_RemoteHelp` is `On` (an existing `Tool_Config.xml` without the value counts as `Off`).
+With `On` they appear as on a PC, with the same rules (see [Remote support](#remote-support-remote-help-or-quick-assist)). If neither
 Remote Help nor Quick Assist is installed on the server, `On` has no effect: nothing is shown, the user gets no message,
 and SelfX writes one line to its log. Microsoft Learn lists neither Windows Server nor Remote Desktop Services or
-Citrix sessions as supported platforms for Remote Help or Quick Assist (checked on 2026-11-30). Test it on a session
-host first.
+Citrix sessions as supported platforms for Remote Help or Quick Assist (checked on 2026-11-30). The Store app Quick Assist
+needs the Microsoft Edge WebView2 Runtime: it is built into Windows 11, on Windows Server it can be missing and must then be
+installed (Microsoft Learn, *Use Quick Assist to help users* and the WebView2 documentation). Test it on a session host first.
 
 **Device status and system information on a terminal server.** The device status describes the server,
 not the place of work of the user. `TerminalServer_Health` decides who gets it:

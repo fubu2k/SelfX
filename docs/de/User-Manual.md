@@ -228,10 +228,10 @@ Zeile **Problem melden**. So geht es:
 Öffnet sich dein E-Mail-Programm nicht mit der Datei, markiert SelfX die Datei im Explorer. Hänge
 sie dann selbst an.
 
-**Fernwartung:** Unter dem Ticket zeigt der Hilfe-Dialog die Zeile „Der Support kann sich mit deiner Zustimmung auf deinen
+**Fernhilfe:** Unter dem Ticket zeigt der Hilfe-Dialog die Zeile „Der Support kann sich mit deiner Zustimmung auf deinen
 Bildschirm schalten.“ mit **Remote Help öffnen** bzw. **Remotehilfe (Quick Assist) öffnen**. Sie öffnet dasselbe Werkzeug
-wie die Kachel unter *Systeminformationen* und erscheint nur, wenn diese Kachel da ist. Lass nur jemanden zu, wenn du den
-Support selbst um Hilfe gebeten hast.
+wie die Kachel unter *Systeminformationen* und erscheint nur, wenn diese Kachel da ist. Lässt sie sich nicht öffnen, sagt der
+Hilfe-Dialog das in dieser Zeile. Lass nur jemanden zu, wenn du den Support selbst um Hilfe gebeten hast.
 
 **Copilot Chat fragen:** Ist diese Funktion eingeschaltet, zeigt der Hilfe-Dialog **Copilot Chat
 fragen** unter dem Ticket („Schnelle Hilfe, bevor du ein Ticket erstellst“). SelfX bietet es auch nach einer
