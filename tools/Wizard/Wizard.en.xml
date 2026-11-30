@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.13.6">
+<Wizard_Language Culture="en" Name="English" Version="1.13.7">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -36,7 +36,7 @@
 	<T Id="ToolName.ask">Name of the tool in the title bar and the shortcuts</T>
 	<T Id="ToolName.rec">Keep SelfX Service. Users find it faster when the name is the same everywhere.</T>
 	<T Id="TargetOS.ask">For which Windows is this package? Windows11 (PCs and notebooks, installed with Intune) or WindowsServer (Windows Server 2022 or 2025 as a terminal server, installed without Intune)</T>
-	<T Id="TargetOS.rec">Windows11 for PCs and notebooks. WindowsServer for terminal servers: there SelfX hides actions and repairs that affect the whole server or all users, and the service refuses them. SelfX takes this from Windows itself; the answer chooses the instructions at the end (Intune cannot install apps on Windows Server) and the question about the device status.</T>
+	<T Id="TargetOS.rec">Windows11 for PCs and notebooks. WindowsServer for terminal servers: there SelfX hides actions and repairs that affect the whole server or all users, and the service refuses them. SelfX takes this from Windows itself; the answer chooses the instructions at the end (Intune cannot install apps on Windows Server) and the questions about the device status and remote help.</T>
 	<T Id="TerminalServerHealth.ask">Device status on the terminal server: Off (nobody) or AdminOnly (only administrators who started SelfX with elevated rights)</T>
 	<T Id="TerminalServerHealth.rec">Off. On a terminal server the device status shows the server (updates, Defender, restart), not the place of work of the user, and users could not fix it. Choose AdminOnly when your administrators want to use it.</T>
 	<T Id="TerminalServerRemoteHelp.ask">Remote help on the terminal server: Off (not shown) or On (Remote Help or Quick Assist, as on Windows 11)</T>

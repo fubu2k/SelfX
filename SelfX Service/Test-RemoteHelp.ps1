@@ -10,7 +10,7 @@
 .NOTES
     Name    : Test-RemoteHelp.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.1.0
+    Version : 1.2.0
 
     History:
     Version  Date        Author               Change
@@ -19,6 +19,8 @@
     1.1.0    2026-11-30  fubu2k               Offer of the tile and the help window (Client, terminal server with TerminalServer_RemoteHelp
                                               missing, Off, On and invalid values), Quick Assist as file or Store app, one start function,
                                               path with spaces, static checks, Tool_Config.xml and the documentation
+    1.2.0    2026-11-30  fubu2k               An unknown or empty tool starts nothing (one warning, value not logged); the mock of Get-AppxPackage
+                                              checks name, -AllUsers and -ErrorAction; static: one Get-AppxPackage call with the fixed name
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -84,7 +86,8 @@ finally {
 # --- Test-SelfXQuickAssistPackage (Get-AppxPackage mocked) ------------------------------------------------------------------------
 $script:appx = @()
 $script:appxThrows = $false
-function Get-AppxPackage { param([string]$Name, $ErrorAction) if ($script:appxThrows) { throw [System.UnauthorizedAccessException]::new('denied') }; return $script:appx }
+$script:appxNames = New-Object System.Collections.Generic.List[string]
+function Get-AppxPackage { param([string]$Name, $ErrorAction, [switch]$AllUsers) $script:appxNames.Add("$Name|$AllUsers|$ErrorAction"); if ($script:appxThrows) { throw [System.UnauthorizedAccessException]::new('denied') }; return $script:appx }
 $script:appx = @([pscustomobject]@{ PackageFamilyName = 'MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe'; Status = 'Ok' })
 Assert-Equal (Test-SelfXQuickAssistPackage) $true 'Quick Assist: the Store app of Microsoft is found'
 $script:appx = @([pscustomobject]@{ PackageFamilyName = 'MicrosoftCorporationII.QuickAssist_abcdefghijklm'; Status = 'Ok' })
@@ -98,6 +101,8 @@ $script:log.Clear()
 Assert-Equal (Test-SelfXQuickAssistPackage) $false 'Quick Assist: packages that cannot be read count as not installed'
 Assert-Equal (@($script:log | Where-Object { $_ -like 'Warning|*UnauthorizedAccessException*' }).Count) 1 'Quick Assist: a log line with the type of the error only'
 $script:appxThrows = $false
+Assert-Equal (@($script:appxNames | Where-Object { $_ -cne 'MicrosoftCorporationII.QuickAssist|False|Stop' }).Count) 0 'Quick Assist: Get-AppxPackage is asked only for the fixed name, for the signed-in user, with ErrorAction Stop'
+Assert-Equal ($script:appxNames.Count -gt 0) $true 'Quick Assist: the mock of Get-AppxPackage was called'
 Remove-Item Function:\Get-AppxPackage
 
 # --- Get-SelfXRemoteHelpOffer -----------------------------------------------------------------------------------------------------
@@ -170,9 +175,13 @@ foreach ($hidden in @($null, ([pscustomobject]@{ Visible = $false; Tool = ''; Pa
 	Start-SelfXRemoteHelp -Offer $hidden
 	Assert-Equal "$($script:started.Count)|$(@($script:log | Where-Object { $_ -like 'Warning|*' }).Count)" '0|1' 'start: nothing starts when remote help is not offered (log line)'
 }
-$script:started.Clear()
-Start-SelfXRemoteHelp -Offer ([pscustomobject]@{ Visible = $true; Tool = 'Other'; Path = 'C:\x.exe' })
-Assert-Equal "$($script:started.Count)|$($script:started[0].FilePath)" '1|ms-quick-assist:' 'start: an unknown tool never starts its path'
+foreach ($tool in 'Other', '', 'quickassist', 'QUICKASSIST', 'remotehelp', 'ms-quick-assist:', 'C:\x.exe') {
+	$script:started.Clear(); $script:log.Clear(); $script:exeThere = $true
+	Start-SelfXRemoteHelp -Offer ([pscustomobject]@{ Visible = $true; Tool = $tool; Path = 'C:\x.exe' })
+	Assert-Equal "$($script:started.Count)|$(@($script:log | Where-Object { $_ -like 'Warning|*' }).Count)" '0|1' "start: the unknown tool '$tool' starts nothing (one warning)"
+	Assert-Equal (@($script:log | Where-Object { $tool.Length -gt 3 -and $_.Contains($tool) }).Count) 0 "start: the unknown tool '$tool' is not in the log"
+}
+$script:exeThere = $false
 Remove-Item Function:\Start-Process, Function:\Test-Path
 
 # --- Static checks: one start function, one offer for the tile and the help window --------------------------------------------------
@@ -194,6 +203,21 @@ Assert-Equal ($guiText.Contains('$Global:SelfX_RemoteHelp = Get-SelfXRemoteHelpO
 Assert-Equal ($guiText.Contains("If(-not `$Global:SelfX_RemoteHelp.Visible) { `$SysInfo_QuickAssist.Visibility = 'Collapsed' }")) $true 'static: the tile is hidden when the offer is not visible'
 Assert-Equal ($guiText.Contains('-RemoteTool $Global:SelfX_RemoteHelp.Tool')) $true 'static: the help window takes the tool of the same offer'
 Assert-Equal ($guiText.Contains("foreach(`$Line in `$Global:SelfX_RemoteHelp.Logs) { Write-SelfXLog `$Line.Text `$Line.Level }")) $true 'static: the log lines of the offer are written'
+
+# Get-AppxPackage: one call, in Test-SelfXQuickAssistPackage, with exactly -Name 'MicrosoftCorporationII.QuickAssist' -ErrorAction Stop.
+$appxCalls = @($guiAst.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Get-AppxPackage' }, $true))
+Assert-Equal $appxCalls.Count 1 'static: one call of Get-AppxPackage in Self_X.ps1'
+if ($appxCalls.Count -eq 1) {
+	$appxCall = $appxCalls[0]
+	Assert-Equal (& $inside $appxCall 'Test-SelfXQuickAssistPackage') $true 'static: Get-AppxPackage is called only in Test-SelfXQuickAssistPackage'
+	$parameters = @($appxCall.CommandElements | Where-Object { $_ -is [Management.Automation.Language.CommandParameterAst] } | ForEach-Object { $_.ParameterName })
+	Assert-Equal (($parameters | Sort-Object) -join ',') 'ErrorAction,Name' 'static: Get-AppxPackage has only -Name and -ErrorAction (no -AllUsers)'
+	$elements = @($appxCall.CommandElements)
+	$nameAt = [array]::FindIndex($elements, [Predicate[object]]{ param($e) $e -is [Management.Automation.Language.CommandParameterAst] -and $e.ParameterName -eq 'Name' })
+	$stopAt = [array]::FindIndex($elements, [Predicate[object]]{ param($e) $e -is [Management.Automation.Language.CommandParameterAst] -and $e.ParameterName -eq 'ErrorAction' })
+	Assert-Equal "$($elements[$nameAt + 1].Value)|$($elements[$stopAt + 1].Value)" 'MicrosoftCorporationII.QuickAssist|Stop' 'static: the fixed package name and -ErrorAction Stop'
+}
+Assert-Equal ($guiText -match '-AllUsers') $false 'static: no -AllUsers in Self_X.ps1'
 
 # --- Delivered configuration and documentation ---------------------------------------------------------------------------------------
 $settings = New-Object System.Xml.XmlReaderSettings
