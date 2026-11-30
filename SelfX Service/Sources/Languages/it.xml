@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>Hai un problema con il dispositivo?</Main_Title_Text>
 		<Subtitle_Text>Qui puoi trovare una soluzione tra le azioni disponibili.</Subtitle_Text>
 		<Run_solution_Text>Esegui azione</Run_solution_Text>
-		<Run_explanation_Text>Mostra altre informazioni</Run_explanation_Text>
-		<Issue_filter_Title_Text>Filtra per componente</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Digita una parola chiave</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0} azione/i disponibile/i</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Risoluzione dei problemi</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>Informazioni su SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Eseguito con diritti di amministratore tramite il servizio SelfX locale</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Visualizzazione semplificata</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Visualizzazione dettagliata</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Visualizzazione semplificata o dettagliata?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>La visualizzazione semplificata elenca i problemi per prodotto.
-La visualizzazione dettagliata elenca diversi problemi specifici per prodotto che possono essere risolti.
-
-È consigliabile usare la visualizzazione dettagliata se quella semplificata non risolve o non include il problema.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Risoluzione di un problema</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Altre informazioni</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>OK</Button_Ok>
 		<Button_Cancel>Annulla</Button_Cancel>
 		<Button_Yes>Sì</Button_Yes>
@@ -171,8 +161,6 @@ Descrizione del problema:</Report_Mail_Body>
 		<Status_FixAll_Failed>Non riuscito: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Ripara automaticamente questo problema. Prima viene chiesta una conferma.</Tooltip_Fix>
 		<Tooltip_Run>Avvia questa soluzione. Viene chiesta una conferma prima di qualsiasi azione.</Tooltip_Run>
-		<Filter_All_Text>Tutte</Filter_All_Text>
-		<View_Help_Tooltip>Qual è la differenza tra la visualizzazione semplificata e quella dettagliata?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Informazioni del {0} – aggiornamento in corso ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>raccoglie di nuovo le informazioni</Tooltip_Refresh>
 		<Tooltip_Copy>copia tutte le informazioni, ad esempio per incollarle in una richiesta di supporto</Tooltip_Copy>

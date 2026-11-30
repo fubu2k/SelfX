@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>Heeft u een probleem met uw apparaat?</Main_Title_Text>
 		<Subtitle_Text>Hier vindt u misschien een oplossing bij de beschikbare acties.</Subtitle_Text>
 		<Run_solution_Text>Actie uitvoeren</Run_solution_Text>
-		<Run_explanation_Text>Meer informatie weergeven</Run_explanation_Text>
-		<Issue_filter_Title_Text>Filteren op onderdeel</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Typ een trefwoord</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0} actie(s) beschikbaar</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Probleemoplossing</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>Over SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Wordt uitgevoerd met beheerdersrechten via de lokale SelfX-service</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Eenvoudige weergave</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Gedetailleerde weergave</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Eenvoudige of gedetailleerde weergave?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>De eenvoudige weergave toont problemen per product.
-De gedetailleerde weergave toont meerdere specifieke problemen per product die u kunt oplossen.
-
-We raden de gedetailleerde weergave aan als de eenvoudige weergave uw probleem niet oplost of niet bevat.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Een probleem oplossen</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Meer informatie</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>OK</Button_Ok>
 		<Button_Cancel>Annuleren</Button_Cancel>
 		<Button_Yes>Ja</Button_Yes>
@@ -171,8 +161,6 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Status_FixAll_Failed>Niet geslaagd: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Herstelt dit probleem automatisch. U wordt eerst om bevestiging gevraagd.</Tooltip_Fix>
 		<Tooltip_Run>Start deze oplossing. U wordt om bevestiging gevraagd voordat er iets gebeurt.</Tooltip_Run>
-		<Filter_All_Text>Alle</Filter_All_Text>
-		<View_Help_Tooltip>Wat is het verschil tussen de vereenvoudigde en de gedetailleerde weergave?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Informatie van {0} – wordt bijgewerkt ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>verzamelt de informatie opnieuw</Tooltip_Refresh>
 		<Tooltip_Copy>kopieert alle informatie, bijvoorbeeld om in een supportaanvraag te plakken</Tooltip_Copy>

@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>Cihazınızda bir sorun mu var?</Main_Title_Text>
 		<Subtitle_Text>Çözüm önerilerini görmek için listeden seçim yapın</Subtitle_Text>
 		<Run_solution_Text>İşlemi çalıştırır</Run_solution_Text>
-		<Run_explanation_Text>Daha fazla bilgi gösterir</Run_explanation_Text>
-		<Issue_filter_Title_Text>Bileşene göre filtrele</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Anahtar sözcük yazın</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Kullanılabilir işlem: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Sorun giderme</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>SelfX Service hakkında</About_Button_ToolTip>
 		<Shield_ToolTip>Yerel SelfX hizmeti aracılığıyla yönetici haklarıyla çalışır</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Basit görünüm</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Ayrıntılı görünüm</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Basit veya ayrıntılı görünüm?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>Basit görünüm sorunları ürüne göre listeler.
-Ayrıntılı görünüm, her ürün için çözülebilecek belirli sorunları listeler.
-
-Basit görünüm sorununuzu çözmezse veya içermiyorsa ayrıntılı görünümü öneririz.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Sorun giderme</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Daha fazla bilgi</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>Tamam</Button_Ok>
 		<Button_Cancel>İptal</Button_Cancel>
 		<Button_Yes>Evet</Button_Yes>
@@ -171,8 +161,6 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Status_FixAll_Failed>Başarısız: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Bu sorunu otomatik olarak onarır. Önce onayınız istenir.</Tooltip_Fix>
 		<Tooltip_Run>Bu çözümü başlatır. Bir şey yapılmadan önce onayınız istenir.</Tooltip_Run>
-		<Filter_All_Text>Tümü</Filter_All_Text>
-		<View_Help_Tooltip>Basit görünüm ile ayrıntılı görünüm arasındaki fark nedir?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>{0} tarihli bilgiler – güncelleniyor ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>bilgileri yeniden toplar</Tooltip_Refresh>
 		<Tooltip_Copy>tüm bilgileri kopyalar, örneğin bir destek talebine yapıştırmak için</Tooltip_Copy>

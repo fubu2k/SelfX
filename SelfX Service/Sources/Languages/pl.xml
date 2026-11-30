@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>Problem z urządzeniem?</Main_Title_Text>
 		<Subtitle_Text>Znajdź rozwiązanie problemu na liście dostępnych opcji</Subtitle_Text>
 		<Run_solution_Text>Uruchamia działanie</Run_solution_Text>
-		<Run_explanation_Text>Pokaż więcej informacji</Run_explanation_Text>
-		<Issue_filter_Title_Text>Filtruj według składnika</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Wpisz słowo kluczowe</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Dostępne działania: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Rozwiązywanie problemów</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>Informacje o SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Uruchamiane jako administrator przez lokalną usługę SelfX</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Widok uproszczony</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Widok szczegółowy</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Widok uproszczony czy szczegółowy?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>Widok uproszczony grupuje problemy według produktu.
-Widok szczegółowy zawiera konkretne problemy, które można rozwiązać.
-
-Jeśli widok uproszczony nie rozwiązuje problemu, wybierz widok szczegółowy.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Rozwiązywanie problemu</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Więcej informacji</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>OK</Button_Ok>
 		<Button_Cancel>Anuluj</Button_Cancel>
 		<Button_Yes>Tak</Button_Yes>
@@ -171,8 +161,6 @@ Opis problemu:</Report_Mail_Body>
 		<Status_FixAll_Failed>Nie powiodło się: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Naprawia ten problem automatycznie. Najpierw zostaniesz poproszony o potwierdzenie.</Tooltip_Fix>
 		<Tooltip_Run>Uruchamia to rozwiązanie. Przed wykonaniem czegokolwiek zostaniesz poproszony o potwierdzenie.</Tooltip_Run>
-		<Filter_All_Text>Wszystkie</Filter_All_Text>
-		<View_Help_Tooltip>Jaka jest różnica między widokiem uproszczonym a szczegółowym?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Informacje z {0} – trwa aktualizacja ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>zbiera informacje ponownie</Tooltip_Refresh>
 		<Tooltip_Copy>kopiuje wszystkie informacje, np. aby wkleić je do zgłoszenia do pomocy technicznej</Tooltip_Copy>

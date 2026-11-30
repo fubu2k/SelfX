@@ -25,6 +25,9 @@
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 	  3.1.0    2026-11-30  fubu2k               Settings_Tray_Hint without color names (the icon shows the state also by its shape)
+	  3.1.0    2026-11-30  fubu2k               Guided start page: new UI keys Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint; removed Solution_Mode_*, View_Help_Tooltip,
+	                                            Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -77,8 +80,6 @@
 		<Main_Title_Text>Hast du ein Problem mit deinem Gerät?</Main_Title_Text>
 		<Subtitle_Text>Suche unten dein Problem und starte die passende Lösung. Vor jeder Aktion wirst du um Bestätigung gebeten.</Subtitle_Text>
 		<Run_solution_Text>Lösung starten</Run_solution_Text>
-		<Run_explanation_Text>Erklärung anzeigen: Was macht diese Lösung?</Run_explanation_Text>
-		<Issue_filter_Title_Text>Nach Programm oder Bereich filtern</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Suchen, zum Beispiel „Teams“ oder „langsam“</Issue_filter_KeyWord_Text>
 		<Search_Hint_Shortcut>{0} (Strg+F)</Search_Hint_Shortcut>
 		<Search_Clear_Name>Suche leeren</Search_Clear_Name>
@@ -90,18 +91,8 @@
 		<About_Button_ToolTip>Informationen zu SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Diese Lösung braucht Administratorrechte. SelfX führt sie für dich aus. Du brauchst kein Administratorkonto.</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Einfache Ansicht</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Detaillierte Ansicht</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Einfache oder detaillierte Ansicht?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>Die einfache Ansicht zeigt eine kurze Liste: pro Programm eine Lösung, zum Beispiel „Teams funktioniert nicht richtig“.
-Die detaillierte Ansicht zeigt zu jedem Programm genauere Probleme, zum Beispiel „Der Ton fällt in Teams-Besprechungen aus“.
-
-Probiere zuerst die einfache Ansicht. Hilft sie nicht oder findest du dein Problem dort nicht, wechsle zur detaillierten Ansicht.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Problem beheben</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Weitere Informationen</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>OK</Button_Ok>
 		<Button_Cancel>Abbrechen</Button_Cancel>
 		<Button_Yes>Ja</Button_Yes>
@@ -176,8 +167,6 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Status_FixAll_Failed>Nicht geklappt hat: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Repariert dieses Problem automatisch. Vorher wirst du um Bestätigung gebeten.</Tooltip_Fix>
 		<Tooltip_Run>Startet diese Lösung. Vorher wirst du um Bestätigung gebeten. Ohne dein „Ja“ passiert nichts.</Tooltip_Run>
-		<Filter_All_Text>Alle</Filter_All_Text>
-		<View_Help_Tooltip>Was ist der Unterschied zwischen einfacher und detaillierter Ansicht?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Stand: {0}. SelfX aktualisiert die Angaben gerade …</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>Sammelt die Angaben noch einmal</Tooltip_Refresh>
 		<Tooltip_Copy>Kopiert alle Angaben, zum Beispiel für eine Anfrage an den Support</Tooltip_Copy>
@@ -356,6 +345,32 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Plain_Result_Success_Title>Das hat geklappt</Plain_Result_Success_Title>
 		<Plain_Result_Failure_Title>Das hat nicht geklappt</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>Was macht diese Lösung?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>Was funktioniert nicht?</Search_Label>
+		<Problem_Chips_Label>Häufige Probleme:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams startet nicht</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook hängt</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>Kein Internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>Drucker</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC ist langsam</Problem_Chip_Slow>
+		<Problem_Chip_Storage>Speicher voll</Problem_Chip_Storage>
+		<StatusHead_OK>Dein Gerät ist in Ordnung.</StatusHead_OK>
+		<StatusHead_Fix_One>Ich habe {0} Sache gefunden, die ich beheben kann.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>Ich habe {0} Dinge gefunden, die ich beheben kann.</StatusHead_Fix_Many>
+		<StatusHead_Look_One>Ich habe {0} Sache gefunden, die du dir ansehen solltest.</StatusHead_Look_One>
+		<StatusHead_Look_Many>Ich habe {0} Dinge gefunden, die du dir ansehen solltest.</StatusHead_Look_Many>
+		<StatusHead_Soon_One>Dein Gerät läuft. {0} Sache solltest du bald erledigen.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>Dein Gerät läuft. {0} Dinge solltest du bald erledigen.</StatusHead_Soon_Many>
+		<StatusHead_Checking>Ich prüfe gerade dein Gerät.</StatusHead_Checking>
+		<StatusHead_Unavailable>Ich kann den Zustand deines Geräts gerade nicht lesen.</StatusHead_Unavailable>
+		<StatusHead_Neutral>Sag mir, was nicht funktioniert. Ich zeige dir passende Lösungen.</StatusHead_Neutral>
+		<StatusHead_Action>Jetzt ansehen</StatusHead_Action>
+		<More_Solutions_Show>Mehr Lösungen anzeigen ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Weniger Lösungen anzeigen</More_Solutions_Hide>
+		<More_Solutions_Hint>Genauere Lösungen für einzelne Probleme. Die Suche findet sie immer.</More_Solutions_Hint>
+		<Solution_Info_Hide>Erklärung ausblenden</Solution_Info_Hide>
+		<Health_FixBlocked_Line>Gerade nicht möglich: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>öffnet die Einstellungen</Health_Settings_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

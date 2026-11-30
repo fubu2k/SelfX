@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>مشکلی در دستگاه شما وجود دارد؟</Main_Title_Text>
 		<Subtitle_Text>ممکن است راهی برای حل آن در اینجا با لیستی از راه حل های قابل کلیک پیدا کنید</Subtitle_Text>
 		<Run_solution_Text>یک اکشن را اجرا می کند</Run_solution_Text>
-		<Run_explanation_Text>اطلاعات بیشتر را نشان می دهد</Run_explanation_Text>
-		<Issue_filter_Title_Text>فیلتر بر اساس جزء</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>یک کلمه کلیدی تایپ کنید</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>تعداد اقدام‌های موجود: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>عیب یابی</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>درباره SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>با حقوق سرپرست از طریق سرویس محلی SelfX اجرا می شود</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>نمای ساده شده</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>نمای تفصیلی</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>نمای ساده شده یا دقیق؟</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>نمای ساده مشکلات را بر اساس محصول فهرست می کند.
-نمای تفصیلی چندین مشکل خاص را برای هر محصول فهرست می کند که می توان آنها را حل کرد.
-
-اگر نمای ساده شده مشکل شما را حل نکرد یا شامل نشد، نمای دقیق را توصیه می کنیم.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>حل یک مسئله</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>اطلاعات بیشتر</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>تأیید</Button_Ok>
 		<Button_Cancel>لغو</Button_Cancel>
 		<Button_Yes>بله</Button_Yes>
@@ -171,8 +161,6 @@
 		<Status_FixAll_Failed>ناموفق: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>این مشکل را به‌طور خودکار رفع می‌کند. ابتدا از شما تأیید خواسته می‌شود.</Tooltip_Fix>
 		<Tooltip_Run>این راه‌حل را شروع می‌کند. پیش از هر کاری از شما تأیید خواسته می‌شود.</Tooltip_Run>
-		<Filter_All_Text>همه</Filter_All_Text>
-		<View_Help_Tooltip>تفاوت نمای ساده و نمای جزئی چیست؟</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>اطلاعات {0} – در حال به‌روزرسانی ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>اطلاعات را دوباره جمع‌آوری می‌کند</Tooltip_Refresh>
 		<Tooltip_Copy>همه اطلاعات را کپی می‌کند، مثلاً برای چسباندن در درخواست پشتیبانی</Tooltip_Copy>

@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>Tem um problema com o seu dispositivo?</Main_Title_Text>
 		<Subtitle_Text>Encontre aqui uma possível solução entre as ações disponíveis.</Subtitle_Text>
 		<Run_solution_Text>Executar ação</Run_solution_Text>
-		<Run_explanation_Text>Mostrar mais informações</Run_explanation_Text>
-		<Issue_filter_Title_Text>Filtrar por componente</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Escreva uma palavra-chave</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0} ação(ões) disponível(is)</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Resolução de problemas</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>Acerca do SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Executado com direitos de administrador através do serviço SelfX local</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Vista simplificada</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Vista detalhada</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Vista simplificada ou detalhada?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>A vista simplificada lista problemas por produto.
-A vista detalhada lista vários problemas específicos por produto que podem ser resolvidos.
-
-Recomendamos a vista detalhada se a vista simplificada não resolver ou não incluir o problema.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Resolver um problema</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Mais informações</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>OK</Button_Ok>
 		<Button_Cancel>Cancelar</Button_Cancel>
 		<Button_Yes>Sim</Button_Yes>
@@ -171,8 +161,6 @@ Descrição do problema:</Report_Mail_Body>
 		<Status_FixAll_Failed>Sem êxito: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Repara este problema automaticamente. É-lhe pedida confirmação primeiro.</Tooltip_Fix>
 		<Tooltip_Run>Inicia esta solução. É-lhe pedida confirmação antes de qualquer ação.</Tooltip_Run>
-		<Filter_All_Text>Todos</Filter_All_Text>
-		<View_Help_Tooltip>Qual é a diferença entre a vista simplificada e a vista detalhada?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Informações de {0} – a atualizar ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>recolhe novamente as informações</Tooltip_Refresh>
 		<Tooltip_Copy>copia todas as informações, por exemplo para as colar num pedido de suporte</Tooltip_Copy>

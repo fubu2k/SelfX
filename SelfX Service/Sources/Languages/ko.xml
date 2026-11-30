@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>장치에 문제가 있으신가요?</Main_Title_Text>
 		<Subtitle_Text>아래 작업에서 문제를 해결할 방법을 찾아보세요.</Subtitle_Text>
 		<Run_solution_Text>작업 실행</Run_solution_Text>
-		<Run_explanation_Text>자세한 정보 표시</Run_explanation_Text>
-		<Issue_filter_Title_Text>구성 요소별 필터</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>키워드 입력</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>사용 가능한 작업: {0}개</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>문제 해결</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>SelfX Service 정보</About_Button_ToolTip>
 		<Shield_ToolTip>로컬 SelfX 서비스를 통해 관리자 권한으로 실행됩니다.</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>간단 보기</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>자세히 보기</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>간단 보기와 자세히 보기 중 선택</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>간단 보기에는 제품별 문제가 표시됩니다.
-자세히 보기에는 해결할 수 있는 제품별 구체적인 문제가 여러 개 표시됩니다.
-
-간단 보기에서 문제가 해결되지 않거나 해당 문제가 표시되지 않으면 자세히 보기를 사용하는 것이 좋습니다.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>문제 해결</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>자세한 정보</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>확인</Button_Ok>
 		<Button_Cancel>취소</Button_Cancel>
 		<Button_Yes>예</Button_Yes>
@@ -171,8 +161,6 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Status_FixAll_Failed>실패: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>이 문제를 자동으로 해결합니다. 먼저 확인을 요청합니다.</Tooltip_Fix>
 		<Tooltip_Run>이 해결 방법을 시작합니다. 작업 전에 확인을 요청합니다.</Tooltip_Run>
-		<Filter_All_Text>전체</Filter_All_Text>
-		<View_Help_Tooltip>간단히 보기와 자세히 보기의 차이점은 무엇인가요?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>{0}의 정보 – 업데이트 중 ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>정보를 다시 수집합니다</Tooltip_Refresh>
 		<Tooltip_Copy>모든 정보를 복사합니다(예: 지원 요청에 붙여 넣기)</Tooltip_Copy>

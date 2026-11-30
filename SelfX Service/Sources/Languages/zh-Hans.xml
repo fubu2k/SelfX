@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>设备遇到问题了吗？</Main_Title_Text>
 		<Subtitle_Text>您可以在这里找到解决方法，请从以下操作中选择一项。</Subtitle_Text>
 		<Run_solution_Text>运行操作</Run_solution_Text>
-		<Run_explanation_Text>显示更多信息</Run_explanation_Text>
-		<Issue_filter_Title_Text>按组件筛选</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>输入关键字</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>有 {0} 个可用操作</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>故障排除</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>关于 SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>通过本地 SelfX 服务以管理员权限运行</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>简洁视图</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>详细视图</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>简洁视图还是详细视图？</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>简洁视图按产品列出问题。
-详细视图会列出每种产品可解决的多个具体问题。
-
-如果简洁视图未能解决或未列出您的问题，我们建议使用详细视图。</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>解决问题</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>更多信息</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>确定</Button_Ok>
 		<Button_Cancel>取消</Button_Cancel>
 		<Button_Yes>是</Button_Yes>
@@ -171,8 +161,6 @@
 		<Status_FixAll_Failed>未成功: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>自动修复此问题。会先请您确认。</Tooltip_Fix>
 		<Tooltip_Run>启动此解决方案。在执行任何操作前会请您确认。</Tooltip_Run>
-		<Filter_All_Text>全部</Filter_All_Text>
-		<View_Help_Tooltip>简化视图和详细视图有什么区别?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>{0} 的信息 – 正在更新 ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>重新收集信息</Tooltip_Refresh>
 		<Tooltip_Copy>复制所有信息，例如粘贴到支持请求中</Tooltip_Copy>

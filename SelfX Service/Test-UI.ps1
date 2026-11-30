@@ -53,6 +53,10 @@
     3.1.0  2026-11-30  fubu2k          Accent Pink or Blue: switch Color in the settings (shown with the appearance, hint with a company
                                        color); status icon with the wrench and the ring of the state (Get-TrayAccentName), tooltip "to do
                                        soon" when there are only warnings. Details of the accent and the icon: Test-AccentTray.ps1.
+    3.1.0  2026-11-30  fubu2k          Guided start page: status head, label of the search, problem chips and "Show more solutions" in the window,
+                                       no category filter and no view switch, new styles AccentButton, ChipButton and LinkButton with 40 pixels
+                                       and the focus ring, focus ring of the first chip, the recommendation and "Show more solutions" not cut off,
+                                       lock next to a blocked repair. Details of the start page: Test-GuidedStart.ps1.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -147,12 +151,13 @@ try {
     [xml]$mainXml = $main
     $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $mainXml))
     $window.Resources.MergedDictionaries.Add($dictionary)
-    foreach ($name in 'Nav_Actions', 'Nav_Status', 'Nav_Info', 'ActionsList', 'StatusCards', 'InfoCards', 'FilterTextBox', 'Mode_Simple', 'Mode_Detailed',
+    foreach ($name in 'Nav_Actions', 'Nav_Status', 'Nav_Info', 'ActionsList', 'StatusCards', 'InfoCards', 'FilterTextBox', 'StatusHead', 'StatusHead_Text', 'StatusHead_Action',
+        'StatusHead_Glyph', 'SearchLabel', 'ChipsLabel', 'ProblemChips', 'Btn_MoreSolutions', 'MoreSolutions', 'MoreSolutions_Hint', 'Page_Actions_Scroll',
         'Btn_Help', 'Btn_Settings', 'NavTextHelp', 'NavTextSettings', 'TitleBar', 'TitleContent', 'BodyBg', 'Btn_CheckAll', 'SysInfo_Refresh', 'SysInfo_Copy', 'SysInfo_Export', 'SysInfo_SendLogs', 'Btn_SendLogs', 'Btn_Ticket', 'Btn_Copilot', 'StepText1', 'StepText2', 'StepText3', 'NavText5', 'NavText6',
         'InfoBar', 'Status_Banner', 'InfoBar_Copilot', 'Btn_StatusCopilot', 'Status_Spinner', 'SysInfo_Spinner', 'Brand_Logo', 'ServiceDot', 'NavBadge') {
         Assert-Equal ($window.FindName($name) -ne $null) $true "Main window control $name"
     }
-    foreach ($key in 'ActionTemplate', 'StatusTemplate', 'InfoTemplate', 'PrimaryButton', 'IconButton', 'AccentIconButton', 'Switch', 'Pill', 'NavItem') {
+    foreach ($key in 'ActionTemplate', 'StatusTemplate', 'InfoTemplate', 'PrimaryButton', 'IconButton', 'AccentIconButton', 'AccentButton', 'ChipButton', 'LinkButton', 'Switch', 'Pill', 'NavItem') {
         Assert-Equal ($window.TryFindResource($key) -ne $null) $true "Resource $key"
     }
     Assert-Equal $window.ResizeMode 'CanResize' 'Window is resizable'
@@ -163,6 +168,8 @@ try {
     Assert-Equal $chrome.UseAeroCaptionButtons $true 'Caption buttons of Windows'
     Assert-Equal "$($chrome.GlassFrameThickness)" '-1,-1,-1,-1' 'Glass frame over the whole window'
     foreach ($name in 'Btn_Min', 'Btn_Max', 'Btn_Close', 'Btn_About') { Assert-Equal ($window.FindName($name) -eq $null) $true "No own title bar button $name" }
+    # Guided start page: the category filter and the switch simplified / detailed are gone ("Show more solutions" instead).
+    foreach ($name in 'Mode_Simple', 'Mode_Detailed', 'Btn_ViewHelp', 'Categories') { Assert-Equal ($window.FindName($name) -eq $null) $true "Start page without $name" }
     Assert-Equal ($Global:SelfX_StylesXaml -match 'x:Key="ChromeButton"') $false 'No style for own caption buttons'
     # Windows draws its caption buttons only where the window is transparent: the window, the root and the title bar paint nothing there.
     Assert-Equal "$($window.Background)/$($window.FindName('Root').Background)/$($window.FindName('TitleBar').Background)" '#00FFFFFF/#00FFFFFF/#00FFFFFF' 'Window, root and title bar are transparent (caption buttons visible)'
@@ -209,7 +216,7 @@ try {
             Assert-Equal ($size -ge 40) $true "$mode`: click area of $($clickable.Name) ($($clickable.GetType().Name)) is at least 40 pixels high"
         }
         # Every style for clickable elements reaches 40 pixels.
-        foreach ($styleKey in 'BaseButton', 'PrimaryButton', 'IconButton', 'OutlineIconButton', 'AccentIconButton', 'NavButton', 'ToolTile', 'NavItem', 'Pill', 'Segment', 'Switch') {
+        foreach ($styleKey in 'BaseButton', 'PrimaryButton', 'IconButton', 'OutlineIconButton', 'AccentIconButton', 'AccentButton', 'ChipButton', 'LinkButton', 'NavButton', 'ToolTile', 'NavItem', 'Pill', 'Segment', 'Switch') {
             $style = $modeWindow.FindResource($styleKey)
             $probe = New-Object ($style.TargetType)
             $probe.Style = $style
@@ -352,6 +359,18 @@ try {
     $tileWindow.Content.Measure([System.Windows.Size]::new(1000, 680)); $tileWindow.Content.Arrange([System.Windows.Rect]::new(0, 0, 1000, 680))
     Test-FocusRingInside $tileWindow.FindName('SysInfo_SyncApps') 'First tool tile'
     $tileWindow.Close()
+    # First problem chip, the recommendation of the status head and "Show more solutions" on the start page (one ScrollViewer).
+    $startWindow = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$main)))
+    $startWindow.Resources.MergedDictionaries.Add($dictionary)
+    $probeChip = New-Object System.Windows.Controls.Button
+    $probeChip.Style = $startWindow.FindResource('ChipButton'); $probeChip.Content = 'Teams will not start'
+    [void]$startWindow.FindName('ProblemChips').Children.Add($probeChip)
+    $startWindow.FindName('StatusHead_Action').Visibility = 'Visible'
+    $startWindow.Content.Measure([System.Windows.Size]::new(1000, 680)); $startWindow.Content.Arrange([System.Windows.Rect]::new(0, 0, 1000, 680))
+    Test-FocusRingInside $probeChip 'First problem chip'
+    Test-FocusRingInside $startWindow.FindName('StatusHead_Action') 'Recommendation of the status head'
+    Test-FocusRingInside $startWindow.FindName('Btn_MoreSolutions') 'Show more solutions'
+    $startWindow.Close()
     $settingsContent = @($allXaml | Where-Object { $_.Contains('Name="LanguageList"') })[0]
     $settingsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $settingsContent
     $languageList = $settingsDialog.FindName('LanguageList')
@@ -370,7 +389,7 @@ try {
             @('Enter', $false, $false, $true, $true, $true, $true, ''), @('Escape', $true, $false, $true, $true, $true, $true, ''))) {
         Assert-Equal (Get-SelfXKeyAction -Key $case[0] -Control $case[1] -Alt $case[2] -SearchFocused $case[3] -SearchHasText $case[4] -MessageVisible $case[5] -HelpAvailable $case[6]) $case[7] "Key $($case[0]) (Ctrl $($case[1]), Alt $($case[2]), search focused $($case[3]), text $($case[4]), message $($case[5]), help $($case[6]))"
     }
-    Assert-Equal ($guiText.Contains('$Form.Add_PreviewKeyDown({') -and $guiText.Contains("'FocusSearch'  { If(`$Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]`$FilterTextBox.Focus(); `$FilterTextBox.SelectAll() }")) $true 'Ctrl+F goes to the search and selects its text'
+    Assert-Equal ($guiText.Contains('$Form.Add_PreviewKeyDown({') -and $guiText.Contains("'FocusSearch'  { If(`$Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]`$FilterTextBox.Focus(); `$FilterTextBox.SelectAll(); `$SearchBox.BringIntoView() }")) $true 'Ctrl+F goes to the search, selects its text and scrolls it into view'
     # Width of the navigation grows with the text size (texts wrap inside it).
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
     foreach ($case in @(100, $false, 220), @(150, $false, 250), @(200, $false, 280), @(225, $false, 280), @(999, $false, 220), @(200, $true, 60)) {
@@ -898,7 +917,7 @@ try {
     Assert-Equal $guiText.Contains('$_.HasFix -and -not $_.SettingsPage -and') $true 'SettingsPage: never part of "Fix all problems"'
     Assert-Equal ($guiText.Substring($guiText.IndexOf('#>')) -match 'SelfX_Updates_Install|SelfX_UpdatesScript') $false 'Updates: no script installs updates through the service any more'
     # FixBlocked: a repair that is assigned but blocked keeps its button, shows the reason as plain text and is never started.
-    Assert-Equal ($guiText.Contains('IsEnabled="{Binding FixEnabled}"') -and $guiText.Contains('<TextBlock Name="FixBlockedNote" Text="{Binding FixBlockedText}"')) $true 'FixBlocked: the button follows FixEnabled and the reason is a TextBlock (plain text, no markup)'
+    Assert-Equal ($guiText.Contains('IsEnabled="{Binding FixEnabled}"') -and $guiText.Contains('<DockPanel Name="FixBlockedNote"') -and $guiText.Contains('<TextBlock Text="{Binding FixBlockedText}" TextWrapping="Wrap"')) $true 'FixBlocked: the button follows FixEnabled and the reason is a TextBlock (plain text, no markup) next to a lock'
     Assert-Equal ($guiText.Contains('FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked)')) $true 'FixBlocked: the card carries the reason, its text and FixEnabled'
     Assert-Equal ($guiText.Contains('Get-SelfXString "Health_FixBlocked_$Blocked" $Blocked_Until')) $true 'FixBlocked: the text comes from the language files by the reason'
     Assert-Equal ($guiText.Contains('If($Remediation -and "$($_.FixBlocked)")')) $true 'FixBlocked: only a card with an assigned repair can be blocked'

@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>Thiết bị của bạn đang gặp sự cố?</Main_Title_Text>
 		<Subtitle_Text>Bạn có thể tìm cách khắc phục tại đây bằng cách chọn một trong các thao tác bên dưới.</Subtitle_Text>
 		<Run_solution_Text>Chạy thao tác</Run_solution_Text>
-		<Run_explanation_Text>Hiển thị thêm thông tin</Run_explanation_Text>
-		<Issue_filter_Title_Text>Lọc theo thành phần</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Nhập từ khóa</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Có {0} thao tác</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Khắc phục sự cố</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>Giới thiệu về SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Chạy với quyền quản trị viên thông qua dịch vụ SelfX cục bộ</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Giao diện đơn giản</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Giao diện chi tiết</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Giao diện đơn giản hay chi tiết?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>Giao diện đơn giản liệt kê sự cố theo sản phẩm.
-Giao diện chi tiết liệt kê một số sự cố cụ thể cho từng sản phẩm mà bạn có thể khắc phục.
-
-Chúng tôi khuyên bạn nên dùng giao diện chi tiết nếu giao diện đơn giản không khắc phục được sự cố hoặc không có sự cố bạn đang gặp.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Khắc phục sự cố</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Thông tin thêm</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>OK</Button_Ok>
 		<Button_Cancel>Hủy</Button_Cancel>
 		<Button_Yes>Có</Button_Yes>
@@ -171,8 +161,6 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Status_FixAll_Failed>Không thành công: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Tự động sửa sự cố này. Bạn sẽ được yêu cầu xác nhận trước.</Tooltip_Fix>
 		<Tooltip_Run>Bắt đầu giải pháp này. Bạn sẽ được yêu cầu xác nhận trước khi có bất kỳ thay đổi nào.</Tooltip_Run>
-		<Filter_All_Text>Tất cả</Filter_All_Text>
-		<View_Help_Tooltip>Chế độ xem đơn giản và chi tiết khác nhau như thế nào?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Thông tin từ {0} – đang cập nhật ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>thu thập lại thông tin</Tooltip_Refresh>
 		<Tooltip_Copy>sao chép toàn bộ thông tin, ví dụ để dán vào yêu cầu hỗ trợ</Tooltip_Copy>

@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>Kuna tatizo kwenye kifaa chako?</Main_Title_Text>
 		<Subtitle_Text>Chagua suluhisho kwenye orodha ili kutatua tatizo</Subtitle_Text>
 		<Run_solution_Text>Huendesha kitendo</Run_solution_Text>
-		<Run_explanation_Text>Huonyesha maelezo zaidi</Run_explanation_Text>
-		<Issue_filter_Title_Text>Chuja kulingana na sehemu</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Andika neno kuu</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Vitendo vinavyopatikana: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Utatuzi wa matatizo</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>Kuhusu SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Huendeshwa kwa haki za msimamizi kupitia huduma ya ndani ya SelfX</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Mwonekano rahisi</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Mwonekano wa kina</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Mwonekano rahisi au wa kina?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>Mwonekano rahisi huorodhesha matatizo kwa bidhaa.
-Mwonekano wa kina huorodhesha matatizo mahususi ya kila bidhaa yanayoweza kutatuliwa.
-
-Tunapendekeza mwonekano wa kina ikiwa mwonekano rahisi hautatui au hauna tatizo lako.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Kutatua tatizo</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Maelezo zaidi</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>Sawa</Button_Ok>
 		<Button_Cancel>Ghairi</Button_Cancel>
 		<Button_Yes>Ndiyo</Button_Yes>
@@ -171,8 +161,6 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Status_FixAll_Failed>Haikufaulu: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Hurekebisha tatizo hili kiotomatiki. Utaombwa kuthibitisha kwanza.</Tooltip_Fix>
 		<Tooltip_Run>Huanzisha suluhisho hili. Utaombwa kuthibitisha kabla ya jambo lolote kufanyika.</Tooltip_Run>
-		<Filter_All_Text>Zote</Filter_All_Text>
-		<View_Help_Tooltip>Kuna tofauti gani kati ya mwonekano rahisi na mwonekano wa kina?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Taarifa za {0} – zinasasishwa ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>hukusanya taarifa tena</Tooltip_Refresh>
 		<Tooltip_Copy>hunakili taarifa zote, kwa mfano ili kuzibandika katika ombi la usaidizi</Tooltip_Copy>

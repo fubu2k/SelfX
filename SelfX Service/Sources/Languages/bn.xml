@@ -22,6 +22,8 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,8 +76,6 @@
 		<Main_Title_Text>আপনার ডিভাইসের সাথে একটি সমস্যা?</Main_Title_Text>
 		<Subtitle_Text>আপনি এখানে ক্লিকযোগ্য সমাধানগুলির একটি তালিকা দিয়ে এটি সমাধান করার একটি উপায় খুঁজে পেতে পারেন৷</Subtitle_Text>
 		<Run_solution_Text>একটি অ্যাকশন চালায়</Run_solution_Text>
-		<Run_explanation_Text>আরও তথ্য দেখায়</Run_explanation_Text>
-		<Issue_filter_Title_Text>উপাদান দ্বারা ফিল্টার</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>একটি কীওয়ার্ড টাইপ করুন</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0}টি পদক্ষেপ উপলব্ধ</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>সমস্যা সমাধান</Troubleshooting_Tab_Text>
@@ -85,18 +85,8 @@
 		<About_Button_ToolTip>SelfX Service সম্পর্কে</About_Button_ToolTip>
 		<Shield_ToolTip>স্থানীয় SelfX পরিষেবার মাধ্যমে প্রশাসকের অধিকার নিয়ে চলে</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>সরলীকৃত দৃশ্য</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>বিস্তারিত ভিউ</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>সরলীকৃত বা বিস্তারিত ভিউ?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>সরলীকৃত ভিউ পণ্য অনুসারে সমস্যাগুলিকে তালিকাভুক্ত করে৷
-বিশদ দৃশ্যটি পণ্যের প্রতি বেশ কয়েকটি নির্দিষ্ট সমস্যা তালিকাভুক্ত করে যা সমাধান করা যেতে পারে৷
-
-যদি সরলীকৃত দৃশ্য আপনার সমস্যার সমাধান না করে বা অন্তর্ভুক্ত না করে তবে আমরা বিশদ দৃশ্যের সুপারিশ করি৷</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>একটি সমস্যা সমাধান</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>আরো তথ্য</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>ঠিক আছে</Button_Ok>
 		<Button_Cancel>বাতিল করুন</Button_Cancel>
 		<Button_Yes>হ্যাঁ</Button_Yes>
@@ -171,8 +161,6 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Status_FixAll_Failed>সফল হয়নি: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>এই সমস্যাটি স্বয়ংক্রিয়ভাবে ঠিক করে। প্রথমে আপনার নিশ্চিতকরণ চাওয়া হয়।</Tooltip_Fix>
 		<Tooltip_Run>এই সমাধানটি শুরু করে। কিছু হওয়ার আগে আপনার নিশ্চিতকরণ চাওয়া হয়।</Tooltip_Run>
-		<Filter_All_Text>সব</Filter_All_Text>
-		<View_Help_Tooltip>সরলীকৃত ও বিস্তারিত ভিউয়ের মধ্যে পার্থক্য কী?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>{0}-এর তথ্য – হালনাগাদ হচ্ছে ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>তথ্য আবার সংগ্রহ করে</Tooltip_Refresh>
 		<Tooltip_Copy>সব তথ্য কপি করে, যেমন সহায়তা অনুরোধে পেস্ট করতে</Tooltip_Copy>
