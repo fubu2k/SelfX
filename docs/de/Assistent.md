@@ -61,7 +61,7 @@ Die Konsolenfassung unten bleibt für die Automatisierung (Antwortdatei).
 ## Aufruf
 
 Am besten startest du mit dem **Nutzlast-Archiv** eines Release (`SelfX-Service-<Version>-payload.zip`, siehe
-[Installationsanleitung](Installation.md#schritt-2-paket-bauen)). Entpacke es in einen leeren Ordner und starte den Assistenten
+[Installationsanleitung](Installation.md#schritt-2-paket-erstellen)). Entpacke es in einen leeren Ordner und starte den Assistenten
 von dort; das .NET SDK ist **nicht** nötig, denn das Archiv enthält die Programme. Die Dateien werden zuerst gegen
 `App\SelfX.Code.json` geprüft: Eine geänderte oder hinzugefügte Datei beendet den Lauf.
 

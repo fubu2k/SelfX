@@ -1086,6 +1086,6 @@ identifiers and an override without a bundled language file of the same name.
 3. Check that every script you add is in the package.
 4. Test actions and confirmation texts on a test device, as a standard user.
 5. Run the tests (see the [installation guide](Installation.md#step-4-test)).
-6. Deliver changes only as a **new package version** (see the [installation guide](Installation.md#step-2-build-the-package)).
+6. Deliver changes only as a **new package version** (see the [installation guide](Installation.md#step-2-create-the-package)).
 
 SelfX does not download configuration from the network. Every change is traceable in the package.

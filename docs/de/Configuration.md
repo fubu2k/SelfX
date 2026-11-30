@@ -1142,6 +1142,6 @@ mitgelieferte Sprachdatei gleichen Namens.
 4. Teste Aktionen und Bestätigungstexte auf einem Testgerät, als Standardnutzer.
 5. Führe die Tests aus (siehe [Installationsanleitung](Installation.md#schritt-4-testen)).
 6. Liefere Änderungen nur als **neue Paketversion** aus (siehe
-   [Installationsanleitung](Installation.md#schritt-2-paket-bauen)).
+   [Installationsanleitung](Installation.md#schritt-2-paket-erstellen)).
 
 SelfX lädt keine Konfiguration aus dem Netzwerk nach. Jede Änderung ist im Paket nachvollziehbar.
