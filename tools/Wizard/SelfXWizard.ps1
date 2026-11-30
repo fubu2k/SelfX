@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.22
+    Version : 3.1.23
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -72,6 +72,8 @@
                                               signature of another signer (Test-SelfXForeignSignature)
     3.1.21   2026-11-29  fubu2k               Product name SelfX Service: default of the question ToolName is SelfX Service (written to Tool_Name and Shortcut_Name)
     3.1.22   2026-11-30  fubu2k               Question TerminalServerRemoteHelp (Off or On, only for WindowsServer) writes TerminalServer_RemoteHelp
+    3.1.23   2026-11-30  fubu2k               Question UiAccent (Pink or Blue, default Pink; branding page) writes Ui_Accent; the company color stays the separate
+                                              optional answer AccentColor (Brand_*)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -675,6 +677,7 @@ function Get-WizardQuestions {
     & $add @{ Id = 'SupportWebsite'; Kind = 'url'; Default = '' }
     & $add @{ Id = 'SupportTeams'; Kind = 'teams'; Default = '' }
     & $add @{ Section = 'branding'; Id = 'LogoPath'; Kind = 'text'; Max = 260; Default = '' }
+    & $add @{ Id = 'UiAccent'; Kind = 'choice'; Choices = @('Pink', 'Blue'); ChoiceTexts = $true; Default = 'Pink' }
     & $add @{ Id = 'AccentColor'; Kind = 'color'; Default = '' }
     & $add @{ Section = 'ticket'; Id = 'TicketEnabled'; Kind = 'bool'; Default = $false }
     & $add @{ Id = 'TicketMail'; Kind = 'mail'; Required = $true; When = { param($a) $a.TicketEnabled }; Default = { param($a) $a.SupportMail } }
@@ -933,6 +936,8 @@ function Get-WizardToolConfigValues {
     if ($A.CopilotEnabled) { $values['Copilot_Audience'] = $A.CopilotAudience; $values['Copilot_Clear_Clipboard'] = [bool]$A.CopilotClearClipboard }
     $values['Wiki_Enabled'] = [bool]$A.WikiEnabled
     if ($A.WikiEnabled) { $values['Wiki_Url'] = $A.WikiUrl; $values['Wiki_Name'] = $A.WikiName }
+    # Accent Pink or Blue (the default look; with a company color it colors only the status icon). Only the two names; an answer file without it keeps Pink.
+    $values['Ui_Accent'] = $(if ($A.UiAccent -ceq 'Blue') { 'Blue' } else { 'Pink' })
     if ($A.AccentColor) {
         $values['Brand_Accent_Color'] = $A.AccentColor
         $values['Brand_TitleBar_Color'] = $A.AccentColor

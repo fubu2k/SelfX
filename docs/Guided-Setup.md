@@ -25,7 +25,7 @@ archive (or in the repository). It starts Windows PowerShell 5.1 with `-NoProfil
 | Language | Language of the wizard (de, en) and the default language of SelfX on the devices |
 | Basics | Name of your organisation and of the tool, where SelfX runs |
 | Support | E-mail address, phone, hours, website and Teams contact of the support |
-| Branding | Logo (file dialog, preview) and company color; the window shows the color at once |
+| Branding | Logo (file dialog, preview), the color variant *Pink* or *Blue* (`Ui_Accent`) and, optionally, a company color; the window and the preview show the choice at once |
 | Ticket | Ticket e-mail and, for several organisations, one mailbox per organisation, chosen by group tag, OU or device class |
 | Connection check | Switch the connection check on, the delivered Microsoft targets on or off, host names in the report on or off, and your own targets (name, host, port, group, kind; up to 8 own targets). See [Network measurements](Configuration.md#network-measurements) |
 | Further settings | Copilot Chat, company wiki, status icon, hint before disruptive actions, monitoring (Intune Remediations, inventory file), shortcuts, expert settings, AppLocker and App Control (recommended values preset) |
@@ -36,6 +36,8 @@ archive (or in the repository). It starts Windows PowerShell 5.1 with `-NoProfil
 
 ![Package wizard window: Branding page with logo preview and company color](images/selfx-wizard-branding-en.png)
 
+*The screenshot above shows the page before the color variant was added; it is replaced in a separate step.*
+
 - Every value is checked as you type, with the same rules as the console; the error is shown at the field and **Next** stays on the
   page until the marked fields are correct.
 - **Load answers** reads a `selfx-answers.json` (an answer with an unknown name is refused), **Save answers** writes one. The file
@@ -43,7 +45,8 @@ archive (or in the repository). It starts Windows PowerShell 5.1 with `-NoProfil
 - The build runs in the background: the window stays usable. The result is the same as `New-SelfXPackage.ps1` with the same answers.
 - Keyboard: Tab moves through the fields, Enter is **Next**, the underlined letters work with Alt. Screen readers read the name of every
   field, its recommendation and its error.
-- The window follows the light or dark mode of Windows and uses the colors and styles of SelfX.
+- The window follows the light or dark mode of Windows and uses the colors and styles of SelfX. It takes its accent the way SelfX does: a valid company color, else the color variant (*Pink* by default, *Blue* with night blue dark surfaces). The colors of both variants come from the shared file `SelfX_Styles.xaml` of the code folder.
+- Every page starts with one sentence that says what the input is for and what the recommendation is. Technical terms (terminal server, code signing certificate, hash, time stamp, detection script) have a foldable explanation at the top of their page; it is plain text and starts closed.
 - The password of a PFX file is used once to open the file and the field is emptied; it is never shown, saved or written to
   `selfx-answers.json`. The certificate is not imported into a store.
 - Network targets: the list works like the organisations on the page *Ticket*: **Add target**, **Remove**, the error is shown at the field. A host with `https://`, a path or a port, a port outside 1 to 65535, an unknown group, a kind outside the group *Company* and a name used twice are refused. At most 12 targets are possible in the file; four are delivered, so you can add 8.
@@ -91,7 +94,7 @@ preferably from the latest release tag). The wizard asks for the path of the fil
 
 1. **Basics:** default language, language choice by users, organisation name, tool name, for which Windows the package is (`Windows11` for PCs and notebooks, `WindowsServer` for a terminal server with Windows Server 2022 or 2025; SelfX takes the mode from Windows itself, see [Configuration](Configuration.md#terminal-server-windows-server)) and, for Windows Server, who sees the device status (`TerminalServer_Health`) and whether remote help is shown (`TerminalServer_RemoteHelp`, `Off` or `On`), and the publisher shown as *Provided by ...* in the help and about windows (`ProviderName`, up to 60 characters, and optionally `ProviderUrl`, `https://` only; empty = not shown).
 2. **Support contacts:** shared mailbox, phone, hours, website, Teams; for Windows Server also the fixed support address of the terminal server (`TerminalServer_Support_Mail`, required).
-3. **Branding:** logo (copied) and company color.
+3. **Branding:** logo (copied), the color variant (`UiAccent`: `Pink`, the default, or `Blue`; written to `Ui_Accent`) and an optional company color (`AccentColor`, `#RRGGBB`; written to `Brand_Accent_Color` and `Brand_TitleBar_Color`). The two are separate: without a company color the variant colors the window and the status icon; with a company color the window has it and the variant colors only the status icon. An answer file without `UiAccent` keeps `Pink`.
 4. **Ticket by e-mail:** on or off, default recipient, subject marker. If **other organisations or
    locations** need other mailboxes, you define one **unit** per mailbox. The wizard asks about
    - **hybrid join:** SelfX then routes by **OU name** (for example `OU=Berlin`),

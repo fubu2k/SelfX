@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.17.0
+    Version : 1.18.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -63,6 +63,10 @@
     1.16.0   2026-11-29  fubu2k               Page Basics: question GreetingName removed (neutral greeting); an answer file with GreetingName is still
                                               loaded (Remove-WizardRetiredAnswers)
     1.17.0   2026-11-30  fubu2k               Page Basics: question TerminalServerRemoteHelp (remote help on a terminal server)
+    1.18.0   2026-11-30  fubu2k               Page Branding: question UiAccent (color variant Pink or Blue) next to the optional company color; the window takes its
+                                              color like SelfX (company color, else the variant from SelfX_Styles.xaml); the preview shows the status icon and a
+                                              note; every page intro names the purpose and the recommendation; foldable explanations of technical terms
+                                              (New-WizardGuiFoldout, styles HelpToggle and HelpPanel; also a numbered list of texts for later use)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -129,7 +133,7 @@ $script:WizardGuiPages = @(
     [pscustomobject]@{ Id = 'language'; Questions = @('ToolLanguage', 'ShowLanguageSetting') },
     [pscustomobject]@{ Id = 'basics'; Questions = @('OrgName', 'ToolName', 'TargetOS', 'TerminalServerHealth', 'TerminalServerRemoteHelp', 'ProviderName', 'ProviderUrl') },
     [pscustomobject]@{ Id = 'support'; Questions = @('SupportMail', 'TerminalServerSupportMail', 'SupportPhone', 'SupportHours', 'SupportWebsite', 'SupportTeams') },
-    [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'AccentColor') },
+    [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'UiAccent', 'AccentColor') },
     [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg', 'HybridJoin', 'UseGroupTags', 'UseDeviceClass') },
     [pscustomobject]@{ Id = 'network'; Questions = @('NetworkEnabled', 'NetworkMicrosoft', 'NetworkHostNames') },
     [pscustomobject]@{ Id = 'more'; Questions = @('CopilotEnabled', 'CopilotAudience', 'CopilotClearClipboard', 'WikiEnabled', 'WikiUrl', 'WikiName', 'TrayIcon', 'DisturbWarning', 'HealthRemediation', 'HealthInventory', 'ShortcutDesktop', 'ShortcutStartMenu', 'Expert', 'LogRetention', 'FileCheck', 'Privileges', 'AppLockerRules', 'WdacBasePolicyId') },
@@ -155,6 +159,13 @@ $script:WizardGuiSigningQuestions = @(
     @{ Id = 'NoTimestamp'; Kind = 'bool' },
     @{ Id = 'Additional'; Kind = 'text'; Max = 500 }
 )
+
+# Foldable explanations of technical terms by page (New-WizardGuiFoldout): the texts are gui.term.<term>.title and gui.term.<term>.text.
+$script:WizardGuiTerms = @{
+    basics  = @('terminalserver')
+    more    = @('detectionscript')
+    signing = @('certificate', 'hash', 'timestamp')
+}
 
 # The index of a page by its id.
 function Get-WizardGuiPageIndex {
@@ -183,7 +194,7 @@ function Get-WizardGuiBuildSteps {
 function Get-WizardGuiTextIds {
     $ids = New-Object System.Collections.Generic.List[string]
     foreach ($id in 'title', 'rec', 'required', 'gui.back', 'gui.next', 'gui.load', 'gui.save', 'gui.browse', 'gui.wizardLanguage.ask', 'gui.wizardLanguage.rec',
-        'gui.preview', 'gui.logo.none', 'gui.logo.invalid', 'gui.accent.sample', 'gui.accent.link', 'gui.units.title', 'gui.units.rec', 'gui.units.add', 'gui.units.remove',
+        'gui.preview', 'gui.logo.none', 'gui.logo.invalid', 'gui.accent.sample', 'gui.accent.link', 'gui.accent.icon', 'gui.accent.note.variant', 'gui.accent.note.company', 'gui.units.title', 'gui.units.rec', 'gui.units.add', 'gui.units.remove',
         'gui.units.empty', 'gui.units.duplicate', 'gui.unit.title', 'gui.unit.new', 'gui.unit.invalid', 'gui.targets.title', 'gui.targets.rec', 'gui.targets.add', 'gui.targets.remove', 'gui.targets.duplicate', 'gui.targets.max', 'gui.target.title', 'gui.target.new', 'gui.target.invalid', 'gui.summary.title', 'gui.summary.build', 'Payload.ask', 'Payload.rec', 'Payload.missing',
         'ConfigureOnly.ask', 'ConfigureOnly.rec', 'PackageKind.ask', 'PackageKind.rec', 'Output.ask', 'Output.rec', 'Tool.ask', 'Tool.rec', 'gui.build.start', 'gui.build.cancel', 'gui.build.running', 'gui.build.cancelling',
         'gui.build.cancelled', 'gui.build.failed', 'gui.build.done', 'gui.state.pending', 'gui.state.running', 'gui.state.done', 'gui.state.failed', 'gui.state.cancelled',
@@ -198,6 +209,7 @@ function Get-WizardGuiTextIds {
         $ids.Add($id)
     }
     foreach ($page in $script:WizardGuiPages) { $ids.Add("gui.page.$($page.Id)"); $ids.Add("gui.page.$($page.Id).intro") }
+    foreach ($pageTerms in $script:WizardGuiTerms.Values) { foreach ($term in $pageTerms) { $ids.Add("gui.term.$term.title"); $ids.Add("gui.term.$term.text") } }
     foreach ($kind in 'bool', 'text', 'mail', 'url', 'teams', 'guid', 'phone', 'color', 'culture', 'tag', 'unitid', 'int', 'choice', 'list') { $ids.Add("gui.kind.$kind") }
     foreach ($step in 'check', 'copy', 'config', 'sign', 'catalog', 'pack', 'detection', 'rules', 'guide', 'finish') { $ids.Add("step.$step") }
     return , $ids.ToArray()
@@ -560,14 +572,95 @@ function Get-WizardGuiTheme {
     return 'Light'
 }
 
-# Colors of the window: the theme of Windows and the company color when it is valid (else the SelfX blue of the delivered configuration).
+# Colors of the window: the theme of Windows and the accent as in SelfX (Get-SelfXWindowAccent): a valid company color, else the color variant
+# Pink or Blue from SelfX_Styles.xaml (the dark surfaces of Blue are night blue). Without a usable shared file the former default color is used.
 function Set-WizardGuiColors {
-    param([Parameter(Mandatory = $true)]$Window, [string]$AccentColor, [string]$Theme)
+    param([Parameter(Mandatory = $true)]$Window, [string]$AccentColor, [string]$AccentName = 'Pink', [string]$Theme)
     if (-not $Theme) { $Theme = Get-WizardGuiTheme }
-    $accent = ConvertTo-SelfXColor $AccentColor
-    if ($null -eq $accent) { $accent = ConvertTo-SelfXColor '#0072BC' }
-    $colors = New-SelfXThemeColors -Theme $Theme -Accent $accent
+    $accent = Get-SelfXWindowAccent -BrandColor $AccentColor -ToolColor '' -AccentName $AccentName
+    $colors = New-SelfXThemeColors -Theme $Theme -Accent $accent.Color -DarkSurfaces $accent.DarkSurfaces
     Set-SelfXThemeResources -Dictionary $Window.Resources -Colors $colors
+}
+
+# Preview of the branding page: the status icon always has the color variant (a company color never reaches it) in the tone for the taskbar
+# (Get-SelfXTaskbarTheme as the real icon, not the app mode of the window), and one note says which color
+# the window has. The state is AppliedAccent = "<company color>|<variant>".
+function Set-WizardGuiAccentPreview {
+    $ui = $script:Gui.Ui
+    $parts = "$($script:Gui.AppliedAccent)".Split('|')
+    $company = $parts[0]
+    $variant = $(if ($parts.Count -gt 1 -and $parts[1] -cin @('Pink', 'Blue')) { $parts[1] } else { 'Pink' })
+    $palette = Get-SelfXAccentPalette -Name $variant
+    $color = $null
+    if ($null -ne $palette) { $color = $(if ((Get-SelfXTaskbarTheme) -eq 'Dark') { $palette.TrayDarkTaskbar } else { $palette.TrayLightTaskbar }) }
+    $ui.IconSwatch.Background = $(if ($color -is [System.Windows.Media.Color]) { New-Object System.Windows.Media.SolidColorBrush($color) } else { [System.Windows.Media.Brushes]::Transparent })
+    $name = Get-WText "UiAccent.choice.$variant"
+    $ui.AccentNote.Text = $(if ($null -ne (ConvertTo-SelfXColor $company)) { Get-WText 'gui.accent.note.company' @($name) } else { Get-WText 'gui.accent.note.variant' @($name) })
+}
+
+# A foldable explanation (reusable; step 26e shows its numbered steps with it). The toggle (style HelpToggle) shows the text TitleId, the panel
+# (style HelpPanel) the texts TextIds: one paragraph each, or with -Numbered a numbered list. Every text goes only into TextBlock.Text (no markup,
+# no link, nothing is started or read from a file). The panel follows the toggle by a binding, so no event handler is needed. The texts are written
+# again by Set-WizardGuiFoldoutText when the language changes. Returns the element to put into a page.
+function New-WizardGuiFoldout {
+    param([Parameter(Mandatory = $true)][string]$TitleId, [Parameter(Mandatory = $true)][string[]]$TextIds, [switch]$Numbered)
+    $idPattern = '^[A-Za-z0-9._-]{1,80}$'
+    if ($TitleId -notmatch $idPattern) { throw 'A foldout needs a plain text id as its title.' }
+    if ($TextIds.Count -lt 1 -or $TextIds.Count -gt 20) { throw 'A foldout shows 1 to 20 texts.' }
+    foreach ($id in $TextIds) { if ($id -notmatch $idPattern) { throw 'A foldout shows plain text ids only.' } }
+    $window = $script:Gui.Window
+    $toggle = New-Object System.Windows.Controls.Primitives.ToggleButton
+    $toggle.Style = $window.FindResource('HelpToggle')
+    $title = New-Object System.Windows.Controls.TextBlock
+    $title.TextWrapping = 'Wrap'
+    $toggle.Content = $title
+    $stack = New-Object System.Windows.Controls.StackPanel
+    $blocks = New-Object System.Collections.Generic.List[object]
+    foreach ($id in $TextIds) {
+        $block = New-WizardGuiTextBlock 'SubText'
+        $block.TextWrapping = 'Wrap'
+        $block.Margin = [System.Windows.Thickness]::new(0, 0, 0, 6)
+        $null = $stack.Children.Add($block)
+        $blocks.Add($block)
+    }
+    $panel = New-Object System.Windows.Controls.Border
+    $panel.Style = $window.FindResource('HelpPanel')
+    $panel.Child = $stack
+    $binding = New-Object System.Windows.Data.Binding('IsChecked')
+    $binding.Source = $toggle
+    $binding.Converter = New-Object System.Windows.Controls.BooleanToVisibilityConverter
+    $null = $panel.SetBinding([System.Windows.UIElement]::VisibilityProperty, $binding)
+    $holder = New-Object System.Windows.Controls.StackPanel
+    $null = $holder.Children.Add($toggle)
+    $null = $holder.Children.Add($panel)
+    $foldout = [pscustomobject]@{ Holder = $holder; Toggle = $toggle; Panel = $panel; Title = $title; TitleId = $TitleId; TextIds = @($TextIds); Blocks = $blocks.ToArray(); Numbered = [bool]$Numbered }
+    $script:Gui.Foldouts.Add($foldout)
+    Set-WizardGuiFoldoutText -Foldout $foldout
+    return $holder
+}
+
+# Writes the texts of one foldout in the current language.
+function Set-WizardGuiFoldoutText {
+    param([Parameter(Mandatory = $true)]$Foldout)
+    $title = Get-WText $Foldout.TitleId
+    $Foldout.Title.Text = $title
+    [System.Windows.Automation.AutomationProperties]::SetName($Foldout.Toggle, $title)
+    for ($i = 0; $i -lt $Foldout.TextIds.Count; $i++) {
+        $text = Get-WText $Foldout.TextIds[$i]
+        $Foldout.Blocks[$i].Text = $(if ($Foldout.Numbered) { '{0}. {1}' -f ($i + 1), $text } else { $text })
+    }
+}
+
+# The foldable explanations of the technical terms (table WizardGuiTerms) at the top of their pages.
+function Add-WizardGuiTerms {
+    foreach ($page in $script:WizardGuiPages) {
+        if (-not $script:WizardGuiTerms.ContainsKey($page.Id)) { continue }
+        $holder = New-Object System.Windows.Controls.StackPanel
+        $holder.Margin = [System.Windows.Thickness]::new(0, 0, 0, 12)
+        $holder.Name = "Terms_$($page.Id)"
+        foreach ($term in $script:WizardGuiTerms[$page.Id]) { $null = $holder.Children.Add((New-WizardGuiFoldout -TitleId "gui.term.$term.title" -TextIds @("gui.term.$term.text"))) }
+        $script:Gui.Ui["Page_$($page.Id)"].Children.Insert(0, $holder)
+    }
 }
 
 function New-WizardGuiTextBlock {
@@ -816,8 +909,15 @@ function Update-WizardGuiView {
         Set-WizardGuiFieldError -Field $field -Message $(if ($touched) { $message } else { $null })
     }
     # Company color shown at once when it is valid.
-    $accent = $(if ($evaluation.Errors.ContainsKey('AccentColor')) { '' } else { "$($evaluation.Answers['AccentColor'])" })
-    if ($accent -ne $script:Gui.AppliedAccent) { Set-WizardGuiColors -Window $script:Gui.Window -AccentColor $accent -Theme $script:Gui.Theme; $script:Gui.AppliedAccent = $accent }
+    # The window shows the company color when it is valid, else the color variant; the status icon always shows the variant.
+    $company = $(if ($evaluation.Errors.ContainsKey('AccentColor')) { '' } else { "$($evaluation.Answers['AccentColor'])" })
+    $variant = $(if ($evaluation.Errors.ContainsKey('UiAccent') -or -not $evaluation.Answers.ContainsKey('UiAccent')) { 'Pink' } else { "$($evaluation.Answers['UiAccent'])" })
+    $accent = "$company|$variant"
+    if ($accent -ne $script:Gui.AppliedAccent) {
+        Set-WizardGuiColors -Window $script:Gui.Window -AccentColor $company -AccentName $variant -Theme $script:Gui.Theme
+        $script:Gui.AppliedAccent = $accent
+        Set-WizardGuiAccentPreview
+    }
     Update-WizardGuiSigningView -Evaluation $evaluation
     $ui.SaveButton.IsEnabled = ($script:Gui.Page -lt (Get-WizardGuiPageIndex 'build'))
 }
@@ -936,6 +1036,9 @@ function Set-WizardGuiTexts {
     $ui.PreviewTitle.Text = (Get-WText 'gui.preview')
     $ui.AccentSample.Content = (Get-WText 'gui.accent.sample')
     $ui.AccentSampleLink.Text = (Get-WText 'gui.accent.link')
+    $ui.AccentIconLabel.Text = (Get-WText 'gui.accent.icon')
+    Set-WizardGuiAccentPreview
+    foreach ($foldout in $script:Gui.Foldouts) { Set-WizardGuiFoldoutText -Foldout $foldout }
     $ui.UnitsTitle.Text = (Get-WText 'gui.units.title')
     $ui.UnitsHint.Text = (Get-WText 'gui.units.rec')
     Set-WizardGuiButtonText -Button $ui.AddUnitButton -Text (Get-WText 'gui.units.add')
@@ -1350,12 +1453,12 @@ function New-WizardGuiWindow {
         Window = $window; Ui = @{}; Fields = [ordered]@{}; State = (New-WizardGuiState -ToolsFolder $script:GuiToolsFolder -Culture $Culture); Page = 0; Loading = $false
         Evaluation = $null; Extra = @{}; ShowAll = (New-Object System.Collections.Generic.HashSet[string]); Build = $null; Result = $null; ProgressRows = @{}
         Timer = $null; Theme = $Theme; AppliedAccent = $null; LogoChecked = $null; ToolCultures = (Get-WizardGuiToolCultures -CodeFolder $script:GuiCodeFolder)
-        CertInfo = $null; PfxMessage = $false
+        CertInfo = $null; PfxMessage = $false; Foldouts = (New-Object System.Collections.Generic.List[object])
     }
-    Set-WizardGuiColors -Window $window -AccentColor '' -Theme $Theme
-    $script:Gui.AppliedAccent = ''
+    Set-WizardGuiColors -Window $window -AccentColor '' -AccentName 'Pink' -Theme $Theme
+    $script:Gui.AppliedAccent = '|Pink'
     $names = @('AppTitle', 'StepList', 'PageTitle', 'PageIntro', 'PageMessage', 'PageMessageText', 'PageScroll', 'WizardLanguageLabel', 'WizardLanguageHint', 'WizardLanguageBox',
-        'PreviewTitle', 'LogoPreview', 'LogoPreviewText', 'AccentSwatch', 'AccentSample', 'AccentSampleLink', 'UnitsPanel', 'UnitsTitle', 'UnitsHint', 'UnitList', 'UnitsError',
+        'PreviewTitle', 'LogoPreview', 'LogoPreviewText', 'AccentSwatch', 'AccentSample', 'AccentSampleLink', 'IconSwatch', 'AccentIconLabel', 'AccentNote', 'UnitsPanel', 'UnitsTitle', 'UnitsHint', 'UnitList', 'UnitsError',
         'AddUnitButton', 'RemoveUnitButton', 'UnitEditor', 'UnitEditorTitle', 'TargetsPanel', 'TargetsTitle', 'TargetsHint', 'TargetList', 'TargetsError', 'AddTargetButton', 'RemoveTargetButton',
         'TargetEditor', 'TargetEditorTitle', 'SummaryTitle', 'SummaryBox', 'BuildSettingsTitle', 'BuildButton', 'CancelBuildButton', 'ProgressList',
         'BuildStatus', 'BuildError', 'ResultText', 'ResultFilesTitle', 'ResultFilesBox', 'OpenFolderButton', 'CopyGuideButton', 'GuideTitle', 'GuideSteps', 'LoadButton', 'SaveButton',
@@ -1407,6 +1510,7 @@ function New-WizardGuiWindow {
         $null = $ui.Fields_signing.Children.Add($field.Row)
         $script:Gui.Fields[$question.Id] = $field
     }
+    Add-WizardGuiTerms
     $ui.SignNone.IsChecked = $true
     Register-WizardGuiEvents
     Set-WizardGuiAllValues

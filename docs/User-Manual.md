@@ -276,7 +276,7 @@ Click **Settings** at the bottom of the navigation in SelfX (*About SelfX Servic
   do not exist in your language appear in English. Some companies fix the language. Then this choice is missing.
 - **Design:** *Automatic* follows Windows, *Dark* and *Light* set it permanently.
 - **Color:** *Pink* or *Blue*. The color applies to the window and to the icon next to the clock. If your company
-  sets its own colors, the window keeps them and your choice applies only to the icon.
+  sets its own colors, the window keeps them and your choice applies only to the icon. Until you choose, SelfX uses the color your IT department set (*Pink* by default).
 - **Show or hide** the icon next to the clock.
 - **Switch notifications about problems** on or off.
 

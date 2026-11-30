@@ -5,6 +5,7 @@
 	Version 1.0.0 (2026-11-27): Initial version.
 	Version 1.1.0 (2026-11-27): Page Signature (no certificate, store, PFX file with a password box), steps of the instructions as cards.
 	Version 1.2.0 (2026-11-29): Page AI help (on-premises) removed with the on-premises AI interface.
+	Version 1.3.0 (2026-11-30): Styles HelpToggle and HelpPanel (foldable explanation of a technical term, step 26d); the branding preview shows the status icon and a note on the color.
 
 	Layout only. The shared styles of the SelfX window (cards, buttons, switches, scroll bars, page title) are taken from
 	Sources\Self_X.ps1 when the window is created and put in place of the marker SELFX-SHARED-STYLES below; the colors are the
@@ -37,6 +38,37 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Margin" Value="0,5,0,0"/>
         <Setter Property="Visibility" Value="Collapsed"/>
+      </Style>
+      <Style x:Key="HelpToggle" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <Border Name="Bd" Background="Transparent" CornerRadius="8" Padding="8,5">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Name="Chevron" Text="&#xE76C;" Style="{StaticResource Glyph}" FontSize="11" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
+                  <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontWeight="SemiBold"/>
+                </StackPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="HelpPanel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="14,10"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
       </Style>
       <Style x:Key="FieldBox" TargetType="TextBox">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
@@ -258,6 +290,11 @@
                     <Button Name="AccentSample" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" Focusable="False" IsHitTestVisible="False"/>
                     <TextBlock Name="AccentSampleLink" Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold"/>
                   </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Border Name="IconSwatch" Width="38" Height="38" CornerRadius="10" BorderBrush="{DynamicResource Stroke}" BorderThickness="1"/>
+                    <TextBlock Name="AccentIconLabel" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <TextBlock Name="AccentNote" Style="{StaticResource SubText}" Margin="0,12,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
               </Border>
             </StackPanel>

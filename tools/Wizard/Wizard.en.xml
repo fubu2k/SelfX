@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.13.7">
+<Wizard_Language Culture="en" Name="English" Version="1.14.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -59,8 +59,12 @@
 	<T Id="SupportTeams.rec">Optional. Leave it empty if the Service Desk is not reachable in Teams.</T>
 	<T Id="LogoPath.ask">Path of your logo file (png, jpg or ico, at most 2 MB, empty = no logo)</T>
 	<T Id="LogoPath.rec">A transparent PNG, about 400 x 120 pixels, looks good in the light and the dark design.</T>
-	<T Id="AccentColor.ask">Company color as #RRGGBB (empty = keep SelfX blue #0072BC)</T>
-	<T Id="AccentColor.rec">Use your corporate color. SelfX adjusts colors that are too dark or too light.</T>
+	<T Id="UiAccent.ask">Color variant of SelfX: Pink or Blue</T>
+	<T Id="UiAccent.rec">Pink is the delivered look. Blue brings night blue dark surfaces. Without a company color the variant colors the window and the status icon; with a company color it colors only the status icon.</T>
+	<T Id="UiAccent.choice.Pink">Pink</T>
+	<T Id="UiAccent.choice.Blue">Blue</T>
+	<T Id="AccentColor.ask">Company color as #RRGGBB (empty = no company color, the color variant above applies)</T>
+	<T Id="AccentColor.rec">Optional. Use your corporate color. SelfX adjusts colors that are too dark or too light. The window then uses it; the color variant colors only the status icon.</T>
 	<T Id="TicketEnabled.ask">Do you want the ticket function (the user describes the problem, SelfX opens a prepared e-mail)?</T>
 	<T Id="TicketEnabled.rec">Yes, if your Service Desk accepts tickets by e-mail. The user always checks and sends the e-mail; SelfX sends nothing itself.</T>
 	<T Id="TicketMail.ask">Default recipient of ticket e-mails</T>
@@ -243,17 +247,17 @@
 	<T Id="gui.wizardLanguage.ask">Language of this wizard</T>
 	<T Id="gui.wizardLanguage.rec">The texts and the instructions for Intune use this language. It does not change the language of SelfX on the devices.</T>
 	<T Id="gui.page.language">Language</T>
-	<T Id="gui.page.language.intro">Choose the language of this wizard and the language SelfX uses on the devices.</T>
+	<T Id="gui.page.language.intro">Choose the language of this wizard and the language SelfX uses on the devices; Auto is recommended if your users speak several languages.</T>
 	<T Id="gui.page.basics">Basics</T>
-	<T Id="gui.page.basics.intro">The name of your organisation and of the tool.</T>
+	<T Id="gui.page.basics.intro">The name of your organisation and of the tool as your users see them; the tool name SelfX Service is recommended.</T>
 	<T Id="gui.page.support">Support</T>
-	<T Id="gui.page.support.intro">How your users reach the support. SelfX shows these contacts in its help dialog. Empty fields are hidden.</T>
+	<T Id="gui.page.support.intro">How your users reach the support; SelfX shows these contacts in its help dialog and hides empty fields, so enter only what you really offer.</T>
 	<T Id="gui.page.branding">Branding</T>
-	<T Id="gui.page.branding.intro">Your logo and company color. The preview below shows them as SelfX will.</T>
+	<T Id="gui.page.branding.intro">Your logo, the color variant (Pink is preset) and optionally your company color; the preview below shows them as SelfX will.</T>
 	<T Id="gui.page.ticket">Ticket</T>
-	<T Id="gui.page.ticket.intro">The ticket e-mail and, for several organisations, one support mailbox per organisation, chosen by the group tag, the OU or the device class of the device.</T>
+	<T Id="gui.page.ticket.intro">The ticket e-mail and, for several organisations, one support mailbox each, chosen by the group tag, the OU or the device class; leave the ticket function off if your Service Desk does not accept tickets by e-mail.</T>
     <T Id="gui.page.network">Connection check</T>
-    <T Id="gui.page.network.intro">Shows the user at once whether the router, the internet, Microsoft services or the company network cannot be reached. Only a connection test, no data is sent.</T>
+    <T Id="gui.page.network.intro">Shows the user at once whether the router, the internet, Microsoft services or the company network cannot be reached, with a connection test only and no data sent; switch it on if users should see this.</T>
 	<T Id="gui.page.more">Further settings</T>
 	<T Id="gui.page.more.intro">Copilot Chat, company wiki, behavior on the device and rules for AppLocker and App Control. The recommended values are already set.</T>
 	<T Id="gui.page.summary">Summary</T>
@@ -262,6 +266,16 @@
 	<T Id="gui.page.build.intro">The package is built in a work folder. The output folder is only replaced when every step worked.</T>
 	<T Id="gui.page.result">Result</T>
 	<T Id="gui.page.result.intro">Your files and the next steps in Intune.</T>
+	<T Id="gui.term.terminalserver.title">What is a terminal server?</T>
+	<T Id="gui.term.terminalserver.text">A terminal server (Remote Desktop Session Host) is a Windows Server on which many users work at the same time. Choose WindowsServer only for such machines: the package is then not packed as an .intunewin file, and Copilot Chat is not offered.</T>
+	<T Id="gui.term.certificate.title">What is a code signing certificate?</T>
+	<T Id="gui.term.certificate.text">A code signing certificate proves that the programs and scripts of the package come from your organisation. The devices then accept only packages you signed and notice changed files. Your PKI issues the certificate; the private key stays in the certificate store or in the PFX file.</T>
+	<T Id="gui.term.hash.title">What is a hash?</T>
+	<T Id="gui.term.hash.text">A hash is a short fingerprint of a file. Without a certificate the devices compare the fingerprints of all package files with the lists. When a file changes, its fingerprint changes and the change is noticed. Every new version has new fingerprints, so AppLocker and App Control then need new rules.</T>
+	<T Id="gui.term.timestamp.title">What is a time stamp?</T>
+	<T Id="gui.term.timestamp.text">A time stamp service confirms when the signing happened. With it the signatures stay valid after the certificate has expired. Without it SelfX starts nothing on the devices once the certificate has expired. The service is needed only while the package is built.</T>
+	<T Id="gui.term.detectionscript.title">What is a detection script?</T>
+	<T Id="gui.term.detectionscript.text">A detection script runs on the device in Intune Remediations and reports the SelfX device status to Intune: one line per device with the result of each check. It only reads and changes nothing. With the answer the wizard puts the script into the output folder.</T>
 	<T Id="gui.preview">Preview</T>
 	<T Id="gui.logo.none">No logo selected. SelfX shows its own symbol.</T>
 	<T Id="gui.logo.invalid">This file cannot be used: it must be a png, jpg or ico image of at most 2 MB whose content matches the file extension.</T>
@@ -270,6 +284,9 @@
 	<T Id="gui.answers.filter">Answer file (*.json)|*.json</T>
 	<T Id="gui.accent.sample">Button</T>
 	<T Id="gui.accent.link">Link and symbol</T>
+	<T Id="gui.accent.icon">Status icon</T>
+	<T Id="gui.accent.note.variant">The window and the status icon use the color variant {0}.</T>
+	<T Id="gui.accent.note.company">The window uses your company color. The color variant {0} colors only the status icon.</T>
 	<T Id="gui.units.title">Organisations and their support mailboxes</T>
 	<T Id="gui.units.rec">Add one entry per mailbox. The first matching rule wins: group tags first, then OUs, then device classes. Devices that match no rule use the default recipient above.</T>
 	<T Id="gui.units.add">_Add organisation</T>
@@ -345,7 +362,7 @@
 	<T Id="guide.certchange2">   Use a time stamp service: without a time stamp the signatures become invalid when the certificate expires, and the service starts nothing (it notices an expired or revoked certificate after 60 minutes at the latest).</T>
 	<T Id="guide.certchange3">   AppLocker and App Control: a renewed certificate with the same subject needs no new rules; with another subject create the publisher rules again before the first package with the new certificate. Details: docs\Certificate-Guide.md.</T>
 	<T Id="gui.page.signing">Signature</T>
-	<T Id="gui.page.signing.intro">Sign the package with the code signing certificate of your organisation, or build it without a signature.</T>
+	<T Id="gui.page.signing.intro">Sign the package with the code signing certificate of your organisation (recommended), or build it without a signature.</T>
 	<T Id="gui.sign.none">_No certificate</T>
 	<T Id="gui.sign.store">Certificate from the _store</T>
 	<T Id="gui.sign.file">Certificate _file (PFX)</T>
