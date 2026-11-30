@@ -30,6 +30,7 @@
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -210,6 +211,10 @@ Descrição do problema:</Report_Mail_Body>
 		<Support_None_Text>Não estão configurados dados de contacto. Contacte o seu departamento de TI.</Support_None_Text>
 		<Support_Responsible_Text>A sua equipa de suporte: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>Problemas com o próprio {0}</Support_SelfX_Label>
+		<Support_Intro_Ticket_Text>Um ticket é a forma mais rápida de obter ajuda. Eu preparo-o para si.</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>Com o seu consentimento, o suporte pode ligar-se ao seu ecrã.</Support_Remote_Text>
+		<Support_Remote_Button>Abrir {0}</Support_Remote_Button>
+		<Support_Contacts_Title>Outras formas de contactar o suporte</Support_Contacts_Title>
 		<Provider_Text>Disponibilizado por {0}</Provider_Text>
 		<Provider_Button>Abrir site</Provider_Button>
 		<Service_Short_Running>Serviço SelfX ativo</Service_Short_Running>

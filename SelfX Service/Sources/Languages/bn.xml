@@ -30,6 +30,7 @@
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -210,6 +211,10 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Support_None_Text>কোনো যোগাযোগের তথ্য কনফিগার করা নেই। অনুগ্রহ করে আপনার আইটি বিভাগে যোগাযোগ করুন।</Support_None_Text>
 		<Support_Responsible_Text>আপনার সাপোর্ট টিম: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>{0} নিজেই সমস্যা</Support_SelfX_Label>
+		<Support_Intro_Ticket_Text>টিকিট সাহায্য পাওয়ার সবচেয়ে দ্রুত উপায়। আমি আপনার জন্য এটি প্রস্তুত করি।</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>আপনার সম্মতিতে, সাপোর্ট আপনার স্ক্রিনের সঙ্গে সংযুক্ত হতে পারে।</Support_Remote_Text>
+		<Support_Remote_Button>{0} খুলুন</Support_Remote_Button>
+		<Support_Contacts_Title>সাপোর্টের সঙ্গে যোগাযোগের অন্যান্য উপায়</Support_Contacts_Title>
 		<Provider_Text>{0} দ্বারা প্রদত্ত</Provider_Text>
 		<Provider_Button>ওয়েবসাইট খুলুন</Provider_Button>
 		<Service_Short_Running>SelfX পরিষেবা চলছে</Service_Short_Running>

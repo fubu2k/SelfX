@@ -30,6 +30,7 @@
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"; StatusHead_* in the first person with the number in brackets
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation); Flow_Elapsed_* with the number at the end
+	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -210,6 +211,10 @@ Opis problemu:</Report_Mail_Body>
 		<Support_None_Text>Nie skonfigurowano danych kontaktowych. Skontaktuj się z działem IT.</Support_None_Text>
 		<Support_Responsible_Text>Właściwy dział wsparcia: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>Problemy z samym programem {0}</Support_SelfX_Label>
+		<Support_Intro_Ticket_Text>Zgłoszenie to najszybszy sposób na uzyskanie pomocy. Przygotowuję je.</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>Po wyrażeniu zgody wsparcie może połączyć się z ekranem.</Support_Remote_Text>
+		<Support_Remote_Button>Otwórz {0}</Support_Remote_Button>
+		<Support_Contacts_Title>Inne sposoby kontaktu z działem wsparcia</Support_Contacts_Title>
 		<Provider_Text>Udostępnia: {0}</Provider_Text>
 		<Provider_Button>Otwórz stronę</Provider_Button>
 		<Service_Short_Running>Usługa SelfX działa</Service_Short_Running>

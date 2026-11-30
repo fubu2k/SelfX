@@ -30,6 +30,7 @@
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -210,6 +211,10 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Support_None_Text>İletişim bilgisi yapılandırılmamış. Lütfen BT bölümünüze başvurun.</Support_None_Text>
 		<Support_Responsible_Text>Destek ekibiniz: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>{0} ile ilgili sorunlar</Support_SelfX_Label>
+		<Support_Intro_Ticket_Text>Destek talebi, yardım almanın en hızlı yoludur. Sizin için hazırlıyorum.</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>Onayınızla destek ekibi ekranınıza bağlanabilir.</Support_Remote_Text>
+		<Support_Remote_Button>{0} uygulamasını aç</Support_Remote_Button>
+		<Support_Contacts_Title>Destek ekibine ulaşmanın diğer yolları</Support_Contacts_Title>
 		<Provider_Text>Sağlayan: {0}</Provider_Text>
 		<Provider_Button>Web sitesini aç</Provider_Button>
 		<Service_Short_Running>SelfX hizmeti çalışıyor</Service_Short_Running>

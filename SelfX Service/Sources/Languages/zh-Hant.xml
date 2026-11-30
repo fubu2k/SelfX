@@ -30,6 +30,7 @@
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -210,6 +211,10 @@
 		<Support_None_Text>未設定聯絡資訊。請聯絡您的 IT 部門。</Support_None_Text>
 		<Support_Responsible_Text>負責您的支援團隊：{0}</Support_Responsible_Text>
 		<Support_SelfX_Label>{0} 本身的問題</Support_SelfX_Label>
+		<Support_Intro_Ticket_Text>工單是獲得協助最快的方式。我會為您準備好。</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>經您同意，支援人員可以連線到您的螢幕。</Support_Remote_Text>
+		<Support_Remote_Button>開啟 {0}</Support_Remote_Button>
+		<Support_Contacts_Title>聯絡支援的其他方式</Support_Contacts_Title>
 		<Provider_Text>提供者：{0}</Provider_Text>
 		<Provider_Button>開啟網站</Provider_Button>
 		<Service_Short_Running>SelfX 服務正在執行</Service_Short_Running>
