@@ -120,6 +120,9 @@
                                               headings and dialogs marked; badge and service state with symbol and text; no fixed heights of
                                               texts, navigation and tiles grow with the text; no turning symbols when Windows has animations
                                               off (resting clock)
+    3.1.0    2026-11-30  fubu2k               Review of the UI foundation: the badge of the device status lies below the symbol in the narrow
+                                              navigation (never cut off) and keeps its gap to the text in the wide one; content of a ScrollViewer
+                                              keeps 4 pixels so the focus ring is not cut off (confirmation, choice of an app, tool tiles, languages)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -452,7 +455,8 @@ $Global:SelfX_StylesXaml = @'
     <Thickness x:Key="StrokeThickness">1</Thickness>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <!-- Keyboard focus: two rings (outer 2 px, inner 1 px) in colors of their own, independent of accent and branding. The ring is
-         drawn outside the element in the adorner layer, so a parent never cuts it off. -->
+         drawn 4 pixels outside the element in the adorner layer. Inside a ScrollViewer that layer belongs to the ScrollContentPresenter,
+         which cuts at its edge: content of a ScrollViewer keeps 4 pixels to the edge (the ScrollViewer gives them back with -4). -->
     <Style x:Key="SelfXFocus">
       <Setter Property="Control.Template">
         <Setter.Value>
@@ -999,12 +1003,13 @@ __TEMPLATES__
           </RadioButton>
           <RadioButton Name="Nav_Status" Style="{StaticResource NavItem}" GroupName="Nav" AutomationProperties.Name="{Binding Text, ElementName=NavText2}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
-              <!-- Number of problems: a number and a color; screen readers hear the sentence of the status page (HelpText of Nav_Status). -->
-              <Border Name="NavBadge" DockPanel.Dock="Right" CornerRadius="9" Background="{DynamicResource ErrSolid}" MinWidth="18" MinHeight="18" Padding="5,0"
+              <!-- Number of problems: a number and a color; screen readers hear the sentence of the status page (HelpText of Nav_Status).
+                   First child: docked below the symbol in the narrow navigation it gets the whole width (Update-SelfXLayout). -->
+              <Border Name="NavBadge" DockPanel.Dock="Right" CornerRadius="{StaticResource RadiusPill}" Background="{DynamicResource ErrSolid}" MinWidth="18" MinHeight="18" Padding="5,0"
                       VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed">
                 <TextBlock Name="NavBadgeText" FontSize="{DynamicResource FontCaption}" FontWeight="Bold" Foreground="{DynamicResource ErrSolidFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
               <TextBlock Name="NavText2" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
           </RadioButton>
@@ -1192,8 +1197,9 @@ __SPIN_INFO__
                 <TextBlock Name="SysInfo_Status" Style="{StaticResource SubText}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
               </StackPanel>
             </DockPanel>
-            <ScrollViewer Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto">
-              <StackPanel>
+            <!-- 4 pixels for the focus ring of the first tool tile of a row (the ScrollViewer cuts at its edge); same alignment as before. -->
+            <ScrollViewer Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Margin="-4,0,0,0">
+              <StackPanel Margin="4,0,0,0">
                 <ItemsControl Name="InfoCards" ItemTemplate="{StaticResource InfoTemplate}" ItemsPanel="{StaticResource Wrap}"/>
                 <StackPanel Name="SysInfo_Actions" Margin="0,8,12,0">
               <TextBlock Name="Tools_Title" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
@@ -1664,7 +1670,9 @@ Function Show-SelfXDialog
 		)
 		# The text gets the keyboard focus when the dialog opens: screen readers read it first, and Enter never confirms by accident.
 		$Content = @'
-      <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto"><TextBlock Name="DialogText" TextWrapping="Wrap" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"/></ScrollViewer>
+      <!-- The focus ring of the text lies 4 pixels outside it; a ScrollViewer cuts at its edge, so the text keeps 4 pixels and the ScrollViewer
+           gives them back (same alignment as before). -->
+      <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" Margin="-4"><TextBlock Name="DialogText" Margin="4" TextWrapping="Wrap" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"/></ScrollViewer>
       <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
         <Button Name="DialogYes" Style="{StaticResource PrimaryButton}" MinWidth="110" Margin="0,0,0,8"/>
         <Button Name="DialogNo" Style="{StaticResource BaseButton}" MinWidth="110" Margin="8,0,0,8" IsCancel="True"/>
@@ -1712,7 +1720,7 @@ Function Select-SelfXRetryApp
 			}
 		$Content = @'
       <TextBlock Name="DialogText" TextWrapping="Wrap"/>
-      <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0"><StackPanel Name="DialogApps"/></ScrollViewer>
+      <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" Margin="-4,10,-4,0"><StackPanel Name="DialogApps" Margin="4"/></ScrollViewer>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
         <Button Name="DialogNo" Style="{StaticResource BaseButton}" MinWidth="110" IsCancel="True"/>
       </StackPanel>
@@ -3480,6 +3488,8 @@ Function Show-SelfXSettingsDialog
             <Style TargetType="ListBoxItem">
               <Setter Property="Cursor" Value="Hand"/>
               <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
+              <!-- 4 pixels around every language: the list cuts the focus ring at its edge. -->
+              <Setter Property="Margin" Value="4"/>
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="ListBoxItem">
@@ -3754,7 +3764,11 @@ Function Update-SelfXLayout
 		$NavColumn.Width = [System.Windows.GridLength]::new((Get-SelfXNavWidth -TextScale $Global:SelfX_TextScale -Narrow $Narrow))
 		foreach($Element in $NavText1, $NavText2, $NavText3, $NavText4, $NavText5, $NavText6, $NavText7, $NavTextHelp, $NavTextSettings, $ServiceText) { $Element.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		If($Brand_Logo_Image -ne $null) { $Brand_Logo.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
-		$NavBadge.Margin = $(If($Narrow) { [System.Windows.Thickness]::new(0, -18, -6, 0) } Else { [System.Windows.Thickness]::new(0) })
+		# Badge: wide = right of the text. Narrow = below the symbol, centered in the item; the side margins take back the content
+		# margin of NavItem (12 left, 8 right), so the badge may use the whole item width and is never cut off (also at 225 % text size).
+		[System.Windows.Controls.DockPanel]::SetDock($NavBadge, $(If($Narrow) { [System.Windows.Controls.Dock]::Bottom } Else { [System.Windows.Controls.Dock]::Right }))
+		$NavBadge.HorizontalAlignment = $(If($Narrow) { 'Center' } Else { 'Stretch' })
+		$NavBadge.Margin = $(If($Narrow) { [System.Windows.Thickness]::new(-12, 4, -8, 0) } Else { [System.Windows.Thickness]::new(8, 0, 0, 0) })
 	}
 Function Update-SelfXCards
 	{

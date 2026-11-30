@@ -47,6 +47,9 @@
                                        click areas of 40 pixels, focus ring, names for screen readers, no color values, no forbidden XAML
                                        elements, no fixed text heights, text sizes from the type ramp, status with symbol and text, live
                                        regions, headings, keyboard shortcuts, no default button, motion only with animations of Windows.
+    3.1.0  2026-11-30  fubu2k          Review of 26a-2: badge of the device status measured at 100/200/225 % narrow and wide (not cut off, inside
+                                       the item, below the symbol or right of the text); focus ring not cut off by a ScrollViewer (confirmation,
+                                       choice of an app, first tool tile, language list).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -313,6 +316,47 @@ try {
     Send-SelfXLiveRegion $null
     Send-SelfXLiveRegion (New-Object System.Windows.Controls.TextBlock)
 
+    # Focus ring inside a ScrollViewer: the ring lies 4 pixels outside the element and the ScrollContentPresenter cuts at its edge, so
+    # the element must keep 4 pixels to it (confirmation text, choice of an app, first tool tile, a language of the settings).
+    function Test-FocusRingInside($Element, [string]$Label) {
+        $presenter = $Element
+        while ($presenter -and $presenter -isnot [System.Windows.Controls.ScrollContentPresenter]) { $presenter = [System.Windows.Media.VisualTreeHelper]::GetParent($presenter) }
+        Assert-Equal ($null -ne $presenter) $true "$Label`: inside a ScrollViewer"
+        $rect = $Element.TransformToAncestor($presenter).TransformBounds([System.Windows.Rect]::new(0, 0, $Element.ActualWidth, $Element.ActualHeight))
+        $ring = [System.Windows.Rect]::new($rect.X - 4, $rect.Y - 4, $rect.Width + 8, $rect.Height + 8)
+        $view = [System.Windows.Rect]::new(0, 0, $presenter.ActualWidth, $presenter.ActualHeight)
+        Assert-Equal ($ring.Width -gt 8 -and $view.Contains($ring)) $true "$Label`: the focus ring ($ring) is not cut off ($view)"
+    }
+    $confirmContent = @($allXaml | Where-Object { $_.Contains('Name="DialogText"') -and $_.Contains('Name="DialogYes"') })[0]
+    $confirm = New-SelfXDialog -Title 'Probe' -ContentXaml $confirmContent
+    $confirm.FindName('DialogText').Text = 'Text of the confirmation'
+    $confirm.Content.Measure([System.Windows.Size]::new(480, 800)); $confirm.Content.Arrange([System.Windows.Rect]::new(0, 0, 480, $confirm.Content.DesiredSize.Height))
+    Test-FocusRingInside $confirm.FindName('DialogText') 'Confirmation text'
+    $confirm.Close()
+    $appsContent = @($allXaml | Where-Object { $_.Contains('Name="DialogApps"') })[0]
+    $appsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $appsContent
+    foreach ($appName in 'First app', 'Second app') {
+        $choice = New-Object System.Windows.Controls.Button
+        $choice.Style = $appsDialog.FindResource('BaseButton'); $choice.HorizontalAlignment = 'Stretch'; $choice.Margin = '0,0,0,6'; $choice.Content = $appName
+        [void]$appsDialog.FindName('DialogApps').Children.Add($choice)
+    }
+    $appsDialog.Content.Measure([System.Windows.Size]::new(480, 800)); $appsDialog.Content.Arrange([System.Windows.Rect]::new(0, 0, 480, $appsDialog.Content.DesiredSize.Height))
+    Test-FocusRingInside $appsDialog.FindName('DialogApps').Children[0] 'Choice of an app'
+    $appsDialog.Close()
+    $tileWindow = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$main)))
+    $tileWindow.Resources.MergedDictionaries.Add($dictionary)
+    $tileWindow.FindName('Page_Actions').Visibility = 'Collapsed'; $tileWindow.FindName('Page_Info').Visibility = 'Visible'
+    $tileWindow.Content.Measure([System.Windows.Size]::new(1000, 680)); $tileWindow.Content.Arrange([System.Windows.Rect]::new(0, 0, 1000, 680))
+    Test-FocusRingInside $tileWindow.FindName('SysInfo_SyncApps') 'First tool tile'
+    $tileWindow.Close()
+    $settingsContent = @($allXaml | Where-Object { $_.Contains('Name="LanguageList"') })[0]
+    $settingsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $settingsContent
+    $languageList = $settingsDialog.FindName('LanguageList')
+    $languageList.ItemsSource = @([pscustomobject]@{ Text = 'Deutsch' }, [pscustomobject]@{ Text = 'English' })
+    $settingsDialog.Content.Measure([System.Windows.Size]::new(480, 1200)); $settingsDialog.Content.Arrange([System.Windows.Rect]::new(0, 0, 480, $settingsDialog.Content.DesiredSize.Height))
+    Test-FocusRingInside ($languageList.ItemContainerGenerator.ContainerFromIndex(0)) 'Language in the settings'
+    $settingsDialog.Close()
+
     # Keyboard shortcuts (Get-SelfXKeyAction): a table of keys, modifiers and states.
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXKeyAction')))
     foreach ($case in @(
@@ -515,6 +559,41 @@ try {
         $Form.ActualWidth = 900
         Update-SelfXLayout
         Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Visible/Visible/220' 'Wide navigation shows the texts of help and settings'
+        # Badge of the device status (two digits): never cut off, inside the item of the navigation, narrow below the symbol, wide right of
+        # the text; at a text size of 100, 200 and 225 % (the window is measured and arranged, not shown).
+        $navStatus = $win.FindName('Nav_Status')
+        $win.FindName('NavBadgeText').Text = '12'
+        $NavText2.Text = 'Device status'
+        $NavBadge.Visibility = 'Visible'
+        foreach ($scale in 100, 200, 225) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $Global:SelfX_TextScale = $scale
+            foreach ($width in 899, 900) {
+                $Form.ActualWidth = $width
+                Update-SelfXLayout
+                # Without a shown window WPF measures the parents of a changed element only when they are invalid themselves.
+                $invalid = $win.FindName('NavBadgeText')
+                while ($invalid) { if ($invalid -is [System.Windows.UIElement]) { $invalid.InvalidateMeasure() }; $invalid = [System.Windows.Media.VisualTreeHelper]::GetParent($invalid) }
+                $win.Content.Measure([System.Windows.Size]::new($width, 680))
+                $win.Content.Arrange([System.Windows.Rect]::new(0, 0, $width, 680))
+                $badgeRect = $NavBadge.TransformToAncestor($navStatus).TransformBounds([System.Windows.Rect]::new(0, 0, $NavBadge.ActualWidth, $NavBadge.ActualHeight))
+                $itemRect = [System.Windows.Rect]::new(0, 0, $navStatus.ActualWidth, $navStatus.ActualHeight)
+                $label = "Badge at $scale % and $width pixels"
+                Assert-Equal ($null -eq [System.Windows.Controls.Primitives.LayoutInformation]::GetLayoutClip($NavBadge)) $true "$label`: not cut off"
+                $need = $NavBadge.DesiredSize.Width - $NavBadge.Margin.Left - $NavBadge.Margin.Right
+                Assert-Equal ($NavBadge.ActualWidth -ge $need - 0.5) $true "$label`: as wide as it needs ($($NavBadge.ActualWidth) of $need)"
+                Assert-Equal ($itemRect.Contains($badgeRect)) $true "$label`: inside the item ($badgeRect in $itemRect)"
+                if ($width -lt 900) {
+                    Assert-Equal ([System.Windows.Controls.DockPanel]::GetDock($NavBadge)) 'Bottom' "$label`: below the symbol"
+                } else {
+                    $textRect = $NavText2.TransformToAncestor($navStatus).TransformBounds([System.Windows.Rect]::new(0, 0, $NavText2.ActualWidth, $NavText2.ActualHeight))
+                    Assert-Equal ($badgeRect.Left -ge $textRect.Right) $true "$label`: right of the text, no overlap"
+                    Assert-Equal "$($NavBadge.Margin)" '8,0,0,0' "$label`: the gap to the text stays"
+                }
+            }
+        }
+        Set-SelfXTypeResources -Dictionary $dictionary -TextScale 100
+        $Global:SelfX_TextScale = 100
         $win.Close()
 
         # Settings: the information button follows Show_About_Button; after a new language that restarts SelfX it is greyed out and
