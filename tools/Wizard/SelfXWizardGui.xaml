@@ -6,6 +6,7 @@
 	Version 1.1.0 (2026-11-27): Page Signature (no certificate, store, PFX file with a password box), steps of the instructions as cards.
 	Version 1.2.0 (2026-11-29): Page AI help (on-premises) removed with the on-premises AI interface.
 	Version 1.3.0 (2026-11-30): Styles HelpToggle and HelpPanel (foldable explanation of a technical term, step 26d); the branding preview shows the status icon and a note on the color.
+	Version 1.4.0 (2026-11-30): Switch ShowAllHelp in the page header (opens all explanations of the fields; only for this session, step 26e).
 
 	Layout only. The shared styles of the SelfX window (cards, buttons, switches, scroll bars, page title) are taken from
 	Sources\Self_X.ps1 when the window is created and put in place of the marker SELFX-SHARED-STYLES below; the colors are the
@@ -250,6 +251,7 @@
         <StackPanel Grid.Row="0" Margin="32,26,32,10">
           <TextBlock Name="PageTitle" Style="{StaticResource PageTitle}"/>
           <TextBlock Name="PageIntro" Style="{StaticResource SubText}" Margin="0,6,0,0" FontSize="14"/>
+          <CheckBox Name="ShowAllHelp" Style="{StaticResource Switch}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
           <Border Name="PageMessage" CornerRadius="10" Background="{DynamicResource ErrBg}" Padding="12,9" Margin="0,12,0,0" Visibility="Collapsed">
             <TextBlock Name="PageMessageText" Foreground="{DynamicResource ErrFg}" TextWrapping="Wrap"/>
           </Border>

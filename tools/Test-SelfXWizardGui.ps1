@@ -406,6 +406,52 @@ try {
     Assert ([System.Windows.Automation.AutomationProperties]::GetHelpText($hash.Toggle) -eq 'Shows or hides the explanation.') 'foldout: the help text follows a change of the language'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
     Set-WizardGuiTexts
+    # Explanations of the fields (step 26e): under every recommendation, closed at the start, only the parts that have a text, the facts from the metadata.
+    Assert ($context.HelpFoldouts.Count -gt 0 -and $context.Foldouts.Count -eq (@($script:WizardGuiTerms.Values | ForEach-Object { $_ } | ForEach-Object { $_ })).Count) 'field help: its foldouts are a separate list, the term foldouts are not touched'
+    $withoutHelp = @($context.Fields.Values | Where-Object { $_.Question.ContainsKey('File') -and $null -eq $_.Help } | ForEach-Object { $_.Id })
+    Assert ($withoutHelp.Count -eq 0) ('field help: every field with metadata has an explanation' + $(if ($withoutHelp) { ': ' + ($withoutHelp -join ',') }))
+    $toolHelp = $context.Fields['ToolName'].Help
+    Assert ($toolHelp.Blocks.Count -eq 4 -and $toolHelp.Headings.Count -eq 4 -and -not [bool]$toolHelp.Toggle.IsChecked) 'field help: four parts with headings, closed at the start'
+    Assert ($toolHelp.Blocks[0].Text -eq (Get-WText 'ToolName.help.for') -and $toolHelp.Headings[0].Text -eq (Get-WText 'help.part.for') -and $toolHelp.Headings[3].Text -eq (Get-WText 'help.part.empty')) 'field help: the order is for, where, example, empty'
+    Assert ($toolHelp.Facts.Text -match 'Tool_Config\.xml' -and $toolHelp.Facts.Text -match 'Tool_Name' -and $toolHelp.Facts.Text -match 'docs/de/Configuration\.md') 'field help: the facts name file, settings and document'
+    Assert ([System.Windows.Automation.AutomationProperties]::GetAutomationId($toolHelp.Toggle) -eq 'Help_ToolName') 'field help: automation id Help_<question id>'
+    Assert ([System.Windows.Automation.AutomationProperties]::GetName($toolHelp.Toggle) -eq (Get-WText 'help.toggle.name' @((Get-WText 'ToolName.ask')))) 'field help: the name for screen readers names the field'
+    Assert ($toolHelp.Title.Text -eq (Get-WText 'help.title') -and $toolHelp.OpenTitle.Text -eq (Get-WText 'help.title.hide') -and $toolHelp.Title.Text -cne 'What do I enter here?') 'field help: both titles of the toggle'
+    $networkHelp = $context.Fields['NetworkEnabled'].Help
+    Assert ($networkHelp.Blocks.Count -eq 0 -and $networkHelp.Facts.Text -match 'Network_Test_Config\.xml' -and $networkHelp.Facts.Text -notmatch '\[') 'field help: a section without texts shows only the facts and no [id]'
+    $orgHelp = $context.Fields['OrgName'].Help
+    Assert ($orgHelp.Facts.Text -match [regex]::Escape((Get-WText 'help.buildonly'))) 'field help: a build setting says that it is only used when building'
+    foreach ($help in $context.HelpFoldouts) { Assert (($help.Blocks | Where-Object { $_.Text -match '^\[' }).Count -eq 0 -and $help.Facts.Text -notmatch '\[[A-Za-z0-9._-]+\]') "field help $($help.HelpFor): no text shows an id in brackets" }
+    # The switch in the header: opens and closes all, lives in the window only.
+    $context.Ui.ShowAllHelp.IsChecked = $true
+    Assert (@($context.HelpFoldouts | Where-Object { -not $_.Toggle.IsChecked }).Count -eq 0 -and $context.Ui.ShowAllHelp.Content -eq (Get-WText 'help.showall') -and $context.Ui.ShowAllHelp.Content -cne 'Show all explanations') 'show all: opens every explanation'
+    Assert (@($context.State.Raw.Keys | Where-Object { $_ -match 'Help' }).Count -eq 0) 'show all: the state of the switch is not part of the answers'
+    $context.Ui.ShowAllHelp.IsChecked = $false
+    Assert (@($context.HelpFoldouts | Where-Object { $_.Toggle.IsChecked }).Count -eq 0) 'show all: closes every explanation'
+    # F1 in the field of the question toggles its explanation.
+    $keySource = New-Object System.Windows.Interop.HwndSource(0, 0, 0, 0, 0, 'SelfXHelpKeyTest', [IntPtr]::Zero)
+    try {
+        $f1 = New-Object System.Windows.Input.KeyEventArgs([System.Windows.Input.Keyboard]::PrimaryDevice, $keySource, 0, [System.Windows.Input.Key]::F1)
+        $f1.RoutedEvent = [System.Windows.Input.Keyboard]::PreviewKeyDownEvent
+        $context.Fields['ToolName'].Control.RaiseEvent($f1)
+        Assert ($toolHelp.Toggle.IsChecked -eq $true -and $f1.Handled) 'F1 in the field opens its explanation'
+        $f1b = New-Object System.Windows.Input.KeyEventArgs([System.Windows.Input.Keyboard]::PrimaryDevice, $keySource, 0, [System.Windows.Input.Key]::F1)
+        $f1b.RoutedEvent = [System.Windows.Input.Keyboard]::PreviewKeyDownEvent
+        $context.Fields['ToolName'].Control.RaiseEvent($f1b)
+        Assert ($toolHelp.Toggle.IsChecked -eq $false) 'F1 in the field closes it again'
+        $other = New-Object System.Windows.Input.KeyEventArgs([System.Windows.Input.Keyboard]::PrimaryDevice, $keySource, 0, [System.Windows.Input.Key]::F2)
+        $other.RoutedEvent = [System.Windows.Input.Keyboard]::PreviewKeyDownEvent
+        $context.Fields['ToolName'].Control.RaiseEvent($other)
+        Assert ($toolHelp.Toggle.IsChecked -eq $false -and -not $other.Handled) 'another key does not touch the explanation'
+    } finally { $keySource.Dispose() }
+    # The texts follow the language.
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+    Set-WizardGuiTexts
+    Assert ($toolHelp.Facts.Text -match 'Writes: Tool_Config\.xml' -and $toolHelp.Facts.Text -match 'docs/Configuration\.md' -and $toolHelp.Title.Text -eq 'What do I enter here?') 'field help: the texts follow a change of the language'
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+    Set-WizardGuiTexts
+    # Texts are data: a question mark of the field and control characters are shown as text, nothing is interpreted.
+    Assert ((Format-WizardHelpText "a`e[31mb`a") -eq 'a[31mb') 'field help: control characters are removed from a text'
     Set-WizardGuiPage -Index 4 -NoFocus
     Assert ($context.Fields['TicketMail'].Row.Visibility -eq 'Collapsed') 'ticket questions are hidden while the ticket function is off'
     Set-Field 'TicketEnabled' $true

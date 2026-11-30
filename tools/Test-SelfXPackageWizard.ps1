@@ -163,6 +163,86 @@ try {
         Assert ($bad.Count -eq 0) "$($language.Culture): same placeholders as English" 
         if ($language.Culture -ne 'en') { Assert ($table.Count -eq $en.Count) "$($language.Culture): complete ($($table.Count) of $($en.Count) texts)" }
     }
+    # ---------------------------------------------------------- field help (step 26e)
+    Write-Host 'Field help'
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+    $allQuestions = @(Get-WizardQuestions) + @(Get-WizardUnitQuestions -Answers @{ UseGroupTags = $true; HybridJoin = $true; UseDeviceClass = $true }) + @(Get-WizardTargetQuestions)
+    $withoutMetadata = @($allQuestions | Where-Object { -not $_.ContainsKey('File') } | ForEach-Object { $_.Id })
+    Assert ($withoutMetadata.Count -eq 0) ('every question has File and Settings' + $(if ($withoutMetadata) { ': ' + ($withoutMetadata -join ',') }))
+    $metadataProblems = @($allQuestions | ForEach-Object { $problem = @(Test-WizardQuestionMetadata -Question $_); if ($problem.Count) { "$($_.Id): $($problem -join ', ')" } })
+    Assert ($metadataProblems.Count -eq 0) ('the metadata of every question is valid' + $(if ($metadataProblems) { ': ' + ($metadataProblems -join '; ') }))
+    Assert (@($allQuestions | Where-Object { $_.File -ne 'BuildOnly' -and $_.File -ne 'Tool_Config.xml' -and $_.File -ne 'Ticket_Config.xml' -and $_.File -ne 'Network_Test_Config.xml' -and $_.File -ne 'Health_Config.xml' -and $_.File -ne 'Assist_Config.xml' }).Count -eq 0) 'File is one of the known files'
+    $badQuestion = @{ Id = 'X'; Kind = 'text'; File = 'Evil.xml'; Settings = @('A') }
+    Assert (@(Test-WizardQuestionMetadata -Question $badQuestion).Count -gt 0) 'metadata: an unknown file is refused'
+    Assert (@(Test-WizardQuestionMetadata -Question @{ Id = 'X'; Kind = 'text'; File = 'BuildOnly'; Settings = @('A') }).Count -gt 0) 'metadata: BuildOnly with settings is refused'
+    Assert (@(Test-WizardQuestionMetadata -Question @{ Id = 'X'; Kind = 'text'; File = 'Tool_Config.xml'; Settings = @() }).Count -gt 0) 'metadata: a file without settings is refused'
+    Assert (@(Test-WizardQuestionMetadata -Question @{ Id = 'X'; Kind = 'text'; File = 'Tool_Config.xml'; Settings = @('A'); Doc = '..\x' }).Count -gt 0) 'metadata: a document key with path characters is refused'
+    Assert-Throws { Get-WizardHelpFacts -Question $badQuestion } 'facts: invalid metadata throws'
+    # The settings of the questions that write Tool_Config.xml are the settings that Get-WizardToolConfigValues writes (every branch switched on).
+    $allOn = @{ TargetOS = 'WindowsServer'; TicketEnabled = $true; ProviderName = 'Contoso'; CopilotEnabled = $true; WikiEnabled = $true; NetworkEnabled = $true; TerminalServerHealth = 'AdminOnly'; TerminalServerRemoteHelp = 'On'; TerminalServerSupportMail = 'ts@example.com' }
+    $writtenKeys = @((Get-WizardToolConfigValues -A $allOn).Keys | Sort-Object -Unique)
+    $declaredKeys = @($allQuestions | Where-Object { $_.File -eq 'Tool_Config.xml' } | ForEach-Object { $_.Settings } | Sort-Object -Unique)
+    $notDeclared = @($writtenKeys | Where-Object { $declaredKeys -cnotcontains $_ })
+    $notWritten = @($declaredKeys | Where-Object { $writtenKeys -cnotcontains $_ })
+    Assert ($notDeclared.Count -eq 0) ('every key written to Tool_Config.xml belongs to a question' + $(if ($notDeclared) { ': ' + ($notDeclared -join ',') }))
+    Assert ($notWritten.Count -eq 0) ('every setting named by a question is written' + $(if ($notWritten) { ': ' + ($notWritten -join ',') }))
+    # The questions of the four sections have the four texts in English and in German, each at most 600 characters, no control characters, no link.
+    $enTable = Read-WizardTextFile -Path (Join-Path $WizardFolder 'Wizard.en.xml')
+    $deTable = Read-WizardTextFile -Path (Join-Path $WizardFolder 'Wizard.de.xml')
+    $helpIds = @(Get-WizardHelpIdList)
+    Assert ($helpIds.Count -gt 0 -and $helpIds.Count % 4 -eq 0) "the list of help text ids has a multiple of four entries ($($helpIds.Count))"
+    foreach ($id in $helpIds) {
+        foreach ($pair in @(@('en', $enTable), @('de', $deTable))) {
+            $text = $pair[1][$id]
+            $ok = ($null -ne $text -and $text.Length -ge 10 -and $text.Length -le 600 -and $text -notmatch '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]' -and $text -notmatch '(?i)https?://|www\.|\\\\|Start-Process|Invoke-')
+            Assert $ok "help text $($pair[0]) $id (present, 10 to 600 characters, no control characters, no link)"
+        }
+    }
+    foreach ($key in @($allQuestions | Where-Object { $_.ContainsKey('Doc') -and $_.Doc } | ForEach-Object { $_.Doc } | Sort-Object -Unique)) {
+        Assert ($key -cmatch '^[a-z0-9-]{1,60}\z') "document key $key is plain"
+        foreach ($doc in @(@('en', 'docs\Configuration.md', $enTable), @('de', 'docs\de\Configuration.md', $deTable))) {
+            $lines = [IO.File]::ReadAllLines((Join-Path $RepositoryRoot $doc[1]), [Text.Encoding]::UTF8)
+            $index = [Array]::IndexOf($lines, "<a id=`"$key`"></a>")
+            Assert ($index -ge 0 -and $index + 1 -lt $lines.Count) "$($doc[0]): anchor $key exists in $($doc[1])"
+            if ($index -ge 0 -and $index + 1 -lt $lines.Count) { Assert ($lines[$index + 1] -match '^#{2,3} (.+)$' -and $Matches[1].Trim() -ceq $doc[2]["doc.$key"]) "$($doc[0]): the heading below anchor $key equals the text doc.$key" }
+        }
+    }
+    # The console: "?" asks for the explanation, the facts name the file and the settings.
+    $toolName = @($allQuestions | Where-Object { $_.Id -eq 'ToolName' })[0]
+    $facts = @(Get-WizardHelpFacts -Question $toolName)
+    Assert (($facts -join "`n") -match 'Tool_Config\.xml' -and ($facts -join "`n") -match 'Tool_Name') 'facts: the file and the settings of ToolName are named'
+    Assert (($facts -join "`n") -match 'SelfX Service' -and ($facts -join "`n") -match 'docs/Configuration\.md') 'facts: default and document are named'
+    $orgFacts = @(Get-WizardHelpFacts -Question (@($allQuestions | Where-Object { $_.Id -eq 'OrgName' })[0]))
+    Assert ($orgFacts[0] -eq (Get-WText 'help.buildonly')) 'facts: a build setting says that it is only used when building'
+    $interactiveBefore = $script:WizardInteractive
+    $script:WizardInteractive = $false
+    foreach ($kind in @('bool', 'int', 'choice', 'culture')) {
+        $questionMark = @{ Id = 'X'; Kind = $kind; Default = $(if ($kind -eq 'int') { 1 } else { 'a' }); Choices = @('a'); Min = 0; Max = 5 }
+        Assert-Throws { Get-WizardAnswer -Question $questionMark -Answers @{} -Source @{ X = '?' } } "a question mark is refused from an answer file ($kind)"
+    }
+    $textAnswer = Get-WizardAnswer -Question @{ Id = 'X'; Kind = 'text'; Max = 20; Default = '' } -Answers @{} -Source @{ X = '?' }
+    Assert ($textAnswer -eq '?') 'a text field keeps a question mark from an answer file'
+    # Interactive console (Write-Host and Read-Host are replaced): "?" shows the four texts and the facts, then the question is asked again.
+    $script:WizardInteractive = $true
+    $script:HostLines = New-Object System.Collections.Generic.List[string]
+    $script:HostReplies = New-Object System.Collections.Generic.Queue[string]
+    function Write-Host { param([Parameter(ValueFromRemainingArguments = $true)]$Object, $ForegroundColor, [switch]$NoNewline) $script:HostLines.Add(($Object -join ' ')) }
+    function Read-Host { param($Prompt) if ($script:HostReplies.Count -eq 0) { throw 'The console asked more often than expected.' }; return $script:HostReplies.Dequeue() }
+    foreach ($reply in @('?', 'Contoso Help')) { $script:HostReplies.Enqueue($reply) }
+    $consoleAnswer = Get-WizardAnswer -Question $toolName -Answers @{}
+    Assert ($consoleAnswer -eq 'Contoso Help') 'console: after the question mark the question is asked again and the next answer counts'
+    $shown = $script:HostLines -join "`n"
+    foreach ($part in $script:WizardHelpParts) { Assert ($shown.Contains((Get-WText "ToolName.help.$part"))) "console: the text $part of ToolName is shown" }
+    Assert ($shown -match 'Tool_Config\.xml') 'console: the facts are shown'
+    $script:HostLines.Clear()
+    $script:HostReplies.Enqueue('?'); $script:HostReplies.Enqueue('')
+    $null = Get-WizardAnswer -Question @{ Id = 'NoHelpTexts'; Kind = 'text'; Max = 20; Default = 'x' } -Answers @{}
+    Assert ((($script:HostLines -join "`n") -notmatch '\[NoHelpTexts') -and $script:HostReplies.Count -eq 0) 'console: a question without help data and texts shows no "[id]"'
+    Remove-Item function:Write-Host, function:Read-Host
+    $script:WizardInteractive = $interactiveBefore
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+    Assert ((@(Get-WizardHelpFacts -Question $toolName) -join "`n") -match 'Schreibt: Tool_Config\.xml' -and (@(Get-WizardHelpFacts -Question $toolName) -join "`n") -match 'docs/de/Configuration\.md') 'facts in German name the German document'
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'xx-YY'
     Assert ((Get-WText 'yes') -eq 'y') 'unknown culture falls back to English'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de-CH'

@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.19.0
+    Version : 1.20.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -70,6 +70,9 @@
     1.19.0   2026-11-30  fubu2k               High contrast: the window takes the system colors (New-SelfXHighContrastColors) and ignores company color and variant;
                                               note and icon preview for it; note when SelfX_Styles.xaml is not usable; the state of the preview is an object;
                                               the toggle of a foldout has a help text (what it switches)
+    1.20.0   2026-11-30  fubu2k               Step 26e: an explanation under the recommendation of every field (New-WizardGuiFoldout -HelpFor: four named parts and the facts
+                                              of the metadata), F1 in a field opens and closes it, the switch "Show all explanations" in the page header (this
+                                              session only), automation id Help_<question id>
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -148,19 +151,20 @@ $script:WizardGuiPages = @(
 
 # The build settings of the page summary. Payload and ConfigureOnly have texts of the window; Output and Tool use the texts of the console.
 $script:WizardGuiBuildQuestions = @(
-    @{ Id = 'Payload'; Kind = 'text'; Max = 260; Required = $true; Browse = 'folder' },
-    @{ Id = 'Output'; Kind = 'text'; Max = 260; Required = $true; Browse = 'folder' },
-    @{ Id = 'ConfigureOnly'; Kind = 'bool' },
-    @{ Id = 'PackageKind'; Kind = 'choice'; Choices = @('Full', 'FullSeparateConfig', 'ConfigOnly') },
+    # File = 'BuildOnly' (step 26e): the build settings and the signature only count while the package is built.
+    @{ Id = 'Payload'; Kind = 'text'; Max = 260; Required = $true; Browse = 'folder'; File = 'BuildOnly'; Settings = @() },
+    @{ Id = 'Output'; Kind = 'text'; Max = 260; Required = $true; Browse = 'folder'; File = 'BuildOnly'; Settings = @() },
+    @{ Id = 'ConfigureOnly'; Kind = 'bool'; File = 'BuildOnly'; Settings = @() },
+    @{ Id = 'PackageKind'; Kind = 'choice'; Choices = @('Full', 'FullSeparateConfig', 'ConfigOnly'); File = 'BuildOnly'; Settings = @() },
     # No tool for a package for Windows Server (it has no .intunewin file); $a are the answers so far.
-    @{ Id = 'Tool'; Kind = 'text'; Max = 260; Required = $true; Browse = 'tool'; When = { param($b, $a) -not $b.ConfigureOnly -and -not ($a -and $a.TargetOS -eq 'WindowsServer') } }
+    @{ Id = 'Tool'; Kind = 'text'; Max = 260; Required = $true; Browse = 'tool'; File = 'BuildOnly'; Settings = @(); When = { param($b, $a) -not $b.ConfigureOnly -and -not ($a -and $a.TargetOS -eq 'WindowsServer') } }
 )
 
 # The fields of the page signing (time stamp service, without time stamp, additional signers); the texts are <Id>.ask and <Id>.rec.
 $script:WizardGuiSigningQuestions = @(
-    @{ Id = 'Timestamp'; Kind = 'timestamp'; Max = 300 },
-    @{ Id = 'NoTimestamp'; Kind = 'bool' },
-    @{ Id = 'Additional'; Kind = 'text'; Max = 500 }
+    @{ Id = 'Timestamp'; Kind = 'timestamp'; Max = 300; File = 'BuildOnly'; Settings = @() },
+    @{ Id = 'NoTimestamp'; Kind = 'bool'; File = 'BuildOnly'; Settings = @() },
+    @{ Id = 'Additional'; Kind = 'text'; Max = 500; File = 'BuildOnly'; Settings = @() }
 )
 
 # Foldable explanations of technical terms by page (New-WizardGuiFoldout): the texts are gui.term.<term>.title and gui.term.<term>.text.
@@ -212,6 +216,8 @@ function Get-WizardGuiTextIds {
         $ids.Add($id)
     }
     foreach ($page in $script:WizardGuiPages) { $ids.Add("gui.page.$($page.Id)"); $ids.Add("gui.page.$($page.Id).intro") }
+    # Step 26e: titles and headings of the explanations, the lines of the facts and the section titles doc.<key> (Wizard.<culture>.xml).
+    foreach ($id in (Get-WizardHelpCommonIds -Questions @($script:WizardGuiBuildQuestions + $script:WizardGuiSigningQuestions))) { $ids.Add($id) }
     foreach ($pageTerms in $script:WizardGuiTerms.Values) { foreach ($term in $pageTerms) { $ids.Add("gui.term.$term.title"); $ids.Add("gui.term.$term.text") } }
     foreach ($kind in 'bool', 'text', 'mail', 'url', 'teams', 'guid', 'phone', 'color', 'culture', 'tag', 'unitid', 'int', 'choice', 'list') { $ids.Add("gui.kind.$kind") }
     foreach ($step in 'check', 'copy', 'config', 'sign', 'catalog', 'pack', 'detection', 'rules', 'guide', 'finish') { $ids.Add("step.$step") }
@@ -613,30 +619,74 @@ function Set-WizardGuiAccentPreview {
         else { Get-WText 'gui.accent.note.variant' @($name) })
     $ui.AccentNote.Text = $note
 }
-# A foldable explanation (reusable; step 26e shows its numbered steps with it). The toggle (style HelpToggle) shows the text TitleId, the panel
-# (style HelpPanel) the texts TextIds: one paragraph each, or with -Numbered a numbered list. Every text goes only into TextBlock.Text (no markup,
-# no link, nothing is started or read from a file). The panel follows the toggle by a binding, so no event handler is needed. The texts are written
-# again by Set-WizardGuiFoldoutText when the language changes. Returns the element to put into a page.
+# A foldable explanation. The toggle (style HelpToggle) shows the text TitleId, the panel (style HelpPanel) the texts TextIds: one paragraph each, or
+# with -Numbered a numbered list. Every text goes only into TextBlock.Text (no markup, no link, nothing is started or read from a file). The panel
+# follows the toggle by a binding, so no event handler is needed. The texts are written again by Set-WizardGuiFoldoutText when the language changes.
+# Step 26e, the explanation of a field (-HelpFor <question id>): -HeadingIds gives every text a heading, -OpenTitleId is the title of the open
+# toggle (both titles are bound to the toggle, no handler), and the facts of the question (where it is written, default, document) follow the texts.
+# The name for screen readers is "Explanation for <label of the field>" and the automation id Help_<question id>. Returns the element to put into a page.
 function New-WizardGuiFoldout {
-    param([Parameter(Mandatory = $true)][string]$TitleId, [Parameter(Mandatory = $true)][string[]]$TextIds, [switch]$Numbered)
+    param([Parameter(Mandatory = $true)][string]$TitleId, [Parameter(Mandatory = $true)][AllowEmptyCollection()][string[]]$TextIds, [switch]$Numbered,
+        [string[]]$HeadingIds = @(), [string]$OpenTitleId = '', [string]$HelpFor = '')
     $idPattern = '^[A-Za-z0-9._-]{1,80}$'
     if ($TitleId -notmatch $idPattern) { throw 'A foldout needs a plain text id as its title.' }
-    if ($TextIds.Count -lt 1 -or $TextIds.Count -gt 20) { throw 'A foldout shows 1 to 20 texts.' }
+    if ($TextIds.Count -gt 20 -or ($TextIds.Count -lt 1 -and -not $HelpFor)) { throw 'A foldout shows 1 to 20 texts.' }
     foreach ($id in $TextIds) { if ($id -notmatch $idPattern) { throw 'A foldout shows plain text ids only.' } }
+    foreach ($id in $HeadingIds) { if ($id -notmatch $idPattern) { throw 'A foldout shows plain text ids only.' } }
+    if ($HeadingIds.Count -ne 0 -and $HeadingIds.Count -ne $TextIds.Count) { throw 'A foldout needs one heading for every text or none.' }
+    if ($OpenTitleId -and $OpenTitleId -notmatch $idPattern) { throw 'A foldout needs a plain text id as its title.' }
+    if ($HelpFor -and $HelpFor -notmatch $idPattern) { throw 'A foldout needs a plain question id.' }
     $window = $script:Gui.Window
     $toggle = New-Object System.Windows.Controls.Primitives.ToggleButton
     $toggle.Style = $window.FindResource('HelpToggle')
     $title = New-Object System.Windows.Controls.TextBlock
     $title.TextWrapping = 'Wrap'
-    $toggle.Content = $title
+    $openTitle = $null
+    if ($OpenTitleId) {
+        # Two titles in the toggle: this one is hidden while the toggle is checked, the other one is shown (bindings and a trigger, no event).
+        $openTitle = New-Object System.Windows.Controls.TextBlock
+        $openTitle.TextWrapping = 'Wrap'
+        $shownWhenChecked = New-Object System.Windows.Data.Binding('IsChecked')
+        $shownWhenChecked.Source = $toggle
+        $shownWhenChecked.Converter = New-Object System.Windows.Controls.BooleanToVisibilityConverter
+        $null = $openTitle.SetBinding([System.Windows.UIElement]::VisibilityProperty, $shownWhenChecked)
+        $hiddenWhenChecked = New-Object System.Windows.DataTrigger
+        $hiddenWhenChecked.Binding = New-Object System.Windows.Data.Binding('IsChecked') -Property @{ Source = $toggle }
+        $hiddenWhenChecked.Value = $true
+        $hiddenWhenChecked.Setters.Add((New-Object System.Windows.Setter([System.Windows.UIElement]::VisibilityProperty, [System.Windows.Visibility]::Collapsed)))
+        $titleStyle = New-Object System.Windows.Style([System.Windows.Controls.TextBlock])
+        $titleStyle.Triggers.Add($hiddenWhenChecked)
+        $title.Style = $titleStyle
+        $titles = New-Object System.Windows.Controls.StackPanel
+        $null = $titles.Children.Add($title)
+        $null = $titles.Children.Add($openTitle)
+        $toggle.Content = $titles
+    }
+    else { $toggle.Content = $title }
     $stack = New-Object System.Windows.Controls.StackPanel
     $blocks = New-Object System.Collections.Generic.List[object]
+    $headings = New-Object System.Collections.Generic.List[object]
     foreach ($id in $TextIds) {
+        if ($HeadingIds.Count -gt 0) {
+            $heading = New-WizardGuiTextBlock 'FieldLabel'
+            $heading.TextWrapping = 'Wrap'
+            $heading.Margin = [System.Windows.Thickness]::new(0, 0, 0, 2)
+            $null = $stack.Children.Add($heading)
+            $headings.Add($heading)
+        }
         $block = New-WizardGuiTextBlock 'SubText'
         $block.TextWrapping = 'Wrap'
         $block.Margin = [System.Windows.Thickness]::new(0, 0, 0, 6)
         $null = $stack.Children.Add($block)
         $blocks.Add($block)
+    }
+    $facts = $null
+    if ($HelpFor) {
+        $facts = New-WizardGuiTextBlock 'FieldHint'
+        $facts.TextWrapping = 'Wrap'
+        $facts.Margin = [System.Windows.Thickness]::new(0, 4, 0, 0)
+        $null = $stack.Children.Add($facts)
+        [System.Windows.Automation.AutomationProperties]::SetAutomationId($toggle, "Help_$HelpFor")
     }
     $panel = New-Object System.Windows.Controls.Border
     $panel.Style = $window.FindResource('HelpPanel')
@@ -648,8 +698,8 @@ function New-WizardGuiFoldout {
     $holder = New-Object System.Windows.Controls.StackPanel
     $null = $holder.Children.Add($toggle)
     $null = $holder.Children.Add($panel)
-    $foldout = [pscustomobject]@{ Holder = $holder; Toggle = $toggle; Panel = $panel; Title = $title; TitleId = $TitleId; TextIds = @($TextIds); Blocks = $blocks.ToArray(); Numbered = [bool]$Numbered }
-    $script:Gui.Foldouts.Add($foldout)
+    $foldout = [pscustomobject]@{ Holder = $holder; Toggle = $toggle; Panel = $panel; Title = $title; OpenTitle = $openTitle; TitleId = $TitleId; OpenTitleId = $OpenTitleId; TextIds = @($TextIds); HeadingIds = @($HeadingIds); Headings = $headings.ToArray(); Blocks = $blocks.ToArray(); Facts = $facts; HelpFor = $HelpFor; Numbered = [bool]$Numbered }
+    if ($HelpFor) { $script:Gui.HelpFoldouts.Add($foldout) } else { $script:Gui.Foldouts.Add($foldout) }
     Set-WizardGuiFoldoutText -Foldout $foldout
     return $holder
 }
@@ -659,11 +709,20 @@ function Set-WizardGuiFoldoutText {
     param([Parameter(Mandatory = $true)]$Foldout)
     $title = Get-WText $Foldout.TitleId
     $Foldout.Title.Text = $title
-    [System.Windows.Automation.AutomationProperties]::SetName($Foldout.Toggle, $title)
+    if ($null -ne $Foldout.OpenTitle) { $Foldout.OpenTitle.Text = (Get-WText $Foldout.OpenTitleId) }
+    $name = $title
+    if ($Foldout.HelpFor) { $name = Get-WText 'help.toggle.name' @((Get-WText "$($Foldout.HelpFor).ask")) }
+    [System.Windows.Automation.AutomationProperties]::SetName($Foldout.Toggle, $name)
     [System.Windows.Automation.AutomationProperties]::SetHelpText($Foldout.Toggle, (Get-WText 'gui.foldout.help'))
     for ($i = 0; $i -lt $Foldout.TextIds.Count; $i++) {
         $text = Get-WText $Foldout.TextIds[$i]
         $Foldout.Blocks[$i].Text = $(if ($Foldout.Numbered) { '{0}. {1}' -f ($i + 1), $text } else { $text })
+        if ($Foldout.Headings.Count -gt $i) { $Foldout.Headings[$i].Text = (Get-WText $Foldout.HeadingIds[$i]) }
+    }
+    if ($null -ne $Foldout.Facts) {
+        $lines = @(Get-WizardHelpFacts -Question $script:Gui.State.Questions[$Foldout.HelpFor])
+        $Foldout.Facts.Text = (($lines | ForEach-Object { Format-WizardHelpText $_ }) -join [Environment]::NewLine)
+        $Foldout.Facts.Visibility = $(if ($lines.Count -gt 0) { 'Visible' } else { 'Collapsed' })
     }
 }
 
@@ -741,11 +800,27 @@ function New-WizardGuiFieldRow {
             else { $null = $row.Children.Add($control) }
         }
     }
+    # Step 26e: the explanation of the field under its recommendation (only the parts that have a text; the facts come from the metadata).
+    $help = $null
+    if ($Question.ContainsKey('File')) {
+        $partIds = New-Object System.Collections.Generic.List[string]
+        $headingIds = New-Object System.Collections.Generic.List[string]
+        foreach ($part in $script:WizardHelpParts) {
+            if (Test-WizardTextExists "$($Question.Id).help.$part") { $partIds.Add("$($Question.Id).help.$part"); $headingIds.Add("help.part.$part") }
+        }
+        $holder = New-WizardGuiFoldout -TitleId 'help.title' -OpenTitleId 'help.title.hide' -TextIds $partIds.ToArray() -HeadingIds $headingIds.ToArray() -HelpFor $Question.Id
+        $row.Children.Insert($row.Children.IndexOf($hint) + 1, $holder)
+        $help = $script:Gui.HelpFoldouts[$script:Gui.HelpFoldouts.Count - 1]
+        # F1 in the field opens and closes the explanation; a field that is built later follows the switch in the header.
+        $helpToggle = $help.Toggle
+        $control.Add_PreviewKeyDown(({ param($sender, $keys) if ($keys.Key -eq [System.Windows.Input.Key]::F1) { $keys.Handled = $true; $helpToggle.IsChecked = -not [bool]$helpToggle.IsChecked } }).GetNewClosure())
+        if ($script:Gui.Ui.ContainsKey('ShowAllHelp') -and [bool]$script:Gui.Ui.ShowAllHelp.IsChecked) { $helpToggle.IsChecked = $true }
+    }
     $null = $row.Children.Add($errorLine)
     [System.Windows.Automation.AutomationProperties]::SetAutomationId($control, "Field_$($Question.Id)")
     [System.Windows.Automation.AutomationProperties]::SetLabeledBy($control, $label)
     if ($Question.Required) { [System.Windows.Automation.AutomationProperties]::SetIsRequiredForForm($control, $true) }
-    return [pscustomobject]@{ Id = $Question.Id; Question = $Question; Scope = $Scope; Row = $row; Label = $label; Hint = $hint; Control = $control; Error = $errorLine; Browse = $browse }
+    return [pscustomobject]@{ Id = $Question.Id; Question = $Question; Scope = $Scope; Row = $row; Label = $label; Hint = $hint; Control = $control; Error = $errorLine; Browse = $browse; Help = $help }
 }
 
 # Puts a value into a control without running the change handler (the handler stores typed values only).
@@ -1056,6 +1131,9 @@ function Set-WizardGuiTexts {
     $ui.AccentIconLabel.Text = (Get-WText 'gui.accent.icon')
     Set-WizardGuiAccentPreview
     foreach ($foldout in $script:Gui.Foldouts) { Set-WizardGuiFoldoutText -Foldout $foldout }
+    foreach ($foldout in $script:Gui.HelpFoldouts) { Set-WizardGuiFoldoutText -Foldout $foldout }
+    $ui.ShowAllHelp.Content = (Get-WText 'help.showall')
+    [System.Windows.Automation.AutomationProperties]::SetName($ui.ShowAllHelp, (Get-WText 'help.showall'))
     $ui.UnitsTitle.Text = (Get-WText 'gui.units.title')
     $ui.UnitsHint.Text = (Get-WText 'gui.units.rec')
     Set-WizardGuiButtonText -Button $ui.AddUnitButton -Text (Get-WText 'gui.units.add')
@@ -1166,6 +1244,7 @@ function Set-WizardGuiPage {
     $ui.PageTitle.Text = (Get-WText "gui.page.$($page.Id)")
     $ui.PageIntro.Text = (Get-WText "gui.page.$($page.Id).intro")
     $ui.PageMessage.Visibility = 'Collapsed'
+    $ui.ShowAllHelp.Visibility = $(if ($page.Questions.Count -gt 0 -or $page.Id -in @('signing', 'summary')) { 'Visible' } else { 'Collapsed' })
     $building = ($null -ne $script:Gui.Build)
     $ui.BackButton.IsEnabled = ($Index -gt 0 -and -not $building -and $page.Id -ne 'result')
     $ui.LoadButton.IsEnabled = ($Index -lt (Get-WizardGuiPageIndex 'build') -and -not $building)
@@ -1470,7 +1549,7 @@ function New-WizardGuiWindow {
         Window = $window; Ui = @{}; Fields = [ordered]@{}; State = (New-WizardGuiState -ToolsFolder $script:GuiToolsFolder -Culture $Culture); Page = 0; Loading = $false
         Evaluation = $null; Extra = @{}; ShowAll = (New-Object System.Collections.Generic.HashSet[string]); Build = $null; Result = $null; ProgressRows = @{}
         Timer = $null; Theme = $Theme; AppliedAccent = $null; LogoChecked = $null; ToolCultures = (Get-WizardGuiToolCultures -CodeFolder $script:GuiCodeFolder)
-        CertInfo = $null; PfxMessage = $false; Foldouts = (New-Object System.Collections.Generic.List[object])
+        CertInfo = $null; PfxMessage = $false; Foldouts = (New-Object System.Collections.Generic.List[object]); HelpFoldouts = (New-Object System.Collections.Generic.List[object])
     }
     $contrast = Get-WizardGuiHighContrast
     Set-WizardGuiColors -Window $window -AccentColor '' -AccentName 'Pink' -Theme $Theme -HighContrast $contrast
@@ -1480,7 +1559,7 @@ function New-WizardGuiWindow {
         'AddUnitButton', 'RemoveUnitButton', 'UnitEditor', 'UnitEditorTitle', 'TargetsPanel', 'TargetsTitle', 'TargetsHint', 'TargetList', 'TargetsError', 'AddTargetButton', 'RemoveTargetButton',
         'TargetEditor', 'TargetEditorTitle', 'SummaryTitle', 'SummaryBox', 'BuildSettingsTitle', 'BuildButton', 'CancelBuildButton', 'ProgressList',
         'BuildStatus', 'BuildError', 'ResultText', 'ResultFilesTitle', 'ResultFilesBox', 'OpenFolderButton', 'CopyGuideButton', 'GuideTitle', 'GuideSteps', 'LoadButton', 'SaveButton',
-        'NextButton', 'BackButton', 'StatusText', 'SignNone', 'SignStore', 'SignFile', 'SignNoneInfo', 'SignNoneText', 'SignStorePanel', 'CertListHint', 'CertList', 'CertListEmpty',
+        'NextButton', 'BackButton', 'StatusText', 'ShowAllHelp', 'SignNone', 'SignStore', 'SignFile', 'SignNoneInfo', 'SignNoneText', 'SignStorePanel', 'CertListHint', 'CertList', 'CertListEmpty',
         'CertListError', 'RefreshCertsButton', 'SignFilePanel', 'PfxPathLabel', 'PfxPathHint', 'PfxBrowseButton', 'PfxPathBox', 'PfxPasswordLabel', 'PfxPasswordHint', 'PfxOpenButton',
         'PfxPasswordBox', 'PfxStatus', 'PfxError', 'SignDetailsPanel', 'CertDetailsTitle', 'CertCard', 'CertSubject', 'CertIssuer', 'CertValid', 'CertThumbprint', 'CertCrl',
         'CertCrlWarningBox', 'CertCrlWarning')
@@ -1614,6 +1693,10 @@ function Register-WizardGuiEvents {
         else { $field.Control.Add_TextChanged($changed) }
         if ($null -ne $field.Browse) { $field.Browse.Add_Click($browse) }
     }
+    # Step 26e: the switch in the header opens or closes all explanations (F1 in a field is set up with the field). Nothing is stored: the state of
+    # the switch lives in the window only (never in selfx-answers.json, the registry or a file).
+    $ui.ShowAllHelp.Add_Checked({ foreach ($help in @($script:Gui.HelpFoldouts)) { $help.Toggle.IsChecked = $true } })
+    $ui.ShowAllHelp.Add_Unchecked({ foreach ($help in @($script:Gui.HelpFoldouts)) { $help.Toggle.IsChecked = $false } })
     $ui.WizardLanguageBox.Add_SelectionChanged({
             if ($script:Gui.Loading) { return }
             $item = $script:Gui.Ui.WizardLanguageBox.SelectedItem

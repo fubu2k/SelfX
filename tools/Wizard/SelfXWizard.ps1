@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.23
+    Version : 3.1.24
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -74,6 +74,9 @@
     3.1.22   2026-11-30  fubu2k               Question TerminalServerRemoteHelp (Off or On, only for WindowsServer) writes TerminalServer_RemoteHelp
     3.1.23   2026-11-30  fubu2k               Question UiAccent (Pink or Blue, default Pink; branding page) writes Ui_Accent; the company color stays the separate
                                               optional answer AccentColor (Brand_*)
+    3.1.24   2026-11-30  fubu2k               Step 26e: every question has File, Settings and Doc (what an answer writes and where it is documented);
+                                              explanations <Id>.help.for/where/example/empty (Get-WizardHelpFacts, Write-WizardHelp); a question mark
+                                              shows them in the interactive console and is refused in an answer file for choice, number and yes/no fields
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -661,81 +664,84 @@ function New-SelfXIntuneGuide {
 function Get-WizardQuestions {
     $q = New-Object System.Collections.Generic.List[hashtable]
     $add = { param([hashtable]$d) $q.Add($d) }
-    & $add @{ Section = 'basics'; Id = 'ToolLanguage'; Kind = 'culture'; Default = 'Auto' }
-    & $add @{ Id = 'ShowLanguageSetting'; Kind = 'bool'; Default = $true }
-    & $add @{ Id = 'OrgName'; Kind = 'text'; Max = 60; Required = $true; Default = '' }
-    & $add @{ Id = 'ToolName'; Kind = 'text'; Max = 40; Required = $true; Default = 'SelfX Service' }
-    & $add @{ Id = 'TargetOS'; Kind = 'choice'; Choices = @('Windows11', 'WindowsServer'); Default = 'Windows11' }
-    & $add @{ Id = 'TerminalServerHealth'; Kind = 'choice'; Choices = @('Off', 'AdminOnly'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off' }
-    & $add @{ Id = 'TerminalServerRemoteHelp'; Kind = 'choice'; Choices = @('Off', 'On'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off' }
-    & $add @{ Id = 'ProviderName'; Kind = 'text'; Max = 60; Default = '' }
-    & $add @{ Id = 'ProviderUrl'; Kind = 'url'; When = { param($a) "$($a.ProviderName)" -ne '' }; Default = '' }
-    & $add @{ Section = 'support'; Id = 'SupportMail'; Kind = 'mail'; Default = '' }
-    & $add @{ Id = 'TerminalServerSupportMail'; Kind = 'mail'; Required = $true; When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = { param($a) $a.SupportMail } }
-    & $add @{ Id = 'SupportPhone'; Kind = 'phone'; Default = '' }
-    & $add @{ Id = 'SupportHours'; Kind = 'text'; Max = 60; Default = '' }
-    & $add @{ Id = 'SupportWebsite'; Kind = 'url'; Default = '' }
-    & $add @{ Id = 'SupportTeams'; Kind = 'teams'; Default = '' }
-    & $add @{ Section = 'branding'; Id = 'LogoPath'; Kind = 'text'; Max = 260; Default = '' }
-    & $add @{ Id = 'UiAccent'; Kind = 'choice'; Choices = @('Pink', 'Blue'); ChoiceTexts = $true; Default = 'Pink' }
-    & $add @{ Id = 'AccentColor'; Kind = 'color'; Default = '' }
-    & $add @{ Section = 'ticket'; Id = 'TicketEnabled'; Kind = 'bool'; Default = $false }
-    & $add @{ Id = 'TicketMail'; Kind = 'mail'; Required = $true; When = { param($a) $a.TicketEnabled }; Default = { param($a) $a.SupportMail } }
-    & $add @{ Id = 'TicketSubjectTag'; Kind = 'tag'; When = { param($a) $a.TicketEnabled }; Default = 'SelfX' }
-    & $add @{ Id = 'MultiOrg'; Kind = 'bool'; When = { param($a) $a.TicketEnabled }; Default = $false }
-    & $add @{ Id = 'HybridJoin'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $false }
-    & $add @{ Id = 'UseGroupTags'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $true }
-    & $add @{ Id = 'UseDeviceClass'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $false }
+    # File, Settings and Doc (step 26e) say what an answer writes: the settings file and the settings (or 'BuildOnly' for what only counts while
+    # the package is built), and the key of the section in docs\Configuration.md. See Test-WizardQuestionMetadata. DefaultFrom = the question
+    # whose answer is the default (a scriptblock Default).
+    & $add @{ Section = 'basics'; Id = 'ToolLanguage'; Kind = 'culture'; Default = 'Auto'; File = 'Tool_Config.xml'; Settings = @('Tool_Language'); Doc = 'important-settings' }
+    & $add @{ Id = 'ShowLanguageSetting'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Show_Language_Setting'); Doc = 'important-settings' }
+    & $add @{ Id = 'OrgName'; Kind = 'text'; Max = 60; Required = $true; Default = ''; File = 'BuildOnly'; Settings = @() }
+    & $add @{ Id = 'ToolName'; Kind = 'text'; Max = 40; Required = $true; Default = 'SelfX Service'; File = 'Tool_Config.xml'; Settings = @('Tool_Name', 'Shortcut_Name'); Doc = 'important-settings' }
+    & $add @{ Id = 'TargetOS'; Kind = 'choice'; Choices = @('Windows11', 'WindowsServer'); Default = 'Windows11'; File = 'BuildOnly'; Settings = @(); Doc = 'terminal-server' }
+    & $add @{ Id = 'TerminalServerHealth'; Kind = 'choice'; Choices = @('Off', 'AdminOnly'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off'; File = 'Tool_Config.xml'; Settings = @('TerminalServer_Health'); Doc = 'terminal-server' }
+    & $add @{ Id = 'TerminalServerRemoteHelp'; Kind = 'choice'; Choices = @('Off', 'On'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off'; File = 'Tool_Config.xml'; Settings = @('TerminalServer_RemoteHelp'); Doc = 'terminal-server' }
+    & $add @{ Id = 'ProviderName'; Kind = 'text'; Max = 60; Default = ''; File = 'Tool_Config.xml'; Settings = @('Provider_Name', 'Provider_Url'); Doc = 'important-settings' }
+    & $add @{ Id = 'ProviderUrl'; Kind = 'url'; When = { param($a) "$($a.ProviderName)" -ne '' }; Default = ''; File = 'Tool_Config.xml'; Settings = @('Provider_Url'); Doc = 'important-settings' }
+    & $add @{ Section = 'support'; Id = 'SupportMail'; Kind = 'mail'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Mail'); Doc = 'help-window' }
+    & $add @{ Id = 'TerminalServerSupportMail'; Kind = 'mail'; Required = $true; When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = { param($a) $a.SupportMail }; DefaultFrom = 'SupportMail'; File = 'Tool_Config.xml'; Settings = @('TerminalServer_Support_Mail'); Doc = 'terminal-server' }
+    & $add @{ Id = 'SupportPhone'; Kind = 'phone'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Phone_number'); Doc = 'help-window' }
+    & $add @{ Id = 'SupportHours'; Kind = 'text'; Max = 60; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Hours'); Doc = 'help-window' }
+    & $add @{ Id = 'SupportWebsite'; Kind = 'url'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Website'); Doc = 'help-window' }
+    & $add @{ Id = 'SupportTeams'; Kind = 'teams'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Support_Teams'); Doc = 'help-window' }
+    & $add @{ Section = 'branding'; Id = 'LogoPath'; Kind = 'text'; Max = 260; Default = ''; File = 'Tool_Config.xml'; Settings = @('Brand_Logo'); Doc = 'branding' }
+    & $add @{ Id = 'UiAccent'; Kind = 'choice'; Choices = @('Pink', 'Blue'); ChoiceTexts = $true; Default = 'Pink'; File = 'Tool_Config.xml'; Settings = @('Ui_Accent'); Doc = 'branding' }
+    & $add @{ Id = 'AccentColor'; Kind = 'color'; Default = ''; File = 'Tool_Config.xml'; Settings = @('Brand_Accent_Color', 'Brand_TitleBar_Color', 'Brand_Run_Button_Color', 'Brand_Info_Button_Color'); Doc = 'branding' }
+    & $add @{ Section = 'ticket'; Id = 'TicketEnabled'; Kind = 'bool'; Default = $false; File = 'Tool_Config.xml'; Settings = @('Ticket_Enabled'); Doc = 'ticket' }
+    & $add @{ Id = 'TicketMail'; Kind = 'mail'; Required = $true; When = { param($a) $a.TicketEnabled }; Default = { param($a) $a.SupportMail }; DefaultFrom = 'SupportMail'; File = 'Tool_Config.xml'; Settings = @('Ticket_Mail'); Doc = 'ticket' }
+    & $add @{ Id = 'TicketSubjectTag'; Kind = 'tag'; When = { param($a) $a.TicketEnabled }; Default = 'SelfX'; File = 'Tool_Config.xml'; Settings = @('Ticket_Subject_Tag'); Doc = 'ticket' }
+    & $add @{ Id = 'MultiOrg'; Kind = 'bool'; When = { param($a) $a.TicketEnabled }; Default = $false; File = 'Ticket_Config.xml'; Settings = @('Units', 'Rules'); Doc = 'ticket' }
+    & $add @{ Id = 'HybridJoin'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $false; File = 'Ticket_Config.xml'; Settings = @('Rules (OU)'); Doc = 'ticket' }
+    & $add @{ Id = 'UseGroupTags'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $true; File = 'Ticket_Config.xml'; Settings = @('Rules (GroupTag)'); Doc = 'ticket' }
+    & $add @{ Id = 'UseDeviceClass'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $false; File = 'Ticket_Config.xml'; Settings = @('Rules (Category)'); Doc = 'ticket' }
     # The units are asked in a loop (see Read-WizardUnits).
-    & $add @{ Section = 'network'; Id = 'NetworkEnabled'; Kind = 'bool'; Default = $false }
-    & $add @{ Id = 'NetworkMicrosoft'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true }
-    & $add @{ Id = 'NetworkHostNames'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true }
+    & $add @{ Section = 'network'; Id = 'NetworkEnabled'; Kind = 'bool'; Default = $false; File = 'Network_Test_Config.xml'; Settings = @('Settings (Enabled)'); Doc = 'network-measurements' }
+    & $add @{ Id = 'NetworkMicrosoft'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true; File = 'Network_Test_Config.xml'; Settings = @('Settings (Microsoft)'); Doc = 'network-measurements' }
+    & $add @{ Id = 'NetworkHostNames'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true; File = 'Network_Test_Config.xml'; Settings = @('Settings (HostNames)'); Doc = 'network-measurements' }
     # The own targets are asked in a loop (see Read-WizardNetworkTargets).
     # Copilot Chat is never offered on a terminal server (Self_X.ps1): not asked for a package for Windows Server.
-    & $add @{ Section = 'copilot'; Id = 'CopilotEnabled'; Kind = 'bool'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = $false }
-    & $add @{ Id = 'CopilotAudience'; Kind = 'choice'; Choices = @('User', 'Admin'); When = { param($a) $a.CopilotEnabled }; Default = 'User' }
-    & $add @{ Id = 'CopilotClearClipboard'; Kind = 'bool'; When = { param($a) $a.CopilotEnabled }; Default = $true }
-    & $add @{ Id = 'WikiEnabled'; Kind = 'bool'; Default = $false }
-    & $add @{ Id = 'WikiUrl'; Kind = 'url'; Required = $true; When = { param($a) $a.WikiEnabled }; Default = '' }
-    & $add @{ Id = 'WikiName'; Kind = 'text'; Max = 40; When = { param($a) $a.WikiEnabled }; Default = '' }
-    & $add @{ Section = 'behavior'; Id = 'TrayIcon'; Kind = 'bool'; Default = $true }
-    & $add @{ Id = 'DisturbWarning'; Kind = 'bool'; Default = $true }
+    & $add @{ Section = 'copilot'; Id = 'CopilotEnabled'; Kind = 'bool'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = $false; File = 'Tool_Config.xml'; Settings = @('Copilot_Enabled'); Doc = 'copilot' }
+    & $add @{ Id = 'CopilotAudience'; Kind = 'choice'; Choices = @('User', 'Admin'); When = { param($a) $a.CopilotEnabled }; Default = 'User'; File = 'Tool_Config.xml'; Settings = @('Copilot_Audience'); Doc = 'copilot' }
+    & $add @{ Id = 'CopilotClearClipboard'; Kind = 'bool'; When = { param($a) $a.CopilotEnabled }; Default = $true; File = 'Tool_Config.xml'; Settings = @('Copilot_Clear_Clipboard'); Doc = 'copilot' }
+    & $add @{ Id = 'WikiEnabled'; Kind = 'bool'; Default = $false; File = 'Tool_Config.xml'; Settings = @('Wiki_Enabled'); Doc = 'wiki' }
+    & $add @{ Id = 'WikiUrl'; Kind = 'url'; Required = $true; When = { param($a) $a.WikiEnabled }; Default = ''; File = 'Tool_Config.xml'; Settings = @('Wiki_Url'); Doc = 'wiki' }
+    & $add @{ Id = 'WikiName'; Kind = 'text'; Max = 40; When = { param($a) $a.WikiEnabled }; Default = ''; File = 'Tool_Config.xml'; Settings = @('Wiki_Name'); Doc = 'wiki' }
+    & $add @{ Section = 'behavior'; Id = 'TrayIcon'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Show_Tray_Icon'); Doc = 'status-icon' }
+    & $add @{ Id = 'DisturbWarning'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Disturb_Warning'); Doc = 'disturb-hint' }
     # Monitoring: Intune Remediations only for Windows 11 (Intune does not manage Windows Server), the inventory file on both.
-    & $add @{ Id = 'HealthRemediation'; Kind = 'bool'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = $false }
-    & $add @{ Id = 'HealthInventory'; Kind = 'bool'; Default = $false }
-    & $add @{ Id = 'ShortcutDesktop'; Kind = 'bool'; Default = $true }
-    & $add @{ Id = 'ShortcutStartMenu'; Kind = 'bool'; Default = $true }
-    & $add @{ Id = 'Expert'; Kind = 'bool'; Default = $false }
-    & $add @{ Id = 'LogRetention'; Kind = 'int'; Min = 1; Max = 3650; When = { param($a) $a.Expert }; Default = 90 }
-    & $add @{ Id = 'FileCheck'; Kind = 'choice'; Choices = @('Enforce', 'Audit'); When = { param($a) $a.Expert }; Default = 'Enforce' }
-    & $add @{ Id = 'Privileges'; Kind = 'choice'; Choices = @('Restricted', 'Default'); When = { param($a) $a.Expert }; Default = 'Restricted' }
-    & $add @{ Section = 'rules'; Id = 'AppLockerRules'; Kind = 'bool'; Default = $true }
-    & $add @{ Id = 'WdacBasePolicyId'; Kind = 'guid'; Default = '' }
+    & $add @{ Id = 'HealthRemediation'; Kind = 'bool'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = $false; File = 'BuildOnly'; Settings = @() }
+    & $add @{ Id = 'HealthInventory'; Kind = 'bool'; Default = $false; File = 'Health_Config.xml'; Settings = @('Inventory (Enabled)') }
+    & $add @{ Id = 'ShortcutDesktop'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Shortcut_Desktop'); Doc = 'important-settings' }
+    & $add @{ Id = 'ShortcutStartMenu'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Shortcut_StartMenu'); Doc = 'important-settings' }
+    & $add @{ Id = 'Expert'; Kind = 'bool'; Default = $false; File = 'BuildOnly'; Settings = @() }
+    & $add @{ Id = 'LogRetention'; Kind = 'int'; Min = 1; Max = 3650; When = { param($a) $a.Expert }; Default = 90; File = 'Tool_Config.xml'; Settings = @('Log_Retention_Days'); Doc = 'logs' }
+    & $add @{ Id = 'FileCheck'; Kind = 'choice'; Choices = @('Enforce', 'Audit'); When = { param($a) $a.Expert }; Default = 'Enforce'; File = 'Tool_Config.xml'; Settings = @('Service_FileCheck'); Doc = 'important-settings' }
+    & $add @{ Id = 'Privileges'; Kind = 'choice'; Choices = @('Restricted', 'Default'); When = { param($a) $a.Expert }; Default = 'Restricted'; File = 'Tool_Config.xml'; Settings = @('Service_Privileges'); Doc = 'important-settings' }
+    & $add @{ Section = 'rules'; Id = 'AppLockerRules'; Kind = 'bool'; Default = $true; File = 'BuildOnly'; Settings = @() }
+    & $add @{ Id = 'WdacBasePolicyId'; Kind = 'guid'; Default = ''; File = 'BuildOnly'; Settings = @() }
     return , $q.ToArray()
 }
 
 function Get-WizardUnitQuestions {
     param([hashtable]$Answers)
     $q = New-Object System.Collections.Generic.List[hashtable]
-    $q.Add(@{ Id = 'UnitId'; Kind = 'unitid'; Required = $true; Default = '' })
-    $q.Add(@{ Id = 'UnitMail'; Kind = 'mail'; Required = $true; Default = '' })
-    $q.Add(@{ Id = 'UnitCc'; Kind = 'mail'; Default = '' })
-    $q.Add(@{ Id = 'UnitPhone'; Kind = 'phone'; Default = '' })
-    $q.Add(@{ Id = 'UnitHours'; Kind = 'text'; Max = 60; Default = '' })
-    if ($Answers.UseGroupTags) { $q.Add(@{ Id = 'UnitGroupTags'; Kind = 'list'; Default = '' }) }
-    if ($Answers.HybridJoin) { $q.Add(@{ Id = 'UnitOUs'; Kind = 'list'; Default = '' }) }
-    if ($Answers.UseDeviceClass) { $q.Add(@{ Id = 'UnitCategories'; Kind = 'list'; Default = '' }) }
+    $q.Add(@{ Id = 'UnitId'; Kind = 'unitid'; Required = $true; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Id)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'UnitMail'; Kind = 'mail'; Required = $true; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Mail)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'UnitCc'; Kind = 'mail'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Cc)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'UnitPhone'; Kind = 'phone'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Phone)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'UnitHours'; Kind = 'text'; Max = 60; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Hours)'); Doc = 'ticket' })
+    if ($Answers.UseGroupTags) { $q.Add(@{ Id = 'UnitGroupTags'; Kind = 'list'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Rules (GroupTag)'); Doc = 'ticket' }) }
+    if ($Answers.HybridJoin) { $q.Add(@{ Id = 'UnitOUs'; Kind = 'list'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Rules (OU)'); Doc = 'ticket' }) }
+    if ($Answers.UseDeviceClass) { $q.Add(@{ Id = 'UnitCategories'; Kind = 'list'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Rules (Category)'); Doc = 'ticket' }) }
     return , $q.ToArray()
 }
 
 # The questions of one own network target (asked in a loop, see Read-WizardNetworkTargets; the window shows the same fields).
 function Get-WizardTargetQuestions {
     $q = New-Object System.Collections.Generic.List[hashtable]
-    $q.Add(@{ Id = 'TargetLabel'; Kind = 'text'; Max = 40; Required = $true; Default = '' })
-    $q.Add(@{ Id = 'TargetHost'; Kind = 'text'; Max = 253; Required = $true; Default = '' })
-    $q.Add(@{ Id = 'TargetPort'; Kind = 'int'; Min = 0; Max = 65535; Default = 443 })
-    $q.Add(@{ Id = 'TargetGroup'; Kind = 'choice'; Choices = @('Local', 'Internet', 'Microsoft', 'Company'); Default = 'Company' })
-    $q.Add(@{ Id = 'TargetKind'; Kind = 'choice'; Choices = @('None', 'Vpn', 'Intranet'); When = { param($a) $a.TargetGroup -eq 'Company' }; Default = 'Vpn' })
+    $q.Add(@{ Id = 'TargetLabel'; Kind = 'text'; Max = 40; Required = $true; Default = ''; File = 'Network_Test_Config.xml'; Settings = @('Targets (Label)'); Doc = 'network-measurements' })
+    $q.Add(@{ Id = 'TargetHost'; Kind = 'text'; Max = 253; Required = $true; Default = ''; File = 'Network_Test_Config.xml'; Settings = @('Targets (Host)'); Doc = 'network-measurements' })
+    $q.Add(@{ Id = 'TargetPort'; Kind = 'int'; Min = 0; Max = 65535; Default = 443; File = 'Network_Test_Config.xml'; Settings = @('Targets (Port)'); Doc = 'network-measurements' })
+    $q.Add(@{ Id = 'TargetGroup'; Kind = 'choice'; Choices = @('Local', 'Internet', 'Microsoft', 'Company'); Default = 'Company'; File = 'Network_Test_Config.xml'; Settings = @('Targets (Group)'); Doc = 'network-measurements' })
+    $q.Add(@{ Id = 'TargetKind'; Kind = 'choice'; Choices = @('None', 'Vpn', 'Intranet'); When = { param($a) $a.TargetGroup -eq 'Company' }; Default = 'Vpn'; File = 'Network_Test_Config.xml'; Settings = @('Targets (Kind)'); Doc = 'network-measurements' })
     return , $q.ToArray()
 }
 
@@ -744,6 +750,139 @@ function Format-WizardValue {
     if ($Value -is [bool]) { return $(if ($Value) { (Get-WText 'yes') } else { (Get-WText 'no') }) }
     if ($Value -is [System.Collections.IEnumerable] -and $Value -isnot [string]) { return (@($Value) -join ', ') }
     return "$Value"
+}
+
+# ---------------------------------------------------------------- explanations of the fields (step 26e)
+
+# The four parts of an explanation in the order they are shown. The texts are <Id>.help.<part> (at most 600 characters each); the headings are
+# help.part.<part>. Texts are plain data: they are shown, never run, never opened and never read from a file at run time.
+$script:WizardHelpParts = @('for', 'where', 'example', 'empty')
+$script:WizardHelpMaxLength = 600
+# The files an answer can be written to. 'BuildOnly' = the answer only counts while the package is built (nothing is written to a device).
+$script:WizardHelpFiles = @('Tool_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Health_Config.xml', 'BuildOnly')
+# Key of a section in docs\Configuration.md (and docs\de\Configuration.md); the section has the anchor <a id="<key>"></a> above its heading and the
+# title doc.<key> in the language files.
+$script:WizardHelpDocPattern = '^[a-z0-9-]{1,60}\z'
+# The sections of Get-WizardQuestions whose questions have the four texts in this version (the others have only the facts of the metadata).
+$script:WizardHelpTextSections = @('basics', 'support', 'branding', 'ticket')
+
+# The section of every question of Get-WizardQuestions (the first question of a section carries its name).
+function Get-WizardQuestionSections {
+    $map = @{}
+    $section = ''
+    foreach ($question in (Get-WizardQuestions)) {
+        if ($question.Section) { $section = $question.Section }
+        $map[$question.Id] = $section
+    }
+    return $map
+}
+
+# The four text ids of the explanation of a question, in the order of the parts.
+function Get-WizardHelpTextIds {
+    param([Parameter(Mandatory = $true)][string]$Id)
+    return , @($script:WizardHelpParts | ForEach-Object { "$Id.help.$_" })
+}
+
+# Every explanation text id that this version delivers (the tests check this list, not a fixed number).
+function Get-WizardHelpIdList {
+    $sections = Get-WizardQuestionSections
+    $ids = New-Object System.Collections.Generic.List[string]
+    foreach ($question in (Get-WizardQuestions)) {
+        if ($script:WizardHelpTextSections -contains $sections[$question.Id]) { foreach ($id in (Get-WizardHelpTextIds -Id $question.Id)) { $ids.Add($id) } }
+    }
+    return , $ids.ToArray()
+}
+
+# The text ids of the mechanism itself (titles, headings, the lines of the facts) and of the section titles doc.<key> that the questions use.
+function Get-WizardHelpCommonIds {
+    param([hashtable[]]$Questions = @())
+    $ids = New-Object System.Collections.Generic.List[string]
+    foreach ($id in 'help.title', 'help.title.hide', 'help.toggle.name', 'help.showall', 'help.writes', 'help.default', 'help.default.follows', 'help.buildonly', 'help.doc',
+        'help.value.yes', 'help.value.no', 'help.value.empty', 'help.console.hint', 'help.none') { $ids.Add($id) }
+    foreach ($part in $script:WizardHelpParts) { $ids.Add("help.part.$part") }
+    $keys = @{}
+    foreach ($question in (@(Get-WizardQuestions) + @(Get-WizardUnitQuestions -Answers @{ UseGroupTags = $true; HybridJoin = $true; UseDeviceClass = $true }) + @(Get-WizardTargetQuestions) + $Questions)) {
+        if ($question.ContainsKey('Doc') -and $question.Doc) { $keys["$($question.Doc)"] = $true }
+    }
+    foreach ($key in ($keys.Keys | Sort-Object)) { $ids.Add("doc.$key") }
+    return , $ids.ToArray()
+}
+
+function Test-WizardTextExists {
+    param([Parameter(Mandatory = $true)][string]$Id)
+    return ($script:WizardTexts.ContainsKey($Id) -and "$($script:WizardTexts[$Id])" -ne '')
+}
+
+# A text for the screen: control characters (escape sequences, bell, ...) are removed; line breaks and tabs stay. The text never controls colors.
+function Format-WizardHelpText {
+    param([AllowNull()][string]$Text)
+    return [regex]::Replace("$Text", '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]', '')
+}
+
+# Problems of the help metadata of one question (an empty list is fine): the file is one of the known files, a file has settings and BuildOnly has
+# none, the names of the settings have the known shape, the document key has the right shape and its title exists as doc.<key>.
+function Test-WizardQuestionMetadata {
+    param([Parameter(Mandatory = $true)][hashtable]$Question)
+    $problems = New-Object System.Collections.Generic.List[string]
+    $file = "$($Question.File)"
+    if ($script:WizardHelpFiles -cnotcontains $file) { $problems.Add('file is not in the list') }
+    else {
+        $count = @($Question.Settings).Count
+        if ($file -eq 'BuildOnly' -and $count -gt 0) { $problems.Add('BuildOnly has settings') }
+        if ($file -ne 'BuildOnly' -and $count -eq 0) { $problems.Add('no settings') }
+    }
+    foreach ($setting in @($Question.Settings)) { if ("$setting" -cnotmatch '^[A-Za-z0-9_]{1,60}( \([A-Za-z]{1,20}\))?\z') { $problems.Add('setting name') } }
+    if ($Question.ContainsKey('Doc') -and $Question.Doc) {
+        if ("$($Question.Doc)" -cnotmatch $script:WizardHelpDocPattern) { $problems.Add('document key') }
+        elseif (-not (Test-WizardTextExists "doc.$($Question.Doc)")) { $problems.Add('document title is missing') }
+    }
+    return , $problems.ToArray()
+}
+
+# "Default: ..." of a question: the value, or the question whose answer it follows (a default that is a scriptblock).
+function Format-WizardHelpDefault {
+    param([Parameter(Mandatory = $true)][hashtable]$Question)
+    if ($Question.ContainsKey('DefaultFrom') -and $Question.DefaultFrom) {
+        $label = (Get-WText "$($Question.DefaultFrom).ask") -replace '\s*\(.*$', ''
+        return (Get-WText 'help.default.follows' @($label))
+    }
+    $default = $Question.Default
+    if ($default -is [scriptblock]) { return $null }
+    if ($default -is [bool]) { $shown = Get-WText $(if ($default) { 'help.value.yes' } else { 'help.value.no' }) }
+    elseif ("$default" -eq '') { $shown = Get-WText 'help.value.empty' }
+    else { $shown = "$default" }
+    return (Get-WText 'help.default' @($shown))
+}
+
+# The facts of a question from its metadata (no free text): where the answer is written, the default, the section of the documentation.
+# Returns an empty list for a question without metadata and throws when the metadata is wrong (a defect of the code, found by the tests).
+function Get-WizardHelpFacts {
+    param([Parameter(Mandatory = $true)][hashtable]$Question)
+    $lines = New-Object System.Collections.Generic.List[string]
+    if (-not $Question.ContainsKey('File')) { return , $lines.ToArray() }
+    $problems = @(Test-WizardQuestionMetadata -Question $Question)
+    if ($problems.Count -gt 0) { throw "The help data of the question $($Question.Id) is not valid: $($problems -join ', ')." }
+    if ($Question.File -eq 'BuildOnly') { $lines.Add((Get-WText 'help.buildonly')) }
+    else { $lines.Add((Get-WText 'help.writes' @($Question.File, (@($Question.Settings) -join ', ')))) }
+    $default = Format-WizardHelpDefault -Question $Question
+    if ($default) { $lines.Add($default) }
+    if ($Question.ContainsKey('Doc') -and $Question.Doc) { $lines.Add((Get-WText 'help.doc' @((Get-WText "doc.$($Question.Doc)")))) }
+    return , $lines.ToArray()
+}
+
+# The explanation in the console: the parts that have a text, then the facts. Only Write-Host with fixed colors.
+function Write-WizardHelp {
+    param([Parameter(Mandatory = $true)][hashtable]$Question)
+    $shown = $false
+    foreach ($part in $script:WizardHelpParts) {
+        $id = "$($Question.Id).help.$part"
+        if (-not (Test-WizardTextExists $id)) { continue }
+        Write-Host (Get-WText "help.part.$part") -ForegroundColor DarkCyan
+        Write-Host (Format-WizardHelpText (Get-WText $id))
+        $shown = $true
+    }
+    foreach ($line in @(Get-WizardHelpFacts -Question $Question)) { Write-Host (Format-WizardHelpText $line) -ForegroundColor DarkGray; $shown = $true }
+    if (-not $shown) { Write-Host (Get-WText 'help.none') -ForegroundColor DarkGray }
 }
 
 # Asks one question (interactive) or takes the value from the answer file. Returns the normalized value.
@@ -757,6 +896,9 @@ function Get-WizardAnswer {
     if (-not $script:WizardInteractive) {
         if ($Source -and $Source.ContainsKey($Question.Id)) { $raw = $Source[$Question.Id] }
         else { $raw = $default }
+        # A question mark asks for help in the interactive console only. In an answer file it is no value of a choice, number or yes/no question
+        # (the message does not repeat the value); text fields keep it as typed.
+        if ($Question.Kind -in @('bool', 'int', 'choice', 'culture') -and "$raw".Trim() -eq '?') { throw "Answer '$($Question.Id)' is not valid: a question mark is no value (it asks for an explanation in the interactive console only)." }
         try { $value = ConvertTo-WizardValue -Kind $Question.Kind -Value $raw -Choices $choices -Min $min -Max $max }
         catch { throw "Answer '$($Question.Id)' is not valid: $($_.Exception.Message)" }
         if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { throw "Answer '$($Question.Id)' is required." }
@@ -769,9 +911,11 @@ function Get-WizardAnswer {
     if ($Question.Kind -eq 'bool') { Write-Host (Get-WText 'yesno') -ForegroundColor DarkGray }
     if ($choices.Count) { Write-Host ($choices -join ' / ') -ForegroundColor DarkGray }
     if ($Question.ChoiceTexts) { foreach ($choice in $choices) { Write-Host ('  {0}: {1}' -f $choice, (Get-WText "$($Question.Id).choice.$choice")) -ForegroundColor DarkGray } }
+    if ($Question.ContainsKey('File')) { Write-Host (Get-WText 'help.console.hint') -ForegroundColor DarkGray }
     while ($true) {
         $shown = Format-WizardValue $default
         $answer = Read-Host $(if ($shown -ne '') { "[$shown]" } else { '[ ]' })
+        if ("$answer".Trim() -eq '?') { Write-WizardHelp -Question $Question; continue }
         $raw = if ($answer.Trim() -eq '') { $default } else { $answer }
         try {
             $value = ConvertTo-WizardValue -Kind $Question.Kind -Value $raw -Choices $choices -Min $min -Max $max

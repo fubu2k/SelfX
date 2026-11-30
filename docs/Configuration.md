@@ -51,6 +51,7 @@ SelfX is configured with XML files in the folder `SelfX Service\Sources`.
 | `Languages\<language>.xml` | All texts, per language |
 | `Texts\<language>.xml` | Optional: replaces single texts of a bundled language ([text overrides](#change-single-texts-text-overrides)) |
 
+<a id="important-settings"></a>
 ## The most important settings
 
 `Tool_Config.xml` contains only settings, no texts. The texts are in the language files (see
@@ -116,6 +117,7 @@ and changing the settings does not change the version.
 mailbox**, not a personal one. With the ticket on, a device that belongs to a support unit sends the device
 logs to the address of that unit instead (see [Help window](#help-window)).
 
+<a id="help-window"></a>
 ### Help window
 
 *Help and support* at the bottom of the navigation opens the help window. The rows have a fixed order; an empty value is not
@@ -199,6 +201,7 @@ Do you want to continue?</Alerte_MSG>
 translation, the English text appears. Classify it with `TerminalServer`; `Test-Catalog.ps1` fails
 without it.
 
+<a id="terminal-server"></a>
 ### Terminal server (Windows Server)
 
 One package works on PCs and on terminal servers. SelfX takes the mode from Windows; there is no setting
@@ -302,6 +305,7 @@ Bundled scripts for `System` actions:
 | `SelfX_OneDrive_CHKDSK.ps1` | Schedule a disk check for the system drive at the next restart |
 | `SelfX_Device_CollectLogs.ps1` | Collect device logs and open an e-mail with the report |
 
+<a id="disturb-hint"></a>
 ### Hint before disruptive actions
 
 Some actions can end a meeting or a presentation: they close Teams, Word, Excel or Outlook, restart the network
@@ -408,6 +412,7 @@ The help window offers the same tool as a quiet line below *Create a ticket* (*O
   example Intune, AppLocker or App Control).
 - On Windows 11 there is no setting for this. On a terminal server see `TerminalServer_RemoteHelp`.
 
+<a id="status-icon"></a>
 ## Status icon
 
 The SelfX icon in the notification area is a wrench in the accent (*Pink* or *Blue*: the choice of the user, else `Ui_Accent`)
@@ -724,6 +729,7 @@ links.
 
 **Exit codes of the collection script:** `0` report created, `1` error, `2` requesting user unknown.
 
+<a id="network-measurements"></a>
 ## Network measurements
 
 Optional and off by default. The file `Network_Test_Config.xml` adds the **connection check** to the *System
@@ -796,6 +802,7 @@ file is readable by every user on the device: do not put secret names into it. T
 kind and invalid entries. With `-Run` it performs the measurements once on the current device and prints the four
 rows and the sentence.
 
+<a id="ticket"></a>
 ## Ticket by e-mail
 
 Optional and off by default (`Ticket_Enabled` = `False`). When the function is on, the help dialog shows
@@ -854,6 +861,7 @@ are cleaned: no line breaks in the subject and fixed lengths. Free text and devi
 in code blocks, so that a ticket system does not run commands from them. Test before switching it on
 whether your ticket system handles this. The log records only the result, never the text.
 
+<a id="wiki"></a>
 ## Company wiki
 
 Optional and off by default (`Wiki_Enabled` = `False`). When the function is on and `Wiki_Url` is valid, SelfX
@@ -869,6 +877,7 @@ user, for example a page with tips and tricks of your company. SelfX sends no da
 The button runs in the user context; the service is not involved. The wizard (`tools\New-SelfXPackage.ps1`)
 asks for the three values.
 
+<a id="copilot"></a>
 ## Copilot Chat
 
 Optional and off by default (`Copilot_Enabled` = `False`). When the function is on, the help dialog shows
@@ -947,6 +956,7 @@ network connection and calls no service. The text is created from local values. 
 length and host, never the text. Decide before switching it on whether your policies allow users to paste text
 from SelfX into Copilot Chat.
 
+<a id="logs"></a>
 ## Logs and retention
 
 SelfX writes logs to `%ProgramData%\SelfX\Logs`. There is one file per script and day, `<script>_<date>.log`.
@@ -986,6 +996,7 @@ the user who started an action is written only with `EventLog_CallerSid` = `True
 SIEM needs it and your rules for personal data allow it. `Uninstall.ps1` removes the log. IDs and fields:
 [installation guide](Installation.md#windows-event-log).
 
+<a id="branding"></a>
 ## Branding
 
 The company logo, icon and colors are in the section `Branding` of `Tool_Config.xml`. Copy the images before
