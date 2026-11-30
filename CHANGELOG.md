@@ -14,6 +14,8 @@ Beispiel `v3.0.0`); der Release-Workflow prüft, dass Tag und `Version.txt` übe
 
 ## Unveröffentlicht (SelfX Service)
 
+- **Kommentar in NuGet.config:** Der Hinweis zum Hinzufügen eines nuget.org-Zertifikats nannte einen Abschnitt in `docs\Installation.md`, den es nicht gibt. Er verweist jetzt auf die Regel in CLAUDE.md, Abschnitt 4.2. Nur ein Kommentar, keine Einstellung geändert. Nicht ausprobiert: `tools\Test-SelfXNuGetConfig.ps1` (läuft in der CI).
+
 - **Verweis in CLAUDE.md (Abschnitt 4.2):** Die Regel zum NuGet-Zertifikat verwies auf einen Abschnitt in `docs\Installation.md`, der entfernt wurde. Die Regel nennt jetzt den Zertifikats-Antragsteller und den Test, der den Fingerabdruck des Zertifikats festschreibt. Nur Dokumentation.
 
 - **Installationsanleitung ohne .NET SDK (`docs\Installation.md`, `docs\de\Installation.md`, `docs\Guided-Setup.md`, `docs\Configuration.md`, `docs\de\Configuration.md`, `docs\de\Assistent.md`, `README.md`, `README.de.md`):** Die Installationsanleitung beginnt mit dem Nutzlast-Archiv eines Releases (`SelfX-Service-<Version>-payload.zip`), das die fertigen Programme enthält. Die Schritte zum .NET SDK, zur NuGet-Paketquelle, zum Build-Rechner und die Fehlerzeilen für Bau-Fehler sind entfernt, ebenso die Beschreibung des Release-Workflows. Links in die Anleitung zeigen auf die neuen Überschriften. Nur Dokumentation: kein Code, kein Skript und kein Paket geändert. Nicht ausprobiert: die neuen Schritte mit einem echten Release-Archiv.
