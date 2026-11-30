@@ -227,7 +227,7 @@ try {
     $script:WizardInteractive = $true
     $script:HostLines = New-Object System.Collections.Generic.List[string]
     $script:HostReplies = New-Object System.Collections.Generic.Queue[string]
-    function Write-Host { param([Parameter(ValueFromRemainingArguments = $true)]$Object, $ForegroundColor, [switch]$NoNewline) $script:HostLines.Add(($Object -join ' ')) }
+    function Write-Host { param([Parameter(Position = 0)]$Object, $ForegroundColor, [switch]$NoNewline) $script:HostLines.Add("$Object") }
     function Read-Host { param($Prompt) if ($script:HostReplies.Count -eq 0) { throw 'The console asked more often than expected.' }; return $script:HostReplies.Dequeue() }
     foreach ($reply in @('?', 'Contoso Help')) { $script:HostReplies.Enqueue($reply) }
     $consoleError = $null
