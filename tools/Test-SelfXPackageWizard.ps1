@@ -230,16 +230,23 @@ try {
     function Write-Host { param([Parameter(ValueFromRemainingArguments = $true)]$Object, $ForegroundColor, [switch]$NoNewline) $script:HostLines.Add(($Object -join ' ')) }
     function Read-Host { param($Prompt) if ($script:HostReplies.Count -eq 0) { throw 'The console asked more often than expected.' }; return $script:HostReplies.Dequeue() }
     foreach ($reply in @('?', 'Contoso Help')) { $script:HostReplies.Enqueue($reply) }
-    $consoleAnswer = Get-WizardAnswer -Question $toolName -Answers @{}
+    $consoleError = $null
+    try {
+        $consoleAnswer = Get-WizardAnswer -Question $toolName -Answers @{}
+        $shown = $script:HostLines -join "`n"
+        $script:HostLines.Clear()
+        $script:HostReplies.Enqueue('?'); $script:HostReplies.Enqueue('')
+        $null = Get-WizardAnswer -Question @{ Id = 'NoHelpTexts'; Kind = 'text'; Max = 20; Default = 'x' } -Answers @{}
+        $shownWithoutHelp = $script:HostLines -join "`n"
+        $repliesLeft = $script:HostReplies.Count
+    } catch { $consoleError = $_.Exception.Message }
+    finally { Remove-Item function:Write-Host, function:Read-Host }
+    # The asserts come after the replacement is removed, so that their output is not swallowed.
+    Assert ($null -eq $consoleError) ("console: the questions run without an error" + $(if ($consoleError) { ': ' + $consoleError }))
     Assert ($consoleAnswer -eq 'Contoso Help') 'console: after the question mark the question is asked again and the next answer counts'
-    $shown = $script:HostLines -join "`n"
     foreach ($part in $script:WizardHelpParts) { Assert ($shown.Contains((Get-WText "ToolName.help.$part"))) "console: the text $part of ToolName is shown" }
     Assert ($shown -match 'Tool_Config\.xml') 'console: the facts are shown'
-    $script:HostLines.Clear()
-    $script:HostReplies.Enqueue('?'); $script:HostReplies.Enqueue('')
-    $null = Get-WizardAnswer -Question @{ Id = 'NoHelpTexts'; Kind = 'text'; Max = 20; Default = 'x' } -Answers @{}
-    Assert ((($script:HostLines -join "`n") -notmatch '\[NoHelpTexts') -and $script:HostReplies.Count -eq 0) 'console: a question without help data and texts shows no "[id]"'
-    Remove-Item function:Write-Host, function:Read-Host
+    Assert (($shownWithoutHelp -notmatch '\[NoHelpTexts') -and $repliesLeft -eq 0) 'console: a question without help data and texts shows no "[id]"'
     $script:WizardInteractive = $interactiveBefore
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
     Assert ((@(Get-WizardHelpFacts -Question $toolName) -join "`n") -match 'Schreibt: Tool_Config\.xml' -and (@(Get-WizardHelpFacts -Question $toolName) -join "`n") -match 'docs/de/Configuration\.md') 'facts in German name the German document'
