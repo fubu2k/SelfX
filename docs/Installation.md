@@ -295,7 +295,8 @@ the others ([Configuration, Terminal server](Configuration.md#terminal-server-wi
 enrolled in Intune; production servers cannot. Install SelfX by hand or with Configuration Manager:
 
 1. Build the package with the assistant and answer *For which Windows is this package?* with
-   `WindowsServer`. The assistant then asks who gets the device status (`TerminalServer_Health`) and
+   `WindowsServer`. The assistant then asks who gets the device status (`TerminalServer_Health`), whether remote help is
+   shown (`TerminalServer_RemoteHelp`) and
    writes the instructions `SelfX-Server-Guide.<language>.txt` instead of the Intune guide. No
    `.intunewin` file is built for it and `IntuneWinAppUtil.exe` is not needed.
 2. Install PowerShell 7.6 or newer (MSI, machine-wide) on the server.
