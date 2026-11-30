@@ -1603,6 +1603,8 @@ $Btn_StatusCopilot.Add_Click({ Show-SelfXCopilotDialog })
 #******************************************************************************
 # Dialogs in the SelfX style (confirmation, information, help, settings, about)
 #******************************************************************************
+# Element that had the keyboard focus when a dialog opened (New-SelfXDialog), until the dialog is closed.
+$Global:SelfX_DialogOpeners = New-Object 'System.Collections.Generic.Dictionary[System.Windows.Window,object]'
 # Creates a dialog window with the shared styles and theme. Content is XAML placed below the title.
 Function New-SelfXDialog
 	{
@@ -1638,8 +1640,13 @@ __CONTENT__
 		If($Form.IsLoaded) { $Dialog.Owner = $Form } Else { $Dialog.WindowStartupLocation = 'CenterScreen' }
 		$Dialog.FindName('DialogHeader').Add_MouseLeftButtonDown({ Try { [System.Windows.Window]::GetWindow($this).DragMove() } Catch {} })
 		# After the dialog the keyboard focus goes back to the element that opened it (for example the button), when it is still there.
-		$Dialog.Tag = [System.Windows.Input.Keyboard]::FocusedElement
-		$Dialog.Add_Closed({ Restore-SelfXFocus $this.Tag })
+		# Kept per dialog outside of Tag (some dialogs use Tag themselves).
+		$Global:SelfX_DialogOpeners[$Dialog] = [System.Windows.Input.Keyboard]::FocusedElement
+		$Dialog.Add_Closed({
+			$Opener = $Global:SelfX_DialogOpeners[$this]
+			[void]$Global:SelfX_DialogOpeners.Remove($this)
+			Restore-SelfXFocus $Opener
+		})
 		return $Dialog
 	}
 

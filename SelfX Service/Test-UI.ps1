@@ -165,6 +165,7 @@ try {
     $Global:SelfX_Theme = $dictionary
     . ([scriptblock]::Create((Get-FunctionText $gui 'New-SelfXDialog')))
     . ([scriptblock]::Create((Get-FunctionText $gui 'Restore-SelfXFocus')))
+    $Global:SelfX_DialogOpeners = New-Object 'System.Collections.Generic.Dictionary[System.Windows.Window,object]'
     $dialog = New-SelfXDialog -Title 'Test' -ContentXaml '<TextBlock Name="Probe" Text="x"/>'
     Assert-Equal $dialog.FindName('DialogTitle').Text 'Test' 'Dialog title'
     Assert-Equal ($dialog.FindName('Probe') -ne $null) $true 'Dialog content'
@@ -291,7 +292,19 @@ try {
     Assert-Equal ($setTheme.Contains('If($Global:SelfX_HighContrast) { $Colors = New-SelfXHighContrastColors }') -and $setTheme.Contains('-TextScale $Global:SelfX_TextScale')) $true 'Theme: system colors in the high contrast mode, sizes from the text size of Windows'
     Assert-Equal ((Get-FunctionText $gui 'Update-SelfXAutoTheme') -match 'HighContrast -ne \$Global:SelfX_HighContrast\) -or \(\(Get-SelfXTextScale\) -ne \$Global:SelfX_TextScale\)') $true 'A change of the high contrast mode or the text size is applied while the window is open'
     # Dialogs: the keyboard focus goes back after closing; the confirmation focuses its text.
-    Assert-Equal ((Get-FunctionText $gui 'New-SelfXDialog').Contains('$Dialog.Add_Closed({ Restore-SelfXFocus $this.Tag })')) $true 'Dialogs give the keyboard focus back'
+    $newDialog = Get-FunctionText $gui 'New-SelfXDialog'
+    Assert-Equal ($newDialog.Contains('$Global:SelfX_DialogOpeners[$Dialog] = [System.Windows.Input.Keyboard]::FocusedElement') -and $newDialog.Contains('Restore-SelfXFocus $Opener')) $true 'Dialogs give the keyboard focus back'
+    Assert-Equal ($newDialog -match '\$Dialog\.Tag') $false 'The opener is not kept in Tag (the ticket and Copilot dialogs use Tag themselves)'
+    # The opener of a dialog is found again when the dialog closes and is forgotten afterwards, also when the dialog sets its own Tag.
+    $openerButton = New-Object System.Windows.Controls.Button
+    $script:restored = $null
+    function Restore-SelfXFocus { param($Element) $script:restored = $Element }
+    $probeDialog = New-SelfXDialog -Title 'Opener' -ContentXaml '<TextBlock Text="x"/>'
+    $Global:SelfX_DialogOpeners[$probeDialog] = $openerButton
+    $probeDialog.Tag = 3
+    $probeDialog.Close()
+    Assert-Equal ([object]::ReferenceEquals($script:restored, $openerButton)) $true 'After closing, the focus goes to the element that opened the dialog, also when the dialog uses Tag'
+    Assert-Equal $Global:SelfX_DialogOpeners.ContainsKey($probeDialog) $false 'The opener is forgotten after the dialog closed'
     Assert-Equal ((Get-FunctionText $gui 'Show-SelfXDialog').Contains("FindName('DialogText').Focus()")) $true 'Confirmation: the text has the focus first'
     . ([scriptblock]::Create((Get-FunctionText $gui 'Restore-SelfXFocus')))
     Restore-SelfXFocus $null
