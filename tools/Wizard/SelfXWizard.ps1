@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.21
+    Version : 3.1.22
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -71,6 +71,7 @@
                                               ASR exclusion: five files (SelfXWinRT.dll removed); signature mode refuses a file that already has a valid
                                               signature of another signer (Test-SelfXForeignSignature)
     3.1.21   2026-11-29  fubu2k               Product name SelfX Service: default of the question ToolName is SelfX Service (written to Tool_Name and Shortcut_Name)
+    3.1.22   2026-11-30  fubu2k               Question TerminalServerRemoteHelp (Off or On, only for WindowsServer) writes TerminalServer_RemoteHelp
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -664,6 +665,7 @@ function Get-WizardQuestions {
     & $add @{ Id = 'ToolName'; Kind = 'text'; Max = 40; Required = $true; Default = 'SelfX Service' }
     & $add @{ Id = 'TargetOS'; Kind = 'choice'; Choices = @('Windows11', 'WindowsServer'); Default = 'Windows11' }
     & $add @{ Id = 'TerminalServerHealth'; Kind = 'choice'; Choices = @('Off', 'AdminOnly'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off' }
+    & $add @{ Id = 'TerminalServerRemoteHelp'; Kind = 'choice'; Choices = @('Off', 'On'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off' }
     & $add @{ Id = 'ProviderName'; Kind = 'text'; Max = 60; Default = '' }
     & $add @{ Id = 'ProviderUrl'; Kind = 'url'; When = { param($a) "$($a.ProviderName)" -ne '' }; Default = '' }
     & $add @{ Section = 'support'; Id = 'SupportMail'; Kind = 'mail'; Default = '' }
@@ -922,6 +924,8 @@ function Get-WizardToolConfigValues {
     # The mode comes from Windows (no setting); the package for Windows Server decides who gets the device status there.
     if ($A.TargetOS -eq 'WindowsServer') {
         $values['TerminalServer_Health'] = $(if ($A.TerminalServerHealth -eq 'AdminOnly') { 'AdminOnly' } else { 'Off' })
+        # Remote help (tile and row of the help window) on the terminal server: only On or Off.
+        $values['TerminalServer_RemoteHelp'] = $(if ($A.TerminalServerRemoteHelp -eq 'On') { 'On' } else { 'Off' })
         # The fixed support address of the terminal server (ticket, support e-mail, help window; no ticket routing there).
         $values['TerminalServer_Support_Mail'] = $A.TerminalServerSupportMail
     }

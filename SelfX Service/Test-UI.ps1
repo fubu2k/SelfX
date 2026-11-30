@@ -65,6 +65,8 @@
     3.1.0  2026-11-30  fubu2k          Review 26c-3: one announcement of a result (title with title and sentence as name, live region only
                                        without focus), line above the pages as a live region, run ID without a repeating name; no language
                                        change while a user action or a guided run runs.
+    3.1.0  2026-11-30  fubu2k          Help window (26c-4): remote help row below the ticket (only with a tool of the offer), kinds of the
+                                       rows, quiet contacts, intro that points to the ticket, new texts in en.xml.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1095,6 +1097,31 @@ try {
     $badWeb = $all.Clone(); $badWeb.WebsiteUri = ''
     Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false @badWeb | Where-Object { $_.Glyph -eq 0xE774 }).Count 0 'Help: a website without a checked link is not shown'
     Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false).Count 0 'Help: nothing configured = no rows (the text Support_None_Text is shown)'
+    # --- Help window (26c-4): remote help as a quiet line below the ticket, contacts as quiet rows, kinds of the rows --------------
+    $kinds = { param($list) (@($list) | ForEach-Object { $_.Kind }) -join ',' }
+    Assert-Equal (& $kinds $withTicket) 'Ticket,Copilot,Contact,Contact,Contact,Contact' 'Help: kinds of the rows with the ticket (no remote help without a tool)'
+    $remoteHelpRows = @(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $true -RemoteTool 'RemoteHelp' @all)
+    Assert-Equal (& $kinds $remoteHelpRows) 'Ticket,Remote,Copilot,Contact,Contact,Contact,Contact' 'Help: remote help right below the ticket, before Copilot Chat and the contacts'
+    $remoteRow = $remoteHelpRows[1]
+    Assert-Equal "$($remoteRow.Glyph)|$($remoteRow.Uri)|$($remoteRow.Primary)|$($remoteRow.Label)|$($remoteRow.Note)" "$(0xE8A7)|selfx:remotehelp|False||" 'Help: remote help has the glyph E8A7, the fixed address selfx:remotehelp, no highlight, no label, no note'
+    Assert-Equal $remoteRow.Value (Get-SelfXString 'Support_Remote_Text') 'Help: the sentence of remote help'
+    Assert-Equal $remoteRow.Button (Get-SelfXString 'Support_Remote_Button' (Get-SelfXString 'SystemInfo_RemoteHelp_Text')) 'Help: Remote Help installed = button "Open Remote Help"'
+    $quickAssistRow = @(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $false -RemoteTool 'QuickAssist' @all | Where-Object { $_.Kind -ceq 'Remote' })
+    Assert-Equal "$($quickAssistRow.Count)|$($quickAssistRow[0].Button)" "1|$(Get-SelfXString 'Support_Remote_Button' (Get-SelfXString 'SystemInfo_QuickAssist_Text'))" 'Help: Quick Assist = one row with button "Open Quick Assist"'
+    foreach ($tool in '', 'remotehelp', 'QUICKASSIST', 'C:\Program Files\Remote Help\RemoteHelp.exe', 'ms-quick-assist:', 'RemoteHelp ') {
+        Assert-Equal @(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $true -RemoteTool $tool @all | Where-Object { $_.Kind -ceq 'Remote' -or $_.Uri -ceq 'selfx:remotehelp' }).Count 0 "Help: no remote help row for the tool '$tool' (only the two names of the offer, exact)"
+    }
+    Assert-Equal (& $kinds @(Get-SelfXHelpEntries -TicketAvailable $false -CopilotAvailable $false -RemoteTool 'QuickAssist' @all)) 'Remote,Contact,Contact,Contact,Contact,Contact' 'Help without ticket: remote help first, then the contacts (e-mail with its button)'
+    Assert-Equal "$(@(Get-SelfXHelpEntries -TicketAvailable $true -CopilotAvailable $true -RemoteTool 'RemoteHelp' @all | Where-Object Primary).Count)" '1' 'Help: still only the ticket is highlighted'
+    $helpDialogText = Get-FunctionText $gui 'Show-SelfXHelpDialog'
+    Assert-Equal ($helpDialogText.Contains('-RemoteTool $Global:SelfX_RemoteHelp.Tool') -and $helpDialogText.Contains("'selfx:remotehelp' { Try { Start-SelfXRemoteHelp }")) $true 'Help: the row comes from the offer of the tile and starts through Start-SelfXRemoteHelp'
+    Assert-Equal ($helpDialogText.Contains("Get-SelfXString 'Support_Intro_Ticket_Text'") -and $helpDialogText.Contains("Get-SelfXString 'Support_Intro_Text'") -and $helpDialogText.Contains("Get-SelfXString 'Support_Contacts_Title'")) $true 'Help: intro that points to the ticket, the old intro without it, heading above the contacts'
+    Assert-Equal ($helpDialogText.Contains("If(`$Entry.Kind -cin @('Remote', 'Contact'))") -and $helpDialogText.Contains('[System.Windows.Media.Brushes]::Transparent')) $true 'Help: remote help and the contacts are quiet rows without a card'
+    Assert-Equal ($helpDialogText.Contains("If(-not @(`$Entries | Where-Object { `$_.Kind -cne 'Remote' }).Count)")) $true 'Help: remote help alone still shows "no contact details"'
+    foreach ($key in 'Support_Intro_Ticket_Text', 'Support_Remote_Text', 'Support_Remote_Button', 'Support_Contacts_Title') {
+        Assert-Equal ((Get-SelfXString $key) -cne $key) $true "Help: the text $key exists in en.xml"
+    }
+    Assert-Equal ((Get-SelfXString 'Support_Remote_Button' 'X').Contains('X')) $true 'Help: Support_Remote_Button has the place for the name of the tool'
     $helpText = Get-FunctionText $gui 'Show-SelfXHelpDialog'
     Assert-Equal ($helpText.Contains('$Contact = $Global:SelfX_HelpContact') -and $helpText.Contains("Get-SelfXString 'Support_SelfX_Label' `$Tool_Name") -and $helpText.Contains('.Text = $Contact.SelfXMail')) $true 'Help: the contact comes from Get-SelfXHelpContact, Support_Mail of SelfX only as text'
     Assert-Equal ($helpText -match '\.Replace\(|ExpandString|XamlReader\]::(Parse|Load)\(\s*"') $false 'Help: no value of the configuration is put into the XAML (only literal XAML, values through .Text)'
