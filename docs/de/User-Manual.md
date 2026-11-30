@@ -66,9 +66,11 @@ SelfX folgt diesen Windows-Einstellungen: **Textgröße** (Einstellungen > Barri
 ## Ein Problem lösen
 
 1. Öffne **Fehlerbehebung**.
-2. Gib unter **Was funktioniert nicht?** ein Wort in das Suchfeld ein, zum Beispiel *Teams* oder *langsam*.
-   Oder klicke darunter auf eines der **häufigen Probleme**, zum Beispiel *Teams startet nicht*: Es setzt nur
-   seinen Text in die Suche und startet nichts.
+2. Gib unter **Was funktioniert nicht?** in das Suchfeld ein, was passiert, zum Beispiel *Teams* oder *teams ton*.
+   Mit mehreren Wörtern zeigt SelfX die Lösungen, die zu allen passen. Oder klicke darunter auf eines der
+   **häufigen Probleme**, zum Beispiel *Teams startet nicht*: Es setzt nur seinen Text in die Suche und startet nichts.
+   Findet SelfX nichts, sagt es dir das: Versuch ein anderes Wort, leere die Suche oder öffne *Hilfe und Support*.
+   Wird das Problem auf der Seite **Gerätestatus** gelöst (zum Beispiel *Speicher voll*), zeigt SelfX einen Button dorthin.
 3. Klicke auf **Was macht diese Lösung?**, um in der Zeile zu lesen, was die Lösung macht und warum sie hilft.
 4. Klicke auf **Start**, lies die Meldung und bestätige.
 

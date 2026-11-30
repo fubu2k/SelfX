@@ -1093,6 +1093,8 @@ How it works:
     number of `|` separators;
   - its identifier is given once.
 - The Copilot prompts (`Copilot_Prompt_User`, `Copilot_Prompt_Admin`) cannot be overridden.
+- `Explanation` of an action: the first line is the short text in the list. *What does this solution do?* shows the plain-language
+  texts of the action; the further lines of `Explanation` appear below them, so a longer explanation of your own stays visible.
 - An identifier that no bundled file knows is **ignored** and written to the log of the user (`Logs\Users\<SID>`, see
   [Logs and retention](#logs-and-retention)). The log names the identifier and the reason, never the text.
 - The file must be valid XML without a DTD, at most 256 KB, and not a link. Otherwise SelfX does not use it at all.

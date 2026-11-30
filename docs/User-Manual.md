@@ -64,9 +64,11 @@ SelfX follows these Windows settings: **Text size** (Settings > Accessibility > 
 ## Solve a problem
 
 1. Open **Troubleshooting**.
-2. Under **What is not working?** type a word into the search field, for example *Teams* or *slow*. Or click one
-   of the **common problems** below it, for example *Teams will not start*: it only puts its text into the
-   search and starts nothing.
+2. Under **What is not working?** type into the search field what happens, for example *Teams* or *teams sound*.
+   With several words SelfX shows the solutions that fit all of them. Or click one of the **common problems**
+   below it, for example *Teams will not start*: it only puts its text into the search and starts nothing.
+   If SelfX finds nothing, it says so: try another word, clear the search or open *Help and support*. If the
+   problem is solved on the **Device status** page (for example *Disk full*), SelfX shows a button to go there.
 3. Click **What does this solution do?** to read in the row what the solution does and why it helps.
 4. Click **Start**, read the message and confirm.
 

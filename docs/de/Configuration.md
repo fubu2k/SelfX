@@ -1143,6 +1143,8 @@ So funktioniert es:
     und `SystemInfo_Export_Filter` behält seine Anzahl `|`-Trenner.
   - Seine Kennung kommt nur einmal vor.
 - Die Copilot-Prompts (`Copilot_Prompt_User`, `Copilot_Prompt_Admin`) lassen sich nicht überschreiben.
+- `Explanation` einer Aktion: Die erste Zeile ist der Kurztext in der Liste. *Was macht diese Lösung?* zeigt die Klartexte der
+  Aktion; die weiteren Zeilen von `Explanation` stehen darunter, eine längere eigene Erklärung bleibt also sichtbar.
 - Eine Kennung, die keine mitgelieferte Datei kennt, wird **ignoriert** und im Protokoll des Nutzers
   vermerkt (`Logs\Users\<SID>`, siehe [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)). Das
   Protokoll nennt Kennung und Grund, nie den Text.
