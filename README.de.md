@@ -89,7 +89,8 @@ Symbole und die Karten ordnen sich neu an.
 
 ![Gerätestatus in einem schmalen Fenster](docs/images/selfx-device-status-narrow.png)
 
-**Statussymbol neben der Uhr:** ein farbiger Punkt zeigt den Gerätestatus; das
+**Statussymbol neben der Uhr:** ein Schraubenschlüssel im Akzent mit einem Ring, der den Gerätestatus in Farbe
+und Form zeigt; das
 Menü öffnet SelfX, prüft den Status oder sendet die Protokolle.
 
 ![Zustände und Menü des Statussymbols](docs/images/selfx-tray-icon.png)
@@ -167,7 +168,7 @@ Menü öffnet SelfX, prüft den Status oder sendet die Protokolle.
     aus.
   - Alle Auswahlen werden pro Nutzer gespeichert.
 - **Statussymbol neben der Uhr**
-  - Grüner, gelber, roter oder grauer Punkt.
+  - Schlüssel mit Ring: grün geschlossen, gelb oben offen, rot mit frei stehendem Punkt, grau gestrichelt.
   - Kurzinfo mit der Zahl der Probleme und Warnungen.
   - Eine Windows-Benachrichtigung, wenn ein neues Problem gefunden wird, zum
     Beispiel wenig Speicherplatz.

@@ -28,6 +28,11 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-30  fubu2k               Initial version (accent Pink or Blue, status icon with a ring in color and shape)
+    3.1.0    2026-11-30  fubu2k               Review: positive list of the shared file (namespace in single quotes with a character reference and
+                                              x:Arguments, x:FactoryMethod, Source as property element, extra key, processing instruction, CDATA,
+                                              {x:Null}, text outside Color, named color); tinted light taskbar #D1E2ED; one red for the error
+                                              state with the dot free in a gap of the ring (pixels of the gap); redraw after a change of the
+                                              taskbar theme (Update-TrayTaskbarTheme); ConvertTo-SelfXTaskbarTheme
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Windows.Forms
@@ -70,6 +75,7 @@ try {
     Assert-True ((Get-SelfXFileClass 'Branding/SelfX_Styles.xaml') -eq 'Config') 'A file of the same name below Branding is configuration, never loaded as styles'
 
     # Negative cases: every broken file is not usable, gives a warning and throws nothing.
+    $mutexName = 'SelfX.Test.Styles.' + [guid]::NewGuid().ToString('N')
     $good = $stylesText
     $cases = [ordered]@{
         'missing file'      = $null
@@ -85,6 +91,19 @@ try {
         'wrong type'        = $good.Replace('<Color x:Key="Accent.Blue.Area">#2F5DA8</Color>', '<SolidColorBrush x:Key="Accent.Blue.Area" Color="#2F5DA8"/>')
         'too large'         = $good.Replace('</ResourceDictionary>', ('<!--' + ('x' * 70000) + '--></ResourceDictionary>'))
         'invalid XAML'      = $good.Replace('</ResourceDictionary>', '')
+        # Ways around a check on the raw text (review S1): the positive list on the structure refuses them.
+        'CLR namespace in single quotes with a character reference and x:Arguments' = $good.Replace('xmlns:x=', "xmlns:t='clr&#45;namespace:System.Threading;assembly=System.Threading' xmlns:x=").Replace('</ResourceDictionary>', "<t:Mutex x:Key=`"M`"><x:Arguments><x:Boolean>false</x:Boolean><x:String>$mutexName</x:String></x:Arguments></t:Mutex></ResourceDictionary>")
+        'prefix with a digit and x:FactoryMethod' = $good.Replace('xmlns:x=', 'xmlns:s1="clr&#45;namespace:System;assembly=System.Runtime" xmlns:x=').Replace('</ResourceDictionary>', '<s1:Version x:Key="V" x:FactoryMethod="s1:Version.Parse"><x:Arguments><x:String>9.8.7.6</x:String></x:Arguments></s1:Version></ResourceDictionary>')
+        'Source as property element' = $good.Replace('</ResourceDictionary>', '<ResourceDictionary.MergedDictionaries><ResourceDictionary><ResourceDictionary.Source>C:\nothing\x.xaml</ResourceDictionary.Source></ResourceDictionary></ResourceDictionary.MergedDictionaries></ResourceDictionary>')
+        'extra key'         = $good.Replace('</ResourceDictionary>', '<Button x:Key="Extra"/></ResourceDictionary>')
+        'extra color key'   = $good.Replace('</ResourceDictionary>', '<Color x:Key="Extra">#112233</Color></ResourceDictionary>')
+        'processing instruction' = $good.Replace('</ResourceDictionary>', '<?selfx data?></ResourceDictionary>')
+        'CDATA'             = $good.Replace('<Color x:Key="Accent.Pink.Area">#D6336C</Color>', '<Color x:Key="Accent.Pink.Area"><![CDATA[#D6336C]]></Color>')
+        'markup extension {x:Null}' = $good.Replace('<Pen x:Key="Pattern.RingPen" Thickness="3.5"/>', '<Pen x:Key="Pattern.RingPen" Thickness="3.5" Brush="{x:Null}"/>')
+        'markup extension in an allowed attribute' = $good.Replace('<Pen x:Key="Pattern.RingPen" Thickness="3.5"/>', '<Pen x:Key="Pattern.RingPen" Thickness="{x:Static SystemParameters.BorderWidth}"/>')
+        'text outside Color' = $good.Replace('<Pen x:Key="Pattern.RingPen" Thickness="3.5"/>', '<Pen x:Key="Pattern.RingPen" Thickness="3.5">text</Pen>')
+        'named color'       = $good.Replace('<Color x:Key="Accent.Pink.Area">#D6336C</Color>', '<Color x:Key="Accent.Pink.Area">Red</Color>')
+        'attribute of another namespace' = $good.Replace('<Pen x:Key="Pattern.RingPen" Thickness="3.5"/>', '<Pen x:Key="Pattern.RingPen" Thickness="3.5" x:Name="P"/>')
     }
     foreach ($name in $cases.Keys) {
         $file = Join-Path $temp "case-$($name -replace '\W', '_').xaml"
@@ -92,7 +111,12 @@ try {
         $result = $null; $threw = $false
         try { $result = Import-SelfXStyleResources -Path $file } catch { $threw = $true }
         Assert-True (-not $threw -and $null -eq $result -and $Script:SelfXStylesWarning -match 'not usable') "Shared file with $name`: not usable, a warning, no exception"
+        if ($name -match '^(CLR namespace|prefix with a digit|Source as property|extra key)') { Assert-True ($Script:SelfXStylesWarning -match 'is not allowed|namespace other than WPF|keys instead') "Shared file with $name`: refused by the positive list before the XAML parser" }
     }
+    $mutexExists = $false
+    try { $probe = [System.Threading.Mutex]::OpenExisting($mutexName); $probe.Dispose(); $mutexExists = $true } catch { $mutexExists = $false }
+    Assert-True (-not $mutexExists) 'Refused shared file: the object of the CLR namespace (named mutex) was never created'
+    Assert-True ($Script:SelfXStylesWarning -notmatch 'Mutex|9\.8\.7\.6|clr') 'Warnings name no content of the file'
     $file = Join-Path $temp 'case-utf8.xaml'
     [IO.File]::WriteAllBytes($file, [byte[]](0x3C, 0xC3, 0x28, 0x3E))
     Assert-True ($null -eq (Import-SelfXStyleResources -Path $file)) 'Shared file with invalid UTF-8: not usable'
@@ -158,11 +182,15 @@ try {
     $expectedKey = @{ 'Pink.Light' = '#D6336C'; 'Pink.Dark' = '#F06C9B'; 'Blue.Light' = '#2F5DA8'; 'Blue.Dark' = '#8AB4F8' }
     $expectedRing = @{
         'OK.Light' = '#107C10'; 'OK.Dark' = '#6CCB5F'; 'Warning.Light' = '#9D5D00'; 'Warning.Dark' = '#FCD34D'
-        'Error.Light' = '#C42B1C'; 'Error.Dark' = '#FF99A4'; 'Unknown.Light' = '#6B6B6B'; 'Unknown.Dark' = '#A6A6A6'
+        'Error.Light' = '#E5383B'; 'Error.Dark' = '#E5383B'; 'Unknown.Light' = '#6B6B6B'; 'Unknown.Dark' = '#A6A6A6'
     }
     $expectedShape = @{ OK = 'Closed'; Warning = 'OpenTop'; Error = 'Dot'; Unknown = 'Dashed'; None = 'None' }
-    # Colors of the taskbar of Windows 11 (with and without Mica) that the wrench and the ring must stand out from.
-    $taskbars = @{ Light = @('#EEEEEE', '#F3F3F3', '#F9F9F9'); Dark = @('#1C1C1C', '#202020', '#2C2C2C') }
+    # Colors of the taskbar of Windows 11 that the wrench and the ring must stand out from (3:1): without transparency, the overflow
+    # window, and a light taskbar tinted by the wallpaper with transparency on (#D1E2ED, measured on the development PC, build 26300).
+    # Limits for 3:1 as the gray level of the background (computed): light taskbar - Pink from #D1, Blue from #B1, the error red from #DA,
+    # the other rings from #C2 to #C4; dark taskbar - Pink up to #4B, Blue up to #5F, the error red up to #32, the other rings from #56
+    # upwards. A darker wallpaper under a light taskbar or a lighter one under a dark taskbar can go below that: device test.
+    $taskbars = @{ Light = @('#EEEEEE', '#F3F3F3', '#F9F9F9', '#D1E2ED'); Dark = @('#1C1C1C', '#202020', '#2C2C2C') }
     $shapesPerAccent = @{}
     foreach ($accent in 'Pink', 'Blue') {
         foreach ($taskbar in 'Light', 'Dark') {
@@ -190,6 +218,7 @@ try {
         $rings = @('OK', 'Warning', 'Error', 'Unknown' | ForEach-Object { Format-TestColor (Get-SelfXTrayIconSpec -State $_ -Taskbar $taskbar).Ring })
         Assert-True (@($rings | Select-Object -Unique).Count -eq 4) "$taskbar taskbar: four different ring colors"
     }
+    Assert-True ((Format-TestColor (Get-SelfXTrayIconSpec -State Error -Taskbar Light).Ring) -eq (Format-TestColor (Get-SelfXTrayIconSpec -State Error -Taskbar Dark).Ring)) 'Error state: one red on both taskbars'
 
     # Drawn icon: size and the ring shape at the expected pixels (box of 32 units, drawn at 32 pixels: one unit is one pixel).
     foreach ($accent in 'Pink', 'Blue') {
@@ -208,10 +237,20 @@ try {
                     Assert-True (Test-SamePixel $bitmap.GetPixel(16, 16) $key) "$label`: wrench in the middle"
                     $ringHex = $(if ($spec.Ring) { Format-TestColor $spec.Ring } else { '' })
                     $top = $bitmap.GetPixel(16, 2); $bottom = $bitmap.GetPixel(16, 29); $right = $bitmap.GetPixel(29, 16); $dot = $bitmap.GetPixel(21, 24)
+                    # On the ring line at 12 and 78 degrees (clockwise from the right): inside the gap of the error state.
+                    $gap12 = $bitmap.GetPixel(29, 18); $gap78 = $bitmap.GetPixel(18, 29)
                     switch ($spec.Shape) {
-                        'Closed'  { Assert-True ((Test-SamePixel $top $ringHex) -and (Test-SamePixel $bottom $ringHex) -and $dot.A -eq 0) "$label`: ring closed, no dot" }
+                        'Closed'  {
+                            Assert-True ((Test-SamePixel $top $ringHex) -and (Test-SamePixel $bottom $ringHex) -and $dot.A -eq 0) "$label`: ring closed, no dot"
+                            Assert-True ((Test-SamePixel $gap12 $ringHex) -and (Test-SamePixel $gap78 $ringHex)) "$label`: closed ring without a gap"
+                        }
                         'OpenTop' { Assert-True ($top.A -eq 0 -and (Test-SamePixel $bottom $ringHex) -and (Test-SamePixel $right $ringHex) -and $dot.A -eq 0) "$label`: ring open at the top" }
-                        'Dot'     { Assert-True ((Test-SamePixel $top $ringHex) -and (Test-SamePixel $bottom $ringHex) -and (Test-SamePixel $dot $ringHex)) "$label`: ring closed with a dot" }
+                        'Dot'     {
+                            Assert-True ((Test-SamePixel $top $ringHex) -and (Test-SamePixel $bitmap.GetPixel(2, 16) $ringHex) -and (Test-SamePixel $dot $ringHex)) "$label`: ring and dot in the ring color"
+                            Assert-True ($gap12.A -eq 0 -and $gap78.A -eq 0) "$label`: gap between the ends of the ring and the dot on both sides (12 and 78 degrees)"
+                            $small = New-SelfXTrayIconImage -Spec $spec -Size 16
+                            try { Assert-True ($small.GetPixel(14, 9).A -lt 64 -and $small.GetPixel(9, 14).A -lt 64) "$label`: gap visible at 16 pixels" } finally { $small.Dispose() }
+                        }
                         'Dashed'  { Assert-True ($top.A -eq 0 -and $bottom.A -eq 0 -and (Test-SamePixel $right $ringHex) -and $dot.A -eq 0) "$label`: ring dashed" }
                         'None'    { Assert-True ($top.A -eq 0 -and $bottom.A -eq 0 -and $right.A -eq 0 -and $bitmap.GetPixel(1, 16).A -eq 0) "$label`: no ring" }
                     }
@@ -276,6 +315,37 @@ try {
         Assert-True ($icon -is [System.Drawing.Icon] -and $Global:Tray_State -eq $state) "Status icon $state is drawn and remembered for a redraw"
     }
     Assert-True ($script:logLines.Count -eq 0) 'Status icon: no warning while the shared file is usable'
+
+    # Theme of the taskbar: the value of SystemUsesLightTheme (H3) and the redraw after a change (H1), also without the device status.
+    foreach ($case in @(0, 'Dark'), @(1, 'Light'), @($null, 'Light'), @('0', 'Light'), @([long]0, 'Light'), @([byte[]](0), 'Light'), @(2, 'Light')) {
+        Assert-True ((ConvertTo-SelfXTaskbarTheme $case[0]) -eq $case[1]) "Taskbar value '$($case[0])' ($(if ($null -eq $case[0]) { 'missing' } else { $case[0].GetType().Name })) is $($case[1])"
+    }
+    $node = $trayAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Update-TrayTaskbarTheme' }, $true)
+    Assert-True ($null -ne $node) 'SelfX_Tray.ps1 has Update-TrayTaskbarTheme'
+    . ([scriptblock]::Create($node.Extent.Text))
+    $Global:Tray = New-Object PSObject -Property @{ Icon = $null }
+    $script:theme = 'Light'
+    function Get-SelfXTaskbarTheme { $script:theme }
+    $script:drawn = New-Object System.Collections.Generic.List[string]
+    function New-TrayIcon { param($State) $script:drawn.Add("$State|$script:theme"); $Global:Tray_State = $State; $Global:Tray_Taskbar = $script:theme; 'icon' }
+    foreach ($state in 'None', 'Error') {
+        $script:drawn.Clear()
+        [void](New-TrayIcon $state)
+        Update-TrayTaskbarTheme
+        Assert-True ($script:drawn.Count -eq 1) "Taskbar theme unchanged ($state): no redraw"
+        $script:theme = $(if ($script:theme -eq 'Light') { 'Dark' } else { 'Light' })
+        Update-TrayTaskbarTheme
+        Assert-True ($script:drawn.Count -eq 2 -and $script:drawn[1] -eq "$state|$script:theme" -and $Global:Tray.Icon -eq 'icon') "Taskbar theme changed ($state): drawn again in the remembered state"
+    }
+    $Global:Tray_State = ''
+    $script:drawn.Clear(); $script:theme = 'Dark'
+    Update-TrayTaskbarTheme
+    Assert-True ($script:drawn.Count -eq 0) 'Taskbar theme: nothing is drawn before the first icon'
+    Remove-Item Function:\New-TrayIcon, Function:\Get-SelfXTaskbarTheme
+    . (Join-Path $sources 'Branding.ps1')
+    $node = $trayAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'New-TrayIcon' }, $true)
+    . ([scriptblock]::Create($node.Extent.Text))
+    $Global:Tray_Draw_Warnings = New-Object System.Collections.Generic.HashSet[string]
     # Without the shared file: warning-free fallback to the former icon (no exception), also without a base icon.
     $Script:SelfXStylesFile = Join-Path $temp 'missing.xaml'
     Reset-TestStyles

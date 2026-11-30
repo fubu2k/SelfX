@@ -49,6 +49,9 @@
                                               order of the window accent Brand_Accent_Color, Tool_Color, accent (Get-SelfXWindowAccent); wrench and
                                               ring of the status icon after the accent, the state and the theme of the taskbar (Get-SelfXTrayIconSpec,
                                               New-SelfXTrayIconImage); $Script:SelfXAccentPalettes replaced by Get-SelfXAccentPalette
+    3.1.0    2026-11-30  fubu2k               Review: SelfX_Styles.xaml checked against a positive list on the structure (XmlReader) instead of a
+                                              block list on the text, exactly the expected keys, no merged dictionaries, messages without file
+                                              content; the error state draws Pattern.Ring.Dot (gap around the free dot); ConvertTo-SelfXTaskbarTheme
 #>
 
 # Named accent colors of the former MahApps themes (Tool_Color), so existing configurations keep their color.
@@ -103,10 +106,14 @@ $Script:SelfXStyleKeys = & {
 	$Keys = [ordered]@{}
 	foreach($Name in $Script:SelfXAccentNames) { foreach($Part in 'Area', 'Hover', 'Tray.LightTaskbar', 'Tray.DarkTaskbar') { $Keys["Accent.$Name.$Part"] = 'System.Windows.Media.Color' } }
 	foreach($State in 'OK', 'Warning', 'Error', 'Unknown') { foreach($Taskbar in 'LightTaskbar', 'DarkTaskbar') { $Keys["Status.$State.$Taskbar"] = 'System.Windows.Media.Color' } }
-	foreach($Key in 'Pattern.Wrench', 'Pattern.Ring.Closed', 'Pattern.Ring.OpenTop', 'Pattern.Ring.Dashed', 'Pattern.Dot') { $Keys[$Key] = 'System.Windows.Media.Geometry' }
+	foreach($Key in 'Pattern.Wrench', 'Pattern.Ring.Closed', 'Pattern.Ring.OpenTop', 'Pattern.Ring.Dashed', 'Pattern.Ring.Dot', 'Pattern.Dot') { $Keys[$Key] = 'System.Windows.Media.Geometry' }
 	$Keys['Pattern.RingPen'] = 'System.Windows.Media.Pen'
 	$Keys
 }
+# Positive list of SelfX_Styles.xaml: the only elements (WPF namespace) and attributes (no namespace, plus x:Key) the file may contain.
+$Script:SelfXStyleElements = @('ResourceDictionary', 'Color', 'CombinedGeometry', 'CombinedGeometry.Geometry1', 'CombinedGeometry.Geometry2',
+	'CombinedGeometry.Transform', 'RectangleGeometry', 'EllipseGeometry', 'PathGeometry', 'TransformGroup', 'RotateTransform', 'TranslateTransform', 'Pen')
+$Script:SelfXStyleAttributes = @('GeometryCombineMode', 'Rect', 'RadiusX', 'RadiusY', 'Center', 'Figures', 'Angle', 'X', 'Y', 'Thickness')
 # Result of the first load (the file is read once per process); Warning says why it is not usable.
 $Script:SelfXStyles = $null
 $Script:SelfXStylesLoaded = $False
@@ -229,32 +236,77 @@ Function Get-SelfXAccentColor
 }
 
 # Reads SelfX_Styles.xaml (colors and shapes of the accents and the status icon) and returns its resource dictionary, or $null with the
-# reason in $Script:SelfXStylesWarning. The file is read once and checked before the XAML parser sees it: at most 64 KB, no DTD, no code,
-# no data provider, no CLR namespace, no binding and no external source; the root must be a ResourceDictionary with every key of
-# $Script:SelfXStyleKeys in the expected type. Path is for the tests only; SelfX always uses the fixed file next to this script.
+# reason in $Script:SelfXStylesWarning. The file is read once (at most 64 KB, UTF-8) and checked against a positive list before the XAML
+# parser sees it: an XmlReader (DTD prohibited, no resolver) walks the whole text and allows only the elements of
+# $Script:SelfXStyleElements in the WPF namespace, the attributes of $Script:SelfXStyleAttributes without a namespace, x:Key, namespace
+# declarations of exactly the WPF and XAML addresses (checked on the value the reader resolved), no value that starts with "{", text only
+# as #RRGGBB inside Color, and no other node (processing instruction, CDATA, entity reference). Only then XamlReader.Load reads the same
+# text. After loading: root ResourceDictionary, no merged dictionaries, exactly the keys of $Script:SelfXStyleKeys, each in its type.
+# Messages name only an element, an attribute or a key, never the content of the file. Path is for the tests only; SelfX always uses the
+# fixed file next to this script.
 Function Import-SelfXStyleResources
 {
 	param([string]$Path = $Script:SelfXStylesFile)
 	$Script:SelfXStylesWarning = ''
+	$Wpf = 'http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+	$Xaml = 'http://schemas.microsoft.com/winfx/2006/xaml'
 	Try
 		{
 			If(-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'the file is missing' }
 			$Bytes = [IO.File]::ReadAllBytes($Path)
 			If($Bytes.Length -gt $Script:SelfXStylesMaxBytes) { throw "the file is larger than $($Script:SelfXStylesMaxBytes) bytes" }
-			$Text = (New-Object System.Text.UTF8Encoding($False, $True)).GetString($Bytes).TrimStart([char]0xFEFF)
-			# Only the namespaces of WPF and XAML; apart from them no address of any kind.
-			$NamespacePattern = 'xmlns(:[A-Za-z]+)?\s*=\s*"([^"]*)"'
-			foreach($Match in [regex]::Matches($Text, $NamespacePattern))
-				{
-					If($Match.Groups[2].Value -notin 'http://schemas.microsoft.com/winfx/2006/xaml/presentation', 'http://schemas.microsoft.com/winfx/2006/xaml') { throw 'the file uses a namespace other than WPF and XAML' }
-				}
-			If(([regex]::Replace($Text, $NamespacePattern, '')) -match '(?i)<!DOCTYPE|<!ENTITY|x:Code|ObjectDataProvider|XmlDataProvider|clr-namespace|x:Static|x:Type|\{Binding|StaticResource|DynamicResource|Source\s*=|pack:|file:|https?:') { throw 'the file contains a forbidden element' }
+			Try { $Text = (New-Object System.Text.UTF8Encoding($False, $True)).GetString($Bytes).TrimStart([char]0xFEFF) }
+			Catch { throw 'the file is not valid UTF-8' }
 			$Settings = New-Object System.Xml.XmlReaderSettings
 			$Settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
 			$Settings.XmlResolver = $null
+			# Positive list on the structure the XML reader sees (character references are already resolved there).
+			$Check = [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($Text)), $Settings)
+			$Open = New-Object System.Collections.Generic.List[string]
+			Try
+				{
+					while($Check.Read())
+						{
+							$Type = "$($Check.NodeType)"
+							If($Type -in 'Whitespace', 'SignificantWhitespace', 'Comment', 'XmlDeclaration') { continue }
+							If($Type -eq 'EndElement') { If($Open.Count) { $Open.RemoveAt($Open.Count - 1) }; continue }
+							If($Type -eq 'Text')
+								{
+									$Parent = $(If($Open.Count) { $Open[$Open.Count - 1] } Else { '' })
+									If(($Parent -cne 'Color') -or ($Check.Value.Trim() -cnotmatch '^#[0-9A-Fa-f]{6}$')) { throw 'the file contains text that is not a color' }
+									continue
+								}
+							If($Type -ne 'Element') { throw "the file contains a node of the type $Type" }
+							If(($Check.NamespaceURI -cne $Wpf) -or ($Check.LocalName -cnotin $Script:SelfXStyleElements)) { throw "the element $($Check.LocalName) is not allowed" }
+							$Name = $Check.LocalName
+							$Empty = $Check.IsEmptyElement
+							while($Check.MoveToNextAttribute())
+								{
+									If($Check.NamespaceURI -ceq 'http://www.w3.org/2000/xmlns/')
+										{
+											If($Check.Value -cnotin $Wpf, $Xaml) { throw 'the file uses a namespace other than WPF and XAML' }
+											continue
+										}
+									If($Check.NamespaceURI -ceq $Xaml)
+										{
+											If($Check.LocalName -cne 'Key') { throw "the attribute x:$($Check.LocalName) is not allowed" }
+											continue
+										}
+									If(($Check.NamespaceURI -cne '') -or ($Check.LocalName -cnotin $Script:SelfXStyleAttributes)) { throw "the attribute $($Check.LocalName) is not allowed" }
+									If($Check.Value.TrimStart().StartsWith('{')) { throw "the attribute $($Check.LocalName) contains a markup extension" }
+								}
+							If(-not $Empty) { $Open.Add($Name) }
+						}
+				}
+			Catch [System.Xml.XmlException] { throw 'the file is not well-formed XML or uses a DTD' }
+			Finally { $Check.Dispose() }
 			$Reader = [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($Text)), $Settings)
-			Try { $Dictionary = [System.Windows.Markup.XamlReader]::Load($Reader) } Finally { $Reader.Dispose() }
+			Try { $Dictionary = [System.Windows.Markup.XamlReader]::Load($Reader) }
+			Catch { throw 'the XAML parser refused the file' }
+			Finally { $Reader.Dispose() }
 			If($Dictionary -isnot [System.Windows.ResourceDictionary]) { throw 'the root is not a ResourceDictionary' }
+			If($Dictionary.MergedDictionaries.Count -ne 0) { throw 'the file merges other dictionaries' }
+			If($Dictionary.Count -ne $Script:SelfXStyleKeys.Count) { throw "the file has $($Dictionary.Count) keys instead of $($Script:SelfXStyleKeys.Count)" }
 			foreach($Key in $Script:SelfXStyleKeys.Keys)
 				{
 					If(-not $Dictionary.Contains($Key)) { throw "the key $Key is missing" }
@@ -269,7 +321,6 @@ Function Import-SelfXStyleResources
 			return $null
 		}
 }
-
 # The shared resources of SelfX_Styles.xaml, read once per process; $null when the file is missing or not usable (fail closed).
 Function Get-SelfXStyleResources
 {
@@ -337,6 +388,15 @@ Function Get-SelfXWindowAccent
 	return [pscustomobject]@{ Color = $Palette.Accent; DarkSurfaces = $Palette.DarkSurfaces; Source = 'Accent' }
 }
 
+# Theme of the taskbar for a value of SystemUsesLightTheme: the number 0 (DWORD) is Dark; 1, a missing value, the text '0' and any other
+# type are Light.
+Function ConvertTo-SelfXTaskbarTheme
+{
+	param([object]$Value)
+	If(($Value -is [int]) -and ($Value -eq 0)) { return 'Dark' }
+	return 'Light'
+}
+
 # Theme of the taskbar (Settings > Personalization > Colors, "Windows mode"): SystemUsesLightTheme = 0 is Dark, everything else Light
 # (also a missing or unreadable value). Only read, never written. The status icon follows the taskbar, not the app mode.
 Function Get-SelfXTaskbarTheme
@@ -346,9 +406,7 @@ Function Get-SelfXTaskbarTheme
 		{
 			$Key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', $False)
 			If($null -eq $Key) { return 'Light' }
-			$Value = $Key.GetValue('SystemUsesLightTheme', $null)
-			If(($Value -is [int]) -and ($Value -eq 0)) { return 'Dark' }
-			return 'Light'
+			return (ConvertTo-SelfXTaskbarTheme $Key.GetValue('SystemUsesLightTheme', $null))
 		}
 	Catch { return 'Light' }
 	Finally { If($Key) { $Key.Dispose() } }
@@ -406,7 +464,8 @@ Function New-SelfXTrayIconImage
 					$Pen = $Styles['Pattern.RingPen'].CloneCurrentValue()
 					$Pen.Brush = $RingBrush
 					$Pen.Freeze()
-					$RingKey = $(If($Spec.Shape -eq 'Dot') { 'Pattern.Ring.Closed' } Else { "Pattern.Ring.$($Spec.Shape)" })
+					# Error: the ring leaves a gap around the dot, so the dot stands free (Pattern.Ring.Dot).
+					$RingKey = "Pattern.Ring.$($Spec.Shape)"
 					$Context.DrawGeometry($null, $Pen, $Styles[$RingKey])
 					If($Spec.Shape -eq 'Dot') { $Context.DrawGeometry($RingBrush, $null, $Styles['Pattern.Dot']) }
 				}

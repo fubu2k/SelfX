@@ -6,8 +6,9 @@
     Started at sign-in for every user (HKLM Run entry "SelfXTray", created by Install.ps1 when Show_Tray_Icon
     is True in Tool_Config.xml). The icon shows the device status of the background checks of the local SelfX
     service: a wrench in the accent Pink or Blue (choice of the user in SelfX > Settings, else Ui_Accent of Tool_Config.xml) with a
-    ring of the state, different in color and in shape: closed (OK), open at the top (to do soon), with a dot (error), dashed (not
-    available yet). The tone of the wrench follows the theme of the taskbar. Company colors and Brand_Icon never change the icon: its
+    ring of the state, different in color and in shape: closed (OK), open at the top (to do soon), with a dot that stands free in a gap
+    of the ring (error), dashed (not available yet). The tone of the wrench follows the theme of the taskbar (checked every 10 seconds).
+    Company colors and Brand_Icon never change the icon: its
     shapes and colors come only from SelfX_Styles.xaml (code). A terminal server without the device status shows the wrench without a
     ring. The tooltip names the state and the number of problems.
     When a check changes to Error (for example "Disk capacity" when the disk is almost full), a Windows
@@ -52,6 +53,9 @@
                                               the wrench after the theme of the taskbar; no ring without the device status; tooltip for "to do
                                               soon"; a change of the accent in SelfX is shown at once. Without SelfX_Styles.xaml: the former icon
                                               with a dot and a warning in the log
+    3.1.0    2026-11-30  fubu2k               Review: the error state draws the dot free in a gap of the ring; a change of the theme of the taskbar
+                                              draws the icon again within 10 seconds (Update-TrayTaskbarTheme, also without the device status); a
+                                              failed drawing is logged once per message
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -219,6 +223,9 @@ foreach($Candidate in @('icon_systray.ico', 'Repair.ico'))
 $Global:Tray_Base_Cache = @{}
 $Global:Tray_Icon_Handle = [IntPtr]::Zero
 $Global:Tray_State = ''
+# Theme of the taskbar of the last drawing, and the drawing errors already logged (each message once).
+$Global:Tray_Taskbar = ''
+$Global:Tray_Draw_Warnings = New-Object System.Collections.Generic.HashSet[string]
 
 Function New-TrayIcon
 	{
@@ -228,10 +235,18 @@ Function New-TrayIcon
 		$Size = 32
 		Try { $Size = [Math]::Min(64, [Math]::Max(16, [int][System.Windows.Forms.SystemInformation]::SmallIconSize.Width)) } Catch {}
 		$Bitmap = $null
-		$Spec = Get-SelfXTrayIconSpec -AccentName (Get-TrayAccentName) -State $State -Taskbar (Get-SelfXTaskbarTheme)
+		$Global:Tray_Taskbar = Get-SelfXTaskbarTheme
+		$Spec = Get-SelfXTrayIconSpec -AccentName (Get-TrayAccentName) -State $State -Taskbar $Global:Tray_Taskbar
 		If($Spec)
 			{
-				Try { $Bitmap = New-SelfXTrayIconImage -Spec $Spec -Size $Size } Catch { Write-SelfXLog "Status icon not drawn from SelfX_Styles.xaml: $($_.Exception.Message)" Warning; $Bitmap = $null }
+				Try { $Bitmap = New-SelfXTrayIconImage -Spec $Spec -Size $Size }
+				Catch
+					{
+						$Message = "Status icon not drawn from SelfX_Styles.xaml: $($_.Exception.Message)"
+						# Logged once per message: the icon is drawn again at every status request.
+						If($Global:Tray_Draw_Warnings.Add($Message)) { Write-SelfXLog $Message Warning }
+						$Bitmap = $null
+					}
 			}
 		If(-not $Bitmap)
 			{
@@ -266,6 +281,17 @@ Function New-TrayIcon
 		If(($Global:Tray_Icon_Handle -ne [IntPtr]::Zero) -and $Global:Tray_Native) { [void][SelfX.SelfXNative]::DestroyIcon($Global:Tray_Icon_Handle) }
 		$Global:Tray_Icon_Handle = $Handle
 		return $Icon
+	}
+
+# The theme of the taskbar changed since the last drawing (Settings > Personalization > Colors): draw the icon again in the same state,
+# also without the device status (state None), where no status request would draw it.
+Function Update-TrayTaskbarTheme
+	{
+		If(-not $Global:Tray_State) { return }
+		$Theme = Get-SelfXTaskbarTheme
+		If($Theme -eq $Global:Tray_Taskbar) { return }
+		Write-SelfXLog "Theme of the taskbar changed to $($Theme): status icon drawn again."
+		$Global:Tray.Icon = New-TrayIcon $Global:Tray_State
 	}
 
 # Tooltip text of a NotifyIcon is limited to 63 characters.
@@ -477,6 +503,7 @@ $Global:Tray_Timer.Add_Tick({
 			If($Global:Tray_State) { $Global:Tray.Icon = New-TrayIcon $Global:Tray_State }
 		}
 
+	If(($Global:Tray_Ticks % 10) -eq 0) { Update-TrayTaskbarTheme }
 	If(($Global:Tray_Ticks % 10) -eq 0)
 		{
 			$Config_File = $Global:Tray_Config_File

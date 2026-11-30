@@ -262,6 +262,8 @@ Klicke in SelfX unten in der Navigation auf **Einstellungen** (dort findest du a
   verfügbar, zeigt SelfX Deutsch. Texte, die es in deiner Sprache nicht gibt, erscheinen auf Englisch.
   Manche Unternehmen legen die Sprache fest. Dann fehlt diese Auswahl.
 - **Design:** *Automatisch* folgt Windows, *Dunkel* und *Hell* stellst du fest ein.
+- **Farbe:** *Pink* oder *Blau*. Die Farbe gilt für das Fenster und für das Symbol neben der Uhr. Legt deine
+  Firma eigene Farben fest, behält das Fenster sie und deine Wahl gilt nur für das Symbol.
 - **Symbol neben der Uhr** anzeigen oder verbergen.
 - **Benachrichtigungen über Probleme** ein- oder ausschalten.
 

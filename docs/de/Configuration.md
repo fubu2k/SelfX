@@ -72,7 +72,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `TerminalServer_Health` | `Off` | Nur auf Windows Server (Modus `TerminalServer`, siehe [Terminalserver](#terminalserver-windows-server)): wer den Gerätestatus bekommt. `Off`: niemand. `AdminOnly`: nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben. Jeder andere Wert gilt als `Off`. |
 | `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. |
 | `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Siehe [Branding](#branding). |
-| `Show_Theme_Button` | `True` | Nutzer können das Design selbst wählen. |
+| `Show_Theme_Button` | `True` | Nutzer können das Design und die Farbe (*Pink* oder *Blau*) selbst wählen. `False` blendet beide Auswahlen aus; eine vorher gespeicherte Wahl gilt weiter. |
 | `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Sie sind anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
 | `Greeting_Name` | – | Wirkt nicht mehr: Das Fenster grüßt immer mit dem neutralen Text *Willkommen.* (`Greeting_Neutral` in den Sprachdateien, in `Config\Texts` änderbar) und liest keinen Namen des Nutzers. Ein alter Wert in einer Firmendatei gilt als `Off` und schreibt eine Warnung ins Protokoll (ohne den Wert); entferne ihn. |
 | `Default_Solution_Mode` | `Simplified` | Startansicht der Fehlerbehebung: `Simplified` (einfach) oder `Detailed` (ausführlich). |
@@ -239,6 +239,10 @@ Server, nicht den Arbeitsplatz des Nutzers. `TerminalServer_Health` legt fest, w
 - `Off` (Standard): keine Hintergrundprüfungen, keine Seite *Gerätestatus* und kein Status im
   Statussymbol. Der Dienst beantwortet `HEALTH` und `STATUS` für jeden Aufrufer mit
   `UNAVAILABLE TerminalServer`.
+
+Speicher: Das Statussymbol läuft in jeder Nutzersitzung. Es lädt WPF zum Zeichnen; gemessen auf dem
+Entwicklungs-PC braucht es rund 45 MB mehr privaten Speicher je angemeldetem Nutzer (37 MB nur mit WinForms,
+82 MB mit WPF und gezeichnetem Symbol). Mit `Show_Tray_Icon` = `False` startet kein Statussymbol.
 - `AdminOnly`: Die Prüfungen laufen wie auf einem PC, den Status bekommen aber nur Administratoren, die
   SelfX mit erhöhten Rechten gestartet haben. Der Dienst prüft das selbst.
 
@@ -396,7 +400,7 @@ Das SelfX-Symbol im Infobereich ist ein Schraubenschlüssel im Akzent (*Pink* od
 |---|---|
 | In Ordnung | grün, geschlossen |
 | Bald erledigen (nur Warnungen) | gelb, oben offen |
-| Problem | rot, mit Punkt |
+| Problem | rot, mit Punkt, der frei im Ring steht |
 | Noch kein Ergebnis | grau, gestrichelt |
 | Terminalserver ohne Gerätestatus | kein Ring, nur der Schlüssel |
 
@@ -1036,7 +1040,8 @@ nutzt SelfX nur die Farben von Windows und keine Firmenfarbe.
 **Akzent des Fensters, in dieser Reihenfolge:** `Brand_Accent_Color` (gültiges `#RRGGBB`), sonst `Tool_Color` (benannte Farbe; ein
 unbekannter Name bleibt beim bisherigen Cyan), sonst der Akzent *Pink* oder *Blau*: die Wahl des Nutzers (`HKCU\Software\SelfX`,
 Wert `Accent`; nur `Pink` oder `Blue`, alles andere gilt als nicht gesetzt), sonst `Ui_Accent`, sonst *Pink*. Das Statussymbol
-nutzt nur den Akzent, nie eine Firmenfarbe.
+nutzt nur den Akzent, nie eine Firmenfarbe. Hinweis: `Tool_Color` kennt eigene benannte Farben, die ebenfalls `Pink` und `Blue`
+heißen; das sind andere Farbtöne und nicht die Akzente von `Ui_Accent`. Ein gesetztes `Tool_Color` gewinnt immer gegen `Ui_Accent`.
 
 ## Sprachen
 

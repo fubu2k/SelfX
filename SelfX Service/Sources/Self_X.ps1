@@ -127,6 +127,7 @@
                                               Pink or Blue, anything else counts as not set), else Ui_Accent of Tool_Config.xml, else Pink (log
                                               line for a missing or invalid Ui_Accent); Blue brings the night blue dark surfaces; switch Color in
                                               the settings, effective at once in the window, the status icon draws itself again
+    3.1.0    2026-11-30  fubu2k               Review: a log line when the status icon does not run while the accent changes (no silent catch)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1279,7 +1280,8 @@ Function Set-SelfXUserAccent
 		Update-SelfXWindowAccent
 		Set-SelfXTheme $Global:SelfX_ThemeChoice
 		Write-SelfXLog "Accent of the user: $Name."
-		Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() } Catch {}
+		Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() }
+		Catch { Write-SelfXLog 'Status icon not running: it uses the new accent at its next start.' }
 	}
 
 # App mode of Windows (Settings > Personalization > Colors). Without the value Windows uses light.

@@ -24,6 +24,7 @@
 	  3.1.0    2026-11-30  fubu2k               UI keys Search_Hint_Shortcut (placeholder of the search with Ctrl+F) and Search_Clear_Name
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Settings_Tray_Hint without color names (the icon shows the state also by its shape)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -206,7 +207,7 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Settings_Accent_Hint>Ich nutze diese Farbe im Fenster und für mein Symbol neben der Uhr.</Settings_Accent_Hint>
 		<Settings_Accent_Hint_Brand>Die Farben des Fensters legt deine Firma fest. Deine Wahl gilt für mein Symbol neben der Uhr.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>SelfX-Symbol neben der Uhr anzeigen</Settings_Tray_Text>
-		<Settings_Tray_Hint>Das Symbol zeigt den Zustand deines Geräts: grün, gelb oder rot. Es meldet sich, wenn SelfX ein Problem findet.</Settings_Tray_Hint>
+		<Settings_Tray_Hint>Das Symbol neben der Uhr zeigt den Zustand deines Geräts und meldet sich, wenn SelfX ein Problem findet.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Bei Problemen benachrichtigen</Settings_Notify_Text>
 		<Settings_Notify_Hint>Windows zeigt zusätzlich eine Meldung, wenn SelfX ein neues Problem findet, zum Beispiel zu wenig Speicherplatz.</Settings_Notify_Hint>
 		<Support_Intro_Text>Wir helfen dir gern. So erreichst du uns:</Support_Intro_Text>

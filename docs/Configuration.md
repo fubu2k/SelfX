@@ -71,7 +71,7 @@ and changing the settings does not change the version.
 | `TerminalServer_Health` | `Off` | Only on Windows Server (mode `TerminalServer`, see [Terminal server](#terminal-server-windows-server)): who gets the device status. `Off`: nobody. `AdminOnly`: only administrators who started SelfX with elevated rights. Any other value counts as `Off`. |
 | `Tool_Theme` | `Auto` | Default color scheme: `Auto` (follows Windows), `Dark` or `Light`. |
 | `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). See [Branding](#branding). |
-| `Show_Theme_Button` | `True` | Users can choose the design themselves. |
+| `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; a choice saved before stays in effect. |
 | `Disturb_Warning` | `True` | Before an action that closes Teams or Office programs, restarts the network adapters or restarts the device, SelfX adds the hint *You appear to be in a meeting or presentation* to the confirmation when Windows reports presentation settings, a full-screen program or quiet time for the own session of the user. See [Hint before disruptive actions](#hint-before-disruptive-actions). `False`: no hint. |
 | `Greeting_Name` | – | No effect any more: the window always greets with the neutral text *Welcome.* (`Greeting_Neutral` in the language files, can be changed in `Config\Texts`) and reads no name of the user. An old value in a company file acts as `Off` and writes one warning in the log (without the value); remove it. |
 | `Default_Solution_Mode` | `Simplified` | Start view of troubleshooting: `Simplified` (easy) or `Detailed`. |
@@ -232,6 +232,10 @@ not the place of work of the user. `TerminalServer_Health` decides who gets it:
 
 - `Off` (default): no background checks, no page *Device status* and no status in the tray icon. The
   service answers `HEALTH` and `STATUS` with `UNAVAILABLE TerminalServer` for every caller.
+
+Memory: the status icon runs in every user session. It loads WPF to draw the icon; measured on the development PC
+it needs about 45 MB more private memory per signed-in user (37 MB with WinForms only, 82 MB with WPF and a drawn
+icon). With `Show_Tray_Icon` = `False` no status icon starts.
 - `AdminOnly`: the checks run as on a PC, but only administrators who started SelfX with elevated rights
   get the status. The service checks this itself.
 
@@ -385,7 +389,7 @@ with a ring that shows the state in color **and** shape:
 |---|---|
 | OK | green, closed |
 | To do soon (warnings only) | yellow, open at the top |
-| Problem | red, with a dot |
+| Problem | red, with a dot that stands free in the ring |
 | No result yet | grey, dashed |
 | Terminal server without the device status | no ring, only the wrench |
 
@@ -993,7 +997,8 @@ colors of Windows and no company color.
 **Accent of the window, in this order:** `Brand_Accent_Color` (a valid `#RRGGBB`), else `Tool_Color` (a named color; an unknown
 name keeps the former Cyan), else the accent *Pink* or *Blue*: the choice of the user (`HKCU\Software\SelfX`, value `Accent`; only
 `Pink` or `Blue`, anything else counts as not set), else `Ui_Accent`, else *Pink*. The status icon uses only the accent, never a
-company color.
+company color. Note: `Tool_Color` has named colors of its own, also called `Pink` and `Blue`; they are other shades and not the
+accents of `Ui_Accent`. A set `Tool_Color` always wins over `Ui_Accent`.
 
 ## Languages
 
