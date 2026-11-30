@@ -26,6 +26,8 @@
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -73,7 +75,7 @@
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>エラー</Health_Error_Button>
 		<Health_Pending_Button>保留中</Health_Pending_Button>
-		<Health_Check_Tooltip>この状態を再確認</Health_Check_Tooltip>
+		<Health_Check_Tooltip>この項目だけをもう一度確認します。何も変更されません。</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>デバイスに問題がありますか?</Main_Title_Text>
 		<Subtitle_Text>以下の解決策の一覧から、問題を解決する方法が見つかるかもしれません</Subtitle_Text>
@@ -290,12 +292,12 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<!-- Guided start page -->
 		<Search_Label>何がうまくいきませんか？</Search_Label>
 		<Problem_Chips_Label>よくある問題:</Problem_Chips_Label>
-		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
-		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
-		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
-		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
-		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<Problem_Chip_Teams>Teamsが起動しない</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlookが固まる</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>ネットにつながらない</Problem_Chip_Internet>
+		<Problem_Chip_Printer>プリンターが見つからない</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PCが遅い</Problem_Chip_Slow>
+		<Problem_Chip_Storage>ディスクがいっぱい</Problem_Chip_Storage>
 		<StatusHead_OK>デバイスは問題ありません。</StatusHead_OK>
 		<StatusHead_Fix_One>私が直せるものを {0} 件見つけました。</StatusHead_Fix_One>
 		<StatusHead_Fix_Many>私が直せるものを {0} 件見つけました。</StatusHead_Fix_Many>
@@ -313,6 +315,13 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Solution_Info_Hide>説明を隠す</Solution_Info_Hide>
 		<Health_FixBlocked_Line>今は実行できません: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>設定を開きます</Health_Settings_Hint>
+		<StatusHead_Partial_One>デバイスは動いています。{0} 件は確認できませんでした。</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>デバイスは動いています。{0} 件は確認できませんでした。</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>選択済み</Problem_Chip_Selected>
+		<Search_NoResults_Text>該当する解決策が見つかりませんでした。別の言葉、たとえばプログラム名で試してください。それでも解決しない場合は「ヘルプとサポート」を開いてください。</Search_NoResults_Text>
+		<Search_Clear_Button>検索をクリア</Search_Clear_Button>
+		<Search_Status_Text>これは「デバイスの状態」ページで確認できます。</Search_Status_Text>
+		<Search_Status_Button>デバイスの状態を開く</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -952,5 +961,723 @@ SelfX がファイルを削除したり変更したりすることはありま�
 				<Yes>はい、Windows 検索を再構築</Yes>
 			</Group>
 		</Plain>
+		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teamsが起動しない</Keyword>
+				<Keyword>Teamsが動かない</Keyword>
+				<Keyword>Teamsが固まる</Keyword>
+				<Keyword>Teamsが遅い</Keyword>
+				<Keyword>Teamsにエラーが出る</Keyword>
+				<Keyword>Teamsが読み込めない</Keyword>
+				<Keyword>Teamsがよく止まる</Keyword>
+				<Keyword>Teamsを再起動</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Wordが固まる</Keyword>
+				<Keyword>Wordが応答しない</Keyword>
+				<Keyword>Wordが開かない</Keyword>
+				<Keyword>Wordが落ちる</Keyword>
+				<Keyword>Wordが動かない</Keyword>
+				<Keyword>Wordを再起動</Keyword>
+				<Keyword>Wordで入力できない</Keyword>
+				<Keyword>Wordが止まる</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excelが固まる</Keyword>
+				<Keyword>Excelが応答しない</Keyword>
+				<Keyword>Excelが開かない</Keyword>
+				<Keyword>Excelが落ちる</Keyword>
+				<Keyword>Excelが動かない</Keyword>
+				<Keyword>Excelを再起動</Keyword>
+				<Keyword>表を編集できない</Keyword>
+				<Keyword>Excelが止まる</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlookが固まる</Keyword>
+				<Keyword>Outlookが応答しない</Keyword>
+				<Keyword>Outlookが起動しない</Keyword>
+				<Keyword>Outlookが落ちる</Keyword>
+				<Keyword>メールが来ない</Keyword>
+				<Keyword>メールが届かない</Keyword>
+				<Keyword>Outlookを再起動</Keyword>
+				<Keyword>メールを送れない</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Storeが開かない</Keyword>
+				<Keyword>Storeが読み込めない</Keyword>
+				<Keyword>Microsoft Storeが動かない</Keyword>
+				<Keyword>アプリを入れられない</Keyword>
+				<Keyword>Storeにエラーが出る</Keyword>
+				<Keyword>Storeに何も表示されない</Keyword>
+				<Keyword>アプリがダウンロードできない</Keyword>
+				<Keyword>Storeが固まる</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDriveが同期しない</Keyword>
+				<Keyword>OneDriveが固まる</Keyword>
+				<Keyword>OneDriveが動いていない</Keyword>
+				<Keyword>ファイルが同期されない</Keyword>
+				<Keyword>OneDriveを再起動</Keyword>
+				<Keyword>OneDriveにエラーが出る</Keyword>
+				<Keyword>ファイルが表示されない</Keyword>
+				<Keyword>同期が止まった</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDriveがまだ動かない</Keyword>
+				<Keyword>OneDriveをリセット</Keyword>
+				<Keyword>OneDriveを修復</Keyword>
+				<Keyword>再起動しても直らない</Keyword>
+				<Keyword>OneDriveのエラーが消えない</Keyword>
+				<Keyword>OneDriveを最初から</Keyword>
+				<Keyword>同期が壊れている</Keyword>
+				<Keyword>OneDriveが壊れた</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>OutlookでTeamsボタンがない</Keyword>
+				<Keyword>Teamsボタンが消えた</Keyword>
+				<Keyword>Teams会議を予定に入れられない</Keyword>
+				<Keyword>Teamsのアドインがない</Keyword>
+				<Keyword>会議を作成できない</Keyword>
+				<Keyword>カレンダーにTeamsのアイコンがない</Keyword>
+				<Keyword>OutlookにTeamsの選択肢がない</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>Webサイトが開かない</Keyword>
+				<Keyword>ネットにつながらない</Keyword>
+				<Keyword>ページが表示されない</Keyword>
+				<Keyword>サイトにエラーが出る</Keyword>
+				<Keyword>ブラウザが読み込まない</Keyword>
+				<Keyword>ページを開けない</Keyword>
+				<Keyword>接続されているのにネットにつながらない</Keyword>
+				<Keyword>接続の問題</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>PCが遅い</Keyword>
+				<Keyword>パソコンが重い</Keyword>
+				<Keyword>ノートPCがもたつく</Keyword>
+				<Keyword>何をするにも時間がかかる</Keyword>
+				<Keyword>パソコンが固まる</Keyword>
+				<Keyword>ディスクがいっぱい</Keyword>
+				<Keyword>空き容量がない</Keyword>
+				<Keyword>PCを掃除する</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>時刻がずれている</Keyword>
+				<Keyword>時計が合っていない</Keyword>
+				<Keyword>日付が間違っている</Keyword>
+				<Keyword>時刻が正しくない</Keyword>
+				<Keyword>証明書のエラー</Keyword>
+				<Keyword>時刻のせいでサインインできない</Keyword>
+				<Keyword>時刻が違う</Keyword>
+				<Keyword>時刻を直したい</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intuneが固まる</Keyword>
+				<Keyword>新しいアプリが届かない</Keyword>
+				<Keyword>会社のアプリが見当たらない</Keyword>
+				<Keyword>設定が届かない</Keyword>
+				<Keyword>Intuneを再起動</Keyword>
+				<Keyword>端末が同期されない</Keyword>
+				<Keyword>Company Portalに何も出ない</Keyword>
+				<Keyword>アプリをインストールできない</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fiが動かない</Keyword>
+				<Keyword>Wi-Fiが固まる</Keyword>
+				<Keyword>ネットワークがない</Keyword>
+				<Keyword>LANが動かない</Keyword>
+				<Keyword>接続が切れる</Keyword>
+				<Keyword>ネットワークの問題</Keyword>
+				<Keyword>Wi-Fiを再起動</Keyword>
+				<Keyword>ネットワークアダプターを再起動</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>OneDriveのファイルがロックされている</Keyword>
+				<Keyword>ファイルを開けない</Keyword>
+				<Keyword>ファイルを削除できない</Keyword>
+				<Keyword>ファイルがロックされている</Keyword>
+				<Keyword>エラー 0x80071129</Keyword>
+				<Keyword>ファイルシステムを確認</Keyword>
+				<Keyword>OneDriveのファイルが壊れている</Keyword>
+				<Keyword>ファイルが読めない</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>サポートにログが必要</Keyword>
+				<Keyword>ログを送る</Keyword>
+				<Keyword>記録を送る</Keyword>
+				<Keyword>サポートがログを求めている</Keyword>
+				<Keyword>エラーレポートを送る</Keyword>
+				<Keyword>ITにレポートを送る</Keyword>
+				<Keyword>診断データを送る</Keyword>
+				<Keyword>ログファイルを送る</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chromeが古いページを表示する</Keyword>
+				<Keyword>Chromeがうまく読み込めない</Keyword>
+				<Keyword>Chromeのエラー</Keyword>
+				<Keyword>Chromeが遅い</Keyword>
+				<Keyword>Chromeのキャッシュを削除</Keyword>
+				<Keyword>ChromeのCookieを削除</Keyword>
+				<Keyword>Chromeを初期化</Keyword>
+				<Keyword>Chromeが固まる</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edgeが古いページを表示する</Keyword>
+				<Keyword>Edgeがうまく読み込めない</Keyword>
+				<Keyword>Edgeのエラー</Keyword>
+				<Keyword>Edgeが遅い</Keyword>
+				<Keyword>Edgeのキャッシュを削除</Keyword>
+				<Keyword>ページがEdgeで表示されない</Keyword>
+				<Keyword>サイトの表示がおかしい</Keyword>
+				<Keyword>Edgeが固まる</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefoxが古いページを表示する</Keyword>
+				<Keyword>Firefoxがうまく読み込めない</Keyword>
+				<Keyword>Firefoxのエラー</Keyword>
+				<Keyword>Firefoxが遅い</Keyword>
+				<Keyword>Firefoxのキャッシュを削除</Keyword>
+				<Keyword>FirefoxのCookieを削除</Keyword>
+				<Keyword>ページがFirefoxで表示されない</Keyword>
+				<Keyword>Firefoxを初期化</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>OutlookにTeams会議がない</Keyword>
+				<Keyword>Teamsボタンが見当たらない</Keyword>
+				<Keyword>Teams会議を予定に入れられない</Keyword>
+				<Keyword>アドインが無効</Keyword>
+				<Keyword>OutlookでTeamsのアイコンが消えた</Keyword>
+				<Keyword>Teamsで会議を作成</Keyword>
+				<Keyword>カレンダーにボタンがない</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlookが違うアドレスを候補に出す</Keyword>
+				<Keyword>間違ったメールアドレスが候補に出る</Keyword>
+				<Keyword>古いアドレスが候補に残る</Keyword>
+				<Keyword>候補リストを消したい</Keyword>
+				<Keyword>アドレスが消えない</Keyword>
+				<Keyword>宛先を間違えた</Keyword>
+				<Keyword>自動補完を削除</Keyword>
+				<Keyword>メールが別の人に届いた</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>Excelの画面が二つある</Keyword>
+				<Keyword>Excelのファイルを並べて表示</Keyword>
+				<Keyword>Excelがすべて同じ画面で開く</Keyword>
+				<Keyword>表を比較したい</Keyword>
+				<Keyword>Excelを二画面で使いたい</Keyword>
+				<Keyword>Excelの二つ目のウィンドウ</Keyword>
+				<Keyword>Excelを別のモニターに表示</Keyword>
+				<Keyword>ファイルを並べて開く</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>ウィンドウが消えた</Keyword>
+				<Keyword>ウィンドウが見えない</Keyword>
+				<Keyword>プログラムは動くのに画面がない</Keyword>
+				<Keyword>ウィンドウが画面の外</Keyword>
+				<Keyword>モニターを外したら消えた</Keyword>
+				<Keyword>ウィンドウがない</Keyword>
+				<Keyword>ウィンドウが画面の横にある</Keyword>
+				<Keyword>プログラムが見えない</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrixが固まる</Keyword>
+				<Keyword>Citrixが開かない</Keyword>
+				<Keyword>Citrixにアプリが表示されない</Keyword>
+				<Keyword>Citrixにサインインできない</Keyword>
+				<Keyword>Citrix Workspaceが応答しない</Keyword>
+				<Keyword>リモートアプリが見当たらない</Keyword>
+				<Keyword>Citrixを再起動</Keyword>
+				<Keyword>アプリが表示されない</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Officeのライセンスがない</Keyword>
+				<Keyword>ライセンスのない製品</Keyword>
+				<Keyword>Officeがライセンス認証を求める</Keyword>
+				<Keyword>Officeがサインインを求める</Keyword>
+				<Keyword>Officeのライセンスが見当たらない</Keyword>
+				<Keyword>Wordがライセンス認証を求める</Keyword>
+				<Keyword>Officeにライセンスがないと表示</Keyword>
+				<Keyword>Officeの認証</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDriveが動いていない</Keyword>
+				<Keyword>OneDriveを起動</Keyword>
+				<Keyword>OneDriveのアイコンがない</Keyword>
+				<Keyword>OneDriveが停止している</Keyword>
+				<Keyword>右下に雲のアイコンがない</Keyword>
+				<Keyword>OneDriveが自動で起動しない</Keyword>
+				<Keyword>ファイルがバックアップされない</Keyword>
+				<Keyword>OneDriveが有効でない</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>OneDriveを再起動</Keyword>
+				<Keyword>OneDriveが固まる</Keyword>
+				<Keyword>OneDriveが応答しない</Keyword>
+				<Keyword>OneDriveが同期しない</Keyword>
+				<Keyword>OneDriveが止まったまま</Keyword>
+				<Keyword>雲のアイコンがぐるぐる回る</Keyword>
+				<Keyword>OneDriveにエラーが出る</Keyword>
+				<Keyword>同期が止まる</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>ファイルが同期されない</Keyword>
+				<Keyword>フォルダーが同期されない</Keyword>
+				<Keyword>OneDriveの同期の問題</Keyword>
+				<Keyword>OneDriveでファイルが見当たらない</Keyword>
+				<Keyword>新しいファイルが表示されない</Keyword>
+				<Keyword>同期が止まっている</Keyword>
+				<Keyword>OneDriveにアップロードされない</Keyword>
+				<Keyword>OneDriveからダウンロードされない</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>OneDriveのエラー 0x8004def4</Keyword>
+				<Keyword>OneDriveが起動しない</Keyword>
+				<Keyword>OneDriveのサインインに失敗</Keyword>
+				<Keyword>OneDriveのエラーコード</Keyword>
+				<Keyword>OneDriveにサインインできない</Keyword>
+				<Keyword>OneDriveのサインインが止まる</Keyword>
+				<Keyword>OneDriveのパスワードエラー</Keyword>
+				<Keyword>OneDriveにログインできない</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDriveがメモリを大量に使う</Keyword>
+				<Keyword>OneDriveのせいでPCが遅い</Keyword>
+				<Keyword>OneDriveがメモリを食う</Keyword>
+				<Keyword>OneDriveのせいでファンがうるさい</Keyword>
+				<Keyword>OneDriveの負荷が高い</Keyword>
+				<Keyword>OneDriveのせいで動作が重い</Keyword>
+				<Keyword>OneDriveで高負荷</Keyword>
+				<Keyword>メモリがいっぱい</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>OneDriveに赤いバツ印</Keyword>
+				<Keyword>OneDriveの赤いアイコン</Keyword>
+				<Keyword>OneDriveのエラーアイコン</Keyword>
+				<Keyword>ファイルに赤いバツ印</Keyword>
+				<Keyword>バツ印の付いた雲のアイコン</Keyword>
+				<Keyword>同期に失敗した</Keyword>
+				<Keyword>OneDriveに赤い×</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDriveが勝手に閉じる</Keyword>
+				<Keyword>OneDriveが終了する</Keyword>
+				<Keyword>OneDriveが勝手に止まる</Keyword>
+				<Keyword>OneDriveが落ちる</Keyword>
+				<Keyword>OneDriveが消える</Keyword>
+				<Keyword>OneDriveのアイコンが消える</Keyword>
+				<Keyword>OneDriveが動き続けない</Keyword>
+				<Keyword>OneDriveがすぐ止まる</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>OneDriveに白いバツ印</Keyword>
+				<Keyword>ファイルに白いバツ印</Keyword>
+				<Keyword>白い丸に×印</Keyword>
+				<Keyword>OneDriveのアイコンが白い</Keyword>
+				<Keyword>ファイルが利用できない</Keyword>
+				<Keyword>白いXのファイル</Keyword>
+				<Keyword>ファイルが同期されていない</Keyword>
+				<Keyword>白いバツ印が消えない</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>パスワード変更後にOneDriveが動かない</Keyword>
+				<Keyword>パスワード変更後のOneDrive</Keyword>
+				<Keyword>OneDriveがサインインを求める</Keyword>
+				<Keyword>パスワードを変えたらOneDriveでサインイン</Keyword>
+				<Keyword>パスワード変更時のOneDriveエラー</Keyword>
+				<Keyword>OneDriveの新しいパスワード</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>OneDriveのファイルが開かない</Keyword>
+				<Keyword>OneDriveのファイルが開けない</Keyword>
+				<Keyword>ファイルが開かない</Keyword>
+				<Keyword>OneDriveのファイルがオンラインのみ</Keyword>
+				<Keyword>ファイルを開けない</Keyword>
+				<Keyword>OneDriveの文書が開かない</Keyword>
+				<Keyword>ファイルを開くときのエラー</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>Teamsのファイルが同期されない</Keyword>
+				<Keyword>OneDriveにTeamsのフォルダーがない</Keyword>
+				<Keyword>共有ファイルが見当たらない</Keyword>
+				<Keyword>Teamsのフォルダーが同期されない</Keyword>
+				<Keyword>エクスプローラーにTeamsのファイルがない</Keyword>
+				<Keyword>Teamsのファイルが端末にない</Keyword>
+				<Keyword>SharePointのフォルダーがない</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>OneDriveをリセット</Keyword>
+				<Keyword>OneDriveを修復</Keyword>
+				<Keyword>OneDriveを作り直す</Keyword>
+				<Keyword>OneDriveが壊れた</Keyword>
+				<Keyword>OneDriveが直らない</Keyword>
+				<Keyword>OneDriveを設定し直す</Keyword>
+				<Keyword>同期を作り直す</Keyword>
+				<Keyword>OneDriveを直せない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>Teamsの接続</Keyword>
+				<Keyword>Teamsに接続できない</Keyword>
+				<Keyword>Teamsがつながらない</Keyword>
+				<Keyword>Teamsがオフライン</Keyword>
+				<Keyword>Teamsのネットワークエラー</Keyword>
+				<Keyword>Teamsが接続の問題を表示</Keyword>
+				<Keyword>Teamsのサーバーに届かない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>Teamsのプロフィール写真</Keyword>
+				<Keyword>Teamsで写真が違う</Keyword>
+				<Keyword>プロフィール写真が消えた</Keyword>
+				<Keyword>Teamsに古い写真が出る</Keyword>
+				<Keyword>プロフィール写真が更新されない</Keyword>
+				<Keyword>Teamsで写真を変えたい</Keyword>
+				<Keyword>プロフィール写真が表示されない</Keyword>
+				<Keyword>Teamsのアバター</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>Teamsのフォルダーが同期されない</Keyword>
+				<Keyword>エクスプローラーにTeamsのファイルがない</Keyword>
+				<Keyword>OneDriveにTeamsのファイルがない</Keyword>
+				<Keyword>共有フォルダーが見当たらない</Keyword>
+				<Keyword>Teamsのフォルダーがローカルにない</Keyword>
+				<Keyword>OneDriveのTeamsフォルダー</Keyword>
+				<Keyword>チャネルのファイルがない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teamsの読み込みが終わらない</Keyword>
+				<Keyword>Teamsがローディングで止まる</Keyword>
+				<Keyword>Teamsのローディング画面</Keyword>
+				<Keyword>Teamsがずっと読み込み中</Keyword>
+				<Keyword>Teamsの起動が終わらない</Keyword>
+				<Keyword>Teamsが真っ白</Keyword>
+				<Keyword>Teamsが起動途中で止まる</Keyword>
+				<Keyword>Teamsがぐるぐる回る</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teamsが同期されない</Keyword>
+				<Keyword>Teamsに新しいメッセージが出ない</Keyword>
+				<Keyword>Teamsが更新されない</Keyword>
+				<Keyword>Teamsでメッセージが消えた</Keyword>
+				<Keyword>Teamsが古い</Keyword>
+				<Keyword>Teamsでチャットが読み込めない</Keyword>
+				<Keyword>チャットがない</Keyword>
+				<Keyword>Teamsが古い状態を表示</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teamsが開かない</Keyword>
+				<Keyword>Teamsが起動しない</Keyword>
+				<Keyword>Teamsのウィンドウが出ない</Keyword>
+				<Keyword>Teamsが立ち上がらない</Keyword>
+				<Keyword>Teamsを押しても反応しない</Keyword>
+				<Keyword>Teamsをクリックしても何も起きない</Keyword>
+				<Keyword>Teamsが閉じたまま</Keyword>
+				<Keyword>Teamsを起動できない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>通話中にTeamsが固まる</Keyword>
+				<Keyword>Teamsの通話が止まる</Keyword>
+				<Keyword>Teamsで音声が止まる</Keyword>
+				<Keyword>Teamsの通話が固まる</Keyword>
+				<Keyword>Teamsの音声が止まる</Keyword>
+				<Keyword>Teamsの通話がカクカクする</Keyword>
+				<Keyword>通話が途切れる</Keyword>
+				<Keyword>Teamsの通話が遅れる</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>Teamsでカメラが動かない</Keyword>
+				<Keyword>カメラの映像が止まる</Keyword>
+				<Keyword>カメラに何も映らない</Keyword>
+				<Keyword>Teamsで映像が出ない</Keyword>
+				<Keyword>カメラの映像が固まる</Keyword>
+				<Keyword>Teamsのカメラが真っ黒</Keyword>
+				<Keyword>Teamsのビデオが止まる</Keyword>
+				<Keyword>相手に映像が届かない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>Teamsでメッセージを送れない</Keyword>
+				<Keyword>メッセージが送信されない</Keyword>
+				<Keyword>Teamsのメッセージが止まる</Keyword>
+				<Keyword>Teamsの送信に失敗</Keyword>
+				<Keyword>チャットが送信されない</Keyword>
+				<Keyword>赤い感嘆符の付いたメッセージ</Keyword>
+				<Keyword>Teamsのメッセージが届かない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>Teamsの会議の表示がおかしい</Keyword>
+				<Keyword>会議の画面が真っ黒</Keyword>
+				<Keyword>Teams会議の表示</Keyword>
+				<Keyword>会議ウィンドウが空っぽ</Keyword>
+				<Keyword>参加者が見えない</Keyword>
+				<Keyword>Teams会議の画面が真っ白</Keyword>
+				<Keyword>画面共有の表示がおかしい</Keyword>
+				<Keyword>会議に何も表示されない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teamsは開くが接続されない</Keyword>
+				<Keyword>Teamsが接続されていない</Keyword>
+				<Keyword>Teamsが接続されない</Keyword>
+				<Keyword>Teamsにチャットが表示されない</Keyword>
+				<Keyword>接続なしでTeamsにサインイン</Keyword>
+				<Keyword>起動後にTeamsが止まる</Keyword>
+				<Keyword>Teamsがサーバーに接続しない</Keyword>
+				<Keyword>Teamsがグレーのまま</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teamsで自分がオフラインになっている</Keyword>
+				<Keyword>Teamsのステータスがオフライン</Keyword>
+				<Keyword>ステータスがオフラインのまま</Keyword>
+				<Keyword>Teamsでオフラインと表示</Keyword>
+				<Keyword>Teamsのステータスがグレー</Keyword>
+				<Keyword>退席と表示されるのが違う</Keyword>
+				<Keyword>Teamsで誰も私を見られない</Keyword>
+				<Keyword>ステータスが緑にならない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>Teamsの通話ウィンドウがない</Keyword>
+				<Keyword>通話ウィンドウが表示されない</Keyword>
+				<Keyword>着信が見えない</Keyword>
+				<Keyword>Teamsが鳴るのにウィンドウがない</Keyword>
+				<Keyword>通話に出られない</Keyword>
+				<Keyword>通話ウィンドウが消えた</Keyword>
+				<Keyword>通話画面が出ない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>Teamsのメッセージが空</Keyword>
+				<Keyword>メッセージがプレビューだけ</Keyword>
+				<Keyword>メッセージの内容がない</Keyword>
+				<Keyword>Teamsのメッセージが読めない</Keyword>
+				<Keyword>通知に内容が表示されない</Keyword>
+				<Keyword>チャットが空</Keyword>
+				<Keyword>メッセージが読み込まれない</Keyword>
+				<Keyword>Teamsの文字が消えた</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>パスワード変更後のTeams</Keyword>
+				<Keyword>パスワードを変えたらTeamsが動かない</Keyword>
+				<Keyword>パスワード変更後にTeamsにサインイン</Keyword>
+				<Keyword>Teamsがサインインを求める</Keyword>
+				<Keyword>Teamsがパスワードが違うと言う</Keyword>
+				<Keyword>Teamsの新しいパスワード</Keyword>
+				<Keyword>Teamsの接続とパスワード</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>Teamsのタブが開かない</Keyword>
+				<Keyword>Teamsのタブが空</Keyword>
+				<Keyword>タブに何も表示されない</Keyword>
+				<Keyword>Teamsのタブが真っ白</Keyword>
+				<Keyword>ファイルのタブが動かない</Keyword>
+				<Keyword>Teamsのタブが読み込まれない</Keyword>
+				<Keyword>Plannerのタブがない</Keyword>
+				<Keyword>wikiのタブが開かない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>Teamsのステータスが違う</Keyword>
+				<Keyword>Teamsに違うステータスが出る</Keyword>
+				<Keyword>ステータスが正しくない</Keyword>
+				<Keyword>在席なのに退席になる</Keyword>
+				<Keyword>Teamsのステータスが変わらない</Keyword>
+				<Keyword>ステータスが止まる</Keyword>
+				<Keyword>Teamsで取り込み中と表示</Keyword>
+				<Keyword>ステータスが最新でない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>Teams会議が開かない</Keyword>
+				<Keyword>会議のリンクが動かない</Keyword>
+				<Keyword>会議に参加できない</Keyword>
+				<Keyword>Teamsの予定が開かない</Keyword>
+				<Keyword>会議のリンクが何もしない</Keyword>
+				<Keyword>Teams会議が始まらない</Keyword>
+				<Keyword>参加できない</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>Teamsで音声が途切れる</Keyword>
+				<Keyword>Teamsで音が出ない</Keyword>
+				<Keyword>Teamsの音が消えた</Keyword>
+				<Keyword>Teamsの音がぶつぶつ切れる</Keyword>
+				<Keyword>Teamsの音声が割れる</Keyword>
+				<Keyword>Teamsの音がとぎれとぎれ</Keyword>
+				<Keyword>会議中に何も聞こえない</Keyword>
+				<Keyword>会議で音が消えた</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>Outlookで Teams会議を作れない</Keyword>
+				<Keyword>Outlookのカレンダーで Teams会議</Keyword>
+				<Keyword>カレンダーのTeamsボタンがない</Keyword>
+				<Keyword>Outlookで会議を予定に入れる</Keyword>
+				<Keyword>Teamsの予定の作成に失敗</Keyword>
+				<Keyword>Outlookの Teams 予定でエラー</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>Intuneを同期</Keyword>
+				<Keyword>Intuneを今すぐ同期</Keyword>
+				<Keyword>今すぐ新しいアプリ</Keyword>
+				<Keyword>ポリシーが届かない</Keyword>
+				<Keyword>設定を適用</Keyword>
+				<Keyword>端末をIntuneと同期</Keyword>
+				<Keyword>会社のアプリが見当たらない</Keyword>
+				<Keyword>Intuneの同期が止まる</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>ディスクを確認</Keyword>
+				<Keyword>ハードディスクを確認</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>ドライブを確認</Keyword>
+				<Keyword>ファイルシステムのエラー</Keyword>
+				<Keyword>OneDriveのファイルがロックされている</Keyword>
+				<Keyword>ハードディスクを修復</Keyword>
+				<Keyword>壊れたファイル</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>再解析ポイントが無効</Keyword>
+				<Keyword>reparse point の無効なタグ</Keyword>
+				<Keyword>ファイルを開くときのエラー</Keyword>
+				<Keyword>OneDriveのファイルが壊れている</Keyword>
+				<Keyword>ファイルシステムのエラー 0x80071129</Keyword>
+				<Keyword>ファイルを削除できない</Keyword>
+				<Keyword>ファイルが読めない</Keyword>
+				<Keyword>無効なタグ</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>エラー 0x80071129</Keyword>
+				<Keyword>OneDriveのエラー 80071129</Keyword>
+				<Keyword>ファイルが開かない</Keyword>
+				<Keyword>OneDriveのファイルがロックされている</Keyword>
+				<Keyword>エラーコード 80071129</Keyword>
+				<Keyword>ファイルにアクセスできない</Keyword>
+				<Keyword>OneDriveのファイルが壊れた</Keyword>
+				<Keyword>ファイルを使えない</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>ウイルス</Keyword>
+				<Keyword>ウイルススキャン</Keyword>
+				<Keyword>ウイルスをチェック</Keyword>
+				<Keyword>マルウェア</Keyword>
+				<Keyword>怪しいファイル</Keyword>
+				<Keyword>Defenderのスキャン</Keyword>
+				<Keyword>ウイルス対策を確認</Keyword>
+				<Keyword>セキュリティの警告</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>ネットワークドライブが見当たらない</Keyword>
+				<Keyword>プリンターが見つからない</Keyword>
+				<Keyword>プリンターがない</Keyword>
+				<Keyword>会社の設定が届かない</Keyword>
+				<Keyword>グループポリシー</Keyword>
+				<Keyword>ポリシーを更新</Keyword>
+				<Keyword>設定が古い</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>音が出ない</Keyword>
+				<Keyword>音が聞こえない</Keyword>
+				<Keyword>スピーカーがミュートされている</Keyword>
+				<Keyword>音が動かない</Keyword>
+				<Keyword>音がない</Keyword>
+				<Keyword>ヘッドホンから音が出ない</Keyword>
+				<Keyword>音が小さすぎる</Keyword>
+				<Keyword>音量が消えた</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>ログを収集</Keyword>
+				<Keyword>プロトコルを収集</Keyword>
+				<Keyword>サポートにログが必要</Keyword>
+				<Keyword>エラーレポートを作成</Keyword>
+				<Keyword>メールでプロトコルを送る</Keyword>
+				<Keyword>ITにログを送る</Keyword>
+				<Keyword>診断レポート</Keyword>
+				<Keyword>サポートがログを求めている</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>パスワードを忘れた</Keyword>
+				<Keyword>パスワードの期限切れ</Keyword>
+				<Keyword>アカウントがロックされた</Keyword>
+				<Keyword>パスワードをリセット</Keyword>
+				<Keyword>パスワードを変更</Keyword>
+				<Keyword>もうサインインできない</Keyword>
+				<Keyword>パスワードが使えない</Keyword>
+				<Keyword>新しいパスワード</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>新しい電話</Keyword>
+				<Keyword>認証アプリをなくした</Keyword>
+				<Keyword>電話番号を変更</Keyword>
+				<Keyword>サインイン方法を変更</Keyword>
+				<Keyword>新しい認証アプリ</Keyword>
+				<Keyword>二段階認証を変更</Keyword>
+				<Keyword>セキュリティ情報</Keyword>
+				<Keyword>コードが届かない</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>ウイルス対策が古い</Keyword>
+				<Keyword>Defenderが古い</Keyword>
+				<Keyword>ウイルス定義を更新</Keyword>
+				<Keyword>Windowsセキュリティの警告</Keyword>
+				<Keyword>ウイルス対策を更新</Keyword>
+				<Keyword>保護が最新でない</Keyword>
+				<Keyword>Defenderの警告</Keyword>
+				<Keyword>ウイルス対策の期限切れ</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>端末が準拠していない</Keyword>
+				<Keyword>準拠エラー</Keyword>
+				<Keyword>端末がルールを満たしていない</Keyword>
+				<Keyword>会社のデータへのアクセスがブロック</Keyword>
+				<Keyword>端末が安全でない</Keyword>
+				<Keyword>ポリシーを満たしていない</Keyword>
+				<Keyword>Company Portalで準拠していない</Keyword>
+				<Keyword>セキュリティ状態が赤</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>更新プログラムがない</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windowsが最新でない</Keyword>
+				<Keyword>更新プログラムをインストール</Keyword>
+				<Keyword>更新が止まる</Keyword>
+				<Keyword>Windowsを更新</Keyword>
+				<Keyword>更新を確認</Keyword>
+				<Keyword>システムが古い</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>再起動が必要</Keyword>
+				<Keyword>再起動が保留中</Keyword>
+				<Keyword>端末を再起動</Keyword>
+				<Keyword>Windowsが再起動を求めている</Keyword>
+				<Keyword>更新に再起動が必要</Keyword>
+				<Keyword>再起動の通知が出る</Keyword>
+				<Keyword>PCを再起動</Keyword>
+				<Keyword>長く再起動していない</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>アプリのインストールに失敗</Keyword>
+				<Keyword>会社のアプリがない</Keyword>
+				<Keyword>アプリがインストールできない</Keyword>
+				<Keyword>Company Portalのアプリエラー</Keyword>
+				<Keyword>インストールが止まる</Keyword>
+				<Keyword>アプリをダウンロードできない</Keyword>
+				<Keyword>端末にアプリがない</Keyword>
+				<Keyword>インストールをやり直す</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>ディスクがいっぱい</Keyword>
+				<Keyword>空き容量がない</Keyword>
+				<Keyword>ハードディスクがいっぱい</Keyword>
+				<Keyword>空きがない</Keyword>
+				<Keyword>空き容量を増やす</Keyword>
+				<Keyword>Cドライブがいっぱい</Keyword>
+				<Keyword>PCを掃除</Keyword>
+				<Keyword>容量が足りない</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>検索で何も見つからない</Keyword>
+				<Keyword>Windows検索が遅い</Keyword>
+				<Keyword>検索結果が出ない</Keyword>
+				<Keyword>スタートメニューの検索が動かない</Keyword>
+				<Keyword>エクスプローラーの検索が止まる</Keyword>
+				<Keyword>ファイルが見つからない</Keyword>
+				<Keyword>Outlookの検索で何も見つからない</Keyword>
+				<Keyword>検索が壊れている</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

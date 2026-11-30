@@ -26,6 +26,8 @@
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -73,7 +75,7 @@
 		<Health_Check_Button>ตกลง</Health_Check_Button>
 		<Health_Error_Button>ข้อผิดพลาด</Health_Error_Button>
 		<Health_Pending_Button>รอดำเนินการ</Health_Pending_Button>
-		<Health_Check_Tooltip>ตรวจสอบสถานะนี้อีกครั้ง</Health_Check_Tooltip>
+		<Health_Check_Tooltip>ตรวจสอบเฉพาะรายการนี้อีกครั้ง ไม่มีการเปลี่ยนแปลงใด ๆ</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>มีปัญหากับอุปกรณ์ของคุณใช่ไหม?</Main_Title_Text>
 		<Subtitle_Text>คุณอาจพบวิธีแก้ปัญหาได้ที่นี่พร้อมรายการวิธีแก้ไขที่สามารถคลิกได้</Subtitle_Text>
@@ -290,12 +292,12 @@
 		<!-- Guided start page -->
 		<Search_Label>อะไรใช้งานไม่ได้?</Search_Label>
 		<Problem_Chips_Label>ปัญหาที่พบบ่อย:</Problem_Chips_Label>
-		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
-		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
-		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
-		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
-		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<Problem_Chip_Teams>Teams เปิดไม่ติด</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook ค้าง</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>ไม่มีอินเทอร์เน็ต</Problem_Chip_Internet>
+		<Problem_Chip_Printer>เครื่องพิมพ์</Problem_Chip_Printer>
+		<Problem_Chip_Slow>พีซีช้า</Problem_Chip_Slow>
+		<Problem_Chip_Storage>ดิสก์เต็ม</Problem_Chip_Storage>
 		<StatusHead_OK>อุปกรณ์ของคุณปกติดี</StatusHead_OK>
 		<StatusHead_Fix_One>ฉันพบ {0} รายการที่แก้ไขได้</StatusHead_Fix_One>
 		<StatusHead_Fix_Many>ฉันพบ {0} รายการที่แก้ไขได้</StatusHead_Fix_Many>
@@ -313,6 +315,13 @@
 		<Solution_Info_Hide>ซ่อนคำอธิบาย</Solution_Info_Hide>
 		<Health_FixBlocked_Line>ตอนนี้ทำไม่ได้: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>เปิดการตั้งค่า</Health_Settings_Hint>
+		<StatusHead_Partial_One>อุปกรณ์ของคุณทำงานอยู่ ฉันตรวจสอบ {0} รายการไม่ได้</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>อุปกรณ์ของคุณทำงานอยู่ ฉันตรวจสอบ {0} รายการไม่ได้</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>เลือกแล้ว</Problem_Chip_Selected>
+		<Search_NoResults_Text>ฉันไม่พบวิธีแก้สำหรับเรื่องนี้ ลองใช้คำอื่น เช่น ชื่อโปรแกรม ถ้ายังไม่ได้ผล ให้เปิด "ความช่วยเหลือและการสนับสนุน"</Search_NoResults_Text>
+		<Search_Clear_Button>ล้างการค้นหา</Search_Clear_Button>
+		<Search_Status_Text>คุณจะพบสิ่งนี้ในหน้าสถานะอุปกรณ์</Search_Status_Text>
+		<Search_Status_Button>เปิดสถานะอุปกรณ์</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -952,5 +961,715 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Yes>ใช่ สร้างการค้นหา Windows ใหม่</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams เปิดไม่ติด</Keyword>
+				<Keyword>Teams ใช้ไม่ได้</Keyword>
+				<Keyword>Teams ค้าง</Keyword>
+				<Keyword>Teams ช้า</Keyword>
+				<Keyword>Teams ขึ้นข้อผิดพลาด</Keyword>
+				<Keyword>Teams โหลดไม่ขึ้น</Keyword>
+				<Keyword>Teams หยุดทำงาน</Keyword>
+				<Keyword>รีสตาร์ต Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word ค้าง</Keyword>
+				<Keyword>Word ไม่ตอบสนอง</Keyword>
+				<Keyword>Word เปิดไม่ติด</Keyword>
+				<Keyword>Word ปิดตัวเอง</Keyword>
+				<Keyword>Word ใช้ไม่ได้</Keyword>
+				<Keyword>พิมพ์ใน Word ไม่ได้</Keyword>
+				<Keyword>รีสตาร์ต Word</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel ค้าง</Keyword>
+				<Keyword>Excel ไม่ตอบสนอง</Keyword>
+				<Keyword>Excel เปิดไม่ติด</Keyword>
+				<Keyword>Excel ปิดตัวเอง</Keyword>
+				<Keyword>Excel ใช้ไม่ได้</Keyword>
+				<Keyword>แก้ไขตารางไม่ได้</Keyword>
+				<Keyword>รีสตาร์ต Excel</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook ค้าง</Keyword>
+				<Keyword>Outlook ไม่ตอบสนอง</Keyword>
+				<Keyword>Outlook เปิดไม่ติด</Keyword>
+				<Keyword>Outlook ปิดตัวเอง</Keyword>
+				<Keyword>ไม่มีอีเมล</Keyword>
+				<Keyword>อีเมลไม่เข้า</Keyword>
+				<Keyword>อีเมลส่งไม่ออก</Keyword>
+				<Keyword>รีสตาร์ต Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store เปิดไม่ติด</Keyword>
+				<Keyword>Microsoft Store ใช้ไม่ได้</Keyword>
+				<Keyword>ติดตั้งแอปไม่ได้</Keyword>
+				<Keyword>Store ขึ้นข้อผิดพลาด</Keyword>
+				<Keyword>Store ว่างเปล่า</Keyword>
+				<Keyword>แอปดาวน์โหลดไม่ได้</Keyword>
+				<Keyword>Store ค้าง</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive ซิงก์ไม่ได้</Keyword>
+				<Keyword>OneDrive ค้าง</Keyword>
+				<Keyword>OneDrive ไม่ทำงาน</Keyword>
+				<Keyword>ไฟล์ซิงก์ไม่ได้</Keyword>
+				<Keyword>รีสตาร์ต OneDrive</Keyword>
+				<Keyword>OneDrive ขึ้นข้อผิดพลาด</Keyword>
+				<Keyword>ไฟล์ไม่ปรากฏ</Keyword>
+				<Keyword>การซิงก์หยุดทำงาน</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive ยังใช้ไม่ได้</Keyword>
+				<Keyword>รีเซ็ต OneDrive</Keyword>
+				<Keyword>ซ่อมแซม OneDrive</Keyword>
+				<Keyword>รีสตาร์ตแล้วไม่ช่วย</Keyword>
+				<Keyword>ข้อผิดพลาดของ OneDrive ยังอยู่</Keyword>
+				<Keyword>ตั้งค่า OneDrive ใหม่ทั้งหมด</Keyword>
+				<Keyword>การซิงก์พัง</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>ปุ่มนัดประชุม Teams หายไป</Keyword>
+				<Keyword>ปุ่ม Teams หายไป</Keyword>
+				<Keyword>นัดประชุม Teams ไม่ได้</Keyword>
+				<Keyword>ส่วนเสริม Teams หายไป</Keyword>
+				<Keyword>สร้างการประชุมไม่ได้</Keyword>
+				<Keyword>ไอคอน Teams หายจากปฏิทิน</Keyword>
+				<Keyword>ไม่มีตัวเลือก Teams ใน Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>ไม่มีอินเทอร์เน็ต</Keyword>
+				<Keyword>เว็บไซต์ไม่โหลด</Keyword>
+				<Keyword>เข้าหน้าเว็บไม่ได้</Keyword>
+				<Keyword>เว็บไซต์ขึ้นข้อผิดพลาด</Keyword>
+				<Keyword>เบราว์เซอร์ไม่โหลด</Keyword>
+				<Keyword>หน้าเว็บเปิดไม่ขึ้น</Keyword>
+				<Keyword>เชื่อมต่อแล้วแต่ไม่มีอินเทอร์เน็ต</Keyword>
+				<Keyword>เข้าเว็บไซต์ไม่ได้</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>พีซีช้า</Keyword>
+				<Keyword>คอมพิวเตอร์ช้า</Keyword>
+				<Keyword>โน้ตบุ๊กช้า</Keyword>
+				<Keyword>ทุกอย่างช้ามาก</Keyword>
+				<Keyword>คอมพิวเตอร์กระตุก</Keyword>
+				<Keyword>ดิสก์เต็ม</Keyword>
+				<Keyword>พื้นที่เก็บข้อมูลเต็ม</Keyword>
+				<Keyword>ล้างพีซี</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>เวลาไม่ถูกต้อง</Keyword>
+				<Keyword>นาฬิกาผิด</Keyword>
+				<Keyword>วันที่ผิด</Keyword>
+				<Keyword>เวลาไม่ตรง</Keyword>
+				<Keyword>ข้อผิดพลาดของใบรับรอง</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ไม่ได้เพราะเวลา</Keyword>
+				<Keyword>เวลาคลาดเคลื่อน</Keyword>
+				<Keyword>ตั้งเวลาให้ถูกต้อง</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune ค้าง</Keyword>
+				<Keyword>แอปใหม่ไม่เข้ามา</Keyword>
+				<Keyword>แอปของบริษัทหายไป</Keyword>
+				<Keyword>การตั้งค่าไม่เข้ามา</Keyword>
+				<Keyword>รีสตาร์ต Intune</Keyword>
+				<Keyword>อุปกรณ์ไม่ลงทะเบียน</Keyword>
+				<Keyword>Company Portal ไม่แสดงอะไร</Keyword>
+				<Keyword>แอปติดตั้งไม่ได้</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi ใช้ไม่ได้</Keyword>
+				<Keyword>Wi-Fi ค้าง</Keyword>
+				<Keyword>ไม่มีเครือข่าย</Keyword>
+				<Keyword>ปัญหาเครือข่าย</Keyword>
+				<Keyword>รีสตาร์ต Wi-Fi</Keyword>
+				<Keyword>อินเทอร์เน็ตหายไป</Keyword>
+				<Keyword>การเชื่อมต่อหลุด</Keyword>
+				<Keyword>รีสตาร์ตอแด็ปเตอร์เครือข่าย</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>ไฟล์ OneDrive ถูกล็อก</Keyword>
+				<Keyword>เปิดไฟล์ไม่ได้</Keyword>
+				<Keyword>ลบไฟล์ไม่ได้</Keyword>
+				<Keyword>ไฟล์ถูกล็อก</Keyword>
+				<Keyword>ข้อผิดพลาด 0x80071129</Keyword>
+				<Keyword>ตรวจสอบระบบไฟล์</Keyword>
+				<Keyword>ไฟล์ OneDrive เสียหาย</Keyword>
+				<Keyword>ไฟล์ค้าง</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>ฝ่ายสนับสนุนต้องการบันทึก</Keyword>
+				<Keyword>ส่งบันทึก</Keyword>
+				<Keyword>ส่งโปรโตคอล</Keyword>
+				<Keyword>ฝ่ายสนับสนุนขอบันทึก</Keyword>
+				<Keyword>ส่งรายงานข้อผิดพลาด</Keyword>
+				<Keyword>ส่งรายงานให้ฝ่าย IT</Keyword>
+				<Keyword>ส่งข้อมูลการวินิจฉัย</Keyword>
+				<Keyword>ความช่วยเหลือจากฝ่ายสนับสนุน</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome แสดงหน้าเก่า</Keyword>
+				<Keyword>Chrome โหลดไม่ถูกต้อง</Keyword>
+				<Keyword>ข้อผิดพลาดของ Chrome</Keyword>
+				<Keyword>Chrome ช้า</Keyword>
+				<Keyword>ล้างแคช Chrome</Keyword>
+				<Keyword>ลบคุกกี้ Chrome</Keyword>
+				<Keyword>หน้าเว็บไม่โหลดใน Chrome</Keyword>
+				<Keyword>Chrome ค้าง</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge แสดงหน้าเก่า</Keyword>
+				<Keyword>Edge โหลดไม่ถูกต้อง</Keyword>
+				<Keyword>ข้อผิดพลาดของ Edge</Keyword>
+				<Keyword>Edge ช้า</Keyword>
+				<Keyword>ล้างแคช Edge</Keyword>
+				<Keyword>หน้าเว็บไม่โหลดใน Edge</Keyword>
+				<Keyword>เว็บไซต์แสดงข้อมูลผิด</Keyword>
+				<Keyword>Edge ค้าง</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox แสดงหน้าเก่า</Keyword>
+				<Keyword>Firefox โหลดไม่ถูกต้อง</Keyword>
+				<Keyword>ข้อผิดพลาดของ Firefox</Keyword>
+				<Keyword>Firefox ช้า</Keyword>
+				<Keyword>ล้างแคช Firefox</Keyword>
+				<Keyword>ลบคุกกี้ Firefox</Keyword>
+				<Keyword>หน้าเว็บไม่โหลดใน Firefox</Keyword>
+				<Keyword>Firefox ค้าง</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>การประชุม Teams ไม่มีใน Outlook</Keyword>
+				<Keyword>ปุ่ม Teams หายไป</Keyword>
+				<Keyword>นัดประชุม Teams ไม่ได้</Keyword>
+				<Keyword>ส่วนเสริมถูกปิด</Keyword>
+				<Keyword>ไอคอน Teams หายไปใน Outlook</Keyword>
+				<Keyword>สร้างการประชุมด้วย Teams</Keyword>
+				<Keyword>ปุ่มหายไปในปฏิทิน</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook แนะนำที่อยู่ผิด</Keyword>
+				<Keyword>แนะนำอีเมลผิด</Keyword>
+				<Keyword>ที่อยู่เก่าในคำแนะนำ</Keyword>
+				<Keyword>ล้างรายการคำแนะนำ</Keyword>
+				<Keyword>ที่อยู่ไม่หายไป</Keyword>
+				<Keyword>ผู้รับไม่ถูกต้อง</Keyword>
+				<Keyword>ลบการกรอกอัตโนมัติ</Keyword>
+				<Keyword>อีเมลส่งไปผิดคน</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>Excel สองหน้าต่าง</Keyword>
+				<Keyword>ไฟล์ Excel สองไฟล์เคียงข้างกัน</Keyword>
+				<Keyword>Excel เปิดทุกอย่างในหน้าต่างเดียว</Keyword>
+				<Keyword>เปรียบเทียบตาราง</Keyword>
+				<Keyword>Excel บนสองจอ</Keyword>
+				<Keyword>หน้าต่าง Excel ที่สอง</Keyword>
+				<Keyword>Excel บนจอที่สอง</Keyword>
+				<Keyword>เปิดไฟล์เคียงข้างกัน</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>หน้าต่างหายไป</Keyword>
+				<Keyword>มองไม่เห็นหน้าต่าง</Keyword>
+				<Keyword>โปรแกรมทำงานแต่ไม่มีหน้าต่าง</Keyword>
+				<Keyword>หน้าต่างอยู่นอกจอ</Keyword>
+				<Keyword>ถอดจอภาพออกแล้ว</Keyword>
+				<Keyword>หน้าต่างหายไปแล้ว</Keyword>
+				<Keyword>หน้าต่างอยู่ข้างจอ</Keyword>
+				<Keyword>โปรแกรมมองไม่เห็น</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix ค้าง</Keyword>
+				<Keyword>Citrix เปิดไม่ติด</Keyword>
+				<Keyword>Citrix ไม่แสดงแอป</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ Citrix ไม่ได้</Keyword>
+				<Keyword>Citrix Workspace ไม่ตอบสนอง</Keyword>
+				<Keyword>แอประยะไกลหายไป</Keyword>
+				<Keyword>รีสตาร์ต Citrix</Keyword>
+				<Keyword>แอปไม่ปรากฏ</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office ไม่มีลิขสิทธิ์</Keyword>
+				<Keyword>ผลิตภัณฑ์ไม่มีลิขสิทธิ์</Keyword>
+				<Keyword>Office ขอให้เปิดใช้งาน</Keyword>
+				<Keyword>Office ขอให้ลงชื่อเข้าใช้</Keyword>
+				<Keyword>ลิขสิทธิ์ Office หายไป</Keyword>
+				<Keyword>Word ขอให้เปิดใช้งาน</Keyword>
+				<Keyword>Office บอกว่าไม่มีลิขสิทธิ์</Keyword>
+				<Keyword>เปิดใช้งาน Office</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive ไม่ทำงาน</Keyword>
+				<Keyword>เริ่ม OneDrive</Keyword>
+				<Keyword>ไอคอน OneDrive หายไป</Keyword>
+				<Keyword>OneDrive ปิดอยู่</Keyword>
+				<Keyword>ไม่เห็นไอคอนเมฆมุมขวาล่าง</Keyword>
+				<Keyword>OneDrive ไม่เริ่มเอง</Keyword>
+				<Keyword>ไฟล์ไม่ได้สำรอง</Keyword>
+				<Keyword>OneDrive ไม่ได้ใช้งาน</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>รีสตาร์ต OneDrive</Keyword>
+				<Keyword>OneDrive ค้าง</Keyword>
+				<Keyword>OneDrive ไม่ตอบสนอง</Keyword>
+				<Keyword>OneDrive ซิงก์ไม่ได้</Keyword>
+				<Keyword>OneDrive หยุดนิ่ง</Keyword>
+				<Keyword>เมฆของ OneDrive หมุนไม่หยุด</Keyword>
+				<Keyword>OneDrive ขึ้นข้อผิดพลาด</Keyword>
+				<Keyword>การซิงก์ค้าง</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>ไฟล์ซิงก์ไม่ได้</Keyword>
+				<Keyword>โฟลเดอร์ซิงก์ไม่ได้</Keyword>
+				<Keyword>ปัญหาการซิงก์ของ OneDrive</Keyword>
+				<Keyword>ไฟล์หายไปจาก OneDrive</Keyword>
+				<Keyword>ไฟล์ใหม่ไม่ปรากฏ</Keyword>
+				<Keyword>การซิงก์ค้าง</Keyword>
+				<Keyword>OneDrive อัปโหลดไม่ได้</Keyword>
+				<Keyword>OneDrive ดาวน์โหลดไม่ได้</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>ข้อผิดพลาด 0x8004def4 ของ OneDrive</Keyword>
+				<Keyword>OneDrive เปิดไม่ติด</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ OneDrive ไม่ได้</Keyword>
+				<Keyword>รหัสข้อผิดพลาดของ OneDrive</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ OneDrive ไม่สำเร็จ</Keyword>
+				<Keyword>การลงชื่อเข้าใช้ OneDrive ค้าง</Keyword>
+				<Keyword>ข้อผิดพลาดรหัสผ่าน OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive ใช้หน่วยความจำมาก</Keyword>
+				<Keyword>พีซีช้าเพราะ OneDrive</Keyword>
+				<Keyword>OneDrive กินหน่วยความจำ</Keyword>
+				<Keyword>พัดลมดังเพราะ OneDrive</Keyword>
+				<Keyword>OneDrive ใช้เยอะ</Keyword>
+				<Keyword>อุปกรณ์ช้าเพราะ OneDrive</Keyword>
+				<Keyword>OneDrive ทำงานหนักเกินไป</Keyword>
+				<Keyword>หน่วยความจำเต็ม</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>กากบาทสีแดงบน OneDrive</Keyword>
+				<Keyword>X สีแดงบน OneDrive</Keyword>
+				<Keyword>ไอคอนสีแดงของ OneDrive</Keyword>
+				<Keyword>ไอคอนข้อผิดพลาดของ OneDrive</Keyword>
+				<Keyword>กากบาทสีแดงบนไฟล์</Keyword>
+				<Keyword>เมฆ OneDrive พร้อมกากบาท</Keyword>
+				<Keyword>การซิงก์ล้มเหลว</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive ปิดตัวเอง</Keyword>
+				<Keyword>OneDrive ออกเอง</Keyword>
+				<Keyword>OneDrive ปิดลง</Keyword>
+				<Keyword>OneDrive ขัดข้อง</Keyword>
+				<Keyword>OneDrive หายไป</Keyword>
+				<Keyword>ไอคอน OneDrive หายไป</Keyword>
+				<Keyword>OneDrive ไม่ทำงานค้างไว้</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>กากบาทสีขาวบน OneDrive</Keyword>
+				<Keyword>กากบาทสีขาวบนไฟล์</Keyword>
+				<Keyword>วงกลมสีขาวมีกากบาท</Keyword>
+				<Keyword>ไอคอน OneDrive เป็นสีขาว</Keyword>
+				<Keyword>ไฟล์ไม่พร้อมใช้งาน</Keyword>
+				<Keyword>ไฟล์มี X สีขาว</Keyword>
+				<Keyword>ไฟล์ยังไม่ซิงก์</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>เปลี่ยนรหัสผ่านแล้ว OneDrive ใช้ไม่ได้</Keyword>
+				<Keyword>OneDrive หลังเปลี่ยนรหัสผ่าน</Keyword>
+				<Keyword>OneDrive ขอให้ลงชื่อเข้าใช้</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ OneDrive หลังเปลี่ยนรหัส</Keyword>
+				<Keyword>ข้อผิดพลาดรหัสผ่านของ OneDrive</Keyword>
+				<Keyword>รหัสผ่านใหม่ของ OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>ไฟล์ OneDrive เปิดไม่ได้</Keyword>
+				<Keyword>ไฟล์ OneDrive ไม่เปิด</Keyword>
+				<Keyword>ไฟล์ไม่เปิด</Keyword>
+				<Keyword>ไฟล์ OneDrive มีเฉพาะออนไลน์</Keyword>
+				<Keyword>เปิดไฟล์ไม่ได้</Keyword>
+				<Keyword>เอกสาร OneDrive เปิดไม่ได้</Keyword>
+				<Keyword>ข้อผิดพลาดเมื่อเปิดไฟล์</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>ไฟล์ Teams ซิงก์ไม่ได้</Keyword>
+				<Keyword>โฟลเดอร์ Teams หายไปจาก OneDrive</Keyword>
+				<Keyword>ไฟล์ที่แชร์หายไป</Keyword>
+				<Keyword>โฟลเดอร์ Teams ซิงก์ไม่ได้</Keyword>
+				<Keyword>ไฟล์ Teams หายไปใน Explorer</Keyword>
+				<Keyword>ไฟล์ Teams ไม่ได้อยู่ในเครื่อง</Keyword>
+				<Keyword>โฟลเดอร์ SharePoint หายไป</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>รีเซ็ต OneDrive</Keyword>
+				<Keyword>ซ่อมแซม OneDrive</Keyword>
+				<Keyword>สร้าง OneDrive ใหม่</Keyword>
+				<Keyword>รีสตาร์ต OneDrive</Keyword>
+				<Keyword>OneDrive เสียหาย</Keyword>
+				<Keyword>ไม่มีอะไรช่วย OneDrive</Keyword>
+				<Keyword>ตั้งค่า OneDrive ใหม่</Keyword>
+				<Keyword>สร้างการซิงก์ใหม่</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>การเชื่อมต่อ Teams</Keyword>
+				<Keyword>Teams ต่อเซิร์ฟเวอร์ไม่ได้</Keyword>
+				<Keyword>Teams ไม่มีการเชื่อมต่อ</Keyword>
+				<Keyword>Teams ออฟไลน์</Keyword>
+				<Keyword>ข้อผิดพลาดเครือข่ายของ Teams</Keyword>
+				<Keyword>Teams แจ้งปัญหาการเชื่อมต่อ</Keyword>
+				<Keyword>Teams เชื่อมต่อไม่ได้</Keyword>
+				<Keyword>เซิร์ฟเวอร์ Teams เข้าไม่ถึง</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>รูปโปรไฟล์ Teams</Keyword>
+				<Keyword>รูปใน Teams ผิด</Keyword>
+				<Keyword>รูปโปรไฟล์หายไป</Keyword>
+				<Keyword>Teams แสดงรูปเก่า</Keyword>
+				<Keyword>รูปโปรไฟล์ไม่อัปเดต</Keyword>
+				<Keyword>เปลี่ยนรูปใน Teams</Keyword>
+				<Keyword>ไม่เห็นรูปโปรไฟล์</Keyword>
+				<Keyword>อวาตาร์ของ Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>โฟลเดอร์ Teams ซิงก์ไม่ได้</Keyword>
+				<Keyword>ไฟล์ Teams หายไปใน Explorer</Keyword>
+				<Keyword>ไฟล์ Teams หายไปใน OneDrive</Keyword>
+				<Keyword>โฟลเดอร์ที่แชร์หายไป</Keyword>
+				<Keyword>โฟลเดอร์ Teams ไม่ได้อยู่ในเครื่อง</Keyword>
+				<Keyword>โฟลเดอร์ OneDrive ของ Teams</Keyword>
+				<Keyword>ไฟล์ของช่องหายไป</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams โหลดไม่รู้จบ</Keyword>
+				<Keyword>Teams ค้างที่หน้าโหลด</Keyword>
+				<Keyword>หน้าจอโหลดของ Teams</Keyword>
+				<Keyword>Teams กำลังโหลด</Keyword>
+				<Keyword>Teams เริ่มไม่เสร็จสักที</Keyword>
+				<Keyword>หน้าจอขาวของ Teams</Keyword>
+				<Keyword>Teams ค้างตอนเริ่ม</Keyword>
+				<Keyword>Teams หมุนไม่หยุด</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams ซิงก์ไม่ได้</Keyword>
+				<Keyword>Teams ไม่แสดงข้อความใหม่</Keyword>
+				<Keyword>Teams ไม่อัปเดต</Keyword>
+				<Keyword>ข้อความหายไปใน Teams</Keyword>
+				<Keyword>Teams ล้าสมัย</Keyword>
+				<Keyword>Teams โหลดแชตไม่ได้</Keyword>
+				<Keyword>แชตหายไป</Keyword>
+				<Keyword>Teams แสดงสถานะเก่า</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams เปิดไม่ได้</Keyword>
+				<Keyword>Teams เปิดไม่ติด</Keyword>
+				<Keyword>หน้าต่าง Teams ไม่ขึ้น</Keyword>
+				<Keyword>Teams เริ่มไม่ได้</Keyword>
+				<Keyword>กดแล้ว Teams ไม่เปิด</Keyword>
+				<Keyword>คลิก Teams แล้วไม่เกิดอะไร</Keyword>
+				<Keyword>Teams ยังปิดอยู่</Keyword>
+				<Keyword>เริ่ม Teams ไม่ได้</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams ค้างระหว่างโทร</Keyword>
+				<Keyword>Teams ค้างอยู่ในสาย</Keyword>
+				<Keyword>เสียงค้างใน Teams</Keyword>
+				<Keyword>การโทรใน Teams ค้าง</Keyword>
+				<Keyword>เสียงใน Teams ค้าง</Keyword>
+				<Keyword>Teams กระตุกระหว่างโทร</Keyword>
+				<Keyword>การโทรหยุด</Keyword>
+				<Keyword>การโทรใน Teams หน่วง</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>กล้องใช้ไม่ได้ใน Teams</Keyword>
+				<Keyword>ภาพกล้องค้าง</Keyword>
+				<Keyword>กล้องไม่แสดงอะไรเลย</Keyword>
+				<Keyword>วิดีโอหายไปใน Teams</Keyword>
+				<Keyword>ภาพกล้องติดค้าง</Keyword>
+				<Keyword>กล้องดำใน Teams</Keyword>
+				<Keyword>วิดีโอของ Teams ค้าง</Keyword>
+				<Keyword>คนอื่นมองไม่เห็นฉัน</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>ส่งข้อความใน Teams ไม่ได้</Keyword>
+				<Keyword>ข้อความส่งไม่ออก</Keyword>
+				<Keyword>ข้อความค้างใน Teams</Keyword>
+				<Keyword>การส่งใน Teams ล้มเหลว</Keyword>
+				<Keyword>แชตส่งไม่ได้</Keyword>
+				<Keyword>ข้อความมีเครื่องหมายอัศเจรีย์สีแดง</Keyword>
+				<Keyword>ข้อความใน Teams ยังไม่ถึง</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>การแสดงผลการประชุม Teams ผิด</Keyword>
+				<Keyword>จอดำในการประชุม Teams</Keyword>
+				<Keyword>การแสดงผลของการประชุม Teams</Keyword>
+				<Keyword>หน้าต่างประชุมว่างเปล่า</Keyword>
+				<Keyword>มองไม่เห็นผู้เข้าร่วม</Keyword>
+				<Keyword>การประชุม Teams เป็นสีขาว</Keyword>
+				<Keyword>การแชร์หน้าจอดูผิดปกติ</Keyword>
+				<Keyword>การประชุมไม่แสดงอะไร</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams เปิดได้แต่เชื่อมต่อไม่ได้</Keyword>
+				<Keyword>Teams ไม่มีการเชื่อมต่อ</Keyword>
+				<Keyword>Teams เชื่อมต่อไม่ได้</Keyword>
+				<Keyword>Teams ไม่แสดงแชต</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ Teams โดยไม่มีการเชื่อมต่อ</Keyword>
+				<Keyword>Teams ค้างหลังเริ่มทำงาน</Keyword>
+				<Keyword>ไม่มีการเชื่อมต่อกับเซิร์ฟเวอร์ Teams</Keyword>
+				<Keyword>Teams เป็นสีเทา</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams แสดงว่าฉันออฟไลน์</Keyword>
+				<Keyword>สถานะออฟไลน์ใน Teams</Keyword>
+				<Keyword>สถานะค้างเป็นออฟไลน์</Keyword>
+				<Keyword>ฉันออฟไลน์ใน Teams</Keyword>
+				<Keyword>สถานะสีเทาใน Teams</Keyword>
+				<Keyword>สถานะไม่อยู่ผิด</Keyword>
+				<Keyword>ไม่มีใครเห็นฉันใน Teams</Keyword>
+				<Keyword>สถานะไม่เปลี่ยนเป็นสีเขียว</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>หน้าต่างโทรของ Teams หายไป</Keyword>
+				<Keyword>หน้าต่างโทรไม่แสดง</Keyword>
+				<Keyword>สายเรียกเข้ามองไม่เห็น</Keyword>
+				<Keyword>Teams ดังแต่ไม่มีหน้าต่าง</Keyword>
+				<Keyword>รับสายไม่ได้</Keyword>
+				<Keyword>หน้าต่างโทรของ Teams หายไปแล้ว</Keyword>
+				<Keyword>หน้าต่างโทรไม่ขึ้น</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>ข้อความ Teams ว่างเปล่า</Keyword>
+				<Keyword>ข้อความแสดงแค่ตัวอย่าง</Keyword>
+				<Keyword>เนื้อหาข้อความหายไป</Keyword>
+				<Keyword>ข้อความของ Teams อ่านไม่ได้</Keyword>
+				<Keyword>การแจ้งเตือนไม่มีเนื้อหา</Keyword>
+				<Keyword>แชตไม่แสดงอะไร</Keyword>
+				<Keyword>ข้อความโหลดไม่ขึ้น</Keyword>
+				<Keyword>ข้อความของ Teams หายไป</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams หลังเปลี่ยนรหัสผ่าน</Keyword>
+				<Keyword>เปลี่ยนรหัสผ่านแล้ว Teams ใช้ไม่ได้</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ Teams หลังเปลี่ยนรหัส</Keyword>
+				<Keyword>Teams ขอให้ลงชื่อเข้าใช้</Keyword>
+				<Keyword>Teams บอกว่ารหัสผ่านผิด</Keyword>
+				<Keyword>รหัสผ่านใหม่สำหรับ Teams</Keyword>
+				<Keyword>รหัสผ่านและการเชื่อมต่อของ Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>แท็บของ Teams โหลดไม่ขึ้น</Keyword>
+				<Keyword>แท็บของ Teams ว่างเปล่า</Keyword>
+				<Keyword>แท็บไม่แสดงอะไร</Keyword>
+				<Keyword>แท็บ Teams เป็นสีขาว</Keyword>
+				<Keyword>แท็บไฟล์ใช้ไม่ได้</Keyword>
+				<Keyword>แท็บ Teams โหลดไม่ขึ้น</Keyword>
+				<Keyword>ไม่มีแท็บ Planner</Keyword>
+				<Keyword>แท็บ wiki โหลดไม่ขึ้น</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>สถานะของ Teams ผิด</Keyword>
+				<Keyword>Teams แสดงสถานะผิด</Keyword>
+				<Keyword>สถานะไม่ถูกต้อง</Keyword>
+				<Keyword>ไม่อยู่ทั้งที่ฉันอยู่</Keyword>
+				<Keyword>สถานะของ Teams ไม่เปลี่ยน</Keyword>
+				<Keyword>สถานะค้าง</Keyword>
+				<Keyword>Teams แสดงว่าไม่ว่าง</Keyword>
+				<Keyword>สถานะไม่ได้อัปเดต</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>การประชุม Teams เปิดไม่ได้</Keyword>
+				<Keyword>ลิงก์การประชุมใช้ไม่ได้</Keyword>
+				<Keyword>เข้าร่วมการประชุมไม่ได้</Keyword>
+				<Keyword>นัดหมายของ Teams เปิดไม่ได้</Keyword>
+				<Keyword>ลิงก์การประชุมไม่ทำงาน</Keyword>
+				<Keyword>การประชุม Teams เริ่มไม่ได้</Keyword>
+				<Keyword>เข้าร่วมไม่ได้</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>เสียงขาดหายใน Teams</Keyword>
+				<Keyword>ไม่มีเสียงใน Teams</Keyword>
+				<Keyword>เสียงของ Teams หายไป</Keyword>
+				<Keyword>เสียงหลุดหาย</Keyword>
+				<Keyword>เสียงกระตุก</Keyword>
+				<Keyword>เสียงพูดขาดช่วง</Keyword>
+				<Keyword>เสียงของ Teams สะดุด</Keyword>
+				<Keyword>ไม่ได้ยินอะไรในการประชุม</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>สร้างการประชุม Teams ใน Outlook ไม่ได้</Keyword>
+				<Keyword>การประชุม Teams ในปฏิทิน Outlook</Keyword>
+				<Keyword>ปุ่ม Teams หายไปในปฏิทิน</Keyword>
+				<Keyword>นัดประชุมใน Outlook</Keyword>
+				<Keyword>สร้างนัดหมาย Teams ไม่ได้</Keyword>
+				<Keyword>ข้อผิดพลาดนัดหมาย Teams ใน Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>ซิงก์ Intune</Keyword>
+				<Keyword>บังคับซิงก์ Intune</Keyword>
+				<Keyword>แอปใหม่ตอนนี้</Keyword>
+				<Keyword>นโยบายไม่เข้ามา</Keyword>
+				<Keyword>ใช้การตั้งค่า</Keyword>
+				<Keyword>ซิงก์อุปกรณ์กับ Intune</Keyword>
+				<Keyword>แอปของบริษัทหายไป</Keyword>
+				<Keyword>การซิงก์ Intune ค้าง</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>ตรวจสอบดิสก์</Keyword>
+				<Keyword>ตรวจสอบฮาร์ดดิสก์</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>ตรวจสอบไดรฟ์</Keyword>
+				<Keyword>ข้อผิดพลาดของระบบไฟล์</Keyword>
+				<Keyword>ซ่อมฮาร์ดดิสก์</Keyword>
+				<Keyword>ไฟล์เสียหาย</Keyword>
+				<Keyword>ข้อผิดพลาดของไดรฟ์</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>จุดประมวลผลซ้ำไม่ถูกต้อง</Keyword>
+				<Keyword>แท็กในบัฟเฟอร์ของจุดประมวลผลซ้ำ</Keyword>
+				<Keyword>เปิดไฟล์ผิดพลาด</Keyword>
+				<Keyword>ไฟล์ OneDrive เสียหาย</Keyword>
+				<Keyword>ข้อผิดพลาดระบบไฟล์ 0x80071129</Keyword>
+				<Keyword>ลบไฟล์ไม่ได้</Keyword>
+				<Keyword>อ่านไฟล์ไม่ได้</Keyword>
+				<Keyword>แท็กไม่ถูกต้อง</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>ข้อผิดพลาด 0x80071129</Keyword>
+				<Keyword>ข้อผิดพลาด 80071129 ของ OneDrive</Keyword>
+				<Keyword>ไฟล์เปิดไม่ได้</Keyword>
+				<Keyword>ไฟล์ OneDrive ถูกล็อก</Keyword>
+				<Keyword>รหัสข้อผิดพลาด 80071129</Keyword>
+				<Keyword>เข้าถึงไฟล์ไม่ได้</Keyword>
+				<Keyword>ไฟล์ OneDrive เสียหาย</Keyword>
+				<Keyword>ไม่สามารถเข้าไฟล์</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>ไวรัส</Keyword>
+				<Keyword>สแกนหาไวรัส</Keyword>
+				<Keyword>ตรวจหาไวรัสในพีซี</Keyword>
+				<Keyword>มัลแวร์</Keyword>
+				<Keyword>ไฟล์น่าสงสัย</Keyword>
+				<Keyword>ม้าโทรจัน</Keyword>
+				<Keyword>การสแกนของ Defender</Keyword>
+				<Keyword>คำเตือนเรื่องไวรัส</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>ไดรฟ์เครือข่ายหายไป</Keyword>
+				<Keyword>ไดรฟ์ที่แมปหายไป</Keyword>
+				<Keyword>เครื่องพิมพ์</Keyword>
+				<Keyword>การตั้งค่าของบริษัทไม่เข้ามา</Keyword>
+				<Keyword>นโยบายกลุ่ม</Keyword>
+				<Keyword>รีเฟรชนโยบาย</Keyword>
+				<Keyword>การตั้งค่าเก่า</Keyword>
+				<Keyword>อัปเดตกฎความปลอดภัย</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>ไม่มีเสียง</Keyword>
+				<Keyword>เสียงหาย</Keyword>
+				<Keyword>ลำโพงถูกปิดเสียง</Keyword>
+				<Keyword>เสียงใช้ไม่ได้</Keyword>
+				<Keyword>โน้ตบุ๊กปิดเสียง</Keyword>
+				<Keyword>ไม่มีเสียงออก</Keyword>
+				<Keyword>เสียงหายไป</Keyword>
+				<Keyword>หูฟังไม่มีเสียง</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>รวบรวมบันทึก</Keyword>
+				<Keyword>รวบรวมโปรโตคอล</Keyword>
+				<Keyword>ฝ่ายสนับสนุนต้องการบันทึก</Keyword>
+				<Keyword>สร้างรายงานข้อผิดพลาด</Keyword>
+				<Keyword>ส่งโปรโตคอลทางอีเมล</Keyword>
+				<Keyword>ส่งบันทึกให้ IT</Keyword>
+				<Keyword>รายงานการวินิจฉัย</Keyword>
+				<Keyword>ฝ่ายสนับสนุนขอบันทึก</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>ลืมรหัสผ่าน</Keyword>
+				<Keyword>รหัสผ่านที่ลืม</Keyword>
+				<Keyword>รหัสผ่านหมดอายุ</Keyword>
+				<Keyword>บัญชีถูกล็อก</Keyword>
+				<Keyword>รีเซ็ตรหัสผ่าน</Keyword>
+				<Keyword>เปลี่ยนรหัสผ่าน</Keyword>
+				<Keyword>ลงชื่อเข้าใช้ไม่ได้</Keyword>
+				<Keyword>รหัสผ่านใหม่</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>โทรศัพท์เครื่องใหม่</Keyword>
+				<Keyword>แอปยืนยันตัวตนหาย</Keyword>
+				<Keyword>เปลี่ยนโทรศัพท์แล้ว</Keyword>
+				<Keyword>เปลี่ยนเบอร์โทรศัพท์</Keyword>
+				<Keyword>เปลี่ยนวิธีลงชื่อเข้าใช้</Keyword>
+				<Keyword>แอปยืนยันตัวตนใหม่</Keyword>
+				<Keyword>เปลี่ยนการยืนยันสองขั้นตอน</Keyword>
+				<Keyword>รหัสไม่ส่งมา</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>ไวรัสสแกนเนอร์ล้าสมัย</Keyword>
+				<Keyword>Defender ล้าสมัย</Keyword>
+				<Keyword>อัปเดตฐานข้อมูลไวรัส</Keyword>
+				<Keyword>คำเตือนความปลอดภัยของ Windows</Keyword>
+				<Keyword>อัปเดตแอนติไวรัส</Keyword>
+				<Keyword>การป้องกันไม่เป็นปัจจุบัน</Keyword>
+				<Keyword>คำเตือนของ Defender</Keyword>
+				<Keyword>แอนติไวรัสเก่า</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>อุปกรณ์ไม่เป็นไปตามข้อกำหนด</Keyword>
+				<Keyword>ข้อผิดพลาดการปฏิบัติตามกฎ</Keyword>
+				<Keyword>อุปกรณ์ไม่ปฏิบัติตามกฎ</Keyword>
+				<Keyword>ถูกบล็อกการเข้าถึงข้อมูลบริษัท</Keyword>
+				<Keyword>อุปกรณ์ไม่ปลอดภัย</Keyword>
+				<Keyword>นโยบายไม่ได้รับการปฏิบัติตาม</Keyword>
+				<Keyword>Company Portal อุปกรณ์ไม่เป็นไปตามข้อกำหนด</Keyword>
+				<Keyword>สถานะความปลอดภัยเป็นสีแดง</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>ไม่มีการอัปเดต</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows ไม่เป็นปัจจุบัน</Keyword>
+				<Keyword>ติดตั้งการอัปเดต</Keyword>
+				<Keyword>การอัปเดตค้าง</Keyword>
+				<Keyword>อัปเดต Windows</Keyword>
+				<Keyword>ตรวจหาการอัปเดต</Keyword>
+				<Keyword>ระบบล้าสมัย</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>ต้องรีสตาร์ตเครื่อง</Keyword>
+				<Keyword>รอการรีสตาร์ต</Keyword>
+				<Keyword>รีสตาร์ตอุปกรณ์</Keyword>
+				<Keyword>Windows ต้องการรีสตาร์ต</Keyword>
+				<Keyword>การอัปเดตต้องรีสตาร์ต</Keyword>
+				<Keyword>รีสตาร์ตพีซี</Keyword>
+				<Keyword>ไม่ได้รีสตาร์ตนานแล้ว</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>ติดตั้งแอปไม่สำเร็จ</Keyword>
+				<Keyword>แอปของบริษัทหายไป</Keyword>
+				<Keyword>ติดตั้งแอปไม่ได้</Keyword>
+				<Keyword>ข้อผิดพลาดของ Company Portal</Keyword>
+				<Keyword>การติดตั้งค้าง</Keyword>
+				<Keyword>ดาวน์โหลดแอปไม่ได้</Keyword>
+				<Keyword>ไม่มีแอปในอุปกรณ์</Keyword>
+				<Keyword>ลองติดตั้งอีกครั้ง</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>พื้นที่เก็บข้อมูลเต็ม</Keyword>
+				<Keyword>ฮาร์ดดิสก์เต็ม</Keyword>
+				<Keyword>ไม่มีพื้นที่เหลือ</Keyword>
+				<Keyword>ดิสก์เต็ม</Keyword>
+				<Keyword>เพิ่มพื้นที่ว่าง</Keyword>
+				<Keyword>ไดรฟ์ C เต็ม</Keyword>
+				<Keyword>ล้างพีซี</Keyword>
+				<Keyword>พื้นที่เก็บข้อมูลไม่พอ</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>การค้นหาไม่พบอะไรเลย</Keyword>
+				<Keyword>การค้นหาของ Windows ช้า</Keyword>
+				<Keyword>การค้นหาไม่แสดงอะไร</Keyword>
+				<Keyword>การค้นหาในเมนูเริ่มไม่ทำงาน</Keyword>
+				<Keyword>การค้นหาใน Explorer ค้าง</Keyword>
+				<Keyword>ไม่พบไฟล์</Keyword>
+				<Keyword>การค้นหาใน Outlook ไม่พบอะไร</Keyword>
+				<Keyword>การค้นหาเสีย</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

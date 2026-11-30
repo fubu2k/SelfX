@@ -366,8 +366,9 @@ try {
     $en.Load((Join-Path $sources 'Languages\en.xml'))
     $enIds = @($en.SelectNodes('/SelfX_Language/Catalog/Search/Entry') | ForEach-Object { $_.GetAttribute('Id') } | Sort-Object)
     $enChips = @($Global:SelfX_ProblemChipIds | ForEach-Object { $en.SelectSingleNode("/SelfX_Language/UI/Problem_Chip_$_").InnerText })
-    # Words that are the same in a language (checked: product names and loan words); every other English chip text is an error.
-    $sameWord = @{ id = @('Printer') }
+    # Chip texts that are the same as in English because the word is the same in that language (culture = list of texts). Empty
+    # today: every chip of the 22 other files is in its own language. Every other English chip text is an error.
+    $sameWord = @{}
     $oldKeys = 'Solution_Mode_Simple', 'Solution_Mode_Detailed', 'Solution_Mode_Info_Title', 'Solution_Mode_Info_Text', 'View_Help_Tooltip', 'Issue_filter_Title_Text', 'Filter_All_Text', 'Run_explanation_Text', 'Warning_Click_Run_Explanation_Text'
     $files = @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml')
     Assert-True ($files.Count -eq 24) 'Language files: 24'

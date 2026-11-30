@@ -26,6 +26,8 @@
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"; StatusHead_* in the first person with the number in brackets
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -73,7 +75,7 @@
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Помилка</Health_Error_Button>
 		<Health_Pending_Button>Очікує</Health_Pending_Button>
-		<Health_Check_Tooltip>Перевірити цей стан знову</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Перевірити лише цей пункт знову. Нічого не змінюється.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>Проблема з пристроєм?</Main_Title_Text>
 		<Subtitle_Text>Знайдіть рішення проблеми в списку</Subtitle_Text>
@@ -290,19 +292,19 @@
 		<!-- Guided start page -->
 		<Search_Label>Що не працює?</Search_Label>
 		<Problem_Chips_Label>Поширені проблеми:</Problem_Chips_Label>
-		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
-		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
-		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
-		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
-		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<Problem_Chip_Teams>Teams не запускається</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook завис</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>немає інтернету</Problem_Chip_Internet>
+		<Problem_Chip_Printer>принтер відсутній</Problem_Chip_Printer>
+		<Problem_Chip_Slow>ПК працює повільно</Problem_Chip_Slow>
+		<Problem_Chip_Storage>диск заповнений</Problem_Chip_Storage>
 		<StatusHead_OK>Ваш пристрій у порядку.</StatusHead_OK>
-		<StatusHead_Fix_One>Знайдено {0} пункт, який можна виправити.</StatusHead_Fix_One>
-		<StatusHead_Fix_Many>Знайдено кілька пунктів, які можна виправити ({0}).</StatusHead_Fix_Many>
-		<StatusHead_Look_One>Знайдено {0} пункт, на який варто глянути.</StatusHead_Look_One>
-		<StatusHead_Look_Many>Знайдено кілька пунктів, на які варто глянути ({0}).</StatusHead_Look_Many>
-		<StatusHead_Soon_One>Ваш пристрій працює. Незабаром варто зайнятися {0} пунктом.</StatusHead_Soon_One>
-		<StatusHead_Soon_Many>Ваш пристрій працює. Незабаром варто зайнятися кількома пунктами ({0}).</StatusHead_Soon_Many>
+		<StatusHead_Fix_One>Я бачу проблеми, які можу виправити ({0}).</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>Я бачу кілька проблем, які можу виправити ({0}).</StatusHead_Fix_Many>
+		<StatusHead_Look_One>Я бачу пункти, на які варто глянути ({0}).</StatusHead_Look_One>
+		<StatusHead_Look_Many>Я бачу кілька пунктів, на які варто глянути ({0}).</StatusHead_Look_Many>
+		<StatusHead_Soon_One>Я бачу, що пристрій працює. Незабаром варто зайнятися пунктами ({0}).</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>Я бачу, що пристрій працює. Незабаром варто зайнятися кількома пунктами ({0}).</StatusHead_Soon_Many>
 		<StatusHead_Checking>Перевіряю ваш пристрій.</StatusHead_Checking>
 		<StatusHead_Unavailable>Зараз я не можу визначити стан вашого пристрою.</StatusHead_Unavailable>
 		<StatusHead_Neutral>Скажіть, що не працює. Я покажу відповідні рішення.</StatusHead_Neutral>
@@ -313,6 +315,13 @@
 		<Solution_Info_Hide>Сховати пояснення</Solution_Info_Hide>
 		<Health_FixBlocked_Line>Зараз неможливо: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>відкриває Параметри</Health_Settings_Hint>
+		<StatusHead_Partial_One>Пристрій працює. Я не можу перевірити пункт ({0}).</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>Пристрій працює. Я не можу перевірити кілька пунктів ({0}).</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>вибрано</Problem_Chip_Selected>
+		<Search_NoResults_Text>Для цього я не бачу рішення. Спробуйте інше слово, наприклад назву програми. Якщо це не допоможе, відкрийте «Довідка й підтримка».</Search_NoResults_Text>
+		<Search_Clear_Button>Очистити пошук</Search_Clear_Button>
+		<Search_Status_Text>Це ви знайдете на сторінці «Стан пристрою».</Search_Status_Text>
+		<Search_Status_Button>Відкрити стан пристрою</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -952,5 +961,722 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Yes>Так, перебудувати пошук Windows</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams не запускається</Keyword>
+				<Keyword>Teams не працює</Keyword>
+				<Keyword>Teams зависає</Keyword>
+				<Keyword>Teams працює повільно</Keyword>
+				<Keyword>Teams показує помилку</Keyword>
+				<Keyword>Teams не завантажується</Keyword>
+				<Keyword>перезапустити Teams</Keyword>
+				<Keyword>очистити кеш Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word завис</Keyword>
+				<Keyword>Word не відповідає</Keyword>
+				<Keyword>Word зависає</Keyword>
+				<Keyword>Word не запускається</Keyword>
+				<Keyword>Word вилітає</Keyword>
+				<Keyword>Word не працює</Keyword>
+				<Keyword>перезапустити Word</Keyword>
+				<Keyword>не можу писати в Word</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel завис</Keyword>
+				<Keyword>Excel не відповідає</Keyword>
+				<Keyword>Excel зависає</Keyword>
+				<Keyword>Excel не запускається</Keyword>
+				<Keyword>Excel вилітає</Keyword>
+				<Keyword>Excel не працює</Keyword>
+				<Keyword>перезапустити Excel</Keyword>
+				<Keyword>не можу редагувати таблицю</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook завис</Keyword>
+				<Keyword>Outlook не відповідає</Keyword>
+				<Keyword>Outlook не запускається</Keyword>
+				<Keyword>Outlook вилітає</Keyword>
+				<Keyword>немає листів</Keyword>
+				<Keyword>листи не приходять</Keyword>
+				<Keyword>листи не надсилаються</Keyword>
+				<Keyword>перезапустити Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store не запускається</Keyword>
+				<Keyword>Store не завантажується</Keyword>
+				<Keyword>Microsoft Store не працює</Keyword>
+				<Keyword>не можу встановити застосунок</Keyword>
+				<Keyword>Store показує помилку</Keyword>
+				<Keyword>Store порожній</Keyword>
+				<Keyword>застосунки не завантажуються</Keyword>
+				<Keyword>Store завис</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive не синхронізує</Keyword>
+				<Keyword>OneDrive завис</Keyword>
+				<Keyword>OneDrive не запущено</Keyword>
+				<Keyword>файли не синхронізуються</Keyword>
+				<Keyword>перезапустити OneDrive</Keyword>
+				<Keyword>OneDrive показує помилку</Keyword>
+				<Keyword>файли не з’являються</Keyword>
+				<Keyword>зник значок OneDrive</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive досі не працює</Keyword>
+				<Keyword>скинути OneDrive</Keyword>
+				<Keyword>відновити OneDrive</Keyword>
+				<Keyword>перезапуск не допоміг</Keyword>
+				<Keyword>помилка OneDrive лишилася</Keyword>
+				<Keyword>OneDrive з нуля</Keyword>
+				<Keyword>синхронізація зламана</Keyword>
+				<Keyword>OneDrive зламаний</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>кнопка Teams зникла в Outlook</Keyword>
+				<Keyword>немає кнопки Teams</Keyword>
+				<Keyword>не можу створити нараду Teams</Keyword>
+				<Keyword>надбудова Teams відсутня</Keyword>
+				<Keyword>не можу створити зустріч</Keyword>
+				<Keyword>значок Teams зник у календарі</Keyword>
+				<Keyword>немає пункту Teams в Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>вебсайти не відкриваються</Keyword>
+				<Keyword>немає інтернету</Keyword>
+				<Keyword>сторінка недоступна</Keyword>
+				<Keyword>вебсайт показує помилку</Keyword>
+				<Keyword>браузер не завантажує сторінки</Keyword>
+				<Keyword>сторінки не відкриваються</Keyword>
+				<Keyword>підключено, але інтернету немає</Keyword>
+				<Keyword>проблеми з підключенням</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>пристрій працює повільно</Keyword>
+				<Keyword>ПК працює повільно</Keyword>
+				<Keyword>ноутбук гальмує</Keyword>
+				<Keyword>все довго вантажиться</Keyword>
+				<Keyword>комп’ютер гальмує</Keyword>
+				<Keyword>диск заповнений</Keyword>
+				<Keyword>мало місця на диску</Keyword>
+				<Keyword>очистити ПК</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>неправильний час</Keyword>
+				<Keyword>годинник показує не той час</Keyword>
+				<Keyword>неправильна дата</Keyword>
+				<Keyword>час неправильний</Keyword>
+				<Keyword>помилка сертифіката</Keyword>
+				<Keyword>вхід не працює через час</Keyword>
+				<Keyword>невірний час</Keyword>
+				<Keyword>виправити годинник</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune завис</Keyword>
+				<Keyword>нові застосунки не приходять</Keyword>
+				<Keyword>застосунки компанії відсутні</Keyword>
+				<Keyword>налаштування не приходять</Keyword>
+				<Keyword>перезапустити Intune</Keyword>
+				<Keyword>пристрій не виходить на зв’язок</Keyword>
+				<Keyword>Корпоративний портал порожній</Keyword>
+				<Keyword>застосунки не встановлюються</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi не працює</Keyword>
+				<Keyword>немає мережі</Keyword>
+				<Keyword>LAN не працює</Keyword>
+				<Keyword>з’єднання розривається</Keyword>
+				<Keyword>проблеми з мережею</Keyword>
+				<Keyword>перезапустити Wi-Fi</Keyword>
+				<Keyword>інтернет зник</Keyword>
+				<Keyword>нестабільне з’єднання</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>файл OneDrive заблоковано</Keyword>
+				<Keyword>не можу відкрити файл</Keyword>
+				<Keyword>не можу видалити файл</Keyword>
+				<Keyword>файл заблоковано</Keyword>
+				<Keyword>помилка 0x80071129</Keyword>
+				<Keyword>перевірити файлову систему</Keyword>
+				<Keyword>файл OneDrive пошкоджено</Keyword>
+				<Keyword>файл застряг</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>підтримка просить журнали</Keyword>
+				<Keyword>надіслати журнали</Keyword>
+				<Keyword>надіслати протоколи</Keyword>
+				<Keyword>підтримка просить логи</Keyword>
+				<Keyword>надіслати звіт про помилку</Keyword>
+				<Keyword>надіслати звіт в ІТ</Keyword>
+				<Keyword>надіслати діагностичні дані</Keyword>
+				<Keyword>журнали для підтримки</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome показує стару сторінку</Keyword>
+				<Keyword>Chrome працює некоректно</Keyword>
+				<Keyword>помилка Chrome</Keyword>
+				<Keyword>Chrome гальмує</Keyword>
+				<Keyword>очистити кеш Chrome</Keyword>
+				<Keyword>куки Chrome</Keyword>
+				<Keyword>сторінка не завантажується в Chrome</Keyword>
+				<Keyword>Chrome завис</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge показує стару сторінку</Keyword>
+				<Keyword>Edge працює некоректно</Keyword>
+				<Keyword>помилка Edge</Keyword>
+				<Keyword>Edge гальмує</Keyword>
+				<Keyword>очистити кеш Edge</Keyword>
+				<Keyword>сторінка не завантажується в Edge</Keyword>
+				<Keyword>сайт відображається неправильно</Keyword>
+				<Keyword>Edge завис</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox показує стару сторінку</Keyword>
+				<Keyword>Firefox працює некоректно</Keyword>
+				<Keyword>помилка Firefox</Keyword>
+				<Keyword>Firefox гальмує</Keyword>
+				<Keyword>очистити кеш Firefox</Keyword>
+				<Keyword>куки Firefox</Keyword>
+				<Keyword>сторінка не завантажується у Firefox</Keyword>
+				<Keyword>Firefox завис</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>зустріч Teams зникла в Outlook</Keyword>
+				<Keyword>немає кнопки Teams</Keyword>
+				<Keyword>не можу створити зустріч Teams</Keyword>
+				<Keyword>надбудова вимкнена</Keyword>
+				<Keyword>значок Teams зник у календарі</Keyword>
+				<Keyword>створити нараду з Teams</Keyword>
+				<Keyword>кнопка відсутня в календарі</Keyword>
+				<Keyword>зустріч Teams в Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook пропонує неправильну адресу</Keyword>
+				<Keyword>Outlook пропонує невірну адресу</Keyword>
+				<Keyword>стара адреса в підказках</Keyword>
+				<Keyword>очистити список підказок</Keyword>
+				<Keyword>адреса не зникає</Keyword>
+				<Keyword>неправильний одержувач</Keyword>
+				<Keyword>видалити автозаповнення</Keyword>
+				<Keyword>лист іде не тій людині</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>два вікна Excel</Keyword>
+				<Keyword>два файли Excel поруч</Keyword>
+				<Keyword>Excel відкриває все в одному вікні</Keyword>
+				<Keyword>порівняти таблиці</Keyword>
+				<Keyword>два монітори Excel</Keyword>
+				<Keyword>друге вікно Excel</Keyword>
+				<Keyword>Excel на другому моніторі</Keyword>
+				<Keyword>відкрити файли поруч</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>вікно зникло</Keyword>
+				<Keyword>вікно не видно</Keyword>
+				<Keyword>програма працює, але вікна немає</Keyword>
+				<Keyword>вікно за межами екрана</Keyword>
+				<Keyword>монітор відключили</Keyword>
+				<Keyword>вікно пропало</Keyword>
+				<Keyword>програма невидима</Keyword>
+				<Keyword>вікно зникло після док-станції</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix завис</Keyword>
+				<Keyword>Citrix не запускається</Keyword>
+				<Keyword>Citrix не показує застосунків</Keyword>
+				<Keyword>вхід у Citrix не працює</Keyword>
+				<Keyword>Citrix Workspace не відповідає</Keyword>
+				<Keyword>віддалені застосунки зникли</Keyword>
+				<Keyword>перезапустити Citrix</Keyword>
+				<Keyword>застосунки не з’являються</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office не ліцензовано</Keyword>
+				<Keyword>неліцензований продукт</Keyword>
+				<Keyword>Office просить активацію</Keyword>
+				<Keyword>Office просить увійти</Keyword>
+				<Keyword>немає ліцензії Office</Keyword>
+				<Keyword>Word просить активацію</Keyword>
+				<Keyword>Office каже, що ліцензії немає</Keyword>
+				<Keyword>активація Office</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive не запущено</Keyword>
+				<Keyword>запустити OneDrive</Keyword>
+				<Keyword>значок OneDrive зник</Keyword>
+				<Keyword>OneDrive вимкнений</Keyword>
+				<Keyword>хмара внизу праворуч зникла</Keyword>
+				<Keyword>OneDrive не запускається сам</Keyword>
+				<Keyword>файли не резервуються</Keyword>
+				<Keyword>OneDrive не активний</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>перезапустити OneDrive</Keyword>
+				<Keyword>OneDrive завис</Keyword>
+				<Keyword>OneDrive не відповідає</Keyword>
+				<Keyword>OneDrive не синхронізує</Keyword>
+				<Keyword>OneDrive стоїть</Keyword>
+				<Keyword>хмара крутиться</Keyword>
+				<Keyword>OneDrive показує помилку</Keyword>
+				<Keyword>синхронізація застрягла</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>файли не синхронізуються</Keyword>
+				<Keyword>папки не синхронізуються</Keyword>
+				<Keyword>проблема синхронізації OneDrive</Keyword>
+				<Keyword>файли зникли в OneDrive</Keyword>
+				<Keyword>нові файли не з’являються</Keyword>
+				<Keyword>синхронізація зависла</Keyword>
+				<Keyword>OneDrive не вивантажує</Keyword>
+				<Keyword>OneDrive не завантажує</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>помилка OneDrive 0x8004def4</Keyword>
+				<Keyword>OneDrive не запускається</Keyword>
+				<Keyword>не вдається ввійти в OneDrive</Keyword>
+				<Keyword>код помилки OneDrive</Keyword>
+				<Keyword>не можу ввійти в OneDrive</Keyword>
+				<Keyword>вхід в OneDrive застряг</Keyword>
+				<Keyword>пароль OneDrive не працює</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive займає багато пам’яті</Keyword>
+				<Keyword>ПК гальмує через OneDrive</Keyword>
+				<Keyword>OneDrive з’їдає пам’ять</Keyword>
+				<Keyword>вентилятор гуде через OneDrive</Keyword>
+				<Keyword>OneDrive забирає багато ресурсів</Keyword>
+				<Keyword>пристрій гальмує через OneDrive</Keyword>
+				<Keyword>висока навантаженість OneDrive</Keyword>
+				<Keyword>оперативна пам’ять заповнена</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>червоний хрестик на OneDrive</Keyword>
+				<Keyword>червоний X на OneDrive</Keyword>
+				<Keyword>червоний значок OneDrive</Keyword>
+				<Keyword>значок помилки OneDrive</Keyword>
+				<Keyword>червоний хрестик на файлах</Keyword>
+				<Keyword>хмара з хрестиком</Keyword>
+				<Keyword>синхронізацію не виконано</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive закривається сам</Keyword>
+				<Keyword>OneDrive вимикається</Keyword>
+				<Keyword>OneDrive закривається</Keyword>
+				<Keyword>OneDrive вилітає</Keyword>
+				<Keyword>OneDrive зникає</Keyword>
+				<Keyword>значок OneDrive зникає</Keyword>
+				<Keyword>OneDrive не працює постійно</Keyword>
+				<Keyword>OneDrive сам вимикається</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>білий хрестик на OneDrive</Keyword>
+				<Keyword>білий хрестик на файлах</Keyword>
+				<Keyword>білий круг з хрестиком</Keyword>
+				<Keyword>значок OneDrive білий</Keyword>
+				<Keyword>файл недоступний</Keyword>
+				<Keyword>файли з білим X</Keyword>
+				<Keyword>файл не синхронізовано</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>OneDrive не працює після зміни пароля</Keyword>
+				<Keyword>OneDrive після зміни пароля</Keyword>
+				<Keyword>OneDrive просить увійти</Keyword>
+				<Keyword>вхід в OneDrive після пароля</Keyword>
+				<Keyword>помилка OneDrive після зміни пароля</Keyword>
+				<Keyword>новий пароль OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>файли в OneDrive не відкриваються</Keyword>
+				<Keyword>файл OneDrive не відкривається</Keyword>
+				<Keyword>файл не відкривається</Keyword>
+				<Keyword>файл OneDrive лише онлайн</Keyword>
+				<Keyword>не можу відкрити файл</Keyword>
+				<Keyword>документ OneDrive не відкривається</Keyword>
+				<Keyword>помилка відкриття файлу</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>файли Teams не синхронізуються</Keyword>
+				<Keyword>папка Teams зникла в OneDrive</Keyword>
+				<Keyword>спільні файли відсутні</Keyword>
+				<Keyword>папка Teams не синхронізується</Keyword>
+				<Keyword>файли Teams не видно в Провіднику</Keyword>
+				<Keyword>файли Teams не локально</Keyword>
+				<Keyword>папка SharePoint відсутня</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>скинути OneDrive</Keyword>
+				<Keyword>відновити OneDrive</Keyword>
+				<Keyword>перевстановити OneDrive</Keyword>
+				<Keyword>скидання OneDrive</Keyword>
+				<Keyword>OneDrive зламаний</Keyword>
+				<Keyword>нічого не допомагає з OneDrive</Keyword>
+				<Keyword>налаштувати OneDrive знову</Keyword>
+				<Keyword>перебудувати синхронізацію</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>з’єднання Teams</Keyword>
+				<Keyword>Teams не підключається</Keyword>
+				<Keyword>Teams без з’єднання</Keyword>
+				<Keyword>Teams офлайн</Keyword>
+				<Keyword>помилка мережі Teams</Keyword>
+				<Keyword>Teams повідомляє про проблему з’єднання</Keyword>
+				<Keyword>Teams не може підключитися</Keyword>
+				<Keyword>сервер Teams недоступний</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>фото профілю Teams</Keyword>
+				<Keyword>фото в Teams неправильне</Keyword>
+				<Keyword>фото профілю зникло</Keyword>
+				<Keyword>Teams показує старе фото</Keyword>
+				<Keyword>фото профілю не оновлюється</Keyword>
+				<Keyword>змінити фото в Teams</Keyword>
+				<Keyword>фото профілю не видно</Keyword>
+				<Keyword>аватар Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>папка Teams не синхронізується</Keyword>
+				<Keyword>файли Teams зникли в Провіднику</Keyword>
+				<Keyword>файли Teams зникли в OneDrive</Keyword>
+				<Keyword>спільні папки відсутні</Keyword>
+				<Keyword>папка Teams не локально</Keyword>
+				<Keyword>папка Teams в OneDrive</Keyword>
+				<Keyword>файли каналу відсутні</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams завантажується вічно</Keyword>
+				<Keyword>Teams застряг на завантаженні</Keyword>
+				<Keyword>екран завантаження Teams</Keyword>
+				<Keyword>Teams Loading</Keyword>
+				<Keyword>Teams ніколи не запускається повністю</Keyword>
+				<Keyword>білий екран Teams</Keyword>
+				<Keyword>Teams застряг на старті</Keyword>
+				<Keyword>Teams крутиться</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams не синхронізується</Keyword>
+				<Keyword>Teams не показує нових повідомлень</Keyword>
+				<Keyword>Teams не оновлюється</Keyword>
+				<Keyword>повідомлення в Teams відсутні</Keyword>
+				<Keyword>Teams застарів</Keyword>
+				<Keyword>Teams не завантажує чати</Keyword>
+				<Keyword>чати зникли</Keyword>
+				<Keyword>Teams показує старий стан</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams не відкривається</Keyword>
+				<Keyword>вікно Teams не з’являється</Keyword>
+				<Keyword>Teams не стартує</Keyword>
+				<Keyword>клік по Teams нічого не робить</Keyword>
+				<Keyword>Teams залишається закритим</Keyword>
+				<Keyword>Teams не можна запустити</Keyword>
+				<Keyword>Teams не відкривається після кліку</Keyword>
+				<Keyword>Teams не реагує на запуск</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams зависає під час дзвінків</Keyword>
+				<Keyword>Teams застряг у дзвінку</Keyword>
+				<Keyword>звук зупиняється в Teams</Keyword>
+				<Keyword>дзвінок Teams зависає</Keyword>
+				<Keyword>аудіо в Teams застряг</Keyword>
+				<Keyword>Teams гальмує під час дзвінка</Keyword>
+				<Keyword>дзвінок переривається</Keyword>
+				<Keyword>дзвінок Teams гальмує</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>камера не працює в Teams</Keyword>
+				<Keyword>зображення з камери зависло</Keyword>
+				<Keyword>камера нічого не показує</Keyword>
+				<Keyword>відео зникло в Teams</Keyword>
+				<Keyword>зображення камери застряг</Keyword>
+				<Keyword>камера Teams чорна</Keyword>
+				<Keyword>відео в Teams зависає</Keyword>
+				<Keyword>мене не бачать</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>не можу надіслати повідомлення в Teams</Keyword>
+				<Keyword>повідомлення не надсилається</Keyword>
+				<Keyword>повідомлення в Teams застрягло</Keyword>
+				<Keyword>Teams не надсилає</Keyword>
+				<Keyword>чат не надсилає</Keyword>
+				<Keyword>повідомлення з червоним знаком оклику</Keyword>
+				<Keyword>повідомлення в Teams не доставлено</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>зображення на нараді Teams неправильне</Keyword>
+				<Keyword>чорний екран на нараді</Keyword>
+				<Keyword>вікно наради порожнє</Keyword>
+				<Keyword>учасники не видно</Keyword>
+				<Keyword>нарада Teams біла</Keyword>
+				<Keyword>демонстрація екрана виглядає погано</Keyword>
+				<Keyword>нарада нічого не показує</Keyword>
+				<Keyword>відображення наради Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams відкривається, але не підключається</Keyword>
+				<Keyword>Teams без з’єднання</Keyword>
+				<Keyword>Teams не підключається</Keyword>
+				<Keyword>Teams не показує чатів</Keyword>
+				<Keyword>Teams застряг після запуску</Keyword>
+				<Keyword>Teams без зв’язку з сервером</Keyword>
+				<Keyword>Teams сірий</Keyword>
+				<Keyword>вхід у Teams без з’єднання</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams показує мене офлайн</Keyword>
+				<Keyword>статус Teams офлайн</Keyword>
+				<Keyword>статус завжди офлайн</Keyword>
+				<Keyword>я офлайн у Teams</Keyword>
+				<Keyword>статус Teams сірий</Keyword>
+				<Keyword>статус «Відійшов» неправильний</Keyword>
+				<Keyword>мене ніхто не бачить у Teams</Keyword>
+				<Keyword>статус не стає зеленим</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>вікно дзвінка Teams зникло</Keyword>
+				<Keyword>вікно дзвінка не з’являється</Keyword>
+				<Keyword>вхідний дзвінок не видно</Keyword>
+				<Keyword>Teams дзвонить, але вікна немає</Keyword>
+				<Keyword>не можу відповісти на дзвінок</Keyword>
+				<Keyword>вікно дзвінка Teams пропало</Keyword>
+				<Keyword>вікно дзвінка не відкривається</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>повідомлення в Teams порожнє</Keyword>
+				<Keyword>лише попередній перегляд повідомлення</Keyword>
+				<Keyword>зміст повідомлення відсутній</Keyword>
+				<Keyword>повідомлення Teams не читається</Keyword>
+				<Keyword>сповіщення без тексту</Keyword>
+				<Keyword>чат нічого не показує</Keyword>
+				<Keyword>повідомлення не завантажується</Keyword>
+				<Keyword>текст у Teams зник</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams після зміни пароля</Keyword>
+				<Keyword>пароль змінено, Teams не працює</Keyword>
+				<Keyword>вхід у Teams після пароля</Keyword>
+				<Keyword>Teams просить увійти</Keyword>
+				<Keyword>Teams каже, що пароль неправильний</Keyword>
+				<Keyword>новий пароль Teams</Keyword>
+				<Keyword>пароль і з’єднання Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>вкладки Teams не завантажуються</Keyword>
+				<Keyword>вкладки в Teams порожні</Keyword>
+				<Keyword>вкладка нічого не показує</Keyword>
+				<Keyword>вкладка Teams біла</Keyword>
+				<Keyword>вкладка файлів не працює</Keyword>
+				<Keyword>вкладка Teams не відкривається</Keyword>
+				<Keyword>вкладка Planner зникла</Keyword>
+				<Keyword>вкладка wiki не завантажується</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>статус Teams неправильний</Keyword>
+				<Keyword>Teams показує неправильний статус</Keyword>
+				<Keyword>статус не відповідає дійсності</Keyword>
+				<Keyword>«Відійшов», хоча я на місці</Keyword>
+				<Keyword>статус Teams не змінюється</Keyword>
+				<Keyword>статус застряг</Keyword>
+				<Keyword>Teams показує «Зайнятий»</Keyword>
+				<Keyword>статус не оновлюється</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>нарада Teams не відкривається</Keyword>
+				<Keyword>посилання на нараду не працює</Keyword>
+				<Keyword>не можу приєднатися до наради</Keyword>
+				<Keyword>запис Teams не відкривається</Keyword>
+				<Keyword>посилання на нараду нічого не робить</Keyword>
+				<Keyword>нарада Teams не починається</Keyword>
+				<Keyword>не можу взяти участь</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>звук в Teams переривається</Keyword>
+				<Keyword>немає звуку в Teams</Keyword>
+				<Keyword>звук зник в Teams</Keyword>
+				<Keyword>звук пропадає</Keyword>
+				<Keyword>звук уривчастий</Keyword>
+				<Keyword>голос розривається</Keyword>
+				<Keyword>звук в Teams затинається</Keyword>
+				<Keyword>звук пропадає під час наради</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>не можу створити нараду Teams в Outlook</Keyword>
+				<Keyword>нарада Teams у календарі Outlook</Keyword>
+				<Keyword>кнопка Teams зникла в календарі</Keyword>
+				<Keyword>призначити нараду в Outlook</Keyword>
+				<Keyword>створення зустрічі Teams не вдається</Keyword>
+				<Keyword>помилка запису Teams в Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>синхронізувати Intune</Keyword>
+				<Keyword>примусова синхронізація Intune</Keyword>
+				<Keyword>нові застосунки просто зараз</Keyword>
+				<Keyword>політики не приходять</Keyword>
+				<Keyword>застосувати налаштування</Keyword>
+				<Keyword>синхронізувати пристрій з Intune</Keyword>
+				<Keyword>застосунки компанії відсутні</Keyword>
+				<Keyword>синхронізація Intune застряла</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>перевірити диск</Keyword>
+				<Keyword>перевірити жорсткий диск</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>перевірити накопичувач</Keyword>
+				<Keyword>помилки файлової системи</Keyword>
+				<Keyword>файл OneDrive заблоковано</Keyword>
+				<Keyword>відновити жорсткий диск</Keyword>
+				<Keyword>пошкоджені файли</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>точка повторного аналізу недійсна</Keyword>
+				<Keyword>тег у буфері точки повторного аналізу</Keyword>
+				<Keyword>помилка відкриття файлів</Keyword>
+				<Keyword>файл OneDrive пошкоджено</Keyword>
+				<Keyword>помилка файлової системи 0x80071129</Keyword>
+				<Keyword>не можу видалити файл</Keyword>
+				<Keyword>файл не можна прочитати</Keyword>
+				<Keyword>недійсний тег</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>помилка 0x80071129</Keyword>
+				<Keyword>помилка OneDrive 80071129</Keyword>
+				<Keyword>файл не відкривається</Keyword>
+				<Keyword>файл OneDrive заблоковано</Keyword>
+				<Keyword>код помилки 80071129</Keyword>
+				<Keyword>файл недоступний</Keyword>
+				<Keyword>файл OneDrive зіпсовано</Keyword>
+				<Keyword>не можу отримати доступ до файлу</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>вірус</Keyword>
+				<Keyword>перевірка на віруси</Keyword>
+				<Keyword>перевірити ПК на віруси</Keyword>
+				<Keyword>шкідливе ПЗ</Keyword>
+				<Keyword>підозрілий файл</Keyword>
+				<Keyword>троян</Keyword>
+				<Keyword>сканування Defender</Keyword>
+				<Keyword>попередження безпеки</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>мережевий диск зник</Keyword>
+				<Keyword>мапований диск відсутній</Keyword>
+				<Keyword>принтер відсутній</Keyword>
+				<Keyword>налаштування компанії не приходять</Keyword>
+				<Keyword>групова політика</Keyword>
+				<Keyword>оновити політики</Keyword>
+				<Keyword>налаштування застаріли</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>немає звуку</Keyword>
+				<Keyword>звук відсутній</Keyword>
+				<Keyword>динаміки вимкнено</Keyword>
+				<Keyword>звук не працює</Keyword>
+				<Keyword>ноутбук без звуку</Keyword>
+				<Keyword>немає аудіо</Keyword>
+				<Keyword>звук зник</Keyword>
+				<Keyword>навушники без звуку</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>зібрати журнали</Keyword>
+				<Keyword>зібрати протоколи</Keyword>
+				<Keyword>підтримка просить журнали</Keyword>
+				<Keyword>створити звіт про помилку</Keyword>
+				<Keyword>протоколи електронною поштою</Keyword>
+				<Keyword>надіслати журнали в ІТ</Keyword>
+				<Keyword>діагностичний звіт</Keyword>
+				<Keyword>файли журналів для підтримки</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>забув пароль</Keyword>
+				<Keyword>пароль забутий</Keyword>
+				<Keyword>пароль прострочений</Keyword>
+				<Keyword>обліковий запис заблоковано</Keyword>
+				<Keyword>скинути пароль</Keyword>
+				<Keyword>змінити пароль</Keyword>
+				<Keyword>вхід не працює</Keyword>
+				<Keyword>не можу більше ввійти</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>новий телефон</Keyword>
+				<Keyword>автентифікатор втрачено</Keyword>
+				<Keyword>змінився телефон</Keyword>
+				<Keyword>змінити номер телефону</Keyword>
+				<Keyword>змінити спосіб входу</Keyword>
+				<Keyword>новий застосунок автентифікатора</Keyword>
+				<Keyword>змінити двофакторну автентифікацію</Keyword>
+				<Keyword>код не приходить</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>антивірус застарів</Keyword>
+				<Keyword>Defender застарів</Keyword>
+				<Keyword>оновити антивірусні сигнатури</Keyword>
+				<Keyword>попередження «Безпека Windows»</Keyword>
+				<Keyword>оновити антивірус</Keyword>
+				<Keyword>захист не актуальний</Keyword>
+				<Keyword>попередження Defender</Keyword>
+				<Keyword>антивірус неактуальний</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>пристрій не відповідає вимогам</Keyword>
+				<Keyword>помилка відповідності</Keyword>
+				<Keyword>пристрій не відповідає правилам</Keyword>
+				<Keyword>доступ до даних компанії заблоковано</Keyword>
+				<Keyword>пристрій небезпечний</Keyword>
+				<Keyword>правила не виконано</Keyword>
+				<Keyword>Корпоративний портал: пристрій не відповідає</Keyword>
+				<Keyword>статус безпеки червоний</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>оновлення відсутні</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows не оновлено</Keyword>
+				<Keyword>встановити оновлення</Keyword>
+				<Keyword>оновлення застрягло</Keyword>
+				<Keyword>оновити Windows</Keyword>
+				<Keyword>перевірити оновлення</Keyword>
+				<Keyword>система застаріла</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>потрібен перезапуск</Keyword>
+				<Keyword>перезапуск очікує</Keyword>
+				<Keyword>перезапустити пристрій</Keyword>
+				<Keyword>Windows хоче перезапуститися</Keyword>
+				<Keyword>оновлення потребує перезапуску</Keyword>
+				<Keyword>потрібне перезавантаження</Keyword>
+				<Keyword>перезапустити ПК</Keyword>
+				<Keyword>давно не перезапускали</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>інсталяція застосунку не вдалася</Keyword>
+				<Keyword>застосунок компанії відсутній</Keyword>
+				<Keyword>застосунок не встановлюється</Keyword>
+				<Keyword>помилка Корпоративного порталу</Keyword>
+				<Keyword>інсталяція застрягла</Keyword>
+				<Keyword>застосунок не завантажується</Keyword>
+				<Keyword>застосунок відсутній на пристрої</Keyword>
+				<Keyword>спробувати інсталяцію знову</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>сховище заповнене</Keyword>
+				<Keyword>жорсткий диск заповнений</Keyword>
+				<Keyword>мало місця</Keyword>
+				<Keyword>диск заповнений</Keyword>
+				<Keyword>звільнити місце</Keyword>
+				<Keyword>диск C заповнений</Keyword>
+				<Keyword>очистити ПК</Keyword>
+				<Keyword>недостатньо місця</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>пошук нічого не знаходить</Keyword>
+				<Keyword>пошук Windows повільний</Keyword>
+				<Keyword>пошук нічого не показує</Keyword>
+				<Keyword>пошук у меню «Пуск» не працює</Keyword>
+				<Keyword>Провідник зависає під час пошуку</Keyword>
+				<Keyword>файл не знайдено</Keyword>
+				<Keyword>пошук в Outlook нічого не знаходить</Keyword>
+				<Keyword>пошук зламаний</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

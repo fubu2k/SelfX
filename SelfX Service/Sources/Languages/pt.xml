@@ -26,6 +26,8 @@
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -73,7 +75,7 @@
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Erro</Health_Error_Button>
 		<Health_Pending_Button>Pendente</Health_Pending_Button>
-		<Health_Check_Tooltip>Verificar novamente este estado</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Verificar só este item novamente. Nada é alterado.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>Tem um problema com o seu dispositivo?</Main_Title_Text>
 		<Subtitle_Text>Encontre aqui uma possível solução entre as ações disponíveis.</Subtitle_Text>
@@ -290,12 +292,12 @@ Descrição do problema:</Report_Mail_Body>
 		<!-- Guided start page -->
 		<Search_Label>O que não funciona?</Search_Label>
 		<Problem_Chips_Label>Problemas comuns:</Problem_Chips_Label>
-		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
-		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
-		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
-		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
-		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<Problem_Chip_Teams>Teams não arranca</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook congelado</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>sem internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>impressora</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC está lento</Problem_Chip_Slow>
+		<Problem_Chip_Storage>disco cheio</Problem_Chip_Storage>
 		<StatusHead_OK>O seu dispositivo está bem.</StatusHead_OK>
 		<StatusHead_Fix_One>Encontrei {0} coisa que posso corrigir.</StatusHead_Fix_One>
 		<StatusHead_Fix_Many>Encontrei {0} coisas que posso corrigir.</StatusHead_Fix_Many>
@@ -313,6 +315,13 @@ Descrição do problema:</Report_Mail_Body>
 		<Solution_Info_Hide>Ocultar a explicação</Solution_Info_Hide>
 		<Health_FixBlocked_Line>Não é possível agora: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>abre as Definições</Health_Settings_Hint>
+		<StatusHead_Partial_One>O seu dispositivo funciona. Não consegui verificar {0} item.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>O seu dispositivo funciona. Não consegui verificar {0} itens.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>selecionado</Problem_Chip_Selected>
+		<Search_NoResults_Text>Não encontrei nenhuma solução para isso. Experimente outra palavra, por exemplo o nome do programa. Se isso não ajudar, abra "Ajuda e suporte".</Search_NoResults_Text>
+		<Search_Clear_Button>Limpar a pesquisa</Search_Clear_Button>
+		<Search_Status_Text>Isto encontra-se na página Estado do dispositivo.</Search_Status_Text>
+		<Search_Status_Button>Abrir o estado do dispositivo</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -952,5 +961,716 @@ Pretende continuar?</Alerte_MSG>
 				<Yes>Sim, reconstruir a pesquisa do Windows</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams não arranca</Keyword>
+				<Keyword>Teams não funciona</Keyword>
+				<Keyword>Teams bloqueado</Keyword>
+				<Keyword>Teams está lento</Keyword>
+				<Keyword>Teams mostra erro</Keyword>
+				<Keyword>Teams não carrega</Keyword>
+				<Keyword>Teams congela</Keyword>
+				<Keyword>reiniciar Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word congelado</Keyword>
+				<Keyword>Word não responde</Keyword>
+				<Keyword>Word não arranca</Keyword>
+				<Keyword>Word bloqueia</Keyword>
+				<Keyword>Word fecha-se sozinho</Keyword>
+				<Keyword>não consigo escrever no Word</Keyword>
+				<Keyword>reiniciar Word</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel congelado</Keyword>
+				<Keyword>Excel não responde</Keyword>
+				<Keyword>Excel não arranca</Keyword>
+				<Keyword>Excel fecha-se</Keyword>
+				<Keyword>Excel bloqueado</Keyword>
+				<Keyword>não consigo editar a folha</Keyword>
+				<Keyword>reiniciar Excel</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook congelado</Keyword>
+				<Keyword>Outlook não responde</Keyword>
+				<Keyword>Outlook não arranca</Keyword>
+				<Keyword>Outlook fecha-se</Keyword>
+				<Keyword>não recebo emails</Keyword>
+				<Keyword>emails não chegam</Keyword>
+				<Keyword>emails não saem</Keyword>
+				<Keyword>reiniciar Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Loja não arranca</Keyword>
+				<Keyword>Microsoft Store não funciona</Keyword>
+				<Keyword>não consigo instalar app</Keyword>
+				<Keyword>Loja mostra erro</Keyword>
+				<Keyword>Loja está vazia</Keyword>
+				<Keyword>apps não descarregam</Keyword>
+				<Keyword>Loja bloqueada</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive não sincroniza</Keyword>
+				<Keyword>OneDrive bloqueado</Keyword>
+				<Keyword>OneDrive não está a correr</Keyword>
+				<Keyword>ficheiros não sincronizam</Keyword>
+				<Keyword>reiniciar OneDrive</Keyword>
+				<Keyword>OneDrive mostra erro</Keyword>
+				<Keyword>ficheiros não aparecem</Keyword>
+				<Keyword>sincronização parada</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive continua sem funcionar</Keyword>
+				<Keyword>repor OneDrive</Keyword>
+				<Keyword>reparar OneDrive</Keyword>
+				<Keyword>reiniciar não ajudou</Keyword>
+				<Keyword>OneDrive erro persiste</Keyword>
+				<Keyword>OneDrive de novo do zero</Keyword>
+				<Keyword>sincronização avariada</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>botão de reunião Teams em falta</Keyword>
+				<Keyword>botão Teams desapareceu</Keyword>
+				<Keyword>não consigo marcar reunião Teams</Keyword>
+				<Keyword>Teams em falta no Outlook</Keyword>
+				<Keyword>não consigo criar reunião</Keyword>
+				<Keyword>ícone Teams em falta no calendário</Keyword>
+				<Keyword>sem opção Teams no Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>sem internet</Keyword>
+				<Keyword>sites não carregam</Keyword>
+				<Keyword>página não acessível</Keyword>
+				<Keyword>site mostra erro</Keyword>
+				<Keyword>navegador não carrega</Keyword>
+				<Keyword>páginas não abrem</Keyword>
+				<Keyword>ligado mas sem internet</Keyword>
+				<Keyword>não consigo aceder ao site</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>PC está lento</Keyword>
+				<Keyword>computador lento</Keyword>
+				<Keyword>portátil lento</Keyword>
+				<Keyword>tudo demora uma eternidade</Keyword>
+				<Keyword>computador trava</Keyword>
+				<Keyword>disco cheio</Keyword>
+				<Keyword>armazenamento cheio</Keyword>
+				<Keyword>limpar o PC</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>hora errada</Keyword>
+				<Keyword>relógio errado</Keyword>
+				<Keyword>data errada</Keyword>
+				<Keyword>hora não está certa</Keyword>
+				<Keyword>erro de certificado</Keyword>
+				<Keyword>início de sessão falha por causa da hora</Keyword>
+				<Keyword>hora incorreta</Keyword>
+				<Keyword>acertar o relógio</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune bloqueado</Keyword>
+				<Keyword>novas apps não chegam</Keyword>
+				<Keyword>apps da empresa em falta</Keyword>
+				<Keyword>definições não chegam</Keyword>
+				<Keyword>reiniciar Intune</Keyword>
+				<Keyword>dispositivo não se regista</Keyword>
+				<Keyword>Portal da Empresa não mostra nada</Keyword>
+				<Keyword>apps não instalam</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi não funciona</Keyword>
+				<Keyword>Wi-Fi bloqueado</Keyword>
+				<Keyword>sem rede</Keyword>
+				<Keyword>ligação caiu</Keyword>
+				<Keyword>problemas de rede</Keyword>
+				<Keyword>reiniciar Wi-Fi</Keyword>
+				<Keyword>perdi a internet</Keyword>
+				<Keyword>reiniciar adaptador de rede</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>ficheiro bloqueado no OneDrive</Keyword>
+				<Keyword>não consigo abrir o ficheiro</Keyword>
+				<Keyword>não consigo apagar ficheiro</Keyword>
+				<Keyword>ficheiro está bloqueado</Keyword>
+				<Keyword>erro 0x80071129</Keyword>
+				<Keyword>verificar sistema de ficheiros</Keyword>
+				<Keyword>ficheiro do OneDrive danificado</Keyword>
+				<Keyword>ficheiro preso</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>o suporte precisa de registos</Keyword>
+				<Keyword>enviar registos</Keyword>
+				<Keyword>enviar protocolos</Keyword>
+				<Keyword>o suporte pede registos</Keyword>
+				<Keyword>enviar relatório de erro</Keyword>
+				<Keyword>enviar relatório ao TI</Keyword>
+				<Keyword>enviar dados de diagnóstico</Keyword>
+				<Keyword>ajuda do suporte</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome mostra página antiga</Keyword>
+				<Keyword>Chrome não carrega bem</Keyword>
+				<Keyword>erro no Chrome</Keyword>
+				<Keyword>Chrome está lento</Keyword>
+				<Keyword>limpar cache do Chrome</Keyword>
+				<Keyword>apagar cookies do Chrome</Keyword>
+				<Keyword>página não carrega no Chrome</Keyword>
+				<Keyword>Chrome bloqueado</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge mostra página antiga</Keyword>
+				<Keyword>Edge não carrega bem</Keyword>
+				<Keyword>erro no Edge</Keyword>
+				<Keyword>Edge está lento</Keyword>
+				<Keyword>limpar cache do Edge</Keyword>
+				<Keyword>página não carrega no Edge</Keyword>
+				<Keyword>site mostra dados errados</Keyword>
+				<Keyword>Edge bloqueado</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox mostra página antiga</Keyword>
+				<Keyword>Firefox não carrega bem</Keyword>
+				<Keyword>erro no Firefox</Keyword>
+				<Keyword>Firefox está lento</Keyword>
+				<Keyword>limpar cache do Firefox</Keyword>
+				<Keyword>apagar cookies do Firefox</Keyword>
+				<Keyword>página não carrega no Firefox</Keyword>
+				<Keyword>Firefox bloqueado</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>reunião Teams em falta no Outlook</Keyword>
+				<Keyword>botão Teams em falta</Keyword>
+				<Keyword>não consigo marcar reunião Teams</Keyword>
+				<Keyword>suplemento desativado</Keyword>
+				<Keyword>ícone Teams desapareceu no Outlook</Keyword>
+				<Keyword>criar reunião com Teams</Keyword>
+				<Keyword>botão em falta no calendário</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook sugere endereço errado</Keyword>
+				<Keyword>email errado sugerido</Keyword>
+				<Keyword>endereço antigo nas sugestões</Keyword>
+				<Keyword>limpar lista de sugestões</Keyword>
+				<Keyword>endereço não desaparece</Keyword>
+				<Keyword>destinatário errado</Keyword>
+				<Keyword>apagar preenchimento automático</Keyword>
+				<Keyword>email vai para a pessoa errada</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>duas janelas do Excel</Keyword>
+				<Keyword>dois ficheiros Excel lado a lado</Keyword>
+				<Keyword>Excel abre tudo na mesma janela</Keyword>
+				<Keyword>comparar folhas de cálculo</Keyword>
+				<Keyword>Excel em dois ecrãs</Keyword>
+				<Keyword>segunda janela do Excel</Keyword>
+				<Keyword>Excel no segundo monitor</Keyword>
+				<Keyword>abrir ficheiros lado a lado</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>janela desapareceu</Keyword>
+				<Keyword>janela não aparece</Keyword>
+				<Keyword>programa corre mas sem janela</Keyword>
+				<Keyword>janela fora do ecrã</Keyword>
+				<Keyword>monitor desligado</Keyword>
+				<Keyword>janela perdida</Keyword>
+				<Keyword>janela ao lado do ecrã</Keyword>
+				<Keyword>programa invisível</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix bloqueado</Keyword>
+				<Keyword>Citrix não arranca</Keyword>
+				<Keyword>Citrix não mostra apps</Keyword>
+				<Keyword>início de sessão no Citrix falha</Keyword>
+				<Keyword>Citrix Workspace não responde</Keyword>
+				<Keyword>apps remotas em falta</Keyword>
+				<Keyword>reiniciar Citrix</Keyword>
+				<Keyword>aplicações não aparecem</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office sem licença</Keyword>
+				<Keyword>produto sem licença</Keyword>
+				<Keyword>Office pede ativação</Keyword>
+				<Keyword>Office pede para iniciar sessão</Keyword>
+				<Keyword>licença do Office em falta</Keyword>
+				<Keyword>Word pede ativação</Keyword>
+				<Keyword>Office diz que não tem licença</Keyword>
+				<Keyword>ativar Office</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive não está a correr</Keyword>
+				<Keyword>iniciar OneDrive</Keyword>
+				<Keyword>ícone do OneDrive em falta</Keyword>
+				<Keyword>OneDrive está desligado</Keyword>
+				<Keyword>nuvem em falta no canto inferior</Keyword>
+				<Keyword>OneDrive não arranca sozinho</Keyword>
+				<Keyword>ficheiros sem cópia de segurança</Keyword>
+				<Keyword>OneDrive inativo</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>reiniciar OneDrive</Keyword>
+				<Keyword>OneDrive bloqueado</Keyword>
+				<Keyword>OneDrive não responde</Keyword>
+				<Keyword>OneDrive não sincroniza</Keyword>
+				<Keyword>OneDrive parado</Keyword>
+				<Keyword>nuvem do OneDrive a girar</Keyword>
+				<Keyword>OneDrive mostra erro</Keyword>
+				<Keyword>sincronização parada</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>ficheiros não sincronizam</Keyword>
+				<Keyword>pastas não sincronizam</Keyword>
+				<Keyword>problema de sincronização do OneDrive</Keyword>
+				<Keyword>ficheiros em falta no OneDrive</Keyword>
+				<Keyword>novos ficheiros não aparecem</Keyword>
+				<Keyword>sincronização bloqueada</Keyword>
+				<Keyword>OneDrive não carrega ficheiros</Keyword>
+				<Keyword>OneDrive não descarrega ficheiros</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>erro 0x8004def4 do OneDrive</Keyword>
+				<Keyword>OneDrive não arranca</Keyword>
+				<Keyword>início de sessão no OneDrive falha</Keyword>
+				<Keyword>código de erro do OneDrive</Keyword>
+				<Keyword>não consigo iniciar sessão no OneDrive</Keyword>
+				<Keyword>início de sessão do OneDrive bloqueado</Keyword>
+				<Keyword>erro de palavra-passe do OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive usa muita memória</Keyword>
+				<Keyword>PC lento por causa do OneDrive</Keyword>
+				<Keyword>OneDrive consome memória</Keyword>
+				<Keyword>ventoinha alta por causa do OneDrive</Keyword>
+				<Keyword>OneDrive usa muito</Keyword>
+				<Keyword>dispositivo lento por causa do OneDrive</Keyword>
+				<Keyword>carga alta do OneDrive</Keyword>
+				<Keyword>memória RAM cheia</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>cruz vermelha no OneDrive</Keyword>
+				<Keyword>X vermelho no OneDrive</Keyword>
+				<Keyword>ícone vermelho do OneDrive</Keyword>
+				<Keyword>ícone de erro do OneDrive</Keyword>
+				<Keyword>cruz vermelha nos ficheiros</Keyword>
+				<Keyword>nuvem do OneDrive com cruz</Keyword>
+				<Keyword>sincronização falhou</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive fecha-se sozinho</Keyword>
+				<Keyword>OneDrive fecha</Keyword>
+				<Keyword>OneDrive desliga-se</Keyword>
+				<Keyword>OneDrive falha</Keyword>
+				<Keyword>OneDrive desaparece</Keyword>
+				<Keyword>ícone do OneDrive desaparece</Keyword>
+				<Keyword>OneDrive não fica aberto</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>cruz branca no OneDrive</Keyword>
+				<Keyword>cruz branca nos ficheiros</Keyword>
+				<Keyword>círculo branco com cruz</Keyword>
+				<Keyword>ícone do OneDrive branco</Keyword>
+				<Keyword>ficheiro não disponível</Keyword>
+				<Keyword>ficheiros com X branco</Keyword>
+				<Keyword>ficheiro não sincronizado</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>palavra-passe alterada e OneDrive não funciona</Keyword>
+				<Keyword>OneDrive depois de mudar a palavra-passe</Keyword>
+				<Keyword>OneDrive pede para iniciar sessão</Keyword>
+				<Keyword>início de sessão no OneDrive depois da palavra-passe</Keyword>
+				<Keyword>erro de palavra-passe no OneDrive</Keyword>
+				<Keyword>nova palavra-passe OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>ficheiros do OneDrive não abrem</Keyword>
+				<Keyword>ficheiro do OneDrive não abre</Keyword>
+				<Keyword>ficheiro não abre</Keyword>
+				<Keyword>ficheiro só online no OneDrive</Keyword>
+				<Keyword>não consigo abrir ficheiro</Keyword>
+				<Keyword>documento do OneDrive não abre</Keyword>
+				<Keyword>erro ao abrir ficheiro</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>ficheiros do Teams não sincronizam</Keyword>
+				<Keyword>pasta do Teams em falta no OneDrive</Keyword>
+				<Keyword>ficheiros partilhados em falta</Keyword>
+				<Keyword>pasta do Teams não sincroniza</Keyword>
+				<Keyword>ficheiros do Teams em falta no Explorador</Keyword>
+				<Keyword>ficheiros do Teams não locais</Keyword>
+				<Keyword>pasta SharePoint em falta</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>repor OneDrive</Keyword>
+				<Keyword>reparar OneDrive</Keyword>
+				<Keyword>reconstruir OneDrive</Keyword>
+				<Keyword>reiniciar OneDrive</Keyword>
+				<Keyword>OneDrive está avariado</Keyword>
+				<Keyword>nada ajuda no OneDrive</Keyword>
+				<Keyword>configurar OneDrive de novo</Keyword>
+				<Keyword>reconstruir sincronização</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>ligação do Teams</Keyword>
+				<Keyword>Teams não liga</Keyword>
+				<Keyword>Teams sem ligação</Keyword>
+				<Keyword>Teams offline</Keyword>
+				<Keyword>erro de rede no Teams</Keyword>
+				<Keyword>Teams diz problema de ligação</Keyword>
+				<Keyword>Teams não consegue ligar</Keyword>
+				<Keyword>servidor do Teams inacessível</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>foto de perfil do Teams</Keyword>
+				<Keyword>foto no Teams errada</Keyword>
+				<Keyword>foto de perfil em falta</Keyword>
+				<Keyword>Teams mostra foto antiga</Keyword>
+				<Keyword>foto de perfil não atualizada</Keyword>
+				<Keyword>mudar imagem no Teams</Keyword>
+				<Keyword>foto de perfil não aparece</Keyword>
+				<Keyword>avatar do Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>pasta do Teams não sincroniza</Keyword>
+				<Keyword>ficheiros do Teams em falta no Explorador</Keyword>
+				<Keyword>ficheiros do Teams em falta no OneDrive</Keyword>
+				<Keyword>pastas partilhadas em falta</Keyword>
+				<Keyword>pasta do Teams não local</Keyword>
+				<Keyword>pasta do OneDrive para o Teams</Keyword>
+				<Keyword>ficheiros do canal em falta</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams carrega para sempre</Keyword>
+				<Keyword>Teams preso a carregar</Keyword>
+				<Keyword>ecrã de carregamento do Teams</Keyword>
+				<Keyword>Teams a carregar</Keyword>
+				<Keyword>Teams nunca termina de arrancar</Keyword>
+				<Keyword>ecrã branco do Teams</Keyword>
+				<Keyword>Teams preso no arranque</Keyword>
+				<Keyword>Teams a girar sem fim</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams não sincroniza</Keyword>
+				<Keyword>Teams não mostra mensagens novas</Keyword>
+				<Keyword>Teams não atualiza</Keyword>
+				<Keyword>mensagens em falta no Teams</Keyword>
+				<Keyword>Teams desatualizado</Keyword>
+				<Keyword>Teams não carrega conversas</Keyword>
+				<Keyword>conversas em falta</Keyword>
+				<Keyword>Teams mostra estado antigo</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams não abre</Keyword>
+				<Keyword>Teams não arranca</Keyword>
+				<Keyword>janela do Teams não aparece</Keyword>
+				<Keyword>Teams não inicia</Keyword>
+				<Keyword>Teams não abre ao clicar</Keyword>
+				<Keyword>clicar no Teams não faz nada</Keyword>
+				<Keyword>Teams continua fechado</Keyword>
+				<Keyword>não consigo iniciar o Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams congela durante chamadas</Keyword>
+				<Keyword>Teams preso numa chamada</Keyword>
+				<Keyword>som preso no Teams</Keyword>
+				<Keyword>chamada do Teams congela</Keyword>
+				<Keyword>áudio do Teams preso</Keyword>
+				<Keyword>Teams falha na chamada</Keyword>
+				<Keyword>chamada parada</Keyword>
+				<Keyword>chamada do Teams atrasa</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>câmara não funciona no Teams</Keyword>
+				<Keyword>imagem da câmara parada</Keyword>
+				<Keyword>câmara não mostra nada</Keyword>
+				<Keyword>vídeo em falta no Teams</Keyword>
+				<Keyword>imagem da câmara presa</Keyword>
+				<Keyword>câmara preta no Teams</Keyword>
+				<Keyword>vídeo do Teams parado</Keyword>
+				<Keyword>não me veem</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>não consigo enviar mensagem no Teams</Keyword>
+				<Keyword>mensagem não é enviada</Keyword>
+				<Keyword>mensagem presa no Teams</Keyword>
+				<Keyword>envio falhou no Teams</Keyword>
+				<Keyword>conversa não envia</Keyword>
+				<Keyword>mensagem com ponto de exclamação vermelho</Keyword>
+				<Keyword>mensagem não entregue no Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>ecrã da reunião do Teams errado</Keyword>
+				<Keyword>reunião do Teams com ecrã preto</Keyword>
+				<Keyword>ecrã da reunião Teams</Keyword>
+				<Keyword>janela da reunião vazia</Keyword>
+				<Keyword>participantes não visíveis</Keyword>
+				<Keyword>reunião do Teams branca</Keyword>
+				<Keyword>partilha de ecrã com mau aspeto</Keyword>
+				<Keyword>reunião não mostra nada</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams abre mas não liga</Keyword>
+				<Keyword>Teams fica sem ligação</Keyword>
+				<Keyword>Teams não se liga</Keyword>
+				<Keyword>Teams não mostra conversas</Keyword>
+				<Keyword>Teams início de sessão sem ligação</Keyword>
+				<Keyword>Teams preso depois de arrancar</Keyword>
+				<Keyword>Teams sem ligação ao servidor</Keyword>
+				<Keyword>Teams fica cinzento</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams mostra-me offline</Keyword>
+				<Keyword>estado offline no Teams</Keyword>
+				<Keyword>estado fica offline</Keyword>
+				<Keyword>estou offline no Teams</Keyword>
+				<Keyword>estado cinzento no Teams</Keyword>
+				<Keyword>estado ausente errado</Keyword>
+				<Keyword>ninguém me vê no Teams</Keyword>
+				<Keyword>estado não fica verde</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>janela de chamada do Teams em falta</Keyword>
+				<Keyword>janela da chamada não aparece</Keyword>
+				<Keyword>chamada recebida não visível</Keyword>
+				<Keyword>Teams toca mas sem janela</Keyword>
+				<Keyword>não consigo atender chamada</Keyword>
+				<Keyword>janela de chamada do Teams desapareceu</Keyword>
+				<Keyword>janela de chamada não aparece</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>mensagem do Teams vazia</Keyword>
+				<Keyword>mensagem só mostra pré-visualização</Keyword>
+				<Keyword>conteúdo da mensagem em falta</Keyword>
+				<Keyword>mensagem do Teams ilegível</Keyword>
+				<Keyword>notificação sem conteúdo</Keyword>
+				<Keyword>conversa não mostra nada</Keyword>
+				<Keyword>mensagem não carrega</Keyword>
+				<Keyword>texto do Teams em falta</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams depois de mudar a palavra-passe</Keyword>
+				<Keyword>palavra-passe mudada e Teams não funciona</Keyword>
+				<Keyword>início de sessão no Teams depois da palavra-passe</Keyword>
+				<Keyword>Teams pede para iniciar sessão</Keyword>
+				<Keyword>Teams diz palavra-passe errada</Keyword>
+				<Keyword>nova palavra-passe no Teams</Keyword>
+				<Keyword>palavra-passe ligação Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>separadores do Teams não carregam</Keyword>
+				<Keyword>separadores do Teams vazios</Keyword>
+				<Keyword>separador não mostra nada</Keyword>
+				<Keyword>separador do Teams branco</Keyword>
+				<Keyword>separador de ficheiros não funciona</Keyword>
+				<Keyword>separador do Teams não carrega</Keyword>
+				<Keyword>separador Planner em falta</Keyword>
+				<Keyword>separador wiki não carrega</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>estado do Teams errado</Keyword>
+				<Keyword>Teams mostra estado errado</Keyword>
+				<Keyword>estado não está correto</Keyword>
+				<Keyword>ausente embora esteja presente</Keyword>
+				<Keyword>estado do Teams não muda</Keyword>
+				<Keyword>estado preso no Teams</Keyword>
+				<Keyword>Teams mostra ocupado</Keyword>
+				<Keyword>estado não está atualizado</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>reunião do Teams não abre</Keyword>
+				<Keyword>ligação da reunião não funciona</Keyword>
+				<Keyword>não consigo entrar na reunião</Keyword>
+				<Keyword>compromisso do Teams não abre</Keyword>
+				<Keyword>ligação da reunião não faz nada</Keyword>
+				<Keyword>reunião do Teams não arranca</Keyword>
+				<Keyword>não consigo participar</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>som corta no Teams</Keyword>
+				<Keyword>sem som no Teams</Keyword>
+				<Keyword>som do Teams desapareceu</Keyword>
+				<Keyword>som cai</Keyword>
+				<Keyword>som com falhas</Keyword>
+				<Keyword>voz entrecortada</Keyword>
+				<Keyword>som do Teams falha</Keyword>
+				<Keyword>não ouço nada na reunião</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>não consigo criar reunião Teams no Outlook</Keyword>
+				<Keyword>reunião Teams no calendário do Outlook</Keyword>
+				<Keyword>botão Teams em falta no calendário</Keyword>
+				<Keyword>marcar reunião no Outlook</Keyword>
+				<Keyword>criar compromisso Teams falha</Keyword>
+				<Keyword>erro no compromisso Teams do Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>sincronizar Intune</Keyword>
+				<Keyword>forçar sincronização Intune</Keyword>
+				<Keyword>novas apps agora</Keyword>
+				<Keyword>políticas não chegam</Keyword>
+				<Keyword>aplicar definições</Keyword>
+				<Keyword>sincronizar dispositivo com Intune</Keyword>
+				<Keyword>apps da empresa em falta</Keyword>
+				<Keyword>sincronização Intune bloqueada</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>verificar disco</Keyword>
+				<Keyword>verificar disco rígido</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>verificar unidade</Keyword>
+				<Keyword>erros do sistema de ficheiros</Keyword>
+				<Keyword>reparar disco rígido</Keyword>
+				<Keyword>ficheiros danificados</Keyword>
+				<Keyword>erros na unidade</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>ponto de reparse inválido</Keyword>
+				<Keyword>etiqueta no buffer do ponto de reparse</Keyword>
+				<Keyword>erro ao abrir ficheiros</Keyword>
+				<Keyword>ficheiro do OneDrive danificado</Keyword>
+				<Keyword>erro do sistema de ficheiros 0x80071129</Keyword>
+				<Keyword>não consigo apagar ficheiro</Keyword>
+				<Keyword>ficheiro não legível</Keyword>
+				<Keyword>etiqueta inválida</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>erro 0x80071129</Keyword>
+				<Keyword>erro 80071129 do OneDrive</Keyword>
+				<Keyword>ficheiro não abre</Keyword>
+				<Keyword>ficheiro do OneDrive bloqueado</Keyword>
+				<Keyword>código de erro 80071129</Keyword>
+				<Keyword>ficheiro não acessível</Keyword>
+				<Keyword>ficheiro do OneDrive avariado</Keyword>
+				<Keyword>não consigo aceder ao ficheiro</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>vírus</Keyword>
+				<Keyword>procurar vírus</Keyword>
+				<Keyword>verificar vírus</Keyword>
+				<Keyword>analisar PC à procura de vírus</Keyword>
+				<Keyword>malware</Keyword>
+				<Keyword>ficheiro suspeito</Keyword>
+				<Keyword>cavalo de Troia</Keyword>
+				<Keyword>análise do Defender</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>unidade de rede em falta</Keyword>
+				<Keyword>unidade mapeada em falta</Keyword>
+				<Keyword>impressora</Keyword>
+				<Keyword>definições da empresa não chegam</Keyword>
+				<Keyword>política de grupo</Keyword>
+				<Keyword>atualizar políticas</Keyword>
+				<Keyword>definições desatualizadas</Keyword>
+				<Keyword>atualizar regras de segurança</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>sem som</Keyword>
+				<Keyword>som em falta</Keyword>
+				<Keyword>altifalantes mudos</Keyword>
+				<Keyword>som não funciona</Keyword>
+				<Keyword>portátil silenciado</Keyword>
+				<Keyword>sem áudio</Keyword>
+				<Keyword>auscultadores sem som</Keyword>
+				<Keyword>PC sem som</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>recolher registos</Keyword>
+				<Keyword>recolher protocolos</Keyword>
+				<Keyword>o suporte precisa de registos</Keyword>
+				<Keyword>criar relatório de erro</Keyword>
+				<Keyword>protocolos por email</Keyword>
+				<Keyword>enviar registos ao TI</Keyword>
+				<Keyword>relatório de diagnóstico</Keyword>
+				<Keyword>relatório de problema</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>esqueci a palavra-passe</Keyword>
+				<Keyword>palavra-passe esquecida</Keyword>
+				<Keyword>palavra-passe expirou</Keyword>
+				<Keyword>conta bloqueada</Keyword>
+				<Keyword>repor palavra-passe</Keyword>
+				<Keyword>mudar palavra-passe</Keyword>
+				<Keyword>já não consigo iniciar sessão</Keyword>
+				<Keyword>nova palavra-passe</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>novo telemóvel</Keyword>
+				<Keyword>autenticador perdido</Keyword>
+				<Keyword>mudei de telemóvel</Keyword>
+				<Keyword>mudar número de telemóvel</Keyword>
+				<Keyword>mudar método de início de sessão</Keyword>
+				<Keyword>nova app de autenticação</Keyword>
+				<Keyword>informações de segurança</Keyword>
+				<Keyword>código não chega</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>antivírus desatualizado</Keyword>
+				<Keyword>Defender desatualizado</Keyword>
+				<Keyword>atualizar assinaturas de vírus</Keyword>
+				<Keyword>aviso da Segurança do Windows</Keyword>
+				<Keyword>atualizar antivírus</Keyword>
+				<Keyword>proteção não está atualizada</Keyword>
+				<Keyword>aviso do Defender</Keyword>
+				<Keyword>antivírus antigo</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>dispositivo não conforme</Keyword>
+				<Keyword>erro de conformidade</Keyword>
+				<Keyword>dispositivo não cumpre as regras</Keyword>
+				<Keyword>acesso aos dados da empresa bloqueado</Keyword>
+				<Keyword>dispositivo não seguro</Keyword>
+				<Keyword>políticas não cumpridas</Keyword>
+				<Keyword>Portal da Empresa dispositivo não conforme</Keyword>
+				<Keyword>estado de segurança vermelho</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>atualizações em falta</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows não está atualizado</Keyword>
+				<Keyword>instalar atualizações</Keyword>
+				<Keyword>atualização bloqueada</Keyword>
+				<Keyword>atualizar o Windows</Keyword>
+				<Keyword>procurar atualizações</Keyword>
+				<Keyword>sistema desatualizado</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>é preciso reiniciar</Keyword>
+				<Keyword>reinício pendente</Keyword>
+				<Keyword>reiniciar dispositivo</Keyword>
+				<Keyword>o Windows quer reiniciar</Keyword>
+				<Keyword>atualização precisa de reinício</Keyword>
+				<Keyword>reinício necessário</Keyword>
+				<Keyword>reiniciar PC</Keyword>
+				<Keyword>não reinicio há muito tempo</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>falha na instalação da app</Keyword>
+				<Keyword>app da empresa em falta</Keyword>
+				<Keyword>app não instala</Keyword>
+				<Keyword>erro na app Portal da Empresa</Keyword>
+				<Keyword>instalação bloqueada</Keyword>
+				<Keyword>app não descarrega</Keyword>
+				<Keyword>app em falta no dispositivo</Keyword>
+				<Keyword>tentar instalar de novo</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>armazenamento cheio</Keyword>
+				<Keyword>disco rígido cheio</Keyword>
+				<Keyword>sem espaço</Keyword>
+				<Keyword>disco cheio</Keyword>
+				<Keyword>libertar espaço</Keyword>
+				<Keyword>unidade C cheia</Keyword>
+				<Keyword>limpar o PC</Keyword>
+				<Keyword>pouco armazenamento</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>a pesquisa não encontra nada</Keyword>
+				<Keyword>pesquisa do Windows lenta</Keyword>
+				<Keyword>a pesquisa não mostra nada</Keyword>
+				<Keyword>pesquisa do menu Iniciar não funciona</Keyword>
+				<Keyword>pesquisa do Explorador bloqueada</Keyword>
+				<Keyword>ficheiro não encontrado</Keyword>
+				<Keyword>pesquisa do Outlook não encontra nada</Keyword>
+				<Keyword>pesquisa avariada</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

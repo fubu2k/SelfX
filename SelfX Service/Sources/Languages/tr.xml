@@ -26,6 +26,8 @@
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -73,7 +75,7 @@
 		<Health_Check_Button>Tamam</Health_Check_Button>
 		<Health_Error_Button>Hata</Health_Error_Button>
 		<Health_Pending_Button>Bekliyor</Health_Pending_Button>
-		<Health_Check_Tooltip>Bu durumu yeniden denetle</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Yalnızca bu öğeyi yeniden denetle. Hiçbir şey değiştirilmez.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>Cihazınızda bir sorun mu var?</Main_Title_Text>
 		<Subtitle_Text>Çözüm önerilerini görmek için listeden seçim yapın</Subtitle_Text>
@@ -290,12 +292,12 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<!-- Guided start page -->
 		<Search_Label>Ne çalışmıyor?</Search_Label>
 		<Problem_Chips_Label>Sık görülen sorunlar:</Problem_Chips_Label>
-		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
-		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
-		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
-		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
-		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<Problem_Chip_Teams>Teams açılmıyor</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook donmuş</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>internet yok</Problem_Chip_Internet>
+		<Problem_Chip_Printer>yazıcı</Problem_Chip_Printer>
+		<Problem_Chip_Slow>bilgisayar yavaş</Problem_Chip_Slow>
+		<Problem_Chip_Storage>disk dolu</Problem_Chip_Storage>
 		<StatusHead_OK>Cihazınız iyi durumda.</StatusHead_OK>
 		<StatusHead_Fix_One>Düzeltebileceğim {0} şey buldum.</StatusHead_Fix_One>
 		<StatusHead_Fix_Many>Düzeltebileceğim {0} şey buldum.</StatusHead_Fix_Many>
@@ -313,6 +315,13 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Solution_Info_Hide>Açıklamayı gizle</Solution_Info_Hide>
 		<Health_FixBlocked_Line>Şu anda yapılamıyor: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>Ayarlar'ı açar</Health_Settings_Hint>
+		<StatusHead_Partial_One>Cihazınız çalışıyor. {0} öğeyi kontrol edemedim.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>Cihazınız çalışıyor. {0} öğeyi kontrol edemedim.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>seçili</Problem_Chip_Selected>
+		<Search_NoResults_Text>Bunun için bir çözüm bulamadım. Başka bir kelime deneyin, örneğin programın adını. Bu da yardımcı olmazsa "Yardım ve destek" bölümünü açın.</Search_NoResults_Text>
+		<Search_Clear_Button>Aramayı temizle</Search_Clear_Button>
+		<Search_Status_Text>Bunu Cihaz durumu sayfasında bulabilirsiniz.</Search_Status_Text>
+		<Search_Status_Button>Cihaz durumunu aç</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -952,5 +961,716 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 				<Yes>Evet, Windows aramasını yeniden oluştur</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams açılmıyor</Keyword>
+				<Keyword>Teams çalışmıyor</Keyword>
+				<Keyword>Teams takıldı</Keyword>
+				<Keyword>Teams yavaş</Keyword>
+				<Keyword>Teams hata veriyor</Keyword>
+				<Keyword>Teams yüklenmiyor</Keyword>
+				<Keyword>Teams donuyor</Keyword>
+				<Keyword>Teams'i yeniden başlat</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word donmuş</Keyword>
+				<Keyword>Word yanıt vermiyor</Keyword>
+				<Keyword>Word açılmıyor</Keyword>
+				<Keyword>Word kapanıyor</Keyword>
+				<Keyword>Word çalışmıyor</Keyword>
+				<Keyword>Word'e yazamıyorum</Keyword>
+				<Keyword>Word'ü yeniden başlat</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel donmuş</Keyword>
+				<Keyword>Excel yanıt vermiyor</Keyword>
+				<Keyword>Excel açılmıyor</Keyword>
+				<Keyword>Excel kapanıyor</Keyword>
+				<Keyword>Excel çalışmıyor</Keyword>
+				<Keyword>tabloyu düzenleyemiyorum</Keyword>
+				<Keyword>Excel'i yeniden başlat</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook donmuş</Keyword>
+				<Keyword>Outlook yanıt vermiyor</Keyword>
+				<Keyword>Outlook açılmıyor</Keyword>
+				<Keyword>Outlook kapanıyor</Keyword>
+				<Keyword>e-posta yok</Keyword>
+				<Keyword>e-postalar gelmiyor</Keyword>
+				<Keyword>e-postalar gönderilmiyor</Keyword>
+				<Keyword>Outlook'u yeniden başlat</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store açılmıyor</Keyword>
+				<Keyword>Microsoft Store çalışmıyor</Keyword>
+				<Keyword>uygulama yükleyemiyorum</Keyword>
+				<Keyword>Store hata veriyor</Keyword>
+				<Keyword>Store boş</Keyword>
+				<Keyword>uygulamalar indirilmiyor</Keyword>
+				<Keyword>Store takıldı</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive eşitlenmiyor</Keyword>
+				<Keyword>OneDrive takıldı</Keyword>
+				<Keyword>OneDrive çalışmıyor</Keyword>
+				<Keyword>dosyalar eşitlenmiyor</Keyword>
+				<Keyword>OneDrive'ı yeniden başlat</Keyword>
+				<Keyword>OneDrive hata veriyor</Keyword>
+				<Keyword>dosyalar görünmüyor</Keyword>
+				<Keyword>eşitleme durdu</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive hâlâ çalışmıyor</Keyword>
+				<Keyword>OneDrive'ı sıfırla</Keyword>
+				<Keyword>OneDrive'ı onar</Keyword>
+				<Keyword>yeniden başlatma işe yaramadı</Keyword>
+				<Keyword>OneDrive hatası devam ediyor</Keyword>
+				<Keyword>OneDrive'ı baştan kur</Keyword>
+				<Keyword>eşitleme bozuk</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>Outlook'ta Teams toplantı düğmesi yok</Keyword>
+				<Keyword>Teams düğmesi kayboldu</Keyword>
+				<Keyword>Teams toplantısı planlayamıyorum</Keyword>
+				<Keyword>Teams eklentisi yok</Keyword>
+				<Keyword>toplantı oluşturamıyorum</Keyword>
+				<Keyword>takvimde Teams simgesi yok</Keyword>
+				<Keyword>Outlook'ta Teams seçeneği yok</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>internet yok</Keyword>
+				<Keyword>web siteleri açılmıyor</Keyword>
+				<Keyword>sayfaya ulaşılamıyor</Keyword>
+				<Keyword>web sitesi hata veriyor</Keyword>
+				<Keyword>tarayıcı yüklenmiyor</Keyword>
+				<Keyword>sayfalar açılmıyor</Keyword>
+				<Keyword>bağlı ama internet yok</Keyword>
+				<Keyword>web sitesine erişemiyorum</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>bilgisayar yavaş</Keyword>
+				<Keyword>bilgisayar ağır</Keyword>
+				<Keyword>dizüstü bilgisayar yavaş</Keyword>
+				<Keyword>her şey çok uzun sürüyor</Keyword>
+				<Keyword>bilgisayar donuyor</Keyword>
+				<Keyword>disk dolu</Keyword>
+				<Keyword>depolama alanı dolu</Keyword>
+				<Keyword>bilgisayarı temizle</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>saat yanlış</Keyword>
+				<Keyword>saat yanlış görünüyor</Keyword>
+				<Keyword>tarih yanlış</Keyword>
+				<Keyword>zaman doğru değil</Keyword>
+				<Keyword>sertifika hatası</Keyword>
+				<Keyword>saat yüzünden oturum açılamıyor</Keyword>
+				<Keyword>yanlış zaman</Keyword>
+				<Keyword>saati düzelt</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune takıldı</Keyword>
+				<Keyword>yeni uygulamalar gelmiyor</Keyword>
+				<Keyword>şirket uygulamaları yok</Keyword>
+				<Keyword>ayarlar gelmiyor</Keyword>
+				<Keyword>Intune'u yeniden başlat</Keyword>
+				<Keyword>cihaz kayıt olmuyor</Keyword>
+				<Keyword>Şirket Portalı bir şey göstermiyor</Keyword>
+				<Keyword>uygulamalar yüklenmiyor</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi çalışmıyor</Keyword>
+				<Keyword>Wi-Fi takıldı</Keyword>
+				<Keyword>ağ yok</Keyword>
+				<Keyword>ağ sorunları</Keyword>
+				<Keyword>Wi-Fi'yi yeniden başlat</Keyword>
+				<Keyword>internet gitti</Keyword>
+				<Keyword>bağlantı koptu</Keyword>
+				<Keyword>ağ bağdaştırıcısını yeniden başlat</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>OneDrive dosyası kilitli</Keyword>
+				<Keyword>dosyayı açamıyorum</Keyword>
+				<Keyword>dosyayı silemiyorum</Keyword>
+				<Keyword>dosya kilitli</Keyword>
+				<Keyword>0x80071129 hatası</Keyword>
+				<Keyword>dosya sistemini denetle</Keyword>
+				<Keyword>OneDrive dosyası bozuk</Keyword>
+				<Keyword>dosya takılı kaldı</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>destek günlük istiyor</Keyword>
+				<Keyword>günlükleri gönder</Keyword>
+				<Keyword>protokolleri gönder</Keyword>
+				<Keyword>destek kayıt istiyor</Keyword>
+				<Keyword>hata raporu gönder</Keyword>
+				<Keyword>BT'ye rapor gönder</Keyword>
+				<Keyword>tanılama verilerini gönder</Keyword>
+				<Keyword>destekten yardım</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome eski sayfayı gösteriyor</Keyword>
+				<Keyword>Chrome düzgün yüklenmiyor</Keyword>
+				<Keyword>Chrome hatası</Keyword>
+				<Keyword>Chrome yavaş</Keyword>
+				<Keyword>Chrome önbelleğini temizle</Keyword>
+				<Keyword>Chrome çerezlerini sil</Keyword>
+				<Keyword>Chrome'da sayfa yüklenmiyor</Keyword>
+				<Keyword>Chrome takıldı</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge eski sayfayı gösteriyor</Keyword>
+				<Keyword>Edge düzgün yüklenmiyor</Keyword>
+				<Keyword>Edge hatası</Keyword>
+				<Keyword>Edge yavaş</Keyword>
+				<Keyword>Edge önbelleğini temizle</Keyword>
+				<Keyword>Edge'de sayfa yüklenmiyor</Keyword>
+				<Keyword>web sitesi yanlış bilgi gösteriyor</Keyword>
+				<Keyword>Edge takıldı</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox eski sayfayı gösteriyor</Keyword>
+				<Keyword>Firefox düzgün yüklenmiyor</Keyword>
+				<Keyword>Firefox hatası</Keyword>
+				<Keyword>Firefox yavaş</Keyword>
+				<Keyword>Firefox önbelleğini temizle</Keyword>
+				<Keyword>Firefox çerezlerini sil</Keyword>
+				<Keyword>Firefox'ta sayfa yüklenmiyor</Keyword>
+				<Keyword>Firefox takıldı</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>Outlook'ta Teams toplantısı yok</Keyword>
+				<Keyword>Teams düğmesi yok</Keyword>
+				<Keyword>Teams toplantısı planlayamıyorum</Keyword>
+				<Keyword>eklenti devre dışı</Keyword>
+				<Keyword>Outlook'ta Teams simgesi kayboldu</Keyword>
+				<Keyword>Teams ile toplantı oluştur</Keyword>
+				<Keyword>takvimde düğme yok</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook yanlış adres öneriyor</Keyword>
+				<Keyword>yanlış e-posta adresi öneriliyor</Keyword>
+				<Keyword>önerilerde eski adres var</Keyword>
+				<Keyword>öneri listesini temizle</Keyword>
+				<Keyword>adres silinmiyor</Keyword>
+				<Keyword>yanlış alıcı</Keyword>
+				<Keyword>otomatik tamamlamayı sil</Keyword>
+				<Keyword>e-posta yanlış kişiye gidiyor</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>iki Excel penceresi</Keyword>
+				<Keyword>yan yana iki Excel dosyası</Keyword>
+				<Keyword>Excel her şeyi aynı pencerede açıyor</Keyword>
+				<Keyword>tabloları karşılaştır</Keyword>
+				<Keyword>Excel iki ekranda</Keyword>
+				<Keyword>ikinci Excel penceresi</Keyword>
+				<Keyword>Excel ikinci monitörde</Keyword>
+				<Keyword>dosyaları yan yana aç</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>pencere kayboldu</Keyword>
+				<Keyword>pencere görünmüyor</Keyword>
+				<Keyword>program çalışıyor ama pencere yok</Keyword>
+				<Keyword>pencere ekran dışında</Keyword>
+				<Keyword>monitör çıkarıldı</Keyword>
+				<Keyword>pencere yok oldu</Keyword>
+				<Keyword>pencere ekranın yanında</Keyword>
+				<Keyword>program görünmüyor</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix takıldı</Keyword>
+				<Keyword>Citrix açılmıyor</Keyword>
+				<Keyword>Citrix uygulama göstermiyor</Keyword>
+				<Keyword>Citrix oturum açma başarısız</Keyword>
+				<Keyword>Citrix Workspace yanıt vermiyor</Keyword>
+				<Keyword>uzak uygulamalar yok</Keyword>
+				<Keyword>Citrix'i yeniden başlat</Keyword>
+				<Keyword>uygulamalar görünmüyor</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office lisanslı değil</Keyword>
+				<Keyword>lisanssız ürün</Keyword>
+				<Keyword>Office etkinleştirme istiyor</Keyword>
+				<Keyword>Office oturum açmamı istiyor</Keyword>
+				<Keyword>Office lisansı yok</Keyword>
+				<Keyword>Word etkinleştirme istiyor</Keyword>
+				<Keyword>Office lisans yok diyor</Keyword>
+				<Keyword>Office etkinleştirme</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive çalışmıyor</Keyword>
+				<Keyword>OneDrive'ı başlat</Keyword>
+				<Keyword>OneDrive simgesi yok</Keyword>
+				<Keyword>OneDrive kapalı</Keyword>
+				<Keyword>sağ altta bulut yok</Keyword>
+				<Keyword>OneDrive kendiliğinden başlamıyor</Keyword>
+				<Keyword>dosyalar yedeklenmiyor</Keyword>
+				<Keyword>OneDrive etkin değil</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>OneDrive'ı yeniden başlat</Keyword>
+				<Keyword>OneDrive takıldı</Keyword>
+				<Keyword>OneDrive yanıt vermiyor</Keyword>
+				<Keyword>OneDrive eşitlenmiyor</Keyword>
+				<Keyword>OneDrive durdu</Keyword>
+				<Keyword>OneDrive bulutu dönmeye devam ediyor</Keyword>
+				<Keyword>OneDrive hata veriyor</Keyword>
+				<Keyword>eşitleme takıldı</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>dosyalar eşitlenmiyor</Keyword>
+				<Keyword>klasörler eşitlenmiyor</Keyword>
+				<Keyword>OneDrive eşitleme sorunu</Keyword>
+				<Keyword>OneDrive'da dosyalar eksik</Keyword>
+				<Keyword>yeni dosyalar görünmüyor</Keyword>
+				<Keyword>eşitleme takıldı</Keyword>
+				<Keyword>OneDrive yükleme yapmıyor</Keyword>
+				<Keyword>OneDrive indirme yapmıyor</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>OneDrive 0x8004def4 hatası</Keyword>
+				<Keyword>OneDrive açılmıyor</Keyword>
+				<Keyword>OneDrive oturum açma başarısız</Keyword>
+				<Keyword>OneDrive hata kodu</Keyword>
+				<Keyword>OneDrive'a oturum açamıyorum</Keyword>
+				<Keyword>OneDrive oturum açma takıldı</Keyword>
+				<Keyword>OneDrive parola hatası</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive çok bellek kullanıyor</Keyword>
+				<Keyword>OneDrive yüzünden bilgisayar yavaş</Keyword>
+				<Keyword>OneDrive belleği yiyor</Keyword>
+				<Keyword>OneDrive yüzünden fan çok ses çıkarıyor</Keyword>
+				<Keyword>OneDrive çok kaynak kullanıyor</Keyword>
+				<Keyword>OneDrive yüzünden cihaz yavaş</Keyword>
+				<Keyword>OneDrive yüksek yük</Keyword>
+				<Keyword>RAM dolu</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>OneDrive'da kırmızı çarpı</Keyword>
+				<Keyword>OneDrive'da kırmızı X</Keyword>
+				<Keyword>OneDrive kırmızı simgesi</Keyword>
+				<Keyword>OneDrive hata simgesi</Keyword>
+				<Keyword>dosyalarda kırmızı çarpı</Keyword>
+				<Keyword>çarpılı OneDrive bulutu</Keyword>
+				<Keyword>eşitleme başarısız</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive kendiliğinden kapanıyor</Keyword>
+				<Keyword>OneDrive kapanıyor</Keyword>
+				<Keyword>OneDrive kendini kapatıyor</Keyword>
+				<Keyword>OneDrive çöküyor</Keyword>
+				<Keyword>OneDrive kayboluyor</Keyword>
+				<Keyword>OneDrive simgesi kayboluyor</Keyword>
+				<Keyword>OneDrive açık kalmıyor</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>OneDrive'da beyaz çarpı</Keyword>
+				<Keyword>dosyalarda beyaz çarpı</Keyword>
+				<Keyword>çarpılı beyaz daire</Keyword>
+				<Keyword>OneDrive simgesi beyaz</Keyword>
+				<Keyword>dosya kullanılamıyor</Keyword>
+				<Keyword>beyaz X'li dosyalar</Keyword>
+				<Keyword>dosya eşitlenmemiş</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>parola değişti OneDrive çalışmıyor</Keyword>
+				<Keyword>parola değiştirdikten sonra OneDrive</Keyword>
+				<Keyword>OneDrive oturum açmamı istiyor</Keyword>
+				<Keyword>parola sonrası OneDrive oturumu</Keyword>
+				<Keyword>OneDrive parola hatası</Keyword>
+				<Keyword>OneDrive yeni parola</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>OneDrive dosyaları açılmıyor</Keyword>
+				<Keyword>OneDrive dosyası açılmıyor</Keyword>
+				<Keyword>dosya açılmıyor</Keyword>
+				<Keyword>OneDrive dosyası yalnızca çevrimiçi</Keyword>
+				<Keyword>dosyayı açamıyorum</Keyword>
+				<Keyword>OneDrive belgesi açılmıyor</Keyword>
+				<Keyword>dosya açılırken hata</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>Teams dosyaları eşitlenmiyor</Keyword>
+				<Keyword>OneDrive'da Teams klasörü yok</Keyword>
+				<Keyword>paylaşılan dosyalar eksik</Keyword>
+				<Keyword>Teams klasörü eşitlenmiyor</Keyword>
+				<Keyword>Gezgin'de Teams dosyaları yok</Keyword>
+				<Keyword>Teams dosyaları cihazda değil</Keyword>
+				<Keyword>SharePoint klasörü eksik</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>OneDrive'ı sıfırla</Keyword>
+				<Keyword>OneDrive'ı onar</Keyword>
+				<Keyword>OneDrive'ı yeniden oluştur</Keyword>
+				<Keyword>OneDrive'ı yeniden başlat</Keyword>
+				<Keyword>OneDrive bozuk</Keyword>
+				<Keyword>hiçbir şey OneDrive'a yardımcı olmuyor</Keyword>
+				<Keyword>OneDrive'ı yeniden kur</Keyword>
+				<Keyword>eşitlemeyi yeniden oluştur</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>Teams bağlantısı</Keyword>
+				<Keyword>Teams bağlanamıyor</Keyword>
+				<Keyword>Teams bağlantısı yok</Keyword>
+				<Keyword>Teams çevrimdışı</Keyword>
+				<Keyword>Teams ağ hatası</Keyword>
+				<Keyword>Teams bağlantı sorunu bildiriyor</Keyword>
+				<Keyword>Teams sunucuya bağlanamıyor</Keyword>
+				<Keyword>Teams sunucusuna ulaşılamıyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>Teams profil fotoğrafı</Keyword>
+				<Keyword>Teams'te fotoğraf yanlış</Keyword>
+				<Keyword>profil fotoğrafı yok</Keyword>
+				<Keyword>Teams eski fotoğrafı gösteriyor</Keyword>
+				<Keyword>profil fotoğrafı güncel değil</Keyword>
+				<Keyword>Teams'te resmi değiştir</Keyword>
+				<Keyword>profil fotoğrafı görünmüyor</Keyword>
+				<Keyword>Teams avatarı</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>Teams klasörü eşitlenmiyor</Keyword>
+				<Keyword>Teams dosyaları Gezgin'de yok</Keyword>
+				<Keyword>Teams dosyaları OneDrive'da yok</Keyword>
+				<Keyword>paylaşılan klasörler yok</Keyword>
+				<Keyword>Teams klasörü cihazda değil</Keyword>
+				<Keyword>Teams için OneDrive klasörü</Keyword>
+				<Keyword>kanal dosyaları eksik</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams sonsuza kadar yükleniyor</Keyword>
+				<Keyword>Teams yükleme ekranında takıldı</Keyword>
+				<Keyword>Teams yükleme ekranı</Keyword>
+				<Keyword>Teams yükleniyor</Keyword>
+				<Keyword>Teams başlatması bitmiyor</Keyword>
+				<Keyword>Teams beyaz ekran</Keyword>
+				<Keyword>Teams başlangıçta takıldı</Keyword>
+				<Keyword>Teams durmadan dönüyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams eşitlenmiyor</Keyword>
+				<Keyword>Teams yeni mesajları göstermiyor</Keyword>
+				<Keyword>Teams güncellenmiyor</Keyword>
+				<Keyword>Teams'te mesajlar eksik</Keyword>
+				<Keyword>Teams eski</Keyword>
+				<Keyword>Teams sohbetleri yüklemiyor</Keyword>
+				<Keyword>sohbetler eksik</Keyword>
+				<Keyword>Teams eski durumu gösteriyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams açılmıyor</Keyword>
+				<Keyword>Teams başlatılamıyor</Keyword>
+				<Keyword>Teams penceresi görünmüyor</Keyword>
+				<Keyword>Teams başlamıyor</Keyword>
+				<Keyword>Teams'e tıklayınca açılmıyor</Keyword>
+				<Keyword>Teams'e tıklamak bir şey yapmıyor</Keyword>
+				<Keyword>Teams kapalı kalıyor</Keyword>
+				<Keyword>Teams'i başlatamıyorum</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams aramada donuyor</Keyword>
+				<Keyword>Teams aramada takıldı</Keyword>
+				<Keyword>Teams'te ses takıldı</Keyword>
+				<Keyword>Teams araması donuyor</Keyword>
+				<Keyword>Teams sesi takıldı</Keyword>
+				<Keyword>Teams aramada takılıyor</Keyword>
+				<Keyword>arama duruyor</Keyword>
+				<Keyword>Teams araması gecikiyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>Teams'te kamera çalışmıyor</Keyword>
+				<Keyword>kamera görüntüsü donmuş</Keyword>
+				<Keyword>kamera hiçbir şey göstermiyor</Keyword>
+				<Keyword>Teams'te video yok</Keyword>
+				<Keyword>kamera görüntüsü takıldı</Keyword>
+				<Keyword>Teams'te kamera siyah</Keyword>
+				<Keyword>Teams videosu takıldı</Keyword>
+				<Keyword>beni göremiyorlar</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>Teams'te mesaj gönderemiyorum</Keyword>
+				<Keyword>mesaj gönderilmiyor</Keyword>
+				<Keyword>Teams'te mesaj takıldı</Keyword>
+				<Keyword>Teams gönderme başarısız</Keyword>
+				<Keyword>sohbet gönderilmiyor</Keyword>
+				<Keyword>kırmızı ünlemli mesaj</Keyword>
+				<Keyword>Teams mesajı ulaşmadı</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>Teams toplantı görüntüsü yanlış</Keyword>
+				<Keyword>Teams toplantısında siyah ekran</Keyword>
+				<Keyword>Teams toplantı görüntüsü</Keyword>
+				<Keyword>toplantı penceresi boş</Keyword>
+				<Keyword>katılımcılar görünmüyor</Keyword>
+				<Keyword>Teams toplantısı beyaz</Keyword>
+				<Keyword>ekran paylaşımı kötü görünüyor</Keyword>
+				<Keyword>toplantı hiçbir şey göstermiyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams açılıyor ama bağlanmıyor</Keyword>
+				<Keyword>Teams bağlantısız kalıyor</Keyword>
+				<Keyword>Teams bağlanmıyor</Keyword>
+				<Keyword>Teams sohbetleri göstermiyor</Keyword>
+				<Keyword>bağlantı olmadan oturum açma</Keyword>
+				<Keyword>Teams başladıktan sonra takıldı</Keyword>
+				<Keyword>Teams sunucu bağlantısı yok</Keyword>
+				<Keyword>Teams gri kalıyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams beni çevrimdışı gösteriyor</Keyword>
+				<Keyword>Teams durumu çevrimdışı</Keyword>
+				<Keyword>durum çevrimdışı kalıyor</Keyword>
+				<Keyword>Teams'te çevrimdışıyım</Keyword>
+				<Keyword>Teams durumu gri</Keyword>
+				<Keyword>durum yanlış olarak uzakta</Keyword>
+				<Keyword>Teams'te kimse beni görmüyor</Keyword>
+				<Keyword>durum yeşile dönmüyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>Teams arama penceresi yok</Keyword>
+				<Keyword>arama penceresi görünmüyor</Keyword>
+				<Keyword>gelen arama görünmüyor</Keyword>
+				<Keyword>Teams çalıyor ama pencere yok</Keyword>
+				<Keyword>aramayı yanıtlayamıyorum</Keyword>
+				<Keyword>Teams arama penceresi kayboldu</Keyword>
+				<Keyword>arama penceresi açılmıyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>Teams mesajı boş</Keyword>
+				<Keyword>mesajda yalnızca önizleme var</Keyword>
+				<Keyword>mesaj içeriği yok</Keyword>
+				<Keyword>Teams mesajı okunamıyor</Keyword>
+				<Keyword>içeriksiz bildirim</Keyword>
+				<Keyword>sohbet hiçbir şey göstermiyor</Keyword>
+				<Keyword>mesaj yüklenmiyor</Keyword>
+				<Keyword>Teams metni yok</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>parola değiştikten sonra Teams</Keyword>
+				<Keyword>parola değişti Teams çalışmıyor</Keyword>
+				<Keyword>parola sonrası Teams oturumu</Keyword>
+				<Keyword>Teams oturum açmamı istiyor</Keyword>
+				<Keyword>Teams parolanın yanlış olduğunu söylüyor</Keyword>
+				<Keyword>Teams için yeni parola</Keyword>
+				<Keyword>Teams parola ve bağlantı</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>Teams sekmeleri yüklenmiyor</Keyword>
+				<Keyword>Teams sekmeleri boş</Keyword>
+				<Keyword>sekme hiçbir şey göstermiyor</Keyword>
+				<Keyword>Teams sekmesi beyaz</Keyword>
+				<Keyword>dosyalar sekmesi çalışmıyor</Keyword>
+				<Keyword>Teams sekmesi yüklenmiyor</Keyword>
+				<Keyword>Planner sekmesi yok</Keyword>
+				<Keyword>wiki sekmesi yüklenmiyor</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>Teams durumu yanlış</Keyword>
+				<Keyword>Teams yanlış durum gösteriyor</Keyword>
+				<Keyword>durum doğru değil</Keyword>
+				<Keyword>burada olduğum hâlde uzakta görünüyorum</Keyword>
+				<Keyword>Teams durumu değişmiyor</Keyword>
+				<Keyword>durum takıldı</Keyword>
+				<Keyword>Teams meşgul gösteriyor</Keyword>
+				<Keyword>durum güncel değil</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>Teams toplantısı açılmıyor</Keyword>
+				<Keyword>toplantı bağlantısı çalışmıyor</Keyword>
+				<Keyword>toplantıya katılamıyorum</Keyword>
+				<Keyword>Teams randevusu açılmıyor</Keyword>
+				<Keyword>toplantı bağlantısı bir şey yapmıyor</Keyword>
+				<Keyword>Teams toplantısı başlamıyor</Keyword>
+				<Keyword>katılamıyorum</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>Teams'te ses kesiliyor</Keyword>
+				<Keyword>Teams'te ses yok</Keyword>
+				<Keyword>Teams sesi kayboldu</Keyword>
+				<Keyword>ses düşüyor</Keyword>
+				<Keyword>sesde kesilmeler</Keyword>
+				<Keyword>ses kesik</Keyword>
+				<Keyword>Teams sesi takılıyor</Keyword>
+				<Keyword>toplantıda hiçbir şey duymuyorum</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>Outlook'ta Teams toplantısı oluşturamıyorum</Keyword>
+				<Keyword>Outlook takvimde Teams toplantısı</Keyword>
+				<Keyword>takvimde Teams düğmesi yok</Keyword>
+				<Keyword>Outlook'ta toplantı planla</Keyword>
+				<Keyword>Teams randevusu oluşturma başarısız</Keyword>
+				<Keyword>Outlook'ta Teams randevu hatası</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>Intune'u eşitle</Keyword>
+				<Keyword>Intune eşitlemesini zorla</Keyword>
+				<Keyword>şimdi yeni uygulamalar</Keyword>
+				<Keyword>ilkeler gelmiyor</Keyword>
+				<Keyword>ayarları uygula</Keyword>
+				<Keyword>cihazı Intune ile eşitle</Keyword>
+				<Keyword>şirket uygulamaları yok</Keyword>
+				<Keyword>Intune eşitlemesi takıldı</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>diski denetle</Keyword>
+				<Keyword>sabit diski denetle</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>sürücüyü denetle</Keyword>
+				<Keyword>dosya sistemi hataları</Keyword>
+				<Keyword>sabit diski onar</Keyword>
+				<Keyword>bozuk dosyalar</Keyword>
+				<Keyword>sürücü hataları</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>geçersiz yeniden ayrıştırma noktası</Keyword>
+				<Keyword>yeniden ayrıştırma noktası arabelleğinde etiket</Keyword>
+				<Keyword>dosyaları açarken hata</Keyword>
+				<Keyword>OneDrive dosyası bozuk</Keyword>
+				<Keyword>dosya sistemi hatası 0x80071129</Keyword>
+				<Keyword>dosyayı silemiyorum</Keyword>
+				<Keyword>dosya okunamıyor</Keyword>
+				<Keyword>geçersiz etiket</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>0x80071129 hatası</Keyword>
+				<Keyword>OneDrive 80071129 hatası</Keyword>
+				<Keyword>dosya açılmıyor</Keyword>
+				<Keyword>OneDrive dosyası kilitli</Keyword>
+				<Keyword>hata kodu 80071129</Keyword>
+				<Keyword>dosyaya erişilemiyor</Keyword>
+				<Keyword>OneDrive dosyası bozuk</Keyword>
+				<Keyword>dosyaya erişemiyorum</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>virüs</Keyword>
+				<Keyword>virüs taraması</Keyword>
+				<Keyword>bilgisayarda virüs ara</Keyword>
+				<Keyword>kötü amaçlı yazılım</Keyword>
+				<Keyword>şüpheli dosya</Keyword>
+				<Keyword>truva atı</Keyword>
+				<Keyword>Defender taraması</Keyword>
+				<Keyword>virüs uyarısı</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>ağ sürücüsü yok</Keyword>
+				<Keyword>eşlenmiş sürücü yok</Keyword>
+				<Keyword>yazıcı</Keyword>
+				<Keyword>şirket ayarları gelmiyor</Keyword>
+				<Keyword>grup ilkesi</Keyword>
+				<Keyword>ilkeleri yenile</Keyword>
+				<Keyword>ayarlar güncel değil</Keyword>
+				<Keyword>güvenlik kurallarını güncelle</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>ses yok</Keyword>
+				<Keyword>ses kayıp</Keyword>
+				<Keyword>hoparlörler kapalı</Keyword>
+				<Keyword>ses çalışmıyor</Keyword>
+				<Keyword>dizüstü bilgisayar sessiz</Keyword>
+				<Keyword>ses çıkmıyor</Keyword>
+				<Keyword>ses gitti</Keyword>
+				<Keyword>kulaklıkta ses yok</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>günlükleri topla</Keyword>
+				<Keyword>protokolleri topla</Keyword>
+				<Keyword>destek günlük istiyor</Keyword>
+				<Keyword>hata raporu oluştur</Keyword>
+				<Keyword>protokolleri e-postayla gönder</Keyword>
+				<Keyword>günlükleri BT'ye gönder</Keyword>
+				<Keyword>tanılama raporu</Keyword>
+				<Keyword>destek kayıt istiyor</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>parolamı unuttum</Keyword>
+				<Keyword>unutulan parola</Keyword>
+				<Keyword>parolanın süresi doldu</Keyword>
+				<Keyword>hesap kilitli</Keyword>
+				<Keyword>parolayı sıfırla</Keyword>
+				<Keyword>parolayı değiştir</Keyword>
+				<Keyword>oturum açamıyorum</Keyword>
+				<Keyword>yeni parola</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>yeni telefon</Keyword>
+				<Keyword>kimlik doğrulayıcı kayboldu</Keyword>
+				<Keyword>telefonumu değiştirdim</Keyword>
+				<Keyword>telefon numarasını değiştir</Keyword>
+				<Keyword>oturum açma yöntemini değiştir</Keyword>
+				<Keyword>yeni kimlik doğrulama uygulaması</Keyword>
+				<Keyword>iki adımlı doğrulamayı değiştir</Keyword>
+				<Keyword>kod gelmiyor</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>antivirüs güncel değil</Keyword>
+				<Keyword>Defender eski</Keyword>
+				<Keyword>virüs tanımlarını güncelle</Keyword>
+				<Keyword>Windows Güvenliği uyarısı</Keyword>
+				<Keyword>antivirüsü güncelle</Keyword>
+				<Keyword>koruma güncel değil</Keyword>
+				<Keyword>Defender uyarısı</Keyword>
+				<Keyword>eski antivirüs</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>cihaz uyumlu değil</Keyword>
+				<Keyword>uyumluluk hatası</Keyword>
+				<Keyword>cihaz kuralları karşılamıyor</Keyword>
+				<Keyword>şirket verilerine erişim engellendi</Keyword>
+				<Keyword>cihaz güvenli değil</Keyword>
+				<Keyword>ilkeler karşılanmadı</Keyword>
+				<Keyword>Şirket Portalı cihaz uyumlu değil</Keyword>
+				<Keyword>güvenlik durumu kırmızı</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>güncellemeler eksik</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows güncel değil</Keyword>
+				<Keyword>güncellemeleri yükle</Keyword>
+				<Keyword>güncelleme takıldı</Keyword>
+				<Keyword>Windows'u güncelle</Keyword>
+				<Keyword>güncellemeleri denetle</Keyword>
+				<Keyword>sistem eski</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>yeniden başlatma gerekli</Keyword>
+				<Keyword>yeniden başlatma bekliyor</Keyword>
+				<Keyword>cihazı yeniden başlat</Keyword>
+				<Keyword>Windows yeniden başlatmak istiyor</Keyword>
+				<Keyword>güncelleme yeniden başlatma istiyor</Keyword>
+				<Keyword>yeniden başlatma gerekiyor</Keyword>
+				<Keyword>bilgisayarı yeniden başlat</Keyword>
+				<Keyword>uzun süredir yeniden başlatmadım</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>uygulama yüklenemedi</Keyword>
+				<Keyword>şirket uygulaması yok</Keyword>
+				<Keyword>uygulama yüklenmiyor</Keyword>
+				<Keyword>Şirket Portalı uygulama hatası</Keyword>
+				<Keyword>yükleme takıldı</Keyword>
+				<Keyword>uygulama indirilmiyor</Keyword>
+				<Keyword>uygulama cihazda yok</Keyword>
+				<Keyword>yüklemeyi yeniden dene</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>depolama alanı dolu</Keyword>
+				<Keyword>sabit disk dolu</Keyword>
+				<Keyword>boş alan yok</Keyword>
+				<Keyword>disk dolu</Keyword>
+				<Keyword>yer aç</Keyword>
+				<Keyword>C sürücüsü dolu</Keyword>
+				<Keyword>bilgisayarı temizle</Keyword>
+				<Keyword>yeterli depolama alanı yok</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>arama hiçbir şey bulmuyor</Keyword>
+				<Keyword>Windows araması yavaş</Keyword>
+				<Keyword>arama hiçbir şey göstermiyor</Keyword>
+				<Keyword>Başlat menüsü araması çalışmıyor</Keyword>
+				<Keyword>Gezgin araması takıldı</Keyword>
+				<Keyword>dosya bulunamadı</Keyword>
+				<Keyword>Outlook araması bir şey bulamıyor</Keyword>
+				<Keyword>arama bozuk</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

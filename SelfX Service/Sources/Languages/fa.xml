@@ -26,6 +26,8 @@
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -73,7 +75,7 @@
 		<Health_Check_Button>تأیید</Health_Check_Button>
 		<Health_Error_Button>خطا</Health_Error_Button>
 		<Health_Pending_Button>در انتظار</Health_Pending_Button>
-		<Health_Check_Tooltip>بررسی دوباره این وضعیت</Health_Check_Tooltip>
+		<Health_Check_Tooltip>فقط این مورد را دوباره بررسی کنید. هیچ چیزی تغییر نمی‌کند.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>مشکلی در دستگاه شما وجود دارد؟</Main_Title_Text>
 		<Subtitle_Text>ممکن است راهی برای حل آن در اینجا با لیستی از راه حل های قابل کلیک پیدا کنید</Subtitle_Text>
@@ -290,12 +292,12 @@
 		<!-- Guided start page -->
 		<Search_Label>چه چیزی کار نمی‌کند؟</Search_Label>
 		<Problem_Chips_Label>مشکلات رایج:</Problem_Chips_Label>
-		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
-		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
-		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
-		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
-		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<Problem_Chip_Teams>Teams شروع نمی‌شود</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook یخ زده است</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>اینترنت ندارد</Problem_Chip_Internet>
+		<Problem_Chip_Printer>چاپگر</Problem_Chip_Printer>
+		<Problem_Chip_Slow>رایانه کند است</Problem_Chip_Slow>
+		<Problem_Chip_Storage>دیسک پر است</Problem_Chip_Storage>
 		<StatusHead_OK>دستگاه شما خوب است.</StatusHead_OK>
 		<StatusHead_Fix_One>من {0} مورد پیدا کردم که می‌توانم درستش کنم.</StatusHead_Fix_One>
 		<StatusHead_Fix_Many>من {0} مورد پیدا کردم که می‌توانم درستش کنم.</StatusHead_Fix_Many>
@@ -313,6 +315,13 @@
 		<Solution_Info_Hide>پنهان کردن توضیح</Solution_Info_Hide>
 		<Health_FixBlocked_Line>الان امکان‌پذیر نیست: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>تنظیمات را باز می‌کند</Health_Settings_Hint>
+		<StatusHead_Partial_One>دستگاه شما کار می‌کند. من نتوانستم {0} مورد را بررسی کنم.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>دستگاه شما کار می‌کند. من نتوانستم {0} مورد را بررسی کنم.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>انتخاب‌شده</Problem_Chip_Selected>
+		<Search_NoResults_Text>برای این مورد راه‌حلی پیدا نکردم. کلمه‌ی دیگری امتحان کنید، برای مثال نام برنامه. اگر کمکی نکرد، «راهنما و پشتیبانی» را باز کنید.</Search_NoResults_Text>
+		<Search_Clear_Button>پاک کردن جستجو</Search_Clear_Button>
+		<Search_Status_Text>این را در صفحه‌ی وضعیت دستگاه پیدا می‌کنید.</Search_Status_Text>
+		<Search_Status_Button>باز کردن وضعیت دستگاه</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -952,5 +961,721 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Yes>بله، ساختن دوباره جستجوی Windows</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams شروع نمی‌شود</Keyword>
+				<Keyword>Teams کار نمی‌کند</Keyword>
+				<Keyword>Teams گیر کرده</Keyword>
+				<Keyword>Teams کند است</Keyword>
+				<Keyword>Teams خطا نشان می‌دهد</Keyword>
+				<Keyword>Teams بارگذاری نمی‌شود</Keyword>
+				<Keyword>Teams یخ زده</Keyword>
+				<Keyword>راه‌اندازی مجدد Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word یخ زده است</Keyword>
+				<Keyword>Word پاسخ نمی‌دهد</Keyword>
+				<Keyword>Word هنگ می‌کند</Keyword>
+				<Keyword>Word شروع نمی‌شود</Keyword>
+				<Keyword>Word بسته می‌شود</Keyword>
+				<Keyword>Word کار نمی‌کند</Keyword>
+				<Keyword>Word را دوباره راه‌اندازی کنید</Keyword>
+				<Keyword>در Word نمی‌توانم تایپ کنم</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel یخ زده است</Keyword>
+				<Keyword>Excel پاسخ نمی‌دهد</Keyword>
+				<Keyword>Excel هنگ می‌کند</Keyword>
+				<Keyword>Excel شروع نمی‌شود</Keyword>
+				<Keyword>Excel بسته می‌شود</Keyword>
+				<Keyword>Excel کار نمی‌کند</Keyword>
+				<Keyword>Excel را دوباره راه‌اندازی کنید</Keyword>
+				<Keyword>نمی‌توانم صفحه‌گسترده را ویرایش کنم</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook یخ زده است</Keyword>
+				<Keyword>Outlook پاسخ نمی‌دهد</Keyword>
+				<Keyword>Outlook شروع نمی‌شود</Keyword>
+				<Keyword>Outlook بسته می‌شود</Keyword>
+				<Keyword>ایمیلی نمی‌رسد</Keyword>
+				<Keyword>ایمیل‌ها نمی‌رسند</Keyword>
+				<Keyword>ایمیل‌ها ارسال نمی‌شوند</Keyword>
+				<Keyword>Outlook را دوباره راه‌اندازی کنید</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store شروع نمی‌شود</Keyword>
+				<Keyword>Store بارگذاری نمی‌شود</Keyword>
+				<Keyword>Microsoft Store کار نمی‌کند</Keyword>
+				<Keyword>نمی‌توانم برنامه نصب کنم</Keyword>
+				<Keyword>Store خطا نشان می‌دهد</Keyword>
+				<Keyword>Store خالی است</Keyword>
+				<Keyword>برنامه‌ها دانلود نمی‌شوند</Keyword>
+				<Keyword>Store گیر کرده</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive همگام‌سازی نمی‌کند</Keyword>
+				<Keyword>OneDrive گیر کرده</Keyword>
+				<Keyword>OneDrive اجرا نمی‌شود</Keyword>
+				<Keyword>فایل‌ها همگام نمی‌شوند</Keyword>
+				<Keyword>OneDrive را دوباره راه‌اندازی کنید</Keyword>
+				<Keyword>OneDrive خطا نشان می‌دهد</Keyword>
+				<Keyword>فایل‌ها ظاهر نمی‌شوند</Keyword>
+				<Keyword>همگام‌سازی متوقف شده</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive هنوز کار نمی‌کند</Keyword>
+				<Keyword>بازنشانی OneDrive</Keyword>
+				<Keyword>تعمیر OneDrive</Keyword>
+				<Keyword>راه‌اندازی مجدد کمکی نکرد</Keyword>
+				<Keyword>خطای OneDrive باقی مانده</Keyword>
+				<Keyword>OneDrive از نو</Keyword>
+				<Keyword>همگام‌سازی خراب است</Keyword>
+				<Keyword>OneDrive خراب است</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>دکمه‌ی Teams در Outlook نیست</Keyword>
+				<Keyword>دکمه‌ی Teams گم شده</Keyword>
+				<Keyword>نمی‌توانم جلسه‌ی Teams بسازم</Keyword>
+				<Keyword>افزونه‌ی Teams نیست</Keyword>
+				<Keyword>نمی‌توانم جلسه بسازم</Keyword>
+				<Keyword>نماد Teams در تقویم نیست</Keyword>
+				<Keyword>گزینه‌ی Teams در Outlook نیست</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>وب‌سایت‌ها باز نمی‌شوند</Keyword>
+				<Keyword>اینترنت ندارد</Keyword>
+				<Keyword>صفحه در دسترس نیست</Keyword>
+				<Keyword>وب‌سایت خطا نشان می‌دهد</Keyword>
+				<Keyword>مرورگر بارگذاری نمی‌کند</Keyword>
+				<Keyword>صفحه‌ها باز نمی‌شوند</Keyword>
+				<Keyword>وصل است ولی اینترنت ندارد</Keyword>
+				<Keyword>مشکل اتصال</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>رایانه کند است</Keyword>
+				<Keyword>کامپیوتر کند است</Keyword>
+				<Keyword>لپ‌تاپ کند است</Keyword>
+				<Keyword>همه‌چیز خیلی طول می‌کشد</Keyword>
+				<Keyword>رایانه هنگ می‌کند</Keyword>
+				<Keyword>دیسک پر است</Keyword>
+				<Keyword>فضای ذخیره‌سازی پر است</Keyword>
+				<Keyword>فضای خالی نمانده</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>ساعت اشتباه است</Keyword>
+				<Keyword>ساعت غلط است</Keyword>
+				<Keyword>تاریخ اشتباه است</Keyword>
+				<Keyword>زمان درست نیست</Keyword>
+				<Keyword>خطای گواهی</Keyword>
+				<Keyword>ورود به سیستم به‌خاطر زمان خراب است</Keyword>
+				<Keyword>زمان نادرست</Keyword>
+				<Keyword>ساعت را درست کنید</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune گیر کرده</Keyword>
+				<Keyword>برنامه‌های جدید نمی‌رسند</Keyword>
+				<Keyword>برنامه‌های شرکت نیستند</Keyword>
+				<Keyword>تنظیمات نمی‌رسند</Keyword>
+				<Keyword>Intune را دوباره راه‌اندازی کنید</Keyword>
+				<Keyword>دستگاه ارتباط برقرار نمی‌کند</Keyword>
+				<Keyword>Company Portal چیزی نشان نمی‌دهد</Keyword>
+				<Keyword>برنامه‌ها نصب نمی‌شوند</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi کار نمی‌کند</Keyword>
+				<Keyword>Wi-Fi گیر کرده</Keyword>
+				<Keyword>شبکه نیست</Keyword>
+				<Keyword>LAN کار نمی‌کند</Keyword>
+				<Keyword>اتصال قطع شد</Keyword>
+				<Keyword>مشکلات شبکه</Keyword>
+				<Keyword>Wi-Fi را دوباره راه‌اندازی کنید</Keyword>
+				<Keyword>اینترنت رفته</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>فایل OneDrive قفل است</Keyword>
+				<Keyword>نمی‌توانم فایل را باز کنم</Keyword>
+				<Keyword>نمی‌توانم فایل را حذف کنم</Keyword>
+				<Keyword>فایل قفل است</Keyword>
+				<Keyword>خطای 0x80071129</Keyword>
+				<Keyword>بررسی سیستم فایل</Keyword>
+				<Keyword>فایل OneDrive آسیب دیده</Keyword>
+				<Keyword>فایل گیر کرده</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>پشتیبانی به لاگ نیاز دارد</Keyword>
+				<Keyword>ارسال لاگ‌ها</Keyword>
+				<Keyword>ارسال پروتکل‌ها</Keyword>
+				<Keyword>پشتیبانی لاگ می‌خواهد</Keyword>
+				<Keyword>ارسال گزارش خطا</Keyword>
+				<Keyword>ارسال گزارش به IT</Keyword>
+				<Keyword>ارسال داده‌های عیب‌یابی</Keyword>
+				<Keyword>کمک از پشتیبانی</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome صفحه‌ی قدیمی نشان می‌دهد</Keyword>
+				<Keyword>Chrome درست بارگذاری نمی‌شود</Keyword>
+				<Keyword>خطای Chrome</Keyword>
+				<Keyword>Chrome کند است</Keyword>
+				<Keyword>پاک کردن کش Chrome</Keyword>
+				<Keyword>پاک کردن کوکی‌های Chrome</Keyword>
+				<Keyword>پاک کردن تاریخچه‌ی Chrome</Keyword>
+				<Keyword>بازنشانی Chrome</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge صفحه‌ی قدیمی نشان می‌دهد</Keyword>
+				<Keyword>Edge درست بارگذاری نمی‌شود</Keyword>
+				<Keyword>خطای Edge</Keyword>
+				<Keyword>Edge کند است</Keyword>
+				<Keyword>پاک کردن کش Edge</Keyword>
+				<Keyword>صفحه در Edge بارگذاری نمی‌شود</Keyword>
+				<Keyword>وب‌سایت اشتباه نشان داده می‌شود</Keyword>
+				<Keyword>Edge گیر کرده</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox صفحه‌ی قدیمی نشان می‌دهد</Keyword>
+				<Keyword>Firefox درست بارگذاری نمی‌شود</Keyword>
+				<Keyword>خطای Firefox</Keyword>
+				<Keyword>Firefox کند است</Keyword>
+				<Keyword>پاک کردن کش Firefox</Keyword>
+				<Keyword>پاک کردن کوکی‌های Firefox</Keyword>
+				<Keyword>صفحه در Firefox بارگذاری نمی‌شود</Keyword>
+				<Keyword>بازنشانی Firefox</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>جلسه‌ی Teams در Outlook نیست</Keyword>
+				<Keyword>دکمه‌ی Teams نیست</Keyword>
+				<Keyword>نمی‌توانم جلسه‌ی Teams بسازم</Keyword>
+				<Keyword>افزونه غیرفعال است</Keyword>
+				<Keyword>نماد Teams در Outlook ناپدید شد</Keyword>
+				<Keyword>ساخت جلسه با Teams</Keyword>
+				<Keyword>دکمه در تقویم نیست</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook آدرس اشتباه پیشنهاد می‌دهد</Keyword>
+				<Keyword>آدرس ایمیل اشتباه پیشنهاد شد</Keyword>
+				<Keyword>آدرس قدیمی در پیشنهادها</Keyword>
+				<Keyword>پاک کردن فهرست پیشنهادها</Keyword>
+				<Keyword>آدرس پاک نمی‌شود</Keyword>
+				<Keyword>گیرنده‌ی اشتباه</Keyword>
+				<Keyword>حذف تکمیل خودکار</Keyword>
+				<Keyword>ایمیل به شخص اشتباهی می‌رود</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>دو پنجره‌ی Excel</Keyword>
+				<Keyword>دو فایل Excel کنار هم</Keyword>
+				<Keyword>Excel همه‌چیز را در یک پنجره باز می‌کند</Keyword>
+				<Keyword>مقایسه‌ی صفحه‌گسترده‌ها</Keyword>
+				<Keyword>دو صفحه‌نمایش با Excel</Keyword>
+				<Keyword>پنجره‌ی دوم Excel</Keyword>
+				<Keyword>Excel روی صفحه‌ی دوم</Keyword>
+				<Keyword>باز کردن فایل‌ها کنار هم</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>پنجره ناپدید شد</Keyword>
+				<Keyword>پنجره دیده نمی‌شود</Keyword>
+				<Keyword>برنامه اجرا می‌شود ولی پنجره ندارد</Keyword>
+				<Keyword>پنجره بیرون از صفحه است</Keyword>
+				<Keyword>صفحه‌نمایش جدا شده</Keyword>
+				<Keyword>پنجره گم شده</Keyword>
+				<Keyword>پنجره کنار صفحه است</Keyword>
+				<Keyword>برنامه دیده نمی‌شود</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix گیر کرده</Keyword>
+				<Keyword>Citrix شروع نمی‌شود</Keyword>
+				<Keyword>Citrix برنامه‌ای نشان نمی‌دهد</Keyword>
+				<Keyword>ورود به Citrix ناموفق است</Keyword>
+				<Keyword>Citrix Workspace پاسخ نمی‌دهد</Keyword>
+				<Keyword>برنامه‌های از راه دور نیستند</Keyword>
+				<Keyword>Citrix را دوباره راه‌اندازی کنید</Keyword>
+				<Keyword>برنامه‌ها ظاهر نمی‌شوند</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office مجوز ندارد</Keyword>
+				<Keyword>محصول بدون مجوز</Keyword>
+				<Keyword>Office فعال‌سازی می‌خواهد</Keyword>
+				<Keyword>Office ورود می‌خواهد</Keyword>
+				<Keyword>مجوز Office وجود ندارد</Keyword>
+				<Keyword>Word فعال‌سازی می‌خواهد</Keyword>
+				<Keyword>Office می‌گوید مجوز ندارد</Keyword>
+				<Keyword>فعال‌سازی Office</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive اجرا نمی‌شود</Keyword>
+				<Keyword>OneDrive را شروع کنید</Keyword>
+				<Keyword>نماد OneDrive نیست</Keyword>
+				<Keyword>OneDrive خاموش است</Keyword>
+				<Keyword>ابر پایین سمت راست نیست</Keyword>
+				<Keyword>OneDrive خودش شروع نمی‌شود</Keyword>
+				<Keyword>فایل‌ها پشتیبان‌گیری نمی‌شوند</Keyword>
+				<Keyword>OneDrive فعال نیست</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>OneDrive را دوباره راه‌اندازی کنید</Keyword>
+				<Keyword>OneDrive گیر کرده</Keyword>
+				<Keyword>OneDrive پاسخ نمی‌دهد</Keyword>
+				<Keyword>OneDrive همگام‌سازی نمی‌کند</Keyword>
+				<Keyword>OneDrive ثابت مانده</Keyword>
+				<Keyword>ابر OneDrive مدام می‌چرخد</Keyword>
+				<Keyword>OneDrive خطا نشان می‌دهد</Keyword>
+				<Keyword>همگام‌سازی گیر کرده</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>فایل‌ها همگام نمی‌شوند</Keyword>
+				<Keyword>پوشه‌ها همگام نمی‌شوند</Keyword>
+				<Keyword>مشکل همگام‌سازی OneDrive</Keyword>
+				<Keyword>فایل‌ها در OneDrive نیستند</Keyword>
+				<Keyword>فایل‌های جدید ظاهر نمی‌شوند</Keyword>
+				<Keyword>همگام‌سازی گیر کرده</Keyword>
+				<Keyword>OneDrive بارگذاری نمی‌کند</Keyword>
+				<Keyword>OneDrive دانلود نمی‌کند</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>خطای OneDrive 0x8004def4</Keyword>
+				<Keyword>OneDrive شروع نمی‌شود</Keyword>
+				<Keyword>ورود به OneDrive ناموفق است</Keyword>
+				<Keyword>کد خطای OneDrive</Keyword>
+				<Keyword>نمی‌توانم وارد OneDrive شوم</Keyword>
+				<Keyword>ورود به OneDrive گیر کرده</Keyword>
+				<Keyword>خطای رمز عبور OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive حافظه‌ی زیادی مصرف می‌کند</Keyword>
+				<Keyword>رایانه به‌خاطر OneDrive کند است</Keyword>
+				<Keyword>OneDrive حافظه را می‌خورد</Keyword>
+				<Keyword>فن به‌خاطر OneDrive بلند کار می‌کند</Keyword>
+				<Keyword>OneDrive زیاد مصرف می‌کند</Keyword>
+				<Keyword>دستگاه به‌خاطر OneDrive کند است</Keyword>
+				<Keyword>بار زیاد OneDrive</Keyword>
+				<Keyword>RAM پر است</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>علامت ضربدر قرمز روی OneDrive</Keyword>
+				<Keyword>X قرمز روی OneDrive</Keyword>
+				<Keyword>نماد قرمز OneDrive</Keyword>
+				<Keyword>نماد خطای OneDrive</Keyword>
+				<Keyword>علامت ضربدر قرمز روی فایل‌ها</Keyword>
+				<Keyword>ابر OneDrive با ضربدر</Keyword>
+				<Keyword>همگام‌سازی ناموفق بود</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive خودش بسته می‌شود</Keyword>
+				<Keyword>OneDrive بسته می‌شود</Keyword>
+				<Keyword>OneDrive خاموش می‌شود</Keyword>
+				<Keyword>OneDrive از کار می‌افتد</Keyword>
+				<Keyword>OneDrive ناپدید می‌شود</Keyword>
+				<Keyword>نماد OneDrive ناپدید می‌شود</Keyword>
+				<Keyword>OneDrive باز نمی‌ماند</Keyword>
+				<Keyword>OneDrive روشن نمی‌ماند</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>ضربدر سفید روی OneDrive</Keyword>
+				<Keyword>ضربدر سفید روی فایل‌ها</Keyword>
+				<Keyword>دایره‌ی سفید با ضربدر</Keyword>
+				<Keyword>نماد سفید OneDrive</Keyword>
+				<Keyword>فایل در دسترس نیست</Keyword>
+				<Keyword>فایل‌ها با X سفید</Keyword>
+				<Keyword>فایل همگام نشده</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>رمز عوض شد و OneDrive کار نمی‌کند</Keyword>
+				<Keyword>OneDrive بعد از تغییر رمز عبور</Keyword>
+				<Keyword>OneDrive ورود می‌خواهد</Keyword>
+				<Keyword>ورود به OneDrive بعد از رمز عبور</Keyword>
+				<Keyword>خطای OneDrive بعد از تغییر رمز</Keyword>
+				<Keyword>رمز عبور جدید OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>فایل‌های OneDrive باز نمی‌شوند</Keyword>
+				<Keyword>فایل OneDrive باز نمی‌شود</Keyword>
+				<Keyword>فایل باز نمی‌شود</Keyword>
+				<Keyword>فایل OneDrive فقط آنلاین است</Keyword>
+				<Keyword>نمی‌توانم فایل را باز کنم</Keyword>
+				<Keyword>سند OneDrive باز نمی‌شود</Keyword>
+				<Keyword>خطا هنگام باز کردن فایل</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>فایل‌های Teams همگام نمی‌شوند</Keyword>
+				<Keyword>پوشه‌ی Teams در OneDrive نیست</Keyword>
+				<Keyword>فایل‌های مشترک نیستند</Keyword>
+				<Keyword>پوشه‌ی Teams همگام نمی‌شود</Keyword>
+				<Keyword>فایل‌های Teams در Explorer نیستند</Keyword>
+				<Keyword>فایل‌های Teams روی دستگاه نیستند</Keyword>
+				<Keyword>پوشه‌ی SharePoint نیست</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>بازنشانی OneDrive</Keyword>
+				<Keyword>تعمیر OneDrive</Keyword>
+				<Keyword>دوباره ساختن OneDrive</Keyword>
+				<Keyword>ریست OneDrive</Keyword>
+				<Keyword>OneDrive خراب است</Keyword>
+				<Keyword>هیچ‌چیز با OneDrive کمک نمی‌کند</Keyword>
+				<Keyword>OneDrive را دوباره تنظیم کنید</Keyword>
+				<Keyword>همگام‌سازی را دوباره بسازید</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>اتصال Teams</Keyword>
+				<Keyword>Teams وصل نمی‌شود</Keyword>
+				<Keyword>Teams بدون اتصال</Keyword>
+				<Keyword>Teams آفلاین است</Keyword>
+				<Keyword>خطای شبکه‌ی Teams</Keyword>
+				<Keyword>Teams مشکل اتصال گزارش می‌دهد</Keyword>
+				<Keyword>Teams نمی‌تواند وصل شود</Keyword>
+				<Keyword>سرور Teams در دسترس نیست</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>عکس پروفایل Teams</Keyword>
+				<Keyword>عکس در Teams اشتباه است</Keyword>
+				<Keyword>عکس پروفایل نیست</Keyword>
+				<Keyword>Teams عکس قدیمی نشان می‌دهد</Keyword>
+				<Keyword>عکس پروفایل به‌روز نیست</Keyword>
+				<Keyword>تغییر عکس در Teams</Keyword>
+				<Keyword>عکس پروفایل نشان داده نمی‌شود</Keyword>
+				<Keyword>آواتار Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>پوشه‌ی Teams همگام نمی‌شود</Keyword>
+				<Keyword>فایل‌های Teams در Explorer نیستند</Keyword>
+				<Keyword>فایل‌های Teams در OneDrive نیستند</Keyword>
+				<Keyword>پوشه‌های مشترک نیستند</Keyword>
+				<Keyword>پوشه‌ی Teams روی دستگاه نیست</Keyword>
+				<Keyword>پوشه‌ی Teams در OneDrive</Keyword>
+				<Keyword>فایل‌های کانال نیستند</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams بی‌پایان بارگذاری می‌شود</Keyword>
+				<Keyword>Teams روی صفحه‌ی بارگذاری گیر کرده</Keyword>
+				<Keyword>صفحه‌ی بارگذاری Teams</Keyword>
+				<Keyword>Teams هرگز شروع نمی‌شود</Keyword>
+				<Keyword>Teams صفحه‌ی سفید دارد</Keyword>
+				<Keyword>Teams هنگام شروع گیر کرده</Keyword>
+				<Keyword>Teams مدام می‌چرخد</Keyword>
+				<Keyword>Teams دیر بارگذاری می‌شود</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams همگام‌سازی نمی‌کند</Keyword>
+				<Keyword>Teams پیام تازه نشان نمی‌دهد</Keyword>
+				<Keyword>Teams به‌روز نمی‌شود</Keyword>
+				<Keyword>پیام‌ها در Teams نیستند</Keyword>
+				<Keyword>Teams قدیمی است</Keyword>
+				<Keyword>Teams گفتگوها را بارگذاری نمی‌کند</Keyword>
+				<Keyword>گفتگوها نیستند</Keyword>
+				<Keyword>Teams وضعیت قدیمی نشان می‌دهد</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams باز نمی‌شود</Keyword>
+				<Keyword>Teams شروع نمی‌شود</Keyword>
+				<Keyword>پنجره‌ی Teams ظاهر نمی‌شود</Keyword>
+				<Keyword>Teams اجرا نمی‌شود</Keyword>
+				<Keyword>Teams هرگز باز نمی‌شود</Keyword>
+				<Keyword>کلیک روی Teams کاری نمی‌کند</Keyword>
+				<Keyword>Teams بسته می‌ماند</Keyword>
+				<Keyword>Teams نمی‌تواند شروع شود</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams هنگام تماس یخ می‌زند</Keyword>
+				<Keyword>Teams در تماس گیر کرده</Keyword>
+				<Keyword>صدا در Teams گیر کرده</Keyword>
+				<Keyword>تماس Teams یخ می‌زند</Keyword>
+				<Keyword>صدای Teams گیر کرده</Keyword>
+				<Keyword>Teams در تماس می‌پرد</Keyword>
+				<Keyword>تماس قطع می‌شود</Keyword>
+				<Keyword>تماس Teams کند است</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>دوربین در Teams کار نمی‌کند</Keyword>
+				<Keyword>تصویر دوربین یخ زده</Keyword>
+				<Keyword>دوربین چیزی نشان نمی‌دهد</Keyword>
+				<Keyword>ویدیو در Teams نیست</Keyword>
+				<Keyword>تصویر دوربین گیر کرده</Keyword>
+				<Keyword>دوربین Teams سیاه است</Keyword>
+				<Keyword>ویدیوی Teams گیر کرده</Keyword>
+				<Keyword>دیگران مرا نمی‌بینند</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>نمی‌توانم پیام در Teams بفرستم</Keyword>
+				<Keyword>پیام ارسال نمی‌شود</Keyword>
+				<Keyword>پیام Teams گیر کرده</Keyword>
+				<Keyword>ارسال در Teams ناموفق است</Keyword>
+				<Keyword>گفتگو ارسال نمی‌کند</Keyword>
+				<Keyword>پیام با علامت تعجب قرمز</Keyword>
+				<Keyword>پیام Teams تحویل داده نشده</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>نمایش جلسه‌ی Teams اشتباه است</Keyword>
+				<Keyword>صفحه‌ی سیاه در جلسه</Keyword>
+				<Keyword>نمایش جلسه‌ی Teams</Keyword>
+				<Keyword>پنجره‌ی جلسه خالی است</Keyword>
+				<Keyword>شرکت‌کنندگان دیده نمی‌شوند</Keyword>
+				<Keyword>جلسه‌ی Teams سفید است</Keyword>
+				<Keyword>اشتراک صفحه بد به نظر می‌رسد</Keyword>
+				<Keyword>جلسه چیزی نشان نمی‌دهد</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams باز می‌شود ولی وصل نمی‌شود</Keyword>
+				<Keyword>Teams بدون اتصال می‌ماند</Keyword>
+				<Keyword>Teams وصل نمی‌شود</Keyword>
+				<Keyword>Teams گفتگویی نشان نمی‌دهد</Keyword>
+				<Keyword>Teams بدون اتصال بعد از ورود</Keyword>
+				<Keyword>Teams بعد از شروع گیر کرده</Keyword>
+				<Keyword>اتصال به سرور Teams نیست</Keyword>
+				<Keyword>Teams خاکستری می‌ماند</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams مرا آفلاین نشان می‌دهد</Keyword>
+				<Keyword>وضعیت آفلاین در Teams</Keyword>
+				<Keyword>وضعیت آفلاین می‌ماند</Keyword>
+				<Keyword>در Teams آفلاین هستم</Keyword>
+				<Keyword>وضعیت خاکستری در Teams</Keyword>
+				<Keyword>وضعیت دور اشتباه است</Keyword>
+				<Keyword>کسی در Teams مرا نمی‌بیند</Keyword>
+				<Keyword>وضعیت سبز نمی‌شود</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>پنجره‌ی تماس Teams نیست</Keyword>
+				<Keyword>پنجره‌ی تماس نشان داده نمی‌شود</Keyword>
+				<Keyword>تماس ورودی دیده نمی‌شود</Keyword>
+				<Keyword>Teams زنگ می‌زند ولی پنجره نیست</Keyword>
+				<Keyword>نمی‌توانم به تماس پاسخ بدهم</Keyword>
+				<Keyword>پنجره‌ی تماس ناپدید شد</Keyword>
+				<Keyword>پنجره‌ی تماس باز نمی‌شود</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>پیام Teams خالی است</Keyword>
+				<Keyword>فقط پیش‌نمایش پیام نشان داده می‌شود</Keyword>
+				<Keyword>محتوای پیام نیست</Keyword>
+				<Keyword>پیام Teams خوانا نیست</Keyword>
+				<Keyword>اعلان بدون محتوا</Keyword>
+				<Keyword>گفتگو چیزی نشان نمی‌دهد</Keyword>
+				<Keyword>پیام بارگذاری نمی‌شود</Keyword>
+				<Keyword>متن در Teams نیست</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams بعد از تغییر رمز عبور</Keyword>
+				<Keyword>رمز عوض شد و Teams کار نمی‌کند</Keyword>
+				<Keyword>ورود به Teams بعد از رمز عبور</Keyword>
+				<Keyword>Teams ورود می‌خواهد</Keyword>
+				<Keyword>Teams می‌گوید رمز عبور اشتباه است</Keyword>
+				<Keyword>رمز عبور جدید Teams</Keyword>
+				<Keyword>رمز عبور و اتصال Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>تب‌های Teams بارگذاری نمی‌شوند</Keyword>
+				<Keyword>تب‌های Teams خالی‌اند</Keyword>
+				<Keyword>تب چیزی نشان نمی‌دهد</Keyword>
+				<Keyword>تب Teams سفید است</Keyword>
+				<Keyword>تب فایل‌ها کار نمی‌کند</Keyword>
+				<Keyword>تب Teams بارگذاری نمی‌شود</Keyword>
+				<Keyword>تب Planner نیست</Keyword>
+				<Keyword>تب wiki بارگذاری نمی‌شود</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>وضعیت Teams اشتباه است</Keyword>
+				<Keyword>Teams وضعیت اشتباه نشان می‌دهد</Keyword>
+				<Keyword>وضعیت درست نیست</Keyword>
+				<Keyword>با وجود حضور، دور نشان داده می‌شود</Keyword>
+				<Keyword>وضعیت Teams تغییر نمی‌کند</Keyword>
+				<Keyword>وضعیت گیر کرده</Keyword>
+				<Keyword>Teams مشغول نشان می‌دهد</Keyword>
+				<Keyword>وضعیت به‌روز نیست</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>جلسه‌ی Teams باز نمی‌شود</Keyword>
+				<Keyword>لینک جلسه کار نمی‌کند</Keyword>
+				<Keyword>نمی‌توانم به جلسه بپیوندم</Keyword>
+				<Keyword>قرار Teams باز نمی‌شود</Keyword>
+				<Keyword>لینک جلسه کاری نمی‌کند</Keyword>
+				<Keyword>جلسه‌ی Teams شروع نمی‌شود</Keyword>
+				<Keyword>نمی‌توانم شرکت کنم</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>صدا در Teams قطع می‌شود</Keyword>
+				<Keyword>صدایی در Teams نیست</Keyword>
+				<Keyword>صدای Teams رفته</Keyword>
+				<Keyword>صدا می‌پرد</Keyword>
+				<Keyword>صدا لرزان است</Keyword>
+				<Keyword>صدا قطع و وصل می‌شود</Keyword>
+				<Keyword>صدای Teams پریده</Keyword>
+				<Keyword>در جلسه چیزی نمی‌شنوم</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>نمی‌توانم جلسه‌ی Teams در Outlook بسازم</Keyword>
+				<Keyword>جلسه‌ی Teams در تقویم Outlook</Keyword>
+				<Keyword>دکمه‌ی Teams در تقویم نیست</Keyword>
+				<Keyword>برنامه‌ریزی جلسه در Outlook</Keyword>
+				<Keyword>ساخت قرار Teams ناموفق است</Keyword>
+				<Keyword>خطای قرار Teams در Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>همگام‌سازی Intune</Keyword>
+				<Keyword>اجبار به همگام‌سازی Intune</Keyword>
+				<Keyword>همین حالا برنامه‌های جدید</Keyword>
+				<Keyword>سیاست‌ها نمی‌رسند</Keyword>
+				<Keyword>اعمال تنظیمات</Keyword>
+				<Keyword>همگام‌سازی دستگاه با Intune</Keyword>
+				<Keyword>برنامه‌های شرکت نیستند</Keyword>
+				<Keyword>همگام‌سازی Intune گیر کرده</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>بررسی دیسک</Keyword>
+				<Keyword>بررسی هارد دیسک</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>بررسی درایو</Keyword>
+				<Keyword>خطاهای سیستم فایل</Keyword>
+				<Keyword>فایل OneDrive قفل است</Keyword>
+				<Keyword>تعمیر هارد دیسک</Keyword>
+				<Keyword>فایل‌های آسیب دیده</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>نقطه‌ی بازتجزیه نامعتبر است</Keyword>
+				<Keyword>برچسب در بافر نقطه‌ی بازتجزیه</Keyword>
+				<Keyword>خطا هنگام باز کردن فایل‌ها</Keyword>
+				<Keyword>فایل OneDrive آسیب دیده</Keyword>
+				<Keyword>خطای سیستم فایل 0x80071129</Keyword>
+				<Keyword>نمی‌توانم فایل را حذف کنم</Keyword>
+				<Keyword>فایل خوانده نمی‌شود</Keyword>
+				<Keyword>برچسب نامعتبر</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>خطای 0x80071129</Keyword>
+				<Keyword>خطای OneDrive 80071129</Keyword>
+				<Keyword>فایل باز نمی‌شود</Keyword>
+				<Keyword>فایل OneDrive قفل است</Keyword>
+				<Keyword>کد خطای 80071129</Keyword>
+				<Keyword>به فایل دسترسی نیست</Keyword>
+				<Keyword>فایل OneDrive خراب است</Keyword>
+				<Keyword>نمی‌توانم به فایل دسترسی پیدا کنم</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>ویروس</Keyword>
+				<Keyword>اسکن ویروس</Keyword>
+				<Keyword>جستجوی ویروس</Keyword>
+				<Keyword>اسکن رایانه برای ویروس</Keyword>
+				<Keyword>بدافزار</Keyword>
+				<Keyword>فایل مشکوک</Keyword>
+				<Keyword>تروجان</Keyword>
+				<Keyword>اسکن با Defender</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>درایو شبکه نیست</Keyword>
+				<Keyword>درایو نگاشت‌شده نیست</Keyword>
+				<Keyword>چاپگر</Keyword>
+				<Keyword>تنظیمات شرکت نمی‌رسند</Keyword>
+				<Keyword>گروه سیاست</Keyword>
+				<Keyword>به‌روزرسانی سیاست‌ها</Keyword>
+				<Keyword>تنظیمات قدیمی است</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>بی‌صدا</Keyword>
+				<Keyword>صدا نیست</Keyword>
+				<Keyword>بلندگوها بی‌صدا هستند</Keyword>
+				<Keyword>صدا کار نمی‌کند</Keyword>
+				<Keyword>لپ‌تاپ بی‌صدا است</Keyword>
+				<Keyword>صدایی نیست</Keyword>
+				<Keyword>صدا رفته</Keyword>
+				<Keyword>هدفون صدا ندارد</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>جمع‌آوری لاگ‌ها</Keyword>
+				<Keyword>جمع‌آوری پروتکل‌ها</Keyword>
+				<Keyword>پشتیبانی به لاگ نیاز دارد</Keyword>
+				<Keyword>ساخت گزارش خطا</Keyword>
+				<Keyword>ارسال پروتکل‌ها با ایمیل</Keyword>
+				<Keyword>ارسال لاگ‌ها به IT</Keyword>
+				<Keyword>گزارش عیب‌یابی</Keyword>
+				<Keyword>پشتیبانی لاگ می‌خواهد</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>رمز عبور را فراموش کرده‌ام</Keyword>
+				<Keyword>رمز عبور فراموش شده</Keyword>
+				<Keyword>رمز عبور منقضی شده</Keyword>
+				<Keyword>حساب قفل شده</Keyword>
+				<Keyword>بازنشانی رمز عبور</Keyword>
+				<Keyword>تغییر رمز عبور</Keyword>
+				<Keyword>نمی‌توانم وارد شوم</Keyword>
+				<Keyword>رمز عبور جدید کار نمی‌کند</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>تلفن جدید</Keyword>
+				<Keyword>برنامه‌ی احراز هویت گم شده</Keyword>
+				<Keyword>تلفنم عوض شده</Keyword>
+				<Keyword>تغییر شماره‌ی تلفن</Keyword>
+				<Keyword>تغییر روش ورود</Keyword>
+				<Keyword>برنامه‌ی احراز هویت جدید</Keyword>
+				<Keyword>تغییر تأیید دو مرحله‌ای</Keyword>
+				<Keyword>کد نمی‌رسد</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>آنتی‌ویروس قدیمی است</Keyword>
+				<Keyword>Defender قدیمی است</Keyword>
+				<Keyword>به‌روزرسانی امضاهای ویروس</Keyword>
+				<Keyword>هشدار Windows Security</Keyword>
+				<Keyword>به‌روزرسانی آنتی‌ویروس</Keyword>
+				<Keyword>حفاظت به‌روز نیست</Keyword>
+				<Keyword>هشدار Defender</Keyword>
+				<Keyword>آنتی‌ویروس منقضی شده</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>دستگاه منطبق نیست</Keyword>
+				<Keyword>خطای انطباق</Keyword>
+				<Keyword>دستگاه قوانین را رعایت نمی‌کند</Keyword>
+				<Keyword>دسترسی به داده‌های شرکت مسدود است</Keyword>
+				<Keyword>دستگاه امن نیست</Keyword>
+				<Keyword>سیاست‌ها رعایت نشده‌اند</Keyword>
+				<Keyword>Company Portal: دستگاه منطبق نیست</Keyword>
+				<Keyword>وضعیت امنیت قرمز است</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>به‌روزرسانی‌ها نیستند</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows به‌روز نیست</Keyword>
+				<Keyword>نصب به‌روزرسانی‌ها</Keyword>
+				<Keyword>به‌روزرسانی گیر کرده</Keyword>
+				<Keyword>Windows را به‌روز کنید</Keyword>
+				<Keyword>جستجوی به‌روزرسانی</Keyword>
+				<Keyword>سیستم قدیمی است</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>راه‌اندازی مجدد لازم است</Keyword>
+				<Keyword>راه‌اندازی مجدد در انتظار است</Keyword>
+				<Keyword>دستگاه را راه‌اندازی مجدد کنید</Keyword>
+				<Keyword>Windows راه‌اندازی مجدد می‌خواهد</Keyword>
+				<Keyword>به‌روزرسانی راه‌اندازی مجدد می‌خواهد</Keyword>
+				<Keyword>راه‌اندازی مجدد الزامی است</Keyword>
+				<Keyword>رایانه را راه‌اندازی کنید</Keyword>
+				<Keyword>مدت‌هاست راه‌اندازی نشده</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>نصب برنامه ناموفق بود</Keyword>
+				<Keyword>برنامه‌ی شرکت نیست</Keyword>
+				<Keyword>برنامه نصب نمی‌شود</Keyword>
+				<Keyword>خطای Company Portal</Keyword>
+				<Keyword>نصب گیر کرده</Keyword>
+				<Keyword>برنامه دانلود نمی‌شود</Keyword>
+				<Keyword>برنامه روی دستگاه نیست</Keyword>
+				<Keyword>نصب را دوباره امتحان کنید</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>فضای ذخیره‌سازی پر است</Keyword>
+				<Keyword>دیسک سخت پر است</Keyword>
+				<Keyword>فضای خالی نمانده</Keyword>
+				<Keyword>دیسک پر است</Keyword>
+				<Keyword>آزاد کردن فضا</Keyword>
+				<Keyword>درایو C پر است</Keyword>
+				<Keyword>پاکسازی رایانه</Keyword>
+				<Keyword>فضای ذخیره‌سازی کافی نیست</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>جستجو چیزی پیدا نمی‌کند</Keyword>
+				<Keyword>جستجوی ویندوز کند است</Keyword>
+				<Keyword>جستجو چیزی نشان نمی‌دهد</Keyword>
+				<Keyword>جستجوی منوی Start کار نمی‌کند</Keyword>
+				<Keyword>جستجوی Explorer گیر کرده</Keyword>
+				<Keyword>فایل پیدا نشد</Keyword>
+				<Keyword>جستجوی Outlook چیزی پیدا نمی‌کند</Keyword>
+				<Keyword>جستجو خراب است</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

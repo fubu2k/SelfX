@@ -26,6 +26,8 @@
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -73,7 +75,7 @@
 		<Health_Check_Button>確定</Health_Check_Button>
 		<Health_Error_Button>錯誤</Health_Error_Button>
 		<Health_Pending_Button>待處理</Health_Pending_Button>
-		<Health_Check_Tooltip>重新檢查此狀態</Health_Check_Tooltip>
+		<Health_Check_Tooltip>僅再次檢查此項目。不會變更任何內容。</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>裝置遇到問題了嗎？</Main_Title_Text>
 		<Subtitle_Text>您可以在這裡找到解決方法，請從以下操作中選擇一項。</Subtitle_Text>
@@ -290,12 +292,12 @@
 		<!-- Guided start page -->
 		<Search_Label>什麼不能正常運作？</Search_Label>
 		<Problem_Chips_Label>常見問題：</Problem_Chips_Label>
-		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
-		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
-		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
-		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
-		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<Problem_Chip_Teams>Teams 無法啟動</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook 凍結了</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>沒有網際網路</Problem_Chip_Internet>
+		<Problem_Chip_Printer>找不到印表機</Problem_Chip_Printer>
+		<Problem_Chip_Slow>電腦很慢</Problem_Chip_Slow>
+		<Problem_Chip_Storage>磁碟已滿</Problem_Chip_Storage>
 		<StatusHead_OK>您的裝置一切正常。</StatusHead_OK>
 		<StatusHead_Fix_One>我找到 {0} 項可以修復的內容。</StatusHead_Fix_One>
 		<StatusHead_Fix_Many>我找到 {0} 項可以修復的內容。</StatusHead_Fix_Many>
@@ -313,6 +315,13 @@
 		<Solution_Info_Hide>隱藏說明</Solution_Info_Hide>
 		<Health_FixBlocked_Line>目前無法執行：{0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>開啟「設定」</Health_Settings_Hint>
+		<StatusHead_Partial_One>您的裝置運作正常。我無法檢查 {0} 項內容。</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>您的裝置運作正常。我無法檢查 {0} 項內容。</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>已選取</Problem_Chip_Selected>
+		<Search_NoResults_Text>我找不到相關的解決方法。請換個詞再試，例如程式的名稱。如果仍然沒有幫助，請開啟「說明與支援」。</Search_NoResults_Text>
+		<Search_Clear_Button>清除搜尋</Search_Clear_Button>
+		<Search_Status_Text>您可以在裝置狀態頁面找到這項內容。</Search_Status_Text>
+		<Search_Status_Button>開啟裝置狀態</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -952,5 +961,722 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Yes>是，重建 Windows 搜尋</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams 無法啟動</Keyword>
+				<Keyword>Teams 不能用</Keyword>
+				<Keyword>Teams 卡住了</Keyword>
+				<Keyword>Teams 很慢</Keyword>
+				<Keyword>Teams 顯示錯誤</Keyword>
+				<Keyword>Teams 載入不了</Keyword>
+				<Keyword>重新啟動 Teams</Keyword>
+				<Keyword>清除 Teams 快取</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word 卡住了</Keyword>
+				<Keyword>Word 沒有回應</Keyword>
+				<Keyword>Word 凍結</Keyword>
+				<Keyword>Word 打不開</Keyword>
+				<Keyword>Word 閃退</Keyword>
+				<Keyword>Word 不能用</Keyword>
+				<Keyword>重新啟動 Word</Keyword>
+				<Keyword>無法在 Word 中輸入</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel 卡住了</Keyword>
+				<Keyword>Excel 沒有回應</Keyword>
+				<Keyword>Excel 凍結</Keyword>
+				<Keyword>Excel 打不開</Keyword>
+				<Keyword>Excel 閃退</Keyword>
+				<Keyword>Excel 不能用</Keyword>
+				<Keyword>重新啟動 Excel</Keyword>
+				<Keyword>無法編輯試算表</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook 凍結了</Keyword>
+				<Keyword>Outlook 沒有回應</Keyword>
+				<Keyword>Outlook 打不開</Keyword>
+				<Keyword>Outlook 閃退</Keyword>
+				<Keyword>沒有郵件</Keyword>
+				<Keyword>郵件收不到</Keyword>
+				<Keyword>郵件寄不出去</Keyword>
+				<Keyword>重新啟動 Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store 打不開</Keyword>
+				<Keyword>Store 載入不了</Keyword>
+				<Keyword>Microsoft Store 不能用</Keyword>
+				<Keyword>無法安裝應用程式</Keyword>
+				<Keyword>Store 顯示錯誤</Keyword>
+				<Keyword>Store 是空的</Keyword>
+				<Keyword>應用程式無法下載</Keyword>
+				<Keyword>Store 卡住了</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive 不同步</Keyword>
+				<Keyword>OneDrive 卡住了</Keyword>
+				<Keyword>OneDrive 沒有執行</Keyword>
+				<Keyword>檔案不同步</Keyword>
+				<Keyword>重新啟動 OneDrive</Keyword>
+				<Keyword>OneDrive 顯示錯誤</Keyword>
+				<Keyword>檔案不顯示</Keyword>
+				<Keyword>OneDrive 雲端圖示不見了</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive 仍然不能用</Keyword>
+				<Keyword>重設 OneDrive</Keyword>
+				<Keyword>修復 OneDrive</Keyword>
+				<Keyword>重新開機沒有用</Keyword>
+				<Keyword>OneDrive 錯誤依舊</Keyword>
+				<Keyword>從頭重裝 OneDrive</Keyword>
+				<Keyword>同步壞了</Keyword>
+				<Keyword>OneDrive 壞了</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>Outlook 裡沒有 Teams 會議按鈕</Keyword>
+				<Keyword>Teams 按鈕不見了</Keyword>
+				<Keyword>無法安排 Teams 會議</Keyword>
+				<Keyword>Teams 增益集缺失</Keyword>
+				<Keyword>無法建立會議</Keyword>
+				<Keyword>行事曆裡 Teams 圖示不見了</Keyword>
+				<Keyword>Outlook 裡沒有 Teams 選項</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>網頁打不開</Keyword>
+				<Keyword>沒有網際網路</Keyword>
+				<Keyword>無法連上網頁</Keyword>
+				<Keyword>網頁顯示錯誤</Keyword>
+				<Keyword>瀏覽器載入不了</Keyword>
+				<Keyword>頁面打不開</Keyword>
+				<Keyword>已連線但沒有網際網路</Keyword>
+				<Keyword>連線有問題</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>裝置很慢</Keyword>
+				<Keyword>電腦很慢</Keyword>
+				<Keyword>筆電反應遲鈍</Keyword>
+				<Keyword>什麼都要很久</Keyword>
+				<Keyword>電腦卡頓</Keyword>
+				<Keyword>磁碟已滿</Keyword>
+				<Keyword>儲存空間已滿</Keyword>
+				<Keyword>清理電腦</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>時間不對</Keyword>
+				<Keyword>時鐘不對</Keyword>
+				<Keyword>日期不對</Keyword>
+				<Keyword>時間不正確</Keyword>
+				<Keyword>憑證錯誤</Keyword>
+				<Keyword>因為時間問題無法登入</Keyword>
+				<Keyword>時間錯誤</Keyword>
+				<Keyword>校正時鐘</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune 卡住了</Keyword>
+				<Keyword>新應用程式沒有出現</Keyword>
+				<Keyword>公司應用程式缺失</Keyword>
+				<Keyword>設定沒有生效</Keyword>
+				<Keyword>重新啟動 Intune</Keyword>
+				<Keyword>裝置沒有簽入</Keyword>
+				<Keyword>公司入口網站沒有內容</Keyword>
+				<Keyword>應用程式無法安裝</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>無線網路不能用</Keyword>
+				<Keyword>沒有網路</Keyword>
+				<Keyword>有線網路不能用</Keyword>
+				<Keyword>連線中斷</Keyword>
+				<Keyword>網路有問題</Keyword>
+				<Keyword>重新啟動 Wi-Fi</Keyword>
+				<Keyword>斷網了</Keyword>
+				<Keyword>連線不穩定</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>OneDrive 檔案被鎖定</Keyword>
+				<Keyword>打不開檔案</Keyword>
+				<Keyword>刪不掉檔案</Keyword>
+				<Keyword>檔案被鎖定</Keyword>
+				<Keyword>錯誤 0x80071129</Keyword>
+				<Keyword>檢查檔案系統</Keyword>
+				<Keyword>OneDrive 檔案損毀</Keyword>
+				<Keyword>檔案卡住了</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>支援人員需要記錄檔</Keyword>
+				<Keyword>傳送記錄檔</Keyword>
+				<Keyword>傳送通訊協定</Keyword>
+				<Keyword>支援部門要記錄檔</Keyword>
+				<Keyword>傳送錯誤報告</Keyword>
+				<Keyword>把報告寄給 IT</Keyword>
+				<Keyword>傳送診斷資料</Keyword>
+				<Keyword>向支援求助</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome 顯示舊頁面</Keyword>
+				<Keyword>Chrome 載入不正常</Keyword>
+				<Keyword>Chrome 出錯</Keyword>
+				<Keyword>Chrome 很慢</Keyword>
+				<Keyword>清除 Chrome 快取</Keyword>
+				<Keyword>刪除 Chrome Cookie</Keyword>
+				<Keyword>刪除 Chrome 瀏覽記錄</Keyword>
+				<Keyword>Chrome 頁面不載入</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge 顯示舊頁面</Keyword>
+				<Keyword>Edge 載入不正常</Keyword>
+				<Keyword>Edge 出錯</Keyword>
+				<Keyword>Edge 很慢</Keyword>
+				<Keyword>清除 Edge 快取</Keyword>
+				<Keyword>Edge 頁面不載入</Keyword>
+				<Keyword>網頁顯示不對</Keyword>
+				<Keyword>Edge 卡住了</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox 顯示舊頁面</Keyword>
+				<Keyword>Firefox 載入不正常</Keyword>
+				<Keyword>Firefox 出錯</Keyword>
+				<Keyword>Firefox 很慢</Keyword>
+				<Keyword>清除 Firefox 快取</Keyword>
+				<Keyword>刪除 Firefox Cookie</Keyword>
+				<Keyword>Firefox 頁面不載入</Keyword>
+				<Keyword>Firefox 卡住了</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>Outlook 裡沒有 Teams 會議</Keyword>
+				<Keyword>Teams 按鈕不見了</Keyword>
+				<Keyword>無法安排 Teams 會議</Keyword>
+				<Keyword>增益集被停用</Keyword>
+				<Keyword>行事曆裡 Teams 圖示消失</Keyword>
+				<Keyword>用 Teams 建立會議</Keyword>
+				<Keyword>行事曆中按鈕缺失</Keyword>
+				<Keyword>Outlook 缺少 Teams 按鈕</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook 推薦錯誤地址</Keyword>
+				<Keyword>推薦了錯誤的電子郵件地址</Keyword>
+				<Keyword>建議清單裡有舊地址</Keyword>
+				<Keyword>清除建議清單</Keyword>
+				<Keyword>地址刪不掉</Keyword>
+				<Keyword>收件者錯誤</Keyword>
+				<Keyword>刪除自動完成</Keyword>
+				<Keyword>郵件寄錯人了</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>兩個 Excel 視窗</Keyword>
+				<Keyword>兩個 Excel 檔案並排</Keyword>
+				<Keyword>Excel 所有檔案都在同一視窗</Keyword>
+				<Keyword>比較試算表</Keyword>
+				<Keyword>兩個螢幕用 Excel</Keyword>
+				<Keyword>Excel 第二個視窗</Keyword>
+				<Keyword>Excel 在第二個螢幕上</Keyword>
+				<Keyword>並排開啟檔案</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>視窗不見了</Keyword>
+				<Keyword>看不到視窗</Keyword>
+				<Keyword>程式在執行但沒有視窗</Keyword>
+				<Keyword>視窗在螢幕外</Keyword>
+				<Keyword>螢幕被拔掉</Keyword>
+				<Keyword>視窗消失了</Keyword>
+				<Keyword>程式看不見</Keyword>
+				<Keyword>擴充基座後視窗不見了</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix 卡住了</Keyword>
+				<Keyword>Citrix 無法啟動</Keyword>
+				<Keyword>Citrix 沒有應用程式</Keyword>
+				<Keyword>Citrix 登入失敗</Keyword>
+				<Keyword>Citrix Workspace 沒有回應</Keyword>
+				<Keyword>遠端應用程式不見了</Keyword>
+				<Keyword>重新啟動 Citrix</Keyword>
+				<Keyword>應用程式不出現</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office 未授權</Keyword>
+				<Keyword>未授權的產品</Keyword>
+				<Keyword>Office 要求啟用</Keyword>
+				<Keyword>Office 要求登入</Keyword>
+				<Keyword>Office 缺少授權</Keyword>
+				<Keyword>Word 要求啟用</Keyword>
+				<Keyword>Office 顯示沒有授權</Keyword>
+				<Keyword>Office 啟用</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive 沒有執行</Keyword>
+				<Keyword>啟動 OneDrive</Keyword>
+				<Keyword>OneDrive 圖示不見了</Keyword>
+				<Keyword>OneDrive 已關閉</Keyword>
+				<Keyword>右下角雲端圖示沒了</Keyword>
+				<Keyword>OneDrive 不會自動啟動</Keyword>
+				<Keyword>檔案沒有備份</Keyword>
+				<Keyword>OneDrive 沒有啟用</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>重新啟動 OneDrive</Keyword>
+				<Keyword>OneDrive 卡住了</Keyword>
+				<Keyword>OneDrive 沒有回應</Keyword>
+				<Keyword>OneDrive 不同步</Keyword>
+				<Keyword>OneDrive 停住不動</Keyword>
+				<Keyword>OneDrive 雲端圖示一直轉</Keyword>
+				<Keyword>OneDrive 顯示錯誤</Keyword>
+				<Keyword>同步卡住了</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>檔案不同步</Keyword>
+				<Keyword>資料夾不同步</Keyword>
+				<Keyword>OneDrive 同步問題</Keyword>
+				<Keyword>OneDrive 中檔案遺失</Keyword>
+				<Keyword>新檔案不出現</Keyword>
+				<Keyword>同步卡住了</Keyword>
+				<Keyword>OneDrive 無法上傳</Keyword>
+				<Keyword>OneDrive 無法下載</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>OneDrive 錯誤 0x8004def4</Keyword>
+				<Keyword>OneDrive 無法啟動</Keyword>
+				<Keyword>OneDrive 登入失敗</Keyword>
+				<Keyword>OneDrive 錯誤代碼</Keyword>
+				<Keyword>無法登入 OneDrive</Keyword>
+				<Keyword>OneDrive 登入卡住</Keyword>
+				<Keyword>OneDrive 密碼錯誤</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive 佔用大量記憶體</Keyword>
+				<Keyword>因為 OneDrive 電腦變慢</Keyword>
+				<Keyword>OneDrive 吃掉記憶體</Keyword>
+				<Keyword>因為 OneDrive 風扇很大聲</Keyword>
+				<Keyword>OneDrive 佔用很多資源</Keyword>
+				<Keyword>裝置因 OneDrive 變慢</Keyword>
+				<Keyword>OneDrive 負載過高</Keyword>
+				<Keyword>記憶體已滿</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>OneDrive 上有紅色叉號</Keyword>
+				<Keyword>OneDrive 上有紅色 X</Keyword>
+				<Keyword>OneDrive 紅色圖示</Keyword>
+				<Keyword>OneDrive 錯誤圖示</Keyword>
+				<Keyword>檔案上有紅色叉號</Keyword>
+				<Keyword>雲端圖示有叉號</Keyword>
+				<Keyword>同步失敗</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive 自己關閉</Keyword>
+				<Keyword>OneDrive 自動結束</Keyword>
+				<Keyword>OneDrive 自動關閉</Keyword>
+				<Keyword>OneDrive 當機</Keyword>
+				<Keyword>OneDrive 消失了</Keyword>
+				<Keyword>OneDrive 圖示消失</Keyword>
+				<Keyword>OneDrive 無法持續執行</Keyword>
+				<Keyword>OneDrive 無法保持開啟</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>OneDrive 上有白色叉號</Keyword>
+				<Keyword>檔案上有白色叉號</Keyword>
+				<Keyword>白色圓圈帶叉號</Keyword>
+				<Keyword>OneDrive 圖示是白色的</Keyword>
+				<Keyword>檔案無法使用</Keyword>
+				<Keyword>檔案帶白色 X</Keyword>
+				<Keyword>檔案未同步</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>變更密碼後 OneDrive 不能用</Keyword>
+				<Keyword>變更密碼之後的 OneDrive</Keyword>
+				<Keyword>OneDrive 要求登入</Keyword>
+				<Keyword>變更密碼後登入 OneDrive</Keyword>
+				<Keyword>變更密碼後 OneDrive 出錯</Keyword>
+				<Keyword>OneDrive 新密碼</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>OneDrive 中的檔案打不開</Keyword>
+				<Keyword>OneDrive 檔案無法開啟</Keyword>
+				<Keyword>檔案打不開</Keyword>
+				<Keyword>OneDrive 檔案僅限線上</Keyword>
+				<Keyword>無法開啟檔案</Keyword>
+				<Keyword>OneDrive 文件打不開</Keyword>
+				<Keyword>開啟檔案出錯</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>Teams 檔案不同步</Keyword>
+				<Keyword>OneDrive 裡 Teams 資料夾不見了</Keyword>
+				<Keyword>共用檔案缺失</Keyword>
+				<Keyword>Teams 資料夾不同步</Keyword>
+				<Keyword>檔案總管裡看不到 Teams 檔案</Keyword>
+				<Keyword>Teams 檔案不在本機</Keyword>
+				<Keyword>SharePoint 資料夾缺失</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>重設 OneDrive</Keyword>
+				<Keyword>修復 OneDrive</Keyword>
+				<Keyword>重新安裝 OneDrive</Keyword>
+				<Keyword>OneDrive 重設</Keyword>
+				<Keyword>OneDrive 壞了</Keyword>
+				<Keyword>怎麼做都沒用</Keyword>
+				<Keyword>重新設定 OneDrive</Keyword>
+				<Keyword>重建同步</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>Teams 連線</Keyword>
+				<Keyword>Teams 無法連線</Keyword>
+				<Keyword>Teams 沒有連線</Keyword>
+				<Keyword>Teams 離線</Keyword>
+				<Keyword>Teams 網路錯誤</Keyword>
+				<Keyword>Teams 提示連線問題</Keyword>
+				<Keyword>Teams 連不上</Keyword>
+				<Keyword>Teams 伺服器無法存取</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>Teams 大頭照</Keyword>
+				<Keyword>Teams 中的照片不對</Keyword>
+				<Keyword>大頭照不見了</Keyword>
+				<Keyword>Teams 顯示舊照片</Keyword>
+				<Keyword>大頭照沒有更新</Keyword>
+				<Keyword>在 Teams 中更換大頭照</Keyword>
+				<Keyword>看不到大頭照</Keyword>
+				<Keyword>Teams 個人照片</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>Teams 資料夾不同步</Keyword>
+				<Keyword>Teams 檔案在檔案總管中缺失</Keyword>
+				<Keyword>OneDrive 中 Teams 檔案缺失</Keyword>
+				<Keyword>共用資料夾缺失</Keyword>
+				<Keyword>Teams 資料夾不在本機</Keyword>
+				<Keyword>OneDrive 的 Teams 資料夾</Keyword>
+				<Keyword>頻道檔案缺失</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams 一直載入</Keyword>
+				<Keyword>Teams 卡在載入畫面</Keyword>
+				<Keyword>Teams 載入畫面</Keyword>
+				<Keyword>Teams Loading</Keyword>
+				<Keyword>Teams 永遠啟動不完成</Keyword>
+				<Keyword>Teams 白畫面</Keyword>
+				<Keyword>Teams 啟動時卡住</Keyword>
+				<Keyword>Teams 一直轉圈</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams 不同步</Keyword>
+				<Keyword>Teams 不顯示新訊息</Keyword>
+				<Keyword>Teams 不更新</Keyword>
+				<Keyword>Teams 中訊息遺失</Keyword>
+				<Keyword>Teams 過時了</Keyword>
+				<Keyword>Teams 不載入對話</Keyword>
+				<Keyword>對話不見了</Keyword>
+				<Keyword>Teams 顯示舊狀態</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams 打不開</Keyword>
+				<Keyword>Teams 視窗沒有出現</Keyword>
+				<Keyword>Teams 不啟動</Keyword>
+				<Keyword>點 Teams 沒有反應</Keyword>
+				<Keyword>Teams 一直關著</Keyword>
+				<Keyword>Teams 無法開啟</Keyword>
+				<Keyword>點了 Teams 還是無法開啟</Keyword>
+				<Keyword>Teams 不回應啟動</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>通話時 Teams 卡住</Keyword>
+				<Keyword>Teams 通話中當機</Keyword>
+				<Keyword>通話中聲音卡住</Keyword>
+				<Keyword>Teams 通話畫面凍結</Keyword>
+				<Keyword>Teams 音訊卡住</Keyword>
+				<Keyword>Teams 通話中卡頓</Keyword>
+				<Keyword>通話中斷</Keyword>
+				<Keyword>Teams 通話很卡</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>Teams 中攝影機不能用</Keyword>
+				<Keyword>攝影機畫面凍結</Keyword>
+				<Keyword>攝影機沒有畫面</Keyword>
+				<Keyword>Teams 中視訊不見了</Keyword>
+				<Keyword>攝影機畫面卡住</Keyword>
+				<Keyword>Teams 攝影機黑畫面</Keyword>
+				<Keyword>Teams 視訊卡住</Keyword>
+				<Keyword>別人看不到我</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>無法在 Teams 中傳送訊息</Keyword>
+				<Keyword>訊息傳不出去</Keyword>
+				<Keyword>Teams 訊息卡住</Keyword>
+				<Keyword>Teams 傳送失敗</Keyword>
+				<Keyword>對話傳不出去</Keyword>
+				<Keyword>訊息有紅色驚嘆號</Keyword>
+				<Keyword>Teams 訊息未送達</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>Teams 會議顯示不正常</Keyword>
+				<Keyword>會議黑畫面</Keyword>
+				<Keyword>Teams 會議顯示</Keyword>
+				<Keyword>會議視窗空白</Keyword>
+				<Keyword>看不到與會者</Keyword>
+				<Keyword>Teams 會議白畫面</Keyword>
+				<Keyword>螢幕共用顯示不對</Keyword>
+				<Keyword>會議裡什麼都沒有</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams 開啟但連不上</Keyword>
+				<Keyword>Teams 沒有連線</Keyword>
+				<Keyword>Teams 無法連線</Keyword>
+				<Keyword>Teams 不顯示對話</Keyword>
+				<Keyword>啟動後 Teams 卡住</Keyword>
+				<Keyword>Teams 無法連上伺服器</Keyword>
+				<Keyword>Teams 顯示灰色</Keyword>
+				<Keyword>無連線登入 Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams 顯示我離線</Keyword>
+				<Keyword>Teams 狀態離線</Keyword>
+				<Keyword>狀態一直離線</Keyword>
+				<Keyword>我在 Teams 裡顯示離線</Keyword>
+				<Keyword>Teams 狀態灰色</Keyword>
+				<Keyword>離開狀態顯示不對</Keyword>
+				<Keyword>別人在 Teams 裡看不到我</Keyword>
+				<Keyword>狀態沒有變綠</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>Teams 通話視窗不見了</Keyword>
+				<Keyword>通話視窗不顯示</Keyword>
+				<Keyword>來電看不到</Keyword>
+				<Keyword>Teams 響鈴但沒有視窗</Keyword>
+				<Keyword>無法接聽電話</Keyword>
+				<Keyword>Teams 通話視窗消失</Keyword>
+				<Keyword>通話視窗不出現</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>Teams 訊息是空的</Keyword>
+				<Keyword>只有訊息預覽</Keyword>
+				<Keyword>訊息內容遺失</Keyword>
+				<Keyword>Teams 訊息無法閱讀</Keyword>
+				<Keyword>通知沒有內容</Keyword>
+				<Keyword>對話什麼都沒顯示</Keyword>
+				<Keyword>訊息載入不了</Keyword>
+				<Keyword>Teams 文字不見了</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>變更密碼後的 Teams</Keyword>
+				<Keyword>改密碼後 Teams 不能用</Keyword>
+				<Keyword>改密碼後登入 Teams</Keyword>
+				<Keyword>Teams 要求登入</Keyword>
+				<Keyword>Teams 提示密碼錯誤</Keyword>
+				<Keyword>Teams 新密碼</Keyword>
+				<Keyword>Teams 密碼和連線</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>Teams 索引標籤載入不了</Keyword>
+				<Keyword>Teams 中的索引標籤是空的</Keyword>
+				<Keyword>索引標籤什麼都不顯示</Keyword>
+				<Keyword>Teams 索引標籤白畫面</Keyword>
+				<Keyword>檔案索引標籤不能用</Keyword>
+				<Keyword>Teams 索引標籤打不開</Keyword>
+				<Keyword>Planner 索引標籤缺失</Keyword>
+				<Keyword>wiki 索引標籤載入不了</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>Teams 狀態不對</Keyword>
+				<Keyword>Teams 顯示狀態錯誤</Keyword>
+				<Keyword>狀態不正確</Keyword>
+				<Keyword>我在場卻顯示離開</Keyword>
+				<Keyword>Teams 狀態不變</Keyword>
+				<Keyword>狀態卡住了</Keyword>
+				<Keyword>Teams 顯示忙碌</Keyword>
+				<Keyword>狀態沒有更新</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>Teams 會議打不開</Keyword>
+				<Keyword>會議連結不能用</Keyword>
+				<Keyword>無法加入會議</Keyword>
+				<Keyword>Teams 行程打不開</Keyword>
+				<Keyword>會議連結沒有反應</Keyword>
+				<Keyword>Teams 會議不開始</Keyword>
+				<Keyword>無法參加</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>Teams 中聲音斷斷續續</Keyword>
+				<Keyword>Teams 中沒有聲音</Keyword>
+				<Keyword>Teams 聲音不見了</Keyword>
+				<Keyword>聲音斷線</Keyword>
+				<Keyword>聲音卡頓</Keyword>
+				<Keyword>聲音中斷</Keyword>
+				<Keyword>Teams 聲音卡頓</Keyword>
+				<Keyword>會議中聽不到聲音</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>無法在 Outlook 中建立 Teams 會議</Keyword>
+				<Keyword>Outlook 行事曆中的 Teams 會議</Keyword>
+				<Keyword>行事曆中 Teams 按鈕缺失</Keyword>
+				<Keyword>在 Outlook 安排會議</Keyword>
+				<Keyword>建立 Teams 行程失敗</Keyword>
+				<Keyword>Outlook Teams 行程出錯</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>同步 Intune</Keyword>
+				<Keyword>強制 Intune 同步</Keyword>
+				<Keyword>立即取得新應用程式</Keyword>
+				<Keyword>原則沒有生效</Keyword>
+				<Keyword>套用設定</Keyword>
+				<Keyword>讓裝置與 Intune 同步</Keyword>
+				<Keyword>公司應用程式缺失</Keyword>
+				<Keyword>Intune 同步卡住</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>檢查磁碟</Keyword>
+				<Keyword>檢查硬碟</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>檢查磁碟機</Keyword>
+				<Keyword>檔案系統錯誤</Keyword>
+				<Keyword>OneDrive 檔案被鎖定</Keyword>
+				<Keyword>修復硬碟</Keyword>
+				<Keyword>檔案損毀</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>重新剖析點無效</Keyword>
+				<Keyword>重新剖析點緩衝區中的標記</Keyword>
+				<Keyword>開啟檔案出錯</Keyword>
+				<Keyword>OneDrive 檔案損毀</Keyword>
+				<Keyword>檔案系統錯誤 0x80071129</Keyword>
+				<Keyword>刪不掉檔案</Keyword>
+				<Keyword>檔案無法讀取</Keyword>
+				<Keyword>標記無效</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>錯誤 0x80071129</Keyword>
+				<Keyword>OneDrive 錯誤 80071129</Keyword>
+				<Keyword>檔案打不開</Keyword>
+				<Keyword>OneDrive 檔案被鎖定</Keyword>
+				<Keyword>錯誤代碼 80071129</Keyword>
+				<Keyword>檔案無法存取</Keyword>
+				<Keyword>OneDrive 檔案損壞</Keyword>
+				<Keyword>無法存取檔案</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>病毒</Keyword>
+				<Keyword>病毒掃描</Keyword>
+				<Keyword>檢查病毒</Keyword>
+				<Keyword>掃描電腦病毒</Keyword>
+				<Keyword>惡意軟體</Keyword>
+				<Keyword>可疑檔案</Keyword>
+				<Keyword>木馬</Keyword>
+				<Keyword>安全性警告</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>網路磁碟機不見了</Keyword>
+				<Keyword>對應磁碟機缺失</Keyword>
+				<Keyword>找不到印表機</Keyword>
+				<Keyword>公司設定沒有生效</Keyword>
+				<Keyword>群組原則</Keyword>
+				<Keyword>重新整理原則</Keyword>
+				<Keyword>設定過時了</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>沒有聲音</Keyword>
+				<Keyword>聲音遺失</Keyword>
+				<Keyword>喇叭靜音</Keyword>
+				<Keyword>聲音不能用</Keyword>
+				<Keyword>筆電沒有聲音</Keyword>
+				<Keyword>沒有音訊</Keyword>
+				<Keyword>聲音沒了</Keyword>
+				<Keyword>耳機沒有聲音</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>收集記錄檔</Keyword>
+				<Keyword>收集通訊協定</Keyword>
+				<Keyword>支援人員需要記錄檔</Keyword>
+				<Keyword>建立錯誤報告</Keyword>
+				<Keyword>透過電子郵件傳送通訊協定</Keyword>
+				<Keyword>把記錄檔寄給 IT</Keyword>
+				<Keyword>診斷報告</Keyword>
+				<Keyword>記錄檔寄給支援</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>忘記密碼</Keyword>
+				<Keyword>密碼忘了</Keyword>
+				<Keyword>密碼已過期</Keyword>
+				<Keyword>帳戶被鎖定</Keyword>
+				<Keyword>重設密碼</Keyword>
+				<Keyword>變更密碼</Keyword>
+				<Keyword>登入不了</Keyword>
+				<Keyword>再也登不進去</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>新手機</Keyword>
+				<Keyword>驗證器遺失</Keyword>
+				<Keyword>換了手機</Keyword>
+				<Keyword>變更手機號碼</Keyword>
+				<Keyword>變更登入方式</Keyword>
+				<Keyword>新的驗證器應用程式</Keyword>
+				<Keyword>變更兩步驟驗證</Keyword>
+				<Keyword>收不到驗證碼</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>防毒已過期</Keyword>
+				<Keyword>Defender 已過期</Keyword>
+				<Keyword>更新病毒定義</Keyword>
+				<Keyword>Windows 安全性警告</Keyword>
+				<Keyword>更新防毒</Keyword>
+				<Keyword>防護未更新</Keyword>
+				<Keyword>Defender 警告</Keyword>
+				<Keyword>防毒過期了</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>裝置不符合規範</Keyword>
+				<Keyword>合規性錯誤</Keyword>
+				<Keyword>裝置不符合規則</Keyword>
+				<Keyword>公司資料存取被封鎖</Keyword>
+				<Keyword>裝置不安全</Keyword>
+				<Keyword>不符合原則</Keyword>
+				<Keyword>公司入口網站顯示裝置不合規</Keyword>
+				<Keyword>安全狀態為紅色</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>缺少更新</Keyword>
+				<Keyword>Windows 更新</Keyword>
+				<Keyword>Windows 不是最新的</Keyword>
+				<Keyword>安裝更新</Keyword>
+				<Keyword>更新卡住了</Keyword>
+				<Keyword>更新 Windows</Keyword>
+				<Keyword>檢查更新</Keyword>
+				<Keyword>系統過時了</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>需要重新啟動</Keyword>
+				<Keyword>等待重新啟動</Keyword>
+				<Keyword>重新啟動裝置</Keyword>
+				<Keyword>Windows 要求重新啟動</Keyword>
+				<Keyword>更新需要重新啟動</Keyword>
+				<Keyword>必須重新開機</Keyword>
+				<Keyword>重新啟動電腦</Keyword>
+				<Keyword>很久沒有重新開機了</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>應用程式安裝失敗</Keyword>
+				<Keyword>缺少公司應用程式</Keyword>
+				<Keyword>應用程式無法安裝</Keyword>
+				<Keyword>公司入口網站應用程式錯誤</Keyword>
+				<Keyword>安裝卡住了</Keyword>
+				<Keyword>應用程式無法下載</Keyword>
+				<Keyword>裝置上缺少應用程式</Keyword>
+				<Keyword>再試一次安裝</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>儲存空間已滿</Keyword>
+				<Keyword>硬碟已滿</Keyword>
+				<Keyword>空間不夠了</Keyword>
+				<Keyword>磁碟已滿</Keyword>
+				<Keyword>釋放空間</Keyword>
+				<Keyword>C 槽滿了</Keyword>
+				<Keyword>清理電腦</Keyword>
+				<Keyword>儲存空間不足</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>搜尋找不到任何內容</Keyword>
+				<Keyword>Windows 搜尋很慢</Keyword>
+				<Keyword>搜尋不顯示內容</Keyword>
+				<Keyword>開始功能表搜尋不能用</Keyword>
+				<Keyword>檔案總管搜尋卡住</Keyword>
+				<Keyword>找不到檔案</Keyword>
+				<Keyword>Outlook 搜尋找不到內容</Keyword>
+				<Keyword>搜尋壞了</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

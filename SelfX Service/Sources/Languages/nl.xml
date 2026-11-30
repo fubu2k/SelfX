@@ -26,6 +26,8 @@
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
 	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -73,7 +75,7 @@
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Fout</Health_Error_Button>
 		<Health_Pending_Button>In behandeling</Health_Pending_Button>
-		<Health_Check_Tooltip>Deze status opnieuw controleren</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Alleen dit onderdeel opnieuw controleren. Er wordt niets gewijzigd.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>Heeft u een probleem met uw apparaat?</Main_Title_Text>
 		<Subtitle_Text>Hier vindt u misschien een oplossing bij de beschikbare acties.</Subtitle_Text>
@@ -290,12 +292,12 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<!-- Guided start page -->
 		<Search_Label>Wat werkt niet?</Search_Label>
 		<Problem_Chips_Label>Veelvoorkomende problemen:</Problem_Chips_Label>
-		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
-		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
-		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
-		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
-		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
-		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<Problem_Chip_Teams>Teams start niet</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook hangt</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>geen internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>printer ontbreekt</Problem_Chip_Printer>
+		<Problem_Chip_Slow>pc is traag</Problem_Chip_Slow>
+		<Problem_Chip_Storage>schijf vol</Problem_Chip_Storage>
 		<StatusHead_OK>Uw apparaat is in orde.</StatusHead_OK>
 		<StatusHead_Fix_One>Ik heb {0} ding gevonden dat ik kan oplossen.</StatusHead_Fix_One>
 		<StatusHead_Fix_Many>Ik heb {0} dingen gevonden die ik kan oplossen.</StatusHead_Fix_Many>
@@ -313,6 +315,13 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Solution_Info_Hide>Verberg de uitleg</Solution_Info_Hide>
 		<Health_FixBlocked_Line>Nu niet mogelijk: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>opent Instellingen</Health_Settings_Hint>
+		<StatusHead_Partial_One>Uw apparaat werkt. Ik kon {0} onderdeel niet controleren.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>Uw apparaat werkt. Ik kon {0} onderdelen niet controleren.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>geselecteerd</Problem_Chip_Selected>
+		<Search_NoResults_Text>Ik heb daarvoor geen oplossing gevonden. Probeer een ander woord, bijvoorbeeld de naam van het programma. Helpt dat niet, open dan "Hulp en ondersteuning".</Search_NoResults_Text>
+		<Search_Clear_Button>Zoekopdracht wissen</Search_Clear_Button>
+		<Search_Status_Text>Dit vindt u op de pagina "Apparaatstatus".</Search_Status_Text>
+		<Search_Status_Button>Apparaatstatus openen</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -952,5 +961,724 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Yes>Ja, Windows Zoeken opnieuw opbouwen</Yes>
 			</Group>
 		</Plain>
+		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams start niet</Keyword>
+				<Keyword>Teams werkt niet</Keyword>
+				<Keyword>Teams hangt</Keyword>
+				<Keyword>Teams is traag</Keyword>
+				<Keyword>Teams geeft een foutmelding</Keyword>
+				<Keyword>Teams laadt niet</Keyword>
+				<Keyword>Teams loopt vast</Keyword>
+				<Keyword>Teams opnieuw starten</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word hangt</Keyword>
+				<Keyword>Word reageert niet</Keyword>
+				<Keyword>Word start niet</Keyword>
+				<Keyword>Word crasht</Keyword>
+				<Keyword>Word werkt niet</Keyword>
+				<Keyword>Word opnieuw starten</Keyword>
+				<Keyword>typen in Word lukt niet</Keyword>
+				<Keyword>Word loopt vast</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel hangt</Keyword>
+				<Keyword>Excel reageert niet</Keyword>
+				<Keyword>Excel start niet</Keyword>
+				<Keyword>Excel crasht</Keyword>
+				<Keyword>Excel werkt niet</Keyword>
+				<Keyword>Excel opnieuw starten</Keyword>
+				<Keyword>spreadsheet niet kunnen bewerken</Keyword>
+				<Keyword>Excel loopt vast</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook hangt</Keyword>
+				<Keyword>Outlook reageert niet</Keyword>
+				<Keyword>Outlook start niet</Keyword>
+				<Keyword>Outlook crasht</Keyword>
+				<Keyword>geen e-mails</Keyword>
+				<Keyword>mail komt niet binnen</Keyword>
+				<Keyword>Outlook opnieuw starten</Keyword>
+				<Keyword>e-mail versturen lukt niet</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store start niet</Keyword>
+				<Keyword>Store laadt niet</Keyword>
+				<Keyword>Microsoft Store werkt niet</Keyword>
+				<Keyword>app installeren lukt niet</Keyword>
+				<Keyword>Store geeft een foutmelding</Keyword>
+				<Keyword>Store is leeg</Keyword>
+				<Keyword>apps downloaden niet</Keyword>
+				<Keyword>Store loopt vast</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive synchroniseert niet</Keyword>
+				<Keyword>OneDrive loopt vast</Keyword>
+				<Keyword>OneDrive draait niet</Keyword>
+				<Keyword>bestanden synchroniseren niet</Keyword>
+				<Keyword>OneDrive opnieuw starten</Keyword>
+				<Keyword>OneDrive geeft een foutmelding</Keyword>
+				<Keyword>bestanden verschijnen niet</Keyword>
+				<Keyword>synchronisatie gestopt</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive werkt nog steeds niet</Keyword>
+				<Keyword>OneDrive resetten</Keyword>
+				<Keyword>OneDrive repareren</Keyword>
+				<Keyword>opnieuw starten hielp niet</Keyword>
+				<Keyword>OneDrive-fout blijft</Keyword>
+				<Keyword>OneDrive helemaal opnieuw</Keyword>
+				<Keyword>synchronisatie kapot</Keyword>
+				<Keyword>OneDrive kapot</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>Teams-vergaderknop ontbreekt in Outlook</Keyword>
+				<Keyword>Teams-knop weg</Keyword>
+				<Keyword>kan geen Teams-vergadering plannen</Keyword>
+				<Keyword>Teams-invoegtoepassing ontbreekt</Keyword>
+				<Keyword>kan geen vergadering maken</Keyword>
+				<Keyword>Teams-icoon ontbreekt in agenda</Keyword>
+				<Keyword>geen Teams-optie in Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>websites laden niet</Keyword>
+				<Keyword>geen internet</Keyword>
+				<Keyword>pagina niet bereikbaar</Keyword>
+				<Keyword>website geeft een foutmelding</Keyword>
+				<Keyword>browser laadt niet</Keyword>
+				<Keyword>pagina's openen niet</Keyword>
+				<Keyword>verbonden maar geen internet</Keyword>
+				<Keyword>verbindingsproblemen</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>pc is traag</Keyword>
+				<Keyword>computer is traag</Keyword>
+				<Keyword>laptop is traag</Keyword>
+				<Keyword>alles duurt eeuwen</Keyword>
+				<Keyword>computer hapert</Keyword>
+				<Keyword>schijf vol</Keyword>
+				<Keyword>geen opslagruimte meer</Keyword>
+				<Keyword>pc opschonen</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>verkeerde tijd</Keyword>
+				<Keyword>klok klopt niet</Keyword>
+				<Keyword>verkeerde datum</Keyword>
+				<Keyword>tijd is niet juist</Keyword>
+				<Keyword>certificaatfout</Keyword>
+				<Keyword>inloggen mislukt door tijd</Keyword>
+				<Keyword>onjuiste tijd</Keyword>
+				<Keyword>klok gelijkzetten</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune hangt</Keyword>
+				<Keyword>nieuwe apps komen niet aan</Keyword>
+				<Keyword>bedrijfsapps ontbreken</Keyword>
+				<Keyword>instellingen komen niet aan</Keyword>
+				<Keyword>Intune opnieuw starten</Keyword>
+				<Keyword>apparaat meldt zich niet</Keyword>
+				<Keyword>Company Portal is leeg</Keyword>
+				<Keyword>apps installeren lukt niet</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>wifi werkt niet</Keyword>
+				<Keyword>wifi hangt</Keyword>
+				<Keyword>geen netwerk</Keyword>
+				<Keyword>LAN werkt niet</Keyword>
+				<Keyword>verbinding weg</Keyword>
+				<Keyword>netwerkproblemen</Keyword>
+				<Keyword>wifi opnieuw starten</Keyword>
+				<Keyword>netwerkadapter opnieuw starten</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>OneDrive-bestand vergrendeld</Keyword>
+				<Keyword>kan bestand niet openen</Keyword>
+				<Keyword>kan bestand niet verwijderen</Keyword>
+				<Keyword>bestand is vergrendeld</Keyword>
+				<Keyword>fout 0x80071129</Keyword>
+				<Keyword>bestandssysteem controleren</Keyword>
+				<Keyword>OneDrive-bestand beschadigd</Keyword>
+				<Keyword>bestand loopt vast</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>support wil logs</Keyword>
+				<Keyword>logs versturen</Keyword>
+				<Keyword>protocollen versturen</Keyword>
+				<Keyword>support vraagt om logs</Keyword>
+				<Keyword>foutrapport versturen</Keyword>
+				<Keyword>rapport naar IT sturen</Keyword>
+				<Keyword>diagnosegegevens versturen</Keyword>
+				<Keyword>hulp van support</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome toont oude pagina</Keyword>
+				<Keyword>Chrome laadt niet goed</Keyword>
+				<Keyword>Chrome-fout</Keyword>
+				<Keyword>Chrome is traag</Keyword>
+				<Keyword>cache van Chrome wissen</Keyword>
+				<Keyword>cookies van Chrome verwijderen</Keyword>
+				<Keyword>Chrome resetten</Keyword>
+				<Keyword>Chrome hangt</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge toont oude pagina</Keyword>
+				<Keyword>Edge laadt niet goed</Keyword>
+				<Keyword>Edge-fout</Keyword>
+				<Keyword>Edge is traag</Keyword>
+				<Keyword>cache van Edge wissen</Keyword>
+				<Keyword>pagina laadt niet in Edge</Keyword>
+				<Keyword>website toont verkeerde gegevens</Keyword>
+				<Keyword>Edge hangt</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox toont oude pagina</Keyword>
+				<Keyword>Firefox laadt niet goed</Keyword>
+				<Keyword>Firefox-fout</Keyword>
+				<Keyword>Firefox is traag</Keyword>
+				<Keyword>cache van Firefox wissen</Keyword>
+				<Keyword>cookies van Firefox verwijderen</Keyword>
+				<Keyword>pagina laadt niet in Firefox</Keyword>
+				<Keyword>Firefox resetten</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>Teams-vergadering ontbreekt in Outlook</Keyword>
+				<Keyword>Teams-knop ontbreekt</Keyword>
+				<Keyword>kan geen Teams-vergadering plannen</Keyword>
+				<Keyword>invoegtoepassing uitgeschakeld</Keyword>
+				<Keyword>Teams-icoon weg in Outlook</Keyword>
+				<Keyword>Teams-vergadering maken</Keyword>
+				<Keyword>knop ontbreekt in agenda</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook stelt verkeerd adres voor</Keyword>
+				<Keyword>verkeerd e-mailadres voorgesteld</Keyword>
+				<Keyword>oud adres in suggesties</Keyword>
+				<Keyword>suggestielijst wissen</Keyword>
+				<Keyword>adres verdwijnt niet</Keyword>
+				<Keyword>verkeerde ontvanger</Keyword>
+				<Keyword>automatisch aanvullen verwijderen</Keyword>
+				<Keyword>mail naar verkeerd persoon</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>Excel twee vensters</Keyword>
+				<Keyword>twee Excel-bestanden naast elkaar</Keyword>
+				<Keyword>Excel opent alles in hetzelfde venster</Keyword>
+				<Keyword>spreadsheets vergelijken</Keyword>
+				<Keyword>Excel op twee schermen</Keyword>
+				<Keyword>tweede Excel-venster</Keyword>
+				<Keyword>Excel op tweede monitor</Keyword>
+				<Keyword>bestanden naast elkaar openen</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>venster verdwenen</Keyword>
+				<Keyword>venster niet zichtbaar</Keyword>
+				<Keyword>programma draait maar geen venster</Keyword>
+				<Keyword>venster buiten beeld</Keyword>
+				<Keyword>beeldscherm losgekoppeld</Keyword>
+				<Keyword>venster is weg</Keyword>
+				<Keyword>venster naast het scherm</Keyword>
+				<Keyword>programma onzichtbaar</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix hangt</Keyword>
+				<Keyword>Citrix start niet</Keyword>
+				<Keyword>Citrix toont geen apps</Keyword>
+				<Keyword>Citrix-aanmelding mislukt</Keyword>
+				<Keyword>Citrix Workspace reageert niet</Keyword>
+				<Keyword>externe apps ontbreken</Keyword>
+				<Keyword>Citrix opnieuw starten</Keyword>
+				<Keyword>apps verschijnen niet</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office niet gelicentieerd</Keyword>
+				<Keyword>niet-gelicentieerd product</Keyword>
+				<Keyword>Office vraagt om activering</Keyword>
+				<Keyword>Office vraagt om aanmelden</Keyword>
+				<Keyword>licentie Office ontbreekt</Keyword>
+				<Keyword>Word vraagt om activering</Keyword>
+				<Keyword>Office zegt geen licentie</Keyword>
+				<Keyword>Office activeren</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive draait niet</Keyword>
+				<Keyword>OneDrive starten</Keyword>
+				<Keyword>OneDrive-icoon ontbreekt</Keyword>
+				<Keyword>OneDrive staat uit</Keyword>
+				<Keyword>wolkje rechtsonder ontbreekt</Keyword>
+				<Keyword>OneDrive start niet vanzelf</Keyword>
+				<Keyword>bestanden niet geback-upt</Keyword>
+				<Keyword>OneDrive niet actief</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>OneDrive opnieuw starten</Keyword>
+				<Keyword>OneDrive hangt</Keyword>
+				<Keyword>OneDrive reageert niet</Keyword>
+				<Keyword>OneDrive synchroniseert niet</Keyword>
+				<Keyword>OneDrive staat stil</Keyword>
+				<Keyword>wolkje blijft draaien</Keyword>
+				<Keyword>OneDrive toont een fout</Keyword>
+				<Keyword>synchronisatie hangt</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>bestanden synchroniseren niet</Keyword>
+				<Keyword>mappen synchroniseren niet</Keyword>
+				<Keyword>OneDrive-synchronisatieprobleem</Keyword>
+				<Keyword>bestanden ontbreken in OneDrive</Keyword>
+				<Keyword>nieuwe bestanden verschijnen niet</Keyword>
+				<Keyword>synchronisatie hangt</Keyword>
+				<Keyword>OneDrive uploadt niet</Keyword>
+				<Keyword>OneDrive downloadt niet</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>OneDrive-fout 0x8004def4</Keyword>
+				<Keyword>OneDrive start niet</Keyword>
+				<Keyword>OneDrive-aanmelding mislukt</Keyword>
+				<Keyword>OneDrive-foutcode</Keyword>
+				<Keyword>kan niet aanmelden bij OneDrive</Keyword>
+				<Keyword>OneDrive-aanmelding hangt</Keyword>
+				<Keyword>OneDrive wachtwoordfout</Keyword>
+				<Keyword>OneDrive kan niet inloggen</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive gebruikt veel geheugen</Keyword>
+				<Keyword>pc traag door OneDrive</Keyword>
+				<Keyword>OneDrive eet geheugen op</Keyword>
+				<Keyword>ventilator loopt hard door OneDrive</Keyword>
+				<Keyword>OneDrive gebruikt veel</Keyword>
+				<Keyword>apparaat traag door OneDrive</Keyword>
+				<Keyword>hoge belasting door OneDrive</Keyword>
+				<Keyword>geheugen vol</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>rood kruis op OneDrive</Keyword>
+				<Keyword>rode X op OneDrive</Keyword>
+				<Keyword>rood OneDrive-icoon</Keyword>
+				<Keyword>OneDrive-foutpictogram</Keyword>
+				<Keyword>rood kruis op bestanden</Keyword>
+				<Keyword>wolk met kruis</Keyword>
+				<Keyword>synchronisatie mislukt</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive sluit zichzelf af</Keyword>
+				<Keyword>OneDrive stopt</Keyword>
+				<Keyword>OneDrive sluit vanzelf</Keyword>
+				<Keyword>OneDrive crasht</Keyword>
+				<Keyword>OneDrive verdwijnt</Keyword>
+				<Keyword>OneDrive-icoon verdwijnt</Keyword>
+				<Keyword>OneDrive blijft niet draaien</Keyword>
+				<Keyword>OneDrive gaat steeds uit</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>wit kruis op OneDrive</Keyword>
+				<Keyword>wit kruis op bestanden</Keyword>
+				<Keyword>witte cirkel met kruis</Keyword>
+				<Keyword>OneDrive-icoon wit</Keyword>
+				<Keyword>bestand niet beschikbaar</Keyword>
+				<Keyword>bestand met witte X</Keyword>
+				<Keyword>bestand niet gesynchroniseerd</Keyword>
+				<Keyword>wit kruis verdwijnt niet</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>wachtwoord gewijzigd OneDrive werkt niet</Keyword>
+				<Keyword>OneDrive na wachtwoordwijziging</Keyword>
+				<Keyword>OneDrive vraagt om aanmelden</Keyword>
+				<Keyword>aanmelden OneDrive na wachtwoord</Keyword>
+				<Keyword>fout bij wachtwoordwijziging OneDrive</Keyword>
+				<Keyword>nieuw wachtwoord OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>bestanden in OneDrive openen niet</Keyword>
+				<Keyword>OneDrive-bestand opent niet</Keyword>
+				<Keyword>bestand opent niet</Keyword>
+				<Keyword>OneDrive-bestand alleen online</Keyword>
+				<Keyword>kan bestand niet openen</Keyword>
+				<Keyword>OneDrive-document opent niet</Keyword>
+				<Keyword>fout bij openen van bestand</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>Teams-bestanden synchroniseren niet</Keyword>
+				<Keyword>Teams-map ontbreekt in OneDrive</Keyword>
+				<Keyword>gedeelde bestanden ontbreken</Keyword>
+				<Keyword>Teams-map synchroniseert niet</Keyword>
+				<Keyword>Teams-bestanden ontbreken in Verkenner</Keyword>
+				<Keyword>Teams-bestanden niet lokaal</Keyword>
+				<Keyword>SharePoint-map ontbreekt</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>OneDrive resetten</Keyword>
+				<Keyword>OneDrive repareren</Keyword>
+				<Keyword>OneDrive opnieuw opbouwen</Keyword>
+				<Keyword>OneDrive is kapot</Keyword>
+				<Keyword>niets helpt bij OneDrive</Keyword>
+				<Keyword>OneDrive opnieuw instellen</Keyword>
+				<Keyword>synchronisatie opnieuw opbouwen</Keyword>
+				<Keyword>OneDrive niet te repareren</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>Teams-verbinding</Keyword>
+				<Keyword>Teams maakt geen verbinding</Keyword>
+				<Keyword>Teams heeft geen verbinding</Keyword>
+				<Keyword>Teams offline</Keyword>
+				<Keyword>Teams-netwerkfout</Keyword>
+				<Keyword>Teams meldt verbindingsprobleem</Keyword>
+				<Keyword>Teams kan niet verbinden</Keyword>
+				<Keyword>Teams-server niet bereikbaar</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>Teams-profielfoto</Keyword>
+				<Keyword>foto in Teams klopt niet</Keyword>
+				<Keyword>profielfoto ontbreekt</Keyword>
+				<Keyword>Teams toont oude foto</Keyword>
+				<Keyword>profielfoto niet bijgewerkt</Keyword>
+				<Keyword>foto wijzigen in Teams</Keyword>
+				<Keyword>profielfoto niet zichtbaar</Keyword>
+				<Keyword>Teams-avatar</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>Teams-map synchroniseert niet</Keyword>
+				<Keyword>Teams-bestanden ontbreken in Verkenner</Keyword>
+				<Keyword>Teams-bestanden ontbreken in OneDrive</Keyword>
+				<Keyword>gedeelde mappen ontbreken</Keyword>
+				<Keyword>Teams-map niet lokaal</Keyword>
+				<Keyword>OneDrive-Teams-map</Keyword>
+				<Keyword>kanaalbestanden ontbreken</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams laadt eeuwig</Keyword>
+				<Keyword>Teams blijft laden</Keyword>
+				<Keyword>Teams laadscherm</Keyword>
+				<Keyword>Teams laadt altijd</Keyword>
+				<Keyword>Teams stopt niet met starten</Keyword>
+				<Keyword>Teams wit scherm</Keyword>
+				<Keyword>Teams vastgelopen bij start</Keyword>
+				<Keyword>Teams blijft draaien</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams synchroniseert niet</Keyword>
+				<Keyword>Teams toont geen nieuwe berichten</Keyword>
+				<Keyword>Teams wordt niet bijgewerkt</Keyword>
+				<Keyword>berichten ontbreken in Teams</Keyword>
+				<Keyword>Teams loopt achter</Keyword>
+				<Keyword>Teams laadt geen chats</Keyword>
+				<Keyword>chats ontbreken</Keyword>
+				<Keyword>Teams toont oude status</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams opent niet</Keyword>
+				<Keyword>Teams start niet</Keyword>
+				<Keyword>Teams-venster verschijnt niet</Keyword>
+				<Keyword>Teams start niet op</Keyword>
+				<Keyword>klikken op Teams doet niets</Keyword>
+				<Keyword>Teams blijft dicht</Keyword>
+				<Keyword>Teams kan niet starten</Keyword>
+				<Keyword>Teams wil niet openen</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams hangt tijdens gesprekken</Keyword>
+				<Keyword>Teams vastgelopen in gesprek</Keyword>
+				<Keyword>geluid vastgelopen in Teams</Keyword>
+				<Keyword>Teams-gesprek hangt</Keyword>
+				<Keyword>Teams-audio blijft hangen</Keyword>
+				<Keyword>Teams hapert in gesprek</Keyword>
+				<Keyword>gesprek stopt</Keyword>
+				<Keyword>Teams-gesprek loopt traag</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>camera werkt niet in Teams</Keyword>
+				<Keyword>camerabeeld bevroren</Keyword>
+				<Keyword>camera toont niets</Keyword>
+				<Keyword>video ontbreekt in Teams</Keyword>
+				<Keyword>camerabeeld blijft hangen</Keyword>
+				<Keyword>Teams-camera zwart</Keyword>
+				<Keyword>Teams-video hangt</Keyword>
+				<Keyword>anderen zien mij niet</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>kan geen bericht sturen in Teams</Keyword>
+				<Keyword>bericht wordt niet verstuurd</Keyword>
+				<Keyword>Teams-bericht hangt</Keyword>
+				<Keyword>verzenden in Teams mislukt</Keyword>
+				<Keyword>chat verstuurt niet</Keyword>
+				<Keyword>bericht met rood uitroepteken</Keyword>
+				<Keyword>Teams-bericht niet afgeleverd</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>weergave Teams-vergadering klopt niet</Keyword>
+				<Keyword>vergaderscherm zwart</Keyword>
+				<Keyword>weergave Teams-vergadering</Keyword>
+				<Keyword>vergadervenster leeg</Keyword>
+				<Keyword>deelnemers niet zichtbaar</Keyword>
+				<Keyword>Teams-vergadering wit</Keyword>
+				<Keyword>schermdeling ziet er verkeerd uit</Keyword>
+				<Keyword>vergadering toont niets</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams opent maar maakt geen verbinding</Keyword>
+				<Keyword>Teams zonder verbinding</Keyword>
+				<Keyword>Teams maakt geen verbinding</Keyword>
+				<Keyword>Teams toont geen chats</Keyword>
+				<Keyword>aanmelden bij Teams zonder verbinding</Keyword>
+				<Keyword>Teams hangt na start</Keyword>
+				<Keyword>Teams geen verbinding met server</Keyword>
+				<Keyword>Teams blijft grijs</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams toont mij offline</Keyword>
+				<Keyword>status offline in Teams</Keyword>
+				<Keyword>status blijft offline</Keyword>
+				<Keyword>ik ben offline in Teams</Keyword>
+				<Keyword>Teams-status grijs</Keyword>
+				<Keyword>status afwezig klopt niet</Keyword>
+				<Keyword>niemand ziet mij in Teams</Keyword>
+				<Keyword>status wordt niet groen</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>Teams-oproepvenster ontbreekt</Keyword>
+				<Keyword>oproepvenster verschijnt niet</Keyword>
+				<Keyword>inkomende oproep niet zichtbaar</Keyword>
+				<Keyword>Teams belt maar geen venster</Keyword>
+				<Keyword>kan oproep niet aannemen</Keyword>
+				<Keyword>Teams-oproepvenster weg</Keyword>
+				<Keyword>oproepscherm verschijnt niet</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>Teams-bericht leeg</Keyword>
+				<Keyword>bericht alleen voorbeeld</Keyword>
+				<Keyword>inhoud van bericht ontbreekt</Keyword>
+				<Keyword>Teams-bericht niet leesbaar</Keyword>
+				<Keyword>melding zonder inhoud</Keyword>
+				<Keyword>chat is leeg</Keyword>
+				<Keyword>bericht laadt niet</Keyword>
+				<Keyword>Teams-tekst ontbreekt</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams na wachtwoordwijziging</Keyword>
+				<Keyword>wachtwoord gewijzigd Teams werkt niet</Keyword>
+				<Keyword>aanmelden bij Teams na wachtwoord</Keyword>
+				<Keyword>Teams vraagt om aanmelden</Keyword>
+				<Keyword>Teams zegt wachtwoord onjuist</Keyword>
+				<Keyword>nieuw wachtwoord Teams</Keyword>
+				<Keyword>verbinding Teams wachtwoord</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>Teams-tabbladen laden niet</Keyword>
+				<Keyword>tabbladen in Teams leeg</Keyword>
+				<Keyword>tabblad toont niets</Keyword>
+				<Keyword>Teams-tabblad wit</Keyword>
+				<Keyword>bestandentabblad werkt niet</Keyword>
+				<Keyword>Teams-tabblad laadt niet</Keyword>
+				<Keyword>Planner-tabblad ontbreekt</Keyword>
+				<Keyword>wiki-tabblad opent niet</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>Teams-status klopt niet</Keyword>
+				<Keyword>Teams toont verkeerde status</Keyword>
+				<Keyword>status klopt niet</Keyword>
+				<Keyword>afwezig terwijl ik aanwezig ben</Keyword>
+				<Keyword>Teams-status verandert niet</Keyword>
+				<Keyword>status vastgelopen</Keyword>
+				<Keyword>Teams toont bezet</Keyword>
+				<Keyword>status niet actueel</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>Teams-vergadering opent niet</Keyword>
+				<Keyword>vergaderlink werkt niet</Keyword>
+				<Keyword>kan niet deelnemen aan vergadering</Keyword>
+				<Keyword>Teams-afspraak opent niet</Keyword>
+				<Keyword>vergaderlink doet niets</Keyword>
+				<Keyword>Teams-vergadering start niet</Keyword>
+				<Keyword>kan niet meedoen</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>geluid valt weg in Teams</Keyword>
+				<Keyword>geen geluid in Teams</Keyword>
+				<Keyword>Teams-geluid weg</Keyword>
+				<Keyword>geluid hapert in Teams</Keyword>
+				<Keyword>stem breekt in Teams</Keyword>
+				<Keyword>Teams-geluid stottert</Keyword>
+				<Keyword>niets te horen in vergadering</Keyword>
+				<Keyword>geluid weg in vergadering</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>kan geen Teams-vergadering maken in Outlook</Keyword>
+				<Keyword>Teams-vergadering in Outlook-agenda</Keyword>
+				<Keyword>Teams-knop ontbreekt in agenda</Keyword>
+				<Keyword>vergadering inplannen in Outlook</Keyword>
+				<Keyword>Teams-afspraak maken mislukt</Keyword>
+				<Keyword>fout bij Teams-afspraak in Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>Intune synchroniseren</Keyword>
+				<Keyword>Intune nu synchroniseren</Keyword>
+				<Keyword>nieuwe apps nu</Keyword>
+				<Keyword>beleid komt niet aan</Keyword>
+				<Keyword>instellingen toepassen</Keyword>
+				<Keyword>apparaat synchroniseren met Intune</Keyword>
+				<Keyword>bedrijfsapps ontbreken</Keyword>
+				<Keyword>Intune-synchronisatie hangt</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>schijf controleren</Keyword>
+				<Keyword>harde schijf controleren</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>station controleren</Keyword>
+				<Keyword>bestandssysteemfouten</Keyword>
+				<Keyword>OneDrive-bestand vergrendeld</Keyword>
+				<Keyword>harde schijf repareren</Keyword>
+				<Keyword>beschadigde bestanden</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>reparse point ongeldig</Keyword>
+				<Keyword>tag in reparse point-buffer</Keyword>
+				<Keyword>fout bij openen van bestanden</Keyword>
+				<Keyword>OneDrive-bestand beschadigd</Keyword>
+				<Keyword>bestandssysteemfout 0x80071129</Keyword>
+				<Keyword>kan bestand niet verwijderen</Keyword>
+				<Keyword>bestand niet leesbaar</Keyword>
+				<Keyword>ongeldige tag</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>fout 0x80071129</Keyword>
+				<Keyword>OneDrive-fout 80071129</Keyword>
+				<Keyword>bestand opent niet</Keyword>
+				<Keyword>OneDrive-bestand vergrendeld</Keyword>
+				<Keyword>foutcode 80071129</Keyword>
+				<Keyword>bestand niet toegankelijk</Keyword>
+				<Keyword>OneDrive-bestand beschadigd</Keyword>
+				<Keyword>kan bestand niet gebruiken</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>virus</Keyword>
+				<Keyword>virusscan</Keyword>
+				<Keyword>controleren op virussen</Keyword>
+				<Keyword>malware</Keyword>
+				<Keyword>verdacht bestand</Keyword>
+				<Keyword>Defender-scan</Keyword>
+				<Keyword>antivirus controleren</Keyword>
+				<Keyword>beveiligingswaarschuwing</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>netwerkstation ontbreekt</Keyword>
+				<Keyword>printer ontbreekt</Keyword>
+				<Keyword>printer niet gevonden</Keyword>
+				<Keyword>bedrijfsinstellingen komen niet aan</Keyword>
+				<Keyword>groepsbeleid</Keyword>
+				<Keyword>beleid vernieuwen</Keyword>
+				<Keyword>instellingen verouderd</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>geen geluid</Keyword>
+				<Keyword>geluid weg</Keyword>
+				<Keyword>luidspreker gedempt</Keyword>
+				<Keyword>geluid werkt niet</Keyword>
+				<Keyword>geen audio</Keyword>
+				<Keyword>koptelefoon geeft geen geluid</Keyword>
+				<Keyword>te zacht</Keyword>
+				<Keyword>volume weg</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>logs verzamelen</Keyword>
+				<Keyword>protocollen verzamelen</Keyword>
+				<Keyword>support heeft logs nodig</Keyword>
+				<Keyword>foutrapport maken</Keyword>
+				<Keyword>protocollen per e-mail</Keyword>
+				<Keyword>logs naar IT sturen</Keyword>
+				<Keyword>diagnoserapport</Keyword>
+				<Keyword>support vraagt om logs</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>wachtwoord vergeten</Keyword>
+				<Keyword>wachtwoord verlopen</Keyword>
+				<Keyword>account vergrendeld</Keyword>
+				<Keyword>wachtwoord resetten</Keyword>
+				<Keyword>wachtwoord wijzigen</Keyword>
+				<Keyword>niet meer kunnen aanmelden</Keyword>
+				<Keyword>wachtwoord werkt niet</Keyword>
+				<Keyword>nieuw wachtwoord</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>nieuwe telefoon</Keyword>
+				<Keyword>authenticator kwijt</Keyword>
+				<Keyword>telefoonnummer wijzigen</Keyword>
+				<Keyword>aanmeldmethode wijzigen</Keyword>
+				<Keyword>nieuwe authenticator-app</Keyword>
+				<Keyword>tweestapsverificatie wijzigen</Keyword>
+				<Keyword>beveiligingsgegevens</Keyword>
+				<Keyword>code komt niet aan</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>antivirus verouderd</Keyword>
+				<Keyword>Defender verouderd</Keyword>
+				<Keyword>virusdefinities bijwerken</Keyword>
+				<Keyword>Windows-beveiligingswaarschuwing</Keyword>
+				<Keyword>antivirus bijwerken</Keyword>
+				<Keyword>bescherming niet actueel</Keyword>
+				<Keyword>Defender-waarschuwing</Keyword>
+				<Keyword>antivirus verlopen</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>apparaat niet compliant</Keyword>
+				<Keyword>compliance-fout</Keyword>
+				<Keyword>apparaat voldoet niet aan regels</Keyword>
+				<Keyword>toegang tot bedrijfsgegevens geblokkeerd</Keyword>
+				<Keyword>apparaat niet veilig</Keyword>
+				<Keyword>beleid niet nageleefd</Keyword>
+				<Keyword>Company Portal apparaat niet compliant</Keyword>
+				<Keyword>beveiligingsstatus rood</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>updates ontbreken</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows niet up-to-date</Keyword>
+				<Keyword>updates installeren</Keyword>
+				<Keyword>update hangt</Keyword>
+				<Keyword>Windows bijwerken</Keyword>
+				<Keyword>updates controleren</Keyword>
+				<Keyword>systeem verouderd</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>herstart nodig</Keyword>
+				<Keyword>herstart in behandeling</Keyword>
+				<Keyword>apparaat opnieuw starten</Keyword>
+				<Keyword>Windows wil opnieuw starten</Keyword>
+				<Keyword>update vraagt om herstart</Keyword>
+				<Keyword>herstart vereist</Keyword>
+				<Keyword>pc opnieuw starten</Keyword>
+				<Keyword>lang niet herstart</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>app-installatie mislukt</Keyword>
+				<Keyword>bedrijfsapp ontbreekt</Keyword>
+				<Keyword>app wil niet installeren</Keyword>
+				<Keyword>Company Portal-appfout</Keyword>
+				<Keyword>installatie hangt</Keyword>
+				<Keyword>app downloadt niet</Keyword>
+				<Keyword>app ontbreekt op apparaat</Keyword>
+				<Keyword>installatie opnieuw proberen</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>schijf vol</Keyword>
+				<Keyword>harde schijf vol</Keyword>
+				<Keyword>geen opslagruimte meer</Keyword>
+				<Keyword>te weinig opslag</Keyword>
+				<Keyword>ruimte vrijmaken</Keyword>
+				<Keyword>station C vol</Keyword>
+				<Keyword>pc opschonen</Keyword>
+				<Keyword>niet genoeg opslag</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>zoeken vindt niets</Keyword>
+				<Keyword>Windows-zoeken traag</Keyword>
+				<Keyword>zoeken toont niets</Keyword>
+				<Keyword>Startmenu-zoeken werkt niet</Keyword>
+				<Keyword>Verkenner-zoeken hangt</Keyword>
+				<Keyword>bestand niet gevonden</Keyword>
+				<Keyword>Outlook-zoeken vindt niets</Keyword>
+				<Keyword>zoeken kapot</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>
