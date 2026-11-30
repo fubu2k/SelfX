@@ -79,6 +79,7 @@
 		<Troubleshooting_Tab_Text>Устранение неполадок</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Переключить светлую или темную тему</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Связаться со службой поддержки</Support_Button_ToolTip>
+		<Nav_Help_Text>Справка и поддержка</Nav_Help_Text>
 		<About_Button_ToolTip>О программе SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Запускается с правами администратора через локальную службу SelfX</Shield_ToolTip>
 

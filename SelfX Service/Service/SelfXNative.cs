@@ -16,10 +16,27 @@
                                          service control manager reports for the service (QueryServiceStatusEx with
                                          SERVICE_QUERY_STATUS, advapi32.dll). Authenticated users may query the status of the
                                          service (default service ACL), so no process is opened.
+    EnsurePerMonitorV2Thread             DPI awareness Per Monitor v2 for the calling thread (SetThreadDpiAwarenessContext,
+    GetThreadDpiLevel, GetWindowDpiLevel user32.dll). pwsh.exe starts system aware and its process awareness cannot be changed any
+                                         more (SetProcessDpiAwarenessContext fails with error 5), but windows created by a Per Monitor
+                                         v2 thread are sharp on every monitor and get WM_DPICHANGED. Called on the UI thread before its
+                                         first window. The two Get methods return the level as a name for the log.
+    SetBackdrop, SetDarkFrame,           Window frame of Windows 11 (DwmSetWindowAttribute, dwmapi.dll): Mica as the system backdrop
+    SetRoundCorners, SetCaptionColor     (DWMWA_SYSTEMBACKDROP_TYPE, build 22621), dark or light frame (DWMWA_USE_IMMERSIVE_DARK_MODE,
+                                         build 22000), rounded corners (DWMWA_WINDOW_CORNER_PREFERENCE) and the color of the caption
+                                         band behind the caption buttons (DWMWA_CAPTION_COLOR, build 22000). Windows draws its caption
+                                         buttons only where the window is transparent and picks their glyph color from the caption color.
+    GetCaptionButtonBounds               Position of the caption buttons that Windows draws (DWMWA_CAPTION_BUTTON_BOUNDS, window
+                                         relative, physical pixels), so the title bar of the window can be exactly as high as they are.
+    GetCaptionFrameMetrics               Caption height, sizing border and padded border of a standard window at the DPI of the window
+                                         (GetDpiForWindow, GetSystemMetricsForDpi, user32.dll) and the visible frame border
+                                         (DWMWA_VISIBLE_FRAME_BORDER_THICKNESS, build 22000): Windows paints the caption color in this
+                                         band, which is higher than the caption buttons.
 
     The library takes no path, starts no process, reads no file and no registry value, writes nothing to disk and needs no
-    administrator rights. It only acts on the calling process, on a window of that process, on an icon handle of that process and
-    on a pipe handle that the caller already opened. Every input is checked; an invalid one is refused (false or -1), the
+    administrator rights. It only acts on the calling process, on the calling thread, on a window of that process (the window
+    methods refuse a window of another process), on an icon handle of that process and on a pipe handle that the caller already
+    opened. Every input is checked; an invalid one is refused (false or -1), the
     methods never throw for a failing Windows call. The system DLLs are loaded from the system folder only
     (DefaultDllImportSearchPaths). The library is listed with its SHA256 in Bin\SelfX.Binaries.json and SelfX.Code.json and
     installed by Install.ps1 into the folder Native of the install folder (writable only by administrators); SelfXNative.ps1
@@ -34,6 +51,12 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version (replaces Add-Type with source text in Self_X.ps1, SelfX_Tray.ps1 and
                                               SelfXServiceClient.ps1).
+    3.1.0    2026-11-30  fubu2k               DPI awareness Per Monitor v2 of the UI thread (EnsurePerMonitorV2Thread, GetThreadDpiLevel,
+                                              GetWindowDpiLevel) and the window frame of Windows 11 (SetBackdrop, SetDarkFrame,
+                                              SetRoundCorners, SetCaptionColor, GetCaptionButtonBounds); window methods only for windows of
+                                              this process.
+    3.1.0    2026-11-30  fubu2k               GetCaptionFrameMetrics (height of the caption band of Windows); the check of the own window is
+                                              inside the try block of every window method; constants of the DWM attributes in one group.
 */
 using System;
 using System.Runtime.InteropServices;
@@ -65,6 +88,45 @@ namespace SelfX
         // Letters, digits, '.', '_' and '-' only: the ID is a fixed value of the window, never text of a user.
         private static readonly Regex AppIdPattern = new Regex("^[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant);
         private static readonly Regex ServiceNamePattern = new Regex("^[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant);
+
+        // Predefined DPI_AWARENESS_CONTEXT values (windef.h): pseudo handles, not pointers.
+        private static readonly IntPtr DpiContextUnaware = new IntPtr(-1);
+        private static readonly IntPtr DpiContextSystemAware = new IntPtr(-2);
+        private static readonly IntPtr DpiContextPerMonitorAware = new IntPtr(-3);
+        private static readonly IntPtr DpiContextPerMonitorAwareV2 = new IntPtr(-4);
+        private static readonly IntPtr DpiContextUnawareGdiScaled = new IntPtr(-5);
+        // Results of EnsurePerMonitorV2Thread.
+        private const int DpiResultPerMonitorV2 = 0;
+        private const int DpiResultOtherLevel = 1;
+        private const int DpiResultFailed = 2;
+        // DWMWINDOWATTRIBUTE (dwmapi.h).
+        private const int DwmwaCaptionButtonBounds = 5;
+        private const int DwmwaUseImmersiveDarkMode = 20;
+        private const int DwmwaWindowCornerPreference = 33;
+        private const int DwmwaCaptionColor = 35;
+        private const int DwmwaVisibleFrameBorderThickness = 37;
+        private const int DwmwaSystemBackdropType = 38;
+        // DWMWA_COLOR_DEFAULT: the caption color of Windows (with Mica: the backdrop).
+        private const int DwmwaColorDefault = unchecked((int)0xFFFFFFFF);
+        // Largest color of SetCaptionColor (0xRRGGBB).
+        private const int MaxRgb = 0xFFFFFF;
+        // GetSystemMetricsForDpi (winuser.h): SM_CYCAPTION, SM_CYSIZEFRAME, SM_CXPADDEDBORDER.
+        private const int SmCyCaption = 4;
+        private const int SmCySizeFrame = 33;
+        private const int SmCxPaddedBorder = 92;
+        // A metric above this value (physical pixels) is not a real frame size and is refused.
+        private const int MaxFrameMetric = 1024;
+        // DWM_SYSTEMBACKDROP_TYPE: DWMSBT_NONE (no backdrop) and DWMSBT_MAINWINDOW (Mica).
+        private const int DwmsbtNone = 1;
+        private const int DwmsbtMainWindow = 2;
+        // DWM_WINDOW_CORNER_PREFERENCE: DWMWCP_ROUND.
+        private const int DwmwcpRound = 2;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Rect
+        {
+            public int Left, Top, Right, Bottom;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct ServiceStatusProcess
@@ -132,6 +194,56 @@ namespace SelfX
         [DllImport("advapi32.dll", ExactSpelling = true, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern bool CloseServiceHandle(IntPtr handle);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr GetThreadDpiAwarenessContext();
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr dpiContext);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr GetWindowDpiAwarenessContext(IntPtr hwnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool AreDpiAwarenessContextsEqual(IntPtr a, IntPtr b);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetCurrentProcessId();
+
+        [DllImport("dwmapi.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int DwmGetWindowAttributeRect(IntPtr hwnd, int attribute, out Rect value, int size);
+
+        [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int DwmGetWindowAttributeUInt(IntPtr hwnd, int attribute, out uint value, int size);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int GetSystemMetricsForDpi(int index, uint dpi);
 
         private static bool IsValidAppId(string appId)
         {
@@ -242,6 +354,146 @@ namespace SelfX
             catch (DllNotFoundException) { return -1; }
             catch (EntryPointNotFoundException) { return -1; }
             catch (ObjectDisposedException) { return -1; }
+        }
+
+        // Name of a DPI awareness context for the log; "Unknown" for a context that is none of the predefined ones (or zero).
+        private static string GetDpiLevelName(IntPtr context)
+        {
+            if (context == IntPtr.Zero) return "Unknown";
+            if (AreDpiAwarenessContextsEqual(context, DpiContextPerMonitorAwareV2)) return "PerMonitorV2";
+            if (AreDpiAwarenessContextsEqual(context, DpiContextPerMonitorAware)) return "PerMonitor";
+            if (AreDpiAwarenessContextsEqual(context, DpiContextSystemAware)) return "System";
+            if (AreDpiAwarenessContextsEqual(context, DpiContextUnawareGdiScaled)) return "UnawareGdiScaled";
+            if (AreDpiAwarenessContextsEqual(context, DpiContextUnaware)) return "Unaware";
+            return "Unknown";
+        }
+
+        /// <summary>Sets the DPI awareness of the calling thread to Per Monitor v2. Call it on the UI thread before its first window:
+        /// a window keeps the awareness of the thread that created it. 0 = the thread is Per Monitor v2 (now or before), 1 = Windows kept
+        /// another level, 2 = the call failed. Never throws.</summary>
+        public static int EnsurePerMonitorV2Thread()
+        {
+            try
+            {
+                if (AreDpiAwarenessContextsEqual(GetThreadDpiAwarenessContext(), DpiContextPerMonitorAwareV2)) return DpiResultPerMonitorV2;
+                // The old context is returned on success; zero means the context was refused and the thread is unchanged.
+                if (SetThreadDpiAwarenessContext(DpiContextPerMonitorAwareV2) == IntPtr.Zero) return DpiResultFailed;
+                return AreDpiAwarenessContextsEqual(GetThreadDpiAwarenessContext(), DpiContextPerMonitorAwareV2) ? DpiResultPerMonitorV2 : DpiResultOtherLevel;
+            }
+            catch (DllNotFoundException) { return DpiResultFailed; }
+            catch (EntryPointNotFoundException) { return DpiResultFailed; }
+        }
+
+        /// <summary>DPI awareness of the calling thread as a name (PerMonitorV2, PerMonitor, System, Unaware, UnawareGdiScaled or
+        /// Unknown).</summary>
+        public static string GetThreadDpiLevel()
+        {
+            try { return GetDpiLevelName(GetThreadDpiAwarenessContext()); }
+            catch (DllNotFoundException) { return "Unknown"; }
+            catch (EntryPointNotFoundException) { return "Unknown"; }
+        }
+
+        /// <summary>DPI awareness of a window of the calling process as a name; "Unknown" for another process, a zero or invalid
+        /// handle.</summary>
+        public static string GetWindowDpiLevel(IntPtr hwnd)
+        {
+            try { return IsOwnWindow(hwnd) ? GetDpiLevelName(GetWindowDpiAwarenessContext(hwnd)) : "Unknown"; }
+            catch (DllNotFoundException) { return "Unknown"; }
+            catch (EntryPointNotFoundException) { return "Unknown"; }
+        }
+
+        // True only for an existing top-level or child window that belongs to the calling process: the window methods never change
+        // a window of another program.
+        private static bool IsOwnWindow(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return false;
+            uint processId;
+            if (GetWindowThreadProcessId(hwnd, out processId) == 0) return false;
+            return processId == GetCurrentProcessId();
+        }
+
+        private static bool SetIntAttribute(IntPtr hwnd, int attribute, int value)
+        {
+            try { return IsOwnWindow(hwnd) && DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)) == 0; }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Mica (true) or no system backdrop (false) behind the whole window (DWMWA_SYSTEMBACKDROP_TYPE). The window must
+        /// extend its frame into the client area and draw a transparent background where Mica shall show. False when the window is not
+        /// a window of this process or Windows refuses the value.</summary>
+        public static bool SetBackdrop(IntPtr hwnd, bool mica)
+        {
+            return SetIntAttribute(hwnd, DwmwaSystemBackdropType, mica ? DwmsbtMainWindow : DwmsbtNone);
+        }
+
+        /// <summary>Dark (true) or light (false) window frame, caption buttons and Mica tint (DWMWA_USE_IMMERSIVE_DARK_MODE).</summary>
+        public static bool SetDarkFrame(IntPtr hwnd, bool dark)
+        {
+            return SetIntAttribute(hwnd, DwmwaUseImmersiveDarkMode, dark ? 1 : 0);
+        }
+
+        /// <summary>Rounded window corners where Windows allows them (DWMWCP_ROUND; not maximized, not in a remote session).</summary>
+        public static bool SetRoundCorners(IntPtr hwnd)
+        {
+            return SetIntAttribute(hwnd, DwmwaWindowCornerPreference, DwmwcpRound);
+        }
+
+        /// <summary>Color of the caption band behind the caption buttons as 0xRRGGBB, or -1 for the default of Windows (with Mica the
+        /// backdrop shows). Windows chooses light or dark button glyphs for this color. False for another value, a window of another
+        /// process or when Windows refuses the value.</summary>
+        public static bool SetCaptionColor(IntPtr hwnd, int rgb)
+        {
+            if (rgb < -1 || rgb > MaxRgb) return false;
+            // COLORREF is 0x00BBGGRR.
+            int value = rgb == -1 ? DwmwaColorDefault : ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
+            return SetIntAttribute(hwnd, DwmwaCaptionColor, value);
+        }
+
+        /// <summary>Bounds of the caption buttons that Windows draws, relative to the window, in physical pixels
+        /// (DWMWA_CAPTION_BUTTON_BOUNDS). False when the window is not a window of this process, the call fails or the rectangle is
+        /// empty (Windows documents it as undefined while the window is minimized or not visible).</summary>
+        public static bool GetCaptionButtonBounds(IntPtr hwnd, out int left, out int top, out int right, out int bottom)
+        {
+            left = 0; top = 0; right = 0; bottom = 0;
+            try
+            {
+                if (!IsOwnWindow(hwnd)) return false;
+                Rect bounds;
+                if (DwmGetWindowAttributeRect(hwnd, DwmwaCaptionButtonBounds, out bounds, Marshal.SizeOf<Rect>()) != 0) return false;
+                if (bounds.Right <= bounds.Left || bounds.Bottom <= bounds.Top) return false;
+                left = bounds.Left; top = bounds.Top; right = bounds.Right; bottom = bounds.Bottom;
+                return true;
+            }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Caption height (SM_CYCAPTION), sizing border (SM_CYSIZEFRAME) and padded border (SM_CXPADDEDBORDER) at the DPI of
+        /// the window, and the visible frame border of DWM (DWMWA_VISIBLE_FRAME_BORDER_THICKNESS), all in physical pixels. Windows paints
+        /// the caption color of a window in the band of a standard caption, which is higher than the caption buttons. False (all zero)
+        /// when the window is not a window of this process, a call fails or a value is out of range.</summary>
+        public static bool GetCaptionFrameMetrics(IntPtr hwnd, out int caption, out int sizeFrame, out int paddedBorder, out int visibleBorder)
+        {
+            caption = 0; sizeFrame = 0; paddedBorder = 0; visibleBorder = 0;
+            try
+            {
+                if (!IsOwnWindow(hwnd)) return false;
+                uint dpi = GetDpiForWindow(hwnd);
+                if (dpi == 0) return false;
+                // GetSystemMetricsForDpi returns 0 on failure: caption and sizing border are never 0 for a window with a caption. The
+                // padded border may be 0 by design, so 0 is accepted there.
+                int c = GetSystemMetricsForDpi(SmCyCaption, dpi);
+                int f = GetSystemMetricsForDpi(SmCySizeFrame, dpi);
+                int p = GetSystemMetricsForDpi(SmCxPaddedBorder, dpi);
+                uint b;
+                if (DwmGetWindowAttributeUInt(hwnd, DwmwaVisibleFrameBorderThickness, out b, sizeof(uint)) != 0) return false;
+                if (c <= 0 || c > MaxFrameMetric || f <= 0 || f > MaxFrameMetric || p < 0 || p > MaxFrameMetric || b > MaxFrameMetric) return false;
+                caption = c; sizeFrame = f; paddedBorder = p; visibleBorder = (int)b;
+                return true;
+            }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
         }
     }
 }

@@ -823,7 +823,7 @@ Installation ersetzt sie.
   protokollieren).
 - Die Bibliotheken `Audio\SelfXAudio.dll`
   (Aktion „Kein Ton an diesem PC“), `Disturb\SelfXDisturb.dll` (Hinweis vor störenden Aktionen) und `Native\SelfXNative.dll`
-  (Taskleisten-Kennung des Fensters, Symbol-Handles des Status-Symbols, Prüfung, dass die Pipe zum Dienst gehört) werden zusätzlich **beim Laden** geprüft und dabei
+  (Taskleisten-Kennung des Fensters, Symbol-Handles des Status-Symbols, Prüfung, dass die Pipe zum Dienst gehört, DPI des UI-Threads, Mica und Rahmen des Fensters) werden zusätzlich **beim Laden** geprüft und dabei
   geöffnet gehalten, damit sie nicht zwischen Prüfung und Laden ersetzt werden können.
 - Grenze: Die Prüfung erkennt Unfälle (defektes oder halbes Update) und eine ausgetauschte
   `SelfX.exe`, aber keinen Angreifer mit Administratorrechten. Dagegen helfen die

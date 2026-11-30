@@ -79,6 +79,7 @@
 		<Troubleshooting_Tab_Text>Solución de problemas</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Cambiar entre el tema oscuro y el claro</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contactar con soporte</Support_Button_ToolTip>
+		<Nav_Help_Text>Ayuda y soporte</Nav_Help_Text>
 		<About_Button_ToolTip>Acerca de SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Se ejecuta con derechos de administrador mediante el servicio local de SelfX</Shield_ToolTip>
 

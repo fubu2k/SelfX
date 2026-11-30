@@ -37,6 +37,12 @@
                                        exit code (12-16, 21, 22, general text with ticket), never in Fix all, no cancel and no progress.
     3.1.0  2026-11-29  fubu2k          Run ID of the service: the log line of a System action names it, the last one goes into the ticket, no new
                                        text of the window (the message with the run ID belongs to the redesign).
+    3.1.0  2026-11-30  fubu2k          Window frame of Windows (SingleBorderWindow, glass -1, caption buttons of Windows, no own title bar
+                                       buttons, transparent title bar), help and settings in the navigation.
+    3.1.0  2026-11-30  fubu2k          Review of the window frame: title band painted by the window without a working caption color (place of
+                                       the buttons free, right to left, readable title text), transparent with it; help and settings
+                                       (Show_Support_Button, Show_About_Button, all combinations of the settings button, names for screen
+                                       readers, narrow navigation); no information after a new language, the button is greyed out.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -132,7 +138,7 @@ try {
     $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $mainXml))
     $window.Resources.MergedDictionaries.Add($dictionary)
     foreach ($name in 'Nav_Actions', 'Nav_Status', 'Nav_Info', 'ActionsList', 'StatusCards', 'InfoCards', 'FilterTextBox', 'Mode_Simple', 'Mode_Detailed',
-        'Btn_Help', 'Btn_Settings', 'Btn_About', 'Btn_CheckAll', 'SysInfo_Refresh', 'SysInfo_Copy', 'SysInfo_Export', 'SysInfo_SendLogs', 'Btn_SendLogs', 'Btn_Ticket', 'Btn_Copilot', 'StepText1', 'StepText2', 'StepText3', 'NavText5', 'NavText6',
+        'Btn_Help', 'Btn_Settings', 'NavTextHelp', 'NavTextSettings', 'TitleBar', 'TitleContent', 'BodyBg', 'Btn_CheckAll', 'SysInfo_Refresh', 'SysInfo_Copy', 'SysInfo_Export', 'SysInfo_SendLogs', 'Btn_SendLogs', 'Btn_Ticket', 'Btn_Copilot', 'StepText1', 'StepText2', 'StepText3', 'NavText5', 'NavText6',
         'InfoBar', 'Status_Banner', 'InfoBar_Copilot', 'Btn_StatusCopilot', 'Status_Spinner', 'SysInfo_Spinner', 'Brand_Logo', 'ServiceDot', 'NavBadge') {
         Assert-Equal ($window.FindName($name) -ne $null) $true "Main window control $name"
     }
@@ -141,6 +147,15 @@ try {
     }
     Assert-Equal $window.ResizeMode 'CanResize' 'Window is resizable'
     Assert-Equal "$($window.MinWidth)x$($window.MinHeight)" '640x480' 'Minimum window size'
+    # Windows draws the caption buttons (Snap layouts, Alt+Space); the glass frame covers the whole window for Mica.
+    Assert-Equal $window.WindowStyle 'SingleBorderWindow' 'Window frame of Windows (not WindowStyle None)'
+    $chrome = [System.Windows.Shell.WindowChrome]::GetWindowChrome($window)
+    Assert-Equal $chrome.UseAeroCaptionButtons $true 'Caption buttons of Windows'
+    Assert-Equal "$($chrome.GlassFrameThickness)" '-1,-1,-1,-1' 'Glass frame over the whole window'
+    foreach ($name in 'Btn_Min', 'Btn_Max', 'Btn_Close', 'Btn_About') { Assert-Equal ($window.FindName($name) -eq $null) $true "No own title bar button $name" }
+    Assert-Equal ($Global:SelfX_StylesXaml -match 'x:Key="ChromeButton"') $false 'No style for own caption buttons'
+    # Windows draws its caption buttons only where the window is transparent: the window, the root and the title bar paint nothing there.
+    Assert-Equal "$($window.Background)/$($window.FindName('Root').Background)/$($window.FindName('TitleBar').Background)" '#00FFFFFF/#00FFFFFF/#00FFFFFF' 'Window, root and title bar are transparent (caption buttons visible)'
     $window.Close()
     $Form = [pscustomobject]@{ IsLoaded = $false; FlowDirection = 'LeftToRight'; Language = [System.Windows.Markup.XmlLanguage]::GetLanguage('en') }
     $Global:SelfX_Theme = $dictionary
@@ -208,7 +223,7 @@ try {
 
     $settingsXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="LanguageList"') }, $true).Value
     $dialog = New-SelfXDialog -Title 'Settings' -ContentXaml $settingsXaml
-    foreach ($name in 'LanguagePanel', 'LanguageList', 'LanguageHint', 'ThemePanel', 'TrayPanel', 'SettingsClose') { Assert-Equal ($dialog.FindName($name) -ne $null) $true "Settings dialog control $name" }
+    foreach ($name in 'LanguagePanel', 'LanguageList', 'LanguageHint', 'ThemePanel', 'TrayPanel', 'SettingsClose', 'SettingsAbout') { Assert-Equal ($dialog.FindName($name) -ne $null) $true "Settings dialog control $name" }
     $listBox = $dialog.FindName('LanguageList')
     $listBox.ItemsSource = $choices
     $listBox.SelectedItem = $choices[1]
@@ -225,7 +240,7 @@ try {
             if ($null -eq $script:appsLight) { throw 'Value not found' }
             [pscustomobject]@{ AppsUseLightTheme = $script:appsLight }
         }
-        foreach ($name in 'Get-SelfXSystemTheme', 'Resolve-SelfXTheme', 'Set-SelfXTheme', 'Update-SelfXAutoTheme') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
+        foreach ($name in 'Get-SelfXSystemTheme', 'Resolve-SelfXTheme', 'Set-SelfXTheme', 'Update-SelfXAutoTheme', 'Update-SelfXWindowMaterial', 'Update-SelfXTitleBar') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
         $Global:SelfX_Accent = [System.Windows.Media.ColorConverter]::ConvertFromString('#003366')
         $script:appsLight = 0
         Assert-Equal (Resolve-SelfXTheme 'Auto') 'Dark' 'Automatic: Windows app mode dark'
@@ -253,6 +268,118 @@ try {
     Assert-Equal "$($toolConfig.SelectSingleNode('//Tool_Theme').InnerText)/$($guiText.Contains('(Get-SelfXText "Tool_Theme" "Auto")'))" 'Auto/True' 'Default appearance is Automatic (Tool_Config and fallback)'
     Assert-Equal ($guiText.Contains("Set-SelfXUserSetting 'Theme' 'Auto'") -and $guiText.Contains('$Theme_Timer.Stop()')) $true 'Automatic is saved for the user; the theme timer stops when SelfX closes'
     Assert-Equal ((Get-SelfXString 'Settings_Theme_Auto') -ne 'Settings_Theme_Auto' -and (Get-SelfXString 'Settings_Theme_Auto_ToolTip') -ne 'Settings_Theme_Auto_ToolTip') $true 'Texts of Automatic'
+
+    # --- Title bar painted by the window, help and settings in the navigation ------------------------
+    & {
+        [xml]$navXml = $main
+        $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $navXml))
+        $win.Resources.MergedDictionaries.Add($dictionary)
+        foreach ($name in 'TitleBand', 'TitleBar', 'TitleText', 'Btn_Help', 'Btn_Settings', 'NavTextHelp', 'NavTextSettings', 'NavText1', 'NavText2', 'NavText3', 'NavText4',
+            'NavText5', 'NavText6', 'NavText7', 'ServiceText', 'NavColumn', 'NavBadge', 'Brand_Logo') { Set-Variable -Name $name -Value $win.FindName($name) }
+        . "$sources\SelfXNative.ps1"
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXTitleBand')))
+        # The band lies behind the title text and the title text uses TitleBarFg.
+        $titleGrid = $TitleBand.Parent
+        Assert-Equal ($titleGrid.Children.IndexOf($TitleBand) -lt $titleGrid.Children.IndexOf($TitleBar)) $true 'Title band lies behind the title text'
+        Assert-Equal ([System.Windows.Controls.Grid]::GetRow($TitleBand)) 0 'Title band is in the title row'
+        $Form = [pscustomobject]@{ FlowDirection = 'LeftToRight' }
+        # Without the library nothing is applied, so the window paints its title bar: opaque left of the caption buttons, their place free.
+        $Global:SelfX_CaptionApplied = (Set-SelfXWindowMaterial -Handle ([IntPtr]::new(1)) -Mode Mica -DarkFrame $true -CaptionColor 0x0072BC).CaptionApplied
+        Assert-Equal $Global:SelfX_CaptionApplied $false 'Title band: without the library the caption color does not work'
+        Set-SelfXTitleBand -Reserve 153
+        Assert-Equal "$($TitleBand.Background.Color)/$($TitleBand.Background.Color.A)" "$($dictionary['TitleBarBg'].Color)/255" 'Title band: without the library opaque in TitleBarBg'
+        Assert-Equal "$($TitleBand.Margin)" '0,0,153,0' 'Title band: the place of the caption buttons stays free'
+        $Form.FlowDirection = 'RightToLeft'
+        Set-SelfXTitleBand -Reserve 153
+        Assert-Equal "$($TitleBand.Margin)" '153,0,0,0' 'Title band: right to left keeps the physical right edge free (mirrored layout)'
+        # A caption color that works: Windows paints the band, the title bar stays transparent.
+        $Global:SelfX_CaptionApplied = $true
+        Set-SelfXTitleBand -Reserve 153
+        Assert-Equal "$($TitleBand.Background)/$($TitleBand.Margin)" '#00FFFFFF/0,0,0,0' 'Title band: with a working caption color the title bar is transparent'
+        $Global:SelfX_CaptionApplied = $false
+        $Form.FlowDirection = 'LeftToRight'
+        # The title text is readable on the band: light and dark, with and without Brand_TitleBar_Color (WCAG contrast at least 4.5).
+        function Get-TestLuminance($c) { $v = foreach ($x in $c.R, $c.G, $c.B) { $s = $x / 255; if ($s -le 0.03928) { $s / 12.92 } else { [Math]::Pow(($s + 0.055) / 1.055, 2.4) } }; 0.2126 * $v[0] + 0.7152 * $v[1] + 0.0722 * $v[2] }
+        foreach ($theme in 'Light', 'Dark') {
+            foreach ($brand in '#0072BC', '#E8F1FB', '#FFFF00', '#000000', '') {
+                $colors = New-SelfXThemeColors -Theme $theme -Accent ([System.Windows.Media.ColorConverter]::ConvertFromString('#003366')) -TitleBarColor $brand
+                $l1 = Get-TestLuminance $colors.TitleBarBg; $l2 = Get-TestLuminance $colors.TitleBarFg
+                $ratio = ([Math]::Max($l1, $l2) + 0.05) / ([Math]::Min($l1, $l2) + 0.05)
+                Assert-Equal ($ratio -ge 4.5) $true "Title text readable on the painted band ($theme, Brand_TitleBar_Color '$brand', contrast $([Math]::Round($ratio, 2)))"
+            }
+        }
+        Assert-Equal ($TitleText.GetValue([System.Windows.Controls.TextBlock]::ForegroundProperty).Color) $dictionary['TitleBarFg'].Color 'Title text uses TitleBarFg'
+
+        # Help and settings: texts, names for screen readers and visibility from Tool_Config.xml.
+        $script:config = @{}
+        function Get-SelfXText($Name, $Default) { if ($script:config.ContainsKey($Name)) { $script:config[$Name] } else { $Default } }
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXNavButtons')))
+        Set-SelfXNavButtons
+        Assert-Equal "$($Btn_Help.Visibility)/$($Btn_Settings.Visibility)" 'Visible/Visible' 'Navigation: help and settings are shown by default'
+        foreach ($button in $Btn_Help, $Btn_Settings) {
+            $automationName = [System.Windows.Automation.AutomationProperties]::GetName($button)
+            Assert-Equal (-not [string]::IsNullOrWhiteSpace($automationName)) $true "Navigation: $($button.Name) has a name for screen readers ($automationName)"
+        }
+        $script:config['Show_Support_Button'] = 'False'
+        Set-SelfXNavButtons
+        Assert-Equal $Btn_Help.Visibility 'Collapsed' 'Navigation: Show_Support_Button False hides help and support'
+        foreach ($themeOn in $true, $false) {
+            foreach ($trayOn in $true, $false) {
+                foreach ($aboutOn in $true, $false) {
+                    $Show_Theme_Setting = $themeOn; $Show_Tray_Setting = $trayOn
+                    $script:config['Show_About_Button'] = "$aboutOn"
+                    Set-SelfXNavButtons
+                    $expected = $(if ($themeOn -or $trayOn -or $aboutOn) { 'Visible' } else { 'Collapsed' })
+                    Assert-Equal $Btn_Settings.Visibility $expected "Navigation: settings with appearance $themeOn, status icon $trayOn, information $aboutOn"
+                }
+            }
+        }
+        $script:config.Clear()
+        $Show_Theme_Setting = $true; $Show_Tray_Setting = $true
+        # Narrow window (below 900): the navigation shows only icons, also for help and settings.
+        $Brand_Logo_Image = $null
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXLayout')))
+        $Form = [pscustomobject]@{ ActualWidth = 899; FlowDirection = 'LeftToRight' }
+        Update-SelfXLayout
+        Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Collapsed/Collapsed/60' 'Narrow navigation hides the texts of help and settings'
+        $Form.ActualWidth = 900
+        Update-SelfXLayout
+        Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Visible/Visible/220' 'Wide navigation shows the texts of help and settings'
+        $win.Close()
+
+        # Settings: the information button follows Show_About_Button; after a new language that restarts SelfX it is greyed out and
+        # no information opens.
+        $script:aboutShown = 0; $script:formClosed = 0
+        function Show-SelfXAboutDialog { $script:aboutShown++ }
+        function Set-SelfXTrayEnabled { param($On) }
+        $Form = [pscustomobject]@{ IsLoaded = $false; FlowDirection = 'LeftToRight'; Language = [System.Windows.Markup.XmlLanguage]::GetLanguage('en') }
+        $Form | Add-Member ScriptMethod Close { $script:formClosed++ }
+        $Show_Notify_Setting = $true
+        $settingsText = (Get-FunctionText $gui 'Show-SelfXSettingsDialog').Replace('[void]$Dialog.ShowDialog()', '& $script:onShow $Dialog')
+        Assert-Equal ($settingsText.Contains('& $script:onShow $Dialog')) $true 'Settings test: the dialog is never shown'
+        . ([scriptblock]::Create($settingsText))
+        $clickAbout = { param($d) $d.FindName('SettingsAbout').RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Button]::ClickEvent))) }
+        $Global:SelfX_RestartPage = ''
+        $Global:SelfX_Show_About = $false
+        $script:onShow = { param($d) $script:aboutState = "$($d.FindName('SettingsAbout').Visibility)" }
+        Show-SelfXSettingsDialog
+        Assert-Equal $script:aboutState 'Collapsed' 'Settings: Show_About_Button False hides the information'
+        $Global:SelfX_Show_About = $true
+        $script:onShow = { param($d) $script:aboutState = "$($d.FindName('SettingsAbout').Visibility)/$($d.FindName('SettingsAbout').IsEnabled)"; & $clickAbout $d }
+        Show-SelfXSettingsDialog
+        Assert-Equal "$script:aboutState/$script:aboutShown/$script:formClosed" 'Visible/True/1/0' 'Settings: the information opens after the settings close'
+        $script:onShow = {
+            param($d)
+            $languages = $d.FindName('LanguageList')
+            $languages.SelectedItem = @($languages.ItemsSource | Where-Object { $_.Culture -notin 'Auto', 'en', $languages.SelectedItem.Culture })[0]
+            $script:aboutState = "$($d.FindName('SettingsAbout').IsEnabled)"
+            $Global:SelfX_OpenAbout = $true
+        }
+        Show-SelfXSettingsDialog
+        Assert-Equal "$script:aboutState/$script:aboutShown/$script:formClosed/$Global:SelfX_RestartPage" 'False/1/1/Status' 'Settings: after a new language the information is greyed out, does not open, SelfX restarts'
+        $Global:SelfX_RestartPage = ''
+        $Global:SelfX_OpenAbout = $false
+    }
 
     # --- Repairs are not blocked by the cached status read every minute ------------------------------
     . ([scriptblock]::Create((Get-FunctionText $gui 'Test-SelfXCheckRunning')))

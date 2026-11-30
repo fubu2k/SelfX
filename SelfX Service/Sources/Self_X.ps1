@@ -99,6 +99,18 @@
     3.1.0    2026-11-29  fubu2k               Run ID of the service (protocol 1.3.0): the log line of a System action names it; the run ID of the last
                                               System action that returned one goes into the ticket (field "Run ID"). No change to the texts of the window
     3.1.0    2026-11-29  fubu2k               Product name SelfX Service: default of Tool_Name (fallback when the setting is missing) is SelfX Service
+    3.1.0    2026-11-30  fubu2k               Window frame of Windows 11: the UI thread is Per Monitor v2 aware (Initialize-SelfXDpi before the first
+                                              WPF object); Windows draws minimize, maximize and close (SingleBorderWindow, glass frame over the whole
+                                              window: Snap layouts, Alt+Space); Mica behind title bar and navigation with opaque fallback
+                                              (Get-SelfXMaterialMode); frame follows the theme; the title bar is transparent and its color is the
+                                              caption color of Windows (Brand_TitleBar_Color); title bar as high as the caption buttons. Help and
+                                              settings with text in the navigation, the information about SelfX in the settings
+    3.1.0    2026-11-30  fubu2k               Review of the window frame: where the caption color does not work, the window paints the title bar
+                                              left of the caption buttons (Set-SelfXTitleBand); with a caption color the title bar ends with the
+                                              band of Windows (Get-SelfXTitleBarHeight); without the library as high as the caption buttons; drag
+                                              area from the resize border; margin while maximized from the position of the window; the caption
+                                              color follows the mode in effect; the log names only what Windows accepted; help and settings in
+                                              Set-SelfXNavButtons; the information is greyed out after a new language was chosen
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -111,6 +123,8 @@ Set-Location -LiteralPath $Current_Folder
 [Environment]::CurrentDirectory = $Current_Folder
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+# System.Windows.Forms only for the work area of the screen of a maximized window (Screen.FromHandle, Get-SelfXMaximizedMargin).
+Add-Type -AssemblyName System.Windows.Forms
 
 #******************************************************************************
 # Per-user settings (theme, tray icon, window size) in HKCU\Software\SelfX
@@ -167,6 +181,10 @@ $Global:SelfX_AppId = 'SelfX.SelfService'
 $Global:SelfX_Native = Initialize-SelfXNative -InstallFolder $Current_Folder
 # Before the first window is created, so the taskbar never shows the PowerShell button.
 If($Global:SelfX_Native) { [void][SelfX.SelfXNative]::SetProcessAppId($Global:SelfX_AppId) }
+# DPI: pwsh.exe starts system aware and cannot become Per Monitor v2 as a process. The UI thread can: every window it creates from now
+# on is sharp on every monitor and follows a change of the scaling. Must run before the first WPF object (the window keeps the level of
+# the thread that created it). Without the library the window stays system aware (logged below).
+$Global:SelfX_Dpi = Initialize-SelfXDpi
 
 # SelfX Service runs fully offline: catalog and scripts are installed locally and never downloaded.
 # Client and helper scripts are also passed as text to background runspaces (no execution policy check there).
@@ -194,6 +212,7 @@ $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\Su
 . "$Current_Folder\SelfXLog.ps1"
 Initialize-SelfXLog -Component 'SelfX'
 If(-not $Global:SelfX_Native) { Write-SelfXLog 'SelfXNative.dll was not loaded (missing, changed or blocked): no own taskbar identity, and actions through the service cannot be sent.' Warning }
+Write-SelfXLog "DPI awareness of the window thread: $($Global:SelfX_Dpi.Before) -> $($Global:SelfX_Dpi.After) ($($Global:SelfX_Dpi.Result))." $(If($Global:SelfX_Dpi.Result -eq 'PerMonitorV2') { 'Info' } Else { 'Warning' })
 $Global:SysInfo_Script = $Global:SelfXClient_Script + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SelfXNetwork.ps1" -Raw) + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SystemInfo.ps1" -Raw)
 
 #******************************************************************************
@@ -517,12 +536,15 @@ $Global:SelfX_StylesXaml = @'
         </Setter.Value>
       </Setter>
     </Style>
-    <Style x:Key="ChromeButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
-      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
-      <Setter Property="Width" Value="42"/>
-      <Setter Property="Height" Value="32"/>
-      <Setter Property="MinHeight" Value="0"/>
-      <Setter Property="Foreground" Value="{DynamicResource TitleBarFg}"/>
+    <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource HoverBg}"/></Trigger>
+      </Style.Triggers>
     </Style>
     <Style x:Key="ToolTile" TargetType="Button" BasedOn="{StaticResource BaseButton}">
       <Setter Property="Width" Value="136"/>
@@ -867,34 +889,34 @@ $MainXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SelfX" Width="1000" Height="680" MinWidth="640" MinHeight="480"
-        WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource WindowBg}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        WindowStyle="SingleBorderWindow" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+        Background="Transparent" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         Foreground="{DynamicResource TextPrimary}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <!-- Windows draws minimize, maximize and close (with Snap layouts, Alt+Space, high contrast). The glass frame covers the whole window
+       so that Mica reaches the title bar and the navigation; the height of the title bar follows the caption buttons (Update-SelfXTitleBar).
+       Windows draws its caption buttons only where the window is transparent: the color of the title bar comes from Windows (caption
+       color, Update-SelfXWindowMaterial). Where the caption color does not work, TitleBand paints the title bar left of the caption
+       buttons (Set-SelfXTitleBand); the place of the buttons stays transparent. -->
   <WindowChrome.WindowChrome>
-    <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="True"/>
   </WindowChrome.WindowChrome>
   <Window.Resources>
 __STYLES__
 __TEMPLATES__
   </Window.Resources>
 
-  <Border Name="Root" Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+  <Border Name="Root" Background="Transparent" BorderThickness="0">
     <Grid>
-      <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Grid.RowDefinitions><RowDefinition Name="TitleRow" Height="32"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <Grid.ColumnDefinitions><ColumnDefinition Name="NavColumn" Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <!-- Background of the navigation: transparent with Mica, the opaque window color otherwise -->
+      <Border Name="BodyBg" Grid.Row="1" Grid.ColumnSpan="2" Background="{DynamicResource WindowBg}"/>
 
-      <!-- Title bar -->
-      <DockPanel Grid.ColumnSpan="2" Background="{DynamicResource TitleBarBg}">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button Name="Btn_Help" Style="{StaticResource ChromeButton}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="15"/></Button>
-          <Button Name="Btn_Settings" Style="{StaticResource ChromeButton}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" FontSize="15"/></Button>
-          <Button Name="Btn_About" Style="{StaticResource ChromeButton}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="15"/></Button>
-          <Rectangle Width="1" Margin="6,10" Fill="{DynamicResource Stroke}"/>
-          <Button Name="Btn_Min" Style="{StaticResource ChromeButton}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE921;" FontSize="10"/></Button>
-          <Button Name="Btn_Max" Style="{StaticResource ChromeButton}"><TextBlock Name="Btn_Max_Glyph" Style="{StaticResource Glyph}" Text="&#xE922;" FontSize="10"/></Button>
-          <Button Name="Btn_Close" Style="{StaticResource ChromeButton}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8BB;" FontSize="10"/></Button>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+      <!-- Title bar: no own buttons, the right part belongs to the caption buttons of Windows. TitleBand stays transparent while the
+           caption color of Windows works, otherwise it is opaque in TitleBarBg left of the caption buttons. -->
+      <Border Name="TitleBand" Grid.ColumnSpan="2" Background="Transparent"/>
+      <DockPanel Name="TitleBar" Grid.ColumnSpan="2" Background="Transparent">
+        <StackPanel Name="TitleContent" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
           <Image Name="AppIcon" Width="18" Height="18"/>
           <TextBlock Name="TitleText" Text="SelfX" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TitleBarFg}"/>
         </StackPanel>
@@ -953,6 +975,19 @@ __TEMPLATES__
             <StackPanel Orientation="Horizontal">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE724;" FontSize="14"/>
               <TextBlock Name="NavText4" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="160"/>
+            </StackPanel>
+          </Button>
+          <!-- Help and settings with a word next to the symbol: a symbol alone is not understood by everybody -->
+          <Button Name="Btn_Help" Style="{StaticResource NavButton}" Margin="0,0,0,2">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="16" Width="20"/>
+              <TextBlock Name="NavTextHelp" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="160" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button Name="Btn_Settings" Style="{StaticResource NavButton}" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" FontSize="16" Width="20"/>
+              <TextBlock Name="NavTextSettings" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="160" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
           <Border Name="ServicePill" CornerRadius="12" Background="{DynamicResource SurfaceAlt}" Padding="10,7">
@@ -1151,11 +1186,134 @@ Function Set-SelfXTheme
 		$Colors = New-SelfXThemeColors -Theme $Effective -Accent $Global:SelfX_Accent -TitleBarColor (Get-SelfXText "Brand_TitleBar_Color" "") `
 			-RunButtonColor (Get-SelfXText "Brand_Run_Button_Color" "") -InfoButtonColor (Get-SelfXText "Brand_Info_Button_Color" "")
 		Set-SelfXThemeResources -Dictionary $Global:SelfX_Theme -Colors $Colors
+		Update-SelfXWindowMaterial -Force
 	}
 
-# Theme Auto: follow a change of the Windows app mode while SelfX is open.
+#******************************************************************************
+# Window frame of Windows 11: Mica behind the title bar and the navigation, the frame mode (light or dark caption buttons) and the
+# height of the title bar from the caption buttons. Every unclear case uses the opaque colors of the theme (Get-SelfXMaterialMode).
+#******************************************************************************
+$Global:SelfX_Hwnd = [IntPtr]::Zero
+$Global:SelfX_MaterialKey = ''
+Function Update-SelfXWindowMaterial
+	{
+		param([switch]$Force)
+		If(($null -eq $Global:SelfX_Hwnd) -or ($Global:SelfX_Hwnd -eq [IntPtr]::Zero)) { return }
+		$DarkFrame = $Global:SelfX_CurrentTheme -eq 'Dark'
+		$Wanted = Get-SelfXMaterialMode -HighContrast ([System.Windows.SystemParameters]::HighContrast) -TransparencyEnabled (Get-SelfXTransparencyEnabled) `
+			-RemoteSession ([System.Windows.SystemParameters]::IsRemoteSession) -NativeAvailable ([bool]$Global:SelfX_Native)
+		# Caption band behind the caption buttons (Get-SelfXCaptionColor): Brand_TitleBar_Color, else the opaque window color (Solid), else
+		# Mica (-1). Windows picks light or dark button glyphs for this color itself.
+		$Brand = Get-SelfXText "Brand_TitleBar_Color" ""
+		$WindowColor = $(If($Global:SelfX_Theme['WindowBg'] -is [System.Windows.Media.SolidColorBrush]) { $C = $Global:SelfX_Theme['WindowBg'].Color; '#{0:X2}{1:X2}{2:X2}' -f $C.R, $C.G, $C.B } Else { '' })
+		$Caption = Get-SelfXCaptionColor -BrandColor $Brand -Mode $Wanted -WindowColor $WindowColor
+		$Key = "$Wanted|$DarkFrame|$Caption"
+		If((-not $Force) -and ($Key -eq $Global:SelfX_MaterialKey)) { return }
+		$Result = Set-SelfXWindowMaterial -Handle $Global:SelfX_Hwnd -Mode $Wanted -DarkFrame $DarkFrame -CaptionColor $Caption
+		# Windows refused Mica: the caption color follows the mode that is in effect (the opaque window color, not the default of Windows).
+		If($Result.Mode -ne $Wanted)
+			{
+				$Caption = Get-SelfXCaptionColor -BrandColor $Brand -Mode $Result.Mode -WindowColor $WindowColor
+				$Result = Set-SelfXWindowMaterial -Handle $Global:SelfX_Hwnd -Mode $Result.Mode -DarkFrame $DarkFrame -CaptionColor $Caption
+			}
+		# The log names only what Windows accepted.
+		If($Key -ne $Global:SelfX_MaterialKey)
+			{
+				$FrameText = $(If($Result.DarkFrameApplied) { $(If($DarkFrame) { 'dark' } Else { 'light' }) } Else { 'not applied' })
+				$CaptionText = $(If(-not $Result.CaptionApplied) { 'not applied' } ElseIf($Caption -ge 0) { '#{0:X6}' -f $Caption } Else { 'Windows' })
+				Write-SelfXLog "Window frame: $($Result.Mode) (wanted $Wanted), frame $FrameText, caption color $CaptionText."
+			}
+		$Global:SelfX_MaterialKey = $Key
+		$Global:SelfX_CaptionApplied = [bool]$Result.CaptionApplied
+		$Global:SelfX_CaptionColorApplied = [bool]$Result.CaptionApplied -and ($Caption -ge 0)
+		# Mica shows only where the window is transparent: the navigation (and the title bar without Brand_TitleBar_Color). The content
+		# area and the cards stay opaque.
+		If($Result.Mode -eq 'Mica') { $BodyBg.Background = [System.Windows.Media.Brushes]::Transparent }
+		Else { $BodyBg.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'WindowBg') }
+		Update-SelfXTitleBar
+	}
+
+# The title bar is exactly as high as the caption buttons of Windows (they are drawn at the top edge, not centered), and its text keeps
+# clear of them. Read at runtime: the buttons change with the scaling, the maximized state and Windows versions.
+Function Update-SelfXTitleBar
+	{
+		If(($null -eq $Global:SelfX_Hwnd) -or ($Global:SelfX_Hwnd -eq [IntPtr]::Zero) -or ($Form.WindowState -eq 'Minimized')) { return }
+		$Dpi = [System.Windows.Media.VisualTreeHelper]::GetDpi($Form)
+		$Maximized = $Form.WindowState -eq 'Maximized'
+		# Maximized, the window reaches beyond the screen by the frame of Windows: the root keeps the content on the screen.
+		$Margin = $(If($Maximized) { Get-SelfXMaximizedMargin } Else { 0 })
+		If($Root.Margin.Top -ne $Margin) { $Root.Margin = [System.Windows.Thickness]::new($Margin) }
+		$Bounds = Get-SelfXCaptionButtonBounds -Handle $Global:SelfX_Hwnd
+		$Metrics = Get-SelfXCaptionFrameMetrics -Handle $Global:SelfX_Hwnd
+		# Without the library the caption buttons are as high as the non-client area of a standard window (caption, sizing border and
+		# the frame above it, from the system metrics), so they are never cut off.
+		$Fallback = [System.Windows.SystemParameters]::WindowNonClientFrameThickness.Top + [System.Windows.SystemParameters]::WindowResizeBorderThickness.Top
+		$Height = Get-SelfXTitleBarHeight -DpiScale $Dpi.DpiScaleY -Maximized $Maximized -OverhangPx ($Margin * $Dpi.DpiScaleY) `
+			-ButtonBottom $(If($Bounds) { $Bounds.Bottom } Else { 0 }) -CaptionColorApplied ([bool]$Global:SelfX_CaptionColorApplied) `
+			-CaptionPx $(If($Metrics) { $Metrics.Caption } Else { 0 }) -SizeFramePx $(If($Metrics) { $Metrics.SizeFrame } Else { 0 }) `
+			-PaddedBorderPx $(If($Metrics) { $Metrics.PaddedBorder } Else { 0 }) -VisibleBorderPx $(If($Metrics) { $Metrics.VisibleBorder } Else { 0 }) `
+			-FallbackHeight $Fallback
+		$TitleRow.Height = [System.Windows.GridLength]::new($Height)
+		$Chrome = [System.Windows.Shell.WindowChrome]::GetWindowChrome($Form)
+		# The caption area of WindowChrome starts at the bottom edge of the top resize border (Microsoft Learn, CaptionHeight), not at the
+		# top edge of the window: the drag area ends with the visible title bar.
+		If($Chrome)
+			{
+				$CaptionHeight = [Math]::Max([double]0, [double]($Height + $Margin - $Chrome.ResizeBorderThickness.Top))
+				If($Chrome.CaptionHeight -ne $CaptionHeight) { $Chrome.CaptionHeight = $CaptionHeight }
+			}
+		# Space of the caption buttons: from their left edge to the right edge of the window, measured from the root.
+		# Without the library a generous estimate from the system metrics (Get-SelfXCaptionButtonFallbackWidth), never narrower than the buttons.
+		$Reserve = Get-SelfXCaptionButtonFallbackWidth -ButtonWidth ([System.Windows.SystemParameters]::WindowCaptionButtonWidth) -CaptionHeight ([System.Windows.SystemParameters]::WindowCaptionHeight) `
+			-FrameRight ([System.Windows.SystemParameters]::WindowNonClientFrameThickness.Right) -ResizeRight ([System.Windows.SystemParameters]::WindowResizeBorderThickness.Right)
+		If($Bounds -and ($Form.ActualWidth -gt 0)) { $Reserve = [Math]::Max([double]0, [double](($Form.ActualWidth * $Dpi.DpiScaleX - $Bounds.Left) / $Dpi.DpiScaleX - $Margin)) }
+		$Reserve = [Math]::Ceiling($Reserve)
+		Set-SelfXTitleBand -Reserve $Reserve
+		# The caption buttons stay on the right edge of the screen also for right-to-left languages, where WPF mirrors the layout:
+		# then the logical left margin is the physical right one.
+		$Gap = $Reserve + 8
+		$TitleContent.Margin = $(If($Form.FlowDirection -eq 'RightToLeft') { [System.Windows.Thickness]::new(14 + $Gap, 0, 0, 0) } Else { [System.Windows.Thickness]::new(14, 0, $Gap, 0) })
+	}
+
+# Title bar painted by the window when the caption color of Windows does not work (no library, a refused hash, Windows without
+# DWMWA_CAPTION_COLOR): opaque in TitleBarBg left of the caption buttons, so the title text (TitleBarFg) is always readable. The place of
+# the buttons stays transparent, Windows shows them only there. With a working caption color the title bar stays transparent.
+Function Set-SelfXTitleBand
+	{
+		param([double]$Reserve)
+		If($Global:SelfX_CaptionApplied)
+			{
+				$TitleBand.Background = [System.Windows.Media.Brushes]::Transparent
+				$TitleBand.Margin = [System.Windows.Thickness]::new(0)
+				return
+			}
+		$TitleBand.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'TitleBarBg')
+		$TitleBand.Margin = $(If($Form.FlowDirection -eq 'RightToLeft') { [System.Windows.Thickness]::new($Reserve, 0, 0, 0) } Else { [System.Windows.Thickness]::new(0, 0, $Reserve, 0) })
+	}
+
+# Margin of the root while maximized (device independent units): the overhang of the window beyond the work area of its screen, read
+# from the position of the window; else the sizing and padded border of Windows; else the resize border of the system metrics.
+Function Get-SelfXMaximizedMargin
+	{
+		$Dpi = [System.Windows.Media.VisualTreeHelper]::GetDpi($Form)
+		Try
+			{
+				$Origin = $Form.PointToScreen([System.Windows.Point]::new(0, 0))
+				$Work = [System.Windows.Forms.Screen]::FromHandle($Global:SelfX_Hwnd).WorkingArea
+				$Overhang = Get-SelfXMaximizedOverhang -WindowLeft $Origin.X -WindowTop $Origin.Y -WorkLeft $Work.Left -WorkTop $Work.Top
+				If($null -ne $Overhang) { return $Overhang / $Dpi.DpiScaleY }
+			}
+		Catch { Write-SelfXLog "Position of the maximized window not read: $($_.Exception.GetType().Name)" Warning }
+		$Metrics = Get-SelfXCaptionFrameMetrics -Handle $Global:SelfX_Hwnd
+		If($Metrics) { return ($Metrics.SizeFrame + $Metrics.PaddedBorder) / $Dpi.DpiScaleY }
+		return [System.Windows.SystemParameters]::WindowResizeBorderThickness.Top
+	}
+
+# Theme Auto: follow a change of the Windows app mode while SelfX is open. The frame follows the high contrast mode, the transparency
+# effects and a remote session while the window is open.
 Function Update-SelfXAutoTheme
 	{
+		Update-SelfXWindowMaterial
 		If($Global:SelfX_ThemeChoice -ne 'Auto') { return }
 		If((Get-SelfXSystemTheme) -ne $Global:SelfX_CurrentTheme) { Set-SelfXTheme 'Auto' }
 	}
@@ -1197,6 +1355,14 @@ $Form.Add_SourceInitialized({
 		}
 	Catch { Write-SelfXLog "Taskbar identity not set: $($_.Exception.Message)" Warning }
 })
+# Frame of the window as soon as it has a handle (before it is shown, so it never flashes in the wrong colors).
+$Form.Add_SourceInitialized({
+	$Global:SelfX_Hwnd = (New-Object System.Windows.Interop.WindowInteropHelper($Form)).Handle
+	If($Global:SelfX_Native) { Write-SelfXLog "DPI awareness of the window: $([SelfX.SelfXNative]::GetWindowDpiLevel($Global:SelfX_Hwnd))." }
+	Update-SelfXWindowMaterial -Force
+})
+$Form.Add_Loaded({ Update-SelfXTitleBar })
+$Form.Add_DpiChanged({ $Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null })
 
 #******************************************************************************
 # Texts of the window (language file) and texts used by templates and tooltips
@@ -1285,9 +1451,6 @@ If($Global:RemoteHelp_Path)
 		$SysInfo_QuickAssist_Label.Text = Get-SelfXString 'SystemInfo_RemoteHelp_Text'
 		$SysInfo_QuickAssist.ToolTip = Get-SelfXString 'Tooltip_RemoteHelp'
 	}
-$Btn_Help.ToolTip = Get-SelfXString 'Support_Button_ToolTip'
-$Btn_Settings.ToolTip = Get-SelfXString 'Settings_Button_ToolTip'
-$Btn_About.ToolTip = Get-SelfXString 'About_Button_ToolTip'
 $InfoBar_Close.ToolTip = Get-SelfXString 'Close_Button_Text'
 
 # Entry points of the Copilot hand-over: only when it is available (switched on, valid address, mode Client). The message bar offers it after a failed
@@ -3215,7 +3378,15 @@ Function Show-SelfXSettingsDialog
         <CheckBox Name="NotifySwitch" Style="{StaticResource Switch}"><TextBlock Name="NotifyLabel" TextWrapping="Wrap" FontWeight="SemiBold"/></CheckBox>
         <TextBlock Name="NotifyHint" Style="{StaticResource SubText}" Margin="50,4,0,0"/>
       </StackPanel>
-      <Button Name="SettingsClose" Style="{StaticResource PrimaryButton}" MinWidth="110" HorizontalAlignment="Right" Margin="0,20,0,0" IsCancel="True" IsDefault="True"/>
+      <DockPanel Margin="0,20,0,0">
+        <Button Name="SettingsClose" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinWidth="110" IsCancel="True" IsDefault="True"/>
+        <Button Name="SettingsAbout" Style="{StaticResource BaseButton}" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="14"/>
+            <TextBlock Name="SettingsAboutText" Margin="8,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </DockPanel>
 '@
 		$LanguageList = $Dialog.FindName('LanguageList')
 		$Dialog.FindName('LanguageLabel').Text = Get-SelfXString 'Settings_Language_Text'
@@ -3231,7 +3402,8 @@ Function Show-SelfXSettingsDialog
 				$LanguageList.Add_SelectionChanged({
 					$Choice = $this.SelectedItem
 					If(-not $Choice) { return }
-					If(Set-SelfXUserLanguage $Choice.Culture) { [System.Windows.Window]::GetWindow($this).Close() }
+					# A new language restarts SelfX: the information about SelfX is greyed out, it would not open any more.
+					If(Set-SelfXUserLanguage $Choice.Culture) { $Settings = [System.Windows.Window]::GetWindow($this); $Settings.FindName('SettingsAbout').IsEnabled = $False; $Settings.Close() }
 					ElseIf(($Global:SvcAction_Running -or $Global:FixAll_Active -or $Global:FreeSpace_Active)) { $Hint = [System.Windows.Window]::GetWindow($this).FindName('LanguageHint'); $Hint.Text = Get-SelfXString 'Settings_Language_Later' }
 				})
 			}
@@ -3274,10 +3446,19 @@ Function Show-SelfXSettingsDialog
 		$Switch.Add_Click({ [System.Windows.Window]::GetWindow($this).FindName('NotifySwitch').IsEnabled = [bool]$this.IsChecked })
 		If(-not ($Show_Tray_Setting -and $Show_Notify_Setting)) { $Dialog.FindName('NotifyPanel').Visibility = 'Collapsed' }
 
+		# Information about SelfX (formerly a button in the title bar): closes the settings and opens the information.
+		$Global:SelfX_OpenAbout = $False
+		$About = $Dialog.FindName('SettingsAbout')
+		$Dialog.FindName('SettingsAboutText').Text = Get-SelfXString 'About_Button_ToolTip'
+		[System.Windows.Automation.AutomationProperties]::SetName($About, (Get-SelfXString 'About_Button_ToolTip'))
+		$About.Add_Click({ $Global:SelfX_OpenAbout = $True; [System.Windows.Window]::GetWindow($this).Close() })
+		If(-not $Global:SelfX_Show_About) { $About.Visibility = 'Collapsed' }
+
 		$Close = $Dialog.FindName('SettingsClose')
 		$Close.Content = Get-SelfXString 'Close_Button_Text'
 		$Close.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })
 		[void]$Dialog.ShowDialog()
+		If($Global:SelfX_OpenAbout -and -not $Global:SelfX_RestartPage) { Show-SelfXAboutDialog }
 		# New language selected: close the window; it is started again after ShowDialog of the main window.
 		If($Global:SelfX_RestartPage) { $Form.Close() }
 	}
@@ -3308,12 +3489,23 @@ Function Show-SelfXAboutDialog
 		[void]$Dialog.ShowDialog()
 	}
 
+# Help and settings at the bottom of the navigation: texts, names for screen readers and visibility. The information about SelfX is a
+# button in the settings; the settings are shown when they have at least one part (appearance, status icon or information).
+Function Set-SelfXNavButtons
+	{
+		$NavTextHelp.Text = Get-SelfXString 'Nav_Help_Text'
+		$NavTextSettings.Text = Get-SelfXString 'Settings_Title'
+		$Btn_Help.ToolTip = Get-SelfXString 'Support_Button_ToolTip'
+		$Btn_Settings.ToolTip = Get-SelfXString 'Settings_Button_ToolTip'
+		[System.Windows.Automation.AutomationProperties]::SetName($Btn_Help, $NavTextHelp.Text)
+		[System.Windows.Automation.AutomationProperties]::SetName($Btn_Settings, $NavTextSettings.Text)
+		$Btn_Help.Visibility = $(If((Get-SelfXText "Show_Support_Button" "True") -eq 'True') { 'Visible' } Else { 'Collapsed' })
+		$Global:SelfX_Show_About = (Get-SelfXText "Show_About_Button" "True") -eq 'True'
+		$Btn_Settings.Visibility = $(If($Show_Theme_Setting -or $Show_Tray_Setting -or $Global:SelfX_Show_About) { 'Visible' } Else { 'Collapsed' })
+	}
 $Btn_Help.Add_Click({ Show-SelfXHelpDialog })
 $Btn_Settings.Add_Click({ Show-SelfXSettingsDialog })
-$Btn_About.Add_Click({ Show-SelfXAboutDialog })
-If((Get-SelfXText "Show_Support_Button" "True") -ne 'True') { $Btn_Help.Visibility = 'Collapsed' }
-If((Get-SelfXText "Show_About_Button" "True") -ne 'True') { $Btn_About.Visibility = 'Collapsed' }
-If(-not ($Show_Theme_Setting -or $Show_Tray_Setting)) { $Btn_Settings.Visibility = 'Collapsed' }
+Set-SelfXNavButtons
 
 #******************************************************************************
 # Navigation, adaptive layout and window
@@ -3348,7 +3540,7 @@ Function Update-SelfXLayout
 	{
 		$Narrow = $Form.ActualWidth -lt 900
 		$NavColumn.Width = [System.Windows.GridLength]::new($(If($Narrow) { 60 } Else { 220 }))
-		foreach($Element in $NavText1, $NavText2, $NavText3, $NavText4, $NavText5, $NavText6, $NavText7, $ServiceText) { $Element.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
+		foreach($Element in $NavText1, $NavText2, $NavText3, $NavText4, $NavText5, $NavText6, $NavText7, $NavTextHelp, $NavTextSettings, $ServiceText) { $Element.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		If($Brand_Logo_Image -ne $null) { $Brand_Logo.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		$NavBadge.Margin = $(If($Narrow) { [System.Windows.Thickness]::new(0, -18, -6, 0) } Else { [System.Windows.Thickness]::new(0) })
 	}
@@ -3371,14 +3563,10 @@ $Form.Add_SizeChanged({ Update-SelfXLayout })
 $StatusCards.Add_SizeChanged({ Update-SelfXCards })
 $InfoCards.Add_SizeChanged({ Update-SelfXCards })
 
-# Title bar buttons; a maximized borderless window needs a margin so that its edges stay on the screen.
-$Btn_Close.Add_Click({ $Form.Close() })
-$Btn_Min.Add_Click({ $Form.WindowState = 'Minimized' })
-$Btn_Max.Add_Click({ $Form.WindowState = $(If($Form.WindowState -eq 'Maximized') { 'Normal' } Else { 'Maximized' }) })
+# Minimize, maximize and close are drawn by Windows. Maximized, the window reaches beyond each edge of the screen (frame of Windows):
+# Update-SelfXTitleBar gives the root a margin of that overhang and measures the title bar again, after Windows moved the window.
 $Form.Add_StateChanged({
-	$Maximized = $Form.WindowState -eq 'Maximized'
-	$Root.Margin = $(If($Maximized) { [System.Windows.Thickness]::new(7) } Else { [System.Windows.Thickness]::new(0) })
-	$Btn_Max_Glyph.Text = [string][char]$(If($Maximized) { 0xE923 } Else { 0xE922 })
+	$Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
 })
 
 # Window size and position of the user (only restored when they are on a connected screen)

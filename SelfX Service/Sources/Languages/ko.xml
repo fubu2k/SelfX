@@ -79,6 +79,7 @@
 		<Troubleshooting_Tab_Text>문제 해결</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>어두운 테마와 밝은 테마 간 전환</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>지원 팀에 문의</Support_Button_ToolTip>
+		<Nav_Help_Text>도움말 및 지원</Nav_Help_Text>
 		<About_Button_ToolTip>SelfX Service 정보</About_Button_ToolTip>
 		<Shield_ToolTip>로컬 SelfX 서비스를 통해 관리자 권한으로 실행됩니다.</Shield_ToolTip>
 

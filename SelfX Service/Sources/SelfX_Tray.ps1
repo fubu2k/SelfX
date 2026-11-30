@@ -42,6 +42,7 @@
     3.1.0    2026-11-28  fubu2k               DestroyIcon through the built SelfXNative.dll (SelfXNative.ps1, hash check before loading); no Add-Type
                                               with source text any more
     3.1.0    2026-11-29  fubu2k               Product name SelfX Service: default of Tool_Name (fallback when the setting is missing) is SelfX Service
+    3.1.0    2026-11-30  fubu2k               The UI thread is Per Monitor v2 aware (Initialize-SelfXDpi before the first menu): sharp menu
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -104,6 +105,8 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 # background runspaces use the same library. Nothing is compiled on the device.
 . (Join-Path $Global:Tray_Folder 'SelfXNative.ps1')
 $Global:Tray_Native = Initialize-SelfXNative -InstallFolder $Global:Tray_Folder
+# Per Monitor v2 for this UI thread before the first menu or icon: the menu is drawn sharp at the scaling of the monitor.
+$Global:Tray_Dpi = Initialize-SelfXDpi
 
 . (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1')
 . (Join-Path $Global:Tray_Folder 'Localization.ps1')
@@ -114,6 +117,7 @@ $Global:Tray_Native = Initialize-SelfXNative -InstallFolder $Global:Tray_Folder
 . (Join-Path $Global:Tray_Folder 'SelfXLog.ps1')
 Initialize-SelfXLog -Component 'SelfX_Tray'
 If(-not $Global:Tray_Native) { Write-SelfXLog 'SelfXNative.dll was not loaded (missing, changed or blocked): icon handles are kept until the end, and actions through the service cannot be sent.' Warning }
+Write-SelfXLog "DPI awareness of the status icon thread: $($Global:Tray_Dpi.Before) -> $($Global:Tray_Dpi.After) ($($Global:Tray_Dpi.Result))." $(If($Global:Tray_Dpi.Result -eq 'PerMonitorV2') { 'Info' } Else { 'Warning' })
 # Same language as SelfX: choice of the user (SelfX > Settings) or Tool_Language / Windows display language.
 Function Get-TrayLanguageSetting
 	{

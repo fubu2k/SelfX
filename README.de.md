@@ -158,7 +158,7 @@ Menü öffnet SelfX, prüft den Status oder sendet die Protokolle.
 - **Hilfe-Dialog (?)**
   - Supportzeiten, Telefonnummer, E-Mail, Teams-Chat und Website bzw.
     Ticketsystem, jeweils mit einer Schaltfläche zum Starten.
-- **Einstellungen (Zahnrad)**
+- **Einstellungen (unten in der Navigation)**
   - Sprache: 24 Sprachen; Deutsch ist voreingestellt, *Automatisch* nutzt die
     Anzeigesprache von Windows (Deutsch, wenn sie nicht verfügbar ist). Texte,
     die in einer Sprache fehlen, erscheinen auf Englisch.

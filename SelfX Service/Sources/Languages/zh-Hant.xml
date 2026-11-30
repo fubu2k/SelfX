@@ -79,6 +79,7 @@
 		<Troubleshooting_Tab_Text>故障排除</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>切換深色和淺色主題</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>聯絡支援團隊</Support_Button_ToolTip>
+		<Nav_Help_Text>說明與支援</Nav_Help_Text>
 		<About_Button_ToolTip>關於 SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>透過本地 SelfX 服務以管理員許可權執行</Shield_ToolTip>
 

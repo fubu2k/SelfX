@@ -79,6 +79,7 @@
 		<Troubleshooting_Tab_Text>Dépannage</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Basculer entre le thème sombre et clair</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contacter votre support</Support_Button_ToolTip>
+		<Nav_Help_Text>Aide et support</Nav_Help_Text>
 		<About_Button_ToolTip>À propos de SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Exécuté avec des droits d’administrateur via le service SelfX local</Shield_ToolTip>
 
