@@ -25,8 +25,9 @@ dieses Vertrauens liegen. Es ist für Administratoren und Prüfer geschrieben.
 8. [Die Grenze: lokaler Administrator](#die-grenze-lokaler-administrator)
 9. [Wer prüft was](#wer-prüft-was)
 10. [Pipe-Protokoll](#pipe-protokoll)
-11. [Dateien mit offener Klasse](#dateien-mit-offener-klasse)
-12. [Ordneraufbau](#ordneraufbau)
+11. [Oberfläche](#oberfläche)
+12. [Dateien mit offener Klasse](#dateien-mit-offener-klasse)
+13. [Ordneraufbau](#ordneraufbau)
 
 ## Überblick
 
@@ -538,6 +539,22 @@ nicht. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste fr
 
 `STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
 Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.
+
+## Oberfläche
+
+Das Fenster `Sources\Self_X.ps1` und das Status-Symbol `Sources\SelfX_Tray.ps1` laufen als angemeldeter Nutzer in `pwsh.exe`,
+gestartet von `SelfX.exe`. Das XAML des Fensters ist fester Text im Code und kommt nie aus der Konfiguration; Farben des Brandings
+gelangen nur als geprüfte `#RRGGBB`-Werte (`ConvertTo-SelfXColor`) in Pinsel. Native Aufrufe kommen nur aus `Native\SelfXNative.dll`
+nach deren Hash-Prüfung (`SelfXNative.ps1`); ohne sie arbeitet das Fenster mit den Rückfällen unten.
+
+| Teil | So funktioniert es | Rückfall |
+|---|---|---|
+| DPI | `pwsh.exe` startet system-aware und kann als Prozess nicht mehr Per Monitor v2 werden. Der UI-Thread des Fensters und des Status-Symbols wird vor seinem ersten Fenster auf Per Monitor v2 gestellt (`SetThreadDpiAwarenessContext`); jedes Fenster, das er erzeugt, ist auf jedem Bildschirm scharf und folgt einer Änderung der Skalierung. Das Log nennt die Stufe vorher und nachher. | Ohne Bibliothek oder wenn Windows ablehnt: system-aware (beim Start scharf, nach einer Änderung der Skalierung bei offenem Fenster gestreckt). |
+| Fensterrahmen | `WindowStyle` `SingleBorderWindow` mit `WindowChrome` (Glasrahmen über das ganze Fenster, `UseAeroCaptionButtons`). Windows zeichnet Minimieren, Maximieren und Schließen: Snap-Layouts, Alt+Leertaste, Tooltips und der Kontrastmodus funktionieren wie in jedem Fenster. Das Fenster malt in der Titelleiste nichts, weil Windows seine Fensterknöpfe nur dort zeigt, wo das Fenster durchsichtig ist. Die Titelleiste ist genau so hoch wie die Fensterknöpfe (`DWMWA_CAPTION_BUTTON_BOUNDS`, neu gelesen nach einer Änderung der Skalierung und des Fensterzustands); maximiert hat die Wurzel des Fensters 8 Pixel Rand. | Ohne Bibliothek: Höhe aus `SystemParameters`. |
+| Mica | `DWMWA_SYSTEMBACKDROP_TYPE` = Mica hinter Titelleiste und Navigation; Inhaltsbereich und Karten bleiben deckend. `Get-SelfXMaterialMode` entscheidet und wird alle 2 Sekunden neu geprüft. | Deckende Fensterfarbe im Kontrastmodus, bei ausgeschalteten Transparenzeffekten, in einer Remotesitzung (also jeder Terminalserver-Sitzung), ohne Bibliothek oder wenn Windows Mica ablehnt. |
+| Rahmen und Farbe der Titelleiste | Dunkler oder heller Rahmen folgt dem Design des Fensters (`DWMWA_USE_IMMERSIVE_DARK_MODE`). Die Farbe der Titelleiste setzt Windows als Titelfarbe (`DWMWA_CAPTION_COLOR`): `Brand_TitleBar_Color`, sonst die deckende Fensterfarbe, wenn Mica aus ist, sonst Mica. Windows wählt für diese Farbe helle oder dunkle Symbole der Fensterknöpfe. | - |
+
+Die Fenstermethoden von `SelfXNative.dll` wirken nur auf ein Fenster des aufrufenden Prozesses (`GetWindowThreadProcessId`) und werfen nie.
 
 ## Dateien mit offener Klasse
 

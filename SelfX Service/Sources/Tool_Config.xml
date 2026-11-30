@@ -44,7 +44,7 @@
 	<Brand_Logo_Height>40</Brand_Logo_Height> <!-- Height of the logo in the navigation bar in pixels (16-120, at most 196 pixels wide) -->
 	<Brand_Icon>Repair.ico</Brand_Icon> <!-- Icon of the window, the taskbar, the shortcuts and the tray icon (.ico recommended) -->
 	<Brand_Accent_Color>#0072BC</Brand_Accent_Color> <!-- Company color as #RRGGBB, e.g. #E20074. Used for buttons, selections, links and icons (adjusted automatically when too dark or too light to read). Empty = use Tool_Color -->
-	<Brand_TitleBar_Color>#0072BC</Brand_TitleBar_Color> <!-- Title bar background as #RRGGBB (text color is chosen automatically). Empty = window background -->
+	<Brand_TitleBar_Color>#0072BC</Brand_TitleBar_Color> <!-- Title bar color as #RRGGBB (text color and the symbols of the window buttons are chosen automatically). Empty = Mica, or the window background where Mica is off -->
 	<Brand_Run_Button_Color>#0072BC</Brand_Run_Button_Color> <!-- Color of the "run" and "fix" buttons as #RRGGBB. Empty = accent color -->
 	<Brand_Info_Button_Color>#0072BC</Brand_Info_Button_Color> <!-- Color of the "more information" icons as #RRGGBB. Empty = accent color -->
 	<!-- Main color of the tool -->

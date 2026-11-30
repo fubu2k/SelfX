@@ -25,8 +25,9 @@ written for administrators and reviewers.
 8. [The limit: local administrator](#the-limit-local-administrator)
 9. [Who checks what](#who-checks-what)
 10. [Pipe protocol](#pipe-protocol)
-11. [Files whose class is open](#files-whose-class-is-open)
-12. [Folder layout](#folder-layout)
+11. [User interface](#user-interface)
+12. [Files whose class is open](#files-whose-class-is-open)
+13. [Folder layout](#folder-layout)
 
 ## Overview
 
@@ -513,6 +514,22 @@ limit) are marked with *limited*.
 
 `STATUS` answers `UNAVAILABLE TerminalServer` without a code and without a log line: it is the normal state answer on a
 terminal server, and the status icon of every user asks regularly.
+
+## User interface
+
+The window `Sources\Self_X.ps1` and the status icon `Sources\SelfX_Tray.ps1` run as the signed-in user in `pwsh.exe`, started by
+`SelfX.exe`. The XAML of the window is constant text in the code and never comes from the configuration; colors of the branding
+enter only as checked `#RRGGBB` values (`ConvertTo-SelfXColor`) in brushes. Native calls come only from `Native\SelfXNative.dll`
+after its hash check (`SelfXNative.ps1`); without it the window works with the fallbacks below.
+
+| Part | How it works | Fallback |
+|---|---|---|
+| DPI | `pwsh.exe` starts system aware and cannot become Per Monitor v2 as a process. The UI thread of the window and of the status icon is set to Per Monitor v2 (`SetThreadDpiAwarenessContext`) before its first window; every window it creates is sharp on every monitor and follows a change of the scaling. The log names the level before and after. | Without the library or when Windows refuses: system aware (sharp at the start, stretched after a change of the scaling while the window is open). |
+| Window frame | `WindowStyle` `SingleBorderWindow` with `WindowChrome` (glass frame over the whole window, `UseAeroCaptionButtons`). Windows draws minimize, maximize and close: Snap layouts, Alt+Space, tooltips and the high contrast mode work as in every window. The window paints nothing in the title bar, because Windows draws its caption buttons only where the window is transparent. The title bar is exactly as high as the caption buttons (`DWMWA_CAPTION_BUTTON_BOUNDS`, read again after a change of the scaling and of the window state); maximized, the root of the window has a margin of 8 pixels. | Without the library: height of `SystemParameters`. |
+| Mica | `DWMWA_SYSTEMBACKDROP_TYPE` = Mica behind title bar and navigation; content area and cards stay opaque. `Get-SelfXMaterialMode` decides and is checked again every 2 seconds. | Opaque window color in the high contrast mode, with transparency effects off, in a remote session (also every terminal server session), without the library or when Windows refuses Mica. |
+| Frame and title bar color | Dark or light frame follows the theme of the window (`DWMWA_USE_IMMERSIVE_DARK_MODE`). The color of the title bar is set as the caption color of Windows (`DWMWA_CAPTION_COLOR`): `Brand_TitleBar_Color`, else the opaque window color when Mica is off, else Mica. Windows picks light or dark symbols of the caption buttons for that color. | - |
+
+The window methods of `SelfXNative.dll` act only on a window of the calling process (`GetWindowThreadProcessId`) and never throw.
 
 ## Files whose class is open
 

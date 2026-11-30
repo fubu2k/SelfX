@@ -150,7 +150,7 @@ menu opens SelfX, checks the status or sends the logs.
 - **Help dialog (?)**
   - Support hours, phone number, e-mail, Teams chat and website / ticket
     system, each with a button to start it.
-- **Settings (gear)**
+- **Settings (bottom of the navigation)**
   - Language: 24 languages; German is the default, *Automatic* uses the
     Windows display language (German if it is not available). Texts that are
     missing in a language are shown in English.

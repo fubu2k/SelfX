@@ -16,8 +16,21 @@
                             process, the background runspaces of the window and the status icon (SelfXServiceClient.ps1 as text)
                             use the same checked library and load nothing themselves.
 
+    Initialize-SelfXDpi     makes the calling (UI) thread Per Monitor v2 aware; call it before the first window or menu of the thread.
+                            Returns the level before and after and the result for the log; never throws.
+    Get-SelfXMaterialMode   pure decision Mica or Solid (no Windows call): Solid in the high contrast mode, with transparency effects
+                            off, in a remote session (also every terminal server session) and without the library.
+    Get-SelfXTransparencyEnabled  reads the Windows setting "Transparency effects" of the user (read only).
+    Set-SelfXWindowMaterial applies backdrop, frame mode, rounded corners and the caption color to a window of this process and
+                            returns the mode that is in effect (Solid when Windows refuses Mica). The window keeps its title bar
+                            transparent: Windows draws its caption buttons only there and colors the band behind them with the
+                            caption color (Brand_TitleBar_Color, else the opaque window color in Solid, else Mica).
+    Get-SelfXCaptionButtonBounds  position of the caption buttons that Windows draws (physical pixels, window relative) or $null.
+
     Without the library: the window has no own taskbar identity, the status icon keeps old icon handles until it ends, and the pipe
-    client cannot confirm the service (SelfXServiceClient.ps1), so it sends no action (RUN, APPRETRY) but still reads the status.
+    client cannot confirm the service (SelfXServiceClient.ps1), so it sends no action (RUN, APPRETRY) but still reads the status. The
+    window and the status icon stay system aware (sharp at the start, stretched by Windows after a change of the scaling), the window
+    has no Mica and uses its opaque colors.
 
 .NOTES
     Name    : SelfXNative.ps1
@@ -30,6 +43,8 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version (replaces Add-Type with source text in Self_X.ps1, SelfX_Tray.ps1 and
                                               SelfXServiceClient.ps1).
+    3.1.0    2026-11-30  fubu2k               Initialize-SelfXDpi, Get-SelfXMaterialMode, Get-SelfXTransparencyEnabled, Set-SelfXWindowMaterial,
+                                              Get-SelfXCaptionButtonBounds (DPI of the UI thread, Mica, frame and caption color of the window).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -104,4 +119,79 @@ function Initialize-SelfXNative {
 		return [bool]('SelfX.SelfXNative' -as [type])
 	}
 	catch { return $false }
+}
+
+function Initialize-SelfXDpi {
+	# Per Monitor v2 for the calling thread. Result: PerMonitorV2, OtherLevel, Failed or NoLibrary (then nothing was changed).
+	if (-not ('SelfX.SelfXNative' -as [type])) { return [pscustomobject]@{ Before = 'Unknown'; After = 'Unknown'; Result = 'NoLibrary' } }
+	try {
+		$before = [SelfX.SelfXNative]::GetThreadDpiLevel()
+		$code = [SelfX.SelfXNative]::EnsurePerMonitorV2Thread()
+		$result = switch ($code) { 0 { 'PerMonitorV2' } 1 { 'OtherLevel' } default { 'Failed' } }
+		return [pscustomobject]@{ Before = $before; After = [SelfX.SelfXNative]::GetThreadDpiLevel(); Result = $result }
+	}
+	catch { return [pscustomobject]@{ Before = 'Unknown'; After = 'Unknown'; Result = 'Failed' } }
+}
+
+function Get-SelfXMaterialMode {
+	# Mica only when nothing speaks against it; every unclear case is Solid (the opaque colors of the theme are always readable).
+	param(
+		[bool]$HighContrast,
+		[bool]$TransparencyEnabled,
+		[bool]$RemoteSession,
+		[bool]$NativeAvailable
+	)
+	if ($HighContrast -or -not $TransparencyEnabled -or $RemoteSession -or -not $NativeAvailable) { return 'Solid' }
+	return 'Mica'
+}
+
+function Get-SelfXTransparencyEnabled {
+	# Settings > Personalization > Colors > Transparency effects (EnableTransparency of the user). Missing = on (Windows default);
+	# a value that is not 0 or 1, or a read error = off, so the window stays opaque.
+	param([string]$Path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize')
+	try {
+		$key = Get-Item -LiteralPath $Path -ErrorAction Stop
+		$value = $key.GetValue('EnableTransparency', $null)
+		if ($null -eq $value) { return $true }
+		if ($value -is [int] -and $value -eq 1) { return $true }
+		return $false
+	}
+	catch [System.Management.Automation.ItemNotFoundException] { return $true }
+	catch { return $false }
+}
+
+function Set-SelfXWindowMaterial {
+	# Applies the frame to a window of this process. Returns the mode in effect: Mica only when Windows accepted it, otherwise Solid.
+	# CaptionColor: 0xRRGGBB of the caption band, or -1 for the default of Windows (Mica shows through).
+	param(
+		[Parameter(Mandatory = $true)][IntPtr]$Handle,
+		[Parameter(Mandatory = $true)][ValidateSet('Mica', 'Solid')][string]$Mode,
+		[bool]$DarkFrame,
+		[ValidateRange(-1, 0xFFFFFF)][int]$CaptionColor = -1
+	)
+	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return 'Solid' }
+	try {
+		[void][SelfX.SelfXNative]::SetDarkFrame($Handle, $DarkFrame)
+		[void][SelfX.SelfXNative]::SetRoundCorners($Handle)
+		[void][SelfX.SelfXNative]::SetCaptionColor($Handle, $CaptionColor)
+		if ($Mode -eq 'Mica' -and [SelfX.SelfXNative]::SetBackdrop($Handle, $true)) { return 'Mica' }
+		[void][SelfX.SelfXNative]::SetBackdrop($Handle, $false)
+	}
+	catch {
+		# The library methods do not throw; anything unexpected keeps the window opaque (fail closed to the readable colors).
+		return 'Solid'
+	}
+	return 'Solid'
+}
+
+function Get-SelfXCaptionButtonBounds {
+	# Caption buttons of Windows in physical pixels relative to the window, or $null (no library, minimized, error).
+	param([Parameter(Mandatory = $true)][IntPtr]$Handle)
+	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return $null }
+	try {
+		$left = 0; $top = 0; $right = 0; $bottom = 0
+		if (-not [SelfX.SelfXNative]::GetCaptionButtonBounds($Handle, [ref]$left, [ref]$top, [ref]$right, [ref]$bottom)) { return $null }
+		return [pscustomobject]@{ Left = $left; Top = $top; Right = $right; Bottom = $bottom }
+	}
+	catch { return $null }
 }

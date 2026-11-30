@@ -37,6 +37,8 @@
                                        exit code (12-16, 21, 22, general text with ticket), never in Fix all, no cancel and no progress.
     3.1.0  2026-11-29  fubu2k          Run ID of the service: the log line of a System action names it, the last one goes into the ticket, no new
                                        text of the window (the message with the run ID belongs to the redesign).
+    3.1.0  2026-11-30  fubu2k          Window frame of Windows (SingleBorderWindow, glass -1, caption buttons of Windows, no own title bar
+                                       buttons, transparent title bar), help and settings in the navigation.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -132,7 +134,7 @@ try {
     $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $mainXml))
     $window.Resources.MergedDictionaries.Add($dictionary)
     foreach ($name in 'Nav_Actions', 'Nav_Status', 'Nav_Info', 'ActionsList', 'StatusCards', 'InfoCards', 'FilterTextBox', 'Mode_Simple', 'Mode_Detailed',
-        'Btn_Help', 'Btn_Settings', 'Btn_About', 'Btn_CheckAll', 'SysInfo_Refresh', 'SysInfo_Copy', 'SysInfo_Export', 'SysInfo_SendLogs', 'Btn_SendLogs', 'Btn_Ticket', 'Btn_Copilot', 'StepText1', 'StepText2', 'StepText3', 'NavText5', 'NavText6',
+        'Btn_Help', 'Btn_Settings', 'NavTextHelp', 'NavTextSettings', 'TitleBar', 'TitleContent', 'BodyBg', 'Btn_CheckAll', 'SysInfo_Refresh', 'SysInfo_Copy', 'SysInfo_Export', 'SysInfo_SendLogs', 'Btn_SendLogs', 'Btn_Ticket', 'Btn_Copilot', 'StepText1', 'StepText2', 'StepText3', 'NavText5', 'NavText6',
         'InfoBar', 'Status_Banner', 'InfoBar_Copilot', 'Btn_StatusCopilot', 'Status_Spinner', 'SysInfo_Spinner', 'Brand_Logo', 'ServiceDot', 'NavBadge') {
         Assert-Equal ($window.FindName($name) -ne $null) $true "Main window control $name"
     }
@@ -141,6 +143,15 @@ try {
     }
     Assert-Equal $window.ResizeMode 'CanResize' 'Window is resizable'
     Assert-Equal "$($window.MinWidth)x$($window.MinHeight)" '640x480' 'Minimum window size'
+    # Windows draws the caption buttons (Snap layouts, Alt+Space); the glass frame covers the whole window for Mica.
+    Assert-Equal $window.WindowStyle 'SingleBorderWindow' 'Window frame of Windows (not WindowStyle None)'
+    $chrome = [System.Windows.Shell.WindowChrome]::GetWindowChrome($window)
+    Assert-Equal $chrome.UseAeroCaptionButtons $true 'Caption buttons of Windows'
+    Assert-Equal "$($chrome.GlassFrameThickness)" '-1,-1,-1,-1' 'Glass frame over the whole window'
+    foreach ($name in 'Btn_Min', 'Btn_Max', 'Btn_Close', 'Btn_About') { Assert-Equal ($window.FindName($name) -eq $null) $true "No own title bar button $name" }
+    Assert-Equal ($Global:SelfX_StylesXaml -match 'x:Key="ChromeButton"') $false 'No style for own caption buttons'
+    # Windows draws its caption buttons only where the window is transparent: the window, the root and the title bar paint nothing there.
+    Assert-Equal "$($window.Background)/$($window.FindName('Root').Background)/$($window.FindName('TitleBar').Background)" '#00FFFFFF/#00FFFFFF/#00FFFFFF' 'Window, root and title bar are transparent (caption buttons visible)'
     $window.Close()
     $Form = [pscustomobject]@{ IsLoaded = $false; FlowDirection = 'LeftToRight'; Language = [System.Windows.Markup.XmlLanguage]::GetLanguage('en') }
     $Global:SelfX_Theme = $dictionary
@@ -208,7 +219,7 @@ try {
 
     $settingsXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="LanguageList"') }, $true).Value
     $dialog = New-SelfXDialog -Title 'Settings' -ContentXaml $settingsXaml
-    foreach ($name in 'LanguagePanel', 'LanguageList', 'LanguageHint', 'ThemePanel', 'TrayPanel', 'SettingsClose') { Assert-Equal ($dialog.FindName($name) -ne $null) $true "Settings dialog control $name" }
+    foreach ($name in 'LanguagePanel', 'LanguageList', 'LanguageHint', 'ThemePanel', 'TrayPanel', 'SettingsClose', 'SettingsAbout') { Assert-Equal ($dialog.FindName($name) -ne $null) $true "Settings dialog control $name" }
     $listBox = $dialog.FindName('LanguageList')
     $listBox.ItemsSource = $choices
     $listBox.SelectedItem = $choices[1]
@@ -225,7 +236,7 @@ try {
             if ($null -eq $script:appsLight) { throw 'Value not found' }
             [pscustomobject]@{ AppsUseLightTheme = $script:appsLight }
         }
-        foreach ($name in 'Get-SelfXSystemTheme', 'Resolve-SelfXTheme', 'Set-SelfXTheme', 'Update-SelfXAutoTheme') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
+        foreach ($name in 'Get-SelfXSystemTheme', 'Resolve-SelfXTheme', 'Set-SelfXTheme', 'Update-SelfXAutoTheme', 'Update-SelfXWindowMaterial', 'Update-SelfXTitleBar') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
         $Global:SelfX_Accent = [System.Windows.Media.ColorConverter]::ConvertFromString('#003366')
         $script:appsLight = 0
         Assert-Equal (Resolve-SelfXTheme 'Auto') 'Dark' 'Automatic: Windows app mode dark'

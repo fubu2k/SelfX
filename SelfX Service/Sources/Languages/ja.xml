@@ -79,6 +79,7 @@
 		<Troubleshooting_Tab_Text>トラブルシューティング</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>ダーク テーマとライト テーマを切り替える</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>サポート チームに問い合わせる</Support_Button_ToolTip>
+		<Nav_Help_Text>ヘルプとサポート</Nav_Help_Text>
 		<About_Button_ToolTip>SelfX Service について</About_Button_ToolTip>
 		<Shield_ToolTip>ローカルの SelfX サービスを通じて管理者権限で実行されます</Shield_ToolTip>
 

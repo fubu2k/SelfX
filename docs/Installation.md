@@ -881,7 +881,7 @@ single list `SelfX.Files.json`; the installation replaces it.
 - For the first rollout you can set `Service_FileCheck` to `Audit` (log only).
 - The libraries `Audio\SelfXAudio.dll` (action "No
   sound on this PC"), `Disturb\SelfXDisturb.dll` (hint before disruptive actions) and `Native\SelfXNative.dll` (taskbar identity of the window,
-  icon handles of the status icon, check that the pipe belongs to the service) are also checked **when loaded** and kept open meanwhile, so that they cannot
+  icon handles of the status icon, check that the pipe belongs to the service, DPI of the UI thread, Mica and frame of the window) are also checked **when loaded** and kept open meanwhile, so that they cannot
   be replaced between the check and loading.
 - Limit: the check detects accidents (broken or partial update) and a replaced `SelfX.exe`, but
   not an attacker with administrator rights. The folder rights and App Control help against

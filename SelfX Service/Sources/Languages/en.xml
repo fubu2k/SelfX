@@ -80,6 +80,7 @@
 		<Troubleshooting_Tab_Text>Troubleshooting</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Switch between dark and light theme</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contact your support team</Support_Button_ToolTip>
+		<Nav_Help_Text>Help and support</Nav_Help_Text>
 		<About_Button_ToolTip>About SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Runs with administrator rights through the local SelfX service</Shield_ToolTip>
 
