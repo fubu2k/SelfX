@@ -24,6 +24,7 @@
 	3.1.0    2026-11-30  fubu2k               Initial version (accent Pink or Blue, status ring of the status icon, wrench)
 	3.1.0    2026-11-30  fubu2k               Error state: one red #E5383B on the light and the dark taskbar, the dot stands free in a gap of the
 	                                          ring (Pattern.Ring.Dot, Pattern.Dot at 24.75,24.75 with radius 6); positive list in the header
+	3.1.0    2026-11-30  fubu2k               Comments only: x:Key only with a key SelfX expects
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
