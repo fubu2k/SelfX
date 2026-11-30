@@ -57,7 +57,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Checks the text overrides Texts\<culture>.xml with the functions of Localization.ps1 (TextsFolder)
     3.1.0    2026-11-29  fubu2k               Checks Catalog/Plain and Catalog/Search (plain-language texts, search words); new switch -RequireComplete
-    3.1.0    2026-11-30  fubu2k               Optional field Yes of a text group (confirmation button): no < or >, at most 40 characters in en and de
+    3.1.0    2026-11-30  fubu2k               Optional field Yes of a text group (confirmation button): no < or >, at most 40 characters in en and de; a group with only Yes gives one warning
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources'),
@@ -208,12 +208,15 @@ $Results = foreach($File in $Files)
 				foreach($Id in $Reference_Groups.Keys)
 					{
 						If(-not $Groups.ContainsKey($Id)) { $Gap.Add("Missing plain text group $Id"); continue }
+						# A group that holds only the confirmation text (Yes) is not translated yet: one message instead of one per field
+						$Partial = ($Groups[$Id].SelectSingleNode('What') -eq $null)
+						If($Partial) { $Gap.Add("Missing texts of plain text group $Id (only Yes is translated, the rest falls back to English)") }
 						foreach($Field in ($Plain_Fields + $Plain_OptionalFields))
 							{
 								$Base = $Reference_Groups[$Id].SelectSingleNode($Field)
 								If($Base -eq $null) { continue }
 								$Node = $Groups[$Id].SelectSingleNode($Field)
-								If($Node -eq $null) { $Gap.Add("Missing $Field of plain text group $Id"); continue }
+								If($Node -eq $null) { If((-not $Partial) -or ($Field -eq 'Yes')) { $Gap.Add("Missing $Field of plain text group $Id") }; continue }
 								If(($Base.GetAttribute('Nothing') -eq 'true') -ne ($Node.GetAttribute('Nothing') -eq 'true')) { $Errors.Add("Nothing differs from en.xml in $Field of plain text group $Id"); continue }
 								If($Base.GetAttribute('Nothing') -eq 'true') { continue }
 								If([string]::IsNullOrWhiteSpace($Node.InnerText)) { $Gap.Add("Empty $Field of plain text group $Id"); continue }
