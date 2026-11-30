@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Settings_Theme_Auto_ToolTip>Windows gibi: Ayarlar &gt; Kişiselleştirme &gt; Renkler bölümünde seçilen uygulama modunu kullanır</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>Koyu</Settings_Theme_Dark>
 		<Settings_Theme_Light>Açık</Settings_Theme_Light>
+		<Settings_Accent_Text>Renk</Settings_Accent_Text>
+		<Settings_Accent_Pink>Pembe</Settings_Accent_Pink>
+		<Settings_Accent_Blue>Mavi</Settings_Accent_Blue>
+		<Settings_Accent_Hint>Bu rengi pencerede ve saatin yanındaki simgem için kullanıyorum.</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>Pencerenin renklerini şirketiniz belirler. Seçiminiz saatin yanındaki simgem için geçerli olur.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>SelfX simgesini bildirim alanında göster</Settings_Tray_Text>
 		<Settings_Tray_Hint>Saatin yanındaki simge cihaz durumunu gösterir ve bir sorun bulunduğunda sizi bilgilendirir.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Sorunlarla ilgili bildirimleri göster</Settings_Notify_Text>
@@ -280,6 +286,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Version_Text>Sürüm {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: her şey yolunda</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} sorun, {1} uyarı</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: yakında yapılacak {0} şey</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: durum henüz kullanılamıyor</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>SelfX Service’i aç</Tray_Menu_Open>
 		<Tray_Menu_Status>Cihaz durumunu göster</Tray_Menu_Status>

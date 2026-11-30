@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@ Description du problème :</Report_Mail_Body>
 		<Settings_Theme_Auto_ToolTip>Comme Windows : utilise le mode d’application choisi dans Paramètres &gt; Personnalisation &gt; Couleurs</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>Sombre</Settings_Theme_Dark>
 		<Settings_Theme_Light>Clair</Settings_Theme_Light>
+		<Settings_Accent_Text>Couleur</Settings_Accent_Text>
+		<Settings_Accent_Pink>Rose</Settings_Accent_Pink>
+		<Settings_Accent_Blue>Bleu</Settings_Accent_Blue>
+		<Settings_Accent_Hint>J’utilise cette couleur dans la fenêtre et pour mon icône à côté de l’horloge.</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>Votre entreprise définit les couleurs de la fenêtre. Votre choix s’applique à mon icône à côté de l’horloge.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>Afficher l’icône SelfX dans la zone de notification</Settings_Tray_Text>
 		<Settings_Tray_Hint>L’icône à côté de l’horloge indique l’état de l’appareil et vous informe lorsqu’un problème est détecté.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Afficher des notifications en cas de problème</Settings_Notify_Text>
@@ -280,6 +286,7 @@ Description du problème :</Report_Mail_Body>
 		<Version_Text>Version {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service : tout est en ordre</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service : {0} problème(s), {1} avertissement(s)</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service : {0} élément(s) à traiter bientôt</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service : état pas encore disponible</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>Ouvrir SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Afficher l’état de l’appareil</Tray_Menu_Status>

@@ -25,6 +25,8 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-30  fubu2k               Initial version (design tokens and contrast of the window)
+    3.1.0    2026-11-30  fubu2k               Accents Pink and Blue from SelfX_Styles.xaml (Get-SelfXAccentPalette); the window with the accent Blue
+                                              uses the night blue dark surfaces
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -90,12 +92,13 @@ Assert-True ((@($Script:SelfXThemeBase['DarkBlue'].Keys | Sort-Object) -join ','
 foreach ($theme in $Script:SelfXThemeBase.Keys) {
     Assert-True ($Script:SelfXThemeBase[$theme]['WindowBg'] -ne '#000000') "$theme`: no pure black"
 }
-Assert-True ("$($Script:SelfXAccentPalettes.Pink.Accent)/$($Script:SelfXAccentPalettes.Pink.AccentHover)" -eq '#D6336C/#B02A5B') 'Accent Pink'
-Assert-True ("$($Script:SelfXAccentPalettes.Blue.Accent)/$($Script:SelfXAccentPalettes.Blue.AccentHover)" -eq '#2F5DA8/#244A86') 'Accent Blue'
-foreach ($name in $Script:SelfXAccentPalettes.Keys) {
-    $palette = $Script:SelfXAccentPalettes[$name]
-    Assert-True ((Get-SelfXContrastRatio $white (ConvertTo-TestColor $palette.Accent)) -ge 4.5) "$name`: white on the accent"
-    Assert-True ((Get-SelfXContrastRatio $white (ConvertTo-TestColor $palette.AccentHover)) -ge 4.5) "$name`: white on the hover color"
+$pinkPalette = Get-SelfXAccentPalette -Name Pink
+$bluePalette = Get-SelfXAccentPalette -Name Blue
+Assert-True ("$(Format-TestColor $pinkPalette.Accent)/$(Format-TestColor $pinkPalette.AccentHover)/$($pinkPalette.DarkSurfaces)" -eq '#D6336C/#B02A5B/Neutral') 'Accent Pink (SelfX_Styles.xaml)'
+Assert-True ("$(Format-TestColor $bluePalette.Accent)/$(Format-TestColor $bluePalette.AccentHover)/$($bluePalette.DarkSurfaces)" -eq '#2F5DA8/#244A86/Blue') 'Accent Blue (SelfX_Styles.xaml)'
+foreach ($palette in $pinkPalette, $bluePalette) {
+    Assert-True ((Get-SelfXContrastRatio $white $palette.Accent) -ge 4.5) "$($palette.Name)`: white on the accent"
+    Assert-True ((Get-SelfXContrastRatio $white $palette.AccentHover) -ge 4.5) "$($palette.Name)`: white on the hover color"
 }
 
 # --- Delivered themes with Pink, Blue and the default Tool_Color --------------------------------------

@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Settings_Theme_Auto_ToolTip>Giống Windows: dùng chế độ ứng dụng đã chọn trong Cài đặt &gt; Cá nhân hóa &gt; Màu sắc</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>Tối</Settings_Theme_Dark>
 		<Settings_Theme_Light>Sáng</Settings_Theme_Light>
+		<Settings_Accent_Text>Màu sắc</Settings_Accent_Text>
+		<Settings_Accent_Pink>Hồng</Settings_Accent_Pink>
+		<Settings_Accent_Blue>Xanh dương</Settings_Accent_Blue>
+		<Settings_Accent_Hint>Tôi dùng màu này trong cửa sổ và cho biểu tượng của tôi cạnh đồng hồ.</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>Công ty của bạn quyết định màu của cửa sổ. Lựa chọn của bạn áp dụng cho biểu tượng của tôi cạnh đồng hồ.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>Hiển thị biểu tượng SelfX trong vùng thông báo</Settings_Tray_Text>
 		<Settings_Tray_Hint>Biểu tượng cạnh đồng hồ cho biết trạng thái thiết bị và thông báo khi phát hiện sự cố.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Hiển thị thông báo khi có sự cố</Settings_Notify_Text>
@@ -280,6 +286,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Version_Text>Phiên bản {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: mọi thứ đều ổn</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} sự cố, {1} cảnh báo</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: {0} việc cần xử lý sớm</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: chưa có trạng thái thiết bị</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>Mở SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Hiển thị trạng thái thiết bị</Tray_Menu_Status>

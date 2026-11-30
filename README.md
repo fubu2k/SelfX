@@ -83,7 +83,8 @@ cards rearrange.
 
 ![Device status in a narrow window](docs/images/selfx-device-status-narrow.png)
 
-**Status icon next to the clock:** a colored dot shows the device status; the
+**Status icon next to the clock:** a wrench in the accent with a ring that shows the device status in color and
+shape; the
 menu opens SelfX, checks the status or sends the logs.
 
 ![Status icon states and menu](docs/images/selfx-tray-icon.png)
@@ -158,7 +159,7 @@ menu opens SelfX, checks the status or sends the logs.
   - Status icon on or off; Windows notifications about problems on or off.
   - All choices are stored per user.
 - **Status icon next to the clock**
-  - Green, yellow, red or gray dot.
+  - Wrench with a ring: green closed, yellow open at the top, red with a free dot, gray dashed.
   - Tooltip with the number of problems and warnings.
   - One Windows notification when a new problem is found, for example low disk
     space.

@@ -50,6 +50,9 @@
     3.1.0  2026-11-30  fubu2k          Review of 26a-2: badge of the device status measured at 100/200/225 % narrow and wide (not cut off, inside
                                        the item, below the symbol or right of the text); focus ring not cut off by a ScrollViewer (confirmation,
                                        choice of an app, first tool tile, language list).
+    3.1.0  2026-11-30  fubu2k          Accent Pink or Blue: switch Color in the settings (shown with the appearance, hint with a company
+                                       color); status icon with the wrench and the ring of the state (Get-TrayAccentName), tooltip "to do
+                                       soon" when there are only warnings. Details of the accent and the icon: Test-AccentTray.ps1.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -435,7 +438,7 @@ try {
 
     $settingsXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="LanguageList"') }, $true).Value
     $dialog = New-SelfXDialog -Title 'Settings' -ContentXaml $settingsXaml
-    foreach ($name in 'LanguagePanel', 'LanguageList', 'LanguageHint', 'ThemePanel', 'TrayPanel', 'SettingsClose', 'SettingsAbout') { Assert-Equal ($dialog.FindName($name) -ne $null) $true "Settings dialog control $name" }
+    foreach ($name in 'LanguagePanel', 'LanguageList', 'LanguageHint', 'ThemePanel', 'AccentPanel', 'AccentPink', 'AccentBlue', 'AccentHint', 'TrayPanel', 'SettingsClose', 'SettingsAbout') { Assert-Equal ($dialog.FindName($name) -ne $null) $true "Settings dialog control $name" }
     $listBox = $dialog.FindName('LanguageList')
     $listBox.ItemsSource = $choices
     $listBox.SelectedItem = $choices[1]
@@ -792,7 +795,8 @@ try {
         Add-Type -TypeDefinition 'namespace SelfX { public static class SelfXNative { public static int Destroyed; public static bool DestroyIcon(System.IntPtr handle) { if (handle == System.IntPtr.Zero) return false; Destroyed++; return true; } } }'
     }
     $Global:Tray_Native = $true
-    foreach ($name in 'New-TrayIcon', 'Set-TrayText', 'Update-TrayStatus', 'Test-TrayNotificationsOn') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
+    foreach ($name in 'Get-TrayAccentName', 'New-TrayIcon', 'Set-TrayText', 'Update-TrayStatus', 'Test-TrayNotificationsOn') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
+    $Global:Tray_Config_Accent = 'Pink'
     $script:settings = @{}
     function Get-TrayUserSetting { param($Name, $Default) if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default } }
     function Set-TrayUserSetting { param($Name, $Value) $script:settings[$Name] = $Value }
@@ -838,6 +842,14 @@ try {
     Update-TrayStatus (New-TestData OK)
     Update-TrayStatus (New-TestData Error)
     Assert-Equal $script:balloons.Count 3 'Notifications on again: a new problem is announced'
+    # Only warnings: the ring is open at the top and the tooltip says "to do soon".
+    $script:settings['TrayNotifications'] = 0
+    $onlySoon = [pscustomobject]@{ Ok = $true; Items = @([pscustomobject]@{ Property = 'Updates'; Status = 'Pending'; HealthId = 'Updates'; HealthName = ''; Detail = '2 updates' }) }
+    Update-TrayStatus $onlySoon
+    Assert-Equal "$($Global:Tray.Text)/$Global:Tray_State" "$(Get-SelfXString 'Tray_Tooltip_Soon' 1)/Warning" 'Only warnings: tooltip to do soon, ring open at the top'
+    Update-TrayStatus (New-TestData Error)
+    Assert-Equal $Global:Tray_State 'Error' 'Error: ring with a dot'
+    $script:settings['TrayNotifications'] = 1
     $Global:Tray_Notify = $false
     Assert-Equal (Test-TrayNotificationsOn) $false 'Tray_Notifications False switches the notifications off for all users'
     $script:settings['TrayNotified'] = ''

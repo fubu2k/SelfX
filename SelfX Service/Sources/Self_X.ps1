@@ -123,6 +123,11 @@
     3.1.0    2026-11-30  fubu2k               Review of the UI foundation: the badge of the device status lies below the symbol in the narrow
                                               navigation (never cut off) and keeps its gap to the text in the wide one; content of a ScrollViewer
                                               keeps 4 pixels so the focus ring is not cut off (confirmation, choice of an app, tool tiles, languages)
+    3.1.0    2026-11-30  fubu2k               Accent Pink or Blue: Brand_Accent_Color, else Tool_Color, else the choice of the user (HKCU Accent,
+                                              Pink or Blue, anything else counts as not set), else Ui_Accent of Tool_Config.xml, else Pink (log
+                                              line for a missing or invalid Ui_Accent); Blue brings the night blue dark surfaces; switch Color in
+                                              the settings, effective at once in the window, the status icon draws itself again
+    3.1.0    2026-11-30  fubu2k               Review: a log line when the status icon does not run while the accent changes (no silent catch)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1250,7 +1255,34 @@ $XamlMainWindow.SelectNodes("//*[@Name]") | ForEach-Object {
 #******************************************************************************
 # Theme and branding (Branding section of Tool_Config.xml, theme of the user)
 #******************************************************************************
-$Global:SelfX_Accent = Get-SelfXAccentColor -BrandColor (Get-SelfXText "Brand_Accent_Color" "") -ToolColor (Get-SelfXText "Tool_Color" "Cyan")
+# Accent of the window: Brand_Accent_Color, else Tool_Color, else the accent Pink or Blue (choice of the user in SelfX > Settings, else
+# Ui_Accent of Tool_Config.xml, else Pink). The colors of Pink and Blue come from SelfX_Styles.xaml (Branding.ps1, fixed path in the code
+# folder). Without that file the former default color Cyan is used.
+$Global:SelfX_AccentChoice = Resolve-SelfXAccentChoice -UserValue (Get-SelfXUserSetting 'Accent' '') -ConfigValue (Get-SelfXText 'Ui_Accent' '')
+If($Global:SelfX_AccentChoice.ConfigState -eq 'Invalid') { Write-SelfXLog 'Ui_Accent in Tool_Config.xml is neither Pink nor Blue: Pink is used.' Warning }
+ElseIf($Global:SelfX_AccentChoice.ConfigState -eq 'Missing') { Write-SelfXLog 'Ui_Accent is not set in Tool_Config.xml: Pink is used.' }
+Function Update-SelfXWindowAccent
+	{
+		$Global:SelfX_WindowAccent = Get-SelfXWindowAccent -BrandColor (Get-SelfXText "Brand_Accent_Color" "") -ToolColor (Get-SelfXText "Tool_Color" "") -AccentName $Global:SelfX_AccentChoice.Name
+		$Global:SelfX_Accent = $Global:SelfX_WindowAccent.Color
+	}
+Update-SelfXWindowAccent
+Write-SelfXLog "Accent of the window: $($Global:SelfX_WindowAccent.Source) (choice $($Global:SelfX_AccentChoice.Name) from $($Global:SelfX_AccentChoice.Source))."
+If($Global:SelfX_WindowAccent.Source -eq 'Fallback') { Write-SelfXLog $Script:SelfXStylesWarning Warning }
+
+# Accent chosen by the user in the settings (Pink or Blue only): saved per user, effective at once in the window; the status icon is
+# asked to draw itself again (it reads the choice at every drawing).
+Function Set-SelfXUserAccent
+	{
+		param([ValidateSet('Pink', 'Blue')][string]$Name)
+		Set-SelfXUserSetting 'Accent' $Name
+		$Global:SelfX_AccentChoice = Resolve-SelfXAccentChoice -UserValue $Name -ConfigValue (Get-SelfXText 'Ui_Accent' '')
+		Update-SelfXWindowAccent
+		Set-SelfXTheme $Global:SelfX_ThemeChoice
+		Write-SelfXLog "Accent of the user: $Name."
+		Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() }
+		Catch { Write-SelfXLog 'Status icon not running: it uses the new accent at its next start.' }
+	}
 
 # App mode of Windows (Settings > Personalization > Colors). Without the value Windows uses light.
 Function Get-SelfXSystemTheme
@@ -1285,7 +1317,8 @@ Function Set-SelfXTheme
 		Else
 			{
 				$Colors = New-SelfXThemeColors -Theme $Effective -Accent $Global:SelfX_Accent -TitleBarColor (Get-SelfXText "Brand_TitleBar_Color" "") `
-					-RunButtonColor (Get-SelfXText "Brand_Run_Button_Color" "") -InfoButtonColor (Get-SelfXText "Brand_Info_Button_Color" "")
+					-RunButtonColor (Get-SelfXText "Brand_Run_Button_Color" "") -InfoButtonColor (Get-SelfXText "Brand_Info_Button_Color" "") `
+					-DarkSurfaces $(If($Global:SelfX_WindowAccent) { $Global:SelfX_WindowAccent.DarkSurfaces } Else { 'Neutral' })
 			}
 		Set-SelfXThemeResources -Dictionary $Global:SelfX_Theme -Colors $Colors -TextScale $Global:SelfX_TextScale
 		Update-SelfXWindowMaterial -Force
@@ -3519,6 +3552,14 @@ Function Show-SelfXSettingsDialog
           <RadioButton Name="ThemeLight" Style="{StaticResource Pill}" GroupName="Theme"/>
         </StackPanel>
       </StackPanel>
+      <StackPanel Name="AccentPanel" Margin="0,0,0,16">
+        <TextBlock Name="AccentLabel" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <StackPanel Orientation="Horizontal">
+          <RadioButton Name="AccentPink" Style="{StaticResource Pill}" GroupName="Accent"/>
+          <RadioButton Name="AccentBlue" Style="{StaticResource Pill}" GroupName="Accent"/>
+        </StackPanel>
+        <TextBlock Name="AccentHint" Style="{StaticResource SubText}" Margin="0,6,0,0"/>
+      </StackPanel>
       <StackPanel Name="TrayPanel">
         <CheckBox Name="TraySwitch" Style="{StaticResource Switch}" AutomationProperties.Name="{Binding Text, ElementName=TrayLabel}"><TextBlock Name="TrayLabel" TextWrapping="Wrap" FontWeight="SemiBold"/></CheckBox>
         <TextBlock Name="TrayHint" Style="{StaticResource SubText}" Margin="50,4,0,0"/>
@@ -3573,6 +3614,20 @@ Function Show-SelfXSettingsDialog
 		$Dark.Add_Checked({ Set-SelfXTheme 'Dark'; Set-SelfXUserSetting 'Theme' 'Dark'; Write-SelfXLog 'Theme of the user: Dark.' })
 		$Light.Add_Checked({ Set-SelfXTheme 'Light'; Set-SelfXUserSetting 'Theme' 'Light'; Write-SelfXLog 'Theme of the user: Light.' })
 		If(-not $Show_Theme_Setting) { $Dialog.FindName('ThemePanel').Visibility = 'Collapsed' }
+
+		# Color Pink or Blue (part of the appearance, shown with Show_Theme_Button). With a company color the window keeps it; the hint
+		# says that the choice then colors the status icon only.
+		$Dialog.FindName('AccentLabel').Text = Get-SelfXString 'Settings_Accent_Text'
+		$AccentPink = $Dialog.FindName('AccentPink')
+		$AccentBlue = $Dialog.FindName('AccentBlue')
+		$AccentPink.Content = Get-SelfXString 'Settings_Accent_Pink'
+		$AccentBlue.Content = Get-SelfXString 'Settings_Accent_Blue'
+		$AccentPink.IsChecked = ($Global:SelfX_AccentChoice.Name -eq 'Pink')
+		$AccentBlue.IsChecked = ($Global:SelfX_AccentChoice.Name -eq 'Blue')
+		$Dialog.FindName('AccentHint').Text = $(If($Global:SelfX_WindowAccent.Source -in 'Brand', 'ToolColor') { Get-SelfXString 'Settings_Accent_Hint_Brand' } Else { Get-SelfXString 'Settings_Accent_Hint' })
+		$AccentPink.Add_Checked({ Set-SelfXUserAccent 'Pink' })
+		$AccentBlue.Add_Checked({ Set-SelfXUserAccent 'Blue' })
+		If(-not $Show_Theme_Setting) { $Dialog.FindName('AccentPanel').Visibility = 'Collapsed' }
 
 		$Switch = $Dialog.FindName('TraySwitch')
 		$Dialog.FindName('TrayLabel').Text = Get-SelfXString 'Settings_Tray_Text'

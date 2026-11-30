@@ -4,12 +4,16 @@
 
 .DESCRIPTION
     Helper functions used by Self_X.ps1 and SelfX_Tray.ps1 to apply the Branding section of Tool_Config.xml:
-      - Brand_Accent_Color      : company color (#RRGGBB) for buttons, selections, links and icons.
-                                  Empty = Tool_Color (named color, e.g. Cyan)
+      - Brand_Accent_Color      : company color (#RRGGBB) for buttons, selections, links and icons of the window.
+                                  Empty = Tool_Color (named color, e.g. Cyan); both empty = the accent Pink or Blue
+                                  (choice of the user, else Ui_Accent, else Pink; Get-SelfXWindowAccent)
       - Brand_TitleBar_Color    : background of the title bar (text color is chosen automatically)
       - Brand_Run_Button_Color  : color of the "run" and "fix" buttons
       - Brand_Info_Button_Color : color of the "more information" icons
-      - Brand_Logo, Brand_Icon  : images loaded from the local install folder
+      - Brand_Logo, Brand_Icon  : images loaded from the local install folder (window and taskbar; not the status icon)
+    The accents Pink and Blue and the shapes and colors of the status icon come from SelfX_Styles.xaml next to this file
+    (Get-SelfXStyleResources; fixed path, checked before it is parsed, read once). The status icon (Get-SelfXTrayIconSpec,
+    New-SelfXTrayIconImage) uses only the accent and the fixed status colors of that file, never a company color.
     New-SelfXThemeColors builds all colors of the dark or light theme from these settings;
     Set-SelfXThemeResources puts them as brushes into a WPF resource dictionary, so every window
     that uses the dictionary changes its colors at once (for example when the user switches the theme).
@@ -40,6 +44,15 @@
                                               RunButtonFg, TitleBarFg and the button borders; dark blue surfaces and the accents Pink and Blue
                                               as constants; colors of the high contrast mode from the system colors; type ramp and minimum
                                               sizes multiplied with the text size of Windows (TextScaleFactor)
+    3.1.0    2026-11-30  fubu2k               Accents Pink and Blue and the status icon from SelfX_Styles.xaml (Get-SelfXStyleResources, checked
+                                              before parsing); Ui_Accent and the choice of the user (Resolve-SelfXAccentChoice, only Pink or Blue);
+                                              order of the window accent Brand_Accent_Color, Tool_Color, accent (Get-SelfXWindowAccent); wrench and
+                                              ring of the status icon after the accent, the state and the theme of the taskbar (Get-SelfXTrayIconSpec,
+                                              New-SelfXTrayIconImage); $Script:SelfXAccentPalettes replaced by Get-SelfXAccentPalette
+    3.1.0    2026-11-30  fubu2k               Review: SelfX_Styles.xaml checked against a positive list on the structure (XmlReader) instead of a
+                                              block list on the text, exactly the expected keys, no merged dictionaries, messages without file
+                                              content; the error state draws Pattern.Ring.Dot (gap around the free dot); ConvertTo-SelfXTaskbarTheme;
+                                              x:Key only with a key of $Script:SelfXStyleKeys (no markup extension in a key)
 #>
 
 # Named accent colors of the former MahApps themes (Tool_Color), so existing configurations keep their color.
@@ -78,12 +91,34 @@ $Script:SelfXThemeBase = @{
 	}
 }
 
-# The two accents of SelfX (Pink is the default). Step 26c lets the administrator and the user choose them (Ui_Accent); until then
-# they are only the reference values of the contrast test. Hover = the area of a pressed or hovered accent button.
-$Script:SelfXAccentPalettes = @{
-	Pink = @{ Accent = '#D6336C'; AccentHover = '#B02A5B'; DarkSurfaces = 'Dark' }
-	Blue = @{ Accent = '#2F5DA8'; AccentHover = '#244A86'; DarkSurfaces = 'DarkBlue' }
+# The two accents of SelfX (Pink is the default) and the colors and shapes of the status icon are in SelfX_Styles.xaml next to this
+# file (shared with the status icon and, from step 26d, the package wizard). The path is fixed: never from the configuration.
+$Script:SelfXStylesFile = Join-Path $PSScriptRoot 'SelfX_Styles.xaml'
+$Script:SelfXStylesMaxBytes = 65536
+# The values the administrator (Ui_Accent) and the user (HKCU\Software\SelfX, value Accent) can choose. Anything else counts as not set.
+$Script:SelfXAccentNames = @('Pink', 'Blue')
+$Script:SelfXAccentDefault = 'Pink'
+# Ring of the status icon per state: OK closed, Warning ("to do soon") open at the top, Error with a dot, Unknown dashed, None without a ring
+# (terminal server without the device status).
+$Script:SelfXTrayRingShapes = [ordered]@{ OK = 'Closed'; Warning = 'OpenTop'; Error = 'Dot'; Unknown = 'Dashed'; None = 'None' }
+# Keys and types that SelfX_Styles.xaml must contain; a missing key or another type makes the file unusable (fail closed).
+# Built in a child scope: the file is dot-sourced, its loop variables must not reach the caller.
+$Script:SelfXStyleKeys = & {
+	$Keys = [ordered]@{}
+	foreach($Name in $Script:SelfXAccentNames) { foreach($Part in 'Area', 'Hover', 'Tray.LightTaskbar', 'Tray.DarkTaskbar') { $Keys["Accent.$Name.$Part"] = 'System.Windows.Media.Color' } }
+	foreach($State in 'OK', 'Warning', 'Error', 'Unknown') { foreach($Taskbar in 'LightTaskbar', 'DarkTaskbar') { $Keys["Status.$State.$Taskbar"] = 'System.Windows.Media.Color' } }
+	foreach($Key in 'Pattern.Wrench', 'Pattern.Ring.Closed', 'Pattern.Ring.OpenTop', 'Pattern.Ring.Dashed', 'Pattern.Ring.Dot', 'Pattern.Dot') { $Keys[$Key] = 'System.Windows.Media.Geometry' }
+	$Keys['Pattern.RingPen'] = 'System.Windows.Media.Pen'
+	$Keys
 }
+# Positive list of SelfX_Styles.xaml: the only elements (WPF namespace) and attributes (no namespace, plus x:Key) the file may contain.
+$Script:SelfXStyleElements = @('ResourceDictionary', 'Color', 'CombinedGeometry', 'CombinedGeometry.Geometry1', 'CombinedGeometry.Geometry2',
+	'CombinedGeometry.Transform', 'RectangleGeometry', 'EllipseGeometry', 'PathGeometry', 'TransformGroup', 'RotateTransform', 'TranslateTransform', 'Pen')
+$Script:SelfXStyleAttributes = @('GeometryCombineMode', 'Rect', 'RadiusX', 'RadiusY', 'Center', 'Figures', 'Angle', 'X', 'Y', 'Thickness')
+# Result of the first load (the file is read once per process); Warning says why it is not usable.
+$Script:SelfXStyles = $null
+$Script:SelfXStylesLoaded = $False
+$Script:SelfXStylesWarning = ''
 
 # Contrast targets (WCAG 2.x, level AA): text and symbols 4.5:1, borders of controls and the focus ring 3:1.
 $Script:SelfXContrastText = 4.5
@@ -199,6 +234,262 @@ Function Get-SelfXAccentColor
 	$Named = $Script:SelfXNamedAccents["$ToolColor".Trim()]
 	If(-not $Named) { $Named = $Script:SelfXNamedAccents['Cyan'] }
 	return [System.Windows.Media.ColorConverter]::ConvertFromString($Named)
+}
+
+# Reads SelfX_Styles.xaml (colors and shapes of the accents and the status icon) and returns its resource dictionary, or $null with the
+# reason in $Script:SelfXStylesWarning. The file is read once (at most 64 KB, UTF-8) and checked against a positive list before the XAML
+# parser sees it: an XmlReader (DTD prohibited, no resolver) walks the whole text and allows only the elements of
+# $Script:SelfXStyleElements in the WPF namespace, the attributes of $Script:SelfXStyleAttributes without a namespace, x:Key with exactly
+# one of the keys of $Script:SelfXStyleKeys, namespace
+# declarations of exactly the WPF and XAML addresses (checked on the value the reader resolved), no value that starts with "{", text only
+# as #RRGGBB inside Color, and no other node (processing instruction, CDATA, entity reference). Only then XamlReader.Load reads the same
+# text. After loading: root ResourceDictionary, no merged dictionaries, exactly the keys of $Script:SelfXStyleKeys, each in its type.
+# Messages name only an element, an attribute or a key, never the content of the file. Path is for the tests only; SelfX always uses the
+# fixed file next to this script.
+Function Import-SelfXStyleResources
+{
+	param([string]$Path = $Script:SelfXStylesFile)
+	$Script:SelfXStylesWarning = ''
+	$Wpf = 'http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+	$Xaml = 'http://schemas.microsoft.com/winfx/2006/xaml'
+	Try
+		{
+			If(-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'the file is missing' }
+			$Bytes = [IO.File]::ReadAllBytes($Path)
+			If($Bytes.Length -gt $Script:SelfXStylesMaxBytes) { throw "the file is larger than $($Script:SelfXStylesMaxBytes) bytes" }
+			Try { $Text = (New-Object System.Text.UTF8Encoding($False, $True)).GetString($Bytes).TrimStart([char]0xFEFF) }
+			Catch { throw 'the file is not valid UTF-8' }
+			$Settings = New-Object System.Xml.XmlReaderSettings
+			$Settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+			$Settings.XmlResolver = $null
+			# Positive list on the structure the XML reader sees (character references are already resolved there).
+			$Check = [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($Text)), $Settings)
+			$Open = New-Object System.Collections.Generic.List[string]
+			Try
+				{
+					while($Check.Read())
+						{
+							$Type = "$($Check.NodeType)"
+							If($Type -in 'Whitespace', 'SignificantWhitespace', 'Comment', 'XmlDeclaration') { continue }
+							If($Type -eq 'EndElement') { If($Open.Count) { $Open.RemoveAt($Open.Count - 1) }; continue }
+							If($Type -eq 'Text')
+								{
+									$Parent = $(If($Open.Count) { $Open[$Open.Count - 1] } Else { '' })
+									If(($Parent -cne 'Color') -or ($Check.Value.Trim() -cnotmatch '^#[0-9A-Fa-f]{6}$')) { throw 'the file contains text that is not a color' }
+									continue
+								}
+							If($Type -ne 'Element') { throw "the file contains a node of the type $Type" }
+							If(($Check.NamespaceURI -cne $Wpf) -or ($Check.LocalName -cnotin $Script:SelfXStyleElements)) { throw "the element $($Check.LocalName) is not allowed" }
+							$Name = $Check.LocalName
+							$Empty = $Check.IsEmptyElement
+							while($Check.MoveToNextAttribute())
+								{
+									If($Check.NamespaceURI -ceq 'http://www.w3.org/2000/xmlns/')
+										{
+											If($Check.Value -cnotin $Wpf, $Xaml) { throw 'the file uses a namespace other than WPF and XAML' }
+											continue
+										}
+									If($Check.NamespaceURI -ceq $Xaml)
+										{
+											If($Check.LocalName -cne 'Key') { throw "the attribute x:$($Check.LocalName) is not allowed" }
+											# Only a key SelfX expects (exact): no markup extension, no unknown key reaches the parser.
+											If($Check.Value -cnotin @($Script:SelfXStyleKeys.Keys)) { throw 'the file uses a key that SelfX does not expect' }
+											continue
+										}
+									If(($Check.NamespaceURI -cne '') -or ($Check.LocalName -cnotin $Script:SelfXStyleAttributes)) { throw "the attribute $($Check.LocalName) is not allowed" }
+									If($Check.Value.TrimStart().StartsWith('{')) { throw "the attribute $($Check.LocalName) contains a markup extension" }
+								}
+							If(-not $Empty) { $Open.Add($Name) }
+						}
+				}
+			Catch [System.Xml.XmlException] { throw 'the file is not well-formed XML or uses a DTD' }
+			Finally { $Check.Dispose() }
+			$Reader = [System.Xml.XmlReader]::Create((New-Object System.IO.StringReader($Text)), $Settings)
+			Try { $Dictionary = [System.Windows.Markup.XamlReader]::Load($Reader) }
+			Catch { throw 'the XAML parser refused the file' }
+			Finally { $Reader.Dispose() }
+			If($Dictionary -isnot [System.Windows.ResourceDictionary]) { throw 'the root is not a ResourceDictionary' }
+			If($Dictionary.MergedDictionaries.Count -ne 0) { throw 'the file merges other dictionaries' }
+			If($Dictionary.Count -ne $Script:SelfXStyleKeys.Count) { throw "the file has $($Dictionary.Count) keys instead of $($Script:SelfXStyleKeys.Count)" }
+			foreach($Key in $Script:SelfXStyleKeys.Keys)
+				{
+					If(-not $Dictionary.Contains($Key)) { throw "the key $Key is missing" }
+					If($Dictionary[$Key] -isnot ($Script:SelfXStyleKeys[$Key] -as [type])) { throw "the key $Key is not a $($Script:SelfXStyleKeys[$Key])" }
+					If($Dictionary[$Key] -is [System.Windows.Freezable] -and $Dictionary[$Key].CanFreeze) { $Dictionary[$Key].Freeze() }
+				}
+			return $Dictionary
+		}
+	Catch
+		{
+			$Script:SelfXStylesWarning = "SelfX_Styles.xaml is not usable ($($_.Exception.Message)): the window uses the former default color, the status icon its former symbol."
+			return $null
+		}
+}
+# The shared resources of SelfX_Styles.xaml, read once per process; $null when the file is missing or not usable (fail closed).
+Function Get-SelfXStyleResources
+{
+	If(-not $Script:SelfXStylesLoaded)
+		{
+			$Script:SelfXStyles = Import-SelfXStyleResources
+			$Script:SelfXStylesLoaded = $True
+		}
+	return $Script:SelfXStyles
+}
+
+# 'Pink' or 'Blue' for an accepted accent value, else ''. Only the exact names count (case ignored): a path, a command, another word or
+# any other type is "not set". Trimming is left to the caller (Tool_Config.xml values are trimmed, values of the registry are not).
+Function ConvertTo-SelfXAccentName
+{
+	param([object]$Value)
+	If($Value -isnot [string]) { return '' }
+	foreach($Name in $Script:SelfXAccentNames) { If([string]::Equals($Value, $Name, [StringComparison]::OrdinalIgnoreCase)) { return $Name } }
+	return ''
+}
+
+# Which accent applies: the choice of the user (HKCU) wins over Ui_Accent of Tool_Config.xml; without both Pink. ConfigState tells the
+# caller what to log: Valid, Missing (no Ui_Accent) or Invalid (a value that is neither Pink nor Blue). An invalid user value counts as not set.
+Function Resolve-SelfXAccentChoice
+{
+	param([object]$UserValue, [object]$ConfigValue)
+	$User = ConvertTo-SelfXAccentName $UserValue
+	$Config = ConvertTo-SelfXAccentName $ConfigValue
+	$State = $(If($Config) { 'Valid' } ElseIf([string]::IsNullOrWhiteSpace("$ConfigValue")) { 'Missing' } Else { 'Invalid' })
+	If($User) { return [pscustomobject]@{ Name = $User; Source = 'User'; ConfigState = $State } }
+	If($Config) { return [pscustomobject]@{ Name = $Config; Source = 'Config'; ConfigState = $State } }
+	return [pscustomobject]@{ Name = $Script:SelfXAccentDefault; Source = 'Default'; ConfigState = $State }
+}
+
+# Colors of one accent from SelfX_Styles.xaml (area, hover, wrench on a light and a dark taskbar) and the dark surfaces that go with it;
+# $null when the shared file is not usable.
+Function Get-SelfXAccentPalette
+{
+	param([ValidateSet('Pink', 'Blue')][string]$Name)
+	$Styles = Get-SelfXStyleResources
+	If($null -eq $Styles) { return $null }
+	return [pscustomobject]@{
+		Name = $Name
+		Accent = $Styles["Accent.$Name.Area"]
+		AccentHover = $Styles["Accent.$Name.Hover"]
+		TrayLightTaskbar = $Styles["Accent.$Name.Tray.LightTaskbar"]
+		TrayDarkTaskbar = $Styles["Accent.$Name.Tray.DarkTaskbar"]
+		DarkSurfaces = $(If($Name -eq 'Blue') { 'Blue' } Else { 'Neutral' })
+	}
+}
+
+# Accent of the window. Order: Brand_Accent_Color (valid #RRGGBB), else Tool_Color (named color; an unknown name keeps the former Cyan),
+# else the accent Pink or Blue of AccentName. Source names the winner (Brand, ToolColor, Accent); Fallback = the shared file is not usable
+# and the former default Cyan is used. Company colors keep the neutral dark surfaces; the accent Blue brings the night blue ones.
+Function Get-SelfXWindowAccent
+{
+	param([string]$BrandColor, [string]$ToolColor, [string]$AccentName = 'Pink')
+	$Brand = ConvertTo-SelfXColor $BrandColor
+	If($null -ne $Brand) { return [pscustomobject]@{ Color = $Brand; DarkSurfaces = 'Neutral'; Source = 'Brand' } }
+	If(-not [string]::IsNullOrWhiteSpace($ToolColor)) { return [pscustomobject]@{ Color = (Get-SelfXAccentColor -BrandColor '' -ToolColor $ToolColor); DarkSurfaces = 'Neutral'; Source = 'ToolColor' } }
+	$Name = ConvertTo-SelfXAccentName $AccentName
+	If(-not $Name) { $Name = $Script:SelfXAccentDefault }
+	$Palette = Get-SelfXAccentPalette -Name $Name
+	If($null -eq $Palette) { return [pscustomobject]@{ Color = (Get-SelfXAccentColor -BrandColor '' -ToolColor 'Cyan'); DarkSurfaces = 'Neutral'; Source = 'Fallback' } }
+	return [pscustomobject]@{ Color = $Palette.Accent; DarkSurfaces = $Palette.DarkSurfaces; Source = 'Accent' }
+}
+
+# Theme of the taskbar for a value of SystemUsesLightTheme: the number 0 (DWORD) is Dark; 1, a missing value, the text '0' and any other
+# type are Light.
+Function ConvertTo-SelfXTaskbarTheme
+{
+	param([object]$Value)
+	If(($Value -is [int]) -and ($Value -eq 0)) { return 'Dark' }
+	return 'Light'
+}
+
+# Theme of the taskbar (Settings > Personalization > Colors, "Windows mode"): SystemUsesLightTheme = 0 is Dark, everything else Light
+# (also a missing or unreadable value). Only read, never written. The status icon follows the taskbar, not the app mode.
+Function Get-SelfXTaskbarTheme
+{
+	$Key = $null
+	Try
+		{
+			$Key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', $False)
+			If($null -eq $Key) { return 'Light' }
+			return (ConvertTo-SelfXTaskbarTheme $Key.GetValue('SystemUsesLightTheme', $null))
+		}
+	Catch { return 'Light' }
+	Finally { If($Key) { $Key.Dispose() } }
+}
+
+# What the status icon draws: the wrench in the accent (Pink or Blue, never a company color) in the tone for the taskbar, and the ring of
+# the state in its color and shape. State None = no ring (terminal server without the device status). $null when the shared file is not usable.
+Function Get-SelfXTrayIconSpec
+{
+	param(
+		[ValidateSet('Pink', 'Blue')][string]$AccentName = 'Pink',
+		[ValidateSet('OK', 'Warning', 'Error', 'Unknown', 'None')][string]$State = 'Unknown',
+		[ValidateSet('Light', 'Dark')][string]$Taskbar = 'Light'
+	)
+	$Styles = Get-SelfXStyleResources
+	If($null -eq $Styles) { return $null }
+	$Ring = $null
+	If($State -ne 'None') { $Ring = $Styles["Status.$State.$($Taskbar)Taskbar"] }
+	return [pscustomobject]@{
+		Accent = $AccentName
+		State = $State
+		Taskbar = $Taskbar
+		Key = $Styles["Accent.$AccentName.Tray.$($Taskbar)Taskbar"]
+		Ring = $Ring
+		Shape = $Script:SelfXTrayRingShapes[$State]
+	}
+}
+
+# Draws the status icon of Spec (Get-SelfXTrayIconSpec) as a System.Drawing.Bitmap of Size x Size pixels with transparency. The shapes of
+# SelfX_Styles.xaml are vectors in a box of 32 units, so every size is sharp; without a ring the wrench is drawn a little larger.
+Function New-SelfXTrayIconImage
+{
+	param([Parameter(Mandatory = $True)]$Spec, [ValidateRange(16, 256)][int]$Size = 32)
+	$Styles = Get-SelfXStyleResources
+	If($null -eq $Styles) { throw 'SelfX_Styles.xaml is not usable.' }
+	$Visual = New-Object System.Windows.Media.DrawingVisual
+	$Context = $Visual.RenderOpen()
+	Try
+		{
+			$Context.PushTransform((New-Object System.Windows.Media.ScaleTransform(($Size / 32.0), ($Size / 32.0))))
+			$KeyBrush = New-Object System.Windows.Media.SolidColorBrush($Spec.Key)
+			$KeyBrush.Freeze()
+			If($Spec.Shape -eq 'None')
+				{
+					# The wrench alone fills the icon a little more (no ring around it).
+					$Context.PushTransform((New-Object System.Windows.Media.ScaleTransform(1.3, 1.3, 16, 16)))
+					$Context.DrawGeometry($KeyBrush, $null, $Styles['Pattern.Wrench'])
+					$Context.Pop()
+				}
+			Else
+				{
+					$Context.DrawGeometry($KeyBrush, $null, $Styles['Pattern.Wrench'])
+					$RingBrush = New-Object System.Windows.Media.SolidColorBrush($Spec.Ring)
+					$RingBrush.Freeze()
+					$Pen = $Styles['Pattern.RingPen'].CloneCurrentValue()
+					$Pen.Brush = $RingBrush
+					$Pen.Freeze()
+					# Error: the ring leaves a gap around the dot, so the dot stands free (Pattern.Ring.Dot).
+					$RingKey = "Pattern.Ring.$($Spec.Shape)"
+					$Context.DrawGeometry($null, $Pen, $Styles[$RingKey])
+					If($Spec.Shape -eq 'Dot') { $Context.DrawGeometry($RingBrush, $null, $Styles['Pattern.Dot']) }
+				}
+			$Context.Pop()
+		}
+	Finally { $Context.Close() }
+	$Target = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($Size, $Size, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
+	$Target.Render($Visual)
+	$Encoder = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+	$Encoder.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($Target))
+	$Stream = New-Object System.IO.MemoryStream
+	Try
+		{
+			$Encoder.Save($Stream)
+			[void]$Stream.Seek(0, [System.IO.SeekOrigin]::Begin)
+			$Loaded = [System.Drawing.Bitmap]::FromStream($Stream)
+			# A copy that does not depend on the stream.
+			Try { return (New-Object System.Drawing.Bitmap($Loaded)) } Finally { $Loaded.Dispose() }
+		}
+	Finally { $Stream.Dispose() }
 }
 
 # Builds all theme colors (name -> Color) from the theme and the branding colors.

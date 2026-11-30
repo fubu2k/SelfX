@@ -5,7 +5,12 @@
 .DESCRIPTION
     Started at sign-in for every user (HKLM Run entry "SelfXTray", created by Install.ps1 when Show_Tray_Icon
     is True in Tool_Config.xml). The icon shows the device status of the background checks of the local SelfX
-    service: a green, yellow or red dot (gray = not available yet) and a tooltip with the number of problems.
+    service: a wrench in the accent Pink or Blue (choice of the user in SelfX > Settings, else Ui_Accent of Tool_Config.xml) with a
+    ring of the state, different in color and in shape: closed (OK), open at the top (to do soon), with a dot that stands free in a gap
+    of the ring (error), dashed (not available yet). The tone of the wrench follows the theme of the taskbar (checked every 10 seconds).
+    Company colors and Brand_Icon never change the icon: its
+    shapes and colors come only from SelfX_Styles.xaml (code). A terminal server without the device status shows the wrench without a
+    ring. The tooltip names the state and the number of problems.
     When a check changes to Error (for example "Disk capacity" when the disk is almost full), a Windows
     notification is shown once; clicking it opens SelfX on the Device status page.
 
@@ -43,6 +48,14 @@
                                               with source text any more
     3.1.0    2026-11-29  fubu2k               Product name SelfX Service: default of Tool_Name (fallback when the setting is missing) is SelfX Service
     3.1.0    2026-11-30  fubu2k               The UI thread is Per Monitor v2 aware (Initialize-SelfXDpi before the first menu): sharp menu
+    3.1.0    2026-11-30  fubu2k               Wrench in the accent Pink or Blue with a ring of the state in color and shape (SelfX_Styles.xaml, drawn
+                                              as vectors for the size of the notification area); Brand_Icon no longer changes the icon; tone of
+                                              the wrench after the theme of the taskbar; no ring without the device status; tooltip for "to do
+                                              soon"; a change of the accent in SelfX is shown at once. Without SelfX_Styles.xaml: the former icon
+                                              with a dot and a warning in the log
+    3.1.0    2026-11-30  fubu2k               Review: the error state draws the dot free in a gap of the ring; a change of the theme of the taskbar
+                                              draws the icon again within 10 seconds (Update-TrayTaskbarTheme, also without the device status); a
+                                              failed drawing is logged once per message
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -101,6 +114,8 @@ If(-not $Owned) { exit }
 $Global:Tray_Command = New-Object System.Threading.EventWaitHandle($false, [System.Threading.EventResetMode]::AutoReset, 'Local\SelfX.Tray.Command')
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+# WPF draws the vector shapes of the icon (SelfX_Styles.xaml through Branding.ps1); no window of WPF is shown.
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 # Native calls (DestroyIcon, check of the pipe server) from SelfXNative.dll, checked against SelfX.Code.json before it is loaded; the
 # background runspaces use the same library. Nothing is compiled on the device.
 . (Join-Path $Global:Tray_Folder 'SelfXNative.ps1')
@@ -113,6 +128,8 @@ $Global:Tray_Dpi = Initialize-SelfXDpi
 . (Join-Path $Global:Tray_Folder 'SelfXEnvironment.ps1')
 . (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1')
 . (Join-Path $Global:Tray_Folder 'SystemInfo.ps1')
+# Accents and the shapes of the icon (SelfX_Styles.xaml next to Branding.ps1, never a path from the configuration)
+. (Join-Path $Global:Tray_Folder 'Branding.ps1')
 # Logging to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1)
 . (Join-Path $Global:Tray_Folder 'SelfXLog.ps1')
 Initialize-SelfXLog -Component 'SelfX_Tray'
@@ -177,47 +194,85 @@ If([int]::TryParse((Get-TrayConfig 'Tray_Poll_Seconds' '60'), [ref]$Poll) -and $
 $Global:Tray_Config_Time = (Get-Item -LiteralPath $Global:Tray_Config_File).LastWriteTimeUtc
 
 #******************************************************************************
-# Icon with a colored status dot
+# Icon: wrench in the accent with a ring of the state (SelfX_Styles.xaml)
 #******************************************************************************
-$Global:Tray_Base_Icon = $null
-foreach($Candidate in @((Get-TrayConfig 'Brand_Icon' ''), 'icon_systray.ico', 'Repair.ico'))
+# Accent of the icon: the choice of the user (HKCU Accent, SelfX > Settings), else Ui_Accent, else Pink. Company colors (Brand_*,
+# Tool_Color) color only the window. Read at every drawing, so a change in SelfX shows at the next drawing.
+$Global:Tray_Config_Accent = Get-TrayConfig 'Ui_Accent' ''
+$Tray_Accent_Start = Resolve-SelfXAccentChoice -UserValue (Get-TrayUserSetting 'Accent' '') -ConfigValue $Global:Tray_Config_Accent
+If($Tray_Accent_Start.ConfigState -eq 'Invalid') { Write-SelfXLog 'Ui_Accent in Tool_Config.xml is neither Pink nor Blue: Pink is used.' Warning }
+ElseIf($Tray_Accent_Start.ConfigState -eq 'Missing') { Write-SelfXLog 'Ui_Accent is not set in Tool_Config.xml: Pink is used.' }
+Write-SelfXLog "Accent of the status icon: $($Tray_Accent_Start.Name) ($($Tray_Accent_Start.Source))."
+If($null -eq (Get-SelfXStyleResources)) { Write-SelfXLog $Script:SelfXStylesWarning Warning }
+
+Function Get-TrayAccentName
 	{
-		If("$Candidate" -notlike '*.ico') { continue }
-		# Branding\... in the configuration folder, a default icon in the code folder, a rooted value as it is.
-		$Path = Get-SelfXImagePath -Value $Candidate -CodeRoot $Global:Tray_Folder
-		If($Path -and (Test-Path -LiteralPath $Path -PathType Leaf))
+		return (Resolve-SelfXAccentChoice -UserValue (Get-TrayUserSetting 'Accent' '') -ConfigValue $Global:Tray_Config_Accent).Name
+	}
+
+# Former icon, only when SelfX_Styles.xaml is not usable: the default icon of the code folder (never Brand_Icon of the configuration).
+$Global:Tray_Base_Icon = $null
+foreach($Candidate in @('icon_systray.ico', 'Repair.ico'))
+	{
+		$Path = Join-Path $Global:Tray_Folder $Candidate
+		If(Test-Path -LiteralPath $Path -PathType Leaf)
 			{
 				Try { $Global:Tray_Base_Icon = New-Object System.Drawing.Icon($Path, 32, 32); $Global:Tray_Base_Path = $Path; break } Catch {}
 			}
 	}
 $Global:Tray_Base_Cache = @{}
 $Global:Tray_Icon_Handle = [IntPtr]::Zero
+$Global:Tray_State = ''
+# Theme of the taskbar of the last drawing, and the drawing errors already logged (each message once).
+$Global:Tray_Taskbar = ''
+$Global:Tray_Draw_Warnings = New-Object System.Collections.Generic.HashSet[string]
 
 Function New-TrayIcon
 	{
-		param([ValidateSet('OK', 'Warning', 'Error', 'Unknown')][string]$State)
-		$Colors = @{ OK = @(19, 161, 14); Warning = @(247, 181, 0); Error = @(209, 52, 56); Unknown = @(138, 138, 138) }[$State]
-		# Size of the notification area icon of this display (16 px at 100 %, 20/24/32 px at higher scaling); the base icon
-		# file holds a frame for each of these sizes, so the icon stays sharp. Without a frame or a size the 32 px icon is used.
+		param([ValidateSet('OK', 'Warning', 'Error', 'Unknown', 'None')][string]$State)
+		$Global:Tray_State = $State
+		# Size of the notification area icon of this display (16 px at 100 %, 20/24/32 px at higher scaling).
 		$Size = 32
 		Try { $Size = [Math]::Min(64, [Math]::Max(16, [int][System.Windows.Forms.SystemInformation]::SmallIconSize.Width)) } Catch {}
-		$Base = $Global:Tray_Base_Icon
-		If($Global:Tray_Base_Icon -and $Global:Tray_Base_Path)
+		$Bitmap = $null
+		$Global:Tray_Taskbar = Get-SelfXTaskbarTheme
+		$Spec = Get-SelfXTrayIconSpec -AccentName (Get-TrayAccentName) -State $State -Taskbar $Global:Tray_Taskbar
+		If($Spec)
 			{
-				If(-not $Global:Tray_Base_Cache.ContainsKey($Size))
+				Try { $Bitmap = New-SelfXTrayIconImage -Spec $Spec -Size $Size }
+				Catch
 					{
-						Try { $Global:Tray_Base_Cache[$Size] = New-Object System.Drawing.Icon($Global:Tray_Base_Path, $Size, $Size) } Catch { $Global:Tray_Base_Cache[$Size] = $null }
+						$Message = "Status icon not drawn from SelfX_Styles.xaml: $($_.Exception.Message)"
+						# Logged once per message: the icon is drawn again at every status request.
+						If($Global:Tray_Draw_Warnings.Add($Message)) { Write-SelfXLog $Message Warning }
+						$Bitmap = $null
 					}
-				If($Global:Tray_Base_Cache[$Size]) { $Base = $Global:Tray_Base_Cache[$Size] }
 			}
-		$K = $Size / 32.0
-		$Bitmap = New-Object System.Drawing.Bitmap($Size, $Size)
-		$Graphics = [System.Drawing.Graphics]::FromImage($Bitmap)
-		$Graphics.SmoothingMode = 'AntiAlias'
-		If($Base) { $Graphics.DrawIcon($Base, (New-Object System.Drawing.Rectangle(0, 0, $Size, $Size))) }
-		$Graphics.FillEllipse([System.Drawing.Brushes]::White, [single](16 * $K), [single](16 * $K), [single](16 * $K), [single](16 * $K))
-		$Graphics.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($Colors[0], $Colors[1], $Colors[2]))), [single](18 * $K), [single](18 * $K), [single](12 * $K), [single](12 * $K))
-		$Graphics.Dispose()
+		If(-not $Bitmap)
+			{
+				# Former icon with a colored dot (gray = not available yet; no dot without the device status).
+				$Base = $Global:Tray_Base_Icon
+				If($Global:Tray_Base_Icon -and $Global:Tray_Base_Path)
+					{
+						If(-not $Global:Tray_Base_Cache.ContainsKey($Size))
+							{
+								Try { $Global:Tray_Base_Cache[$Size] = New-Object System.Drawing.Icon($Global:Tray_Base_Path, $Size, $Size) } Catch { $Global:Tray_Base_Cache[$Size] = $null }
+							}
+						If($Global:Tray_Base_Cache[$Size]) { $Base = $Global:Tray_Base_Cache[$Size] }
+					}
+				$K = $Size / 32.0
+				$Bitmap = New-Object System.Drawing.Bitmap($Size, $Size)
+				$Graphics = [System.Drawing.Graphics]::FromImage($Bitmap)
+				$Graphics.SmoothingMode = 'AntiAlias'
+				If($Base) { $Graphics.DrawIcon($Base, (New-Object System.Drawing.Rectangle(0, 0, $Size, $Size))) }
+				If($State -ne 'None')
+					{
+						$Colors = @{ OK = @(19, 161, 14); Warning = @(247, 181, 0); Error = @(209, 52, 56); Unknown = @(138, 138, 138) }[$State]
+						$Graphics.FillEllipse([System.Drawing.Brushes]::White, [single](16 * $K), [single](16 * $K), [single](16 * $K), [single](16 * $K))
+						$Graphics.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb($Colors[0], $Colors[1], $Colors[2]))), [single](18 * $K), [single](18 * $K), [single](12 * $K), [single](12 * $K))
+					}
+				$Graphics.Dispose()
+			}
 		$Handle = $Bitmap.GetHicon()
 		$Bitmap.Dispose()
 		$Icon = [System.Drawing.Icon]::FromHandle($Handle)
@@ -226,6 +281,17 @@ Function New-TrayIcon
 		If(($Global:Tray_Icon_Handle -ne [IntPtr]::Zero) -and $Global:Tray_Native) { [void][SelfX.SelfXNative]::DestroyIcon($Global:Tray_Icon_Handle) }
 		$Global:Tray_Icon_Handle = $Handle
 		return $Icon
+	}
+
+# The theme of the taskbar changed since the last drawing (Settings > Personalization > Colors): draw the icon again in the same state,
+# also without the device status (state None), where no status request would draw it.
+Function Update-TrayTaskbarTheme
+	{
+		If(-not $Global:Tray_State) { return }
+		$Theme = Get-SelfXTaskbarTheme
+		If($Theme -eq $Global:Tray_Taskbar) { return }
+		Write-SelfXLog "Theme of the taskbar changed to $($Theme): status icon drawn again."
+		$Global:Tray.Icon = New-TrayIcon $Global:Tray_State
 	}
 
 # Tooltip text of a NotifyIcon is limited to 63 characters.
@@ -294,6 +360,7 @@ Function Update-TrayStatus
 		$Errors = @($Items | Where-Object { $_.Status -eq 'Error' })
 		$Warnings = @($Items | Where-Object { $_.Status -eq 'Pending' })
 		If($Errors.Count) { $State = 'Error' } ElseIf($Warnings.Count) { $State = 'Warning' } Else { $State = 'OK' }
+		# The ring shows the state in color and shape; the tooltip says it in words (screen readers read the tooltip).
 		# Only changes are logged (the status is read every minute).
 		$Signature = "$State|" + (($Errors + $Warnings | ForEach-Object { "$($_.HealthId) $($_.HealthName)".Trim() }) -join ', ')
 		If($Signature -ne $Global:Tray_LastState)
@@ -302,7 +369,9 @@ Function Update-TrayStatus
 				$Global:Tray_LastState = $Signature
 			}
 		$Global:Tray.Icon = New-TrayIcon $State
-		If($State -eq 'OK') { $Summary = Get-SelfXString 'Tray_Tooltip_OK' } Else { $Summary = Get-SelfXString 'Tray_Tooltip_Issues' $Errors.Count $Warnings.Count }
+		If($State -eq 'OK') { $Summary = Get-SelfXString 'Tray_Tooltip_OK' }
+		ElseIf($State -eq 'Warning') { $Summary = Get-SelfXString 'Tray_Tooltip_Soon' $Warnings.Count }
+		Else { $Summary = Get-SelfXString 'Tray_Tooltip_Issues' $Errors.Count $Warnings.Count }
 		Set-TrayText $Summary
 		$Global:Tray_Status_Item.Text = $Summary
 
@@ -349,7 +418,8 @@ Function Start-TraySystemInfoCache
 # Icon and menu
 #******************************************************************************
 $Global:Tray = New-Object System.Windows.Forms.NotifyIcon
-$Global:Tray.Icon = New-TrayIcon Unknown
+# Terminal server without the device status for this user: the wrench without a ring (there is no state to show).
+If($Global:Tray_View.Health) { $Global:Tray.Icon = New-TrayIcon Unknown } Else { $Global:Tray.Icon = New-TrayIcon None }
 Set-TrayText (Get-SelfXString 'Tray_Tooltip_Unknown')
 If(-not $Global:Tray_View.Health) { Set-TrayText $Global:Tray_Tool_Name }
 $Menu = New-Object System.Windows.Forms.ContextMenuStrip
@@ -421,7 +491,8 @@ $Global:Tray_Timer.Add_Tick({
 	If($Global:Tray_Exit_At -and ((Get-Date) -ge $Global:Tray_Exit_At)) { Stop-Tray 'hidden by the user'; return }
 	If($Global:Tray_Command.WaitOne(0))
 		{
-			# SelfX > Settings: the icon was switched off, or the language was changed (restart in the new language).
+			# SelfX > Settings: the icon was switched off, the language was changed (restart in the new language) or the accent was
+			# changed (the icon is drawn again in the chosen accent).
 			If([int](Get-TrayUserSetting 'TrayIcon' 1) -eq 0) { Stop-Tray 'switched off in SelfX > Settings'; return }
 			If((Get-TrayLanguageSetting) -ne $Global:Tray_Language_Setting)
 				{
@@ -429,8 +500,10 @@ $Global:Tray_Timer.Add_Tick({
 					Try { Start-SelfXHiddenPowerShell -Path $Global:Tray_Script } Catch {}
 					return
 				}
+			If($Global:Tray_State) { $Global:Tray.Icon = New-TrayIcon $Global:Tray_State }
 		}
 
+	If(($Global:Tray_Ticks % 10) -eq 0) { Update-TrayTaskbarTheme }
 	If(($Global:Tray_Ticks % 10) -eq 0)
 		{
 			$Config_File = $Global:Tray_Config_File

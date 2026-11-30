@@ -25,6 +25,8 @@
 	3.1.0    2026-11-29  fubu2k               Setting Greeting_Name removed: the greeting is always neutral; an old Greeting_Name element has no effect (a warning in the log)
 	3.1.0    2026-11-29  fubu2k               Default of Tool_Name and Shortcut_Name is SelfX Service (was the old default name with an addition in brackets); a company value stays as it is
 	3.1.0    2026-11-30  fubu2k               Comments only: the settings, help and support and the information about SelfX are no longer in the title bar
+	3.1.0    2026-11-30  fubu2k               New setting Ui_Accent (Pink or Blue); the sample company colors and Tool_Color are empty, so the delivered look is Pink; Brand_Icon no longer changes the status icon
+	3.1.0    2026-11-30  fubu2k               Comments only: Show_Theme_Button also shows or hides the color; Ui_Accent is not the named Pink or Blue of Tool_Color
 -->
 <GUI_Config>	
 	<!-- Language of the user interface. All texts are in Languages\<culture>.xml (see docs\Configuration.md) -->
@@ -43,13 +45,14 @@
 	<!-- Branding: company logo, icon and colors. Files are relative to the install folder (copy them into Sources before packaging), e.g. Branding\logo.png -->
 	<Brand_Logo>Branding\company_logo.png</Brand_Logo> <!-- Company logo (placeholder: replace Branding\company_logo.png with your logo or change the path) shown at the top of the navigation bar and in the About dialog (png, jpg, bmp, gif or ico). Empty = no logo -->
 	<Brand_Logo_Height>40</Brand_Logo_Height> <!-- Height of the logo in the navigation bar in pixels (16-120, at most 196 pixels wide) -->
-	<Brand_Icon>Repair.ico</Brand_Icon> <!-- Icon of the window, the taskbar, the shortcuts and the tray icon (.ico recommended) -->
-	<Brand_Accent_Color>#0072BC</Brand_Accent_Color> <!-- Company color as #RRGGBB, e.g. #E20074. Used for buttons, selections, links and icons (adjusted automatically when too dark or too light to read). Empty = use Tool_Color -->
-	<Brand_TitleBar_Color>#0072BC</Brand_TitleBar_Color> <!-- Title bar color as #RRGGBB (text color and the symbols of the window buttons are chosen automatically). Empty = Mica, or the window background where Mica is off -->
-	<Brand_Run_Button_Color>#0072BC</Brand_Run_Button_Color> <!-- Color of the "run" and "fix" buttons as #RRGGBB. Empty = accent color -->
-	<Brand_Info_Button_Color>#0072BC</Brand_Info_Button_Color> <!-- Color of the "more information" icons as #RRGGBB. Empty = accent color -->
+	<Brand_Icon>Repair.ico</Brand_Icon> <!-- Icon of the window, the taskbar and the shortcuts (.ico recommended). The status icon in the notification area always shows the SelfX wrench in the accent (Ui_Accent) -->
+	<Brand_Accent_Color></Brand_Accent_Color> <!-- Company color as #RRGGBB, e.g. #E20074. Used for buttons, selections, links and icons of the window (adjusted automatically when too dark or too light to read), never for the status icon. Empty = use Tool_Color -->
+	<Brand_TitleBar_Color></Brand_TitleBar_Color> <!-- Title bar color as #RRGGBB (text color and the symbols of the window buttons are chosen automatically). Empty = Mica, or the window background where Mica is off -->
+	<Brand_Run_Button_Color></Brand_Run_Button_Color> <!-- Color of the "run" and "fix" buttons as #RRGGBB. Empty = accent color -->
+	<Brand_Info_Button_Color></Brand_Info_Button_Color> <!-- Color of the "more information" icons as #RRGGBB. Empty = accent color -->
 	<!-- Main color of the tool -->
-	<Tool_Color>Cyan</Tool_Color> <!-- Used when Brand_Accent_Color is empty. Available colors: “Red”, “Green”, “Blue”, “Purple”, “Orange”, “Lime”, “Emerald”, “Teal”, “Cyan”, “Cobalt”, “Indigo”, “Violet”, “Pink”, “Magenta”, “Crimson”, “Amber”, “Yellow”, “Brown”, “Olive”, “Steel”, “Mauve”, “Taupe”, “Sienna” -->				
+	<Tool_Color></Tool_Color> <!-- Used when Brand_Accent_Color is empty. Available colors: “Red”, “Green”, “Blue”, “Purple”, “Orange”, “Lime”, “Emerald”, “Teal”, “Cyan”, “Cobalt”, “Indigo”, “Violet”, “Pink”, “Magenta”, “Crimson”, “Amber”, “Yellow”, “Brown”, “Olive”, “Steel”, “Mauve”, “Taupe”, “Sienna”. Empty = Ui_Accent -->				
+	<Ui_Accent>Pink</Ui_Accent> <!-- Accent of SelfX: Pink (default) or Blue. Colors the window when Brand_Accent_Color and Tool_Color are empty, and always the status icon (company colors never do). Each user can choose Pink or Blue in SelfX > Settings (shown with Show_Theme_Button); that choice wins. Any other value = Pink (with a line in the log). Not the same as the named colors Pink and Blue of Tool_Color (other shades) -->
 	<Tool_Theme>Auto</Tool_Theme> <!-- Default theme: Auto (as the app mode of Windows), Dark or Light. Each user can change it in SelfX > Settings -->
 	
 	<!-- Main window -->
@@ -68,7 +71,7 @@
 
 	
 	<!-- Settings dialog ("Settings" at the bottom of the navigation) -->
-	<Show_Theme_Button>True</Show_Theme_Button> <!-- Users can choose the appearance (Automatic, Dark or Light) in the settings: True or False -->
+	<Show_Theme_Button>True</Show_Theme_Button> <!-- Users can choose the appearance (Automatic, Dark or Light) and the color (Pink or Blue) in the settings: True or False. False hides both; a choice saved before stays in effect -->
 	<Show_Language_Setting>True</Show_Language_Setting> <!-- Users can choose the language of SelfX in the settings (saved per user, HKCU\Software\SelfX\Language): True or False. False = always Tool_Language -->
 	
 	<!-- Help and support dialog ("Help and support" at the bottom of the navigation). Empty values are not shown -->
