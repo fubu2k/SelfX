@@ -210,15 +210,15 @@ Move the mouse over it to see a summary. On Windows 11 the icon stays permanentl
 not disappear into the overflow menu (arrow).
 
 When a problem is found, Windows shows a notification once. Clicking it opens the device status. If you do not
-want notifications, switch them off with the **gear icon** or in the menu of the icon. The colored icon still
+want notifications, switch them off under **Settings** or in the menu of the icon. The colored icon still
 shows the status.
 
 **Right-click the icon:** open SelfX, check the status now, send logs or hide the icon. To show it again, use
-the gear icon in SelfX.
+**Settings** in SelfX.
 
 ## Settings: language and design
 
-Click the **gear icon** in SelfX:
+Click **Settings** at the bottom of the navigation in SelfX (*About SelfX Service* is there too):
 
 - **Language:** choose your language. Each language is shown under its own name, for example *Deutsch* or
   *English*. SelfX restarts afterwards and remembers your choice. The icon next to the clock also uses the new

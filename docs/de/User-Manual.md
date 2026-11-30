@@ -230,15 +230,15 @@ Bewege die Maus darüber, um eine Zusammenfassung zu sehen. Das Symbol bleibt un
 dauerhaft neben der Uhr. Es verschwindet also nicht im Überlaufmenü (Pfeil).
 
 Wird ein Problem gefunden, zeigt Windows einmal eine Benachrichtigung. Ein Klick darauf öffnet den
-Gerätestatus. Möchtest du keine Benachrichtigungen, schalte sie mit dem **Zahnrad** oder im Menü
+Gerätestatus. Möchtest du keine Benachrichtigungen, schalte sie unter **Einstellungen** oder im Menü
 des Symbols aus. Das farbige Symbol zeigt den Status trotzdem.
 
 **Rechtsklick auf das Symbol:** SelfX öffnen, Status jetzt prüfen, Protokolle senden oder das Symbol
-verbergen. Wieder anzeigen kannst du es über das Zahnrad in SelfX.
+verbergen. Wieder anzeigen kannst du es über **Einstellungen** in SelfX.
 
 ## Einstellungen: Sprache und Design
 
-Klicke auf das **Zahnrad** in SelfX:
+Klicke in SelfX unten in der Navigation auf **Einstellungen** (dort findest du auch *Informationen zu SelfX Service*):
 
 - **Sprache:** Wähle deine Sprache. Jede Sprache steht unter ihrem eigenen Namen, zum Beispiel
   *Deutsch* oder *français*. SelfX startet danach neu und merkt sich die Wahl. Auch das Symbol neben

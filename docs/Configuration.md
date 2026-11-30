@@ -80,7 +80,7 @@ and changing the settings does not change the version.
 | `Show_Reboot_Warning` | `True` | Show a reminder about a pending restart. |
 | `Show_Computer_Name_MainGUI` | — | Show the computer name in the window. |
 | `Show_Computer_Name_title_bar` | `False` | Show the computer name in the title bar. |
-| `Show_About_Button` | `True` | Show the info button (i) in the title bar. |
+| `Show_About_Button` | `True` | Show the button *About SelfX Service* in the settings. |
 | `About_Logo` | `logo.png` | Logo in the info dialog. |
 | `Show_SystemInfo_Intune_Actions` | `True` | Show the tools (Intune, Company Portal, remote support, logs) on the *System information* page. |
 | `SystemInfo_Internet_Test_Host`, `SystemInfo_Internet_Test_Port` | `www.msftconnecttest.com`, `80` | Target of the "Internet reachable" check on the *System information* page. |
@@ -116,7 +116,7 @@ logs to the address of that unit instead (see [Help window](#help-window)).
 
 ### Help window
 
-The question mark in the title bar opens the help window. The rows have a fixed order; an empty value is not
+*Help and support* at the bottom of the navigation opens the help window. The rows have a fixed order; an empty value is not
 shown:
 
 1. *Report a problem* with *Create ticket* (only with `Ticket_Enabled`), highlighted. Below it, in small type,
@@ -351,7 +351,8 @@ Only one window runs per user.
 - **System information:** one card per area (device, Windows, user and management, network, report).
   A double-click copies a value. The last values appear immediately and are refreshed in the background.
   Export as TXT, HTML, CSV or JSON.
-- **Title bar:** help (?), settings (language, design, status icon) and info (i).
+- **Navigation, at the bottom:** *Help and support* and *Settings* (language, design, status icon; *About SelfX Service*), each with
+  a symbol and a word. The title bar has only the window buttons of Windows.
 - **Help dialog:** shows only the contacts you entered. If a contact is missing, the dialog asks the
   user to contact the IT department.
 
@@ -956,7 +957,7 @@ to hide them.
 | `Brand_Logo_Height` | `40` | Height in the navigation (16 to 120 pixels). |
 | `Brand_Icon` | `Repair.ico` | Icon of the window, the taskbar and the status icon. A 256 × 256 pixel `.ico` gives a sharp image. |
 | `Brand_Accent_Color` | empty (uses `Tool_Color`) | Company color as `#RRGGBB` for buttons and selection. SelfX chooses the text color automatically. |
-| `Brand_TitleBar_Color` | window background | Background of the title bar as `#RRGGBB`. |
+| `Brand_TitleBar_Color` | Mica | Color of the title bar as `#RRGGBB`. Windows draws it behind the window buttons and chooses light or dark button symbols itself. Empty = Mica, or the window background where Mica is off (high contrast, transparency effects off, remote session). On Windows without `DWMWA_CAPTION_COLOR` (Windows Server 2022) and without `SelfXNative.dll` the window paints the color itself and it does not reach under the window buttons. |
 | `Brand_Run_Button_Color` | accent color | Color of the start buttons and of *Fix*. |
 | `Brand_Info_Button_Color` | accent color | Color of the "More information" symbols. |
 
@@ -973,7 +974,7 @@ SelfX adjusts very dark or very light colors so that they stay readable in both 
 ## Languages
 
 The base language is German. With `Tool_Language` = `Auto`, SelfX follows the display language of Windows.
-Users can choose a language themselves under the settings (gear icon). The texts are in
+Users can choose a language themselves under "Settings" at the bottom of the navigation. The texts are in
 `Sources\Languages\<language>.xml`. There are files for 24 languages, among them German, English, French, Spanish,
 Italian, Dutch, Polish, Turkish, Arabic (right to left) and Chinese.
 

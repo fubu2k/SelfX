@@ -81,7 +81,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Show_Reboot_Warning` | `True` | Erinnerung an einen ausstehenden Neustart anzeigen. |
 | `Show_Computer_Name_MainGUI` | — | Computername im Fenster anzeigen. |
 | `Show_Computer_Name_title_bar` | `False` | Computername in der Titelleiste anzeigen. |
-| `Show_About_Button` | `True` | Info-Schaltfläche (i) in der Titelleiste anzeigen. |
+| `Show_About_Button` | `True` | Schaltfläche *Informationen zu SelfX Service* in den Einstellungen anzeigen. |
 | `About_Logo` | `logo.png` | Logo im Info-Dialog. |
 | `Show_SystemInfo_Intune_Actions` | `True` | Werkzeuge (Intune, Company Portal, Fernwartung, Protokolle) auf der Seite *Systeminformationen* anzeigen. |
 | `SystemInfo_Internet_Test_Host`, `SystemInfo_Internet_Test_Port` | `www.msftconnecttest.com`, `80` | Ziel der Prüfung „Internet erreichbar“ auf der Seite *Systeminformationen*. |
@@ -118,7 +118,7 @@ Support-Einheit gehört, die Geräteprotokolle stattdessen an die Adresse dieser
 
 ### Hilfe-Fenster
 
-Das Fragezeichen in der Titelleiste öffnet das Hilfe-Fenster. Die Zeilen haben eine feste Reihenfolge; ein
+*Hilfe und Support* unten in der Navigation öffnet das Hilfe-Fenster. Die Zeilen haben eine feste Reihenfolge; ein
 leerer Wert wird nicht angezeigt:
 
 1. *Problem melden* mit *Ticket erstellen* (nur mit `Ticket_Enabled`), hervorgehoben. Darunter klein die
@@ -360,7 +360,8 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
 - **Systeminformationen:** Eine Karte je Bereich (Gerät, Windows, Nutzer und Verwaltung,
   Netzwerk, Bericht). Ein Doppelklick kopiert einen Wert. Die letzten Werte erscheinen sofort
   und werden im Hintergrund aktualisiert. Export als TXT, HTML, CSV oder JSON.
-- **Titelleiste:** Hilfe (?), Einstellungen (Sprache, Design, Statussymbol) und Info (i).
+- **Navigation, unten:** *Hilfe und Support* und *Einstellungen* (Sprache, Design, Statussymbol; *Informationen zu SelfX
+  Service*), jeweils mit Symbol und Wort. Die Titelleiste hat nur die Fensterknöpfe von Windows.
 - **Hilfe-Dialog:** Zeigt nur die Kontakte, die du eingetragen hast. Fehlt ein Kontakt, bittet
   der Dialog, die IT-Abteilung zu kontaktieren.
 
@@ -999,7 +1000,7 @@ Paketieren durch deine Werte, oder leere sie, um sie auszublenden.
 | `Brand_Logo_Height` | `40` | Höhe in der Navigation (16 bis 120 Pixel). |
 | `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Statussymbol. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. |
 | `Brand_Accent_Color` | leer (nutzt `Tool_Color`) | Firmenfarbe als `#RRGGBB` für Schaltflächen und Auswahl. Die Textfarbe wählt SelfX automatisch. |
-| `Brand_TitleBar_Color` | Fensterhintergrund | Hintergrund der Titelleiste als `#RRGGBB`. |
+| `Brand_TitleBar_Color` | Mica | Farbe der Titelleiste als `#RRGGBB`. Windows zeichnet sie hinter den Fensterknöpfen und wählt helle oder dunkle Symbole der Knöpfe selbst. Leer = Mica, oder der Fensterhintergrund, wo Mica aus ist (Kontrastmodus, Transparenzeffekte aus, Remotesitzung). Auf Windows ohne `DWMWA_CAPTION_COLOR` (Windows Server 2022) und ohne `SelfXNative.dll` malt das Fenster die Farbe selbst; sie reicht dann nicht unter die Fensterknöpfe. |
 | `Brand_Run_Button_Color` | Akzentfarbe | Farbe der Start-Schaltflächen und von *Beheben*. |
 | `Brand_Info_Button_Color` | Akzentfarbe | Farbe der Symbole „Mehr Informationen“. |
 
@@ -1016,7 +1017,7 @@ SelfX passt sehr dunkle oder sehr helle Farben an, damit sie in beiden Designs l
 ## Sprachen
 
 Die Basissprache ist Deutsch. Mit `Tool_Language` = `Auto` folgt SelfX der Anzeigesprache von
-Windows. Nutzer können unter den Einstellungen (Zahnrad) selbst eine Sprache wählen. Die Texte
+Windows. Nutzer können unter „Einstellungen“ unten in der Navigation selbst eine Sprache wählen. Die Texte
 stehen in `Sources\Languages\<Sprache>.xml`. Es gibt Dateien für 24 Sprachen, darunter Deutsch,
 Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Türkisch, Arabisch
 (rechts nach links) und Chinesisch.
