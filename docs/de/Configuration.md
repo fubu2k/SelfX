@@ -239,12 +239,12 @@ Server, nicht den Arbeitsplatz des Nutzers. `TerminalServer_Health` legt fest, w
 - `Off` (Standard): keine Hintergrundprüfungen, keine Seite *Gerätestatus* und kein Status im
   Statussymbol. Der Dienst beantwortet `HEALTH` und `STATUS` für jeden Aufrufer mit
   `UNAVAILABLE TerminalServer`.
+- `AdminOnly`: Die Prüfungen laufen wie auf einem PC, den Status bekommen aber nur Administratoren, die
+  SelfX mit erhöhten Rechten gestartet haben. Der Dienst prüft das selbst.
 
 Speicher: Das Statussymbol läuft in jeder Nutzersitzung. Es lädt WPF zum Zeichnen; gemessen auf dem
 Entwicklungs-PC braucht es rund 45 MB mehr privaten Speicher je angemeldetem Nutzer (37 MB nur mit WinForms,
 82 MB mit WPF und gezeichnetem Symbol). Mit `Show_Tray_Icon` = `False` startet kein Statussymbol.
-- `AdminOnly`: Die Prüfungen laufen wie auf einem PC, den Status bekommen aber nur Administratoren, die
-  SelfX mit erhöhten Rechten gestartet haben. Der Dienst prüft das selbst.
 
 Normale Nutzer sehen in den *Systeminformationen*, im Ticket und im Text für Copilot nur Zeilen zu ihrem
 Konto und ihrer Sitzung: Nutzer, UPN, Zeitzone, Proxy, Netzlaufwerke, Citrix Workspace und den Zeitpunkt

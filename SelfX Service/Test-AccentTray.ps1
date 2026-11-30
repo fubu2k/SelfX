@@ -32,7 +32,8 @@
                                               x:Arguments, x:FactoryMethod, Source as property element, extra key, processing instruction, CDATA,
                                               {x:Null}, text outside Color, named color); tinted light taskbar #D1E2ED; one red for the error
                                               state with the dot free in a gap of the ring (pixels of the gap); redraw after a change of the
-                                              taskbar theme (Update-TrayTaskbarTheme); ConvertTo-SelfXTaskbarTheme
+                                              taskbar theme (Update-TrayTaskbarTheme); ConvertTo-SelfXTaskbarTheme; markup extension and unknown
+                                              key in x:Key refused before the XAML parser
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Windows.Forms
@@ -104,6 +105,9 @@ try {
         'text outside Color' = $good.Replace('<Pen x:Key="Pattern.RingPen" Thickness="3.5"/>', '<Pen x:Key="Pattern.RingPen" Thickness="3.5">text</Pen>')
         'named color'       = $good.Replace('<Color x:Key="Accent.Pink.Area">#D6336C</Color>', '<Color x:Key="Accent.Pink.Area">Red</Color>')
         'attribute of another namespace' = $good.Replace('<Pen x:Key="Pattern.RingPen" Thickness="3.5"/>', '<Pen x:Key="Pattern.RingPen" Thickness="3.5" x:Name="P"/>')
+        'markup extension in x:Key' = $good.Replace('<Color x:Key="Accent.Pink.Area">', '<Color x:Key="{x:Static SystemParameters.HighContrast}">')
+        'markup extension in an extra x:Key' = $good.Replace('</ResourceDictionary>', '<Color x:Key="{x:Static SystemParameters.HighContrast}">#112233</Color></ResourceDictionary>')
+        'unknown x:Key' = $good.Replace('<Color x:Key="Accent.Pink.Area">', '<Color x:Key="Accent.Pink.Other">')
     }
     foreach ($name in $cases.Keys) {
         $file = Join-Path $temp "case-$($name -replace '\W', '_').xaml"
@@ -111,7 +115,7 @@ try {
         $result = $null; $threw = $false
         try { $result = Import-SelfXStyleResources -Path $file } catch { $threw = $true }
         Assert-True (-not $threw -and $null -eq $result -and $Script:SelfXStylesWarning -match 'not usable') "Shared file with $name`: not usable, a warning, no exception"
-        if ($name -match '^(CLR namespace|prefix with a digit|Source as property|extra key)') { Assert-True ($Script:SelfXStylesWarning -match 'is not allowed|namespace other than WPF|keys instead') "Shared file with $name`: refused by the positive list before the XAML parser" }
+        if ($name -match '^(CLR namespace|prefix with a digit|Source as property|extra key|extra color key|markup extension in (an extra )?x:Key|unknown x:Key)') { Assert-True ($Script:SelfXStylesWarning -match 'is not allowed|namespace other than WPF|key that SelfX does not expect') "Shared file with $name`: refused by the positive list before the XAML parser" }
     }
     $mutexExists = $false
     try { $probe = [System.Threading.Mutex]::OpenExisting($mutexName); $probe.Dispose(); $mutexExists = $true } catch { $mutexExists = $false }

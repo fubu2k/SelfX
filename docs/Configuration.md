@@ -232,12 +232,12 @@ not the place of work of the user. `TerminalServer_Health` decides who gets it:
 
 - `Off` (default): no background checks, no page *Device status* and no status in the tray icon. The
   service answers `HEALTH` and `STATUS` with `UNAVAILABLE TerminalServer` for every caller.
+- `AdminOnly`: the checks run as on a PC, but only administrators who started SelfX with elevated rights
+  get the status. The service checks this itself.
 
 Memory: the status icon runs in every user session. It loads WPF to draw the icon; measured on the development PC
 it needs about 45 MB more private memory per signed-in user (37 MB with WinForms only, 82 MB with WPF and a drawn
 icon). With `Show_Tray_Icon` = `False` no status icon starts.
-- `AdminOnly`: the checks run as on a PC, but only administrators who started SelfX with elevated rights
-  get the status. The service checks this itself.
 
 Normal users see in *System information*, in the ticket and in the text for Copilot only rows about their
 account and session: user, UPN, time zone, proxy, network drives, Citrix Workspace and the time of the

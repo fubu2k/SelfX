@@ -16,8 +16,8 @@
 	Only colors and geometry. Branding.ps1 checks the file against a positive list before the XAML parser reads it: only the elements
 	ResourceDictionary, Color, CombinedGeometry (with .Geometry1, .Geometry2, .Transform), RectangleGeometry, EllipseGeometry,
 	PathGeometry, TransformGroup, RotateTransform, TranslateTransform and Pen; only the attributes GeometryCombineMode, Rect, RadiusX,
-	RadiusY, Center, Figures, Angle, X, Y, Thickness and x:Key; only the namespaces of WPF and XAML; text only as #RRGGBB in Color; no
-	markup extension; exactly the keys SelfX expects. Anything else makes the file unusable.
+	RadiusY, Center, Figures, Angle, X, Y, Thickness and x:Key (only with a key SelfX expects); only the namespaces of WPF and XAML; text
+	only as #RRGGBB in Color; no markup extension; exactly the keys SelfX expects. Anything else makes the file unusable.
 
 	History:
 	Version  Date        Author               Change

@@ -51,7 +51,8 @@
                                               New-SelfXTrayIconImage); $Script:SelfXAccentPalettes replaced by Get-SelfXAccentPalette
     3.1.0    2026-11-30  fubu2k               Review: SelfX_Styles.xaml checked against a positive list on the structure (XmlReader) instead of a
                                               block list on the text, exactly the expected keys, no merged dictionaries, messages without file
-                                              content; the error state draws Pattern.Ring.Dot (gap around the free dot); ConvertTo-SelfXTaskbarTheme
+                                              content; the error state draws Pattern.Ring.Dot (gap around the free dot); ConvertTo-SelfXTaskbarTheme;
+                                              x:Key only with a key of $Script:SelfXStyleKeys (no markup extension in a key)
 #>
 
 # Named accent colors of the former MahApps themes (Tool_Color), so existing configurations keep their color.
@@ -238,7 +239,8 @@ Function Get-SelfXAccentColor
 # Reads SelfX_Styles.xaml (colors and shapes of the accents and the status icon) and returns its resource dictionary, or $null with the
 # reason in $Script:SelfXStylesWarning. The file is read once (at most 64 KB, UTF-8) and checked against a positive list before the XAML
 # parser sees it: an XmlReader (DTD prohibited, no resolver) walks the whole text and allows only the elements of
-# $Script:SelfXStyleElements in the WPF namespace, the attributes of $Script:SelfXStyleAttributes without a namespace, x:Key, namespace
+# $Script:SelfXStyleElements in the WPF namespace, the attributes of $Script:SelfXStyleAttributes without a namespace, x:Key with exactly
+# one of the keys of $Script:SelfXStyleKeys, namespace
 # declarations of exactly the WPF and XAML addresses (checked on the value the reader resolved), no value that starts with "{", text only
 # as #RRGGBB inside Color, and no other node (processing instruction, CDATA, entity reference). Only then XamlReader.Load reads the same
 # text. After loading: root ResourceDictionary, no merged dictionaries, exactly the keys of $Script:SelfXStyleKeys, each in its type.
@@ -290,6 +292,8 @@ Function Import-SelfXStyleResources
 									If($Check.NamespaceURI -ceq $Xaml)
 										{
 											If($Check.LocalName -cne 'Key') { throw "the attribute x:$($Check.LocalName) is not allowed" }
+											# Only a key SelfX expects (exact): no markup extension, no unknown key reaches the parser.
+											If($Check.Value -cnotin @($Script:SelfXStyleKeys.Keys)) { throw 'the file uses a key that SelfX does not expect' }
 											continue
 										}
 									If(($Check.NamespaceURI -cne '') -or ($Check.LocalName -cnotin $Script:SelfXStyleAttributes)) { throw "the attribute $($Check.LocalName) is not allowed" }
