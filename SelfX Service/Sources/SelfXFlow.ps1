@@ -8,16 +8,17 @@
     the tests (Test-GuidedRun.ps1) check them with tables.
 
     Step-SelfXFlow             state and event in, new state out (Idle, Confirm, Running, Checking, Result), with the element
-                               that gets the keyboard focus and the text that screen readers announce. An event that does not
-                               fit the state changes nothing.
+                               that gets the keyboard focus. An event that does not fit the state changes nothing.
     Get-SelfXFlowResult        answer of the service (or exit code of a user action) in, kind of the result out: Success,
                                Partial, Failed, Timeout, Busy, NotPossible, NotNeeded or Attention, with the text key, the next
-                               steps and whether nothing was changed. Busy, OtherSessions and "not needed" changed nothing.
+                               steps and whether nothing was changed. Busy, OtherSessions, "not needed" and a start that the
+                               window could not make (NotStarted) changed nothing - unless the part of the user of "Free up
+                               space" ran already: then the result is Partial.
     Get-SelfXFlowPhases        the four phases (confirmed, running, checking the result, result) of a state: done, active, open
                                or hidden. There is no percentage and no step that the window does not really know.
     Format-SelfXFlowElapsed    time since the start as seconds or minutes (text key and number).
-    Get-SelfXRunBar            the line above every page: "Running: {0}" or "Done: {0}" while the row of that solution is not
-                               visible and its result was not seen.
+    Get-SelfXRunBar            the line above every page: "Running: {0}" or "Done: {0}" (with the kind of the result) while the
+                               row of that solution is not visible and its result was not seen.
     Get-SelfXConfirmModel      texts of the confirmation of one solution, only from the language file (plain texts) or the
                                catalogue; never from a request.
     Get-SelfXFreeSpaceView     free space before and now of "Free up space" as two bars with numbers.
@@ -38,17 +39,21 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-30  fubu2k               Initial version (guided run of a solution).
+    3.1.0    2026-11-30  fubu2k               Review 26c-3: status NotStarted; Partial after the part of the user of "Free up space";
+                                              result of the report e-mail from its status; kind of the result in the line above the
+                                              pages, first flow whose row is not in view; run ID with \A and \z; no Announce field.
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
 $Script:SelfXFlowPhases = @('Idle', 'Confirm', 'Running', 'Checking', 'Result')
 $Script:SelfXFlowKinds = @('Success', 'Partial', 'Failed', 'Timeout', 'Busy', 'NotPossible', 'NotNeeded', 'Attention')
 # Run ID of the service (protocol 1.3.0): the same alphabet as $Script:SelfXRunIdPattern of SelfXServiceClient.ps1.
-$Script:SelfXFlowRunIdPattern = '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$'
+# \A and \z: '$' would also take a run ID with a line feed at its end.
+$Script:SelfXFlowRunIdPattern = '\A[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z'
 
 # New state of a flow. The state is a plain object: Phase, Checks (a status check follows the run), Kind, NoChange (the result
 # changed nothing) and Viewed (the result was seen). Focus names the element of the row that gets the keyboard focus (ConfirmText,
-# Start, Phases, Result or ''), Announce the text key that screen readers hear ('' = nothing).
+# Start, Phases, Result or ''). What screen readers hear is decided by the window (Set-SelfXFlowFocus): the element of the row.
 function New-SelfXFlowState {
 	param(
 		[ValidateSet('Idle', 'Confirm', 'Running', 'Checking', 'Result')][string]$Phase = 'Idle',
@@ -56,10 +61,9 @@ function New-SelfXFlowState {
 		[string]$Kind = '',
 		[bool]$NoChange = $false,
 		[bool]$Viewed = $false,
-		[string]$Focus = '',
-		[string]$Announce = ''
+		[string]$Focus = ''
 	)
-	[pscustomobject]@{ Phase = $Phase; Checks = $Checks; Kind = $Kind; NoChange = $NoChange; Viewed = $Viewed; Focus = $Focus; Announce = $Announce }
+	[pscustomobject]@{ Phase = $Phase; Checks = $Checks; Kind = $Kind; NoChange = $NoChange; Viewed = $Viewed; Focus = $Focus }
 }
 
 # One step of a flow.
@@ -72,7 +76,7 @@ function New-SelfXFlowState {
 #   Checked   Checking -> Result (the status check after the repair has ended).
 #   Viewed    Result: the result was seen (the row was visible); the line above the pages goes away.
 #   Dismiss   Result -> Idle ("Close"), focus back on the start button.
-# Any other pair of state and trigger returns the state unchanged (Focus and Announce empty).
+# Any other pair of state and trigger returns the state unchanged (Focus empty).
 function Step-SelfXFlow {
 	param(
 		$State,
@@ -85,7 +89,7 @@ function Step-SelfXFlow {
 	$same = New-SelfXFlowState -Phase $phase -Checks ([bool]$State.Checks) -Kind "$($State.Kind)" -NoChange ([bool]$State.NoChange) -Viewed ([bool]$State.Viewed)
 	switch ($Trigger) {
 		'Open' {
-			if ($phase -cin @('Idle', 'Result')) { return (New-SelfXFlowState -Phase 'Confirm' -Checks $Checks -Focus 'ConfirmText' -Announce 'Flow_Confirm_Question') }
+			if ($phase -cin @('Idle', 'Result')) { return (New-SelfXFlowState -Phase 'Confirm' -Checks $Checks -Focus 'ConfirmText') }
 		}
 		'Cancel' {
 			if ($phase -ceq 'Confirm') { return (New-SelfXFlowState -Phase 'Idle' -Focus 'Start') }
@@ -94,19 +98,19 @@ function Step-SelfXFlow {
 			if ($phase -ceq 'Confirm') { return (New-SelfXFlowState -Phase 'Idle') }
 		}
 		'Confirm' {
-			if ($phase -ceq 'Confirm') { return (New-SelfXFlowState -Phase 'Running' -Checks ([bool]$State.Checks) -Focus 'Phases' -Announce 'Flow_Phase_Running') }
+			if ($phase -ceq 'Confirm') { return (New-SelfXFlowState -Phase 'Running' -Checks ([bool]$State.Checks) -Focus 'Phases') }
 		}
 		'Answer' {
 			if ($phase -ceq 'Running' -and $null -ne $Result -and "$($Result.Kind)" -cin $Script:SelfXFlowKinds) {
 				$noChange = [bool]$Result.NoChange
 				if ([bool]$State.Checks -and -not $noChange -and -not [bool]$Result.SkipCheck) {
-					return (New-SelfXFlowState -Phase 'Checking' -Checks $true -Kind "$($Result.Kind)" -Announce 'Flow_Phase_Checking')
+					return (New-SelfXFlowState -Phase 'Checking' -Checks $true -Kind "$($Result.Kind)")
 				}
-				return (New-SelfXFlowState -Phase 'Result' -Checks ([bool]$State.Checks) -Kind "$($Result.Kind)" -NoChange $noChange -Focus 'Result' -Announce "Flow_Result_$($Result.Kind)")
+				return (New-SelfXFlowState -Phase 'Result' -Checks ([bool]$State.Checks) -Kind "$($Result.Kind)" -NoChange $noChange -Focus 'Result')
 			}
 		}
 		'Checked' {
-			if ($phase -ceq 'Checking') { return (New-SelfXFlowState -Phase 'Result' -Checks $true -Kind "$($State.Kind)" -Focus 'Result' -Announce "Flow_Result_$($State.Kind)") }
+			if ($phase -ceq 'Checking') { return (New-SelfXFlowState -Phase 'Result' -Checks $true -Kind "$($State.Kind)" -Focus 'Result') }
 		}
 		'Viewed' {
 			if ($phase -ceq 'Result') { return (New-SelfXFlowState -Phase 'Result' -Checks ([bool]$State.Checks) -Kind "$($State.Kind)" -NoChange ([bool]$State.NoChange) -Viewed $true) }
@@ -120,9 +124,15 @@ function Step-SelfXFlow {
 
 # Result of a run.
 #   Status    Success, Failed, Timeout, Busy, OtherSessions, TerminalServer, NotNeeded, AppGone, Unavailable or Error (the status of
-#             ConvertFrom-SelfXActionResponse; a user action gives Success or Failed from its exit code). Anything else is Error.
+#             ConvertFrom-SelfXActionResponse; a user action gives Success or Failed from its exit code), or NotStarted: the window
+#             could not start the action (script not found, process or runspace not created, link not opened) - nothing ran.
+#             Anything else is Error.
 #   Special   the repair that has its own words: FreeSpace, SearchIndex, Scan, AppRetry, Apps, Restart, MailReport or ''.
 #   PlainNotNeeded  the text group has a NotNeeded text (the result uses it instead of Service_NotNeeded_Text).
+#   UserPartRan     "Free up space": its part of the user has run (it deleted files). Every status but Success is Partial then: never
+#             "I changed nothing". The window shows the free space before and now.
+#   Report    MailReport: the status of Send-SelfXSupportReport (Outlook, OutlookCommandLine, Manual; anything else = the e-mail was
+#             not prepared). Only read for MailReport with Status Success.
 # Returns Kind, NoChange (nothing was changed: "I changed nothing."), SkipCheck (no status check after it), TextKey (a UI key;
 # 'Plain:Success', 'Plain:Failure' and 'Plain:NotNeeded' mean the text of the group when it has one, else Action_Success_Text,
 # Action_Failed_Text or Service_NotNeeded_Text), Ticket, Copilot, Retry (next steps), ShowRunId and ShowExitCode (only for a failure
@@ -132,9 +142,11 @@ function Get-SelfXFlowResult {
 		[string]$Status,
 		$ExitCode = $null,
 		[ValidateSet('', 'FreeSpace', 'SearchIndex', 'Scan', 'AppRetry', 'Apps', 'Restart', 'MailReport')][string]$Special = '',
-		[bool]$PlainNotNeeded = $false
+		[bool]$PlainNotNeeded = $false,
+		[bool]$UserPartRan = $false,
+		[string]$Report = ''
 	)
-	$known = @('Success', 'Failed', 'Timeout', 'Busy', 'OtherSessions', 'TerminalServer', 'NotNeeded', 'AppGone', 'Unavailable', 'Error')
+	$known = @('Success', 'Failed', 'Timeout', 'Busy', 'OtherSessions', 'TerminalServer', 'NotNeeded', 'AppGone', 'Unavailable', 'Error', 'NotStarted')
 	if ($Status -cnotin $known) { $Status = 'Error' }
 	$result = [pscustomobject]@{
 		Kind = 'Failed'; NoChange = $false; SkipCheck = $false; TextKey = 'Plain:Failure'
@@ -154,7 +166,20 @@ function Get-SelfXFlowResult {
 				'Apps'        { $result.TextKey = 'Health_Apps_Started' }
 				# Windows restarts in about 30 seconds: no status check any more.
 				'Restart'     { $result.TextKey = 'Health_Restart_Started'; $result.SkipCheck = $true }
-				'MailReport'  { $result.TextKey = 'Report_Mail_Opened_Text' }
+				'MailReport' {
+					# The report was collected; what counts for the user is whether the e-mail could be prepared.
+					switch -CaseSensitive ($Report) {
+						'Outlook'            { $result.TextKey = 'Report_Mail_Opened_Text' }
+						'OutlookCommandLine' { $result.TextKey = 'Report_Mail_Recipient_Text' }
+						'Manual' {
+							# The user attaches the saved file: only "Close".
+							$result.Kind = 'Attention'; $result.TextKey = 'Report_Mail_Manual_Text'
+						}
+						default {
+							$result.Kind = 'Failed'; $result.TextKey = 'Report_Mail_Failed_Text'; $result.Ticket = $true; $result.Retry = $true
+						}
+					}
+				}
 			}
 		}
 		'Failed' {
@@ -216,6 +241,18 @@ function Get-SelfXFlowResult {
 			# The service refused the request or the answer was not valid: a fixed text, never the text of the answer.
 			$result.TextKey = 'Plain:Failure'
 		}
+		'NotStarted' {
+			# The window could not start the action: nothing ran, there is no run ID and no exit code.
+			$result.NoChange = $true; $result.SkipCheck = $true; $result.Copilot = $false; $result.ShowRunId = $false
+		}
+	}
+	if ($Special -ceq 'FreeSpace' -and $UserPartRan -and $Status -cne 'Success') {
+		# The part of the user of "Free up space" deleted files already; only the SYSTEM part did not run or did not end well. The disk is
+		# checked again after an answer of the service; NotStarted and Busy may come from the window itself, where no check follows.
+		$result.Kind = 'Partial'; $result.NoChange = $false; $result.TextKey = 'Health_FreeSpace_Partial'; $result.Copilot = $false
+		$result.SkipCheck = ($Status -cin @('NotStarted', 'Busy'))
+		$result.Retry = $true; $result.Ticket = ($Status -cin @('Failed', 'Timeout', 'Error'))
+		$result.ShowRunId = ($Status -cin @('Timeout', 'Error')); $result.ShowExitCode = $false
 	}
 	return $result
 }
@@ -249,11 +286,13 @@ function Format-SelfXFlowElapsed {
 	return [pscustomobject]@{ Key = $(if ($minutes -eq 1) { 'Flow_Elapsed_Minute' } else { 'Flow_Elapsed_Minutes' }); Value = $minutes }
 }
 
-# The line above every page. Flows: Key, Name, Phase, Viewed, RowVisible (the row is on the page that is shown and in view). A running
-# flow (Running or Checking) comes first; else the first result that was not seen. Nothing while the row of that flow is visible.
+# The line above every page. Flows: Key, Name, Phase, Viewed, RowVisible (the row is on the page that is shown and in view), Kind (of
+# the result). The first running flow (Running or Checking) whose row is not in view comes first; else the first result that was not
+# seen and whose row is not in view. Kind: the kind of that result ('' while it runs; an unknown kind counts as ''), for the symbol and
+# the color of "Done: {0}".
 function Get-SelfXRunBar {
 	param([object[]]$Flows)
-	$flows = @($Flows | Where-Object { $null -ne $_ })
+	$flows = @($Flows | Where-Object { $null -ne $_ -and -not [bool]$_.RowVisible })
 	$running = @($flows | Where-Object { "$($_.Phase)" -cin @('Running', 'Checking') } | Select-Object -First 1)
 	$candidate = $null
 	$textKey = ''
@@ -262,8 +301,9 @@ function Get-SelfXRunBar {
 		$done = @($flows | Where-Object { "$($_.Phase)" -ceq 'Result' -and -not [bool]$_.Viewed } | Select-Object -First 1)
 		if ($done.Count) { $candidate = $done[0]; $textKey = 'Flow_RunBar_Done' }
 	}
-	if ($null -eq $candidate -or [bool]$candidate.RowVisible) { return [pscustomobject]@{ Visible = $false; TextKey = ''; Name = ''; Key = '' } }
-	return [pscustomobject]@{ Visible = $true; TextKey = $textKey; Name = "$($candidate.Name)"; Key = "$($candidate.Key)" }
+	if ($null -eq $candidate) { return [pscustomobject]@{ Visible = $false; TextKey = ''; Name = ''; Key = ''; Kind = '' } }
+	$kind = $(if ($textKey -ceq 'Flow_RunBar_Done' -and "$($candidate.Kind)" -cin $Script:SelfXFlowKinds) { "$($candidate.Kind)" } else { '' })
+	return [pscustomobject]@{ Visible = $true; TextKey = $textKey; Name = "$($candidate.Name)"; Key = "$($candidate.Key)"; Kind = $kind }
 }
 
 # Texts of the confirmation. Plain: hashtable with What, Keeps, Loses (empty = nothing can be lost; $null = no text), Duration and Yes

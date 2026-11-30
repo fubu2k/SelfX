@@ -62,6 +62,9 @@
     3.1.0  2026-11-30  fubu2k          Guided run (26c-3): area of the guided run in both row templates, no stop button, Escape cancels an
                                        open confirmation, result of a user action in its row, confirmation of the search rebuild in the card,
                                        no empty catch in the window, IsDefault only on an allowed list; step tiles removed.
+    3.1.0  2026-11-30  fubu2k          Review 26c-3: one announcement of a result (title with title and sentence as name, live region only
+                                       without focus), line above the pages as a live region, run ID without a repeating name; no language
+                                       change while a user action or a guided run runs.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -192,6 +195,17 @@ try {
         $window.FindName('Page_Actions').Children.Remove($probeRow)
     }
     Assert-Equal ($Global:SelfX_TemplatesXaml -match '(?i)Name="[^"]*(Stop|Abort|CancelRun)[^"]*"') $false 'Guided run: no stop button'
+    # S7: one announcement of a result. The title carries title and sentence as its name (focus or live region of the title), the sentence
+    # is no live region of its own, the run ID has no name that repeats its value.
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match '<TextBlock Name="ResultTitle" [^>]*AutomationProperties\.Name="\{Binding ResultSpeech\}"[^>]*AutomationProperties\.LiveSetting="Polite"') $true 'Result title: name from title and sentence, live region'
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match '<TextBlock Name="ResultText" [^>]*LiveSetting') $false 'Result sentence: no live region of its own'
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match '<TextBox Name="ResultRunId" [^>]*AutomationProperties\.Name') $false 'Run ID: no name that repeats the value'
+    $focusFn = Get-FunctionText $gui 'Set-SelfXFlowFocus'
+    Assert-Equal ($focusFn.Contains('$Focused_Now = [bool]$Element.Focus()') -and $focusFn.Contains('If($Request.Announce -and -not $Focused_Now)')) $true 'Live region of the row only when the focus did not read the element'
+    Assert-Equal ($focusFn -match "'ResultText'") $false 'The sentence is not announced on its own'
+    # S6: the line above the pages is a live region (a result on another page is announced).
+    Assert-Equal ([string]$window.FindName('RunBar_Text').GetValue([System.Windows.Automation.AutomationProperties]::LiveSettingProperty)) 'Polite' 'Line above the pages: live region'
+    Assert-Equal ([IO.File]::ReadAllText("$sources\Self_X.ps1") -match 'foreach\(\$Live in [^\r\n]*\$RunBar_Text\)') $true 'Line above the pages: announced when its text changes'
     Assert-Equal ($Global:SelfX_StylesXaml -match 'x:Key="ChromeButton"') $false 'No style for own caption buttons'
     # Windows draws its caption buttons only where the window is transparent: the window, the root and the title bar paint nothing there.
     Assert-Equal "$($window.Background)/$($window.FindName('Root').Background)/$($window.FindName('TitleBar').Background)" '#00FFFFFF/#00FFFFFF/#00FFFFFF' 'Window, root and title bar are transparent (caption buttons visible)'
@@ -489,6 +503,10 @@ try {
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXLanguageChoices')))
     # The test never signals a running status icon of the user.
     . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXUserLanguage').Replace('Local\SelfX.Tray.Command', 'Local\SelfX.Test.' + [guid]::NewGuid().ToString('N'))))
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Test-SelfXRunActive')))
+    $Global:SelfX_UserRuns = New-Object System.Collections.Generic.List[object]
+    $Global:SelfX_Flows = @{}
+    $Global:FreeSpace_Active = $false
     $choices = @(Get-SelfXLanguageChoices)
     Assert-Equal $choices[0].Culture 'Auto' 'Automatic is the first choice'
     # The test configuration has no Tool_Language: the default of SelfX is German.
@@ -506,6 +524,13 @@ try {
     Assert-Equal (Set-SelfXUserLanguage 'de') $false 'No restart while a repair runs'
     Assert-Equal "$($script:userSettings['Language'])/$Global:SelfX_RestartPage" 'de/' 'Language is saved for the next start'
     $Global:SvcAction_Running = $false
+    # H5: a user action or a guided run that runs or waits for its check would lose its result.
+    $Global:SelfX_UserRuns.Add([pscustomobject]@{ Name = 'Teams' })
+    Assert-Equal (Set-SelfXUserLanguage 'fr') $false 'No restart while a user action runs'
+    $Global:SelfX_UserRuns.Clear()
+    $Global:SelfX_Flows = @{ 'H:Disk|C:' = [pscustomobject]@{ State = [pscustomobject]@{ Phase = 'Checking' } } }
+    Assert-Equal (Set-SelfXUserLanguage 'fr') $false 'No restart while a guided run waits for its check'
+    $Global:SelfX_Flows = @{}
     Assert-Equal (Set-SelfXUserLanguage 'fr') $true 'Other language restarts SelfX'
     Assert-Equal $Global:SelfX_RestartPage 'Status' 'Restart on the same page'
     $Global:SelfX_RestartPage = ''
@@ -1145,8 +1170,8 @@ try {
     Assert-Equal ($guiText.Contains("`$InfoBar_Copilot.Add_Click({ Show-SelfXCopilotDialog })") -and $guiText.Contains("`$Btn_StatusCopilot.Add_Click({ Show-SelfXCopilotDialog })")) $true 'Copilot: the two new entry points open the dialog'
     $failedCalls = [regex]::Matches($guiText, "SetDangerAlert\(\(Get-SelfXString '(Action_Failed_ExitCode_Text|Action_Failed_Text|Action_Timeout_Text)'[^\r\n]*, \`$True\)")
     # Guided run (26c-3): a failure of a solution or repair shows its result in the row with "Ask Copilot Chat" (where offered); the message bar
-    # keeps it for "Fix all problems" and a link that could not be opened.
-    Assert-Equal ($failedCalls.Count -ge 4) $true 'Copilot: every failed action outside the guided run offers Copilot in the message bar'
+    # keeps it for "Fix all problems" (a link that could not be opened shows its result in the row since the review of 26c-3).
+    Assert-Equal ($failedCalls.Count -ge 3) $true 'Copilot: every failed action outside the guided run offers Copilot in the message bar'
     Assert-Equal ((Get-FunctionText $gui 'Set-SelfXRowFlowView').Contains("`$Values.NextCopilot = [bool]`$Result.Copilot -and (Test-SelfXCopilotOffer -Available `$Copilot_Available -Entry 'ActionFailed')")) $true 'Copilot: the result of a failed guided run offers Copilot Chat beside the ticket'
     Assert-Equal (@([regex]::Matches($guiText, "SetDangerAlert\(\(Get-SelfXString '(Script_Not_Found_Text|Report_Not_Found_Text)'[^\r\n]*, \`$True\)")).Count) 0 'Copilot: a missing script or report is no failed action'
     # Texts of the steps exist in every language file with the same placeholders as English.
