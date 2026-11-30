@@ -35,9 +35,9 @@ Nutzlast-Archiv (oder im Repository). sie startet Windows PowerShell 5.1 mit `-N
 | Intune-Paket bauen | Ein Klick; eine Liste zeigt jeden Schritt; **Abbrechen** beendet den Bau, der Ausgabeordner bleibt unverändert |
 | Ergebnis | Dateien, **Ordner öffnen**, **Anleitung kopieren** und die Schritte für Intune als Karten mit Kopieren-Schaltflächen (App-Name, Installations- und Deinstallationsbefehl mit `-TrustedSigner`, Anforderungsskript, Erkennungsskript, Fingerabdrücke, ASR-Dateiliste) |
 
-![Fenster des Paketassistenten: Seite Branding mit Logo-Vorschau und Firmenfarbe](../images/selfx-wizard-branding-de.png)
+*Die Bilder des Assistenten zeigen den Stand vor der Farbvariante, den Seiteneinleitungen und den aufklappbaren Erklärungen; sie werden in einem eigenen Schritt ersetzt.*
 
-*Das Bild oben zeigt die Seite vor der Farbvariante; es wird in einem eigenen Schritt ersetzt.*
+![Fenster des Paketassistenten: Seite Branding mit Logo-Vorschau und Firmenfarbe](../images/selfx-wizard-branding-de.png)
 
 - Jeder Wert wird schon beim Tippen geprüft, mit denselben Regeln wie in der Konsole; der Fehler steht am Feld, und **Weiter** bleibt
   auf der Seite, bis die markierten Felder stimmen.
@@ -47,7 +47,7 @@ Nutzlast-Archiv (oder im Repository). sie startet Windows PowerShell 5.1 mit `-N
   Antworten.
 - Tastatur: Tab wechselt zwischen den Feldern, Enter ist **Weiter**, die unterstrichenen Buchstaben gehen mit Alt. Screenreader lesen
   Name, Empfehlung und Fehler jedes Feldes vor.
-- Das Fenster folgt dem hellen oder dunklen Modus von Windows und verwendet Farben und Stile von SelfX. Den Akzent nimmt es wie SelfX: eine gültige Firmenfarbe, sonst die Farbvariante (standardmäßig *Pink*, *Blau* mit nachtblauen dunklen Flächen). Die Farben beider Varianten kommen aus der gemeinsamen Datei `SelfX_Styles.xaml` im Code-Ordner.
+- Das Fenster folgt dem hellen oder dunklen Modus von Windows und verwendet Farben und Stile von SelfX. Den Akzent nimmt es wie SelfX: eine gültige Firmenfarbe, sonst die Farbvariante (standardmäßig *Pink*, *Blau* mit nachtblauen dunklen Flächen). Die Farben beider Varianten kommen aus der gemeinsamen Datei `SelfX_Styles.xaml` im Code-Ordner. Im Kontrastmodus von Windows nimmt das Fenster die Systemfarben, wie SelfX; Firmenfarbe und Variante zählen dann nicht, und der Hinweis unter der Vorschau sagt das. Ist die gemeinsame Datei nicht nutzbar, zeigt das Fenster die frühere Standardfarbe, und der Hinweis sagt, dass die Farben von SelfX nicht verfügbar sind.
 - Jede Seite beginnt mit einem Satz, der sagt, wofür die Eingabe da ist und was empfohlen wird. Fachbegriffe (Terminalserver, Codesignatur-Zertifikat, Hash, Zeitstempel, Erkennungsskript) haben oben auf ihrer Seite eine aufklappbare Erklärung; sie ist reiner Text und startet zugeklappt.
 - Das Kennwort einer PFX-Datei wird einmal zum Öffnen verwendet, danach wird das Feld geleert; es wird nie angezeigt, gespeichert oder
   in `selfx-answers.json` geschrieben. Das Zertifikat wird nicht in einen Speicher importiert.
@@ -98,7 +98,7 @@ Wichtige Parameter:
 
 1. **Grundlagen:** Standardsprache, Sprachwahl durch Nutzer, Name der Organisation, Name des Werkzeugs, für welches Windows das Paket ist (`Windows11` für PCs und Notebooks, `WindowsServer` für einen Terminalserver mit Windows Server 2022 oder 2025; SelfX erkennt den Modus selbst an Windows, siehe [Konfiguration](Configuration.md#terminalserver-windows-server)) und bei Windows Server, wer den Gerätestatus sieht (`TerminalServer_Health`) und ob die Fernhilfe erscheint (`TerminalServer_RemoteHelp`, `Off` oder `On`), und der Herausgeber, der im Hilfe- und Info-Fenster als *Bereitgestellt von …* steht (`ProviderName`, höchstens 60 Zeichen, und optional `ProviderUrl`, nur `https://`; leer = nicht angezeigt).
 2. **Support-Kontakte:** Funktionspostfach, Telefon, Servicezeiten, Webseite, Teams; bei Windows Server zusätzlich die feste Support-Adresse des Terminalservers (`TerminalServer_Support_Mail`, Pflicht).
-3. **Branding:** Logo (wird kopiert), die Farbvariante (`UiAccent`: `Pink`, der Standard, oder `Blue`; wird als `Ui_Accent` geschrieben) und eine optionale Firmenfarbe (`AccentColor`, `#RRGGBB`; wird als `Brand_Accent_Color` und `Brand_TitleBar_Color` geschrieben). Beides ist getrennt: Ohne Firmenfarbe färbt die Variante das Fenster und das Statussymbol; mit Firmenfarbe hat das Fenster sie, und die Variante färbt nur das Statussymbol. Eine Antwortdatei ohne `UiAccent` behält `Pink`.
+3. **Branding:** Logo (wird kopiert), die Farbvariante (`UiAccent`: `Pink`, der Standard, oder `Blue`; wird als `Ui_Accent` geschrieben) und eine optionale Firmenfarbe (`AccentColor`, `#RRGGBB`; wird als `Brand_Accent_Color` und `Brand_TitleBar_Color` geschrieben). Beides ist getrennt: Ohne Firmenfarbe färbt die Variante das Fenster und das Statussymbol; mit Firmenfarbe hat das Fenster sie, und die Variante färbt nur das Statussymbol. Eine Antwortdatei ohne `UiAccent` schreibt `Pink`; der Assistent schreibt `Ui_Accent` immer. `Tool_Color` bleibt in der mitgelieferten `Tool_Config.xml` leer und wird vom Assistenten nicht geschrieben; wer es von Hand setzt, sieht eine andere Fensterfarbe als in der Vorschau.
 4. **Ticket per E-Mail:** Ticket-Funktion an oder aus, Standard-Empfänger, Betreff-Kennzeichen.
    Müssen **andere Organisationen oder Standorte** an andere Postfächer gehen, legst du je Postfach
    eine **Einheit** an. Dafür fragt der Assistent nach
