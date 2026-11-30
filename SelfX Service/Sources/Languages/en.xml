@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
 	SelfX Service - language file
 
@@ -27,6 +27,8 @@
 	  3.1.0    2026-11-30  fubu2k               Guided start page: new UI keys Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint; removed Solution_Mode_*, View_Help_Tooltip,
 	                                            Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the start page: StatusHead_Partial_*, Problem_Chip_Selected, Search_NoResults_Text, Search_Clear_Button,
+	                                            Search_Status_Text, Search_Status_Button; Health_Check_Tooltip "Check only this item again"
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -74,7 +76,7 @@
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Error</Health_Error_Button>
 		<Health_Pending_Button>Pending</Health_Pending_Button>
-		<Health_Check_Tooltip>Check this status again</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Check only this item again. Nothing is changed.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>An issue with your device?</Main_Title_Text>
 		<Subtitle_Text>You may find a way to solve it here with a list of clickable solutions</Subtitle_Text>
@@ -372,6 +374,13 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Solution_Info_Hide>Hide the explanation</Solution_Info_Hide>
 		<Health_FixBlocked_Line>Not possible right now: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>opens the Settings</Health_Settings_Hint>
+		<StatusHead_Partial_One>Your device works. I could not check {0} item.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>Your device works. I could not check {0} items.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>selected</Problem_Chip_Selected>
+		<Search_NoResults_Text>I found no solution for that. Try another word, for example the name of the program. If that does not help, open "Help and support".</Search_NoResults_Text>
+		<Search_Clear_Button>Clear the search</Search_Clear_Button>
+		<Search_Status_Text>You find this on the device status page.</Search_Status_Text>
+		<Search_Status_Button>Open the device status</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

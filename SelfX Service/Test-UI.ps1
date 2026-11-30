@@ -57,6 +57,8 @@
                                        no category filter and no view switch, new styles AccentButton, ChipButton and LinkButton with 40 pixels
                                        and the focus ring, focus ring of the first chip, the recommendation and "Show more solutions" not cut off,
                                        lock next to a blocked repair. Details of the start page: Test-GuidedStart.ps1.
+    3.1.0  2026-11-30  fubu2k          Review of the start page: style Segment removed, round focus ring of the chips, status head at 200 % text
+                                       size in a narrow area (recommendation below the sentence).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -216,7 +218,7 @@ try {
             Assert-Equal ($size -ge 40) $true "$mode`: click area of $($clickable.Name) ($($clickable.GetType().Name)) is at least 40 pixels high"
         }
         # Every style for clickable elements reaches 40 pixels.
-        foreach ($styleKey in 'BaseButton', 'PrimaryButton', 'IconButton', 'OutlineIconButton', 'AccentIconButton', 'AccentButton', 'ChipButton', 'LinkButton', 'NavButton', 'ToolTile', 'NavItem', 'Pill', 'Segment', 'Switch') {
+        foreach ($styleKey in 'BaseButton', 'PrimaryButton', 'IconButton', 'OutlineIconButton', 'AccentIconButton', 'AccentButton', 'ChipButton', 'LinkButton', 'NavButton', 'ToolTile', 'NavItem', 'Pill', 'Switch') {
             $style = $modeWindow.FindResource($styleKey)
             $probe = New-Object ($style.TargetType)
             $probe.Style = $style
@@ -224,7 +226,8 @@ try {
             [void]$modeWindow.FindName('Page_Actions').Children.Add($probe)
             $size = [Math]::Max([double]$(if ([double]::IsNaN($probe.Height)) { 0 } else { $probe.Height }), [double]$probe.MinHeight)
             Assert-Equal ($size -ge 40) $true "$mode`: style $styleKey has a click area of at least 40 pixels"
-            Assert-Equal ($probe.FocusVisualStyle -eq $modeWindow.FindResource('SelfXFocus')) $true "$mode`: style $styleKey shows the focus ring of SelfX"
+            $focusKey = $(if ($styleKey -eq 'ChipButton') { 'SelfXFocusPill' } else { 'SelfXFocus' })
+            Assert-Equal ($probe.FocusVisualStyle -eq $modeWindow.FindResource($focusKey)) $true "$mode`: style $styleKey shows the focus ring of SelfX ($focusKey)"
             $modeWindow.FindName('Page_Actions').Children.Remove($probe)
         }
         $modeWindow.Close()
@@ -371,6 +374,30 @@ try {
     Test-FocusRingInside $startWindow.FindName('StatusHead_Action') 'Recommendation of the status head'
     Test-FocusRingInside $startWindow.FindName('Btn_MoreSolutions') 'Show more solutions'
     $startWindow.Close()
+    # Status head at 200 % text size in a narrow content area: the recommendation moves below the sentence, the sentence keeps its width.
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXStatusHeadLayout')))
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXStatusHeadLayout')))
+    $wideDictionary = New-Object System.Windows.ResourceDictionary
+    Set-SelfXThemeResources -Dictionary $wideDictionary -Colors (New-SelfXThemeColors -Theme Light -Accent $pink) -TextScale 200
+    foreach ($case in @(@(360, 'Below'), @(1400, 'Side'))) {
+        $headWindow = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$main)))
+        $headWindow.Resources.MergedDictionaries.Add($wideDictionary)
+        $StatusHead_Grid = $headWindow.FindName('StatusHead_Grid'); $StatusHead_Action = $headWindow.FindName('StatusHead_Action')
+        $headWindow.FindName('StatusHead_Text').Text = 'Я вижу 2 проблемы, которые могу исправить (2).'
+        $headWindow.FindName('StatusHead_ActionText').Text = 'Посмотреть сейчас'
+        $StatusHead_Action.Visibility = 'Visible'
+        $head = $headWindow.FindName('StatusHead')
+        foreach ($pass in 1, 2) {
+            $head.Measure([System.Windows.Size]::new($case[0], 2000)); $head.Arrange([System.Windows.Rect]::new(0, 0, $case[0], $head.DesiredSize.Height))
+            Update-SelfXStatusHeadLayout
+        }
+        $head.Measure([System.Windows.Size]::new($case[0], 2000)); $head.Arrange([System.Windows.Rect]::new(0, 0, $case[0], $head.DesiredSize.Height))
+        $row = [System.Windows.Controls.Grid]::GetRow($StatusHead_Action)
+        Assert-Equal $(if ($row -eq 1) { 'Below' } else { 'Side' }) $case[1] "Status head at 200 % text size, $($case[0]) pixels wide: recommendation $($case[1])"
+        $sentence = $headWindow.FindName('StatusHead_Text')
+        Assert-Equal ($sentence.ActualWidth -ge ($case[0] - 32) / 2) $true "Status head at 200 %, $($case[0]) pixels: the sentence keeps at least half of the width ($([int]$sentence.ActualWidth))"
+        $headWindow.Close()
+    }
     $settingsContent = @($allXaml | Where-Object { $_.Contains('Name="LanguageList"') })[0]
     $settingsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $settingsContent
     $languageList = $settingsDialog.FindName('LanguageList')

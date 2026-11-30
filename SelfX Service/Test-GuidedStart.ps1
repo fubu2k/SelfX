@@ -31,6 +31,11 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-30  fubu2k               Initial version (guided start page)
+    3.1.0    2026-11-30  fubu2k               Review: search words as a flat list, duplicates with their search words (also within the more specific
+                                              solutions), search with several words, hint without a hit and pointer to the device status, status head
+                                              (Settings button, unknown rows, service not reachable, place of the recommendation), chip state for
+                                              screen readers, focus ring while scrolling, further lines of the explanation, search words and chips
+                                              in all 24 language files
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -68,14 +73,17 @@ function Get-AssignedText([string]$Variable) {
     if (-not $node) { throw "Assignment $Variable not found" }
     return $node.Right.Expression.Value
 }
-foreach ($name in 'Get-SelfXActionInfo', 'Initialize-SelfXActionDetails', 'Test-SelfXActionMatch', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
-    'Set-SelfXSearchText', 'New-SelfXProblemChip', 'Update-SelfXChipState', 'Get-SelfXStatusHead') {
+foreach ($name in 'Get-SelfXActionInfo', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
+    'Set-SelfXSearchText', 'New-SelfXProblemChip', 'Update-SelfXChipState', 'Get-SelfXStatusHead', 'Get-SelfXFixSearchRows', 'Get-SelfXSearchHint',
+    'Get-SelfXStatusHeadLayout', 'Get-SelfXFocusViewRect') {
     . ([scriptblock]::Create((Get-FunctionText $name)))
 }
 $guiText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
 $chipIds = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$Global:SelfX_ProblemChipIds' }, $true)
 $Global:SelfX_ProblemChipIds = @(& ([scriptblock]::Create($chipIds.Right.Extent.Text)))
 Assert-True (($Global:SelfX_ProblemChipIds -join ',') -eq 'Teams,Outlook,Internet,Printer,Slow,Storage') 'Problem chips: the fixed list of the code (six chips)'
+$fixIds = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$Global:SelfX_FixSearchIds' }, $true)
+$Global:SelfX_FixSearchIds = @(& ([scriptblock]::Create($fixIds.Right.Extent.Text)))
 
 $catalogXml = New-Object System.Xml.XmlDocument
 $catalogXml.Load((Join-Path $sources 'Issues_List.xml'))
@@ -119,11 +127,15 @@ try {
         Assert-True ($chip.Focusable -and $chip.IsTabStop) "Chip '$($chip.Tag)' is reached with Tab"
         Update-SelfXChipState
         Assert-True ($chip.FontWeight -eq [System.Windows.FontWeights]::SemiBold) "Chip '$($chip.Tag)' looks selected while the search is its text (bold, not color alone)"
+        Assert-True ([System.Windows.Automation.AutomationProperties]::GetItemStatus($chip) -ceq (Get-SelfXString 'Problem_Chip_Selected')) "Chip '$($chip.Tag)': screen readers hear 'selected'"
+        Assert-True ($chip.FocusVisualStyle -eq $Form.FindResource('SelfXFocusPill')) "Chip '$($chip.Tag)': round focus ring"
         Assert-True (@($ProblemChips.Children | Where-Object { $_.FontWeight -eq [System.Windows.FontWeights]::SemiBold }).Count -eq 1) 'Only one chip looks selected'
     }
     $FilterTextBox.Text = 'teams'
     Update-SelfXChipState
     Assert-True (@($ProblemChips.Children | Where-Object { $_.FontWeight -eq [System.Windows.FontWeights]::SemiBold }).Count -eq 0) 'Another search: no chip looks selected'
+    Assert-True (@($ProblemChips.Children | Where-Object { [System.Windows.Automation.AutomationProperties]::GetItemStatus($_) }).Count -eq 0) 'Another search: no chip is "selected" for screen readers'
+    Assert-True ($styles -match '(?s)x:Key="SelfXFocusPill".*?RadiusPillFocus.*?FocusOuter.*?RadiusPill.*?FocusInner') 'Round focus ring with the two colors of SelfX'
     # Static: the handler of a chip calls only Set-SelfXSearchText, which only sets the text of the search.
     $chipText = Get-FunctionText 'New-SelfXProblemChip'
     Assert-True ($chipText.Contains('$Chip.Add_Click({ Set-SelfXSearchText -Text ([string]$this.Tag) })')) 'Chip: the click calls only Set-SelfXSearchText'
@@ -153,6 +165,22 @@ try {
     Assert-True (Test-SelfXActionMatch -Action $probe -Search 'printers') 'Search finds the short text'
     Assert-True (-not (Test-SelfXActionMatch -Action ([pscustomobject]@{ Name = $null; ShortExplanation = $null; Keywords = $null }) -Search 'x')) 'Search: an action without texts does not match (no exception)'
     Assert-True ($guiText -match 'Name="FilterTextBox"[^>]*MaxLength="100"') 'Search text: at most 100 characters'
+    # Search words are a flat list of texts (one element per word, never one text of all words).
+    $teamsAction = @($client.All | Where-Object Id -eq 'Q_Teams')[0]
+    Assert-True ($teamsAction.Keywords.Count -gt 1 -and @($teamsAction.Keywords | Where-Object { $_ -isnot [string] }).Count -eq 0) "Keywords: a flat list of texts ($($teamsAction.Keywords.Count))"
+    Assert-True (@($client.All | Where-Object { @($_.Keywords | Where-Object { $_ -isnot [string] }).Count }).Count -eq 0) 'Keywords: no nested list in any action'
+    # Several words: each word in the name, the short text or a search word; the words may stand in different fields.
+    $multi = [pscustomobject]@{ Name = 'Teams camera'; ShortExplanation = 'The picture is frozen'; Keywords = [string[]]@('no sound', 'video black') }
+    Assert-True (Test-SelfXActionMatch -Action $multi -Search 'teams sound') 'Two words in different fields (name and search word)'
+    Assert-True (Test-SelfXActionMatch -Action $multi -Search 'sound TEAMS') 'Two words in the other order'
+    Assert-True (Test-SelfXActionMatch -Action $multi -Search 'frozen   black') 'Words in short text and search word, several spaces between them'
+    Assert-True (-not (Test-SelfXActionMatch -Action $multi -Search 'teams printer')) 'One word without a hit: no hit'
+    Assert-True ((@(Get-SelfXSearchWords -Search ' a  b c ')).Count -eq 3 -and (@(Get-SelfXSearchWords -Search '   ')).Count -eq 0) 'Words of a search: split at spaces; only spaces = no words'
+    $nine = 'teams sound frozen black camera picture video teams nomatch'
+    Assert-True ((@(Get-SelfXSearchWords -Search $nine)).Count -eq 8 -and (Test-SelfXActionMatch -Action $multi -Search $nine)) 'More than 8 words: the rest is ignored'
+    $long = ('teams ' * 40).Trim()
+    Assert-True ((Test-SelfXActionMatch -Action $multi -Search $long) -and (@(Get-SelfXSearchWords -Search $long)).Count -eq 8) 'A very long text: at most 8 words, no exception'
+    Assert-True (Test-SelfXActionMatch -Action @($client.All | Where-Object Id -eq 'D_Teams_SoundCuts')[0] -Search 'teams sound') 'Delivered catalogue: "teams sound" finds the solution for Teams sound'
 
     # --- "Show more solutions" -------------------------------------------------------------------------------------------------
     $closed = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search '' -Expanded $false
@@ -161,10 +189,28 @@ try {
     Assert-True ($closed.ShowMore -and $closed.MoreCount -gt 0 -and -not $closed.Expanded) 'Closed: the button shows the number of further solutions'
     $twin = @($client.Detailed | Where-Object Id -eq 'D_Outlook_TeamsAddIn')
     Assert-True ($twin.Count -eq 1) 'Catalogue: D_Outlook_TeamsAddIn has the same name and script as Q_Outlook_TeamsAddIn'
-    Assert-True ($closed.MoreCount -eq ($client.Detailed.Count - 1)) 'The more specific solution with the same name and script as a simple one is counted once'
+    $keys = @($client.Detailed | ForEach-Object { "$($_.Name)|$($_.Script)".ToLowerInvariant() })
+    $quickKeys = @($client.Quick | ForEach-Object { "$($_.Name)|$($_.Script)".ToLowerInvariant() })
+    $uniqueMore = @($keys | Where-Object { $quickKeys -notcontains $_ } | Select-Object -Unique).Count
+    Assert-True ($closed.MoreCount -eq $uniqueMore -and $uniqueMore -lt ($client.Detailed.Count - 1)) "Duplicates are counted once, also within the more specific solutions ($($closed.MoreCount))"
+    $pair = @($client.Detailed | Where-Object { $_.Id -in 'D_OneDrive_TeamsSync', 'D_Teams_OneDriveSync' })
+    Assert-True ($pair.Count -eq 2 -and $pair[0].Name -eq $pair[1].Name -and $pair[0].Script -eq $pair[1].Script) 'Catalogue: D_OneDrive_TeamsSync and D_Teams_OneDriveSync have the same name and script'
     $open = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search '' -Expanded $true
     Assert-True (@($open.Shown).Count -eq ($client.Quick.Count + $closed.MoreCount) -and $open.ShowMore -and $open.Expanded) 'Open: simple and more specific solutions, the button stays ("Show fewer")'
     Assert-True (@($open.Shown | Where-Object { $_.Name -eq $twin[0].Name }).Count -eq 1) 'Open: a solution with the same name and script appears once'
+    $shownKeys = @($open.Shown | ForEach-Object { "$($_.Name)|$($_.Script)".ToLowerInvariant() })
+    Assert-True ($shownKeys.Count -eq @($shownKeys | Select-Object -Unique).Count) 'Open: every name and script at most once'
+    # The duplicate that is left out gives its search words to the one that is shown.
+    $fresh = Get-TestActions 'Client'
+    $qAddIn = @($fresh.Quick | Where-Object Id -eq 'Q_Outlook_TeamsAddIn')[0]
+    $dAddIn = @($fresh.Detailed | Where-Object Id -eq 'D_Outlook_TeamsAddIn')[0]
+    $onlyTwin = @($dAddIn.Keywords | Where-Object { $qAddIn.Keywords -notcontains $_ -and -not (Test-SelfXActionMatch -Action $qAddIn -Search $_) })
+    Assert-True ($onlyTwin.Count -gt 0) "D_Outlook_TeamsAddIn has search words of its own ($($onlyTwin.Count))"
+    $found = Get-SelfXActionView -Quick $fresh.Quick -Detailed $fresh.Detailed -Search $onlyTwin[0] -Expanded $false
+    Assert-True (@($found.Shown | Where-Object Id -eq 'Q_Outlook_TeamsAddIn').Count -eq 1 -and @($found.Shown | Where-Object Id -eq 'D_Outlook_TeamsAddIn').Count -eq 0) "A search word only of the duplicate ('$($onlyTwin[0])') finds the solution that is shown"
+    $before = $qAddIn.Keywords.Count
+    [void](Get-SelfXActionView -Quick $fresh.Quick -Detailed $fresh.Detailed -Search '' -Expanded $true)
+    Assert-True ($qAddIn.Keywords.Count -eq $before -and $qAddIn.Keywords.Count -eq @($qAddIn.Keywords | Select-Object -Unique).Count) 'The search words are merged once, without duplicates (also when the view is built again)'
     $search = Get-SelfXActionView -Quick $client.Quick -Detailed $client.Detailed -Search 'Teams will not start' -Expanded $false
     Assert-True (@($search.Shown | Where-Object Id -eq 'D_Teams_DoesNotOpen').Count -eq 1 -and @($search.Shown | Where-Object Id -eq 'Q_Teams').Count -eq 1) 'Search while closed finds the simple and the more specific solution'
     Assert-True (-not $search.ShowMore -and $search.Searching) 'Search: no button "Show more solutions"'
@@ -189,7 +235,10 @@ try {
         @{ Name = 'error without a repair'; Cards = @((New-Card Error $false)); Kind = 'Error'; Text = (Get-SelfXString 'StatusHead_Look_One' 1); Glyph = 0xEA39; Bg = 'ErrBg'; Action = $true },
         @{ Name = 'error with a blocked repair'; Cards = @((New-Card Error $true $true), (New-Card Error)); Kind = 'Error'; Text = (Get-SelfXString 'StatusHead_Look_Many' 2); Glyph = 0xEA39; Bg = 'ErrBg'; Action = $true },
         @{ Name = 'only unknown rows'; Cards = @((New-Card Unknown), (New-Card 'Garbage')); Kind = 'Unknown'; Text = (Get-SelfXString 'StatusHead_Unavailable'); Glyph = 0xE9CE; Bg = 'NeutralBg'; Action = $false },
-        @{ Name = 'unknown status text next to OK'; Cards = @((New-Card OK), (New-Card '<Error>')); Kind = 'OK'; Text = (Get-SelfXString 'StatusHead_OK'); Glyph = 0xE73E; Bg = 'OkBg'; Action = $false })
+        @{ Name = 'unknown status text next to OK'; Cards = @((New-Card OK), (New-Card '<Error>')); Kind = 'Partial'; Text = (Get-SelfXString 'StatusHead_Partial_One' 1); Glyph = 0xE9CE; Bg = 'NeutralBg'; Action = $false },
+        @{ Name = 'OK and two unknown rows'; Cards = @((New-Card OK), (New-Card Unknown), (New-Card Unknown)); Kind = 'Partial'; Text = (Get-SelfXString 'StatusHead_Partial_Many' 2); Glyph = 0xE9CE; Bg = 'NeutralBg'; Action = $false },
+        @{ Name = 'lower case status'; Cards = @((New-Card OK), (New-Card error)); Kind = 'Partial'; Text = (Get-SelfXString 'StatusHead_Partial_One' 1); Glyph = 0xE9CE; Bg = 'NeutralBg'; Action = $false },
+        @{ Name = 'error with only a Settings button'; Cards = @([pscustomobject]@{ Status = 'Error'; HasFix = $true; HasBlock = $false; IsSettings = $true }); Kind = 'Error'; Text = (Get-SelfXString 'StatusHead_Look_One' 1); Glyph = 0xEA39; Bg = 'ErrBg'; Action = $true })
     foreach ($case in $cases) {
         $head = Get-SelfXStatusHead -Shown $true -Unavailable $false -Cards $case.Cards
         Assert-True ("$($head.Kind)|$($head.Text)|$($head.Glyph)|$($head.Background)|$($head.Action)" -eq "$($case.Kind)|$($case.Text)|$($case.Glyph)|$($case.Bg)|$($case.Action)") "Status head, $($case.Name): $($head.Kind) '$($head.Text)'"
@@ -202,7 +251,12 @@ try {
     $head = Get-SelfXStatusHead -Shown $true -Unavailable $true -Cards @()
     Assert-True ($head.Kind -eq 'Unavailable' -and -not $head.Action -and $head.Glyph -eq 0xE9CE) 'Status head: service not reachable without data'
     $head = Get-SelfXStatusHead -Shown $true -Unavailable $true -Cards @((New-Card Error))
-    Assert-True ($head.Kind -eq 'Error') 'Status head: cached rows count also when the last check failed'
+    Assert-True ($head.Kind -eq 'Error' -and $head.Text -eq (Get-SelfXString 'StatusHead_Look_One' 1)) 'Status head: service not reachable with cached rows: "... that you should look at", not "I can fix"'
+    # Place of the recommendation: below the sentence when it would take more than half of the width.
+    foreach ($case in @(@(600, 140, 'Side'), @(300, 140, 'Below'), @(292, 134, 'Side'), @(0, 140, 'Side'), @(600, 0, 'Side'), @(200, 300, 'Below'))) {
+        Assert-True ((Get-SelfXStatusHeadLayout -Width $case[0] -ButtonWidth $case[1]) -eq $case[2]) "Status head: width $($case[0]), button $($case[1]) -> $($case[2])"
+    }
+    Assert-True ($guiText.Contains('$StatusHead_Grid.Add_SizeChanged({ Update-SelfXStatusHeadLayout })')) 'Status head: the place of the recommendation follows the width'
     foreach ($cards in @(@((New-Card Error)), @())) {
         $head = Get-SelfXStatusHead -Shown $false -Unavailable $false -Cards $cards
         Assert-True ("$($head.Kind)|$($head.Glyph)|$($head.Background)|$($head.Action)" -eq 'Neutral|0|SurfaceAlt|False') 'Without a device status (terminal server): neutral sentence, no symbol, no color, no recommendation'
@@ -227,9 +281,16 @@ try {
         $info = Get-SelfXActionInfo -Action ([pscustomobject]@{ Plain = $tsGroup; Explanation = 'x' }) -Mode 'Client'
         Assert-True ($info.What -eq (Get-SelfXPlainText -Group $tsGroup -Field 'What')) 'Explanation on Windows 11: What'
     }
+    $info = Get-SelfXActionInfo -Action ([pscustomobject]@{ Plain = 'Teams_ResetCache'; Explanation = "First line`n`nSecond line`nFirst line" }) -Mode 'Client'
+    Assert-True ($info.More -eq 'Second line') "Explanation: further lines of the catalogue appear below, not the first line again ($($info.More))"
+    $info = Get-SelfXActionInfo -Action ([pscustomobject]@{ Plain = 'Teams_ResetCache'; Explanation = 'Only one line' }) -Mode 'Client'
+    Assert-True ($info.More -eq '') 'Explanation of one line: nothing more'
+    $oneDrive = @($client.All | Where-Object { "$($_.Explanation)" -match '\n' -and $_.Plain })
+    Assert-True ($oneDrive.Count -gt 0 -and @($oneDrive | Where-Object { -not $_.InfoMore }).Count -eq 0) "Delivered catalogue: every multi-line explanation shows its further lines ($($oneDrive.Count))"
+    Assert-True ($templates -match 'Name="InfoMoreText" Text="\{Binding InfoMore\}"' -and $templates -match 'Binding="\{Binding InfoMore\}" Value=""><Setter TargetName="InfoMoreText" Property="Visibility" Value="Collapsed"/>') 'Further lines: own text in the row, hidden when empty'
     foreach ($group in '', 'No_Such_Group', '../Teams', "Teams_ResetCache']|//x", ('a' * 61)) {
         $info = Get-SelfXActionInfo -Action ([pscustomobject]@{ Plain = $group; Explanation = "Catalogue text`nsecond line" }) -Mode 'Client'
-        Assert-True ($info.What -eq "Catalogue text`nsecond line" -and $info.Why -eq '') "Explanation without a valid group ('$group'): the explanation of the catalogue, no Why"
+        Assert-True ($info.What -eq "Catalogue text`nsecond line" -and $info.Why -eq '' -and $info.More -eq '') "Explanation without a valid group ('$group'): the explanation of the catalogue, no Why"
     }
     Assert-True ($guiText.Contains("'Info' { Switch-SelfXActionInfo -Row `$Row }") -and $guiText -notmatch 'See_Details|Run_Explanation_Text') 'Info opens the explanation in the row, no dialog'
     $templates = Get-AssignedText '$Global:SelfX_TemplatesXaml'
@@ -238,6 +299,7 @@ try {
     Assert-True ($templates -match '(?s)Binding="\{Binding InfoOpen\}" Value="True">\s*<Setter TargetName="InfoPanel" Property="Visibility" Value="Visible"/>\s*<Setter TargetName="InfoButtonText" Property="Text" Value="\{DynamicResource Str_Info_Hide\}"/>\s*<Setter TargetName="InfoButton" Property="AutomationProperties\.Name" Value="\{DynamicResource Str_Info_Hide\}"/>') 'Open explanation: panel visible, button says "Hide the explanation" (also for screen readers)'
     $switch = Get-FunctionText 'Switch-SelfXActionInfo'
     Assert-True ($switch.Contains("FindName('InfoButton', `$Container)") -and $switch.Contains('.Focus()')) 'After opening or closing the keyboard focus goes back to the button of the row'
+    Assert-True ($switch.IndexOf('[void]$Container.ApplyTemplate()') -gt 0 -and $switch.IndexOf('[void]$Container.ApplyTemplate()') -lt $switch.IndexOf("FindName('InfoButton'") -and $switch -match '(?s)Try\s*\{.*ApplyTemplate.*\}\s*Catch \{ Write-SelfXLog') 'Focus back: template applied first, errors logged (no exception in the dispatcher)'
 
     # --- Device status: blocked repair and Settings button ---------------------------------------------------------------------
     Assert-True ($templates -match '(?s)<DockPanel Name="FixBlockedNote" Visibility="Collapsed"[^>]*>\s*<TextBlock Style="\{StaticResource Glyph\}" Text="&#xE72E;"[^>]*/>\s*<TextBlock Text="\{Binding FixBlockedText\}"') 'Blocked repair: lock symbol and the reason as text'
@@ -258,14 +320,53 @@ try {
     }
     Assert-True ($guiText.Contains('$Settings_Uri = Get-SelfXSettingsUri "$($_.SettingsPage)"') -and $guiText.Contains('HasFix = [bool]($Remediation -or $SettingsPage)')) 'Settings: the card gets a button only with a page of the fixed list'
 
+    # --- Hint of the search -----------------------------------------------------------------------------------------------------
+    $fixRows = @(Get-SelfXFixSearchRows -Ids $Global:SelfX_FixSearchIds)
+    Assert-True ($fixRows.Count -eq 7 -and @($fixRows | Where-Object { $_.Keywords.Count -lt 2 }).Count -eq 0) 'Repairs of the device status: search words of every Fix_ entry'
+    Assert-True (@(Get-SelfXFixSearchRows -Ids @('Fix_Disk', 'Q_Teams', "Fix_']|x", '')).Count -eq 1) 'Only Fix_ Ids of plain names'
+    $none = Get-SelfXSearchHint -Search 'zzz-no-such-text' -ShownCount 0 -FixRows $fixRows -StatusShown $true -HelpShown $true
+    Assert-True ("$($none.NoResults)|$($none.Status)|$($none.Help)" -eq 'True|False|True') 'No hit: hint with help'
+    $none = Get-SelfXSearchHint -Search 'zzz-no-such-text' -ShownCount 0 -FixRows $fixRows -StatusShown $true -HelpShown $false
+    Assert-True ("$($none.NoResults)|$($none.Help)" -eq 'True|False') 'No hit without help in the navigation: no help button'
+    $disk = Get-SelfXSearchHint -Search (Get-SelfXString 'Problem_Chip_Storage') -ShownCount 1 -FixRows $fixRows -StatusShown $true -HelpShown $true
+    Assert-True ("$($disk.NoResults)|$($disk.Status)|$($disk.Help)" -eq 'False|True|False') 'Chip "Disk full": pointer to the device status (Free up space), also with a hit in the list'
+    $disk = Get-SelfXSearchHint -Search (Get-SelfXString 'Problem_Chip_Storage') -ShownCount 0 -FixRows $fixRows -StatusShown $false -HelpShown $true
+    Assert-True ("$($disk.NoResults)|$($disk.Status)" -eq 'True|False') 'Without a device status (terminal server): no pointer'
+    foreach ($empty in '', '   ', $null) {
+        $hint = Get-SelfXSearchHint -Search $empty -ShownCount 0 -FixRows $fixRows -StatusShown $true -HelpShown $true
+        Assert-True (-not ($hint.NoResults -or $hint.Status -or $hint.Help)) 'Empty search: no hint'
+    }
+    $panel = Get-FunctionText 'Update-SelfXSearchHintPanel'
+    Assert-True ($panel -notmatch 'Write-SelfXLog|Invoke-|Start-' -and (Get-FunctionText 'Update-SelfXActionList') -notmatch 'Write-SelfXLog') 'The search text is never logged and never leaves the window'
+    Assert-True ($panel.IndexOf('$NoResultsPanel.Visibility') -lt $panel.IndexOf('$NoResults_Text.Text') -and $guiText -match 'Name="NoResults_Text"[^>]*LiveSetting="Polite"' -and $guiText -match 'Name="StatusPointer_Text"[^>]*LiveSetting="Polite"' -and $guiText.Contains('$StatusHead_Text, $NoResults_Text, $StatusPointer_Text)')) 'Hint: visible first, then the text (live region)'
+    Assert-True ($guiText.Contains('$Btn_SearchClear.Add_Click({ $FilterTextBox.Text = ''''; [void]$FilterTextBox.Focus() })') -and $guiText.Contains('$Btn_SearchHelp.Add_Click({ Show-SelfXHelpDialog })') -and $guiText.Contains('$Btn_SearchStatus.Add_Click({ Show-SelfXPage ''Status'' })')) 'Hint buttons: clear the search, the help window, the device status page (no new way)'
+
+    # --- Focus ring while scrolling ----------------------------------------------------------------------------------------------
+    $rect = Get-SelfXFocusViewRect -Rect ([System.Windows.Rect]::Empty) -Width 120 -Height 40
+    Assert-True ("$($rect.X),$($rect.Y),$($rect.Width),$($rect.Height)" -eq '0,-6,120,52') "Focus ring: whole element plus 6 pixels above and below ($rect)"
+    $rect = Get-SelfXFocusViewRect -Rect ([System.Windows.Rect]::new(10, 20, 30, 40)) -Width 120 -Height 80
+    Assert-True ("$($rect.X),$($rect.Y),$($rect.Width),$($rect.Height)" -eq '10,14,30,52') "Focus ring: a given part plus 6 pixels ($rect)"
+    $rect = Get-SelfXFocusViewRect -Rect ([System.Windows.Rect]::new(0, 0, 0, 0)) -Width -5 -Height ([double]::NaN)
+    Assert-True ($rect.Height -ge 12 -or [double]::IsNaN($rect.Height)) 'Focus ring: no exception for an element without a size'
+    Assert-True ($guiText -match '(?s)\$Page_Actions_Content\.AddHandler\(\[System\.Windows\.FrameworkElement\]::RequestBringIntoViewEvent.*?SelfX_BringIntoViewBusy.*?Get-SelfXFocusViewRect.*?Catch \{ Write-SelfXLog') 'Start page: every request to scroll an element into view keeps 6 pixels for the focus ring (no endless loop, errors logged)'
+
     # --- Removed parts and texts -----------------------------------------------------------------------------------------------
-    foreach ($gone in 'Mode_Simple', 'Mode_Detailed', 'Btn_ViewHelp', 'Name="Categories"', 'Update-SelfXCategories', 'Get-SelfXCurrentActions', 'Solution_Mode_', 'View_Help_Tooltip', 'Issue_filter_Title_Text', 'Filter_All_Text', 'Run_explanation_Text', 'Warning_Click_Run_Explanation_Text') {
+    foreach ($gone in 'Mode_Simple', 'Mode_Detailed', 'Btn_ViewHelp', 'Name="Categories"', 'Update-SelfXCategories', 'Get-SelfXCurrentActions', 'Solution_Mode_', 'View_Help_Tooltip', 'Issue_filter_Title_Text', 'Filter_All_Text', 'Run_explanation_Text', 'Warning_Click_Run_Explanation_Text', 'x:Key="Segment"') {
         Assert-True (-not $guiText.Contains($gone)) "Removed from the window: $gone"
     }
     $newKeys = @('Search_Label', 'Problem_Chips_Label') + @($Global:SelfX_ProblemChipIds | ForEach-Object { "Problem_Chip_$_" }) + @('StatusHead_OK', 'StatusHead_Fix_One', 'StatusHead_Fix_Many',
         'StatusHead_Look_One', 'StatusHead_Look_Many', 'StatusHead_Soon_One', 'StatusHead_Soon_Many', 'StatusHead_Checking', 'StatusHead_Unavailable', 'StatusHead_Neutral',
-        'StatusHead_Action', 'More_Solutions_Show', 'More_Solutions_Hide', 'More_Solutions_Hint', 'Solution_Info_Hide', 'Health_FixBlocked_Line', 'Health_Settings_Hint')
-    $withCount = 'StatusHead_Fix_One', 'StatusHead_Fix_Many', 'StatusHead_Look_One', 'StatusHead_Look_Many', 'StatusHead_Soon_One', 'StatusHead_Soon_Many', 'More_Solutions_Show', 'Health_FixBlocked_Line'
+        'StatusHead_Action', 'More_Solutions_Show', 'More_Solutions_Hide', 'More_Solutions_Hint', 'Solution_Info_Hide', 'Health_FixBlocked_Line', 'Health_Settings_Hint',
+        'StatusHead_Partial_One', 'StatusHead_Partial_Many', 'Problem_Chip_Selected', 'Search_NoResults_Text', 'Search_Clear_Button', 'Search_Status_Text', 'Search_Status_Button')
+    $withCount = 'StatusHead_Fix_One', 'StatusHead_Fix_Many', 'StatusHead_Look_One', 'StatusHead_Look_Many', 'StatusHead_Soon_One', 'StatusHead_Soon_Many', 'More_Solutions_Show', 'Health_FixBlocked_Line',
+        'StatusHead_Partial_One', 'StatusHead_Partial_Many'
+    # Search words (Catalog/Search) in every file: the Ids of en.xml, valid words, no duplicates per entry; chips in the language of the file.
+    $en = New-Object System.Xml.XmlDocument
+    $en.Load((Join-Path $sources 'Languages\en.xml'))
+    $enIds = @($en.SelectNodes('/SelfX_Language/Catalog/Search/Entry') | ForEach-Object { $_.GetAttribute('Id') } | Sort-Object)
+    $enChips = @($Global:SelfX_ProblemChipIds | ForEach-Object { $en.SelectSingleNode("/SelfX_Language/UI/Problem_Chip_$_").InnerText })
+    # Words that are the same in a language (checked: product names and loan words); every other English chip text is an error.
+    $sameWord = @{ id = @('Printer') }
     $oldKeys = 'Solution_Mode_Simple', 'Solution_Mode_Detailed', 'Solution_Mode_Info_Title', 'Solution_Mode_Info_Text', 'View_Help_Tooltip', 'Issue_filter_Title_Text', 'Filter_All_Text', 'Run_explanation_Text', 'Warning_Click_Run_Explanation_Text'
     $files = @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml')
     Assert-True ($files.Count -eq 24) 'Language files: 24'
@@ -281,6 +382,21 @@ try {
             else { Assert-True (-not $value.Contains('{')) "$($file.Name): $key has no placeholder" }
         }
         foreach ($key in $oldKeys) { Assert-True ($null -eq $doc.SelectSingleNode("/SelfX_Language/UI/$key")) "$($file.Name): $key removed" }
+        $ids = @($doc.SelectNodes('/SelfX_Language/Catalog/Search/Entry') | ForEach-Object { $_.GetAttribute('Id') } | Sort-Object)
+        Assert-True (($ids -join ',') -eq ($enIds -join ',')) "$($file.Name): the search entries of en.xml ($($ids.Count) of $($enIds.Count))"
+        foreach ($entry in @($doc.SelectNodes('/SelfX_Language/Catalog/Search/Entry'))) {
+            $words = @($entry.SelectNodes('Keyword') | ForEach-Object { $_.InnerText })
+            foreach ($word in $words) { Assert-True ($null -eq (Get-SelfXPlainKeywordProblem -Text $word)) "$($file.Name) $($entry.GetAttribute('Id')): valid search word '$word'" }
+            Assert-True ($words.Count -eq @($words | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique).Count) "$($file.Name) $($entry.GetAttribute('Id')): no duplicate search word"
+        }
+        if ($file.Name -ne 'en.xml') {
+            $culture0 = $doc.DocumentElement.GetAttribute('Culture')
+            foreach ($id in $Global:SelfX_ProblemChipIds) {
+                $text = $doc.SelectSingleNode("/SelfX_Language/UI/Problem_Chip_$id").InnerText
+                $allowed = @($sameWord[$culture0])
+                Assert-True (($enChips -notcontains $text) -or ($allowed -contains $text)) "$($file.Name): Problem_Chip_$id is translated ('$text')"
+            }
+        }
         # Every chip of the language finds a solution of the delivered catalogue in that language.
         $culture = $doc.DocumentElement.GetAttribute('Culture')
         [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language $culture)

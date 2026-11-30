@@ -135,6 +135,13 @@
                                               at the start); "What does this solution do?" opens the explanation in the row instead of a dialog.
                                               Device status: a blocked repair shows a lock and "Not possible right now: <reason>"; a repair that
                                               opens the Settings app has the symbol E8A7 and "opens the Settings"
+    3.1.0    2026-11-30  fubu2k               Review of the guided start page: search words as a flat list, solutions with the same name and script once
+                                              (also within the more specific ones) with all their search words; search with up to 8 words in any
+                                              field; hint without a hit (clear the search, help) and a pointer to the device status for a repair;
+                                              status head: a Settings button is no "I can fix", OK only without unknown rows, "look at" while the
+                                              service does not answer, recommendation below the sentence when it is narrow; chip state for screen
+                                              readers and round focus ring; focus ring kept in view while scrolling; further lines of the catalogue
+                                              explanation in the row; style Segment removed
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -463,6 +470,7 @@ $Global:SelfX_StylesXaml = @'
     <CornerRadius x:Key="RadiusControl">8</CornerRadius>
     <CornerRadius x:Key="RadiusFocus">10</CornerRadius>
     <CornerRadius x:Key="RadiusPill">20</CornerRadius>
+    <CornerRadius x:Key="RadiusPillFocus">24</CornerRadius>
     <Thickness x:Key="StrokeThickness">1</Thickness>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <!-- Keyboard focus: two rings (outer 2 px, inner 1 px) in colors of their own, independent of accent and branding. The ring is
@@ -474,6 +482,18 @@ $Global:SelfX_StylesXaml = @'
           <ControlTemplate>
             <Border Margin="-4" CornerRadius="{StaticResource RadiusFocus}" BorderThickness="2" BorderBrush="{DynamicResource FocusOuter}" SnapsToDevicePixels="True">
               <Border CornerRadius="{StaticResource RadiusControl}" BorderThickness="1" BorderBrush="{DynamicResource FocusInner}"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- The same two rings, round for elements with round ends (problem chips). -->
+    <Style x:Key="SelfXFocusPill">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Border Margin="-4" CornerRadius="{StaticResource RadiusPillFocus}" BorderThickness="2" BorderBrush="{DynamicResource FocusOuter}" SnapsToDevicePixels="True">
+              <Border CornerRadius="{StaticResource RadiusPill}" BorderThickness="1" BorderBrush="{DynamicResource FocusInner}"/>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -618,6 +638,7 @@ $Global:SelfX_StylesXaml = @'
     </Style>
     <!-- Problem chip: only fills the search, it never starts anything. Selected (search = its text): SelectedBg, bold, border in AccentText. -->
     <Style x:Key="ChipButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocusPill}"/>
       <Setter Property="Margin" Value="0,0,8,8"/>
       <Setter Property="Padding" Value="16,6"/>
       <Setter Property="MinHeight" Value="{DynamicResource HitMin}"/>
@@ -712,30 +733,6 @@ $Global:SelfX_StylesXaml = @'
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBorder}"/>
                 <Setter Property="Foreground" Value="{DynamicResource AccentFg}"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <Style x:Key="Segment" TargetType="RadioButton">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="MinHeight" Value="{DynamicResource HitMin}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Border Name="Bd" CornerRadius="{StaticResource RadiusControl}" Padding="16,6" Background="Transparent">
-              <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/></Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface}"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
-                <Setter TargetName="Bd" Property="BorderThickness" Value="{StaticResource StrokeThickness}"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -841,6 +838,7 @@ $Global:SelfX_TemplatesXaml = @'
               <TextBlock Text="{Binding InfoWhat}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
               <TextBlock Name="InfoWhyLabel" Text="{DynamicResource Str_Plain_Why_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
               <TextBlock Name="InfoWhyText" Text="{Binding InfoWhy}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              <TextBlock Name="InfoMoreText" Text="{Binding InfoMore}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,8,0,0"/>
             </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -868,6 +866,7 @@ $Global:SelfX_TemplatesXaml = @'
           <Setter TargetName="InfoButton" Property="AutomationProperties.Name" Value="{DynamicResource Str_Info_Hide}"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding InfoWhy}" Value=""><Setter TargetName="InfoWhyLabel" Property="Visibility" Value="Collapsed"/><Setter TargetName="InfoWhyText" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding InfoMore}" Value=""><Setter TargetName="InfoMoreText" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource PrimaryBorder}"/></Trigger>
         <DataTrigger Binding="{Binding Running}" Value="True">
           <Setter TargetName="RunGlyph" Property="Visibility" Value="Collapsed"/>
@@ -1156,7 +1155,7 @@ __TEMPLATES__
                4 pixels left for the focus ring of the first chip (the ScrollViewer cuts at its edge, it gives them back with -4). -->
           <Grid Name="Page_Actions">
           <ScrollViewer Name="Page_Actions_Scroll" VerticalScrollBarVisibility="Auto" Margin="-4,0,0,0">
-            <StackPanel Margin="4,0,12,0">
+            <StackPanel Name="Page_Actions_Content" Margin="4,0,12,0">
               <TextBlock Name="Greeting" Style="{StaticResource SubText}" Margin="0,0,0,2"/>
               <TextBlock Name="Main_Title" Style="{StaticResource PageTitle}"/>
               <TextBlock Name="Subtitle" Style="{StaticResource SubText}" Margin="0,4,0,0"/>
@@ -1170,14 +1169,20 @@ __TEMPLATES__
               <!-- Status head: one sentence about the device and at most one recommendation (Update-SelfXStatusHead, data only from the
                    status cache). Color, symbol and text; without a device status (terminal server) a neutral sentence without a symbol. -->
               <Border Name="StatusHead" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Stroke}" BorderThickness="{StaticResource StrokeThickness}" Padding="16,12" Margin="0,12,0,0">
-                <DockPanel>
-                  <Button Name="StatusHead_Action" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed"
+                <!-- The recommendation stands right of the sentence; when it would take more than half of the width it moves below the
+                     sentence (Update-SelfXStatusHeadLayout), so the sentence never shrinks to a few pixels. -->
+                <Grid Name="StatusHead_Grid">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                  <DockPanel VerticalAlignment="Center">
+                    <TextBlock Name="StatusHead_Glyph" Style="{StaticResource Glyph}" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <TextBlock Name="StatusHead_Text" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                  </DockPanel>
+                  <Button Name="StatusHead_Action" Grid.Column="1" Style="{StaticResource AccentButton}" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="12,0,0,0" Visibility="Collapsed"
                           AutomationProperties.Name="{Binding Text, ElementName=StatusHead_ActionText}">
                     <TextBlock Name="StatusHead_ActionText" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
                   </Button>
-                  <TextBlock Name="StatusHead_Glyph" Style="{StaticResource Glyph}" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center" Visibility="Collapsed"/>
-                  <TextBlock Name="StatusHead_Text" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
-                </DockPanel>
+                </Grid>
               </Border>
 
               <!-- Search with a visible label; the label is also the name of the search field for screen readers. -->
@@ -1215,6 +1220,36 @@ __TEMPLATES__
               <WrapPanel Name="ProblemChips" KeyboardNavigation.DirectionalNavigation="Cycle"/>
 
               <TextBlock Name="Actions_Count" Foreground="{DynamicResource TextSecondary}" Margin="0,10,0,8"/>
+              <!-- Hint of the search (Get-SelfXSearchHint): no solution found, and a pointer to a repair of the device status. Texts only from
+                   the language files; the buttons only clear the search, open the help window or show the device status page. -->
+              <Border Name="SearchHintPanel" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10" Visibility="Collapsed">
+                <StackPanel>
+                  <StackPanel Name="NoResultsPanel">
+                    <DockPanel>
+                      <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="16" VerticalAlignment="Top" Margin="0,2,12,0" Foreground="{DynamicResource TextSecondary}"/>
+                      <TextBlock Name="NoResults_Text" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    </DockPanel>
+                    <WrapPanel Margin="0,10,0,0">
+                      <Button Name="Btn_SearchClear" Style="{StaticResource BaseButton}" Margin="0,0,8,0" AutomationProperties.Name="{Binding Text, ElementName=Btn_SearchClear_Text}">
+                        <TextBlock Name="Btn_SearchClear_Text" TextWrapping="Wrap"/>
+                      </Button>
+                      <Button Name="Btn_SearchHelp" Style="{StaticResource BaseButton}" AutomationProperties.Name="{Binding Text, ElementName=Btn_SearchHelp_Text}">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="14" Foreground="{DynamicResource AccentText}"/>
+                          <TextBlock Name="Btn_SearchHelp_Text" Margin="8,0,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </Button>
+                    </WrapPanel>
+                  </StackPanel>
+                  <DockPanel Name="StatusPointerPanel">
+                    <Button Name="Btn_SearchStatus" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="{Binding Text, ElementName=Btn_SearchStatus_Text}">
+                      <TextBlock Name="Btn_SearchStatus_Text" TextWrapping="Wrap"/>
+                    </Button>
+                    <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource AccentText}"/>
+                    <TextBlock Name="StatusPointer_Text" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                  </DockPanel>
+                </StackPanel>
+              </Border>
               <ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" Focusable="False"/>
               <!-- "Show more solutions (n)": opens the more specific solutions of the catalogue below the list; the search always finds all. -->
               <StackPanel Name="MoreSolutions" Margin="0,2,0,12">
@@ -1642,7 +1677,10 @@ $SearchLabel.Text = Get-SelfXString 'Search_Label'
 $ChipsLabel.Text = Get-SelfXString 'Problem_Chips_Label'
 $StatusHead_ActionText.Text = Get-SelfXString 'StatusHead_Action'
 $MoreSolutions_Hint.Text = Get-SelfXString 'More_Solutions_Hint'
-# Placeholder with the keyboard shortcut (Ctrl+F); it is also the name of the search field for screen readers.
+$Btn_SearchClear_Text.Text = Get-SelfXString 'Search_Clear_Button'
+$Btn_SearchHelp_Text.Text = Get-SelfXString 'Nav_Help_Text'
+$Btn_SearchStatus_Text.Text = Get-SelfXString 'Search_Status_Button'
+# Placeholder with the keyboard shortcut (Ctrl+F); screen readers hear it as help text of the search field, its name is the label above it.
 $SearchHint.Text = Get-SelfXString 'Search_Hint_Shortcut' (Get-SelfXString 'Issue_filter_KeyWord_Text')
 $Btn_ClearSearch.ToolTip = Get-SelfXString 'Search_Clear_Name'
 $Status_Title.Text = Get-SelfXString 'Nav_Status_Text'
@@ -1874,11 +1912,15 @@ Function Select-SelfXRetryApp
 #******************************************************************************
 # Plain explanation of a solution ("What does this solution do?"): What (on a terminal server What_TerminalServer when the language file
 # has it) and Why of the text group of the catalogue (<Plain>); without a group the explanation of the catalogue. Display only.
+# More: with a text group, the lines of the explanation of the catalogue after the first one (the first is the short text of the row),
+# so a longer explanation or a text override of the company stays visible.
 Function Get-SelfXActionInfo
 	{
 		param($Action, [string]$Mode)
 		$What = ''
 		$Why = ''
+		$More = ''
+		$Lines = @(("$($Action.Explanation)" -split "\r?\n") | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 		$Group = "$($Action.Plain)".Trim()
 		If($Group -cmatch '^[A-Za-z0-9_]{1,60}$')
 			{
@@ -1886,8 +1928,9 @@ Function Get-SelfXActionInfo
 				If(-not $What) { $What = "$(Get-SelfXPlainText -Group $Group -Field 'What')" }
 				$Why = "$(Get-SelfXPlainText -Group $Group -Field 'Why')"
 			}
-		If(-not $What) { $What = "$($Action.Explanation)".Trim(); $Why = '' }
-		return [pscustomobject]@{ What = $What; Why = $Why }
+		If(-not $What) { return [pscustomobject]@{ What = ($Lines -join "`n"); Why = ''; More = '' } }
+		If($Lines.Count -gt 1) { $More = (@($Lines | Select-Object -Skip 1 | Where-Object { $_ -ne $Lines[0] }) -join "`n") }
+		return [pscustomobject]@{ What = $What; Why = $Why; More = $More }
 	}
 
 # Adds the icon, a one-line explanation, the search words and the plain explanation to the localized catalogue actions.
@@ -1901,13 +1944,14 @@ Function Initialize-SelfXActionDetails
 				$Action | Add-Member -NotePropertyName Glyph -NotePropertyValue ([string][char]$Glyph) -Force
 				$Short = (("$($Action.Explanation)" -split "\r?\n") | Where-Object { $_.Trim() } | Select-Object -First 1)
 				$Action | Add-Member -NotePropertyName ShortExplanation -NotePropertyValue "$Short".Trim() -Force
-				# Search words of the language file (Catalog/Search); an Id that is not a plain name gets none.
-				$Words = @()
-				If("$($Action.Id)" -cmatch '^[A-Za-z0-9_]{1,80}$') { $Words = @(Get-SelfXSearchKeywords -Id "$($Action.Id)") }
+				# Search words of the language file (Catalog/Search) as a flat list of texts; an Id that is not a plain name gets none.
+				[string[]]$Words = @()
+				If("$($Action.Id)" -cmatch '^[A-Za-z0-9_]{1,80}$') { [string[]]$Words = @(Get-SelfXSearchKeywords -Id "$($Action.Id)" | ForEach-Object { $_ }) }
 				$Action | Add-Member -NotePropertyName Keywords -NotePropertyValue $Words -Force
 				$Info = Get-SelfXActionInfo -Action $Action -Mode $Mode
 				$Action | Add-Member -NotePropertyName InfoWhat -NotePropertyValue $Info.What -Force
 				$Action | Add-Member -NotePropertyName InfoWhy -NotePropertyValue $Info.Why -Force
+				$Action | Add-Member -NotePropertyName InfoMore -NotePropertyValue $Info.More -Force
 				# True while the explanation is open in the row ("What does this solution do?").
 				$Action | Add-Member -NotePropertyName InfoOpen -NotePropertyValue $False -Force
 				# True while the action runs (start button shows a rotating icon, see ActionTemplate).
@@ -1916,38 +1960,89 @@ Function Initialize-SelfXActionDetails
 	}
 Initialize-SelfXActionDetails -Actions @($Global:SelfX_Quick_Actions + $Global:SelfX_Detailed_Actions) -Mode "$($Global:SelfX_Environment.Mode)"
 
-# True when the search text is part of the name, the short text or a search word of the action (case does not matter).
-# An empty search matches every action. The search text stays in the window: it is never sent, started or used as a path.
+# Words of a search: split at white space, at most 8 (the rest is ignored). Empty or only spaces = no words. Callers collect with @().
+Function Get-SelfXSearchWords
+	{
+		param([string]$Search)
+		@("$Search" -split '\s+' | Where-Object { $_ }) | Select-Object -First 8
+	}
+
+# True when every word of the search is part of the name, the short text or a search word of the action; the words may stand in
+# different fields, case does not matter. An empty search matches every action. The search text stays in the window: it is never sent,
+# started, logged or used as a path.
 Function Test-SelfXActionMatch
 	{
 		param($Action, [string]$Search)
-		$Search = "$Search".Trim()
-		If(-not $Search) { return $True }
-		foreach($Text in @("$($Action.Name)", "$($Action.ShortExplanation)") + @($Action.Keywords))
+		$Words = @(Get-SelfXSearchWords -Search $Search)
+		If(-not $Words.Count) { return $True }
+		$Fields = @(@("$($Action.Name)", "$($Action.ShortExplanation)") + @($Action.Keywords | ForEach-Object { "$_" }) | Where-Object { $_ })
+		foreach($Word in $Words)
 			{
-				If("$Text".IndexOf($Search, [StringComparison]::CurrentCultureIgnoreCase) -ge 0) { return $True }
+				$Found = $False
+				foreach($Field in $Fields) { If($Field.IndexOf($Word, [StringComparison]::CurrentCultureIgnoreCase) -ge 0) { $Found = $True; break } }
+				If(-not $Found) { return $False }
 			}
-		return $False
+		return $True
 	}
 
 # What the list shows. Without a search: the simple solutions (Quick_Solution of the catalogue) and, when "Show more solutions" is open,
 # the more specific ones (Detailed_Solution). With a search: every solution of both lists that matches; the button is hidden.
-# A more specific solution with the same name and script as a simple one is shown once (the simple one).
+# Solutions with the same name and script are shown once (the first one, a simple one before a more specific one); the one that is left
+# out gives its search words to the one that is shown, so the search still finds it.
 Function Get-SelfXActionView
 	{
 		param([object[]]$Quick, [object[]]$Detailed, [string]$Search, [bool]$Expanded)
-		$Quick = @($Quick | Where-Object { $null -ne $_ })
-		$Known = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-		foreach($Action in $Quick) { [void]$Known.Add("$($Action.Name)|$($Action.Script)") }
-		$More = @($Detailed | Where-Object { ($null -ne $_) -and -not $Known.Contains("$($_.Name)|$($_.Script)") })
-		$Search = "$Search".Trim()
-		If($Search)
+		$Kept = @{}
+		$Simple = New-Object System.Collections.Generic.List[object]
+		$More = New-Object System.Collections.Generic.List[object]
+		foreach($Entry in @(@($Quick | ForEach-Object { ,@('Quick', $_) }) + @($Detailed | ForEach-Object { ,@('More', $_) })))
 			{
-				$Shown = @(@($Quick) + @($More) | Where-Object { Test-SelfXActionMatch -Action $_ -Search $Search })
+				$Action = $Entry[1]
+				If($null -eq $Action) { continue }
+				$Key = "$($Action.Name)|$($Action.Script)".ToLowerInvariant()
+				If($Kept.ContainsKey($Key))
+					{
+						$Owner = $Kept[$Key]
+						$Union = New-Object 'System.Collections.Generic.List[string]'
+						$Seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+						foreach($Word in @($Owner.Keywords) + @($Action.Keywords)) { If("$Word" -and $Seen.Add("$Word")) { $Union.Add("$Word") } }
+						If($Owner.PSObject.Properties['Keywords']) { $Owner.Keywords = [string[]]$Union.ToArray() }
+						continue
+					}
+				$Kept[$Key] = $Action
+				If($Entry[0] -eq 'Quick') { $Simple.Add($Action) } Else { $More.Add($Action) }
+			}
+		If(@(Get-SelfXSearchWords -Search $Search).Count)
+			{
+				$Shown = @(@($Simple.ToArray()) + @($More.ToArray()) | Where-Object { Test-SelfXActionMatch -Action $_ -Search $Search })
 				return [pscustomobject]@{ Shown = $Shown; MoreCount = $More.Count; ShowMore = $False; Expanded = $Expanded; Searching = $True }
 			}
-		If($Expanded) { $Shown = @(@($Quick) + @($More)) } Else { $Shown = @($Quick) }
+		If($Expanded) { $Shown = @(@($Simple.ToArray()) + @($More.ToArray())) } Else { $Shown = @($Simple.ToArray()) }
 		return [pscustomobject]@{ Shown = $Shown; MoreCount = $More.Count; ShowMore = ($More.Count -gt 0); Expanded = $Expanded; Searching = $False }
+	}
+
+# Search words of the repairs of the device status page (Catalog/Search, Entry Fix_<Id>), as rows without a name: a search that finds
+# one of them points to the device status (Get-SelfXSearchHint). Only the fixed Ids of the code.
+$Global:SelfX_FixSearchIds = @('Fix_Defender', 'Fix_Compliance', 'Fix_Updates', 'Fix_PendingReboot', 'Fix_Applications', 'Fix_Disk', 'Fix_SearchIndex')
+Function Get-SelfXFixSearchRows
+	{
+		param([string[]]$Ids)
+		foreach($Id in @($Ids))
+			{
+				If("$Id" -cnotmatch '^Fix_[A-Za-z0-9_]{1,76}$') { continue }
+				[pscustomobject]@{ Id = $Id; Name = ''; ShortExplanation = ''; Keywords = [string[]]@(Get-SelfXSearchKeywords -Id $Id | ForEach-Object { $_ }) }
+			}
+	}
+
+# Hint below the list: with a search and no solution "I found nothing ..." (with "Clear the search" and, when help is shown, "Help and
+# support"); when the search finds a repair of the device status and that page is shown, also a pointer to it. Display only.
+Function Get-SelfXSearchHint
+	{
+		param([string]$Search, [int]$ShownCount, [object[]]$FixRows, [bool]$StatusShown, [bool]$HelpShown)
+		If(-not @(Get-SelfXSearchWords -Search $Search).Count) { return [pscustomobject]@{ NoResults = $False; Status = $False; Help = $False } }
+		$Status = $StatusShown -and [bool]@($FixRows | Where-Object { ($null -ne $_) -and (Test-SelfXActionMatch -Action $_ -Search $Search) }).Count
+		$None = ($ShownCount -eq 0)
+		return [pscustomobject]@{ NoResults = $None; Status = $Status; Help = ($None -and $HelpShown) }
 	}
 
 # Problem chips: a fixed list in the code, the texts come from the language files (Problem_Chip_<Id>). A chip is shown only when its text
@@ -2003,12 +2098,15 @@ Function Update-SelfXChipState
 						$Chip.SetResourceReference([System.Windows.Controls.Control]::BackgroundProperty, 'SelectedBg')
 						$Chip.SetResourceReference([System.Windows.Controls.Control]::BorderBrushProperty, 'AccentText')
 						$Chip.FontWeight = [System.Windows.FontWeights]::SemiBold
+						# Screen readers hear "selected" with the name of the chip.
+						[System.Windows.Automation.AutomationProperties]::SetItemStatus($Chip, [string](Get-SelfXString 'Problem_Chip_Selected'))
 					}
 				Else
 					{
 						$Chip.ClearValue([System.Windows.Controls.Control]::BackgroundProperty)
 						$Chip.ClearValue([System.Windows.Controls.Control]::BorderBrushProperty)
 						$Chip.ClearValue([System.Windows.Controls.Control]::FontWeightProperty)
+						[System.Windows.Automation.AutomationProperties]::SetItemStatus($Chip, '')
 					}
 			}
 	}
@@ -2033,8 +2131,29 @@ Function Update-SelfXActionList
 		$Btn_MoreSolutions_Text.Text = $(If($View.Expanded) { Get-SelfXString 'More_Solutions_Hide' } Else { Get-SelfXString 'More_Solutions_Show' $View.MoreCount })
 		$Btn_MoreSolutions_Glyph.Text = [string][char]$(If($View.Expanded) { 0xE70E } Else { 0xE70D })
 		$MoreSolutions_Hint.Visibility = $(If($View.Expanded) { 'Collapsed' } Else { 'Visible' })
+		Update-SelfXSearchHintPanel -ShownCount (@($View.Shown).Count)
 		Update-SelfXChipState
 	}
+
+# Shows or hides the hint of the search. Visible first, then the text: screen readers announce it (live region). The search text itself
+# is never logged and never leaves the window.
+$Global:SelfX_FixSearchRows = @(Get-SelfXFixSearchRows -Ids $Global:SelfX_FixSearchIds)
+Function Update-SelfXSearchHintPanel
+	{
+		param([int]$ShownCount)
+		$Hint = Get-SelfXSearchHint -Search "$($FilterTextBox.Text)" -ShownCount $ShownCount -FixRows $Global:SelfX_FixSearchRows `
+			-StatusShown ($Nav_Status.Visibility -eq 'Visible') -HelpShown ($Btn_Help.Visibility -eq 'Visible')
+		$SearchHintPanel.Visibility = $(If($Hint.NoResults -or $Hint.Status) { 'Visible' } Else { 'Collapsed' })
+		$NoResultsPanel.Visibility = $(If($Hint.NoResults) { 'Visible' } Else { 'Collapsed' })
+		$Btn_SearchHelp.Visibility = $(If($Hint.Help) { 'Visible' } Else { 'Collapsed' })
+		$StatusPointerPanel.Visibility = $(If($Hint.Status) { 'Visible' } Else { 'Collapsed' })
+		$StatusPointerPanel.Margin = $(If($Hint.NoResults -and $Hint.Status) { [System.Windows.Thickness]::new(0, 12, 0, 0) } Else { [System.Windows.Thickness]::new(0) })
+		$NoResults_Text.Text = $(If($Hint.NoResults) { [string](Get-SelfXString 'Search_NoResults_Text') } Else { '' })
+		$StatusPointer_Text.Text = $(If($Hint.Status) { [string](Get-SelfXString 'Search_Status_Text') } Else { '' })
+	}
+$Btn_SearchClear.Add_Click({ $FilterTextBox.Text = ''; [void]$FilterTextBox.Focus() })
+$Btn_SearchHelp.Add_Click({ Show-SelfXHelpDialog })
+$Btn_SearchStatus.Add_Click({ Show-SelfXPage 'Status' })
 
 $FilterTextBox.Add_TextChanged({
 	$Has_Text = [bool]$FilterTextBox.Text
@@ -2049,6 +2168,28 @@ $Btn_MoreSolutions.Add_Click({
 	Update-SelfXActionList
 })
 Update-SelfXActionList
+
+# Focus ring while scrolling: the ring lies 4 pixels outside the element, and the ScrollViewer brings only the element into view. The start
+# page asks for 6 pixels more above and below, so the ring is never cut at the upper or lower edge (Tab through chips and rows).
+Function Get-SelfXFocusViewRect
+	{
+		param([System.Windows.Rect]$Rect, [double]$Width, [double]$Height, [double]$Margin = 6)
+		If($Rect.IsEmpty -or ($Rect.Width -le 0) -or ($Rect.Height -le 0)) { $Rect = [System.Windows.Rect]::new(0, 0, [Math]::Max(0, $Width), [Math]::Max(0, $Height)) }
+		return [System.Windows.Rect]::new($Rect.X, $Rect.Y - $Margin, $Rect.Width, $Rect.Height + 2 * $Margin)
+	}
+$Global:SelfX_BringIntoViewBusy = $False
+$Page_Actions_Content.AddHandler([System.Windows.FrameworkElement]::RequestBringIntoViewEvent, [System.Windows.RequestBringIntoViewEventHandler]{
+	param($Sender, $BringArgs)
+	# The request of this handler itself goes on to the ScrollViewer unchanged.
+	If($Global:SelfX_BringIntoViewBusy) { return }
+	$Target = $BringArgs.TargetObject -as [System.Windows.FrameworkElement]
+	If((-not $Target) -or [object]::ReferenceEquals($Target, $Page_Actions_Content)) { return }
+	$BringArgs.Handled = $True
+	$Global:SelfX_BringIntoViewBusy = $True
+	Try { $Target.BringIntoView((Get-SelfXFocusViewRect -Rect $BringArgs.TargetRect -Width $Target.ActualWidth -Height $Target.ActualHeight)) }
+	Catch { Write-SelfXLog "The start page did not scroll the focus ring into view: $($_.Exception.GetType().Name)" 'Warning' }
+	Finally { $Global:SelfX_BringIntoViewBusy = $False }
+})
 
 # Running state of the actions: the start button of a running action shows a rotating icon (ActionTemplate).
 # PowerShell objects do not notify WPF, so the list is refreshed after every change.
@@ -2202,12 +2343,18 @@ Function Switch-SelfXActionInfo
 		Catch { Write-SelfXLog "The list of solutions was not drawn again: $($_.Exception.Message)" 'Warning' }
 		$Global:SelfX_FocusRow = $Row
 		$ActionsList.Dispatcher.BeginInvoke([Action]{
-			$Container = $ActionsList.ItemContainerGenerator.ContainerFromItem($Global:SelfX_FocusRow)
-			If($Container -is [System.Windows.Controls.ContentPresenter] -and $Container.ContentTemplate)
+			Try
 				{
-					$Info_Button = $Container.ContentTemplate.FindName('InfoButton', $Container)
-					If($Info_Button) { [void]$Info_Button.Focus() }
+					$Container = $ActionsList.ItemContainerGenerator.ContainerFromItem($Global:SelfX_FocusRow)
+					If($Container -is [System.Windows.Controls.ContentPresenter] -and $Container.ContentTemplate)
+						{
+							# The template may not be applied yet right after the refresh.
+							[void]$Container.ApplyTemplate()
+							$Info_Button = $Container.ContentTemplate.FindName('InfoButton', $Container)
+							If($Info_Button) { [void]$Info_Button.Focus() }
+						}
 				}
+			Catch { Write-SelfXLog "The keyboard focus did not go back to the explanation button: $($_.Exception.GetType().Name)" 'Warning' }
 		}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
 	}
 
@@ -2750,19 +2897,23 @@ Function Get-SelfXStatusHead
 				If($Unavailable) { return [pscustomobject]@{ Kind = 'Unavailable'; Text = [string](Get-SelfXString 'StatusHead_Unavailable'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
 				return [pscustomobject]@{ Kind = 'Checking'; Text = [string](Get-SelfXString 'StatusHead_Checking'); Glyph = 0xE916; Background = 'InfoBg'; Foreground = 'AccentText'; Action = $False }
 			}
-		$Issues = @($Cards | Where-Object { "$($_.Status)" -in @('Error', 'Pending') })
-		$Errors = @($Issues | Where-Object { "$($_.Status)" -eq 'Error' }).Count
+		$Issues = @($Cards | Where-Object { "$($_.Status)" -cin @('Error', 'Pending') })
+		$Errors = @($Issues | Where-Object { "$($_.Status)" -ceq 'Error' }).Count
 		$Number = $(If($Issues.Count -eq 1) { 'One' } Else { 'Many' })
 		If($Errors)
 			{
-				# "... that I can fix" only when every problem has a repair that can start now; otherwise "... that you should look at".
-				$Fixable = @($Issues | Where-Object { $_.HasFix -and -not $_.HasBlock }).Count
-				$Key = $(If($Fixable -eq $Issues.Count) { "StatusHead_Fix_$Number" } Else { "StatusHead_Look_$Number" })
+				# "... that I can fix" only when every problem has a repair that SelfX can start now (not blocked, not only a page of the
+				# Settings app) and the service answers; otherwise "... that you should look at".
+				$Fixable = @($Issues | Where-Object { $_.HasFix -and -not $_.HasBlock -and -not $_.IsSettings }).Count
+				$Key = $(If(($Fixable -eq $Issues.Count) -and -not $Unavailable) { "StatusHead_Fix_$Number" } Else { "StatusHead_Look_$Number" })
 				return [pscustomobject]@{ Kind = 'Error'; Text = [string](Get-SelfXString $Key $Issues.Count); Glyph = 0xEA39; Background = 'ErrBg'; Foreground = 'ErrFg'; Action = $True }
 			}
 		If($Issues.Count) { return [pscustomobject]@{ Kind = 'Warning'; Text = [string](Get-SelfXString "StatusHead_Soon_$Number" $Issues.Count); Glyph = 0xE7BA; Background = 'WarnBg'; Foreground = 'WarnFg'; Action = $True } }
-		# No problem, but also no row that is OK (every row unknown): SelfX does not claim that the device is fine.
-		If(-not @($Cards | Where-Object { "$($_.Status)" -eq 'OK' }).Count) { return [pscustomobject]@{ Kind = 'Unknown'; Text = [string](Get-SelfXString 'StatusHead_Unavailable'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
+		# No problem: "fine" only when every row is OK. Every row unknown (or another status): the state cannot be read; some rows
+		# unknown: "works, I could not check {0} items". Neutral, no recommendation.
+		$Unknown = @($Cards | Where-Object { "$($_.Status)" -cne 'OK' }).Count
+		If($Unknown -eq $Cards.Count) { return [pscustomobject]@{ Kind = 'Unknown'; Text = [string](Get-SelfXString 'StatusHead_Unavailable'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
+		If($Unknown) { return [pscustomobject]@{ Kind = 'Partial'; Text = [string](Get-SelfXString $(If($Unknown -eq 1) { 'StatusHead_Partial_One' } Else { 'StatusHead_Partial_Many' }) $Unknown); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
 		return [pscustomobject]@{ Kind = 'OK'; Text = [string](Get-SelfXString 'StatusHead_OK'); Glyph = 0xE73E; Background = 'OkBg'; Foreground = 'OkFg'; Action = $False }
 	}
 
@@ -2781,8 +2932,28 @@ Function Update-SelfXStatusHead
 		# Only a new sentence is set: the live region announces a change, not every refresh of the cache.
 		If($StatusHead_Text.Text -cne $Head.Text) { $StatusHead_Text.Text = $Head.Text }
 		$StatusHead_Action.Visibility = $(If($Head.Action) { 'Visible' } Else { 'Collapsed' })
+		Update-SelfXStatusHeadLayout
 	}
 $StatusHead_Action.Add_Click({ Show-SelfXPage 'Status' })
+
+# Place of the recommendation: right of the sentence, or below it when the button would take more than half of the width of the
+# status head (large text size, narrow window, a long text in the language). Returns 'Side' or 'Below'.
+Function Get-SelfXStatusHeadLayout
+	{
+		param([double]$Width, [double]$ButtonWidth)
+		If(($Width -le 0) -or ($ButtonWidth -le 0)) { return 'Side' }
+		If(($ButtonWidth + 12) -gt ($Width / 2)) { return 'Below' }
+		return 'Side'
+	}
+Function Update-SelfXStatusHeadLayout
+	{
+		$StatusHead_Action.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+		$Below = (Get-SelfXStatusHeadLayout -Width $StatusHead_Grid.ActualWidth -ButtonWidth $StatusHead_Action.DesiredSize.Width) -eq 'Below'
+		[System.Windows.Controls.Grid]::SetRow($StatusHead_Action, $(If($Below) { 1 } Else { 0 }))
+		[System.Windows.Controls.Grid]::SetColumn($StatusHead_Action, $(If($Below) { 0 } Else { 1 }))
+		$StatusHead_Action.Margin = $(If($Below) { [System.Windows.Thickness]::new(0, 10, 0, 0) } Else { [System.Windows.Thickness]::new(12, 0, 0, 0) })
+	}
+$StatusHead_Grid.Add_SizeChanged({ Update-SelfXStatusHeadLayout })
 
 Function Update-SelfXStatusView
 	{
@@ -4001,10 +4172,10 @@ Function Send-SelfXLiveRegion
 			}
 		Catch { Write-SelfXLog "Live region not announced: $($_.Exception.GetType().Name)" Warning }
 	}
-# The message bar, the result of the device status, the state of the system information and the status head of the start page are live
-# regions: every new text is announced.
+# The message bar, the result of the device status, the state of the system information, the status head of the start page and the hint
+# of the search are live regions: every new text is announced.
 $Global:SelfX_LiveTextChanged = [System.EventHandler]{ param($Sender) If($Sender.IsVisible -and $Sender.Text) { Send-SelfXLiveRegion $Sender } }
-foreach($Live in $InfoBar_Text, $Status_BannerTitle, $SysInfo_Status, $StatusHead_Text)
+foreach($Live in $InfoBar_Text, $Status_BannerTitle, $SysInfo_Status, $StatusHead_Text, $NoResults_Text, $StatusPointer_Text)
 	{
 		[System.ComponentModel.DependencyPropertyDescriptor]::FromProperty([System.Windows.Controls.TextBlock]::TextProperty, [System.Windows.Controls.TextBlock]).AddValueChanged($Live, $Global:SelfX_LiveTextChanged)
 	}
