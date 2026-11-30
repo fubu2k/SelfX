@@ -166,7 +166,7 @@ try {
     # ---------------------------------------------------------- field help (step 26e)
     Write-Host 'Field help'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
-    $allQuestions = @(Get-WizardQuestions) + @(Get-WizardUnitQuestions -Answers @{ UseGroupTags = $true; HybridJoin = $true; UseDeviceClass = $true }) + @(Get-WizardTargetQuestions)
+    $allQuestions = Get-WizardAllQuestions
     $withoutMetadata = @($allQuestions | Where-Object { -not $_.ContainsKey('File') } | ForEach-Object { $_.Id })
     Assert ($withoutMetadata.Count -eq 0) ('every question has File and Settings' + $(if ($withoutMetadata) { ': ' + ($withoutMetadata -join ',') }))
     $metadataProblems = @($allQuestions | ForEach-Object { $problem = @(Test-WizardQuestionMetadata -Question $_); if ($problem.Count) { "$($_.Id): $($problem -join ', ')" } })

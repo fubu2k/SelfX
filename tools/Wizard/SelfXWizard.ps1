@@ -794,6 +794,16 @@ function Get-WizardHelpIdList {
 }
 
 # The text ids of the mechanism itself (titles, headings, the lines of the facts) and of the section titles doc.<key> that the questions use.
+# Every question of the wizard in one flat list: the main questions, the questions of a unit (all switches on) and of a network target.
+# (The functions return their list wrapped in one more array; this one unwraps it.)
+function Get-WizardAllQuestions {
+    $all = New-Object System.Collections.Generic.List[hashtable]
+    foreach ($list in @((Get-WizardQuestions), (Get-WizardUnitQuestions -Answers @{ UseGroupTags = $true; HybridJoin = $true; UseDeviceClass = $true }), (Get-WizardTargetQuestions))) {
+        foreach ($question in @($list)) { $all.Add($question) }
+    }
+    return , $all.ToArray()
+}
+
 function Get-WizardHelpCommonIds {
     param([hashtable[]]$Questions = @())
     $ids = New-Object System.Collections.Generic.List[string]
@@ -801,7 +811,7 @@ function Get-WizardHelpCommonIds {
         'help.value.yes', 'help.value.no', 'help.value.empty', 'help.console.hint', 'help.none') { $ids.Add($id) }
     foreach ($part in $script:WizardHelpParts) { $ids.Add("help.part.$part") }
     $keys = @{}
-    foreach ($question in (@(Get-WizardQuestions) + @(Get-WizardUnitQuestions -Answers @{ UseGroupTags = $true; HybridJoin = $true; UseDeviceClass = $true }) + @(Get-WizardTargetQuestions) + $Questions)) {
+    foreach ($question in (@(Get-WizardAllQuestions) + $Questions)) {
         if ($question.ContainsKey('Doc') -and $question.Doc) { $keys["$($question.Doc)"] = $true }
     }
     foreach ($key in ($keys.Keys | Sort-Object)) { $ids.Add("doc.$key") }
