@@ -811,7 +811,8 @@ function Get-WizardHelpCommonIds {
         'help.value.yes', 'help.value.no', 'help.value.empty', 'help.console.hint', 'help.none') { $ids.Add($id) }
     foreach ($part in $script:WizardHelpParts) { $ids.Add("help.part.$part") }
     $keys = @{}
-    foreach ($question in (@(Get-WizardAllQuestions) + $Questions)) {
+    $base = Get-WizardAllQuestions
+    foreach ($question in ($base + $Questions)) {
         if ($question.ContainsKey('Doc') -and $question.Doc) { $keys["$($question.Doc)"] = $true }
     }
     foreach ($key in ($keys.Keys | Sort-Object)) { $ids.Add("doc.$key") }
