@@ -14,7 +14,7 @@ The package version is the one line of `SelfX Service\Version.txt`; the build wr
 
 ## Unreleased (SelfX Service)
 
-- **Pointer in CLAUDE.md (section 4.2):** The NuGet certificate rule pointed to a section of `docs\Installation.md` that was removed. The rule now names the certificate subject and the test that checks it. Documentation only.
+- **Pointer in CLAUDE.md (section 4.2):** The NuGet certificate rule pointed to a section of `docs\Installation.md` that was removed. The rule now names the certificate subject and the test that pins the certificate fingerprint. Documentation only.
 
 - **Installation guide without the .NET SDK (`docs\Installation.md`, `docs\de\Installation.md`, `docs\Guided-Setup.md`, `docs\Configuration.md`, `docs\de\Configuration.md`, `docs\de\Assistent.md`, `README.md`, `README.de.md`):** The installation guide starts from the payload archive of a release (`SelfX-Service-<version>-payload.zip`), which contains the built programs. The steps for the .NET SDK, the NuGet source, the build machine and the troubleshooting rows for build errors are removed, and so is the description of the release workflow. Links into the guide point to the new headings. Documentation only: no code, script or package changed. Not tried: following the new steps with a real release archive.
 
