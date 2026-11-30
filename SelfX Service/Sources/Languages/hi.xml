@@ -29,6 +29,7 @@
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -147,6 +148,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Report_Mail_Recipient_Text>डिवाइस लॉग संलग्न एक ईमेल खोला गया है। प्राप्तकर्ता ({0}) दर्ज करें, अपनी समस्या का वर्णन करें और ईमेल भेजें।</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>डिवाइस लॉग {0} में सहेजे गए हैं। इस फ़ाइल को एक ईमेल (प्राप्तकर्ता: {1}) में संलग्न करें और अपनी समस्या का वर्णन करें।</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>डिवाइस लॉग एकत्र किए गए, लेकिन ईमेल तैयार नहीं किया जा सका: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>डिवाइस के लॉग एकत्र कर लिए हैं, लेकिन ईमेल तैयार नहीं कर सका।</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>आपकी सहायता टीम</Report_Support_Fallback>
 		<Nav_Status_Text>डिवाइस की स्थिति</Nav_Status_Text>
 		<Status_LastChecked_Text>अंतिम जाँच: {0}</Status_LastChecked_Text>
@@ -364,6 +366,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Flow_Chain_State_Pending>आंशिक रूप से पहुँच में</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>पहुँच में नहीं</Flow_Chain_State_Error>
 		<Flow_Chain_State_None>नहीं मापा गया</Flow_Chain_State_None>
+		<Flow_Locked_Hint>पहले खुला प्रश्न का उत्तर दें।</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

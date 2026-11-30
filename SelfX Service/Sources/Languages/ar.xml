@@ -29,6 +29,7 @@
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"; StatusHead_* in the first person with the number in brackets
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation); Flow_Elapsed_* with the number at the end
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -147,6 +148,7 @@
 		<Report_Mail_Recipient_Text>تم فتح رسالة بريد إلكتروني مرفق بها سجلات الجهاز. أدخل المستلم ({0})، وصف مشكلتك، وأرسل الرسالة.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>تم حفظ سجلات الجهاز في {0}. أرفق هذا الملف برسالة بريد إلكتروني (المستلم: {1}) وصف مشكلتك.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>تم جمع سجلات الجهاز، ولكن تعذر إعداد رسالة البريد الإلكتروني: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>جمعتُ سجلات الجهاز، لكنني لم أتمكن من تحضير البريد الإلكتروني.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>فريق الدعم لديك</Report_Support_Fallback>
 		<Nav_Status_Text>حالة الجهاز</Nav_Status_Text>
 		<Status_LastChecked_Text>آخر فحص: {0}</Status_LastChecked_Text>
@@ -329,10 +331,10 @@
 		<Flow_Phase_Running>قيد التشغيل</Flow_Phase_Running>
 		<Flow_Phase_Checking>أتحقق من النتيجة</Flow_Phase_Checking>
 		<Flow_Phase_Result>النتيجة</Flow_Phase_Result>
-		<Flow_Elapsed_Second>حتى الآن {0} ثانية.</Flow_Elapsed_Second>
-		<Flow_Elapsed_Seconds>حتى الآن {0} ثانية.</Flow_Elapsed_Seconds>
-		<Flow_Elapsed_Minute>حتى الآن {0} دقيقة.</Flow_Elapsed_Minute>
-		<Flow_Elapsed_Minutes>حتى الآن {0} دقيقة.</Flow_Elapsed_Minutes>
+		<Flow_Elapsed_Second>المدة المنقضية حتى الآن بالثواني: {0}.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>المدة المنقضية حتى الآن بالثواني: {0}.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>المدة المنقضية حتى الآن بالدقائق: {0}.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>المدة المنقضية حتى الآن بالدقائق: {0}.</Flow_Elapsed_Minutes>
 		<Flow_Running_Hint>يمكنك متابعة العمل والتنقل بين الصفحات أيضًا. يرجى إبقاء SelfX مفتوحًا.</Flow_Running_Hint>
 		<Flow_NoChange>لم أُجرِ أي تغيير.</Flow_NoChange>
 		<Flow_Retry>حاول مرة أخرى</Flow_Retry>
@@ -364,6 +366,7 @@
 		<Flow_Chain_State_Pending>متاح جزئيًا</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>غير متاح</Flow_Chain_State_Error>
 		<Flow_Chain_State_None>لم يُقَس</Flow_Chain_State_None>
+		<Flow_Locked_Hint>أجب عن السؤال المفتوح أولاً.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

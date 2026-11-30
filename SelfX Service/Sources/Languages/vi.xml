@@ -29,6 +29,7 @@
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -147,6 +148,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>Một email có đính kèm nhật ký thiết bị đã được mở. Hãy nhập người nhận ({0}), mô tả sự cố của bạn và gửi email.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Nhật ký thiết bị đã được lưu vào {0}. Hãy đính kèm tệp này vào email (người nhận: {1}) và mô tả sự cố của bạn.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Đã thu thập nhật ký thiết bị nhưng không thể chuẩn bị email: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>Tôi đã thu thập nhật ký thiết bị, nhưng không thể chuẩn bị email.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>bộ phận hỗ trợ của bạn</Report_Support_Fallback>
 		<Nav_Status_Text>Trạng thái thiết bị</Nav_Status_Text>
 		<Status_LastChecked_Text>Kiểm tra lần cuối: {0}</Status_LastChecked_Text>
@@ -364,6 +366,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Flow_Chain_State_Pending>kết nối được một phần</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>không kết nối được</Flow_Chain_State_Error>
 		<Flow_Chain_State_None>chưa đo</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Vui lòng trả lời câu hỏi đang mở trước.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

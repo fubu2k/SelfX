@@ -29,6 +29,7 @@
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -147,6 +148,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>È stata aperta un'e-mail con i log del dispositivo in allegato. Inserire il destinatario ({0}), descrivere il problema e inviare l'e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>I log del dispositivo sono stati salvati in {0}. Allegare questo file a un'e-mail (destinatario: {1}) e descrivere il problema.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>I log del dispositivo sono stati raccolti, ma non è stato possibile preparare l'e-mail: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>Ho raccolto i log del dispositivo, ma non sono riuscito a preparare l'e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>il supporto</Report_Support_Fallback>
 		<Nav_Status_Text>Stato del dispositivo</Nav_Status_Text>
 		<Status_LastChecked_Text>Ultimo controllo: {0}</Status_LastChecked_Text>
@@ -364,6 +366,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Flow_Chain_State_Pending>parzialmente raggiungibile</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>non raggiungibile</Flow_Chain_State_Error>
 		<Flow_Chain_State_None>non misurato</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Risponda prima alla domanda aperta.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

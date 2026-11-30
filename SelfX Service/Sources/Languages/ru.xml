@@ -29,6 +29,7 @@
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"; StatusHead_* in the first person with the number in brackets
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation); Flow_Elapsed_* with the number at the end
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -147,6 +148,7 @@
 		<Report_Mail_Recipient_Text>Открыто письмо с журналами устройства во вложении. Укажите получателя ({0}), опишите проблему и отправьте письмо.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Журналы устройства сохранены в {0}. Вложите этот файл в письмо (получатель: {1}) и опишите проблему.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Журналы устройства собраны, но подготовить письмо не удалось: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>Я собрал журналы устройства, но не смог подготовить письмо.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>служба поддержки</Report_Support_Fallback>
 		<Nav_Status_Text>Состояние устройства</Nav_Status_Text>
 		<Status_LastChecked_Text>Последняя проверка: {0}</Status_LastChecked_Text>
@@ -329,10 +331,10 @@
 		<Flow_Phase_Running>Выполняется</Flow_Phase_Running>
 		<Flow_Phase_Checking>Я проверяю результат</Flow_Phase_Checking>
 		<Flow_Phase_Result>Результат</Flow_Phase_Result>
-		<Flow_Elapsed_Second>Пока {0} секунда.</Flow_Elapsed_Second>
-		<Flow_Elapsed_Seconds>Пока {0} секунд.</Flow_Elapsed_Seconds>
-		<Flow_Elapsed_Minute>Пока {0} минута.</Flow_Elapsed_Minute>
-		<Flow_Elapsed_Minutes>Пока {0} минут.</Flow_Elapsed_Minutes>
+		<Flow_Elapsed_Second>Прошло секунд: {0}.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Прошло секунд: {0}.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Прошло минут: {0}.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Прошло минут: {0}.</Flow_Elapsed_Minutes>
 		<Flow_Running_Hint>Можете продолжать работать и переключать страницы. Пожалуйста, не закрывайте SelfX.</Flow_Running_Hint>
 		<Flow_NoChange>Я ничего не изменил.</Flow_NoChange>
 		<Flow_Retry>Попробовать ещё раз</Flow_Retry>
@@ -364,6 +366,7 @@
 		<Flow_Chain_State_Pending>частично доступно</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>недоступно</Flow_Chain_State_Error>
 		<Flow_Chain_State_None>не проверено</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Сначала ответьте на открытый вопрос.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

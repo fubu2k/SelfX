@@ -29,6 +29,7 @@
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -147,6 +148,7 @@
 		<Report_Mail_Recipient_Text>เปิดอีเมลที่แนบบันทึกอุปกรณ์แล้ว โปรดป้อนผู้รับ ({0}) อธิบายปัญหาของคุณ แล้วส่งอีเมล</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>บันทึกอุปกรณ์ถูกบันทึกไว้ที่ {0} โปรดแนบไฟล์นี้ในอีเมล (ผู้รับ: {1}) และอธิบายปัญหาของคุณ</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>รวบรวมบันทึกอุปกรณ์แล้ว แต่ไม่สามารถเตรียมอีเมลได้: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>ฉันรวบรวมบันทึกของอุปกรณ์แล้ว แต่ไม่สามารถเตรียมอีเมลได้</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>ฝ่ายสนับสนุนของคุณ</Report_Support_Fallback>
 		<Nav_Status_Text>สถานะอุปกรณ์</Nav_Status_Text>
 		<Status_LastChecked_Text>ตรวจสอบล่าสุด: {0}</Status_LastChecked_Text>
@@ -364,6 +366,7 @@
 		<Flow_Chain_State_Pending>เข้าถึงได้บางส่วน</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>เข้าถึงไม่ได้</Flow_Chain_State_Error>
 		<Flow_Chain_State_None>ยังไม่ได้วัด</Flow_Chain_State_None>
+		<Flow_Locked_Hint>โปรดตอบคำถามที่ค้างอยู่ก่อน</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

@@ -29,6 +29,7 @@
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"; StatusHead_* in the first person with the number in brackets
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation); Flow_Elapsed_* with the number at the end
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -147,6 +148,7 @@ Opis problemu:</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>Otwarto wiadomość e-mail z dziennikami urządzenia w załączniku. Wpisz adresata ({0}), opisz problem i wyślij wiadomość.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Dzienniki urządzenia zapisano w {0}. Dołącz ten plik do wiadomości e-mail (adresat: {1}) i opisz problem.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Dzienniki urządzenia zostały zebrane, ale nie można przygotować wiadomości e-mail: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>Zebrałem dzienniki urządzenia, ale nie udało mi się przygotować wiadomości e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>pomoc techniczna</Report_Support_Fallback>
 		<Nav_Status_Text>Stan urządzenia</Nav_Status_Text>
 		<Status_LastChecked_Text>Ostatnie sprawdzenie: {0}</Status_LastChecked_Text>
@@ -329,10 +331,10 @@ Opis problemu:</Report_Mail_Body>
 		<Flow_Phase_Running>Trwa</Flow_Phase_Running>
 		<Flow_Phase_Checking>Sprawdzam wynik</Flow_Phase_Checking>
 		<Flow_Phase_Result>Wynik</Flow_Phase_Result>
-		<Flow_Elapsed_Second>Dotąd {0} sekunda.</Flow_Elapsed_Second>
-		<Flow_Elapsed_Seconds>Dotąd {0} sekund.</Flow_Elapsed_Seconds>
-		<Flow_Elapsed_Minute>Dotąd {0} minuta.</Flow_Elapsed_Minute>
-		<Flow_Elapsed_Minutes>Dotąd {0} minut.</Flow_Elapsed_Minutes>
+		<Flow_Elapsed_Second>Upłynęło sekund: {0}.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Upłynęło sekund: {0}.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Upłynęło minut: {0}.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Upłynęło minut: {0}.</Flow_Elapsed_Minutes>
 		<Flow_Running_Hint>Możesz dalej pracować i zmieniać strony. Zostaw SelfX otwarty.</Flow_Running_Hint>
 		<Flow_NoChange>Niczego nie zmieniłem.</Flow_NoChange>
 		<Flow_Retry>Spróbuj ponownie</Flow_Retry>
@@ -364,6 +366,7 @@ Opis problemu:</Report_Mail_Body>
 		<Flow_Chain_State_Pending>częściowo osiągalne</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>nieosiągalne</Flow_Chain_State_Error>
 		<Flow_Chain_State_None>nie zmierzono</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Najpierw odpowiedz na otwarte pytanie.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

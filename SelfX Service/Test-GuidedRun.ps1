@@ -332,6 +332,25 @@ try {
         $text = [IO.File]::ReadAllText($file.FullName)
         Assert-True ($text -notmatch '<Step[123]_Text>') "$($file.Name): step texts removed"
     }
+    # S8: in languages with several plural forms the number stands at the end ("...: {0}."), so the sentence fits every number.
+    foreach ($culture in 'ru', 'uk', 'pl', 'ar') {
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load((Join-Path $sources "Languages\$culture.xml"))
+        foreach ($key in 'Flow_Elapsed_Second', 'Flow_Elapsed_Seconds', 'Flow_Elapsed_Minute', 'Flow_Elapsed_Minutes') {
+            $value = "$($doc.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)".Trim()
+            Assert-True ($value -match '\{0\}\)?[.\u06D4]?$' -and ([regex]::Matches($value, '\{0\}').Count -eq 1)) "$culture.xml $key`: the number at the end ($value)"
+        }
+    }
+    # The new texts of the review are in all 24 language files.
+    foreach ($file in Get-ChildItem (Join-Path $sources 'Languages') -Filter '*.xml') {
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load($file.FullName)
+        foreach ($key in 'Flow_Locked_Hint', 'Report_Mail_Failed_Text') {
+            Assert-True ([bool]"$($doc.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)".Trim()) "$($file.Name) has $key"
+        }
+    }
     foreach ($culture in 'en', 'de') {
         $doc = New-Object System.Xml.XmlDocument
         $doc.XmlResolver = $null

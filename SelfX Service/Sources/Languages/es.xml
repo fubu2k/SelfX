@@ -29,6 +29,7 @@
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -147,6 +148,7 @@ Descripción del problema:</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>Se ha abierto un correo electrónico con los registros del dispositivo adjuntos. Indique el destinatario ({0}), describa el problema y envíe el correo.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Los registros del dispositivo se han guardado en {0}. Adjunte este archivo a un correo electrónico (destinatario: {1}) y describa el problema.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Los registros del dispositivo se han recopilado, pero no se pudo preparar el correo electrónico: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>He recopilado los registros del dispositivo, pero no he podido preparar el correo electrónico.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>su soporte</Report_Support_Fallback>
 		<Nav_Status_Text>Estado del dispositivo</Nav_Status_Text>
 		<Status_LastChecked_Text>Última comprobación: {0}</Status_LastChecked_Text>
@@ -364,6 +366,7 @@ Descripción del problema:</Report_Mail_Body>
 		<Flow_Chain_State_Pending>parcialmente accesible</Flow_Chain_State_Pending>
 		<Flow_Chain_State_Error>no accesible</Flow_Chain_State_Error>
 		<Flow_Chain_State_None>no medido</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Responda primero la pregunta abierta.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
