@@ -113,7 +113,7 @@ fixed list (`$script:SelfXLicenseFileNames`); a new package in a lock file stops
 
 | Package path | Class |
 |---|---|
-| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXPaths.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (26 files) | Code |
+| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXFlow.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXPaths.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (27 files) | Code |
 | `Sources\Tool_Config.xml` | Configuration |
 | `Sources\Issues_List.xml` (action catalog) | Configuration |
 | `Sources\Health_Config.xml` | Configuration |

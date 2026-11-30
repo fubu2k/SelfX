@@ -30,6 +30,8 @@
 	                                            Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the start page: StatusHead_Partial_*, Problem_Chip_Selected, Search_NoResults_Text, Search_Clear_Button,
 	                                            Search_Status_Text, Search_Status_Button
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (confirmation, phases, result kinds, run ID, line above the pages, free space
+	                                            before and now, connection chain); removed Step1_Text, Step2_Text, Step3_Text
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -216,9 +218,6 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Ticket_Row_Label>Problem melden</Ticket_Row_Label>
 		<Ticket_Row_Text>Öffnet eine E-Mail an den IT-Support mit deiner Beschreibung und den Geräteinformationen dieses PCs.</Ticket_Row_Text>
 		<Ticket_Button>Ticket erstellen</Ticket_Button>
-		<Step1_Text>Problem auswählen</Step1_Text>
-		<Step2_Text>Bestätigen</Step2_Text>
-		<Step3_Text>Fertig</Step3_Text>
 		<Help_Ticket_Text>Ticket beim IT-Support eröffnen</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Öffnet eine E-Mail an den IT-Support. Beschreibung und Geräteinformationen sind schon vorbereitet. Gesendet wird erst, wenn du auf „Senden“ klickst.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Ticket erstellen</Ticket_Window_Title>
@@ -380,6 +379,50 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Search_Clear_Button>Suche leeren</Search_Clear_Button>
 		<Search_Status_Text>Das findest du im Gerätestatus.</Search_Status_Text>
 		<Search_Status_Button>Gerätestatus öffnen</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Soll ich das jetzt machen?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc bricht ab. Ohne dein „Ja“ passiert nichts.</Flow_Confirm_EscHint>
+		<Flow_System_Note>Läuft mit erweiterten Rechten des Geräts. Einmal gestartet, läuft es bis zum Ende und lässt sich nicht anhalten.</Flow_System_Note>
+		<Flow_Yes_Default>Ja, starten</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Bestätigt</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>Läuft</Flow_Phase_Running>
+		<Flow_Phase_Checking>Ich prüfe das Ergebnis</Flow_Phase_Checking>
+		<Flow_Phase_Result>Ergebnis</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Bisher {0} Sekunde.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Bisher {0} Sekunden.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Bisher {0} Minute.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Bisher {0} Minuten.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>Du kannst weiterarbeiten und auch die Seite wechseln. Lass SelfX bitte geöffnet.</Flow_Running_Hint>
+		<Flow_NoChange>Ich habe nichts verändert.</Flow_NoChange>
+		<Flow_Retry>Noch einmal versuchen</Flow_Retry>
+		<Flow_Result_Partial>Teilweise geklappt</Flow_Result_Partial>
+		<Flow_Result_Timeout>Das hat zu lange gedauert</Flow_Result_Timeout>
+		<Flow_Result_Busy>Gerade läuft schon etwas anderes</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Gerade nicht möglich</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Nicht mehr nötig</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Bitte sieh dir das an</Flow_Result_Attention>
+		<Flow_RunId_Text>Vorgangsnummer für den Support: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Fehlercode: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>Läuft: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Fertig: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Anzeigen</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Vorher frei: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Jetzt frei: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB frei</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Komme ich überall hin?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Verbindung erneut prüfen</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Lokal</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Dein WLAN oder Netzwerkkabel und der Router.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Internet</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>Der Weg vom Router ins Internet.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Die Dienste von Microsoft, die dieses Gerät verwalten.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Firma</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>Das Firmennetz, vor Ort oder über das VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>erreichbar</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>teilweise erreichbar</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>nicht erreichbar</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>nicht gemessen</Flow_Chain_State_None>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

@@ -142,6 +142,21 @@
                                               service does not answer, recommendation below the sentence when it is narrow; chip state for screen
                                               readers and round focus ring; focus ring kept in view while scrolling; further lines of the catalogue
                                               explanation in the row; style Segment removed
+    3.1.0    2026-11-30  fubu2k               Guided run (SelfXFlow.ps1): "Start" and "Fix" open a confirmation in the row instead of a dialog (what
+                                              happens, what stays, what can be lost, how long; shield line for actions with SYSTEM rights; hint
+                                              of SelfXDisturb.ps1 as a warning line of its own; button "Yes, ..." of the text group, no default
+                                              button, Escape cancels and gives the focus back to "Start"); one confirmation at a time, every other
+                                              start button locked, typing in the search, a chip, "Show more solutions" or another page closes it.
+                                              Honest phases (confirmed, running with the time so far and the expected duration, checking the
+                                              result when a status check follows, result) without percentages and without a stop button; result
+                                              kinds with symbol, sentence and next step (ticket first, Copilot Chat beside it on the client, try
+                                              again); busy, another user signed in and "not needed" show "I changed nothing." without phases; the
+                                              run ID of the service in the text of a failure and a timeout, never the text of the answer. Line
+                                              "Running: ..." / "Done: ..." with "Show" above every page. Free space before and now of "Free up
+                                              space" as two bars. Connection check of the system information as a chain Local, Internet,
+                                              Microsoft, Company with the verdict. Actions with the shield are locked while the service does not
+                                              answer. The name of a System script goes into the background runspace as a variable. Every catch
+                                              of the window writes a log line (no silent catch). The three step tiles of the start page are removed
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -168,10 +183,12 @@ Function Get-SelfXUserSetting
 		Try
 			{
 				If(-not (Test-Path -LiteralPath $Global:SelfX_UserKey)) { return $Default }
-				$Value = (Get-ItemProperty -LiteralPath $Global:SelfX_UserKey -Name $Name -ErrorAction Stop).$Name
-				If(($null -ne $Value) -and ("$Value" -ne '')) { return $Value }
+				# A missing value is normal (the default is used); only a key that cannot be read is logged.
+				$Item = Get-ItemProperty -LiteralPath $Global:SelfX_UserKey -ErrorAction Stop
+				$Property = $Item.PSObject.Properties[$Name]
+				If($Property -and ($null -ne $Property.Value) -and ("$($Property.Value)" -ne '')) { return $Property.Value }
 			}
-		Catch {}
+		Catch { Write-SelfXLog "Setting '$Name' of the user was not read ($($_.Exception.GetType().Name)): the default is used." Warning }
 		return $Default
 	}
 
@@ -183,7 +200,7 @@ Function Set-SelfXUserSetting
 				If(-not (Test-Path -LiteralPath $Global:SelfX_UserKey)) { New-Item -Path $Global:SelfX_UserKey -Force | Out-Null }
 				Set-ItemProperty -LiteralPath $Global:SelfX_UserKey -Name $Name -Value $Value
 			}
-		Catch {}
+		Catch { Write-SelfXLog "Setting '$Name' of the user was not saved ($($_.Exception.GetType().Name))." Warning }
 	}
 
 #******************************************************************************
@@ -225,6 +242,8 @@ $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\Su
 . "$Current_Folder\SelfXPaths.ps1"
 . "$Current_Folder\SelfXEnvironment.ps1"
 . "$Current_Folder\SelfXDisturb.ps1"
+# Guided run of a solution: confirmation, phases and result (pure functions, nothing runs when the file is loaded)
+. "$Current_Folder\SelfXFlow.ps1"
 . "$Current_Folder\SelfXServiceClient.ps1"
 . "$Current_Folder\Branding.ps1"
 . "$Current_Folder\Localization.ps1"
@@ -366,7 +385,7 @@ Function Get-SelfXToolVersion
 				$Version = "$((Get-Content -LiteralPath $ListPath -Raw | ConvertFrom-Json).ToolVersion)".Trim()
 				If($Version -match '^[0-9A-Za-z.\-]{1,30}\z') { return $Version }
 			}
-		Catch {}
+		Catch { Write-SelfXLog "The version was not read from SelfX.Code.json ($($_.Exception.GetType().Name))." Warning }
 		return $null
 	}
 $Tool_Version = Get-SelfXToolVersion $Current_Folder
@@ -819,6 +838,7 @@ $Global:SelfX_TemplatesXaml = @'
       <Border Name="Row" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <Border Width="46" Height="46" CornerRadius="13" Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
             <TextBlock Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="20" Foreground="{DynamicResource AccentText}"/>
           </Border>
@@ -826,6 +846,11 @@ $Global:SelfX_TemplatesXaml = @'
             <TextBlock Text="{Binding Name}" Style="{StaticResource CardTitle}"/>
             <!-- Two lines at a text size of 100 %, the whole text with a larger text size (ShortTextMaxHeight, Set-SelfXTypeResources). -->
             <TextBlock Text="{Binding ShortExplanation}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource ShortTextMaxHeight}"/>
+            <!-- Action with the shield while the service does not answer: a lock and "Not possible right now: ..." (start button locked). -->
+            <DockPanel Name="ServiceDownNote" Visibility="Collapsed" Margin="0,6,0,0">
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;" FontSize="13" VerticalAlignment="Top" Margin="0,3,8,0" Foreground="{DynamicResource TextSecondary}"/>
+              <TextBlock Text="{Binding ServiceDownText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"/>
+            </DockPanel>
             <!-- "What does this solution do?": opens the plain explanation in the row (no dialog). Texts only from the language files. -->
             <Button Name="InfoButton" Tag="Info" Style="{StaticResource LinkButton}" Margin="-8,4,0,0" AutomationProperties.Name="{DynamicResource Str_Info_Show}">
               <StackPanel Orientation="Horizontal">
@@ -856,10 +881,19 @@ $Global:SelfX_TemplatesXaml = @'
               </Grid>
             </Button>
           </StackPanel>
+          <Grid Grid.Row="1" Grid.ColumnSpan="3">
+<!--__FLOW__-->
+          </Grid>
         </Grid>
       </Border>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding Context}" Value="System"><Setter TargetName="Shield" Property="Visibility" Value="Visible"/></DataTrigger>
+        <!-- A confirmation is open (in this or another row): every start button is locked until it is closed. -->
+        <DataTrigger Binding="{Binding StartLocked}" Value="True"><Setter TargetName="RunButton" Property="IsEnabled" Value="False"/><Setter TargetName="RunButton" Property="Opacity" Value="0.45"/></DataTrigger>
+        <DataTrigger Binding="{Binding ServiceDown}" Value="True">
+          <Setter TargetName="RunButton" Property="IsEnabled" Value="False"/><Setter TargetName="RunButton" Property="Opacity" Value="0.45"/><Setter TargetName="ServiceDownNote" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
+<!--__FLOW_TRIGGERS__-->
         <DataTrigger Binding="{Binding InfoOpen}" Value="True">
           <Setter TargetName="InfoPanel" Property="Visibility" Value="Visible"/>
           <Setter TargetName="InfoButtonText" Property="Text" Value="{DynamicResource Str_Info_Hide}"/>
@@ -917,15 +951,17 @@ $Global:SelfX_TemplatesXaml = @'
                 </StackPanel>
               </StackPanel>
             </Button>
-            <Button Tag="Check" Style="{StaticResource OutlineIconButton}" ToolTip="{DynamicResource Str_Check_Tooltip}" AutomationProperties.Name="{DynamicResource Str_Check_Tooltip}">
+            <Button Name="CheckButton" Tag="Check" Style="{StaticResource OutlineIconButton}" ToolTip="{DynamicResource Str_Check_Tooltip}" AutomationProperties.Name="{DynamicResource Str_Check_Tooltip}">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" FontSize="14"/>
             </Button>
           </StackPanel>
+<!--__FLOW__-->
           </StackPanel>
         </Grid>
       </Border>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding HasFix}" Value="True"><Setter TargetName="Fix" Property="Visibility" Value="Visible"/></DataTrigger>
+<!--__FLOW_TRIGGERS__-->
         <DataTrigger Binding="{Binding HasBlock}" Value="True"><Setter TargetName="FixBlockedNote" Property="Visibility" Value="Visible"/></DataTrigger>
         <DataTrigger Binding="{Binding IsSettings}" Value="True"><Setter TargetName="FixHint" Property="Visibility" Value="Visible"/></DataTrigger>
         <!-- The repair of this card runs: running symbol (BusyGlyph) and "Running ..." until the service has answered. -->
@@ -1009,6 +1045,197 @@ $Global:SelfX_TemplatesXaml = @'
 
     <ItemsPanelTemplate x:Key="Wrap"><WrapPanel/></ItemsPanelTemplate>
 '@
+
+# Area of the guided run (confirmation, phases, result) and its triggers: the same in the row of a solution and in a status card.
+$Global:SelfX_FlowXaml = @'
+            <!-- Guided run (SelfXFlow.ps1): confirmation, phases and result in the row. Texts only from the language files and the catalogue.
+                 No stop button: a started action runs until it ends or the service ends it after its time limit. -->
+            <StackPanel Name="FlowPanel" Visibility="Collapsed" Margin="0,12,0,0">
+              <Border Name="ConfirmPanel" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource StrokeStrong}"
+                      BorderThickness="{StaticResource StrokeThickness}" Padding="14,12" Visibility="Collapsed">
+                <StackPanel>
+                  <!-- The keyboard focus starts on the question: Enter never confirms by accident, screen readers read it first. -->
+                  <TextBlock Name="ConfirmText" Text="{DynamicResource Str_Flow_Confirm_Question}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True"
+                             FocusVisualStyle="{StaticResource SelfXFocus}" AutomationProperties.HeadingLevel="Level3"/>
+                  <StackPanel Name="ConfirmWhatPanel">
+                    <TextBlock Text="{DynamicResource Str_Plain_What_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding ConfirmWhat}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                  <StackPanel Name="ConfirmKeepsPanel">
+                    <TextBlock Text="{DynamicResource Str_Plain_Keeps_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding ConfirmKeeps}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                  <StackPanel Name="ConfirmLosesPanel">
+                    <TextBlock Text="{DynamicResource Str_Plain_Loses_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding ConfirmLoses}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                  <StackPanel Name="ConfirmDurationPanel">
+                    <TextBlock Text="{DynamicResource Str_Plain_Duration_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding ConfirmDuration}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                  <!-- Hint of SelfXDisturb.ps1 (meeting, presentation, full screen): a warning line of its own. -->
+                  <Border Name="ConfirmWarningPanel" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource WarnBg}" Padding="10,8" Margin="0,10,0,0">
+                    <DockPanel>
+                      <TextBlock Style="{StaticResource Glyph}" Text="&#xE7BA;" FontSize="14" VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource WarnFg}"/>
+                      <TextBlock Text="{Binding ConfirmWarning}" TextWrapping="Wrap" Foreground="{DynamicResource WarnFg}"/>
+                    </DockPanel>
+                  </Border>
+                  <!-- Action through the service (SYSTEM): shield and "runs to the end, cannot be stopped". -->
+                  <DockPanel Name="ConfirmSystemPanel" Margin="0,10,0,0" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource Glyph}" Text="&#xEA18;" FontSize="14" VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource AccentText}"/>
+                    <TextBlock Text="{DynamicResource Str_Flow_System_Note}" TextWrapping="Wrap"/>
+                  </DockPanel>
+                  <!-- No default button: only a click (or Enter / Space on the focused button) confirms; Escape cancels. -->
+                  <WrapPanel Margin="0,12,0,0">
+                    <Button Name="ConfirmYes" Tag="FlowYes" Style="{StaticResource AccentButton}" Margin="0,0,8,8" AutomationProperties.Name="{Binding ConfirmYes}">
+                      <TextBlock Text="{Binding ConfirmYes}" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
+                    </Button>
+                    <Button Name="ConfirmNo" Tag="FlowNo" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Cancel}">
+                      <TextBlock Text="{DynamicResource Str_Flow_Cancel}" TextWrapping="Wrap"/>
+                    </Button>
+                  </WrapPanel>
+                  <TextBlock Text="{DynamicResource Str_Flow_Confirm_EscHint}" Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}"/>
+                </StackPanel>
+              </Border>
+              <!-- Phases: only what the window knows itself (the pipe reports no progress). No percentage, no stop button. -->
+              <StackPanel Name="PhasePanel" Visibility="Collapsed">
+                <DockPanel Name="Phase1" Margin="0,0,0,6">
+                  <Grid Width="20" VerticalAlignment="Top" Margin="0,2,8,0">
+                    <TextBlock Name="Phase1Glyph" Style="{StaticResource Glyph}" Text="{Binding P1Glyph}" FontSize="14" Foreground="{DynamicResource TextSecondary}"/>
+                    <TextBlock Name="Phase1Busy" Style="{StaticResource BusyGlyph}" FontSize="14" Foreground="{DynamicResource AccentText}" Visibility="Collapsed"/>
+                  </Grid>
+                  <StackPanel>
+                    <TextBlock Name="Phase1Text" Text="{DynamicResource Str_Flow_Phase_Confirmed}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Name="Phase2" Margin="0,0,0,6">
+                  <Grid Width="20" VerticalAlignment="Top" Margin="0,2,8,0">
+                    <TextBlock Name="Phase2Glyph" Style="{StaticResource Glyph}" Text="{Binding P2Glyph}" FontSize="14" Foreground="{DynamicResource TextSecondary}"/>
+                    <TextBlock Name="Phase2Busy" Style="{StaticResource BusyGlyph}" FontSize="14" Foreground="{DynamicResource AccentText}" Visibility="Collapsed"/>
+                  </Grid>
+                  <StackPanel>
+                    <TextBlock Name="Phase2Text" Text="{DynamicResource Str_Flow_Phase_Running}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"/>
+                    <StackPanel Name="RunDetails" Margin="0,4,0,0" Visibility="Collapsed">
+                      <!-- The keyboard focus goes here after "Yes"; screen readers read the sentence (live region). -->
+                      <TextBlock Name="RunText" Text="{Binding RunText}" TextWrapping="Wrap" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}" AutomationProperties.LiveSetting="Polite"/>
+                      <TextBlock Name="FlowElapsed" Text="{Binding ElapsedText}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                      <TextBlock Name="ExpectedText" Text="{Binding ExpectedText}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                      <TextBlock Name="RunNote" Text="{Binding RunNote}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                      <TextBlock Text="{DynamicResource Str_Flow_Running_Hint}" Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0"/>
+                    </StackPanel>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Name="Phase3" Margin="0,0,0,6">
+                  <Grid Width="20" VerticalAlignment="Top" Margin="0,2,8,0">
+                    <TextBlock Name="Phase3Glyph" Style="{StaticResource Glyph}" Text="{Binding P3Glyph}" FontSize="14" Foreground="{DynamicResource TextSecondary}"/>
+                    <TextBlock Name="Phase3Busy" Style="{StaticResource BusyGlyph}" FontSize="14" Foreground="{DynamicResource AccentText}" Visibility="Collapsed"/>
+                  </Grid>
+                  <StackPanel>
+                    <TextBlock Name="Phase3Text" Text="{DynamicResource Str_Flow_Phase_Checking}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Name="Phase4" Margin="0,0,0,6">
+                  <Grid Width="20" VerticalAlignment="Top" Margin="0,2,8,0">
+                    <TextBlock Name="Phase4Glyph" Style="{StaticResource Glyph}" Text="{Binding P4Glyph}" FontSize="14" Foreground="{DynamicResource TextSecondary}"/>
+                    <TextBlock Name="Phase4Busy" Style="{StaticResource BusyGlyph}" FontSize="14" Foreground="{DynamicResource AccentText}" Visibility="Collapsed"/>
+                  </Grid>
+                  <StackPanel>
+                    <TextBlock Name="Phase4Text" Text="{DynamicResource Str_Flow_Phase_Result}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"/>
+                  </StackPanel>
+                </DockPanel>
+              </StackPanel>
+              <!-- Result: symbol, sentence and the next step. -->
+              <Border Name="ResultPanel" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource StrokeStrong}"
+                      BorderThickness="{StaticResource StrokeThickness}" Padding="14,12" Margin="0,6,0,0" Visibility="Collapsed">
+                <StackPanel>
+                  <DockPanel>
+                    <TextBlock Name="ResultGlyph" Style="{StaticResource Glyph}" Text="{Binding ResultGlyph}" FontSize="18" VerticalAlignment="Top" Margin="0,1,10,0" Foreground="{DynamicResource TextSecondary}"/>
+                    <TextBlock Name="ResultTitle" Text="{Binding ResultTitle}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"
+                               AutomationProperties.LiveSetting="Polite" AutomationProperties.HeadingLevel="Level3"/>
+                  </DockPanel>
+                  <TextBlock Name="ResultText" Text="{Binding ResultText}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
+                  <TextBlock Name="ResultNoChange" Text="{DynamicResource Str_Flow_NoChange}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondary}" Visibility="Collapsed"/>
+                  <!-- "Free up space": free space before and now as two bars, the number and the words beside them (never the color alone). -->
+                  <StackPanel Name="FreePanel" Margin="0,10,0,0" Visibility="Collapsed">
+                    <TextBlock Name="FreeGained" Text="{Binding FreeGainedText}" FontSize="{DynamicResource FontSubtitle}" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                    <TextBlock Text="{Binding FreeBeforeText}" TextWrapping="Wrap" Margin="0,6,0,2"/>
+                    <Border Height="10" CornerRadius="5" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="{StaticResource StrokeThickness}">
+                      <Border CornerRadius="4" Background="{DynamicResource TextSecondary}" HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
+                        <Border.RenderTransform><ScaleTransform ScaleX="{Binding FreeBeforeRatio}"/></Border.RenderTransform>
+                      </Border>
+                    </Border>
+                    <TextBlock Text="{Binding FreeAfterText}" TextWrapping="Wrap" Margin="0,8,0,2"/>
+                    <Border Height="10" CornerRadius="5" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="{StaticResource StrokeThickness}">
+                      <Border CornerRadius="4" Background="{DynamicResource OkFg}" HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
+                        <Border.RenderTransform><ScaleTransform ScaleX="{Binding FreeAfterRatio}"/></Border.RenderTransform>
+                      </Border>
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Name="ResultExitCode" Text="{Binding ResultExitCode}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                  <!-- Run ID of the service for the support: selectable, so it can be copied. -->
+                  <TextBox Name="ResultRunId" Text="{Binding ResultRunId, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0" Margin="0,2,0,0"
+                           Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ResultRunId}"/>
+                  <WrapPanel Margin="0,12,0,0">
+                    <Button Name="FlowTicket" Tag="FlowTicket" Style="{StaticResource AccentButton}" Margin="0,0,8,8" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource Str_Flow_Ticket}">
+                      <TextBlock Text="{DynamicResource Str_Flow_Ticket}" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
+                    </Button>
+                    <Button Name="FlowCopilot" Tag="FlowCopilot" Style="{StaticResource BaseButton}" Margin="0,0,8,8" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource Str_Flow_Copilot}">
+                      <TextBlock Text="{DynamicResource Str_Flow_Copilot}" TextWrapping="Wrap"/>
+                    </Button>
+                    <Button Name="FlowRetry" Tag="FlowRetry" Style="{StaticResource BaseButton}" Margin="0,0,8,8" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource Str_Flow_Retry}">
+                      <TextBlock Text="{DynamicResource Str_Flow_Retry}" TextWrapping="Wrap"/>
+                    </Button>
+                    <Button Name="FlowClose" Tag="FlowClose" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Close}">
+                      <TextBlock Text="{DynamicResource Str_Flow_Close}" TextWrapping="Wrap"/>
+                    </Button>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+'@
+$Global:SelfX_FlowTriggersXaml = @'
+        <!-- Guided run: what the row shows in each phase (SelfXFlow.ps1). -->
+        <DataTrigger Binding="{Binding FlowPhase}" Value="Confirm"><Setter TargetName="FlowPanel" Property="Visibility" Value="Visible"/><Setter TargetName="ConfirmPanel" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding FlowPhase}" Value="Running"><Setter TargetName="FlowPanel" Property="Visibility" Value="Visible"/><Setter TargetName="PhasePanel" Property="Visibility" Value="Visible"/><Setter TargetName="RunDetails" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding FlowPhase}" Value="Checking"><Setter TargetName="FlowPanel" Property="Visibility" Value="Visible"/><Setter TargetName="PhasePanel" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding FlowPhase}" Value="Result"><Setter TargetName="FlowPanel" Property="Visibility" Value="Visible"/><Setter TargetName="PhasePanel" Property="Visibility" Value="Visible"/><Setter TargetName="ResultPanel" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding ConfirmKeeps}" Value=""><Setter TargetName="ConfirmKeepsPanel" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding ConfirmLoses}" Value=""><Setter TargetName="ConfirmLosesPanel" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding ConfirmDuration}" Value=""><Setter TargetName="ConfirmDurationPanel" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding ConfirmWarning}" Value=""><Setter TargetName="ConfirmWarningPanel" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding ConfirmSystem}" Value="True"><Setter TargetName="ConfirmSystemPanel" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding P1Mark}" Value="Hidden"><Setter TargetName="Phase1" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding P1Mark}" Value="Done"><Setter TargetName="Phase1Glyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding P1Mark}" Value="Active"><Setter TargetName="Phase1Glyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="Phase1Busy" Property="Visibility" Value="Visible"/><Setter TargetName="Phase1Text" Property="FontWeight" Value="SemiBold"/><Setter TargetName="Phase1Text" Property="Foreground" Value="{DynamicResource TextPrimary}"/></DataTrigger>
+        <DataTrigger Binding="{Binding P2Mark}" Value="Hidden"><Setter TargetName="Phase2" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding P2Mark}" Value="Done"><Setter TargetName="Phase2Glyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding P2Mark}" Value="Active"><Setter TargetName="Phase2Glyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="Phase2Busy" Property="Visibility" Value="Visible"/><Setter TargetName="Phase2Text" Property="FontWeight" Value="SemiBold"/><Setter TargetName="Phase2Text" Property="Foreground" Value="{DynamicResource TextPrimary}"/></DataTrigger>
+        <DataTrigger Binding="{Binding P3Mark}" Value="Hidden"><Setter TargetName="Phase3" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding P3Mark}" Value="Done"><Setter TargetName="Phase3Glyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding P3Mark}" Value="Active"><Setter TargetName="Phase3Glyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="Phase3Busy" Property="Visibility" Value="Visible"/><Setter TargetName="Phase3Text" Property="FontWeight" Value="SemiBold"/><Setter TargetName="Phase3Text" Property="Foreground" Value="{DynamicResource TextPrimary}"/></DataTrigger>
+        <DataTrigger Binding="{Binding P4Mark}" Value="Hidden"><Setter TargetName="Phase4" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding P4Mark}" Value="Done"><Setter TargetName="Phase4Glyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding P4Mark}" Value="Active"><Setter TargetName="Phase4Glyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="Phase4Busy" Property="Visibility" Value="Visible"/><Setter TargetName="Phase4Text" Property="FontWeight" Value="SemiBold"/><Setter TargetName="Phase4Text" Property="Foreground" Value="{DynamicResource TextPrimary}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="Success"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="NotNeeded"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="Failed"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource ErrFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="Timeout"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource ErrFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="Partial"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource WarnFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="Busy"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource WarnFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="NotPossible"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource WarnFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultKind}" Value="Attention"><Setter TargetName="ResultGlyph" Property="Foreground" Value="{DynamicResource WarnFg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultNoChange}" Value="True"><Setter TargetName="ResultNoChange" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultExitCode}" Value=""><Setter TargetName="ResultExitCode" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding ResultRunId}" Value=""><Setter TargetName="ResultRunId" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding ExpectedText}" Value=""><Setter TargetName="ExpectedText" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding RunNote}" Value=""><Setter TargetName="RunNote" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding NextTicket}" Value="True"><Setter TargetName="FlowTicket" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding NextCopilot}" Value="True"><Setter TargetName="FlowCopilot" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding NextRetry}" Value="True"><Setter TargetName="FlowRetry" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding FreeShow}" Value="True"><Setter TargetName="FreePanel" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding FreeGainedShow}" Value="True"><Setter TargetName="FreeGained" Property="Visibility" Value="Visible"/></DataTrigger>
+'@
+$Global:SelfX_TemplatesXaml = $Global:SelfX_TemplatesXaml.Replace('<!--__FLOW__-->', $Global:SelfX_FlowXaml).Replace('<!--__FLOW_TRIGGERS__-->', $Global:SelfX_FlowTriggersXaml)
 
 # "Loading" symbol of a page header: turning, or a resting clock when Windows has animations off (BusyGlyph).
 Function Get-SelfXSpinnerXaml
@@ -1149,26 +1376,36 @@ __TEMPLATES__
       <!-- Content: opaque, rounded only at the top left corner where it meets the title bar and the navigation. -->
       <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource ContentBg}" CornerRadius="{StaticResource RadiusPage}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1,1,0,0">
         <Grid Margin="32,26,20,16">
-          <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+          <!-- Line above every page while a solution runs or its result was not seen, and its row is not in view (Get-SelfXRunBar).
+               "Show" opens the page of the solution and brings its row into view. -->
+          <Border Name="RunBar" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="{StaticResource StrokeThickness}"
+                  Padding="12,4" Margin="0,0,12,12" Visibility="Collapsed">
+            <DockPanel>
+              <Button Name="RunBar_Show" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="{Binding Text, ElementName=RunBar_ShowText}">
+                <TextBlock Name="RunBar_ShowText" TextWrapping="Wrap"/>
+              </Button>
+              <Grid VerticalAlignment="Center" Margin="0,0,10,0">
+                <TextBlock Name="RunBar_Busy" Style="{StaticResource BusyGlyph}" FontSize="14" Foreground="{DynamicResource AccentText}"/>
+                <TextBlock Name="RunBar_Done" Style="{StaticResource Glyph}" Text="&#xE73E;" FontSize="14" Foreground="{DynamicResource OkFg}" Visibility="Collapsed"/>
+              </Grid>
+              <TextBlock Name="RunBar_Text" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,8"/>
+            </DockPanel>
+          </Border>
 
           <!-- Page: troubleshooting. One scrolling column: header, status head, search with chips, solutions, "Show more solutions".
                4 pixels left for the focus ring of the first chip (the ScrollViewer cuts at its edge, it gives them back with -4). -->
-          <Grid Name="Page_Actions">
+          <Grid Name="Page_Actions" Grid.Row="1">
           <ScrollViewer Name="Page_Actions_Scroll" VerticalScrollBarVisibility="Auto" Margin="-4,0,0,0">
             <StackPanel Name="Page_Actions_Content" Margin="4,0,12,0">
               <TextBlock Name="Greeting" Style="{StaticResource SubText}" Margin="0,0,0,2"/>
               <TextBlock Name="Main_Title" Style="{StaticResource PageTitle}"/>
               <TextBlock Name="Subtitle" Style="{StaticResource SubText}" Margin="0,4,0,0"/>
-              <!-- Three simple steps (explanation only, not clickable) -->
-              <WrapPanel Orientation="Horizontal" Margin="0,14,0,0" Focusable="False">
-                <Border CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Padding="12,7" Margin="0,0,8,8"><StackPanel Orientation="Horizontal"><Border MinWidth="20" MinHeight="20" Padding="5,0" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="1" Style="{StaticResource Caption}" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText1" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
-                <Border CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Padding="12,7" Margin="0,0,8,8"><StackPanel Orientation="Horizontal"><Border MinWidth="20" MinHeight="20" Padding="5,0" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="2" Style="{StaticResource Caption}" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText2" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
-                <Border CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Padding="12,7"><StackPanel Orientation="Horizontal"><Border MinWidth="20" MinHeight="20" Padding="5,0" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="3" Style="{StaticResource Caption}" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText3" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
-              </WrapPanel>
 
               <!-- Status head: one sentence about the device and at most one recommendation (Update-SelfXStatusHead, data only from the
                    status cache). Color, symbol and text; without a device status (terminal server) a neutral sentence without a symbol. -->
-              <Border Name="StatusHead" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Stroke}" BorderThickness="{StaticResource StrokeThickness}" Padding="16,12" Margin="0,12,0,0">
+              <Border Name="StatusHead" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Stroke}" BorderThickness="{StaticResource StrokeThickness}" Padding="16,12" Margin="0,16,0,0">
                 <!-- The recommendation stands right of the sentence; when it would take more than half of the width it moves below the
                      sentence (Update-SelfXStatusHeadLayout), so the sentence never shrinks to a few pixels. -->
                 <Grid Name="StatusHead_Grid">
@@ -1266,7 +1503,7 @@ __TEMPLATES__
           </Grid>
 
           <!-- Page: device status -->
-          <Grid Name="Page_Status" Visibility="Collapsed">
+          <Grid Name="Page_Status" Grid.Row="1" Visibility="Collapsed">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,12,0">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1298,13 +1535,13 @@ __SPIN_STATUS__
                 </StackPanel>
               </DockPanel>
             </Border>
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Name="Page_Status_Scroll" Grid.Row="2" VerticalScrollBarVisibility="Auto">
               <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}" ItemsPanel="{StaticResource Wrap}"/>
             </ScrollViewer>
           </Grid>
 
           <!-- Page: system information -->
-          <Grid Name="Page_Info" Visibility="Collapsed">
+          <Grid Name="Page_Info" Grid.Row="1" Visibility="Collapsed">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,12,14">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1321,6 +1558,46 @@ __SPIN_INFO__
             <!-- 4 pixels for the focus ring of the first tool tile of a row (the ScrollViewer cuts at its edge); same alignment as before. -->
             <ScrollViewer Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Margin="-4,0,0,0">
               <StackPanel Margin="4,0,0,0">
+                <!-- Connection check as a chain Local -> Internet -> Microsoft -> Company (Get-SelfXConnectionChain), only when the check ran.
+                     Each stage with symbol, word and a sentence; the verdict as a sentence. "Check again" collects the information again. -->
+                <Border Name="Chain_Card" Style="{StaticResource Card}" Padding="20,16" Margin="0,0,12,14" Visibility="Collapsed">
+                  <StackPanel>
+                    <DockPanel>
+                      <Button Name="Chain_Recheck" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Top" Margin="12,0,0,0" AutomationProperties.Name="{Binding Text, ElementName=Chain_RecheckText}">
+                        <TextBlock Name="Chain_RecheckText" TextWrapping="Wrap"/>
+                      </Button>
+                      <TextBlock Name="Chain_Title" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,10,0,12">
+                      <TextBlock Name="Chain_VerdictGlyph" Style="{StaticResource Glyph}" FontSize="16" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                      <TextBlock Name="Chain_Verdict" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    </DockPanel>
+                    <ItemsControl Name="Chain_Stages" Focusable="False">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <TextBlock Name="StageGlyph" Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="16" HorizontalAlignment="Center" Margin="0,2,0,0" Foreground="{DynamicResource NeutralFg}"/>
+                            <!-- Line to the next stage: decoration only. -->
+                            <Rectangle Name="StageLine" Grid.Row="1" Width="2" MinHeight="14" Fill="{DynamicResource StrokeStrong}" HorizontalAlignment="Center" Margin="0,4,0,4"/>
+                            <StackPanel Grid.Column="1" Grid.RowSpan="2" Margin="6,0,0,10">
+                              <TextBlock TextWrapping="Wrap"><Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding StateText, Mode=OneWay}"/></TextBlock>
+                              <TextBlock Text="{Binding Explain}" Style="{StaticResource SubText}" Margin="0,2,0,0"/>
+                              <TextBlock Text="{Binding Value}" Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                          </Grid>
+                          <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding State}" Value="OK"><Setter TargetName="StageGlyph" Property="Foreground" Value="{DynamicResource OkFg}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="Pending"><Setter TargetName="StageGlyph" Property="Foreground" Value="{DynamicResource WarnFg}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="Error"><Setter TargetName="StageGlyph" Property="Foreground" Value="{DynamicResource ErrFg}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding Last}" Value="True"><Setter TargetName="StageLine" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                          </DataTemplate.Triggers>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
                 <ItemsControl Name="InfoCards" ItemTemplate="{StaticResource InfoTemplate}" ItemsPanel="{StaticResource Wrap}"/>
                 <StackPanel Name="SysInfo_Actions" Margin="0,8,12,0">
               <TextBlock Name="Tools_Title" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
@@ -1338,7 +1615,7 @@ __SPIN_INFO__
           </Grid>
 
           <!-- Message bar: results of actions and the reboot reminder -->
-          <Border Grid.Row="1" Name="InfoBar" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource InfoBg}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="12,4" Margin="0,10,12,0" Visibility="Collapsed">
+          <Border Grid.Row="2" Name="InfoBar" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource InfoBg}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="12,4" Margin="0,10,12,0" Visibility="Collapsed">
             <DockPanel>
               <Button Name="InfoBar_Close" DockPanel.Dock="Right" Style="{StaticResource IconButton}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="10"/></Button>
               <Button Name="InfoBar_Copilot" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Padding="12,4" Margin="10,0,10,0" VerticalAlignment="Center" Visibility="Collapsed"/>
@@ -1404,7 +1681,16 @@ Function Set-SelfXUserAccent
 Function Get-SelfXSystemTheme
 	{
 		$Value = $null
-		Try { $Value = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'AppsUseLightTheme' -ErrorAction Stop).AppsUseLightTheme } Catch {}
+		# Read every 2 seconds by the theme timer: a missing value is normal (light); a key that cannot be read is logged once.
+		Try
+			{
+				$Item = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction Stop
+				If($Item.PSObject.Properties['AppsUseLightTheme']) { $Value = $Item.AppsUseLightTheme }
+			}
+		Catch
+			{
+				If(-not $Global:SelfX_ThemeReadLogged) { $Global:SelfX_ThemeReadLogged = $True; Write-SelfXLog "App mode of Windows not read ($($_.Exception.GetType().Name)): light is used." }
+			}
 		If("$Value" -eq '0') { return 'Dark' }
 		return 'Light'
 	}
@@ -1604,7 +1890,8 @@ If(-not $Global:SelfX_Icon_Path) { $Global:SelfX_Icon_Path = Join-Path $Current_
 If(($Global:SelfX_Icon_Path -notlike '*.ico') -or -not (Test-Path -LiteralPath $Global:SelfX_Icon_Path -PathType Leaf)) { $Global:SelfX_Icon_Path = Join-Path $Current_Folder 'Repair.ico' }
 If(Test-Path -LiteralPath $Global:SelfX_Icon_Path -PathType Leaf)
 	{
-		Try { $Form.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $Global:SelfX_Icon_Path)) } Catch {}
+		Try { $Form.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $Global:SelfX_Icon_Path)) }
+		Catch { Write-SelfXLog "Window icon not loaded ($($_.Exception.GetType().Name)): the icon of the brand image stays." Warning }
 	}
 $Form.Add_SourceInitialized({
 	Try
@@ -1631,13 +1918,19 @@ $Form.Add_DpiChanged({ $Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleB
 #******************************************************************************
 $Form.FlowDirection = $SelfX_UI_Language.FlowDirection
 # The language tag lets WPF pick the right fonts for Chinese, Japanese, Korean, Arabic, Hindi, Thai ...
-Try { $Form.Language = [System.Windows.Markup.XmlLanguage]::GetLanguage($SelfX_UI_Language.Culture) } Catch {}
+Try { $Form.Language = [System.Windows.Markup.XmlLanguage]::GetLanguage($SelfX_UI_Language.Culture) }
+Catch { Write-SelfXLog "Language tag of the window not set ($($_.Exception.GetType().Name)): WPF chooses the fonts itself." Warning }
 
 foreach($Pair in @(
 	@('Str_Tooltip_Run', 'Tooltip_Run'), @('Str_Action_Running', 'Action_Running_Label'), @('Str_Shield', 'Shield_ToolTip'),
 	@('Str_Info_Show', 'Plain_Explain_Button'), @('Str_Info_Hide', 'Solution_Info_Hide'), @('Str_Plain_What_Label', 'Plain_What_Label'), @('Str_Plain_Why_Label', 'Plain_Why_Label'),
 	@('Str_Fix', 'Health_Fix'), @('Str_Tooltip_Fix', 'Tooltip_Fix'), @('Str_Check_Tooltip', 'Health_Check_Tooltip'), @('Str_Settings_Hint', 'Health_Settings_Hint'),
-	@('Str_Copy_Hint', 'SystemInfo_Hint_Text')))
+	@('Str_Copy_Hint', 'SystemInfo_Hint_Text'),
+	@('Str_Flow_Confirm_Question', 'Flow_Confirm_Question'), @('Str_Flow_Confirm_EscHint', 'Flow_Confirm_EscHint'), @('Str_Flow_System_Note', 'Flow_System_Note'),
+	@('Str_Flow_Cancel', 'Button_Cancel'), @('Str_Plain_Keeps_Label', 'Plain_Keeps_Label'), @('Str_Plain_Loses_Label', 'Plain_Loses_Label'),
+	@('Str_Plain_Duration_Label', 'Plain_Duration_Label'), @('Str_Flow_Phase_Confirmed', 'Flow_Phase_Confirmed'), @('Str_Flow_Phase_Running', 'Flow_Phase_Running'),
+	@('Str_Flow_Phase_Checking', 'Flow_Phase_Checking'), @('Str_Flow_Phase_Result', 'Flow_Phase_Result'), @('Str_Flow_Running_Hint', 'Flow_Running_Hint'),
+	@('Str_Flow_NoChange', 'Flow_NoChange'), @('Str_Flow_Copilot', 'Copilot_Guide_Entry_Failed'), @('Str_Flow_Retry', 'Flow_Retry'), @('Str_Flow_Close', 'Close_Button_Text')))
 	{
 		$Global:SelfX_Theme[$Pair[0]] = [string](Get-SelfXString $Pair[1])
 	}
@@ -1660,9 +1953,6 @@ $NavText1.Text = Get-SelfXString 'Troubleshooting_Tab_Text'
 $NavText2.Text = Get-SelfXString 'Nav_Status_Text'
 $NavText3.Text = Get-SelfXString 'SystemInfo_Tab_Text'
 $NavText4.Text = Get-SelfXString 'SystemInfo_SendLogs_Text'
-$StepText1.Text = Get-SelfXString 'Step1_Text'
-$StepText2.Text = Get-SelfXString 'Step2_Text'
-$StepText3.Text = Get-SelfXString 'Step3_Text'
 $NavText5.Text = Get-SelfXString 'Help_Ticket_Text'
 $NavText6.Text = Get-SelfXString 'Copilot_Row_Label'
 $NavText7.Text = $(If($Wiki.Name) { $Wiki.Name } Else { Get-SelfXString 'Wiki_Row_Label' })
@@ -1680,6 +1970,9 @@ $MoreSolutions_Hint.Text = Get-SelfXString 'More_Solutions_Hint'
 $Btn_SearchClear_Text.Text = Get-SelfXString 'Search_Clear_Button'
 $Btn_SearchHelp_Text.Text = Get-SelfXString 'Nav_Help_Text'
 $Btn_SearchStatus_Text.Text = Get-SelfXString 'Search_Status_Button'
+$RunBar_ShowText.Text = Get-SelfXString 'Flow_RunBar_Show'
+$Chain_Title.Text = Get-SelfXString 'Flow_Chain_Title'
+$Chain_RecheckText.Text = Get-SelfXString 'Flow_Chain_Recheck'
 # Placeholder with the keyboard shortcut (Ctrl+F); screen readers hear it as help text of the search field, its name is the label above it.
 $SearchHint.Text = Get-SelfXString 'Search_Hint_Shortcut' (Get-SelfXString 'Issue_filter_KeyWord_Text')
 $Btn_ClearSearch.ToolTip = Get-SelfXString 'Search_Clear_Name'
@@ -1720,6 +2013,8 @@ If($Global:RemoteHelp_Path)
 		$SysInfo_QuickAssist.ToolTip = Get-SelfXString 'Tooltip_RemoteHelp'
 	}
 $InfoBar_Close.ToolTip = Get-SelfXString 'Close_Button_Text'
+# Next step after a failure: "Create a ticket" with the ticket function, else "Help and support" (the same help window as the navigation).
+$Global:SelfX_Theme['Str_Flow_Ticket'] = [string]$(If($Ticket_Available) { Get-SelfXString 'Ticket_Button' } Else { Get-SelfXString 'Nav_Help_Text' })
 
 # Entry points of the Copilot hand-over: only when it is available (switched on, valid address, mode Client). The message bar offers it after a failed
 # action, the status page when at least one card shows an error or a warning ("Fix soon"). The help window and the navigation button are always there.
@@ -1798,7 +2093,10 @@ __CONTENT__
 		$Dialog.Title = $Title
 		$Dialog.FindName('DialogTitle').Text = $Title
 		If($Form.IsLoaded) { $Dialog.Owner = $Form } Else { $Dialog.WindowStartupLocation = 'CenterScreen' }
-		$Dialog.FindName('DialogHeader').Add_MouseLeftButtonDown({ Try { [System.Windows.Window]::GetWindow($this).DragMove() } Catch {} })
+		$Dialog.FindName('DialogHeader').Add_MouseLeftButtonDown({
+			# DragMove fails when the mouse button is already up again: the dialog just stays where it is.
+			Try { [System.Windows.Window]::GetWindow($this).DragMove() } Catch { Write-SelfXLog "Dialog not moved ($($_.Exception.GetType().Name))." }
+		})
 		# After the dialog the keyboard focus goes back to the element that opened it (for example the button), when it is still there.
 		# Kept per dialog outside of Tag (some dialogs use Tag themselves).
 		$Global:SelfX_DialogOpeners[$Dialog] = [System.Windows.Input.Keyboard]::FocusedElement
@@ -2082,7 +2380,8 @@ Function New-SelfXProblemChip
 		$Chip.Content = $Label
 		$Chip.Tag = $Text
 		[System.Windows.Automation.AutomationProperties]::SetName($Chip, $Text)
-		$Chip.Add_Click({ Set-SelfXSearchText -Text ([string]$this.Tag) })
+		# A chip closes an open confirmation (also when the search has its text already) and fills the search; it starts nothing.
+		$Chip.Add_Click({ Close-SelfXConfirm -Reason Lose; Set-SelfXSearchText -Text ([string]$this.Tag) })
 		return $Chip
 	}
 
@@ -2156,6 +2455,8 @@ $Btn_SearchHelp.Add_Click({ Show-SelfXHelpDialog })
 $Btn_SearchStatus.Add_Click({ Show-SelfXPage 'Status' })
 
 $FilterTextBox.Add_TextChanged({
+	# Typing in the search (also a chip, which only fills it) closes an open confirmation: nothing is started.
+	Close-SelfXConfirm -Reason Lose
 	$Has_Text = [bool]$FilterTextBox.Text
 	$SearchHint.Visibility = $(If($Has_Text) { 'Collapsed' } Else { 'Visible' })
 	$Btn_ClearSearch.Visibility = $(If($Has_Text) { 'Visible' } Else { 'Collapsed' })
@@ -2163,6 +2464,7 @@ $FilterTextBox.Add_TextChanged({
 })
 $Btn_ClearSearch.Add_Click({ $FilterTextBox.Text = ''; $FilterTextBox.Focus() })
 $Btn_MoreSolutions.Add_Click({
+	Close-SelfXConfirm -Reason Lose
 	$Global:SelfX_MoreOpen = -not $Global:SelfX_MoreOpen
 	Write-SelfXLog "More solutions $(If($Global:SelfX_MoreOpen) { 'shown' } Else { 'hidden' })."
 	Update-SelfXActionList
@@ -2200,7 +2502,8 @@ Function Set-SelfXActionRunning
 		param($Row, [bool]$Running)
 		If(-not $Row) { return }
 		$Row.Running = $Running
-		Try { $ActionsList.Items.Refresh() } Catch {}
+		Try { $ActionsList.Items.Refresh() }
+		Catch { Write-SelfXLog "The list of solutions was not drawn again ($($_.Exception.GetType().Name))." Warning }
 		# "Running ..." of the row is read out by screen readers, after WPF has built the row again.
 		If($Running -and ($ActionsList -is [System.Windows.Controls.ItemsControl]))
 			{
@@ -2224,114 +2527,11 @@ $UserRun_Timer.Add_Tick({
 			[void]$Global:SelfX_UserRuns.Remove($Run)
 			Write-SelfXLog "User action finished: $($Run.Script), exit code $Code." $(If($Code) { 'Warning' } Else { 'Info' })
 			If(-not @($Global:SelfX_UserRuns.ToArray() | Where-Object { [object]::ReferenceEquals($_.Row, $Run.Row) }).Count) { Set-SelfXActionRunning $Run.Row $False }
-			$msgbar.Clear()
-			If($Code -eq 0) { $msgbar.SetSuccessAlert((Get-SelfXString 'Action_Success_Text' $Run.Name)) }
-			Else { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_ExitCode_Text' $Run.Name $Code), $True) }
+			# The result stands in the row of the action (guided run); exit code 0 = success.
+			Complete-SelfXFlow -Key $Run.FlowKey -Status $(If($Code -eq 0) { 'Success' } Else { 'Failed' }) -ExitCode $Code
 		}
 	If(-not $Global:SelfX_UserRuns.Count) { $UserRun_Timer.Stop() }
 })
-
-# Runs the action after the confirmation of the catalogue (Alerte_MSG with the configured buttons).
-Function Run_Remediation($rowObj)
-	{
-		$Script_Name = $rowObj.Script
-		$AlerteWarning = $rowObj.Alerte_MSG
-		$AlerteButtons = "$($rowObj.Buttons)".Trim()
-		# Link action: confirmation, then the https address of the setting is opened in the browser of the user. No script runs.
-		If(([string]$rowObj.Context).Trim() -eq 'Link')
-			{
-				$Link = Resolve-SelfXCatalogLink -Key ([string]$rowObj.Link).Trim() -Value (Get-SelfXText ([string]$rowObj.Link).Trim() '')
-				If($Link.State -ne 'Ok') { Write-SelfXLog "Link action '$($rowObj.Id)' was not opened: setting is $($Link.State)." 'Warning'; return }
-				$Link_Result = Show-SelfXDialog -Title "$Run_Solution_Text" -Message "$AlerteWarning" -AffirmativeText (Get-SelfXButtonText 'Ok') -NegativeText (Get-SelfXButtonText 'Cancel') -Kind Question
-				Write-SelfXLog "Link action '$($rowObj.Name)': user answered $Link_Result."
-				If($Link_Result -eq 'Affirmative')
-					{
-						Try
-							{
-								Start-Process $Link.Uri
-								Write-SelfXLog "Link action '$($rowObj.Id)': opened (host $(([uri]$Link.Uri).Host))."
-							}
-						Catch
-							{
-								$msgbar.Clear()
-								$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($rowObj.Name) ($($_.Exception.Message))"), $True)
-							}
-					}
-				return
-			}
-		If([string]::IsNullOrWhiteSpace($Script_Name)) { return }
-		# The action runs already (its start button is locked; this also covers a second request from the tray).
-		If($rowObj.Running) { return }
-		$Script_Name = ([string]$Script_Name).Trim()
-		$Action_Context = ([string]$rowObj.Context).Trim()
-
-		If(($Action_Context -eq "System") -and ($Global:SvcAction_Running -or $Global:FreeSpace_Active))
-			{
-				$msgbar.Clear()
-				$msgbar.SetWarningAlert($Service_Busy_Text)
-				return
-			}
-
-		If($AlerteButtons -eq "OK")
-			{
-				$Yes_Text = Get-SelfXString 'Button_Ok'
-				$No_Text = ''
-			}
-		Else
-			{
-				# Button tokens of the catalogue (for example Yes_No or Ok_Cancel) are translated
-				$BTN_Split = $AlerteButtons.Split("_")
-				$Yes_Text = Get-SelfXButtonText $BTN_Split[0]
-				$No_Text = Get-SelfXButtonText $(If($BTN_Split.Count -gt 1) { $BTN_Split[1] } Else { 'Cancel' })
-			}
-
-		# Disruptive action (<Disruptive>True</Disruptive>): add a hint when the own session looks busy. Only the state of the own session is read.
-		$Disturb_Text = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive (([string]$rowObj.Disruptive).Trim() -eq 'True') -Text (Get-SelfXString 'Disturb_Warning_Text')
-		If($Disturb_Text)
-			{
-				$AlerteWarning = "$AlerteWarning`n`n$Disturb_Text"
-				Write-SelfXLog "Action '$($rowObj.Id)': disturbance hint added to the confirmation."
-			}
-		$result = Show-SelfXDialog -Title "$Run_Solution_Text" -Message "$AlerteWarning" -AffirmativeText $Yes_Text -NegativeText $No_Text -Kind Question
-		Write-SelfXLog "Action '$($rowObj.Name)' ($Script_Name, context $Action_Context): user answered $result."
-		If($result -eq "Affirmative")
-			{
-				If($Action_Context -eq "System")
-					{
-						Start-SelfXSystemAction -Script $Script_Name -ActionName $rowObj.Name -PostAction ([string]$rowObj.Post_Action).Trim() -Row $rowObj
-					}
-				Else
-					{
-						# The script of the project (App\Scripts_to_run) or an own script of the company that is listed in SelfX.Config.json
-						# with its current SHA256 (Config\Scripts_to_run); anything else is not started.
-						$Script_Path = Resolve-SelfXScriptPath -Folder 'Scripts_to_run' -FileName $Script_Name -CodeRoot $Current_Folder
-						If($Script_Path)
-							{
-								# User actions run in their own process and log their result themselves (Logs\Users\<SID>).
-								Try
-									{
-										$Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru
-										Write-SelfXLog "User action started: $Script_Name (process $($Process.Id))"
-										$Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $rowObj; Process = $Process; Name = "$($rowObj.Name)"; Script = $Script_Name })
-										Set-SelfXActionRunning $rowObj $True
-										$msgbar.Clear()
-										$msgbar.SetInformationAlert((Get-SelfXString 'Action_Running_Text' $rowObj.Name))
-										$UserRun_Timer.Start()
-									}
-								Catch
-									{
-										$msgbar.Clear()
-										$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($rowObj.Name) ($($_.Exception.Message))"), $True)
-									}
-							}
-						Else
-							{
-								$msgbar.Clear()
-								$msgbar.SetDangerAlert((Get-SelfXString 'Script_Not_Found_Text' $Script_Name))
-							}
-					}
-			}
-	}
 
 # "What does this solution do?": opens or closes the explanation in the row. WPF builds the row again (PowerShell objects do not notify),
 # so the keyboard focus is put back on the button of the same row.
@@ -2359,6 +2559,676 @@ Function Switch-SelfXActionInfo
 		}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
 	}
 
+#******************************************************************************
+# Guided run (SelfXFlow.ps1): confirmation in the row, honest phases, result with the next step
+#******************************************************************************
+# One flow per row: "A:<Id>" for a solution of the list, "H:<HealthId>|<HealthName>" for a card of the device status. A flow keeps the
+# state of SelfXFlow.ps1 and the texts the row shows. Only one confirmation is open at a time; while it is open, every start button is
+# locked. The confirmation changes only how the user starts an action: the service still checks every request (catalogue, context,
+# OtherSessions) and is the only boundary. Nothing typed by the user reaches the service.
+$Global:SelfX_Flows = @{}
+$Global:SelfX_ConfirmKey = ''
+# State of the service at the last PING (Update-SelfXServiceStatus): actions with the shield are locked while it does not answer.
+$Global:SelfX_ServiceUp = $True
+# A status check after a repair that never ends (for example a stopped service) gives the result after this time.
+$Global:SelfX_FlowCheckLimitSeconds = 300
+
+Function Get-SelfXActionKey
+	{
+		param($Row)
+		If("$($Row.Id)" -cmatch '^[A-Za-z0-9_]{1,80}$') { return "A:$($Row.Id)" }
+		return "A:$($Row.Name)|$($Row.Script)"
+	}
+Function Get-SelfXCardKey
+	{
+		param($Card)
+		return "H:$($Card.HealthId)|$($Card.HealthName)"
+	}
+
+# The texts of a text group (Catalog/Plain) that the guided run uses, only from the language files. What_TerminalServer replaces What on a
+# terminal server. A group Id that is no plain name gives no texts.
+Function Get-SelfXFlowPlain
+	{
+		param([string]$Group)
+		$Plain = @{}
+		If($Group -cnotmatch '^[A-Za-z0-9_]{1,60}$') { return $Plain }
+		foreach($Field in 'What', 'Keeps', 'Loses', 'Duration', 'Running', 'Success', 'Failure', 'NotNeeded', 'Yes')
+			{
+				$Value = Get-SelfXPlainText -Group $Group -Field $Field
+				If($null -ne $Value) { $Plain[$Field] = [string]$Value }
+			}
+		If("$($Global:SelfX_Environment.Mode)" -ceq 'TerminalServer')
+			{
+				$Server_What = Get-SelfXPlainText -Group $Group -Field 'What_TerminalServer'
+				If($Server_What) { $Plain['What'] = [string]$Server_What }
+			}
+		return $Plain
+	}
+
+Function New-SelfXFlowRecord
+	{
+		param([string]$Key, [ValidateSet('Troubleshooting', 'Status')][string]$Page, [string]$Name, [string]$Group,
+			[ValidateSet('User', 'System', 'Link', 'Repair', 'TwoPart', 'AppRetry')][string]$Start, $Row = $null, $Card = $null)
+		$Old = $Global:SelfX_Flows[$Key]
+		[pscustomobject]@{
+			Key = $Key; Page = $Page; Name = $Name; Group = $Group; Start = $Start; Row = $Row; Card = $Card
+			State = $(If($Old) { $Old.State } Else { New-SelfXFlowState }); Plain = @{}; Confirm = $null; System = $False; Checks = $False; Special = ''
+			Started = $null; CheckStarted = $null; RunText = ''; Expected = ''; Result = $null; ResultText = ''; RunIdText = ''; ExitCodeText = ''
+			FreeBefore = $null; FreeAfter = $null; FreeTotal = $null; AppId = ''; AppName = ''
+		}
+	}
+
+# Opens the confirmation of a flow in its row. Fallback: the text of the catalogue or of the repair when the group has no What.
+Function Open-SelfXFlow
+	{
+		param($Flow, [string]$Fallback = '', [bool]$System = $False, [string]$Disturb = '', [bool]$Checks = $False, [string]$YesDefault = '', [string]$What = '')
+		If(-not $Flow) { return }
+		$Current = $Global:SelfX_Flows[$Flow.Key]
+		If($Current -and ("$($Current.State.Phase)" -cin @('Running', 'Checking'))) { return }
+		If($Global:SelfX_ConfirmKey -and ($Global:SelfX_ConfirmKey -ne $Flow.Key)) { Close-SelfXConfirm -Reason Lose -NoView }
+		$Plain = Get-SelfXFlowPlain $Flow.Group
+		# The confirmation of one app names the app; the rest comes from the group of the repair.
+		If($What) { $Plain['What'] = $What }
+		If(-not $YesDefault) { $YesDefault = [string](Get-SelfXString 'Flow_Yes_Default') }
+		$Flow.Plain = $Plain
+		$Flow.System = $System
+		$Flow.Checks = $Checks
+		$Flow.Confirm = Get-SelfXConfirmModel -Plain $Plain -Fallback $Fallback -System $System -Disturb $Disturb -YesDefault $YesDefault
+		$Next = Step-SelfXFlow -State $Flow.State -Trigger Open -Checks $Checks
+		If("$($Next.Phase)" -cne 'Confirm') { return }
+		$Flow.State = $Next
+		$Flow.Result = $null
+		$Global:SelfX_Flows[$Flow.Key] = $Flow
+		$Global:SelfX_ConfirmKey = $Flow.Key
+		Write-SelfXLog "Confirmation of '$($Flow.Name)' opened."
+		Update-SelfXFlowView -Key $Flow.Key -Focus $Next.Focus
+	}
+
+# Closes the open confirmation: Cancel (Escape, "Cancel"; the focus goes back to the start button) or Lose (typing in the search, a chip,
+# "Show more solutions", another page). Nothing was started.
+Function Close-SelfXConfirm
+	{
+		param([ValidateSet('Cancel', 'Lose')][string]$Reason, [switch]$NoView)
+		$Key = $Global:SelfX_ConfirmKey
+		If(-not $Key) { return }
+		$Global:SelfX_ConfirmKey = ''
+		$Flow = $Global:SelfX_Flows[$Key]
+		If(-not $Flow) { return }
+		$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger $Reason
+		Write-SelfXLog "Confirmation of '$($Flow.Name)' closed ($Reason); nothing was started."
+		If(-not $NoView) { Update-SelfXFlowView -Key $Key -Focus $Flow.State.Focus }
+	}
+
+# "Yes, ...": the user confirmed. Phase 1 is done, the action starts (Start-SelfXFlowRun).
+Function Confirm-SelfXFlow
+	{
+		param([string]$Key)
+		$Flow = $Global:SelfX_Flows[$Key]
+		If(-not $Flow -or ($Global:SelfX_ConfirmKey -ne $Key)) { return }
+		Write-SelfXLog "Action '$($Flow.Name)': confirmed by the user."
+		If($Flow.Start -eq 'Link')
+			{
+				# A link opens a page in the browser of the user: no phases, nothing runs on the device.
+				$Global:SelfX_ConfirmKey = ''
+				$Flow.State = New-SelfXFlowState
+				Update-SelfXFlowView -Key $Key -Focus 'Start'
+				Open-SelfXCatalogLink $Flow.Row
+				return
+			}
+		$Next = Step-SelfXFlow -State $Flow.State -Trigger Confirm
+		If("$($Next.Phase)" -cne 'Running') { return }
+		$Global:SelfX_ConfirmKey = ''
+		$Flow.State = $Next
+		$Flow.Started = [datetime]::UtcNow
+		$Flow.RunText = $(If($Flow.Plain['Running']) { $Flow.Plain['Running'] } Else { [string](Get-SelfXString 'Action_Running_Text' $Flow.Name) })
+		$Flow.Expected = "$($Flow.Confirm.Duration)"
+		Update-SelfXFlowView -Key $Key -Focus $Next.Focus -Announce
+		$Flow_Timer.Start()
+		Start-SelfXFlowRun $Flow
+	}
+
+# Starts what the user confirmed. A start that is not possible right now (another System action or repair runs) gives the result
+# "Something else is running" at once: nothing was sent and nothing changed.
+Function Start-SelfXFlowRun
+	{
+		param($Flow)
+		$Busy = [bool]($Global:SvcAction_Running -or $Global:FreeSpace_Active -or ($Flow.Start -in @('Repair', 'TwoPart', 'AppRetry') -and (Test-SelfXCheckRunning)))
+		Switch($Flow.Start)
+			{
+				'User'
+					{
+						$Row = $Flow.Row
+						$Script_Name = ([string]$Row.Script).Trim()
+						# The script of the project (App\Scripts_to_run) or an own script of the company that is listed in SelfX.Config.json
+						# with its current SHA256 (Config\Scripts_to_run); anything else is not started.
+						$Script_Path = Resolve-SelfXScriptPath -Folder 'Scripts_to_run' -FileName $Script_Name -CodeRoot $Current_Folder
+						If(-not $Script_Path)
+							{
+								Write-SelfXLog "User action '$($Flow.Name)': script $Script_Name not found or not listed; nothing was started." Warning
+								Complete-SelfXFlow -Key $Flow.Key -Status 'Error'
+								return
+							}
+						Try
+							{
+								# User actions run in their own process and log their result themselves (Logs\Users\<SID>).
+								$Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru
+								Write-SelfXLog "User action started: $Script_Name (process $($Process.Id))"
+								$Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $Row; Process = $Process; Name = "$($Row.Name)"; Script = $Script_Name; FlowKey = $Flow.Key })
+								Set-SelfXActionRunning $Row $True
+								$UserRun_Timer.Start()
+							}
+						Catch
+							{
+								Write-SelfXLog "User action '$($Flow.Name)' not started ($($_.Exception.GetType().Name))." Warning
+								Complete-SelfXFlow -Key $Flow.Key -Status 'Error'
+							}
+					}
+				'System'
+					{
+						If($Busy) { Complete-SelfXFlow -Key $Flow.Key -Status 'Busy'; return }
+						Start-SelfXSystemAction -Script ([string]$Flow.Row.Script).Trim() -ActionName $Flow.Name -PostAction ([string]$Flow.Row.Post_Action).Trim() -Row $Flow.Row -FlowKey $Flow.Key
+					}
+				'Repair'
+					{
+						If($Busy) { Complete-SelfXFlow -Key $Flow.Key -Status 'Busy'; return }
+						$Card = $Flow.Card
+						Start-SelfXSystemAction -Script $Card.Remediation -ActionName $Card.Property -RefreshHealth:($Flow.Special -ne 'Restart') -HealthId "$($Card.HealthId)" -HealthName "$($Card.HealthName)" -FlowKey $Flow.Key
+					}
+				'AppRetry'
+					{
+						If($Busy) { Complete-SelfXFlow -Key $Flow.Key -Status 'Busy'; return }
+						$Card = $Flow.Card
+						Start-SelfXSystemAction -Script $Card.Remediation -ActionName $Card.Property -RefreshHealth -HealthId "$($Card.HealthId)" -HealthName "$($Card.HealthName)" `
+							-AppId $Flow.AppId -AppName $Flow.AppName -FlowKey $Flow.Key
+					}
+				'TwoPart'
+					{
+						If($Busy) { Complete-SelfXFlow -Key $Flow.Key -Status 'Busy'; return }
+						Start-SelfXTwoPartRepair -Card $Flow.Card -FlowKey $Flow.Key
+					}
+			}
+	}
+
+# Text of a result: the text key of Get-SelfXFlowResult with the placeholders of this flow (name, app). Plain:<Field> is the text of the group.
+Function Get-SelfXFlowText
+	{
+		param($Flow, [string]$TextKey)
+		Switch -CaseSensitive ($TextKey)
+			{
+				'Plain:Success'   { If($Flow.Plain['Success']) { return [string]$Flow.Plain['Success'] }; return [string](Get-SelfXString 'Action_Success_Text' $Flow.Name) }
+				'Plain:Failure'   { If($Flow.Plain['Failure']) { return [string]$Flow.Plain['Failure'] }; return [string](Get-SelfXString 'Action_Failed_Text' $Flow.Name) }
+				'Plain:NotNeeded' { If($Flow.Plain['NotNeeded']) { return [string]$Flow.Plain['NotNeeded'] }; return [string](Get-SelfXString 'Service_NotNeeded_Text') }
+				'Action_Timeout_Text' { return [string](Get-SelfXString 'Action_Timeout_Text' $Flow.Name) }
+				'Health_Apps_One_Started' { return [string](Get-SelfXString 'Health_Apps_One_Started' $Flow.AppName) }
+				'Health_Apps_Gone' { return [string](Get-SelfXString 'Health_Apps_Gone' $(If($Flow.AppName) { $Flow.AppName } Else { $Flow.Name })) }
+				Default { return [string](Get-SelfXString $TextKey) }
+			}
+	}
+
+# The answer of the service (or the exit code of a user action) for a flow. Text and Kind replace the text or kind of the result where the
+# window knows more (the report e-mail, "Free up space"). The run ID is shown only for a failure or a timeout and only when it has the
+# format of protocol 1.3.0; the text of the answer itself is never shown (it is logged by the caller).
+Function Complete-SelfXFlow
+	{
+		param([string]$Key, [string]$Status, $ExitCode = $null, [string]$RunId = '', [string]$Text = '', [string]$Kind = '')
+		$Flow = $Global:SelfX_Flows[$Key]
+		If(-not $Flow) { return }
+		$Result = Get-SelfXFlowResult -Status $Status -ExitCode $ExitCode -Special $Flow.Special -PlainNotNeeded ([bool]$Flow.Plain['NotNeeded'])
+		If($Kind -and ($Kind -cin $Script:SelfXFlowKinds)) { $Result.Kind = $Kind }
+		$Flow.Result = $Result
+		$Flow.ResultText = $(If($Text) { $Text } Else { Get-SelfXFlowText -Flow $Flow -TextKey $Result.TextKey })
+		$Run_Id = $(If($Result.ShowRunId) { Get-SelfXFlowRunIdText $RunId } Else { '' })
+		$Flow.RunIdText = $(If($Run_Id) { [string](Get-SelfXString 'Flow_RunId_Text' $Run_Id) } Else { '' })
+		$Flow.ExitCodeText = $(If($Result.ShowExitCode -and ("$ExitCode" -match '^-?\d{1,10}$')) { [string](Get-SelfXString 'Flow_ExitCode_Text' "$ExitCode") } Else { '' })
+		$Next = Step-SelfXFlow -State $Flow.State -Trigger Answer -Result $Result
+		If("$($Next.Phase)" -ceq "$($Flow.State.Phase)") { return }
+		$Flow.State = $Next
+		If("$($Next.Phase)" -ceq 'Checking') { $Flow.CheckStarted = [datetime]::UtcNow }
+		Write-SelfXLog "Action '$($Flow.Name)': result $($Result.Kind)$(If($Result.NoChange) { ', nothing changed' })$(If($Run_Id) { ", run $Run_Id" })."
+		Update-SelfXFlowView -Key $Key -Focus $Next.Focus -Announce
+		$Flow_Timer.Start()
+	}
+
+# The status check after a repair has ended (Health_Timer), or it took longer than allowed: the flows that wait for it show their result.
+Function Complete-SelfXFlowChecks
+	{
+		param([switch]$TimedOutOnly)
+		foreach($Flow in @($Global:SelfX_Flows.Values))
+			{
+				If("$($Flow.State.Phase)" -cne 'Checking') { continue }
+				If($TimedOutOnly -and -not ($Flow.CheckStarted -and (([datetime]::UtcNow - $Flow.CheckStarted).TotalSeconds -ge $Global:SelfX_FlowCheckLimitSeconds))) { continue }
+				If($TimedOutOnly) { Write-SelfXLog "Action '$($Flow.Name)': the status check did not end in time; the result is shown without it." Warning }
+				$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Checked
+				Update-SelfXFlowView -Key $Flow.Key -Focus $Flow.State.Focus -Announce
+			}
+	}
+
+# Glyphs of the phases: done (check mark), active (BusyGlyph instead), open (empty circle).
+$Global:SelfX_PhaseGlyphs = @{ Done = [string][char]0xE73E; Active = [string][char]0xE916; Open = [string][char]0xEA3A; Hidden = '' }
+$Global:SelfX_ResultGlyphs = @{ Success = 0xE73E; Partial = 0xE7BA; Failed = 0xEA39; Timeout = 0xE916; Busy = 0xE7BA; NotPossible = 0xE7BA; NotNeeded = 0xE946; Attention = 0xE7BA }
+$Global:SelfX_ResultTitleKeys = @{ Success = 'Plain_Result_Success_Title'; Partial = 'Flow_Result_Partial'; Failed = 'Plain_Result_Failure_Title'; Timeout = 'Flow_Result_Timeout'
+	Busy = 'Flow_Result_Busy'; NotPossible = 'Flow_Result_NotPossible'; NotNeeded = 'Flow_Result_NotNeeded'; Attention = 'Flow_Result_Attention' }
+
+# Copies the state of a flow into the properties the row template binds to (PowerShell objects do not notify WPF; the caller draws again).
+Function Set-SelfXRowFlowView
+	{
+		param($Row, $Flow)
+		If(-not $Row) { return }
+		$State = $(If($Flow) { $Flow.State } Else { New-SelfXFlowState })
+		$Phase = "$($State.Phase)"
+		$Values = [ordered]@{
+			FlowPhase = $Phase; ConfirmWhat = ''; ConfirmKeeps = ''; ConfirmLoses = ''; ConfirmDuration = ''; ConfirmYes = ''; ConfirmWarning = ''; ConfirmSystem = $False
+			P1Mark = 'Hidden'; P2Mark = 'Hidden'; P3Mark = 'Hidden'; P4Mark = 'Hidden'; P1Glyph = ''; P2Glyph = ''; P3Glyph = ''; P4Glyph = ''
+			RunText = ''; ElapsedText = ''; ExpectedText = ''; RunNote = ''
+			ResultKind = ''; ResultTitle = ''; ResultText = ''; ResultGlyph = ''; ResultNoChange = $False; ResultRunId = ''; ResultExitCode = ''
+			NextTicket = $False; NextCopilot = $False; NextRetry = $False
+			FreeShow = $False; FreeBeforeRatio = [double]0; FreeAfterRatio = [double]0; FreeBeforeText = ''; FreeAfterText = ''; FreeGainedText = ''; FreeGainedShow = $False
+			# Every start button is locked while a confirmation is open.
+			StartLocked = [bool]$Global:SelfX_ConfirmKey
+		}
+		If($Flow -and $Flow.Confirm -and ($Phase -ceq 'Confirm'))
+			{
+				$Model = $Flow.Confirm
+				$Values.ConfirmWhat = "$($Model.What)"
+				$Values.ConfirmKeeps = "$($Model.Keeps)"
+				$Values.ConfirmLoses = $(If($Model.LosesNothing) { [string](Get-SelfXString 'Plain_Loses_Nothing') } Else { "$($Model.Loses)" })
+				$Values.ConfirmDuration = "$($Model.Duration)"
+				$Values.ConfirmYes = "$($Model.Yes)"
+				$Values.ConfirmWarning = "$($Model.Warning)"
+				$Values.ConfirmSystem = [bool]$Model.System
+			}
+		If($Flow -and ($Phase -cin @('Running', 'Checking', 'Result')))
+			{
+				$Index = 1
+				foreach($Step in @(Get-SelfXFlowPhases -State $State))
+					{
+						$Values["P$($Index)Mark"] = "$($Step.Mark)"
+						$Values["P$($Index)Glyph"] = $Global:SelfX_PhaseGlyphs["$($Step.Mark)"]
+						$Index++
+					}
+				$Values.RunText = "$($Flow.RunText)"
+				$Values.ElapsedText = Get-SelfXFlowElapsedText $Flow
+				$Values.ExpectedText = "$($Flow.Expected)"
+				$Values.RunNote = $(If($Flow.System) { [string](Get-SelfXString 'Plain_NoCancel') } Else { '' })
+			}
+		If($Flow -and $Flow.Result -and ($Phase -ceq 'Result'))
+			{
+				$Result = $Flow.Result
+				$Values.ResultKind = "$($Result.Kind)"
+				$Values.ResultTitle = [string](Get-SelfXString $Global:SelfX_ResultTitleKeys["$($Result.Kind)"])
+				$Values.ResultText = "$($Flow.ResultText)"
+				$Values.ResultGlyph = [string][char]$Global:SelfX_ResultGlyphs["$($Result.Kind)"]
+				$Values.ResultNoChange = [bool]$Result.NoChange
+				$Values.ResultRunId = "$($Flow.RunIdText)"
+				$Values.ResultExitCode = "$($Flow.ExitCodeText)"
+				# Ticket first (the help window when there is no ticket function); Copilot Chat beside it only where it is offered (client).
+				$Values.NextTicket = [bool]$Result.Ticket -and ($Ticket_Available -or ($Btn_Help.Visibility -eq 'Visible'))
+				$Values.NextCopilot = [bool]$Result.Copilot -and (Test-SelfXCopilotOffer -Available $Copilot_Available -Entry 'ActionFailed')
+				$Values.NextRetry = [bool]$Result.Retry
+				If($Flow.Special -ceq 'FreeSpace')
+					{
+						$Free = Get-SelfXFreeSpaceView -Before $Flow.FreeBefore -After $Flow.FreeAfter -Total $Flow.FreeTotal
+						If($Free.Show)
+							{
+								$Values.FreeShow = $True
+								$Values.FreeBeforeRatio = [double]$Free.BeforeRatio
+								$Values.FreeAfterRatio = [double]$Free.AfterRatio
+								$Values.FreeBeforeText = [string](Get-SelfXString 'Flow_FreeSpace_Before' $Free.Before)
+								$Values.FreeAfterText = [string](Get-SelfXString 'Flow_FreeSpace_After' $Free.After)
+								$Values.FreeGainedText = [string](Get-SelfXString 'Flow_FreeSpace_Gained' $Free.Gained)
+								$Values.FreeGainedShow = [bool]$Free.ShowGained
+							}
+					}
+			}
+		foreach($Name in $Values.Keys) { $Row | Add-Member -NotePropertyName $Name -NotePropertyValue $Values[$Name] -Force }
+		# Actions with the shield while the service does not answer: locked, with the reason as text.
+		If($Row.PSObject.Properties['Context'])
+			{
+				$Down = ([string]$Row.Context).Trim() -eq 'System' -and -not $Global:SelfX_ServiceUp
+				$Row | Add-Member -NotePropertyName ServiceDown -NotePropertyValue ([bool]$Down) -Force
+				$Row | Add-Member -NotePropertyName ServiceDownText -NotePropertyValue $(If($Down) { [string](Get-SelfXString 'Health_FixBlocked_Line' (Get-SelfXString 'Service_Short_Unavailable')) } Else { '' }) -Force
+			}
+	}
+
+# Time since "Yes" ("So far 12 seconds." / "So far 3 minutes.").
+Function Get-SelfXFlowElapsedText
+	{
+		param($Flow)
+		If(-not $Flow.Started) { return '' }
+		$Elapsed = Format-SelfXFlowElapsed -Seconds ([datetime]::UtcNow - $Flow.Started).TotalSeconds
+		return [string](Get-SelfXString $Elapsed.Key $Elapsed.Value)
+	}
+
+# The container (row of the list or card of the device status) of a flow, with its template applied; $null when it is not drawn.
+Function Get-SelfXFlowContainer
+	{
+		param([string]$Key)
+		$Flow = $Global:SelfX_Flows[$Key]
+		If(-not $Flow) { return $null }
+		If($Flow.Page -eq 'Status') { $List = $StatusCards; $Item = @($StatusCards.ItemsSource | Where-Object { $_ -and ((Get-SelfXCardKey $_) -eq $Key) } | Select-Object -First 1) }
+		Else { $List = $ActionsList; $Item = @($ActionsList.ItemsSource | Where-Object { $_ -and ((Get-SelfXActionKey $_) -eq $Key) } | Select-Object -First 1) }
+		If(-not $Item.Count) { return $null }
+		$Container = $List.ItemContainerGenerator.ContainerFromItem($Item[0])
+		If(-not ($Container -is [System.Windows.Controls.ContentPresenter]) -or -not $Container.ContentTemplate) { return $null }
+		[void]$Container.ApplyTemplate()
+		return $Container
+	}
+
+# True when the row of a flow is on the page that is shown and at least partly in view of its scroll area.
+Function Test-SelfXFlowRowVisible
+	{
+		param($Flow)
+		Try
+			{
+				$Page = $(If($Flow.Page -eq 'Status') { $Page_Status } Else { $Page_Actions })
+				$Scroll = $(If($Flow.Page -eq 'Status') { $Page_Status_Scroll } Else { $Page_Actions_Scroll })
+				If($Page.Visibility -ne 'Visible') { return $False }
+				$Container = Get-SelfXFlowContainer $Flow.Key
+				If(-not $Container -or -not $Container.IsVisible) { return $False }
+				$Top = $Container.TransformToAncestor($Scroll).Transform([System.Windows.Point]::new(0, 0)).Y
+				return (($Top + $Container.ActualHeight) -gt 0) -and ($Top -lt $Scroll.ViewportHeight)
+			}
+		Catch
+			{
+				Write-SelfXLog "Place of the row of '$($Flow.Name)' not read ($($_.Exception.GetType().Name))." Warning
+				return $False
+			}
+	}
+
+# Keyboard focus after a change of a flow: the question of the confirmation, the start button, the running sentence or the result. The
+# focus is only taken when it is in that row, nowhere, or the change came from the row itself (confirm, cancel); a result that arrives while
+# the user works elsewhere is announced (live region) and shown in the line above the page, but never steals the focus.
+Function Set-SelfXFlowFocus
+	{
+		param([string]$Key, [string]$Target, [bool]$Announce)
+		$Global:SelfX_FocusFlow = @{ Key = $Key; Target = $Target; Announce = $Announce }
+		$Form.Dispatcher.BeginInvoke([Action]{
+			Try
+				{
+					$Request = $Global:SelfX_FocusFlow
+					$Container = Get-SelfXFlowContainer $Request.Key
+					If(-not $Container) { return }
+					$Template = $Container.ContentTemplate
+					$Names = @{ ConfirmText = 'ConfirmText'; Start = $(If($Global:SelfX_Flows[$Request.Key].Page -eq 'Status') { 'Fix' } Else { 'RunButton' }); Phases = 'RunText'; Result = 'ResultTitle' }
+					$Element = $(If($Names[$Request.Target]) { $Template.FindName($Names[$Request.Target], $Container) } Else { $null })
+					$Focused = [System.Windows.Input.Keyboard]::FocusedElement
+					$Inside = ($null -eq $Focused) -or ($Focused -is [System.Windows.Window]) -or (($Focused -is [System.Windows.DependencyObject]) -and $Container.IsAncestorOf($Focused))
+					If($Element -and $Element.IsVisible -and ($Inside -or $Request.Target -in @('ConfirmText', 'Start')))
+						{
+							[void]$Element.Focus()
+							$Element.BringIntoView()
+						}
+					If($Request.Announce)
+						{
+							foreach($Name in 'ResultTitle', 'ResultText', 'RunText')
+								{
+									$Live = $Template.FindName($Name, $Container)
+									If($Live -and $Live.IsVisible) { Send-SelfXLiveRegion $Live; break }
+								}
+						}
+				}
+			Catch { Write-SelfXLog "Keyboard focus of the guided run not set ($($_.Exception.GetType().Name))." Warning }
+		}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+	}
+
+# Keyboard focus inside a list that is drawn again (the list of solutions after a change, the cards after the status of the service was
+# read): the key of the row and the name of the focused element, so the focus can be put back on the same element of the new row.
+Function Get-SelfXListFocus
+	{
+		param($List, [ValidateSet('Action', 'Card')][string]$Kind)
+		If(-not $List.IsKeyboardFocusWithin) { return $null }
+		$Focused = [System.Windows.Input.Keyboard]::FocusedElement
+		If(-not ($Focused -is [System.Windows.FrameworkElement]) -or -not $Focused.Name -or -not $Focused.DataContext) { return $null }
+		$Key = $(If($Kind -eq 'Card') { Get-SelfXCardKey $Focused.DataContext } Else { Get-SelfXActionKey $Focused.DataContext })
+		return @{ List = $List; Kind = $Kind; Key = $Key; Name = $Focused.Name }
+	}
+Function Restore-SelfXListFocus
+	{
+		param($Keep)
+		If(-not $Keep) { return }
+		$Global:SelfX_ListFocus = $Keep
+		$Form.Dispatcher.BeginInvoke([Action]{
+			Try
+				{
+					$Keep = $Global:SelfX_ListFocus
+					If($Keep.List.IsKeyboardFocusWithin) { return }
+					foreach($Item in @($Keep.List.ItemsSource))
+						{
+							If(-not $Item) { continue }
+							$Key = $(If($Keep.Kind -eq 'Card') { Get-SelfXCardKey $Item } Else { Get-SelfXActionKey $Item })
+							If($Key -ne $Keep.Key) { continue }
+							$Container = $Keep.List.ItemContainerGenerator.ContainerFromItem($Item)
+							If(-not ($Container -is [System.Windows.Controls.ContentPresenter]) -or -not $Container.ContentTemplate) { return }
+							[void]$Container.ApplyTemplate()
+							$Element = $Container.ContentTemplate.FindName($Keep.Name, $Container)
+							If($Element -and $Element.IsVisible -and $Element.IsEnabled) { [void]$Element.Focus() }
+							return
+						}
+				}
+			Catch { Write-SelfXLog "Keyboard focus not put back in the list ($($_.Exception.GetType().Name))." Warning }
+		}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+	}
+
+# Draws the rows and cards again with the state of their flows, updates the line above the pages and sets the focus.
+Function Update-SelfXFlowView
+	{
+		param([string]$Key = '', [string]$Focus = '', [switch]$Announce)
+		foreach($Action in @($Global:SelfX_AllActions)) { If($Action) { Set-SelfXRowFlowView -Row $Action -Flow $Global:SelfX_Flows[(Get-SelfXActionKey $Action)] } }
+		$Keep = Get-SelfXListFocus -List $ActionsList -Kind Action
+		Try { $ActionsList.Items.Refresh() }
+		Catch { Write-SelfXLog "The list of solutions was not drawn again ($($_.Exception.GetType().Name))." Warning }
+		Restore-SelfXListFocus $Keep
+		Update-SelfXStatusView
+		Update-SelfXRunBar
+		If($Key -and ($Focus -or $Announce)) { Set-SelfXFlowFocus -Key $Key -Target $Focus -Announce ([bool]$Announce) }
+	}
+
+# Line above every page (Get-SelfXRunBar). A result whose row is in view counts as seen.
+Function Update-SelfXRunBar
+	{
+		$Entries = @(@(foreach($Flow in @($Global:SelfX_Flows.Values))
+			{
+				$Phase = "$($Flow.State.Phase)"
+				If($Phase -cnotin @('Running', 'Checking', 'Result')) { continue }
+				If(($Phase -ceq 'Result') -and $Flow.State.Viewed) { continue }
+				$Visible = Test-SelfXFlowRowVisible $Flow
+				If(($Phase -ceq 'Result') -and $Visible) { $Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Viewed; continue }
+				[pscustomobject]@{ Key = $Flow.Key; Name = $Flow.Name; Phase = $Phase; Viewed = $False; RowVisible = $Visible; Started = $Flow.Started }
+			}) | Sort-Object Started)
+		$Bar = Get-SelfXRunBar -Flows $Entries
+		$Global:SelfX_RunBarKey = $Bar.Key
+		If(-not $Bar.Visible) { $RunBar.Visibility = 'Collapsed'; return }
+		$Running = $Bar.TextKey -eq 'Flow_RunBar_Running'
+		$RunBar_Busy.Visibility = $(If($Running) { 'Visible' } Else { 'Collapsed' })
+		$RunBar_Done.Visibility = $(If($Running) { 'Collapsed' } Else { 'Visible' })
+		$Text = [string](Get-SelfXString $Bar.TextKey $Bar.Name)
+		If($RunBar_Text.Text -cne $Text) { $RunBar_Text.Text = $Text }
+		$RunBar.Visibility = 'Visible'
+	}
+
+# "Show" in the line above the pages: the page of the solution, its row in view (the search is cleared and "Show more solutions" opened
+# when the row is not in the list) and the focus on its running sentence or result.
+Function Show-SelfXFlowRow
+	{
+		param([string]$Key)
+		$Flow = $Global:SelfX_Flows[$Key]
+		If(-not $Flow) { return }
+		If($Flow.Page -eq 'Status') { Show-SelfXPage 'Status' }
+		Else
+			{
+				Show-SelfXPage 'Troubleshooting'
+				If(-not @($ActionsList.ItemsSource | Where-Object { $_ -and ((Get-SelfXActionKey $_) -eq $Key) }).Count)
+					{
+						$Global:SelfX_MoreOpen = $True
+						$FilterTextBox.Text = ''
+						Update-SelfXActionList
+					}
+			}
+		$ActionsList.UpdateLayout()
+		$Target = $(If("$($Flow.State.Phase)" -ceq 'Result') { 'Result' } Else { 'Phases' })
+		$Global:SelfX_FocusFlow = @{ Key = $Key; Target = $Target }
+		$Form.Dispatcher.BeginInvoke([Action]{
+			Try
+				{
+					$Container = Get-SelfXFlowContainer $Global:SelfX_FocusFlow.Key
+					If(-not $Container) { return }
+					$Name = $(If($Global:SelfX_FocusFlow.Target -eq 'Result') { 'ResultTitle' } Else { 'RunText' })
+					$Element = $Container.ContentTemplate.FindName($Name, $Container)
+					If($Element -and $Element.IsVisible) { [void]$Element.Focus(); $Element.BringIntoView() } Else { $Container.BringIntoView() }
+					Update-SelfXRunBar
+				}
+			Catch { Write-SelfXLog "Row of the guided run not shown ($($_.Exception.GetType().Name))." Warning }
+		}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+	}
+$RunBar_Show.Add_Click({ If($Global:SelfX_RunBarKey) { Show-SelfXFlowRow $Global:SelfX_RunBarKey } })
+
+# Every second while a flow runs or a result was not seen: the time so far (set in the row without drawing it again, so the focus stays),
+# the time limit of the status check and the line above the pages.
+$Flow_Timer = New-Object System.Windows.Threading.DispatcherTimer
+$Flow_Timer.Interval = [TimeSpan]::FromSeconds(1)
+$Flow_Timer.Add_Tick({
+	Complete-SelfXFlowChecks -TimedOutOnly
+	$Active = $False
+	foreach($Flow in @($Global:SelfX_Flows.Values))
+		{
+			$Phase = "$($Flow.State.Phase)"
+			If($Phase -cin @('Running', 'Checking'))
+				{
+					$Active = $True
+					$Text = Get-SelfXFlowElapsedText $Flow
+					$Container = Get-SelfXFlowContainer $Flow.Key
+					If($Container)
+						{
+							$Element = $Container.ContentTemplate.FindName('FlowElapsed', $Container)
+							If($Element -and ($Element.Text -cne $Text)) { $Element.Text = $Text }
+						}
+				}
+			ElseIf(($Phase -ceq 'Result') -and -not $Flow.State.Viewed) { $Active = $True }
+		}
+	Update-SelfXRunBar
+	If(-not $Active) { $Flow_Timer.Stop() }
+})
+
+# Link action of the catalogue: opens the https address of the setting in the browser of the user. No script runs.
+Function Open-SelfXCatalogLink
+	{
+		param($Row)
+		$Link = Resolve-SelfXCatalogLink -Key ([string]$Row.Link).Trim() -Value (Get-SelfXText ([string]$Row.Link).Trim() '')
+		If($Link.State -ne 'Ok') { Write-SelfXLog "Link action '$($Row.Id)' was not opened: setting is $($Link.State)." 'Warning'; return }
+		Try
+			{
+				Start-Process $Link.Uri
+				Write-SelfXLog "Link action '$($Row.Id)': opened (host $(([uri]$Link.Uri).Host))."
+			}
+		Catch
+			{
+				Write-SelfXLog "Link action '$($Row.Id)' not opened ($($_.Exception.GetType().Name))." Warning
+				$msgbar.Clear()
+				$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($Row.Name)"), $True)
+			}
+	}
+
+# "Start" of a solution of the list: opens its confirmation in the row (no dialog). The way in (button of the row, "Send logs", the
+# status icon) does not matter: the row is brought onto the page first, so the confirmation is always where the user sees it.
+Function Run_Remediation($rowObj)
+	{
+		If(-not $rowObj) { return }
+		$Context = ([string]$rowObj.Context).Trim()
+		If(($Context -ne 'Link') -and [string]::IsNullOrWhiteSpace([string]$rowObj.Script)) { return }
+		# The action runs already (its start button is locked; this also covers a second request from the tray).
+		If($rowObj.Running) { return }
+		$Key = Get-SelfXActionKey $rowObj
+		If(($Page_Actions.Visibility -ne 'Visible') -or -not @($ActionsList.ItemsSource | Where-Object { $_ -and ((Get-SelfXActionKey $_) -eq $Key) }).Count)
+			{
+				Show-SelfXPage 'Troubleshooting'
+				If(-not @($ActionsList.ItemsSource | Where-Object { $_ -and ((Get-SelfXActionKey $_) -eq $Key) }).Count)
+					{
+						$Global:SelfX_MoreOpen = $True
+						$FilterTextBox.Text = ''
+						Update-SelfXActionList
+					}
+			}
+		$Start = $(Switch($Context) { 'Link' { 'Link' } 'System' { 'System' } Default { 'User' } })
+		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Troubleshooting' -Name "$($rowObj.Name)" -Group "$($rowObj.Plain)".Trim() -Start $Start -Row $rowObj
+		$Script_Name = ([string]$rowObj.Script).Trim()
+		$Flow.Special = $(If(([string]$rowObj.Post_Action).Trim() -eq 'MailReport') { 'MailReport' } ElseIf($Script_Name -eq $Global:SelfX_ScanScript) { 'Scan' } Else { '' })
+		# Disruptive action (<Disruptive>True</Disruptive>): a warning line when the own session looks busy. Only the state of the own session is read.
+		$Disturb_Text = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive (([string]$rowObj.Disruptive).Trim() -eq 'True') -Text (Get-SelfXString 'Disturb_Warning_Text')
+		If($Disturb_Text) { Write-SelfXLog "Action '$($rowObj.Id)': disturbance hint added to the confirmation." }
+		Open-SelfXFlow -Flow $Flow -Fallback "$($rowObj.Alerte_MSG)" -System ($Start -eq 'System') -Disturb $Disturb_Text
+	}
+
+# "Start" of a repair of the device status (not the Settings pages: they only open a page of the Settings app as the user).
+Function Open-SelfXRepairFlow
+	{
+		param($Card, $App = $null)
+		$Key = Get-SelfXCardKey $Card
+		$Group = $(If("$($Card.HealthId)" -cmatch '^[A-Za-z0-9]{1,40}$') { "Fix_$($Card.HealthId)" } Else { '' })
+		$Start = $(If($App) { 'AppRetry' } ElseIf($Card.UserRemediation) { 'TwoPart' } Else { 'Repair' })
+		$Flow = New-SelfXFlowRecord -Key $Key -Page 'Status' -Name "$($Card.Property)" -Group $Group -Start $Start -Card $Card
+		$Fallback = [string](Get-SelfXString 'Health_Fix_Confirm' $Card.Property)
+		$Yes = ''
+		$Disturb = ''
+		$What = ''
+		Switch($Card.Remediation)
+			{
+				$Global:SelfX_RestartScript
+					{
+						$Flow.Special = 'Restart'
+						$Fallback = [string](Get-SelfXString 'Health_Restart_Confirm')
+						$Yes = [string](Get-SelfXString 'Button_Restart_Now')
+						$Disturb = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive $True -Text (Get-SelfXString 'Disturb_Warning_Text')
+						If($Disturb) { Write-SelfXLog 'Restart: disturbance hint added to the confirmation.' }
+					}
+				$Global:SelfX_FreeSpaceScript { $Flow.Special = 'FreeSpace'; $Fallback = [string](Get-SelfXString 'Health_FreeSpace_Confirm' "$($Card.HealthName)") }
+				$Global:SelfX_SearchIndexScript { $Flow.Special = 'SearchIndex'; $Fallback = [string](Get-SelfXString 'Health_SearchIndex_Confirm'); $Yes = [string](Get-SelfXString 'Health_SearchIndex_Button') }
+				$Global:SelfX_AppsScript { $Flow.Special = $(If($App) { 'AppRetry' } Else { 'Apps' }) }
+			}
+		If($App)
+			{
+				$Flow.AppId = "$($App.Id)"
+				$Flow.AppName = "$($App.Name)"
+				$What = [string](Get-SelfXString 'Health_Apps_One_Confirm' "$($App.Name)")
+			}
+		Open-SelfXFlow -Flow $Flow -Fallback $Fallback -System $True -Disturb $Disturb -Checks ($Flow.Special -ne 'Restart') -YesDefault $Yes -What $What
+	}
+
+# Buttons of the guided run in a row of the list or a card of the device status.
+Function Invoke-SelfXFlowButton
+	{
+		param([string]$Tag, [string]$Key)
+		$Flow = $Global:SelfX_Flows[$Key]
+		If(-not $Flow) { return $False }
+		Switch($Tag)
+			{
+				'FlowYes'     { Confirm-SelfXFlow -Key $Key }
+				'FlowNo'      { If($Global:SelfX_ConfirmKey -eq $Key) { Close-SelfXConfirm -Reason Cancel } }
+				'FlowClose'
+					{
+						$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Dismiss
+						Update-SelfXFlowView -Key $Key -Focus $Flow.State.Focus
+					}
+				'FlowRetry'
+					{
+						# "Try again" opens the confirmation again: every run needs its own "Yes".
+						If($Flow.Page -eq 'Status')
+							{
+								$Card = @($StatusCards.ItemsSource | Where-Object { $_ -and ((Get-SelfXCardKey $_) -eq $Key) } | Select-Object -First 1)
+								If($Card.Count -and $Card[0].HasFix -and $Card[0].FixEnabled)
+									{
+										$App = $(If($Flow.AppId) { @($Card[0].Apps | Where-Object { "$($_.Id)" -eq $Flow.AppId } | Select-Object -First 1) } Else { @() })
+										Open-SelfXRepairFlow -Card $Card[0] -App $(If($App.Count) { $App[0] } Else { $null })
+									}
+							}
+						Else { Run_Remediation $Flow.Row }
+					}
+				'FlowTicket'  { If($Ticket_Available) { Show-SelfXTicketDialog } Else { Show-SelfXHelpDialog } }
+				'FlowCopilot' { Show-SelfXCopilotDialog }
+				Default       { return $False }
+			}
+		return $True
+	}
+
 $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
 	param($sender, $event)
 	$Button = $event.OriginalSource
@@ -2368,6 +3238,7 @@ $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 		{
 			'Run'  { Run_Remediation -rowObj $Row }
 			'Info' { Switch-SelfXActionInfo -Row $Row }
+			Default { If("$($Button.Tag)" -like 'Flow*' -and $Row) { [void](Invoke-SelfXFlowButton -Tag "$($Button.Tag)" -Key (Get-SelfXActionKey $Row)) } }
 		}
 })
 
@@ -2375,6 +3246,7 @@ $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 # Actions with Context "System" are sent to the local SelfX service (runs as SYSTEM)
 #******************************************************************************
 $Global:SvcAction_Running = $False
+$Global:SvcAction_FlowKey = ''
 # Run ID of the last System action that the service answered with one (DONE <code> <run id>, TIMEOUT <run id>); it goes into the
 # ticket, so the support finds the run in SelfXService.log. Only a value checked by ConvertFrom-SelfXActionResponse is kept.
 $Global:SelfX_LastRunId = ''
@@ -2440,6 +3312,7 @@ $Global:FreeSpace_Card = $null
 $Global:FreeSpace_Process = $null
 $Global:FreeSpace_Before = $null
 $Global:FreeSpace_TeamsSkipped = $False
+$Global:FreeSpace_FlowKey = ''
 
 # Free space in GB of the drive of the card (for example C:), or of the Windows drive; $null when it cannot be read.
 Function Get-SelfXDriveFreeGB
@@ -2450,7 +3323,26 @@ Function Get-SelfXDriveFreeGB
 				If($Drive -notmatch '^[A-Za-z]:$') { $Drive = [IO.Path]::GetPathRoot([Environment]::SystemDirectory).TrimEnd('\') }
 				Return ((New-Object System.IO.DriveInfo ($Drive + '\')).AvailableFreeSpace / 1GB)
 			}
-		Catch { Return $null }
+		Catch
+			{
+				Write-SelfXLog "Free space of the drive not read ($($_.Exception.GetType().Name))." Warning
+				Return $null
+			}
+	}
+# Size in GB of the same drive (the full bar of "before" and "now"); $null when it cannot be read.
+Function Get-SelfXDriveSizeGB
+	{
+		param([string]$Drive = '')
+		Try
+			{
+				If($Drive -notmatch '^[A-Za-z]:$') { $Drive = [IO.Path]::GetPathRoot([Environment]::SystemDirectory).TrimEnd('\') }
+				Return ((New-Object System.IO.DriveInfo ($Drive + '\')).TotalSize / 1GB)
+			}
+		Catch
+			{
+				Write-SelfXLog "Size of the drive not read ($($_.Exception.GetType().Name))." Warning
+				Return $null
+			}
 	}
 
 # Result sentence of "Free up space": free space before and now; a hint when the Teams cache was kept.
@@ -2480,37 +3372,38 @@ $FreeSpace_Timer.Add_Tick({
 	# The part of the user frees what it can; the SYSTEM part runs in any case (they do not depend on each other).
 	$Global:FreeSpace_Active = $False
 	$Global:FreeSpace_Pending = $True
-	Start-SelfXSystemAction -Script $Card.Remediation -ActionName $Card.Property -RefreshHealth -HealthId "$($Card.HealthId)" -HealthName "$($Card.HealthName)"
+	Start-SelfXSystemAction -Script $Card.Remediation -ActionName $Card.Property -RefreshHealth -HealthId "$($Card.HealthId)" -HealthName "$($Card.HealthName)" -FlowKey $Global:FreeSpace_FlowKey
 	If(-not ($Global:SvcAction_Running -and ($Global:SvcAction_Script -eq $Card.Remediation))) { $Global:FreeSpace_Pending = $False }
 	Update-SelfXStatusView
 })
 
 Function Start-SelfXTwoPartRepair
 	{
-		param($Card)
-		If($Global:SvcAction_Running -or $Global:FreeSpace_Active -or (Test-SelfXCheckRunning)) { $msgbar.SetWarningAlert($Service_Busy_Text); return }
+		param($Card, [string]$FlowKey = '')
+		If($Global:SvcAction_Running -or $Global:FreeSpace_Active -or (Test-SelfXCheckRunning)) { Complete-SelfXFlow -Key $FlowKey -Status 'Busy'; return }
 		$Script_Path = Resolve-SelfXScriptPath -Folder 'Scripts_to_run' -FileName "$($Card.UserRemediation)" -CodeRoot $Current_Folder
 		If(-not $Script_Path)
 			{
-				$msgbar.Clear()
-				$msgbar.SetDangerAlert((Get-SelfXString 'Script_Not_Found_Text' "$($Card.UserRemediation)"))
+				Write-SelfXLog "Repair '$($Card.Property)': user part $($Card.UserRemediation) not found or not listed; nothing was started." Warning
+				Complete-SelfXFlow -Key $FlowKey -Status 'Error'
 				return
 			}
 		$Global:FreeSpace_Card = $Card
+		$Global:FreeSpace_FlowKey = $FlowKey
 		$Global:FreeSpace_Before = Get-SelfXDriveFreeGB "$($Card.HealthName)"
 		$Global:FreeSpace_TeamsSkipped = $False
 		$Global:FreeSpace_Pending = $False
+		$Flow = $Global:SelfX_Flows[$FlowKey]
+		If($Flow) { $Flow.FreeBefore = $Global:FreeSpace_Before; $Flow.FreeTotal = Get-SelfXDriveSizeGB "$($Card.HealthName)" }
 		Try { $Global:FreeSpace_Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru }
 		Catch
 			{
-				$msgbar.Clear()
-				$msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$($Card.Property) ($($_.Exception.Message))"), $True)
+				Write-SelfXLog "Repair '$($Card.Property)': user part not started ($($_.Exception.GetType().Name))." Warning
+				Complete-SelfXFlow -Key $FlowKey -Status 'Error'
 				return
 			}
 		$Global:FreeSpace_Active = $True
 		Write-SelfXLog "Repair '$($Card.Property)': user part started: $($Card.UserRemediation) (process $($Global:FreeSpace_Process.Id))."
-		$msgbar.Clear()
-		$msgbar.SetInformationAlert((Get-SelfXString 'Action_Running_Text' $Card.Property))
 		Update-SelfXFixAllButton
 		Update-SelfXStatusView
 		$FreeSpace_Timer.Start()
@@ -2540,11 +3433,36 @@ $SvcAction_Timer.Add_Tick({
 	$Global:SvcAction_Row = $null
 	Update-SelfXStatusView
 
-	$msgbar.Clear()
 	# The run ID was checked by ConvertFrom-SelfXActionResponse (8 characters of the fixed alphabet or empty).
 	$Run_Id = "$($Result.RunId)"
 	If($Run_Id) { $Global:SelfX_LastRunId = $Run_Id }
 	Write-SelfXLog ("Service action '{0}' ({1}): {2}, exit code {3}, run {4}. {5}" -f $Global:SvcAction_Name, $Global:SvcAction_Script, $Result.Status, $Result.ExitCode, $(If($Run_Id) { $Run_Id } Else { '-' }), $Result.Message) $(If($Result.Status -eq 'Success') { 'Info' } Else { 'Warning' })
+	If($Result.Status -eq 'Unavailable') { Update-SelfXServiceStatus }
+	$Flow_Key = $Global:SvcAction_FlowKey
+	$Global:SvcAction_FlowKey = ''
+	If($Flow_Key -and $Global:SelfX_Flows[$Flow_Key])
+		{
+			# Guided run: the result stands in the row of the action or the card (never the text of the answer; Get-SelfXFlowResult).
+			$Flow = $Global:SelfX_Flows[$Flow_Key]
+			$Text = ''
+			$Kind = ''
+			If($Flow.Special -eq 'FreeSpace')
+				{
+					$Flow.FreeAfter = Get-SelfXDriveFreeGB "$($Global:FreeSpace_Card.HealthName)"
+					If($Result.Status -eq 'Success') { $Text = Get-SelfXFreeSpaceResultText 'Health_FreeSpace_Done' }
+					ElseIf($Result.Status -eq 'Failed') { $Text = Get-SelfXFreeSpaceResultText 'Health_FreeSpace_Partial' }
+				}
+			ElseIf(($Flow.Special -eq 'MailReport') -and ($Result.Status -eq 'Success'))
+				{
+					$Mail = Get-SelfXReportMailResult -Report $Result.Report
+					$Text = $Mail.Text
+					$Kind = $Mail.Kind
+				}
+			Complete-SelfXFlow -Key $Flow_Key -Status "$($Result.Status)" -ExitCode $Result.ExitCode -RunId $Run_Id -Text $Text -Kind $Kind
+		}
+	Else
+		{
+	$msgbar.Clear()
 	Switch($Result.Status)
 		{
 			'Success'     {
@@ -2573,7 +3491,7 @@ $SvcAction_Timer.Add_Tick({
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_ScanScript) -and ($Result.ExitCode -eq 2)) { $msgbar.SetWarningAlert((Get-SelfXString 'Defender_Scan_Threats_Text')) }
 				# Retry of one app, exit code 4: the app needs no retry any more (nothing was changed).
 				ElseIf($Global:SvcAction_AppId -and ($Result.ExitCode -eq 4)) { $msgbar.SetInformationAlert((Get-SelfXString 'Health_Apps_Gone' "$Global:SvcAction_AppName")) }
-				Else { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_ExitCode_Text' $Global:SvcAction_Name $Result.ExitCode), $True) }
+				Else { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_ExitCode_Text' $Global:SvcAction_Name $Result.ExitCode) + $(If($Run_Id) { ' ' + (Get-SelfXString 'Flow_RunId_Text' $Run_Id) } Else { '' }), $True) }
 			}
 			'Busy'        { $msgbar.SetWarningAlert($Service_Busy_Text) }
 			'OtherSessions' { $msgbar.SetWarningAlert($Service_OtherSessions_Text) }
@@ -2581,9 +3499,11 @@ $SvcAction_Timer.Add_Tick({
 			'NotNeeded'   { $msgbar.SetInformationAlert((Get-SelfXString 'Service_NotNeeded_Text')) }
 			# APPRETRY: the service does not list the app (any more) as not installed.
 			'AppGone'     { $msgbar.SetInformationAlert((Get-SelfXString 'Health_Apps_Gone' "$Global:SvcAction_AppName")) }
-			'Timeout'     { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Timeout_Text' $Global:SvcAction_Name), $True) }
-			'Unavailable' { $msgbar.SetDangerAlert($Service_Unavailable_Text); Update-SelfXServiceStatus }
-			Default       { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$Global:SvcAction_Name ($($Result.Message))"), $True) }
+			'Timeout'     { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Timeout_Text' $Global:SvcAction_Name) + $(If($Run_Id) { ' ' + (Get-SelfXString 'Flow_RunId_Text' $Run_Id) } Else { '' }), $True) }
+			'Unavailable' { $msgbar.SetDangerAlert($Service_Unavailable_Text) }
+			# The text of the answer is only logged (above), never shown: it can name internals of the service.
+			Default       { $msgbar.SetDangerAlert((Get-SelfXString 'Action_Failed_Text' "$Global:SvcAction_Name") + $(If($Run_Id) { ' ' + (Get-SelfXString 'Flow_RunId_Text' $Run_Id) } Else { '' }), $True) }
+		}
 		}
 	$Global:FreeSpace_Pending = $False
 	$Global:SvcAction_AppId = ''
@@ -2620,9 +3540,15 @@ Function Start-SelfXSystemAction
 		$Row = $null,
 		# Retry of one Intune app: the ID (GUID) goes to the service as APPRETRY, the name is only shown in the messages.
 		[string]$AppId = '',
-		[string]$AppName = ''
+		[string]$AppName = '',
+		# Key of the guided run that waits for the result ('' = "Fix all problems": the result goes to the message bar).
+		[string]$FlowKey = ''
 		)
-		if ($Global:SvcAction_Running) { $msgbar.SetWarningAlert($Service_Busy_Text); return }
+		if ($Global:SvcAction_Running)
+			{
+				If($FlowKey) { Complete-SelfXFlow -Key $FlowKey -Status 'Busy' } Else { $msgbar.SetWarningAlert($Service_Busy_Text) }
+				return
+			}
 		If($AppId -and $AppId -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') { Write-SelfXLog "Retry of one app refused: invalid app ID." 'Warning'; return }
 		$Global:SvcAction_AppId = $AppId
 		$Global:SvcAction_AppName = $AppName
@@ -2633,12 +3559,15 @@ Function Start-SelfXSystemAction
 		$Global:SvcAction_Running = $True
 		$Global:SvcAction_Name = $ActionName
 		$Global:SvcAction_Script = $Script
+		$Global:SvcAction_FlowKey = $FlowKey
 		Write-SelfXLog "Service action '$ActionName' requested: $Script"
 		# STA lets the MailReport step use the Outlook COM interface in the background.
 		$Global:SvcAction_Runspace = [runspacefactory]::CreateRunspace()
 		$Global:SvcAction_Runspace.ApartmentState = 'STA'
 		$Global:SvcAction_Runspace.Open()
-		$Run_Command = "Invoke-SelfXSystemAction -Script '$($Script -replace "'", "''")'"
+		# Values go into the background runspace as variables, never as text of the command.
+		$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXRunScript', $Script)
+		$Run_Command = 'Invoke-SelfXSystemAction -Script $SelfXRunScript'
 		# The ID (checked above) goes into the background runspace as a variable, not as text of the command.
 		If($AppId)
 			{
@@ -2666,14 +3595,37 @@ Function Start-SelfXSystemAction
 		[void]$Global:SvcAction_PS.AddScript($Global:SelfXClient_Script + "`r`n" + $Run_Command)
 		$Global:SvcAction_Handle = $Global:SvcAction_PS.BeginInvoke()
 		$Form.Cursor = [System.Windows.Input.Cursors]::AppStarting
-		$msgbar.Clear()
-		$msgbar.SetInformationAlert((Get-SelfXString 'Action_Running_Text' $ActionName))
+		# A guided run shows its phases in the row; only "Fix all problems" uses the message bar.
+		If(-not $FlowKey)
+			{
+				$msgbar.Clear()
+				$msgbar.SetInformationAlert((Get-SelfXString 'Action_Running_Text' $ActionName))
+			}
 		$SvcAction_Timer.Start()
 		Update-SelfXFixAllButton
 		# Start button of the action (or Fix button of the status card) shows that the action runs.
 		$Global:SvcAction_Row = $Row
 		Set-SelfXActionRunning $Row $True
 		Update-SelfXStatusView
+	}
+
+# Result of the MailReport step for the guided run: kind and text. The path of the report of the user is shown (the user attaches it);
+# the message of a failure is only logged.
+Function Get-SelfXReportMailResult
+	{
+		param($Report)
+		$Support_Address = If([string]::IsNullOrWhiteSpace($Report_Mail)) { Get-SelfXString 'Report_Support_Fallback' } Else { $Report_Mail.Trim() }
+		Switch("$($Report.Status)")
+			{
+				'Outlook'            { return [pscustomobject]@{ Kind = 'Success'; Text = [string](Get-SelfXString 'Report_Mail_Opened_Text') } }
+				'OutlookCommandLine' { return [pscustomobject]@{ Kind = 'Success'; Text = [string](Get-SelfXString 'Report_Mail_Recipient_Text' $Support_Address) } }
+				'Manual'             { return [pscustomobject]@{ Kind = 'Attention'; Text = [string](Get-SelfXString 'Report_Mail_Manual_Text' $Report.Path $Support_Address) } }
+				Default
+					{
+						Write-SelfXLog "Report e-mail not prepared: $($Report.Message)" Warning
+						return [pscustomobject]@{ Kind = 'Failed'; Text = [string](Get-SelfXString 'Report_Not_Found_Text' '') }
+					}
+			}
 	}
 
 # Result of the MailReport step (Send-SelfXSupportReport in SupportReport.ps1) for the user
@@ -2693,7 +3645,12 @@ Function Show-SelfXReportMailResult
 # State of the local service in the navigation bar (green = running, red = not available)
 Function Update-SelfXServiceStatus
 	{
-		If(Test-SelfXService)
+		$Up = [bool](Test-SelfXService)
+		$Changed = ($Up -ne $Global:SelfX_ServiceUp)
+		$Global:SelfX_ServiceUp = $Up
+		# Actions with the shield are locked while the service does not answer (and unlocked when it answers again).
+		If($Changed) { Write-SelfXLog "SelfX service $(If($Up) { 'answers again' } Else { 'does not answer' }): actions with the shield are $(If($Up) { 'unlocked' } Else { 'locked' })." $(If($Up) { 'Info' } Else { 'Warning' }); Update-SelfXFlowView }
+		If($Up)
 			{
 				$ServiceDot.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'OkFg')
 				$ServiceDot.Text = [string][char]0xE73E
@@ -2856,6 +3813,9 @@ $Health_Timer.Add_Tick({
 				}
 		}
 	Update-SelfXStatusView
+	# A check started by a repair (or the user) has ended: a guided run waiting for it shows its result. A check that is still queued
+	# (Health_PendingCheck) is waited for.
+	If(("$($Data.Mode)" -ne 'Cached') -and -not $Global:Health_PendingCheck) { Complete-SelfXFlowChecks }
 	If($Start_Full) { [void](Start-SelfXHealthJob -Mode Full) }
 	ElseIf($Global:Health_PendingCheck)
 		{
@@ -2999,18 +3959,32 @@ Function Update-SelfXStatusView
 					# Shown next to a lock: "Not possible right now: <reason>".
 					$Blocked_Text = Get-SelfXString 'Health_FixBlocked_Line' $Blocked_Text
 				}
+			ElseIf($Remediation -and -not $Global:SelfX_ServiceUp)
+				{
+					# The repair runs through the service, which does not answer: locked with the reason, like a blocked repair.
+					$Blocked = 'Service'
+					$Blocked_Text = Get-SelfXString 'Health_FixBlocked_Line' (Get-SelfXString 'Service_Short_Unavailable')
+				}
+			$Card_Key = "H:$($_.HealthId)|$($_.HealthName)"
+			$Card_Flow = $Global:SelfX_Flows[$Card_Key]
+			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))
 			[pscustomobject]@{
 				Property = $_.Property; Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" }); Status = "$($_.Status)"
 				Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage); HealthId = "$($_.HealthId)"; HealthName = "$($_.HealthName)"
 				# Card "Company apps": failed apps and apps with a stalled download, for the retry of one app.
 				Apps = @($(If("$($_.HealthId)" -eq 'Applications' -and $_.PSObject.Properties['Apps']) { @($_.Apps) }))
 				FixText = $Fix_Text; FixGlyph = [string][char]$Fix_Glyph; Running = $Fix_Running
-				FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked)
+				# Locked while it is blocked, while a confirmation is open (here or in another row) and while its own run is not finished.
+				FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked) -and (-not $Global:SelfX_ConfirmKey -or [bool]$SettingsPage) -and -not $Flow_Busy
 				IsSettings = [bool]$SettingsPage; FixHelp = $(If($Blocked) { $Blocked_Text } ElseIf($SettingsPage) { [string](Get-SelfXString 'Health_Settings_Hint') } Else { '' })
 				Glyph = [string][char]$Glyph; Rank = $Order["$($_.Status)"]; Index = $Index++
 			}
 		} | Sort-Object Rank, Index)
+		foreach($Card in $Cards) { Set-SelfXRowFlowView -Row $Card -Flow $Global:SelfX_Flows[(Get-SelfXCardKey $Card)] }
+		# The cards are built again (also every minute from the cache): the keyboard focus goes back to the same element of the same card.
+		$Keep = Get-SelfXListFocus -List $StatusCards -Kind Card
 		$StatusCards.ItemsSource = $Cards
+		Restore-SelfXListFocus $Keep
 
 		$Errors = @($Cards | Where-Object { $_.Status -eq 'Error' }).Count
 		$Warnings = @($Cards | Where-Object { $_.Status -eq 'Pending' }).Count
@@ -3073,86 +4047,39 @@ $StatusCards.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 	$event.Handled = $True
 	$Card = $Button.DataContext
 	If(-not $Card) { return }
+	# Buttons of the guided run (Yes, Cancel, ticket, Copilot, try again, close).
+	If("$($Button.Tag)" -like 'Flow*') { [void](Invoke-SelfXFlowButton -Tag "$($Button.Tag)" -Key (Get-SelfXCardKey $Card)); return }
 	If(("$($Button.Tag)" -eq 'Fix') -and $Card.SettingsPage)
 		{
 			# Only opens a page of the Settings app as the signed-in user; nothing runs through the service.
 			Open-SelfXSettingsPage -Page "$($Card.SettingsPage)" -ActionName "$($Card.Property)"
 			return
 		}
-	If($Global:SvcAction_Running -or $Global:FreeSpace_Active -or (Test-SelfXCheckRunning))
-		{
-			$msgbar.SetWarningAlert($Service_Busy_Text)
-			return
-		}
-	If(("$($Button.Tag)" -eq 'Fix') -and $Card.FixBlocked)
-		{
-			Write-SelfXLog "Fix '$($Card.Property)' is blocked ($($Card.FixBlocked)); nothing is started."
-			return
-		}
 	If("$($Button.Tag)" -eq 'Check')
 		{
+			If($Global:SvcAction_Running -or $Global:FreeSpace_Active -or (Test-SelfXCheckRunning)) { $msgbar.SetWarningAlert($Service_Busy_Text); return }
 			# Only checks this status again; nothing is changed on the device.
 			Start-SysInfoHealthCheck -Id "$($Card.HealthId)" -Name "$($Card.HealthName)"
 			return
 		}
-	If(("$($Button.Tag)" -eq 'Fix') -and $Card.Remediation -and $Card.UserRemediation)
+	If("$($Button.Tag)" -ne 'Fix' -or -not $Card.Remediation) { return }
+	If($Card.FixBlocked)
 		{
-			# Repair with a part of the user: one confirmation for both parts. "Free up space" lists what is deleted.
-			If($Card.Remediation -eq $Global:SelfX_FreeSpaceScript)
-				{
-					$Answer = Show-SelfXDialog -Title (Get-SelfXString 'Health_FreeSpace_Title') -Message (Get-SelfXString 'Health_FreeSpace_Confirm' "$($Card.HealthName)") `
-						-AffirmativeText (Get-SelfXString 'Button_Yes') -NegativeText (Get-SelfXString 'Button_No') -Kind Warning
-				}
-			Else
-				{
-					$Answer = Show-SelfXDialog -Title (Get-SelfXString 'Health_Fix') -Message (Get-SelfXString 'Health_Fix_Confirm' $Card.Property) `
-						-AffirmativeText (Get-SelfXString 'Button_Yes') -NegativeText (Get-SelfXString 'Button_No') -Kind Warning
-				}
-			Write-SelfXLog "Fix '$($Card.Property)' ($($Card.UserRemediation), then $($Card.Remediation)): user answered $Answer."
-			If($Answer -eq 'Affirmative') { Start-SelfXTwoPartRepair $Card }
+			Write-SelfXLog "Fix '$($Card.Property)' is blocked ($($Card.FixBlocked)); nothing is started."
 			return
 		}
-	If(("$($Button.Tag)" -eq 'Fix') -and $Card.Remediation -and ($Card.Remediation -eq $Global:SelfX_AppsScript) -and @($Card.Apps).Count)
+	If(($Card.Remediation -eq $Global:SelfX_AppsScript) -and @($Card.Apps).Count)
 		{
-			# Company apps: the user chooses the app; only its ID goes to the service, which checks it against its own reading.
-			$App = Select-SelfXRetryApp -Apps @($Card.Apps)
+			# Company apps: with several apps the user chooses one first (a choice, not the confirmation); only its ID goes to the
+			# service, which checks it against its own reading. The confirmation follows in the card.
+			$App = $(If(@($Card.Apps).Count -gt 1) { Select-SelfXRetryApp -Apps @($Card.Apps) } Else { @($Card.Apps)[0] })
 			Write-SelfXLog "Fix '$($Card.Property)' ($($Card.Remediation)): $(If($App) { "retry of app $($App.Id) chosen" } Else { 'cancelled' })."
-			If($App)
-				{
-					Start-SelfXSystemAction -Script $Card.Remediation -ActionName $Card.Property -RefreshHealth -HealthId "$($Card.HealthId)" -HealthName "$($Card.HealthName)" `
-						-AppId "$($App.Id)" -AppName "$($App.Name)"
-				}
+			If(-not $App -or ("$($App.Id)" -cnotmatch '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')) { return }
+			Open-SelfXRepairFlow -Card $Card -App $App
 			return
 		}
-	If(("$($Button.Tag)" -eq 'Fix') -and $Card.Remediation)
-		{
-			If($Card.Remediation -eq $Global:SelfX_RestartScript)
-				{
-					# Restart: own warning, the user must confirm explicitly (default button: cancel).
-					$Restart_Text = Get-SelfXString 'Health_Restart_Confirm'
-					$Disturb_Text = Get-SelfXDisturbWarning -Enabled $Global:SelfX_DisturbWarning -Disruptive $True -Text (Get-SelfXString 'Disturb_Warning_Text')
-					If($Disturb_Text) { $Restart_Text = "$Restart_Text`n`n$Disturb_Text"; Write-SelfXLog 'Restart: disturbance hint added to the confirmation.' }
-					$Answer = Show-SelfXDialog -Title (Get-SelfXString 'Health_Restart_Title') -Message $Restart_Text `
-						-AffirmativeText (Get-SelfXString 'Button_Restart_Now') -NegativeText (Get-SelfXString 'Button_Cancel') -Kind Warning
-				}
-			ElseIf($Card.Remediation -eq $Global:SelfX_SearchIndexScript)
-				{
-					# Rebuild of the Windows search: own text (files and mails stay, the search is incomplete for a while), no default
-					# button (Enter does not start it), Escape cancels.
-					$Answer = Show-SelfXDialog -Title (Get-SelfXString 'Health_SearchIndex_Title') -Message (Get-SelfXString 'Health_SearchIndex_Confirm') `
-						-AffirmativeText (Get-SelfXString 'Health_SearchIndex_Button') -NegativeText (Get-SelfXString 'Button_Cancel') -Kind Warning -NoDefault
-				}
-			Else
-				{
-					$Answer = Show-SelfXDialog -Title (Get-SelfXString 'Health_Fix') -Message (Get-SelfXString 'Health_Fix_Confirm' $Card.Property) `
-						-AffirmativeText (Get-SelfXString 'Button_Yes') -NegativeText (Get-SelfXString 'Button_No') -Kind Warning
-				}
-			Write-SelfXLog "Fix '$($Card.Property)' ($($Card.Remediation)): user answered $Answer."
-			If($Answer -eq 'Affirmative')
-				{
-					Start-SelfXSystemAction -Script $Card.Remediation -ActionName $Card.Property -RefreshHealth -HealthId "$($Card.HealthId)" -HealthName "$($Card.HealthName)"
-				}
-		}
+	# Every other repair (also restart, search rebuild, "Free up space" with its part of the user): confirmation in the card.
+	Open-SelfXRepairFlow -Card $Card
 })
 $Btn_CheckAll.Add_Click({ Start-SysInfoHealthCheck -Id '' -Name '' })
 
@@ -3212,7 +4139,11 @@ $Btn_FixAll.Add_Click({
 # While the window is open, the cached status of the background checks is read every minute (no check is run).
 $Status_Refresh_Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Status_Refresh_Timer.Interval = [TimeSpan]::FromSeconds(60)
-$Status_Refresh_Timer.Add_Tick({ If(-not $Global:Health_Busy -and -not $Global:SvcAction_Running) { [void](Start-SelfXHealthJob -Mode Cached) } })
+$Status_Refresh_Timer.Add_Tick({
+	If(-not $Global:Health_Busy -and -not $Global:SvcAction_Running) { [void](Start-SelfXHealthJob -Mode Cached) }
+	# While the service does not answer, ask once a minute (PING, one second at most) whether it is back.
+	If(-not $Global:SelfX_ServiceUp -and -not $Global:SvcAction_Running) { Update-SelfXServiceStatus }
+})
 
 #******************************************************************************
 # System information page (idea and data points based on https://github.com/JayRHa/windows-system-information, MIT)
@@ -3224,8 +4155,34 @@ $SysInfo_Cache = Read-SelfXSystemInfoCache -Culture $SelfX_UI_Language.Culture
 If($SysInfo_Cache) { $Global:SysInfo_Items = @($SysInfo_Cache.Items); $Global:SysInfo_CachedAt = $SysInfo_Cache.CollectedAt }
 
 # One card per category, in the order of the collector.
+# Connection check as a chain (Get-SelfXConnectionChain): the rows of the check are found by their label in the language of the window.
+Function Update-SelfXConnectionChain
+	{
+		$Labels = @{ Result = [string](Get-SelfXInfoText 'Check_Result') }
+		foreach($Group in 'Local', 'Internet', 'Microsoft', 'Company') { $Labels[$Group] = [string](Get-SelfXInfoText "Check_$Group") }
+		$Chain = Get-SelfXConnectionChain -Items @($Global:SysInfo_Items) -Labels $Labels
+		If(-not $Chain) { $Chain_Card.Visibility = 'Collapsed'; return }
+		$Look = @{ OK = @(0xE73E, 'OkFg', 'Flow_Chain_State_OK'); Pending = @(0xE7BA, 'WarnFg', 'Flow_Chain_State_Pending'); Error = @(0xEA39, 'ErrFg', 'Flow_Chain_State_Error'); None = @(0xE9CE, 'NeutralFg', 'Flow_Chain_State_None') }
+		$Stages = @($Chain.Stages)
+		$Chain_Stages.ItemsSource = @(for($Index = 0; $Index -lt $Stages.Count; $Index++)
+			{
+				$Stage = $Stages[$Index]
+				[pscustomobject]@{
+					Glyph = [string][char]$Look[$Stage.State][0]; State = $Stage.State; Label = [string](Get-SelfXString "Flow_Chain_$($Stage.Group)")
+					StateText = [string](Get-SelfXString $Look[$Stage.State][2]); Explain = [string](Get-SelfXString "Flow_Chain_$($Stage.Group)_Text"); Value = $Stage.Value
+					Last = ($Index -eq $Stages.Count - 1)
+				}
+			})
+		$Chain_VerdictGlyph.Text = [string][char]$Look[$Chain.State][0]
+		$Chain_VerdictGlyph.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $Look[$Chain.State][1])
+		If($Chain_Verdict.Text -cne $Chain.Verdict) { $Chain_Verdict.Text = $Chain.Verdict }
+		$Chain_Card.Visibility = 'Visible'
+	}
+$Chain_Recheck.Add_Click({ Start-SysInfoCollection })
+
 Function Show-SysInfoItems
 	{
+		Update-SelfXConnectionChain
 		$Groups = [ordered]@{}
 		foreach($Item in $Global:SysInfo_Items)
 			{
@@ -3246,6 +4203,7 @@ Function Set-SysInfoBusy
 		$Global:SysInfo_Collecting = $Busy
 		$SysInfo_Spinner.Visibility = $(If($Busy) { 'Visible' } Else { 'Collapsed' })
 		$SysInfo_Refresh.IsEnabled = -not $Busy
+		$Chain_Recheck.IsEnabled = -not $Busy
 		If($Busy -and $Global:SysInfo_CachedAt) { $SysInfo_Status.Text = Get-SelfXString 'SystemInfo_Cached_Text' (Format-SelfXTime $Global:SysInfo_CachedAt) }
 		ElseIf($Busy) { $SysInfo_Status.Text = Get-SelfXString 'SystemInfo_Loading_Text' }
 		Else { $SysInfo_Status.Text = Get-SelfXString 'SystemInfo_Hint_Text' }
@@ -3258,6 +4216,8 @@ $SysInfo_Timer.Add_Tick({
 	$SysInfo_Timer.Stop()
 	Try { $Results = @($Global:SysInfo_PS.EndInvoke($Global:SysInfo_Handle)) }
 	Catch { $Results = @(New-SelfXInfoItem (Get-SelfXInfoText 'Category_Report') (Get-SelfXInfoText 'Error') $_.Exception.Message) }
+	# Warnings of the background runspace (for example the cache could not be saved) go into the log of the window.
+	foreach($Warning in @($Global:SysInfo_PS.Streams.Warning)) { Write-SelfXLog "$($Warning.Message)" Warning }
 	$Global:SysInfo_PS.Dispose()
 	If($Results.Count) { $Global:SysInfo_Items = $Results; $Global:SysInfo_CachedAt = $null }
 	Show-SysInfoItems
@@ -3271,7 +4231,7 @@ Function Start-SysInfoCollection
 		Set-SysInfoBusy $True
 		$Global:SysInfo_PS = [PowerShell]::Create()
 		[void]$Global:SysInfo_PS.AddScript($Global:SysInfo_Script).AddStatement().AddScript(
-			'param($TestHost, $TestPort, $Text, $Culture, $NetworkConfig, $TerminalServer, $ServerRows) $Items = @(Get-SelfXSystemInfo -InternetTestHost $TestHost -InternetTestPort $TestPort -Text $Text -NetworkTestConfigPath $NetworkConfig -TerminalServer:$TerminalServer -ServerRows $ServerRows); try { Save-SelfXSystemInfoCache -Items $Items -Culture $Culture } catch { }; $Items'
+			'param($TestHost, $TestPort, $Text, $Culture, $NetworkConfig, $TerminalServer, $ServerRows) $Items = @(Get-SelfXSystemInfo -InternetTestHost $TestHost -InternetTestPort $TestPort -Text $Text -NetworkTestConfigPath $NetworkConfig -TerminalServer:$TerminalServer -ServerRows $ServerRows); try { Save-SelfXSystemInfoCache -Items $Items -Culture $Culture } catch { Write-Warning (''System information not saved in the cache of the user ('' + $_.Exception.GetType().Name + '').'') }; $Items'
 		).AddArgument($SysInfo_Test_Host).AddArgument($SysInfo_Test_Port).AddArgument($Global:SysInfo_Texts).AddArgument($SelfX_UI_Language.Culture).AddArgument((Get-SelfXConfigPath -Name 'Network_Test_Config.xml' -CodeRoot $Current_Folder)).AddArgument([bool]$Global:SelfX_View.TerminalServer).AddArgument([bool]$Global:SelfX_View.ServerRows)
 		$Global:SysInfo_Handle = $Global:SysInfo_PS.BeginInvoke()
 		$SysInfo_Timer.Start()
@@ -3903,12 +4863,14 @@ Function Set-SelfXTrayEnabled
 				If((Test-Path -LiteralPath $Tray_Script) -and -not (Test-SelfXTrayRunning))
 					{
 						# Not in the install folder: the long-running icon would lock it against updates and uninstallation.
-						Try { Start-SelfXHiddenPowerShell -Path $Tray_Script } Catch {}
+						Try { Start-SelfXHiddenPowerShell -Path $Tray_Script } Catch { Write-SelfXLog "Status icon not started ($($_.Exception.GetType().Name))." Warning }
 					}
 			}
 		Else
 			{
-				Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() } Catch {}
+				# Without a running status icon the signal does not exist: nothing to switch off.
+				Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() }
+				Catch { Write-SelfXLog "Status icon not signalled ($($_.Exception.GetType().Name)): it does not run." }
 			}
 	}
 
@@ -3935,7 +4897,9 @@ Function Set-SelfXUserLanguage
 		Write-SelfXLog "Language chosen by the user: $Culture"
 		$Setting = Resolve-SelfXLanguageSetting -ConfigLanguage (Get-SelfXText "Tool_Language" "de") -UserLanguage $Culture `
 			-AllowUserChoice $Show_Language_Setting -LanguageFolder $Global:SelfX_LanguageFolder
-		Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() } Catch {}
+		# Without a running status icon the signal does not exist: it uses the new language at its next start.
+		Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() }
+		Catch { Write-SelfXLog "Status icon not signalled ($($_.Exception.GetType().Name)): it does not run." }
 		If((Get-SelfXLanguageFileCulture -LanguageFolder $Global:SelfX_LanguageFolder -Language $Setting) -eq $SelfX_UI_Language.Culture) { return $False }
 		# A running repair would lose its result window: the new language is used the next time SelfX opens.
 		If($Global:SvcAction_Running -or $Global:FixAll_Active -or $Global:FreeSpace_Active) { return $False }
@@ -4176,20 +5140,23 @@ Function Send-SelfXLiveRegion
 # The message bar, the result of the device status, the state of the system information, the status head of the start page and the hint
 # of the search are live regions: every new text is announced.
 $Global:SelfX_LiveTextChanged = [System.EventHandler]{ param($Sender) If($Sender.IsVisible -and $Sender.Text) { Send-SelfXLiveRegion $Sender } }
-foreach($Live in $InfoBar_Text, $Status_BannerTitle, $SysInfo_Status, $StatusHead_Text, $NoResults_Text, $StatusPointer_Text)
+foreach($Live in $InfoBar_Text, $Status_BannerTitle, $SysInfo_Status, $StatusHead_Text, $NoResults_Text, $StatusPointer_Text, $Chain_Verdict)
 	{
 		[System.ComponentModel.DependencyPropertyDescriptor]::FromProperty([System.Windows.Controls.TextBlock]::TextProperty, [System.Windows.Controls.TextBlock]).AddValueChanged($Live, $Global:SelfX_LiveTextChanged)
 	}
 
-# Keyboard shortcuts of the main window: Ctrl+F goes to the search (its text selected), Escape empties the search while it has the focus,
-# otherwise it closes the message bar, F1 opens "Help and support". Returns the action, or '' for a key the window does not handle.
+# Keyboard shortcuts of the main window: Ctrl+F goes to the search (its text selected), Escape cancels an open confirmation, else empties the
+# search while it has the focus, otherwise it closes the message bar, F1 opens "Help and support". Returns the action, or '' for a key the
+# window does not handle.
 Function Get-SelfXKeyAction
 	{
-		param([string]$Key, [bool]$Control, [bool]$Alt, [bool]$SearchFocused, [bool]$SearchHasText, [bool]$MessageVisible, [bool]$HelpAvailable)
+		param([string]$Key, [bool]$Control, [bool]$Alt, [bool]$SearchFocused, [bool]$SearchHasText, [bool]$MessageVisible, [bool]$HelpAvailable, [bool]$ConfirmOpen = $False)
 		If(($Key -eq 'F') -and $Control -and -not $Alt) { return 'FocusSearch' }
 		If(($Key -eq 'F1') -and -not $Control -and -not $Alt) { return $(If($HelpAvailable) { 'Help' } Else { '' }) }
 		If(($Key -eq 'Escape') -and -not $Control -and -not $Alt)
 			{
+				# An open confirmation of the guided run is cancelled first; the focus goes back to its start button.
+				If($ConfirmOpen) { return 'CancelConfirm' }
 				If($SearchFocused -and $SearchHasText) { return 'ClearSearch' }
 				If($MessageVisible) { return 'CloseMessage' }
 			}
@@ -4200,11 +5167,13 @@ $Form.Add_PreviewKeyDown({
 	$Modifiers = [System.Windows.Input.Keyboard]::Modifiers
 	# F10 and Alt are reported as System keys; they are not handled here.
 	$Action = Get-SelfXKeyAction -Key "$($KeyArgs.Key)" -Control ([bool]($Modifiers -band [System.Windows.Input.ModifierKeys]::Control)) -Alt ([bool]($Modifiers -band [System.Windows.Input.ModifierKeys]::Alt)) `
-		-SearchFocused $FilterTextBox.IsKeyboardFocusWithin -SearchHasText ([bool]$FilterTextBox.Text) -MessageVisible ($InfoBar.Visibility -eq 'Visible') -HelpAvailable ($Btn_Help.Visibility -eq 'Visible')
+		-SearchFocused $FilterTextBox.IsKeyboardFocusWithin -SearchHasText ([bool]$FilterTextBox.Text) -MessageVisible ($InfoBar.Visibility -eq 'Visible') -HelpAvailable ($Btn_Help.Visibility -eq 'Visible') `
+		-ConfirmOpen ([bool]$Global:SelfX_ConfirmKey)
 	Switch($Action)
 		{
 			'FocusSearch'  { If($Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]$FilterTextBox.Focus(); $FilterTextBox.SelectAll(); $SearchBox.BringIntoView() }
 			'ClearSearch'  { $FilterTextBox.Text = '' }
+			'CancelConfirm' { Close-SelfXConfirm -Reason Cancel }
 			'CloseMessage' { $msgbar.Clear() }
 			'Help'         { Show-SelfXHelpDialog }
 			Default        { return }
@@ -4223,6 +5192,9 @@ Function Show-SelfXPage
 		param([string]$Name)
 		If(($Name -eq 'Status') -and ($Nav_Status.Visibility -ne 'Visible')) { $Name = 'Troubleshooting' }
 		If(($Name -eq 'SystemInfo') -and ($Nav_Info.Visibility -ne 'Visible')) { $Name = 'Troubleshooting' }
+		# Another page closes an open confirmation (nothing is started).
+		$Shown = $(If($Page_Status.Visibility -eq 'Visible') { 'Status' } ElseIf($Page_Info.Visibility -eq 'Visible') { 'SystemInfo' } Else { 'Troubleshooting' })
+		If($Shown -ne $Name) { Close-SelfXConfirm -Reason Lose }
 		$Page_Actions.Visibility = $(If($Name -eq 'Status' -or $Name -eq 'SystemInfo') { 'Collapsed' } Else { 'Visible' })
 		$Page_Status.Visibility = $(If($Name -eq 'Status') { 'Visible' } Else { 'Collapsed' })
 		$Page_Info.Visibility = $(If($Name -eq 'SystemInfo') { 'Visible' } Else { 'Collapsed' })
@@ -4232,6 +5204,8 @@ Function Show-SelfXPage
 				'SystemInfo' { $Nav_Info.IsChecked = $True }
 				Default      { $Nav_Actions.IsChecked = $True }
 			}
+		# The line above the pages follows the page: the row of a running solution may be in view now, or not any more.
+		$Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXRunBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
 	}
 $Nav_Actions.Add_Checked({ Show-SelfXPage 'Troubleshooting' })
 $Nav_Status.Add_Checked({ Show-SelfXPage 'Status' })
@@ -4352,6 +5326,7 @@ Update-SelfXStatusView
 Show-SysInfoItems
 Set-SysInfoBusy $False
 Update-SelfXServiceStatus
+Update-SelfXFlowView
 Show-SelfXPage $(If($Page -in @('Status', 'SystemInfo')) { $Page } Else { 'Troubleshooting' })
 
 $Form.Add_ContentRendered({
@@ -4372,6 +5347,7 @@ $Form.Add_ContentRendered({
 If($Global:SelfX_RestartPage)
 	{
 		Write-SelfXLog "SelfX starts again in the new language (page $Global:SelfX_RestartPage)."
-		Try { $Global:SelfX_GuiMutex.ReleaseMutex() } Catch {}
-		Try { Start-SelfXHiddenPowerShell -Path (Join-Path $Current_Folder 'Self_X.ps1') -Arguments "-Page $Global:SelfX_RestartPage" } Catch {}
+		Try { $Global:SelfX_GuiMutex.ReleaseMutex() } Catch { Write-SelfXLog "Window lock not released ($($_.Exception.GetType().Name))." Warning }
+		Try { Start-SelfXHiddenPowerShell -Path (Join-Path $Current_Folder 'Self_X.ps1') -Arguments "-Page $Global:SelfX_RestartPage" }
+		Catch { Write-SelfXLog "SelfX not started again in the new language ($($_.Exception.GetType().Name))." Warning }
 	}

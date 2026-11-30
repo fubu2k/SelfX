@@ -59,6 +59,9 @@
                                        lock next to a blocked repair. Details of the start page: Test-GuidedStart.ps1.
     3.1.0  2026-11-30  fubu2k          Review of the start page: style Segment removed, round focus ring of the chips, status head at 200 % text
                                        size in a narrow area (recommendation below the sentence).
+    3.1.0  2026-11-30  fubu2k          Guided run (26c-3): area of the guided run in both row templates, no stop button, Escape cancels an
+                                       open confirmation, result of a user action in its row, confirmation of the search rebuild in the card,
+                                       no empty catch in the window, IsDefault only on an allowed list; step tiles removed.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -146,7 +149,9 @@ try {
     # --- XAML of the main window, the templates and the dialogs (loaded, never shown) -------------
     $gui = Get-ScriptAst "$sources\Self_X.ps1"
     $Global:SelfX_StylesXaml = Get-AssignedText $gui '$Global:SelfX_StylesXaml'
-    $Global:SelfX_TemplatesXaml = Get-AssignedText $gui '$Global:SelfX_TemplatesXaml'
+    # The area of the guided run (confirmation, phases, result) is put into both row templates when the window loads (step 26c-3).
+    $Global:SelfX_TemplatesXaml = (Get-AssignedText $gui '$Global:SelfX_TemplatesXaml').Replace('<!--__FLOW__-->', (Get-AssignedText $gui '$Global:SelfX_FlowXaml')).Replace('<!--__FLOW_TRIGGERS__-->', (Get-AssignedText $gui '$Global:SelfX_FlowTriggersXaml'))
+    Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('__FLOW')) $false 'Guided run: both placeholders of the templates are filled'
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXSpinnerXaml')))
     $main = (Get-AssignedText $gui '$MainXaml').Replace('__STYLES__', $Global:SelfX_StylesXaml).Replace('__TEMPLATES__', $Global:SelfX_TemplatesXaml)
     $main = $main.Replace('__SPIN_STATUS__', (Get-SelfXSpinnerXaml 'Status_Spinner')).Replace('__SPIN_INFO__', (Get-SelfXSpinnerXaml 'SysInfo_Spinner'))
@@ -155,7 +160,8 @@ try {
     $window.Resources.MergedDictionaries.Add($dictionary)
     foreach ($name in 'Nav_Actions', 'Nav_Status', 'Nav_Info', 'ActionsList', 'StatusCards', 'InfoCards', 'FilterTextBox', 'StatusHead', 'StatusHead_Text', 'StatusHead_Action',
         'StatusHead_Glyph', 'SearchLabel', 'ChipsLabel', 'ProblemChips', 'Btn_MoreSolutions', 'MoreSolutions', 'MoreSolutions_Hint', 'Page_Actions_Scroll',
-        'Btn_Help', 'Btn_Settings', 'NavTextHelp', 'NavTextSettings', 'TitleBar', 'TitleContent', 'BodyBg', 'Btn_CheckAll', 'SysInfo_Refresh', 'SysInfo_Copy', 'SysInfo_Export', 'SysInfo_SendLogs', 'Btn_SendLogs', 'Btn_Ticket', 'Btn_Copilot', 'StepText1', 'StepText2', 'StepText3', 'NavText5', 'NavText6',
+        'Btn_Help', 'Btn_Settings', 'NavTextHelp', 'NavTextSettings', 'TitleBar', 'TitleContent', 'BodyBg', 'Btn_CheckAll', 'SysInfo_Refresh', 'SysInfo_Copy', 'SysInfo_Export', 'SysInfo_SendLogs', 'Btn_SendLogs', 'Btn_Ticket', 'Btn_Copilot', 'NavText5', 'NavText6',
+        'RunBar', 'RunBar_Text', 'RunBar_Show', 'RunBar_Busy', 'RunBar_Done', 'Page_Status_Scroll', 'Chain_Card', 'Chain_Stages', 'Chain_Recheck', 'Chain_Verdict',
         'InfoBar', 'Status_Banner', 'InfoBar_Copilot', 'Btn_StatusCopilot', 'Status_Spinner', 'SysInfo_Spinner', 'Brand_Logo', 'ServiceDot', 'NavBadge') {
         Assert-Equal ($window.FindName($name) -ne $null) $true "Main window control $name"
     }
@@ -171,7 +177,21 @@ try {
     Assert-Equal "$($chrome.GlassFrameThickness)" '-1,-1,-1,-1' 'Glass frame over the whole window'
     foreach ($name in 'Btn_Min', 'Btn_Max', 'Btn_Close', 'Btn_About') { Assert-Equal ($window.FindName($name) -eq $null) $true "No own title bar button $name" }
     # Guided start page: the category filter and the switch simplified / detailed are gone ("Show more solutions" instead).
-    foreach ($name in 'Mode_Simple', 'Mode_Detailed', 'Btn_ViewHelp', 'Categories') { Assert-Equal ($window.FindName($name) -eq $null) $true "Start page without $name" }
+    foreach ($name in 'Mode_Simple', 'Mode_Detailed', 'Btn_ViewHelp', 'Categories', 'StepText1', 'StepText2', 'StepText3') { Assert-Equal ($window.FindName($name) -eq $null) $true "Start page without $name" }
+    # Guided run: the row templates carry the confirmation, the phases and the result; no stop button anywhere.
+    foreach ($template in 'ActionTemplate', 'StatusTemplate') {
+        $probeRow = New-Object System.Windows.Controls.ContentPresenter
+        $probeRow.ContentTemplate = $window.FindResource($template)
+        $probeRow.Content = [pscustomobject]@{ FlowPhase = 'Confirm' }
+        [void]$window.FindName('Page_Actions').Children.Add($probeRow)
+        [void]$probeRow.ApplyTemplate()
+        foreach ($name in 'FlowPanel', 'ConfirmPanel', 'ConfirmText', 'ConfirmYes', 'ConfirmNo', 'PhasePanel', 'RunText', 'FlowElapsed', 'ResultPanel', 'ResultTitle', 'ResultRunId', 'FlowTicket', 'FlowCopilot', 'FlowRetry', 'FlowClose', 'FreePanel') {
+            Assert-Equal ($probeRow.ContentTemplate.FindName($name, $probeRow) -ne $null) $true "$template has $name"
+        }
+        Assert-Equal ($probeRow.ContentTemplate.FindName('ConfirmYes', $probeRow).IsDefault) $false "$template`: the confirmation has no default button"
+        $window.FindName('Page_Actions').Children.Remove($probeRow)
+    }
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match '(?i)Name="[^"]*(Stop|Abort|CancelRun)[^"]*"') $false 'Guided run: no stop button'
     Assert-Equal ($Global:SelfX_StylesXaml -match 'x:Key="ChromeButton"') $false 'No style for own caption buttons'
     # Windows draws its caption buttons only where the window is transparent: the window, the root and the title bar paint nothing there.
     Assert-Equal "$($window.Background)/$($window.FindName('Root').Background)/$($window.FindName('TitleBar').Background)" '#00FFFFFF/#00FFFFFF/#00FFFFFF' 'Window, root and title bar are transparent (caption buttons visible)'
@@ -192,7 +212,8 @@ try {
     $allXaml = @($gui.FindAll({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
         $n.StringConstantType -eq 'SingleQuotedHereString' -and $n.Value.TrimStart().StartsWith('<') }, $true) | ForEach-Object { $_.Value })
     Assert-Equal ($allXaml.Count -ge 12) $true 'All XAML texts of the window found'
-    $dialogContents = @($allXaml | Where-Object { -not $_.Contains('xmlns=') -and -not $_.Contains('x:Key="ActionTemplate"') -and -not $_.Contains('x:Key="BaseButton"') })
+    $dialogContents = @($allXaml | Where-Object { -not $_.Contains('xmlns=') -and -not $_.Contains('x:Key="ActionTemplate"') -and -not $_.Contains('x:Key="BaseButton"') -and
+        -not $_.Contains('Name="FlowPanel"') -and -not $_.Contains('<DataTrigger Binding="{Binding FlowPhase}"') })
     $standalone = @($allXaml | Where-Object { $_.Contains('xmlns=') -and -not $_.Contains('<Window') })
     # Light, dark and the high contrast mode (colors of the contrast theme Night sky; the mode itself cannot be switched in a test).
     $nightSky = @{ Window = [System.Windows.Media.Colors]::Black; WindowText = [System.Windows.Media.Colors]::White; Highlight = [System.Windows.Media.ColorConverter]::ConvertFromString('#D6B4FD')
@@ -419,6 +440,12 @@ try {
             @('Enter', $false, $false, $true, $true, $true, $true, ''), @('Escape', $true, $false, $true, $true, $true, $true, ''))) {
         Assert-Equal (Get-SelfXKeyAction -Key $case[0] -Control $case[1] -Alt $case[2] -SearchFocused $case[3] -SearchHasText $case[4] -MessageVisible $case[5] -HelpAvailable $case[6]) $case[7] "Key $($case[0]) (Ctrl $($case[1]), Alt $($case[2]), search focused $($case[3]), text $($case[4]), message $($case[5]), help $($case[6]))"
     }
+    # Guided run: Escape cancels an open confirmation first (also while the search has text or a message is shown); Enter never confirms.
+    foreach ($case in @(@('Escape', $false, $false, 'CancelConfirm'), @('Escape', $true, $true, 'CancelConfirm'), @('Enter', $false, $false, ''), @('Escape', $false, $false, 'CancelConfirm'))) {
+        Assert-Equal (Get-SelfXKeyAction -Key $case[0] -Control $false -Alt $false -SearchFocused $case[1] -SearchHasText $case[2] -MessageVisible $true -HelpAvailable $true -ConfirmOpen $true) $case[3] "Key $($case[0]) with an open confirmation"
+    }
+    Assert-Equal (Get-SelfXKeyAction -Key 'Escape' -Control $true -Alt $false -SearchFocused $false -SearchHasText $false -MessageVisible $false -HelpAvailable $true -ConfirmOpen $true) '' 'Ctrl+Escape does not cancel'
+    Assert-Equal ($guiText.Contains("'CancelConfirm' { Close-SelfXConfirm -Reason Cancel }")) $true 'Escape with an open confirmation calls Close-SelfXConfirm -Reason Cancel'
     Assert-Equal ($guiText.Contains('$Form.Add_PreviewKeyDown({') -and $guiText.Contains("'FocusSearch'  { If(`$Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]`$FilterTextBox.Focus(); `$FilterTextBox.SelectAll(); `$SearchBox.BringIntoView() }")) $true 'Ctrl+F goes to the search, selects its text and scrolls it into view'
     # Width of the navigation grows with the text size (texts wrap inside it).
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
@@ -499,9 +526,11 @@ try {
     & {
         $script:appsLight = $null
         function Get-ItemProperty {
-            param($Path, $Name, $ErrorAction)
-            if ($Path -ne 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -or $Name -ne 'AppsUseLightTheme') { throw "Unexpected registry read $Path $Name" }
-            if ($null -eq $script:appsLight) { throw 'Value not found' }
+            # The window reads the whole key (a missing value is normal and logged nowhere); only this key is allowed.
+            param($LiteralPath, $Path, $Name, $ErrorAction)
+            $key = $(if ($LiteralPath) { $LiteralPath } else { $Path })
+            if ($key -ne 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -or ($Name -and $Name -ne 'AppsUseLightTheme')) { throw "Unexpected registry read $key $Name" }
+            if ($null -eq $script:appsLight) { return [pscustomobject]@{ SystemUsesLightTheme = 1 } }
             [pscustomobject]@{ AppsUseLightTheme = $script:appsLight }
         }
         foreach ($name in 'Get-SelfXSystemTheme', 'Resolve-SelfXTheme', 'Set-SelfXTheme', 'Update-SelfXAutoTheme', 'Update-SelfXWindowMaterial', 'Update-SelfXTitleBar') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
@@ -717,6 +746,9 @@ try {
         $msgbar | Add-Member ScriptMethod $method ([scriptblock]::Create("param(`$t) if ('$method' -ne 'Clear') { `$script:alerts.Add('$method') }"))
     }
     $script:timerStopped = $false
+    # Guided run (26c-3): the result of a user action goes into its row (Complete-SelfXFlow), not into the message bar.
+    $script:completed = New-Object System.Collections.Generic.List[string]
+    function Complete-SelfXFlow { param($Key, $Status, $ExitCode) $script:completed.Add("$Key/$Status/$ExitCode") }
     $UserRun_Timer = New-Object PSObject
     $UserRun_Timer | Add-Member ScriptMethod Stop { $script:timerStopped = $true }
     $tick = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $n.Expression.Extent.Text -eq '$UserRun_Timer' -and $n.Member.Value -eq 'Add_Tick' }, $true)
@@ -725,19 +757,28 @@ try {
     $rowA = [pscustomobject]@{ Name = 'Teams'; Running = $false; Id = 'D_Teams_Test' }
     $rowB = [pscustomobject]@{ Name = 'OneDrive'; Running = $false; Id = 'D_OneDrive_Test' }
     $Global:SelfX_UserRuns = New-Object System.Collections.Generic.List[object]
-    $runA = [pscustomobject]@{ Row = $rowA; Process = (New-FakeProcess $false 0); Name = 'Teams'; Script = 'a.ps1' }
-    $runB = [pscustomobject]@{ Row = $rowB; Process = (New-FakeProcess $false 1); Name = 'OneDrive'; Script = 'b.ps1' }
+    $runA = [pscustomobject]@{ Row = $rowA; Process = (New-FakeProcess $false 0); Name = 'Teams'; Script = 'a.ps1'; FlowKey = 'A:D_Teams_Test' }
+    $runB = [pscustomobject]@{ Row = $rowB; Process = (New-FakeProcess $false 1); Name = 'OneDrive'; Script = 'b.ps1'; FlowKey = 'A:D_OneDrive_Test' }
     $Global:SelfX_UserRuns.Add($runA); $Global:SelfX_UserRuns.Add($runB)
     Set-SelfXActionRunning $rowA $true; Set-SelfXActionRunning $rowB $true
     Assert-Equal "$($rowA.Running)/$($rowB.Running)/$script:refreshes" 'True/True/2' 'Started actions are shown as running'
     & $userTick
-    Assert-Equal "$($rowA.Running)/$($rowB.Running)/$($script:alerts.Count)" 'True/True/0' 'Actions stay running while their scripts run'
+    Assert-Equal "$($rowA.Running)/$($rowB.Running)/$($script:alerts.Count)/$($script:completed.Count)" 'True/True/0/0' 'Actions stay running while their scripts run'
     $runA.Process.HasExited = $true
     & $userTick
-    Assert-Equal "$($rowA.Running)/$($rowB.Running)/$($script:alerts -join ',')/$script:timerStopped" 'False/True/SetSuccessAlert/False' 'Finished action (exit 0): button normal, success shown'
+    Assert-Equal "$($rowA.Running)/$($rowB.Running)/$($script:completed -join ',')/$($script:alerts.Count)/$script:timerStopped" 'False/True/A:D_Teams_Test/Success/0/0/False' 'Finished action (exit 0): button normal, result Success in its row'
     $runB.Process.HasExited = $true
     & $userTick
-    Assert-Equal "$($rowB.Running)/$($script:alerts[-1])/$script:timerStopped/$($Global:SelfX_UserRuns.Count)" 'False/SetDangerAlert/True/0' 'Failed action (exit 1): button normal, error shown, watching stops'
+    Assert-Equal "$($rowB.Running)/$($script:completed[-1])/$script:timerStopped/$($Global:SelfX_UserRuns.Count)" 'False/A:D_OneDrive_Test/Failed/1/True/0' 'Failed action (exit 1): button normal, result Failed with the exit code, watching stops'
+
+    # --- Window: no empty catch, IsDefault only on the allowed buttons (step 26c-3) ---------------
+    $emptyCatch = @($gui.FindAll({ param($n) $n -is [System.Management.Automation.Language.CatchClauseAst] -and $n.Body.Statements.Count -eq 0 }, $true))
+    Assert-Equal $emptyCatch.Count 0 "Window: no empty catch block (lines $(($emptyCatch | ForEach-Object { $_.Extent.StartLineNumber }) -join ', '))"
+    Assert-Equal ($guiSource -match '(?i)catch\s*\{\s*\}') $false 'Window: no empty catch block in a text for a background runspace either'
+    foreach ($match in [regex]::Matches($guiSource, '<Button\b[^>]*\bIsDefault="True"[^>]*>')) {
+        $buttonName = [regex]::Match($match.Value, 'Name="([^"]+)"').Groups[1].Value
+        Assert-Equal ($buttonName -cin @('TicketOpen', 'CopilotNext', 'HelpClose', 'SettingsClose', 'AboutClose')) $true "IsDefault only on the allowed buttons: $buttonName"
+    }
 
     # --- Every text used by the GUI and the tray icon exists in en.xml ----------------------------
     $en = New-Object System.Xml.XmlDocument
@@ -948,7 +989,7 @@ try {
     Assert-Equal ($guiText.Substring($guiText.IndexOf('#>')) -match 'SelfX_Updates_Install|SelfX_UpdatesScript') $false 'Updates: no script installs updates through the service any more'
     # FixBlocked: a repair that is assigned but blocked keeps its button, shows the reason as plain text and is never started.
     Assert-Equal ($guiText.Contains('IsEnabled="{Binding FixEnabled}"') -and $guiText.Contains('<DockPanel Name="FixBlockedNote"') -and $guiText.Contains('<TextBlock Text="{Binding FixBlockedText}" TextWrapping="Wrap"')) $true 'FixBlocked: the button follows FixEnabled and the reason is a TextBlock (plain text, no markup) next to a lock'
-    Assert-Equal ($guiText.Contains('FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked)')) $true 'FixBlocked: the card carries the reason, its text and FixEnabled'
+    Assert-Equal ($guiText.Contains('FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked) -and (-not $Global:SelfX_ConfirmKey -or [bool]$SettingsPage) -and -not $Flow_Busy')) $true 'FixBlocked: the card carries the reason, its text and FixEnabled (also locked while a confirmation is open or its run is not finished)'
     Assert-Equal ($guiText.Contains('Get-SelfXString "Health_FixBlocked_$Blocked" $Blocked_Until')) $true 'FixBlocked: the text comes from the language files by the reason'
     Assert-Equal ($guiText.Contains('If($Remediation -and "$($_.FixBlocked)")')) $true 'FixBlocked: only a card with an assigned repair can be blocked'
     Assert-Equal ($guiText.Contains('If($Blocked -cnotin @(''IndexBusy'', ''OnBattery'', ''Cooldown'', ''LowDisk'', ''Unavailable'')) { $Blocked = ''Unavailable'' }')) $true 'FixBlocked: an unknown reason counts as Unavailable'
@@ -957,14 +998,18 @@ try {
     Assert-Equal ($guiText.Contains("`$Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'")) $true 'Search rebuild: the script name is a fixed value of the window'
     Assert-Equal ($guiText.Contains("ElseIf(`"`$(`$_.Remediation)`" -and (`"`$(`$_.Remediation)`" -eq `$Global:SelfX_SearchIndexScript)) { `$Fix_Text = Get-SelfXString 'Health_SearchIndex_Button'")) $true 'Search rebuild: the button has its own text'
     Assert-Equal (Get-SelfXString 'Health_SearchIndex_Button') 'Rebuild search' 'Search rebuild: button text in en.xml'
-    Assert-Equal ($guiText -match "Show-SelfXDialog -Title \(Get-SelfXString 'Health_SearchIndex_Title'\) -Message \(Get-SelfXString 'Health_SearchIndex_Confirm'\) ``\s+-AffirmativeText \(Get-SelfXString 'Health_SearchIndex_Button'\) -NegativeText \(Get-SelfXString 'Button_Cancel'\) -Kind Warning -NoDefault") $true 'Search rebuild: own confirmation with Cancel and without a default button'
+    # Guided run (26c-3): the confirmation stands in the card (Open-SelfXRepairFlow), with the button text of the search and its own text as fallback.
+    $repairFlow = Get-FunctionText $gui 'Open-SelfXRepairFlow'
+    Assert-Equal ($repairFlow.Contains("`$Global:SelfX_SearchIndexScript { `$Flow.Special = 'SearchIndex'; `$Fallback = [string](Get-SelfXString 'Health_SearchIndex_Confirm'); `$Yes = [string](Get-SelfXString 'Health_SearchIndex_Button') }")) $true 'Search rebuild: own confirmation in the card (button text and fallback text)'
+    Assert-Equal ($repairFlow -match 'Show-SelfXDialog|Start-SelfXSystemAction|Invoke-SelfXService') $false 'Search rebuild: opening the confirmation shows no dialog and starts nothing'
     $dialogText = Get-FunctionText $gui 'Show-SelfXDialog'
     Assert-Equal ((-not $dialogText.Contains('IsDefault')) -and $dialogText.Contains('IsCancel="True"') -and $dialogText.Contains("`$Global:SelfX_DialogResult = 'Negative'")) $true 'Search rebuild: without a default button Enter does not confirm; Escape and Cancel answer Negative'
     $confirm = Get-SelfXString 'Health_SearchIndex_Confirm'
     Assert-Equal ($confirm.Contains('Your files and mails stay as they are') -and $confirm.Contains('Start menu, Explorer and Outlook') -and $confirm.Contains('a few hours')) $true 'Search rebuild: the confirmation says what stays, what is incomplete and how long it can take'
-    $searchClick = $guiText.Substring($guiText.IndexOf('ElseIf($Card.Remediation -eq $Global:SelfX_SearchIndexScript)'), 700)
-    Assert-Equal ($guiText.IndexOf('If(("$($Button.Tag)" -eq ''Fix'') -and $Card.FixBlocked)') -lt $guiText.IndexOf('ElseIf($Card.Remediation -eq $Global:SelfX_SearchIndexScript)')) $true 'Search rebuild: a blocked card returns before the confirmation'
-    Assert-Equal ($searchClick -match 'Start-SelfXSystemAction|Invoke-SelfXService') $false 'Search rebuild: the confirmation branch itself starts nothing (only the common start after Affirmative)'
+    $cardClick = $guiText.Substring($guiText.IndexOf('$StatusCards.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent'))
+    $cardClick = $cardClick.Substring(0, $cardClick.IndexOf("`n})") + 3)
+    Assert-Equal ($cardClick.IndexOf('If($Card.FixBlocked)') -gt 0 -and $cardClick.IndexOf('If($Card.FixBlocked)') -lt $cardClick.IndexOf('Open-SelfXRepairFlow -Card $Card')) $true 'Search rebuild: a blocked card returns before the confirmation'
+    Assert-Equal ($cardClick -match 'Start-SelfXSystemAction|Invoke-SelfXService|Show-SelfXDialog') $false 'Card buttons: no dialog and no start in the click handler (only after "Yes" in the card)'
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXSearchIndexResult')))
     foreach ($case in @(
         @(12, 'Warning', 'Health_FixBlocked_OnBattery', $false), @(13, 'Warning', 'Health_SearchIndex_Cooldown', $false), @(14, 'Information', 'Health_SearchIndex_NotNeeded', $false),
@@ -984,8 +1029,9 @@ try {
     $searchTexts = @('Button', 'Title', 'Confirm', 'Done', 'NotNeeded', 'Cooldown', 'RestartFailed') | ForEach-Object { Get-SelfXString "Health_SearchIndex_$_" }
     Assert-Equal (@($searchTexts | Where-Object { $_ -match '%|\d+\s*(percent|minutes)' }).Count) 0 'Search rebuild: no texts with a percentage or a promised duration in minutes'
     Assert-Equal ($guiText -match '(?i)SearchIndex\w*(Cancel|Abort|Stop)|Stop-SelfXSearch|Cancel_SearchIndex') $false 'Search rebuild: the window has no cancel for the rebuild'
-    $blockedAt = $guiText.IndexOf('If(("$($Button.Tag)" -eq ''Fix'') -and $Card.FixBlocked)')
-    Assert-Equal ($blockedAt -gt 0 -and $guiText.IndexOf('return', $blockedAt) -gt $blockedAt -and $guiText.IndexOf('return', $blockedAt) -lt $blockedAt + 250 -and $blockedAt -lt $guiText.IndexOf('If("$($Button.Tag)" -eq ''Check'')')) $true 'FixBlocked: the click handler returns before anything is started for a blocked card'
+    # Guided run (26c-3): the handler of the cards returns for a blocked card before any confirmation is opened (nothing starts).
+    $blockedAt = $cardClick.IndexOf('If($Card.FixBlocked)')
+    Assert-Equal ($blockedAt -gt 0 -and $cardClick.IndexOf('return', $blockedAt) -gt $blockedAt -and $cardClick.IndexOf('return', $blockedAt) -lt $blockedAt + 250 -and $blockedAt -lt $cardClick.IndexOf('Open-SelfXRepairFlow')) $true 'FixBlocked: the click handler returns before anything is started for a blocked card'
     Assert-Equal ($guiText.Contains('"$($_.FixBlockedUntil)" -cmatch ''^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$''')) $true 'FixBlocked: the end of the cooldown is checked as an ISO 8601 UTC time before it is shown'
     Assert-Equal ($guiText.Contains('$Blocked = ''''') -and $guiText.Contains('HasBlock = [bool]$Blocked')) $true 'FixBlocked: a card without a block has no note and an enabled button'
     Assert-Equal ($trayText.Contains('Test-SelfXShownInEnvironment $Tray_Mode')) $true 'Environment_Mode: the tray offers "Send logs" only when the action is shown'
@@ -1098,7 +1144,10 @@ try {
     Assert-Equal ($ticketText -match '\.Replace\(|XamlReader\]::(Parse|Load)\(\s*"') $false 'Ticket: the description is put in through .Text only'
     Assert-Equal ($guiText.Contains("`$InfoBar_Copilot.Add_Click({ Show-SelfXCopilotDialog })") -and $guiText.Contains("`$Btn_StatusCopilot.Add_Click({ Show-SelfXCopilotDialog })")) $true 'Copilot: the two new entry points open the dialog'
     $failedCalls = [regex]::Matches($guiText, "SetDangerAlert\(\(Get-SelfXString '(Action_Failed_ExitCode_Text|Action_Failed_Text|Action_Timeout_Text)'[^\r\n]*, \`$True\)")
-    Assert-Equal ($failedCalls.Count -ge 7) $true 'Copilot: every failed action offers Copilot in the message bar'
+    # Guided run (26c-3): a failure of a solution or repair shows its result in the row with "Ask Copilot Chat" (where offered); the message bar
+    # keeps it for "Fix all problems" and a link that could not be opened.
+    Assert-Equal ($failedCalls.Count -ge 4) $true 'Copilot: every failed action outside the guided run offers Copilot in the message bar'
+    Assert-Equal ((Get-FunctionText $gui 'Set-SelfXRowFlowView').Contains("`$Values.NextCopilot = [bool]`$Result.Copilot -and (Test-SelfXCopilotOffer -Available `$Copilot_Available -Entry 'ActionFailed')")) $true 'Copilot: the result of a failed guided run offers Copilot Chat beside the ticket'
     Assert-Equal (@([regex]::Matches($guiText, "SetDangerAlert\(\(Get-SelfXString '(Script_Not_Found_Text|Report_Not_Found_Text)'[^\r\n]*, \`$True\)")).Count) 0 'Copilot: a missing script or report is no failed action'
     # Texts of the steps exist in every language file with the same placeholders as English.
     $enXml = [xml][IO.File]::ReadAllText("$sources\Languages\en.xml")
@@ -1144,15 +1193,22 @@ try {
         Assert-Equal ($neutralText.Length -gt 0 -and $neutralText -notmatch '[{}<>&]') $true "$($file.Name): Greeting_Neutral has no placeholder"
     }
 
-    # Run ID of the service (protocol 1.3.0): logged and passed to the ticket, never shown in a message of the window (that is step 26c).
+    # Run ID of the service (protocol 1.3.0): logged, passed to the ticket and, since step 26c-3 (audit U1), shown with a failure and a timeout.
     $guiText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
     Assert-Equal ($guiText.Contains('-RunId $Global:SelfX_LastRunId')) $true 'Run ID: the ticket gets the run ID of the last System action'
     Assert-Equal ([regex]::Matches($guiText, '\$Global:SelfX_LastRunId = ').Count) 2 'Run ID: the run ID is set only at the start (empty) and after a System action'
     Assert-Equal ($guiText.Contains("`$Global:SelfX_LastRunId = ''") -and $guiText.Contains('$Run_Id = "$($Result.RunId)"') -and $guiText.Contains('If($Run_Id) { $Global:SelfX_LastRunId = $Run_Id }')) $true 'Run ID: only the run ID checked by the client is kept, an answer without one keeps the last one'
     Assert-Equal ($guiText -match "Service action '\{0\}' \(\{1\}\): \{2\}, exit code \{3\}, run \{4\}\. \{5\}") $true 'Run ID: the log line of the window names the run ID'
-    Assert-Equal ($guiText -match 'Set\w+Alert[^\r\n]*(RunId|Run_Id)') $false 'Run ID: no message of the window shows the run ID'
+    # Shown only through the fixed text Flow_RunId_Text, and only a run ID that ConvertFrom-SelfXActionResponse checked (message bar of
+    # "Fix all") or that Get-SelfXFlowRunIdText checked again (result in the row).
+    foreach ($match in [regex]::Matches($guiText, 'Set\w+Alert[^\r\n]*(RunId|Run_Id)[^\r\n]*')) {
+        Assert-Equal ($match.Value.Contains("Get-SelfXString 'Flow_RunId_Text' `$Run_Id")) $true "Run ID: a message shows it only with the fixed text ($($match.Value.Trim().Substring(0, [Math]::Min(60, $match.Value.Trim().Length))))"
+    }
+    Assert-Equal ((Get-FunctionText $gui 'Complete-SelfXFlow').Contains('Get-SelfXFlowRunIdText $RunId')) $true 'Run ID: the result in the row checks the run ID again'
+    # Since step 26c-3 the run ID has exactly one text with one placeholder ({0}) in every language file.
     foreach ($file in Get-ChildItem -LiteralPath "$sources\Languages" -Filter '*.xml') {
-        Assert-Equal ([IO.File]::ReadAllText($file.FullName) -match 'RunId|Run_Id|Vorgangsnummer') $false "$($file.Name): no text for the run ID (no new text in this step)"
+        $runIdText = ([xml][IO.File]::ReadAllText($file.FullName)).SelfX_Language.UI.Flow_RunId_Text
+        Assert-Equal ([regex]::Matches("$runIdText", '\{\d\}').Count -le 1 -and ((-not "$runIdText") -or "$runIdText".Contains('{0}'))) $true "$($file.Name): the text of the run ID has the placeholder {0} only"
     }
     # The window takes the run ID only from ConvertFrom-SelfXActionResponse; a result without RunId (older service) keeps the field empty.
     . "$sources\SelfXServiceClient.ps1"
