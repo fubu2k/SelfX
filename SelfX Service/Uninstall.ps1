@@ -53,6 +53,7 @@
     3.1.0    2026-11-29  fubu2k               Removes HKLM\SOFTWARE\SelfX\SearchIndex (LastResetUtc of the repair of the row Windows search)
     3.1.0    2026-11-29  fubu2k               Removes the shortcuts of SelfX under the configured name, SelfX Service and the old default name, but only a plain
                                               file that points to SelfX.exe of the install folder (before: only the configured name, without a check of the target)
+    3.1.0    2026-11-30  fubu2k               An empty name in the list of shortcut names does not stop the uninstall (empty string allowed)
 #>
 
 [CmdletBinding()]
@@ -103,7 +104,7 @@ function Remove-SelfXAllShortcut {
 	# Removes the shortcuts of SelfX with the given names (the configured name, the default name, the old default name) in the given folders.
 	# Every shortcut passes the check of Remove-SelfXOwnShortcut (a plain shortcut file that points to SelfX.exe of the install folder).
 	# Returns one line for each shortcut that was removed or kept; places without a shortcut give no line.
-	param([Parameter(Mandatory = $true)][string[]]$Name, [Parameter(Mandatory = $true)][string[]]$Folder, [Parameter(Mandatory = $true)][string[]]$LauncherPath)
+	param([Parameter(Mandatory = $true)][AllowEmptyString()][string[]]$Name, [Parameter(Mandatory = $true)][string[]]$Folder, [Parameter(Mandatory = $true)][string[]]$LauncherPath)
 	$Seen = @{}
 	ForEach($One in $Name)
 	{
@@ -116,6 +117,9 @@ function Remove-SelfXAllShortcut {
 		}
 	}
 }
+# Deletes a folder tree as SYSTEM without following junctions or symbolic links. Users own their subfolders of
+# Logs\Users and can create links there; a recursive delete could otherwise reach files outside the tree.
+# A link is removed itself (never its target); real files and folders are deleted bottom-up.
 function Remove-SelfXTree
 {
 	param([Parameter(Mandatory = $true)][string]$Path)

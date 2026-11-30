@@ -228,6 +228,16 @@ try {
 	}
 	Assert-Equal (Test-Path -LiteralPath $outside) $true 'A name with path characters does not reach a file outside the folder'
 
+	# an empty Shortcut_Name (empty element in Tool_Config.xml) must not stop the installation or the uninstall with a binding error
+	$p = New-Places
+	New-Lnk (Join-Path $p.Desktop "$legacy.lnk") $launcher
+	$emptyOk = $true
+	try { [void](@(Remove-SelfXLegacyShortcut -ShortcutName '' -LegacyName $legacy -Folder @($p.Desktop) -LauncherPath @($launcher))) } catch { $emptyOk = $false }
+	Assert-True $emptyOk 'Install: an empty Shortcut_Name does not throw'
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $p.Desktop "$legacy.lnk")) $false 'Install: with an empty Shortcut_Name the shortcut of the old default name is still removed'
+	$emptyOk = $true
+	try { [void](@(Remove-SelfXAllShortcut -Name @('', 'SelfX Service') -Folder @($p.Desktop) -LauncherPath @($launcher))) } catch { $emptyOk = $false }
+	Assert-True $emptyOk 'Uninstall: an empty name in the list does not throw'
 	# ---- uninstall (c): every own shortcut goes, whatever its name; nothing else
 	$lc = @($launcher, $oldLauncher)
 	$p = New-Places

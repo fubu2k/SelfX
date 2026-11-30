@@ -762,7 +762,7 @@ und die bisherige Installation bleibt unverändert. Danach:
    Neustart nach einem Fehler) und begrenzt seine Rechte.
 5. Es legt Verknüpfungen auf dem öffentlichen Desktop und im Startmenü an und einen
    Eintrag unter Apps & Features (Name: *SelfX Service*). Bei einem Update entfernt es die
-   Verknüpfung des alten Standardnamens (Produktname mit dem Zusatz *(Self fix)*) an diesen beiden Stellen, aber nur
+   Verknüpfung des alten Standardnamens an diesen beiden Stellen, aber nur
    eine einfache Verknüpfungsdatei, die auf `SelfX.exe` im Installationsordner zeigt. Ein
    angeheftetes Symbol der alten Verknüpfung verschwindet damit: Hefte es neu an (Hinweis für
    Administratoren).

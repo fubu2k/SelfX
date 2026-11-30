@@ -31,7 +31,7 @@ ergänzt um die Copyright-Zeile für die Änderungen in diesem Fork. Dieser Hinw
 Das Paket liefert keine fremde DLL mit. Fremder Code steckt nur in den beiden eigenständigen Single-File-Programmen
 `SelfXService.exe` und `SelfX.exe`. Die Bibliotheken in `App\Audio`, `App\Disturb`, `App\Native` und `App\Search` sowie
 `SelfXSessionStarter.dll` werden aus den Quellen dieses Repositorys gebaut. Die Windows-SDK-Projektion
-(`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) gehört nicht mehr zu SelfX Service.
+(`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) gehört nicht mehr zu SelfX.
 
 Die Lizenztexte liegen auf jedem Gerät in `%ProgramFiles%\SelfX\App\Licenses` (auch in der `.intunewin`). Der Build
 (`tools\Build-SelfXBinaries.ps1`) kopiert sie aus den wiederhergestellten Paketen. Er bricht ab, wenn ein ausgeliefertes Paket

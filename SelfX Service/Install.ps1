@@ -124,6 +124,7 @@
     3.1.0    2026-11-29  fubu2k               An update removes the shortcut of the old default name at the public desktop and the machine Start Menu, but only a plain
                                               file that points to SelfX.exe of the install folder (no link is followed; a company name is never touched)
     3.1.0    2026-11-29  fubu2k               Apps & Features: DisplayName is SelfX Service (the key name SelfX and the Publisher SelfX stay)
+    3.1.0    2026-11-30  fubu2k               An empty Shortcut_Name does not stop the cleanup of the old shortcut (empty string allowed)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -555,7 +556,7 @@ function Remove-SelfXLegacyShortcut {
 	# The shortcut of the old default name in the given folders (the places where Install.ps1 creates shortcuts). Nothing happens when the
 	# company itself uses the old name as Shortcut_Name (that shortcut was just written again). Returns one line per folder that had an
 	# entry of that name (removed or kept, with the reason).
-	param([Parameter(Mandatory = $true)][string]$ShortcutName, [Parameter(Mandatory = $true)][string]$LegacyName, [Parameter(Mandatory = $true)][string[]]$Folder, [Parameter(Mandatory = $true)][string[]]$LauncherPath)
+	param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$ShortcutName, [Parameter(Mandatory = $true)][string]$LegacyName, [Parameter(Mandatory = $true)][string[]]$Folder, [Parameter(Mandatory = $true)][string[]]$LauncherPath)
 	If($ShortcutName -eq $LegacyName) { return }
 	ForEach($Item in $Folder)
 	{

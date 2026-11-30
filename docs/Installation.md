@@ -725,7 +725,7 @@ code 1 and the existing installation stays unchanged. Then:
    after a failure) and limits its rights.
 5. It creates shortcuts on the public desktop and in the Start menu and an entry under Apps &
    features (name: *SelfX Service*). On an update it removes the shortcut of the old default name
-   (the product name with the suffix *(Self fix)*) in these two places, but only a plain shortcut file that points to
+   in these two places, but only a plain shortcut file that points to
    `SelfX.exe` of the install folder. A pinned icon of the old shortcut (taskbar, Start menu) is gone with
    it: pin the new one again (hint for administrators).
 6. If `Show_Tray_Icon` = `True` (default), it creates the autostart `SelfXTray`. As SYSTEM the
