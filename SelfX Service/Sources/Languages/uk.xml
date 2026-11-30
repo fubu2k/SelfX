@@ -24,6 +24,8 @@
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -285,6 +287,32 @@
 		<Tray_Hidden_Text>Значок приховано. Його можна знову показати в SelfX у розділі «Параметри».</Tray_Hidden_Text>
 		<Tray_Checking_Text>Перевірка стану пристрою ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Що робить це рішення?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>Що не працює?</Search_Label>
+		<Problem_Chips_Label>Поширені проблеми:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
+		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<StatusHead_OK>Ваш пристрій у порядку.</StatusHead_OK>
+		<StatusHead_Fix_One>Знайдено {0} пункт, який можна виправити.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>Знайдено кілька пунктів, які можна виправити ({0}).</StatusHead_Fix_Many>
+		<StatusHead_Look_One>Знайдено {0} пункт, на який варто глянути.</StatusHead_Look_One>
+		<StatusHead_Look_Many>Знайдено кілька пунктів, на які варто глянути ({0}).</StatusHead_Look_Many>
+		<StatusHead_Soon_One>Ваш пристрій працює. Незабаром варто зайнятися {0} пунктом.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>Ваш пристрій працює. Незабаром варто зайнятися кількома пунктами ({0}).</StatusHead_Soon_Many>
+		<StatusHead_Checking>Перевіряю ваш пристрій.</StatusHead_Checking>
+		<StatusHead_Unavailable>Зараз я не можу визначити стан вашого пристрою.</StatusHead_Unavailable>
+		<StatusHead_Neutral>Скажіть, що не працює. Я покажу відповідні рішення.</StatusHead_Neutral>
+		<StatusHead_Action>Переглянути зараз</StatusHead_Action>
+		<More_Solutions_Show>Показати більше рішень ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Показати менше рішень</More_Solutions_Hide>
+		<More_Solutions_Hint>Точніші рішення для окремих проблем. Пошук їх завжди знаходить.</More_Solutions_Hint>
+		<Solution_Info_Hide>Сховати пояснення</Solution_Info_Hide>
+		<Health_FixBlocked_Line>Зараз неможливо: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>відкриває Параметри</Health_Settings_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

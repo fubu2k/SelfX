@@ -24,6 +24,8 @@
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -285,6 +287,32 @@
 		<Tray_Hidden_Text>圖示已隱藏。您可以在 SelfX 的「設定」中重新顯示。</Tray_Hidden_Text>
 		<Tray_Checking_Text>正在檢查裝置狀態 ...</Tray_Checking_Text>
 		<Plain_Explain_Button>此解決方案有什麼作用？</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>什麼不能正常運作？</Search_Label>
+		<Problem_Chips_Label>常見問題：</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
+		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<StatusHead_OK>您的裝置一切正常。</StatusHead_OK>
+		<StatusHead_Fix_One>我找到 {0} 項可以修復的內容。</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>我找到 {0} 項可以修復的內容。</StatusHead_Fix_Many>
+		<StatusHead_Look_One>我找到 {0} 項需要您查看的內容。</StatusHead_Look_One>
+		<StatusHead_Look_Many>我找到 {0} 項需要您查看的內容。</StatusHead_Look_Many>
+		<StatusHead_Soon_One>您的裝置運作正常。您應該儘快處理 {0} 項內容。</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>您的裝置運作正常。您應該儘快處理 {0} 項內容。</StatusHead_Soon_Many>
+		<StatusHead_Checking>我正在檢查您的裝置。</StatusHead_Checking>
+		<StatusHead_Unavailable>我現在無法讀取您的裝置狀態。</StatusHead_Unavailable>
+		<StatusHead_Neutral>請告訴我什麼不能正常運作，我會顯示相符的解決方法。</StatusHead_Neutral>
+		<StatusHead_Action>立即查看</StatusHead_Action>
+		<More_Solutions_Show>顯示更多解決方法（{0}）</More_Solutions_Show>
+		<More_Solutions_Hide>顯示較少解決方法</More_Solutions_Hide>
+		<More_Solutions_Hint>針對個別問題的更具體解決方法。搜尋一定找得到它們。</More_Solutions_Hint>
+		<Solution_Info_Hide>隱藏說明</Solution_Info_Hide>
+		<Health_FixBlocked_Line>目前無法執行：{0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>開啟「設定」</Health_Settings_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

@@ -24,6 +24,8 @@
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -285,6 +287,32 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Tray_Hidden_Text>Het pictogram is verborgen. U kunt het in SelfX onder Instellingen weer tonen.</Tray_Hidden_Text>
 		<Tray_Checking_Text>De apparaatstatus wordt gecontroleerd ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Wat doet deze oplossing?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>Wat werkt niet?</Search_Label>
+		<Problem_Chips_Label>Veelvoorkomende problemen:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
+		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<StatusHead_OK>Uw apparaat is in orde.</StatusHead_OK>
+		<StatusHead_Fix_One>Ik heb {0} ding gevonden dat ik kan oplossen.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>Ik heb {0} dingen gevonden die ik kan oplossen.</StatusHead_Fix_Many>
+		<StatusHead_Look_One>Ik heb {0} ding gevonden waar u naar moet kijken.</StatusHead_Look_One>
+		<StatusHead_Look_Many>Ik heb {0} dingen gevonden waar u naar moet kijken.</StatusHead_Look_Many>
+		<StatusHead_Soon_One>Uw apparaat werkt. U moet binnenkort {0} ding aanpakken.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>Uw apparaat werkt. U moet binnenkort {0} dingen aanpakken.</StatusHead_Soon_Many>
+		<StatusHead_Checking>Ik controleer uw apparaat.</StatusHead_Checking>
+		<StatusHead_Unavailable>Ik kan de toestand van uw apparaat nu niet lezen.</StatusHead_Unavailable>
+		<StatusHead_Neutral>Vertel me wat niet werkt. Ik laat u passende oplossingen zien.</StatusHead_Neutral>
+		<StatusHead_Action>Nu bekijken</StatusHead_Action>
+		<More_Solutions_Show>Meer oplossingen tonen ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Minder oplossingen tonen</More_Solutions_Hide>
+		<More_Solutions_Hint>Specifiekere oplossingen voor losse problemen. Zoeken vindt ze altijd.</More_Solutions_Hint>
+		<Solution_Info_Hide>Verberg de uitleg</Solution_Info_Hide>
+		<Health_FixBlocked_Line>Nu niet mogelijk: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>opent Instellingen</Health_Settings_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

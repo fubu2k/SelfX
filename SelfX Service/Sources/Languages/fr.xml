@@ -24,6 +24,8 @@
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -285,6 +287,32 @@ Description du problème :</Report_Mail_Body>
 		<Tray_Hidden_Text>L’icône est masquée. Vous pouvez l’afficher à nouveau dans SelfX sous Paramètres.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Vérification de l’état de l’appareil ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Que fait cette solution ?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>Qu’est-ce qui ne fonctionne pas ?</Search_Label>
+		<Problem_Chips_Label>Problèmes courants :</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
+		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<StatusHead_OK>Votre appareil va bien.</StatusHead_OK>
+		<StatusHead_Fix_One>J’ai trouvé {0} chose que je peux réparer.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>J’ai trouvé {0} choses que je peux réparer.</StatusHead_Fix_Many>
+		<StatusHead_Look_One>J’ai trouvé {0} chose que vous devriez examiner.</StatusHead_Look_One>
+		<StatusHead_Look_Many>J’ai trouvé {0} choses que vous devriez examiner.</StatusHead_Look_Many>
+		<StatusHead_Soon_One>Votre appareil fonctionne. Vous devriez vous occuper bientôt de {0} chose.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>Votre appareil fonctionne. Vous devriez vous occuper bientôt de {0} choses.</StatusHead_Soon_Many>
+		<StatusHead_Checking>Je vérifie votre appareil.</StatusHead_Checking>
+		<StatusHead_Unavailable>Je ne peux pas lire l’état de votre appareil pour le moment.</StatusHead_Unavailable>
+		<StatusHead_Neutral>Dites-moi ce qui ne fonctionne pas. Je vous montrerai les solutions correspondantes.</StatusHead_Neutral>
+		<StatusHead_Action>Regarder maintenant</StatusHead_Action>
+		<More_Solutions_Show>Afficher plus de solutions ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Afficher moins de solutions</More_Solutions_Hide>
+		<More_Solutions_Hint>Solutions plus précises pour des problèmes particuliers. La recherche les trouve toujours.</More_Solutions_Hint>
+		<Solution_Info_Hide>Masquer l’explication</Solution_Info_Hide>
+		<Health_FixBlocked_Line>Impossible pour le moment : {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>ouvre Paramètres</Health_Settings_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

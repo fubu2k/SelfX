@@ -24,6 +24,8 @@
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -285,6 +287,32 @@
 		<Tray_Hidden_Text>تم إخفاء الأيقونة. يمكنك إظهارها مرة أخرى في SelfX ضمن الإعدادات.</Tray_Hidden_Text>
 		<Tray_Checking_Text>جارٍ فحص حالة الجهاز ...</Tray_Checking_Text>
 		<Plain_Explain_Button>ماذا يفعل هذا الحل؟</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>ما الذي لا يعمل؟</Search_Label>
+		<Problem_Chips_Label>مشكلات شائعة:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
+		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<StatusHead_OK>جهازك بحالة جيدة.</StatusHead_OK>
+		<StatusHead_Fix_One>وجدت {0} شيئًا أستطيع إصلاحه.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>وجدت {0} أشياء أستطيع إصلاحها.</StatusHead_Fix_Many>
+		<StatusHead_Look_One>وجدت {0} شيئًا يجب أن تلقي نظرة عليه.</StatusHead_Look_One>
+		<StatusHead_Look_Many>وجدت {0} أشياء يجب أن تلقي نظرة عليها.</StatusHead_Look_Many>
+		<StatusHead_Soon_One>جهازك يعمل. يجب أن تهتم بـ{0} شيء قريبًا.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>جهازك يعمل. يجب أن تهتم بـ{0} أشياء قريبًا.</StatusHead_Soon_Many>
+		<StatusHead_Checking>أنا أفحص جهازك.</StatusHead_Checking>
+		<StatusHead_Unavailable>لا أستطيع قراءة حالة جهازك الآن.</StatusHead_Unavailable>
+		<StatusHead_Neutral>أخبرني بما لا يعمل. سأعرض لك الحلول المناسبة.</StatusHead_Neutral>
+		<StatusHead_Action>ألقِ نظرة الآن</StatusHead_Action>
+		<More_Solutions_Show>أظهر حلولًا أخرى ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>أظهر حلولًا أقل</More_Solutions_Hide>
+		<More_Solutions_Hint>حلول أدق لمشكلات محددة. البحث يجدها دائمًا.</More_Solutions_Hint>
+		<Solution_Info_Hide>أخفِ الشرح</Solution_Info_Hide>
+		<Health_FixBlocked_Line>غير ممكن الآن: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>يفتح الإعدادات</Health_Settings_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

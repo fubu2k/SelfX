@@ -24,6 +24,8 @@
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
 	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -285,6 +287,32 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Tray_Hidden_Text>アイコンは非表示になりました。SelfX の [設定] で再表示できます。</Tray_Hidden_Text>
 		<Tray_Checking_Text>デバイスの状態を確認しています ...</Tray_Checking_Text>
 		<Plain_Explain_Button>この解決策は何をしますか？</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>何がうまくいきませんか？</Search_Label>
+		<Problem_Chips_Label>よくある問題:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams will not start</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook is frozen</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>No internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>Printer</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC is slow</Problem_Chip_Slow>
+		<Problem_Chip_Storage>Disk full</Problem_Chip_Storage>
+		<StatusHead_OK>デバイスは問題ありません。</StatusHead_OK>
+		<StatusHead_Fix_One>私が直せるものを {0} 件見つけました。</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>私が直せるものを {0} 件見つけました。</StatusHead_Fix_Many>
+		<StatusHead_Look_One>確認したほうがよいものを {0} 件見つけました。</StatusHead_Look_One>
+		<StatusHead_Look_Many>確認したほうがよいものを {0} 件見つけました。</StatusHead_Look_Many>
+		<StatusHead_Soon_One>デバイスは動いています。近いうちに {0} 件の対処をおすすめします。</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>デバイスは動いています。近いうちに {0} 件の対処をおすすめします。</StatusHead_Soon_Many>
+		<StatusHead_Checking>デバイスを確認しています。</StatusHead_Checking>
+		<StatusHead_Unavailable>今はデバイスの状態を読み取れません。</StatusHead_Unavailable>
+		<StatusHead_Neutral>うまく動かないことを教えてください。合う解決策を表示します。</StatusHead_Neutral>
+		<StatusHead_Action>今すぐ確認</StatusHead_Action>
+		<More_Solutions_Show>解決策をさらに表示 ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>解決策を減らして表示</More_Solutions_Hide>
+		<More_Solutions_Hint>個別の問題に合わせた、より具体的な解決策です。検索では常に見つかります。</More_Solutions_Hint>
+		<Solution_Info_Hide>説明を隠す</Solution_Info_Hide>
+		<Health_FixBlocked_Line>今は実行できません: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>設定を開きます</Health_Settings_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
