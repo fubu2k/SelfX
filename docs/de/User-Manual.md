@@ -88,7 +88,9 @@ Während eine Lösung läuft, zeigt die Zeile ihre Schritte: **Bestätigt**, **L
 wie lange es üblicherweise dauert), **Ich prüfe das Ergebnis** (nur wenn SelfX danach den Gerätestatus prüft) und
 **Ergebnis**. Prozente gibt es nicht, weil SelfX sie nicht kennen kann. Eine Lösung mit Schild läuft nach dem Start
 bis zum Ende und lässt sich nicht anhalten; das sagt SelfX vor der Bestätigung. Du kannst weiterarbeiten und auch
-die Seite wechseln: Oben steht dann **Läuft: …** oder **Fertig: …** mit **Anzeigen**.
+die Seite wechseln: Oben steht dann **Läuft: …** oder **Fertig: …** mit **Anzeigen**; das Symbol neben **Fertig**
+zeigt, wie es ausgegangen ist. Solange in einer Zeile eine Frage offen ist, sind die anderen Starten-Buttons
+gesperrt; ihr Tooltip sagt *Beantworte zuerst die offene Frage.*
 
 Das Ergebnis bleibt in der Zeile stehen: **Das hat geklappt**, **Teilweise geklappt**, **Das hat nicht geklappt**,
 **Das hat zu lange gedauert**, **Gerade läuft schon etwas anderes**, **Gerade nicht möglich** oder **Nicht mehr nötig**.
@@ -96,7 +98,8 @@ Hat es nicht geklappt, ist **Ticket erstellen** der erste nächste Schritt (auf 
 Copilot fragen**), und **Noch einmal versuchen** öffnet die Bestätigung erneut. Nach einem Fehlschlag oder einem
 Zeitlimit zeigt die Zeile eine **Vorgangsnummer**; nenne sie dem Support, damit er den Lauf findet. Konnte SelfX die
 Lösung gar nicht starten (zum Beispiel weil schon eine andere läuft oder eine andere Person angemeldet ist), steht
-dort **Ich habe nichts verändert.**
+dort **Ich habe nichts verändert.** **Noch einmal versuchen** erscheint im Gerätestatus nur, wenn die Reparatur gerade
+starten kann; sonst zeigt die Karte, warum nicht.
 
 **Speicherplatz freigeben** im Gerätestatus zeigt den freien Platz vorher und jetzt als zwei Balken und wie viel
 frei geworden ist. Ist der Verbindungstest eingeschaltet, zeigt **Systeminformationen** die Kette **Lokal → Internet →
