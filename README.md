@@ -289,8 +289,8 @@ Report vulnerabilities privately as described in [security policy](SECURITY.en.m
 | Directory | Contents |
 |---|---|
 | `SelfX Service` | The package: installer, local Windows service (C# source), action catalogue with User and System actions, WPF application, scripts and tests |
-| `tools` | `New-SelfXIntuneWin.ps1`, which builds the Intune package with Microsoft's signed Win32 Content Prep Tool (see [Building the Intune packages](docs/Installation.md#step-2-build-the-package)), and `Build-SelfXBinaries.ps1`, which builds the .NET 10 programs of SelfX Service (see [Building the programs](docs/Installation.md#step-2-build-the-package)) |
-| `NuGet.config` | The package source of the build: only nuget.org, repository signature required, owner Microsoft (see [Package source](docs/Installation.md#package-source)) |
+| `tools` | `New-SelfXIntuneWin.ps1`, which builds the Intune package with Microsoft's signed Win32 Content Prep Tool (see [Building the Intune packages](docs/Installation.md#step-2-create-the-package)), and `Build-SelfXBinaries.ps1`, which builds the .NET 10 programs of SelfX Service (see [Building the programs](docs/Installation.md#step-2-create-the-package)) |
+| `NuGet.config` | The package source of the build: only nuget.org, repository signature required, owner Microsoft (see [NuGet.config](NuGet.config)) |
 | `docs` | Installation, configuration, architecture and user manual (English); `docs/de` contains the German versions, `docs/images` the screenshots |
 | `.github` | GitHub Actions workflow (compile, tests, script analysis), `CODEOWNERS`, Dependabot configuration |
 | `build` | Not committed. Output of `New-SelfXIntuneWin.ps1`: `SelfX-Service-<version>.intunewin`; and of `Build-SelfXBinaries.ps1`: `SelfX.AppLocker.xml` |
