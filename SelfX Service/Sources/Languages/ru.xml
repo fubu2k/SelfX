@@ -28,6 +28,7 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"; StatusHead_* in the first person with the number in brackets
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -319,6 +320,50 @@
 		<Search_Clear_Button>Очистить поиск</Search_Clear_Button>
 		<Search_Status_Text>Это есть на странице «Состояние устройства».</Search_Status_Text>
 		<Search_Status_Button>Открыть состояние устройства</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Сделать это сейчас?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc отменяет. Без вашего «Да» ничего не происходит.</Flow_Confirm_EscHint>
+		<Flow_System_Note>Работает с расширенными правами устройства. После запуска выполняется до конца, остановить его нельзя.</Flow_System_Note>
+		<Flow_Yes_Default>Да, запустить</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Подтверждено</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>Выполняется</Flow_Phase_Running>
+		<Flow_Phase_Checking>Я проверяю результат</Flow_Phase_Checking>
+		<Flow_Phase_Result>Результат</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Пока {0} секунда.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Пока {0} секунд.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Пока {0} минута.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Пока {0} минут.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>Можете продолжать работать и переключать страницы. Пожалуйста, не закрывайте SelfX.</Flow_Running_Hint>
+		<Flow_NoChange>Я ничего не изменил.</Flow_NoChange>
+		<Flow_Retry>Попробовать ещё раз</Flow_Retry>
+		<Flow_Result_Partial>Частично выполнено</Flow_Result_Partial>
+		<Flow_Result_Timeout>Это заняло слишком много времени</Flow_Result_Timeout>
+		<Flow_Result_Busy>Сейчас уже выполняется что-то другое</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Сейчас невозможно</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Больше не нужно</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Посмотрите, пожалуйста, на это</Flow_Result_Attention>
+		<Flow_RunId_Text>Номер операции для поддержки: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Код ошибки: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>Выполняется: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Готово: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Показать</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Свободно до: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Свободно сейчас: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB свободно</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Всё ли доступно?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Проверить подключение ещё раз</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Локально</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Ваш Wi-Fi или сетевой кабель и роутер.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Интернет</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>Путь от роутера в Интернет.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Службы Microsoft, которые управляют этим устройством.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Компания</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>Сеть компании, на месте или через VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>доступно</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>частично доступно</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>недоступно</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>не проверено</Flow_Chain_State_None>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

@@ -28,6 +28,7 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -319,6 +320,50 @@
 		<Search_Clear_Button>پاک کردن جستجو</Search_Clear_Button>
 		<Search_Status_Text>این را در صفحه‌ی وضعیت دستگاه پیدا می‌کنید.</Search_Status_Text>
 		<Search_Status_Button>باز کردن وضعیت دستگاه</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>همین الان انجامش بدهم؟</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc لغو می‌کند. بدون «بله»ی شما هیچ اتفاقی نمی‌افتد.</Flow_Confirm_EscHint>
+		<Flow_System_Note>این کار با حقوق گسترده‌ی دستگاه اجرا می‌شود. پس از شروع، تا پایان اجرا می‌شود و نمی‌توان آن را متوقف کرد.</Flow_System_Note>
+		<Flow_Yes_Default>بله، شروع کنید</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>تأیید شد</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>در حال اجرا</Flow_Phase_Running>
+		<Flow_Phase_Checking>دارم نتیجه را بررسی می‌کنم</Flow_Phase_Checking>
+		<Flow_Phase_Result>نتیجه</Flow_Phase_Result>
+		<Flow_Elapsed_Second>تاکنون {0} ثانیه.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>تاکنون {0} ثانیه.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>تاکنون {0} دقیقه.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>تاکنون {0} دقیقه.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>می‌توانید به کارتان ادامه دهید و صفحه‌ها را هم عوض کنید. لطفاً SelfX را باز بگذارید.</Flow_Running_Hint>
+		<Flow_NoChange>هیچ چیزی را تغییر ندادم.</Flow_NoChange>
+		<Flow_Retry>دوباره امتحان کنید</Flow_Retry>
+		<Flow_Result_Partial>تا حدی انجام شد</Flow_Result_Partial>
+		<Flow_Result_Timeout>این کار خیلی طول کشید</Flow_Result_Timeout>
+		<Flow_Result_Busy>همین حالا کار دیگری در حال اجراست</Flow_Result_Busy>
+		<Flow_Result_NotPossible>فعلاً امکان‌پذیر نیست</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>دیگر لازم نیست</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>لطفاً به این نگاه کنید</Flow_Result_Attention>
+		<Flow_RunId_Text>شماره‌ی عملیات برای پشتیبانی: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>کد خطا: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>در حال اجرا: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>انجام شد: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>نمایش</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>فضای آزاد قبل: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>فضای آزاد الان: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB فضای آزاد</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>آیا همه‌چیز در دسترس است؟</Flow_Chain_Title>
+		<Flow_Chain_Recheck>اتصال را دوباره بررسی کنید</Flow_Chain_Recheck>
+		<Flow_Chain_Local>محلی</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>وای‌فای یا کابل شبکه و روتر شما.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>اینترنت</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>مسیر از روتر تا اینترنت.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>سرویس‌های Microsoft که این دستگاه را مدیریت می‌کنند.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>شرکت</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>شبکه‌ی شرکت، در محل یا از طریق VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>در دسترس</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>تا حدی در دسترس</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>در دسترس نیست</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>اندازه‌گیری نشد</Flow_Chain_State_None>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

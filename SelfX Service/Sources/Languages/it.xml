@@ -28,6 +28,7 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -319,6 +320,50 @@ Descrizione del problema:</Report_Mail_Body>
 		<Search_Clear_Button>Cancella la ricerca</Search_Clear_Button>
 		<Search_Status_Text>Questo si trova nella pagina Stato del dispositivo.</Search_Status_Text>
 		<Search_Status_Button>Apri lo stato del dispositivo</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Lo faccio adesso?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc annulla. Senza il suo “Sì” non succede nulla.</Flow_Confirm_EscHint>
+		<Flow_System_Note>Viene eseguito con i diritti estesi del dispositivo. Una volta avviato, va fino alla fine e non può essere interrotto.</Flow_System_Note>
+		<Flow_Yes_Default>Sì, avvia</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Confermato</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>In esecuzione</Flow_Phase_Running>
+		<Flow_Phase_Checking>Sto controllando il risultato</Flow_Phase_Checking>
+		<Flow_Phase_Result>Risultato</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Finora {0} secondo.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Finora {0} secondi.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Finora {0} minuto.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Finora {0} minuti.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>Può continuare a lavorare e anche cambiare pagina. La prego di lasciare SelfX aperto.</Flow_Running_Hint>
+		<Flow_NoChange>Non ho modificato nulla.</Flow_NoChange>
+		<Flow_Retry>Riprova</Flow_Retry>
+		<Flow_Result_Partial>Completato in parte</Flow_Result_Partial>
+		<Flow_Result_Timeout>Ci è voluto troppo tempo</Flow_Result_Timeout>
+		<Flow_Result_Busy>È già in corso un’altra operazione</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Al momento non è possibile</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Non è più necessario</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Per favore, controlli questo</Flow_Result_Attention>
+		<Flow_RunId_Text>Numero dell’operazione per il supporto: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Codice di errore: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>In corso: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Fatto: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Mostra</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Libero prima: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Libero ora: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB liberi</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Riesco a raggiungere tutto?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Controlla di nuovo la connessione</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Locale</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Il Wi-Fi o il cavo di rete e il router.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Internet</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>Il percorso dal router a Internet.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>I servizi Microsoft che gestiscono questo dispositivo.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Azienda</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>La rete aziendale, in sede o tramite VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>raggiungibile</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>parzialmente raggiungibile</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>non raggiungibile</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>non misurato</Flow_Chain_State_None>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

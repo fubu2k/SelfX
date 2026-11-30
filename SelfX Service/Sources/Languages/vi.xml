@@ -28,6 +28,7 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -319,6 +320,50 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Search_Clear_Button>Xóa tìm kiếm</Search_Clear_Button>
 		<Search_Status_Text>Bạn sẽ thấy nội dung này trên trang Trạng thái thiết bị.</Search_Status_Text>
 		<Search_Status_Button>Mở trạng thái thiết bị</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Tôi làm việc này ngay bây giờ chứ?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc để hủy. Nếu bạn không chọn “Có” thì sẽ không có gì xảy ra.</Flow_Confirm_EscHint>
+		<Flow_System_Note>Việc này chạy với quyền mở rộng của thiết bị. Khi đã bắt đầu, nó sẽ chạy đến cùng và không thể dừng lại.</Flow_System_Note>
+		<Flow_Yes_Default>Có, bắt đầu</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Đã xác nhận</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>Đang chạy</Flow_Phase_Running>
+		<Flow_Phase_Checking>Tôi đang kiểm tra kết quả</Flow_Phase_Checking>
+		<Flow_Phase_Result>Kết quả</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Cho đến nay {0} giây.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Cho đến nay {0} giây.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Cho đến nay {0} phút.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Cho đến nay {0} phút.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>Bạn có thể tiếp tục làm việc và chuyển trang. Vui lòng để SelfX mở.</Flow_Running_Hint>
+		<Flow_NoChange>Tôi không thay đổi gì cả.</Flow_NoChange>
+		<Flow_Retry>Thử lại</Flow_Retry>
+		<Flow_Result_Partial>Hoàn thành một phần</Flow_Result_Partial>
+		<Flow_Result_Timeout>Mất quá nhiều thời gian</Flow_Result_Timeout>
+		<Flow_Result_Busy>Hiện đang có việc khác đang chạy</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Hiện chưa thể thực hiện</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Không còn cần thiết nữa</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Vui lòng xem lại việc này</Flow_Result_Attention>
+		<Flow_RunId_Text>Mã số thao tác để gửi cho bộ phận hỗ trợ: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Mã lỗi: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>Đang chạy: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Xong: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Hiện</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Trống trước đó: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Trống hiện tại: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB trống</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Tôi có kết nối được tất cả không?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Kiểm tra lại kết nối</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Nội bộ</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Wi-Fi hoặc cáp mạng của bạn và bộ định tuyến (router).</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Internet</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>Đường truyền từ bộ định tuyến ra Internet.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Các dịch vụ của Microsoft quản lý thiết bị này.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Công ty</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>Mạng của công ty, tại nơi làm việc hoặc qua VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>kết nối được</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>kết nối được một phần</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>không kết nối được</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>chưa đo</Flow_Chain_State_None>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
