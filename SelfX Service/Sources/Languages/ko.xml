@@ -22,6 +22,12 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -69,13 +75,11 @@
 		<Health_Check_Button>확인</Health_Check_Button>
 		<Health_Error_Button>오류</Health_Error_Button>
 		<Health_Pending_Button>보류 중</Health_Pending_Button>
-		<Health_Check_Tooltip>이 상태를 다시 확인</Health_Check_Tooltip>
+		<Health_Check_Tooltip>이 항목만 다시 확인합니다. 아무것도 변경되지 않습니다.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>장치에 문제가 있으신가요?</Main_Title_Text>
 		<Subtitle_Text>아래 작업에서 문제를 해결할 방법을 찾아보세요.</Subtitle_Text>
 		<Run_solution_Text>작업 실행</Run_solution_Text>
-		<Run_explanation_Text>자세한 정보 표시</Run_explanation_Text>
-		<Issue_filter_Title_Text>구성 요소별 필터</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>키워드 입력</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>사용 가능한 작업: {0}개</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>문제 해결</Troubleshooting_Tab_Text>
@@ -85,18 +89,8 @@
 		<About_Button_ToolTip>SelfX Service 정보</About_Button_ToolTip>
 		<Shield_ToolTip>로컬 SelfX 서비스를 통해 관리자 권한으로 실행됩니다.</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>간단 보기</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>자세히 보기</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>간단 보기와 자세히 보기 중 선택</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>간단 보기에는 제품별 문제가 표시됩니다.
-자세히 보기에는 해결할 수 있는 제품별 구체적인 문제가 여러 개 표시됩니다.
-
-간단 보기에서 문제가 해결되지 않거나 해당 문제가 표시되지 않으면 자세히 보기를 사용하는 것이 좋습니다.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>문제 해결</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>자세한 정보</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>확인</Button_Ok>
 		<Button_Cancel>취소</Button_Cancel>
 		<Button_Yes>예</Button_Yes>
@@ -171,8 +165,6 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Status_FixAll_Failed>실패: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>이 문제를 자동으로 해결합니다. 먼저 확인을 요청합니다.</Tooltip_Fix>
 		<Tooltip_Run>이 해결 방법을 시작합니다. 작업 전에 확인을 요청합니다.</Tooltip_Run>
-		<Filter_All_Text>전체</Filter_All_Text>
-		<View_Help_Tooltip>간단히 보기와 자세히 보기의 차이점은 무엇인가요?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>{0}의 정보 – 업데이트 중 ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>정보를 다시 수집합니다</Tooltip_Refresh>
 		<Tooltip_Copy>모든 정보를 복사합니다(예: 지원 요청에 붙여 넣기)</Tooltip_Copy>
@@ -297,6 +289,39 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Tray_Hidden_Text>아이콘이 숨겨졌습니다. SelfX의 설정에서 다시 표시할 수 있습니다.</Tray_Hidden_Text>
 		<Tray_Checking_Text>장치 상태를 확인하는 중 ...</Tray_Checking_Text>
 		<Plain_Explain_Button>이 해결 방법은 무엇을 하나요?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>무엇이 작동하지 않나요?</Search_Label>
+		<Problem_Chips_Label>자주 있는 문제:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams가 시작되지 않음</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook이 멈춤</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>인터넷이 안 됨</Problem_Chip_Internet>
+		<Problem_Chip_Printer>프린터가 안 보임</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC가 느림</Problem_Chip_Slow>
+		<Problem_Chip_Storage>디스크가 가득 참</Problem_Chip_Storage>
+		<StatusHead_OK>장치는 정상입니다.</StatusHead_OK>
+		<StatusHead_Fix_One>제가 고칠 수 있는 항목을 {0}개 찾았습니다.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>제가 고칠 수 있는 항목을 {0}개 찾았습니다.</StatusHead_Fix_Many>
+		<StatusHead_Look_One>확인해 보셔야 할 항목을 {0}개 찾았습니다.</StatusHead_Look_One>
+		<StatusHead_Look_Many>확인해 보셔야 할 항목을 {0}개 찾았습니다.</StatusHead_Look_Many>
+		<StatusHead_Soon_One>장치는 작동하고 있습니다. 곧 {0}개 항목을 살펴보셔야 합니다.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>장치는 작동하고 있습니다. 곧 {0}개 항목을 살펴보셔야 합니다.</StatusHead_Soon_Many>
+		<StatusHead_Checking>장치를 확인하고 있습니다.</StatusHead_Checking>
+		<StatusHead_Unavailable>지금은 장치 상태를 읽을 수 없습니다.</StatusHead_Unavailable>
+		<StatusHead_Neutral>작동하지 않는 것을 알려 주세요. 맞는 해결 방법을 보여 드리겠습니다.</StatusHead_Neutral>
+		<StatusHead_Action>지금 확인하기</StatusHead_Action>
+		<More_Solutions_Show>해결 방법 더 보기 ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>해결 방법 적게 보기</More_Solutions_Hide>
+		<More_Solutions_Hint>개별 문제를 위한 더 구체적인 해결 방법입니다. 검색하면 항상 찾을 수 있습니다.</More_Solutions_Hint>
+		<Solution_Info_Hide>설명 숨기기</Solution_Info_Hide>
+		<Health_FixBlocked_Line>지금은 할 수 없음: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>설정을 엽니다</Health_Settings_Hint>
+		<StatusHead_Partial_One>장치는 작동하고 있습니다. {0}개 항목은 확인하지 못했습니다.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>장치는 작동하고 있습니다. {0}개 항목은 확인하지 못했습니다.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>선택됨</Problem_Chip_Selected>
+		<Search_NoResults_Text>그에 맞는 해결 방법을 찾지 못했습니다. 다른 단어, 예를 들어 프로그램 이름으로 다시 검색해 보세요. 그래도 해결되지 않으면 "도움말 및 지원"을 여세요.</Search_NoResults_Text>
+		<Search_Clear_Button>검색 지우기</Search_Clear_Button>
+		<Search_Status_Text>이 내용은 "장치 상태" 페이지에서 확인할 수 있습니다.</Search_Status_Text>
+		<Search_Status_Button>장치 상태 열기</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -936,5 +961,723 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Yes>예, Windows 검색 다시 만들기</Yes>
 			</Group>
 		</Plain>
+		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams가 시작되지 않음</Keyword>
+				<Keyword>Teams가 작동하지 않음</Keyword>
+				<Keyword>Teams가 멈춤</Keyword>
+				<Keyword>Teams가 느림</Keyword>
+				<Keyword>Teams에 오류가 나옴</Keyword>
+				<Keyword>Teams가 로드되지 않음</Keyword>
+				<Keyword>Teams가 자꾸 멈춤</Keyword>
+				<Keyword>Teams 다시 시작</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word가 멈춤</Keyword>
+				<Keyword>Word가 응답하지 않음</Keyword>
+				<Keyword>Word가 실행되지 않음</Keyword>
+				<Keyword>Word가 자꾸 꺼짐</Keyword>
+				<Keyword>Word가 작동하지 않음</Keyword>
+				<Keyword>Word 다시 시작</Keyword>
+				<Keyword>Word에 입력이 안 됨</Keyword>
+				<Keyword>Word가 멈춰 있음</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel이 멈춤</Keyword>
+				<Keyword>Excel이 응답하지 않음</Keyword>
+				<Keyword>Excel이 실행되지 않음</Keyword>
+				<Keyword>Excel이 자꾸 꺼짐</Keyword>
+				<Keyword>Excel이 작동하지 않음</Keyword>
+				<Keyword>Excel 다시 시작</Keyword>
+				<Keyword>스프레드시트를 편집할 수 없음</Keyword>
+				<Keyword>Excel이 멈춰 있음</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook이 멈춤</Keyword>
+				<Keyword>Outlook이 응답하지 않음</Keyword>
+				<Keyword>Outlook이 실행되지 않음</Keyword>
+				<Keyword>Outlook이 자꾸 꺼짐</Keyword>
+				<Keyword>이메일이 없음</Keyword>
+				<Keyword>메일이 오지 않음</Keyword>
+				<Keyword>Outlook 다시 시작</Keyword>
+				<Keyword>이메일을 보낼 수 없음</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store가 열리지 않음</Keyword>
+				<Keyword>Store가 로드되지 않음</Keyword>
+				<Keyword>Microsoft Store가 작동하지 않음</Keyword>
+				<Keyword>앱을 설치할 수 없음</Keyword>
+				<Keyword>Store에 오류가 나옴</Keyword>
+				<Keyword>Store가 비어 있음</Keyword>
+				<Keyword>앱이 다운로드되지 않음</Keyword>
+				<Keyword>Store가 멈춤</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive가 동기화되지 않음</Keyword>
+				<Keyword>OneDrive가 멈춤</Keyword>
+				<Keyword>OneDrive가 실행되지 않음</Keyword>
+				<Keyword>파일이 동기화되지 않음</Keyword>
+				<Keyword>OneDrive 다시 시작</Keyword>
+				<Keyword>OneDrive에 오류가 나옴</Keyword>
+				<Keyword>파일이 나타나지 않음</Keyword>
+				<Keyword>동기화가 중지됨</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive가 여전히 작동하지 않음</Keyword>
+				<Keyword>OneDrive 초기화</Keyword>
+				<Keyword>OneDrive 복구</Keyword>
+				<Keyword>다시 시작해도 해결되지 않음</Keyword>
+				<Keyword>OneDrive 오류가 계속됨</Keyword>
+				<Keyword>OneDrive를 처음부터</Keyword>
+				<Keyword>동기화가 깨짐</Keyword>
+				<Keyword>OneDrive가 고장남</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>Outlook에 Teams 회의 단추가 없음</Keyword>
+				<Keyword>Teams 단추가 사라짐</Keyword>
+				<Keyword>Teams 회의를 예약할 수 없음</Keyword>
+				<Keyword>Teams 추가 기능이 없음</Keyword>
+				<Keyword>회의를 만들 수 없음</Keyword>
+				<Keyword>일정에 Teams 아이콘이 없음</Keyword>
+				<Keyword>Outlook에 Teams 옵션이 없음</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>웹사이트가 열리지 않음</Keyword>
+				<Keyword>인터넷이 안 됨</Keyword>
+				<Keyword>페이지에 접속할 수 없음</Keyword>
+				<Keyword>웹사이트에 오류가 나옴</Keyword>
+				<Keyword>브라우저가 로드되지 않음</Keyword>
+				<Keyword>페이지가 열리지 않음</Keyword>
+				<Keyword>연결되어 있는데 인터넷이 안 됨</Keyword>
+				<Keyword>연결 문제</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>PC가 느림</Keyword>
+				<Keyword>컴퓨터가 느림</Keyword>
+				<Keyword>노트북이 굼뜸</Keyword>
+				<Keyword>모든 게 너무 오래 걸림</Keyword>
+				<Keyword>컴퓨터가 버벅임</Keyword>
+				<Keyword>디스크가 가득 참</Keyword>
+				<Keyword>저장 공간이 부족함</Keyword>
+				<Keyword>PC 정리</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>시간이 틀림</Keyword>
+				<Keyword>시계가 잘못됨</Keyword>
+				<Keyword>날짜가 틀림</Keyword>
+				<Keyword>시간이 올바르지 않음</Keyword>
+				<Keyword>인증서 오류</Keyword>
+				<Keyword>시간 때문에 로그인이 안 됨</Keyword>
+				<Keyword>시간이 맞지 않음</Keyword>
+				<Keyword>시계 맞추기</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune이 멈춤</Keyword>
+				<Keyword>새 앱이 도착하지 않음</Keyword>
+				<Keyword>회사 앱이 없음</Keyword>
+				<Keyword>설정이 도착하지 않음</Keyword>
+				<Keyword>Intune 다시 시작</Keyword>
+				<Keyword>장치가 확인되지 않음</Keyword>
+				<Keyword>Company Portal에 아무것도 없음</Keyword>
+				<Keyword>앱을 설치할 수 없음</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi가 작동하지 않음</Keyword>
+				<Keyword>Wi-Fi가 멈춤</Keyword>
+				<Keyword>네트워크가 없음</Keyword>
+				<Keyword>LAN이 작동하지 않음</Keyword>
+				<Keyword>연결이 끊김</Keyword>
+				<Keyword>네트워크 문제</Keyword>
+				<Keyword>Wi-Fi 다시 시작</Keyword>
+				<Keyword>네트워크 어댑터 다시 시작</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>OneDrive 파일이 잠겨 있음</Keyword>
+				<Keyword>파일을 열 수 없음</Keyword>
+				<Keyword>파일을 삭제할 수 없음</Keyword>
+				<Keyword>파일이 잠김</Keyword>
+				<Keyword>오류 0x80071129</Keyword>
+				<Keyword>파일 시스템 확인</Keyword>
+				<Keyword>OneDrive 파일이 손상됨</Keyword>
+				<Keyword>파일이 읽히지 않음</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>지원팀이 로그를 원함</Keyword>
+				<Keyword>로그 보내기</Keyword>
+				<Keyword>프로토콜 보내기</Keyword>
+				<Keyword>지원팀이 로그를 요청함</Keyword>
+				<Keyword>오류 보고서 보내기</Keyword>
+				<Keyword>IT에 보고서 보내기</Keyword>
+				<Keyword>진단 데이터 보내기</Keyword>
+				<Keyword>지원팀의 도움</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome에 오래된 페이지가 표시됨</Keyword>
+				<Keyword>Chrome이 제대로 로드되지 않음</Keyword>
+				<Keyword>Chrome 오류</Keyword>
+				<Keyword>Chrome이 느림</Keyword>
+				<Keyword>Chrome 캐시 지우기</Keyword>
+				<Keyword>Chrome 쿠키 삭제</Keyword>
+				<Keyword>Chrome 초기화</Keyword>
+				<Keyword>Chrome이 멈춤</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge에 오래된 페이지가 표시됨</Keyword>
+				<Keyword>Edge가 제대로 로드되지 않음</Keyword>
+				<Keyword>Edge 오류</Keyword>
+				<Keyword>Edge가 느림</Keyword>
+				<Keyword>Edge 캐시 지우기</Keyword>
+				<Keyword>Edge에서 페이지가 로드되지 않음</Keyword>
+				<Keyword>사이트가 잘못 표시됨</Keyword>
+				<Keyword>Edge가 멈춤</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox에 오래된 페이지가 표시됨</Keyword>
+				<Keyword>Firefox가 제대로 로드되지 않음</Keyword>
+				<Keyword>Firefox 오류</Keyword>
+				<Keyword>Firefox가 느림</Keyword>
+				<Keyword>Firefox 캐시 지우기</Keyword>
+				<Keyword>Firefox 쿠키 삭제</Keyword>
+				<Keyword>Firefox에서 페이지가 로드되지 않음</Keyword>
+				<Keyword>Firefox 초기화</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>Outlook에서 Teams 회의가 없음</Keyword>
+				<Keyword>Teams 단추가 없음</Keyword>
+				<Keyword>Teams 회의를 예약할 수 없음</Keyword>
+				<Keyword>추가 기능이 사용 안 함</Keyword>
+				<Keyword>Outlook에서 Teams 아이콘이 사라짐</Keyword>
+				<Keyword>Teams로 회의 만들기</Keyword>
+				<Keyword>일정에 단추가 없음</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook이 잘못된 주소를 제안함</Keyword>
+				<Keyword>잘못된 이메일 주소가 제안됨</Keyword>
+				<Keyword>제안 목록에 예전 주소가 있음</Keyword>
+				<Keyword>제안 목록 지우기</Keyword>
+				<Keyword>주소가 사라지지 않음</Keyword>
+				<Keyword>잘못된 받는 사람</Keyword>
+				<Keyword>자동 완성 삭제</Keyword>
+				<Keyword>메일이 엉뚱한 사람에게 감</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>Excel 창이 두 개임</Keyword>
+				<Keyword>두 Excel 파일을 나란히 보기</Keyword>
+				<Keyword>Excel이 모든 파일을 같은 창에서 엶</Keyword>
+				<Keyword>스프레드시트 비교</Keyword>
+				<Keyword>두 화면에서 Excel 사용</Keyword>
+				<Keyword>Excel 두 번째 창</Keyword>
+				<Keyword>두 번째 모니터의 Excel</Keyword>
+				<Keyword>파일을 나란히 열기</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>창이 사라짐</Keyword>
+				<Keyword>창이 보이지 않음</Keyword>
+				<Keyword>프로그램은 실행되지만 창이 없음</Keyword>
+				<Keyword>창이 화면 밖에 있음</Keyword>
+				<Keyword>모니터를 분리했더니 창이 없음</Keyword>
+				<Keyword>창이 없음</Keyword>
+				<Keyword>창이 화면 옆에 있음</Keyword>
+				<Keyword>프로그램이 보이지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix가 멈춤</Keyword>
+				<Keyword>Citrix가 시작되지 않음</Keyword>
+				<Keyword>Citrix에 앱이 표시되지 않음</Keyword>
+				<Keyword>Citrix 로그인 실패</Keyword>
+				<Keyword>Citrix Workspace가 응답하지 않음</Keyword>
+				<Keyword>원격 앱이 없음</Keyword>
+				<Keyword>Citrix 다시 시작</Keyword>
+				<Keyword>앱이 나타나지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office 라이선스가 없음</Keyword>
+				<Keyword>라이선스가 없는 제품</Keyword>
+				<Keyword>Office가 정품 인증을 요청함</Keyword>
+				<Keyword>Office가 로그인을 요청함</Keyword>
+				<Keyword>Office 라이선스가 보이지 않음</Keyword>
+				<Keyword>Word가 정품 인증을 요청함</Keyword>
+				<Keyword>Office에 라이선스가 없다고 표시됨</Keyword>
+				<Keyword>Office 인증</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive가 실행되지 않음</Keyword>
+				<Keyword>OneDrive 시작</Keyword>
+				<Keyword>OneDrive 아이콘이 없음</Keyword>
+				<Keyword>OneDrive가 꺼져 있음</Keyword>
+				<Keyword>오른쪽 아래 구름 아이콘이 없음</Keyword>
+				<Keyword>OneDrive가 자동으로 시작되지 않음</Keyword>
+				<Keyword>파일이 백업되지 않음</Keyword>
+				<Keyword>OneDrive가 활성화되지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>OneDrive 다시 시작</Keyword>
+				<Keyword>OneDrive가 멈춤</Keyword>
+				<Keyword>OneDrive가 응답하지 않음</Keyword>
+				<Keyword>OneDrive가 동기화되지 않음</Keyword>
+				<Keyword>OneDrive가 멈춰 있음</Keyword>
+				<Keyword>구름 아이콘이 계속 돔</Keyword>
+				<Keyword>OneDrive에 오류가 나옴</Keyword>
+				<Keyword>동기화가 멈춤</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>파일이 동기화되지 않음</Keyword>
+				<Keyword>폴더가 동기화되지 않음</Keyword>
+				<Keyword>OneDrive 동기화 문제</Keyword>
+				<Keyword>OneDrive에 파일이 없음</Keyword>
+				<Keyword>새 파일이 나타나지 않음</Keyword>
+				<Keyword>동기화가 멈춤</Keyword>
+				<Keyword>OneDrive 업로드 안 됨</Keyword>
+				<Keyword>OneDrive 다운로드 안 됨</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>OneDrive 오류 0x8004def4</Keyword>
+				<Keyword>OneDrive가 시작되지 않음</Keyword>
+				<Keyword>OneDrive 로그인 실패</Keyword>
+				<Keyword>OneDrive 오류 코드</Keyword>
+				<Keyword>OneDrive에 로그인할 수 없음</Keyword>
+				<Keyword>OneDrive 로그인이 멈춤</Keyword>
+				<Keyword>OneDrive 암호 오류</Keyword>
+				<Keyword>OneDrive 로그인 안 됨</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive가 메모리를 많이 씀</Keyword>
+				<Keyword>OneDrive 때문에 PC가 느림</Keyword>
+				<Keyword>OneDrive가 메모리를 잡아먹음</Keyword>
+				<Keyword>OneDrive 때문에 팬 소리가 큼</Keyword>
+				<Keyword>OneDrive 사용량이 많음</Keyword>
+				<Keyword>OneDrive 때문에 기기가 느림</Keyword>
+				<Keyword>OneDrive 부하가 높음</Keyword>
+				<Keyword>메모리 부족</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>OneDrive에 빨간 X 표시</Keyword>
+				<Keyword>OneDrive 빨간 아이콘</Keyword>
+				<Keyword>OneDrive 오류 아이콘</Keyword>
+				<Keyword>파일에 빨간 X 표시</Keyword>
+				<Keyword>X 표시가 있는 구름 아이콘</Keyword>
+				<Keyword>동기화 실패</Keyword>
+				<Keyword>OneDrive 빨간 표시</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive가 저절로 닫힘</Keyword>
+				<Keyword>OneDrive가 종료됨</Keyword>
+				<Keyword>OneDrive가 저절로 꺼짐</Keyword>
+				<Keyword>OneDrive가 비정상 종료됨</Keyword>
+				<Keyword>OneDrive가 사라짐</Keyword>
+				<Keyword>OneDrive 아이콘이 사라짐</Keyword>
+				<Keyword>OneDrive가 계속 실행되지 않음</Keyword>
+				<Keyword>OneDrive가 자꾸 꺼짐</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>OneDrive에 흰색 X 표시</Keyword>
+				<Keyword>파일에 흰색 X 표시</Keyword>
+				<Keyword>흰색 원에 X</Keyword>
+				<Keyword>OneDrive 아이콘이 흰색</Keyword>
+				<Keyword>파일을 사용할 수 없음</Keyword>
+				<Keyword>흰색 X가 있는 파일</Keyword>
+				<Keyword>파일이 동기화되지 않음</Keyword>
+				<Keyword>흰색 X가 사라지지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>암호 변경 후 OneDrive가 작동하지 않음</Keyword>
+				<Keyword>암호 변경 후 OneDrive</Keyword>
+				<Keyword>OneDrive가 로그인을 요청함</Keyword>
+				<Keyword>암호 변경 후 OneDrive 로그인</Keyword>
+				<Keyword>암호 변경 때 OneDrive 오류</Keyword>
+				<Keyword>OneDrive 새 암호</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>OneDrive 파일이 열리지 않음</Keyword>
+				<Keyword>OneDrive 파일을 열 수 없음</Keyword>
+				<Keyword>파일이 열리지 않음</Keyword>
+				<Keyword>OneDrive 파일이 온라인 전용임</Keyword>
+				<Keyword>파일을 열 수 없음</Keyword>
+				<Keyword>OneDrive 문서가 열리지 않음</Keyword>
+				<Keyword>파일을 열 때 오류</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>Teams 파일이 동기화되지 않음</Keyword>
+				<Keyword>OneDrive에 Teams 폴더가 없음</Keyword>
+				<Keyword>공유 파일이 없음</Keyword>
+				<Keyword>Teams 폴더가 동기화되지 않음</Keyword>
+				<Keyword>탐색기에 Teams 파일이 없음</Keyword>
+				<Keyword>기기에 Teams 파일이 없음</Keyword>
+				<Keyword>SharePoint 폴더가 없음</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>OneDrive 초기화</Keyword>
+				<Keyword>OneDrive 복구</Keyword>
+				<Keyword>OneDrive 다시 만들기</Keyword>
+				<Keyword>OneDrive가 고장남</Keyword>
+				<Keyword>아무것도 OneDrive를 고치지 못함</Keyword>
+				<Keyword>OneDrive 다시 설정</Keyword>
+				<Keyword>동기화 다시 만들기</Keyword>
+				<Keyword>OneDrive를 고칠 수 없음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>Teams 연결</Keyword>
+				<Keyword>Teams가 연결되지 않음</Keyword>
+				<Keyword>Teams에 연결이 없음</Keyword>
+				<Keyword>Teams 오프라인</Keyword>
+				<Keyword>Teams 네트워크 오류</Keyword>
+				<Keyword>Teams가 연결 문제를 알림</Keyword>
+				<Keyword>Teams 서버에 연결할 수 없음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>Teams 프로필 사진</Keyword>
+				<Keyword>Teams에서 사진이 잘못됨</Keyword>
+				<Keyword>프로필 사진이 없음</Keyword>
+				<Keyword>Teams에 예전 사진이 표시됨</Keyword>
+				<Keyword>프로필 사진이 업데이트되지 않음</Keyword>
+				<Keyword>Teams에서 사진 바꾸기</Keyword>
+				<Keyword>프로필 사진이 표시되지 않음</Keyword>
+				<Keyword>Teams 아바타</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>Teams 폴더가 동기화되지 않음</Keyword>
+				<Keyword>탐색기에 Teams 파일이 없음</Keyword>
+				<Keyword>OneDrive에 Teams 파일이 없음</Keyword>
+				<Keyword>공유 폴더가 없음</Keyword>
+				<Keyword>Teams 폴더가 로컬에 없음</Keyword>
+				<Keyword>OneDrive의 Teams 폴더</Keyword>
+				<Keyword>채널 파일이 없음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams 로딩이 끝나지 않음</Keyword>
+				<Keyword>Teams가 로딩에서 멈춤</Keyword>
+				<Keyword>Teams 로딩 화면</Keyword>
+				<Keyword>Teams가 계속 로드 중</Keyword>
+				<Keyword>Teams 시작이 끝나지 않음</Keyword>
+				<Keyword>Teams 흰 화면</Keyword>
+				<Keyword>Teams 시작 중 멈춤</Keyword>
+				<Keyword>Teams가 계속 돌아감</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams가 동기화되지 않음</Keyword>
+				<Keyword>Teams에 새 메시지가 없음</Keyword>
+				<Keyword>Teams가 업데이트되지 않음</Keyword>
+				<Keyword>Teams에서 메시지가 사라짐</Keyword>
+				<Keyword>Teams가 오래됨</Keyword>
+				<Keyword>Teams에서 채팅이 로드되지 않음</Keyword>
+				<Keyword>채팅이 없음</Keyword>
+				<Keyword>Teams에 예전 상태가 표시됨</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams가 열리지 않음</Keyword>
+				<Keyword>Teams가 시작되지 않음</Keyword>
+				<Keyword>Teams 창이 나타나지 않음</Keyword>
+				<Keyword>Teams가 실행되지 않음</Keyword>
+				<Keyword>Teams를 클릭해도 반응 없음</Keyword>
+				<Keyword>Teams가 닫힌 상태 그대로임</Keyword>
+				<Keyword>Teams를 시작할 수 없음</Keyword>
+				<Keyword>Teams 실행 안 됨</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>통화 중 Teams가 멈춤</Keyword>
+				<Keyword>Teams 통화가 멈춤</Keyword>
+				<Keyword>Teams에서 소리가 멈춤</Keyword>
+				<Keyword>Teams 통화가 얼어붙음</Keyword>
+				<Keyword>Teams 소리가 멈춤</Keyword>
+				<Keyword>Teams 통화가 끊김</Keyword>
+				<Keyword>통화가 끊김</Keyword>
+				<Keyword>Teams 통화 지연</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>Teams에서 카메라가 작동하지 않음</Keyword>
+				<Keyword>카메라 화면이 멈춤</Keyword>
+				<Keyword>카메라에 아무것도 표시되지 않음</Keyword>
+				<Keyword>Teams에 영상이 없음</Keyword>
+				<Keyword>카메라 화면이 고정됨</Keyword>
+				<Keyword>Teams 카메라가 검은 화면</Keyword>
+				<Keyword>Teams 영상이 멈춤</Keyword>
+				<Keyword>상대방에게 내 영상이 안 보임</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>Teams에서 메시지를 보낼 수 없음</Keyword>
+				<Keyword>메시지가 전송되지 않음</Keyword>
+				<Keyword>Teams 메시지가 멈춤</Keyword>
+				<Keyword>Teams 전송 실패</Keyword>
+				<Keyword>채팅이 전송되지 않음</Keyword>
+				<Keyword>빨간 느낌표가 있는 메시지</Keyword>
+				<Keyword>Teams 메시지가 전달되지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>Teams 회의 화면이 잘못 보임</Keyword>
+				<Keyword>회의 화면이 검은색</Keyword>
+				<Keyword>Teams 회의 화면</Keyword>
+				<Keyword>회의 창이 비어 있음</Keyword>
+				<Keyword>참가자가 보이지 않음</Keyword>
+				<Keyword>Teams 회의 화면이 흰색</Keyword>
+				<Keyword>화면 공유가 이상하게 보임</Keyword>
+				<Keyword>회의에 아무것도 표시되지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams는 열리지만 연결되지 않음</Keyword>
+				<Keyword>연결 없이 Teams 상태</Keyword>
+				<Keyword>Teams가 연결되지 않음</Keyword>
+				<Keyword>Teams에 채팅이 표시되지 않음</Keyword>
+				<Keyword>연결 없이 Teams 로그인</Keyword>
+				<Keyword>시작 후 Teams가 멈춤</Keyword>
+				<Keyword>Teams가 서버에 연결되지 않음</Keyword>
+				<Keyword>Teams가 회색으로 남음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams에서 오프라인으로 표시됨</Keyword>
+				<Keyword>Teams 상태가 오프라인</Keyword>
+				<Keyword>상태가 계속 오프라인임</Keyword>
+				<Keyword>Teams에서 내가 오프라인임</Keyword>
+				<Keyword>Teams 상태가 회색</Keyword>
+				<Keyword>자리 비움 상태가 잘못됨</Keyword>
+				<Keyword>Teams에서 아무도 나를 볼 수 없음</Keyword>
+				<Keyword>상태가 녹색으로 바뀌지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>Teams 통화 창이 없음</Keyword>
+				<Keyword>통화 창이 나타나지 않음</Keyword>
+				<Keyword>수신 전화가 보이지 않음</Keyword>
+				<Keyword>Teams가 울리는데 창이 없음</Keyword>
+				<Keyword>전화를 받을 수 없음</Keyword>
+				<Keyword>Teams 통화 창이 사라짐</Keyword>
+				<Keyword>통화 화면이 나타나지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>Teams 메시지가 비어 있음</Keyword>
+				<Keyword>메시지가 미리 보기만 보임</Keyword>
+				<Keyword>메시지 내용이 없음</Keyword>
+				<Keyword>Teams 메시지를 읽을 수 없음</Keyword>
+				<Keyword>알림에 내용이 없음</Keyword>
+				<Keyword>채팅이 비어 있음</Keyword>
+				<Keyword>메시지가 로드되지 않음</Keyword>
+				<Keyword>Teams 텍스트가 없음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>암호 변경 후 Teams</Keyword>
+				<Keyword>암호를 바꾼 뒤 Teams가 작동하지 않음</Keyword>
+				<Keyword>암호 변경 후 Teams 로그인</Keyword>
+				<Keyword>Teams가 로그인을 요청함</Keyword>
+				<Keyword>Teams가 암호가 틀렸다고 함</Keyword>
+				<Keyword>Teams 새 암호</Keyword>
+				<Keyword>Teams 연결 암호</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>Teams 탭이 로드되지 않음</Keyword>
+				<Keyword>Teams 탭이 비어 있음</Keyword>
+				<Keyword>탭에 아무것도 표시되지 않음</Keyword>
+				<Keyword>Teams 탭이 흰색</Keyword>
+				<Keyword>파일 탭이 작동하지 않음</Keyword>
+				<Keyword>Teams 탭이 열리지 않음</Keyword>
+				<Keyword>Planner 탭이 없음</Keyword>
+				<Keyword>wiki 탭이 열리지 않음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>Teams 상태가 잘못됨</Keyword>
+				<Keyword>Teams에 잘못된 상태가 표시됨</Keyword>
+				<Keyword>상태가 올바르지 않음</Keyword>
+				<Keyword>자리에 있는데 자리 비움으로 표시됨</Keyword>
+				<Keyword>Teams 상태가 바뀌지 않음</Keyword>
+				<Keyword>상태가 멈춤</Keyword>
+				<Keyword>Teams에 사용 중으로 표시됨</Keyword>
+				<Keyword>상태가 최신이 아님</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>Teams 회의가 열리지 않음</Keyword>
+				<Keyword>회의 링크가 작동하지 않음</Keyword>
+				<Keyword>회의에 참가할 수 없음</Keyword>
+				<Keyword>Teams 일정이 열리지 않음</Keyword>
+				<Keyword>회의 링크를 눌러도 반응 없음</Keyword>
+				<Keyword>Teams 회의가 시작되지 않음</Keyword>
+				<Keyword>참가할 수 없음</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>Teams에서 소리가 끊김</Keyword>
+				<Keyword>Teams에서 소리가 나지 않음</Keyword>
+				<Keyword>Teams 소리가 사라짐</Keyword>
+				<Keyword>Teams 소리가 뚝뚝 끊김</Keyword>
+				<Keyword>Teams 소리가 갈라짐</Keyword>
+				<Keyword>Teams 소리가 끊겼다 이어짐</Keyword>
+				<Keyword>회의에서 아무 소리도 들리지 않음</Keyword>
+				<Keyword>회의에서 소리가 사라짐</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>Outlook에서 Teams 회의를 만들 수 없음</Keyword>
+				<Keyword>Outlook 일정에서 Teams 회의</Keyword>
+				<Keyword>일정에 Teams 단추가 없음</Keyword>
+				<Keyword>Outlook에서 회의를 일정에 추가</Keyword>
+				<Keyword>Teams 일정 만들기 실패</Keyword>
+				<Keyword>Outlook에서 Teams 일정 오류</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>Intune 동기화</Keyword>
+				<Keyword>Intune 지금 동기화</Keyword>
+				<Keyword>새 앱 지금 받기</Keyword>
+				<Keyword>정책이 도착하지 않음</Keyword>
+				<Keyword>설정 적용</Keyword>
+				<Keyword>기기를 Intune과 동기화</Keyword>
+				<Keyword>회사 앱이 없음</Keyword>
+				<Keyword>Intune 동기화가 멈춤</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>디스크 검사</Keyword>
+				<Keyword>하드 디스크 검사</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>드라이브 검사</Keyword>
+				<Keyword>파일 시스템 오류</Keyword>
+				<Keyword>OneDrive 파일이 잠김</Keyword>
+				<Keyword>하드 디스크 복구</Keyword>
+				<Keyword>손상된 파일</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>재분석 지점이 잘못됨</Keyword>
+				<Keyword>reparse point의 잘못된 태그</Keyword>
+				<Keyword>파일을 열 때 오류</Keyword>
+				<Keyword>OneDrive 파일이 손상됨</Keyword>
+				<Keyword>파일 시스템 오류 0x80071129</Keyword>
+				<Keyword>파일을 삭제할 수 없음</Keyword>
+				<Keyword>파일을 읽을 수 없음</Keyword>
+				<Keyword>잘못된 태그</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>오류 0x80071129</Keyword>
+				<Keyword>OneDrive 오류 80071129</Keyword>
+				<Keyword>파일이 열리지 않음</Keyword>
+				<Keyword>OneDrive 파일이 잠김</Keyword>
+				<Keyword>오류 코드 80071129</Keyword>
+				<Keyword>파일에 접근할 수 없음</Keyword>
+				<Keyword>OneDrive 파일이 손상됨</Keyword>
+				<Keyword>파일을 사용할 수 없음</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>바이러스</Keyword>
+				<Keyword>바이러스 검사</Keyword>
+				<Keyword>바이러스 확인</Keyword>
+				<Keyword>악성코드</Keyword>
+				<Keyword>의심스러운 파일</Keyword>
+				<Keyword>Defender 검사</Keyword>
+				<Keyword>백신 확인</Keyword>
+				<Keyword>보안 경고</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>네트워크 드라이브가 없음</Keyword>
+				<Keyword>프린터가 안 보임</Keyword>
+				<Keyword>프린터가 없음</Keyword>
+				<Keyword>회사 설정이 도착하지 않음</Keyword>
+				<Keyword>그룹 정책</Keyword>
+				<Keyword>정책 새로 고침</Keyword>
+				<Keyword>설정이 오래됨</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>소리가 나지 않음</Keyword>
+				<Keyword>소리가 없음</Keyword>
+				<Keyword>스피커가 음소거됨</Keyword>
+				<Keyword>소리가 작동하지 않음</Keyword>
+				<Keyword>오디오가 없음</Keyword>
+				<Keyword>헤드폰에서 소리가 나지 않음</Keyword>
+				<Keyword>소리가 너무 작음</Keyword>
+				<Keyword>볼륨이 사라짐</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>로그 수집</Keyword>
+				<Keyword>프로토콜 수집</Keyword>
+				<Keyword>지원팀에 로그가 필요함</Keyword>
+				<Keyword>오류 보고서 만들기</Keyword>
+				<Keyword>이메일로 프로토콜 보내기</Keyword>
+				<Keyword>IT에 로그 보내기</Keyword>
+				<Keyword>진단 보고서</Keyword>
+				<Keyword>지원팀이 로그를 요청함</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>암호를 잊음</Keyword>
+				<Keyword>암호 만료</Keyword>
+				<Keyword>계정이 잠김</Keyword>
+				<Keyword>암호 재설정</Keyword>
+				<Keyword>암호 변경</Keyword>
+				<Keyword>더 이상 로그인할 수 없음</Keyword>
+				<Keyword>암호가 작동하지 않음</Keyword>
+				<Keyword>새 암호</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>새 휴대폰</Keyword>
+				<Keyword>인증 앱을 잃어버림</Keyword>
+				<Keyword>전화번호 변경</Keyword>
+				<Keyword>로그인 방법 변경</Keyword>
+				<Keyword>새 인증 앱</Keyword>
+				<Keyword>2단계 인증 변경</Keyword>
+				<Keyword>보안 정보</Keyword>
+				<Keyword>코드가 오지 않음</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>백신이 오래됨</Keyword>
+				<Keyword>Defender가 오래됨</Keyword>
+				<Keyword>바이러스 정의 업데이트</Keyword>
+				<Keyword>Windows 보안 경고</Keyword>
+				<Keyword>백신 업데이트</Keyword>
+				<Keyword>보호가 최신이 아님</Keyword>
+				<Keyword>Defender 경고</Keyword>
+				<Keyword>백신 만료</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>장치가 규정을 준수하지 않음</Keyword>
+				<Keyword>규정 준수 오류</Keyword>
+				<Keyword>장치가 규칙을 충족하지 않음</Keyword>
+				<Keyword>회사 데이터 접근이 차단됨</Keyword>
+				<Keyword>장치가 안전하지 않음</Keyword>
+				<Keyword>정책을 충족하지 않음</Keyword>
+				<Keyword>Company Portal에서 규정 미준수</Keyword>
+				<Keyword>보안 상태 빨간색</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>업데이트가 없음</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows가 최신이 아님</Keyword>
+				<Keyword>업데이트 설치</Keyword>
+				<Keyword>업데이트가 멈춤</Keyword>
+				<Keyword>Windows 업데이트</Keyword>
+				<Keyword>업데이트 확인</Keyword>
+				<Keyword>시스템이 오래됨</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>다시 시작 필요</Keyword>
+				<Keyword>다시 시작 보류 중</Keyword>
+				<Keyword>장치 다시 시작</Keyword>
+				<Keyword>Windows가 다시 시작을 원함</Keyword>
+				<Keyword>업데이트에 다시 시작 필요</Keyword>
+				<Keyword>다시 시작 요청</Keyword>
+				<Keyword>PC 다시 시작</Keyword>
+				<Keyword>오랫동안 다시 시작하지 않음</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>앱 설치 실패</Keyword>
+				<Keyword>회사 앱이 없음</Keyword>
+				<Keyword>앱을 설치할 수 없음</Keyword>
+				<Keyword>Company Portal 앱 오류</Keyword>
+				<Keyword>설치가 멈춤</Keyword>
+				<Keyword>앱을 다운로드할 수 없음</Keyword>
+				<Keyword>기기에 앱이 없음</Keyword>
+				<Keyword>설치 다시 시도</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>디스크가 가득 참</Keyword>
+				<Keyword>하드 디스크가 가득 참</Keyword>
+				<Keyword>남은 공간이 없음</Keyword>
+				<Keyword>공간 부족</Keyword>
+				<Keyword>공간 확보</Keyword>
+				<Keyword>C 드라이브가 가득 참</Keyword>
+				<Keyword>PC 정리</Keyword>
+				<Keyword>저장 공간이 부족함</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>검색 결과가 없음</Keyword>
+				<Keyword>Windows 검색이 느림</Keyword>
+				<Keyword>검색에 아무것도 표시되지 않음</Keyword>
+				<Keyword>시작 메뉴 검색이 작동하지 않음</Keyword>
+				<Keyword>탐색기 검색이 멈춤</Keyword>
+				<Keyword>파일을 찾을 수 없음</Keyword>
+				<Keyword>Outlook 검색 결과 없음</Keyword>
+				<Keyword>검색이 고장남</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

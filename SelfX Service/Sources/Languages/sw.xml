@@ -22,6 +22,12 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -69,13 +75,11 @@
 		<Health_Check_Button>Sawa</Health_Check_Button>
 		<Health_Error_Button>Hitilafu</Health_Error_Button>
 		<Health_Pending_Button>Inasubiri</Health_Pending_Button>
-		<Health_Check_Tooltip>Kagua hali hii tena</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Kagua kipengee hiki tu tena. Hakuna kitu kinachobadilishwa.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>Kuna tatizo kwenye kifaa chako?</Main_Title_Text>
 		<Subtitle_Text>Chagua suluhisho kwenye orodha ili kutatua tatizo</Subtitle_Text>
 		<Run_solution_Text>Huendesha kitendo</Run_solution_Text>
-		<Run_explanation_Text>Huonyesha maelezo zaidi</Run_explanation_Text>
-		<Issue_filter_Title_Text>Chuja kulingana na sehemu</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Andika neno kuu</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Vitendo vinavyopatikana: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Utatuzi wa matatizo</Troubleshooting_Tab_Text>
@@ -85,18 +89,8 @@
 		<About_Button_ToolTip>Kuhusu SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Huendeshwa kwa haki za msimamizi kupitia huduma ya ndani ya SelfX</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Mwonekano rahisi</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Mwonekano wa kina</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Mwonekano rahisi au wa kina?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>Mwonekano rahisi huorodhesha matatizo kwa bidhaa.
-Mwonekano wa kina huorodhesha matatizo mahususi ya kila bidhaa yanayoweza kutatuliwa.
-
-Tunapendekeza mwonekano wa kina ikiwa mwonekano rahisi hautatui au hauna tatizo lako.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Kutatua tatizo</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Maelezo zaidi</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>Sawa</Button_Ok>
 		<Button_Cancel>Ghairi</Button_Cancel>
 		<Button_Yes>Ndiyo</Button_Yes>
@@ -171,8 +165,6 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Status_FixAll_Failed>Haikufaulu: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Hurekebisha tatizo hili kiotomatiki. Utaombwa kuthibitisha kwanza.</Tooltip_Fix>
 		<Tooltip_Run>Huanzisha suluhisho hili. Utaombwa kuthibitisha kabla ya jambo lolote kufanyika.</Tooltip_Run>
-		<Filter_All_Text>Zote</Filter_All_Text>
-		<View_Help_Tooltip>Kuna tofauti gani kati ya mwonekano rahisi na mwonekano wa kina?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Taarifa za {0} – zinasasishwa ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>hukusanya taarifa tena</Tooltip_Refresh>
 		<Tooltip_Copy>hunakili taarifa zote, kwa mfano ili kuzibandika katika ombi la usaidizi</Tooltip_Copy>
@@ -297,6 +289,39 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Tray_Hidden_Text>Ikoni imefichwa. Unaweza kuionyesha tena katika SelfX chini ya Mipangilio.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Inakagua hali ya kifaa ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Suluhisho hili hufanya nini?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>Nini hakifanyi kazi?</Search_Label>
+		<Problem_Chips_Label>Matatizo ya kawaida:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams haianzi</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook imegandishwa</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>hakuna intaneti</Problem_Chip_Internet>
+		<Problem_Chip_Printer>printa</Problem_Chip_Printer>
+		<Problem_Chip_Slow>Kompyuta ni polepole</Problem_Chip_Slow>
+		<Problem_Chip_Storage>diski imejaa</Problem_Chip_Storage>
+		<StatusHead_OK>Kifaa chako kiko sawa.</StatusHead_OK>
+		<StatusHead_Fix_One>Nimepata {0} kitu ninachoweza kurekebisha.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>Nimepata {0} vitu ninavyoweza kurekebisha.</StatusHead_Fix_Many>
+		<StatusHead_Look_One>Nimepata {0} kitu unachopaswa kukiangalia.</StatusHead_Look_One>
+		<StatusHead_Look_Many>Nimepata {0} vitu unavyopaswa kuviangalia.</StatusHead_Look_Many>
+		<StatusHead_Soon_One>Kifaa chako kinafanya kazi. Unapaswa kushughulikia {0} kitu hivi karibuni.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>Kifaa chako kinafanya kazi. Unapaswa kushughulikia {0} vitu hivi karibuni.</StatusHead_Soon_Many>
+		<StatusHead_Checking>Ninakagua kifaa chako.</StatusHead_Checking>
+		<StatusHead_Unavailable>Sasa hivi siwezi kusoma hali ya kifaa chako.</StatusHead_Unavailable>
+		<StatusHead_Neutral>Niambie nini hakifanyi kazi. Nitakuonyesha suluhisho zinazofaa.</StatusHead_Neutral>
+		<StatusHead_Action>Angalia sasa</StatusHead_Action>
+		<More_Solutions_Show>Onyesha suluhisho zaidi ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Onyesha suluhisho chache</More_Solutions_Hide>
+		<More_Solutions_Hint>Suluhisho mahususi zaidi kwa matatizo ya pekee. Utafutaji daima huzipata.</More_Solutions_Hint>
+		<Solution_Info_Hide>Ficha maelezo</Solution_Info_Hide>
+		<Health_FixBlocked_Line>Haiwezekani sasa: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>hufungua Mipangilio</Health_Settings_Hint>
+		<StatusHead_Partial_One>Kifaa chako kinafanya kazi. Sikuweza kukagua kipengee {0}.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>Kifaa chako kinafanya kazi. Sikuweza kukagua vipengee {0}.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>imechaguliwa</Problem_Chip_Selected>
+		<Search_NoResults_Text>Sikupata suluhisho kwa hilo. Jaribu neno lingine, kwa mfano jina la programu. Ikiwa hilo halisaidii, fungua "Msaada na usaidizi".</Search_NoResults_Text>
+		<Search_Clear_Button>Futa utafutaji</Search_Clear_Button>
+		<Search_Status_Text>Hii unaipata kwenye ukurasa wa Hali ya kifaa.</Search_Status_Text>
+		<Search_Status_Button>Fungua hali ya kifaa</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -936,5 +961,716 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Yes>Ndiyo, jenga upya utafutaji wa Windows</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams haianzi</Keyword>
+				<Keyword>Teams haifanyi kazi</Keyword>
+				<Keyword>Teams imekwama</Keyword>
+				<Keyword>Teams ni polepole</Keyword>
+				<Keyword>Teams inaonyesha hitilafu</Keyword>
+				<Keyword>Teams haipakii</Keyword>
+				<Keyword>Teams inagandisha</Keyword>
+				<Keyword>anzisha upya Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word imegandishwa</Keyword>
+				<Keyword>Word haijibu</Keyword>
+				<Keyword>Word haianzi</Keyword>
+				<Keyword>Word inaanguka</Keyword>
+				<Keyword>Word haifanyi kazi</Keyword>
+				<Keyword>siwezi kuandika kwenye Word</Keyword>
+				<Keyword>anzisha upya Word</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel imegandishwa</Keyword>
+				<Keyword>Excel haijibu</Keyword>
+				<Keyword>Excel haianzi</Keyword>
+				<Keyword>Excel inaanguka</Keyword>
+				<Keyword>Excel haifanyi kazi</Keyword>
+				<Keyword>siwezi kuhariri jedwali</Keyword>
+				<Keyword>anzisha upya Excel</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook imegandishwa</Keyword>
+				<Keyword>Outlook haijibu</Keyword>
+				<Keyword>Outlook haianzi</Keyword>
+				<Keyword>Outlook inaanguka</Keyword>
+				<Keyword>hakuna barua pepe</Keyword>
+				<Keyword>barua pepe hazifiki</Keyword>
+				<Keyword>barua pepe hazitumwi</Keyword>
+				<Keyword>anzisha upya Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store haianzi</Keyword>
+				<Keyword>Microsoft Store haifanyi kazi</Keyword>
+				<Keyword>siwezi kusakinisha programu</Keyword>
+				<Keyword>Store inaonyesha hitilafu</Keyword>
+				<Keyword>Store ni tupu</Keyword>
+				<Keyword>programu hazipakui</Keyword>
+				<Keyword>Store imekwama</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive haisawazishi</Keyword>
+				<Keyword>OneDrive imekwama</Keyword>
+				<Keyword>OneDrive haifanyi kazi</Keyword>
+				<Keyword>faili hazisawazishi</Keyword>
+				<Keyword>anzisha upya OneDrive</Keyword>
+				<Keyword>OneDrive inaonyesha hitilafu</Keyword>
+				<Keyword>faili hazionekani</Keyword>
+				<Keyword>usawazishaji umesimama</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive bado haifanyi kazi</Keyword>
+				<Keyword>weka upya OneDrive</Keyword>
+				<Keyword>rekebisha OneDrive</Keyword>
+				<Keyword>kuanzisha upya hakusaidia</Keyword>
+				<Keyword>hitilafu ya OneDrive bado ipo</Keyword>
+				<Keyword>OneDrive upya kabisa</Keyword>
+				<Keyword>usawazishaji umeharibika</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>kitufe cha mkutano wa Teams hakipo</Keyword>
+				<Keyword>kitufe cha Teams kimepotea</Keyword>
+				<Keyword>siwezi kupanga mkutano wa Teams</Keyword>
+				<Keyword>nyongeza ya Teams haipo</Keyword>
+				<Keyword>siwezi kuunda mkutano</Keyword>
+				<Keyword>ikoni ya Teams haipo kwenye kalenda</Keyword>
+				<Keyword>hakuna chaguo la Teams kwenye Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>hakuna intaneti</Keyword>
+				<Keyword>tovuti hazipakii</Keyword>
+				<Keyword>ukurasa haufikiki</Keyword>
+				<Keyword>tovuti inaonyesha hitilafu</Keyword>
+				<Keyword>kivinjari hakipakii</Keyword>
+				<Keyword>kurasa hazifunguki</Keyword>
+				<Keyword>imeunganishwa lakini hakuna intaneti</Keyword>
+				<Keyword>siwezi kufika kwenye tovuti</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>Kompyuta ni polepole</Keyword>
+				<Keyword>kompyuta ni nzito</Keyword>
+				<Keyword>kompyuta ya mkononi ni polepole</Keyword>
+				<Keyword>kila kitu kinachukua muda mrefu</Keyword>
+				<Keyword>kompyuta inachelewa</Keyword>
+				<Keyword>diski imejaa</Keyword>
+				<Keyword>hifadhi imejaa</Keyword>
+				<Keyword>safisha kompyuta</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>saa si sahihi</Keyword>
+				<Keyword>saa imepotoka</Keyword>
+				<Keyword>tarehe si sahihi</Keyword>
+				<Keyword>muda si sahihi</Keyword>
+				<Keyword>hitilafu ya cheti</Keyword>
+				<Keyword>kuingia kunashindwa kwa sababu ya muda</Keyword>
+				<Keyword>muda usio sahihi</Keyword>
+				<Keyword>rekebisha saa</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune imekwama</Keyword>
+				<Keyword>programu mpya hazifiki</Keyword>
+				<Keyword>programu za kampuni hazipo</Keyword>
+				<Keyword>mipangilio haifiki</Keyword>
+				<Keyword>anzisha upya Intune</Keyword>
+				<Keyword>kifaa hakijisajili</Keyword>
+				<Keyword>Company Portal haionyeshi kitu</Keyword>
+				<Keyword>programu hazisakinishwi</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi haifanyi kazi</Keyword>
+				<Keyword>Wi-Fi imekwama</Keyword>
+				<Keyword>hakuna mtandao</Keyword>
+				<Keyword>matatizo ya mtandao</Keyword>
+				<Keyword>anzisha upya Wi-Fi</Keyword>
+				<Keyword>intaneti imepotea</Keyword>
+				<Keyword>muunganisho umekatika</Keyword>
+				<Keyword>anzisha upya adapta ya mtandao</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>faili imefungwa kwenye OneDrive</Keyword>
+				<Keyword>siwezi kufungua faili</Keyword>
+				<Keyword>siwezi kufuta faili</Keyword>
+				<Keyword>faili imefungwa</Keyword>
+				<Keyword>hitilafu 0x80071129</Keyword>
+				<Keyword>kagua mfumo wa faili</Keyword>
+				<Keyword>faili la OneDrive limeharibika</Keyword>
+				<Keyword>faili limekwama</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>msaada unahitaji kumbukumbu</Keyword>
+				<Keyword>tuma kumbukumbu</Keyword>
+				<Keyword>tuma itifaki</Keyword>
+				<Keyword>msaada unaomba kumbukumbu</Keyword>
+				<Keyword>tuma ripoti ya hitilafu</Keyword>
+				<Keyword>tuma ripoti kwa IT</Keyword>
+				<Keyword>tuma data ya uchunguzi</Keyword>
+				<Keyword>msaada kutoka kwa usaidizi</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome inaonyesha ukurasa wa zamani</Keyword>
+				<Keyword>Chrome haipakii vizuri</Keyword>
+				<Keyword>hitilafu ya Chrome</Keyword>
+				<Keyword>Chrome ni polepole</Keyword>
+				<Keyword>futa kache ya Chrome</Keyword>
+				<Keyword>futa vidakuzi vya Chrome</Keyword>
+				<Keyword>ukurasa haupakii kwenye Chrome</Keyword>
+				<Keyword>Chrome imekwama</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge inaonyesha ukurasa wa zamani</Keyword>
+				<Keyword>Edge haipakii vizuri</Keyword>
+				<Keyword>hitilafu ya Edge</Keyword>
+				<Keyword>Edge ni polepole</Keyword>
+				<Keyword>futa kache ya Edge</Keyword>
+				<Keyword>ukurasa haupakii kwenye Edge</Keyword>
+				<Keyword>tovuti inaonyesha data isiyo sahihi</Keyword>
+				<Keyword>Edge imekwama</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox inaonyesha ukurasa wa zamani</Keyword>
+				<Keyword>Firefox haipakii vizuri</Keyword>
+				<Keyword>hitilafu ya Firefox</Keyword>
+				<Keyword>Firefox ni polepole</Keyword>
+				<Keyword>futa kache ya Firefox</Keyword>
+				<Keyword>futa vidakuzi vya Firefox</Keyword>
+				<Keyword>ukurasa haupakii kwenye Firefox</Keyword>
+				<Keyword>Firefox imekwama</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>mkutano wa Teams haupo kwenye Outlook</Keyword>
+				<Keyword>kitufe cha Teams hakipo</Keyword>
+				<Keyword>siwezi kupanga mkutano wa Teams</Keyword>
+				<Keyword>nyongeza imezimwa</Keyword>
+				<Keyword>ikoni ya Teams imepotea kwenye Outlook</Keyword>
+				<Keyword>unda mkutano na Teams</Keyword>
+				<Keyword>kitufe hakipo kwenye kalenda</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook inapendekeza anwani mbaya</Keyword>
+				<Keyword>anwani mbaya ya barua pepe imependekezwa</Keyword>
+				<Keyword>anwani ya zamani kwenye mapendekezo</Keyword>
+				<Keyword>futa orodha ya mapendekezo</Keyword>
+				<Keyword>anwani haipotei</Keyword>
+				<Keyword>mpokeaji si sahihi</Keyword>
+				<Keyword>futa kujaza kiotomatiki</Keyword>
+				<Keyword>barua inaenda kwa mtu asiye sahihi</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>madirisha mawili ya Excel</Keyword>
+				<Keyword>faili mbili za Excel kando kwa kando</Keyword>
+				<Keyword>Excel inafungua kila kitu dirisha moja</Keyword>
+				<Keyword>linganisha jedwali</Keyword>
+				<Keyword>Excel kwenye skrini mbili</Keyword>
+				<Keyword>dirisha la pili la Excel</Keyword>
+				<Keyword>Excel kwenye kifuatiliaji cha pili</Keyword>
+				<Keyword>fungua faili kando kwa kando</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>dirisha limepotea</Keyword>
+				<Keyword>dirisha halionekani</Keyword>
+				<Keyword>programu inafanya kazi lakini hakuna dirisha</Keyword>
+				<Keyword>dirisha liko nje ya skrini</Keyword>
+				<Keyword>kifuatiliaji kimetolewa</Keyword>
+				<Keyword>dirisha limepotea kabisa</Keyword>
+				<Keyword>dirisha liko pembeni ya skrini</Keyword>
+				<Keyword>programu haionekani</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix imekwama</Keyword>
+				<Keyword>Citrix haianzi</Keyword>
+				<Keyword>Citrix haionyeshi programu</Keyword>
+				<Keyword>kuingia kwenye Citrix kunashindwa</Keyword>
+				<Keyword>Citrix Workspace haijibu</Keyword>
+				<Keyword>programu za mbali hazipo</Keyword>
+				<Keyword>anzisha upya Citrix</Keyword>
+				<Keyword>programu hazionekani</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office haina leseni</Keyword>
+				<Keyword>bidhaa isiyo na leseni</Keyword>
+				<Keyword>Office inataka kuwezeshwa</Keyword>
+				<Keyword>Office inataka uingie</Keyword>
+				<Keyword>leseni ya Office haipo</Keyword>
+				<Keyword>Word inataka kuwezeshwa</Keyword>
+				<Keyword>Office inasema hakuna leseni</Keyword>
+				<Keyword>wezesha Office</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive haifanyi kazi</Keyword>
+				<Keyword>anza OneDrive</Keyword>
+				<Keyword>ikoni ya OneDrive haipo</Keyword>
+				<Keyword>OneDrive imezimwa</Keyword>
+				<Keyword>wingu halipo chini kulia</Keyword>
+				<Keyword>OneDrive haianzi yenyewe</Keyword>
+				<Keyword>faili hazihifadhiwi nakala</Keyword>
+				<Keyword>OneDrive haitumiki</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>anzisha upya OneDrive</Keyword>
+				<Keyword>OneDrive imekwama</Keyword>
+				<Keyword>OneDrive haijibu</Keyword>
+				<Keyword>OneDrive haisawazishi</Keyword>
+				<Keyword>OneDrive imesimama</Keyword>
+				<Keyword>wingu la OneDrive linazunguka</Keyword>
+				<Keyword>OneDrive inaonyesha hitilafu</Keyword>
+				<Keyword>usawazishaji umekwama</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>faili hazisawazishi</Keyword>
+				<Keyword>folda hazisawazishi</Keyword>
+				<Keyword>tatizo la usawazishaji wa OneDrive</Keyword>
+				<Keyword>faili hazipo kwenye OneDrive</Keyword>
+				<Keyword>faili mpya hazionekani</Keyword>
+				<Keyword>usawazishaji umekwama</Keyword>
+				<Keyword>OneDrive haipakii</Keyword>
+				<Keyword>OneDrive haipakui</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>hitilafu 0x8004def4 ya OneDrive</Keyword>
+				<Keyword>OneDrive haianzi</Keyword>
+				<Keyword>kuingia kwenye OneDrive kunashindwa</Keyword>
+				<Keyword>msimbo wa hitilafu wa OneDrive</Keyword>
+				<Keyword>siwezi kuingia kwenye OneDrive</Keyword>
+				<Keyword>kuingia kwenye OneDrive kumekwama</Keyword>
+				<Keyword>hitilafu ya nenosiri la OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive inatumia kumbukumbu nyingi</Keyword>
+				<Keyword>kompyuta ni polepole kwa sababu ya OneDrive</Keyword>
+				<Keyword>OneDrive inameza kumbukumbu</Keyword>
+				<Keyword>feni inavuma kwa sauti kwa sababu ya OneDrive</Keyword>
+				<Keyword>OneDrive inatumia sana</Keyword>
+				<Keyword>kifaa ni polepole kwa sababu ya OneDrive</Keyword>
+				<Keyword>mzigo mkubwa wa OneDrive</Keyword>
+				<Keyword>RAM imejaa</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>msalaba mwekundu kwenye OneDrive</Keyword>
+				<Keyword>X nyekundu kwenye OneDrive</Keyword>
+				<Keyword>ikoni nyekundu ya OneDrive</Keyword>
+				<Keyword>ikoni ya hitilafu ya OneDrive</Keyword>
+				<Keyword>msalaba mwekundu kwenye faili</Keyword>
+				<Keyword>wingu la OneDrive lenye msalaba</Keyword>
+				<Keyword>usawazishaji umeshindwa</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive inajifunga yenyewe</Keyword>
+				<Keyword>OneDrive inatoka</Keyword>
+				<Keyword>OneDrive inazimika</Keyword>
+				<Keyword>OneDrive inaanguka</Keyword>
+				<Keyword>OneDrive inapotea</Keyword>
+				<Keyword>ikoni ya OneDrive inapotea</Keyword>
+				<Keyword>OneDrive haibaki wazi</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>msalaba mweupe kwenye OneDrive</Keyword>
+				<Keyword>msalaba mweupe kwenye faili</Keyword>
+				<Keyword>duara jeupe lenye msalaba</Keyword>
+				<Keyword>ikoni ya OneDrive ni nyeupe</Keyword>
+				<Keyword>faili haipatikani</Keyword>
+				<Keyword>faili zenye X nyeupe</Keyword>
+				<Keyword>faili haijasawazishwa</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>nenosiri limebadilishwa na OneDrive haifanyi kazi</Keyword>
+				<Keyword>OneDrive baada ya kubadilisha nenosiri</Keyword>
+				<Keyword>OneDrive inauliza kuingia</Keyword>
+				<Keyword>kuingia kwenye OneDrive baada ya nenosiri</Keyword>
+				<Keyword>hitilafu ya nenosiri kwenye OneDrive</Keyword>
+				<Keyword>nenosiri jipya la OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>faili za OneDrive hazifunguki</Keyword>
+				<Keyword>faili la OneDrive halifunguki</Keyword>
+				<Keyword>faili halifunguki</Keyword>
+				<Keyword>faili la OneDrive ni mtandaoni tu</Keyword>
+				<Keyword>siwezi kufungua faili</Keyword>
+				<Keyword>hati ya OneDrive haifunguki</Keyword>
+				<Keyword>hitilafu ya kufungua faili</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>faili za Teams hazisawazishi</Keyword>
+				<Keyword>folda ya Teams haipo kwenye OneDrive</Keyword>
+				<Keyword>faili zilizoshirikiwa hazipo</Keyword>
+				<Keyword>folda ya Teams haisawazishi</Keyword>
+				<Keyword>faili za Teams hazipo kwenye Explorer</Keyword>
+				<Keyword>faili za Teams si za ndani</Keyword>
+				<Keyword>folda ya SharePoint haipo</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>weka upya OneDrive</Keyword>
+				<Keyword>rekebisha OneDrive</Keyword>
+				<Keyword>jenga upya OneDrive</Keyword>
+				<Keyword>anzisha upya OneDrive</Keyword>
+				<Keyword>OneDrive imeharibika</Keyword>
+				<Keyword>hakuna kinachosaidia OneDrive</Keyword>
+				<Keyword>sanidi OneDrive tena</Keyword>
+				<Keyword>jenga upya usawazishaji</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>muunganisho wa Teams</Keyword>
+				<Keyword>Teams haiunganishi</Keyword>
+				<Keyword>Teams haina muunganisho</Keyword>
+				<Keyword>Teams nje ya mtandao</Keyword>
+				<Keyword>hitilafu ya mtandao kwenye Teams</Keyword>
+				<Keyword>Teams inaripoti tatizo la muunganisho</Keyword>
+				<Keyword>Teams haiwezi kuunganisha</Keyword>
+				<Keyword>seva ya Teams haifikiki</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>picha ya wasifu ya Teams</Keyword>
+				<Keyword>picha kwenye Teams si sahihi</Keyword>
+				<Keyword>picha ya wasifu haipo</Keyword>
+				<Keyword>Teams inaonyesha picha ya zamani</Keyword>
+				<Keyword>picha ya wasifu haijasasishwa</Keyword>
+				<Keyword>badilisha picha kwenye Teams</Keyword>
+				<Keyword>picha ya wasifu haionekani</Keyword>
+				<Keyword>avatar ya Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>folda ya Teams haisawazishi</Keyword>
+				<Keyword>faili za Teams hazipo kwenye Explorer</Keyword>
+				<Keyword>faili za Teams hazipo kwenye OneDrive</Keyword>
+				<Keyword>folda zilizoshirikiwa hazipo</Keyword>
+				<Keyword>folda ya Teams si ya ndani</Keyword>
+				<Keyword>folda ya OneDrive ya Teams</Keyword>
+				<Keyword>faili za kituo hazipo</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams inapakia milele</Keyword>
+				<Keyword>Teams imekwama kwenye kupakia</Keyword>
+				<Keyword>skrini ya kupakia ya Teams</Keyword>
+				<Keyword>Teams inapakia</Keyword>
+				<Keyword>Teams haimalizi kuanza kamwe</Keyword>
+				<Keyword>skrini nyeupe ya Teams</Keyword>
+				<Keyword>Teams imekwama wakati wa kuanza</Keyword>
+				<Keyword>Teams inazunguka bila kikomo</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams haisawazishi</Keyword>
+				<Keyword>Teams haionyeshi ujumbe mpya</Keyword>
+				<Keyword>Teams haisasishwi</Keyword>
+				<Keyword>ujumbe hazipo kwenye Teams</Keyword>
+				<Keyword>Teams imepitwa na wakati</Keyword>
+				<Keyword>Teams haipakii mazungumzo</Keyword>
+				<Keyword>mazungumzo hayapo</Keyword>
+				<Keyword>Teams inaonyesha hali ya zamani</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams haifunguki</Keyword>
+				<Keyword>Teams haianzi</Keyword>
+				<Keyword>dirisha la Teams halionekani</Keyword>
+				<Keyword>Teams haianzi kabisa</Keyword>
+				<Keyword>Teams haifunguki ninapobonyeza</Keyword>
+				<Keyword>kubofya Teams hakufanyi kitu</Keyword>
+				<Keyword>Teams inabaki imefungwa</Keyword>
+				<Keyword>siwezi kuanzisha Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams inaganda wakati wa simu</Keyword>
+				<Keyword>Teams imekwama kwenye simu</Keyword>
+				<Keyword>sauti imekwama kwenye Teams</Keyword>
+				<Keyword>simu ya Teams inaganda</Keyword>
+				<Keyword>sauti ya Teams imekwama</Keyword>
+				<Keyword>Teams inakwama kwenye simu</Keyword>
+				<Keyword>simu inasimama</Keyword>
+				<Keyword>simu ya Teams inachelewa</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>kamera haifanyi kazi kwenye Teams</Keyword>
+				<Keyword>picha ya kamera imegandishwa</Keyword>
+				<Keyword>kamera haionyeshi chochote</Keyword>
+				<Keyword>video haipo kwenye Teams</Keyword>
+				<Keyword>picha ya kamera imekwama</Keyword>
+				<Keyword>kamera nyeusi kwenye Teams</Keyword>
+				<Keyword>video ya Teams imekwama</Keyword>
+				<Keyword>hawaniwezi kuniona</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>siwezi kutuma ujumbe kwenye Teams</Keyword>
+				<Keyword>ujumbe hautumwi</Keyword>
+				<Keyword>ujumbe umekwama kwenye Teams</Keyword>
+				<Keyword>kutuma kwenye Teams kumeshindwa</Keyword>
+				<Keyword>mazungumzo hayatumi</Keyword>
+				<Keyword>ujumbe wenye alama nyekundu ya mshangao</Keyword>
+				<Keyword>ujumbe haujafika kwenye Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>onyesho la mkutano wa Teams si sahihi</Keyword>
+				<Keyword>skrini nyeusi ya mkutano wa Teams</Keyword>
+				<Keyword>onyesho la mkutano wa Teams</Keyword>
+				<Keyword>dirisha la mkutano ni tupu</Keyword>
+				<Keyword>washiriki hawaonekani</Keyword>
+				<Keyword>mkutano wa Teams ni mweupe</Keyword>
+				<Keyword>kushiriki skrini kunaonekana vibaya</Keyword>
+				<Keyword>mkutano hauonyeshi chochote</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams inafunguka lakini haiunganishi</Keyword>
+				<Keyword>Teams inabaki bila muunganisho</Keyword>
+				<Keyword>Teams haiunganishi</Keyword>
+				<Keyword>Teams haionyeshi mazungumzo</Keyword>
+				<Keyword>kuingia kwenye Teams bila muunganisho</Keyword>
+				<Keyword>Teams imekwama baada ya kuanza</Keyword>
+				<Keyword>hakuna muunganisho kwa seva ya Teams</Keyword>
+				<Keyword>Teams ni kijivu</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams inaonyesha niko nje ya mtandao</Keyword>
+				<Keyword>hali ya nje ya mtandao kwenye Teams</Keyword>
+				<Keyword>hali inabaki nje ya mtandao</Keyword>
+				<Keyword>niko nje ya mtandao kwenye Teams</Keyword>
+				<Keyword>hali ya kijivu kwenye Teams</Keyword>
+				<Keyword>hali ya kutokuwepo si sahihi</Keyword>
+				<Keyword>hakuna anayeniona kwenye Teams</Keyword>
+				<Keyword>hali haibadiliki kuwa kijani</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>dirisha la simu la Teams halipo</Keyword>
+				<Keyword>dirisha la simu halionekani</Keyword>
+				<Keyword>simu inayoingia haionekani</Keyword>
+				<Keyword>Teams inalia lakini hakuna dirisha</Keyword>
+				<Keyword>siwezi kujibu simu</Keyword>
+				<Keyword>dirisha la simu la Teams limepotea</Keyword>
+				<Keyword>dirisha la simu halipo kabisa</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>ujumbe wa Teams ni tupu</Keyword>
+				<Keyword>ujumbe unaonyesha onyesho la kuchungulia tu</Keyword>
+				<Keyword>maudhui ya ujumbe hayapo</Keyword>
+				<Keyword>ujumbe wa Teams hausomeki</Keyword>
+				<Keyword>arifa bila maudhui</Keyword>
+				<Keyword>mazungumzo hayaonyeshi chochote</Keyword>
+				<Keyword>ujumbe haupakii</Keyword>
+				<Keyword>maandishi ya Teams hayapo</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams baada ya kubadilisha nenosiri</Keyword>
+				<Keyword>nenosiri limebadilishwa na Teams haifanyi kazi</Keyword>
+				<Keyword>kuingia kwenye Teams baada ya nenosiri</Keyword>
+				<Keyword>Teams inauliza kuingia</Keyword>
+				<Keyword>Teams inasema nenosiri si sahihi</Keyword>
+				<Keyword>nenosiri jipya la Teams</Keyword>
+				<Keyword>nenosiri na muunganisho wa Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>vichupo vya Teams havipakii</Keyword>
+				<Keyword>vichupo vya Teams ni tupu</Keyword>
+				<Keyword>kichupo hakionyeshi chochote</Keyword>
+				<Keyword>kichupo cha Teams ni cheupe</Keyword>
+				<Keyword>kichupo cha faili hakifanyi kazi</Keyword>
+				<Keyword>kichupo cha Teams hakipakii</Keyword>
+				<Keyword>kichupo cha Planner hakipo</Keyword>
+				<Keyword>kichupo cha wiki hakipakii</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>hali ya Teams si sahihi</Keyword>
+				<Keyword>Teams inaonyesha hali isiyo sahihi</Keyword>
+				<Keyword>hali si sahihi</Keyword>
+				<Keyword>niko kazini lakini Teams inasema sipo</Keyword>
+				<Keyword>hali ya Teams haibadiliki</Keyword>
+				<Keyword>hali imekwama</Keyword>
+				<Keyword>Teams inaonyesha nina shughuli</Keyword>
+				<Keyword>hali haijasasishwa</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>mkutano wa Teams haufunguki</Keyword>
+				<Keyword>kiungo cha mkutano hakifanyi kazi</Keyword>
+				<Keyword>siwezi kuingia kwenye mkutano</Keyword>
+				<Keyword>miadi ya Teams haifunguki</Keyword>
+				<Keyword>kiungo cha mkutano hakifanyi kitu</Keyword>
+				<Keyword>mkutano wa Teams hauanzi</Keyword>
+				<Keyword>siwezi kushiriki</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>sauti inakatika kwenye Teams</Keyword>
+				<Keyword>hakuna sauti kwenye Teams</Keyword>
+				<Keyword>sauti ya Teams imepotea</Keyword>
+				<Keyword>sauti inashuka</Keyword>
+				<Keyword>sauti yenye hitilafu</Keyword>
+				<Keyword>sauti inavunjika</Keyword>
+				<Keyword>sauti ya Teams inasita</Keyword>
+				<Keyword>sisikii chochote kwenye mkutano</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>siwezi kuunda mkutano wa Teams kwenye Outlook</Keyword>
+				<Keyword>mkutano wa Teams kwenye kalenda ya Outlook</Keyword>
+				<Keyword>kitufe cha Teams hakipo kwenye kalenda</Keyword>
+				<Keyword>panga mkutano kwenye Outlook</Keyword>
+				<Keyword>kuunda miadi ya Teams kunashindwa</Keyword>
+				<Keyword>hitilafu ya miadi ya Teams kwenye Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>sawazisha Intune</Keyword>
+				<Keyword>lazimisha usawazishaji wa Intune</Keyword>
+				<Keyword>programu mpya sasa hivi</Keyword>
+				<Keyword>sera hazifiki</Keyword>
+				<Keyword>tumia mipangilio</Keyword>
+				<Keyword>sawazisha kifaa na Intune</Keyword>
+				<Keyword>programu za kampuni hazipo</Keyword>
+				<Keyword>usawazishaji wa Intune umekwama</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>kagua diski</Keyword>
+				<Keyword>kagua diski ngumu</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>kagua hifadhi</Keyword>
+				<Keyword>hitilafu za mfumo wa faili</Keyword>
+				<Keyword>rekebisha diski ngumu</Keyword>
+				<Keyword>faili zilizoharibika</Keyword>
+				<Keyword>hitilafu za hifadhi</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>sehemu ya kuchakata upya si halali</Keyword>
+				<Keyword>lebo kwenye bafa ya sehemu ya kuchakata upya</Keyword>
+				<Keyword>hitilafu ya kufungua faili</Keyword>
+				<Keyword>faili la OneDrive limeharibika</Keyword>
+				<Keyword>hitilafu ya mfumo wa faili 0x80071129</Keyword>
+				<Keyword>siwezi kufuta faili</Keyword>
+				<Keyword>faili haliwezi kusomeka</Keyword>
+				<Keyword>lebo si halali</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>hitilafu 0x80071129</Keyword>
+				<Keyword>hitilafu 80071129 ya OneDrive</Keyword>
+				<Keyword>faili halifunguki</Keyword>
+				<Keyword>faili la OneDrive limefungwa</Keyword>
+				<Keyword>msimbo wa hitilafu 80071129</Keyword>
+				<Keyword>faili haliwezi kufikiwa</Keyword>
+				<Keyword>faili la OneDrive limeharibika</Keyword>
+				<Keyword>siwezi kufikia faili</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>virusi</Keyword>
+				<Keyword>kagua virusi</Keyword>
+				<Keyword>tafuta virusi kwenye kompyuta</Keyword>
+				<Keyword>programu hasidi</Keyword>
+				<Keyword>faili linalotia shaka</Keyword>
+				<Keyword>trojan</Keyword>
+				<Keyword>uchunguzi wa Defender</Keyword>
+				<Keyword>onyo la antivirus</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>diski ya mtandao haipo</Keyword>
+				<Keyword>diski iliyounganishwa haipo</Keyword>
+				<Keyword>printa</Keyword>
+				<Keyword>mipangilio ya kampuni haifiki</Keyword>
+				<Keyword>sera ya kikundi</Keyword>
+				<Keyword>sasisha sera</Keyword>
+				<Keyword>mipangilio imepitwa na wakati</Keyword>
+				<Keyword>sasisha sheria za usalama</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>hakuna sauti</Keyword>
+				<Keyword>sauti haipo</Keyword>
+				<Keyword>spika zimezimwa</Keyword>
+				<Keyword>sauti haifanyi kazi</Keyword>
+				<Keyword>kompyuta ya mkononi imenyamazishwa</Keyword>
+				<Keyword>hakuna sauti kabisa</Keyword>
+				<Keyword>sauti imepotea</Keyword>
+				<Keyword>vipokea sauti havina sauti</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>kusanya kumbukumbu</Keyword>
+				<Keyword>kusanya itifaki</Keyword>
+				<Keyword>msaada unahitaji kumbukumbu</Keyword>
+				<Keyword>tengeneza ripoti ya hitilafu</Keyword>
+				<Keyword>itifaki kwa barua pepe</Keyword>
+				<Keyword>tuma kumbukumbu kwa IT</Keyword>
+				<Keyword>ripoti ya uchunguzi</Keyword>
+				<Keyword>msaada unaomba kumbukumbu</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>nimesahau nenosiri</Keyword>
+				<Keyword>nenosiri limesahaulika</Keyword>
+				<Keyword>nenosiri limeisha muda</Keyword>
+				<Keyword>akaunti imefungwa</Keyword>
+				<Keyword>weka upya nenosiri</Keyword>
+				<Keyword>badilisha nenosiri</Keyword>
+				<Keyword>kuingia hakufanyi kazi</Keyword>
+				<Keyword>nenosiri jipya</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>simu mpya</Keyword>
+				<Keyword>kithibitishaji kimepotea</Keyword>
+				<Keyword>nimebadilisha simu</Keyword>
+				<Keyword>badilisha namba ya simu</Keyword>
+				<Keyword>badilisha njia ya kuingia</Keyword>
+				<Keyword>programu mpya ya uthibitishaji</Keyword>
+				<Keyword>badilisha uthibitishaji wa hatua mbili</Keyword>
+				<Keyword>msimbo hauji</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>antivirus imepitwa na wakati</Keyword>
+				<Keyword>Defender imepitwa na wakati</Keyword>
+				<Keyword>sasisha saini za virusi</Keyword>
+				<Keyword>onyo la Usalama wa Windows</Keyword>
+				<Keyword>sasisha antivirus</Keyword>
+				<Keyword>ulinzi haujasasishwa</Keyword>
+				<Keyword>onyo la Defender</Keyword>
+				<Keyword>antivirus ya zamani</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>kifaa hakifuati sheria</Keyword>
+				<Keyword>hitilafu ya kufuata sheria</Keyword>
+				<Keyword>kifaa hakitimizi kanuni</Keyword>
+				<Keyword>ufikiaji wa data ya kampuni umezuiwa</Keyword>
+				<Keyword>kifaa si salama</Keyword>
+				<Keyword>sera hazijatimizwa</Keyword>
+				<Keyword>Company Portal: kifaa hakifuati sheria</Keyword>
+				<Keyword>hali ya usalama ni nyekundu</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>masasisho hayapo</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows haijasasishwa</Keyword>
+				<Keyword>sakinisha masasisho</Keyword>
+				<Keyword>sasisho limekwama</Keyword>
+				<Keyword>sasisha Windows</Keyword>
+				<Keyword>tafuta masasisho</Keyword>
+				<Keyword>mfumo umepitwa na wakati</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>unahitaji kuwasha upya</Keyword>
+				<Keyword>kuwasha upya kunasubiriwa</Keyword>
+				<Keyword>washa upya kifaa</Keyword>
+				<Keyword>Windows inataka kuwashwa upya</Keyword>
+				<Keyword>sasisho linahitaji kuwashwa upya</Keyword>
+				<Keyword>kuwasha upya kunahitajika</Keyword>
+				<Keyword>washa upya kompyuta</Keyword>
+				<Keyword>sijaiwasha upya kwa muda mrefu</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>usakinishaji wa programu umeshindwa</Keyword>
+				<Keyword>programu ya kampuni haipo</Keyword>
+				<Keyword>programu haisakinishwi</Keyword>
+				<Keyword>hitilafu ya Company Portal</Keyword>
+				<Keyword>usakinishaji umekwama</Keyword>
+				<Keyword>programu haipakui</Keyword>
+				<Keyword>programu haipo kwenye kifaa</Keyword>
+				<Keyword>jaribu kusakinisha tena</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>hifadhi imejaa</Keyword>
+				<Keyword>diski ngumu imejaa</Keyword>
+				<Keyword>hakuna nafasi</Keyword>
+				<Keyword>diski imejaa</Keyword>
+				<Keyword>fungua nafasi</Keyword>
+				<Keyword>diski C imejaa</Keyword>
+				<Keyword>safisha kompyuta</Keyword>
+				<Keyword>nafasi ya kutosha haipo</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>utafutaji hauoni chochote</Keyword>
+				<Keyword>utafutaji wa Windows ni polepole</Keyword>
+				<Keyword>utafutaji hauonyeshi chochote</Keyword>
+				<Keyword>utafutaji wa menyu ya Anza haufanyi kazi</Keyword>
+				<Keyword>utafutaji wa Explorer umekwama</Keyword>
+				<Keyword>faili halijapatikana</Keyword>
+				<Keyword>utafutaji wa Outlook haupati chochote</Keyword>
+				<Keyword>utafutaji umeharibika</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

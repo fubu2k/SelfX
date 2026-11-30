@@ -22,6 +22,12 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -69,13 +75,11 @@
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Kesalahan</Health_Error_Button>
 		<Health_Pending_Button>Tertunda</Health_Pending_Button>
-		<Health_Check_Tooltip>Periksa status ini lagi</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Periksa hanya item ini lagi. Tidak ada yang diubah.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>Ada masalah dengan perangkat?</Main_Title_Text>
 		<Subtitle_Text>Pilih solusi dari daftar untuk mengatasi masalah</Subtitle_Text>
 		<Run_solution_Text>Menjalankan tindakan</Run_solution_Text>
-		<Run_explanation_Text>Menampilkan informasi lainnya</Run_explanation_Text>
-		<Issue_filter_Title_Text>Filter menurut komponen</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Ketik kata kunci</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Tindakan tersedia: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Pemecahan masalah</Troubleshooting_Tab_Text>
@@ -85,18 +89,8 @@
 		<About_Button_ToolTip>Tentang SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Dijalankan dengan hak administrator melalui layanan SelfX lokal</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Tampilan sederhana</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Tampilan terperinci</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Tampilan sederhana atau terperinci?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>Tampilan sederhana mengelompokkan masalah menurut produk.
-Tampilan terperinci mencantumkan masalah tertentu yang dapat diatasi untuk setiap produk.
-
-Gunakan tampilan terperinci jika tampilan sederhana tidak menyelesaikan atau mencakup masalah Anda.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Mengatasi masalah</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Informasi selengkapnya</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>OK</Button_Ok>
 		<Button_Cancel>Batal</Button_Cancel>
 		<Button_Yes>Ya</Button_Yes>
@@ -171,8 +165,6 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Status_FixAll_Failed>Tidak berhasil: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Memperbaiki masalah ini secara otomatis. Anda diminta mengonfirmasi terlebih dahulu.</Tooltip_Fix>
 		<Tooltip_Run>Memulai solusi ini. Anda diminta mengonfirmasi sebelum apa pun terjadi.</Tooltip_Run>
-		<Filter_All_Text>Semua</Filter_All_Text>
-		<View_Help_Tooltip>Apa perbedaan antara tampilan sederhana dan tampilan terperinci?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Informasi dari {0} – sedang diperbarui ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>mengumpulkan informasi lagi</Tooltip_Refresh>
 		<Tooltip_Copy>menyalin semua informasi, misalnya untuk ditempel ke permintaan dukungan</Tooltip_Copy>
@@ -297,6 +289,39 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Tray_Hidden_Text>Ikon disembunyikan. Anda dapat menampilkannya lagi di SelfX pada Pengaturan.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Memeriksa status perangkat ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Apa yang dilakukan solusi ini?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>Apa yang tidak berfungsi?</Search_Label>
+		<Problem_Chips_Label>Masalah umum:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams tidak mau mulai</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook macet</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>tidak ada internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>printer hilang</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC lambat</Problem_Chip_Slow>
+		<Problem_Chip_Storage>disk penuh</Problem_Chip_Storage>
+		<StatusHead_OK>Perangkat Anda baik-baik saja.</StatusHead_OK>
+		<StatusHead_Fix_One>Saya menemukan {0} hal yang bisa saya perbaiki.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>Saya menemukan {0} hal yang bisa saya perbaiki.</StatusHead_Fix_Many>
+		<StatusHead_Look_One>Saya menemukan {0} hal yang sebaiknya Anda periksa.</StatusHead_Look_One>
+		<StatusHead_Look_Many>Saya menemukan {0} hal yang sebaiknya Anda periksa.</StatusHead_Look_Many>
+		<StatusHead_Soon_One>Perangkat Anda berfungsi. Anda sebaiknya segera mengurus {0} hal.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>Perangkat Anda berfungsi. Anda sebaiknya segera mengurus {0} hal.</StatusHead_Soon_Many>
+		<StatusHead_Checking>Saya sedang memeriksa perangkat Anda.</StatusHead_Checking>
+		<StatusHead_Unavailable>Saat ini saya tidak dapat membaca kondisi perangkat Anda.</StatusHead_Unavailable>
+		<StatusHead_Neutral>Beri tahu saya apa yang tidak berfungsi. Saya akan menunjukkan solusi yang sesuai.</StatusHead_Neutral>
+		<StatusHead_Action>Lihat sekarang</StatusHead_Action>
+		<More_Solutions_Show>Tampilkan solusi lain ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Tampilkan lebih sedikit solusi</More_Solutions_Hide>
+		<More_Solutions_Hint>Solusi yang lebih spesifik untuk masalah tertentu. Pencarian selalu menemukannya.</More_Solutions_Hint>
+		<Solution_Info_Hide>Sembunyikan penjelasan</Solution_Info_Hide>
+		<Health_FixBlocked_Line>Belum bisa sekarang: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>membuka Pengaturan</Health_Settings_Hint>
+		<StatusHead_Partial_One>Perangkat Anda berfungsi. Saya tidak dapat memeriksa {0} hal.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>Perangkat Anda berfungsi. Saya tidak dapat memeriksa {0} hal.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>dipilih</Problem_Chip_Selected>
+		<Search_NoResults_Text>Saya tidak menemukan solusi untuk itu. Coba kata lain, misalnya nama programnya. Jika itu tidak membantu, buka "Bantuan dan dukungan".</Search_NoResults_Text>
+		<Search_Clear_Button>Hapus pencarian</Search_Clear_Button>
+		<Search_Status_Text>Anda menemukan ini di halaman Status perangkat.</Search_Status_Text>
+		<Search_Status_Button>Buka status perangkat</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -936,5 +961,722 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 				<Yes>Ya, bangun ulang pencarian Windows</Yes>
 			</Group>
 		</Plain>
+		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams tidak mau mulai</Keyword>
+				<Keyword>Teams tidak bisa dibuka</Keyword>
+				<Keyword>Teams macet</Keyword>
+				<Keyword>Teams lambat</Keyword>
+				<Keyword>Teams muncul error</Keyword>
+				<Keyword>Teams tidak bisa dimuat</Keyword>
+				<Keyword>Teams sering hang</Keyword>
+				<Keyword>restart Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word macet</Keyword>
+				<Keyword>Word tidak merespons</Keyword>
+				<Keyword>Word tidak bisa dibuka</Keyword>
+				<Keyword>Word hang</Keyword>
+				<Keyword>Word sering crash</Keyword>
+				<Keyword>Word tidak berfungsi</Keyword>
+				<Keyword>restart Word</Keyword>
+				<Keyword>tidak bisa mengetik di Word</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel macet</Keyword>
+				<Keyword>Excel tidak merespons</Keyword>
+				<Keyword>Excel tidak bisa dibuka</Keyword>
+				<Keyword>Excel hang</Keyword>
+				<Keyword>Excel sering crash</Keyword>
+				<Keyword>Excel tidak berfungsi</Keyword>
+				<Keyword>restart Excel</Keyword>
+				<Keyword>tidak bisa mengedit tabel Excel</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook macet</Keyword>
+				<Keyword>Outlook tidak merespons</Keyword>
+				<Keyword>Outlook tidak bisa dibuka</Keyword>
+				<Keyword>Outlook sering crash</Keyword>
+				<Keyword>tidak ada email</Keyword>
+				<Keyword>email tidak masuk</Keyword>
+				<Keyword>restart Outlook</Keyword>
+				<Keyword>tidak bisa mengirim email</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store tidak bisa dibuka</Keyword>
+				<Keyword>Store tidak mau memuat</Keyword>
+				<Keyword>Microsoft Store tidak berfungsi</Keyword>
+				<Keyword>tidak bisa memasang aplikasi</Keyword>
+				<Keyword>Store menampilkan error</Keyword>
+				<Keyword>Store kosong</Keyword>
+				<Keyword>aplikasi tidak bisa diunduh</Keyword>
+				<Keyword>Store macet</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive tidak sinkron</Keyword>
+				<Keyword>OneDrive macet</Keyword>
+				<Keyword>OneDrive tidak berjalan</Keyword>
+				<Keyword>file tidak tersinkron</Keyword>
+				<Keyword>restart OneDrive</Keyword>
+				<Keyword>OneDrive menampilkan error</Keyword>
+				<Keyword>file tidak muncul</Keyword>
+				<Keyword>sinkronisasi berhenti</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive masih tidak berfungsi</Keyword>
+				<Keyword>reset OneDrive</Keyword>
+				<Keyword>perbaiki OneDrive</Keyword>
+				<Keyword>restart tidak membantu</Keyword>
+				<Keyword>error OneDrive tetap ada</Keyword>
+				<Keyword>OneDrive dari awal</Keyword>
+				<Keyword>sinkronisasi rusak</Keyword>
+				<Keyword>OneDrive rusak</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>tombol rapat Teams hilang di Outlook</Keyword>
+				<Keyword>tombol Teams hilang</Keyword>
+				<Keyword>tidak bisa membuat rapat Teams</Keyword>
+				<Keyword>add-in Teams hilang</Keyword>
+				<Keyword>tidak bisa membuat rapat</Keyword>
+				<Keyword>ikon Teams hilang di kalender</Keyword>
+				<Keyword>tidak ada opsi Teams di Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>tidak ada internet</Keyword>
+				<Keyword>situs web tidak terbuka</Keyword>
+				<Keyword>halaman tidak bisa dibuka</Keyword>
+				<Keyword>situs menampilkan error</Keyword>
+				<Keyword>browser tidak memuat</Keyword>
+				<Keyword>halaman tidak mau terbuka</Keyword>
+				<Keyword>terhubung tapi tidak ada internet</Keyword>
+				<Keyword>masalah koneksi</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>PC lambat</Keyword>
+				<Keyword>laptop lemot</Keyword>
+				<Keyword>semuanya lama sekali</Keyword>
+				<Keyword>komputer lag</Keyword>
+				<Keyword>disk penuh</Keyword>
+				<Keyword>penyimpanan penuh</Keyword>
+				<Keyword>ruang kosong habis</Keyword>
+				<Keyword>bersihkan PC</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>jam salah</Keyword>
+				<Keyword>waktu salah</Keyword>
+				<Keyword>tanggal salah</Keyword>
+				<Keyword>waktu tidak tepat</Keyword>
+				<Keyword>error sertifikat</Keyword>
+				<Keyword>login gagal karena waktu</Keyword>
+				<Keyword>waktu tidak benar</Keyword>
+				<Keyword>perbaiki jam</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune macet</Keyword>
+				<Keyword>aplikasi baru tidak datang</Keyword>
+				<Keyword>aplikasi kantor hilang</Keyword>
+				<Keyword>pengaturan tidak datang</Keyword>
+				<Keyword>restart Intune</Keyword>
+				<Keyword>perangkat tidak melapor</Keyword>
+				<Keyword>Company Portal kosong</Keyword>
+				<Keyword>aplikasi tidak bisa dipasang</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi tidak berfungsi</Keyword>
+				<Keyword>Wi-Fi macet</Keyword>
+				<Keyword>tidak ada jaringan</Keyword>
+				<Keyword>LAN tidak berfungsi</Keyword>
+				<Keyword>koneksi terputus</Keyword>
+				<Keyword>masalah jaringan</Keyword>
+				<Keyword>restart Wi-Fi</Keyword>
+				<Keyword>restart adaptor jaringan</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>file OneDrive terkunci</Keyword>
+				<Keyword>tidak bisa membuka file</Keyword>
+				<Keyword>tidak bisa menghapus file</Keyword>
+				<Keyword>file terkunci</Keyword>
+				<Keyword>error 0x80071129</Keyword>
+				<Keyword>periksa sistem file</Keyword>
+				<Keyword>file OneDrive rusak</Keyword>
+				<Keyword>file macet</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>support butuh log</Keyword>
+				<Keyword>kirim log</Keyword>
+				<Keyword>kirim protokol</Keyword>
+				<Keyword>support minta log</Keyword>
+				<Keyword>kirim laporan error</Keyword>
+				<Keyword>kirim laporan ke IT</Keyword>
+				<Keyword>kirim data diagnostik</Keyword>
+				<Keyword>bantuan dari support</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome menampilkan halaman lama</Keyword>
+				<Keyword>Chrome tidak memuat dengan benar</Keyword>
+				<Keyword>error Chrome</Keyword>
+				<Keyword>Chrome lambat</Keyword>
+				<Keyword>hapus cache Chrome</Keyword>
+				<Keyword>hapus cookie Chrome</Keyword>
+				<Keyword>reset Chrome</Keyword>
+				<Keyword>Chrome macet</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge menampilkan halaman lama</Keyword>
+				<Keyword>Edge tidak memuat dengan benar</Keyword>
+				<Keyword>error Edge</Keyword>
+				<Keyword>Edge lambat</Keyword>
+				<Keyword>hapus cache Edge</Keyword>
+				<Keyword>halaman tidak dimuat di Edge</Keyword>
+				<Keyword>situs tampil salah</Keyword>
+				<Keyword>Edge macet</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox menampilkan halaman lama</Keyword>
+				<Keyword>Firefox tidak memuat dengan benar</Keyword>
+				<Keyword>error Firefox</Keyword>
+				<Keyword>Firefox lambat</Keyword>
+				<Keyword>hapus cache Firefox</Keyword>
+				<Keyword>hapus cookie Firefox</Keyword>
+				<Keyword>halaman tidak dimuat di Firefox</Keyword>
+				<Keyword>reset Firefox</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>rapat Teams hilang di Outlook</Keyword>
+				<Keyword>tombol Teams hilang</Keyword>
+				<Keyword>tidak bisa membuat rapat Teams</Keyword>
+				<Keyword>add-in dinonaktifkan</Keyword>
+				<Keyword>ikon Teams hilang di Outlook</Keyword>
+				<Keyword>buat rapat dengan Teams</Keyword>
+				<Keyword>tombol hilang di kalender</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook menyarankan alamat yang salah</Keyword>
+				<Keyword>alamat email yang salah disarankan</Keyword>
+				<Keyword>alamat lama di saran</Keyword>
+				<Keyword>hapus daftar saran</Keyword>
+				<Keyword>alamat tidak mau hilang</Keyword>
+				<Keyword>penerima salah</Keyword>
+				<Keyword>hapus saran otomatis</Keyword>
+				<Keyword>email terkirim ke orang yang salah</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>Excel dua jendela</Keyword>
+				<Keyword>dua file Excel berdampingan</Keyword>
+				<Keyword>Excel membuka semua di jendela yang sama</Keyword>
+				<Keyword>bandingkan tabel</Keyword>
+				<Keyword>Excel di dua layar</Keyword>
+				<Keyword>jendela Excel kedua</Keyword>
+				<Keyword>Excel di monitor kedua</Keyword>
+				<Keyword>buka file berdampingan</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>jendela hilang</Keyword>
+				<Keyword>jendela tidak terlihat</Keyword>
+				<Keyword>program jalan tapi tidak ada jendela</Keyword>
+				<Keyword>jendela di luar layar</Keyword>
+				<Keyword>monitor dicabut</Keyword>
+				<Keyword>jendela tidak ada</Keyword>
+				<Keyword>jendela di samping layar</Keyword>
+				<Keyword>program tidak terlihat</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix macet</Keyword>
+				<Keyword>Citrix tidak bisa dibuka</Keyword>
+				<Keyword>Citrix tidak menampilkan aplikasi</Keyword>
+				<Keyword>login Citrix gagal</Keyword>
+				<Keyword>Citrix Workspace tidak merespons</Keyword>
+				<Keyword>aplikasi jarak jauh hilang</Keyword>
+				<Keyword>restart Citrix</Keyword>
+				<Keyword>aplikasi tidak muncul</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office tidak berlisensi</Keyword>
+				<Keyword>produk tidak berlisensi</Keyword>
+				<Keyword>Office minta aktivasi</Keyword>
+				<Keyword>Office minta login</Keyword>
+				<Keyword>lisensi Office hilang</Keyword>
+				<Keyword>Word minta aktivasi</Keyword>
+				<Keyword>Office bilang tidak ada lisensi</Keyword>
+				<Keyword>aktivasi Office</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive tidak berjalan</Keyword>
+				<Keyword>jalankan OneDrive</Keyword>
+				<Keyword>ikon OneDrive hilang</Keyword>
+				<Keyword>OneDrive mati</Keyword>
+				<Keyword>awan hilang di kanan bawah</Keyword>
+				<Keyword>OneDrive tidak mau mulai sendiri</Keyword>
+				<Keyword>file tidak dicadangkan</Keyword>
+				<Keyword>OneDrive tidak aktif</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>restart OneDrive</Keyword>
+				<Keyword>OneDrive macet</Keyword>
+				<Keyword>OneDrive tidak merespons</Keyword>
+				<Keyword>OneDrive tidak sinkron</Keyword>
+				<Keyword>OneDrive diam saja</Keyword>
+				<Keyword>ikon awan terus berputar</Keyword>
+				<Keyword>OneDrive menampilkan error</Keyword>
+				<Keyword>sinkronisasi macet</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>file tidak sinkron</Keyword>
+				<Keyword>folder tidak sinkron</Keyword>
+				<Keyword>masalah sinkronisasi OneDrive</Keyword>
+				<Keyword>file hilang di OneDrive</Keyword>
+				<Keyword>file baru tidak muncul</Keyword>
+				<Keyword>sinkronisasi macet</Keyword>
+				<Keyword>OneDrive tidak mengunggah</Keyword>
+				<Keyword>OneDrive tidak mengunduh</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>error OneDrive 0x8004def4</Keyword>
+				<Keyword>OneDrive tidak mau mulai</Keyword>
+				<Keyword>login OneDrive gagal</Keyword>
+				<Keyword>kode error OneDrive</Keyword>
+				<Keyword>tidak bisa masuk ke OneDrive</Keyword>
+				<Keyword>login OneDrive macet</Keyword>
+				<Keyword>error kata sandi OneDrive</Keyword>
+				<Keyword>OneDrive tidak bisa login</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive memakai banyak memori</Keyword>
+				<Keyword>PC lambat karena OneDrive</Keyword>
+				<Keyword>OneDrive memakan memori</Keyword>
+				<Keyword>kipas berisik karena OneDrive</Keyword>
+				<Keyword>OneDrive memakai banyak</Keyword>
+				<Keyword>perangkat lambat OneDrive</Keyword>
+				<Keyword>beban OneDrive tinggi</Keyword>
+				<Keyword>RAM penuh</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>tanda silang merah di OneDrive</Keyword>
+				<Keyword>tanda X merah di OneDrive</Keyword>
+				<Keyword>ikon merah OneDrive</Keyword>
+				<Keyword>ikon error OneDrive</Keyword>
+				<Keyword>tanda silang merah pada file</Keyword>
+				<Keyword>ikon awan dengan silang</Keyword>
+				<Keyword>sinkronisasi gagal</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive tertutup sendiri</Keyword>
+				<Keyword>OneDrive berhenti</Keyword>
+				<Keyword>OneDrive mati sendiri</Keyword>
+				<Keyword>OneDrive crash</Keyword>
+				<Keyword>OneDrive hilang</Keyword>
+				<Keyword>ikon OneDrive hilang</Keyword>
+				<Keyword>OneDrive tidak tetap berjalan</Keyword>
+				<Keyword>OneDrive terus mati</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>tanda silang putih di OneDrive</Keyword>
+				<Keyword>tanda silang putih di file</Keyword>
+				<Keyword>lingkaran putih dengan silang</Keyword>
+				<Keyword>ikon OneDrive putih</Keyword>
+				<Keyword>file tidak tersedia</Keyword>
+				<Keyword>file dengan tanda X putih</Keyword>
+				<Keyword>file belum tersinkron</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>kata sandi diganti OneDrive tidak berfungsi</Keyword>
+				<Keyword>OneDrive setelah ganti kata sandi</Keyword>
+				<Keyword>OneDrive minta login</Keyword>
+				<Keyword>login OneDrive setelah kata sandi</Keyword>
+				<Keyword>error ganti kata sandi OneDrive</Keyword>
+				<Keyword>kata sandi baru OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>file di OneDrive tidak bisa dibuka</Keyword>
+				<Keyword>file OneDrive tidak terbuka</Keyword>
+				<Keyword>file tidak bisa dibuka</Keyword>
+				<Keyword>file OneDrive hanya online</Keyword>
+				<Keyword>tidak bisa membuka file</Keyword>
+				<Keyword>dokumen OneDrive tidak terbuka</Keyword>
+				<Keyword>error saat membuka file</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>file Teams tidak sinkron</Keyword>
+				<Keyword>folder Teams hilang di OneDrive</Keyword>
+				<Keyword>file bersama hilang</Keyword>
+				<Keyword>folder Teams tidak sinkron</Keyword>
+				<Keyword>file Teams hilang di Explorer</Keyword>
+				<Keyword>file Teams tidak ada di perangkat</Keyword>
+				<Keyword>folder SharePoint hilang</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>reset OneDrive</Keyword>
+				<Keyword>perbaiki OneDrive</Keyword>
+				<Keyword>bangun ulang OneDrive</Keyword>
+				<Keyword>OneDrive rusak</Keyword>
+				<Keyword>tidak ada yang membantu OneDrive</Keyword>
+				<Keyword>atur OneDrive lagi</Keyword>
+				<Keyword>bangun ulang sinkronisasi</Keyword>
+				<Keyword>OneDrive tidak bisa diperbaiki</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>koneksi Teams</Keyword>
+				<Keyword>Teams tidak bisa terhubung</Keyword>
+				<Keyword>Teams tidak ada koneksi</Keyword>
+				<Keyword>Teams offline</Keyword>
+				<Keyword>error jaringan Teams</Keyword>
+				<Keyword>Teams melaporkan masalah koneksi</Keyword>
+				<Keyword>Teams tidak bisa connect</Keyword>
+				<Keyword>server Teams tidak terjangkau</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>foto profil Teams</Keyword>
+				<Keyword>foto di Teams salah</Keyword>
+				<Keyword>foto profil hilang</Keyword>
+				<Keyword>Teams menampilkan foto lama</Keyword>
+				<Keyword>foto profil tidak diperbarui</Keyword>
+				<Keyword>ganti foto di Teams</Keyword>
+				<Keyword>foto profil tidak tampil</Keyword>
+				<Keyword>avatar Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>folder Teams tidak sinkron</Keyword>
+				<Keyword>file Teams hilang di Explorer</Keyword>
+				<Keyword>file Teams hilang di OneDrive</Keyword>
+				<Keyword>folder bersama hilang</Keyword>
+				<Keyword>folder Teams tidak lokal</Keyword>
+				<Keyword>folder OneDrive untuk Teams</Keyword>
+				<Keyword>file channel hilang</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams memuat terus</Keyword>
+				<Keyword>Teams macet di loading</Keyword>
+				<Keyword>layar loading Teams</Keyword>
+				<Keyword>Teams tak selesai dibuka</Keyword>
+				<Keyword>layar putih Teams</Keyword>
+				<Keyword>Teams macet saat mulai</Keyword>
+				<Keyword>Teams terus berputar</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams tidak sinkron</Keyword>
+				<Keyword>Teams tidak menampilkan pesan baru</Keyword>
+				<Keyword>Teams tidak diperbarui</Keyword>
+				<Keyword>pesan hilang di Teams</Keyword>
+				<Keyword>Teams ketinggalan</Keyword>
+				<Keyword>Teams tidak memuat chat</Keyword>
+				<Keyword>chat hilang</Keyword>
+				<Keyword>Teams menampilkan status lama</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams tidak bisa dibuka</Keyword>
+				<Keyword>Teams tidak mau mulai</Keyword>
+				<Keyword>jendela Teams tidak muncul</Keyword>
+				<Keyword>Teams tidak bisa diluncurkan</Keyword>
+				<Keyword>Teams tidak mau terbuka</Keyword>
+				<Keyword>klik Teams tidak terjadi apa-apa</Keyword>
+				<Keyword>Teams tetap tertutup</Keyword>
+				<Keyword>Teams tidak bisa mulai</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams macet saat panggilan</Keyword>
+				<Keyword>Teams macet di panggilan</Keyword>
+				<Keyword>suara macet di Teams</Keyword>
+				<Keyword>panggilan Teams macet</Keyword>
+				<Keyword>suara Teams macet</Keyword>
+				<Keyword>Teams tersendat saat panggilan</Keyword>
+				<Keyword>panggilan berhenti</Keyword>
+				<Keyword>panggilan Teams lag</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>kamera tidak berfungsi di Teams</Keyword>
+				<Keyword>gambar kamera beku</Keyword>
+				<Keyword>kamera tidak menampilkan apa-apa</Keyword>
+				<Keyword>video hilang di Teams</Keyword>
+				<Keyword>gambar kamera macet</Keyword>
+				<Keyword>kamera Teams hitam</Keyword>
+				<Keyword>video Teams macet</Keyword>
+				<Keyword>orang tidak bisa melihat saya</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>tidak bisa mengirim pesan di Teams</Keyword>
+				<Keyword>pesan tidak terkirim</Keyword>
+				<Keyword>pesan Teams macet</Keyword>
+				<Keyword>pengiriman Teams gagal</Keyword>
+				<Keyword>chat tidak terkirim</Keyword>
+				<Keyword>pesan dengan tanda seru merah</Keyword>
+				<Keyword>pesan Teams tidak sampai</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>tampilan rapat Teams salah</Keyword>
+				<Keyword>layar rapat hitam</Keyword>
+				<Keyword>tampilan rapat Teams</Keyword>
+				<Keyword>jendela rapat kosong</Keyword>
+				<Keyword>peserta tidak terlihat</Keyword>
+				<Keyword>layar rapat Teams putih</Keyword>
+				<Keyword>berbagi layar tampak salah</Keyword>
+				<Keyword>rapat tidak menampilkan apa-apa</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams terbuka tapi tidak terhubung</Keyword>
+				<Keyword>Teams tanpa koneksi</Keyword>
+				<Keyword>Teams tidak terhubung</Keyword>
+				<Keyword>Teams tidak menampilkan chat</Keyword>
+				<Keyword>Teams login tanpa koneksi</Keyword>
+				<Keyword>Teams macet setelah dibuka</Keyword>
+				<Keyword>Teams tidak terhubung ke server</Keyword>
+				<Keyword>Teams berwarna abu-abu</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams menampilkan saya offline</Keyword>
+				<Keyword>status offline di Teams</Keyword>
+				<Keyword>status tetap offline</Keyword>
+				<Keyword>saya offline di Teams</Keyword>
+				<Keyword>status Teams abu-abu</Keyword>
+				<Keyword>status away salah</Keyword>
+				<Keyword>tidak ada yang melihat saya di Teams</Keyword>
+				<Keyword>status tidak berubah hijau</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>jendela panggilan Teams hilang</Keyword>
+				<Keyword>jendela panggilan tidak muncul</Keyword>
+				<Keyword>panggilan masuk tidak terlihat</Keyword>
+				<Keyword>Teams berdering tapi tidak ada jendela</Keyword>
+				<Keyword>tidak bisa menjawab panggilan</Keyword>
+				<Keyword>jendela panggilan tidak tampil</Keyword>
+				<Keyword>panggilan Teams tidak tampil</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>pesan Teams kosong</Keyword>
+				<Keyword>pesan hanya pratinjau</Keyword>
+				<Keyword>isi pesan hilang</Keyword>
+				<Keyword>pesan Teams tidak terbaca</Keyword>
+				<Keyword>notifikasi tanpa isi</Keyword>
+				<Keyword>chat kosong</Keyword>
+				<Keyword>pesan tidak termuat</Keyword>
+				<Keyword>teks Teams hilang</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams setelah ganti kata sandi</Keyword>
+				<Keyword>kata sandi diganti Teams tidak berfungsi</Keyword>
+				<Keyword>login Teams setelah kata sandi</Keyword>
+				<Keyword>Teams minta login</Keyword>
+				<Keyword>Teams bilang kata sandi salah</Keyword>
+				<Keyword>kata sandi baru Teams</Keyword>
+				<Keyword>koneksi Teams kata sandi</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>tab Teams tidak terbuka</Keyword>
+				<Keyword>tab di Teams kosong</Keyword>
+				<Keyword>tab menampilkan kosong</Keyword>
+				<Keyword>tab Teams putih</Keyword>
+				<Keyword>tab file tidak berfungsi</Keyword>
+				<Keyword>tab Teams tidak memuat</Keyword>
+				<Keyword>tab Planner hilang</Keyword>
+				<Keyword>tab wiki tidak terbuka</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>status Teams salah</Keyword>
+				<Keyword>Teams menampilkan status salah</Keyword>
+				<Keyword>status tidak benar</Keyword>
+				<Keyword>status away padahal hadir</Keyword>
+				<Keyword>status Teams tidak berubah</Keyword>
+				<Keyword>status macet</Keyword>
+				<Keyword>Teams menampilkan sibuk</Keyword>
+				<Keyword>status tidak terbaru</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>rapat Teams tidak bisa dibuka</Keyword>
+				<Keyword>tautan rapat tidak berfungsi</Keyword>
+				<Keyword>tidak bisa bergabung rapat</Keyword>
+				<Keyword>janji temu Teams tidak terbuka</Keyword>
+				<Keyword>tautan rapat tidak melakukan apa-apa</Keyword>
+				<Keyword>rapat Teams tidak mulai</Keyword>
+				<Keyword>tidak bisa ikut rapat</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>suara putus di Teams</Keyword>
+				<Keyword>tidak ada suara di Teams</Keyword>
+				<Keyword>suara Teams hilang</Keyword>
+				<Keyword>suara Teams patah-patah</Keyword>
+				<Keyword>suara pecah di Teams</Keyword>
+				<Keyword>suara Teams tersendat</Keyword>
+				<Keyword>tidak terdengar apa-apa di rapat</Keyword>
+				<Keyword>suara hilang di rapat</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>tidak bisa membuat rapat Teams di Outlook</Keyword>
+				<Keyword>rapat Teams di kalender Outlook</Keyword>
+				<Keyword>tombol Teams hilang di kalender</Keyword>
+				<Keyword>jadwalkan rapat di Outlook</Keyword>
+				<Keyword>buat janji Teams gagal</Keyword>
+				<Keyword>error janji Teams di Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>sinkron Intune</Keyword>
+				<Keyword>paksa sinkron Intune</Keyword>
+				<Keyword>aplikasi baru sekarang</Keyword>
+				<Keyword>kebijakan tidak datang</Keyword>
+				<Keyword>terapkan pengaturan</Keyword>
+				<Keyword>sinkron perangkat dengan Intune</Keyword>
+				<Keyword>aplikasi kantor hilang</Keyword>
+				<Keyword>sinkron Intune macet</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>periksa disk</Keyword>
+				<Keyword>periksa hard disk</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>periksa drive</Keyword>
+				<Keyword>error sistem file</Keyword>
+				<Keyword>file terkunci OneDrive</Keyword>
+				<Keyword>perbaiki hard disk</Keyword>
+				<Keyword>file rusak</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>reparse point tidak valid</Keyword>
+				<Keyword>tag di reparse point buffer</Keyword>
+				<Keyword>error saat membuka file</Keyword>
+				<Keyword>file OneDrive rusak</Keyword>
+				<Keyword>error sistem file 0x80071129</Keyword>
+				<Keyword>tidak bisa menghapus file</Keyword>
+				<Keyword>file tidak bisa dibaca</Keyword>
+				<Keyword>tag tidak valid</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>error 0x80071129</Keyword>
+				<Keyword>error OneDrive 80071129</Keyword>
+				<Keyword>file tidak mau terbuka</Keyword>
+				<Keyword>file OneDrive terkunci</Keyword>
+				<Keyword>kode error 80071129</Keyword>
+				<Keyword>file tidak bisa diakses</Keyword>
+				<Keyword>file OneDrive rusak</Keyword>
+				<Keyword>tidak bisa mengakses file</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>virus</Keyword>
+				<Keyword>pindai virus</Keyword>
+				<Keyword>periksa virus</Keyword>
+				<Keyword>malware</Keyword>
+				<Keyword>file mencurigakan</Keyword>
+				<Keyword>pemindaian Defender</Keyword>
+				<Keyword>periksa antivirus</Keyword>
+				<Keyword>peringatan keamanan</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>drive jaringan hilang</Keyword>
+				<Keyword>printer hilang</Keyword>
+				<Keyword>printer tidak muncul</Keyword>
+				<Keyword>pengaturan perusahaan tidak datang</Keyword>
+				<Keyword>kebijakan grup</Keyword>
+				<Keyword>perbarui kebijakan</Keyword>
+				<Keyword>pengaturan belum diperbarui</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>tidak ada suara</Keyword>
+				<Keyword>suara hilang</Keyword>
+				<Keyword>speaker dibisukan</Keyword>
+				<Keyword>suara tidak berfungsi</Keyword>
+				<Keyword>tidak ada audio</Keyword>
+				<Keyword>headphone tidak ada suara</Keyword>
+				<Keyword>terlalu pelan</Keyword>
+				<Keyword>volume hilang</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>kumpulkan log</Keyword>
+				<Keyword>kumpulkan protokol</Keyword>
+				<Keyword>support butuh log</Keyword>
+				<Keyword>buat laporan error</Keyword>
+				<Keyword>protokol lewat email</Keyword>
+				<Keyword>kirim log ke IT</Keyword>
+				<Keyword>laporan diagnostik</Keyword>
+				<Keyword>support minta log</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>lupa kata sandi</Keyword>
+				<Keyword>kata sandi terlupa</Keyword>
+				<Keyword>kata sandi kedaluwarsa</Keyword>
+				<Keyword>akun terkunci</Keyword>
+				<Keyword>reset kata sandi</Keyword>
+				<Keyword>ganti kata sandi</Keyword>
+				<Keyword>tidak bisa masuk lagi</Keyword>
+				<Keyword>kata sandi tidak berfungsi</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>ponsel baru</Keyword>
+				<Keyword>authenticator hilang</Keyword>
+				<Keyword>ganti nomor telepon</Keyword>
+				<Keyword>ganti metode login</Keyword>
+				<Keyword>aplikasi authenticator baru</Keyword>
+				<Keyword>ganti verifikasi dua langkah</Keyword>
+				<Keyword>info keamanan</Keyword>
+				<Keyword>kode tidak datang</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>antivirus kedaluwarsa</Keyword>
+				<Keyword>Defender kedaluwarsa</Keyword>
+				<Keyword>perbarui definisi virus</Keyword>
+				<Keyword>peringatan Windows Security</Keyword>
+				<Keyword>perbarui antivirus</Keyword>
+				<Keyword>perlindungan tidak terbaru</Keyword>
+				<Keyword>peringatan Defender</Keyword>
+				<Keyword>antivirus usang</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>perangkat tidak sesuai</Keyword>
+				<Keyword>error kepatuhan</Keyword>
+				<Keyword>perangkat tidak memenuhi aturan</Keyword>
+				<Keyword>akses data perusahaan diblokir</Keyword>
+				<Keyword>perangkat tidak aman</Keyword>
+				<Keyword>kebijakan tidak terpenuhi</Keyword>
+				<Keyword>Company Portal perangkat tidak sesuai</Keyword>
+				<Keyword>status keamanan merah</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>pembaruan hilang</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows belum terbaru</Keyword>
+				<Keyword>pasang pembaruan</Keyword>
+				<Keyword>pembaruan macet</Keyword>
+				<Keyword>perbarui Windows</Keyword>
+				<Keyword>cek pembaruan</Keyword>
+				<Keyword>sistem belum diperbarui</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>perlu restart</Keyword>
+				<Keyword>restart tertunda</Keyword>
+				<Keyword>restart perangkat</Keyword>
+				<Keyword>Windows ingin restart</Keyword>
+				<Keyword>pembaruan perlu restart</Keyword>
+				<Keyword>restart diperlukan</Keyword>
+				<Keyword>restart PC</Keyword>
+				<Keyword>belum pernah restart lama</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>pemasangan aplikasi gagal</Keyword>
+				<Keyword>aplikasi kantor hilang</Keyword>
+				<Keyword>aplikasi tidak bisa dipasang</Keyword>
+				<Keyword>error aplikasi Company Portal</Keyword>
+				<Keyword>pemasangan macet</Keyword>
+				<Keyword>aplikasi tidak bisa diunduh</Keyword>
+				<Keyword>aplikasi hilang di perangkat</Keyword>
+				<Keyword>coba pasang lagi</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>penyimpanan penuh</Keyword>
+				<Keyword>hard disk penuh</Keyword>
+				<Keyword>ruang kosong habis</Keyword>
+				<Keyword>disk penuh</Keyword>
+				<Keyword>kosongkan ruang</Keyword>
+				<Keyword>drive C penuh</Keyword>
+				<Keyword>bersihkan PC</Keyword>
+				<Keyword>penyimpanan tidak cukup</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>pencarian tidak menemukan apa-apa</Keyword>
+				<Keyword>pencarian Windows lambat</Keyword>
+				<Keyword>pencarian tidak menampilkan apa-apa</Keyword>
+				<Keyword>pencarian Start tidak berfungsi</Keyword>
+				<Keyword>pencarian Explorer macet</Keyword>
+				<Keyword>file tidak ditemukan</Keyword>
+				<Keyword>Outlook pencarian tidak menemukan apa-apa</Keyword>
+				<Keyword>pencarian rusak</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

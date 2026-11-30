@@ -22,6 +22,12 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -69,13 +75,11 @@
 		<Health_Check_Button>ঠিক আছে</Health_Check_Button>
 		<Health_Error_Button>ত্রুটি</Health_Error_Button>
 		<Health_Pending_Button>মুলতুবি</Health_Pending_Button>
-		<Health_Check_Tooltip>এই অবস্থা আবার পরীক্ষা করুন</Health_Check_Tooltip>
+		<Health_Check_Tooltip>শুধু এই বিষয়টি আবার পরীক্ষা করুন। কিছু পরিবর্তন করা হয় না।</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>আপনার ডিভাইসের সাথে একটি সমস্যা?</Main_Title_Text>
 		<Subtitle_Text>আপনি এখানে ক্লিকযোগ্য সমাধানগুলির একটি তালিকা দিয়ে এটি সমাধান করার একটি উপায় খুঁজে পেতে পারেন৷</Subtitle_Text>
 		<Run_solution_Text>একটি অ্যাকশন চালায়</Run_solution_Text>
-		<Run_explanation_Text>আরও তথ্য দেখায়</Run_explanation_Text>
-		<Issue_filter_Title_Text>উপাদান দ্বারা ফিল্টার</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>একটি কীওয়ার্ড টাইপ করুন</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0}টি পদক্ষেপ উপলব্ধ</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>সমস্যা সমাধান</Troubleshooting_Tab_Text>
@@ -85,18 +89,8 @@
 		<About_Button_ToolTip>SelfX Service সম্পর্কে</About_Button_ToolTip>
 		<Shield_ToolTip>স্থানীয় SelfX পরিষেবার মাধ্যমে প্রশাসকের অধিকার নিয়ে চলে</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>সরলীকৃত দৃশ্য</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>বিস্তারিত ভিউ</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>সরলীকৃত বা বিস্তারিত ভিউ?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>সরলীকৃত ভিউ পণ্য অনুসারে সমস্যাগুলিকে তালিকাভুক্ত করে৷
-বিশদ দৃশ্যটি পণ্যের প্রতি বেশ কয়েকটি নির্দিষ্ট সমস্যা তালিকাভুক্ত করে যা সমাধান করা যেতে পারে৷
-
-যদি সরলীকৃত দৃশ্য আপনার সমস্যার সমাধান না করে বা অন্তর্ভুক্ত না করে তবে আমরা বিশদ দৃশ্যের সুপারিশ করি৷</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>একটি সমস্যা সমাধান</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>আরো তথ্য</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>ঠিক আছে</Button_Ok>
 		<Button_Cancel>বাতিল করুন</Button_Cancel>
 		<Button_Yes>হ্যাঁ</Button_Yes>
@@ -171,8 +165,6 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Status_FixAll_Failed>সফল হয়নি: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>এই সমস্যাটি স্বয়ংক্রিয়ভাবে ঠিক করে। প্রথমে আপনার নিশ্চিতকরণ চাওয়া হয়।</Tooltip_Fix>
 		<Tooltip_Run>এই সমাধানটি শুরু করে। কিছু হওয়ার আগে আপনার নিশ্চিতকরণ চাওয়া হয়।</Tooltip_Run>
-		<Filter_All_Text>সব</Filter_All_Text>
-		<View_Help_Tooltip>সরলীকৃত ও বিস্তারিত ভিউয়ের মধ্যে পার্থক্য কী?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>{0}-এর তথ্য – হালনাগাদ হচ্ছে ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>তথ্য আবার সংগ্রহ করে</Tooltip_Refresh>
 		<Tooltip_Copy>সব তথ্য কপি করে, যেমন সহায়তা অনুরোধে পেস্ট করতে</Tooltip_Copy>
@@ -297,6 +289,39 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Tray_Hidden_Text>আইকনটি লুকানো হয়েছে। আপনি SelfX-এর সেটিংসে এটি আবার দেখাতে পারেন।</Tray_Hidden_Text>
 		<Tray_Checking_Text>ডিভাইসের অবস্থা পরীক্ষা করা হচ্ছে ...</Tray_Checking_Text>
 		<Plain_Explain_Button>এই সমাধানটি কী করে?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>কী কাজ করছে না?</Search_Label>
+		<Problem_Chips_Label>সাধারণ সমস্যা:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams শুরু হচ্ছে না</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook জমে গেছে</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>ইন্টারনেট নেই</Problem_Chip_Internet>
+		<Problem_Chip_Printer>প্রিন্টার</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC ধীর</Problem_Chip_Slow>
+		<Problem_Chip_Storage>ডিস্ক ভর্তি</Problem_Chip_Storage>
+		<StatusHead_OK>আপনার ডিভাইস ঠিক আছে।</StatusHead_OK>
+		<StatusHead_Fix_One>আমি {0}টি জিনিস পেয়েছি যা আমি ঠিক করতে পারি।</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>আমি {0}টি জিনিস পেয়েছি যা আমি ঠিক করতে পারি।</StatusHead_Fix_Many>
+		<StatusHead_Look_One>আমি {0}টি জিনিস পেয়েছি যা আপনার দেখা উচিত।</StatusHead_Look_One>
+		<StatusHead_Look_Many>আমি {0}টি জিনিস পেয়েছি যা আপনার দেখা উচিত।</StatusHead_Look_Many>
+		<StatusHead_Soon_One>আপনার ডিভাইস চলছে। শীঘ্রই {0}টি বিষয়ে নজর দেওয়া উচিত।</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>আপনার ডিভাইস চলছে। শীঘ্রই {0}টি বিষয়ে নজর দেওয়া উচিত।</StatusHead_Soon_Many>
+		<StatusHead_Checking>আমি আপনার ডিভাইস পরীক্ষা করছি।</StatusHead_Checking>
+		<StatusHead_Unavailable>এখন আমি আপনার ডিভাইসের অবস্থা পড়তে পারছি না।</StatusHead_Unavailable>
+		<StatusHead_Neutral>বলুন কী কাজ করছে না। আমি মিল থাকা সমাধান দেখাব।</StatusHead_Neutral>
+		<StatusHead_Action>এখনই দেখুন</StatusHead_Action>
+		<More_Solutions_Show>আরও সমাধান দেখান ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>কম সমাধান দেখান</More_Solutions_Hide>
+		<More_Solutions_Hint>একক সমস্যার জন্য আরও নির্দিষ্ট সমাধান। অনুসন্ধানে সব সময় এগুলো পাওয়া যায়।</More_Solutions_Hint>
+		<Solution_Info_Hide>ব্যাখ্যা লুকান</Solution_Info_Hide>
+		<Health_FixBlocked_Line>এখন সম্ভব নয়: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>সেটিংস খোলে</Health_Settings_Hint>
+		<StatusHead_Partial_One>আপনার ডিভাইস চলছে। আমি {0}টি বিষয় পরীক্ষা করতে পারিনি।</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>আপনার ডিভাইস চলছে। আমি {0}টি বিষয় পরীক্ষা করতে পারিনি।</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>নির্বাচিত</Problem_Chip_Selected>
+		<Search_NoResults_Text>এর জন্য আমি কোনো সমাধান পাইনি। অন্য একটি শব্দ দিয়ে চেষ্টা করুন, যেমন প্রোগ্রামের নাম। তাতে কাজ না হলে "সহায়তা ও সমর্থন" খুলুন।</Search_NoResults_Text>
+		<Search_Clear_Button>অনুসন্ধান মুছুন</Search_Clear_Button>
+		<Search_Status_Text>আপনি এটি ডিভাইসের অবস্থা পাতায় পাবেন।</Search_Status_Text>
+		<Search_Status_Button>ডিভাইসের অবস্থা খুলুন</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -936,5 +961,721 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Yes>হ্যাঁ, Windows সার্চ আবার তৈরি করুন</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams শুরু হচ্ছে না</Keyword>
+				<Keyword>Teams কাজ করছে না</Keyword>
+				<Keyword>Teams আটকে গেছে</Keyword>
+				<Keyword>Teams ধীর</Keyword>
+				<Keyword>Teams এ ত্রুটি দেখাচ্ছে</Keyword>
+				<Keyword>Teams লোড হচ্ছে না</Keyword>
+				<Keyword>Teams জমে যাচ্ছে</Keyword>
+				<Keyword>Teams আবার চালু করুন</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word আটকে গেছে</Keyword>
+				<Keyword>Word সাড়া দিচ্ছে না</Keyword>
+				<Keyword>Word ঝুলে যাচ্ছে</Keyword>
+				<Keyword>Word শুরু হচ্ছে না</Keyword>
+				<Keyword>Word বন্ধ হয়ে যাচ্ছে</Keyword>
+				<Keyword>Word কাজ করছে না</Keyword>
+				<Keyword>Word আবার চালু করুন</Keyword>
+				<Keyword>Word এ টাইপ করা যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel আটকে গেছে</Keyword>
+				<Keyword>Excel সাড়া দিচ্ছে না</Keyword>
+				<Keyword>Excel ঝুলে যাচ্ছে</Keyword>
+				<Keyword>Excel শুরু হচ্ছে না</Keyword>
+				<Keyword>Excel বন্ধ হয়ে যাচ্ছে</Keyword>
+				<Keyword>Excel কাজ করছে না</Keyword>
+				<Keyword>Excel আবার চালু করুন</Keyword>
+				<Keyword>স্প্রেডশিট বদলানো যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook জমে গেছে</Keyword>
+				<Keyword>Outlook সাড়া দিচ্ছে না</Keyword>
+				<Keyword>Outlook শুরু হচ্ছে না</Keyword>
+				<Keyword>Outlook বন্ধ হয়ে যাচ্ছে</Keyword>
+				<Keyword>কোনো ইমেইল আসছে না</Keyword>
+				<Keyword>মেইল আসছে না</Keyword>
+				<Keyword>মেইল যাচ্ছে না</Keyword>
+				<Keyword>Outlook আবার চালু করুন</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store শুরু হচ্ছে না</Keyword>
+				<Keyword>Store লোড হচ্ছে না</Keyword>
+				<Keyword>Microsoft Store কাজ করছে না</Keyword>
+				<Keyword>অ্যাপ ইনস্টল করা যাচ্ছে না</Keyword>
+				<Keyword>Store এ ত্রুটি দেখাচ্ছে</Keyword>
+				<Keyword>Store খালি দেখাচ্ছে</Keyword>
+				<Keyword>অ্যাপ ডাউনলোড হচ্ছে না</Keyword>
+				<Keyword>Store আটকে গেছে</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>OneDrive আটকে গেছে</Keyword>
+				<Keyword>OneDrive চালু নেই</Keyword>
+				<Keyword>ফাইল সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>OneDrive আবার চালু করুন</Keyword>
+				<Keyword>OneDrive এ ত্রুটি দেখাচ্ছে</Keyword>
+				<Keyword>ফাইল দেখা যাচ্ছে না</Keyword>
+				<Keyword>সিঙ্ক বন্ধ হয়ে গেছে</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive এখনো কাজ করছে না</Keyword>
+				<Keyword>OneDrive রিসেট করুন</Keyword>
+				<Keyword>OneDrive মেরামত করুন</Keyword>
+				<Keyword>আবার চালু করেও লাভ হয়নি</Keyword>
+				<Keyword>OneDrive এর ত্রুটি থেকে যাচ্ছে</Keyword>
+				<Keyword>OneDrive নতুন করে সেট করুন</Keyword>
+				<Keyword>সিঙ্ক নষ্ট হয়ে গেছে</Keyword>
+				<Keyword>OneDrive নষ্ট</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>Outlook এ Teams বোতাম নেই</Keyword>
+				<Keyword>Teams বোতাম চলে গেছে</Keyword>
+				<Keyword>Teams মিটিং তৈরি করা যাচ্ছে না</Keyword>
+				<Keyword>Teams অ্যাড-ইন নেই</Keyword>
+				<Keyword>মিটিং তৈরি করা যাচ্ছে না</Keyword>
+				<Keyword>ক্যালেন্ডারে Teams আইকন নেই</Keyword>
+				<Keyword>Outlook এ Teams অপশন নেই</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>ওয়েবসাইট খুলছে না</Keyword>
+				<Keyword>ইন্টারনেট নেই</Keyword>
+				<Keyword>পেজ পাওয়া যাচ্ছে না</Keyword>
+				<Keyword>ওয়েবসাইট ত্রুটি দেখাচ্ছে</Keyword>
+				<Keyword>ব্রাউজার লোড হচ্ছে না</Keyword>
+				<Keyword>পেজ খুলছে না</Keyword>
+				<Keyword>সংযুক্ত কিন্তু ইন্টারনেট নেই</Keyword>
+				<Keyword>সংযোগের সমস্যা</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>ডিভাইস ধীর</Keyword>
+				<Keyword>PC ধীর</Keyword>
+				<Keyword>ল্যাপটপ ধীর</Keyword>
+				<Keyword>সবকিছুতে অনেক সময় লাগছে</Keyword>
+				<Keyword>কম্পিউটার আটকে যাচ্ছে</Keyword>
+				<Keyword>ডিস্ক ভর্তি</Keyword>
+				<Keyword>স্টোরেজ ভর্তি</Keyword>
+				<Keyword>PC পরিষ্কার করুন</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>ভুল সময়</Keyword>
+				<Keyword>ঘড়ি ভুল দেখাচ্ছে</Keyword>
+				<Keyword>তারিখ ভুল</Keyword>
+				<Keyword>সময় সঠিক নয়</Keyword>
+				<Keyword>সার্টিফিকেট ত্রুটি</Keyword>
+				<Keyword>সময়ের কারণে সাইন ইন ব্যর্থ</Keyword>
+				<Keyword>ভুল সময় দেখাচ্ছে</Keyword>
+				<Keyword>ঘড়ি ঠিক করুন</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune আটকে গেছে</Keyword>
+				<Keyword>নতুন অ্যাপ আসছে না</Keyword>
+				<Keyword>কোম্পানির অ্যাপ নেই</Keyword>
+				<Keyword>সেটিংস আসছে না</Keyword>
+				<Keyword>Intune আবার চালু করুন</Keyword>
+				<Keyword>ডিভাইস যোগাযোগ করছে না</Keyword>
+				<Keyword>Company Portal এ কিছু দেখাচ্ছে না</Keyword>
+				<Keyword>অ্যাপ ইনস্টল হচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi কাজ করছে না</Keyword>
+				<Keyword>Wi-Fi আটকে গেছে</Keyword>
+				<Keyword>কোনো নেটওয়ার্ক নেই</Keyword>
+				<Keyword>LAN কাজ করছে না</Keyword>
+				<Keyword>সংযোগ বিচ্ছিন্ন হয়ে গেছে</Keyword>
+				<Keyword>নেটওয়ার্কের সমস্যা</Keyword>
+				<Keyword>Wi-Fi আবার চালু করুন</Keyword>
+				<Keyword>ইন্টারনেট চলে গেছে</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>OneDrive ফাইল লক করা</Keyword>
+				<Keyword>ফাইল খোলা যাচ্ছে না</Keyword>
+				<Keyword>ফাইল মোছা যাচ্ছে না</Keyword>
+				<Keyword>ফাইল লক করা আছে</Keyword>
+				<Keyword>ত্রুটি 0x80071129</Keyword>
+				<Keyword>ফাইল সিস্টেম পরীক্ষা করুন</Keyword>
+				<Keyword>OneDrive ফাইল নষ্ট</Keyword>
+				<Keyword>ফাইল আটকে গেছে</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>সাপোর্টের লগ দরকার</Keyword>
+				<Keyword>লগ পাঠান</Keyword>
+				<Keyword>প্রোটোকল পাঠান</Keyword>
+				<Keyword>সাপোর্ট লগ চাইছে</Keyword>
+				<Keyword>ত্রুটির রিপোর্ট পাঠান</Keyword>
+				<Keyword>IT কে রিপোর্ট পাঠান</Keyword>
+				<Keyword>ডায়াগনস্টিক ডেটা পাঠান</Keyword>
+				<Keyword>সাপোর্টের সাহায্য</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome পুরোনো পেজ দেখাচ্ছে</Keyword>
+				<Keyword>Chrome ঠিকভাবে লোড হচ্ছে না</Keyword>
+				<Keyword>Chrome এ ত্রুটি</Keyword>
+				<Keyword>Chrome ধীর</Keyword>
+				<Keyword>Chrome এর ক্যাশে মুছুন</Keyword>
+				<Keyword>Chrome এর কুকি মুছুন</Keyword>
+				<Keyword>Chrome এর ইতিহাস মুছুন</Keyword>
+				<Keyword>Chrome আবার সেট করুন</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge পুরোনো পেজ দেখাচ্ছে</Keyword>
+				<Keyword>Edge ঠিকভাবে লোড হচ্ছে না</Keyword>
+				<Keyword>Edge এ ত্রুটি</Keyword>
+				<Keyword>Edge ধীর</Keyword>
+				<Keyword>Edge এর ক্যাশে মুছুন</Keyword>
+				<Keyword>Edge এ পেজ লোড হচ্ছে না</Keyword>
+				<Keyword>ওয়েবসাইট ভুল দেখাচ্ছে</Keyword>
+				<Keyword>Edge আটকে গেছে</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox পুরোনো পেজ দেখাচ্ছে</Keyword>
+				<Keyword>Firefox ঠিকভাবে লোড হচ্ছে না</Keyword>
+				<Keyword>Firefox এ ত্রুটি</Keyword>
+				<Keyword>Firefox ধীর</Keyword>
+				<Keyword>Firefox এর ক্যাশে মুছুন</Keyword>
+				<Keyword>Firefox এর কুকি মুছুন</Keyword>
+				<Keyword>Firefox এ পেজ লোড হচ্ছে না</Keyword>
+				<Keyword>Firefox আবার সেট করুন</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>Outlook এ Teams মিটিং নেই</Keyword>
+				<Keyword>Teams বোতাম নেই</Keyword>
+				<Keyword>Teams মিটিং তৈরি করা যাচ্ছে না</Keyword>
+				<Keyword>অ্যাড-ইন বন্ধ</Keyword>
+				<Keyword>Outlook এ Teams আইকন নেই</Keyword>
+				<Keyword>Teams দিয়ে মিটিং তৈরি করুন</Keyword>
+				<Keyword>ক্যালেন্ডারে বোতাম নেই</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook ভুল ঠিকানা দেখাচ্ছে</Keyword>
+				<Keyword>ভুল ইমেইল ঠিকানা প্রস্তাব করছে</Keyword>
+				<Keyword>সাজেশনে পুরোনো ঠিকানা</Keyword>
+				<Keyword>সাজেশন তালিকা মুছুন</Keyword>
+				<Keyword>ঠিকানা যাচ্ছে না</Keyword>
+				<Keyword>ভুল প্রাপক</Keyword>
+				<Keyword>স্বয়ংক্রিয় সম্পূর্ণ মুছুন</Keyword>
+				<Keyword>মেইল ভুল মানুষের কাছে যাচ্ছে</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>দুটি Excel উইন্ডো</Keyword>
+				<Keyword>পাশাপাশি দুটি Excel ফাইল</Keyword>
+				<Keyword>Excel সব একই উইন্ডোতে খোলে</Keyword>
+				<Keyword>স্প্রেডশিট তুলনা করুন</Keyword>
+				<Keyword>Excel এর জন্য দুটি স্ক্রিন</Keyword>
+				<Keyword>Excel এর দ্বিতীয় উইন্ডো</Keyword>
+				<Keyword>দ্বিতীয় মনিটরে Excel</Keyword>
+				<Keyword>ফাইল পাশাপাশি খুলুন</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>উইন্ডো হারিয়ে গেছে</Keyword>
+				<Keyword>উইন্ডো দেখা যাচ্ছে না</Keyword>
+				<Keyword>প্রোগ্রাম চলছে কিন্তু উইন্ডো নেই</Keyword>
+				<Keyword>উইন্ডো পর্দার বাইরে</Keyword>
+				<Keyword>মনিটর খুলে ফেলা হয়েছে</Keyword>
+				<Keyword>উইন্ডো নেই</Keyword>
+				<Keyword>উইন্ডো পর্দার পাশে</Keyword>
+				<Keyword>প্রোগ্রাম দেখা যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix আটকে গেছে</Keyword>
+				<Keyword>Citrix শুরু হচ্ছে না</Keyword>
+				<Keyword>Citrix এ কোনো অ্যাপ দেখাচ্ছে না</Keyword>
+				<Keyword>Citrix সাইন ইন ব্যর্থ</Keyword>
+				<Keyword>Citrix Workspace সাড়া দিচ্ছে না</Keyword>
+				<Keyword>রিমোট অ্যাপ নেই</Keyword>
+				<Keyword>Citrix আবার চালু করুন</Keyword>
+				<Keyword>অ্যাপ দেখা যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office লাইসেন্স নেই</Keyword>
+				<Keyword>লাইসেন্সবিহীন প্রোডাক্ট</Keyword>
+				<Keyword>Office সক্রিয়করণ চাইছে</Keyword>
+				<Keyword>Office সাইন ইন করতে বলছে</Keyword>
+				<Keyword>Office লাইসেন্স পাওয়া যাচ্ছে না</Keyword>
+				<Keyword>Word সক্রিয়করণ চাইছে</Keyword>
+				<Keyword>Office বলছে লাইসেন্স নেই</Keyword>
+				<Keyword>Office সক্রিয়করণ</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive চালু নেই</Keyword>
+				<Keyword>OneDrive চালু করুন</Keyword>
+				<Keyword>OneDrive আইকন নেই</Keyword>
+				<Keyword>OneDrive বন্ধ</Keyword>
+				<Keyword>ডান দিকে নিচে ক্লাউড নেই</Keyword>
+				<Keyword>OneDrive নিজে থেকে চালু হয় না</Keyword>
+				<Keyword>ফাইলের ব্যাকআপ হচ্ছে না</Keyword>
+				<Keyword>OneDrive সক্রিয় নেই</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>OneDrive আবার চালু করুন</Keyword>
+				<Keyword>OneDrive আটকে গেছে</Keyword>
+				<Keyword>OneDrive সাড়া দিচ্ছে না</Keyword>
+				<Keyword>OneDrive সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>OneDrive থেমে আছে</Keyword>
+				<Keyword>OneDrive ক্লাউড ঘুরতেই আছে</Keyword>
+				<Keyword>OneDrive ত্রুটি দেখাচ্ছে</Keyword>
+				<Keyword>সিঙ্ক আটকে গেছে</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>ফাইল সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>ফোল্ডার সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>OneDrive সিঙ্কের সমস্যা</Keyword>
+				<Keyword>OneDrive এ ফাইল নেই</Keyword>
+				<Keyword>নতুন ফাইল দেখা যাচ্ছে না</Keyword>
+				<Keyword>সিঙ্ক আটকে গেছে</Keyword>
+				<Keyword>OneDrive আপলোড করছে না</Keyword>
+				<Keyword>OneDrive ডাউনলোড করছে না</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>OneDrive ত্রুটি 0x8004def4</Keyword>
+				<Keyword>OneDrive শুরু হচ্ছে না</Keyword>
+				<Keyword>OneDrive সাইন ইন ব্যর্থ</Keyword>
+				<Keyword>OneDrive এর ত্রুটি কোড</Keyword>
+				<Keyword>OneDrive এ সাইন ইন করা যাচ্ছে না</Keyword>
+				<Keyword>OneDrive সাইন ইন আটকে গেছে</Keyword>
+				<Keyword>OneDrive পাসওয়ার্ড ত্রুটি</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive অনেক মেমরি ব্যবহার করছে</Keyword>
+				<Keyword>OneDrive এর কারণে PC ধীর</Keyword>
+				<Keyword>OneDrive মেমরি খাচ্ছে</Keyword>
+				<Keyword>OneDrive এর কারণে পাখা জোরে চলে</Keyword>
+				<Keyword>OneDrive অনেক ব্যবহার করছে</Keyword>
+				<Keyword>OneDrive এর কারণে ডিভাইস ধীর</Keyword>
+				<Keyword>OneDrive এর উচ্চ লোড</Keyword>
+				<Keyword>RAM ভর্তি</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>OneDrive এ লাল ক্রস</Keyword>
+				<Keyword>OneDrive এ লাল X</Keyword>
+				<Keyword>OneDrive এর লাল আইকন</Keyword>
+				<Keyword>OneDrive এর ত্রুটির আইকন</Keyword>
+				<Keyword>ফাইলে লাল ক্রস</Keyword>
+				<Keyword>ক্রস সহ OneDrive ক্লাউড</Keyword>
+				<Keyword>সিঙ্ক ব্যর্থ</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive নিজে থেকে বন্ধ হয়</Keyword>
+				<Keyword>OneDrive বন্ধ হয়ে যায়</Keyword>
+				<Keyword>OneDrive নিজে বন্ধ হয়</Keyword>
+				<Keyword>OneDrive ক্র্যাশ করে</Keyword>
+				<Keyword>OneDrive চলে যায়</Keyword>
+				<Keyword>OneDrive আইকন চলে যায়</Keyword>
+				<Keyword>OneDrive চালু থাকে না</Keyword>
+				<Keyword>OneDrive চালু রাখা যায় না</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>OneDrive এ সাদা ক্রস</Keyword>
+				<Keyword>ফাইলে সাদা ক্রস</Keyword>
+				<Keyword>ক্রস সহ সাদা বৃত্ত</Keyword>
+				<Keyword>OneDrive আইকন সাদা</Keyword>
+				<Keyword>ফাইল পাওয়া যাচ্ছে না</Keyword>
+				<Keyword>সাদা X সহ ফাইল</Keyword>
+				<Keyword>ফাইল সিঙ্ক হয়নি</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>পাসওয়ার্ড বদলের পর OneDrive কাজ করছে না</Keyword>
+				<Keyword>পাসওয়ার্ড বদলের পর OneDrive</Keyword>
+				<Keyword>OneDrive সাইন ইন করতে বলছে</Keyword>
+				<Keyword>পাসওয়ার্ডের পর OneDrive সাইন ইন</Keyword>
+				<Keyword>পাসওয়ার্ড বদলে OneDrive ত্রুটি</Keyword>
+				<Keyword>OneDrive নতুন পাসওয়ার্ড</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>OneDrive এর ফাইল খুলছে না</Keyword>
+				<Keyword>OneDrive ফাইল খুলছে না</Keyword>
+				<Keyword>ফাইল খুলছে না</Keyword>
+				<Keyword>OneDrive ফাইল শুধু অনলাইনে</Keyword>
+				<Keyword>ফাইল খোলা যাচ্ছে না</Keyword>
+				<Keyword>OneDrive নথি খুলছে না</Keyword>
+				<Keyword>ফাইল খুলতে ত্রুটি</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>Teams ফাইল সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>OneDrive এ Teams ফোল্ডার নেই</Keyword>
+				<Keyword>শেয়ার করা ফাইল নেই</Keyword>
+				<Keyword>Teams ফোল্ডার সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>Explorer এ Teams ফাইল নেই</Keyword>
+				<Keyword>Teams ফাইল ডিভাইসে নেই</Keyword>
+				<Keyword>SharePoint ফোল্ডার নেই</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>OneDrive রিসেট করুন</Keyword>
+				<Keyword>OneDrive মেরামত করুন</Keyword>
+				<Keyword>OneDrive আবার তৈরি করুন</Keyword>
+				<Keyword>OneDrive রিসেট</Keyword>
+				<Keyword>OneDrive নষ্ট</Keyword>
+				<Keyword>OneDrive এ কিছুতেই কাজ হচ্ছে না</Keyword>
+				<Keyword>OneDrive আবার সেট আপ করুন</Keyword>
+				<Keyword>সিঙ্ক আবার তৈরি করুন</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>Teams সংযোগ</Keyword>
+				<Keyword>Teams সংযোগ হচ্ছে না</Keyword>
+				<Keyword>Teams এ সংযোগ নেই</Keyword>
+				<Keyword>Teams অফলাইন</Keyword>
+				<Keyword>Teams নেটওয়ার্ক ত্রুটি</Keyword>
+				<Keyword>Teams সংযোগের সমস্যা জানাচ্ছে</Keyword>
+				<Keyword>Teams সংযোগ করতে পারছে না</Keyword>
+				<Keyword>Teams সার্ভার পাওয়া যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>Teams প্রোফাইল ছবি</Keyword>
+				<Keyword>Teams এ ছবি ভুল</Keyword>
+				<Keyword>প্রোফাইল ছবি নেই</Keyword>
+				<Keyword>Teams পুরোনো ছবি দেখাচ্ছে</Keyword>
+				<Keyword>প্রোফাইল ছবি আপডেট নেই</Keyword>
+				<Keyword>Teams এ ছবি বদলান</Keyword>
+				<Keyword>প্রোফাইল ছবি দেখাচ্ছে না</Keyword>
+				<Keyword>Teams অবতার</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>Teams ফোল্ডার সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>Explorer এ Teams ফাইল নেই</Keyword>
+				<Keyword>OneDrive এ Teams ফাইল নেই</Keyword>
+				<Keyword>শেয়ার করা ফোল্ডার নেই</Keyword>
+				<Keyword>Teams ফোল্ডার ডিভাইসে নেই</Keyword>
+				<Keyword>OneDrive এ Teams ফোল্ডার</Keyword>
+				<Keyword>চ্যানেলের ফাইল নেই</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams অনেকক্ষণ ধরে লোড হচ্ছে</Keyword>
+				<Keyword>Teams লোডিং এ আটকে আছে</Keyword>
+				<Keyword>Teams এর লোডিং স্ক্রিন</Keyword>
+				<Keyword>Teams শুরুই শেষ হচ্ছে না</Keyword>
+				<Keyword>Teams সাদা দেখাচ্ছে</Keyword>
+				<Keyword>শুরু হওয়ার সময় Teams আটকে</Keyword>
+				<Keyword>Teams ঘুরতেই থাকে</Keyword>
+				<Keyword>Teams লোড হতে দেরি</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams সিঙ্ক হচ্ছে না</Keyword>
+				<Keyword>Teams এ নতুন বার্তা দেখাচ্ছে না</Keyword>
+				<Keyword>Teams আপডেট হচ্ছে না</Keyword>
+				<Keyword>Teams এ বার্তা নেই</Keyword>
+				<Keyword>Teams পুরোনো</Keyword>
+				<Keyword>Teams এ চ্যাট লোড হচ্ছে না</Keyword>
+				<Keyword>চ্যাট নেই</Keyword>
+				<Keyword>Teams পুরোনো অবস্থা দেখাচ্ছে</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams খুলছে না</Keyword>
+				<Keyword>Teams শুরু হচ্ছে না</Keyword>
+				<Keyword>Teams উইন্ডো আসছে না</Keyword>
+				<Keyword>Teams চালু হচ্ছে না</Keyword>
+				<Keyword>Teams কখনো খুলবে না</Keyword>
+				<Keyword>Teams এ ক্লিক করলে কিছু হয় না</Keyword>
+				<Keyword>Teams বন্ধই থাকে</Keyword>
+				<Keyword>Teams শুরু করা যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>কলের সময় Teams জমে যায়</Keyword>
+				<Keyword>কলে Teams আটকে যায়</Keyword>
+				<Keyword>Teams এ শব্দ আটকে গেছে</Keyword>
+				<Keyword>Teams কলে জমে যায়</Keyword>
+				<Keyword>Teams অডিও আটকে গেছে</Keyword>
+				<Keyword>কলে Teams কাঁপে</Keyword>
+				<Keyword>কল থেমে যায়</Keyword>
+				<Keyword>Teams কল ধীর</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>Teams এ ক্যামেরা কাজ করছে না</Keyword>
+				<Keyword>ক্যামেরার ছবি জমে আছে</Keyword>
+				<Keyword>ক্যামেরায় কিছু দেখাচ্ছে না</Keyword>
+				<Keyword>Teams এ ভিডিও নেই</Keyword>
+				<Keyword>ক্যামেরার ছবি আটকে গেছে</Keyword>
+				<Keyword>Teams এ ক্যামেরা কালো</Keyword>
+				<Keyword>Teams ভিডিও আটকে গেছে</Keyword>
+				<Keyword>অন্যরা আমাকে দেখতে পাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>Teams এ বার্তা পাঠানো যাচ্ছে না</Keyword>
+				<Keyword>বার্তা পাঠানো হচ্ছে না</Keyword>
+				<Keyword>Teams বার্তা আটকে গেছে</Keyword>
+				<Keyword>Teams এ পাঠানো ব্যর্থ</Keyword>
+				<Keyword>চ্যাট পাঠাচ্ছে না</Keyword>
+				<Keyword>লাল বিস্ময়চিহ্নসহ বার্তা</Keyword>
+				<Keyword>Teams বার্তা পৌঁছায়নি</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>Teams মিটিংয়ের দৃশ্য ভুল</Keyword>
+				<Keyword>মিটিংয়ে কালো পর্দা</Keyword>
+				<Keyword>Teams মিটিংয়ের দৃশ্য</Keyword>
+				<Keyword>মিটিং উইন্ডো খালি</Keyword>
+				<Keyword>অংশগ্রহণকারী দেখা যাচ্ছে না</Keyword>
+				<Keyword>Teams মিটিং সাদা</Keyword>
+				<Keyword>স্ক্রিন শেয়ার ভুল দেখাচ্ছে</Keyword>
+				<Keyword>মিটিংয়ে কিছু দেখাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams খুলছে কিন্তু সংযোগ হচ্ছে না</Keyword>
+				<Keyword>Teams সংযোগ ছাড়া আছে</Keyword>
+				<Keyword>Teams সংযোগ হচ্ছে না</Keyword>
+				<Keyword>Teams এ চ্যাট দেখাচ্ছে না</Keyword>
+				<Keyword>সাইন ইনের পর Teams সংযোগহীন</Keyword>
+				<Keyword>শুরুর পর Teams আটকে</Keyword>
+				<Keyword>সার্ভারের সাথে সংযোগ নেই</Keyword>
+				<Keyword>Teams ধূসর হয়ে আছে</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams আমাকে অফলাইন দেখাচ্ছে</Keyword>
+				<Keyword>Teams এ অফলাইন অবস্থা</Keyword>
+				<Keyword>অবস্থা অফলাইনই থাকে</Keyword>
+				<Keyword>Teams এ আমি অফলাইন</Keyword>
+				<Keyword>Teams অবস্থা ধূসর</Keyword>
+				<Keyword>অনুপস্থিত অবস্থা ভুল</Keyword>
+				<Keyword>Teams এ কেউ আমাকে দেখছে না</Keyword>
+				<Keyword>অবস্থা সবুজ হচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>Teams কল উইন্ডো নেই</Keyword>
+				<Keyword>কল উইন্ডো দেখাচ্ছে না</Keyword>
+				<Keyword>আসা কল দেখা যাচ্ছে না</Keyword>
+				<Keyword>Teams বাজে কিন্তু উইন্ডো নেই</Keyword>
+				<Keyword>কলের উত্তর দেওয়া যাচ্ছে না</Keyword>
+				<Keyword>কল উইন্ডো চলে গেছে</Keyword>
+				<Keyword>কল উইন্ডো খুলছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>Teams বার্তা খালি</Keyword>
+				<Keyword>শুধু বার্তার প্রিভিউ দেখাচ্ছে</Keyword>
+				<Keyword>বার্তার বিষয়বস্তু নেই</Keyword>
+				<Keyword>Teams বার্তা পড়া যাচ্ছে না</Keyword>
+				<Keyword>বিষয়বস্তু ছাড়া বিজ্ঞপ্তি</Keyword>
+				<Keyword>চ্যাটে কিছু দেখাচ্ছে না</Keyword>
+				<Keyword>বার্তা লোড হচ্ছে না</Keyword>
+				<Keyword>Teams এ লেখা নেই</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>পাসওয়ার্ড বদলের পর Teams</Keyword>
+				<Keyword>পাসওয়ার্ড বদলেছি, Teams কাজ করছে না</Keyword>
+				<Keyword>পাসওয়ার্ডের পর Teams সাইন ইন</Keyword>
+				<Keyword>Teams সাইন ইন করতে বলছে</Keyword>
+				<Keyword>Teams বলছে পাসওয়ার্ড ভুল</Keyword>
+				<Keyword>Teams নতুন পাসওয়ার্ড</Keyword>
+				<Keyword>পাসওয়ার্ড ও Teams সংযোগ</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>Teams এর ট্যাব লোড হচ্ছে না</Keyword>
+				<Keyword>Teams এর ট্যাব খালি</Keyword>
+				<Keyword>ট্যাবে কিছু দেখাচ্ছে না</Keyword>
+				<Keyword>Teams ট্যাব সাদা</Keyword>
+				<Keyword>ফাইল ট্যাব কাজ করছে না</Keyword>
+				<Keyword>Teams ট্যাব লোড হচ্ছে না</Keyword>
+				<Keyword>Planner ট্যাব নেই</Keyword>
+				<Keyword>wiki ট্যাব লোড হচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>Teams এর অবস্থা ভুল</Keyword>
+				<Keyword>Teams ভুল অবস্থা দেখাচ্ছে</Keyword>
+				<Keyword>অবস্থা ঠিক নেই</Keyword>
+				<Keyword>উপস্থিত থাকলেও অনুপস্থিত দেখাচ্ছে</Keyword>
+				<Keyword>Teams এর অবস্থা বদলাচ্ছে না</Keyword>
+				<Keyword>অবস্থা আটকে গেছে</Keyword>
+				<Keyword>Teams ব্যস্ত দেখাচ্ছে</Keyword>
+				<Keyword>অবস্থা আপডেট নেই</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>Teams মিটিং খুলছে না</Keyword>
+				<Keyword>মিটিং লিংক কাজ করছে না</Keyword>
+				<Keyword>মিটিংয়ে যোগ দেওয়া যাচ্ছে না</Keyword>
+				<Keyword>Teams অ্যাপয়েন্টমেন্ট খুলছে না</Keyword>
+				<Keyword>মিটিং লিংকে কিছু হচ্ছে না</Keyword>
+				<Keyword>Teams মিটিং শুরু হচ্ছে না</Keyword>
+				<Keyword>অংশ নেওয়া যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>Teams এ শব্দ কেটে যাচ্ছে</Keyword>
+				<Keyword>Teams এ শব্দ নেই</Keyword>
+				<Keyword>Teams এর শব্দ চলে গেছে</Keyword>
+				<Keyword>শব্দ ঝরে পড়ছে</Keyword>
+				<Keyword>শব্দ ঝাঁকুনি দিচ্ছে</Keyword>
+				<Keyword>কথা ভেঙে যাচ্ছে</Keyword>
+				<Keyword>Teams শব্দ থেমে থেমে আসছে</Keyword>
+				<Keyword>মিটিংয়ে কিছু শোনা যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>Outlook এ Teams মিটিং তৈরি করা যাচ্ছে না</Keyword>
+				<Keyword>Outlook ক্যালেন্ডারে Teams মিটিং</Keyword>
+				<Keyword>ক্যালেন্ডারে Teams বোতাম নেই</Keyword>
+				<Keyword>Outlook এ মিটিং সাজান</Keyword>
+				<Keyword>Teams অ্যাপয়েন্টমেন্ট তৈরি ব্যর্থ</Keyword>
+				<Keyword>Outlook এ Teams অ্যাপয়েন্টমেন্ট ত্রুটি</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>Intune সিঙ্ক করুন</Keyword>
+				<Keyword>Intune সিঙ্ক জোর করে করুন</Keyword>
+				<Keyword>এখনই নতুন অ্যাপ</Keyword>
+				<Keyword>নীতিগুলো আসছে না</Keyword>
+				<Keyword>সেটিংস প্রয়োগ করুন</Keyword>
+				<Keyword>ডিভাইস Intune এর সাথে সিঙ্ক করুন</Keyword>
+				<Keyword>কোম্পানির অ্যাপ নেই</Keyword>
+				<Keyword>Intune সিঙ্ক আটকে গেছে</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>ডিস্ক পরীক্ষা করুন</Keyword>
+				<Keyword>হার্ড ডিস্ক পরীক্ষা</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>ড্রাইভ পরীক্ষা করুন</Keyword>
+				<Keyword>ফাইল সিস্টেমের ত্রুটি</Keyword>
+				<Keyword>OneDrive ফাইল লক করা</Keyword>
+				<Keyword>হার্ড ডিস্ক মেরামত করুন</Keyword>
+				<Keyword>ফাইল নষ্ট</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>রিপার্স পয়েন্ট অবৈধ</Keyword>
+				<Keyword>রিপার্স পয়েন্ট বাফারে ট্যাগ</Keyword>
+				<Keyword>ফাইল খুলতে ত্রুটি</Keyword>
+				<Keyword>OneDrive ফাইল নষ্ট</Keyword>
+				<Keyword>ফাইল সিস্টেম ত্রুটি 0x80071129</Keyword>
+				<Keyword>ফাইল মোছা যাচ্ছে না</Keyword>
+				<Keyword>ফাইল পড়া যাচ্ছে না</Keyword>
+				<Keyword>অবৈধ ট্যাগ</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>ত্রুটি 0x80071129</Keyword>
+				<Keyword>OneDrive ত্রুটি 80071129</Keyword>
+				<Keyword>ফাইল খুলবে না</Keyword>
+				<Keyword>OneDrive ফাইল লক করা</Keyword>
+				<Keyword>ত্রুটি কোড 80071129</Keyword>
+				<Keyword>ফাইল অ্যাক্সেস করা যাচ্ছে না</Keyword>
+				<Keyword>OneDrive ফাইল নষ্ট</Keyword>
+				<Keyword>ফাইলে ঢোকা যাচ্ছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>ভাইরাস</Keyword>
+				<Keyword>ভাইরাস স্ক্যান</Keyword>
+				<Keyword>ভাইরাস খুঁজুন</Keyword>
+				<Keyword>PC তে ভাইরাস স্ক্যান</Keyword>
+				<Keyword>ম্যালওয়্যার</Keyword>
+				<Keyword>সন্দেহজনক ফাইল</Keyword>
+				<Keyword>ট্রোজান</Keyword>
+				<Keyword>Defender স্ক্যান</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>নেটওয়ার্ক ড্রাইভ নেই</Keyword>
+				<Keyword>ম্যাপ করা ড্রাইভ নেই</Keyword>
+				<Keyword>প্রিন্টার</Keyword>
+				<Keyword>কোম্পানির সেটিংস আসছে না</Keyword>
+				<Keyword>গ্রুপ পলিসি</Keyword>
+				<Keyword>নীতি রিফ্রেশ করুন</Keyword>
+				<Keyword>সেটিংস পুরোনো</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>কোনো শব্দ নেই</Keyword>
+				<Keyword>শব্দ নেই</Keyword>
+				<Keyword>স্পিকার মিউট করা</Keyword>
+				<Keyword>শব্দ কাজ করছে না</Keyword>
+				<Keyword>ল্যাপটপ মিউট</Keyword>
+				<Keyword>কোনো অডিও নেই</Keyword>
+				<Keyword>শব্দ চলে গেছে</Keyword>
+				<Keyword>হেডফোনে শব্দ নেই</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>লগ সংগ্রহ করুন</Keyword>
+				<Keyword>প্রোটোকল সংগ্রহ করুন</Keyword>
+				<Keyword>সাপোর্টের লগ দরকার</Keyword>
+				<Keyword>ত্রুটির রিপোর্ট তৈরি করুন</Keyword>
+				<Keyword>ইমেইলে প্রোটোকল পাঠান</Keyword>
+				<Keyword>IT কে লগ পাঠান</Keyword>
+				<Keyword>ডায়াগনস্টিক রিপোর্ট</Keyword>
+				<Keyword>সাপোর্ট লগ চাইছে</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>পাসওয়ার্ড ভুলে গেছি</Keyword>
+				<Keyword>পাসওয়ার্ড ভুলে যাওয়া</Keyword>
+				<Keyword>পাসওয়ার্ডের মেয়াদ শেষ</Keyword>
+				<Keyword>অ্যাকাউন্ট লক</Keyword>
+				<Keyword>পাসওয়ার্ড রিসেট করুন</Keyword>
+				<Keyword>পাসওয়ার্ড বদলান</Keyword>
+				<Keyword>আর সাইন ইন করা যাচ্ছে না</Keyword>
+				<Keyword>নতুন পাসওয়ার্ড কাজ করছে না</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>নতুন ফোন</Keyword>
+				<Keyword>Authenticator হারিয়ে গেছে</Keyword>
+				<Keyword>ফোন বদলেছি</Keyword>
+				<Keyword>ফোন নম্বর বদলান</Keyword>
+				<Keyword>সাইন ইনের পদ্ধতি বদলান</Keyword>
+				<Keyword>নতুন Authenticator অ্যাপ</Keyword>
+				<Keyword>দুই-ধাপ যাচাই বদলান</Keyword>
+				<Keyword>কোড আসছে না</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>অ্যান্টিভাইরাস পুরোনো</Keyword>
+				<Keyword>Defender পুরোনো</Keyword>
+				<Keyword>ভাইরাসের সংজ্ঞা আপডেট করুন</Keyword>
+				<Keyword>Windows Security সতর্কতা</Keyword>
+				<Keyword>অ্যান্টিভাইরাস আপডেট করুন</Keyword>
+				<Keyword>সুরক্ষা আপ টু ডেট নয়</Keyword>
+				<Keyword>Defender সতর্কতা</Keyword>
+				<Keyword>অ্যান্টিভাইরাসের মেয়াদ শেষ</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>ডিভাইস মানদণ্ড পূরণ করছে না</Keyword>
+				<Keyword>কমপ্লায়েন্স ত্রুটি</Keyword>
+				<Keyword>ডিভাইস নিয়ম মানছে না</Keyword>
+				<Keyword>কোম্পানির ডেটায় প্রবেশ বন্ধ</Keyword>
+				<Keyword>ডিভাইস নিরাপদ নয়</Keyword>
+				<Keyword>নীতি মানা হয়নি</Keyword>
+				<Keyword>Company Portal ডিভাইস সম্মত নয়</Keyword>
+				<Keyword>নিরাপত্তা অবস্থা লাল</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>আপডেট নেই</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows আপ টু ডেট নয়</Keyword>
+				<Keyword>আপডেট ইনস্টল করুন</Keyword>
+				<Keyword>আপডেট আটকে গেছে</Keyword>
+				<Keyword>Windows আপডেট করুন</Keyword>
+				<Keyword>আপডেট খুঁজুন</Keyword>
+				<Keyword>সিস্টেম পুরোনো</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>রিস্টার্ট দরকার</Keyword>
+				<Keyword>রিস্টার্ট বাকি</Keyword>
+				<Keyword>ডিভাইস রিস্টার্ট করুন</Keyword>
+				<Keyword>Windows রিস্টার্ট চাইছে</Keyword>
+				<Keyword>আপডেটের জন্য রিস্টার্ট দরকার</Keyword>
+				<Keyword>রিস্টার্ট প্রয়োজন</Keyword>
+				<Keyword>PC রিস্টার্ট করুন</Keyword>
+				<Keyword>অনেকদিন রিস্টার্ট হয়নি</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>অ্যাপ ইনস্টল ব্যর্থ</Keyword>
+				<Keyword>কোম্পানির অ্যাপ নেই</Keyword>
+				<Keyword>অ্যাপ ইনস্টল হচ্ছে না</Keyword>
+				<Keyword>Company Portal অ্যাপের ত্রুটি</Keyword>
+				<Keyword>ইনস্টল আটকে গেছে</Keyword>
+				<Keyword>অ্যাপ ডাউনলোড হচ্ছে না</Keyword>
+				<Keyword>ডিভাইসে অ্যাপ নেই</Keyword>
+				<Keyword>ইনস্টল আবার চেষ্টা করুন</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>স্টোরেজ ভর্তি</Keyword>
+				<Keyword>হার্ড ডিস্ক ভর্তি</Keyword>
+				<Keyword>জায়গা নেই</Keyword>
+				<Keyword>ডিস্ক ভর্তি</Keyword>
+				<Keyword>জায়গা খালি করুন</Keyword>
+				<Keyword>C ড্রাইভ ভর্তি</Keyword>
+				<Keyword>PC পরিষ্কার করুন</Keyword>
+				<Keyword>স্টোরেজ যথেষ্ট নেই</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>অনুসন্ধানে কিছু পাওয়া যাচ্ছে না</Keyword>
+				<Keyword>Windows অনুসন্ধান ধীর</Keyword>
+				<Keyword>অনুসন্ধানে কিছু দেখাচ্ছে না</Keyword>
+				<Keyword>স্টার্ট মেনু অনুসন্ধান কাজ করছে না</Keyword>
+				<Keyword>Explorer অনুসন্ধান আটকে গেছে</Keyword>
+				<Keyword>ফাইল পাওয়া যাচ্ছে না</Keyword>
+				<Keyword>Outlook অনুসন্ধানে কিছু নেই</Keyword>
+				<Keyword>অনুসন্ধান নষ্ট</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

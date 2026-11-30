@@ -22,6 +22,12 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"; StatusHead_* in the first person with the number in brackets
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -69,13 +75,11 @@
 		<Health_Check_Button>موافق</Health_Check_Button>
 		<Health_Error_Button>خطأ</Health_Error_Button>
 		<Health_Pending_Button>معلق</Health_Pending_Button>
-		<Health_Check_Tooltip>إعادة فحص هذه الحالة</Health_Check_Tooltip>
+		<Health_Check_Tooltip>أعد فحص هذا البند فقط. لا يتم تغيير أي شيء.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>مشكلة في جهازك؟</Main_Title_Text>
 		<Subtitle_Text>قد تجد طريقة لحلها هنا من خلال قائمة الحلول القابلة للنقر</Subtitle_Text>
 		<Run_solution_Text>يقوم بتشغيل إجراء</Run_solution_Text>
-		<Run_explanation_Text>يظهر المزيد من المعلومات</Run_explanation_Text>
-		<Issue_filter_Title_Text>تصفية حسب المكون</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>اكتب كلمة أساسية</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>الإجراءات المتاحة: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>استكشاف الأخطاء وإصلاحها</Troubleshooting_Tab_Text>
@@ -85,18 +89,8 @@
 		<About_Button_ToolTip>حول SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>يعمل مع حقوق المسؤول من خلال خدمة SelfX المحلية</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>عرض مبسط</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>عرض تفصيلي</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>عرض مبسط أم تفصيلي؟</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>يسرد العرض المبسط المشكلات حسب المنتج.
-يسرد العرض التفصيلي العديد من المشكلات المحددة لكل منتج والتي يمكن حلها.
-
-نوصي بالعرض التفصيلي إذا لم يحل العرض المبسط مشكلتك أو يتضمنها.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>حل مشكلة</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>مزيد من المعلومات</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>موافق</Button_Ok>
 		<Button_Cancel>إلغاء</Button_Cancel>
 		<Button_Yes>نعم</Button_Yes>
@@ -171,8 +165,6 @@
 		<Status_FixAll_Failed>لم ينجح: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>يصلح هذه المشكلة تلقائيًا. سيُطلب منك التأكيد أولاً.</Tooltip_Fix>
 		<Tooltip_Run>يبدأ هذا الحل. سيُطلب منك التأكيد قبل حدوث أي شيء.</Tooltip_Run>
-		<Filter_All_Text>الكل</Filter_All_Text>
-		<View_Help_Tooltip>ما الفرق بين العرض المبسط والعرض المفصل؟</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>معلومات من {0} – جارٍ التحديث ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>يجمع المعلومات مرة أخرى</Tooltip_Refresh>
 		<Tooltip_Copy>ينسخ جميع المعلومات، مثلاً للصقها في طلب دعم</Tooltip_Copy>
@@ -297,6 +289,39 @@
 		<Tray_Hidden_Text>تم إخفاء الأيقونة. يمكنك إظهارها مرة أخرى في SelfX ضمن الإعدادات.</Tray_Hidden_Text>
 		<Tray_Checking_Text>جارٍ فحص حالة الجهاز ...</Tray_Checking_Text>
 		<Plain_Explain_Button>ماذا يفعل هذا الحل؟</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>ما الذي لا يعمل؟</Search_Label>
+		<Problem_Chips_Label>مشكلات شائعة:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams لا يبدأ</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook متجمّد</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>لا يوجد إنترنت</Problem_Chip_Internet>
+		<Problem_Chip_Printer>الطابعة</Problem_Chip_Printer>
+		<Problem_Chip_Slow>الكمبيوتر بطيء</Problem_Chip_Slow>
+		<Problem_Chip_Storage>القرص ممتلئ</Problem_Chip_Storage>
+		<StatusHead_OK>جهازك بحالة جيدة.</StatusHead_OK>
+		<StatusHead_Fix_One>أرى ما يمكنني إصلاحه ({0}).</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>أرى ما يمكنني إصلاحه ({0}).</StatusHead_Fix_Many>
+		<StatusHead_Look_One>أرى ما يجب أن تلقي نظرة عليه ({0}).</StatusHead_Look_One>
+		<StatusHead_Look_Many>أرى ما يجب أن تلقي نظرة عليه ({0}).</StatusHead_Look_Many>
+		<StatusHead_Soon_One>جهازك يعمل. ما يجب أن تهتم به قريبًا ({0}).</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>جهازك يعمل. ما يجب أن تهتم به قريبًا ({0}).</StatusHead_Soon_Many>
+		<StatusHead_Checking>أنا أفحص جهازك.</StatusHead_Checking>
+		<StatusHead_Unavailable>لا أستطيع قراءة حالة جهازك الآن.</StatusHead_Unavailable>
+		<StatusHead_Neutral>أخبرني بما لا يعمل. سأعرض لك الحلول المناسبة.</StatusHead_Neutral>
+		<StatusHead_Action>ألقِ نظرة الآن</StatusHead_Action>
+		<More_Solutions_Show>أظهر حلولًا أخرى ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>أظهر حلولًا أقل</More_Solutions_Hide>
+		<More_Solutions_Hint>حلول أدق لمشكلات محددة. البحث يجدها دائمًا.</More_Solutions_Hint>
+		<Solution_Info_Hide>أخفِ الشرح</Solution_Info_Hide>
+		<Health_FixBlocked_Line>غير ممكن الآن: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>يفتح الإعدادات</Health_Settings_Hint>
+		<StatusHead_Partial_One>جهازك يعمل. لا أستطيع فحص هذه البنود ({0}).</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>جهازك يعمل. لا أستطيع فحص هذه البنود ({0}).</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>محدد</Problem_Chip_Selected>
+		<Search_NoResults_Text>لم أجد حلًا لذلك. جرّب كلمة أخرى، مثل اسم البرنامج. إذا لم يساعد ذلك، فافتح "المساعدة والدعم".</Search_NoResults_Text>
+		<Search_Clear_Button>مسح البحث</Search_Clear_Button>
+		<Search_Status_Text>تجد هذا في صفحة حالة الجهاز.</Search_Status_Text>
+		<Search_Status_Button>فتح حالة الجهاز</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -936,5 +961,721 @@
 				<Yes>نعم، أعد بناء بحث Windows</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams لا يبدأ</Keyword>
+				<Keyword>Teams لا يعمل</Keyword>
+				<Keyword>Teams عالق</Keyword>
+				<Keyword>Teams بطيء</Keyword>
+				<Keyword>Teams يُظهر خطأ</Keyword>
+				<Keyword>Teams لا يتم تحميله</Keyword>
+				<Keyword>Teams متجمّد</Keyword>
+				<Keyword>أعد تشغيل Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word متجمّد</Keyword>
+				<Keyword>Word لا يستجيب</Keyword>
+				<Keyword>Word يتوقف</Keyword>
+				<Keyword>Word لا يبدأ</Keyword>
+				<Keyword>Word يتعطل</Keyword>
+				<Keyword>Word لا يعمل</Keyword>
+				<Keyword>أعد تشغيل Word</Keyword>
+				<Keyword>لا أستطيع الكتابة في Word</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel متجمّد</Keyword>
+				<Keyword>Excel لا يستجيب</Keyword>
+				<Keyword>Excel يتوقف</Keyword>
+				<Keyword>Excel لا يبدأ</Keyword>
+				<Keyword>Excel يتعطل</Keyword>
+				<Keyword>Excel لا يعمل</Keyword>
+				<Keyword>أعد تشغيل Excel</Keyword>
+				<Keyword>لا أستطيع تحرير جدول البيانات</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook متجمّد</Keyword>
+				<Keyword>Outlook لا يستجيب</Keyword>
+				<Keyword>Outlook لا يبدأ</Keyword>
+				<Keyword>Outlook يتعطل</Keyword>
+				<Keyword>لا توجد رسائل</Keyword>
+				<Keyword>الرسائل لا تصل</Keyword>
+				<Keyword>الرسائل لا تُرسل</Keyword>
+				<Keyword>أعد تشغيل Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store لا يبدأ</Keyword>
+				<Keyword>Store لا يُحمَّل</Keyword>
+				<Keyword>Microsoft Store لا يعمل</Keyword>
+				<Keyword>لا أستطيع تثبيت تطبيق</Keyword>
+				<Keyword>Store يُظهر خطأ</Keyword>
+				<Keyword>Store فارغ</Keyword>
+				<Keyword>التطبيقات لا تُنزَّل</Keyword>
+				<Keyword>Store عالق</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive لا يزامن</Keyword>
+				<Keyword>OneDrive عالق</Keyword>
+				<Keyword>OneDrive لا يعمل</Keyword>
+				<Keyword>الملفات لا تتزامن</Keyword>
+				<Keyword>أعد تشغيل OneDrive</Keyword>
+				<Keyword>OneDrive يُظهر خطأ</Keyword>
+				<Keyword>الملفات لا تظهر</Keyword>
+				<Keyword>توقفت المزامنة</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive ما زال لا يعمل</Keyword>
+				<Keyword>إعادة ضبط OneDrive</Keyword>
+				<Keyword>إصلاح OneDrive</Keyword>
+				<Keyword>إعادة التشغيل لم تساعد</Keyword>
+				<Keyword>خطأ OneDrive ما زال يظهر</Keyword>
+				<Keyword>OneDrive من البداية</Keyword>
+				<Keyword>المزامنة معطلة</Keyword>
+				<Keyword>OneDrive معطل</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>زر Teams مفقود في Outlook</Keyword>
+				<Keyword>اختفى زر Teams</Keyword>
+				<Keyword>لا أستطيع جدولة اجتماع Teams</Keyword>
+				<Keyword>إضافة Teams مفقودة</Keyword>
+				<Keyword>لا أستطيع إنشاء اجتماع</Keyword>
+				<Keyword>أيقونة Teams مفقودة في التقويم</Keyword>
+				<Keyword>لا يوجد خيار Teams في Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>المواقع لا تُحمَّل</Keyword>
+				<Keyword>لا يوجد إنترنت</Keyword>
+				<Keyword>الصفحة غير متاحة</Keyword>
+				<Keyword>الموقع يُظهر خطأ</Keyword>
+				<Keyword>المتصفح لا يحمّل</Keyword>
+				<Keyword>الصفحات لا تفتح</Keyword>
+				<Keyword>متصل لكن لا يوجد إنترنت</Keyword>
+				<Keyword>مشكلات في الاتصال</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>الجهاز بطيء</Keyword>
+				<Keyword>الكمبيوتر بطيء</Keyword>
+				<Keyword>الكمبيوتر المحمول بطيء</Keyword>
+				<Keyword>كل شيء يستغرق وقتًا طويلًا</Keyword>
+				<Keyword>الكمبيوتر يتقطع</Keyword>
+				<Keyword>القرص ممتلئ</Keyword>
+				<Keyword>التخزين ممتلئ</Keyword>
+				<Keyword>لا توجد مساحة</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>الوقت خاطئ</Keyword>
+				<Keyword>الساعة خاطئة</Keyword>
+				<Keyword>التاريخ خاطئ</Keyword>
+				<Keyword>الوقت غير صحيح</Keyword>
+				<Keyword>خطأ في الشهادة</Keyword>
+				<Keyword>تسجيل الدخول يفشل بسبب الوقت</Keyword>
+				<Keyword>وقت غير صحيح</Keyword>
+				<Keyword>صحّح الساعة</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune عالق</Keyword>
+				<Keyword>التطبيقات الجديدة لا تصل</Keyword>
+				<Keyword>تطبيقات الشركة مفقودة</Keyword>
+				<Keyword>الإعدادات لا تصل</Keyword>
+				<Keyword>أعد تشغيل Intune</Keyword>
+				<Keyword>الجهاز لا يتصل</Keyword>
+				<Keyword>بوابة الشركة لا تُظهر شيئًا</Keyword>
+				<Keyword>التطبيقات لا تُثبّت</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi لا يعمل</Keyword>
+				<Keyword>Wi-Fi عالق</Keyword>
+				<Keyword>لا توجد شبكة</Keyword>
+				<Keyword>LAN لا يعمل</Keyword>
+				<Keyword>انقطع الاتصال</Keyword>
+				<Keyword>مشكلات في الشبكة</Keyword>
+				<Keyword>أعد تشغيل Wi-Fi</Keyword>
+				<Keyword>اختفى الإنترنت</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>ملف OneDrive مقفل</Keyword>
+				<Keyword>لا أستطيع فتح الملف</Keyword>
+				<Keyword>لا أستطيع حذف الملف</Keyword>
+				<Keyword>الملف مقفل</Keyword>
+				<Keyword>الخطأ 0x80071129</Keyword>
+				<Keyword>فحص نظام الملفات</Keyword>
+				<Keyword>ملف OneDrive تالف</Keyword>
+				<Keyword>الملف عالق</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>الدعم يحتاج السجلات</Keyword>
+				<Keyword>أرسل السجلات</Keyword>
+				<Keyword>أرسل البروتوكولات</Keyword>
+				<Keyword>الدعم يطلب السجلات</Keyword>
+				<Keyword>أرسل تقرير الخطأ</Keyword>
+				<Keyword>أرسل التقرير إلى تقنية المعلومات</Keyword>
+				<Keyword>أرسل بيانات التشخيص</Keyword>
+				<Keyword>مساعدة من الدعم</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome يعرض صفحة قديمة</Keyword>
+				<Keyword>Chrome لا يُحمَّل بشكل صحيح</Keyword>
+				<Keyword>خطأ في Chrome</Keyword>
+				<Keyword>Chrome بطيء</Keyword>
+				<Keyword>امسح ذاكرة Chrome المؤقتة</Keyword>
+				<Keyword>احذف ملفات تعريف الارتباط في Chrome</Keyword>
+				<Keyword>احذف سجل Chrome</Keyword>
+				<Keyword>أعد ضبط Chrome</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge يعرض صفحة قديمة</Keyword>
+				<Keyword>Edge لا يُحمَّل بشكل صحيح</Keyword>
+				<Keyword>خطأ في Edge</Keyword>
+				<Keyword>Edge بطيء</Keyword>
+				<Keyword>امسح ذاكرة Edge المؤقتة</Keyword>
+				<Keyword>الصفحة لا تُحمَّل في Edge</Keyword>
+				<Keyword>الموقع يظهر بشكل خاطئ</Keyword>
+				<Keyword>Edge عالق</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox يعرض صفحة قديمة</Keyword>
+				<Keyword>Firefox لا يُحمَّل بشكل صحيح</Keyword>
+				<Keyword>خطأ في Firefox</Keyword>
+				<Keyword>Firefox بطيء</Keyword>
+				<Keyword>امسح ذاكرة Firefox المؤقتة</Keyword>
+				<Keyword>احذف ملفات تعريف الارتباط في Firefox</Keyword>
+				<Keyword>الصفحة لا تُحمَّل في Firefox</Keyword>
+				<Keyword>أعد ضبط Firefox</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>اجتماع Teams مفقود في Outlook</Keyword>
+				<Keyword>زر Teams مفقود</Keyword>
+				<Keyword>لا أستطيع جدولة اجتماع Teams</Keyword>
+				<Keyword>الإضافة معطلة</Keyword>
+				<Keyword>أيقونة Teams اختفت في Outlook</Keyword>
+				<Keyword>أنشئ اجتماعًا مع Teams</Keyword>
+				<Keyword>الزر مفقود في التقويم</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook يقترح عنوانًا خاطئًا</Keyword>
+				<Keyword>اقتُرح عنوان بريد إلكتروني خاطئ</Keyword>
+				<Keyword>عنوان قديم في الاقتراحات</Keyword>
+				<Keyword>امسح قائمة الاقتراحات</Keyword>
+				<Keyword>العنوان لا يختفي</Keyword>
+				<Keyword>مستلم خاطئ</Keyword>
+				<Keyword>احذف الإكمال التلقائي</Keyword>
+				<Keyword>البريد يذهب إلى الشخص الخطأ</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>نافذتان من Excel</Keyword>
+				<Keyword>ملفان من Excel جنبًا إلى جنب</Keyword>
+				<Keyword>Excel يفتح كل شيء في النافذة نفسها</Keyword>
+				<Keyword>قارن جداول البيانات</Keyword>
+				<Keyword>شاشتان مع Excel</Keyword>
+				<Keyword>نافذة Excel ثانية</Keyword>
+				<Keyword>Excel على الشاشة الثانية</Keyword>
+				<Keyword>افتح الملفات جنبًا إلى جنب</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>اختفت النافذة</Keyword>
+				<Keyword>النافذة غير ظاهرة</Keyword>
+				<Keyword>البرنامج يعمل لكن بلا نافذة</Keyword>
+				<Keyword>النافذة خارج الشاشة</Keyword>
+				<Keyword>الشاشة فُصلت</Keyword>
+				<Keyword>النافذة ضائعة</Keyword>
+				<Keyword>النافذة بجانب الشاشة</Keyword>
+				<Keyword>البرنامج غير مرئي</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix عالق</Keyword>
+				<Keyword>Citrix لا يبدأ</Keyword>
+				<Keyword>Citrix لا يعرض أي تطبيقات</Keyword>
+				<Keyword>فشل تسجيل الدخول إلى Citrix</Keyword>
+				<Keyword>Citrix Workspace لا يستجيب</Keyword>
+				<Keyword>التطبيقات البعيدة مفقودة</Keyword>
+				<Keyword>أعد تشغيل Citrix</Keyword>
+				<Keyword>التطبيقات لا تظهر</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office غير مرخّص</Keyword>
+				<Keyword>منتج غير مرخّص</Keyword>
+				<Keyword>Office يطلب التفعيل</Keyword>
+				<Keyword>Office يطلب تسجيل الدخول</Keyword>
+				<Keyword>ترخيص Office مفقود</Keyword>
+				<Keyword>Word يطلب التفعيل</Keyword>
+				<Keyword>Office يقول لا يوجد ترخيص</Keyword>
+				<Keyword>تفعيل Office</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive لا يعمل</Keyword>
+				<Keyword>ابدأ OneDrive</Keyword>
+				<Keyword>أيقونة OneDrive مفقودة</Keyword>
+				<Keyword>OneDrive مطفأ</Keyword>
+				<Keyword>السحابة مفقودة في الأسفل</Keyword>
+				<Keyword>OneDrive لا يبدأ وحده</Keyword>
+				<Keyword>الملفات غير محفوظة احتياطيًا</Keyword>
+				<Keyword>OneDrive غير نشط</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>أعد تشغيل OneDrive</Keyword>
+				<Keyword>OneDrive عالق</Keyword>
+				<Keyword>OneDrive لا يستجيب</Keyword>
+				<Keyword>OneDrive لا يزامن</Keyword>
+				<Keyword>OneDrive متوقف</Keyword>
+				<Keyword>سحابة OneDrive تدور باستمرار</Keyword>
+				<Keyword>OneDrive يُظهر خطأ</Keyword>
+				<Keyword>المزامنة عالقة</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>الملفات لا تتزامن</Keyword>
+				<Keyword>المجلدات لا تتزامن</Keyword>
+				<Keyword>مشكلة مزامنة OneDrive</Keyword>
+				<Keyword>ملفات مفقودة في OneDrive</Keyword>
+				<Keyword>الملفات الجديدة لا تظهر</Keyword>
+				<Keyword>المزامنة عالقة</Keyword>
+				<Keyword>OneDrive لا يرفع</Keyword>
+				<Keyword>OneDrive لا ينزّل</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>خطأ OneDrive 0x8004def4</Keyword>
+				<Keyword>OneDrive لا يبدأ</Keyword>
+				<Keyword>فشل تسجيل الدخول إلى OneDrive</Keyword>
+				<Keyword>رمز خطأ OneDrive</Keyword>
+				<Keyword>لا أستطيع تسجيل الدخول إلى OneDrive</Keyword>
+				<Keyword>تسجيل الدخول إلى OneDrive عالق</Keyword>
+				<Keyword>خطأ كلمة المرور في OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive يستهلك ذاكرة كبيرة</Keyword>
+				<Keyword>الكمبيوتر بطيء بسبب OneDrive</Keyword>
+				<Keyword>OneDrive يأكل الذاكرة</Keyword>
+				<Keyword>المروحة تعمل بصوت عالٍ بسبب OneDrive</Keyword>
+				<Keyword>OneDrive يستهلك كثيرًا</Keyword>
+				<Keyword>الجهاز بطيء بسبب OneDrive</Keyword>
+				<Keyword>حمل مرتفع من OneDrive</Keyword>
+				<Keyword>الذاكرة ممتلئة</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>علامة حمراء على OneDrive</Keyword>
+				<Keyword>علامة X حمراء على OneDrive</Keyword>
+				<Keyword>أيقونة OneDrive حمراء</Keyword>
+				<Keyword>أيقونة خطأ OneDrive</Keyword>
+				<Keyword>علامة حمراء على الملفات</Keyword>
+				<Keyword>سحابة OneDrive بعلامة</Keyword>
+				<Keyword>فشلت المزامنة</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive يُغلق نفسه</Keyword>
+				<Keyword>OneDrive يُغلق</Keyword>
+				<Keyword>OneDrive يتوقف</Keyword>
+				<Keyword>OneDrive يتعطل</Keyword>
+				<Keyword>OneDrive يختفي</Keyword>
+				<Keyword>أيقونة OneDrive تختفي</Keyword>
+				<Keyword>OneDrive لا يبقى مفتوحًا</Keyword>
+				<Keyword>OneDrive لا يبقى قيد التشغيل</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>علامة بيضاء على OneDrive</Keyword>
+				<Keyword>علامة بيضاء على الملفات</Keyword>
+				<Keyword>دائرة بيضاء بداخلها علامة</Keyword>
+				<Keyword>أيقونة OneDrive بيضاء</Keyword>
+				<Keyword>الملف غير متاح</Keyword>
+				<Keyword>ملفات بعلامة X بيضاء</Keyword>
+				<Keyword>الملف غير متزامن</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>تغيّرت كلمة المرور و OneDrive لا يعمل</Keyword>
+				<Keyword>OneDrive بعد تغيير كلمة المرور</Keyword>
+				<Keyword>OneDrive يطلب تسجيل الدخول</Keyword>
+				<Keyword>تسجيل الدخول إلى OneDrive بعد كلمة المرور</Keyword>
+				<Keyword>خطأ OneDrive بعد تغيير كلمة المرور</Keyword>
+				<Keyword>كلمة مرور OneDrive جديدة</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>ملفات OneDrive لا تُفتح</Keyword>
+				<Keyword>ملف OneDrive لا يُفتح</Keyword>
+				<Keyword>الملف لا يُفتح</Keyword>
+				<Keyword>ملف OneDrive متاح عبر الإنترنت فقط</Keyword>
+				<Keyword>لا أستطيع فتح الملف</Keyword>
+				<Keyword>مستند OneDrive لا يُفتح</Keyword>
+				<Keyword>خطأ عند فتح الملف</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>ملفات Teams لا تتزامن</Keyword>
+				<Keyword>مجلد Teams مفقود في OneDrive</Keyword>
+				<Keyword>الملفات المشتركة مفقودة</Keyword>
+				<Keyword>مجلد Teams لا يتزامن</Keyword>
+				<Keyword>ملفات Teams مفقودة في المستكشف</Keyword>
+				<Keyword>ملفات Teams غير موجودة محليًا</Keyword>
+				<Keyword>مجلد SharePoint مفقود</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>أعد ضبط OneDrive</Keyword>
+				<Keyword>إصلاح OneDrive</Keyword>
+				<Keyword>أعد إنشاء OneDrive</Keyword>
+				<Keyword>إعادة ضبط OneDrive</Keyword>
+				<Keyword>OneDrive معطل</Keyword>
+				<Keyword>لا شيء ينفع مع OneDrive</Keyword>
+				<Keyword>أعد إعداد OneDrive</Keyword>
+				<Keyword>أعد بناء المزامنة</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>اتصال Teams</Keyword>
+				<Keyword>Teams لا يتصل</Keyword>
+				<Keyword>Teams بلا اتصال</Keyword>
+				<Keyword>Teams غير متصل</Keyword>
+				<Keyword>خطأ شبكة في Teams</Keyword>
+				<Keyword>Teams يُبلغ عن مشكلة اتصال</Keyword>
+				<Keyword>لا يستطيع Teams الاتصال</Keyword>
+				<Keyword>خادم Teams غير متاح</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>صورة ملف Teams الشخصي</Keyword>
+				<Keyword>الصورة في Teams خاطئة</Keyword>
+				<Keyword>صورة الملف الشخصي مفقودة</Keyword>
+				<Keyword>Teams يعرض صورة قديمة</Keyword>
+				<Keyword>صورة الملف الشخصي غير محدثة</Keyword>
+				<Keyword>تغيير الصورة في Teams</Keyword>
+				<Keyword>الصورة الشخصية لا تظهر</Keyword>
+				<Keyword>صورة Teams الرمزية</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>مجلد Teams لا يتزامن</Keyword>
+				<Keyword>ملفات Teams مفقودة في المستكشف</Keyword>
+				<Keyword>ملفات Teams مفقودة في OneDrive</Keyword>
+				<Keyword>المجلدات المشتركة مفقودة</Keyword>
+				<Keyword>مجلد Teams غير موجود محليًا</Keyword>
+				<Keyword>مجلد Teams في OneDrive</Keyword>
+				<Keyword>ملفات القناة مفقودة</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams يُحمَّل بلا توقف</Keyword>
+				<Keyword>Teams عالق على شاشة التحميل</Keyword>
+				<Keyword>شاشة تحميل Teams</Keyword>
+				<Keyword>Teams لا ينتهي من البدء أبدًا</Keyword>
+				<Keyword>Teams شاشة بيضاء</Keyword>
+				<Keyword>Teams عالق عند البدء</Keyword>
+				<Keyword>Teams يدور باستمرار</Keyword>
+				<Keyword>Teams يستغرق وقتًا طويلًا للتحميل</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams لا يتزامن</Keyword>
+				<Keyword>Teams لا يُظهر رسائل جديدة</Keyword>
+				<Keyword>Teams لا يتحدّث</Keyword>
+				<Keyword>الرسائل مفقودة في Teams</Keyword>
+				<Keyword>Teams قديم</Keyword>
+				<Keyword>Teams لا يحمّل المحادثات</Keyword>
+				<Keyword>المحادثات مفقودة</Keyword>
+				<Keyword>Teams يُظهر حالة قديمة</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams لا يُفتح</Keyword>
+				<Keyword>Teams لا يبدأ</Keyword>
+				<Keyword>نافذة Teams لا تظهر</Keyword>
+				<Keyword>Teams لا يعمل عند التشغيل</Keyword>
+				<Keyword>Teams لن يُفتح أبدًا</Keyword>
+				<Keyword>النقر على Teams لا يفعل شيئًا</Keyword>
+				<Keyword>Teams يبقى مغلقًا</Keyword>
+				<Keyword>لا أستطيع تشغيل Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams يتجمّد أثناء المكالمات</Keyword>
+				<Keyword>Teams عالق في مكالمة</Keyword>
+				<Keyword>الصوت عالق في Teams</Keyword>
+				<Keyword>مكالمة Teams تتجمّد</Keyword>
+				<Keyword>صوت Teams عالق</Keyword>
+				<Keyword>Teams يتقطع في المكالمة</Keyword>
+				<Keyword>المكالمة تتوقف</Keyword>
+				<Keyword>مكالمة Teams بطيئة</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>الكاميرا لا تعمل في Teams</Keyword>
+				<Keyword>صورة الكاميرا متجمدة</Keyword>
+				<Keyword>الكاميرا لا تُظهر شيئًا</Keyword>
+				<Keyword>الفيديو مفقود في Teams</Keyword>
+				<Keyword>صورة الكاميرا عالقة</Keyword>
+				<Keyword>كاميرا Teams سوداء</Keyword>
+				<Keyword>فيديو Teams عالق</Keyword>
+				<Keyword>الآخرون لا يروني</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>لا أستطيع إرسال رسالة في Teams</Keyword>
+				<Keyword>الرسالة لم تُرسل</Keyword>
+				<Keyword>رسالة Teams عالقة</Keyword>
+				<Keyword>فشل الإرسال في Teams</Keyword>
+				<Keyword>المحادثة لا ترسل</Keyword>
+				<Keyword>رسالة بعلامة تعجب حمراء</Keyword>
+				<Keyword>الرسالة في Teams لم تصل</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>عرض اجتماع Teams خاطئ</Keyword>
+				<Keyword>شاشة سوداء في الاجتماع</Keyword>
+				<Keyword>عرض اجتماع Teams</Keyword>
+				<Keyword>نافذة الاجتماع فارغة</Keyword>
+				<Keyword>المشاركون غير مرئيين</Keyword>
+				<Keyword>اجتماع Teams أبيض</Keyword>
+				<Keyword>مشاركة الشاشة تبدو سيئة</Keyword>
+				<Keyword>الاجتماع لا يعرض شيئًا</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams يفتح لكن لا يتصل</Keyword>
+				<Keyword>Teams يبقى بلا اتصال</Keyword>
+				<Keyword>Teams لا يتصل</Keyword>
+				<Keyword>Teams لا يُظهر المحادثات</Keyword>
+				<Keyword>تسجيل دخول Teams بلا اتصال</Keyword>
+				<Keyword>Teams عالق بعد البدء</Keyword>
+				<Keyword>لا يوجد اتصال بخادم Teams</Keyword>
+				<Keyword>Teams يبقى رماديًا</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams يُظهرني غير متصل</Keyword>
+				<Keyword>حالة غير متصل في Teams</Keyword>
+				<Keyword>الحالة تبقى غير متصل</Keyword>
+				<Keyword>أنا غير متصل في Teams</Keyword>
+				<Keyword>حالة Teams رمادية</Keyword>
+				<Keyword>حالة بعيد خاطئة</Keyword>
+				<Keyword>لا أحد يراني في Teams</Keyword>
+				<Keyword>الحالة لا تتحول إلى الأخضر</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>نافذة مكالمة Teams مفقودة</Keyword>
+				<Keyword>نافذة المكالمة لا تظهر</Keyword>
+				<Keyword>المكالمة الواردة غير ظاهرة</Keyword>
+				<Keyword>Teams يرن لكن لا توجد نافذة</Keyword>
+				<Keyword>لا أستطيع الرد على المكالمة</Keyword>
+				<Keyword>نافذة المكالمة اختفت</Keyword>
+				<Keyword>نافذة المكالمة لا تفتح</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>رسالة Teams فارغة</Keyword>
+				<Keyword>تظهر معاينة الرسالة فقط</Keyword>
+				<Keyword>محتوى الرسالة مفقود</Keyword>
+				<Keyword>رسالة Teams غير مقروءة</Keyword>
+				<Keyword>إشعار بلا محتوى</Keyword>
+				<Keyword>المحادثة لا تعرض شيئًا</Keyword>
+				<Keyword>الرسالة لا تُحمَّل</Keyword>
+				<Keyword>نص مفقود في Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams بعد تغيير كلمة المرور</Keyword>
+				<Keyword>تغيّرت كلمة المرور و Teams لا يعمل</Keyword>
+				<Keyword>تسجيل الدخول إلى Teams بعد كلمة المرور</Keyword>
+				<Keyword>Teams يطلب تسجيل الدخول</Keyword>
+				<Keyword>Teams يقول إن كلمة المرور خاطئة</Keyword>
+				<Keyword>كلمة مرور Teams جديدة</Keyword>
+				<Keyword>كلمة المرور واتصال Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>علامات تبويب Teams لا تُحمَّل</Keyword>
+				<Keyword>علامات تبويب Teams فارغة</Keyword>
+				<Keyword>التبويب لا يعرض شيئًا</Keyword>
+				<Keyword>تبويب Teams أبيض</Keyword>
+				<Keyword>تبويب الملفات لا يعمل</Keyword>
+				<Keyword>تبويب Teams لا يُحمَّل</Keyword>
+				<Keyword>تبويب Planner مفقود</Keyword>
+				<Keyword>تبويب wiki لا يُحمَّل</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>حالة Teams خاطئة</Keyword>
+				<Keyword>Teams يُظهر حالة خاطئة</Keyword>
+				<Keyword>الحالة غير صحيحة</Keyword>
+				<Keyword>بعيد رغم أنني حاضر</Keyword>
+				<Keyword>حالة Teams لا تتغير</Keyword>
+				<Keyword>الحالة عالقة</Keyword>
+				<Keyword>Teams يُظهر مشغولًا</Keyword>
+				<Keyword>الحالة غير محدثة</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>اجتماع Teams لا يُفتح</Keyword>
+				<Keyword>رابط الاجتماع لا يعمل</Keyword>
+				<Keyword>لا أستطيع الانضمام إلى الاجتماع</Keyword>
+				<Keyword>موعد Teams لا يُفتح</Keyword>
+				<Keyword>رابط الاجتماع لا يفعل شيئًا</Keyword>
+				<Keyword>اجتماع Teams لا يبدأ</Keyword>
+				<Keyword>لا أستطيع المشاركة</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>الصوت ينقطع في Teams</Keyword>
+				<Keyword>لا يوجد صوت في Teams</Keyword>
+				<Keyword>اختفى صوت Teams</Keyword>
+				<Keyword>الصوت يتقطع</Keyword>
+				<Keyword>الصوت متقطع</Keyword>
+				<Keyword>الصوت يتكسر</Keyword>
+				<Keyword>صوت Teams متقطع</Keyword>
+				<Keyword>لا أسمع شيئًا في الاجتماع</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>لا أستطيع إنشاء اجتماع Teams في Outlook</Keyword>
+				<Keyword>اجتماع Teams في تقويم Outlook</Keyword>
+				<Keyword>زر Teams مفقود في التقويم</Keyword>
+				<Keyword>جدولة اجتماع في Outlook</Keyword>
+				<Keyword>فشل إنشاء موعد Teams</Keyword>
+				<Keyword>خطأ موعد Teams في Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>زامن Intune</Keyword>
+				<Keyword>افرض مزامنة Intune</Keyword>
+				<Keyword>التطبيقات الجديدة الآن</Keyword>
+				<Keyword>السياسات لا تصل</Keyword>
+				<Keyword>طبّق الإعدادات</Keyword>
+				<Keyword>زامن الجهاز مع Intune</Keyword>
+				<Keyword>تطبيقات الشركة مفقودة</Keyword>
+				<Keyword>مزامنة Intune عالقة</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>افحص القرص</Keyword>
+				<Keyword>افحص القرص الصلب</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>افحص محرك الأقراص</Keyword>
+				<Keyword>أخطاء نظام الملفات</Keyword>
+				<Keyword>ملف OneDrive مقفل</Keyword>
+				<Keyword>أصلح القرص الصلب</Keyword>
+				<Keyword>ملفات تالفة</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>نقطة إعادة التحليل غير صالحة</Keyword>
+				<Keyword>علامة في مخزن نقطة إعادة التحليل</Keyword>
+				<Keyword>خطأ عند فتح الملفات</Keyword>
+				<Keyword>ملف OneDrive تالف</Keyword>
+				<Keyword>خطأ نظام الملفات 0x80071129</Keyword>
+				<Keyword>لا أستطيع حذف الملف</Keyword>
+				<Keyword>الملف غير قابل للقراءة</Keyword>
+				<Keyword>علامة غير صالحة</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>الخطأ 0x80071129</Keyword>
+				<Keyword>خطأ OneDrive 80071129</Keyword>
+				<Keyword>الملف لا يُفتح</Keyword>
+				<Keyword>ملف OneDrive مقفل</Keyword>
+				<Keyword>رمز الخطأ 80071129</Keyword>
+				<Keyword>الملف غير متاح</Keyword>
+				<Keyword>ملف OneDrive تالف</Keyword>
+				<Keyword>لا أستطيع الوصول إلى الملف</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>فيروس</Keyword>
+				<Keyword>فحص الفيروسات</Keyword>
+				<Keyword>ابحث عن فيروسات</Keyword>
+				<Keyword>افحص الكمبيوتر بحثًا عن الفيروسات</Keyword>
+				<Keyword>برمجية خبيثة</Keyword>
+				<Keyword>ملف مشبوه</Keyword>
+				<Keyword>حصان طروادة</Keyword>
+				<Keyword>فحص Defender</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>محرك الشبكة مفقود</Keyword>
+				<Keyword>محرك الأقراص المعيّن مفقود</Keyword>
+				<Keyword>الطابعة</Keyword>
+				<Keyword>إعدادات الشركة لا تصل</Keyword>
+				<Keyword>نهج المجموعة</Keyword>
+				<Keyword>حدّث السياسات</Keyword>
+				<Keyword>الإعدادات قديمة</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>لا يوجد صوت</Keyword>
+				<Keyword>الصوت مفقود</Keyword>
+				<Keyword>مكبرات الصوت مكتومة</Keyword>
+				<Keyword>الصوت لا يعمل</Keyword>
+				<Keyword>الكمبيوتر المحمول مكتوم</Keyword>
+				<Keyword>لا يوجد صوت إطلاقًا</Keyword>
+				<Keyword>الصوت اختفى</Keyword>
+				<Keyword>السماعات لا تصدر صوتًا</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>اجمع السجلات</Keyword>
+				<Keyword>اجمع البروتوكولات</Keyword>
+				<Keyword>الدعم يحتاج السجلات</Keyword>
+				<Keyword>أنشئ تقرير خطأ</Keyword>
+				<Keyword>أرسل البروتوكولات بالبريد</Keyword>
+				<Keyword>أرسل السجلات إلى تقنية المعلومات</Keyword>
+				<Keyword>تقرير تشخيصي</Keyword>
+				<Keyword>الدعم يطلب السجلات</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>نسيت كلمة المرور</Keyword>
+				<Keyword>كلمة المرور منسية</Keyword>
+				<Keyword>انتهت صلاحية كلمة المرور</Keyword>
+				<Keyword>الحساب مقفل</Keyword>
+				<Keyword>أعد تعيين كلمة المرور</Keyword>
+				<Keyword>غيّر كلمة المرور</Keyword>
+				<Keyword>لا أستطيع تسجيل الدخول</Keyword>
+				<Keyword>كلمة المرور الجديدة لا تعمل</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>هاتف جديد</Keyword>
+				<Keyword>فقدت تطبيق المصادقة</Keyword>
+				<Keyword>غيرت هاتفي</Keyword>
+				<Keyword>غيّر رقم الهاتف</Keyword>
+				<Keyword>غيّر طريقة تسجيل الدخول</Keyword>
+				<Keyword>تطبيق مصادقة جديد</Keyword>
+				<Keyword>غيّر التحقق بخطوتين</Keyword>
+				<Keyword>الرمز لا يصل</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>مكافحة الفيروسات قديمة</Keyword>
+				<Keyword>Defender قديم</Keyword>
+				<Keyword>حدّث تواقيع الفيروسات</Keyword>
+				<Keyword>تحذير Windows Security</Keyword>
+				<Keyword>حدّث مكافحة الفيروسات</Keyword>
+				<Keyword>الحماية غير محدثة</Keyword>
+				<Keyword>تحذير Defender</Keyword>
+				<Keyword>مكافحة الفيروسات منتهية</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>الجهاز غير متوافق</Keyword>
+				<Keyword>خطأ في الامتثال</Keyword>
+				<Keyword>الجهاز لا يلبي القواعد</Keyword>
+				<Keyword>الوصول إلى بيانات الشركة محظور</Keyword>
+				<Keyword>الجهاز غير آمن</Keyword>
+				<Keyword>السياسات غير مستوفاة</Keyword>
+				<Keyword>Company Portal: الجهاز غير متوافق</Keyword>
+				<Keyword>حالة الأمان حمراء</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>التحديثات مفقودة</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows غير محدَّث</Keyword>
+				<Keyword>ثبّت التحديثات</Keyword>
+				<Keyword>التحديث عالق</Keyword>
+				<Keyword>حدّث Windows</Keyword>
+				<Keyword>ابحث عن التحديثات</Keyword>
+				<Keyword>النظام قديم</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>يلزم إعادة التشغيل</Keyword>
+				<Keyword>إعادة التشغيل معلّقة</Keyword>
+				<Keyword>أعد تشغيل الجهاز</Keyword>
+				<Keyword>Windows يريد إعادة التشغيل</Keyword>
+				<Keyword>التحديث يحتاج إعادة تشغيل</Keyword>
+				<Keyword>إعادة التشغيل مطلوبة</Keyword>
+				<Keyword>أعد تشغيل الكمبيوتر</Keyword>
+				<Keyword>لم يُعَد تشغيله منذ مدة طويلة</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>فشل تثبيت التطبيق</Keyword>
+				<Keyword>تطبيق الشركة مفقود</Keyword>
+				<Keyword>التطبيق لا يُثبَّت</Keyword>
+				<Keyword>خطأ في تطبيق Company Portal</Keyword>
+				<Keyword>التثبيت عالق</Keyword>
+				<Keyword>التطبيق لا يُنزَّل</Keyword>
+				<Keyword>التطبيق غير موجود على الجهاز</Keyword>
+				<Keyword>أعد محاولة التثبيت</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>التخزين ممتلئ</Keyword>
+				<Keyword>القرص الصلب ممتلئ</Keyword>
+				<Keyword>لا توجد مساحة</Keyword>
+				<Keyword>القرص ممتلئ</Keyword>
+				<Keyword>حرّر مساحة</Keyword>
+				<Keyword>محرك C ممتلئ</Keyword>
+				<Keyword>نظّف الكمبيوتر</Keyword>
+				<Keyword>المساحة غير كافية</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>البحث لا يجد شيئًا</Keyword>
+				<Keyword>بحث Windows بطيء</Keyword>
+				<Keyword>البحث لا يعرض شيئًا</Keyword>
+				<Keyword>بحث قائمة ابدأ لا يعمل</Keyword>
+				<Keyword>بحث المستكشف عالق</Keyword>
+				<Keyword>الملف غير موجود</Keyword>
+				<Keyword>بحث Outlook لا يجد شيئًا</Keyword>
+				<Keyword>البحث معطل</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

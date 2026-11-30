@@ -22,6 +22,12 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -69,13 +75,11 @@
 		<Health_Check_Button>OK</Health_Check_Button>
 		<Health_Error_Button>Lỗi</Health_Error_Button>
 		<Health_Pending_Button>Đang chờ</Health_Pending_Button>
-		<Health_Check_Tooltip>Kiểm tra lại trạng thái này</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Chỉ kiểm tra lại mục này. Không thay đổi gì.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>Thiết bị của bạn đang gặp sự cố?</Main_Title_Text>
 		<Subtitle_Text>Bạn có thể tìm cách khắc phục tại đây bằng cách chọn một trong các thao tác bên dưới.</Subtitle_Text>
 		<Run_solution_Text>Chạy thao tác</Run_solution_Text>
-		<Run_explanation_Text>Hiển thị thêm thông tin</Run_explanation_Text>
-		<Issue_filter_Title_Text>Lọc theo thành phần</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>Nhập từ khóa</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Có {0} thao tác</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Khắc phục sự cố</Troubleshooting_Tab_Text>
@@ -85,18 +89,8 @@
 		<About_Button_ToolTip>Giới thiệu về SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Chạy với quyền quản trị viên thông qua dịch vụ SelfX cục bộ</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>Giao diện đơn giản</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>Giao diện chi tiết</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>Giao diện đơn giản hay chi tiết?</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>Giao diện đơn giản liệt kê sự cố theo sản phẩm.
-Giao diện chi tiết liệt kê một số sự cố cụ thể cho từng sản phẩm mà bạn có thể khắc phục.
-
-Chúng tôi khuyên bạn nên dùng giao diện chi tiết nếu giao diện đơn giản không khắc phục được sự cố hoặc không có sự cố bạn đang gặp.</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>Khắc phục sự cố</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>Thông tin thêm</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>OK</Button_Ok>
 		<Button_Cancel>Hủy</Button_Cancel>
 		<Button_Yes>Có</Button_Yes>
@@ -171,8 +165,6 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Status_FixAll_Failed>Không thành công: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Tự động sửa sự cố này. Bạn sẽ được yêu cầu xác nhận trước.</Tooltip_Fix>
 		<Tooltip_Run>Bắt đầu giải pháp này. Bạn sẽ được yêu cầu xác nhận trước khi có bất kỳ thay đổi nào.</Tooltip_Run>
-		<Filter_All_Text>Tất cả</Filter_All_Text>
-		<View_Help_Tooltip>Chế độ xem đơn giản và chi tiết khác nhau như thế nào?</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>Thông tin từ {0} – đang cập nhật ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>thu thập lại thông tin</Tooltip_Refresh>
 		<Tooltip_Copy>sao chép toàn bộ thông tin, ví dụ để dán vào yêu cầu hỗ trợ</Tooltip_Copy>
@@ -297,6 +289,39 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Tray_Hidden_Text>Biểu tượng đã bị ẩn. Bạn có thể hiển thị lại trong SelfX tại mục Cài đặt.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Đang kiểm tra trạng thái thiết bị ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Giải pháp này làm gì?</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>Cái gì không hoạt động?</Search_Label>
+		<Problem_Chips_Label>Sự cố thường gặp:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams không khởi động</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook bị treo</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>không có internet</Problem_Chip_Internet>
+		<Problem_Chip_Printer>thiếu máy in</Problem_Chip_Printer>
+		<Problem_Chip_Slow>máy tính chạy chậm</Problem_Chip_Slow>
+		<Problem_Chip_Storage>ổ đĩa đầy</Problem_Chip_Storage>
+		<StatusHead_OK>Thiết bị của bạn vẫn ổn.</StatusHead_OK>
+		<StatusHead_Fix_One>Tôi tìm thấy {0} mục có thể sửa.</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>Tôi tìm thấy {0} mục có thể sửa.</StatusHead_Fix_Many>
+		<StatusHead_Look_One>Tôi tìm thấy {0} mục bạn nên xem lại.</StatusHead_Look_One>
+		<StatusHead_Look_Many>Tôi tìm thấy {0} mục bạn nên xem lại.</StatusHead_Look_Many>
+		<StatusHead_Soon_One>Thiết bị của bạn đang hoạt động. Bạn nên xử lý {0} mục sớm.</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>Thiết bị của bạn đang hoạt động. Bạn nên xử lý {0} mục sớm.</StatusHead_Soon_Many>
+		<StatusHead_Checking>Tôi đang kiểm tra thiết bị của bạn.</StatusHead_Checking>
+		<StatusHead_Unavailable>Hiện giờ tôi không đọc được trạng thái thiết bị của bạn.</StatusHead_Unavailable>
+		<StatusHead_Neutral>Hãy cho tôi biết cái gì không hoạt động. Tôi sẽ hiện các giải pháp phù hợp.</StatusHead_Neutral>
+		<StatusHead_Action>Xem ngay</StatusHead_Action>
+		<More_Solutions_Show>Hiện thêm giải pháp ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Hiện ít giải pháp hơn</More_Solutions_Hide>
+		<More_Solutions_Hint>Giải pháp cụ thể hơn cho từng sự cố. Tìm kiếm luôn tìm thấy chúng.</More_Solutions_Hint>
+		<Solution_Info_Hide>Ẩn giải thích</Solution_Info_Hide>
+		<Health_FixBlocked_Line>Hiện chưa thể: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>mở Cài đặt</Health_Settings_Hint>
+		<StatusHead_Partial_One>Thiết bị của bạn vẫn hoạt động. Tôi không kiểm tra được {0} mục.</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>Thiết bị của bạn vẫn hoạt động. Tôi không kiểm tra được {0} mục.</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>đã chọn</Problem_Chip_Selected>
+		<Search_NoResults_Text>Tôi không tìm thấy giải pháp nào cho việc này. Hãy thử từ khác, ví dụ tên chương trình. Nếu vẫn không được, hãy mở “Trợ giúp và hỗ trợ”.</Search_NoResults_Text>
+		<Search_Clear_Button>Xóa tìm kiếm</Search_Clear_Button>
+		<Search_Status_Text>Bạn sẽ thấy nội dung này trên trang Trạng thái thiết bị.</Search_Status_Text>
+		<Search_Status_Button>Mở trạng thái thiết bị</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -936,5 +961,722 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Yes>Có, xây dựng lại tìm kiếm Windows</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams không khởi động</Keyword>
+				<Keyword>Teams không hoạt động</Keyword>
+				<Keyword>Teams bị treo</Keyword>
+				<Keyword>Teams chạy chậm</Keyword>
+				<Keyword>Teams báo lỗi</Keyword>
+				<Keyword>Teams không tải được</Keyword>
+				<Keyword>khởi động lại Teams</Keyword>
+				<Keyword>xóa bộ nhớ đệm Teams</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word bị treo</Keyword>
+				<Keyword>Word không phản hồi</Keyword>
+				<Keyword>Word bị đơ</Keyword>
+				<Keyword>Word không mở được</Keyword>
+				<Keyword>Word bị đóng đột ngột</Keyword>
+				<Keyword>Word không hoạt động</Keyword>
+				<Keyword>khởi động lại Word</Keyword>
+				<Keyword>không gõ được trong Word</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel bị treo</Keyword>
+				<Keyword>Excel không phản hồi</Keyword>
+				<Keyword>Excel bị đơ</Keyword>
+				<Keyword>Excel không mở được</Keyword>
+				<Keyword>Excel bị đóng đột ngột</Keyword>
+				<Keyword>Excel không hoạt động</Keyword>
+				<Keyword>khởi động lại Excel</Keyword>
+				<Keyword>không sửa được bảng tính</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook bị treo</Keyword>
+				<Keyword>Outlook không phản hồi</Keyword>
+				<Keyword>Outlook không mở được</Keyword>
+				<Keyword>Outlook bị đóng đột ngột</Keyword>
+				<Keyword>không có email</Keyword>
+				<Keyword>email không đến</Keyword>
+				<Keyword>email không gửi được</Keyword>
+				<Keyword>khởi động lại Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store không mở được</Keyword>
+				<Keyword>Store không tải được</Keyword>
+				<Keyword>Microsoft Store không hoạt động</Keyword>
+				<Keyword>không cài được ứng dụng</Keyword>
+				<Keyword>Store báo lỗi</Keyword>
+				<Keyword>Store trống</Keyword>
+				<Keyword>ứng dụng không tải xuống</Keyword>
+				<Keyword>Store bị treo</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive không đồng bộ</Keyword>
+				<Keyword>OneDrive bị treo</Keyword>
+				<Keyword>OneDrive không chạy</Keyword>
+				<Keyword>tệp không đồng bộ</Keyword>
+				<Keyword>khởi động lại OneDrive</Keyword>
+				<Keyword>OneDrive báo lỗi</Keyword>
+				<Keyword>tệp không xuất hiện</Keyword>
+				<Keyword>biểu tượng OneDrive biến mất</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive vẫn không hoạt động</Keyword>
+				<Keyword>đặt lại OneDrive</Keyword>
+				<Keyword>sửa OneDrive</Keyword>
+				<Keyword>khởi động lại không giúp được</Keyword>
+				<Keyword>lỗi OneDrive vẫn còn</Keyword>
+				<Keyword>làm lại OneDrive từ đầu</Keyword>
+				<Keyword>đồng bộ bị hỏng</Keyword>
+				<Keyword>OneDrive bị hỏng</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>nút Teams biến mất trong Outlook</Keyword>
+				<Keyword>không có nút Teams</Keyword>
+				<Keyword>không tạo được cuộc họp Teams</Keyword>
+				<Keyword>thiếu tiện ích Teams</Keyword>
+				<Keyword>không tạo được cuộc họp</Keyword>
+				<Keyword>biểu tượng Teams mất trong lịch</Keyword>
+				<Keyword>không có tùy chọn Teams trong Outlook</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>trang web không tải</Keyword>
+				<Keyword>không có internet</Keyword>
+				<Keyword>không truy cập được trang</Keyword>
+				<Keyword>trang web báo lỗi</Keyword>
+				<Keyword>trình duyệt không tải</Keyword>
+				<Keyword>không mở được trang</Keyword>
+				<Keyword>đã kết nối nhưng không có internet</Keyword>
+				<Keyword>vấn đề kết nối</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>thiết bị chạy chậm</Keyword>
+				<Keyword>máy tính chạy chậm</Keyword>
+				<Keyword>laptop chậm chạp</Keyword>
+				<Keyword>mọi thứ chạy rất lâu</Keyword>
+				<Keyword>máy tính bị giật lag</Keyword>
+				<Keyword>ổ đĩa đầy</Keyword>
+				<Keyword>hết dung lượng</Keyword>
+				<Keyword>dọn dẹp máy tính</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>sai giờ</Keyword>
+				<Keyword>đồng hồ sai</Keyword>
+				<Keyword>ngày sai</Keyword>
+				<Keyword>giờ không chính xác</Keyword>
+				<Keyword>lỗi chứng chỉ</Keyword>
+				<Keyword>đăng nhập lỗi do sai giờ</Keyword>
+				<Keyword>giờ không đúng</Keyword>
+				<Keyword>sửa đồng hồ</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune bị treo</Keyword>
+				<Keyword>ứng dụng mới không về</Keyword>
+				<Keyword>thiếu ứng dụng công ty</Keyword>
+				<Keyword>cài đặt không đến</Keyword>
+				<Keyword>khởi động lại Intune</Keyword>
+				<Keyword>thiết bị không kết nối</Keyword>
+				<Keyword>Cổng công ty trống</Keyword>
+				<Keyword>ứng dụng không cài được</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi không hoạt động</Keyword>
+				<Keyword>không có mạng</Keyword>
+				<Keyword>LAN không hoạt động</Keyword>
+				<Keyword>mất kết nối</Keyword>
+				<Keyword>sự cố mạng</Keyword>
+				<Keyword>khởi động lại Wi-Fi</Keyword>
+				<Keyword>mất internet</Keyword>
+				<Keyword>kết nối chập chờn</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>tệp OneDrive bị khóa</Keyword>
+				<Keyword>không mở được tệp</Keyword>
+				<Keyword>không xóa được tệp</Keyword>
+				<Keyword>tệp bị khóa</Keyword>
+				<Keyword>lỗi 0x80071129</Keyword>
+				<Keyword>kiểm tra hệ thống tệp</Keyword>
+				<Keyword>tệp OneDrive bị hỏng</Keyword>
+				<Keyword>tệp bị kẹt</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>bộ phận hỗ trợ cần nhật ký</Keyword>
+				<Keyword>gửi nhật ký</Keyword>
+				<Keyword>gửi log</Keyword>
+				<Keyword>hỗ trợ yêu cầu nhật ký</Keyword>
+				<Keyword>gửi báo cáo lỗi</Keyword>
+				<Keyword>gửi báo cáo cho IT</Keyword>
+				<Keyword>gửi dữ liệu chẩn đoán</Keyword>
+				<Keyword>trợ giúp từ bộ phận hỗ trợ</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome hiển thị trang cũ</Keyword>
+				<Keyword>Chrome tải không đúng</Keyword>
+				<Keyword>lỗi Chrome</Keyword>
+				<Keyword>Chrome chạy chậm</Keyword>
+				<Keyword>xóa bộ nhớ đệm Chrome</Keyword>
+				<Keyword>xóa cookie Chrome</Keyword>
+				<Keyword>xóa lịch sử Chrome</Keyword>
+				<Keyword>trang không tải trong Chrome</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge hiển thị trang cũ</Keyword>
+				<Keyword>Edge tải không đúng</Keyword>
+				<Keyword>lỗi Edge</Keyword>
+				<Keyword>Edge chạy chậm</Keyword>
+				<Keyword>xóa bộ nhớ đệm Edge</Keyword>
+				<Keyword>trang không tải trong Edge</Keyword>
+				<Keyword>trang web hiển thị sai</Keyword>
+				<Keyword>Edge bị treo</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox hiển thị trang cũ</Keyword>
+				<Keyword>Firefox tải không đúng</Keyword>
+				<Keyword>lỗi Firefox</Keyword>
+				<Keyword>Firefox chạy chậm</Keyword>
+				<Keyword>xóa bộ nhớ đệm Firefox</Keyword>
+				<Keyword>xóa cookie Firefox</Keyword>
+				<Keyword>trang không tải trong Firefox</Keyword>
+				<Keyword>Firefox bị treo</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>cuộc họp Teams biến mất trong Outlook</Keyword>
+				<Keyword>thiếu nút Teams</Keyword>
+				<Keyword>không tạo được cuộc họp Teams</Keyword>
+				<Keyword>tiện ích bị tắt</Keyword>
+				<Keyword>biểu tượng Teams mất trong lịch</Keyword>
+				<Keyword>tạo cuộc họp với Teams</Keyword>
+				<Keyword>thiếu nút trong lịch</Keyword>
+				<Keyword>nút Teams biến mất</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook gợi ý sai địa chỉ</Keyword>
+				<Keyword>gợi ý địa chỉ email sai</Keyword>
+				<Keyword>địa chỉ cũ trong gợi ý</Keyword>
+				<Keyword>xóa danh sách gợi ý</Keyword>
+				<Keyword>địa chỉ không biến mất</Keyword>
+				<Keyword>người nhận sai</Keyword>
+				<Keyword>xóa tự động điền</Keyword>
+				<Keyword>thư gửi nhầm người</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>hai cửa sổ Excel</Keyword>
+				<Keyword>hai tệp Excel cạnh nhau</Keyword>
+				<Keyword>Excel mở mọi thứ trong cùng cửa sổ</Keyword>
+				<Keyword>so sánh bảng tính</Keyword>
+				<Keyword>hai màn hình Excel</Keyword>
+				<Keyword>cửa sổ Excel thứ hai</Keyword>
+				<Keyword>Excel trên màn hình thứ hai</Keyword>
+				<Keyword>mở tệp cạnh nhau</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>cửa sổ biến mất</Keyword>
+				<Keyword>không thấy cửa sổ</Keyword>
+				<Keyword>chương trình chạy nhưng không có cửa sổ</Keyword>
+				<Keyword>cửa sổ ngoài màn hình</Keyword>
+				<Keyword>màn hình bị rút ra</Keyword>
+				<Keyword>cửa sổ mất rồi</Keyword>
+				<Keyword>chương trình không hiện</Keyword>
+				<Keyword>cửa sổ mất sau khi cắm dock</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix bị treo</Keyword>
+				<Keyword>Citrix không khởi động</Keyword>
+				<Keyword>Citrix không hiện ứng dụng</Keyword>
+				<Keyword>đăng nhập Citrix lỗi</Keyword>
+				<Keyword>Citrix Workspace không phản hồi</Keyword>
+				<Keyword>thiếu ứng dụng từ xa</Keyword>
+				<Keyword>khởi động lại Citrix</Keyword>
+				<Keyword>ứng dụng không hiện ra</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office chưa được cấp phép</Keyword>
+				<Keyword>sản phẩm chưa được cấp phép</Keyword>
+				<Keyword>Office yêu cầu kích hoạt</Keyword>
+				<Keyword>Office yêu cầu đăng nhập</Keyword>
+				<Keyword>thiếu giấy phép Office</Keyword>
+				<Keyword>Word yêu cầu kích hoạt</Keyword>
+				<Keyword>Office báo không có giấy phép</Keyword>
+				<Keyword>kích hoạt Office</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive không chạy</Keyword>
+				<Keyword>khởi động OneDrive</Keyword>
+				<Keyword>thiếu biểu tượng OneDrive</Keyword>
+				<Keyword>OneDrive đang tắt</Keyword>
+				<Keyword>biểu tượng đám mây dưới góc phải mất</Keyword>
+				<Keyword>OneDrive không tự khởi động</Keyword>
+				<Keyword>tệp không được sao lưu</Keyword>
+				<Keyword>OneDrive không hoạt động</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>khởi động lại OneDrive</Keyword>
+				<Keyword>OneDrive bị treo</Keyword>
+				<Keyword>OneDrive không phản hồi</Keyword>
+				<Keyword>OneDrive không đồng bộ</Keyword>
+				<Keyword>OneDrive đứng yên</Keyword>
+				<Keyword>đám mây OneDrive quay mãi</Keyword>
+				<Keyword>OneDrive báo lỗi</Keyword>
+				<Keyword>đồng bộ bị kẹt</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>tệp không đồng bộ</Keyword>
+				<Keyword>thư mục không đồng bộ</Keyword>
+				<Keyword>sự cố đồng bộ OneDrive</Keyword>
+				<Keyword>tệp biến mất trong OneDrive</Keyword>
+				<Keyword>tệp mới không xuất hiện</Keyword>
+				<Keyword>đồng bộ bị treo</Keyword>
+				<Keyword>OneDrive không tải lên</Keyword>
+				<Keyword>OneDrive không tải xuống</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>lỗi OneDrive 0x8004def4</Keyword>
+				<Keyword>OneDrive không khởi động</Keyword>
+				<Keyword>đăng nhập OneDrive lỗi</Keyword>
+				<Keyword>mã lỗi OneDrive</Keyword>
+				<Keyword>không đăng nhập được OneDrive</Keyword>
+				<Keyword>đăng nhập OneDrive bị kẹt</Keyword>
+				<Keyword>lỗi mật khẩu OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive dùng nhiều bộ nhớ</Keyword>
+				<Keyword>máy chạy chậm vì OneDrive</Keyword>
+				<Keyword>OneDrive ăn bộ nhớ</Keyword>
+				<Keyword>quạt kêu to vì OneDrive</Keyword>
+				<Keyword>OneDrive dùng nhiều tài nguyên</Keyword>
+				<Keyword>thiết bị chậm vì OneDrive</Keyword>
+				<Keyword>OneDrive tải nặng</Keyword>
+				<Keyword>RAM đầy</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>dấu X đỏ trên OneDrive</Keyword>
+				<Keyword>dấu chéo đỏ trên OneDrive</Keyword>
+				<Keyword>biểu tượng OneDrive màu đỏ</Keyword>
+				<Keyword>biểu tượng lỗi OneDrive</Keyword>
+				<Keyword>dấu chéo đỏ trên tệp</Keyword>
+				<Keyword>đám mây có dấu chéo</Keyword>
+				<Keyword>đồng bộ thất bại</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive tự đóng</Keyword>
+				<Keyword>OneDrive tự thoát</Keyword>
+				<Keyword>OneDrive tự tắt</Keyword>
+				<Keyword>OneDrive bị sập</Keyword>
+				<Keyword>OneDrive biến mất</Keyword>
+				<Keyword>biểu tượng OneDrive biến mất</Keyword>
+				<Keyword>OneDrive không chạy liên tục</Keyword>
+				<Keyword>OneDrive không giữ trạng thái bật</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>dấu X trắng trên OneDrive</Keyword>
+				<Keyword>dấu X trắng trên tệp</Keyword>
+				<Keyword>vòng tròn trắng có dấu X</Keyword>
+				<Keyword>biểu tượng OneDrive màu trắng</Keyword>
+				<Keyword>tệp không khả dụng</Keyword>
+				<Keyword>tệp có dấu X trắng</Keyword>
+				<Keyword>tệp chưa được đồng bộ</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>đổi mật khẩu OneDrive không hoạt động</Keyword>
+				<Keyword>OneDrive sau khi đổi mật khẩu</Keyword>
+				<Keyword>OneDrive yêu cầu đăng nhập</Keyword>
+				<Keyword>đăng nhập OneDrive sau khi đổi mật khẩu</Keyword>
+				<Keyword>lỗi OneDrive khi đổi mật khẩu</Keyword>
+				<Keyword>mật khẩu mới OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>tệp trong OneDrive không mở được</Keyword>
+				<Keyword>tệp OneDrive không mở</Keyword>
+				<Keyword>tệp không mở</Keyword>
+				<Keyword>tệp OneDrive chỉ có trực tuyến</Keyword>
+				<Keyword>không mở được tệp</Keyword>
+				<Keyword>tài liệu OneDrive không mở được</Keyword>
+				<Keyword>lỗi khi mở tệp</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>tệp Teams không đồng bộ</Keyword>
+				<Keyword>thư mục Teams biến mất trong OneDrive</Keyword>
+				<Keyword>thiếu tệp được chia sẻ</Keyword>
+				<Keyword>thư mục Teams không đồng bộ</Keyword>
+				<Keyword>tệp Teams không thấy trong Explorer</Keyword>
+				<Keyword>tệp Teams không nằm trên máy</Keyword>
+				<Keyword>thiếu thư mục SharePoint</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>đặt lại OneDrive</Keyword>
+				<Keyword>sửa OneDrive</Keyword>
+				<Keyword>dựng lại OneDrive</Keyword>
+				<Keyword>OneDrive hỏng</Keyword>
+				<Keyword>không gì giúp được OneDrive</Keyword>
+				<Keyword>thiết lập lại OneDrive</Keyword>
+				<Keyword>dựng lại đồng bộ</Keyword>
+				<Keyword>cài lại OneDrive</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>kết nối Teams</Keyword>
+				<Keyword>Teams không kết nối được</Keyword>
+				<Keyword>Teams không có kết nối</Keyword>
+				<Keyword>Teams ngoại tuyến</Keyword>
+				<Keyword>lỗi mạng Teams</Keyword>
+				<Keyword>Teams báo lỗi kết nối</Keyword>
+				<Keyword>Teams không thể kết nối</Keyword>
+				<Keyword>máy chủ Teams không truy cập được</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>ảnh hồ sơ Teams</Keyword>
+				<Keyword>ảnh trong Teams sai</Keyword>
+				<Keyword>thiếu ảnh hồ sơ</Keyword>
+				<Keyword>Teams hiển thị ảnh cũ</Keyword>
+				<Keyword>ảnh hồ sơ chưa cập nhật</Keyword>
+				<Keyword>đổi ảnh trong Teams</Keyword>
+				<Keyword>không thấy ảnh hồ sơ</Keyword>
+				<Keyword>avatar Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>thư mục Teams không đồng bộ</Keyword>
+				<Keyword>tệp Teams biến mất trong Explorer</Keyword>
+				<Keyword>tệp Teams biến mất trong OneDrive</Keyword>
+				<Keyword>thiếu thư mục chia sẻ</Keyword>
+				<Keyword>thư mục Teams không nằm trên máy</Keyword>
+				<Keyword>thư mục Teams trong OneDrive</Keyword>
+				<Keyword>thiếu tệp của kênh</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams tải mãi</Keyword>
+				<Keyword>Teams kẹt ở màn hình tải</Keyword>
+				<Keyword>màn hình tải Teams</Keyword>
+				<Keyword>Teams Loading</Keyword>
+				<Keyword>Teams không bao giờ khởi động xong</Keyword>
+				<Keyword>màn hình trắng Teams</Keyword>
+				<Keyword>Teams kẹt khi khởi động</Keyword>
+				<Keyword>Teams cứ quay mãi</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams không đồng bộ</Keyword>
+				<Keyword>Teams không hiện tin nhắn mới</Keyword>
+				<Keyword>Teams không cập nhật</Keyword>
+				<Keyword>thiếu tin nhắn trong Teams</Keyword>
+				<Keyword>Teams cũ</Keyword>
+				<Keyword>Teams không tải được trò chuyện</Keyword>
+				<Keyword>thiếu cuộc trò chuyện</Keyword>
+				<Keyword>Teams hiển thị trạng thái cũ</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams không mở</Keyword>
+				<Keyword>cửa sổ Teams không xuất hiện</Keyword>
+				<Keyword>Teams không khởi chạy</Keyword>
+				<Keyword>bấm Teams không có gì xảy ra</Keyword>
+				<Keyword>Teams vẫn đóng</Keyword>
+				<Keyword>không thể mở Teams</Keyword>
+				<Keyword>Teams không mở khi bấm</Keyword>
+				<Keyword>Teams không phản ứng khi mở</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>Teams đơ khi gọi</Keyword>
+				<Keyword>Teams bị kẹt trong cuộc gọi</Keyword>
+				<Keyword>âm thanh bị kẹt trong Teams</Keyword>
+				<Keyword>cuộc gọi Teams bị đơ</Keyword>
+				<Keyword>âm thanh Teams bị kẹt</Keyword>
+				<Keyword>Teams giật khi gọi</Keyword>
+				<Keyword>cuộc gọi bị dừng</Keyword>
+				<Keyword>cuộc gọi Teams bị giật</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>camera không hoạt động trong Teams</Keyword>
+				<Keyword>hình camera bị đơ</Keyword>
+				<Keyword>camera không hiện gì</Keyword>
+				<Keyword>video mất trong Teams</Keyword>
+				<Keyword>hình camera bị kẹt</Keyword>
+				<Keyword>camera Teams màu đen</Keyword>
+				<Keyword>video Teams bị đơ</Keyword>
+				<Keyword>người khác không thấy tôi</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>không gửi được tin nhắn trong Teams</Keyword>
+				<Keyword>tin nhắn không gửi được</Keyword>
+				<Keyword>tin nhắn Teams bị kẹt</Keyword>
+				<Keyword>Teams gửi thất bại</Keyword>
+				<Keyword>trò chuyện không gửi được</Keyword>
+				<Keyword>tin nhắn có dấu chấm than đỏ</Keyword>
+				<Keyword>tin nhắn Teams chưa được chuyển</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>hiển thị cuộc họp Teams sai</Keyword>
+				<Keyword>cuộc họp màn hình đen</Keyword>
+				<Keyword>hiển thị cuộc họp Teams</Keyword>
+				<Keyword>cửa sổ họp trống</Keyword>
+				<Keyword>không thấy người tham gia</Keyword>
+				<Keyword>cuộc họp Teams màn hình trắng</Keyword>
+				<Keyword>chia sẻ màn hình trông sai</Keyword>
+				<Keyword>cuộc họp không hiện gì</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams mở nhưng không kết nối</Keyword>
+				<Keyword>Teams không có kết nối</Keyword>
+				<Keyword>Teams không kết nối</Keyword>
+				<Keyword>Teams không hiện trò chuyện</Keyword>
+				<Keyword>Teams kẹt sau khi khởi động</Keyword>
+				<Keyword>Teams không kết nối với máy chủ</Keyword>
+				<Keyword>Teams màu xám</Keyword>
+				<Keyword>đăng nhập Teams không có kết nối</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams cho biết tôi ngoại tuyến</Keyword>
+				<Keyword>trạng thái Teams ngoại tuyến</Keyword>
+				<Keyword>trạng thái luôn ngoại tuyến</Keyword>
+				<Keyword>tôi đang ngoại tuyến trong Teams</Keyword>
+				<Keyword>trạng thái Teams màu xám</Keyword>
+				<Keyword>trạng thái vắng mặt sai</Keyword>
+				<Keyword>không ai thấy tôi trong Teams</Keyword>
+				<Keyword>trạng thái không chuyển sang xanh</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>thiếu cửa sổ cuộc gọi Teams</Keyword>
+				<Keyword>cửa sổ cuộc gọi không hiện</Keyword>
+				<Keyword>cuộc gọi đến không thấy</Keyword>
+				<Keyword>Teams đổ chuông nhưng không có cửa sổ</Keyword>
+				<Keyword>không trả lời được cuộc gọi</Keyword>
+				<Keyword>cửa sổ cuộc gọi Teams biến mất</Keyword>
+				<Keyword>cửa sổ cuộc gọi không xuất hiện</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>tin nhắn Teams trống</Keyword>
+				<Keyword>chỉ hiện xem trước tin nhắn</Keyword>
+				<Keyword>thiếu nội dung tin nhắn</Keyword>
+				<Keyword>không đọc được tin nhắn Teams</Keyword>
+				<Keyword>thông báo không có nội dung</Keyword>
+				<Keyword>trò chuyện không hiện gì</Keyword>
+				<Keyword>tin nhắn không tải</Keyword>
+				<Keyword>văn bản Teams biến mất</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>Teams sau khi đổi mật khẩu</Keyword>
+				<Keyword>đổi mật khẩu Teams không hoạt động</Keyword>
+				<Keyword>đăng nhập Teams sau khi đổi mật khẩu</Keyword>
+				<Keyword>Teams yêu cầu đăng nhập</Keyword>
+				<Keyword>Teams báo mật khẩu sai</Keyword>
+				<Keyword>mật khẩu mới Teams</Keyword>
+				<Keyword>mật khẩu và kết nối Teams</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>tab Teams không tải</Keyword>
+				<Keyword>tab trong Teams trống</Keyword>
+				<Keyword>tab không hiện gì</Keyword>
+				<Keyword>tab Teams màu trắng</Keyword>
+				<Keyword>tab tệp không hoạt động</Keyword>
+				<Keyword>tab Teams không mở</Keyword>
+				<Keyword>thiếu tab Planner</Keyword>
+				<Keyword>tab wiki không tải</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>trạng thái Teams sai</Keyword>
+				<Keyword>Teams hiển thị trạng thái sai</Keyword>
+				<Keyword>trạng thái không đúng</Keyword>
+				<Keyword>vắng mặt dù tôi có mặt</Keyword>
+				<Keyword>trạng thái Teams không đổi</Keyword>
+				<Keyword>trạng thái bị kẹt</Keyword>
+				<Keyword>Teams hiển thị bận</Keyword>
+				<Keyword>trạng thái chưa cập nhật</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>cuộc họp Teams không mở</Keyword>
+				<Keyword>liên kết họp không hoạt động</Keyword>
+				<Keyword>không tham gia được cuộc họp</Keyword>
+				<Keyword>lịch họp Teams không mở</Keyword>
+				<Keyword>liên kết cuộc họp không làm gì</Keyword>
+				<Keyword>cuộc họp Teams không bắt đầu</Keyword>
+				<Keyword>không tham dự được</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>âm thanh trong Teams bị đứt</Keyword>
+				<Keyword>không có âm thanh trong Teams</Keyword>
+				<Keyword>mất âm thanh Teams</Keyword>
+				<Keyword>âm thanh bị rớt</Keyword>
+				<Keyword>âm thanh bị rè</Keyword>
+				<Keyword>giọng nói bị đứt</Keyword>
+				<Keyword>âm thanh Teams bị giật</Keyword>
+				<Keyword>không nghe được gì trong cuộc họp</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>không tạo được cuộc họp Teams trong Outlook</Keyword>
+				<Keyword>cuộc họp Teams trong lịch Outlook</Keyword>
+				<Keyword>nút Teams biến mất trong lịch</Keyword>
+				<Keyword>lên lịch họp trong Outlook</Keyword>
+				<Keyword>tạo lịch Teams thất bại</Keyword>
+				<Keyword>lỗi lịch Teams trong Outlook</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>đồng bộ Intune</Keyword>
+				<Keyword>buộc đồng bộ Intune</Keyword>
+				<Keyword>ứng dụng mới ngay bây giờ</Keyword>
+				<Keyword>chính sách không về</Keyword>
+				<Keyword>áp dụng cài đặt</Keyword>
+				<Keyword>đồng bộ thiết bị với Intune</Keyword>
+				<Keyword>thiếu ứng dụng công ty</Keyword>
+				<Keyword>đồng bộ Intune bị kẹt</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>kiểm tra ổ đĩa</Keyword>
+				<Keyword>kiểm tra ổ cứng</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>kiểm tra ổ</Keyword>
+				<Keyword>lỗi hệ thống tệp</Keyword>
+				<Keyword>tệp OneDrive bị khóa</Keyword>
+				<Keyword>sửa ổ cứng</Keyword>
+				<Keyword>tệp bị hỏng</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>điểm phân tích lại không hợp lệ</Keyword>
+				<Keyword>thẻ trong bộ đệm điểm phân tích lại</Keyword>
+				<Keyword>lỗi mở tệp</Keyword>
+				<Keyword>tệp OneDrive bị hỏng</Keyword>
+				<Keyword>lỗi hệ thống tệp 0x80071129</Keyword>
+				<Keyword>không xóa được tệp</Keyword>
+				<Keyword>không đọc được tệp</Keyword>
+				<Keyword>thẻ không hợp lệ</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>lỗi 0x80071129</Keyword>
+				<Keyword>lỗi OneDrive 80071129</Keyword>
+				<Keyword>không mở được tệp</Keyword>
+				<Keyword>tệp OneDrive bị khóa</Keyword>
+				<Keyword>mã lỗi 80071129</Keyword>
+				<Keyword>tệp không truy cập được</Keyword>
+				<Keyword>tệp OneDrive bị lỗi</Keyword>
+				<Keyword>không truy cập được tệp</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>virus</Keyword>
+				<Keyword>quét virus</Keyword>
+				<Keyword>kiểm tra virus</Keyword>
+				<Keyword>quét virus máy tính</Keyword>
+				<Keyword>phần mềm độc hại</Keyword>
+				<Keyword>tệp đáng ngờ</Keyword>
+				<Keyword>trojan</Keyword>
+				<Keyword>cảnh báo bảo mật</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>ổ đĩa mạng biến mất</Keyword>
+				<Keyword>ổ đĩa ánh xạ bị thiếu</Keyword>
+				<Keyword>thiếu máy in</Keyword>
+				<Keyword>cài đặt công ty không về</Keyword>
+				<Keyword>chính sách nhóm</Keyword>
+				<Keyword>làm mới chính sách</Keyword>
+				<Keyword>cài đặt đã cũ</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>không có âm thanh</Keyword>
+				<Keyword>thiếu âm thanh</Keyword>
+				<Keyword>loa bị tắt tiếng</Keyword>
+				<Keyword>âm thanh không hoạt động</Keyword>
+				<Keyword>laptop bị tắt tiếng</Keyword>
+				<Keyword>không có âm</Keyword>
+				<Keyword>âm thanh biến mất</Keyword>
+				<Keyword>tai nghe không có tiếng</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>thu thập nhật ký</Keyword>
+				<Keyword>thu thập log</Keyword>
+				<Keyword>bộ phận hỗ trợ cần nhật ký</Keyword>
+				<Keyword>tạo báo cáo lỗi</Keyword>
+				<Keyword>gửi nhật ký bằng email</Keyword>
+				<Keyword>gửi nhật ký cho IT</Keyword>
+				<Keyword>báo cáo chẩn đoán</Keyword>
+				<Keyword>tệp nhật ký gửi hỗ trợ</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>quên mật khẩu</Keyword>
+				<Keyword>mất mật khẩu</Keyword>
+				<Keyword>mật khẩu hết hạn</Keyword>
+				<Keyword>tài khoản bị khóa</Keyword>
+				<Keyword>đặt lại mật khẩu</Keyword>
+				<Keyword>đổi mật khẩu</Keyword>
+				<Keyword>không đăng nhập được</Keyword>
+				<Keyword>không thể đăng nhập nữa</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>số điện thoại mới</Keyword>
+				<Keyword>mất ứng dụng xác thực</Keyword>
+				<Keyword>đã đổi điện thoại</Keyword>
+				<Keyword>đổi số điện thoại</Keyword>
+				<Keyword>đổi cách đăng nhập</Keyword>
+				<Keyword>ứng dụng xác thực mới</Keyword>
+				<Keyword>đổi xác thực hai yếu tố</Keyword>
+				<Keyword>không nhận được mã</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>chống virus đã cũ</Keyword>
+				<Keyword>Defender đã cũ</Keyword>
+				<Keyword>cập nhật dữ liệu virus</Keyword>
+				<Keyword>cảnh báo Bảo mật Windows</Keyword>
+				<Keyword>cập nhật chống virus</Keyword>
+				<Keyword>bảo vệ chưa cập nhật</Keyword>
+				<Keyword>cảnh báo Defender</Keyword>
+				<Keyword>chống virus lỗi thời</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>thiết bị không tuân thủ</Keyword>
+				<Keyword>lỗi tuân thủ</Keyword>
+				<Keyword>thiết bị không đáp ứng quy định</Keyword>
+				<Keyword>dữ liệu công ty bị chặn</Keyword>
+				<Keyword>thiết bị không an toàn</Keyword>
+				<Keyword>không đạt chính sách</Keyword>
+				<Keyword>Cổng công ty: thiết bị không tuân thủ</Keyword>
+				<Keyword>trạng thái bảo mật đỏ</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>thiếu bản cập nhật</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows chưa cập nhật</Keyword>
+				<Keyword>cài đặt bản cập nhật</Keyword>
+				<Keyword>cập nhật bị kẹt</Keyword>
+				<Keyword>cập nhật Windows</Keyword>
+				<Keyword>kiểm tra bản cập nhật</Keyword>
+				<Keyword>hệ thống đã cũ</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>cần khởi động lại</Keyword>
+				<Keyword>đang chờ khởi động lại</Keyword>
+				<Keyword>khởi động lại thiết bị</Keyword>
+				<Keyword>Windows muốn khởi động lại</Keyword>
+				<Keyword>cập nhật cần khởi động lại</Keyword>
+				<Keyword>cần khởi động lại máy</Keyword>
+				<Keyword>khởi động lại máy tính</Keyword>
+				<Keyword>lâu chưa khởi động lại</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>cài ứng dụng thất bại</Keyword>
+				<Keyword>thiếu ứng dụng công ty</Keyword>
+				<Keyword>không cài được ứng dụng</Keyword>
+				<Keyword>lỗi Cổng công ty</Keyword>
+				<Keyword>cài đặt bị kẹt</Keyword>
+				<Keyword>ứng dụng không tải xuống</Keyword>
+				<Keyword>thiếu ứng dụng trên thiết bị</Keyword>
+				<Keyword>thử cài đặt lại</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>bộ nhớ đầy</Keyword>
+				<Keyword>ổ cứng đầy</Keyword>
+				<Keyword>hết chỗ trống</Keyword>
+				<Keyword>ổ đĩa đầy</Keyword>
+				<Keyword>giải phóng dung lượng</Keyword>
+				<Keyword>ổ C đầy</Keyword>
+				<Keyword>dọn dẹp máy tính</Keyword>
+				<Keyword>không đủ dung lượng</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>tìm kiếm không thấy gì</Keyword>
+				<Keyword>tìm kiếm Windows chậm</Keyword>
+				<Keyword>tìm kiếm không hiện gì</Keyword>
+				<Keyword>tìm kiếm menu Start không hoạt động</Keyword>
+				<Keyword>tìm kiếm File Explorer bị kẹt</Keyword>
+				<Keyword>không tìm thấy tệp</Keyword>
+				<Keyword>tìm kiếm Outlook không thấy gì</Keyword>
+				<Keyword>tìm kiếm hỏng</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

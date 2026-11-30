@@ -75,7 +75,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Show_Theme_Button` | `True` | Nutzer können das Design und die Farbe (*Pink* oder *Blau*) selbst wählen. `False` blendet beide Auswahlen aus; eine vorher gespeicherte Wahl gilt weiter. |
 | `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Sie sind anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
 | `Greeting_Name` | – | Wirkt nicht mehr: Das Fenster grüßt immer mit dem neutralen Text *Willkommen.* (`Greeting_Neutral` in den Sprachdateien, in `Config\Texts` änderbar) und liest keinen Namen des Nutzers. Ein alter Wert in einer Firmendatei gilt als `Off` und schreibt eine Warnung ins Protokoll (ohne den Wert); entferne ihn. |
-| `Default_Solution_Mode` | `Simplified` | Startansicht der Fehlerbehebung: `Simplified` (einfach) oder `Detailed` (ausführlich). |
+| `Default_Solution_Mode` | `Simplified` | Startseite der Fehlerbehebung: `Simplified` zeigt die einfachen Lösungen, `Detailed` klappt *Mehr Lösungen anzeigen* beim Start auf. Die Suche findet immer alle Lösungen. |
 | `Show_Status_Page` | `True` | Seite *Gerätestatus* anzeigen. |
 | `Show_SystemInfo_Tab` | `True` | Seite *Systeminformationen* anzeigen. |
 | `Show_Support_Button` | `True` | Hilfe-Schaltfläche (?) mit deinen Kontakten anzeigen. |
@@ -1143,6 +1143,8 @@ So funktioniert es:
     und `SystemInfo_Export_Filter` behält seine Anzahl `|`-Trenner.
   - Seine Kennung kommt nur einmal vor.
 - Die Copilot-Prompts (`Copilot_Prompt_User`, `Copilot_Prompt_Admin`) lassen sich nicht überschreiben.
+- `Explanation` einer Aktion: Die erste Zeile ist der Kurztext in der Liste. *Was macht diese Lösung?* zeigt die Klartexte der
+  Aktion; die weiteren Zeilen von `Explanation` stehen darunter, eine längere eigene Erklärung bleibt also sichtbar.
 - Eine Kennung, die keine mitgelieferte Datei kennt, wird **ignoriert** und im Protokoll des Nutzers
   vermerkt (`Logs\Users\<SID>`, siehe [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)). Das
   Protokoll nennt Kennung und Grund, nie den Text.

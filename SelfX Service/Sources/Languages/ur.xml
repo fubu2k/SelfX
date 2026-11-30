@@ -22,6 +22,12 @@
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
+	  3.1.0    2026-11-30  fubu2k               Removed the UI keys of the former view switch and category filter (Solution_Mode_*,
+	                                            View_Help_Tooltip, Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text)
+	  3.1.0    2026-11-30  fubu2k               New UI keys of the guided start page (Search_Label, Problem_Chip*, StatusHead_*, More_Solutions_*,
+	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
+	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
+	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -69,13 +75,11 @@
 		<Health_Check_Button>ٹھیک ہے</Health_Check_Button>
 		<Health_Error_Button>خرابی</Health_Error_Button>
 		<Health_Pending_Button>زیر التوا</Health_Pending_Button>
-		<Health_Check_Tooltip>اس حالت کو دوبارہ جانچیں</Health_Check_Tooltip>
+		<Health_Check_Tooltip>صرف یہ چیز دوبارہ جانچیں۔ کچھ بھی تبدیل نہیں ہوتا۔</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>آپ کے آلے کے ساتھ کوئی مسئلہ ہے؟</Main_Title_Text>
 		<Subtitle_Text>آپ یہاں کلک کے قابل حل کی فہرست کے ساتھ اسے حل کرنے کا طریقہ تلاش کر سکتے ہیں۔</Subtitle_Text>
 		<Run_solution_Text>ایک ایکشن چلاتا ہے۔</Run_solution_Text>
-		<Run_explanation_Text>مزید معلومات دکھاتا ہے۔</Run_explanation_Text>
-		<Issue_filter_Title_Text>جزو کے لحاظ سے فلٹر کریں۔</Issue_filter_Title_Text>
 		<Issue_filter_KeyWord_Text>ایک کلیدی لفظ ٹائپ کریں۔</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>دستیاب کارروائیاں: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>خرابی کا سراغ لگانا</Troubleshooting_Tab_Text>
@@ -85,16 +89,8 @@
 		<About_Button_ToolTip>SelfX Service کے بارے میں</About_Button_ToolTip>
 		<Shield_ToolTip>مقامی SelfX سروس کے ذریعے منتظم کے حقوق کے ساتھ چلتا ہے۔</Shield_ToolTip>
 
-		<!-- Simplified or detailed view -->
-		<Solution_Mode_Simple>آسان منظر</Solution_Mode_Simple>
-		<Solution_Mode_Detailed>تفصیلی نظارہ</Solution_Mode_Detailed>
-		<Solution_Mode_Info_Title>آسان یا تفصیلی نظارہ؟</Solution_Mode_Info_Title>
-		<Solution_Mode_Info_Text>آسان منظر پروڈکٹ کے لحاظ سے مسائل کی فہرست دیتا ہے۔
-تفصیلی منظر میں فی پروڈکٹ کے کئی مخصوص مسائل کی فہرست دی گئی ہے جنہیں حل کیا جا سکتا ہے۔</Solution_Mode_Info_Text>
-
 		<!-- Dialogs -->
 		<Warning_Click_Run_Solution_Text>کسی مسئلے کو حل کرنا</Warning_Click_Run_Solution_Text>
-		<Warning_Click_Run_Explanation_Text>مزید معلومات</Warning_Click_Run_Explanation_Text>
 		<Button_Ok>ٹھیک ہے</Button_Ok>
 		<Button_Cancel>منسوخ کریں</Button_Cancel>
 		<Button_Yes>جی ہاں</Button_Yes>
@@ -169,8 +165,6 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Status_FixAll_Failed>ناکام: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>یہ مسئلہ خودکار طور پر ٹھیک کرتا ہے۔ پہلے آپ سے تصدیق لی جاتی ہے۔</Tooltip_Fix>
 		<Tooltip_Run>یہ حل شروع کرتا ہے۔ کچھ ہونے سے پہلے آپ سے تصدیق لی جاتی ہے۔</Tooltip_Run>
-		<Filter_All_Text>تمام</Filter_All_Text>
-		<View_Help_Tooltip>سادہ اور تفصیلی منظر میں کیا فرق ہے؟</View_Help_Tooltip>
 		<SystemInfo_Cached_Text>{0} کی معلومات – اپ ڈیٹ ہو رہی ہیں ...</SystemInfo_Cached_Text>
 		<Tooltip_Refresh>معلومات دوبارہ جمع کرتا ہے</Tooltip_Refresh>
 		<Tooltip_Copy>تمام معلومات کاپی کرتا ہے، مثلاً سپورٹ درخواست میں چسپاں کرنے کے لیے</Tooltip_Copy>
@@ -295,6 +289,39 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Tray_Hidden_Text>آئیکن چھپا دیا گیا۔ آپ اسے SelfX میں ترتیبات کے تحت دوبارہ دکھا سکتے ہیں۔</Tray_Hidden_Text>
 		<Tray_Checking_Text>ڈیوائس کی حالت جانچی جا رہی ہے ...</Tray_Checking_Text>
 		<Plain_Explain_Button>یہ حل کیا کرتا ہے؟</Plain_Explain_Button>
+		<!-- Guided start page -->
+		<Search_Label>کیا کام نہیں کر رہا؟</Search_Label>
+		<Problem_Chips_Label>عام مسائل:</Problem_Chips_Label>
+		<Problem_Chip_Teams>Teams شروع نہیں ہو رہا</Problem_Chip_Teams>
+		<Problem_Chip_Outlook>Outlook جم گیا ہے</Problem_Chip_Outlook>
+		<Problem_Chip_Internet>انٹرنیٹ نہیں ہے</Problem_Chip_Internet>
+		<Problem_Chip_Printer>پرنٹر غائب ہے</Problem_Chip_Printer>
+		<Problem_Chip_Slow>PC سست ہے</Problem_Chip_Slow>
+		<Problem_Chip_Storage>ڈسک بھری ہوئی ہے</Problem_Chip_Storage>
+		<StatusHead_OK>آپ کا آلہ ٹھیک ہے۔</StatusHead_OK>
+		<StatusHead_Fix_One>مجھے {0} چیز ملی ہے جسے میں ٹھیک کر سکتا ہوں۔</StatusHead_Fix_One>
+		<StatusHead_Fix_Many>مجھے {0} چیزیں ملی ہیں جنہیں میں ٹھیک کر سکتا ہوں۔</StatusHead_Fix_Many>
+		<StatusHead_Look_One>مجھے {0} چیز ملی ہے جسے آپ کو دیکھنا چاہیے۔</StatusHead_Look_One>
+		<StatusHead_Look_Many>مجھے {0} چیزیں ملی ہیں جنہیں آپ کو دیکھنا چاہیے۔</StatusHead_Look_Many>
+		<StatusHead_Soon_One>آپ کا آلہ چل رہا ہے۔ آپ کو جلد ہی {0} چیز کا خیال رکھنا چاہیے۔</StatusHead_Soon_One>
+		<StatusHead_Soon_Many>آپ کا آلہ چل رہا ہے۔ آپ کو جلد ہی {0} چیزوں کا خیال رکھنا چاہیے۔</StatusHead_Soon_Many>
+		<StatusHead_Checking>میں آپ کا آلہ چیک کر رہا ہوں۔</StatusHead_Checking>
+		<StatusHead_Unavailable>میں اس وقت آپ کے آلے کی حالت نہیں پڑھ سکتا۔</StatusHead_Unavailable>
+		<StatusHead_Neutral>بتائیں کیا کام نہیں کر رہا۔ میں مناسب حل دکھاؤں گا۔</StatusHead_Neutral>
+		<StatusHead_Action>ابھی دیکھیں</StatusHead_Action>
+		<More_Solutions_Show>مزید حل دکھائیں ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>کم حل دکھائیں</More_Solutions_Hide>
+		<More_Solutions_Hint>انفرادی مسائل کے لیے زیادہ مخصوص حل۔ تلاش ہمیشہ انہیں ڈھونڈ لیتی ہے۔</More_Solutions_Hint>
+		<Solution_Info_Hide>وضاحت چھپائیں</Solution_Info_Hide>
+		<Health_FixBlocked_Line>ابھی ممکن نہیں: {0}</Health_FixBlocked_Line>
+		<Health_Settings_Hint>ترتیبات کھولتا ہے</Health_Settings_Hint>
+		<StatusHead_Partial_One>آپ کا آلہ ٹھیک ہے۔ میں {0} چیز چیک نہیں کر سکا۔</StatusHead_Partial_One>
+		<StatusHead_Partial_Many>آپ کا آلہ ٹھیک ہے۔ میں {0} چیزیں چیک نہیں کر سکا۔</StatusHead_Partial_Many>
+		<Problem_Chip_Selected>منتخب</Problem_Chip_Selected>
+		<Search_NoResults_Text>اس کے لیے مجھے کوئی حل نہیں ملا۔ کوئی اور لفظ آزمائیں، مثلاً پروگرام کا نام۔ اگر اس سے مدد نہ ملے تو “مدد اور سپورٹ” کھولیں۔</Search_NoResults_Text>
+		<Search_Clear_Button>تلاش صاف کریں</Search_Clear_Button>
+		<Search_Status_Text>یہ آپ کو ڈیوائس کی حالت کے صفحے پر ملے گا۔</Search_Status_Text>
+		<Search_Status_Button>ڈیوائس کی حالت کھولیں</Search_Status_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -920,5 +947,722 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Yes>ہاں، Windows سرچ دوبارہ بنائیں</Yes>
 			</Group>
 		</Plain>
+		<Search>
+			<Entry Id="Q_Teams">
+				<Keyword>Teams شروع نہیں ہو رہا</Keyword>
+				<Keyword>Teams کام نہیں کر رہا</Keyword>
+				<Keyword>Teams اٹک گیا ہے</Keyword>
+				<Keyword>Teams سست ہے</Keyword>
+				<Keyword>Teams میں خرابی دکھا رہا ہے</Keyword>
+				<Keyword>Teams لوڈ نہیں ہو رہا</Keyword>
+				<Keyword>Teams دوبارہ شروع کریں</Keyword>
+				<Keyword>Teams کیش صاف کریں</Keyword>
+			</Entry>
+			<Entry Id="Q_Word">
+				<Keyword>Word جم گیا ہے</Keyword>
+				<Keyword>Word جواب نہیں دے رہا</Keyword>
+				<Keyword>Word ہینگ ہو رہا ہے</Keyword>
+				<Keyword>Word شروع نہیں ہو رہا</Keyword>
+				<Keyword>Word بند ہو جاتا ہے</Keyword>
+				<Keyword>Word کام نہیں کر رہا</Keyword>
+				<Keyword>Word دوبارہ شروع کریں</Keyword>
+				<Keyword>Word میں ٹائپ نہیں ہو رہا</Keyword>
+			</Entry>
+			<Entry Id="Q_Excel">
+				<Keyword>Excel جم گیا ہے</Keyword>
+				<Keyword>Excel جواب نہیں دے رہا</Keyword>
+				<Keyword>Excel ہینگ ہو رہا ہے</Keyword>
+				<Keyword>Excel شروع نہیں ہو رہا</Keyword>
+				<Keyword>Excel بند ہو جاتا ہے</Keyword>
+				<Keyword>Excel کام نہیں کر رہا</Keyword>
+				<Keyword>Excel دوبارہ شروع کریں</Keyword>
+				<Keyword>ٹیبل میں ترمیم نہیں ہو رہی</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook">
+				<Keyword>Outlook جم گیا ہے</Keyword>
+				<Keyword>Outlook جواب نہیں دے رہا</Keyword>
+				<Keyword>Outlook شروع نہیں ہو رہا</Keyword>
+				<Keyword>Outlook بند ہو جاتا ہے</Keyword>
+				<Keyword>ای میلز نہیں ہیں</Keyword>
+				<Keyword>ای میلز نہیں آ رہیں</Keyword>
+				<Keyword>ای میلز نہیں جا رہیں</Keyword>
+				<Keyword>Outlook دوبارہ شروع کریں</Keyword>
+			</Entry>
+			<Entry Id="Q_Store">
+				<Keyword>Store شروع نہیں ہو رہا</Keyword>
+				<Keyword>Store لوڈ نہیں ہو رہا</Keyword>
+				<Keyword>Microsoft Store کام نہیں کر رہا</Keyword>
+				<Keyword>ایپ انسٹال نہیں ہو رہی</Keyword>
+				<Keyword>Store میں خرابی دکھا رہا ہے</Keyword>
+				<Keyword>Store خالی ہے</Keyword>
+				<Keyword>ایپس ڈاؤن لوڈ نہیں ہو رہیں</Keyword>
+				<Keyword>Store اٹک گیا ہے</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Restart">
+				<Keyword>OneDrive سنک نہیں ہو رہا</Keyword>
+				<Keyword>OneDrive اٹک گیا ہے</Keyword>
+				<Keyword>OneDrive نہیں چل رہا</Keyword>
+				<Keyword>فائلیں سنک نہیں ہو رہیں</Keyword>
+				<Keyword>OneDrive دوبارہ شروع کریں</Keyword>
+				<Keyword>OneDrive میں خرابی دکھا رہا ہے</Keyword>
+				<Keyword>فائلیں ظاہر نہیں ہو رہیں</Keyword>
+				<Keyword>OneDrive کا آئیکن غائب ہے</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Reset">
+				<Keyword>OneDrive ابھی بھی کام نہیں کر رہا</Keyword>
+				<Keyword>OneDrive ری سیٹ کریں</Keyword>
+				<Keyword>OneDrive ٹھیک کریں</Keyword>
+				<Keyword>دوبارہ شروع کرنے سے فائدہ نہیں ہوا</Keyword>
+				<Keyword>OneDrive کی خرابی باقی ہے</Keyword>
+				<Keyword>OneDrive نئے سرے سے</Keyword>
+				<Keyword>سنک ٹوٹ گیا ہے</Keyword>
+				<Keyword>OneDrive خراب ہے</Keyword>
+			</Entry>
+			<Entry Id="Q_Outlook_TeamsAddIn">
+				<Keyword>Outlook میں Teams میٹنگ کا بٹن غائب ہے</Keyword>
+				<Keyword>Teams کا بٹن غائب ہے</Keyword>
+				<Keyword>Teams میٹنگ نہیں بنا سکتا</Keyword>
+				<Keyword>Teams ایڈ اِن غائب ہے</Keyword>
+				<Keyword>میٹنگ نہیں بنا سکتا</Keyword>
+				<Keyword>کیلنڈر میں Teams آئیکن غائب ہے</Keyword>
+				<Keyword>Outlook میں Teams کا آپشن نہیں</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Connection">
+				<Keyword>ویب سائٹس لوڈ نہیں ہو رہیں</Keyword>
+				<Keyword>انٹرنیٹ نہیں ہے</Keyword>
+				<Keyword>صفحے تک رسائی نہیں</Keyword>
+				<Keyword>ویب سائٹ میں خرابی دکھا رہی ہے</Keyword>
+				<Keyword>براؤزر لوڈ نہیں ہو رہا</Keyword>
+				<Keyword>صفحات نہیں کھل رہے</Keyword>
+				<Keyword>کنیکٹڈ ہے لیکن انٹرنیٹ نہیں</Keyword>
+				<Keyword>کنیکشن کے مسائل</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_Slow">
+				<Keyword>ڈیوائس سست ہے</Keyword>
+				<Keyword>PC سست ہے</Keyword>
+				<Keyword>لیپ ٹاپ سست ہے</Keyword>
+				<Keyword>ہر چیز میں بہت دیر لگ رہی ہے</Keyword>
+				<Keyword>کمپیوٹر اٹک رہا ہے</Keyword>
+				<Keyword>ڈسک بھری ہوئی ہے</Keyword>
+				<Keyword>اسٹوریج بھری ہوئی ہے</Keyword>
+				<Keyword>PC صاف کریں</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SyncTime">
+				<Keyword>غلط وقت</Keyword>
+				<Keyword>گھڑی غلط ہے</Keyword>
+				<Keyword>تاریخ غلط ہے</Keyword>
+				<Keyword>وقت درست نہیں</Keyword>
+				<Keyword>سرٹیفکیٹ کی خرابی</Keyword>
+				<Keyword>وقت کی وجہ سے سائن ان ناکام</Keyword>
+				<Keyword>غلط وقت دکھا رہا ہے</Keyword>
+				<Keyword>گھڑی ٹھیک کریں</Keyword>
+			</Entry>
+			<Entry Id="Q_Intune_Restart">
+				<Keyword>Intune اٹک گیا ہے</Keyword>
+				<Keyword>نئی ایپس نہیں آ رہیں</Keyword>
+				<Keyword>کمپنی کی ایپس غائب ہیں</Keyword>
+				<Keyword>ترتیبات نہیں آ رہیں</Keyword>
+				<Keyword>Intune دوبارہ شروع کریں</Keyword>
+				<Keyword>ڈیوائس رپورٹ نہیں کر رہی</Keyword>
+				<Keyword>Company Portal میں کچھ نہیں</Keyword>
+				<Keyword>ایپس انسٹال نہیں ہو رہیں</Keyword>
+			</Entry>
+			<Entry Id="Q_Network_Restart">
+				<Keyword>Wi-Fi کام نہیں کر رہا</Keyword>
+				<Keyword>Wi-Fi اٹک گیا ہے</Keyword>
+				<Keyword>نیٹ ورک نہیں ہے</Keyword>
+				<Keyword>LAN کام نہیں کر رہا</Keyword>
+				<Keyword>کنکشن ٹوٹ گیا</Keyword>
+				<Keyword>نیٹ ورک کے مسائل</Keyword>
+				<Keyword>Wi-Fi دوبارہ شروع کریں</Keyword>
+				<Keyword>انٹرنیٹ ختم ہو گیا</Keyword>
+			</Entry>
+			<Entry Id="Q_OneDrive_Chkdsk">
+				<Keyword>OneDrive فائل لاک ہے</Keyword>
+				<Keyword>فائل نہیں کھل رہی</Keyword>
+				<Keyword>فائل نہیں مٹا سکتا</Keyword>
+				<Keyword>فائل لاک ہے</Keyword>
+				<Keyword>خرابی 0x80071129</Keyword>
+				<Keyword>فائل سسٹم چیک کریں</Keyword>
+				<Keyword>OneDrive فائل خراب ہے</Keyword>
+				<Keyword>فائل اٹک گئی ہے</Keyword>
+			</Entry>
+			<Entry Id="Q_Device_SendLogs">
+				<Keyword>سپورٹ کو لاگز چاہئیں</Keyword>
+				<Keyword>لاگز بھیجیں</Keyword>
+				<Keyword>پروٹوکول بھیجیں</Keyword>
+				<Keyword>سپورٹ لاگز مانگ رہی ہے</Keyword>
+				<Keyword>خرابی کی رپورٹ بھیجیں</Keyword>
+				<Keyword>IT کو رپورٹ بھیجیں</Keyword>
+				<Keyword>تشخیصی ڈیٹا بھیجیں</Keyword>
+				<Keyword>سپورٹ سے مدد</Keyword>
+			</Entry>
+			<Entry Id="D_Chrome_Cache">
+				<Keyword>Chrome پرانا صفحہ دکھا رہا ہے</Keyword>
+				<Keyword>Chrome ٹھیک سے لوڈ نہیں ہو رہا</Keyword>
+				<Keyword>Chrome میں خرابی</Keyword>
+				<Keyword>Chrome سست ہے</Keyword>
+				<Keyword>Chrome کیش صاف کریں</Keyword>
+				<Keyword>Chrome کوکیز مٹائیں</Keyword>
+				<Keyword>Chrome کی ہسٹری مٹائیں</Keyword>
+				<Keyword>Chrome میں صفحہ لوڈ نہیں</Keyword>
+			</Entry>
+			<Entry Id="D_Edge_Cache">
+				<Keyword>Edge پرانا صفحہ دکھا رہا ہے</Keyword>
+				<Keyword>Edge ٹھیک سے لوڈ نہیں ہو رہا</Keyword>
+				<Keyword>Edge میں خرابی</Keyword>
+				<Keyword>Edge سست ہے</Keyword>
+				<Keyword>Edge کیش صاف کریں</Keyword>
+				<Keyword>Edge میں صفحہ لوڈ نہیں</Keyword>
+				<Keyword>ویب سائٹ غلط دکھا رہی ہے</Keyword>
+				<Keyword>Edge اٹک گیا ہے</Keyword>
+			</Entry>
+			<Entry Id="D_Firefox_Cache">
+				<Keyword>Firefox پرانا صفحہ دکھا رہا ہے</Keyword>
+				<Keyword>Firefox ٹھیک سے لوڈ نہیں ہو رہا</Keyword>
+				<Keyword>Firefox میں خرابی</Keyword>
+				<Keyword>Firefox سست ہے</Keyword>
+				<Keyword>Firefox کیش صاف کریں</Keyword>
+				<Keyword>Firefox کوکیز مٹائیں</Keyword>
+				<Keyword>Firefox میں صفحہ لوڈ نہیں</Keyword>
+				<Keyword>Firefox اٹک گیا ہے</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_TeamsAddIn">
+				<Keyword>Outlook میں Teams میٹنگ غائب ہے</Keyword>
+				<Keyword>Teams کا بٹن غائب ہے</Keyword>
+				<Keyword>Teams میٹنگ نہیں بنا سکتا</Keyword>
+				<Keyword>ایڈ اِن بند ہے</Keyword>
+				<Keyword>کیلنڈر میں Teams آئیکن غائب</Keyword>
+				<Keyword>Teams کے ساتھ میٹنگ بنائیں</Keyword>
+				<Keyword>کیلنڈر میں بٹن غائب</Keyword>
+				<Keyword>Teams میٹنگ کا لنک نہیں</Keyword>
+			</Entry>
+			<Entry Id="D_Outlook_AutoComplete">
+				<Keyword>Outlook غلط پتہ تجویز کر رہا ہے</Keyword>
+				<Keyword>غلط ای میل پتہ تجویز ہو رہا ہے</Keyword>
+				<Keyword>تجاویز میں پرانا پتہ ہے</Keyword>
+				<Keyword>تجاویز کی فہرست صاف کریں</Keyword>
+				<Keyword>پتہ نہیں جا رہا</Keyword>
+				<Keyword>غلط وصول کنندہ</Keyword>
+				<Keyword>خودکار تکمیل حذف کریں</Keyword>
+				<Keyword>میل غلط شخص کو جا رہا ہے</Keyword>
+			</Entry>
+			<Entry Id="D_Excel_NewInstance">
+				<Keyword>Excel کی دو ونڈوز</Keyword>
+				<Keyword>دو Excel فائلیں ساتھ ساتھ</Keyword>
+				<Keyword>Excel سب کچھ ایک ہی ونڈو میں کھولتا ہے</Keyword>
+				<Keyword>اسپریڈشیٹ کا موازنہ کریں</Keyword>
+				<Keyword>دو اسکرین پر Excel</Keyword>
+				<Keyword>Excel کی دوسری ونڈو</Keyword>
+				<Keyword>دوسرے مانیٹر پر Excel</Keyword>
+				<Keyword>فائلیں ساتھ ساتھ کھولیں</Keyword>
+			</Entry>
+			<Entry Id="D_Device_BringWindowsBack">
+				<Keyword>ونڈو غائب ہو گئی</Keyword>
+				<Keyword>ونڈو نظر نہیں آ رہی</Keyword>
+				<Keyword>پروگرام چل رہا ہے لیکن ونڈو نہیں</Keyword>
+				<Keyword>ونڈو اسکرین سے باہر ہے</Keyword>
+				<Keyword>مانیٹر نکال دیا گیا</Keyword>
+				<Keyword>ونڈو گم ہو گئی</Keyword>
+				<Keyword>پروگرام نظر نہیں آ رہا</Keyword>
+				<Keyword>ڈاکنگ اسٹیشن کے بعد ونڈو گم</Keyword>
+			</Entry>
+			<Entry Id="D_Citrix_RestartWorkspace">
+				<Keyword>Citrix اٹک گیا ہے</Keyword>
+				<Keyword>Citrix شروع نہیں ہو رہا</Keyword>
+				<Keyword>Citrix ایپس نہیں دکھا رہا</Keyword>
+				<Keyword>Citrix سائن ان ناکام</Keyword>
+				<Keyword>Citrix Workspace جواب نہیں دے رہا</Keyword>
+				<Keyword>ریموٹ ایپس غائب ہیں</Keyword>
+				<Keyword>Citrix دوبارہ شروع کریں</Keyword>
+				<Keyword>ایپس ظاہر نہیں ہو رہیں</Keyword>
+			</Entry>
+			<Entry Id="D_Office_ResetLicence">
+				<Keyword>Office کا لائسنس نہیں</Keyword>
+				<Keyword>غیر لائسنس شدہ پروڈکٹ</Keyword>
+				<Keyword>Office ایکٹیویشن مانگ رہا ہے</Keyword>
+				<Keyword>Office سائن ان مانگ رہا ہے</Keyword>
+				<Keyword>Office لائسنس غائب ہے</Keyword>
+				<Keyword>Word ایکٹیویشن مانگ رہا ہے</Keyword>
+				<Keyword>Office کہہ رہا ہے لائسنس نہیں</Keyword>
+				<Keyword>Office ایکٹیویشن</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Start">
+				<Keyword>OneDrive نہیں چل رہا</Keyword>
+				<Keyword>OneDrive شروع کریں</Keyword>
+				<Keyword>OneDrive آئیکن غائب ہے</Keyword>
+				<Keyword>OneDrive بند ہے</Keyword>
+				<Keyword>نیچے دائیں جانب کلاؤڈ غائب</Keyword>
+				<Keyword>OneDrive خود شروع نہیں ہوتا</Keyword>
+				<Keyword>فائلوں کا بیک اپ نہیں</Keyword>
+				<Keyword>OneDrive فعال نہیں</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Restart">
+				<Keyword>OneDrive دوبارہ شروع کریں</Keyword>
+				<Keyword>OneDrive اٹک گیا ہے</Keyword>
+				<Keyword>OneDrive جواب نہیں دے رہا</Keyword>
+				<Keyword>OneDrive سنک نہیں ہو رہا</Keyword>
+				<Keyword>OneDrive رکا ہوا ہے</Keyword>
+				<Keyword>کلاؤڈ گھوم رہا ہے</Keyword>
+				<Keyword>OneDrive میں خرابی دکھا رہا ہے</Keyword>
+				<Keyword>سنک اٹک گیا ہے</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Sync_Step1">
+				<Keyword>فائلیں سنک نہیں ہو رہیں</Keyword>
+				<Keyword>فولڈرز سنک نہیں ہو رہے</Keyword>
+				<Keyword>OneDrive سنک کا مسئلہ</Keyword>
+				<Keyword>OneDrive میں فائلیں غائب ہیں</Keyword>
+				<Keyword>نئی فائلیں ظاہر نہیں ہو رہیں</Keyword>
+				<Keyword>سنک اٹک گیا ہے</Keyword>
+				<Keyword>OneDrive اپ لوڈ نہیں کر رہا</Keyword>
+				<Keyword>OneDrive ڈاؤن لوڈ نہیں کر رہا</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_8004def4">
+				<Keyword>OneDrive خرابی 0x8004def4</Keyword>
+				<Keyword>OneDrive شروع نہیں ہو رہا</Keyword>
+				<Keyword>OneDrive سائن ان ناکام</Keyword>
+				<Keyword>OneDrive خرابی کا کوڈ</Keyword>
+				<Keyword>OneDrive میں سائن ان نہیں ہو رہا</Keyword>
+				<Keyword>OneDrive سائن ان اٹک گیا</Keyword>
+				<Keyword>OneDrive پاس ورڈ کی خرابی</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Memory">
+				<Keyword>OneDrive بہت میموری لیتا ہے</Keyword>
+				<Keyword>OneDrive کی وجہ سے PC سست</Keyword>
+				<Keyword>OneDrive میموری کھا رہا ہے</Keyword>
+				<Keyword>OneDrive کی وجہ سے پنکھا تیز چلتا ہے</Keyword>
+				<Keyword>OneDrive بہت زیادہ استعمال کرتا ہے</Keyword>
+				<Keyword>OneDrive کی وجہ سے ڈیوائس سست</Keyword>
+				<Keyword>OneDrive کا زیادہ لوڈ</Keyword>
+				<Keyword>RAM بھری ہوئی ہے</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_RedCross">
+				<Keyword>OneDrive پر سرخ کراس</Keyword>
+				<Keyword>OneDrive پر سرخ X</Keyword>
+				<Keyword>OneDrive کا سرخ آئیکن</Keyword>
+				<Keyword>OneDrive کا خرابی کا آئیکن</Keyword>
+				<Keyword>فائلوں پر سرخ کراس</Keyword>
+				<Keyword>کلاؤڈ پر کراس</Keyword>
+				<Keyword>سنک ناکام</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ClosesItself">
+				<Keyword>OneDrive خود بند ہو جاتا ہے</Keyword>
+				<Keyword>OneDrive بند ہو جاتا ہے</Keyword>
+				<Keyword>OneDrive خود بند ہوتا ہے</Keyword>
+				<Keyword>OneDrive کریش ہو جاتا ہے</Keyword>
+				<Keyword>OneDrive غائب ہو جاتا ہے</Keyword>
+				<Keyword>OneDrive کا آئیکن غائب</Keyword>
+				<Keyword>OneDrive چلتا نہیں رہتا</Keyword>
+				<Keyword>OneDrive آن نہیں رہتا</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_WhiteCross">
+				<Keyword>OneDrive پر سفید کراس</Keyword>
+				<Keyword>فائلوں پر سفید کراس</Keyword>
+				<Keyword>سفید دائرے میں کراس</Keyword>
+				<Keyword>OneDrive آئیکن سفید ہے</Keyword>
+				<Keyword>فائل دستیاب نہیں</Keyword>
+				<Keyword>فائلوں پر سفید X</Keyword>
+				<Keyword>فائل سنک نہیں ہوئی</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_PasswordChange">
+				<Keyword>پاس ورڈ بدلنے کے بعد OneDrive کام نہیں کر رہا</Keyword>
+				<Keyword>پاس ورڈ بدلنے کے بعد OneDrive</Keyword>
+				<Keyword>OneDrive سائن ان مانگ رہا ہے</Keyword>
+				<Keyword>پاس ورڈ کے بعد OneDrive سائن ان</Keyword>
+				<Keyword>پاس ورڈ بدلنے پر OneDrive کی خرابی</Keyword>
+				<Keyword>OneDrive کا نیا پاس ورڈ</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_CannotOpen">
+				<Keyword>OneDrive کی فائلیں نہیں کھل رہیں</Keyword>
+				<Keyword>OneDrive فائل نہیں کھلتی</Keyword>
+				<Keyword>فائل نہیں کھلتی</Keyword>
+				<Keyword>OneDrive فائل صرف آن لائن</Keyword>
+				<Keyword>فائل نہیں کھول سکتا</Keyword>
+				<Keyword>OneDrive دستاویز نہیں کھلتی</Keyword>
+				<Keyword>فائل کھولنے میں خرابی</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_TeamsSync">
+				<Keyword>Teams فائلیں سنک نہیں ہو رہیں</Keyword>
+				<Keyword>OneDrive میں Teams فولڈر غائب</Keyword>
+				<Keyword>مشترکہ فائلیں غائب ہیں</Keyword>
+				<Keyword>Teams فولڈر سنک نہیں ہو رہا</Keyword>
+				<Keyword>Explorer میں Teams فائلیں نظر نہیں آ رہیں</Keyword>
+				<Keyword>Teams فائلیں مقامی نہیں</Keyword>
+				<Keyword>SharePoint فولڈر غائب</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Reset">
+				<Keyword>OneDrive ری سیٹ کریں</Keyword>
+				<Keyword>OneDrive ٹھیک کریں</Keyword>
+				<Keyword>OneDrive دوبارہ انسٹال کریں</Keyword>
+				<Keyword>OneDrive ری سیٹ</Keyword>
+				<Keyword>OneDrive خراب ہے</Keyword>
+				<Keyword>OneDrive کے لیے کچھ بھی کام نہیں کر رہا</Keyword>
+				<Keyword>OneDrive دوبارہ ترتیب دیں</Keyword>
+				<Keyword>سنک دوبارہ بنائیں</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Connection">
+				<Keyword>Teams کنکشن</Keyword>
+				<Keyword>Teams کنیکٹ نہیں ہو رہا</Keyword>
+				<Keyword>Teams کا کنکشن نہیں</Keyword>
+				<Keyword>Teams آف لائن ہے</Keyword>
+				<Keyword>Teams نیٹ ورک کی خرابی</Keyword>
+				<Keyword>Teams کنکشن کا مسئلہ بتا رہا ہے</Keyword>
+				<Keyword>Teams کنیکٹ نہیں ہو سکتا</Keyword>
+				<Keyword>Teams سرور تک رسائی نہیں</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_ProfilePicture">
+				<Keyword>Teams پروفائل تصویر</Keyword>
+				<Keyword>Teams میں تصویر غلط ہے</Keyword>
+				<Keyword>پروفائل تصویر غائب ہے</Keyword>
+				<Keyword>Teams پرانی تصویر دکھا رہا ہے</Keyword>
+				<Keyword>پروفائل تصویر اپ ڈیٹ نہیں</Keyword>
+				<Keyword>Teams میں تصویر بدلیں</Keyword>
+				<Keyword>پروفائل تصویر نظر نہیں آ رہی</Keyword>
+				<Keyword>Teams اوتار</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OneDriveSync">
+				<Keyword>Teams فولڈر سنک نہیں ہو رہا</Keyword>
+				<Keyword>Explorer میں Teams فائلیں غائب</Keyword>
+				<Keyword>OneDrive میں Teams فائلیں غائب</Keyword>
+				<Keyword>مشترکہ فولڈرز غائب ہیں</Keyword>
+				<Keyword>Teams فولڈر مقامی نہیں</Keyword>
+				<Keyword>OneDrive میں Teams فولڈر</Keyword>
+				<Keyword>چینل کی فائلیں غائب ہیں</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Loading">
+				<Keyword>Teams ہمیشہ لوڈ ہوتا رہتا ہے</Keyword>
+				<Keyword>Teams لوڈنگ پر اٹک گیا</Keyword>
+				<Keyword>Teams لوڈنگ اسکرین</Keyword>
+				<Keyword>Teams Loading</Keyword>
+				<Keyword>Teams کبھی مکمل شروع نہیں ہوتا</Keyword>
+				<Keyword>Teams سفید اسکرین</Keyword>
+				<Keyword>Teams شروع ہوتے وقت اٹک گیا</Keyword>
+				<Keyword>Teams گھومتا رہتا ہے</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Sync">
+				<Keyword>Teams سنک نہیں ہو رہا</Keyword>
+				<Keyword>Teams میں نئے پیغامات نہیں دکھ رہے</Keyword>
+				<Keyword>Teams اپ ڈیٹ نہیں ہو رہا</Keyword>
+				<Keyword>Teams میں پیغامات غائب ہیں</Keyword>
+				<Keyword>Teams پرانا ہے</Keyword>
+				<Keyword>Teams چیٹس لوڈ نہیں کر رہا</Keyword>
+				<Keyword>چیٹس غائب ہیں</Keyword>
+				<Keyword>Teams پرانی حالت دکھا رہا ہے</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_DoesNotOpen">
+				<Keyword>Teams نہیں کھل رہا</Keyword>
+				<Keyword>Teams کی ونڈو ظاہر نہیں ہو رہی</Keyword>
+				<Keyword>Teams شروع نہیں ہو رہا</Keyword>
+				<Keyword>Teams پر کلک سے کچھ نہیں ہوتا</Keyword>
+				<Keyword>Teams بند ہی رہتا ہے</Keyword>
+				<Keyword>Teams کھل نہیں سکتا</Keyword>
+				<Keyword>کلک کرنے پر Teams نہیں کھلتا</Keyword>
+				<Keyword>Teams شروع پر جواب نہیں دیتا</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_AudioFreeze">
+				<Keyword>کالز کے دوران Teams جم جاتا ہے</Keyword>
+				<Keyword>کال میں Teams اٹک گیا</Keyword>
+				<Keyword>Teams میں آواز اٹک گئی</Keyword>
+				<Keyword>Teams کال جم گئی</Keyword>
+				<Keyword>Teams آڈیو اٹک گیا</Keyword>
+				<Keyword>کال میں Teams رکتا ہے</Keyword>
+				<Keyword>کال رک جاتی ہے</Keyword>
+				<Keyword>Teams کال سست ہے</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Camera">
+				<Keyword>Teams میں کیمرہ کام نہیں کر رہا</Keyword>
+				<Keyword>کیمرے کی تصویر جم گئی</Keyword>
+				<Keyword>کیمرہ کچھ نہیں دکھا رہا</Keyword>
+				<Keyword>Teams میں ویڈیو غائب</Keyword>
+				<Keyword>کیمرے کی تصویر اٹک گئی</Keyword>
+				<Keyword>Teams کیمرہ کالا</Keyword>
+				<Keyword>Teams ویڈیو اٹک گئی</Keyword>
+				<Keyword>لوگ مجھے نہیں دیکھ سکتے</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SendFailed">
+				<Keyword>Teams میں پیغام نہیں بھیج سکتا</Keyword>
+				<Keyword>پیغام نہیں بھیجا جا رہا</Keyword>
+				<Keyword>Teams پیغام اٹک گیا</Keyword>
+				<Keyword>Teams بھیجنے میں ناکام</Keyword>
+				<Keyword>چیٹ نہیں بھیج رہی</Keyword>
+				<Keyword>سرخ تعجب کے نشان والا پیغام</Keyword>
+				<Keyword>Teams پیغام نہیں پہنچا</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingDisplay">
+				<Keyword>Teams میٹنگ کی ڈسپلے غلط ہے</Keyword>
+				<Keyword>میٹنگ کی سیاہ اسکرین</Keyword>
+				<Keyword>Teams میٹنگ ڈسپلے</Keyword>
+				<Keyword>میٹنگ ونڈو خالی</Keyword>
+				<Keyword>شرکاء نظر نہیں آ رہے</Keyword>
+				<Keyword>Teams میٹنگ سفید</Keyword>
+				<Keyword>اسکرین شیئر غلط لگ رہی ہے</Keyword>
+				<Keyword>میٹنگ میں کچھ نہیں دکھ رہا</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_NoConnect">
+				<Keyword>Teams کھل رہا ہے لیکن کنیکٹ نہیں ہو رہا</Keyword>
+				<Keyword>Teams کنکشن کے بغیر</Keyword>
+				<Keyword>Teams کنیکٹ نہیں ہو رہا</Keyword>
+				<Keyword>Teams کوئی چیٹ نہیں دکھا رہا</Keyword>
+				<Keyword>شروع کے بعد Teams اٹک گیا</Keyword>
+				<Keyword>Teams کا سرور سے رابطہ نہیں</Keyword>
+				<Keyword>Teams خاکستری ہے</Keyword>
+				<Keyword>کنکشن کے بغیر Teams سائن ان</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusOffline">
+				<Keyword>Teams مجھے آف لائن دکھا رہا ہے</Keyword>
+				<Keyword>Teams کی حالت آف لائن</Keyword>
+				<Keyword>حالت ہمیشہ آف لائن</Keyword>
+				<Keyword>میں Teams میں آف لائن ہوں</Keyword>
+				<Keyword>Teams کی حالت خاکستری</Keyword>
+				<Keyword>غیر حاضر کی حالت غلط ہے</Keyword>
+				<Keyword>Teams میں کوئی مجھے نہیں دیکھتا</Keyword>
+				<Keyword>حالت سبز نہیں ہو رہی</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_CallWindow">
+				<Keyword>Teams کال ونڈو غائب</Keyword>
+				<Keyword>کال ونڈو نظر نہیں آ رہی</Keyword>
+				<Keyword>آنے والی کال نظر نہیں آتی</Keyword>
+				<Keyword>Teams گھنٹی بجاتا ہے لیکن ونڈو نہیں</Keyword>
+				<Keyword>کال کا جواب نہیں دے سکتا</Keyword>
+				<Keyword>Teams کال ونڈو گم</Keyword>
+				<Keyword>کال ونڈو ظاہر نہیں ہوتی</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MessageContent">
+				<Keyword>Teams پیغام خالی ہے</Keyword>
+				<Keyword>صرف پیغام کی جھلک</Keyword>
+				<Keyword>پیغام کا مواد غائب</Keyword>
+				<Keyword>Teams پیغام پڑھا نہیں جا رہا</Keyword>
+				<Keyword>اطلاع بغیر متن کے</Keyword>
+				<Keyword>چیٹ میں کچھ نہیں دکھ رہا</Keyword>
+				<Keyword>پیغام لوڈ نہیں ہو رہا</Keyword>
+				<Keyword>Teams کا متن غائب</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_PasswordChange">
+				<Keyword>پاس ورڈ بدلنے کے بعد Teams</Keyword>
+				<Keyword>پاس ورڈ بدلا، Teams کام نہیں کر رہا</Keyword>
+				<Keyword>پاس ورڈ کے بعد Teams سائن ان</Keyword>
+				<Keyword>Teams سائن ان مانگ رہا ہے</Keyword>
+				<Keyword>Teams کہہ رہا ہے پاس ورڈ غلط ہے</Keyword>
+				<Keyword>Teams کا نیا پاس ورڈ</Keyword>
+				<Keyword>پاس ورڈ اور Teams کنکشن</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_Tabs">
+				<Keyword>Teams کے ٹیبز لوڈ نہیں ہو رہے</Keyword>
+				<Keyword>Teams میں ٹیبز خالی ہیں</Keyword>
+				<Keyword>ٹیب کچھ نہیں دکھاتا</Keyword>
+				<Keyword>Teams ٹیب سفید ہے</Keyword>
+				<Keyword>فائلز ٹیب کام نہیں کر رہا</Keyword>
+				<Keyword>Teams ٹیب نہیں کھلتا</Keyword>
+				<Keyword>Planner ٹیب غائب</Keyword>
+				<Keyword>wiki ٹیب لوڈ نہیں ہوتا</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_StatusWrong">
+				<Keyword>Teams کی حالت غلط ہے</Keyword>
+				<Keyword>Teams غلط حالت دکھا رہا ہے</Keyword>
+				<Keyword>حالت درست نہیں</Keyword>
+				<Keyword>میں موجود ہوں لیکن غیر حاضر دکھا رہا</Keyword>
+				<Keyword>Teams کی حالت تبدیل نہیں ہوتی</Keyword>
+				<Keyword>حالت اٹک گئی</Keyword>
+				<Keyword>Teams مصروف دکھا رہا ہے</Keyword>
+				<Keyword>حالت اپ ڈیٹ نہیں</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_MeetingOpen">
+				<Keyword>Teams میٹنگ نہیں کھل رہی</Keyword>
+				<Keyword>میٹنگ کا لنک کام نہیں کر رہا</Keyword>
+				<Keyword>میٹنگ میں شامل نہیں ہو سکتا</Keyword>
+				<Keyword>Teams اپائنٹمنٹ نہیں کھلتی</Keyword>
+				<Keyword>میٹنگ لنک کچھ نہیں کرتا</Keyword>
+				<Keyword>Teams میٹنگ شروع نہیں ہو رہی</Keyword>
+				<Keyword>شریک نہیں ہو سکتا</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_SoundCuts">
+				<Keyword>Teams میں آواز کٹ جاتی ہے</Keyword>
+				<Keyword>Teams میں آواز نہیں</Keyword>
+				<Keyword>Teams کی آواز غائب</Keyword>
+				<Keyword>آواز گر جاتی ہے</Keyword>
+				<Keyword>آواز ٹوٹتی ہے</Keyword>
+				<Keyword>آواز بکھر رہی ہے</Keyword>
+				<Keyword>Teams کی آواز اٹکتی ہے</Keyword>
+				<Keyword>میٹنگ میں کچھ سنائی نہیں دیتا</Keyword>
+			</Entry>
+			<Entry Id="D_Teams_OutlookMeeting">
+				<Keyword>Outlook میں Teams میٹنگ نہیں بنا سکتا</Keyword>
+				<Keyword>Outlook کیلنڈر میں Teams میٹنگ</Keyword>
+				<Keyword>کیلنڈر میں Teams بٹن غائب</Keyword>
+				<Keyword>Outlook میں میٹنگ طے کریں</Keyword>
+				<Keyword>Teams اپائنٹمنٹ بنانا ناکام</Keyword>
+				<Keyword>Outlook میں Teams اپائنٹمنٹ کی خرابی</Keyword>
+			</Entry>
+			<Entry Id="D_Intune_Sync">
+				<Keyword>Intune سنک کریں</Keyword>
+				<Keyword>Intune کو زبردستی سنک</Keyword>
+				<Keyword>ابھی نئی ایپس</Keyword>
+				<Keyword>پالیسیاں نہیں آ رہیں</Keyword>
+				<Keyword>ترتیبات لاگو کریں</Keyword>
+				<Keyword>ڈیوائس کو Intune کے ساتھ سنک کریں</Keyword>
+				<Keyword>کمپنی کی ایپس غائب ہیں</Keyword>
+				<Keyword>Intune سنک اٹک گیا</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Chkdsk">
+				<Keyword>ڈسک چیک کریں</Keyword>
+				<Keyword>ہارڈ ڈسک چیک کریں</Keyword>
+				<Keyword>chkdsk</Keyword>
+				<Keyword>ڈرائیو چیک کریں</Keyword>
+				<Keyword>فائل سسٹم کی خرابیاں</Keyword>
+				<Keyword>OneDrive فائل لاک ہے</Keyword>
+				<Keyword>ہارڈ ڈسک ٹھیک کریں</Keyword>
+				<Keyword>خراب فائلیں</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_ReparsePoint">
+				<Keyword>ریپارس پوائنٹ غلط ہے</Keyword>
+				<Keyword>ریپارس پوائنٹ بفر میں ٹیگ</Keyword>
+				<Keyword>فائلیں کھولنے میں خرابی</Keyword>
+				<Keyword>OneDrive فائل خراب ہے</Keyword>
+				<Keyword>فائل سسٹم کی خرابی 0x80071129</Keyword>
+				<Keyword>فائل نہیں مٹا سکتا</Keyword>
+				<Keyword>فائل نہیں پڑھی جا سکتی</Keyword>
+				<Keyword>غلط ٹیگ</Keyword>
+			</Entry>
+			<Entry Id="D_OneDrive_Error_80071129">
+				<Keyword>خرابی 0x80071129</Keyword>
+				<Keyword>OneDrive خرابی 80071129</Keyword>
+				<Keyword>فائل نہیں کھل رہی</Keyword>
+				<Keyword>OneDrive فائل لاک ہے</Keyword>
+				<Keyword>خرابی کا کوڈ 80071129</Keyword>
+				<Keyword>فائل تک رسائی نہیں</Keyword>
+				<Keyword>OneDrive فائل خراب ہے</Keyword>
+				<Keyword>فائل تک رسائی ممکن نہیں</Keyword>
+			</Entry>
+			<Entry Id="D_Defender_QuickScan">
+				<Keyword>وائرس</Keyword>
+				<Keyword>وائرس اسکین</Keyword>
+				<Keyword>وائرس چیک کریں</Keyword>
+				<Keyword>PC کو وائرس کے لیے اسکین کریں</Keyword>
+				<Keyword>میلویئر</Keyword>
+				<Keyword>مشکوک فائل</Keyword>
+				<Keyword>ٹروجن</Keyword>
+				<Keyword>سیکیورٹی وارننگ</Keyword>
+			</Entry>
+			<Entry Id="D_Device_GpUpdate">
+				<Keyword>نیٹ ورک ڈرائیو غائب</Keyword>
+				<Keyword>میپڈ ڈرائیو غائب</Keyword>
+				<Keyword>پرنٹر غائب ہے</Keyword>
+				<Keyword>کمپنی کی ترتیبات نہیں آ رہیں</Keyword>
+				<Keyword>گروپ پالیسی</Keyword>
+				<Keyword>پالیسیاں ریفریش کریں</Keyword>
+				<Keyword>ترتیبات پرانی ہیں</Keyword>
+				<Keyword>gpupdate</Keyword>
+			</Entry>
+			<Entry Id="D_Device_NoSound">
+				<Keyword>آواز نہیں ہے</Keyword>
+				<Keyword>آواز غائب</Keyword>
+				<Keyword>اسپیکرز میوٹ ہیں</Keyword>
+				<Keyword>آواز کام نہیں کر رہی</Keyword>
+				<Keyword>لیپ ٹاپ میوٹ ہے</Keyword>
+				<Keyword>کوئی آڈیو نہیں</Keyword>
+				<Keyword>آواز چلی گئی</Keyword>
+				<Keyword>ہیڈ فون میں آواز نہیں</Keyword>
+			</Entry>
+			<Entry Id="D_Device_SendLogs">
+				<Keyword>لاگز جمع کریں</Keyword>
+				<Keyword>پروٹوکول جمع کریں</Keyword>
+				<Keyword>سپورٹ کو لاگز چاہئیں</Keyword>
+				<Keyword>خرابی کی رپورٹ بنائیں</Keyword>
+				<Keyword>پروٹوکول ای میل سے بھیجیں</Keyword>
+				<Keyword>IT کو لاگز بھیجیں</Keyword>
+				<Keyword>تشخیصی رپورٹ</Keyword>
+				<Keyword>سپورٹ لاگ فائلیں</Keyword>
+			</Entry>
+			<Entry Id="D_Account_PasswordReset">
+				<Keyword>پاس ورڈ بھول گیا</Keyword>
+				<Keyword>پاس ورڈ یاد نہیں</Keyword>
+				<Keyword>پاس ورڈ ختم ہو گیا</Keyword>
+				<Keyword>اکاؤنٹ لاک ہے</Keyword>
+				<Keyword>پاس ورڈ ری سیٹ کریں</Keyword>
+				<Keyword>پاس ورڈ تبدیل کریں</Keyword>
+				<Keyword>سائن ان کام نہیں کر رہا</Keyword>
+				<Keyword>اب سائن ان نہیں ہو سکتا</Keyword>
+			</Entry>
+			<Entry Id="D_Account_SecurityInfo">
+				<Keyword>نیا فون</Keyword>
+				<Keyword>authenticator کھو گیا</Keyword>
+				<Keyword>فون تبدیل ہو گیا</Keyword>
+				<Keyword>فون نمبر تبدیل کریں</Keyword>
+				<Keyword>سائن ان کا طریقہ تبدیل کریں</Keyword>
+				<Keyword>نئی authenticator ایپ</Keyword>
+				<Keyword>دو مرحلہ تصدیق تبدیل کریں</Keyword>
+				<Keyword>کوڈ نہیں آ رہا</Keyword>
+			</Entry>
+			<Entry Id="Fix_Defender">
+				<Keyword>اینٹی وائرس پرانا ہے</Keyword>
+				<Keyword>Defender پرانا ہے</Keyword>
+				<Keyword>وائرس سگنیچر اپ ڈیٹ کریں</Keyword>
+				<Keyword>Windows Security کی وارننگ</Keyword>
+				<Keyword>اینٹی وائرس اپ ڈیٹ کریں</Keyword>
+				<Keyword>تحفظ اپ ٹو ڈیٹ نہیں</Keyword>
+				<Keyword>Defender کی وارننگ</Keyword>
+				<Keyword>اینٹی وائرس اپ ڈیٹ نہیں ہے</Keyword>
+			</Entry>
+			<Entry Id="Fix_Compliance">
+				<Keyword>ڈیوائس کمپلائنٹ نہیں</Keyword>
+				<Keyword>کمپلائنس کی خرابی</Keyword>
+				<Keyword>ڈیوائس قواعد پر پورا نہیں اترتی</Keyword>
+				<Keyword>کمپنی کے ڈیٹا تک رسائی بلاک</Keyword>
+				<Keyword>ڈیوائس محفوظ نہیں</Keyword>
+				<Keyword>پالیسیاں پوری نہیں ہوئیں</Keyword>
+				<Keyword>Company Portal میں ڈیوائس کمپلائنٹ نہیں</Keyword>
+				<Keyword>سیکیورٹی اسٹیٹس سرخ</Keyword>
+			</Entry>
+			<Entry Id="Fix_Updates">
+				<Keyword>اپ ڈیٹس غائب ہیں</Keyword>
+				<Keyword>Windows Update</Keyword>
+				<Keyword>Windows اپ ٹو ڈیٹ نہیں</Keyword>
+				<Keyword>اپ ڈیٹس انسٹال کریں</Keyword>
+				<Keyword>اپ ڈیٹ اٹک گیا</Keyword>
+				<Keyword>Windows اپ ڈیٹ کریں</Keyword>
+				<Keyword>اپ ڈیٹس چیک کریں</Keyword>
+				<Keyword>سسٹم پرانا ہے</Keyword>
+			</Entry>
+			<Entry Id="Fix_PendingReboot">
+				<Keyword>ری اسٹارٹ کی ضرورت ہے</Keyword>
+				<Keyword>ری اسٹارٹ باقی ہے</Keyword>
+				<Keyword>ڈیوائس ری اسٹارٹ کریں</Keyword>
+				<Keyword>Windows ری اسٹارٹ چاہتا ہے</Keyword>
+				<Keyword>اپ ڈیٹ کو ری اسٹارٹ چاہیے</Keyword>
+				<Keyword>ری اسٹارٹ ضروری ہے</Keyword>
+				<Keyword>PC ری اسٹارٹ کریں</Keyword>
+				<Keyword>بہت دنوں سے ری اسٹارٹ نہیں کیا</Keyword>
+			</Entry>
+			<Entry Id="Fix_Applications">
+				<Keyword>ایپ انسٹالیشن ناکام</Keyword>
+				<Keyword>کمپنی کی ایپ غائب ہے</Keyword>
+				<Keyword>ایپ انسٹال نہیں ہو رہی</Keyword>
+				<Keyword>Company Portal ایپ کی خرابی</Keyword>
+				<Keyword>انسٹالیشن اٹک گئی</Keyword>
+				<Keyword>ایپ ڈاؤن لوڈ نہیں ہو رہی</Keyword>
+				<Keyword>ڈیوائس پر ایپ غائب ہے</Keyword>
+				<Keyword>انسٹالیشن دوبارہ کوشش کریں</Keyword>
+			</Entry>
+			<Entry Id="Fix_Disk">
+				<Keyword>اسٹوریج بھری ہوئی ہے</Keyword>
+				<Keyword>ہارڈ ڈسک بھری ہوئی ہے</Keyword>
+				<Keyword>جگہ باقی نہیں</Keyword>
+				<Keyword>ڈسک بھری ہوئی ہے</Keyword>
+				<Keyword>جگہ خالی کریں</Keyword>
+				<Keyword>ڈرائیو C بھری ہوئی ہے</Keyword>
+				<Keyword>PC صاف کریں</Keyword>
+				<Keyword>کافی اسٹوریج نہیں</Keyword>
+			</Entry>
+			<Entry Id="Fix_SearchIndex">
+				<Keyword>سرچ کچھ نہیں ڈھونڈ رہی</Keyword>
+				<Keyword>Windows سرچ سست ہے</Keyword>
+				<Keyword>سرچ میں کچھ نہیں دکھ رہا</Keyword>
+				<Keyword>اسٹارٹ مینو سرچ کام نہیں کر رہی</Keyword>
+				<Keyword>Explorer سرچ اٹک گئی</Keyword>
+				<Keyword>فائل نہیں ملی</Keyword>
+				<Keyword>Outlook سرچ کچھ نہیں ڈھونڈ رہی</Keyword>
+				<Keyword>سرچ خراب ہے</Keyword>
+			</Entry>
+		</Search>
 	</Catalog>
 </SelfX_Language>

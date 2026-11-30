@@ -64,17 +64,25 @@ SelfX follows these Windows settings: **Text size** (Settings > Accessibility > 
 ## Solve a problem
 
 1. Open **Troubleshooting**.
-2. Type a word into the search field, for example *Teams* or *slow*. Or click a category.
-3. Click **i** to read what the solution does.
+2. Under **What is not working?** type into the search field what happens, for example *Teams* or *teams sound*.
+   With several words SelfX shows the solutions that fit all of them. Or click one of the **common problems**
+   below it, for example *Teams will not start*: it only puts its text into the search and starts nothing.
+   If SelfX finds nothing, it says so: try another word, clear the search or open *Help and support*. If the
+   problem is solved on the **Device status** page (for example *Disk full*), SelfX shows a button to go there.
+3. Click **What does this solution do?** to read in the row what the solution does and why it helps.
 4. Click **Start**, read the message and confirm.
+
+At the top of the page one sentence tells you how your device is doing, for example *Your device is fine* or
+*I found 2 things that I can fix*. When there is something to do, **Have a look now** opens the device status.
+On a terminal server this sentence is neutral, because there is no device status.
+
+The list shows the simple solutions first. **Show more solutions** below the list shows more specific
+solutions for single problems; **Show fewer solutions** hides them again. The search always finds all of them.
 
 While a solution runs, its button shows a turning arrow and **Running…**. You cannot start the same
 solution again during this time. Afterwards the message bar at the bottom shows whether it worked.
 
 SelfX writes in short sentences. In German it addresses you as "du".
-
-**Simplified view** shows a short list. **Detailed view** shows every single problem. The **?** button
-explains the difference.
 
 **Solutions for account and sign-in:** They only open a web page and change nothing on your device.
 
@@ -134,14 +142,15 @@ under the title shows when the last check ran.
   shows *Pending* until the search is done. Connect the device to power first. You can start it again only
   after a few days. **Cancel** or Escape changes nothing. *Fix all problems* never does this. If Explorer
   hangs only in OneDrive folders, look at this card first.
-- **Arrow** on a card: checks only this status again. At the top: checks everything again.
+- **Arrow** on a card (*Check only this item again*): checks only this status again. At the top: checks everything again.
 - **Fix all problems**: runs all possible repairs one after another. Save your work first.
-- A **Fix** button that is grey with a note below cannot be used right now, for example because the device runs on battery or the search is still building its index. The note says why and what to do. Such a repair is never part of **Fix all problems**.
+- A **Fix** button that is grey, with a lock and *Not possible right now: …* above it, cannot be used right now, for example because the device runs on battery or the search is still building its index. The note says why and what to do. Such a repair is never part of **Fix all problems**.
+- A button with *opens the Settings* below its name (for example **Open Windows Update**) changes nothing itself: it opens a page of the Windows Settings app.
 
 **Examples:**
 
 - **Pending restart (red):** click **Restart now** or restart the computer yourself.
-- **Updates to install (yellow):** click **Fix**. Or install updates under **Settings > Windows Update**.
+- **Updates to install (yellow):** click **Open Windows Update** and install the updates there. Or open **Settings > Windows Update** yourself.
 
 ## System information
 

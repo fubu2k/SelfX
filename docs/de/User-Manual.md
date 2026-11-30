@@ -66,19 +66,26 @@ SelfX folgt diesen Windows-Einstellungen: **Textgröße** (Einstellungen > Barri
 ## Ein Problem lösen
 
 1. Öffne **Fehlerbehebung**.
-2. Gib ein Wort in das Suchfeld ein, zum Beispiel *Teams* oder *langsam*. Oder klicke
-   auf eine Kategorie.
-3. Klicke auf **i**, um zu lesen, was die Lösung macht.
+2. Gib unter **Was funktioniert nicht?** in das Suchfeld ein, was passiert, zum Beispiel *Teams* oder *teams ton*.
+   Mit mehreren Wörtern zeigt SelfX die Lösungen, die zu allen passen. Oder klicke darunter auf eines der
+   **häufigen Probleme**, zum Beispiel *Teams startet nicht*: Es setzt nur seinen Text in die Suche und startet nichts.
+   Findet SelfX nichts, sagt es dir das: Versuch ein anderes Wort, leere die Suche oder öffne *Hilfe und Support*.
+   Wird das Problem auf der Seite **Gerätestatus** gelöst (zum Beispiel *Speicher voll*), zeigt SelfX einen Button dorthin.
+3. Klicke auf **Was macht diese Lösung?**, um in der Zeile zu lesen, was die Lösung macht und warum sie hilft.
 4. Klicke auf **Start**, lies die Meldung und bestätige.
+
+Oben auf der Seite sagt dir ein Satz, wie es deinem Gerät geht, zum Beispiel *Dein Gerät ist in Ordnung* oder
+*Ich habe 2 Dinge gefunden, die ich beheben kann*. Gibt es etwas zu tun, öffnet **Jetzt ansehen** den
+Gerätestatus. Auf einem Terminalserver ist dieser Satz neutral, weil es dort keinen Gerätestatus gibt.
+
+Die Liste zeigt zuerst die einfachen Lösungen. **Mehr Lösungen anzeigen** unter der Liste zeigt genauere
+Lösungen für einzelne Probleme; **Weniger Lösungen anzeigen** blendet sie wieder aus. Die Suche findet immer alle.
 
 Während eine Lösung läuft, zeigt ihre Schaltfläche einen drehenden Pfeil und **Läuft…**. Dieselbe
 Lösung kannst du in dieser Zeit nicht noch einmal starten. Danach zeigt die Meldungsleiste unten,
 ob es geklappt hat.
 
 SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
-
-Mit **Vereinfachte Ansicht** siehst du eine kurze Liste. Mit **Detaillierte Ansicht** siehst du
-alle einzelnen Probleme. Die Schaltfläche **?** erklärt den Unterschied.
 
 **Lösungen für Konto und Anmeldung:** Du öffnest nur eine Webseite und änderst nichts auf deinem Gerät.
 
@@ -143,19 +150,21 @@ Prüfung. Die Zeile unter dem Titel zeigt, wann zuletzt geprüft wurde.
   *Bald erledigen*, bis die Suche fertig ist. Schließ das Gerät vorher ans Netzteil an. Erneut starten
   kannst du es erst nach einigen Tagen. **Abbrechen** oder Esc ändert nichts. *Alle Probleme beheben* macht
   das nie. Hängt der Explorer nur in OneDrive-Ordnern, schau zuerst auf diese Karte.
-- **Pfeil** auf einer Karte: Prüft nur diesen Status erneut. Oben: prüft alles erneut.
+- **Pfeil** auf einer Karte (*Nur diesen Punkt erneut prüfen*): Prüft nur diesen Status erneut. Oben: prüft alles erneut.
 - **Alle Probleme beheben**: Führt alle möglichen Reparaturen nacheinander aus. Speichere
   vorher deine Arbeit.
-- Ein **Beheben**-Knopf, der grau ist und einen Hinweis darunter hat, ist im Moment nicht benutzbar, zum
-  Beispiel weil das Gerät im Akkubetrieb läuft oder die Suche ihren Index noch aufbaut. Der Hinweis sagt,
-  warum und was zu tun ist. Eine solche Reparatur gehört nie zu **Alle Probleme beheben**.
+- Ein **Beheben**-Knopf, der grau ist und über dem ein Schloss mit *Gerade nicht möglich: …* steht, ist im
+  Moment nicht benutzbar, zum Beispiel weil das Gerät im Akkubetrieb läuft oder die Suche ihren Index noch
+  aufbaut. Der Hinweis sagt, warum und was zu tun ist. Eine solche Reparatur gehört nie zu **Alle Probleme beheben**.
+- Ein Knopf mit *öffnet die Einstellungen* unter seinem Namen (zum Beispiel **Windows Update öffnen**) ändert
+  selbst nichts: Er öffnet eine Seite der Windows-Einstellungen.
 
 **Beispiele:**
 
 - **Neustart ausstehend (rot):** Klicke auf **Jetzt neu starten** oder starte den
   Computer selbst neu.
-- **Zu installierende Updates (gelb):** Klicke auf **Beheben**. Oder installiere Updates
-  unter **Einstellungen > Windows Update**.
+- **Zu installierende Updates (gelb):** Klicke auf **Windows Update öffnen** und installiere die Updates dort.
+  Oder öffne selbst **Einstellungen > Windows Update**.
 
 ## Systeminformationen
 

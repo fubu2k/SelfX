@@ -48,6 +48,7 @@
     3.1.0    2026-11-28  fubu2k               Catalogue field Disruptive is passed on with each action (SelfXDisturb.ps1)
     3.1.0    2026-11-29  fubu2k               Get-SelfXPlainText, Get-SelfXSearchKeywords, Get-SelfXPlainKeywordProblem (plain-language texts and search words, display only)
     3.1.0    2026-11-30  fubu2k               Get-SelfXPlainText: field Yes (text of the confirmation button, "Yes, ...")
+    3.1.0    2026-11-30  fubu2k               Get-SelfXLocalizedActions passes the catalogue field Plain on (explanation of a solution in its row)
 #>
 
 $Script:SelfX_Language = $null
@@ -792,7 +793,8 @@ Function Get-SelfXLocalizedActions
 		Converts the actions of one catalogue section into objects with localized texts.
 	.DESCRIPTION
 		Category contains the localized display name (used in the list and the filter), CategoryId the
-		original Id. Script, Link, Context, Requires, TerminalServer, Disruptive, Post_Action and Buttons are taken unchanged from the catalogue.
+		original Id. Script, Link, Context, Requires, TerminalServer, Disruptive, Post_Action, Buttons and Plain (Id of the text group of the
+		plain-language texts) are taken unchanged from the catalogue.
 	.PARAMETER Section
 		Quick_Solution (simplified view) or Detailed_Solution (detailed view).
 	#>
@@ -818,6 +820,7 @@ Function Get-SelfXLocalizedActions
 				TerminalServer = ([string]$Action.TerminalServer).Trim()
 				Disruptive  = ([string]$Action.Disruptive).Trim()
 				Post_Action = ([string]$Action.Post_Action).Trim()
+				Plain       = ([string]$Action.Plain).Trim()
 				CategoryId  = $Category_Id
 				Id          = $Action.GetAttribute('Id')
 			})
