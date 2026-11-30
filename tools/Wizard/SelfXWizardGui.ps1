@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.18.0
+    Version : 1.19.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -67,6 +67,9 @@
                                               color like SelfX (company color, else the variant from SelfX_Styles.xaml); the preview shows the status icon and a
                                               note; every page intro names the purpose and the recommendation; foldable explanations of technical terms
                                               (New-WizardGuiFoldout, styles HelpToggle and HelpPanel; also a numbered list of texts for later use)
+    1.19.0   2026-11-30  fubu2k               High contrast: the window takes the system colors (New-SelfXHighContrastColors) and ignores company color and variant;
+                                              note and icon preview for it; note when SelfX_Styles.xaml is not usable; the state of the preview is an object;
+                                              the toggle of a foldout has a help text (what it switches)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -194,7 +197,7 @@ function Get-WizardGuiBuildSteps {
 function Get-WizardGuiTextIds {
     $ids = New-Object System.Collections.Generic.List[string]
     foreach ($id in 'title', 'rec', 'required', 'gui.back', 'gui.next', 'gui.load', 'gui.save', 'gui.browse', 'gui.wizardLanguage.ask', 'gui.wizardLanguage.rec',
-        'gui.preview', 'gui.logo.none', 'gui.logo.invalid', 'gui.accent.sample', 'gui.accent.link', 'gui.accent.icon', 'gui.accent.note.variant', 'gui.accent.note.company', 'gui.units.title', 'gui.units.rec', 'gui.units.add', 'gui.units.remove',
+        'gui.preview', 'gui.logo.none', 'gui.logo.invalid', 'gui.accent.sample', 'gui.accent.link', 'gui.accent.icon', 'gui.accent.note.variant', 'gui.accent.note.company', 'gui.accent.note.contrast', 'gui.accent.note.fallback', 'gui.foldout.help', 'gui.units.title', 'gui.units.rec', 'gui.units.add', 'gui.units.remove',
         'gui.units.empty', 'gui.units.duplicate', 'gui.unit.title', 'gui.unit.new', 'gui.unit.invalid', 'gui.targets.title', 'gui.targets.rec', 'gui.targets.add', 'gui.targets.remove', 'gui.targets.duplicate', 'gui.targets.max', 'gui.target.title', 'gui.target.new', 'gui.target.invalid', 'gui.summary.title', 'gui.summary.build', 'Payload.ask', 'Payload.rec', 'Payload.missing',
         'ConfigureOnly.ask', 'ConfigureOnly.rec', 'PackageKind.ask', 'PackageKind.rec', 'Output.ask', 'Output.rec', 'Tool.ask', 'Tool.rec', 'gui.build.start', 'gui.build.cancel', 'gui.build.running', 'gui.build.cancelling',
         'gui.build.cancelled', 'gui.build.failed', 'gui.build.done', 'gui.state.pending', 'gui.state.running', 'gui.state.done', 'gui.state.failed', 'gui.state.cancelled',
@@ -572,32 +575,44 @@ function Get-WizardGuiTheme {
     return 'Light'
 }
 
-# Colors of the window: the theme of Windows and the accent as in SelfX (Get-SelfXWindowAccent): a valid company color, else the color variant
+# Is Windows showing a high contrast theme? The only place that reads the setting, so a test can replace it.
+function Get-WizardGuiHighContrast {
+    return [bool][System.Windows.SystemParameters]::HighContrast
+}
+
+# Colors of the window: with a high contrast theme the system colors, as in SelfX (New-SelfXHighContrastColors; a company color and the variant are
+# ignored). Otherwise the theme of Windows and the accent as in SelfX (Get-SelfXWindowAccent): a valid company color, else the color variant
 # Pink or Blue from SelfX_Styles.xaml (the dark surfaces of Blue are night blue). Without a usable shared file the former default color is used.
 function Set-WizardGuiColors {
-    param([Parameter(Mandatory = $true)]$Window, [string]$AccentColor, [string]$AccentName = 'Pink', [string]$Theme)
+    param([Parameter(Mandatory = $true)]$Window, [string]$AccentColor, [string]$AccentName = 'Pink', [string]$Theme, [bool]$HighContrast = (Get-WizardGuiHighContrast))
+    if ($HighContrast) {
+        Set-SelfXThemeResources -Dictionary $Window.Resources -Colors (New-SelfXHighContrastColors)
+        return
+    }
     if (-not $Theme) { $Theme = Get-WizardGuiTheme }
     $accent = Get-SelfXWindowAccent -BrandColor $AccentColor -ToolColor '' -AccentName $AccentName
     $colors = New-SelfXThemeColors -Theme $Theme -Accent $accent.Color -DarkSurfaces $accent.DarkSurfaces
     Set-SelfXThemeResources -Dictionary $Window.Resources -Colors $colors
 }
-
 # Preview of the branding page: the status icon always has the color variant (a company color never reaches it) in the tone for the taskbar
-# (Get-SelfXTaskbarTheme as the real icon, not the app mode of the window), and one note says which color
-# the window has. The state is AppliedAccent = "<company color>|<variant>".
+# (Get-SelfXTaskbarTheme as the real icon, not the app mode of the window), and one note says which color the window has. The state is the object
+# AppliedAccent (Company, Variant, HighContrast). The tone of the taskbar is read at every call; a change of the taskbar shows when the page is opened again.
 function Set-WizardGuiAccentPreview {
     $ui = $script:Gui.Ui
-    $parts = "$($script:Gui.AppliedAccent)".Split('|')
-    $company = $parts[0]
-    $variant = $(if ($parts.Count -gt 1 -and $parts[1] -cin @('Pink', 'Blue')) { $parts[1] } else { 'Pink' })
+    $applied = $script:Gui.AppliedAccent
+    $company = "$($applied.Company)"
+    $variant = $(if ("$($applied.Variant)" -cin @('Pink', 'Blue')) { "$($applied.Variant)" } else { 'Pink' })
     $palette = Get-SelfXAccentPalette -Name $variant
     $color = $null
     if ($null -ne $palette) { $color = $(if ((Get-SelfXTaskbarTheme) -eq 'Dark') { $palette.TrayDarkTaskbar } else { $palette.TrayLightTaskbar }) }
     $ui.IconSwatch.Background = $(if ($color -is [System.Windows.Media.Color]) { New-Object System.Windows.Media.SolidColorBrush($color) } else { [System.Windows.Media.Brushes]::Transparent })
     $name = Get-WText "UiAccent.choice.$variant"
-    $ui.AccentNote.Text = $(if ($null -ne (ConvertTo-SelfXColor $company)) { Get-WText 'gui.accent.note.company' @($name) } else { Get-WText 'gui.accent.note.variant' @($name) })
+    $note = $(if ($applied.HighContrast) { Get-WText 'gui.accent.note.contrast' @($name) }
+        elseif ($null -eq $palette) { Get-WText 'gui.accent.note.fallback' }
+        elseif ($null -ne (ConvertTo-SelfXColor $company)) { Get-WText 'gui.accent.note.company' @($name) }
+        else { Get-WText 'gui.accent.note.variant' @($name) })
+    $ui.AccentNote.Text = $note
 }
-
 # A foldable explanation (reusable; step 26e shows its numbered steps with it). The toggle (style HelpToggle) shows the text TitleId, the panel
 # (style HelpPanel) the texts TextIds: one paragraph each, or with -Numbered a numbered list. Every text goes only into TextBlock.Text (no markup,
 # no link, nothing is started or read from a file). The panel follows the toggle by a binding, so no event handler is needed. The texts are written
@@ -645,6 +660,7 @@ function Set-WizardGuiFoldoutText {
     $title = Get-WText $Foldout.TitleId
     $Foldout.Title.Text = $title
     [System.Windows.Automation.AutomationProperties]::SetName($Foldout.Toggle, $title)
+    [System.Windows.Automation.AutomationProperties]::SetHelpText($Foldout.Toggle, (Get-WText 'gui.foldout.help'))
     for ($i = 0; $i -lt $Foldout.TextIds.Count; $i++) {
         $text = Get-WText $Foldout.TextIds[$i]
         $Foldout.Blocks[$i].Text = $(if ($Foldout.Numbered) { '{0}. {1}' -f ($i + 1), $text } else { $text })
@@ -912,10 +928,11 @@ function Update-WizardGuiView {
     # The window shows the company color when it is valid, else the color variant; the status icon always shows the variant.
     $company = $(if ($evaluation.Errors.ContainsKey('AccentColor')) { '' } else { "$($evaluation.Answers['AccentColor'])" })
     $variant = $(if ($evaluation.Errors.ContainsKey('UiAccent') -or -not $evaluation.Answers.ContainsKey('UiAccent')) { 'Pink' } else { "$($evaluation.Answers['UiAccent'])" })
-    $accent = "$company|$variant"
-    if ($accent -ne $script:Gui.AppliedAccent) {
-        Set-WizardGuiColors -Window $script:Gui.Window -AccentColor $company -AccentName $variant -Theme $script:Gui.Theme
-        $script:Gui.AppliedAccent = $accent
+    $contrast = Get-WizardGuiHighContrast
+    $applied = $script:Gui.AppliedAccent
+    if ($applied.Company -cne $company -or $applied.Variant -cne $variant -or $applied.HighContrast -ne $contrast) {
+        Set-WizardGuiColors -Window $script:Gui.Window -AccentColor $company -AccentName $variant -Theme $script:Gui.Theme -HighContrast $contrast
+        $script:Gui.AppliedAccent = [pscustomobject]@{ Company = $company; Variant = $variant; HighContrast = $contrast }
         Set-WizardGuiAccentPreview
     }
     Update-WizardGuiSigningView -Evaluation $evaluation
@@ -1455,8 +1472,9 @@ function New-WizardGuiWindow {
         Timer = $null; Theme = $Theme; AppliedAccent = $null; LogoChecked = $null; ToolCultures = (Get-WizardGuiToolCultures -CodeFolder $script:GuiCodeFolder)
         CertInfo = $null; PfxMessage = $false; Foldouts = (New-Object System.Collections.Generic.List[object])
     }
-    Set-WizardGuiColors -Window $window -AccentColor '' -AccentName 'Pink' -Theme $Theme
-    $script:Gui.AppliedAccent = '|Pink'
+    $contrast = Get-WizardGuiHighContrast
+    Set-WizardGuiColors -Window $window -AccentColor '' -AccentName 'Pink' -Theme $Theme -HighContrast $contrast
+    $script:Gui.AppliedAccent = [pscustomobject]@{ Company = ''; Variant = 'Pink'; HighContrast = $contrast }
     $names = @('AppTitle', 'StepList', 'PageTitle', 'PageIntro', 'PageMessage', 'PageMessageText', 'PageScroll', 'WizardLanguageLabel', 'WizardLanguageHint', 'WizardLanguageBox',
         'PreviewTitle', 'LogoPreview', 'LogoPreviewText', 'AccentSwatch', 'AccentSample', 'AccentSampleLink', 'IconSwatch', 'AccentIconLabel', 'AccentNote', 'UnitsPanel', 'UnitsTitle', 'UnitsHint', 'UnitList', 'UnitsError',
         'AddUnitButton', 'RemoveUnitButton', 'UnitEditor', 'UnitEditorTitle', 'TargetsPanel', 'TargetsTitle', 'TargetsHint', 'TargetList', 'TargetsError', 'AddTargetButton', 'RemoveTargetButton',

@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.14.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.15.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -285,6 +285,9 @@
 	<T Id="gui.accent.icon">Statussymbol</T>
 	<T Id="gui.accent.note.variant">Das Fenster und das Statussymbol nutzen die Farbvariante {0}.</T>
 	<T Id="gui.accent.note.company">Das Fenster nutzt deine Firmenfarbe. Die Farbvariante {0} färbt nur das Statussymbol.</T>
+<T Id="gui.accent.note.contrast">Windows zeigt gerade den Kontrastmodus. Der Assistent nutzt die Systemfarben; SelfX tut das auch. Das Statussymbol nutzt die Farbvariante {0}.</T>
+<T Id="gui.accent.note.fallback">Die Farben von SelfX sind nicht verfügbar. Das Fenster zeigt die Ersatzfarbe; prüfe, ob der Ordner tools neben dem Code-Ordner vollständig ist.</T>
+<T Id="gui.foldout.help">Zeigt oder verbirgt die Erklärung.</T>
 	<T Id="gui.units.title">Organisationen und ihre Support-Postfächer</T>
 	<T Id="gui.units.rec">Lege je Postfach einen Eintrag an. Die erste passende Regel gilt: zuerst Gruppentags, dann OUs, dann Geräteklassen. Geräte ohne passende Regel verwenden den Standardempfänger oben.</T>
 	<T Id="gui.units.add">Organisation _hinzufügen</T>

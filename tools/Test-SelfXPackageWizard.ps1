@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.20.0
+    Version : 1.21.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -48,6 +48,7 @@
                                          TerminalServer_RemoteHelp; Windows11 writes nothing; on the page Basics
               1.20.0 (2026-11-30, fubu2k) question UiAccent (Pink or Blue, default Pink): Ui_Accent is written, other values are refused, the company color
                                          stays a separate answer
+              1.21.0 (2026-11-30, fubu2k) UiAccent with odd values (spaces, line breaks, control characters, number, list, null); Tool_Color empty in the delivered Tool_Config.xml
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -239,6 +240,22 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
     Assert ($accentQuestion.Count -eq 1 -and $accentQuestion[0].Kind -eq 'choice' -and $accentQuestion[0].Default -eq 'Pink' -and (($accentQuestion[0].Choices -join ',') -ceq 'Pink,Blue') -and $null -eq $accentQuestion[0].When -and $accentQuestion[0].ChoiceTexts) 'UiAccent: one choice question, Pink or Blue, default Pink, always asked, with a text for each value'
     foreach ($badAccent in 'Brand', 'Green', 'Pink; calc', '..\x.xaml', '#E20074', 'Blue,Pink', '') { Assert-Throws { ConvertTo-WizardValue -Kind 'choice' -Value $badAccent -Choices $accentQuestion[0].Choices } "UiAccent: '$badAccent' is refused" }
     Assert ((ConvertTo-WizardValue -Kind 'choice' -Value 'blue' -Choices $accentQuestion[0].Choices) -ceq 'Blue') 'UiAccent: the spelling is normalized to Blue'
+    # Odd values: spaces and line breaks around the name are trimmed and the name is normalized; anything else is refused, and the message never has the value.
+    foreach ($pair in @(@(' Blue ', 'Blue'), @("Blue`n", 'Blue'), @("Pink`r`n", 'Pink'), @('PINK', 'Pink'), @(@('Blue'), 'Blue'))) {
+        Assert ((ConvertTo-WizardValue -Kind 'choice' -Value $pair[0] -Choices $accentQuestion[0].Choices) -ceq $pair[1]) ('UiAccent: the value is accepted and normalized to ' + $pair[1])
+    }
+    foreach ($oddAccent in @("Pi`tnk", "Blue`nPink", 'Blue Pink', 'Gr33n-secret', 5, 1.5, $true, @('Blue', 'Pink'), $null)) {
+        $message = $null
+        try { $null = ConvertTo-WizardValue -Kind 'choice' -Value $oddAccent -Choices $accentQuestion[0].Choices } catch { $message = $_.Exception.Message }
+        $leaks = ($oddAccent -is [string]) -and $oddAccent.Trim() -ne '' -and $message -like ('*' + $oddAccent.Trim() + '*')
+        Assert ($null -ne $message -and -not $leaks) 'UiAccent: an odd value (control character, number, boolean, list, null) is refused and the message does not repeat it'
+    }
+    foreach ($weirdAccent in @(' Blue ', "Blue`n", "Pi`tnk", $null, 5, @('Blue'), 'blue', '<x/>', "Blue`0")) {
+        Assert ((Get-WizardToolConfigValues -A @{ UiAccent = $weirdAccent; AccentColor = ''; TargetOS = 'Windows11' })['Ui_Accent'] -cin @('Pink', 'Blue')) 'Ui_Accent: whatever the answer is, only Pink or Blue is written'
+    }
+    # The delivered Tool_Config.xml keeps Tool_Color empty (the wizard does not write it, so the preview shows the color of the package).
+    $shippedConfig = New-Object Xml.XmlDocument; $shippedConfig.XmlResolver = $null; $shippedConfig.Load((Join-Path $RepositoryRoot 'SelfX Service\Sources\Tool_Config.xml'))
+    Assert ([string]::IsNullOrEmpty($shippedConfig.GUI_Config.Tool_Color) -and [string]::IsNullOrEmpty($shippedConfig.GUI_Config.Brand_Accent_Color) -and -not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11' }).Contains('Tool_Color')) 'Tool_Config.xml: Tool_Color is empty in the delivered file and the wizard does not write it'
     $valuesBlue = Get-WizardToolConfigValues -A @{ UiAccent = 'Blue'; AccentColor = ''; TargetOS = 'Windows11' }
     $valuesNone = Get-WizardToolConfigValues -A @{ AccentColor = ''; TargetOS = 'Windows11' }
     $valuesBad = Get-WizardToolConfigValues -A @{ UiAccent = 'Blue; calc'; AccentColor = ''; TargetOS = 'Windows11' }
