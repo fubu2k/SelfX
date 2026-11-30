@@ -45,6 +45,22 @@ Windows.
 
 Move the mouse over a button to see what it does. **Nothing happens without your confirmation.**
 
+### Keyboard and accessibility
+
+You can use SelfX without a mouse. **Tab** moves to the next button, **Enter** or **Space** presses it. A dark or light
+frame shows where you are.
+
+| Key | What it does |
+|---|---|
+| **Ctrl+F** | Goes to the search |
+| **Esc** | Empties the search. Otherwise it closes the message at the bottom or a window |
+| **F1** | Opens *Help and support* |
+
+In a confirmation **Enter** alone does not start anything. Press the button with **Tab** first.
+
+SelfX follows these Windows settings: **Text size** (Settings > Accessibility > Text size), the **contrast themes** and
+**Animation effects**. Screen readers such as Narrator read the buttons and the results.
+
 ## Solve a problem
 
 1. Open **Troubleshooting**.

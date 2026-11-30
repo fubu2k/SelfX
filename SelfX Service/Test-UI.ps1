@@ -43,6 +43,13 @@
                                        the buttons free, right to left, readable title text), transparent with it; help and settings
                                        (Show_Support_Button, Show_About_Button, all combinations of the settings button, names for screen
                                        readers, narrow navigation); no information after a new language, the button is greyed out.
+    3.1.0  2026-11-30  fubu2k          UI foundation (26a-2): main window and every dialog in light, dark and high contrast at 200 % text size;
+                                       click areas of 40 pixels, focus ring, names for screen readers, no color values, no forbidden XAML
+                                       elements, no fixed text heights, text sizes from the type ramp, status with symbol and text, live
+                                       regions, headings, keyboard shortcuts, no default button, motion only with animations of Windows.
+    3.1.0  2026-11-30  fubu2k          Review of 26a-2: badge of the device status measured at 100/200/225 % narrow and wide (not cut off, inside
+                                       the item, below the symbol or right of the text); focus ring not cut off by a ScrollViewer (confirmation,
+                                       choice of an app, first tool tile, language list).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -160,10 +167,215 @@ try {
     $Form = [pscustomobject]@{ IsLoaded = $false; FlowDirection = 'LeftToRight'; Language = [System.Windows.Markup.XmlLanguage]::GetLanguage('en') }
     $Global:SelfX_Theme = $dictionary
     . ([scriptblock]::Create((Get-FunctionText $gui 'New-SelfXDialog')))
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Restore-SelfXFocus')))
+    $Global:SelfX_DialogOpeners = New-Object 'System.Collections.Generic.Dictionary[System.Windows.Window,object]'
     $dialog = New-SelfXDialog -Title 'Test' -ContentXaml '<TextBlock Name="Probe" Text="x"/>'
     Assert-Equal $dialog.FindName('DialogTitle').Text 'Test' 'Dialog title'
     Assert-Equal ($dialog.FindName('Probe') -ne $null) $true 'Dialog content'
     $dialog.Close()
+
+    # --- UI foundation (step 26a-2): tokens, focus, keyboard, screen readers, status, sizes, motion --------------------------------
+    # Every XAML text of the window: styles, templates, main window, dialog frame, the content of every dialog and the help row.
+    $guiText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    $allXaml = @($gui.FindAll({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+        $n.StringConstantType -eq 'SingleQuotedHereString' -and $n.Value.TrimStart().StartsWith('<') }, $true) | ForEach-Object { $_.Value })
+    Assert-Equal ($allXaml.Count -ge 12) $true 'All XAML texts of the window found'
+    $dialogContents = @($allXaml | Where-Object { -not $_.Contains('xmlns=') -and -not $_.Contains('x:Key="ActionTemplate"') -and -not $_.Contains('x:Key="BaseButton"') })
+    $standalone = @($allXaml | Where-Object { $_.Contains('xmlns=') -and -not $_.Contains('<Window') })
+    # Light, dark and the high contrast mode (colors of the contrast theme Night sky; the mode itself cannot be switched in a test).
+    $nightSky = @{ Window = [System.Windows.Media.Colors]::Black; WindowText = [System.Windows.Media.Colors]::White; Highlight = [System.Windows.Media.ColorConverter]::ConvertFromString('#D6B4FD')
+        HighlightText = [System.Windows.Media.ColorConverter]::ConvertFromString('#2B2B2B'); HotTrack = [System.Windows.Media.ColorConverter]::ConvertFromString('#8080FF'); GrayText = [System.Windows.Media.Colors]::Gray
+        Control = [System.Windows.Media.Colors]::Black; ControlText = [System.Windows.Media.Colors]::White }
+    $pink = [System.Windows.Media.ColorConverter]::ConvertFromString('#D6336C')
+    $modes = [ordered]@{ Light = (New-SelfXThemeColors -Theme Light -Accent $pink); Dark = (New-SelfXThemeColors -Theme Dark -Accent $pink); HighContrast = (New-SelfXHighContrastColors -System $nightSky) }
+    foreach ($mode in $modes.Keys) {
+        $modeDictionary = New-Object System.Windows.ResourceDictionary
+        Set-SelfXThemeResources -Dictionary $modeDictionary -Colors $modes[$mode] -TextScale 200
+        $Global:SelfX_Theme = $modeDictionary
+        $modeWindow = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$main)))
+        $modeWindow.Resources.MergedDictionaries.Add($modeDictionary)
+        Assert-Equal ($modeWindow.FindName('Page_Actions') -ne $null) $true "$mode`: main window loads"
+        Assert-Equal $modeWindow.FontSize 28 "$mode`: the base text size follows the text size of Windows (200 %)"
+        # Click areas: every button, choice and switch of the main window is at least 40 pixels high (also at 200 %).
+        $clickables = New-Object System.Collections.Generic.List[object]
+        $walk = { param($node) foreach ($child in [System.Windows.LogicalTreeHelper]::GetChildren($node)) { if ($child -is [System.Windows.DependencyObject]) { if ($child -is [System.Windows.Controls.Primitives.ButtonBase]) { $clickables.Add($child) }; & $walk $child } } }
+        & $walk $modeWindow
+        Assert-Equal ($clickables.Count -ge 20) $true "$mode`: buttons of the main window found"
+        foreach ($clickable in $clickables) {
+            $size = [Math]::Max([double]$(if ([double]::IsNaN($clickable.Height)) { 0 } else { $clickable.Height }), [double]$clickable.MinHeight)
+            Assert-Equal ($size -ge 40) $true "$mode`: click area of $($clickable.Name) ($($clickable.GetType().Name)) is at least 40 pixels high"
+        }
+        # Every style for clickable elements reaches 40 pixels.
+        foreach ($styleKey in 'BaseButton', 'PrimaryButton', 'IconButton', 'OutlineIconButton', 'AccentIconButton', 'NavButton', 'ToolTile', 'NavItem', 'Pill', 'Segment', 'Switch') {
+            $style = $modeWindow.FindResource($styleKey)
+            $probe = New-Object ($style.TargetType)
+            $probe.Style = $style
+            $holder = $modeWindow.FindName('ActionsList')
+            [void]$modeWindow.FindName('Page_Actions').Children.Add($probe)
+            $size = [Math]::Max([double]$(if ([double]::IsNaN($probe.Height)) { 0 } else { $probe.Height }), [double]$probe.MinHeight)
+            Assert-Equal ($size -ge 40) $true "$mode`: style $styleKey has a click area of at least 40 pixels"
+            Assert-Equal ($probe.FocusVisualStyle -eq $modeWindow.FindResource('SelfXFocus')) $true "$mode`: style $styleKey shows the focus ring of SelfX"
+            $modeWindow.FindName('Page_Actions').Children.Remove($probe)
+        }
+        $modeWindow.Close()
+        foreach ($content in $dialogContents) {
+            $probeDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $content
+            Assert-Equal ([System.Windows.Automation.AutomationProperties]::GetIsDialog($probeDialog)) $true "$mode`: dialog marked as dialog for screen readers"
+            Assert-Equal ([System.Windows.Input.KeyboardNavigation]::GetTabNavigation($probeDialog)) 'Cycle' "$mode`: Tab stays inside the dialog"
+            $probeDialog.Close()
+        }
+        foreach ($content in $standalone) {
+            $part = [Windows.Markup.XamlReader]::Parse($content)
+            $part.Resources.MergedDictionaries.Add($modeDictionary)
+            Assert-Equal ($part -ne $null) $true "$mode`: XAML part loads"
+        }
+    }
+    $Global:SelfX_Theme = $dictionary
+    Assert-Equal ($dialogContents.Count -ge 7) $true 'Content of every dialog found (confirmation, apps, ticket, Copilot, help, settings, about)'
+
+    foreach ($xamlText in $allXaml) {
+        # Colors only from the theme dictionary (Branding.ps1): no color value, no named color in the XAML.
+        Assert-Equal ($xamlText -match '(?<!&)#[0-9A-Fa-f]{6,8}\b') $false 'XAML has no color value (only DynamicResource of Branding.ps1)'
+        Assert-Equal ($xamlText -match '="(White|Black|Red|Green|Blue|Yellow|Gray|Grey|Orange|Pink)"') $false 'XAML has no named color'
+        # No element that loads code, types or data from elsewhere.
+        Assert-Equal ($xamlText -match 'ObjectDataProvider|XmlDataProvider|x:Code|clr-namespace|x:Static|x:Type|ResourceDictionary\s+Source|pack://siteoforigin|<Frame|WebBrowser|MediaElement') $false 'XAML has no forbidden element (data providers, code, CLR types, external sources)'
+        # Every button, switch and choice with its own content has a name for screen readers (WPF finds none in a template).
+        foreach ($match in [regex]::Matches($xamlText, '<(Button|CheckBox|RadioButton)\b([^>]*?)(/?)>')) {
+            if ($match.Groups[3].Value -eq '/') { continue }
+            Assert-Equal ($match.Groups[2].Value.Contains('AutomationProperties.Name=')) $true "Element with content has a name for screen readers: $($match.Groups[2].Value.Trim())"
+        }
+        # No fixed height of a text and no click area below 40 pixels.
+        foreach ($match in [regex]::Matches($xamlText, '<(TextBlock|Button|RadioButton|CheckBox|StackPanel|DockPanel|WrapPanel)\b[^>]*?\s(Height|MaxHeight)="[0-9]')) {
+            throw "Fixed height on a $($match.Groups[1].Value): $($match.Value)"
+        }
+        foreach ($match in [regex]::Matches($xamlText, '<TextBox\b[^>]*?\s(Height|MaxHeight)="[0-9]+"[^>]*>')) {
+            Assert-Equal ($match.Value -match 'Name="(TicketText|CopilotText|CopilotPreview)"' -and $match.Value.Contains('VerticalScrollBarVisibility="Auto"')) $true "Only the scrolling input boxes have a fixed height: $($match.Value)"
+        }
+        foreach ($match in [regex]::Matches($xamlText, '<(Button|RadioButton|CheckBox)\b[^>]*?\s(Width|Height)="([0-9]+)"')) {
+            Assert-Equal ([int]$match.Groups[3].Value -ge 40) $true "Click area at least 40 pixels: $($match.Value)"
+        }
+        Assert-Equal ($xamlText -match 'IsDefault="True"[^>]*Name="DialogYes"|Name="DialogYes"[^>]*IsDefault') $false 'Confirmation has no default button'
+        # Turning symbols only through the style BusyGlyph (it stops when Windows has animations off).
+        Assert-Equal ([regex]::Matches($xamlText, 'RepeatBehavior="Forever"').Count -le $(if ($xamlText.Contains('x:Key="BusyGlyph"')) { 1 } else { 0 })) $true 'Endless animation only in BusyGlyph'
+        Assert-Equal ($xamlText -match 'RoutedEvent="FrameworkElement.Loaded"') $false 'No animation that starts on its own when an element loads'
+    }
+    foreach ($old in 'MaxHeight="40"', 'MaxHeight="96"', 'Height="44"', 'Width="136"', 'Width="26"', 'MaxWidth="150"', 'MaxWidth="160"', 'LineHeight="20"') {
+        Assert-Equal ($guiText.Contains($old)) $false "Fixed size removed: $old"
+    }
+    # Text sizes only from the type ramp; numbers only for symbols (Segoe Fluent Icons keep their size like in Windows).
+    foreach ($xamlText in $allXaml) {
+        foreach ($match in [regex]::Matches($xamlText, '<(\w+)\b[^>]*?FontSize="[0-9][^>]*>')) {
+            Assert-Equal ($match.Value -match 'Glyph|Icons|Segoe Fluent') $true "Text size from the type ramp (DynamicResource Font...): $($match.Value)"
+        }
+    }
+
+    # Focus, motion, live regions, headings and status in the styles and templates.
+    Assert-Equal ($Global:SelfX_StylesXaml -match '(?s)x:Key="SelfXFocus".*FocusOuter.*FocusInner') $true 'Focus ring with two colors of its own'
+    Assert-Equal ($Global:SelfX_StylesXaml -match '(?s)x:Key="BusyGlyph".*?<Setter Property="Text" Value="&#xE916;"/>.*?\(SystemParameters\.ClientAreaAnimation\)\}" Value="True".*?\(SystemParameters\.HighContrast\)\}" Value="False".*?&#xE895;') $true 'Running symbol: resting clock, turning only with animations of Windows and without high contrast'
+    Assert-Equal ($Global:SelfX_StylesXaml -match '(?s)x:Key="PageTitle".*?HeadingLevel" Value="Level1"') $true 'Page titles are headings of level 1'
+    Assert-Equal ($Global:SelfX_StylesXaml -match '(?s)x:Key="CardTitle".*?HeadingLevel" Value="Level2"') $true 'Card titles are headings of level 2'
+    Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('Name="RunningText"') -and $Global:SelfX_TemplatesXaml -match 'Name="RunningText"[^>]*LiveSetting="Polite"') $true '"Running" of an action is a live region'
+    foreach ($live in 'InfoBar_Text', 'Status_BannerTitle', 'SysInfo_Status') {
+        Assert-Equal ($main -match "Name=""$live""[^>]*LiveSetting=""Polite""") $true "$live is a live region"
+        Assert-Equal ($guiText.Contains('$InfoBar_Text, $Status_BannerTitle, $SysInfo_Status')) $true "$live announces every new text"
+    }
+    foreach ($state in @('Pending', '&#xE7BA;', 'Str_Health_Pending'), @('Error', '&#xEA39;', 'Str_Health_Error'), @('Unknown', '&#xE9CE;', 'Str_Health_Unknown')) {
+        Assert-Equal ($Global:SelfX_TemplatesXaml -match "(?s)Binding=""\{Binding Status\}"" Value=""$($state[0])"">\s*<Setter TargetName=""Chip""[^\r\n]*\r?\n[^\r\n]*\r?\n[^\r\n]*$($state[2])[^\r\n]*\r?\n[^\r\n]*$($state[1])") $true "Status $($state[0]): color, symbol and text"
+    }
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match 'Name="ChipGlyph"[^>]*Text="&#xE73E;"' -and $Global:SelfX_TemplatesXaml -match 'Name="ChipText" Text="\{DynamicResource Str_Health_OK\}"') $true 'Status OK: color, symbol and text'
+    Assert-Equal ($main -match '<TextBlock Name="ServiceDot" Style="\{StaticResource Glyph\}"') $true 'State of the service: symbol (no colored dot alone)'
+    Assert-Equal ($guiText.Contains("`$ServiceDot.Text = [string][char]0xE73E") -and $guiText.Contains("`$ServiceDot.Text = [string][char]0xEA39")) $true 'State of the service: symbol per state next to the text'
+    Assert-Equal ($guiText.Contains("[System.Windows.Automation.AutomationProperties]::SetHelpText(`$Nav_Status, `$Badge_Text)") -and $main -match 'Name="NavBadgeText"[^>]*Foreground="\{DynamicResource ErrSolidFg\}"') $true 'Badge: number and color, a sentence for screen readers, readable text color'
+    $look = (Get-FunctionText $gui 'Show-SelfXMessageBar')
+    Assert-Equal ($look.Contains("Info = @('InfoBg', 'AccentText', 0xE946); Success = @('OkBg', 'OkFg', 0xE930); Warning = @('WarnBg', 'WarnFg', 0xE7BA); Error = @('ErrBg', 'ErrFg', 0xEA39)")) $true 'Message bar: every kind has its own symbol next to the text'
+    Assert-Equal ($look.IndexOf("`$InfoBar.Visibility = 'Visible'") -lt $look.IndexOf("`$InfoBar_Text.Text = `$Text")) $true 'Message bar: visible before the text is set (announced)'
+    # High contrast mode: no company color, also not as caption color of Windows; the timer follows the mode and the text size.
+    Assert-Equal ((Get-FunctionText $gui 'Update-SelfXWindowMaterial').Contains("If(`$Global:SelfX_HighContrast) { '' } Else { Get-SelfXText ""Brand_TitleBar_Color"" """" }")) $true 'High contrast: no company color as caption color'
+    $setTheme = Get-FunctionText $gui 'Set-SelfXTheme'
+    Assert-Equal ($setTheme.Contains('If($Global:SelfX_HighContrast) { $Colors = New-SelfXHighContrastColors }') -and $setTheme.Contains('-TextScale $Global:SelfX_TextScale')) $true 'Theme: system colors in the high contrast mode, sizes from the text size of Windows'
+    Assert-Equal ((Get-FunctionText $gui 'Update-SelfXAutoTheme') -match 'HighContrast -ne \$Global:SelfX_HighContrast\) -or \(\(Get-SelfXTextScale\) -ne \$Global:SelfX_TextScale\)') $true 'A change of the high contrast mode or the text size is applied while the window is open'
+    # Dialogs: the keyboard focus goes back after closing; the confirmation focuses its text.
+    $newDialog = Get-FunctionText $gui 'New-SelfXDialog'
+    Assert-Equal ($newDialog.Contains('$Global:SelfX_DialogOpeners[$Dialog] = [System.Windows.Input.Keyboard]::FocusedElement') -and $newDialog.Contains('Restore-SelfXFocus $Opener')) $true 'Dialogs give the keyboard focus back'
+    Assert-Equal ($newDialog -match '\$Dialog\.Tag') $false 'The opener is not kept in Tag (the ticket and Copilot dialogs use Tag themselves)'
+    # The opener of a dialog is found again when the dialog closes and is forgotten afterwards, also when the dialog sets its own Tag.
+    $openerButton = New-Object System.Windows.Controls.Button
+    $script:restored = $null
+    function Restore-SelfXFocus { param($Element) $script:restored = $Element }
+    $probeDialog = New-SelfXDialog -Title 'Opener' -ContentXaml '<TextBlock Text="x"/>'
+    $Global:SelfX_DialogOpeners[$probeDialog] = $openerButton
+    $probeDialog.Tag = 3
+    $probeDialog.Close()
+    Assert-Equal ([object]::ReferenceEquals($script:restored, $openerButton)) $true 'After closing, the focus goes to the element that opened the dialog, also when the dialog uses Tag'
+    Assert-Equal $Global:SelfX_DialogOpeners.ContainsKey($probeDialog) $false 'The opener is forgotten after the dialog closed'
+    Assert-Equal ((Get-FunctionText $gui 'Show-SelfXDialog').Contains("FindName('DialogText').Focus()")) $true 'Confirmation: the text has the focus first'
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Restore-SelfXFocus')))
+    Restore-SelfXFocus $null
+    Restore-SelfXFocus 'not an element'
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Send-SelfXLiveRegion')))
+    Send-SelfXLiveRegion $null
+    Send-SelfXLiveRegion (New-Object System.Windows.Controls.TextBlock)
+
+    # Focus ring inside a ScrollViewer: the ring lies 4 pixels outside the element and the ScrollContentPresenter cuts at its edge, so
+    # the element must keep 4 pixels to it (confirmation text, choice of an app, first tool tile, a language of the settings).
+    function Test-FocusRingInside($Element, [string]$Label) {
+        $presenter = $Element
+        while ($presenter -and $presenter -isnot [System.Windows.Controls.ScrollContentPresenter]) { $presenter = [System.Windows.Media.VisualTreeHelper]::GetParent($presenter) }
+        Assert-Equal ($null -ne $presenter) $true "$Label`: inside a ScrollViewer"
+        $rect = $Element.TransformToAncestor($presenter).TransformBounds([System.Windows.Rect]::new(0, 0, $Element.ActualWidth, $Element.ActualHeight))
+        $ring = [System.Windows.Rect]::new($rect.X - 4, $rect.Y - 4, $rect.Width + 8, $rect.Height + 8)
+        $view = [System.Windows.Rect]::new(0, 0, $presenter.ActualWidth, $presenter.ActualHeight)
+        Assert-Equal ($ring.Width -gt 8 -and $view.Contains($ring)) $true "$Label`: the focus ring ($ring) is not cut off ($view)"
+    }
+    $confirmContent = @($allXaml | Where-Object { $_.Contains('Name="DialogText"') -and $_.Contains('Name="DialogYes"') })[0]
+    $confirm = New-SelfXDialog -Title 'Probe' -ContentXaml $confirmContent
+    $confirm.FindName('DialogText').Text = 'Text of the confirmation'
+    $confirm.Content.Measure([System.Windows.Size]::new(480, 800)); $confirm.Content.Arrange([System.Windows.Rect]::new(0, 0, 480, $confirm.Content.DesiredSize.Height))
+    Test-FocusRingInside $confirm.FindName('DialogText') 'Confirmation text'
+    $confirm.Close()
+    $appsContent = @($allXaml | Where-Object { $_.Contains('Name="DialogApps"') })[0]
+    $appsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $appsContent
+    foreach ($appName in 'First app', 'Second app') {
+        $choice = New-Object System.Windows.Controls.Button
+        $choice.Style = $appsDialog.FindResource('BaseButton'); $choice.HorizontalAlignment = 'Stretch'; $choice.Margin = '0,0,0,6'; $choice.Content = $appName
+        [void]$appsDialog.FindName('DialogApps').Children.Add($choice)
+    }
+    $appsDialog.Content.Measure([System.Windows.Size]::new(480, 800)); $appsDialog.Content.Arrange([System.Windows.Rect]::new(0, 0, 480, $appsDialog.Content.DesiredSize.Height))
+    Test-FocusRingInside $appsDialog.FindName('DialogApps').Children[0] 'Choice of an app'
+    $appsDialog.Close()
+    $tileWindow = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$main)))
+    $tileWindow.Resources.MergedDictionaries.Add($dictionary)
+    $tileWindow.FindName('Page_Actions').Visibility = 'Collapsed'; $tileWindow.FindName('Page_Info').Visibility = 'Visible'
+    $tileWindow.Content.Measure([System.Windows.Size]::new(1000, 680)); $tileWindow.Content.Arrange([System.Windows.Rect]::new(0, 0, 1000, 680))
+    Test-FocusRingInside $tileWindow.FindName('SysInfo_SyncApps') 'First tool tile'
+    $tileWindow.Close()
+    $settingsContent = @($allXaml | Where-Object { $_.Contains('Name="LanguageList"') })[0]
+    $settingsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $settingsContent
+    $languageList = $settingsDialog.FindName('LanguageList')
+    $languageList.ItemsSource = @([pscustomobject]@{ Text = 'Deutsch' }, [pscustomobject]@{ Text = 'English' })
+    $settingsDialog.Content.Measure([System.Windows.Size]::new(480, 1200)); $settingsDialog.Content.Arrange([System.Windows.Rect]::new(0, 0, 480, $settingsDialog.Content.DesiredSize.Height))
+    Test-FocusRingInside ($languageList.ItemContainerGenerator.ContainerFromIndex(0)) 'Language in the settings'
+    $settingsDialog.Close()
+
+    # Keyboard shortcuts (Get-SelfXKeyAction): a table of keys, modifiers and states.
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXKeyAction')))
+    foreach ($case in @(
+            @('F', $true, $false, $false, $false, $false, $true, 'FocusSearch'), @('F', $false, $false, $false, $false, $false, $true, ''), @('F', $true, $true, $false, $false, $false, $true, ''),
+            @('F1', $false, $false, $false, $false, $false, $true, 'Help'), @('F1', $false, $false, $false, $false, $false, $false, ''), @('F1', $true, $false, $false, $false, $false, $true, ''),
+            @('Escape', $false, $false, $true, $true, $true, $true, 'ClearSearch'), @('Escape', $false, $false, $true, $false, $true, $true, 'CloseMessage'),
+            @('Escape', $false, $false, $false, $true, $true, $true, 'CloseMessage'), @('Escape', $false, $false, $false, $false, $false, $true, ''),
+            @('Enter', $false, $false, $true, $true, $true, $true, ''), @('Escape', $true, $false, $true, $true, $true, $true, ''))) {
+        Assert-Equal (Get-SelfXKeyAction -Key $case[0] -Control $case[1] -Alt $case[2] -SearchFocused $case[3] -SearchHasText $case[4] -MessageVisible $case[5] -HelpAvailable $case[6]) $case[7] "Key $($case[0]) (Ctrl $($case[1]), Alt $($case[2]), search focused $($case[3]), text $($case[4]), message $($case[5]), help $($case[6]))"
+    }
+    Assert-Equal ($guiText.Contains('$Form.Add_PreviewKeyDown({') -and $guiText.Contains("'FocusSearch'  { If(`$Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]`$FilterTextBox.Focus(); `$FilterTextBox.SelectAll() }")) $true 'Ctrl+F goes to the search and selects its text'
+    # Width of the navigation grows with the text size (texts wrap inside it).
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
+    foreach ($case in @(100, $false, 220), @(150, $false, 250), @(200, $false, 280), @(225, $false, 280), @(999, $false, 220), @(200, $true, 60)) {
+        Assert-Equal (Get-SelfXNavWidth -TextScale $case[0] -Narrow $case[1]) $case[2] "Navigation width at $($case[0]) % (narrow $($case[1]))"
+    }
+    # The search shows Ctrl+F in its placeholder; the button that empties it says so.
+    Assert-Equal ([string](Get-SelfXString 'Search_Hint_Shortcut' 'X')) 'X (Ctrl+F)' 'Placeholder of the search names Ctrl+F'
+    Assert-Equal ([bool](Get-SelfXString 'Search_Clear_Name')) $true 'Name of the button that empties the search'
 
     # --- Language of the user (SelfX > Settings) --------------------------------------------------
     $languages = "$sources\Languages"
@@ -339,12 +551,49 @@ try {
         # Narrow window (below 900): the navigation shows only icons, also for help and settings.
         $Brand_Logo_Image = $null
         . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXLayout')))
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
+        $Global:SelfX_TextScale = 100
         $Form = [pscustomobject]@{ ActualWidth = 899; FlowDirection = 'LeftToRight' }
         Update-SelfXLayout
         Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Collapsed/Collapsed/60' 'Narrow navigation hides the texts of help and settings'
         $Form.ActualWidth = 900
         Update-SelfXLayout
         Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Visible/Visible/220' 'Wide navigation shows the texts of help and settings'
+        # Badge of the device status (two digits): never cut off, inside the item of the navigation, narrow below the symbol, wide right of
+        # the text; at a text size of 100, 200 and 225 % (the window is measured and arranged, not shown).
+        $navStatus = $win.FindName('Nav_Status')
+        $win.FindName('NavBadgeText').Text = '12'
+        $NavText2.Text = 'Device status'
+        $NavBadge.Visibility = 'Visible'
+        foreach ($scale in 100, 200, 225) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $Global:SelfX_TextScale = $scale
+            foreach ($width in 899, 900) {
+                $Form.ActualWidth = $width
+                Update-SelfXLayout
+                # Without a shown window WPF measures the parents of a changed element only when they are invalid themselves.
+                $invalid = $win.FindName('NavBadgeText')
+                while ($invalid) { if ($invalid -is [System.Windows.UIElement]) { $invalid.InvalidateMeasure() }; $invalid = [System.Windows.Media.VisualTreeHelper]::GetParent($invalid) }
+                $win.Content.Measure([System.Windows.Size]::new($width, 680))
+                $win.Content.Arrange([System.Windows.Rect]::new(0, 0, $width, 680))
+                $badgeRect = $NavBadge.TransformToAncestor($navStatus).TransformBounds([System.Windows.Rect]::new(0, 0, $NavBadge.ActualWidth, $NavBadge.ActualHeight))
+                $itemRect = [System.Windows.Rect]::new(0, 0, $navStatus.ActualWidth, $navStatus.ActualHeight)
+                $label = "Badge at $scale % and $width pixels"
+                Assert-Equal ($null -eq [System.Windows.Controls.Primitives.LayoutInformation]::GetLayoutClip($NavBadge)) $true "$label`: not cut off"
+                $need = $NavBadge.DesiredSize.Width - $NavBadge.Margin.Left - $NavBadge.Margin.Right
+                Assert-Equal ($NavBadge.ActualWidth -ge $need - 0.5) $true "$label`: as wide as it needs ($($NavBadge.ActualWidth) of $need)"
+                Assert-Equal ($itemRect.Contains($badgeRect)) $true "$label`: inside the item ($badgeRect in $itemRect)"
+                if ($width -lt 900) {
+                    Assert-Equal ([System.Windows.Controls.DockPanel]::GetDock($NavBadge)) 'Bottom' "$label`: below the symbol"
+                } else {
+                    $textRect = $NavText2.TransformToAncestor($navStatus).TransformBounds([System.Windows.Rect]::new(0, 0, $NavText2.ActualWidth, $NavText2.ActualHeight))
+                    Assert-Equal ($badgeRect.Left -ge $textRect.Right) $true "$label`: right of the text, no overlap"
+                    Assert-Equal "$($NavBadge.Margin)" '8,0,0,0' "$label`: the gap to the text stays"
+                }
+            }
+        }
+        Set-SelfXTypeResources -Dictionary $dictionary -TextScale 100
+        $Global:SelfX_TextScale = 100
         $win.Close()
 
         # Settings: the information button follows Show_About_Button; after a new language that restarts SelfX it is greyed out and
@@ -649,7 +898,7 @@ try {
     Assert-Equal (Get-SelfXString 'Health_SearchIndex_Button') 'Rebuild search' 'Search rebuild: button text in en.xml'
     Assert-Equal ($guiText -match "Show-SelfXDialog -Title \(Get-SelfXString 'Health_SearchIndex_Title'\) -Message \(Get-SelfXString 'Health_SearchIndex_Confirm'\) ``\s+-AffirmativeText \(Get-SelfXString 'Health_SearchIndex_Button'\) -NegativeText \(Get-SelfXString 'Button_Cancel'\) -Kind Warning -NoDefault") $true 'Search rebuild: own confirmation with Cancel and without a default button'
     $dialogText = Get-FunctionText $gui 'Show-SelfXDialog'
-    Assert-Equal ($dialogText.Contains('If($NoDefault) { $Yes.IsDefault = $False }') -and $dialogText.Contains('IsCancel="True"') -and $dialogText.Contains("`$Global:SelfX_DialogResult = 'Negative'")) $true 'Search rebuild: without a default button Enter does not confirm; Escape and Cancel answer Negative'
+    Assert-Equal ((-not $dialogText.Contains('IsDefault')) -and $dialogText.Contains('IsCancel="True"') -and $dialogText.Contains("`$Global:SelfX_DialogResult = 'Negative'")) $true 'Search rebuild: without a default button Enter does not confirm; Escape and Cancel answer Negative'
     $confirm = Get-SelfXString 'Health_SearchIndex_Confirm'
     Assert-Equal ($confirm.Contains('Your files and mails stay as they are') -and $confirm.Contains('Start menu, Explorer and Outlook') -and $confirm.Contains('a few hours')) $true 'Search rebuild: the confirmation says what stays, what is incomplete and how long it can take'
     $searchClick = $guiText.Substring($guiText.IndexOf('ElseIf($Card.Remediation -eq $Global:SelfX_SearchIndexScript)'), 700)
