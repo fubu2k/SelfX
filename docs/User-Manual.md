@@ -70,7 +70,9 @@ SelfX follows these Windows settings: **Text size** (Settings > Accessibility > 
    If SelfX finds nothing, it says so: try another word, clear the search or open *Help and support*. If the
    problem is solved on the **Device status** page (for example *Disk full*), SelfX shows a button to go there.
 3. Click **What does this solution do?** to read in the row what the solution does and why it helps.
-4. Click **Start**, read the message and confirm.
+4. Click **Start**. A short confirmation opens in the row: what happens, what stays, what can be lost and how long
+   it takes. Nothing happens until you click **Yes, …** (the button names the solution). **Cancel** or Esc closes it.
+   Only one confirmation is open at a time; typing in the search or changing the page closes it as well.
 
 At the top of the page one sentence tells you how your device is doing, for example *Your device is fine* or
 *I found 2 things that I can fix*. When there is something to do, **Have a look now** opens the device status.
@@ -79,8 +81,22 @@ On a terminal server this sentence is neutral, because there is no device status
 The list shows the simple solutions first. **Show more solutions** below the list shows more specific
 solutions for single problems; **Show fewer solutions** hides them again. The search always finds all of them.
 
-While a solution runs, its button shows a turning arrow and **Running…**. You cannot start the same
-solution again during this time. Afterwards the message bar at the bottom shows whether it worked.
+While a solution runs, the row shows its steps: **Confirmed**, **Running** (with the time so far and how long it
+usually takes), **I am checking the result** (only when SelfX checks the device status afterwards) and **Result**.
+There are no percentages, because SelfX cannot know them. A solution with a shield runs to the end once it has
+started and cannot be stopped; SelfX says so before you confirm. You can keep working and also change the page:
+a line at the top shows **Running: …** or **Done: …** with **Show**.
+
+The result stays in the row: **It worked**, **Partly done**, **That did not work**, **That took too long**,
+**Something else is running right now**, **Not possible right now** or **Not needed any more**. When it did not
+work, **Create a ticket** is the first next step (on a client also **Not solved? Ask Copilot**) and
+**Try again** opens the confirmation again. After a failure or a time-out the row shows a **run ID**; give it to
+the support team, it helps them find the run. If SelfX could not start the solution at all (for example because
+another solution runs or another person is signed in), it says **I changed nothing.**
+
+**Free up space** on the device status page shows the free space before and now as two bars and how much was
+freed. With the connection check switched on, **System information** shows the chain **Local → Internet →
+Microsoft → Company** with one sentence per step and the answer to **Can I reach everything?**
 
 SelfX writes in short sentences. In German it addresses you as "du".
 
@@ -103,7 +119,8 @@ solutions that would disturb that person. These include the restart, updates, th
 restart of network adapters. SelfX tells you so. Try again later or ask the support team.
 
 **At the bottom left** you see whether the SelfX service is running (green dot). With a red dot, solutions
-with a shield and the device status are not available. Restart your computer or contact the support team.
+with a shield are locked with the line *Not possible right now: SelfX service is not running*, and the device
+status is not available. Restart your computer or contact the support team.
 
 ## Device status
 
