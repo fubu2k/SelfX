@@ -288,6 +288,7 @@ Description du problème :</Report_Mail_Body>
 		<Tray_Notify_Click>Cliquez ici pour voir les détails.</Tray_Notify_Click>
 		<Tray_Hidden_Text>L’icône est masquée. Vous pouvez l’afficher à nouveau dans SelfX sous Paramètres.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Vérification de l’état de l’appareil ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Que fait cette solution ?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ Voulez-vous continuer ?</Alerte_MSG>
 Voulez-vous continuer ?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Oui, vider le cache de Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Oui, redémarrer Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Oui, redémarrer Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Oui, redémarrer Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Oui, vider le cache du Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Oui, redémarrer OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Oui, réinitialiser OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Oui, activer le complément Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Oui, vider le cache des noms</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Oui, vider corbeille et fichiers temp.</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Oui, synchroniser l’heure</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Oui, redémarrer le service Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Oui, redémarrer les adaptateurs réseau</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Oui, planifier le contrôle du disque</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Oui, collecter les journaux</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Oui, supprimer les données Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Oui, vider le cache d’Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Oui, supprimer les données Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Oui, effacer les adresses suggérées</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Oui, ouvrir une 2e fenêtre Excel</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Oui, ramener les fenêtres</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Oui, redémarrer l’app Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Oui, effacer la licence Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Oui, démarrer OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Oui, lancer une analyse rapide</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Oui, mettre à jour les stratégies</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Oui, réactiver le son</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Oui, ouvrir la page du mot de passe</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Oui, ouvrir les infos de sécurité</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Oui, charger les signatures antivirus</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Oui, charger les signatures antivirus</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Oui, ouvrir Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Oui, redémarrer Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Oui, relancer l’installation des apps</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Oui, libérer de l’espace</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Oui, reconstruire la recherche</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

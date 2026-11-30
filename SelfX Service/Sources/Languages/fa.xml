@@ -288,6 +288,7 @@
 		<Tray_Notify_Click>برای دیدن جزئیات اینجا کلیک کنید.</Tray_Notify_Click>
 		<Tray_Hidden_Text>نماد پنهان شد. می‌توانید آن را در SelfX در بخش تنظیمات دوباره نمایش دهید.</Tray_Hidden_Text>
 		<Tray_Checking_Text>در حال بررسی وضعیت دستگاه ...</Tray_Checking_Text>
+		<Plain_Explain_Button>این راه‌حل چه کاری انجام می‌دهد؟</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 آیا می خواهید ادامه دهید؟</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>بله، کش Teams را پاک کن</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>بله، راه‌اندازی مجدد Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>بله، راه‌اندازی مجدد Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>بله، راه‌اندازی مجدد Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>بله، کش Store را بازنشانی کن</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>بله، راه‌اندازی مجدد OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>بله، بازنشانی OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>بله، افزونهٔ Teams را روشن کن</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>بله، کش نام‌ها را پاک کن</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>بله، خالی کردن سطل و فایل‌های موقت</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>بله، ساعت را همگام کن</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>بله، راه‌اندازی مجدد سرویس Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>بله، راه‌اندازی مجدد کارت‌های شبکه</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>بله، بررسی دیسک را برنامه‌ریزی کن</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>بله، جمع‌آوری گزارش‌ها</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>بله، پاک کردن داده‌های Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>بله، پاک کردن کش Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>بله، پاک کردن داده‌های Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>بله، پاک کردن پیشنهاد نشانی‌ها</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>بله، باز کردن پنجرهٔ دوم Excel</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>بله، بازگرداندن پنجره‌ها</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>بله، راه‌اندازی مجدد برنامهٔ Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>بله، حذف داده‌های لایسنس Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>بله، شروع OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>بله، شروع اسکن سریع</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>بله، به‌روزرسانی خط‌مشی‌ها</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>بله، روشن کردن صدا</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>بله، باز کردن صفحهٔ رمز عبور</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>بله، باز کردن اطلاعات امنیتی</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>بله، به‌روزرسانی امضاهای ویروس</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>بله، به‌روزرسانی امضاهای ویروس</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>بله، باز کردن Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>بله، راه‌اندازی مجدد Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>بله، تکرار نصب برنامه‌ها</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>بله، آزاد کردن فضا</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>بله، ساختن دوباره جستجوی Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

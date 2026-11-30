@@ -288,6 +288,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Tray_Notify_Click>বিস্তারিত দেখতে এখানে ক্লিক করুন।</Tray_Notify_Click>
 		<Tray_Hidden_Text>আইকনটি লুকানো হয়েছে। আপনি SelfX-এর সেটিংসে এটি আবার দেখাতে পারেন।</Tray_Hidden_Text>
 		<Tray_Checking_Text>ডিভাইসের অবস্থা পরীক্ষা করা হচ্ছে ...</Tray_Checking_Text>
+		<Plain_Explain_Button>এই সমাধানটি কী করে?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>হ্যাঁ, Teams-এর ক্যাশে মুছুন</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>হ্যাঁ, Word পুনরায় চালু করুন</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>হ্যাঁ, Excel পুনরায় চালু করুন</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>হ্যাঁ, Outlook পুনরায় চালু করুন</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>হ্যাঁ, Store-এর ক্যাশে রিসেট করুন</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>হ্যাঁ, OneDrive পুনরায় চালু করুন</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>হ্যাঁ, OneDrive রিসেট করুন</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>হ্যাঁ, Teams অ্যাড-ইন চালু করুন</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>হ্যাঁ, নামের ক্যাশে মুছুন</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>হ্যাঁ, বিন ও অস্থায়ী ফাইল খালি করুন</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>হ্যাঁ, ঘড়ি মিলিয়ে নিন</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>হ্যাঁ, Intune সার্ভিস পুনরায় চালু করুন</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>হ্যাঁ, নেটওয়ার্ক আবার চালু করুন</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>হ্যাঁ, ড্রাইভ পরীক্ষা নির্ধারণ করুন</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>হ্যাঁ, লগ সংগ্রহ করুন</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>হ্যাঁ, Chrome-এর ডেটা মুছুন</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>হ্যাঁ, Edge-এর ক্যাশে মুছুন</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>হ্যাঁ, Firefox-এর ডেটা মুছুন</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>হ্যাঁ, ঠিকানার পরামর্শ মুছুন</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>হ্যাঁ, দ্বিতীয় Excel উইন্ডো খুলুন</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>হ্যাঁ, উইন্ডোগুলো ফিরিয়ে আনুন</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>হ্যাঁ, Citrix অ্যাপ পুনরায় চালু করুন</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>হ্যাঁ, Office লাইসেন্স ডেটা সরান</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>হ্যাঁ, OneDrive চালু করুন</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>হ্যাঁ, দ্রুত স্ক্যান শুরু করুন</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>হ্যাঁ, নীতিগুলো আপডেট করুন</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>হ্যাঁ, শব্দ চালু করুন</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>হ্যাঁ, পাসওয়ার্ড পেজ খুলুন</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>হ্যাঁ, নিরাপত্তা তথ্য খুলুন</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>হ্যাঁ, ভাইরাস সিগনেচার আপডেট করুন</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>হ্যাঁ, ভাইরাস সিগনেচার আপডেট করুন</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>হ্যাঁ, Windows Update খুলুন</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>হ্যাঁ, Windows পুনরায় চালু করুন</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>হ্যাঁ, অ্যাপ ইনস্টল আবার চেষ্টা করুন</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>হ্যাঁ, জায়গা খালি করুন</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>হ্যাঁ, Windows সার্চ আবার তৈরি করুন</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

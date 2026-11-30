@@ -288,6 +288,7 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Tray_Notify_Click>Bofya hapa ili kuona maelezo.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Ikoni imefichwa. Unaweza kuionyesha tena katika SelfX chini ya Mipangilio.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Inakagua hali ya kifaa ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Suluhisho hili hufanya nini?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ Je, ungependa kuendelea?</Alerte_MSG>
 Je, ungependa kuendelea?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Ndiyo, futa akiba ya Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Ndiyo, anzisha upya Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Ndiyo, anzisha upya Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Ndiyo, anzisha upya Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Ndiyo, weka upya akiba ya Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Ndiyo, anzisha upya OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Ndiyo, weka upya OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Ndiyo, washa nyongeza ya Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Ndiyo, futa akiba ya majina</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Ndiyo, tupa pipa na faili za muda</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Ndiyo, sawazisha saa</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Ndiyo, anzisha upya huduma ya Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Ndiyo, anzisha upya vifaa vya mtandao</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Ndiyo, ratibu ukaguzi wa diski</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Ndiyo, kusanya kumbukumbu</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Ndiyo, futa data ya Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Ndiyo, futa akiba ya Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Ndiyo, futa data ya Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Ndiyo, futa mapendekezo ya anwani</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Ndiyo, fungua dirisha la pili la Excel</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Ndiyo, rudisha madirisha</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Ndiyo, anzisha upya programu ya Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Ndiyo, ondoa data ya leseni ya Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Ndiyo, washa OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Ndiyo, anza uchanganuzi wa haraka</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Ndiyo, sasisha sera</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Ndiyo, washa sauti</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Ndiyo, fungua ukurasa wa nenosiri</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Ndiyo, fungua maelezo ya usalama</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Ndiyo, sasisha saini za virusi</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Ndiyo, sasisha saini za virusi</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Ndiyo, fungua Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Ndiyo, anzisha upya Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Ndiyo, jaribu tena kusakinisha programu</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Ndiyo, fungua nafasi ya diski</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Ndiyo, jenga upya utafutaji wa Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

@@ -288,6 +288,7 @@
 		<Tray_Notify_Click>انقر هنا لرؤية التفاصيل.</Tray_Notify_Click>
 		<Tray_Hidden_Text>تم إخفاء الأيقونة. يمكنك إظهارها مرة أخرى في SelfX ضمن الإعدادات.</Tray_Hidden_Text>
 		<Tray_Checking_Text>جارٍ فحص حالة الجهاز ...</Tray_Checking_Text>
+		<Plain_Explain_Button>ماذا يفعل هذا الحل؟</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@
 هل تريد المتابعة؟</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>نعم، امسح ذاكرة Teams المؤقتة</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>نعم، أعد تشغيل Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>نعم، أعد تشغيل Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>نعم، أعد تشغيل Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>نعم، أعد ضبط ذاكرة Store المؤقتة</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>نعم، أعد تشغيل OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>نعم، أعد ضبط OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>نعم، فعّل إضافة Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>نعم، امسح ذاكرة الأسماء المؤقتة</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>نعم، أفرغ سلة المحذوفات والملفات المؤقتة</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>نعم، زامن الساعة</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>نعم، أعد تشغيل خدمة Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>نعم، أعد تشغيل محولات الشبكة</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>نعم، جدول فحص القرص</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>نعم، اجمع السجلات</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>نعم، احذف بيانات Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>نعم، امسح ذاكرة Edge المؤقتة</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>نعم، احذف بيانات Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>نعم، امسح اقتراحات العناوين</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>نعم، افتح نافذة Excel ثانية</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>نعم، أعد النوافذ إلى الشاشة</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>نعم، أعد تشغيل تطبيق Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>نعم، احذف بيانات ترخيص Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>نعم، شغّل OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>نعم، ابدأ فحصًا سريعًا</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>نعم، حدّث السياسات</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>نعم، شغّل الصوت</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>نعم، افتح صفحة كلمة المرور</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>نعم، افتح معلومات الأمان</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>نعم، حدّث توقيعات مكافحة الفيروسات</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>نعم، حدّث توقيعات مكافحة الفيروسات</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>نعم، افتح Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>نعم، أعد تشغيل Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>نعم، أعد تثبيت التطبيقات</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>نعم، أفرغ مساحة على القرص</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>نعم، أعد بناء بحث Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

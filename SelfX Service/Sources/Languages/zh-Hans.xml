@@ -288,6 +288,7 @@
 		<Tray_Notify_Click>单击此处查看详细信息。</Tray_Notify_Click>
 		<Tray_Hidden_Text>图标已隐藏。您可以在 SelfX 的“设置”中重新显示它。</Tray_Hidden_Text>
 		<Tray_Checking_Text>正在检查设备状态 ...</Tray_Checking_Text>
+		<Plain_Explain_Button>此解决方案有什么作用？</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 是否要继续？</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>是，清除 Teams 缓存</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>是，重新启动 Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>是，重新启动 Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>是，重新启动 Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>是，重置 Store 缓存</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>是，重新启动 OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>是，重置 OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>是，启用 Teams 加载项</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>是，清除名称缓存</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>是，清空回收站和临时文件</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>是，同步时钟</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>是，重新启动 Intune 服务</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>是，重新启动网络适配器</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>是，安排磁盘检查</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>是，收集日志</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>是，删除 Chrome 数据</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>是，清除 Edge 缓存</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>是，删除 Firefox 数据</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>是，清除地址建议</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>是，打开第二个 Excel 窗口</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>是，恢复窗口</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>是，重新启动 Citrix 应用</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>是，删除 Office 许可数据</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>是，启动 OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>是，开始快速扫描</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>是，更新策略</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>是，打开声音</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>是，打开密码页面</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>是，打开安全信息</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>是，更新病毒签名</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>是，更新病毒签名</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>是，打开 Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>是，重新启动 Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>是，重试应用安装</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>是，释放空间</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>是，重建 Windows 搜索</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

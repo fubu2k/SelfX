@@ -288,6 +288,7 @@ Descripción del problema:</Report_Mail_Body>
 		<Tray_Notify_Click>Haga clic aquí para ver los detalles.</Tray_Notify_Click>
 		<Tray_Hidden_Text>El icono está oculto. Puede volver a mostrarlo en SelfX, en Configuración.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Comprobando el estado del dispositivo ...</Tray_Checking_Text>
+		<Plain_Explain_Button>¿Qué hace esta solución?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 ¿Quiere continuar?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Sí, borrar caché de Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Sí, reiniciar Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Sí, reiniciar Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Sí, reiniciar Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Sí, restablecer caché de Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Sí, reiniciar OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Sí, restablecer OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Sí, activar complemento de Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Sí, borrar caché de nombres</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Sí, vaciar papelera y temporales</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Sí, sincronizar la hora</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Sí, reiniciar servicio Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Sí, reiniciar adaptadores de red</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Sí, programar revisión del disco</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Sí, recopilar registros</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Sí, borrar datos de Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Sí, borrar caché de Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Sí, borrar datos de Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Sí, borrar sugerencias de direcciones</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Sí, abrir segunda ventana de Excel</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Sí, recuperar las ventanas</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Sí, reiniciar la app Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Sí, borrar datos de licencia de Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Sí, iniciar OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Sí, iniciar análisis rápido</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Sí, actualizar directivas</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Sí, activar el sonido</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Sí, abrir la página de contraseña</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Sí, abrir información de seguridad</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Sí, actualizar firmas antivirus</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Sí, actualizar firmas antivirus</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Sí, abrir Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Sí, reiniciar Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Sí, repetir instalación de apps</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Sí, liberar espacio</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Sí, reconstruir búsqueda de Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

@@ -288,6 +288,7 @@
 		<Tray_Notify_Click>Нажмите здесь, чтобы увидеть подробности.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Значок скрыт. Его можно снова показать в SelfX в разделе «Параметры».</Tray_Hidden_Text>
 		<Tray_Checking_Text>Проверка состояния устройства ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Что делает это решение?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ SelfX не удаляет и не изменяет файлы. Если Defender
 Продолжить?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Да, очистить кэш Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Да, перезапустить Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Да, перезапустить Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Да, перезапустить Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Да, сбросить кэш Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Да, перезапустить OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Да, сбросить OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Да, включить надстройку Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Да, очистить кэш имён</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Да, очистить корзину и временные файлы</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Да, синхронизировать время</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Да, перезапустить службу Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Да, перезапустить сетевые адаптеры</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Да, запланировать проверку диска</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Да, собрать журналы</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Да, удалить данные Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Да, очистить кэш Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Да, удалить данные Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Да, очистить подсказки адресов</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Да, открыть второе окно Excel</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Да, вернуть окна</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Да, перезапустить приложение Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Да, удалить данные лицензии Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Да, запустить OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Да, запустить быструю проверку</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Да, обновить политики</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Да, включить звук</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Да, открыть страницу пароля</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Да, открыть сведения безопасности</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Да, обновить антивирусные сигнатуры</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Да, обновить антивирусные сигнатуры</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Да, открыть Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Да, перезагрузить Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Да, повторить установку приложений</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Да, освободить место</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Да, перестроить поиск Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

@@ -288,6 +288,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Tray_Notify_Click>자세한 내용을 보려면 여기를 클릭하세요.</Tray_Notify_Click>
 		<Tray_Hidden_Text>아이콘이 숨겨졌습니다. SelfX의 설정에서 다시 표시할 수 있습니다.</Tray_Hidden_Text>
 		<Tray_Checking_Text>장치 상태를 확인하는 중 ...</Tray_Checking_Text>
+		<Plain_Explain_Button>이 해결 방법은 무엇을 하나요?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 계속하시겠습니까?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>예, Teams 캐시 지우기</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>예, Word 다시 시작</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>예, Excel 다시 시작</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>예, Outlook 다시 시작</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>예, Store 캐시 초기화</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>예, OneDrive 다시 시작</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>예, OneDrive 초기화</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>예, Teams 추가 기능 켜기</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>예, 이름 캐시 지우기</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>예, 휴지통과 임시 파일 비우기</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>예, 시계 동기화</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>예, Intune 서비스 다시 시작</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>예, 네트워크 어댑터 다시 시작</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>예, 드라이브 검사 예약</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>예, 로그 수집</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>예, Chrome 데이터 삭제</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>예, Edge 캐시 지우기</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>예, Firefox 데이터 삭제</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>예, 주소 제안 지우기</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>예, Excel 두 번째 창 열기</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>예, 창 다시 가져오기</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>예, Citrix 앱 다시 시작</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>예, Office 라이선스 정보 삭제</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>예, OneDrive 시작</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>예, 빠른 검사 시작</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>예, 정책 업데이트</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>예, 소리 켜기</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>예, 비밀번호 페이지 열기</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>예, 보안 정보 열기</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>예, 바이러스 정의 업데이트</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>예, 바이러스 정의 업데이트</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>예, Windows Update 열기</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>예, Windows 다시 시작</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>예, 앱 설치 다시 시도</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>예, 공간 확보</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>예, Windows 검색 다시 만들기</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

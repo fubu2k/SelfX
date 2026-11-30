@@ -288,6 +288,7 @@ Opis problemu:</Report_Mail_Body>
 		<Tray_Notify_Click>Kliknij tutaj, aby zobaczyć szczegóły.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Ikona jest ukryta. Możesz ją ponownie pokazać w SelfX w Ustawieniach.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Sprawdzanie stanu urządzenia ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Co robi to rozwiązanie?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ Czy chcesz kontynuować?</Alerte_MSG>
 Czy chcesz kontynuować?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Tak, wyczyść pamięć podręczną Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Tak, uruchom ponownie Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Tak, uruchom ponownie Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Tak, uruchom ponownie Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Tak, zresetuj pamięć podręczną Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Tak, uruchom ponownie OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Tak, zresetuj OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Tak, włącz dodatek Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Tak, wyczyść pamięć podręczną nazw</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Tak, opróżnij kosz i pliki tymczasowe</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Tak, zsynchronizuj zegar</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Tak, uruchom ponownie usługę Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Tak, uruchom ponownie karty sieciowe</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Tak, zaplanuj sprawdzenie dysku</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Tak, zbierz dzienniki</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Tak, usuń dane Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Tak, wyczyść pamięć podręczną Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Tak, usuń dane Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Tak, wyczyść sugestie adresów</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Tak, otwórz drugie okno Excel</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Tak, przywróć okna</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Tak, uruchom ponownie Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Tak, usuń dane licencji Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Tak, uruchom OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Tak, uruchom szybkie skanowanie</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Tak, zaktualizuj zasady</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Tak, włącz dźwięk</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Tak, otwórz stronę hasła</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Tak, otwórz dane zabezpieczeń</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Tak, zaktualizuj sygnatury antywirusowe</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Tak, zaktualizuj sygnatury antywirusowe</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Tak, otwórz Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Tak, uruchom ponownie Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Tak, ponów instalację aplikacji</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Tak, zwolnij miejsce</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Tak, odbuduj wyszukiwanie Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

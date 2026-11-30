@@ -288,6 +288,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Tray_Notify_Click>विवरण देखने के लिए यहाँ क्लिक करें।</Tray_Notify_Click>
 		<Tray_Hidden_Text>आइकन छिपा दिया गया है। आप इसे SelfX में सेटिंग्स के अंतर्गत फिर से दिखा सकते हैं।</Tray_Hidden_Text>
 		<Tray_Checking_Text>डिवाइस की स्थिति जाँची जा रही है ...</Tray_Checking_Text>
+		<Plain_Explain_Button>यह समाधान क्या करता है?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 क्या आप जारी रखना चाहते हैं?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>हाँ, Teams का कैश साफ़ करें</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>हाँ, Word पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>हाँ, Excel पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>हाँ, Outlook पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>हाँ, Store का कैश रीसेट करें</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>हाँ, OneDrive पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>हाँ, OneDrive रीसेट करें</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>हाँ, Teams ऐड-इन चालू करें</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>हाँ, नाम का कैश साफ़ करें</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>हाँ, बिन और टेम्प फ़ाइलें खाली करें</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>हाँ, घड़ी सिंक करें</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>हाँ, Intune सेवा पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>हाँ, नेटवर्क एडाप्टर पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>हाँ, ड्राइव जाँच शेड्यूल करें</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>हाँ, लॉग इकट्ठा करें</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>हाँ, Chrome का डेटा मिटाएँ</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>हाँ, Edge का कैश साफ़ करें</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>हाँ, Firefox का डेटा मिटाएँ</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>हाँ, पते के सुझाव साफ़ करें</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>हाँ, Excel की दूसरी विंडो खोलें</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>हाँ, विंडो वापस लाएँ</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>हाँ, Citrix ऐप पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>हाँ, Office लाइसेंस डेटा हटाएँ</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>हाँ, OneDrive शुरू करें</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>हाँ, तेज़ स्कैन शुरू करें</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>हाँ, नीतियाँ अपडेट करें</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>हाँ, आवाज़ चालू करें</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>हाँ, पासवर्ड पेज खोलें</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>हाँ, सुरक्षा जानकारी खोलें</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>हाँ, वायरस सिग्नेचर अपडेट करें</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>हाँ, वायरस सिग्नेचर अपडेट करें</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>हाँ, Windows Update खोलें</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>हाँ, Windows पुनः आरंभ करें</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>हाँ, ऐप इंस्टॉल फिर से करें</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>हाँ, जगह खाली करें</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>हाँ, Windows खोज दोबारा बनाएँ</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

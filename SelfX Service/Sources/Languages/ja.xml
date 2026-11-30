@@ -288,6 +288,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Tray_Notify_Click>詳細を表示するにはここをクリックしてください。</Tray_Notify_Click>
 		<Tray_Hidden_Text>アイコンは非表示になりました。SelfX の [設定] で再表示できます。</Tray_Hidden_Text>
 		<Tray_Checking_Text>デバイスの状態を確認しています ...</Tray_Checking_Text>
+		<Plain_Explain_Button>この解決策は何をしますか？</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +817,116 @@ SelfX がファイルを削除したり変更したりすることはありま�
 続行しますか?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>はい、Teams のキャッシュを消去</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>はい、Word を再起動</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>はい、Excel を再起動</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>はい、Outlook を再起動</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>はい、Store のキャッシュをリセット</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>はい、OneDrive を再起動</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>はい、OneDrive をリセット</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>はい、Teams のアドインを有効化</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>はい、名前のキャッシュを消去</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>はい、ごみ箱と一時ファイルを空に</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>はい、時刻を同期</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>はい、Intune サービスを再起動</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>はい、ネットワークアダプターを再起動</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>はい、ドライブの検査を予約</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>はい、ログを収集</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>はい、Chrome のデータを削除</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>はい、Edge のキャッシュを消去</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>はい、Firefox のデータを削除</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>はい、宛先の候補を消去</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>はい、Excel をもう 1 つ開く</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>はい、ウィンドウを元に戻す</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>はい、Citrix アプリを再起動</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>はい、Office のライセンス情報を削除</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>はい、OneDrive を起動</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>はい、クイック スキャンを開始</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>はい、ポリシーを更新</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>はい、サウンドをオンに</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>はい、パスワードのページを開く</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>はい、セキュリティ情報を開く</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>はい、ウイルス定義を更新</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>はい、ウイルス定義を更新</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>はい、Windows Update を開く</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>はい、Windows を再起動</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>はい、アプリのインストールを再試行</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>はい、空き容量を増やす</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>はい、Windows 検索を再構築</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>
