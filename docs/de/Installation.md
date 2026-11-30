@@ -116,6 +116,8 @@ Microsoft-Signatur. Es lädt nichts nach Intune hoch.
 | `SelfX-Service-<Version>.sbom.cdx.json` | Stückliste (SBOM). |
 | `SHA256SUMS.txt` | SHA-256 aller anderen Dateien. Die Release-Notes zeigen einen Befehl zur Prüfung. |
 
+Die Release-Notes stammen aus dem Abschnitt der Version in `CHANGELOG.en.md`. Zwei Repository-Variablen steuern den Release-Workflow: `RELEASE_DRAFT` = `true` legt einen Entwurf an statt ein veröffentlichtes Release, `RELEASE_ATTEST` = `false` schaltet die Herkunftsbestätigung des Archivs ab.
+
 ## Schritt 3: In Intune einrichten
 
 Öffne das Microsoft Intune Admin Center: *Apps > Windows > Hinzufügen > Windows-App

@@ -113,6 +113,8 @@ signature. It uploads nothing to Intune.
 | `SelfX-Service-<version>.sbom.cdx.json` | Bill of materials (SBOM). |
 | `SHA256SUMS.txt` | SHA-256 of all other files. The release notes show a command to check them. |
 
+The release notes come from the section of the version in `CHANGELOG.en.md`. Two repository variables control the release workflow: `RELEASE_DRAFT` = `true` creates a draft instead of a published release, `RELEASE_ATTEST` = `false` turns off the provenance attestation of the archive.
+
 ## Step 3: Set up in Intune
 
 Open the Microsoft Intune admin center: *Apps > Windows > Add > Windows app (Win32)*. Upload the
