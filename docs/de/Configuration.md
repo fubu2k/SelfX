@@ -71,6 +71,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Tool_Name` | SelfX Service | Name in der Titelleiste. |
 | `TerminalServer_Health` | `Off` | Nur auf Windows Server (Modus `TerminalServer`, siehe [Terminalserver](#terminalserver-windows-server)): wer den Gerätestatus bekommt. `Off`: niemand. `AdminOnly`: nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben. Jeder andere Wert gilt als `Off`. |
 | `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. |
+| `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Siehe [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Nutzer können das Design selbst wählen. |
 | `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Sie sind anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
 | `Greeting_Name` | – | Wirkt nicht mehr: Das Fenster grüßt immer mit dem neutralen Text *Willkommen.* (`Greeting_Neutral` in den Sprachdateien, in `Config\Texts` änderbar) und liest keinen Namen des Nutzers. Ein alter Wert in einer Firmendatei gilt als `Off` und schreibt eine Warnung ins Protokoll (ohne den Wert); entferne ihn. |
@@ -346,7 +347,10 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
 - Statusmarken mit Symbol, nicht nur mit Farbe.
 - Ein helles und ein dunkles Design. `Tool_Theme` legt den Standard fest. Mit
   `Show_Theme_Button` = `True` kann jeder Nutzer *Automatisch*, *Dunkel* oder *Hell* wählen.
-- Neues App-Icon für Fenster, Taskleiste und Statussymbol.
+- Zwei Akzente, *Pink* (Standard) und *Blau*. `Ui_Accent` legt den Standard fest, jeder Nutzer kann unter *Einstellungen*
+  wählen. Mit *Blau* hat das dunkle Design nachtblaue Flächen. Eine Firmenfarbe (`Brand_Accent_Color`, `Tool_Color`) färbt
+  weiter das Fenster; die Wahl des Nutzers färbt dann nur das Statussymbol.
+- Neues App-Icon für Fenster und Taskleiste.
 
 **Bereiche des Fensters:**
 
@@ -385,9 +389,21 @@ im Unternehmen ein einheitlicher Standard.
 
 ## Statussymbol
 
-Das SelfX-Symbol im Infobereich zeigt mit einem farbigen Punkt den Zustand:
-grün (in Ordnung), gelb (Warnung), rot (Problem) oder grau (noch kein Ergebnis). Die Kurzinfo
-nennt die Zahl der Probleme und Warnungen. Wechselt eine Prüfung auf *Fehler*, erscheint einmal
+Das SelfX-Symbol im Infobereich ist ein Schraubenschlüssel im Akzent (*Pink* oder *Blau*: die Wahl des Nutzers, sonst
+`Ui_Accent`) mit einem Ring, der den Zustand in Farbe **und** Form zeigt:
+
+| Zustand | Ring |
+|---|---|
+| In Ordnung | grün, geschlossen |
+| Bald erledigen (nur Warnungen) | gelb, oben offen |
+| Problem | rot, mit Punkt |
+| Noch kein Ergebnis | grau, gestrichelt |
+| Terminalserver ohne Gerätestatus | kein Ring, nur der Schlüssel |
+
+Auf einer dunklen Taskleiste ist der Schlüssel heller, auf einer hellen dunkler (Windows-Modus unter *Einstellungen >
+Personalisierung > Farben*). Firmenfarben und `Brand_Icon` ändern das Symbol nie: Formen und Farben sind Code
+(`SelfX_Styles.xaml`). Ein in SelfX gewählter Akzent erscheint sofort. Die Kurzinfo nennt den Zustand und die Zahl der Probleme
+und Warnungen. Wechselt eine Prüfung auf *Fehler*, erscheint einmal
 eine Windows-Benachrichtigung. Ein Klick darauf öffnet den Gerätestatus. Das Rechtsklick-Menü
 öffnet SelfX, prüft den Status, sendet Protokolle oder verbirgt das Symbol.
 
@@ -990,16 +1006,16 @@ Bilder vor dem Paketieren nach `SelfX Service\Sources\Branding` (installiert nac
 relativer Wert mit `..` wird ignoriert. Ein Bild direkt in `Sources` (außerhalb von `Branding`)
 hat keine Dateiklasse und bricht den Paketbau ab. Alle Schlüssel sind optional.
 
-Die mitgelieferte `Tool_Config.xml` enthält **Platzhalter**: das Logo „YOUR LOGO“, die Farbe
-`#0072BC` und die Kontakte `support@example.com` und `+1 555 0100`. Ersetze sie vor dem
-Paketieren durch deine Werte, oder leere sie, um sie auszublenden.
+Die mitgelieferte `Tool_Config.xml` enthält **Platzhalter**: das Logo „YOUR LOGO“ und die Kontakte
+`support@example.com` und `+1 555 0100`. Ersetze sie vor dem Paketieren durch deine Werte, oder leere sie,
+um sie auszublenden. Die Firmenfarben und `Tool_Color` sind leer: SelfX zeigt seinen Akzent (`Ui_Accent`, Standard *Pink*).
 
 | Schlüssel | Standard | Bedeutung |
 |---|---|---|
 | `Brand_Logo` | leer (kein Logo) | Logo oben in der Navigation. PNG, JPG, BMP, GIF oder ICO. Ein transparentes PNG passt zu beiden Designs am besten. |
 | `Brand_Logo_Height` | `40` | Höhe in der Navigation (16 bis 120 Pixel). |
-| `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Statussymbol. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. |
-| `Brand_Accent_Color` | leer (nutzt `Tool_Color`) | Firmenfarbe als `#RRGGBB` für Schaltflächen und Auswahl. Die Textfarbe wählt SelfX automatisch. |
+| `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Verknüpfungen. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. Das Statussymbol zeigt immer den SelfX-Schlüssel. |
+| `Brand_Accent_Color` | leer (nutzt `Tool_Color`, dann `Ui_Accent`) | Firmenfarbe als `#RRGGBB` für Schaltflächen und Auswahl im Fenster. Die Textfarbe wählt SelfX automatisch. Nie für das Statussymbol. |
 | `Brand_TitleBar_Color` | Mica | Farbe der Titelleiste als `#RRGGBB`. Windows zeichnet sie hinter den Fensterknöpfen und wählt helle oder dunkle Symbole der Knöpfe selbst. Leer = Mica, oder der Fensterhintergrund, wo Mica aus ist (Kontrastmodus, Transparenzeffekte aus, Remotesitzung). Auf Windows ohne `DWMWA_CAPTION_COLOR` (Windows Server 2022) und ohne `SelfXNative.dll` malt das Fenster die Farbe selbst; sie reicht dann nicht unter die Fensterknöpfe. |
 | `Brand_Run_Button_Color` | Akzentfarbe | Farbe der Start-Schaltflächen und von *Beheben*. |
 | `Brand_Info_Button_Color` | Akzentfarbe | Farbe der Symbole „Mehr Informationen“. |
@@ -1016,6 +1032,11 @@ SelfX behält jede Fläche in der eingestellten Farbe. Nur Text und Symbole in e
 und der Rand der Start-Buttons werden heller oder dunkler, wenn sie sonst nicht lesbar wären (WCAG AA: 4,5:1 für Text, 3:1 für
 Ränder); Text auf einer farbigen Fläche ist weiß oder schwarz, je nachdem, was lesbar ist. Mit einem Kontrastdesign von Windows
 nutzt SelfX nur die Farben von Windows und keine Firmenfarbe.
+
+**Akzent des Fensters, in dieser Reihenfolge:** `Brand_Accent_Color` (gültiges `#RRGGBB`), sonst `Tool_Color` (benannte Farbe; ein
+unbekannter Name bleibt beim bisherigen Cyan), sonst der Akzent *Pink* oder *Blau*: die Wahl des Nutzers (`HKCU\Software\SelfX`,
+Wert `Accent`; nur `Pink` oder `Blue`, alles andere gilt als nicht gesetzt), sonst `Ui_Accent`, sonst *Pink*. Das Statussymbol
+nutzt nur den Akzent, nie eine Firmenfarbe.
 
 ## Sprachen
 
