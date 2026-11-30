@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Report_Mail_Recipient_Text>ডিভাইস লগ সংযুক্ত একটি ইমেল খোলা হয়েছে। প্রাপক ({0}) লিখুন, আপনার সমস্যা বর্ণনা করুন এবং ইমেলটি পাঠান।</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>ডিভাইস লগ {0}-এ সংরক্ষণ করা হয়েছে। এই ফাইলটি একটি ইমেলে (প্রাপক: {1}) সংযুক্ত করুন এবং আপনার সমস্যা বর্ণনা করুন।</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>ডিভাইস লগ সংগ্রহ করা হয়েছে, কিন্তু ইমেল প্রস্তুত করা যায়নি: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>ডিভাইসের লগ সংগ্রহ করেছি, কিন্তু ই-মেইল প্রস্তুত করতে পারিনি।</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>আপনার সহায়তা দল</Report_Support_Fallback>
 		<Nav_Status_Text>ডিভাইসের অবস্থা</Nav_Status_Text>
 		<Status_LastChecked_Text>শেষ পরীক্ষা: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Ticket_Row_Label>সমস্যা জানান</Ticket_Row_Label>
 		<Ticket_Row_Text>আপনার বিবরণ এবং এই পিসির ডিভাইস তথ্যসহ আইটি সহায়তার জন্য একটি ইমেল খোলে।</Ticket_Row_Text>
 		<Ticket_Button>টিকিট তৈরি করুন</Ticket_Button>
-		<Step1_Text>আপনার সমস্যা বেছে নিন</Step1_Text>
-		<Step2_Text>নিশ্চিত করুন</Step2_Text>
-		<Step3_Text>সম্পন্ন</Step3_Text>
 		<Help_Ticket_Text>আইটি সাপোর্টে টিকিট খুলুন</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>আইটি সাপোর্টের জন্য একটি ইমেল খোলে, যেখানে বিবরণ ও ডিভাইসের তথ্য আগে থেকেই তৈরি থাকে। "পাঠান" ক্লিক না করা পর্যন্ত কিছু পাঠানো হয় না।</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>টিকিট তৈরি করুন</Ticket_Window_Title>
@@ -322,6 +322,51 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Search_Clear_Button>অনুসন্ধান মুছুন</Search_Clear_Button>
 		<Search_Status_Text>আপনি এটি ডিভাইসের অবস্থা পাতায় পাবেন।</Search_Status_Text>
 		<Search_Status_Button>ডিভাইসের অবস্থা খুলুন</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>এটা কি এখনই করব?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc চাপলে বাতিল হবে। আপনার “হ্যাঁ” ছাড়া কিছুই হবে না।</Flow_Confirm_EscHint>
+		<Flow_System_Note>এটি ডিভাইসের বর্ধিত অধিকার নিয়ে চলে। শুরু হলে শেষ পর্যন্ত চলে এবং মাঝপথে থামানো যায় না।</Flow_System_Note>
+		<Flow_Yes_Default>হ্যাঁ, শুরু করুন</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>নিশ্চিত করা হয়েছে</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>চলছে</Flow_Phase_Running>
+		<Flow_Phase_Checking>আমি ফলাফল যাচাই করছি</Flow_Phase_Checking>
+		<Flow_Phase_Result>ফলাফল</Flow_Phase_Result>
+		<Flow_Elapsed_Second>এখন পর্যন্ত {0} সেকেন্ড।</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>এখন পর্যন্ত {0} সেকেন্ড।</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>এখন পর্যন্ত {0} মিনিট।</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>এখন পর্যন্ত {0} মিনিট।</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>আপনি কাজ চালিয়ে যেতে পারেন এবং পেজও বদলাতে পারেন। অনুগ্রহ করে SelfX খোলা রাখুন।</Flow_Running_Hint>
+		<Flow_NoChange>আমি কিছুই বদলাইনি।</Flow_NoChange>
+		<Flow_Retry>আবার চেষ্টা করুন</Flow_Retry>
+		<Flow_Result_Partial>আংশিক সম্পন্ন</Flow_Result_Partial>
+		<Flow_Result_Timeout>এতে অনেক সময় লেগেছে</Flow_Result_Timeout>
+		<Flow_Result_Busy>এখন অন্য কিছু চলছে</Flow_Result_Busy>
+		<Flow_Result_NotPossible>এখন সম্ভব নয়</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>আর প্রয়োজন নেই</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>অনুগ্রহ করে এটি একবার দেখুন</Flow_Result_Attention>
+		<Flow_RunId_Text>সহায়তার জন্য রান আইডি: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>ত্রুটি কোড: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>চলছে: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>সম্পন্ন: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>দেখান</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>আগে খালি ছিল: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>এখন খালি: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB খালি জায়গা</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>সব কিছুতে কি পৌঁছানো যাচ্ছে?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>সংযোগ আবার পরীক্ষা করুন</Flow_Chain_Recheck>
+		<Flow_Chain_Local>স্থানীয়</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>আপনার ওয়াই-ফাই বা নেটওয়ার্ক ক্যাবল এবং রাউটার।</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>ইন্টারনেট</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>রাউটার থেকে ইন্টারনেট পর্যন্ত পথ।</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Microsoft-এর যে সেবাগুলো এই ডিভাইস পরিচালনা করে।</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>কোম্পানি</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>কোম্পানির নেটওয়ার্ক, আপনার জায়গায় বা VPN-এর মাধ্যমে।</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>পৌঁছানো যাচ্ছে</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>আংশিক পৌঁছানো যাচ্ছে</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>পৌঁছানো যাচ্ছে না</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>মাপা হয়নি</Flow_Chain_State_None>
+		<Flow_Locked_Hint>প্রথমে খোলা প্রশ্নটির উত্তর দিন।</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

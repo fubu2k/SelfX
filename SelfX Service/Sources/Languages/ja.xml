@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Report_Mail_Recipient_Text>デバイス ログを添付したメールを開きました。宛先 ({0}) を入力し、問題を説明してメールを送信してください。</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>デバイス ログを {0} に保存しました。このファイルをメール (宛先: {1}) に添付し、問題を説明してください。</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>デバイス ログは収集されましたが、メールを準備できませんでした: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>デバイスのログは収集しましたが、メールを作成できませんでした。</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>サポート担当者</Report_Support_Fallback>
 		<Nav_Status_Text>デバイスの状態</Nav_Status_Text>
 		<Status_LastChecked_Text>最終確認: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Ticket_Row_Label>問題を報告する</Ticket_Row_Label>
 		<Ticket_Row_Text>あなたの説明とこの PC のデバイス情報を添えて、IT サポート宛てのメールを開きます。</Ticket_Row_Text>
 		<Ticket_Button>チケットを作成</Ticket_Button>
-		<Step1_Text>問題を選ぶ</Step1_Text>
-		<Step2_Text>確認する</Step2_Text>
-		<Step3_Text>完了</Step3_Text>
 		<Help_Ticket_Text>IT サポートにチケットを作成</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>IT サポート宛てのメールを開きます。説明とデバイス情報はあらかじめ入力されます。「送信」を押すまで何も送られません。</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>チケットを作成する</Ticket_Window_Title>
@@ -322,6 +322,51 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Search_Clear_Button>検索をクリア</Search_Clear_Button>
 		<Search_Status_Text>これは「デバイスの状態」ページで確認できます。</Search_Status_Text>
 		<Search_Status_Button>デバイスの状態を開く</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>今すぐ実行してもよろしいですか？</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc で中止できます。「はい」を押すまで何も起きません。</Flow_Confirm_EscHint>
+		<Flow_System_Note>このデバイスの拡張された権限で実行されます。一度開始すると最後まで実行され、途中で停止することはできません。</Flow_System_Note>
+		<Flow_Yes_Default>はい、開始します</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>確認済み</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>実行中</Flow_Phase_Running>
+		<Flow_Phase_Checking>結果を確認しています</Flow_Phase_Checking>
+		<Flow_Phase_Result>結果</Flow_Phase_Result>
+		<Flow_Elapsed_Second>これまでに {0} 秒です。</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>これまでに {0} 秒です。</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>これまでに {0} 分です。</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>これまでに {0} 分です。</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>作業を続けたり、ページを切り替えたりできます。SelfX は開いたままにしてください。</Flow_Running_Hint>
+		<Flow_NoChange>何も変更していません。</Flow_NoChange>
+		<Flow_Retry>もう一度試す</Flow_Retry>
+		<Flow_Result_Partial>一部完了</Flow_Result_Partial>
+		<Flow_Result_Timeout>時間がかかりすぎました</Flow_Result_Timeout>
+		<Flow_Result_Busy>ほかの処理が実行中です</Flow_Result_Busy>
+		<Flow_Result_NotPossible>今は実行できません</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>もう必要ありません</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>内容をご確認ください</Flow_Result_Attention>
+		<Flow_RunId_Text>サポート用の実行番号: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>エラーコード: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>実行中: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>完了: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>表示</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>実行前の空き容量: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>現在の空き容量: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>{0} GB の空き容量を確保</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>すべてに接続できますか？</Flow_Chain_Title>
+		<Flow_Chain_Recheck>接続をもう一度確認する</Flow_Chain_Recheck>
+		<Flow_Chain_Local>ローカル</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Wi-Fi またはネットワークケーブルと、ルーター。</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>インターネット</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>ルーターからインターネットへの経路。</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>この端末を管理する Microsoft のサービス。</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>会社</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>会社のネットワーク（現地または VPN 経由）。</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>接続可能</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>一部接続可能</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>接続できません</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>未測定</Flow_Chain_State_None>
+		<Flow_Locked_Hint>先に未回答の質問にお答えください。</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

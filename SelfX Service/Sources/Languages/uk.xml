@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"; StatusHead_* in the first person with the number in brackets
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation); Flow_Elapsed_* with the number at the end
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@
 		<Report_Mail_Recipient_Text>Відкрито лист із журналами пристрою у вкладенні. Вкажіть одержувача ({0}), опишіть проблему та надішліть лист.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Журнали пристрою збережено в {0}. Вкладіть цей файл у лист (одержувач: {1}) та опишіть проблему.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Журнали пристрою зібрано, але не вдалося підготувати лист: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>Я зібрав журнали пристрою, але не зміг підготувати електронного листа.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>служба підтримки</Report_Support_Fallback>
 		<Nav_Status_Text>Стан пристрою</Nav_Status_Text>
 		<Status_LastChecked_Text>Остання перевірка: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@
 		<Ticket_Row_Label>Повідомити про проблему</Ticket_Row_Label>
 		<Ticket_Row_Text>Відкриває лист до ІТ-підтримки з вашим описом і відомостями про цей комп’ютер.</Ticket_Row_Text>
 		<Ticket_Button>Створити заявку</Ticket_Button>
-		<Step1_Text>Оберіть проблему</Step1_Text>
-		<Step2_Text>Підтвердити</Step2_Text>
-		<Step3_Text>Готово</Step3_Text>
 		<Help_Ticket_Text>Створити заявку в ІТ-підтримку</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Відкриває лист до ІТ-підтримки з готовим описом і відомостями про пристрій. Нічого не надсилається, доки ви не натиснете «Надіслати».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Створення заявки</Ticket_Window_Title>
@@ -322,6 +322,51 @@
 		<Search_Clear_Button>Очистити пошук</Search_Clear_Button>
 		<Search_Status_Text>Це ви знайдете на сторінці «Стан пристрою».</Search_Status_Text>
 		<Search_Status_Button>Відкрити стан пристрою</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Виконати це зараз?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc скасовує. Без вашого «Так» нічого не відбувається.</Flow_Confirm_EscHint>
+		<Flow_System_Note>Працює з розширеними правами пристрою. Після запуску виконується до кінця, зупинити його не можна.</Flow_System_Note>
+		<Flow_Yes_Default>Так, почати</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Підтверджено</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>Виконується</Flow_Phase_Running>
+		<Flow_Phase_Checking>Я перевіряю результат</Flow_Phase_Checking>
+		<Flow_Phase_Result>Результат</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Минуло секунд: {0}.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Минуло секунд: {0}.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Минуло хвилин: {0}.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Минуло хвилин: {0}.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>Можете далі працювати та перемикати сторінки. Будь ласка, не закривайте SelfX.</Flow_Running_Hint>
+		<Flow_NoChange>Я нічого не змінював.</Flow_NoChange>
+		<Flow_Retry>Спробувати ще раз</Flow_Retry>
+		<Flow_Result_Partial>Частково виконано</Flow_Result_Partial>
+		<Flow_Result_Timeout>Це зайняло забагато часу</Flow_Result_Timeout>
+		<Flow_Result_Busy>Зараз уже виконується щось інше</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Зараз неможливо</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Більше не потрібно</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Будь ласка, перегляньте це</Flow_Result_Attention>
+		<Flow_RunId_Text>Номер операції для підтримки: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Код помилки: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>Виконується: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Готово: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Показати</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Вільно до: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Вільно зараз: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB вільно</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Чи все доступно?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Перевірити з’єднання ще раз</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Локально</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Ваш Wi-Fi або мережевий кабель і роутер.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Інтернет</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>Шлях від роутера до Інтернету.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Служби Microsoft, що керують цим пристроєм.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Компанія</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>Мережа компанії, на місці або через VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>доступно</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>частково доступно</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>недоступно</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>не перевірено</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Спочатку дайте відповідь на відкрите запитання.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

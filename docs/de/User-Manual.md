@@ -72,7 +72,10 @@ SelfX folgt diesen Windows-Einstellungen: **Textgröße** (Einstellungen > Barri
    Findet SelfX nichts, sagt es dir das: Versuch ein anderes Wort, leere die Suche oder öffne *Hilfe und Support*.
    Wird das Problem auf der Seite **Gerätestatus** gelöst (zum Beispiel *Speicher voll*), zeigt SelfX einen Button dorthin.
 3. Klicke auf **Was macht diese Lösung?**, um in der Zeile zu lesen, was die Lösung macht und warum sie hilft.
-4. Klicke auf **Start**, lies die Meldung und bestätige.
+4. Klicke auf **Start**. In der Zeile öffnet sich eine kurze Bestätigung: was passiert, was bleibt, was verloren
+   gehen kann und wie lange es dauert. Erst wenn du auf **Ja, …** klickst (der Button nennt die Lösung), passiert etwas.
+   **Abbrechen** oder Esc schließt sie. Es ist immer nur eine Bestätigung offen; Tippen in die Suche oder ein
+   Seitenwechsel schließt sie ebenfalls.
 
 Oben auf der Seite sagt dir ein Satz, wie es deinem Gerät geht, zum Beispiel *Dein Gerät ist in Ordnung* oder
 *Ich habe 2 Dinge gefunden, die ich beheben kann*. Gibt es etwas zu tun, öffnet **Jetzt ansehen** den
@@ -81,9 +84,26 @@ Gerätestatus. Auf einem Terminalserver ist dieser Satz neutral, weil es dort ke
 Die Liste zeigt zuerst die einfachen Lösungen. **Mehr Lösungen anzeigen** unter der Liste zeigt genauere
 Lösungen für einzelne Probleme; **Weniger Lösungen anzeigen** blendet sie wieder aus. Die Suche findet immer alle.
 
-Während eine Lösung läuft, zeigt ihre Schaltfläche einen drehenden Pfeil und **Läuft…**. Dieselbe
-Lösung kannst du in dieser Zeit nicht noch einmal starten. Danach zeigt die Meldungsleiste unten,
-ob es geklappt hat.
+Während eine Lösung läuft, zeigt die Zeile ihre Schritte: **Bestätigt**, **Läuft** (mit der bisherigen Zeit und
+wie lange es üblicherweise dauert), **Ich prüfe das Ergebnis** (nur wenn SelfX danach den Gerätestatus prüft) und
+**Ergebnis**. Prozente gibt es nicht, weil SelfX sie nicht kennen kann. Eine Lösung mit Schild läuft nach dem Start
+bis zum Ende und lässt sich nicht anhalten; das sagt SelfX vor der Bestätigung. Du kannst weiterarbeiten und auch
+die Seite wechseln: Oben steht dann **Läuft: …** oder **Fertig: …** mit **Anzeigen**; das Symbol neben **Fertig**
+zeigt, wie es ausgegangen ist. Solange in einer Zeile eine Frage offen ist, sind die anderen Starten-Buttons
+gesperrt; ihr Tooltip sagt *Beantworte zuerst die offene Frage.*
+
+Das Ergebnis bleibt in der Zeile stehen: **Das hat geklappt**, **Teilweise geklappt**, **Das hat nicht geklappt**,
+**Das hat zu lange gedauert**, **Gerade läuft schon etwas anderes**, **Gerade nicht möglich** oder **Nicht mehr nötig**.
+Hat es nicht geklappt, ist **Ticket erstellen** der erste nächste Schritt (auf dem Client zusätzlich **Nicht gelöst?
+Copilot fragen**), und **Noch einmal versuchen** öffnet die Bestätigung erneut. Nach einem Fehlschlag oder einem
+Zeitlimit zeigt die Zeile eine **Vorgangsnummer**; nenne sie dem Support, damit er den Lauf findet. Konnte SelfX die
+Lösung gar nicht starten (zum Beispiel weil schon eine andere läuft oder eine andere Person angemeldet ist), steht
+dort **Ich habe nichts verändert.** **Noch einmal versuchen** erscheint im Gerätestatus nur, wenn die Reparatur gerade
+starten kann; sonst zeigt die Karte, warum nicht.
+
+**Speicherplatz freigeben** im Gerätestatus zeigt den freien Platz vorher und jetzt als zwei Balken und wie viel
+frei geworden ist. Ist der Verbindungstest eingeschaltet, zeigt **Systeminformationen** die Kette **Lokal → Internet →
+Microsoft → Firma** mit einem Satz je Stufe und der Antwort auf **Komme ich überall hin?**
 
 SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
 
@@ -107,7 +127,8 @@ Neustart, Updates, die Festplattenprüfung und der Neustart der Netzwerkadapter.
 dann Bescheid. Versuche es später noch einmal oder frag das Support-Team.
 
 **Unten links** siehst du, ob der SelfX-Dienst läuft (grüner Punkt). Bei einem roten Punkt sind
-Lösungen mit Schild und der Gerätestatus nicht verfügbar. Starte deinen Computer neu oder
+Lösungen mit Schild gesperrt (Zeile *Gerade nicht möglich: SelfX-Dienst läuft nicht*), und der Gerätestatus ist
+nicht verfügbar. Starte deinen Computer neu oder
 wende dich an das Support-Team.
 
 ## Gerätestatus

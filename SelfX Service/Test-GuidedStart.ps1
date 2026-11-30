@@ -36,6 +36,7 @@
                                               (Settings button, unknown rows, service not reachable, place of the recommendation), chip state for
                                               screen readers, focus ring while scrolling, further lines of the explanation, search words and chips
                                               in all 24 language files
+    3.1.0    2026-11-30  fubu2k               Guided run (26c-3): a chip closes an open confirmation (Close-SelfXConfirm mocked)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -60,6 +61,9 @@ function Start-Process { $script:starts.Add('Start-Process') }
 function Invoke-SelfXService { $script:starts.Add('Invoke-SelfXService') }
 function Open-SelfXSettingsPage { $script:starts.Add('Open-SelfXSettingsPage') }
 function Show-SelfXPage { param($Name) $script:starts.Add("Show-SelfXPage $Name") }
+# A chip closes an open confirmation of the guided run (step 26c-3); this starts nothing, it is only counted.
+$script:closed = 0
+function Close-SelfXConfirm { param($Reason) if ($Reason -eq 'Lose') { $script:closed++ } }
 function Write-SelfXLog { param($Message, $Level) }
 
 $gui = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $sources 'Self_X.ps1'), [ref]$null, [ref]$null)
@@ -119,7 +123,9 @@ try {
     $FilterTextBox.Text = 'something typed before'
     foreach ($chip in @($ProblemChips.Children)) {
         $script:starts.Clear()
+        $closedBefore = $script:closed
         $chip.RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Button]::ClickEvent)))
+        Assert-True ($script:closed -eq $closedBefore + 1) "Chip '$($chip.Tag)' closes an open confirmation (also when the search has its text)"
         Assert-True ($FilterTextBox.Text -ceq [string]$chip.Tag) "Chip '$($chip.Tag)' puts its text into the search"
         Assert-True ($script:starts.Count -eq 0) "Chip '$($chip.Tag)' starts nothing (called: $($script:starts -join ', '))"
         Assert-True ([System.Windows.Automation.AutomationProperties]::GetName($chip) -ceq [string]$chip.Tag) "Chip '$($chip.Tag)' has its text as the name for screen readers"
@@ -138,7 +144,7 @@ try {
     Assert-True ($styles -match '(?s)x:Key="SelfXFocusPill".*?RadiusPillFocus.*?FocusOuter.*?RadiusPill.*?FocusInner') 'Round focus ring with the two colors of SelfX'
     # Static: the handler of a chip calls only Set-SelfXSearchText, which only sets the text of the search.
     $chipText = Get-FunctionText 'New-SelfXProblemChip'
-    Assert-True ($chipText.Contains('$Chip.Add_Click({ Set-SelfXSearchText -Text ([string]$this.Tag) })')) 'Chip: the click calls only Set-SelfXSearchText'
+    Assert-True ($chipText.Contains('$Chip.Add_Click({ Close-SelfXConfirm -Reason Lose; Set-SelfXSearchText -Text ([string]$this.Tag) })')) 'Chip: the click closes an open confirmation and calls only Set-SelfXSearchText'
     $setText = Get-FunctionText 'Set-SelfXSearchText'
     Assert-True ($setText -notmatch '(?i)Run_Remediation|Start-|Invoke-|Open-|Show-SelfX|Process|Uri') 'Set-SelfXSearchText starts and opens nothing'
     Assert-True ($guiText -match '<WrapPanel Name="ProblemChips" KeyboardNavigation\.DirectionalNavigation="Cycle"/>') 'Chips in a WrapPanel: the arrow keys move between them'
@@ -339,7 +345,7 @@ try {
     }
     $panel = Get-FunctionText 'Update-SelfXSearchHintPanel'
     Assert-True ($panel -notmatch 'Write-SelfXLog|Invoke-|Start-' -and (Get-FunctionText 'Update-SelfXActionList') -notmatch 'Write-SelfXLog') 'The search text is never logged and never leaves the window'
-    Assert-True ($panel.IndexOf('$NoResultsPanel.Visibility') -lt $panel.IndexOf('$NoResults_Text.Text') -and $guiText -match 'Name="NoResults_Text"[^>]*LiveSetting="Polite"' -and $guiText -match 'Name="StatusPointer_Text"[^>]*LiveSetting="Polite"' -and $guiText.Contains('$StatusHead_Text, $NoResults_Text, $StatusPointer_Text)')) 'Hint: visible first, then the text (live region)'
+    Assert-True ($panel.IndexOf('$NoResultsPanel.Visibility') -lt $panel.IndexOf('$NoResults_Text.Text') -and $guiText -match 'Name="NoResults_Text"[^>]*LiveSetting="Polite"' -and $guiText -match 'Name="StatusPointer_Text"[^>]*LiveSetting="Polite"' -and $guiText.Contains('$StatusHead_Text, $NoResults_Text, $StatusPointer_Text')) 'Hint: visible first, then the text (live region)'
     Assert-True ($guiText.Contains('$Btn_SearchClear.Add_Click({ $FilterTextBox.Text = ''''; [void]$FilterTextBox.Focus() })') -and $guiText.Contains('$Btn_SearchHelp.Add_Click({ Show-SelfXHelpDialog })') -and $guiText.Contains('$Btn_SearchStatus.Add_Click({ Show-SelfXPage ''Status'' })')) 'Hint buttons: clear the search, the help window, the device status page (no new way)'
 
     # --- Focus ring while scrolling ----------------------------------------------------------------------------------------------

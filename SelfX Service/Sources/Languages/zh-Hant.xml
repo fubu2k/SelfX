@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@
 		<Report_Mail_Recipient_Text>已開啟一封附有裝置記錄的電子郵件。請輸入收件者 ({0})，描述您的問題並傳送電子郵件。</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>裝置記錄已儲存至 {0}。請將此檔案附加至電子郵件 (收件者: {1})，並描述您的問題。</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>已收集裝置記錄，但無法準備電子郵件: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>我已收集裝置記錄，但無法準備電子郵件。</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>您的支援人員</Report_Support_Fallback>
 		<Nav_Status_Text>裝置狀態</Nav_Status_Text>
 		<Status_LastChecked_Text>上次檢查: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@
 		<Ticket_Row_Label>回報問題</Ticket_Row_Label>
 		<Ticket_Row_Text>開啟寄給 IT 支援的電子郵件，內含您的說明和這台電腦的裝置資訊。</Ticket_Row_Text>
 		<Ticket_Button>建立工單</Ticket_Button>
-		<Step1_Text>選擇您的問題</Step1_Text>
-		<Step2_Text>確認</Step2_Text>
-		<Step3_Text>完成</Step3_Text>
 		<Help_Ticket_Text>向 IT 支援建立工單</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>開啟一封寄給 IT 支援的郵件，問題描述與裝置資訊已預先填好。按下「傳送」之前不會傳送任何內容。</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>建立工單</Ticket_Window_Title>
@@ -322,6 +322,51 @@
 		<Search_Clear_Button>清除搜尋</Search_Clear_Button>
 		<Search_Status_Text>您可以在裝置狀態頁面找到這項內容。</Search_Status_Text>
 		<Search_Status_Button>開啟裝置狀態</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>現在執行嗎？</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>按 Esc 取消。沒有您的「是」，什麼都不會發生。</Flow_Confirm_EscHint>
+		<Flow_System_Note>將使用裝置的擴充權限執行。一旦開始，就會執行到結束，無法停止。</Flow_System_Note>
+		<Flow_Yes_Default>是，開始</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>已確認</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>正在執行</Flow_Phase_Running>
+		<Flow_Phase_Checking>我正在檢查結果</Flow_Phase_Checking>
+		<Flow_Phase_Result>結果</Flow_Phase_Result>
+		<Flow_Elapsed_Second>目前已用 {0} 秒。</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>目前已用 {0} 秒。</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>目前已用 {0} 分鐘。</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>目前已用 {0} 分鐘。</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>您可以繼續工作，也可以切換頁面。請保持 SelfX 開啟。</Flow_Running_Hint>
+		<Flow_NoChange>我沒有做任何變更。</Flow_NoChange>
+		<Flow_Retry>重試</Flow_Retry>
+		<Flow_Result_Partial>部分完成</Flow_Result_Partial>
+		<Flow_Result_Timeout>耗時太長</Flow_Result_Timeout>
+		<Flow_Result_Busy>目前有其他工作正在執行</Flow_Result_Busy>
+		<Flow_Result_NotPossible>目前無法執行</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>已不再需要</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>請查看一下</Flow_Result_Attention>
+		<Flow_RunId_Text>支援用的執行編號：{0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>錯誤代碼：{0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>執行中：{0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>已完成：{0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>顯示</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>執行前可用空間：{0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>目前可用空間：{0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB 可用空間</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>所有地方都連得上嗎？</Flow_Chain_Title>
+		<Flow_Chain_Recheck>重新檢查連線</Flow_Chain_Recheck>
+		<Flow_Chain_Local>本機</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>您的 Wi-Fi 或網路線以及路由器。</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>網際網路</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>從路由器到網際網路的路徑。</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>管理此裝置的 Microsoft 服務。</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>公司</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>公司網路，無論是在現場還是透過 VPN。</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>可以連線</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>部分可以連線</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>無法連線</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>未測量</Flow_Chain_State_None>
+		<Flow_Locked_Hint>請先回答待處理的問題。</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

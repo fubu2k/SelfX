@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@ Description du problème :</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>Un e-mail contenant les journaux de l’appareil en pièce jointe a été ouvert. Saisissez le destinataire ({0}), décrivez votre problème et envoyez l’e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Les journaux de l’appareil ont été enregistrés dans {0}. Joignez ce fichier à un e-mail (destinataire : {1}) et décrivez votre problème.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Les journaux de l’appareil ont été collectés, mais l’e-mail n’a pas pu être préparé : {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>J'ai collecté les journaux de l'appareil, mais je n'ai pas pu préparer l'e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>votre support</Report_Support_Fallback>
 		<Nav_Status_Text>État de l’appareil</Nav_Status_Text>
 		<Status_LastChecked_Text>Dernière vérification : {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@ Description du problème :</Report_Mail_Body>
 		<Ticket_Row_Label>Signaler un problème</Ticket_Row_Label>
 		<Ticket_Row_Text>Ouvre un e-mail au support informatique avec votre description et les informations de cet ordinateur.</Ticket_Row_Text>
 		<Ticket_Button>Créer un ticket</Ticket_Button>
-		<Step1_Text>Choisissez votre problème</Step1_Text>
-		<Step2_Text>Confirmer</Step2_Text>
-		<Step3_Text>Terminé</Step3_Text>
 		<Help_Ticket_Text>Ouvrir un ticket auprès du support informatique</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Ouvre un e-mail au support informatique, déjà préparé avec votre description et les informations de l'appareil. Rien n'est envoyé avant que vous cliquiez sur « Envoyer ».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Créer un ticket</Ticket_Window_Title>
@@ -322,6 +322,51 @@ Description du problème :</Report_Mail_Body>
 		<Search_Clear_Button>Effacer la recherche</Search_Clear_Button>
 		<Search_Status_Text>Vous trouverez cela sur la page État de l’appareil.</Search_Status_Text>
 		<Search_Status_Button>Ouvrir l’état de l’appareil</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Je lance ceci maintenant ?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Échap annule. Rien ne se passe sans votre « Oui ».</Flow_Confirm_EscHint>
+		<Flow_System_Note>Ceci s’exécute avec les droits étendus de l’appareil. Une fois lancé, cela va jusqu’au bout et ne peut pas être arrêté.</Flow_System_Note>
+		<Flow_Yes_Default>Oui, lancer</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Confirmé</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>En cours</Flow_Phase_Running>
+		<Flow_Phase_Checking>Je vérifie le résultat</Flow_Phase_Checking>
+		<Flow_Phase_Result>Résultat</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Jusqu’ici {0} seconde.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Jusqu’ici {0} secondes.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Jusqu’ici {0} minute.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Jusqu’ici {0} minutes.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>Vous pouvez continuer à travailler et changer de page. Veuillez laisser SelfX ouvert.</Flow_Running_Hint>
+		<Flow_NoChange>Je n’ai rien modifié.</Flow_NoChange>
+		<Flow_Retry>Réessayer</Flow_Retry>
+		<Flow_Result_Partial>Partiellement réussi</Flow_Result_Partial>
+		<Flow_Result_Timeout>Cela a pris trop de temps</Flow_Result_Timeout>
+		<Flow_Result_Busy>Autre chose est déjà en cours</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Pas possible pour le moment</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Plus nécessaire</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Veuillez jeter un œil à ceci</Flow_Result_Attention>
+		<Flow_RunId_Text>Numéro d’opération pour le support : {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Code d’erreur : {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>En cours : {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Terminé : {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Afficher</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Libre avant : {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Libre maintenant : {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB libres</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Est-ce que j’arrive partout ?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Vérifier à nouveau la connexion</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Local</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Votre Wi-Fi ou votre câble réseau et le routeur.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Internet</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>Le chemin du routeur vers Internet.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Les services Microsoft qui gèrent cet appareil.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Entreprise</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>Le réseau de l’entreprise, sur place ou via le VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>accessible</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>partiellement accessible</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>inaccessible</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>non mesuré</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Répondez d'abord à la question ouverte.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

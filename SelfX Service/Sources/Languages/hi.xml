@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Report_Mail_Recipient_Text>डिवाइस लॉग संलग्न एक ईमेल खोला गया है। प्राप्तकर्ता ({0}) दर्ज करें, अपनी समस्या का वर्णन करें और ईमेल भेजें।</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>डिवाइस लॉग {0} में सहेजे गए हैं। इस फ़ाइल को एक ईमेल (प्राप्तकर्ता: {1}) में संलग्न करें और अपनी समस्या का वर्णन करें।</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>डिवाइस लॉग एकत्र किए गए, लेकिन ईमेल तैयार नहीं किया जा सका: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>डिवाइस के लॉग एकत्र कर लिए हैं, लेकिन ईमेल तैयार नहीं कर सका।</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>आपकी सहायता टीम</Report_Support_Fallback>
 		<Nav_Status_Text>डिवाइस की स्थिति</Nav_Status_Text>
 		<Status_LastChecked_Text>अंतिम जाँच: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Ticket_Row_Label>समस्या की सूचना दें</Ticket_Row_Label>
 		<Ticket_Row_Text>आपके विवरण और इस पीसी की डिवाइस जानकारी के साथ IT सहायता को ईमेल खोलता है।</Ticket_Row_Text>
 		<Ticket_Button>टिकट बनाएँ</Ticket_Button>
-		<Step1_Text>अपनी समस्या चुनें</Step1_Text>
-		<Step2_Text>पुष्टि करें</Step2_Text>
-		<Step3_Text>हो गया</Step3_Text>
 		<Help_Ticket_Text>आईटी सपोर्ट के साथ टिकट खोलें</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>आईटी सपोर्ट के लिए एक ईमेल खुलता है, जिसमें विवरण और डिवाइस की जानकारी पहले से तैयार होती है। "भेजें" पर क्लिक करने तक कुछ भी नहीं भेजा जाता।</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>टिकट बनाएँ</Ticket_Window_Title>
@@ -322,6 +322,51 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Search_Clear_Button>खोज मिटाएँ</Search_Clear_Button>
 		<Search_Status_Text>यह आपको डिवाइस की स्थिति वाले पेज पर मिलेगा।</Search_Status_Text>
 		<Search_Status_Button>डिवाइस की स्थिति खोलें</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>क्या मैं यह अभी कर दूँ?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc से रद्द करें। आपकी “हाँ” के बिना कुछ नहीं होगा।</Flow_Confirm_EscHint>
+		<Flow_System_Note>यह डिवाइस के विस्तारित अधिकारों के साथ चलता है। शुरू होने के बाद यह अंत तक चलेगा और इसे रोका नहीं जा सकता।</Flow_System_Note>
+		<Flow_Yes_Default>हाँ, शुरू करें</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>पुष्टि हो गई</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>चल रहा है</Flow_Phase_Running>
+		<Flow_Phase_Checking>मैं नतीजा जाँच रहा हूँ</Flow_Phase_Checking>
+		<Flow_Phase_Result>नतीजा</Flow_Phase_Result>
+		<Flow_Elapsed_Second>अब तक {0} सेकंड।</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>अब तक {0} सेकंड।</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>अब तक {0} मिनट।</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>अब तक {0} मिनट।</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>आप काम जारी रख सकते हैं और पेज भी बदल सकते हैं। कृपया SelfX खुला रहने दें।</Flow_Running_Hint>
+		<Flow_NoChange>मैंने कुछ नहीं बदला।</Flow_NoChange>
+		<Flow_Retry>फिर से कोशिश करें</Flow_Retry>
+		<Flow_Result_Partial>आंशिक रूप से हो गया</Flow_Result_Partial>
+		<Flow_Result_Timeout>इसमें बहुत समय लग गया</Flow_Result_Timeout>
+		<Flow_Result_Busy>अभी कुछ और चल रहा है</Flow_Result_Busy>
+		<Flow_Result_NotPossible>अभी संभव नहीं है</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>अब इसकी ज़रूरत नहीं है</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>कृपया इस पर एक नज़र डालें</Flow_Result_Attention>
+		<Flow_RunId_Text>सहायता के लिए रन आईडी: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>त्रुटि कोड: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>चल रहा है: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>हो गया: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>दिखाएँ</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>पहले खाली जगह: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>अभी खाली जगह: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB खाली जगह</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>क्या मैं हर जगह पहुँच सकता हूँ?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>कनेक्शन दोबारा जाँचें</Flow_Chain_Recheck>
+		<Flow_Chain_Local>लोकल</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>आपका वाई-फ़ाई या नेटवर्क केबल और राउटर।</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>इंटरनेट</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>राउटर से इंटरनेट तक का रास्ता।</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Microsoft की वे सेवाएँ जो इस डिवाइस को संभालती हैं।</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>कंपनी</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>कंपनी का नेटवर्क, आपकी जगह पर या VPN के ज़रिए।</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>पहुँच में</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>आंशिक रूप से पहुँच में</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>पहुँच में नहीं</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>नहीं मापा गया</Flow_Chain_State_None>
+		<Flow_Locked_Hint>पहले खुला प्रश्न का उत्तर दें।</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

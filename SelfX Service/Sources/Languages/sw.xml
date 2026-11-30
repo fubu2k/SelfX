@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>Barua pepe yenye kumbukumbu za kifaa zilizoambatishwa imefunguliwa. Weka mpokeaji ({0}), eleza tatizo lako na utume barua pepe.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Kumbukumbu za kifaa zimehifadhiwa kwenye {0}. Ambatisha faili hii kwenye barua pepe (mpokeaji: {1}) na ueleze tatizo lako.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Kumbukumbu za kifaa zimekusanywa, lakini barua pepe haikuweza kutayarishwa: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>Nimekusanya kumbukumbu za kifaa, lakini sikuweza kuandaa barua pepe.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>timu yako ya usaidizi</Report_Support_Fallback>
 		<Nav_Status_Text>Hali ya kifaa</Nav_Status_Text>
 		<Status_LastChecked_Text>Ilikaguliwa mwisho: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Ticket_Row_Label>Ripoti tatizo</Ticket_Row_Label>
 		<Ticket_Row_Text>Hufungua barua pepe kwa usaidizi wa TEHAMA yenye maelezo yako na taarifa za kompyuta hii.</Ticket_Row_Text>
 		<Ticket_Button>Unda tiketi</Ticket_Button>
-		<Step1_Text>Chagua tatizo lako</Step1_Text>
-		<Step2_Text>Thibitisha</Step2_Text>
-		<Step3_Text>Imekamilika</Step3_Text>
 		<Help_Ticket_Text>Fungua tiketi kwa msaada wa TEHAMA</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Hufungua barua pepe kwa msaada wa TEHAMA yenye maelezo na taarifa za kifaa tayari. Hakuna kinachotumwa hadi ubofye "Tuma".</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Unda tiketi</Ticket_Window_Title>
@@ -322,6 +322,51 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Search_Clear_Button>Futa utafutaji</Search_Clear_Button>
 		<Search_Status_Text>Hii unaipata kwenye ukurasa wa Hali ya kifaa.</Search_Status_Text>
 		<Search_Status_Button>Fungua hali ya kifaa</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Nifanye hili sasa?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc inaghairi. Hakuna kinachotokea bila “Ndiyo” yako.</Flow_Confirm_EscHint>
+		<Flow_System_Note>Hii inaendeshwa kwa haki zilizoongezwa za kifaa. Ikishaanza, inaendelea hadi mwisho na haiwezi kusimamishwa.</Flow_System_Note>
+		<Flow_Yes_Default>Ndiyo, anza</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Imethibitishwa</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>Inaendelea</Flow_Phase_Running>
+		<Flow_Phase_Checking>Ninakagua matokeo</Flow_Phase_Checking>
+		<Flow_Phase_Result>Matokeo</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Hadi sasa sekunde {0}.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Hadi sasa sekunde {0}.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Hadi sasa dakika {0}.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Hadi sasa dakika {0}.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>Unaweza kuendelea kufanya kazi na pia kubadilisha ukurasa. Tafadhali acha SelfX wazi.</Flow_Running_Hint>
+		<Flow_NoChange>Sijabadilisha chochote.</Flow_NoChange>
+		<Flow_Retry>Jaribu tena</Flow_Retry>
+		<Flow_Result_Partial>Imekamilika kwa sehemu</Flow_Result_Partial>
+		<Flow_Result_Timeout>Hili lilichukua muda mrefu sana</Flow_Result_Timeout>
+		<Flow_Result_Busy>Kuna kitu kingine kinaendelea sasa</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Haiwezekani kwa sasa</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Haihitajiki tena</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Tafadhali angalia hili</Flow_Result_Attention>
+		<Flow_RunId_Text>Nambari ya kazi kwa msaada: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Msimbo wa hitilafu: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>Inaendelea: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Imekamilika: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Onyesha</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Nafasi iliyokuwa huru awali: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Nafasi huru sasa: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB ya nafasi huru</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Je, naweza kufika kila mahali?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Angalia muunganisho tena</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Ndani</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Wi-Fi au kebo ya mtandao yako na rauta.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Intaneti</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>Njia kutoka rauta hadi intaneti.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Huduma za Microsoft zinazosimamia kifaa hiki.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Kampuni</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>Mtandao wa kampuni, mahali ulipo au kupitia VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>inafikika</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>inafikika kwa sehemu</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>haifikiki</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>haijapimwa</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Jibu swali lililo wazi kwanza.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

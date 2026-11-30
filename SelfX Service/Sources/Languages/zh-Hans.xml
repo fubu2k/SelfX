@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@
 		<Report_Mail_Recipient_Text>已打开一封附有设备日志的电子邮件。请输入收件人 ({0})，描述您的问题并发送电子邮件。</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>设备日志已保存到 {0}。请将此文件附加到电子邮件 (收件人: {1}) 中，并描述您的问题。</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>已收集设备日志，但无法准备电子邮件: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>我已收集设备日志，但无法准备电子邮件。</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>您的支持人员</Report_Support_Fallback>
 		<Nav_Status_Text>设备状态</Nav_Status_Text>
 		<Status_LastChecked_Text>上次检查: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@
 		<Ticket_Row_Label>报告问题</Ticket_Row_Label>
 		<Ticket_Row_Text>打开发送给 IT 支持的电子邮件，其中包含您的描述和这台电脑的设备信息。</Ticket_Row_Text>
 		<Ticket_Button>创建工单</Ticket_Button>
-		<Step1_Text>选择您的问题</Step1_Text>
-		<Step2_Text>确认</Step2_Text>
-		<Step3_Text>完成</Step3_Text>
 		<Help_Ticket_Text>向 IT 支持提交工单</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>打开一封发给 IT 支持的邮件，问题描述和设备信息已预先填好。点击“发送”之前不会发送任何内容。</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>创建工单</Ticket_Window_Title>
@@ -322,6 +322,51 @@
 		<Search_Clear_Button>清除搜索</Search_Clear_Button>
 		<Search_Status_Text>您可以在设备状态页面找到这项内容。</Search_Status_Text>
 		<Search_Status_Button>打开设备状态</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>现在执行吗？</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>按 Esc 取消。没有您的“是”，什么都不会发生。</Flow_Confirm_EscHint>
+		<Flow_System_Note>将使用设备的扩展权限运行。一旦开始，就会运行到结束，无法停止。</Flow_System_Note>
+		<Flow_Yes_Default>是，开始</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>已确认</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>正在运行</Flow_Phase_Running>
+		<Flow_Phase_Checking>我正在检查结果</Flow_Phase_Checking>
+		<Flow_Phase_Result>结果</Flow_Phase_Result>
+		<Flow_Elapsed_Second>目前已用 {0} 秒。</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>目前已用 {0} 秒。</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>目前已用 {0} 分钟。</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>目前已用 {0} 分钟。</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>您可以继续工作，也可以切换页面。请保持 SelfX 打开。</Flow_Running_Hint>
+		<Flow_NoChange>我没有做任何更改。</Flow_NoChange>
+		<Flow_Retry>重试</Flow_Retry>
+		<Flow_Result_Partial>部分完成</Flow_Result_Partial>
+		<Flow_Result_Timeout>耗时太长</Flow_Result_Timeout>
+		<Flow_Result_Busy>当前有其他任务正在运行</Flow_Result_Busy>
+		<Flow_Result_NotPossible>目前无法执行</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>已不再需要</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>请查看一下</Flow_Result_Attention>
+		<Flow_RunId_Text>支持用的运行编号：{0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>错误代码：{0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>正在运行：{0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>已完成：{0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>显示</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>执行前可用空间：{0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>当前可用空间：{0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB 可用空间</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>所有位置都能连接吗？</Flow_Chain_Title>
+		<Flow_Chain_Recheck>重新检查连接</Flow_Chain_Recheck>
+		<Flow_Chain_Local>本地</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>您的 Wi-Fi 或网线以及路由器。</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>互联网</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>从路由器到互联网的路径。</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>管理此设备的 Microsoft 服务。</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>公司</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>公司网络，无论是在现场还是通过 VPN。</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>可以连接</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>部分可以连接</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>无法连接</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>未检测</Flow_Chain_State_None>
+		<Flow_Locked_Hint>请先回答待处理的问题。</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

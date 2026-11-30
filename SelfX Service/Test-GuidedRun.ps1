@@ -1,0 +1,609 @@
+<#
+.SYNOPSIS
+    Checks the guided run of a solution (Sources\SelfXFlow.ps1 and its use in Sources\Self_X.ps1).
+.DESCRIPTION
+    Table tests of the pure functions of SelfXFlow.ps1 (nothing of the device is read or changed, no window is shown):
+      - Step-SelfXFlow: every state with every trigger; triggers that do not fit change nothing; confirmation, cancel (focus back to
+        "Start"), lose (typing, chip, more solutions, page), running, checking, result, viewed, dismiss, try again;
+      - Get-SelfXFlowResult: the kind of result per answer of the service (DONE 0, DONE <> 0, TIMEOUT, BUSY, OtherSessions,
+        TerminalServer, NotNeeded, AppGone, Unavailable, ERROR and an unknown status), the special repairs (free space, search rebuild
+        with every exit code, quick scan, retry of one app, restart, report e-mail); busy, another user and "not needed" changed nothing;
+        the run ID only for a failure and a timeout;
+      - Get-SelfXFlowPhases, Format-SelfXFlowElapsed, Get-SelfXRunBar (each state), Get-SelfXConfirmModel, Get-SelfXFreeSpaceView (also
+        with a missing value), Get-SelfXConnectionChain (results per stage, missing check), Get-SelfXFlowRunIdText (protocol 1.3.0 and
+        invalid values).
+    Static checks of the window: no modal confirmation of a solution any more, no stop button and no CANCEL request, the name of a System
+    script goes into the runspace as a variable, no empty catch in the window, no IsDefault outside the allowed list, the step tiles are
+    gone, the new texts are in en.xml and de.xml, every Flow_* key used by the window exists; every return of the three start functions
+    that started nothing ends the flow first (Complete-SelfXFlow).
+    Functions of the window with own mocks (no window, no service, no process): Complete-SelfXFlow (NotStarted ends at once without a
+    check phase; a second answer changes nothing; "Free up space" after its part of the user is Partial), Start-SelfXSystemAction (invalid
+    app ID, runspace not created: the flow ends and the next System action is not refused as busy), Get-SelfXRepairTextGroup, the
+    "Try again" of a card, Update-SelfXRunBar (symbol and color of the kind), Close-SelfXStaleConfirm, Test-SelfXRunActive, a link that
+    cannot be opened, Get-SelfXFlowPlain and the text of a report e-mail that was not prepared.
+    Run in PowerShell 7: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-GuidedRun.ps1
+.NOTES
+    Name    : Test-GuidedRun.ps1
+    Package : SelfX Service
+    Context : Test (any user; not installed)
+    Version : 3.1.0
+    History:
+    Version  Date        Author               Change
+    -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.0    2026-11-30  fubu2k               Initial version (guided run of a solution)
+    3.1.0    2026-11-30  fubu2k               Review 26c-3: NotStarted, Partial after the part of the user, report e-mail, run bar kind,
+                                              stale confirmation, start functions end their flow, window functions with mocks
+#>
+$ErrorActionPreference = 'Stop'
+$sources = Join-Path $PSScriptRoot 'Sources'
+. (Join-Path $sources 'SelfXFlow.ps1')
+
+$script:assertions = 0
+function Assert-True([bool]$Condition, [string]$Message) {
+    $script:assertions++
+    if (-not $Condition) { throw "FAIL: $Message" }
+}
+function Assert-Equal($Actual, $Expected, [string]$Message) {
+    $script:assertions++
+    if ("$Actual" -cne "$Expected") { throw "FAIL: $Message : expected '$Expected', got '$Actual'" }
+}
+
+try {
+    # --- Step-SelfXFlow: every state with every trigger ---------------------------------------------------------------------------
+    $ok = Get-SelfXFlowResult -Status 'Success'
+    $busy = Get-SelfXFlowResult -Status 'Busy'
+    $states = @{
+        Idle     = (New-SelfXFlowState -Phase Idle)
+        Confirm  = (New-SelfXFlowState -Phase Confirm -Checks $true)
+        Running  = (New-SelfXFlowState -Phase Running -Checks $true)
+        Checking = (New-SelfXFlowState -Phase Checking -Checks $true -Kind 'Success')
+        Result   = (New-SelfXFlowState -Phase Result -Kind 'Failed')
+    }
+    # expected phase after (state, trigger); '=' means unchanged
+    $table = @(
+        @('Idle', 'Open', 'Confirm'), @('Idle', 'Cancel', '='), @('Idle', 'Lose', '='), @('Idle', 'Confirm', '='), @('Idle', 'Answer', '='),
+        @('Idle', 'Checked', '='), @('Idle', 'Viewed', '='), @('Idle', 'Dismiss', '='),
+        @('Confirm', 'Open', '='), @('Confirm', 'Cancel', 'Idle'), @('Confirm', 'Lose', 'Idle'), @('Confirm', 'Confirm', 'Running'),
+        @('Confirm', 'Answer', '='), @('Confirm', 'Checked', '='), @('Confirm', 'Viewed', '='), @('Confirm', 'Dismiss', '='),
+        @('Running', 'Open', '='), @('Running', 'Cancel', '='), @('Running', 'Lose', '='), @('Running', 'Confirm', '='),
+        @('Running', 'Answer', 'Checking'), @('Running', 'Checked', '='), @('Running', 'Viewed', '='), @('Running', 'Dismiss', '='),
+        @('Checking', 'Open', '='), @('Checking', 'Cancel', '='), @('Checking', 'Lose', '='), @('Checking', 'Confirm', '='),
+        @('Checking', 'Answer', '='), @('Checking', 'Checked', 'Result'), @('Checking', 'Viewed', '='), @('Checking', 'Dismiss', '='),
+        @('Result', 'Open', 'Confirm'), @('Result', 'Cancel', '='), @('Result', 'Lose', '='), @('Result', 'Confirm', '='),
+        @('Result', 'Answer', '='), @('Result', 'Checked', '='), @('Result', 'Viewed', 'Result'), @('Result', 'Dismiss', 'Idle')
+    )
+    foreach ($case in $table) {
+        $next = Step-SelfXFlow -State $states[$case[0]] -Trigger $case[1] -Checks $true -Result $ok
+        $expected = $(if ($case[2] -eq '=') { $case[0] } else { $case[2] })
+        Assert-Equal $next.Phase $expected "Step $($case[0]) + $($case[1])"
+        if ($case[2] -eq '=') { Assert-Equal "$($next.Focus)" '' "Step $($case[0]) + $($case[1]): unchanged, no focus" }
+    }
+    # A run cannot be stopped: there is no trigger that leaves Running or Checking except the answer and the end of the check.
+    foreach ($trigger in 'Open', 'Cancel', 'Lose', 'Dismiss', 'Viewed', 'Confirm') {
+        Assert-Equal (Step-SelfXFlow -State $states.Running -Trigger $trigger).Phase 'Running' "No way out of Running with $trigger"
+    }
+    $open = Step-SelfXFlow -State $states.Idle -Trigger Open -Checks $false
+    Assert-Equal $open.Focus 'ConfirmText' 'Confirmation: the focus goes to the question (no default button)'
+    Assert-Equal (Step-SelfXFlow -State $open -Trigger Cancel).Focus 'Start' 'Escape / Cancel: the focus goes back to "Start"'
+    Assert-Equal "$((Step-SelfXFlow -State $open -Trigger Lose).Focus)" '' 'Typing in the search closes the confirmation without moving the focus'
+    $running = Step-SelfXFlow -State $open -Trigger Confirm
+    Assert-Equal "$($running.Phase)/$($running.Focus)" 'Running/Phases' 'Running: the focus goes to the running sentence'
+    $done = Step-SelfXFlow -State $running -Trigger Answer -Result $ok
+    Assert-Equal "$($done.Phase)/$($done.Kind)/$($done.Focus)" 'Result/Success/Result' 'Without a status check the result follows at once'
+    # H8: the state has no Announce field any more (the window decides what is read out).
+    Assert-True (-not $done.PSObject.Properties['Announce']) 'No Announce field in the state'
+    # B1: a start that the window could not make ends at once, also when a status check would follow.
+    $notStarted = Step-SelfXFlow -State $states.Running -Trigger Answer -Result (Get-SelfXFlowResult -Status NotStarted)
+    Assert-Equal "$($notStarted.Phase)/$($notStarted.NoChange)/$($notStarted.Focus)" 'Result/True/Result' 'NotStarted: result at once, no check phase'
+    Assert-Equal ((@(Get-SelfXFlowPhases -State $notStarted) | ForEach-Object { $_.Mark }) -join ',') 'Hidden,Hidden,Hidden,Hidden' 'NotStarted: no phases'
+    $quiet = Step-SelfXFlow -State $states.Running -Trigger Answer -Result $busy
+    Assert-Equal "$($quiet.Phase)/$($quiet.NoChange)" 'Result/True' 'Busy: result at once although a status check would follow (nothing changed)'
+    $restart = Step-SelfXFlow -State $states.Running -Trigger Answer -Result (Get-SelfXFlowResult -Status Success -Special Restart)
+    Assert-Equal $restart.Phase 'Result' 'Restart: no status check (Windows restarts)'
+    Assert-Equal (Step-SelfXFlow -State $states.Running -Trigger Answer -Result $null).Phase 'Running' 'Answer without a result changes nothing'
+    Assert-Equal (Step-SelfXFlow -State $states.Running -Trigger Answer -Result ([pscustomobject]@{ Kind = 'Evil' })).Phase 'Running' 'Answer with an unknown kind changes nothing'
+    Assert-Equal (Step-SelfXFlow -State ([pscustomobject]@{ Phase = 'Bogus' }) -Trigger Open).Phase 'Confirm' 'An unknown state counts as Idle'
+    Assert-Equal (Step-SelfXFlow -State $null -Trigger Confirm).Phase 'Idle' 'No state: Confirm does nothing'
+    $threw = $false
+    try { [void](Step-SelfXFlow -State $states.Idle -Trigger 'Stop') } catch { $threw = $true }
+    Assert-True $threw 'There is no trigger Stop (no stop button)'
+    $viewed = Step-SelfXFlow -State $states.Result -Trigger Viewed
+    Assert-Equal "$($viewed.Viewed)/$($viewed.Kind)" 'True/Failed' 'Viewed keeps the result'
+
+    # --- Get-SelfXFlowResult -------------------------------------------------------------------------------------------------------
+    # Status, ExitCode, Special -> Kind, NoChange, Ticket, Copilot, Retry, ShowRunId, TextKey
+    $results = @(
+        @('Success', 0, '', 'Success', $false, $false, $false, $false, $false, 'Plain:Success'),
+        @('Failed', 3, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Timeout', $null, '', 'Timeout', $false, $true, $false, $false, $true, 'Action_Timeout_Text'),
+        @('Busy', $null, '', 'Busy', $true, $false, $false, $true, $false, 'Service_Busy_Text'),
+        @('OtherSessions', $null, '', 'NotPossible', $true, $true, $false, $true, $false, 'Service_OtherSessions_Text'),
+        @('TerminalServer', $null, '', 'NotPossible', $true, $true, $false, $false, $false, 'Service_TerminalServer_Text'),
+        @('NotNeeded', $null, '', 'NotNeeded', $true, $false, $false, $false, $false, 'Service_NotNeeded_Text'),
+        @('AppGone', $null, '', 'NotNeeded', $true, $false, $false, $false, $false, 'Health_Apps_Gone'),
+        @('Unavailable', $null, '', 'NotPossible', $true, $true, $false, $true, $false, 'Service_Unavailable_Text'),
+        @('Error', $null, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('NotStarted', $null, '', 'Failed', $true, $true, $false, $true, $false, 'Plain:Failure'),
+        @('NotStarted', $null, 'FreeSpace', 'Failed', $true, $true, $false, $true, $false, 'Plain:Failure'),
+        @('Whatever', $null, '', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Failed', 1, 'FreeSpace', 'Partial', $false, $false, $false, $true, $false, 'Health_FreeSpace_Partial'),
+        @('Success', 0, 'FreeSpace', 'Success', $false, $false, $false, $false, $false, 'Health_FreeSpace_Done'),
+        @('Failed', 12, 'SearchIndex', 'NotPossible', $true, $false, $false, $true, $false, 'Health_FixBlocked_OnBattery'),
+        @('Failed', 13, 'SearchIndex', 'NotPossible', $true, $false, $false, $true, $false, 'Health_SearchIndex_Cooldown'),
+        @('Failed', 14, 'SearchIndex', 'NotNeeded', $true, $false, $false, $false, $false, 'Health_SearchIndex_NotNeeded'),
+        @('Failed', 15, 'SearchIndex', 'NotPossible', $true, $false, $false, $true, $false, 'Health_FixBlocked_IndexBusy'),
+        @('Failed', 16, 'SearchIndex', 'NotPossible', $true, $false, $false, $true, $false, 'Health_FixBlocked_LowDisk'),
+        @('Failed', 21, 'SearchIndex', 'NotPossible', $true, $false, $false, $true, $false, 'Health_FixBlocked_Unavailable'),
+        @('Failed', 22, 'SearchIndex', 'Failed', $false, $true, $true, $true, $true, 'Health_SearchIndex_RestartFailed'),
+        @('Failed', 20, 'SearchIndex', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Success', 0, 'SearchIndex', 'Success', $false, $false, $false, $false, $false, 'Health_SearchIndex_Done'),
+        @('Failed', 2, 'Scan', 'Attention', $false, $true, $false, $false, $false, 'Defender_Scan_Threats_Text'),
+        @('Failed', 1, 'Scan', 'Failed', $false, $true, $true, $true, $true, 'Plain:Failure'),
+        @('Failed', 4, 'AppRetry', 'NotNeeded', $true, $false, $false, $false, $false, 'Health_Apps_Gone'),
+        @('Success', 0, 'AppRetry', 'Success', $false, $false, $false, $false, $false, 'Health_Apps_One_Started'),
+        @('Success', 0, 'Restart', 'Success', $false, $false, $false, $false, $false, 'Health_Restart_Started'),
+        @('Success', 0, 'MailReport', 'Failed', $false, $true, $false, $true, $false, 'Report_Mail_Failed_Text')
+    )
+    foreach ($r in $results) {
+        $res = Get-SelfXFlowResult -Status $r[0] -ExitCode $r[1] -Special $r[2]
+        $label = "$($r[0]) $($r[1]) $($r[2])"
+        Assert-Equal $res.Kind $r[3] "Result kind: $label"
+        Assert-Equal $res.NoChange $r[4] "Nothing changed: $label"
+        Assert-Equal $res.Ticket $r[5] "Ticket offered: $label"
+        Assert-Equal $res.Copilot $r[6] "Copilot offered: $label"
+        Assert-Equal $res.Retry $r[7] "Try again offered: $label"
+        Assert-Equal $res.ShowRunId $r[8] "Run ID in the text: $label"
+        Assert-Equal $res.TextKey $r[9] "Text: $label"
+        Assert-True ($res.Kind -cin $Script:SelfXFlowKinds) "Known kind: $label"
+    }
+    Assert-Equal (Get-SelfXFlowResult -Status NotNeeded -PlainNotNeeded $true).TextKey 'Plain:NotNeeded' 'Not needed: the text of the group when it has one'
+    $ns = Get-SelfXFlowResult -Status NotStarted -ExitCode 5
+    Assert-Equal "$($ns.SkipCheck)/$($ns.ShowExitCode)/$($ns.ShowRunId)" 'True/False/False' 'NotStarted: no check, no exit code, no run ID'
+
+    # S1: "Free up space" after its part of the user: every status but Success is Partial, never "I changed nothing".
+    foreach ($case in @(@('Failed', $false, $false), @('Timeout', $true, $true), @('Busy', $false, $false), @('OtherSessions', $false, $false), @('TerminalServer', $false, $false),
+        @('NotNeeded', $false, $false), @('AppGone', $false, $false), @('Unavailable', $false, $false), @('Error', $true, $true), @('NotStarted', $false, $false), @('Whatever', $true, $true))) {
+        $res = Get-SelfXFlowResult -Status $case[0] -ExitCode 1 -Special FreeSpace -UserPartRan $true
+        $label = "user part ran, $($case[0])"
+        Assert-Equal "$($res.Kind)/$($res.NoChange)/$($res.TextKey)" 'Partial/False/Health_FreeSpace_Partial' "Free up space: $label"
+        Assert-Equal "$($res.Retry)/$($res.Copilot)/$($res.ShowExitCode)" 'True/False/False' "Free up space next steps: $label"
+        $ticket = ($case[0] -cin @('Failed', 'Timeout')) -or $case[1]
+        Assert-Equal $res.Ticket $ticket "Free up space ticket only for Failed, Timeout and Error: $label"
+        Assert-Equal $res.ShowRunId $case[2] "Free up space run ID only for Timeout and Error: $label"
+        Assert-Equal (Step-SelfXFlow -State $states.Running -Trigger Answer -Result $res).Phase $(if ($case[0] -cin 'NotStarted', 'Busy') { 'Result' } else { 'Checking' }) "Free up space: the disk is checked again after an answer of the service ($label)"
+    }
+    $res = Get-SelfXFlowResult -Status Success -Special FreeSpace -UserPartRan $true
+    Assert-Equal "$($res.Kind)/$($res.TextKey)" 'Success/Health_FreeSpace_Done' 'Free up space: success stays success'
+    Assert-Equal (Get-SelfXFlowResult -Status Busy -Special FreeSpace -UserPartRan $false).NoChange $true 'Free up space: busy before the part of the user ran changed nothing'
+    Assert-Equal (Get-SelfXFlowResult -Status Busy -UserPartRan $true).Kind 'Busy' 'UserPartRan counts only for "Free up space"'
+
+    # S3: the report e-mail decides kind and next steps by its status.
+    $mails = @(@('Outlook', 'Success', 'Report_Mail_Opened_Text', $false, $false), @('OutlookCommandLine', 'Success', 'Report_Mail_Recipient_Text', $false, $false),
+        @('Manual', 'Attention', 'Report_Mail_Manual_Text', $false, $false), @('Failed', 'Failed', 'Report_Mail_Failed_Text', $true, $true),
+        @('', 'Failed', 'Report_Mail_Failed_Text', $true, $true), @('outlook', 'Failed', 'Report_Mail_Failed_Text', $true, $true))
+    foreach ($m in $mails) {
+        $res = Get-SelfXFlowResult -Status Success -Special MailReport -Report $m[0]
+        Assert-Equal "$($res.Kind)/$($res.TextKey)/$($res.Ticket)/$($res.Retry)" "$($m[1])/$($m[2])/$($m[3])/$($m[4])" "Report e-mail '$($m[0])'"
+        Assert-Equal "$($res.Copilot)/$($res.ShowRunId)/$($res.ShowExitCode)/$($res.NoChange)" 'False/False/False/False' "Report e-mail '$($m[0])': no Copilot, run ID or exit code"
+    }
+    Assert-Equal (Get-SelfXFlowResult -Status Failed -Special MailReport -Report 'Outlook').Kind 'Failed' 'Report e-mail: the status of the e-mail counts only after a successful collection'
+    Assert-Equal (Get-SelfXFlowResult -Status Failed -ExitCode 7).ShowExitCode $true 'Failure: the exit code as a number'
+    Assert-Equal (Get-SelfXFlowResult -Status Failed -ExitCode 'abc').ShowExitCode $false 'An exit code that is no number is not shown'
+    Assert-Equal (Get-SelfXFlowResult -Status Timeout).ShowExitCode $false 'Timeout has no exit code'
+    foreach ($kind in $Script:SelfXFlowKinds) { Assert-True ($kind -cmatch '^[A-Za-z]{1,20}$') "Kind $kind is a plain name (text key Flow_Result_$kind)" }
+
+    # --- Phases ------------------------------------------------------------------------------------------------------------------
+    $marks = { param($s) (@(Get-SelfXFlowPhases -State $s) | ForEach-Object { $_.Mark }) -join ',' }
+    Assert-Equal (& $marks (New-SelfXFlowState -Phase Idle)) 'Hidden,Hidden,Hidden,Hidden' 'Idle: no phases'
+    Assert-Equal (& $marks (New-SelfXFlowState -Phase Confirm)) 'Hidden,Hidden,Hidden,Hidden' 'Confirm: no phases'
+    Assert-Equal (& $marks (New-SelfXFlowState -Phase Running -Checks $true)) 'Done,Active,Open,Open' 'Running with a check'
+    Assert-Equal (& $marks (New-SelfXFlowState -Phase Running)) 'Done,Active,Hidden,Open' 'Running without a check: no phase 3'
+    Assert-Equal (& $marks (New-SelfXFlowState -Phase Checking -Checks $true)) 'Done,Done,Active,Open' 'Checking'
+    Assert-Equal (& $marks (New-SelfXFlowState -Phase Result -Checks $true)) 'Done,Done,Done,Done' 'Result after a check'
+    Assert-Equal (& $marks (New-SelfXFlowState -Phase Result)) 'Done,Done,Hidden,Done' 'Result without a check'
+    Assert-Equal (& $marks (New-SelfXFlowState -Phase Result -NoChange $true -Checks $true)) 'Hidden,Hidden,Hidden,Hidden' 'Nothing changed: no phases'
+    Assert-Equal ((@(Get-SelfXFlowPhases -State (New-SelfXFlowState -Phase Running)) | ForEach-Object { $_.TextKey }) -join ',') 'Flow_Phase_Confirmed,Flow_Phase_Running,Flow_Phase_Checking,Flow_Phase_Result' 'Text keys of the phases'
+
+    # --- Elapsed time ------------------------------------------------------------------------------------------------------------
+    foreach ($e in @(0, 'Flow_Elapsed_Seconds', 0), @(1, 'Flow_Elapsed_Second', 1), @(59.9, 'Flow_Elapsed_Seconds', 59), @(60, 'Flow_Elapsed_Minute', 1),
+        @(119, 'Flow_Elapsed_Minute', 1), @(120, 'Flow_Elapsed_Minutes', 2), @(7200, 'Flow_Elapsed_Minutes', 120), @(-5, 'Flow_Elapsed_Seconds', 0),
+        @([double]::NaN, 'Flow_Elapsed_Seconds', 0), @([double]::PositiveInfinity, 'Flow_Elapsed_Seconds', 0)) {
+        $t = Format-SelfXFlowElapsed -Seconds $e[0]
+        Assert-Equal "$($t.Key)/$($t.Value)" "$($e[1])/$($e[2])" "Elapsed $($e[0])"
+    }
+
+    # --- Line above the pages ------------------------------------------------------------------------------------------------------
+    $f = { param($phase, $viewed, $visible, $name) [pscustomobject]@{ Key = "A:$name"; Name = $name; Phase = $phase; Viewed = $viewed; RowVisible = $visible } }
+    Assert-Equal (Get-SelfXRunBar -Flows @()).Visible $false 'No flow: no line'
+    Assert-Equal (Get-SelfXRunBar -Flows @((& $f 'Running' $false $true 'A'))).Visible $false 'Running but the row is in view: no line'
+    $bar = Get-SelfXRunBar -Flows @((& $f 'Running' $false $false 'A'))
+    Assert-Equal "$($bar.Visible)/$($bar.TextKey)/$($bar.Name)/$($bar.Key)" 'True/Flow_RunBar_Running/A/A:A' 'Running, row not in view'
+    Assert-Equal (Get-SelfXRunBar -Flows @((& $f 'Checking' $false $false 'A'))).TextKey 'Flow_RunBar_Running' 'Checking counts as running'
+    Assert-Equal (Get-SelfXRunBar -Flows @((& $f 'Result' $false $false 'A'))).TextKey 'Flow_RunBar_Done' 'Result not seen'
+    Assert-Equal (Get-SelfXRunBar -Flows @((& $f 'Result' $true $false 'A'))).Visible $false 'Result seen: no line'
+    Assert-Equal (Get-SelfXRunBar -Flows @((& $f 'Confirm' $false $false 'A'), (& $f 'Idle' $false $false 'B'))).Visible $false 'Confirmation or idle: no line'
+    Assert-Equal (Get-SelfXRunBar -Flows @((& $f 'Result' $false $false 'A'), (& $f 'Running' $false $false 'B'))).Name 'B' 'A running solution comes before a result'
+    Assert-Equal (Get-SelfXRunBar -Flows @($null, (& $f 'Result' $false $false 'A'))).Name 'A' 'Empty entries are skipped'
+    # H2: the first flow whose row is not in view; a visible running row does not hide another one.
+    Assert-Equal (Get-SelfXRunBar -Flows @((& $f 'Running' $false $true 'A'), (& $f 'Running' $false $false 'B'))).Name 'B' 'Two running, the first in view: line for the second'
+    $bar = Get-SelfXRunBar -Flows @((& $f 'Running' $false $true 'A'), (& $f 'Result' $false $false 'B'))
+    Assert-Equal "$($bar.Visible)/$($bar.TextKey)/$($bar.Name)" 'True/Flow_RunBar_Done/B' 'Running in view and a result not seen: line for the result'
+    # S5: the kind of the result for the symbol and the color; while it runs there is none.
+    $k = { param($kind) $e = & $f 'Result' $false $false 'A'; $e | Add-Member Kind $kind; (Get-SelfXRunBar -Flows @($e)).Kind }
+    foreach ($kind in $Script:SelfXFlowKinds) { Assert-Equal (& $k $kind) $kind "Run bar kind $kind" }
+    Assert-Equal (& $k 'Evil') '' 'Run bar: unknown kind counts as none'
+    $e = & $f 'Running' $false $false 'A'; $e | Add-Member Kind 'Failed'
+    Assert-Equal (Get-SelfXRunBar -Flows @($e)).Kind '' 'Run bar: no kind while it runs'
+
+    # --- Confirmation model --------------------------------------------------------------------------------------------------------
+    $plain = @{ What = 'W'; Keeps = 'K'; Loses = 'L'; Duration = 'D'; Yes = 'Yes, do it' }
+    $m = Get-SelfXConfirmModel -Plain $plain -Fallback 'Catalog text' -System $true -Disturb 'In a meeting' -YesDefault 'Yes, start'
+    Assert-Equal "$($m.What)|$($m.Keeps)|$($m.Loses)|$($m.LosesNothing)|$($m.Duration)|$($m.Yes)|$($m.System)|$($m.Warning)" 'W|K|L|False|D|Yes, do it|True|In a meeting' 'Confirmation from the text group'
+    $m = Get-SelfXConfirmModel -Plain @{ What = 'W'; Loses = '' } -YesDefault 'Yes, start'
+    Assert-Equal "$($m.LosesNothing)/$($m.Yes)/$($m.System)/$($m.Warning)" 'True/Yes, start/False/' 'Nothing can be lost; default button text; user context'
+    $m = Get-SelfXConfirmModel -Plain @{ Keeps = 'K'; Loses = 'L' } -Fallback ' Catalog text ' -YesDefault 'Yes, start'
+    Assert-Equal "$($m.What)|$($m.Keeps)|$($m.Loses)|$($m.Duration)|$($m.HasPlain)" 'Catalog text||||False' 'Without What only the text of the catalogue'
+    Assert-Equal (Get-SelfXConfirmModel -Plain $null -Fallback 'x').What 'x' 'No group at all'
+
+    # --- Free space before and now ------------------------------------------------------------------------------------------------
+    $v = Get-SelfXFreeSpaceView -Before ([double]4) -After ([double]23) -Total ([double]100)
+    Assert-Equal "$($v.Show)/$($v.BeforeRatio)/$($v.AfterRatio)/$($v.ShowGained)" 'True/0.04/0.23/True' 'Bars against the size of the drive'
+    Assert-Equal $v.Gained ('{0:N1}' -f 19) 'Gained space'
+    $v = Get-SelfXFreeSpaceView -Before ([double]4) -After ([double]8)
+    Assert-Equal "$($v.BeforeRatio)/$($v.AfterRatio)" '0.5/1' 'Without the size the larger value is the full bar'
+    foreach ($bad in @($null, ([double]5)), @(([double]5), $null), @('4', ([double]5)), @(([double]-1), ([double]5)), @(([double]::NaN), ([double]5)), @(([double]5), ([double]::PositiveInfinity))) {
+        Assert-Equal (Get-SelfXFreeSpaceView -Before $bad[0] -After $bad[1]).Show $false "Missing or invalid value ($($bad[0]), $($bad[1])): no bars"
+    }
+    $v = Get-SelfXFreeSpaceView -Before ([double]10) -After ([double]9) -Total ([double]100)
+    Assert-Equal "$($v.ShowGained)/$($v.Gained)" "False/$('{0:N1}' -f 0)" 'Less free space afterwards: no "+ GB"'
+    Assert-Equal (Get-SelfXFreeSpaceView -Before 0 -After 0).AfterRatio 0 'Zero and zero: empty bars'
+    $v = Get-SelfXFreeSpaceView -Before ([double]4) -After ([double]8) -Total ([double]0)
+    Assert-Equal "$($v.Show)/$($v.BeforeRatio)/$($v.AfterRatio)" 'True/0.5/1' 'Size 0: the larger value is the full bar'
+    $v = Get-SelfXFreeSpaceView -Before ([double]4) -After ([double]8) -Total ([double]6)
+    Assert-Equal "$($v.BeforeRatio)/$($v.AfterRatio)" '0.5/1' 'Size smaller than the values: the larger value is the full bar'
+    $v = Get-SelfXFreeSpaceView -Before ([double]4) -After ([double]8) -Total 'abc'
+    Assert-Equal "$($v.BeforeRatio)/$($v.AfterRatio)" '0.5/1' 'Size that is no number: the larger value is the full bar'
+
+    # --- Connection chain ----------------------------------------------------------------------------------------------------------
+    $labels = @{ Local = 'L'; Internet = 'I'; Microsoft = 'M'; Company = 'C'; Result = 'R' }
+    $row = { param($p, $v, $s) [pscustomobject]@{ Category = 'Network'; Property = $p; Value = $v; Status = $s } }
+    $items = @((& $row 'L' '1 of 1' 'OK'), (& $row 'I' '0 of 1' 'Error'), (& $row 'M' '1 of 2' 'Pending'), (& $row 'R' 'No internet.' 'Error'), (& $row 'Other' 'x' ''))
+    $chain = Get-SelfXConnectionChain -Items $items -Labels $labels
+    Assert-Equal (($chain.Stages | ForEach-Object { "$($_.Group)=$($_.State)" }) -join ',') 'Local=OK,Internet=Error,Microsoft=Pending,Company=None' 'Stages in the fixed order with their state'
+    Assert-Equal "$($chain.Verdict)/$($chain.State)" 'No internet./Error' 'Verdict as a sentence'
+    Assert-Equal $chain.Stages[0].Value '1 of 1' 'Value of a stage'
+    Assert-True ($null -eq (Get-SelfXConnectionChain -Items @((& $row 'L' 'x' 'OK')) -Labels $labels)) 'Without the result row there is no chain (check did not run)'
+    Assert-True ($null -eq (Get-SelfXConnectionChain -Items $items -Labels $null)) 'Without labels there is no chain'
+    $odd = Get-SelfXConnectionChain -Items @((& $row 'R' 'v' 'Weird'), (& $row 'L' 'x' 'Bad')) -Labels $labels
+    Assert-Equal "$($odd.State)/$($odd.Stages[0].State)" 'None/None' 'Unknown status counts as not measured'
+
+    # --- Run ID --------------------------------------------------------------------------------------------------------------------
+    Assert-Equal (Get-SelfXFlowRunIdText 'K7M2Q9XP') 'K7M2Q9XP' 'Run ID of protocol 1.3.0'
+    foreach ($bad in '', $null, 'k7m2q9xp', 'K7M2Q9X', 'K7M2Q9XPA', 'K7M2Q9X0', 'K7M2Q9XI', 'K7M2 Q9X', 'C:\Pfad', "K7M2Q9XP`n", "K7M2Q9XP`r`n", ' K7M2Q9XP', "`nK7M2Q9XP") {
+        Assert-Equal (Get-SelfXFlowRunIdText $bad) '' "Invalid run ID '$("$bad" -replace "`r", '<CR>' -replace "`n", '<LF>')' is not shown"
+    }
+
+    # --- Static checks of the window -----------------------------------------------------------------------------------------------
+    $guiPath = Join-Path $sources 'Self_X.ps1'
+    $gui = [System.Management.Automation.Language.Parser]::ParseFile($guiPath, [ref]$null, [ref]$null)
+    $guiText = [IO.File]::ReadAllText($guiPath)
+    $fn = { param($name) $n = $gui.Find({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $name }, $true); if (-not $n) { throw "Function $name not found" }; $n.Extent.Text }
+    Assert-True ($guiText.Contains('. "$Current_Folder\SelfXFlow.ps1"')) 'The window loads SelfXFlow.ps1'
+    Assert-True (-not ((& $fn 'Run_Remediation') -match 'Show-SelfXDialog')) 'Start of a solution: no modal dialog'
+    Assert-True ((& $fn 'Run_Remediation').Contains('Open-SelfXFlow')) 'Start of a solution opens the confirmation in the row'
+    Assert-True (-not ((& $fn 'Open-SelfXRepairFlow') -match 'Show-SelfXDialog')) 'Repair: no modal dialog'
+    Assert-True ($guiText -notmatch '(?i)\bCANCEL\b[^\r\n]*Invoke-SelfXService|Cancellable') 'No CANCEL request and no Cancellable'
+    Assert-True ($guiText -notmatch 'Name="(FlowStop|FlowCancelRun|StopButton)"') 'No stop button'
+    Assert-True ((& $fn 'Start-SelfXSystemAction').Contains("SetVariable('SelfXRunScript', `$Script)") -and (& $fn 'Start-SelfXSystemAction').Contains('Invoke-SelfXSystemAction -Script $SelfXRunScript')) 'The name of a System script goes into the runspace as a variable'
+    Assert-True (-not (& $fn 'Start-SelfXSystemAction').Contains("-replace `"'`"")) 'The script name is not quoted into the command text'
+    Assert-True ($guiText -notmatch 'StepText[123]|Step[123]_Text') 'The step tiles are removed'
+    # The answer of the service is never shown: the default branch of the message bar logs it only.
+    Assert-True (-not ((& $fn 'Complete-SelfXFlow') -match '\.Message')) 'The result text never contains the text of the answer'
+    # No empty catch in the window (also not in the text of a background runspace).
+    $empty = @($gui.FindAll({ param($x) $x -is [System.Management.Automation.Language.CatchClauseAst] -and -not $x.Body.Statements.Count }, $true))
+    Assert-Equal $empty.Count 0 "No empty catch in the window ($(($empty | ForEach-Object { $_.Extent.StartLineNumber }) -join ', '))"
+    Assert-True ($guiText -notmatch '(?i)catch\s*\{\s*\}') 'No empty catch in a text of the window either'
+    # IsDefault only on buttons that close a window or hand over to an own dialog, never on a confirmation of an action.
+    $allowed = @('TicketOpen', 'CopilotNext', 'HelpClose', 'SettingsClose', 'AboutClose')
+    foreach ($match in [regex]::Matches($guiText, '<Button\b[^>]*IsDefault="True"[^>]*>')) {
+        $name = [regex]::Match($match.Value, 'Name="([^"]+)"').Groups[1].Value
+        Assert-True ($name -cin $allowed) "IsDefault only on the allowed buttons ($name)"
+    }
+    Assert-True ($guiText -notmatch 'Name="(ConfirmYes|ConfirmNo|DialogYes)"[^>]*IsDefault') 'The confirmation has no default button'
+
+    # Texts: every Flow_* key of the window exists in en.xml and de.xml; the removed step texts are gone in all 24 files.
+    $keys = @([regex]::Matches(([IO.File]::ReadAllText($guiPath) + [IO.File]::ReadAllText((Join-Path $sources 'SelfXFlow.ps1'))), "'(Flow_[A-Za-z_]+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+    $keys += @($Script:SelfXFlowKinds | Where-Object { $_ -notin 'Success', 'Failed' } | ForEach-Object { "Flow_Result_$_" })
+    $keys += @('Flow_Phase_Confirmed', 'Flow_Phase_Running', 'Flow_Phase_Checking', 'Flow_Phase_Result', 'Flow_Elapsed_Second', 'Flow_Elapsed_Seconds', 'Flow_Elapsed_Minute', 'Flow_Elapsed_Minutes')
+    foreach ($group in 'Local', 'Internet', 'Microsoft', 'Company') { $keys += "Flow_Chain_$group", "Flow_Chain_$($group)_Text" }
+    foreach ($state in 'OK', 'Pending', 'Error', 'None') { $keys += "Flow_Chain_State_$state" }
+    $keys = @($keys | Where-Object { $_ -notin 'Flow_Result_' } | Sort-Object -Unique)
+    Assert-True ($keys.Count -ge 40) "Flow keys found ($($keys.Count))"
+    foreach ($culture in 'en', 'de') {
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load((Join-Path $sources "Languages\$culture.xml"))
+        foreach ($key in $keys) {
+            $node = $doc.SelectSingleNode("/SelfX_Language/UI/$key")
+            Assert-True ($null -ne $node -and $node.InnerText.Trim()) "$culture.xml has $key"
+        }
+    }
+    foreach ($file in Get-ChildItem (Join-Path $sources 'Languages') -Filter '*.xml') {
+        $text = [IO.File]::ReadAllText($file.FullName)
+        Assert-True ($text -notmatch '<Step[123]_Text>') "$($file.Name): step texts removed"
+    }
+    # S8: in languages with several plural forms the number stands at the end ("...: {0}."), so the sentence fits every number.
+    foreach ($culture in 'ru', 'uk', 'pl', 'ar') {
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load((Join-Path $sources "Languages\$culture.xml"))
+        foreach ($key in 'Flow_Elapsed_Second', 'Flow_Elapsed_Seconds', 'Flow_Elapsed_Minute', 'Flow_Elapsed_Minutes') {
+            $value = "$($doc.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)".Trim()
+            Assert-True ($value -match '\{0\}\)?[.\u06D4]?$' -and ([regex]::Matches($value, '\{0\}').Count -eq 1)) "$culture.xml $key`: the number at the end ($value)"
+        }
+    }
+    # The new texts of the review are in all 24 language files.
+    foreach ($file in Get-ChildItem (Join-Path $sources 'Languages') -Filter '*.xml') {
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load($file.FullName)
+        foreach ($key in 'Flow_Locked_Hint', 'Report_Mail_Failed_Text') {
+            Assert-True ([bool]"$($doc.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)".Trim()) "$($file.Name) has $key"
+        }
+    }
+    foreach ($culture in 'en', 'de') {
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load((Join-Path $sources "Languages\$culture.xml"))
+        $mailText = "$($doc.SelectSingleNode('/SelfX_Language/UI/Report_Mail_Failed_Text').InnerText)".Trim()
+        Assert-True ($mailText -and $mailText -notmatch '[:{]') "$culture.xml: Report_Mail_Failed_Text is a sentence of its own (no placeholder, no colon)"
+    }
+
+    # --- Every return of a start function that started nothing ends the flow first (B1, B2) ---------------------------------------
+    foreach ($check in @(@('Start-SelfXSystemAction', 3), @('Start-SelfXTwoPartRepair', 3), @('Start-SelfXFlowRun', 5))) {
+        $def = $gui.Find({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $check[0] }.GetNewClosure(), $true)
+        $returns = @($def.Body.FindAll({ param($x) $x -is [System.Management.Automation.Language.ReturnStatementAst] }, $true))
+        Assert-True ($returns.Count -ge $check[1]) "$($check[0]): returns found ($($returns.Count))"
+        foreach ($ret in $returns) {
+            $before = @()
+            foreach ($statement in @($ret.Parent.Statements)) { if ([object]::ReferenceEquals($statement, $ret)) { break }; $before += $statement.Extent.Text }
+            Assert-True (($before -join "`n") -match 'Complete-SelfXFlow') "$($check[0]): the return in line $($ret.Extent.StartLineNumber) ends the flow first"
+        }
+        foreach ($catch in @($def.Body.FindAll({ param($x) $x -is [System.Management.Automation.Language.CatchClauseAst] }, $true))) {
+            Assert-True ($catch.Body.Extent.Text -match 'Complete-SelfXFlow') "$($check[0]): the catch in line $($catch.Extent.StartLineNumber) ends the flow"
+        }
+    }
+    # The runspace of a System action is made in its own function (the tests replace it).
+    Assert-True ((& $fn 'Start-SelfXSystemAction').Contains('$Global:SvcAction_Runspace = New-SelfXActionRunspace')) 'Runspace of a System action from New-SelfXActionRunspace'
+    # H6: a status that could not be read asks the service again (no extra timer).
+    Assert-True ($guiText -match '\$Global:Health_Message = "\$\(\$Data\.Message\)"\s*\r?\n\s*#[^\r\n]*\r?\n\s*Update-SelfXServiceStatus') 'Status not read: the state of the service is read again'
+    # H7: the ID of an app is checked before it goes into the log.
+    $cardClick = $guiText.Substring($guiText.IndexOf('$StatusCards.AddHandler('))
+    Assert-True ($cardClick.IndexOf("cnotmatch '^[0-9a-f]{8}") -lt $cardClick.IndexOf('retry of app $($App.Id) chosen')) 'App ID checked before it is logged'
+    # H9: a locked start button names its reason.
+    Assert-True ($guiText -match '<DataTrigger Binding="\{Binding StartLocked\}" Value="True">[\s\S]{0,400}?Property="ToolTip" Value="\{DynamicResource Str_Flow_Locked_Hint\}"[\s\S]{0,200}?Property="AutomationProperties.HelpText" Value="\{DynamicResource Str_Flow_Locked_Hint\}"') 'Start button locked by a question: reason as tooltip and help text'
+    Assert-True ($guiText -match '<DataTrigger Binding="\{Binding FixLocked\}" Value="True"><Setter TargetName="Fix" Property="ToolTip" Value="\{DynamicResource Str_Flow_Locked_Hint\}"/>') 'Fix button locked by a question: reason as tooltip'
+    Assert-True ($guiText -match '<Button Name="Fix" [^>]*ToolTipService.ShowOnDisabled="True"') 'Fix button: tooltip also when locked'
+    Assert-True ($guiText.Contains("ElseIf(`$Global:SelfX_ConfirmKey -and -not `$Flow_Busy) { [string](Get-SelfXString 'Flow_Locked_Hint') }")) 'Fix button locked by a question: reason for screen readers (FixHelp)'
+    # S6: the line above the pages is shown before its text changes (the live region announces only a visible text).
+    $runBarFn = & $fn 'Update-SelfXRunBar'
+    Assert-True ($runBarFn.IndexOf("`$RunBar.Visibility = 'Visible'") -lt $runBarFn.IndexOf('$RunBar_Text.Text = $Text') -and $runBarFn.IndexOf("`$RunBar.Visibility = 'Visible'") -gt 0) 'Run bar visible before its text is set'
+
+    # --- Functions of the window with own mocks ------------------------------------------------------------------------------------
+    & {
+        foreach ($name in 'Complete-SelfXFlow', 'Get-SelfXFlowText', 'New-SelfXFlowRecord', 'Start-SelfXSystemAction', 'Get-SelfXRepairTextGroup', 'Test-SelfXCardCanStart',
+            'Set-SelfXRowFlowView', 'Get-SelfXFlowElapsedText', 'Close-SelfXStaleConfirm', 'Test-SelfXCardKeyPresent', 'Close-SelfXConfirm', 'Test-SelfXRunActive',
+            'Confirm-SelfXFlow', 'Get-SelfXFlowPlain', 'Get-SelfXReportMailText', 'Update-SelfXRunBar', 'Invoke-SelfXFlowButton', 'Get-SelfXCardKey', 'Get-SelfXActionKey') {
+            . ([scriptblock]::Create((& $fn $name)))
+        }
+        foreach ($variable in '$Global:SelfX_RestartScript', '$Global:SelfX_AppsScript', '$Global:SelfX_FreeSpaceScript', '$Global:SelfX_SearchIndexScript', '$Global:SelfX_RepairTextGroups',
+            '$Global:SelfX_PhaseGlyphs', '$Global:SelfX_ResultGlyphs', '$Global:SelfX_ResultColors', '$Global:SelfX_ResultTitleKeys') {
+            $node = $gui.Find({ param($x) $x -is [System.Management.Automation.Language.AssignmentStatementAst] -and $x.Left.Extent.Text -eq $variable }.GetNewClosure(), $true)
+            if (-not $node) { throw "Assignment $variable not found" }
+            . ([scriptblock]::Create($node.Extent.Text))
+        }
+        $script:log = New-Object System.Collections.Generic.List[string]
+        $script:views = New-Object System.Collections.Generic.List[string]
+        function Write-SelfXLog { param($Message, $Level) $script:log.Add("$Level|$Message") }
+        function Get-SelfXString { param($Key) "$Key|$($args -join '|')" }
+        function Update-SelfXFlowView { param($Key, $Focus, [switch]$Announce) $script:views.Add("$Key/$Focus/$Announce") }
+        function Get-SelfXDriveFreeGB { param($Drive) [double]30 }
+        function Get-SelfXFreeSpaceResultText { param($Key) "$Key|numbers" }
+        function Test-SelfXCopilotOffer { param($Available, $Entry) $false }
+        $Flow_Timer = New-Object PSObject
+        $Flow_Timer | Add-Member ScriptMethod Start {}
+        $Ticket_Available = $true
+        $Btn_Help = [pscustomobject]@{ Visibility = 'Collapsed' }
+        $Copilot_Available = $false
+        $Global:SelfX_ConfirmKey = ''
+        $Global:SelfX_ServiceUp = $true
+        $newFlow = { param($key, $special = '', $checks = $true)
+            $flow = New-SelfXFlowRecord -Key $key -Page 'Status' -Name 'Repair' -Group '' -Start 'Repair' -Card ([pscustomobject]@{ HealthName = 'C:' })
+            $flow.Special = $special
+            $flow.State = New-SelfXFlowState -Phase Running -Checks $checks
+            $Global:SelfX_Flows[$key] = $flow
+            $flow
+        }
+
+        # B1: NotStarted ends the flow at once with the real Complete-SelfXFlow (no check phase, nothing changed).
+        $Global:SelfX_Flows = @{}
+        $flow = & $newFlow 'H:Disk|C:' 'FreeSpace'
+        Complete-SelfXFlow -Key 'H:Disk|C:' -Status 'NotStarted'
+        Assert-Equal "$($flow.State.Phase)/$($flow.State.NoChange)/$($null -eq $flow.CheckStarted)/$($flow.Result.Kind)" 'Result/True/True/Failed' 'NotStarted: result at once, nothing changed, no check started'
+        Assert-Equal "$($flow.RunIdText)/$($flow.ExitCodeText)/$($null -eq $flow.FreeAfter)" '//True' 'NotStarted: no run ID, no exit code, no free space measured (the part of the user did not run)'
+        Assert-Equal $flow.ResultText 'Action_Failed_Text|Repair' 'NotStarted: the failure text of the action'
+        # H4: a second answer changes nothing that is shown.
+        $text = $flow.ResultText
+        Complete-SelfXFlow -Key 'H:Disk|C:' -Status 'Success' -RunId 'K7M2Q9XP' -Text 'other'
+        Assert-Equal "$($flow.State.Phase)/$($flow.Result.Kind)/$($flow.ResultText)/$($flow.RunIdText)" "Result/Failed/$text/" 'A second answer changes nothing'
+        # S1: after the part of the user, BUSY and "not needed" are Partial with the numbers; the disk is checked again.
+        foreach ($status in 'Busy', 'NotNeeded', 'NotStarted') {
+            $flow = & $newFlow 'H:Disk|C:' 'FreeSpace'
+            $flow.UserPartRan = $true
+            Complete-SelfXFlow -Key 'H:Disk|C:' -Status $status
+            $phase = $(if ($status -eq 'NotNeeded') { 'Checking' } else { 'Result' })
+            Assert-Equal "$($flow.State.Phase)/$($flow.State.Kind)/$($flow.Result.NoChange)/$($flow.FreeAfter)" "$phase/Partial/False/30" "Free up space after the part of the user, $status`: Partial, free space now measured"
+            Assert-Equal $flow.ResultText 'Health_FreeSpace_Partial|numbers' "Free up space after the part of the user, $status`: sentence with the numbers"
+        }
+
+        # B2: invalid app ID and a runspace that cannot be made end the flow; the next System action is not "busy".
+        $Global:SvcAction_Running = $false
+        $flow = & $newFlow 'H:Applications|' '' $true
+        Start-SelfXSystemAction -Script 'SelfX_Apps_RetryInstall.ps1' -ActionName 'Apps' -AppId 'not-a-guid' -FlowKey 'H:Applications|'
+        Assert-Equal "$($flow.State.Phase)/$($flow.State.NoChange)/$Global:SvcAction_Running" 'Result/True/False' 'Invalid app ID: the flow ends with NotStarted, nothing runs'
+        function New-SelfXActionRunspace { throw [System.InvalidOperationException]::new('no runspace') }
+        $flow = & $newFlow 'H:IME|'
+        Start-SelfXSystemAction -Script 'SelfX_Intune_RestartService.ps1' -ActionName 'IME' -FlowKey 'H:IME|'
+        Assert-Equal "$($flow.State.Phase)/$($flow.Result.Kind)/$($flow.State.NoChange)/$Global:SvcAction_Running/$Global:SvcAction_FlowKey" 'Result/Failed/True/False/' 'Runspace not made: the flow ends, nothing runs any more'
+        Assert-True (@($script:log | Where-Object { $_ -like "Warning|Service action 'IME' not started (InvalidOperationException)*" }).Count -eq 1) 'Runspace not made: a log line with the type of the error only'
+        $flow2 = & $newFlow 'H:Defender|'
+        Start-SelfXSystemAction -Script 'SelfX_Defender_UpdateSignature.ps1' -ActionName 'Defender' -FlowKey 'H:Defender|'
+        Assert-Equal "$($flow2.Result.Kind)/$($flow2.Result.TextKey)" 'Failed/Plain:Failure' 'A second System action is not refused as busy'
+        $threw = $false
+        try { Start-SelfXSystemAction -Script 'X.ps1' -ActionName 'Fix all 1/2' } catch { $threw = $true }
+        Assert-Equal "$threw/$Global:SvcAction_Running" 'True/False' 'Without a flow ("Fix all problems") the error goes to its own catch, nothing runs'
+
+        # S2: the text group only for the standard script of the repair.
+        foreach ($case in @(@('Defender', 'SelfX_Defender_UpdateSignature.ps1', 'Fix_Defender'), @('Compliance', 'SelfX_Defender_UpdateSignature.ps1', 'Fix_Compliance'),
+            @('PendingReboot', 'SelfX_Device_Restart.ps1', 'Fix_PendingReboot'), @('Applications', 'SelfX_Apps_RetryInstall.ps1', 'Fix_Applications'),
+            @('Disk', 'SelfX_Device_FreeSpace.ps1', 'Fix_Disk'), @('SearchIndex', 'SelfX_Search_ResetIndex.ps1', 'Fix_SearchIndex'),
+            @('Disk', 'selfx_device_freespace.PS1', 'Fix_Disk'), @('Disk', 'Company_FreeSpace.ps1', ''), @('Defender', 'SelfX_Device_Restart.ps1', ''),
+            @('IME', 'SelfX_Intune_RestartService.ps1', ''), @('Updates', 'SelfX_Defender_UpdateSignature.ps1', ''), @('Unknown', 'SelfX_Device_FreeSpace.ps1', ''),
+            @('disk', 'SelfX_Device_FreeSpace.ps1', ''), @('Disk', '', ''), @("Disk'x", 'SelfX_Device_FreeSpace.ps1', ''), @('', 'SelfX_Device_FreeSpace.ps1', ''))) {
+            Assert-Equal (Get-SelfXRepairTextGroup -HealthId $case[0] -Remediation $case[1]) $case[2] "Text group of $($case[0]) with $($case[1])"
+        }
+        # The table matches the groups of the language files and the default configuration (Health_Config.xml).
+        $health = [IO.File]::ReadAllText((Join-Path $sources 'Health_Config.xml'))
+        $enText = [IO.File]::ReadAllText((Join-Path $sources 'Languages\en.xml'))
+        foreach ($entry in $Global:SelfX_RepairTextGroups.GetEnumerator()) {
+            $id = "$($entry.Key)".Substring(4)
+            Assert-True ($health -match "<Remediation Id=`"$id`"[^>]*Script=`"$([regex]::Escape($entry.Value))`"") "Health_Config.xml: $id runs $($entry.Value)"
+            Assert-True ($enText.Contains("Group Id=`"$($entry.Key)`"")) "en.xml has the group $($entry.Key)"
+        }
+
+        # S4: "Try again" on the device status only when the card can start now.
+        $card = { param($blocked, $running = $false) [pscustomobject]@{ HealthId = 'SearchIndex'; HealthName = ''; HasFix = $true; FixBlocked = $blocked; Running = $running; Apps = @() } }
+        foreach ($case in @(@('Unavailable', $null, 'Service', $false), @('Failed', 13, 'Cooldown', $false), @('Unavailable', $null, '', $true), @('Failed', 1, '', $true))) {
+            $flow = & $newFlow 'H:SearchIndex|' 'SearchIndex'
+            Complete-SelfXFlow -Key 'H:SearchIndex|' -Status $case[0] -ExitCode $case[1]
+            $flow.State = New-SelfXFlowState -Phase Result -Kind $flow.Result.Kind
+            $row = & $card $case[2]
+            Set-SelfXRowFlowView -Row $row -Flow $flow
+            Assert-Equal $row.NextRetry $case[3] "Try again on the card: $($case[0]) $($case[1]), card blocked '$($case[2])'"
+        }
+        $row = & $card '' $true
+        Set-SelfXRowFlowView -Row $row -Flow $flow
+        Assert-Equal $row.NextRetry $false 'Try again: not while the repair of the card runs'
+        $action = [pscustomobject]@{ Name = 'Teams'; Context = 'User' }
+        $flowA = New-SelfXFlowRecord -Key 'A:Teams' -Page 'Troubleshooting' -Name 'Teams' -Group '' -Start 'User' -Row $action
+        $flowA.State = New-SelfXFlowState -Phase Running
+        $Global:SelfX_Flows['A:Teams'] = $flowA
+        Complete-SelfXFlow -Key 'A:Teams' -Status 'Failed' -ExitCode 1
+        Set-SelfXRowFlowView -Row $action -Flow $flowA
+        Assert-Equal $action.NextRetry $true 'Try again in the list of solutions'
+        # S7: title and sentence together for screen readers.
+        Assert-Equal $action.ResultSpeech "$($action.ResultTitle) $($action.ResultText)" 'Result: title and sentence in one name'
+        # The button of a blocked card opens nothing and writes a log line.
+        $StatusCards = [pscustomobject]@{ ItemsSource = @((& $card 'Cooldown')) }
+        $script:opened = 0
+        function Open-SelfXRepairFlow { param($Card, $App) $script:opened++ }
+        $script:log.Clear()
+        [void](Invoke-SelfXFlowButton -Tag 'FlowRetry' -Key 'H:SearchIndex|')
+        Assert-Equal "$script:opened/$(@($script:log | Where-Object { $_ -like 'Warning|Try again of*cannot start right now*' }).Count)" '0/1' 'Try again on a blocked card: nothing opened, a log line'
+        $StatusCards = [pscustomobject]@{ ItemsSource = @((& $card '')) }
+        [void](Invoke-SelfXFlowButton -Tag 'FlowRetry' -Key 'H:SearchIndex|')
+        Assert-Equal $script:opened 1 'Try again on a free card opens the confirmation'
+
+        # S5: "Done: ..." with the symbol and the color of the kind; a result of a card that went away counts as seen.
+        $script:colors = New-Object System.Collections.Generic.List[string]
+        $RunBar = [pscustomobject]@{ Visibility = 'Collapsed' }
+        $RunBar_Busy = [pscustomobject]@{ Visibility = 'Collapsed' }
+        $RunBar_Text = [pscustomobject]@{ Text = '' }
+        $RunBar_Done = [pscustomobject]@{ Visibility = 'Collapsed'; Text = '' }
+        $RunBar_Done | Add-Member ScriptMethod SetResourceReference { param($Property, $Key) $script:colors.Add("$Key") }
+        function Test-SelfXFlowRowVisible { param($Flow) $false }
+        $Global:Health_Items = @()
+        $Global:SelfX_Flows = @{ 'A:Teams' = $flowA }
+        foreach ($case in @(@('Failed', 0xEA39, 'ErrFg'), @('Timeout', 0xE916, 'ErrFg'), @('Success', 0xE73E, 'OkFg'), @('Partial', 0xE7BA, 'WarnFg'), @('NotNeeded', 0xE946, 'OkFg'))) {
+            $flowA.State = New-SelfXFlowState -Phase Result -Kind $case[0]
+            $script:colors.Clear()
+            Update-SelfXRunBar
+            Assert-Equal "$($RunBar.Visibility)/$([int][char]$RunBar_Done.Text)/$($script:colors -join ',')" "Visible/$($case[1])/$($case[2])" "Run bar after $($case[0])"
+            Assert-Equal $RunBar_Text.Text 'Flow_RunBar_Done|Teams' "Run bar text after $($case[0])"
+        }
+        $flowS = & $newFlow 'H:Disk|C:'
+        $flowS.State = New-SelfXFlowState -Phase Result -Kind 'Failed'
+        $Global:SelfX_Flows = @{ 'H:Disk|C:' = $flowS }
+        $Global:Health_Items = @([pscustomobject]@{ HealthId = 'Defender'; HealthName = '' })
+        Update-SelfXRunBar
+        Assert-Equal "$($RunBar.Visibility)/$($flowS.State.Viewed)" 'Collapsed/True' 'Result of a card that went away: counts as seen, no line'
+
+        # H3: the confirmation of a card that went away is closed.
+        $flowS.State = New-SelfXFlowState -Phase Confirm
+        $Global:SelfX_ConfirmKey = 'H:Disk|C:'
+        Assert-Equal (Close-SelfXStaleConfirm -Items @([pscustomobject]@{ HealthId = 'Disk'; HealthName = 'C:' })) $false 'Card still shown: the confirmation stays'
+        Assert-Equal (Close-SelfXStaleConfirm -Items @([pscustomobject]@{ HealthId = 'Defender'; HealthName = '' })) $true 'Card gone: the confirmation is closed'
+        Assert-Equal "$Global:SelfX_ConfirmKey/$($flowS.State.Phase)" '/Idle' 'Card gone: no question open, start buttons free'
+        $Global:SelfX_ConfirmKey = 'A:Teams'
+        Assert-Equal (Close-SelfXStaleConfirm -Items @()) $false 'A confirmation in the list is not touched by the device status'
+        $Global:SelfX_ConfirmKey = ''
+        Assert-Equal ((& $fn 'Update-SelfXStatusView').Contains('$Stale_Confirm = Close-SelfXStaleConfirm -Items @($Global:Health_Items)')) $true 'The device status closes a confirmation of a card that went away'
+
+        # H5: no language change while something runs.
+        $Global:FixAll_Active = $false; $Global:FreeSpace_Active = $false; $Global:SvcAction_Running = $false
+        $Global:SelfX_UserRuns = New-Object System.Collections.Generic.List[object]
+        $Global:SelfX_Flows = @{}
+        Assert-Equal (Test-SelfXRunActive) $false 'Nothing runs'
+        $Global:SelfX_UserRuns.Add([pscustomobject]@{ Name = 'x' })
+        Assert-Equal (Test-SelfXRunActive) $true 'A user action runs'
+        $Global:SelfX_UserRuns.Clear()
+        foreach ($phase in 'Running', 'Checking', 'Result', 'Confirm') {
+            $Global:SelfX_Flows = @{ x = [pscustomobject]@{ State = (New-SelfXFlowState -Phase $phase) } }
+            Assert-Equal (Test-SelfXRunActive) ($phase -in 'Running', 'Checking') "A guided run in $phase"
+        }
+        $Global:SelfX_Flows = @{}
+        $Global:FreeSpace_Active = $true
+        Assert-Equal (Test-SelfXRunActive) $true 'The part of the user of a repair runs'
+        $Global:FreeSpace_Active = $false
+
+        # H11: a link that cannot be opened shows its result in the row.
+        $link = [pscustomobject]@{ Name = 'Portal'; Id = 'Portal'; Link = 'Company_Portal'; Context = 'Link' }
+        foreach ($case in @(@($false, 'Result/True/Failed'), @($true, 'Idle/False/'))) {
+            $flowL = New-SelfXFlowRecord -Key 'A:Portal' -Page 'Troubleshooting' -Name 'Portal' -Group '' -Start 'Link' -Row $link
+            $flowL.State = New-SelfXFlowState -Phase Confirm
+            $Global:SelfX_Flows = @{ 'A:Portal' = $flowL }
+            $Global:SelfX_ConfirmKey = 'A:Portal'
+            $script:linkResult = $case[0]
+            function Open-SelfXCatalogLink { param($Row) $script:linkResult }
+            Confirm-SelfXFlow -Key 'A:Portal'
+            Assert-Equal "$($flowL.State.Phase)/$($flowL.State.NoChange)/$($flowL.Result.Kind)" $case[1] "Link opened: $($case[0])"
+            Assert-Equal $Global:SelfX_ConfirmKey '' "Link opened: $($case[0]); no question open"
+        }
+        Assert-True (-not ((& $fn 'Open-SelfXCatalogLink') -match 'msgbar')) 'Link: no message bar, the result is in the row'
+
+        # Get-SelfXFlowPlain: a group that is no plain name gives no texts (and is never looked up).
+        $script:plainCalls = 0
+        function Get-SelfXPlainText { param($Group, $Field) $script:plainCalls++; "text of $Group" }
+        foreach ($bad in '', 'Fix Disk', "x']/*", '../x', ('a' * 61)) {
+            Assert-Equal (Get-SelfXFlowPlain $bad).Count 0 "Invalid text group '$bad': no texts"
+        }
+        Assert-Equal $script:plainCalls 0 'Invalid text groups are not looked up'
+        Assert-Equal (Get-SelfXFlowPlain 'Fix_Disk')['What'] 'text of Fix_Disk' 'Valid text group'
+
+        # S3: the text of a report e-mail that was not prepared names no internals.
+        $Report_Mail = ''
+        $mailText = Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Failed'; Message = 'C:\Users\x\secret'; Path = '' })
+        Assert-Equal $mailText 'Report_Mail_Failed_Text|' 'Report e-mail not prepared: a sentence of its own'
+        Assert-True (@($script:log | Where-Object { $_ -like '*secret*' }).Count -eq 1) 'Report e-mail not prepared: the message only in the log'
+        Assert-Equal (Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Manual'; Path = 'C:\R.zip' })) 'Report_Mail_Manual_Text|C:\R.zip|Report_Support_Fallback|' 'Report e-mail manual: path and address'
+        $Global:SelfX_Flows = @{}
+    }
+
+    Write-Host "Test-GuidedRun: $script:assertions assertions passed." -ForegroundColor Green
+    exit 0
+}
+catch {
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    Write-Host $_.ScriptStackTrace
+    exit 1
+}

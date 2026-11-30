@@ -1,0 +1,393 @@
+<#
+.SYNOPSIS
+    Guided run of a solution in the window: confirmation in the row, honest phases, result with the next step.
+
+.DESCRIPTION
+    Dot-sourced by Self_X.ps1 (user context). Pure functions only: nothing is read from or changed on the device, nothing is
+    sent to the service, no window is touched. The window keeps one state per row and asks these functions what comes next;
+    the tests (Test-GuidedRun.ps1) check them with tables.
+
+    Step-SelfXFlow             state and event in, new state out (Idle, Confirm, Running, Checking, Result), with the element
+                               that gets the keyboard focus. An event that does not fit the state changes nothing.
+    Get-SelfXFlowResult        answer of the service (or exit code of a user action) in, kind of the result out: Success,
+                               Partial, Failed, Timeout, Busy, NotPossible, NotNeeded or Attention, with the text key, the next
+                               steps and whether nothing was changed. Busy, OtherSessions, "not needed" and a start that the
+                               window could not make (NotStarted) changed nothing - unless the part of the user of "Free up
+                               space" ran already: then the result is Partial.
+    Get-SelfXFlowPhases        the four phases (confirmed, running, checking the result, result) of a state: done, active, open
+                               or hidden. There is no percentage and no step that the window does not really know.
+    Format-SelfXFlowElapsed    time since the start as seconds or minutes (text key and number).
+    Get-SelfXRunBar            the line above every page: "Running: {0}" or "Done: {0}" (with the kind of the result) while the
+                               row of that solution is not visible and its result was not seen.
+    Get-SelfXConfirmModel      texts of the confirmation of one solution, only from the language file (plain texts) or the
+                               catalogue; never from a request.
+    Get-SelfXFreeSpaceView     free space before and now of "Free up space" as two bars with numbers.
+    Get-SelfXConnectionChain   the connection check of the system information as a chain Local, Internet, Microsoft, Company
+                               with the verdict.
+    Get-SelfXFlowRunIdText     the run ID of the service for the error text, only when it has the format of protocol 1.3.0.
+
+    There is no way to stop a running system action: the service has no request for it, and the window never shows one.
+    The service stays the only check of what may run; these functions only decide what the window shows.
+
+.NOTES
+    Name    : SelfXFlow.ps1
+    Package : SelfX Service
+    Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
+    Version : 3.1.0
+
+    History:
+    Version  Date        Author               Change
+    -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.0    2026-11-30  fubu2k               Initial version (guided run of a solution).
+    3.1.0    2026-11-30  fubu2k               Review 26c-3: status NotStarted; Partial after the part of the user of "Free up space";
+                                              result of the report e-mail from its status; kind of the result in the line above the
+                                              pages, first flow whose row is not in view; run ID with \A and \z; no Announce field.
+#>
+
+# Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
+$Script:SelfXFlowPhases = @('Idle', 'Confirm', 'Running', 'Checking', 'Result')
+$Script:SelfXFlowKinds = @('Success', 'Partial', 'Failed', 'Timeout', 'Busy', 'NotPossible', 'NotNeeded', 'Attention')
+# Run ID of the service (protocol 1.3.0): the same alphabet as $Script:SelfXRunIdPattern of SelfXServiceClient.ps1.
+# \A and \z: '$' would also take a run ID with a line feed at its end.
+$Script:SelfXFlowRunIdPattern = '\A[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z'
+
+# New state of a flow. The state is a plain object: Phase, Checks (a status check follows the run), Kind, NoChange (the result
+# changed nothing) and Viewed (the result was seen). Focus names the element of the row that gets the keyboard focus (ConfirmText,
+# Start, Phases, Result or ''). What screen readers hear is decided by the window (Set-SelfXFlowFocus): the element of the row.
+function New-SelfXFlowState {
+	param(
+		[ValidateSet('Idle', 'Confirm', 'Running', 'Checking', 'Result')][string]$Phase = 'Idle',
+		[bool]$Checks = $false,
+		[string]$Kind = '',
+		[bool]$NoChange = $false,
+		[bool]$Viewed = $false,
+		[string]$Focus = ''
+	)
+	[pscustomobject]@{ Phase = $Phase; Checks = $Checks; Kind = $Kind; NoChange = $NoChange; Viewed = $Viewed; Focus = $Focus }
+}
+
+# One step of a flow.
+#   Open      Idle or Result -> Confirm (focus on the text of the confirmation). Also "Try again": a new run always needs a new "Yes".
+#   Cancel    Confirm -> Idle, focus back on the start button (Escape or "Cancel").
+#   Lose      Confirm -> Idle without focus (typing in the search, a chip, "Show more solutions", another page).
+#   Confirm   Confirm -> Running (phase 1 done, phase 2 active).
+#   Answer    Running -> Result, or Checking when a status check follows and the run changed something. Needs -Result
+#             (Get-SelfXFlowResult). A result that changed nothing (Busy, OtherSessions, not needed) has no phases.
+#   Checked   Checking -> Result (the status check after the repair has ended).
+#   Viewed    Result: the result was seen (the row was visible); the line above the pages goes away.
+#   Dismiss   Result -> Idle ("Close"), focus back on the start button.
+# Any other pair of state and trigger returns the state unchanged (Focus empty).
+function Step-SelfXFlow {
+	param(
+		$State,
+		[ValidateSet('Open', 'Cancel', 'Lose', 'Confirm', 'Answer', 'Checked', 'Viewed', 'Dismiss')][string]$Trigger,
+		[bool]$Checks = $false,
+		$Result = $null
+	)
+	if ($null -eq $State -or "$($State.Phase)" -cnotin $Script:SelfXFlowPhases) { $State = New-SelfXFlowState }
+	$phase = "$($State.Phase)"
+	$same = New-SelfXFlowState -Phase $phase -Checks ([bool]$State.Checks) -Kind "$($State.Kind)" -NoChange ([bool]$State.NoChange) -Viewed ([bool]$State.Viewed)
+	switch ($Trigger) {
+		'Open' {
+			if ($phase -cin @('Idle', 'Result')) { return (New-SelfXFlowState -Phase 'Confirm' -Checks $Checks -Focus 'ConfirmText') }
+		}
+		'Cancel' {
+			if ($phase -ceq 'Confirm') { return (New-SelfXFlowState -Phase 'Idle' -Focus 'Start') }
+		}
+		'Lose' {
+			if ($phase -ceq 'Confirm') { return (New-SelfXFlowState -Phase 'Idle') }
+		}
+		'Confirm' {
+			if ($phase -ceq 'Confirm') { return (New-SelfXFlowState -Phase 'Running' -Checks ([bool]$State.Checks) -Focus 'Phases') }
+		}
+		'Answer' {
+			if ($phase -ceq 'Running' -and $null -ne $Result -and "$($Result.Kind)" -cin $Script:SelfXFlowKinds) {
+				$noChange = [bool]$Result.NoChange
+				if ([bool]$State.Checks -and -not $noChange -and -not [bool]$Result.SkipCheck) {
+					return (New-SelfXFlowState -Phase 'Checking' -Checks $true -Kind "$($Result.Kind)")
+				}
+				return (New-SelfXFlowState -Phase 'Result' -Checks ([bool]$State.Checks) -Kind "$($Result.Kind)" -NoChange $noChange -Focus 'Result')
+			}
+		}
+		'Checked' {
+			if ($phase -ceq 'Checking') { return (New-SelfXFlowState -Phase 'Result' -Checks $true -Kind "$($State.Kind)" -Focus 'Result') }
+		}
+		'Viewed' {
+			if ($phase -ceq 'Result') { return (New-SelfXFlowState -Phase 'Result' -Checks ([bool]$State.Checks) -Kind "$($State.Kind)" -NoChange ([bool]$State.NoChange) -Viewed $true) }
+		}
+		'Dismiss' {
+			if ($phase -ceq 'Result') { return (New-SelfXFlowState -Phase 'Idle' -Focus 'Start') }
+		}
+	}
+	return $same
+}
+
+# Result of a run.
+#   Status    Success, Failed, Timeout, Busy, OtherSessions, TerminalServer, NotNeeded, AppGone, Unavailable or Error (the status of
+#             ConvertFrom-SelfXActionResponse; a user action gives Success or Failed from its exit code), or NotStarted: the window
+#             could not start the action (script not found, process or runspace not created, link not opened) - nothing ran.
+#             Anything else is Error.
+#   Special   the repair that has its own words: FreeSpace, SearchIndex, Scan, AppRetry, Apps, Restart, MailReport or ''.
+#   PlainNotNeeded  the text group has a NotNeeded text (the result uses it instead of Service_NotNeeded_Text).
+#   UserPartRan     "Free up space": its part of the user has run (it deleted files). Every status but Success is Partial then: never
+#             "I changed nothing". The window shows the free space before and now.
+#   Report    MailReport: the status of Send-SelfXSupportReport (Outlook, OutlookCommandLine, Manual; anything else = the e-mail was
+#             not prepared). Only read for MailReport with Status Success.
+# Returns Kind, NoChange (nothing was changed: "I changed nothing."), SkipCheck (no status check after it), TextKey (a UI key;
+# 'Plain:Success', 'Plain:Failure' and 'Plain:NotNeeded' mean the text of the group when it has one, else Action_Success_Text,
+# Action_Failed_Text or Service_NotNeeded_Text), Ticket, Copilot, Retry (next steps), ShowRunId and ShowExitCode (only for a failure
+# or a timeout). The window fills the placeholders of the text (name of the solution, drive, app).
+function Get-SelfXFlowResult {
+	param(
+		[string]$Status,
+		$ExitCode = $null,
+		[ValidateSet('', 'FreeSpace', 'SearchIndex', 'Scan', 'AppRetry', 'Apps', 'Restart', 'MailReport')][string]$Special = '',
+		[bool]$PlainNotNeeded = $false,
+		[bool]$UserPartRan = $false,
+		[string]$Report = ''
+	)
+	$known = @('Success', 'Failed', 'Timeout', 'Busy', 'OtherSessions', 'TerminalServer', 'NotNeeded', 'AppGone', 'Unavailable', 'Error', 'NotStarted')
+	if ($Status -cnotin $known) { $Status = 'Error' }
+	$result = [pscustomobject]@{
+		Kind = 'Failed'; NoChange = $false; SkipCheck = $false; TextKey = 'Plain:Failure'
+		Ticket = $true; Copilot = $true; Retry = $true; ShowRunId = $true; ShowExitCode = $false
+	}
+	$code = $null
+	if ($null -ne $ExitCode -and "$ExitCode" -match '^-?\d{1,10}$') { $code = [long]"$ExitCode" }
+	switch ($Status) {
+		'Success' {
+			$result.Kind = 'Success'; $result.Ticket = $false; $result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false
+			$result.TextKey = 'Plain:Success'
+			switch ($Special) {
+				'FreeSpace'   { $result.TextKey = 'Health_FreeSpace_Done' }
+				'SearchIndex' { $result.TextKey = 'Health_SearchIndex_Done' }
+				'Scan'        { $result.TextKey = 'Defender_Scan_Clean_Text' }
+				'AppRetry'    { $result.TextKey = 'Health_Apps_One_Started' }
+				'Apps'        { $result.TextKey = 'Health_Apps_Started' }
+				# Windows restarts in about 30 seconds: no status check any more.
+				'Restart'     { $result.TextKey = 'Health_Restart_Started'; $result.SkipCheck = $true }
+				'MailReport' {
+					# The report was collected; what counts for the user is whether the e-mail could be prepared.
+					switch -CaseSensitive ($Report) {
+						'Outlook'            { $result.TextKey = 'Report_Mail_Opened_Text' }
+						'OutlookCommandLine' { $result.TextKey = 'Report_Mail_Recipient_Text' }
+						'Manual' {
+							# The user attaches the saved file: only "Close".
+							$result.Kind = 'Attention'; $result.TextKey = 'Report_Mail_Manual_Text'
+						}
+						default {
+							$result.Kind = 'Failed'; $result.TextKey = 'Report_Mail_Failed_Text'; $result.Ticket = $true; $result.Retry = $true
+						}
+					}
+				}
+			}
+		}
+		'Failed' {
+			$result.ShowExitCode = ($null -ne $code)
+			if ($Special -ceq 'FreeSpace') {
+				# The SYSTEM part of "Free up space" did not end with 0, but the part of the user freed space.
+				$result.Kind = 'Partial'; $result.TextKey = 'Health_FreeSpace_Partial'; $result.Ticket = $false; $result.Copilot = $false
+				$result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'SearchIndex' -and $null -ne $code -and $code -in @(12, 13, 14, 15, 16, 21)) {
+				# The rebuild of the Windows search changed nothing because a requirement was not met (SelfX_Search_ResetIndex.ps1).
+				$keys = @{ 12 = 'Health_FixBlocked_OnBattery'; 13 = 'Health_SearchIndex_Cooldown'; 14 = 'Health_SearchIndex_NotNeeded'; 15 = 'Health_FixBlocked_IndexBusy'; 16 = 'Health_FixBlocked_LowDisk'; 21 = 'Health_FixBlocked_Unavailable' }
+				$result.Kind = $(if ($code -eq 14) { 'NotNeeded' } else { 'NotPossible' })
+				$result.NoChange = $true; $result.TextKey = $keys[[int]$code]; $result.Ticket = $false; $result.Copilot = $false
+				$result.ShowRunId = $false; $result.ShowExitCode = $false; $result.Retry = ($code -ne 14)
+			}
+			elseif ($Special -ceq 'SearchIndex' -and $code -eq 22) {
+				$result.TextKey = 'Health_SearchIndex_RestartFailed'; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'Scan' -and $code -eq 2) {
+				# The quick scan ran and Defender found threats: the details are in Windows Security.
+				$result.Kind = 'Attention'; $result.TextKey = 'Defender_Scan_Threats_Text'; $result.Copilot = $false; $result.Retry = $false
+				$result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif ($Special -ceq 'AppRetry' -and $code -eq 4) {
+				$result.Kind = 'NotNeeded'; $result.NoChange = $true; $result.TextKey = 'Health_Apps_Gone'; $result.Ticket = $false
+				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+		}
+		'Timeout' {
+			$result.Kind = 'Timeout'; $result.TextKey = 'Action_Timeout_Text'; $result.Copilot = $false; $result.Retry = $false
+		}
+		'Busy' {
+			$result.Kind = 'Busy'; $result.NoChange = $true; $result.TextKey = 'Service_Busy_Text'; $result.Ticket = $false; $result.Copilot = $false
+			$result.ShowRunId = $false
+		}
+		'OtherSessions' {
+			$result.Kind = 'NotPossible'; $result.NoChange = $true; $result.TextKey = 'Service_OtherSessions_Text'; $result.Copilot = $false
+			$result.ShowRunId = $false
+		}
+		'TerminalServer' {
+			$result.Kind = 'NotPossible'; $result.NoChange = $true; $result.TextKey = 'Service_TerminalServer_Text'; $result.Copilot = $false
+			$result.Retry = $false; $result.ShowRunId = $false
+		}
+		'NotNeeded' {
+			$result.Kind = 'NotNeeded'; $result.NoChange = $true; $result.TextKey = $(if ($PlainNotNeeded) { 'Plain:NotNeeded' } else { 'Service_NotNeeded_Text' })
+			$result.Ticket = $false; $result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false
+		}
+		'AppGone' {
+			$result.Kind = 'NotNeeded'; $result.NoChange = $true; $result.TextKey = 'Health_Apps_Gone'; $result.Ticket = $false; $result.Copilot = $false
+			$result.Retry = $false; $result.ShowRunId = $false
+		}
+		'Unavailable' {
+			# The window did not reach the service: the request was not taken, so nothing ran.
+			$result.Kind = 'NotPossible'; $result.NoChange = $true; $result.TextKey = 'Service_Unavailable_Text'; $result.Copilot = $false
+			$result.ShowRunId = $false
+		}
+		'Error' {
+			# The service refused the request or the answer was not valid: a fixed text, never the text of the answer.
+			$result.TextKey = 'Plain:Failure'
+		}
+		'NotStarted' {
+			# The window could not start the action: nothing ran, there is no run ID and no exit code.
+			$result.NoChange = $true; $result.SkipCheck = $true; $result.Copilot = $false; $result.ShowRunId = $false
+		}
+	}
+	if ($Special -ceq 'FreeSpace' -and $UserPartRan -and $Status -cne 'Success') {
+		# The part of the user of "Free up space" deleted files already; only the SYSTEM part did not run or did not end well. The disk is
+		# checked again after an answer of the service; NotStarted and Busy may come from the window itself, where no check follows.
+		$result.Kind = 'Partial'; $result.NoChange = $false; $result.TextKey = 'Health_FreeSpace_Partial'; $result.Copilot = $false
+		$result.SkipCheck = ($Status -cin @('NotStarted', 'Busy'))
+		$result.Retry = $true; $result.Ticket = ($Status -cin @('Failed', 'Timeout', 'Error'))
+		$result.ShowRunId = ($Status -cin @('Timeout', 'Error')); $result.ShowExitCode = $false
+	}
+	return $result
+}
+
+# The four phases of a state: Confirmed, Running, Checking (only when a status check follows), Result. Each has a mark: Done, Active,
+# Open or Hidden. Idle and Confirm show no phases; a result that changed nothing shows none either.
+function Get-SelfXFlowPhases {
+	param($State)
+	$phase = "$($State.Phase)"
+	$checks = [bool]$State.Checks
+	$marks = [ordered]@{ Confirmed = 'Hidden'; Running = 'Hidden'; Checking = 'Hidden'; Result = 'Hidden' }
+	switch ($phase) {
+		'Running'  { $marks.Confirmed = 'Done'; $marks.Running = 'Active'; $marks.Checking = $(if ($checks) { 'Open' } else { 'Hidden' }); $marks.Result = 'Open' }
+		'Checking' { $marks.Confirmed = 'Done'; $marks.Running = 'Done'; $marks.Checking = 'Active'; $marks.Result = 'Open' }
+		'Result' {
+			if (-not [bool]$State.NoChange) {
+				$marks.Confirmed = 'Done'; $marks.Running = 'Done'; $marks.Checking = $(if ($checks) { 'Done' } else { 'Hidden' }); $marks.Result = 'Done'
+			}
+		}
+	}
+	return @(foreach ($name in $marks.Keys) { [pscustomobject]@{ Id = $name; Mark = $marks[$name]; TextKey = "Flow_Phase_$name" } })
+}
+
+# Time since the start: up to 59 seconds in seconds, then in whole minutes. A negative or invalid time counts as 0.
+function Format-SelfXFlowElapsed {
+	param([double]$Seconds)
+	if (-not ($Seconds -ge 0) -or [double]::IsInfinity($Seconds)) { $Seconds = 0 }
+	$whole = [long][Math]::Floor($Seconds)
+	if ($whole -lt 60) { return [pscustomobject]@{ Key = $(if ($whole -eq 1) { 'Flow_Elapsed_Second' } else { 'Flow_Elapsed_Seconds' }); Value = $whole } }
+	$minutes = [long][Math]::Floor($whole / 60)
+	return [pscustomobject]@{ Key = $(if ($minutes -eq 1) { 'Flow_Elapsed_Minute' } else { 'Flow_Elapsed_Minutes' }); Value = $minutes }
+}
+
+# The line above every page. Flows: Key, Name, Phase, Viewed, RowVisible (the row is on the page that is shown and in view), Kind (of
+# the result). The first running flow (Running or Checking) whose row is not in view comes first; else the first result that was not
+# seen and whose row is not in view. Kind: the kind of that result ('' while it runs; an unknown kind counts as ''), for the symbol and
+# the color of "Done: {0}".
+function Get-SelfXRunBar {
+	param([object[]]$Flows)
+	$flows = @($Flows | Where-Object { $null -ne $_ -and -not [bool]$_.RowVisible })
+	$running = @($flows | Where-Object { "$($_.Phase)" -cin @('Running', 'Checking') } | Select-Object -First 1)
+	$candidate = $null
+	$textKey = ''
+	if ($running.Count) { $candidate = $running[0]; $textKey = 'Flow_RunBar_Running' }
+	else {
+		$done = @($flows | Where-Object { "$($_.Phase)" -ceq 'Result' -and -not [bool]$_.Viewed } | Select-Object -First 1)
+		if ($done.Count) { $candidate = $done[0]; $textKey = 'Flow_RunBar_Done' }
+	}
+	if ($null -eq $candidate) { return [pscustomobject]@{ Visible = $false; TextKey = ''; Name = ''; Key = ''; Kind = '' } }
+	$kind = $(if ($textKey -ceq 'Flow_RunBar_Done' -and "$($candidate.Kind)" -cin $Script:SelfXFlowKinds) { "$($candidate.Kind)" } else { '' })
+	return [pscustomobject]@{ Visible = $true; TextKey = $textKey; Name = "$($candidate.Name)"; Key = "$($candidate.Key)"; Kind = $kind }
+}
+
+# Texts of the confirmation. Plain: hashtable with What, Keeps, Loses (empty = nothing can be lost; $null = no text), Duration and Yes
+# of the text group; Fallback: the text of the catalogue (Alerte_MSG or the confirmation of a repair) when the group has no What.
+# System: the action runs as SYSTEM through the service (shield line: it runs to the end and cannot be stopped). Disturb: the hint of
+# SelfXDisturb.ps1, a line of its own. YesDefault: the button text when the group has no Yes.
+function Get-SelfXConfirmModel {
+	param(
+		[hashtable]$Plain = @{},
+		[string]$Fallback = '',
+		[bool]$System = $false,
+		[string]$Disturb = '',
+		[string]$YesDefault = ''
+	)
+	if ($null -eq $Plain) { $Plain = @{} }
+	$what = "$($Plain['What'])".Trim()
+	$model = [pscustomobject]@{
+		What = $what; Keeps = "$($Plain['Keeps'])".Trim(); Loses = ''; LosesNothing = $false; Duration = "$($Plain['Duration'])".Trim()
+		Yes = "$($Plain['Yes'])".Trim(); System = $System; Warning = "$Disturb".Trim(); HasPlain = [bool]$what
+	}
+	if ($Plain.ContainsKey('Loses') -and $null -ne $Plain['Loses']) {
+		$model.Loses = "$($Plain['Loses'])".Trim()
+		$model.LosesNothing = -not [bool]$model.Loses
+	}
+	if (-not $model.HasPlain) {
+		# Without a text group only the text of the catalogue: no Keeps, Loses or Duration that the group does not give.
+		$model.What = "$Fallback".Trim(); $model.Keeps = ''; $model.Loses = ''; $model.LosesNothing = $false; $model.Duration = ''
+	}
+	if (-not $model.Yes) { $model.Yes = "$YesDefault".Trim() }
+	return $model
+}
+
+# Free space of "Free up space" before and now (GB) as two bars. Total: size of the drive in GB ($null = unknown; the larger value is
+# the full bar then). Without both values there are no bars (Show = $false) and the window shows the sentence only.
+function Get-SelfXFreeSpaceView {
+	param($Before = $null, $After = $null, $Total = $null)
+	# Only numbers count (no text: "4,5" would be read differently in each language); negative, infinite and NaN do not.
+	$valid = { param($v) ($v -is [double] -or $v -is [single] -or $v -is [int] -or $v -is [long] -or $v -is [decimal]) -and -not [double]::IsNaN([double]$v) -and -not [double]::IsInfinity([double]$v) -and ([double]$v -ge 0) }
+	if (-not (& $valid $Before) -or -not (& $valid $After)) {
+		return [pscustomobject]@{ Show = $false; BeforeRatio = 0; AfterRatio = 0; Before = ''; After = ''; Gained = ''; ShowGained = $false }
+	}
+	$b = [double]$Before; $a = [double]$After
+	$full = [Math]::Max($b, $a)
+	if ((& $valid $Total) -and [double]$Total -ge $full -and [double]$Total -gt 0) { $full = [double]$Total }
+	# Ratio of each bar (0 to 1). Double literals: with an integer 0 or 1 PowerShell would take the integer overload of Min/Max.
+	$beforeRatio = 0.0; $afterRatio = 0.0
+	if ($full -gt 0) {
+		$beforeRatio = [Math]::Min(1.0, [Math]::Max(0.0, [double]($b / $full)))
+		$afterRatio = [Math]::Min(1.0, [Math]::Max(0.0, [double]($a / $full)))
+	}
+	$gained = $a - $b
+	return [pscustomobject]@{
+		Show = $true; BeforeRatio = $beforeRatio; AfterRatio = $afterRatio
+		Before = ('{0:N1}' -f $b); After = ('{0:N1}' -f $a); Gained = ('{0:N1}' -f [Math]::Max(0.0, [double]$gained)); ShowGained = ($gained -ge 0.05)
+	}
+}
+
+# The connection check of the system information (Get-SelfXNetworkMeasureItems of SystemInfo.ps1) as a chain. Items: the rows of the
+# system information; Labels: the label of each row (Local, Internet, Microsoft, Company, Result) in the language of the window. The rows
+# are found by their label only. Returns $null when the check did not run (no result row), else the four stages (Group, State OK, Pending,
+# Error or None, the value of the row) and the verdict (Text, State).
+function Get-SelfXConnectionChain {
+	param([object[]]$Items, [hashtable]$Labels)
+	if ($null -eq $Labels) { return $null }
+	$rows = @($Items | Where-Object { $null -ne $_ })
+	$find = { param($label) if (-not "$label") { return $null }; @($rows | Where-Object { "$($_.Property)" -ceq "$label" } | Select-Object -First 1) }
+	$verdict = & $find $Labels['Result']
+	if (-not $verdict -or -not @($verdict).Count) { return $null }
+	$stages = foreach ($group in 'Local', 'Internet', 'Microsoft', 'Company') {
+		$row = & $find $Labels[$group]
+		$state = 'None'; $value = ''
+		if ($row -and @($row).Count) {
+			$value = "$($row[0].Value)"
+			$state = $(switch ("$($row[0].Status)") { 'OK' { 'OK' } 'Pending' { 'Pending' } 'Error' { 'Error' } default { 'None' } })
+		}
+		[pscustomobject]@{ Group = $group; State = $state; Value = $value }
+	}
+	$verdictState = $(switch ("$($verdict[0].Status)") { 'OK' { 'OK' } 'Pending' { 'Pending' } 'Error' { 'Error' } default { 'None' } })
+	return [pscustomobject]@{ Stages = @($stages); Verdict = "$($verdict[0].Value)"; State = $verdictState }
+}
+
+# Run ID for the error text: only the 8 characters of protocol 1.3.0; anything else (missing, other text) gives ''.
+function Get-SelfXFlowRunIdText {
+	param([AllowNull()][AllowEmptyString()][string]$RunId)
+	if ("$RunId" -cmatch $Script:SelfXFlowRunIdPattern) { return "$RunId" }
+	return ''
+}

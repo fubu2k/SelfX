@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>Cihaz günlüklerinin eklendiği bir e-posta açıldı. Alıcıyı girin ({0}), sorununuzu açıklayın ve e-postayı gönderin.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>Cihaz günlükleri {0} konumuna kaydedildi. Bu dosyayı bir e-postaya ekleyin (alıcı: {1}) ve sorununuzu açıklayın.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Cihaz günlükleri toplandı ancak e-posta hazırlanamadı: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>Cihaz günlüklerini topladım, ancak e-postayı hazırlayamadım.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>destek ekibiniz</Report_Support_Fallback>
 		<Nav_Status_Text>Cihaz durumu</Nav_Status_Text>
 		<Status_LastChecked_Text>Son denetim: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Ticket_Row_Label>Sorun bildir</Ticket_Row_Label>
 		<Ticket_Row_Text>Açıklamanız ve bu bilgisayarın bilgileriyle BT desteğine bir e-posta açar.</Ticket_Row_Text>
 		<Ticket_Button>Talep oluştur</Ticket_Button>
-		<Step1_Text>Sorununuzu seçin</Step1_Text>
-		<Step2_Text>Onaylayın</Step2_Text>
-		<Step3_Text>Tamam</Step3_Text>
 		<Help_Ticket_Text>BT desteğiyle talep açın</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>BT desteğine, açıklamanız ve cihaz bilgileri hazır bir e-posta açar. "Gönder"e tıklamadan hiçbir şey gönderilmez.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Talep oluştur</Ticket_Window_Title>
@@ -322,6 +322,51 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Search_Clear_Button>Aramayı temizle</Search_Clear_Button>
 		<Search_Status_Text>Bunu Cihaz durumu sayfasında bulabilirsiniz.</Search_Status_Text>
 		<Search_Status_Button>Cihaz durumunu aç</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Bunu şimdi yapayım mı?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc iptal eder. “Evet” demeden hiçbir şey olmaz.</Flow_Confirm_EscHint>
+		<Flow_System_Note>Bu, cihazın genişletilmiş haklarıyla çalışır. Başlatıldıktan sonra sonuna kadar çalışır ve durdurulamaz.</Flow_System_Note>
+		<Flow_Yes_Default>Evet, başlat</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Onaylandı</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>Çalışıyor</Flow_Phase_Running>
+		<Flow_Phase_Checking>Sonucu kontrol ediyorum</Flow_Phase_Checking>
+		<Flow_Phase_Result>Sonuç</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Şu ana kadar {0} saniye.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Şu ana kadar {0} saniye.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Şu ana kadar {0} dakika.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Şu ana kadar {0} dakika.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>Çalışmaya devam edebilir ve sayfa değiştirebilirsiniz. Lütfen SelfX’i açık bırakın.</Flow_Running_Hint>
+		<Flow_NoChange>Hiçbir şeyi değiştirmedim.</Flow_NoChange>
+		<Flow_Retry>Yeniden deneyin</Flow_Retry>
+		<Flow_Result_Partial>Kısmen tamamlandı</Flow_Result_Partial>
+		<Flow_Result_Timeout>Bu işlem çok uzun sürdü</Flow_Result_Timeout>
+		<Flow_Result_Busy>Şu anda başka bir şey çalışıyor</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Şu anda mümkün değil</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Artık gerekli değil</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Lütfen buna bir göz atın</Flow_Result_Attention>
+		<Flow_RunId_Text>Destek için işlem numarası: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Hata kodu: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>Çalışıyor: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Tamamlandı: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Göster</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Önce boş: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Şimdi boş: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB boş alan</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Her yere ulaşabiliyor muyum?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Bağlantıyı yeniden kontrol edin</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Yerel</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Wi-Fi’niz ya da ağ kablonuz ve yönlendiriciniz (router).</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>İnternet</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>Yönlendiriciden internete giden yol.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>Bu cihazı yöneten Microsoft hizmetleri.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Şirket</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>Şirket ağı, bulunduğunuz yerde ya da VPN üzerinden.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>erişilebilir</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>kısmen erişilebilir</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>erişilemiyor</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>ölçülmedi</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Lütfen önce açık olan soruyu yanıtlayın.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

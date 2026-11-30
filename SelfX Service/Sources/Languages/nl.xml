@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>Er is een e-mail geopend met de apparaatlogboeken als bijlage. Vul de ontvanger in ({0}), beschrijf uw probleem en verstuur de e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>De apparaatlogboeken zijn opgeslagen in {0}. Voeg dit bestand toe aan een e-mail (ontvanger: {1}) en beschrijf uw probleem.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>De apparaatlogboeken zijn verzameld, maar de e-mail kon niet worden voorbereid: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>Ik heb de apparaatlogboeken verzameld, maar kon de e-mail niet voorbereiden.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>uw support</Report_Support_Fallback>
 		<Nav_Status_Text>Apparaatstatus</Nav_Status_Text>
 		<Status_LastChecked_Text>Laatst gecontroleerd: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Ticket_Row_Label>Een probleem melden</Ticket_Row_Label>
 		<Ticket_Row_Text>Opent een e-mail aan de IT-support met uw beschrijving en de gegevens van deze pc.</Ticket_Row_Text>
 		<Ticket_Button>Ticket maken</Ticket_Button>
-		<Step1_Text>Kies uw probleem</Step1_Text>
-		<Step2_Text>Bevestigen</Step2_Text>
-		<Step3_Text>Klaar</Step3_Text>
 		<Help_Ticket_Text>Ticket openen bij IT-support</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Opent een e-mail naar de IT-support met uw beschrijving en de apparaatgegevens al ingevuld. Er wordt niets verzonden voordat u op 'Verzenden' klikt.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Een ticket maken</Ticket_Window_Title>
@@ -322,6 +322,51 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Search_Clear_Button>Zoekopdracht wissen</Search_Clear_Button>
 		<Search_Status_Text>Dit vindt u op de pagina "Apparaatstatus".</Search_Status_Text>
 		<Search_Status_Button>Apparaatstatus openen</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Zal ik dit nu doen?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc annuleert. Er gebeurt niets zonder uw „Ja“.</Flow_Confirm_EscHint>
+		<Flow_System_Note>Dit draait met de uitgebreide rechten van het apparaat. Eenmaal gestart, loopt het tot het einde en kan het niet worden gestopt.</Flow_System_Note>
+		<Flow_Yes_Default>Ja, starten</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Bevestigd</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>Bezig</Flow_Phase_Running>
+		<Flow_Phase_Checking>Ik controleer het resultaat</Flow_Phase_Checking>
+		<Flow_Phase_Result>Resultaat</Flow_Phase_Result>
+		<Flow_Elapsed_Second>Tot nu toe {0} seconde.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>Tot nu toe {0} seconden.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>Tot nu toe {0} minuut.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>Tot nu toe {0} minuten.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>U kunt doorwerken en ook van pagina wisselen. Laat SelfX alstublieft open.</Flow_Running_Hint>
+		<Flow_NoChange>Ik heb niets veranderd.</Flow_NoChange>
+		<Flow_Retry>Probeer het opnieuw</Flow_Retry>
+		<Flow_Result_Partial>Deels gelukt</Flow_Result_Partial>
+		<Flow_Result_Timeout>Dat duurde te lang</Flow_Result_Timeout>
+		<Flow_Result_Busy>Er draait al iets anders</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Nu niet mogelijk</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Niet meer nodig</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Kijk hier even naar</Flow_Result_Attention>
+		<Flow_RunId_Text>Meldingsnummer voor de support: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Foutcode: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>Bezig: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Klaar: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Tonen</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Vrij voor: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Nu vrij: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB vrij</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Kan ik overal bij?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Controleer de verbinding opnieuw</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Lokaal</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Uw wifi of netwerkkabel en de router.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Internet</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>De weg van de router naar het internet.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>De Microsoft-diensten die dit apparaat beheren.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Bedrijf</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>Het bedrijfsnetwerk, op uw locatie of via de VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>bereikbaar</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>deels bereikbaar</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>niet bereikbaar</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>niet gemeten</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Beantwoord eerst de open vraag.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

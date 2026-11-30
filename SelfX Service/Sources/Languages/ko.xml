@@ -28,6 +28,8 @@
 	                                            Solution_Info_Hide, Health_FixBlocked_Line, Health_Settings_Hint)
 	  3.1.0    2026-11-30  fubu2k               Search words (Catalog/Search) and problem chips in the language; StatusHead_Partial_*,
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -146,6 +148,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Report_Mail_Recipient_Text>장치 로그가 첨부된 전자 메일이 열렸습니다. 받는 사람({0})을 입력하고 문제를 설명한 후 전자 메일을 보내세요.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>장치 로그가 {0}에 저장되었습니다. 이 파일을 전자 메일(받는 사람: {1})에 첨부하고 문제를 설명하세요.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>장치 로그를 수집했지만 전자 메일을 준비할 수 없습니다: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>기기 로그는 수집했지만 이메일을 준비하지 못했습니다.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>지원팀</Report_Support_Fallback>
 		<Nav_Status_Text>장치 상태</Nav_Status_Text>
 		<Status_LastChecked_Text>마지막 확인: {0}</Status_LastChecked_Text>
@@ -214,9 +217,6 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Ticket_Row_Label>문제 신고</Ticket_Row_Label>
 		<Ticket_Row_Text>사용자의 설명과 이 PC의 장치 정보를 담아 IT 지원팀에 보낼 메일을 엽니다.</Ticket_Row_Text>
 		<Ticket_Button>티켓 만들기</Ticket_Button>
-		<Step1_Text>문제 선택</Step1_Text>
-		<Step2_Text>확인</Step2_Text>
-		<Step3_Text>완료</Step3_Text>
 		<Help_Ticket_Text>IT 지원에 티켓 열기</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>IT 지원팀에 보낼 메일을 엽니다. 설명과 장치 정보가 미리 입력되어 있으며, '보내기'를 누르기 전에는 아무것도 전송되지 않습니다.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>티켓 만들기</Ticket_Window_Title>
@@ -322,6 +322,51 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Search_Clear_Button>검색 지우기</Search_Clear_Button>
 		<Search_Status_Text>이 내용은 "장치 상태" 페이지에서 확인할 수 있습니다.</Search_Status_Text>
 		<Search_Status_Button>장치 상태 열기</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>지금 진행할까요?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc를 누르면 취소됩니다. “예”를 누르기 전에는 아무 일도 일어나지 않습니다.</Flow_Confirm_EscHint>
+		<Flow_System_Note>이 기기의 확장된 권한으로 실행됩니다. 한 번 시작되면 끝까지 실행되며 중간에 멈출 수 없습니다.</Flow_System_Note>
+		<Flow_Yes_Default>예, 시작</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>확인됨</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>실행 중</Flow_Phase_Running>
+		<Flow_Phase_Checking>결과를 확인하고 있습니다</Flow_Phase_Checking>
+		<Flow_Phase_Result>결과</Flow_Phase_Result>
+		<Flow_Elapsed_Second>지금까지 {0}초입니다.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>지금까지 {0}초입니다.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>지금까지 {0}분입니다.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>지금까지 {0}분입니다.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>다른 작업을 하거나 다른 페이지로 이동해도 됩니다. SelfX는 열어 두세요.</Flow_Running_Hint>
+		<Flow_NoChange>아무것도 바꾸지 않았습니다.</Flow_NoChange>
+		<Flow_Retry>다시 시도</Flow_Retry>
+		<Flow_Result_Partial>일부만 완료됨</Flow_Result_Partial>
+		<Flow_Result_Timeout>시간이 너무 오래 걸렸습니다</Flow_Result_Timeout>
+		<Flow_Result_Busy>지금 다른 작업이 실행 중입니다</Flow_Result_Busy>
+		<Flow_Result_NotPossible>지금은 할 수 없습니다</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>더 이상 필요하지 않습니다</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>이 내용을 확인해 주세요</Flow_Result_Attention>
+		<Flow_RunId_Text>지원팀용 실행 번호: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>오류 코드: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>실행 중: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>완료: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>표시</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>이전 여유 공간: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>현재 여유 공간: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB 여유 공간 확보</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>모든 곳에 연결되나요?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>연결 다시 확인</Flow_Chain_Recheck>
+		<Flow_Chain_Local>로컬</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Wi-Fi 또는 네트워크 케이블과 라우터입니다.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>인터넷</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>라우터에서 인터넷으로 가는 경로입니다.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>이 기기를 관리하는 Microsoft 서비스입니다.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>회사</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>현장 또는 VPN을 통한 회사 네트워크입니다.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>연결됨</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>일부 연결됨</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>연결 안 됨</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>측정 안 됨</Flow_Chain_State_None>
+		<Flow_Locked_Hint>먼저 열려 있는 질문에 답변해 주십시오.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->

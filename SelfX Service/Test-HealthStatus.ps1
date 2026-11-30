@@ -34,7 +34,11 @@
                                            objects (criteria, offline search, result codes, BrowseOnly, RebootRequired).
         3.1.0  2026-11-29  fubu2k          Row SearchIndex: Pending (IndexBusy) while the catalog is busy after a rebuild by SelfX (valid LastResetUtc
                                            inside the cooldown, only states 2 and 3), OK without it; shipped repair SelfX_Search_ResetIndex.ps1 is active (attributes).
-    #>
+        3.1.0    2026-11-30  fubu2k               Guided run (26c-3): "Free up space" reports busy and a missing user script as results of the flow; with a flow the result
+                                              with free space before and now goes into the card
+        3.1.0    2026-11-30  fubu2k               Review 26c-3: a missing user script ends the flow with NotStarted; after the part of the user BUSY and
+                                              "not needed" are Partial (real Complete-SelfXFlow), never "I changed nothing"
+#>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
 Import-Module Microsoft.PowerShell.Management
@@ -1030,7 +1034,7 @@ try {
         $freeTick = & $findTick '$FreeSpace_Timer'
         $svcTick = & $findTick '$SvcAction_Timer'
         if (-not $freeTick -or -not $svcTick) { throw 'Free up space callbacks not found.' }
-        foreach ($fn in 'Start-SelfXTwoPartRepair', 'Get-SelfXFreeSpaceResultText', 'Get-SelfXDriveFreeGB') {
+        foreach ($fn in 'Start-SelfXTwoPartRepair', 'Get-SelfXFreeSpaceResultText', 'Get-SelfXDriveFreeGB', 'Get-SelfXDriveSizeGB') {
             $def = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $fn }, $true)
             if (-not $def) { throw "$fn not found." }
             . ([scriptblock]::Create($def.Extent.Text))
@@ -1050,6 +1054,11 @@ try {
         function Set-SelfXActionRunning { param($Row, $Running) }
         function Test-SelfXCheckRunning { $false }
         function Start-SysInfoHealthCheck { param($Id, $Name) $script:recheck = "$Id/$Name" }
+        # Guided run (26c-3): the result of a repair with a flow goes into the card, not into the message bar.
+        $Global:SelfX_Flows = @{}
+        $script:completed = New-Object System.Collections.Generic.List[string]
+        function Complete-SelfXFlow { param($Key, $Status, $ExitCode, $RunId, $Text, $Report) $script:completed.Add("$Key/$Status/$Text") }
+        function Get-SelfXReportMailText { param($Report) }
         function Resolve-SelfXScriptPath { param($Folder, $FileName, $CodeRoot) if ($FileName -eq 'SelfX_Device_FreeSpaceUser.ps1') { "C:\SelfX\App\Scripts_to_run\$FileName" } }
         function Start-SelfXHiddenPowerShell { param($Path, $WorkingDirectory, [switch]$PassThru) $script:userStarted = $Path; $script:fakeUser }
         function Start-SelfXSystemAction { param($Script, $ActionName, [switch]$RefreshHealth, $HealthId, $HealthName) $script:systemStarted = "$Script/$HealthId/$HealthName"; $Global:SvcAction_Running = $true; $Global:SvcAction_Script = $Script }
@@ -1069,10 +1078,10 @@ try {
         Start-SelfXTwoPartRepair $card
         Assert-Equal "$script:userStarted/$Global:FreeSpace_Active/$script:timerStarted/$script:systemStarted" 'C:\SelfX\App\Scripts_to_run\SelfX_Device_FreeSpaceUser.ps1/True/True/' 'Free up space: the part of the user starts first, nothing as SYSTEM yet'
         Assert-Equal ($null -ne $Global:FreeSpace_Before) $true 'Free up space: free space before is measured'
-        # A second click or "Fix all" while the part of the user runs is refused.
-        $script:alerts.Clear()
-        Start-SelfXTwoPartRepair $card
-        Assert-Equal ($script:alerts -join ';') 'SetWarningAlert=busy' 'Free up space: no second start while the part of the user runs'
+        # A second start while the part of the user runs is refused: result "Something else is running", nothing started.
+        $script:completed.Clear()
+        Start-SelfXTwoPartRepair $card -FlowKey 'H:Disk|C:'
+        Assert-Equal ($script:completed -join ';') 'H:Disk|C:/Busy/' 'Free up space: no second start while the part of the user runs (result Busy)'
         & $freeTick.Arguments[0].ScriptBlock.GetScriptBlock()
         Assert-Equal "$script:systemStarted/$Global:FreeSpace_Active/$Global:FreeSpace_Pending" '/True/False' 'Free up space: still waiting for the part of the user'
         $script:fakeUser.HasExited = $true
@@ -1100,9 +1109,52 @@ try {
         Assert-Equal (($script:alerts -join ';') -like 'SetDangerAlert=Action_Failed_ExitCode_Text*') $true 'Free up space: the next action is not reported as free up space'
         # The script of the part of the user must be resolvable; otherwise nothing starts.
         $Global:SvcAction_Running = $false; $script:userStarted = ''
-        $script:alerts.Clear()
-        Start-SelfXTwoPartRepair ([pscustomobject]@{ Property='X'; Remediation='A.ps1'; UserRemediation='Missing.ps1'; HealthId='Disk'; HealthName='C:' })
-        Assert-Equal "$script:userStarted/$Global:FreeSpace_Active/$(($script:alerts -join ';') -like 'SetDangerAlert=Script_Not_Found_Text|Missing.ps1*')" '/False/True' 'Two parts: an unknown user script is not started'
+        $script:completed.Clear()
+        Start-SelfXTwoPartRepair ([pscustomobject]@{ Property='X'; Remediation='A.ps1'; UserRemediation='Missing.ps1'; HealthId='Disk'; HealthName='C:' }) -FlowKey 'H:Disk|C:'
+        Assert-Equal "$script:userStarted/$Global:FreeSpace_Active/$($script:completed -join ';')" '/False/H:Disk|C:/NotStarted/' 'Two parts: an unknown user script is not started (result NotStarted: nothing ran, no check)'
+        # With a guided run: free space before and now are kept in the flow, the result goes into the card (Complete-SelfXFlow).
+        $flow = [pscustomobject]@{ Key = 'H:Disk|C:'; Special = 'FreeSpace'; FreeBefore = $null; FreeAfter = $null; FreeTotal = $null; UserPartRan = $false }
+        $Global:SelfX_Flows = @{ 'H:Disk|C:' = $flow }
+        $script:fakeUser = [pscustomobject]@{ Id = 4712; HasExited = $true; ExitCode = 0 }
+        $script:fakeUser | Add-Member ScriptMethod Dispose {}
+        Start-SelfXTwoPartRepair $card -FlowKey 'H:Disk|C:'
+        Assert-Equal "$($null -ne $flow.FreeBefore)/$($null -ne $flow.FreeTotal)/$Global:FreeSpace_FlowKey" 'True/True/H:Disk|C:' 'Guided run: free space before and size of the drive kept'
+        & $freeTick.Arguments[0].ScriptBlock.GetScriptBlock()
+        $Global:SvcAction_FlowKey = 'H:Disk|C:'
+        $Global:SvcAction_PS | Add-Member -Force ScriptMethod EndInvoke { [pscustomobject]@{Status='Success';ExitCode=0;Message='DONE 0';RunId=''} }
+        $script:alerts.Clear(); $script:completed.Clear()
+        & $svcTick.Arguments[0].ScriptBlock.GetScriptBlock()
+        Assert-Equal "$($script:alerts.Count)/$(($script:completed -join ';') -ceq 'H:Disk|C:/Success/')/$($null -ne $flow.FreeAfter)/$($flow.UserPartRan)" '0/True/True/True' "Guided run: result in the card (the sentence with the numbers from Get-SelfXFlowText), nothing in the message bar ($($script:completed -join ';'))"
+        # After the part of the user, BUSY and "not needed" of the SYSTEM part are Partial with the real Complete-SelfXFlow: the part of the
+        # user deleted files, so "I changed nothing" would not be true.
+        . (Join-Path $sources 'SelfXFlow.ps1')
+        foreach ($fn in 'Complete-SelfXFlow', 'Get-SelfXFlowText', 'New-SelfXFlowRecord') {
+            $def = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $fn }, $true)
+            . ([scriptblock]::Create($def.Extent.Text))
+        }
+        function Update-SelfXFlowView { param($Key, $Focus, [switch]$Announce) }
+        $Flow_Timer = New-Object PSObject
+        $Flow_Timer | Add-Member ScriptMethod Start {}
+        foreach ($status in 'Busy', 'NotNeeded', 'OtherSessions') {
+            $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false
+            $flow = New-SelfXFlowRecord -Key 'H:Disk|C:' -Page 'Status' -Name 'Disk (C:)' -Group '' -Start 'TwoPart' -Card $card
+            $flow.Special = 'FreeSpace'
+            $flow.State = New-SelfXFlowState -Phase Running -Checks $true
+            $Global:SelfX_Flows = @{ 'H:Disk|C:' = $flow }
+            $script:fakeUser = [pscustomobject]@{ Id = 4713; HasExited = $true; ExitCode = 0 }
+            $script:fakeUser | Add-Member ScriptMethod Dispose {}
+            Start-SelfXTwoPartRepair $card -FlowKey 'H:Disk|C:'
+            & $freeTick.Arguments[0].ScriptBlock.GetScriptBlock()
+            Assert-Equal $flow.UserPartRan $true "Free up space ($status): the flow knows that the part of the user ran"
+            $Global:SvcAction_FlowKey = 'H:Disk|C:'
+            $script:answer = $status
+            $Global:SvcAction_PS | Add-Member -Force ScriptMethod EndInvoke { [pscustomobject]@{ Status = $script:answer; ExitCode = $null; Message = 'BUSY'; RunId = '' } }
+            $Global:SvcAction_RefreshHealth = $false
+            & $svcTick.Arguments[0].ScriptBlock.GetScriptBlock()
+            Assert-Equal "$($flow.Result.Kind)/$($flow.Result.NoChange)/$($flow.State.NoChange)/$($null -ne $flow.FreeAfter)" 'Partial/False/False/True' "Free up space after the part of the user, $status`: Partial, not 'I changed nothing'"
+            Assert-Equal ($flow.ResultText -like 'Health_FreeSpace_Partial|C:|*') $true "Free up space after the part of the user, $status`: sentence with the numbers ($($flow.ResultText))"
+        }
+        $Global:SelfX_Flows = @{}
         # "Fix all problems" never contains a repair with a part of the user.
         $selfx = [IO.File]::ReadAllText("$sources\Self_X.ps1")
         Assert-Equal ($selfx.Contains('-ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript }')) $true 'Fix all excludes repairs with a part of the user, blocked repairs and the rebuild of the Windows search'

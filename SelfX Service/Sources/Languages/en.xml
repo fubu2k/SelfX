@@ -29,6 +29,9 @@
 	                                            Issue_filter_Title_Text, Filter_All_Text, Run_explanation_Text, Warning_Click_Run_Explanation_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the start page: StatusHead_Partial_*, Problem_Chip_Selected, Search_NoResults_Text, Search_Clear_Button,
 	                                            Search_Status_Text, Search_Status_Button; Health_Check_Tooltip "Check only this item again"
+	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (confirmation, phases, result kinds, run ID, line above the pages, free space
+	                                            before and now, connection chain); removed Step1_Text, Step2_Text, Step3_Text
+	  3.1.0    2026-11-30  fubu2k               Review of the guided run: new UI keys Flow_Locked_Hint and Report_Mail_Failed_Text
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -149,6 +152,7 @@ Description of the issue:</Report_Mail_Body>
 		<Report_Mail_Recipient_Text>An e-mail with the device logs attached has been opened. Enter the recipient ({0}), describe your issue and send the e-mail.</Report_Mail_Recipient_Text>
 		<Report_Mail_Manual_Text>The device logs have been saved to {0}. Attach this file to an e-mail (recipient: {1}) and describe your issue.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>The device logs were collected, but the e-mail could not be prepared: {0}</Report_Not_Found_Text>
+		<Report_Mail_Failed_Text>I collected the device logs, but I could not prepare the e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>your support</Report_Support_Fallback>
 		<Nav_Status_Text>Device status</Nav_Status_Text>
 		<Status_LastChecked_Text>Last checked: {0}</Status_LastChecked_Text>
@@ -215,9 +219,6 @@ Description of the issue:</Report_Mail_Body>
 		<Ticket_Row_Label>Report an issue</Ticket_Row_Label>
 		<Ticket_Row_Text>Opens an e-mail to the IT support with your description and the device information of this PC.</Ticket_Row_Text>
 		<Ticket_Button>Create ticket</Ticket_Button>
-		<Step1_Text>Pick your problem</Step1_Text>
-		<Step2_Text>Confirm</Step2_Text>
-		<Step3_Text>Done</Step3_Text>
 		<Help_Ticket_Text>Open a ticket with IT support</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Opens an e-mail to the IT support. Your description and the device information are already prepared. Nothing is sent until you click "Send".</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Create a ticket</Ticket_Window_Title>
@@ -381,6 +382,51 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Search_Clear_Button>Clear the search</Search_Clear_Button>
 		<Search_Status_Text>You find this on the device status page.</Search_Status_Text>
 		<Search_Status_Button>Open the device status</Search_Status_Button>
+		<!-- Guided run -->
+		<Flow_Confirm_Question>Shall I do this now?</Flow_Confirm_Question>
+		<Flow_Confirm_EscHint>Esc cancels. Nothing happens without your “Yes”.</Flow_Confirm_EscHint>
+		<Flow_System_Note>This runs with the extended rights of the device. Once started, it runs to the end and cannot be stopped.</Flow_System_Note>
+		<Flow_Yes_Default>Yes, start</Flow_Yes_Default>
+		<Flow_Phase_Confirmed>Confirmed</Flow_Phase_Confirmed>
+		<Flow_Phase_Running>Running</Flow_Phase_Running>
+		<Flow_Phase_Checking>I am checking the result</Flow_Phase_Checking>
+		<Flow_Phase_Result>Result</Flow_Phase_Result>
+		<Flow_Elapsed_Second>So far {0} second.</Flow_Elapsed_Second>
+		<Flow_Elapsed_Seconds>So far {0} seconds.</Flow_Elapsed_Seconds>
+		<Flow_Elapsed_Minute>So far {0} minute.</Flow_Elapsed_Minute>
+		<Flow_Elapsed_Minutes>So far {0} minutes.</Flow_Elapsed_Minutes>
+		<Flow_Running_Hint>You can keep working and also switch pages. Please leave SelfX open.</Flow_Running_Hint>
+		<Flow_NoChange>I changed nothing.</Flow_NoChange>
+		<Flow_Retry>Try again</Flow_Retry>
+		<Flow_Result_Partial>Partly done</Flow_Result_Partial>
+		<Flow_Result_Timeout>That took too long</Flow_Result_Timeout>
+		<Flow_Result_Busy>Something else is running right now</Flow_Result_Busy>
+		<Flow_Result_NotPossible>Not possible right now</Flow_Result_NotPossible>
+		<Flow_Result_NotNeeded>Not needed any more</Flow_Result_NotNeeded>
+		<Flow_Result_Attention>Please have a look at this</Flow_Result_Attention>
+		<Flow_RunId_Text>Run ID for the support: {0}</Flow_RunId_Text>
+		<Flow_ExitCode_Text>Error code: {0}</Flow_ExitCode_Text>
+		<Flow_RunBar_Running>Running: {0}</Flow_RunBar_Running>
+		<Flow_RunBar_Done>Done: {0}</Flow_RunBar_Done>
+		<Flow_RunBar_Show>Show</Flow_RunBar_Show>
+		<Flow_FreeSpace_Before>Free before: {0} GB</Flow_FreeSpace_Before>
+		<Flow_FreeSpace_After>Free now: {0} GB</Flow_FreeSpace_After>
+		<Flow_FreeSpace_Gained>+{0} GB free</Flow_FreeSpace_Gained>
+		<Flow_Chain_Title>Can I reach everything?</Flow_Chain_Title>
+		<Flow_Chain_Recheck>Check the connection again</Flow_Chain_Recheck>
+		<Flow_Chain_Local>Local</Flow_Chain_Local>
+		<Flow_Chain_Local_Text>Your Wi-Fi or network cable and the router.</Flow_Chain_Local_Text>
+		<Flow_Chain_Internet>Internet</Flow_Chain_Internet>
+		<Flow_Chain_Internet_Text>The way from the router into the internet.</Flow_Chain_Internet_Text>
+		<Flow_Chain_Microsoft>Microsoft</Flow_Chain_Microsoft>
+		<Flow_Chain_Microsoft_Text>The Microsoft services that manage this device.</Flow_Chain_Microsoft_Text>
+		<Flow_Chain_Company>Company</Flow_Chain_Company>
+		<Flow_Chain_Company_Text>The company network, at your location or through the VPN.</Flow_Chain_Company_Text>
+		<Flow_Chain_State_OK>reachable</Flow_Chain_State_OK>
+		<Flow_Chain_State_Pending>partly reachable</Flow_Chain_State_Pending>
+		<Flow_Chain_State_Error>not reachable</Flow_Chain_State_Error>
+		<Flow_Chain_State_None>not measured</Flow_Chain_State_None>
+		<Flow_Locked_Hint>Answer the open question first.</Flow_Locked_Hint>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
