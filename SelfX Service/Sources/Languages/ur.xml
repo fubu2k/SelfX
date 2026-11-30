@@ -31,6 +31,7 @@
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -215,6 +216,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Support_Remote_Text>آپ کی اجازت سے، سپورٹ ٹیم آپ کی اسکرین سے منسلک ہو سکتی ہے۔</Support_Remote_Text>
 		<Support_Remote_Button>{0} کھولیں</Support_Remote_Button>
 		<Support_Contacts_Title>سپورٹ ٹیم سے رابطے کے دوسرے طریقے</Support_Contacts_Title>
+		<Support_Remote_Failed>میں {0} نہیں کھول سکا۔ براہ کرم سپورٹ سے رابطہ کریں۔</Support_Remote_Failed>
 		<Provider_Text>فراہم کردہ: {0}</Provider_Text>
 		<Provider_Button>ویب سائٹ کھولیں</Provider_Button>
 		<Service_Short_Running>SelfX سروس چل رہی ہے</Service_Short_Running>

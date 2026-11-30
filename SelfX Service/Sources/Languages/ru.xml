@@ -31,6 +31,7 @@
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation); Flow_Elapsed_* with the number at the end
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed, Support_Remote_Button corrected (machine translation)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -213,8 +214,9 @@
 		<Support_SelfX_Label>Проблемы с самим {0}</Support_SelfX_Label>
 		<Support_Intro_Ticket_Text>Заявка — самый быстрый способ получить помощь. Я подготовлю её для вас.</Support_Intro_Ticket_Text>
 		<Support_Remote_Text>С вашего согласия специалисты поддержки могут подключиться к вашему экрану.</Support_Remote_Text>
-		<Support_Remote_Button>Открыть {0}</Support_Remote_Button>
+		<Support_Remote_Button>Открыть: {0}</Support_Remote_Button>
 		<Support_Contacts_Title>Другие способы связи со службой поддержки</Support_Contacts_Title>
+		<Support_Remote_Failed>Не удалось открыть: {0}. Обратитесь в службу поддержки.</Support_Remote_Failed>
 		<Provider_Text>Предоставлено: {0}</Provider_Text>
 		<Provider_Button>Открыть сайт</Provider_Button>
 		<Service_Short_Running>Служба SelfX работает</Service_Short_Running>

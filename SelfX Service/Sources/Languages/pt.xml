@@ -31,6 +31,7 @@
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -215,6 +216,7 @@ Descrição do problema:</Report_Mail_Body>
 		<Support_Remote_Text>Com o seu consentimento, o suporte pode ligar-se ao seu ecrã.</Support_Remote_Text>
 		<Support_Remote_Button>Abrir {0}</Support_Remote_Button>
 		<Support_Contacts_Title>Outras formas de contactar o suporte</Support_Contacts_Title>
+		<Support_Remote_Failed>Não consegui abrir {0}. Contacte o seu suporte técnico.</Support_Remote_Failed>
 		<Provider_Text>Disponibilizado por {0}</Provider_Text>
 		<Provider_Button>Abrir site</Provider_Button>
 		<Service_Short_Running>Serviço SelfX ativo</Service_Short_Running>

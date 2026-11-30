@@ -31,6 +31,7 @@
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -215,6 +216,7 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Support_Remote_Text>Dengan persetujuan Anda, tim dukungan dapat terhubung ke layar Anda.</Support_Remote_Text>
 		<Support_Remote_Button>Buka {0}</Support_Remote_Button>
 		<Support_Contacts_Title>Cara lain untuk menghubungi tim dukungan</Support_Contacts_Title>
+		<Support_Remote_Failed>Saya tidak dapat membuka {0}. Silakan hubungi tim dukungan Anda.</Support_Remote_Failed>
 		<Provider_Text>Disediakan oleh {0}</Provider_Text>
 		<Provider_Button>Buka situs web</Provider_Button>
 		<Service_Short_Running>Layanan SelfX berjalan</Service_Short_Running>
