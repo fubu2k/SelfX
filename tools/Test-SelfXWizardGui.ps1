@@ -451,7 +451,7 @@ try {
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
     Set-WizardGuiTexts
     # Texts are data: a question mark of the field and control characters are shown as text, nothing is interpreted.
-    Assert ((Format-WizardHelpText "a`e[31mb`a") -eq 'a[31mb') 'field help: control characters are removed from a text'
+    Assert ((Format-WizardHelpText ('a' + [char]27 + '[31mb' + [char]7)) -ceq 'a[31mb') 'field help: control characters are removed from a text'
     Set-WizardGuiPage -Index 4 -NoFocus
     Assert ($context.Fields['TicketMail'].Row.Visibility -eq 'Collapsed') 'ticket questions are hidden while the ticket function is off'
     Set-Field 'TicketEnabled' $true
