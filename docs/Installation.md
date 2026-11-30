@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](de/Installation.md)
 
-This guide shows step by step how to build **SelfX Service**, deploy it with Microsoft
+This guide shows step by step how to prepare **SelfX Service**, deploy it with Microsoft
 Intune and check it. It is written for administrators. You do not need programming skills.
 
 ![SelfX 3.0 with the new design: Troubleshooting page](images/selfx-troubleshooting-light.png)
@@ -15,8 +15,8 @@ Windows setting.*
 
 1. [The most important points](#the-most-important-points)
 2. [Requirements](#requirements)
-3. [Step 1: Prepare the build machine once](#step-1-prepare-the-build-machine-once)
-4. [Step 2: Build the package](#step-2-build-the-package)
+3. [Step 1: Get the release](#step-1-get-the-release)
+4. [Step 2: Create the package](#step-2-create-the-package)
 5. [Step 3: Set up in Intune](#step-3-set-up-in-intune)
 6. [Step 4: Test](#step-4-test)
 7. [Update to a new version](#update-to-a-new-version)
@@ -29,7 +29,8 @@ Windows setting.*
 ## The most important points
 
 - SelfX Service is installed **once per device** and works without internet.
-- You build the package **on a build machine**. Nothing is compiled on the devices.
+- You do not need the .NET SDK or NuGet packages. The payload archive of a release contains the finished programs.
+  Nothing is compiled on the devices.
 - The devices need **Windows 11 25H2** (build 26200 or newer) and **PowerShell 7.6 or
   newer**. Terminal servers with **Windows Server 2022 or 2025** are supported too; they are
   installed without Intune (see [Windows Server](#windows-server-terminal-server)).
@@ -51,62 +52,41 @@ Windows setting.*
 | Windows PowerShell 5.1 | Part of Windows. SelfX uses it only for `Install.ps1`, `Uninstall.ps1`, `Detection.ps1` and `Collect-DeviceLogs.ps1`. |
 | .NET | **Not needed.** The service and the starter bring everything with them. |
 
-**On the build machine (not on the devices):**
+**On the admin machine (not on the devices):**
 
 | Requirement | Details |
 |---|---|
 | Windows computer | A normal administrator workstation is enough. |
-| Access to nuget.org | HTTPS (TCP 443) to `api.nuget.org` for the NuGet packages, and the usual certificate revocation checks of Windows. See "Package source" below. |
-| .NET SDK 10 | "SDK", not only "Runtime". |
+| `SelfX-Service-<version>-payload.zip` from the release | The payload archive with the finished programs (see "Step 1"). |
 | `IntuneWinAppUtil.exe` | The Win32 Content Prep Tool from Microsoft. |
-| The SelfX repository | `git clone` or ZIP from GitHub. |
 
-## Step 1: Prepare the build machine once
+## Step 1: Get the release
 
-The build machine loads only the NuGet packages from nuget.org (see "Package source" below). Everything else comes from the repository or from your own software distribution.
-
-1. Install the **.NET SDK 10** from your software distribution.
-2. Open a **new** PowerShell window and check the version:
+1. Download `SelfX-Service-<version>-payload.zip` and `SHA256SUMS.txt` from the release page on GitHub.
+2. Check the hash of the archive and compare it with the entry in `SHA256SUMS.txt`:
 
    ```powershell
-   dotnet --version
+   Get-FileHash .\SelfX-Service-<version>-payload.zip -Algorithm SHA256
    ```
 
-   The output must start with `10.`.
-3. Put `IntuneWinAppUtil.exe` (Microsoft Win32 Content Prep Tool) in a folder, for example `C:\Tools\IntuneWinAppUtil.exe`, and note the path. Get the file on a computer **with** internet access from the official repository <https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool> and transfer it to the build machine. The packaging script checks the Microsoft signature.
-4. Copy the repository to the build machine, for example with `git clone` or as a ZIP file.
+3. Unpack the archive into a folder of its own.
+4. Put `IntuneWinAppUtil.exe` (Microsoft Win32 Content Prep Tool) in a folder, for example `C:\Tools\IntuneWinAppUtil.exe`, and note the path. Get the file on a computer **with** internet access from the official repository <https://github.com/microsoft/Microsoft-Win32-Content-Prep-Tool> and transfer it to the admin machine. The packaging script checks the Microsoft signature.
 
-## Step 2: Build the package
+## Step 2: Create the package
 
 > **Easier with the wizard:** `tools\Start-SelfXPackageWizard.cmd` (window) or `tools\New-SelfXPackage.ps1` (console) asks questions with recommendations, then builds the package
 > in one run (settings, logo, optional signature, packing, detection script, AppLocker and App Control files) and explains the steps
 > in Intune. It works on the unpacked **payload archive** of a release, so the .NET SDK is not needed. See
 > [Package wizard](Guided-Setup.md). The steps below show the manual way.
 
-Repeat this step for every new version. Open PowerShell in the folder of the repository.
+Open PowerShell in the folder of the unpacked archive.
 
-1. **Adjust the settings.** Branding, support contacts and features are in
-   `SelfX Service\Sources\Tool_Config.xml` (see [Configuration](Configuration.md)).
-2. **Check the version number.** For a new release, enter the same number in two places:
-   - `SelfX Service\Version.txt` (one line, for example `3.0.3`)
-   - `$ExpectedVersion` in `Detection.ps1`
-
-   The packaging script stops if the two values differ. Changing the settings (for example a
-   logo) does not change the version, and a new version changes no settings file.
-3. **Build the programs.** The command creates the folder `SelfX Service\Bin`:
-
-   ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-SelfXBinaries.ps1
-   ```
-
-   At the end the script shows the built files with their hash. The NuGet packages come from
-   nuget.org; every package must carry the nuget.org repository signature for the owner Microsoft,
-   and a known vulnerability stops the build (see "Package source" below).
-4. **Adjust AppLocker** (only if you use AppLocker). The script writes
+1. **Adjust the settings.** Branding, support contacts and features: see [Configuration](Configuration.md).
+2. **Adjust AppLocker** (only if you use AppLocker). The script writes
    `build\SelfX.AppLocker.xml`. Take over these rules and delete the rules of the previous
    version before the package reaches the devices. For a **signed** package use publisher rules
    instead, which you set up once ([Set up once instead of per version](#set-up-once-instead-of-per-version)).
-5. **Create the Intune package.** Set `-ToolPath` to the path from step 1:
+3. **Create the Intune package.** Set `-ToolPath` to the path from step 1:
 
    ```powershell
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\New-SelfXIntuneWin.ps1 -ToolPath C:\Tools\IntuneWinAppUtil.exe
@@ -123,89 +103,15 @@ The script checks beforehand: the setup file exists, all XML files are valid, `B
 source code, the two versions are the same and `IntuneWinAppUtil.exe` has the Microsoft
 signature. It uploads nothing to Intune.
 
-**Alternative: release on GitHub.** After the merge, rename `## Unreleased` in `CHANGELOG.en.md` to
-`## <version> - <date>` and set the tag `v<version>` (the number in `Version.txt`, for example `v3.1.0`) on `main`. The workflow
-`.github/workflows/release.yml` then does this in one run:
-
-1. It checks that the tag and `Version.txt` match and that `CHANGELOG.en.md` has a section for the version. That section is the
-   description of the release, followed by a fixed block "Files and how to verify".
-2. It builds the programs and the files of the table below.
-3. It runs all tests of the CI workflow (`service-ci.yml`) for the tagged commit.
-4. It checks the files against `SHA256SUMS.txt` (exactly these files, every hash), in the build and again in the job that publishes, before it uploads them.
-5. It publishes the release.
-
-If one step fails, no release is created. A second run for the same tag does not touch an existing release.
+**Files of a release:**
 
 | File | Purpose |
 |---|---|
 | `SelfX-Service-<version>.intunewin` | The package for Intune with the default configuration, for tests. |
 | `SelfX-Service-<version>.Detection.ps1` | The detection script of that package. |
-| `SelfX-Service-<version>-payload.zip` | The payload archive: the package folder as it is packed (`Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Bin`, `App` with `SelfX.Code.json`, `Config` with the default configuration and `SelfX.Config.json`, `Service`), the package assistant and the scripts it calls (`tools`), `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`. Use it to configure and package SelfX for your company without the .NET SDK. |
+| `SelfX-Service-<version>-payload.zip` | The payload archive: the package folder as it is packed (`Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Bin`, `App` with `SelfX.Code.json`, `Config` with the default configuration and `SelfX.Config.json`, `Service`), the package assistant and the scripts it calls (`tools`), `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`. Use it to configure and package SelfX for your company. |
 | `SelfX-Service-<version>.sbom.cdx.json` | Bill of materials (SBOM). |
 | `SHA256SUMS.txt` | SHA-256 of all other files. The release notes show a command to check them. |
-
-Two repository variables (Settings, Secrets and variables, Actions, *Variables*) change the behaviour:
-
-- `RELEASE_DRAFT` = `true` creates a draft instead of a published release (publish it by hand after checking the files).
-- `RELEASE_ATTEST` = `false` turns off the build provenance attestation of the payload archive. Without the variable it is created
-  (`gh attestation verify <file> --repo <owner>/<repository>` checks it).
-
-**Try the workflow without a release.** Set `RELEASE_DRAFT` to `true`. On a branch that you do not merge, set a version that does not exist
-(for example `9.9.9`) in `SelfX Service\Version.txt`, in `$ExpectedVersion` of `Detection.ps1` and as a section `## 9.9.9` in
-`CHANGELOG.en.md`, and push the tag `v9.9.9` on that commit. After the run, check the draft and the log, then delete the draft, the tag and
-the branch, and set `RELEASE_DRAFT` back.
-
-### Package source
-
-The build loads its NuGet packages from **nuget.org** and nowhere else. `NuGet.config` in the repository root sets this:
-
-- **One source:** only `https://api.nuget.org/v3/index.json`. `<clear />` removes the sources, fallback folders and trusted
-  signers of your user and machine NuGet configuration.
-- **Signature required:** `signatureValidationMode` is `require`. Every package must carry the repository signature of
-  nuget.org with one of the listed certificates, and Microsoft must be among its owners. An unsigned package or a package of
-  anyone else stops the restore (`NU3004`, `NU3034`). This covers the runtime package that ends up in `SelfXService.exe` too,
-  although no lock file lists it.
-- **Lock files:** `packages.lock.json` fixes the version and content hash of the packages of `SelfXService`
-  (restore in locked mode).
-- **Vulnerability audit:** the restore checks all packages, also the transitive ones, against the vulnerability data of
-  nuget.org. Every finding (`NU1901` to `NU1904`) stops the build, and so does missing vulnerability data (`NU1905`).
-
-Before every build `Build-SelfXBinaries.ps1` checks that `NuGet.config` still says exactly this. It restores into a fresh
-package cache `.nuget-cache` inside the repository, because NuGet checks the signature only when it extracts a package: an old
-package from your user profile is never used. It also stops when an environment variable would bypass `NuGet.config`:
-MSBuild takes every environment variable as a property, so `RestoreSources`, `RestoreAdditionalProjectSources`,
-`RestoreFallbackFolders`, `RestoreAdditionalProjectFallbackFolders`, `RestorePackagesPath`, `RestoreConfigFile`,
-`NUGET_FALLBACK_PACKAGES`, `NUGET_CERT_REVOCATION_MODE`, `DOTNET_NUGET_SIGNATURE_VERIFICATION`, `NoWarn` and the four
-`Custom(Before|After)MicrosoftCommon(Props|Targets)` must not be set for the build (a fallback folder, for example, skips the
-signature check). `tools\Test-SelfXNuGetConfig.ps1` tests both checks.
-
-**Network and proxy.** The build machine needs HTTPS (TCP 443) to `api.nuget.org`. Windows also checks the revocation of the
-signing certificates, so the usual CRL and OCSP addresses must be reachable, as for any signed software. A proxy that breaks
-TLS open needs its root certificate in the Windows certificate store of the build machine; never switch off the certificate
-check.
-
-**When nuget.org changes its certificate.** The current repository certificate is valid until 18 May 2027. Before that,
-nuget.org publishes a new one, and from then on new packages fail with `NU3034` until `NuGet.config` lists it. Update the list
-on a computer with internet:
-
-```powershell
-dotnet nuget trust sync nuget.org --configfile .\NuGet.config
-```
-
-Then check `git diff`: only certificates with the subject `CN=NuGet.org Repository by Microsoft` may be added (the list is
-published at `https://api.nuget.org/v3-index/repository-signatures/5.0.0/index.json`), `<owners>Microsoft</owners>` must stay,
-and `tools\Test-SelfXNuGetConfig.ps1` must pass. Do not remove the older certificates: packages that were signed before a
-change keep their old signature.
-
-**Package updates.** Dependabot proposes new package versions as pull requests. An update needs only the changed `.csproj`
-and `packages.lock.json`; the CI job "Build with .NET 10" proves that it builds. A new .NET SDK patch brings a new runtime
-package (with its security fixes) without any change in the repository.
-
-**Builds without internet.** The repository no longer holds a package folder. If your build machine must not reach nuget.org,
-use the payload archive of a release (see "Alternative: release on GitHub"): it contains the built programs, and the package
-wizard needs no .NET SDK. An internal mirror of nuget.org is possible in your own copy of the repository, but then
-`NuGet.config` and `Test-SelfXNuGetConfig.ps1` change: keep `signatureValidationMode=require` and check with a restore into an
-empty cache that the mirror delivers the packages with their nuget.org signature.
 
 ## Step 3: Set up in Intune
 
@@ -342,8 +248,8 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 ## Update to a new version
 
 1. Always deploy the **whole package**. The window and the service must fit together.
-2. Raise `Version.txt` and `$ExpectedVersion` to the same new value.
-3. Build the programs and the package again (step 2) and replace the AppLocker rules (not needed
+2. The new version comes with the release. You do not change `Version.txt` or `$ExpectedVersion` yourself.
+3. Download the new release (step 1), create the package again (step 2) and replace the AppLocker rules (not needed
    with publisher rules for a package signed by the same certificate, see
    [Set up once instead of per version](#set-up-once-instead-of-per-version)).
 4. Upload the new `.intunewin` **and** the new detection script to the same Intune app.
@@ -358,8 +264,7 @@ warning in the log, so remove it. An answer file of the package wizard with `Gre
 with a hint).
 
 **Update from SelfX 2.6.9 (upstream):** In addition the devices need Windows 11 25H2 and
-PowerShell 7.6 (step 3). The package must be built again with the .NET SDK 10; the old method of
-compiling the service on the device no longer exists. Also replace the AppLocker rules. The
+PowerShell 7.6 (step 3). Also replace the AppLocker rules. The
 default language of the interface is now German (`Tool_Language` = `de`). All changes are in
 the [changelog](../CHANGELOG.en.md).
 
@@ -640,8 +545,7 @@ you cannot set these criteria. The user sees a notification, the rule creates no
 reference](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference), [ASR
 FAQ](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-faq)).
 
-**Why SelfX can be affected.** `SelfXService.exe`, `SelfX.exe`, `SelfXAudio.dll`, `SelfXDisturb.dll` and `SelfXNative.dll` are built on your build machine (step 2.3) and
-exist only on your devices. A program that Microsoft has not seen before may not meet the criteria, and the FAQ says that a new
+**Why SelfX can be affected.** `SelfXService.exe`, `SelfX.exe`, `SelfXAudio.dll`, `SelfXDisturb.dll` and `SelfXNative.dll` come from the release workflow and exist only in your package, so only on your devices. A program that Microsoft has not seen before may not meet the criteria, and the FAQ says that a new
 version of an app can be blocked while it builds reputation. This is a conclusion from the way SelfX is built, not a statement of
 Microsoft about SelfX.
 
@@ -692,12 +596,6 @@ C:\Program Files\SelfX\App\Native\SelfXNative.dll
   either. Users have only read and execute rights in the folder; the file lists, the file check of the service and, if you use
   them, AppLocker or App Control still protect the content. A local administrator can change both (see
   [Architecture](Architecture.md#the-limit-local-administrator)).
-
-**4. Programs from the release.** The release workflow builds the programs once and delivers them inside the `.intunewin` of the
-release (built with the settings of the repository, not with yours). Everybody who uses that file has the same programs. A package
-with your own settings contains the programs of your own build; whether two builds on different machines give identical files is
-not verified (the CI compares two builds on one runner). Only identical files can build up a shared reputation; Microsoft documents
-no way to rely on it.
 
 **5. Signing is no guarantee.** The documentation of Microsoft for this rule does not say that signed files pass. A signed package
 (trust mode Signature) can therefore still be blocked, and there is no guarantee that signing solves the block: test your signed
@@ -927,38 +825,19 @@ deployment.
 
 | Message or situation | Meaning and solution |
 |---|---|
-| `The command dotnet was not found` | The .NET SDK 10 is missing, or the PowerShell window is older than the installation. Install the SDK and open a new window. |
-| `The .NET SDK 10 is required, found '…'` | No SDK 10 is installed. With several SDKs, the `global.json` in the repository selects SDK 10 automatically. |
-| `NuGet.config must …` | `NuGet.config` in the repository root was changed. Restore it from the repository (`git checkout -- NuGet.config`). |
-| `These environment variables would bypass NuGet.config: …` | A variable named in the message is set for the user, the machine or the CI job. Remove it for the build (see "Package source"); do not change the build script. |
-| `NU1301` during the build | nuget.org is not reachable. Check the proxy and the firewall (HTTPS to `api.nuget.org`, see "Package source"). |
-| `NU3004` or `NU3034` during the build | A package is not signed by nuget.org for the owner Microsoft. If nuget.org changed its certificate, update `NuGet.config` (see "Package source"); otherwise do not build and check where the package comes from. |
-| `NU3018` during the build | The certificate chain or its revocation could not be checked. Allow the CRL and OCSP addresses in the proxy; a TLS-inspecting proxy needs its root certificate in the Windows certificate store. |
-| `NU1901` to `NU1905` during the build | The vulnerability audit found a known vulnerability in a package (or got no data). Update the package (Dependabot) instead of switching off the audit. |
-| `NU1004` during the build | A package does not match `packages.lock.json`. Do not change the lock file by hand; take the update of the package with its lock file. |
-| `The folder Bin is missing …` | Step 2.3 was not run before building the package. Repeat steps 2.3 and 2.5. |
-| `Bin was not built from the current …` | A source file was changed after building. Repeat steps 2.3 and 2.5. |
 | Installation ends with exit code 1 | The last line of `Install.log` names the reason. The existing installation stays unchanged. |
 | `Trust mode Signature: … have no valid signature of an allowed signer` | A program or script of the package is not signed, was changed after signing, is signed by a certificate that is not in `-TrustedSigner`, or its certificate chain is not trusted on the device (reason in brackets: `NotSigned`, `HashMismatch`, `SignerNotAllowed`, `NotTrusted`). This message is not in `Install.log`: run the install command in an elevated console to read it. |
-| `… is not a valid signed catalog …` | A file was changed, added or removed after the catalog was signed (the message names it), or the catalog is missing or signed by another certificate. Sign the package again. |
-| `This device is in the trust mode Signature …` | The device was installed with `-TrustedSigner` and the install command has no such parameter. Add `-TrustedSigner`, or `-AllowHashMode` to change to an unsigned package on purpose. |
 | `The package is signed … but -TrustedSigner was not given` | A signed package was installed without `-TrustedSigner`. Add the parameter to the install command. |
-| `-TrustedSigner: every entry must be a SHA1 thumbprint …` | The value contains a space, another character or an empty entry. Use 40 hexadecimal characters per thumbprint and commas without spaces. |
-| Intune does not detect SelfX after the update of this version | The trust anchor is missing (`Detection_<date>.log`: `trust anchor missing`). Intune installs the package again; afterwards the anchor exists. |
-| Intune does not detect an update | `Version.txt` and `$ExpectedVersion` stayed the same, or you uploaded the copy from the repository instead of `build\SelfX-Service-<version>.Detection.ps1`. |
+| Intune does not detect an update | You did not upload the detection script of this version. Upload `build\SelfX-Service-<version>.Detection.ps1`, not a copy from the repository. |
 | Defender blocks a SelfX program (Defender notification, event 1121 for the rule `01443614-cd74-433a-b99e-2ecdc07bfc25`) | The ASR rule for executable files decided against the file. Find the file with `tools\Get-SelfXAsrEvents.ps1` and follow [Defender ASR: rule for executable files](#defender-asr-rule-for-executable-files). |
-| SelfX starts no action | PowerShell 7.6 is missing (warning in `Install.log`), or event 4005 reports a deviating file. The SelfX log names the details. |
-| SelfX starts no action, event 4005 *... can be changed by normal users ...* | An identity other than SYSTEM, Administrators and TrustedInstaller may change the install folder, `App`, `Config` or a file in them, often a rule added later by other software, a script or a policy. The SelfX log (`The installation is not protected: ...`) names the folder or file and the SID. Install the full package again (the configuration package alone does not change the rights): `Install.ps1` sets the rights of the install folder, `App` and `Config` anew and removes the other rules. When the event comes back, find what adds the rule. Check with `icacls "%ProgramFiles%\SelfX"`. |
-| SelfX starts no action for a moment, SelfX log `The installation is incomplete ...` | `Config` was missing at the start, usually while the configuration package exchanges it. No event is written; the next start works. When it stays, install the full package. |
-| SelfX starts no action, event 4006 | The trust anchor `HKLM\SOFTWARE\SelfX\Trust` is missing (installation of an earlier build), was changed, or its rights allow other identities than SYSTEM and Administrators to change it. Install the package again; `Install.ps1` writes the anchor with the correct rights. |
-| SelfX starts no action, event 4007 | Device installed with `-TrustedSigner`: the SelfX log (`SelfXService.log`) names the file and the reason. `UntrustedRoot` or `Chaining`: the certificate chain of the signer is not (or no longer) trusted on the device. `Expired`: the certificate expired and the signature has no time stamp. `Revoked`: the certificate was revoked. `SignerNotAllowed`: the signer is not in `Signers` of the anchor (install again with the new thumbprint in `-TrustedSigner`). `NoSignature`, `BadDigest`, `NotInCatalogOrCatalogUnsigned`: a file was changed or is not signed; install the package again. |
+| SelfX starts no action | PowerShell 7.6 is missing (warning in `Install.log`). Install PowerShell 7.6. |
 
 ## Deployment checklist
 
 1. Configuration adjusted (branding, support contacts, features) and all XML files valid.
 2. `Version.txt` and `$ExpectedVersion` are the same and new; history added in `Detection.ps1`.
 3. All tests run without errors.
-4. Programs built, AppLocker rules replaced (if used).
+4. Release archive downloaded and SHA256 checked, AppLocker rules replaced (if used).
 5. Package built; `.intunewin` **and** `…Detection.ps1` from `build` used.
 6. PowerShell 7 set up as a Win32 app and as a dependency; requirement rule Windows 11 25H2
    set; neither SelfX nor PowerShell 7 blocks the ESP.

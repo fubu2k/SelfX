@@ -59,7 +59,7 @@ The console version below stays for automation (answer file).
 ## Run it
 
 The best starting point is the **payload archive** of a release (`SelfX-Service-<version>-payload.zip`, see the
-[installation guide](Installation.md#step-2-build-the-package)). Unpack it into an empty folder and start the wizard from there; the
+[installation guide](Installation.md#step-2-create-the-package)). Unpack it into an empty folder and start the wizard from there; the
 .NET SDK is **not** needed, because the archive contains the programs. The files are checked against `App\SelfX.Code.json` first: a
 changed or added file stops the run.
 

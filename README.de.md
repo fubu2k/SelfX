@@ -315,8 +315,8 @@ beschrieben.
 | Verzeichnis | Inhalt |
 |---|---|
 | `SelfX Service` | Das Paket: Installer, lokaler Windows-Dienst (C#-Quelltext), Aktionskatalog mit Nutzer- und Systemaktionen, WPF-Anwendung, Skripte und Tests |
-| `tools` | `New-SelfXIntuneWin.ps1`, das das Intune-Paket mit dem signierten Win32 Content Prep Tool von Microsoft erstellt (siehe [Intune-Paket erstellen](docs/de/Installation.md#schritt-2-paket-bauen)), und `Build-SelfXBinaries.ps1`, das die .NET-10-Programme von SelfX Service baut (siehe [Programme bauen](docs/de/Installation.md#schritt-2-paket-bauen)) |
-| `NuGet.config` | Die Paketquelle des Baus: nur nuget.org, Repository-Signatur Pflicht, Besitzer Microsoft (siehe [Paketquelle](docs/de/Installation.md#paketquelle)) |
+| `tools` | `New-SelfXIntuneWin.ps1`, das das Intune-Paket mit dem signierten Win32 Content Prep Tool von Microsoft erstellt (siehe [Intune-Paket erstellen](docs/de/Installation.md#schritt-2-paket-erstellen)), und `Build-SelfXBinaries.ps1`, das die .NET-10-Programme von SelfX Service baut (siehe [Programme bauen](docs/de/Installation.md#schritt-2-paket-erstellen)) |
+| `NuGet.config` | Die Paketquelle des Baus: nur nuget.org, Repository-Signatur Pflicht, Besitzer Microsoft (siehe [NuGet.config](NuGet.config)) |
 | `docs` | Installation, Konfiguration, Architektur und Benutzerhandbuch (Englisch); `docs/de` enthält die deutschen Fassungen, `docs/images` die Bildschirmfotos |
 | `.github` | GitHub-Actions-Workflow (Kompilieren, Tests, Skriptanalyse), `CODEOWNERS`, Dependabot-Konfiguration |
 | `build` | Nicht eingecheckt. Ausgabe von `New-SelfXIntuneWin.ps1`: `SelfX-Service-<Version>.intunewin`; und von `Build-SelfXBinaries.ps1`: `SelfX.AppLocker.xml` |
