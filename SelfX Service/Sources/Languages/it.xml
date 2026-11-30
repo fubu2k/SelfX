@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@ Descrizione del problema:</Report_Mail_Body>
 		<Settings_Theme_Auto_ToolTip>Come Windows: usa la modalità app scelta in Impostazioni &gt; Personalizzazione &gt; Colori</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>Scuro</Settings_Theme_Dark>
 		<Settings_Theme_Light>Chiaro</Settings_Theme_Light>
+		<Settings_Accent_Text>Colore</Settings_Accent_Text>
+		<Settings_Accent_Pink>Rosa</Settings_Accent_Pink>
+		<Settings_Accent_Blue>Blu</Settings_Accent_Blue>
+		<Settings_Accent_Hint>Uso questo colore nella finestra e per la mia icona accanto all’orologio.</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>La tua azienda imposta i colori della finestra. La tua scelta vale per la mia icona accanto all’orologio.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>Mostra l’icona SelfX nell’area di notifica</Settings_Tray_Text>
 		<Settings_Tray_Hint>L’icona accanto all’orologio mostra lo stato del dispositivo e avvisa quando viene trovato un problema.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Mostra notifiche in caso di problemi</Settings_Notify_Text>
@@ -280,6 +286,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Version_Text>Versione {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: tutto in ordine</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} problema/i, {1} avviso/i</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: {0} cosa/e da sistemare presto</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: stato non ancora disponibile</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>Apri SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Mostra stato del dispositivo</Tray_Menu_Status>

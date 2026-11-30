@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@
 		<Settings_Theme_Auto_ToolTip>เหมือน Windows: ใช้โหมดแอปที่เลือกใน การตั้งค่า &gt; การปรับแต่งในแบบของคุณ &gt; สี</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>มืด</Settings_Theme_Dark>
 		<Settings_Theme_Light>สว่าง</Settings_Theme_Light>
+		<Settings_Accent_Text>สี</Settings_Accent_Text>
+		<Settings_Accent_Pink>ชมพู</Settings_Accent_Pink>
+		<Settings_Accent_Blue>น้ำเงิน</Settings_Accent_Blue>
+		<Settings_Accent_Hint>ฉันใช้สีนี้ในหน้าต่างและสำหรับไอคอนของฉันข้างนาฬิกา</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>บริษัทของคุณเป็นผู้กำหนดสีของหน้าต่าง ตัวเลือกของคุณจะใช้กับไอคอนของฉันข้างนาฬิกา</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>แสดงไอคอน SelfX ในพื้นที่แจ้งเตือน</Settings_Tray_Text>
 		<Settings_Tray_Hint>ไอคอนข้างนาฬิกาแสดงสถานะอุปกรณ์และแจ้งให้คุณทราบเมื่อพบปัญหา</Settings_Tray_Hint>
 		<Settings_Notify_Text>แสดงการแจ้งเตือนเมื่อพบปัญหา</Settings_Notify_Text>
@@ -280,6 +286,7 @@
 		<Version_Text>เวอร์ชัน {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: ทุกอย่างเรียบร้อย</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: ปัญหา {0} รายการ คำเตือน {1} รายการ</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: เรื่องที่ควรจัดการเร็วๆ นี้ {0} รายการ</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: ยังไม่มีสถานะอุปกรณ์</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>เปิด SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>แสดงสถานะอุปกรณ์</Tray_Menu_Status>

@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@
 		<Settings_Theme_Auto_ToolTip>مثل Windows: يستخدم وضع التطبيق المحدد في الإعدادات &gt; التخصيص &gt; الألوان</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>داكن</Settings_Theme_Dark>
 		<Settings_Theme_Light>فاتح</Settings_Theme_Light>
+		<Settings_Accent_Text>اللون</Settings_Accent_Text>
+		<Settings_Accent_Pink>وردي</Settings_Accent_Pink>
+		<Settings_Accent_Blue>أزرق</Settings_Accent_Blue>
+		<Settings_Accent_Hint>أستخدم هذا اللون في النافذة وفي أيقونتي بجانب الساعة.</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>تحدد شركتك ألوان النافذة. اختيارك ينطبق على أيقونتي بجانب الساعة.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>إظهار أيقونة SelfX في منطقة الإعلامات</Settings_Tray_Text>
 		<Settings_Tray_Hint>تعرض الأيقونة بجانب الساعة حالة الجهاز وتُعلمك عند العثور على مشكلة.</Settings_Tray_Hint>
 		<Settings_Notify_Text>إظهار الإشعارات عند وجود مشكلات</Settings_Notify_Text>
@@ -280,6 +286,7 @@
 		<Version_Text>الإصدار {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: كل شيء على ما يرام</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} مشكلة، {1} تحذير</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: {0} أمر لإنهائه قريبًا</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: حالة الجهاز غير متاحة بعد</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>فتح SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>إظهار حالة الجهاز</Tray_Menu_Status>

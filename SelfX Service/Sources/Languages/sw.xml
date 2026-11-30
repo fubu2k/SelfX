@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Settings_Theme_Auto_ToolTip>Kama Windows: hutumia hali ya programu iliyochaguliwa katika Mipangilio &gt; Ubinafsishaji &gt; Rangi</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>Giza</Settings_Theme_Dark>
 		<Settings_Theme_Light>Mwanga</Settings_Theme_Light>
+		<Settings_Accent_Text>Rangi</Settings_Accent_Text>
+		<Settings_Accent_Pink>Waridi</Settings_Accent_Pink>
+		<Settings_Accent_Blue>Bluu</Settings_Accent_Blue>
+		<Settings_Accent_Hint>Ninatumia rangi hii kwenye dirisha na kwa ikoni yangu karibu na saa.</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>Kampuni yako huweka rangi za dirisha. Chaguo lako linatumika kwa ikoni yangu karibu na saa.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>Onyesha ikoni ya SelfX katika eneo la arifa</Settings_Tray_Text>
 		<Settings_Tray_Hint>Ikoni iliyo karibu na saa huonyesha hali ya kifaa na hukujulisha tatizo linapopatikana.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Onyesha arifa kuhusu matatizo</Settings_Notify_Text>
@@ -280,6 +286,7 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Version_Text>Toleo {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: kila kitu kiko sawa</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: matatizo {0}, maonyo {1}</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: mambo {0} ya kushughulikia hivi karibuni</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: hali bado haipatikani</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>Fungua SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Onyesha hali ya kifaa</Tray_Menu_Status>

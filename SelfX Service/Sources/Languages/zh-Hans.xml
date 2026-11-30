@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@
 		<Settings_Theme_Auto_ToolTip>与 Windows 相同：使用“设置”&gt;“个性化”&gt;“颜色”中选择的应用模式</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>深色</Settings_Theme_Dark>
 		<Settings_Theme_Light>浅色</Settings_Theme_Light>
+		<Settings_Accent_Text>颜色</Settings_Accent_Text>
+		<Settings_Accent_Pink>粉色</Settings_Accent_Pink>
+		<Settings_Accent_Blue>蓝色</Settings_Accent_Blue>
+		<Settings_Accent_Hint>我会在窗口中以及时钟旁边的图标上使用这种颜色。</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>窗口的颜色由您的公司设定。您的选择将应用于时钟旁边的我的图标。</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>在通知区域显示 SelfX 图标</Settings_Tray_Text>
 		<Settings_Tray_Hint>时钟旁边的图标显示设备状态，并在发现问题时通知您。</Settings_Tray_Hint>
 		<Settings_Notify_Text>出现问题时显示通知</Settings_Notify_Text>
@@ -280,6 +286,7 @@
 		<Version_Text>版本 {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: 一切正常</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} 个问题，{1} 个警告</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: {0} 项需尽快处理</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: 设备状态尚不可用</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>打开 SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>显示设备状态</Tray_Menu_Status>

@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Settings_Theme_Auto_ToolTip>Windows と同じ：［設定］&gt;［個人用設定］&gt;［色］で選択したアプリ モードを使用します</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>ダーク</Settings_Theme_Dark>
 		<Settings_Theme_Light>ライト</Settings_Theme_Light>
+		<Settings_Accent_Text>色</Settings_Accent_Text>
+		<Settings_Accent_Pink>ピンク</Settings_Accent_Pink>
+		<Settings_Accent_Blue>ブルー</Settings_Accent_Blue>
+		<Settings_Accent_Hint>この色はウィンドウと、時計の横にある私のアイコンに使います。</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>ウィンドウの色は会社が設定します。選んだ色は、時計の横にある私のアイコンに適用されます。</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>通知領域に SelfX アイコンを表示する</Settings_Tray_Text>
 		<Settings_Tray_Hint>時計の横のアイコンはデバイスの状態を示し、問題が見つかると通知します。</Settings_Tray_Hint>
 		<Settings_Notify_Text>問題の通知を表示する</Settings_Notify_Text>
@@ -280,6 +286,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Version_Text>バージョン {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: 問題ありません</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: 問題 {0} 件、警告 {1} 件</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: 近日中に対応 {0} 件</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: 状態はまだ利用できません</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>SelfX Service を開く</Tray_Menu_Open>
 		<Tray_Menu_Status>デバイスの状態を表示</Tray_Menu_Status>

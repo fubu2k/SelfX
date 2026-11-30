@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Settings_Theme_Auto_ToolTip>Windows-এর মতো: সেটিংস &gt; ব্যক্তিগতকরণ &gt; রং-এ নির্বাচিত অ্যাপ মোড ব্যবহার করে</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>গাঢ়</Settings_Theme_Dark>
 		<Settings_Theme_Light>হালকা</Settings_Theme_Light>
+		<Settings_Accent_Text>রং</Settings_Accent_Text>
+		<Settings_Accent_Pink>গোলাপি</Settings_Accent_Pink>
+		<Settings_Accent_Blue>নীল</Settings_Accent_Blue>
+		<Settings_Accent_Hint>আমি এই রংটি জানালায় এবং ঘড়ির পাশে আমার আইকনে ব্যবহার করি।</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>আপনার প্রতিষ্ঠান জানালার রং ঠিক করে। আপনার পছন্দ ঘড়ির পাশে আমার আইকনে প্রযোজ্য হয়।</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>বিজ্ঞপ্তি এলাকায় SelfX আইকন দেখান</Settings_Tray_Text>
 		<Settings_Tray_Hint>ঘড়ির পাশের আইকনটি ডিভাইসের অবস্থা দেখায় এবং সমস্যা পাওয়া গেলে আপনাকে জানায়।</Settings_Tray_Hint>
 		<Settings_Notify_Text>সমস্যার বিজ্ঞপ্তি দেখান</Settings_Notify_Text>
@@ -280,6 +286,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Version_Text>সংস্করণ {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: সব ঠিক আছে</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0}টি সমস্যা, {1}টি সতর্কতা</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: শীঘ্রই {0}টি কাজ করতে হবে</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: অবস্থা এখনও উপলব্ধ নয়</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>SelfX Service খুলুন</Tray_Menu_Open>
 		<Tray_Menu_Status>ডিভাইসের অবস্থা দেখান</Tray_Menu_Status>

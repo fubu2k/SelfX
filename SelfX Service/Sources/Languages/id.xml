@@ -21,6 +21,7 @@
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
+	  3.1.0    2026-11-30  fubu2k               UI keys Settings_Accent_* (color Pink or Blue in the settings) and Tray_Tooltip_Soon
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -195,6 +196,11 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Settings_Theme_Auto_ToolTip>Seperti Windows: menggunakan mode aplikasi yang dipilih di Pengaturan &gt; Personalisasi &gt; Warna</Settings_Theme_Auto_ToolTip>
 		<Settings_Theme_Dark>Gelap</Settings_Theme_Dark>
 		<Settings_Theme_Light>Terang</Settings_Theme_Light>
+		<Settings_Accent_Text>Warna</Settings_Accent_Text>
+		<Settings_Accent_Pink>Merah muda</Settings_Accent_Pink>
+		<Settings_Accent_Blue>Biru</Settings_Accent_Blue>
+		<Settings_Accent_Hint>Saya memakai warna ini di jendela dan untuk ikon saya di dekat jam.</Settings_Accent_Hint>
+		<Settings_Accent_Hint_Brand>Perusahaan Anda menentukan warna jendela. Pilihan Anda berlaku untuk ikon saya di dekat jam.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>Tampilkan ikon SelfX di area pemberitahuan</Settings_Tray_Text>
 		<Settings_Tray_Hint>Ikon di samping jam menunjukkan status perangkat dan memberi tahu Anda saat masalah ditemukan.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Tampilkan pemberitahuan tentang masalah</Settings_Notify_Text>
@@ -280,6 +286,7 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Version_Text>Versi {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: semuanya baik</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} masalah, {1} peringatan</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Soon>SelfX Service: {0} hal yang perlu segera diselesaikan</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: status belum tersedia</Tray_Tooltip_Unknown>
 		<Tray_Menu_Open>Buka SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Tampilkan status perangkat</Tray_Menu_Status>
