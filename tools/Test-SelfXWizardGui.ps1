@@ -342,6 +342,9 @@ try {
         Set-WizardGuiAccentPreview
         Assert ($context.Ui.IconSwatch.Background.Color.A -eq 0 -and $context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.fallback') -and $context.Ui.AccentNote.Text -notmatch '[\\/]') 'no shared colors: the icon preview stays empty, the note says so and names no path'
         Assert ((Get-SelfXWindowAccent -BrandColor '' -ToolColor '' -AccentName 'Pink').Source -eq 'Fallback') 'no shared colors: the window color is the fallback color'
+        Set-Field 'AccentColor' '#E20074'
+        Assert ($context.Window.Resources['Accent'].Color.ToString() -eq '#FFE20074' -and $context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.company' @((Get-WText 'UiAccent.choice.Blue')))) 'no shared colors but a company color: the window has the company color and the note says so, not the fallback'
+        Set-Field 'AccentColor' 'red'
     } finally { Set-Item -Path Function:\Get-SelfXAccentPalette -Value $realPalette }
     Set-WizardGuiAccentPreview
     } finally { Set-Item -Path Function:\Get-SelfXTaskbarTheme -Value $realTaskbarFixed }

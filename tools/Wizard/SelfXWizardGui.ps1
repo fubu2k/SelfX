@@ -608,8 +608,8 @@ function Set-WizardGuiAccentPreview {
     $ui.IconSwatch.Background = $(if ($color -is [System.Windows.Media.Color]) { New-Object System.Windows.Media.SolidColorBrush($color) } else { [System.Windows.Media.Brushes]::Transparent })
     $name = Get-WText "UiAccent.choice.$variant"
     $note = $(if ($applied.HighContrast) { Get-WText 'gui.accent.note.contrast' @($name) }
-        elseif ($null -eq $palette) { Get-WText 'gui.accent.note.fallback' }
         elseif ($null -ne (ConvertTo-SelfXColor $company)) { Get-WText 'gui.accent.note.company' @($name) }
+        elseif ($null -eq $palette) { Get-WText 'gui.accent.note.fallback' }
         else { Get-WText 'gui.accent.note.variant' @($name) })
     $ui.AccentNote.Text = $note
 }

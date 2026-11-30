@@ -287,9 +287,9 @@
 	<T Id="gui.accent.icon">Status icon</T>
 	<T Id="gui.accent.note.variant">The window and the status icon use the color variant {0}. Users can switch the variant under Settings as long as Show_Theme_Button is on (the default).</T>
 	<T Id="gui.accent.note.company">The window uses your company color. The color variant {0} colors only the status icon; users can change it under Settings as long as Show_Theme_Button is on (the default).</T>
-<T Id="gui.accent.note.contrast">Windows is showing a high contrast theme. The wizard uses the system colors, as SelfX does. The status icon uses the color variant {0}.</T>
-<T Id="gui.accent.note.fallback">The colors of SelfX are not available. The window shows the fallback color; check that the folder tools next to the code folder is complete.</T>
-<T Id="gui.foldout.help">Shows or hides the explanation.</T>
+	<T Id="gui.accent.note.contrast">Windows is showing a high contrast theme. The wizard uses the system colors, as SelfX does. The status icon uses the color variant {0}.</T>
+	<T Id="gui.accent.note.fallback">The colors of SelfX are not available. The window shows the fallback color; check that the folder tools next to the code folder is complete.</T>
+	<T Id="gui.foldout.help">Shows or hides the explanation.</T>
 	<T Id="gui.units.title">Organisations and their support mailboxes</T>
 	<T Id="gui.units.rec">Add one entry per mailbox. The first matching rule wins: group tags first, then OUs, then device classes. Devices that match no rule use the default recipient above.</T>
 	<T Id="gui.units.add">_Add organisation</T>
