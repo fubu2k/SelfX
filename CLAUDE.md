@@ -248,7 +248,7 @@ A new health check or remediation: the same, with `Health_Config.xml` instead of
   `signatureValidationMode` to anything but `require` and never name a package source in the build script or a
   project file. The build stops on environment variables that bypass `NuGet.config` (`Get-SelfXUnsafeBuildVariable`);
   never weaken that list. When nuget.org changes its repository certificate, add it with `dotnet nuget trust sync` and check
-  the subject (docs\Installation.md, "Package source").
+  the subject `CN=NuGet.org Repository by Microsoft`. `tools\Test-SelfXNuGetConfig.ps1` must pass: it pins the SHA256 fingerprint of the current nuget.org certificate and checks that no other certificate or author is trusted. A new certificate changes the fingerprint, so the test must be updated with it.
 - Prefer no new dependency: call Windows directly when that is reasonable (as `SelfXTrust` does).
 
 **4.3 Version and release**
