@@ -22,6 +22,7 @@
 	  3.1.0    2026-11-29  fubu2k               All texts of the window in the Du form; new: Catalog/Plain, Catalog/Search, UI keys Plain_*
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               UI keys Search_Hint_Shortcut (placeholder of the search with Ctrl+F) and Search_Clear_Name
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -346,6 +347,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Plain_NoCancel>Das lässt sich jetzt nicht mehr abbrechen.</Plain_NoCancel>
 		<Plain_Result_Success_Title>Das hat geklappt</Plain_Result_Success_Title>
 		<Plain_Result_Failure_Title>Das hat nicht geklappt</Plain_Result_Failure_Title>
+		<Plain_Explain_Button>Was macht diese Lösung?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -904,6 +906,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Teams und räume den Zwischenspeicher auf.</Running>
 				<Success>Teams ist neu gestartet. Probiere jetzt, ob es wieder funktioniert.</Success>
 				<Failure>Ich konnte nicht alles aufräumen. Melde dich in Teams ab und wieder an. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Teams-Cache leeren</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
 				<What>Ich schließe Word und starte es danach neu.</What>
@@ -914,6 +917,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Word und starte es neu.</Running>
 				<Success>Word ist neu gestartet. Prüfe, ob Word eine gerettete Version anbietet.</Success>
 				<Failure>Ich konnte Word nicht schließen. Speichere deine Arbeit, schließe Word selbst und starte es neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Word neu starten</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
 				<What>Ich schließe Excel und starte es danach neu.</What>
@@ -924,6 +928,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Excel und starte es neu.</Running>
 				<Success>Excel ist neu gestartet. Prüfe, ob Excel eine gerettete Version anbietet.</Success>
 				<Failure>Ich konnte Excel nicht neu starten. Speichere deine Arbeit, schließe Excel selbst und starte es neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Excel neu starten</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
 				<What>Ich schließe Outlook und starte es danach neu.</What>
@@ -934,6 +939,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Outlook und starte es neu.</Running>
 				<Success>Outlook ist neu gestartet. Der erste Start kann etwas länger dauern.</Success>
 				<Failure>Ich konnte Outlook nicht schließen. Speichere deine Arbeit und schließe Outlook selbst. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Outlook neu starten</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<What>Ich setze den Zwischenspeicher des Microsoft Store zurück. Danach öffnet sich der Store.</What>
@@ -944,6 +950,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich setze den Zwischenspeicher des Store zurück.</Running>
 				<Success>Der Store öffnet sich gleich. Probiere dann deine App noch einmal.</Success>
 				<Failure>Ich konnte den Store nicht zurücksetzen. Starte dein Gerät neu und versuche es noch einmal. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Store-Cache zurücksetzen</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
 				<What>Ich schließe OneDrive und starte es nach etwa zehn Sekunden neu.</What>
@@ -954,6 +961,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe OneDrive und starte es neu.</Running>
 				<Success>OneDrive läuft wieder und gleicht in Ruhe ab. Das kann einen Moment dauern.</Success>
 				<Failure>Ich habe OneDrive nicht gefunden oder konnte es nicht schließen. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, OneDrive neu starten</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
 				<What>Ich setze OneDrive zurück. Es baut seine lokalen Abgleichdaten neu auf.</What>
@@ -964,6 +972,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich setze OneDrive zurück und starte es neu.</Running>
 				<Success>OneDrive ist zurückgesetzt und gleicht neu ab. Das kann eine Weile dauern.</Success>
 				<Failure>Ich habe OneDrive nicht gefunden. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, OneDrive zurücksetzen</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
 				<What>Ich schalte das Teams-Zusatzprogramm für Outlook wieder ein. Danach starte ich Outlook neu.</What>
@@ -974,6 +983,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schalte das Zusatzprogramm ein und starte Outlook neu.</Running>
 				<Success>Outlook ist neu gestartet. Die Schaltfläche für Teams-Besprechungen sollte wieder da sein.</Success>
 				<Failure>Ich konnte das Zusatzprogramm nicht einschalten. Wenn die Schaltfläche fehlt, wende dich an den Support.</Failure>
+				<Yes>Ja, Teams-Zusatzprogramm einschalten</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
 				<What>Ich leere den Namenszwischenspeicher (DNS) deines Geräts.</What>
@@ -984,6 +994,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich leere den Namenszwischenspeicher.</Running>
 				<Success>Der Zwischenspeicher ist leer. Probiere die Webseite noch einmal.</Success>
 				<Failure>Ich konnte den Zwischenspeicher nicht leeren. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Namenszwischenspeicher leeren</Yes>
 			</Group>
 			<Group Id="Device_Slow">
 				<What>Ich leere deinen Papierkorb und lösche deine temporären Dateien.</What>
@@ -994,6 +1005,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich leere den Papierkorb und lösche temporäre Dateien.</Running>
 				<Success>Ich habe aufgeräumt. Dein Gerät sollte etwas freier laufen.</Success>
 				<Failure>Das Aufräumen hat nicht geklappt. Starte dein Gerät neu. Bleibt es langsam, wende dich an den Support.</Failure>
+				<Yes>Ja, Papierkorb und Temp-Dateien leeren</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
 				<What>Ich gleiche die Uhr deines Geräts mit der Zeitquelle deiner Organisation ab.</What>
@@ -1004,6 +1016,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich gleiche die Uhr ab.</Running>
 				<Success>Die Uhr geht jetzt richtig. Probiere deine Anmeldung noch einmal.</Success>
 				<Failure>Ich konnte die Uhr nicht abgleichen. Prüfe deine Netzwerkverbindung. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Uhr abgleichen</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
 				<What>Ich starte den Intune-Dienst deines Geräts neu. Danach meldet sich das Gerät bei Intune.</What>
@@ -1014,6 +1027,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich starte den Intune-Dienst neu.</Running>
 				<Success>Der Dienst läuft wieder. Neue Apps und Einstellungen kommen in einigen Minuten an.</Success>
 				<Failure>Ich konnte den Dienst nicht neu starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Intune-Dienst neu starten</Yes>
 			</Group>
 			<Group Id="Network_Restart">
 				<What>Ich starte die Netzwerkadapter deines Geräts neu (LAN und WLAN).</What>
@@ -1024,6 +1038,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich starte die Netzwerkadapter neu.</Running>
 				<Success>Das Netzwerk ist wieder da. Es kann einen Moment dauern, bis alles verbunden ist.</Success>
 				<Failure>Ich konnte die Adapter nicht neu starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Netzwerkadapter neu starten</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
 				<What>Ich plane eine Prüfung deines Systemlaufwerks (meist C:) für den nächsten Neustart ein.</What>
@@ -1034,6 +1049,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich plane die Prüfung ein.</Running>
 				<Success>Die Prüfung ist eingeplant. Speichere deine Arbeit und starte dein Gerät neu, wenn es passt.</Success>
 				<Failure>Ich konnte die Prüfung nicht einplanen. Wende dich an den Support.</Failure>
+				<Yes>Ja, Laufwerksprüfung einplanen</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
 				<What>Ich sammle die Protokolle deines Geräts in einem Bericht. Danach öffne ich eine E-Mail an den Support.</What>
@@ -1044,6 +1060,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich sammle die Protokolle deines Geräts.</Running>
 				<Success>Die E-Mail mit dem Bericht ist geöffnet. Beschreibe dein Problem und sende sie ab.</Success>
 				<Failure>Ich konnte den Bericht nicht erstellen. Wende dich an den Support und beschreibe dein Problem.</Failure>
+				<Yes>Ja, Protokolle sammeln</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>Ich schließe Chrome sofort. Dann lösche ich im Standardprofil Cache, Cookies, Verlauf und gespeicherte Formulardaten.</What>
@@ -1054,6 +1071,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Chrome und lösche die Browserdaten.</Running>
 				<Success>Die Browserdaten sind gelöscht. Starte Chrome und melde dich bei den Webseiten neu an.</Success>
 				<Failure>Ich konnte nicht alles löschen. Schließe Chrome ganz und versuche es noch einmal. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Chrome-Daten löschen</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<What>Ich schließe Edge sofort. Dann leere ich den Zwischenspeicher des Standardprofils.</What>
@@ -1064,6 +1082,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Edge und leere den Zwischenspeicher.</Running>
 				<Success>Der Zwischenspeicher ist leer. Starte Edge und lade die Seite neu.</Success>
 				<Failure>Ich konnte nicht alles löschen. Schließe Edge ganz und versuche es noch einmal. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Edge-Cache leeren</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
 				<What>Ich schließe Firefox sofort. Dann lösche ich in allen Profilen Cache, Cookies und Webseitendaten.</What>
@@ -1074,6 +1093,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Firefox und lösche die Browserdaten.</Running>
 				<Success>Die Browserdaten sind gelöscht. Starte Firefox und melde dich bei den Webseiten neu an.</Success>
 				<Failure>Ich konnte nicht alles löschen. Schließe Firefox ganz und versuche es noch einmal. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Firefox-Daten löschen</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
 				<What>Ich schließe Outlook. Dann leere ich die Liste der vorgeschlagenen Adressen und starte Outlook neu.</What>
@@ -1084,6 +1104,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Outlook und leere die Vorschlagsliste.</Running>
 				<Success>Outlook ist neu gestartet. Die Vorschläge bauen sich beim Senden neu auf.</Success>
 				<Failure>Ich konnte Outlook nicht schließen. Speichere deine Arbeit und schließe Outlook selbst. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Adressvorschläge leeren</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
 				<What>Ich öffne ein zweites, unabhängiges Excel-Fenster.</What>
@@ -1094,6 +1115,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich öffne ein zweites Excel-Fenster.</Running>
 				<Success>Das neue Excel-Fenster ist offen. Öffne darin deine zweite Arbeitsmappe.</Success>
 				<Failure>Ich konnte Excel nicht starten. Wende dich an den Support.</Failure>
+				<Yes>Ja, zweites Excel-Fenster öffnen</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
 				<What>Ich hole Programmfenster auf deinen Hauptbildschirm, die außerhalb des Bildschirms liegen.</What>
@@ -1104,6 +1126,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich suche Fenster außerhalb des Bildschirms.</Running>
 				<Success>Ich habe die Fenster zurückgeholt. Wenn du keins siehst, war keines außerhalb.</Success>
 				<Failure>Ich konnte nicht jedes Fenster bewegen. Drücke die Windows-Taste und P und wähle „Nur PC-Bildschirm“.</Failure>
+				<Yes>Ja, Fenster zurückholen</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
 				<What>Ich beende die Citrix-Workspace-App und starte sie neu.</What>
@@ -1114,6 +1137,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich beende die Citrix-App und starte sie neu.</Running>
 				<Success>Die Citrix-App ist neu gestartet. Melde dich an, falls sie dich fragt.</Success>
 				<Failure>Die App ließ sich nicht neu starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Citrix-App neu starten</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
 				<What>Ich schließe alle Office-Programme. Dann entferne ich die gespeicherten Lizenzdaten deines Benutzerkontos.</What>
@@ -1124,6 +1148,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schließe Office und entferne die Lizenzdaten.</Running>
 				<Success>Ich habe die Lizenzdaten entfernt. Starte ein Office-Programm und melde dich mit deinem Arbeitskonto an.</Success>
 				<Failure>Ein Office-Programm ließ sich nicht schließen, deshalb habe ich nichts gelöscht. Speichere deine Arbeit, schließe Office selbst und versuche es noch einmal.</Failure>
+				<Yes>Ja, Office-Lizenzdaten entfernen</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
 				<What>Ich starte OneDrive, wenn es nicht läuft.</What>
@@ -1134,6 +1159,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich starte OneDrive.</Running>
 				<Success>OneDrive läuft und gleicht ab. Das kann einen Moment dauern.</Success>
 				<Failure>Ich habe OneDrive nicht gefunden. Wende dich an den Support.</Failure>
+				<Yes>Ja, OneDrive starten</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
 				<What>Ich starte einen Schnellscan mit Microsoft Defender. Er prüft die häufigsten Verstecke von Schadsoftware.</What>
@@ -1145,6 +1171,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Success>Der Scan ist fertig. Ich habe nichts Verdächtiges gefunden.</Success>
 				<Failure>Der Scan ließ sich nicht ausführen. Öffne die Windows-Sicherheit und prüfe, ob Defender aktiv ist. Hilft das nicht, wende dich an den Support.</Failure>
 				<Finding>Der Scan ist fertig. Defender hat etwas gefunden und behandelt es nach den Regeln deiner Firma. Details siehst du in der Windows-Sicherheit.</Finding>
+				<Yes>Ja, Schnellscan starten</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>Ich lasse Windows die Gruppenrichtlinien deiner Firma erneut anwenden.</What>
@@ -1157,6 +1184,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Failure>Die Aktualisierung hat nicht geklappt. Prüfe deine Verbindung zum Firmennetz oder zum VPN. Hilft das nicht, wende dich an den Support.</Failure>
 				<What_TerminalServer>Ich lasse Windows deine Benutzereinstellungen aus den Gruppenrichtlinien erneut anwenden. Die Einstellungen des Computers ändere ich nicht.</What_TerminalServer>
 				<NotNeeded>Dein Gerät gehört keiner Domäne an. Ich habe nichts geändert.</NotNeeded>
+				<Yes>Ja, Richtlinien aktualisieren</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
 				<What>Ich schalte den Ton deines Wiedergabegeräts wieder ein. Ist er zu leise, hebe ich ihn auf 30 Prozent.</What>
@@ -1167,6 +1195,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich schalte den Ton ein.</Running>
 				<Success>Der Ton ist an. Probiere, ob du jetzt etwas hörst.</Success>
 				<Failure>Ich konnte den Ton nicht einschalten. Prüfe, ob Lautsprecher oder Kopfhörer angeschlossen sind. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Ton einschalten</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
 				<What>Ich öffne die Seite zum Zurücksetzen deines Kennworts in deinem Browser.</What>
@@ -1177,6 +1206,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich öffne die Seite in deinem Browser.</Running>
 				<Success>Die Seite ist offen. Melde dich an und folge den Schritten.</Success>
 				<Failure>Ich konnte die Seite nicht öffnen. Öffne deinen Browser selbst oder wende dich an den Support.</Failure>
+				<Yes>Ja, Kennwortseite öffnen</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
 				<What>Ich öffne die Seite mit den Sicherheitsinfos deines Kontos in deinem Browser.</What>
@@ -1187,6 +1217,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich öffne die Seite in deinem Browser.</Running>
 				<Success>Die Seite ist offen. Melde dich an und ändere deine Anmeldemethoden.</Success>
 				<Failure>Ich konnte die Seite nicht öffnen. Öffne deinen Browser selbst oder wende dich an den Support.</Failure>
+				<Yes>Ja, Sicherheitsinfos öffnen</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>Ich lade die neuesten Virensignaturen für Microsoft Defender.</What>
@@ -1197,6 +1228,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich lade die neuesten Signaturen.</Running>
 				<Success>Die Signaturen sind aktuell. Ich prüfe den Status noch einmal.</Success>
 				<Failure>Ich konnte die Signaturen nicht laden. Prüfe deine Verbindung zum Firmennetz oder zum VPN. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Virensignaturen laden</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
 				<What>Ich lade die neuesten Virensignaturen für Microsoft Defender.</What>
@@ -1207,6 +1239,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich lade die neuesten Signaturen.</Running>
 				<Success>Die Signaturen sind aktuell. Ich prüfe den Status noch einmal.</Success>
 				<Failure>Ich konnte die Signaturen nicht laden. Prüfe deine Verbindung zum Firmennetz oder zum VPN. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, Virensignaturen laden</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
 				<What>Ich öffne in den Einstellungen die Seite „Windows Update“.</What>
@@ -1217,6 +1250,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich öffne Windows Update.</Running>
 				<Success>Windows Update ist offen. Windows sucht jetzt nach Updates.</Success>
 				<Failure>Ich konnte die Einstellungen nicht öffnen. Öffne bitte selbst Einstellungen und dann Windows Update.</Failure>
+				<Yes>Ja, Windows Update öffnen</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
 				<What>Ich starte Windows in etwa 30 Sekunden neu.</What>
@@ -1227,6 +1261,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich plane den Neustart ein.</Running>
 				<Success>Windows startet in etwa 30 Sekunden neu. Speichere jetzt deine Arbeit.</Success>
 				<Failure>Ich konnte den Neustart nicht einplanen. Starte Windows selbst neu.</Failure>
+				<Yes>Ja, Windows neu starten</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
 				<What>Ich setze das Ergebnis der fehlgeschlagenen Firmen-Apps zurück. Dann starte ich den Intune-Dienst neu.</What>
@@ -1237,6 +1272,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich setze die Apps zurück und starte den Intune-Dienst neu.</Running>
 				<Success>Die Installation startet gleich neu. Den Fortschritt siehst du im Unternehmensportal.</Success>
 				<Failure>Ich konnte die Installation nicht neu anstoßen. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<Yes>Ja, App-Installation wiederholen</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
 				<What>Ich gebe Speicherplatz frei. Ich leere deinen Papierkorb und lösche temporäre und nicht mehr benötigte Windows-Dateien.</What>
@@ -1247,6 +1283,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich räume den Datenträger auf. Das kann lange dauern.</Running>
 				<Success>Ich habe aufgeräumt. Den freien Platz zeige ich dir im Gerätestatus.</Success>
 				<Failure>Nicht jeder Schritt hat geklappt. Wenn das Problem bleibt, wende dich an den Support.</Failure>
+				<Yes>Ja, Speicherplatz freigeben</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
 				<What>Ich baue den Index der Windows-Suche neu auf. Danach starte ich den Suchdienst neu.</What>
@@ -1258,6 +1295,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Success>Ich habe die Suche neu gestartet. Sie baut ihren Index jetzt im Hintergrund auf.</Success>
 				<Failure>Ich konnte die Suche nicht neu aufbauen. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
 				<NotNeeded>Die Suche funktioniert wieder normal. Ich habe nichts geändert.</NotNeeded>
+				<Yes>Ja, Windows-Suche neu aufbauen</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->

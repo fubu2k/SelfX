@@ -22,6 +22,7 @@
 	  3.1.0    2026-11-29  fubu2k               New: Catalog/Plain (plain-language texts per script group), Catalog/Search (search words), UI keys Plain_*
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 	  3.1.0    2026-11-30  fubu2k               UI keys Search_Hint_Shortcut (placeholder of the search with Ctrl+F) and Search_Clear_Name
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -348,6 +349,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Plain_NoCancel>This cannot be stopped now.</Plain_NoCancel>
 		<Plain_Result_Success_Title>That worked</Plain_Result_Success_Title>
 		<Plain_Result_Failure_Title>That did not work</Plain_Result_Failure_Title>
+		<Plain_Explain_Button>What does this solution do?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -496,6 +498,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Teams and cleaning up its cache.</Running>
 				<Success>Teams has started again. Try whether it works now.</Success>
 				<Failure>I could not clean up everything. Sign out of Teams and back in. If that does not help, contact the support.</Failure>
+				<Yes>Yes, clear Teams cache</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
 				<What>I close Word and start it again.</What>
@@ -506,6 +509,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Word and starting it again.</Running>
 				<Success>Word has started again. Check whether Word offers a recovered version.</Success>
 				<Failure>I could not close Word. Save your work, close Word yourself and start it again. If that does not help, contact the support.</Failure>
+				<Yes>Yes, restart Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
 				<What>I close Excel and start it again.</What>
@@ -516,6 +520,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Excel and starting it again.</Running>
 				<Success>Excel has started again. Check whether Excel offers a recovered version.</Success>
 				<Failure>I could not restart Excel. Save your work, close Excel yourself and start it again. If that does not help, contact the support.</Failure>
+				<Yes>Yes, restart Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
 				<What>I close Outlook and start it again.</What>
@@ -526,6 +531,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Outlook and starting it again.</Running>
 				<Success>Outlook has started again. The first start can take a little longer.</Success>
 				<Failure>I could not close Outlook. Save your work and close Outlook yourself. If that does not help, contact the support.</Failure>
+				<Yes>Yes, restart Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<What>I reset the cache of the Microsoft Store. Then the Store opens.</What>
@@ -536,6 +542,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am resetting the cache of the Store.</Running>
 				<Success>The Store opens in a moment. Then try your app again.</Success>
 				<Failure>I could not reset the Store. Restart your device and try again. If that does not help, contact the support.</Failure>
+				<Yes>Yes, reset Store cache</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
 				<What>I close OneDrive and start it again after about ten seconds.</What>
@@ -546,6 +553,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing OneDrive and starting it again.</Running>
 				<Success>OneDrive is running again and syncs quietly. This can take a moment.</Success>
 				<Failure>I could not find OneDrive or could not close it. Restart your device. If that does not help, contact the support.</Failure>
+				<Yes>Yes, restart OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
 				<What>I reset OneDrive. It rebuilds its local sync data.</What>
@@ -556,6 +564,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am resetting OneDrive and starting it again.</Running>
 				<Success>OneDrive is reset and syncs again. This can take a while.</Success>
 				<Failure>I could not find OneDrive. Restart your device. If that does not help, contact the support.</Failure>
+				<Yes>Yes, reset OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
 				<What>I switch the Teams add-in for Outlook on again. Then I restart Outlook.</What>
@@ -566,6 +575,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am switching the add-in on and restarting Outlook.</Running>
 				<Success>Outlook has started again. The Teams meeting button should be back.</Success>
 				<Failure>I could not switch the add-in on. If the button is still missing, contact the support.</Failure>
+				<Yes>Yes, switch on Teams add-in</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
 				<What>I clear the name cache (DNS) of your device.</What>
@@ -576,6 +586,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am clearing the name cache.</Running>
 				<Success>The cache is empty. Try the website again.</Success>
 				<Failure>I could not clear the cache. Restart your device. If that does not help, contact the support.</Failure>
+				<Yes>Yes, clear name cache</Yes>
 			</Group>
 			<Group Id="Device_Slow">
 				<What>I empty your recycle bin and delete your temporary files.</What>
@@ -586,6 +597,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am emptying the recycle bin and deleting temporary files.</Running>
 				<Success>I have cleaned up. Your device should run a little more freely.</Success>
 				<Failure>The cleanup did not work. Restart your device. If it stays slow, contact the support.</Failure>
+				<Yes>Yes, empty bin and temp files</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
 				<What>I synchronize the clock of your device with your organization's time source.</What>
@@ -596,6 +608,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am synchronizing the clock.</Running>
 				<Success>The clock is correct now. Try your sign-in again.</Success>
 				<Failure>I could not synchronize the clock. Check your network connection. If that does not help, contact the support.</Failure>
+				<Yes>Yes, synchronize clock</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
 				<What>I restart the Intune service of your device. Then the device checks in with Intune.</What>
@@ -606,6 +619,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am restarting the Intune service.</Running>
 				<Success>The service is running again. New apps and settings arrive in a few minutes.</Success>
 				<Failure>I could not restart the service. Restart your device. If that does not help, contact the support.</Failure>
+				<Yes>Yes, restart Intune service</Yes>
 			</Group>
 			<Group Id="Network_Restart">
 				<What>I restart the network adapters of your device (LAN and Wi-Fi).</What>
@@ -616,6 +630,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am restarting the network adapters.</Running>
 				<Success>The network is back. It can take a moment until everything is connected.</Success>
 				<Failure>I could not restart the adapters. Restart your device. If that does not help, contact the support.</Failure>
+				<Yes>Yes, restart network adapters</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
 				<What>I schedule a check of your system drive (usually C:) for the next restart.</What>
@@ -626,6 +641,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am scheduling the check.</Running>
 				<Success>The check is scheduled. Save your work and restart your device when it suits you.</Success>
 				<Failure>I could not schedule the check. Contact the support.</Failure>
+				<Yes>Yes, schedule drive check</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
 				<What>I collect the logs of your device in a report. Then I open an e-mail to the support.</What>
@@ -636,6 +652,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am collecting the logs of your device.</Running>
 				<Success>The e-mail with the report is open. Describe your problem and send it.</Success>
 				<Failure>I could not create the report. Contact the support and describe your problem.</Failure>
+				<Yes>Yes, collect logs</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<What>I close Chrome at once. Then I delete cache, cookies, history and saved form data in the default profile.</What>
@@ -646,6 +663,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Chrome and deleting the browser data.</Running>
 				<Success>The browser data is deleted. Start Chrome and sign in to your websites again.</Success>
 				<Failure>I could not delete everything. Close Chrome completely and try again. If that does not help, contact the support.</Failure>
+				<Yes>Yes, delete Chrome data</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<What>I close Edge at once. Then I clear the cache of the default profile.</What>
@@ -656,6 +674,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Edge and clearing the cache.</Running>
 				<Success>The cache is empty. Start Edge and reload the page.</Success>
 				<Failure>I could not delete everything. Close Edge completely and try again. If that does not help, contact the support.</Failure>
+				<Yes>Yes, clear Edge cache</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
 				<What>I close Firefox at once. Then I delete cache, cookies and site data in all profiles.</What>
@@ -666,6 +685,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Firefox and deleting the browser data.</Running>
 				<Success>The browser data is deleted. Start Firefox and sign in to your websites again.</Success>
 				<Failure>I could not delete everything. Close Firefox completely and try again. If that does not help, contact the support.</Failure>
+				<Yes>Yes, delete Firefox data</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
 				<What>I close Outlook. Then I clear the list of suggested addresses and start Outlook again.</What>
@@ -676,6 +696,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Outlook and clearing the suggestion list.</Running>
 				<Success>Outlook has started again. The suggestions build up again as you send mail.</Success>
 				<Failure>I could not close Outlook. Save your work and close Outlook yourself. If that does not help, contact the support.</Failure>
+				<Yes>Yes, clear address suggestions</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
 				<What>I open a second, independent Excel window.</What>
@@ -686,6 +707,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am opening a second Excel window.</Running>
 				<Success>The new Excel window is open. Open your second workbook in it.</Success>
 				<Failure>I could not start Excel. Contact the support.</Failure>
+				<Yes>Yes, open second Excel window</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
 				<What>I move program windows that lie outside the screen onto your main screen.</What>
@@ -696,6 +718,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am looking for windows outside the screen.</Running>
 				<Success>I brought the windows back. If you see none, none was outside the screen.</Success>
 				<Failure>I could not move every window. Press the Windows key and P and choose "PC screen only".</Failure>
+				<Yes>Yes, bring windows back</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
 				<What>I close the Citrix Workspace app and start it again.</What>
@@ -706,6 +729,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing the Citrix app and starting it again.</Running>
 				<Success>The Citrix app has started again. Sign in if it asks you to.</Success>
 				<Failure>The app could not be restarted. Restart your device. If that does not help, contact the support.</Failure>
+				<Yes>Yes, restart Citrix app</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
 				<What>I close all Office programs. Then I remove the saved license data of your user account.</What>
@@ -716,6 +740,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Office and removing the license data.</Running>
 				<Success>I removed the license data. Start an Office program and sign in with your work account.</Success>
 				<Failure>An Office program would not close, so I deleted nothing. Save your work, close Office yourself and try again.</Failure>
+				<Yes>Yes, remove Office license data</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
 				<What>I start OneDrive if it is not running.</What>
@@ -726,6 +751,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am starting OneDrive.</Running>
 				<Success>OneDrive is running and syncing. This can take a moment.</Success>
 				<Failure>I could not find OneDrive. Contact the support.</Failure>
+				<Yes>Yes, start OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
 				<What>I start a quick scan with Microsoft Defender. It checks the most common hiding places of malware.</What>
@@ -737,6 +763,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Success>The scan is finished. I found nothing suspicious.</Success>
 				<Failure>The scan could not run. Open Windows Security and check whether Defender is active. If that does not help, contact the support.</Failure>
 				<Finding>The scan is finished. Defender found something and handles it by your company's rules. You can see details in Windows Security.</Finding>
+				<Yes>Yes, start quick scan</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
 				<What>I have Windows apply the group policies of your company again.</What>
@@ -749,6 +776,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Failure>The update did not work. Check your connection to the company network or the VPN. If that does not help, contact the support.</Failure>
 				<What_TerminalServer>I have Windows apply your user settings from the group policies again. I do not change the settings of the computer.</What_TerminalServer>
 				<NotNeeded>Your device is not joined to a domain. I changed nothing.</NotNeeded>
+				<Yes>Yes, update policies</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
 				<What>I switch the sound of your playback device on again. If it is too quiet, I raise it to 30 percent.</What>
@@ -759,6 +787,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am switching the sound on.</Running>
 				<Success>The sound is on. Try whether you can hear something now.</Success>
 				<Failure>I could not switch the sound on. Check whether speakers or headphones are connected. If that does not help, contact the support.</Failure>
+				<Yes>Yes, switch sound on</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
 				<What>I open the page for resetting your password in your browser.</What>
@@ -769,6 +798,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am opening the page in your browser.</Running>
 				<Success>The page is open. Sign in and follow the steps.</Success>
 				<Failure>I could not open the page. Open your browser yourself or contact the support.</Failure>
+				<Yes>Yes, open password page</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
 				<What>I open the page with the security info of your account in your browser.</What>
@@ -779,6 +809,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am opening the page in your browser.</Running>
 				<Success>The page is open. Sign in and change your sign-in methods.</Success>
 				<Failure>I could not open the page. Open your browser yourself or contact the support.</Failure>
+				<Yes>Yes, open security info</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
 				<What>I download the latest virus signatures for Microsoft Defender.</What>
@@ -789,6 +820,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am downloading the latest signatures.</Running>
 				<Success>The signatures are up to date. I check the status again.</Success>
 				<Failure>I could not download the signatures. Check your connection to the company network or the VPN. If that does not help, contact the support.</Failure>
+				<Yes>Yes, update virus signatures</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
 				<What>I download the latest virus signatures for Microsoft Defender.</What>
@@ -799,6 +831,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am downloading the latest signatures.</Running>
 				<Success>The signatures are up to date. I check the status again.</Success>
 				<Failure>I could not download the signatures. Check your connection to the company network or the VPN. If that does not help, contact the support.</Failure>
+				<Yes>Yes, update virus signatures</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
 				<What>I open the page "Windows Update" in Settings.</What>
@@ -809,6 +842,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am opening Windows Update.</Running>
 				<Success>Windows Update is open. Windows now looks for updates.</Success>
 				<Failure>I could not open Settings. Please open Settings and then Windows Update yourself.</Failure>
+				<Yes>Yes, open Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
 				<What>I restart Windows in about 30 seconds.</What>
@@ -819,6 +853,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am scheduling the restart.</Running>
 				<Success>Windows restarts in about 30 seconds. Save your work now.</Success>
 				<Failure>I could not schedule the restart. Restart Windows yourself.</Failure>
+				<Yes>Yes, restart Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
 				<What>I reset the result of the failed company apps. Then I restart the Intune service.</What>
@@ -829,6 +864,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am resetting the apps and restarting the Intune service.</Running>
 				<Success>The installation starts again shortly. You see the progress in the Company Portal.</Success>
 				<Failure>I could not start the installation again. Restart your device. If that does not help, contact the support.</Failure>
+				<Yes>Yes, retry app installation</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
 				<What>I free up disk space. I empty your recycle bin and delete temporary and no longer needed Windows files.</What>
@@ -839,6 +875,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am cleaning up the drive. This can take a long time.</Running>
 				<Success>I cleaned up. I show you the free space in the device status.</Success>
 				<Failure>Not every step worked. If the problem stays, contact the support.</Failure>
+				<Yes>Yes, free up space</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
 				<What>I rebuild the index of Windows search. Then I restart the search service.</What>
@@ -850,6 +887,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Success>I restarted the search. It is now rebuilding its index in the background.</Success>
 				<Failure>I could not rebuild the search. Restart your device. If that does not help, contact the support.</Failure>
 				<NotNeeded>The search works normally again. I did not change anything.</NotNeeded>
+				<Yes>Yes, rebuild Windows search</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
