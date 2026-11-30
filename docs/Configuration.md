@@ -69,6 +69,7 @@ and changing the settings does not change the version.
 | `Show_Language_Setting` | `True` | Users can choose the language. `False`: always `Tool_Language`. |
 | `Tool_Name` | SelfX Service | Name in the title bar. |
 | `TerminalServer_Health` | `Off` | Only on Windows Server (mode `TerminalServer`, see [Terminal server](#terminal-server-windows-server)): who gets the device status. `Off`: nobody. `AdminOnly`: only administrators who started SelfX with elevated rights. Any other value counts as `Off`. |
+| `TerminalServer_RemoteHelp` | `Off` | Only on Windows Server (mode `TerminalServer`): remote help (the tile in the tools and the row in the help window). `Off`: neither is shown. `On`: both, as on Windows 11, when `Show_SystemInfo_Intune_Actions` is `True` and Remote Help or Quick Assist is installed on the server. Any other value counts as `Off` and writes a warning in the log. No effect on Windows 11. See [Remote support](#remote-support-remote-help-or-quick-assist). |
 | `Tool_Theme` | `Auto` | Default color scheme: `Auto` (follows Windows), `Dark` or `Light`. |
 | `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). See [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; a choice saved before stays in effect. |
@@ -122,10 +123,14 @@ shown:
 
 1. *Report a problem* with *Create ticket* (only with `Ticket_Enabled`), highlighted. Below it, in small type,
    the responsible e-mail address.
-2. *Ask Copilot Chat* (only with `Copilot_Enabled`, never on a terminal server).
-3. Hours and phone.
-4. E-mail (only without the ticket; with the ticket the address is shown below the ticket row).
-5. Teams and website.
+2. Remote help as a quiet line: *With your consent, the support can connect to your screen.* with *Open Remote Help* or
+   *Open Quick Assist*. Only when the tile *Remote Help* or *Quick Assist* is shown (see [Remote support](#remote-support-remote-help-or-quick-assist)).
+3. *Ask Copilot Chat* (only with `Copilot_Enabled`, never on a terminal server).
+4. Below *Other ways to reach the support*, as quiet rows: hours and phone.
+5. E-mail (only without the ticket; with the ticket the address is shown below the ticket row).
+6. Teams and website.
+
+With the ticket the window starts with *A ticket is the fastest way to get help. I prepare it for you.*
 
 **Address of the own organization (Windows 11, only with `Ticket_Enabled`).** SelfX uses the same routing as
 for the ticket: first the address set for the device in the registry (`TicketMail` in
@@ -226,6 +231,17 @@ in the ticket. If `TerminalServer_Support_Mail` is empty or not one plain addres
 `Ticket_Mail` are used, still without routing, and SelfX writes a warning to its log. The package wizard
 asks for the address for a package for Windows Server; on Windows 11 the setting is ignored. Copilot Chat is
 not offered on a terminal server (see [Copilot Chat](#copilot-chat)).
+
+**Remote help on a terminal server.** The tile *Remote Help* or *Quick Assist* in the tools and the remote help row of the
+help window are hidden on Windows Server while `TerminalServer_RemoteHelp` is `Off` (default, also when it is missing or
+invalid). Changed behaviour: until now the tile appeared on Windows Server together with the tools; after the update it is
+hidden there until `TerminalServer_RemoteHelp` is `On` (an existing `Tool_Config.xml` without the value counts as `Off`).
+With `On` they appear as on a PC, with the same rules (see [Remote support](#remote-support-remote-help-or-quick-assist)). If neither
+Remote Help nor Quick Assist is installed on the server, `On` has no effect: nothing is shown, the user gets no message,
+and SelfX writes one line to its log. Microsoft Learn lists neither Windows Server nor Remote Desktop Services or
+Citrix sessions as supported platforms for Remote Help or Quick Assist (checked on 2026-11-30). The Store app Quick Assist
+needs the Microsoft Edge WebView2 Runtime: it is built into Windows 11, on Windows Server it can be missing and must then be
+installed (Microsoft Learn, *Use Quick Assist to help users* and the WebView2 documentation). Test it on a session host first.
 
 **Device status and system information on a terminal server.** The device status describes the server,
 not the place of work of the user. `TerminalServer_Health` decides who gets it:
@@ -361,8 +377,10 @@ Only one window runs per user.
   Export as TXT, HTML, CSV or JSON.
 - **Navigation, at the bottom:** *Help and support* and *Settings* (language, design, status icon; *About SelfX Service*), each with
   a symbol and a word. The title bar has only the window buttons of Windows.
-- **Help dialog:** shows only the contacts you entered. If a contact is missing, the dialog asks the
-  user to contact the IT department.
+- **Help dialog:** *Create a ticket* first and highlighted (when the ticket is on). Below it a quiet line for remote
+  help (*Open Remote Help* or *Open Quick Assist*, only when the tile is shown), then Copilot Chat, then the contacts you
+  entered as quiet rows (hours, phone, e-mail, Teams chat, website), *Problems with SelfX itself* and *Provided by*.
+  Empty values are not shown. Without any contact the dialog asks the user to contact the IT department.
 
 ## Remote support: Remote Help or Quick Assist
 
@@ -370,15 +388,25 @@ The remote support tile in the tools starts **Remote Help** if it is installed. 
 Quick Assist. If Remote Help is present, SelfX does not offer Quick Assist. This gives the company
 one uniform standard.
 
+The help window offers the same tool as a quiet line below *Create a ticket* (*Open Remote Help* or
+*Open Quick Assist*). The line follows the tile: same tool, same start, shown only when the tile is shown
+(`Show_SystemInfo_Intune_Actions`, and on a terminal server `TerminalServer_RemoteHelp`).
+
 - **Detection:** SelfX checks whether `%ProgramFiles%\Remote Help\RemoteHelp.exe` exists as a normal
   file (not a link) with a valid signature from "Microsoft Corporation". A file without a valid
   signature counts as not installed. The check runs when the window starts.
 - **Deployment:** Remote Help is an Intune add-on with its own license. Deploy it as a Win32 app with
   the install command `remotehelpinstaller.exe /quiet acceptTerms=1`. SelfX cannot check whether a
   user is licensed. The rule is: app installed = Remote Help.
+- **Quick Assist:** SelfX starts `quickassist.exe` from the System32 folder if it exists, otherwise the
+  address `ms-quick-assist:`, which opens the Microsoft Store app *Quick Assist* (package
+  `MicrosoftCorporationII.QuickAssist`). On Windows 11 the tile is shown even if Quick Assist is not installed.
+  On a terminal server Quick Assist counts only when the file or the Store app of Microsoft is installed for the user.
+- **Start:** only the checked Remote Help file or Quick Assist, in the context of the signed-in user, without
+  arguments. No setting names a program or a path.
 - **Limit:** SelfX controls only its own tile. Block Quick Assist itself through your policies (for
   example Intune, AppLocker or App Control).
-- There is no setting for this.
+- On Windows 11 there is no setting for this. On a terminal server see `TerminalServer_RemoteHelp`.
 
 ## Status icon
 

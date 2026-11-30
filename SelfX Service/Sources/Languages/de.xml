@@ -33,6 +33,8 @@
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (confirmation, phases, result kinds, run ID, line above the pages, free space
 	                                            before and now, connection chain); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: new UI keys Flow_Locked_Hint and Report_Mail_Failed_Text
+	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title
+	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -215,6 +217,11 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Support_None_Text>Es sind keine Kontaktdaten hinterlegt. Bitte wende dich an deine IT-Abteilung.</Support_None_Text>
 		<Support_Responsible_Text>Dein zuständiger Support: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>Probleme mit {0} selbst</Support_SelfX_Label>
+		<Support_Intro_Ticket_Text>Am schnellsten hilft dir ein Ticket. Ich bereite es für dich vor.</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>Der Support kann sich mit deiner Zustimmung auf deinen Bildschirm schalten.</Support_Remote_Text>
+		<Support_Remote_Button>{0} öffnen</Support_Remote_Button>
+		<Support_Contacts_Title>Weitere Wege zum Support</Support_Contacts_Title>
+		<Support_Remote_Failed>Ich konnte {0} nicht öffnen. Bitte wende dich an den Support.</Support_Remote_Failed>
 		<Provider_Text>Bereitgestellt von {0}</Provider_Text>
 		<Provider_Button>Webseite öffnen</Provider_Button>
 		<Ticket_Row_Label>Problem melden</Ticket_Row_Label>

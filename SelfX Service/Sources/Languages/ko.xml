@@ -30,6 +30,8 @@
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -210,6 +212,11 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Support_None_Text>연락처 정보가 구성되지 않았습니다. IT 부서에 문의하세요.</Support_None_Text>
 		<Support_Responsible_Text>담당 지원팀: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>{0} 자체 문제</Support_SelfX_Label>
+		<Support_Intro_Ticket_Text>티켓은 도움을 가장 빨리 받는 방법입니다. 제가 준비해 드리겠습니다.</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>동의해 주시면 지원팀이 사용자의 화면에 연결할 수 있습니다.</Support_Remote_Text>
+		<Support_Remote_Button>{0} 열기</Support_Remote_Button>
+		<Support_Contacts_Title>지원팀에 연락하는 다른 방법</Support_Contacts_Title>
+		<Support_Remote_Failed>{0} 열기에 실패했습니다. 지원팀에 문의해 주십시오.</Support_Remote_Failed>
 		<Provider_Text>제공: {0}</Provider_Text>
 		<Provider_Button>웹 사이트 열기</Provider_Button>
 		<Service_Short_Running>SelfX 서비스 실행 중</Service_Short_Running>

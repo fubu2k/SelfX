@@ -30,6 +30,8 @@
 	                                            Problem_Chip_Selected, Search_* texts of the hint; Health_Check_Tooltip "only this item"
 	  3.1.0    2026-11-30  fubu2k               Guided run: new UI keys Flow_* (machine translation); removed Step1_Text, Step2_Text, Step3_Text
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
+	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -210,6 +212,11 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Support_None_Text>Hakuna maelezo ya mawasiliano yaliyowekwa. Tafadhali wasiliana na idara yako ya TEHAMA.</Support_None_Text>
 		<Support_Responsible_Text>Timu yako ya usaidizi: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>Matatizo ya {0} yenyewe</Support_SelfX_Label>
+		<Support_Intro_Ticket_Text>Tiketi ndiyo njia ya haraka zaidi ya kupata msaada. Ninaiandaa kwa ajili yako.</Support_Intro_Ticket_Text>
+		<Support_Remote_Text>Kwa idhini yako, timu ya usaidizi inaweza kuunganishwa kwenye skrini yako.</Support_Remote_Text>
+		<Support_Remote_Button>Fungua {0}</Support_Remote_Button>
+		<Support_Contacts_Title>Njia nyingine za kuwasiliana na timu ya usaidizi</Support_Contacts_Title>
+		<Support_Remote_Failed>Sikuweza kufungua {0}. Tafadhali wasiliana na timu ya msaada.</Support_Remote_Failed>
 		<Provider_Text>Imetolewa na {0}</Provider_Text>
 		<Provider_Button>Fungua tovuti</Provider_Button>
 		<Service_Short_Running>Huduma ya SelfX inaendeshwa</Service_Short_Running>

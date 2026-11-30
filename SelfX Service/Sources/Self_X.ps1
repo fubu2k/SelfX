@@ -164,6 +164,13 @@
                                               try again; "Try again" only when the card can start; line above the pages with the kind of the
                                               result and as a live region; one announcement per result; a second answer changes nothing; no
                                               language change while a user action or a check runs; reason of a locked start button
+    3.1.0    2026-11-30  fubu2k               Help window: "Create a ticket" stays highlighted, below it a quiet line for remote help (Remote Help,
+                                              else Quick Assist; the same choice, visibility and start as the tile, Start-SelfXRemoteHelp), the
+                                              contacts as quiet rows below; intro text that points to the ticket. Remote help on a terminal server
+                                              only with TerminalServer_RemoteHelp On (Get-SelfXRemoteHelpOffer); Quick Assist also as the Store app
+    3.1.0    2026-11-30  fubu2k               Review of the help window: the button of remote help below its sentence with wrapping text; a failed start
+                                              shows Support_Remote_Failed in the row (live region, error color) instead of the message bar; the
+                                              sentence is no tab stop; Start-SelfXRemoteHelp starts nothing for an unknown tool
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -2013,18 +2020,137 @@ Function Get-SelfXRemoteHelpPath
 			}
 		Catch { return $null }
 	}
-$Global:RemoteHelp_Path = Get-SelfXRemoteHelpPath
+
+# Quick Assist on current Windows is the Microsoft Store app MicrosoftCorporationII.QuickAssist (family name with the publisher ID of
+# Microsoft); older builds have System32\quickassist.exe. Read only, for the signed-in user. $False when the packages cannot be read.
+Function Test-SelfXQuickAssistPackage
+	{
+		Try
+			{
+				$Packages = @(Get-AppxPackage -Name 'MicrosoftCorporationII.QuickAssist' -ErrorAction Stop | Where-Object { "$($_.PackageFamilyName)" -ceq 'MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe' -and "$($_.Status)" -eq 'Ok' })
+				return ($Packages.Count -gt 0)
+			}
+		Catch
+			{
+				Write-SelfXLog "Quick Assist: the installed apps could not be read ($($_.Exception.GetType().Name))." 'Warning'
+				return $False
+			}
+	}
+
+# One decision for the tile (System information -> Tools) and the row of the help window: both are shown or both are hidden, and both
+# offer the same tool. Never more than one: Remote Help when Get-SelfXRemoteHelpPath found the checked file, else Quick Assist.
+#  - Show_SystemInfo_Intune_Actions not True: neither (the tile is part of the tools).
+#  - Client (exactly): shown, as before, also when Quick Assist is not installed (the start then opens ms-quick-assist:).
+#  - Any other mode (TerminalServer): only with TerminalServer_RemoteHelp On, and only when Remote Help or Quick Assist (System32 file or
+#    Store app) is there; otherwise neither, with a log line and no message to the user.
+# TerminalServer_RemoteHelp: On or Off (case ignored); missing or empty = Off; any other value = Off and a warning (the value is not
+# logged). It can only hide the tile or allow it; it never names a program, a path or an argument.
+# -QuickAssistExe and -QuickAssistPackage are probes (the tests replace them); the Store app is read only when it decides something.
+Function Get-SelfXRemoteHelpOffer
+	{
+		param(
+			[AllowEmptyString()][string]$Mode,
+			[bool]$ShowTools,
+			[AllowNull()][AllowEmptyString()][string]$Setting,
+			[AllowNull()][AllowEmptyString()][string]$RemoteHelpPath,
+			[scriptblock]$QuickAssistExe = { Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('System')) 'quickassist.exe') -PathType Leaf },
+			[scriptblock]$QuickAssistPackage = { Test-SelfXQuickAssistPackage }
+		)
+		$Logs = New-Object System.Collections.Generic.List[object]
+		$Value = "$Setting".Trim()
+		$SettingOn = $Value -ieq 'On'
+		If($Value -and -not $SettingOn -and $Value -ine 'Off') { $Logs.Add([pscustomobject]@{ Level = 'Warning'; Text = 'TerminalServer_RemoteHelp accepts only Off or On; Off is used.' }) }
+		$Tool = $(If("$RemoteHelpPath".Trim()) { 'RemoteHelp' } Else { 'QuickAssist' })
+		$Visible = $False
+		$Reason = ''
+		If(-not $ShowTools) { $Reason = 'Tools' }
+		ElseIf($Mode -ceq 'Client') { $Visible = $True }
+		ElseIf(-not $SettingOn) { $Reason = 'Setting'; $Logs.Add([pscustomobject]@{ Level = 'Info'; Text = 'Terminal server: remote help is not shown (TerminalServer_RemoteHelp is not On).' }) }
+		ElseIf($Tool -ceq 'RemoteHelp') { $Visible = $True }
+		Else
+			{
+				$Found = $False
+				Try { $Found = [bool](& $QuickAssistExe) -or [bool](& $QuickAssistPackage) }
+				Catch { $Logs.Add([pscustomobject]@{ Level = 'Warning'; Text = "Terminal server: Quick Assist could not be checked ($($_.Exception.GetType().Name))." }) }
+				If($Found) { $Visible = $True }
+				Else { $Reason = 'NotInstalled'; $Logs.Add([pscustomobject]@{ Level = 'Info'; Text = 'Terminal server: TerminalServer_RemoteHelp is On, but neither Remote Help nor Quick Assist is installed; remote help is not shown.' }) }
+			}
+		return [pscustomobject]@{
+			Visible = $Visible
+			Tool    = $(If($Visible) { $Tool } Else { '' })
+			Path    = $(If($Visible -and $Tool -ceq 'RemoteHelp') { "$RemoteHelpPath".Trim() } Else { '' })
+			Reason  = $Reason
+			Logs    = $Logs.ToArray()
+		}
+	}
+
+# Name of the remote help tool as the tile shows it; '' for anything but the two tools of the offer.
+Function Get-SelfXRemoteHelpName
+	{
+		param([AllowEmptyString()][string]$Tool)
+		Switch -CaseSensitive ("$Tool") { 'RemoteHelp' { return (Get-SelfXString 'SystemInfo_RemoteHelp_Text') } 'QuickAssist' { return (Get-SelfXString 'SystemInfo_QuickAssist_Text') } }
+		return ''
+	}
+
+# Start from the row of the help window. The help window is modal over the main window, so a failure is shown in the row itself: the
+# field Note with a plain sentence (Support_Remote_Failed, never the message of Windows), in the error color and as a live region.
+# Only the type of the error goes to the log. A later start that works hides the sentence again.
+Function Invoke-SelfXHelpRemoteHelp
+	{
+		param($Note, [AllowEmptyString()][string]$Tool = $Global:SelfX_RemoteHelp.Tool)
+		Try
+			{
+				Start-SelfXRemoteHelp
+				If($Note) { $Note.Visibility = 'Collapsed' }
+			}
+		Catch
+			{
+				Write-SelfXLog "Remote help could not be started ($($_.Exception.GetType().Name))." 'Warning'
+				If(-not $Note) { return }
+				$Note.Text = Get-SelfXString 'Support_Remote_Failed' (Get-SelfXRemoteHelpName $Tool)
+				$Note.SetResourceReference([System.Windows.Controls.Control]::ForegroundProperty, 'ErrFg')
+				[System.Windows.Automation.AutomationProperties]::SetLiveSetting($Note, [System.Windows.Automation.AutomationLiveSetting]::Polite)
+				$Note.Visibility = 'Visible'
+				Send-SelfXLiveRegion $Note
+			}
+	}
+
+# The one way to start remote help (the tile and the help window call it). Starts only the tool of the offer: the checked RemoteHelp.exe,
+# or Quick Assist as System32\quickassist.exe, else the fixed address ms-quick-assist: (the Store app). Any other tool starts nothing.
+# No argument, nothing from the configuration or from the user. Throws when Windows cannot start it; the caller shows the error.
+Function Start-SelfXRemoteHelp
+	{
+		param($Offer = $Global:SelfX_RemoteHelp)
+		If(-not $Offer -or -not $Offer.Visible) { Write-SelfXLog 'Remote help was not started: it is not offered on this device.' 'Warning'; return }
+		If($Offer.Tool -ceq 'RemoteHelp')
+			{
+				Start-Process -FilePath $Offer.Path
+				Write-SelfXLog 'Remote Help started.'
+				return
+			}
+		# Fail closed: only the two tools of the offer; any other value starts nothing (the value is not logged).
+		If($Offer.Tool -cne 'QuickAssist') { Write-SelfXLog 'Remote help was not started: the tool of the offer is not known.' 'Warning'; return }
+		$QuickAssist_Exe = Join-Path ([Environment]::GetFolderPath('System')) 'quickassist.exe'
+		If(Test-Path -LiteralPath $QuickAssist_Exe -PathType Leaf) { Start-Process -FilePath $QuickAssist_Exe } Else { Start-Process -FilePath 'ms-quick-assist:' }
+		Write-SelfXLog 'Quick Assist started.'
+	}
+
+$Global:SelfX_RemoteHelp = Get-SelfXRemoteHelpOffer -Mode $Global:SelfX_Environment.Mode -ShowTools ((Get-SelfXText "Show_SystemInfo_Intune_Actions" "True") -eq 'True') `
+	-Setting (Get-SelfXText "TerminalServer_RemoteHelp" "") -RemoteHelpPath (Get-SelfXRemoteHelpPath)
+foreach($Line in $Global:SelfX_RemoteHelp.Logs) { Write-SelfXLog $Line.Text $Line.Level }
 $Tools_Title.Text = Get-SelfXString 'Tools_Title_Text'
 foreach($Tool in 'SyncApps', 'SyncCompliance', 'CompanyPortal', 'QuickAssist', 'MdmDiagnostics', 'SendLogs')
 	{
 		(Get-Variable "SysInfo_$($Tool)_Label").Value.Text = Get-SelfXString "SystemInfo_$($Tool)_Text"
 		(Get-Variable "SysInfo_$Tool").Value.ToolTip = Get-SelfXString "Tooltip_$Tool"
 	}
-If($Global:RemoteHelp_Path)
+If($Global:SelfX_RemoteHelp.Tool -ceq 'RemoteHelp')
 	{
 		$SysInfo_QuickAssist_Label.Text = Get-SelfXString 'SystemInfo_RemoteHelp_Text'
 		$SysInfo_QuickAssist.ToolTip = Get-SelfXString 'Tooltip_RemoteHelp'
 	}
+# The help window shows its row only when the tile is visible (Get-SelfXRemoteHelpOffer).
+If(-not $Global:SelfX_RemoteHelp.Visible) { $SysInfo_QuickAssist.Visibility = 'Collapsed' }
 $InfoBar_Close.ToolTip = Get-SelfXString 'Close_Button_Text'
 # Next step after a failure: "Create a ticket" with the ticket function, else "Help and support" (the same help window as the navigation).
 $Global:SelfX_Theme['Str_Flow_Ticket'] = [string]$(If($Ticket_Available) { Get-SelfXString 'Ticket_Button' } Else { Get-SelfXString 'Nav_Help_Text' })
@@ -4447,14 +4573,8 @@ Function Invoke-SysInfoAction
 $SysInfo_SyncApps.Add_Click({ Invoke-SysInfoAction { Start-Process "intunemanagementextension://syncapp" } })
 $SysInfo_SyncCompliance.Add_Click({ Invoke-SysInfoAction { Start-Process "intunemanagementextension://synccompliance" } })
 $SysInfo_CompanyPortal.Add_Click({ Invoke-SysInfoAction { Start-Process (Join-Path $env:SystemRoot "explorer.exe") -ArgumentList "shell:AppsFolder\Microsoft.CompanyPortal_8wekyb3d8bbwe!App" } })
-# The tile keeps its internal name SysInfo_QuickAssist; with Remote Help installed it starts Remote Help only.
-$SysInfo_QuickAssist.Add_Click({
-	Invoke-SysInfoAction {
-		If($Global:RemoteHelp_Path) { Start-Process -FilePath $Global:RemoteHelp_Path; return }
-		$QuickAssist_Exe = "$env:SystemRoot\System32\quickassist.exe"
-		If(Test-Path $QuickAssist_Exe) { Start-Process $QuickAssist_Exe } Else { Start-Process "ms-quick-assist:" }
-	}
-})
+# The tile keeps its internal name SysInfo_QuickAssist; with Remote Help installed it starts Remote Help only (Start-SelfXRemoteHelp).
+$SysInfo_QuickAssist.Add_Click({ Invoke-SysInfoAction { Start-SelfXRemoteHelp } })
 $SysInfo_MdmDiagnostics.Add_Click({
 	Invoke-SysInfoAction {
 		$Mdm_Folder = Join-Path $env:TEMP "SelfX_MDMDiagnostics"
@@ -4862,7 +4982,7 @@ Function Show-SelfXHelpDialog
       <Button Name="HelpClose" Style="{StaticResource PrimaryButton}" MinWidth="110" HorizontalAlignment="Right" Margin="0,18,0,0" IsCancel="True" IsDefault="True"/>
 '@
 		$Rows = $Dialog.FindName('HelpRows')
-		$Dialog.FindName('HelpIntro').Text = Get-SelfXString 'Support_Intro_Text'
+		$Dialog.FindName('HelpIntro').Text = $(If($Ticket_Available) { Get-SelfXString 'Support_Intro_Ticket_Text' } Else { Get-SelfXString 'Support_Intro_Text' })
 		$Close = $Dialog.FindName('HelpClose')
 		$Close.Content = Get-SelfXString 'Close_Button_Text'
 		$Close.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })
@@ -4896,17 +5016,34 @@ Function Show-SelfXHelpDialog
 				$Website_Uri = ConvertTo-SelfXSupportWebUri $Website
 				If(-not $Website_Uri) { Write-SelfXLog "Support_Website is ignored: only https:// links are allowed." 'Warning' }
 			}
-		$Entries = @(Get-SelfXHelpEntries -TicketAvailable $Ticket_Available -CopilotAvailable $Copilot_Available -Mail $Mail -MailUri $Mail_Uri -Phone $Contact.Phone -Hours $Contact.Hours -Teams $Teams -TeamsUri $Teams_Safe -Website $Website -WebsiteUri $Website_Uri)
+		$Entries = @(Get-SelfXHelpEntries -TicketAvailable $Ticket_Available -CopilotAvailable $Copilot_Available -RemoteTool $Global:SelfX_RemoteHelp.Tool -Mail $Mail -MailUri $Mail_Uri -Phone $Contact.Phone -Hours $Contact.Hours -Teams $Teams -TeamsUri $Teams_Safe -Website $Website -WebsiteUri $Website_Uri)
 
-		If(-not $Entries.Count)
+		# Remote help alone is no way to reach the support: without any other row the hint "no contact details" stays.
+		If(-not @($Entries | Where-Object { $_.Kind -cne 'Remote' }).Count)
 			{
 				$None = New-Object System.Windows.Controls.TextBlock
 				$None.Text = Get-SelfXString 'Support_None_Text'
 				$None.TextWrapping = 'Wrap'
+				$None.Margin = [System.Windows.Thickness]::new(0, 0, 0, 10)
 				[void]$Rows.Children.Add($None)
 			}
+		$Contacts_Titled = $False
 		foreach($Entry in $Entries)
 			{
+				# The contacts follow as quiet rows; a small heading separates them from the ticket and Copilot Chat above.
+				If($Entry.Kind -ceq 'Contact' -and -not $Contacts_Titled)
+					{
+						$Contacts_Titled = $True
+						If(@($Entries | Where-Object { $_.Kind -cin @('Ticket', 'Copilot') }).Count)
+							{
+								$Heading = New-Object System.Windows.Controls.TextBlock
+								$Heading.Text = Get-SelfXString 'Support_Contacts_Title'
+								$Heading.Style = $Dialog.FindResource('SubText')
+								$Heading.Margin = [System.Windows.Thickness]::new(0, 8, 0, 2)
+								[System.Windows.Automation.AutomationProperties]::SetHeadingLevel($Heading, [System.Windows.Automation.AutomationHeadingLevel]::Level2)
+								[void]$Rows.Children.Add($Heading)
+							}
+					}
 				$Row = [Windows.Markup.XamlReader]::Parse(@'
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" CornerRadius="14" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource PrimaryBorder}" BorderThickness="0" Padding="16,14" Margin="0,0,0,10">
   <DockPanel>
@@ -4921,10 +5058,20 @@ Function Show-SelfXHelpDialog
 </Border>
 '@)
 				$Row.FindName('Icon').Text = [string][char]$Entry.Glyph
-				$Row.FindName('Label').Text = "$($Entry.Label)".Trim().TrimEnd(':', [char]0xFF1A).Trim()
+				$Label = "$($Entry.Label)".Trim().TrimEnd(':', [char]0xFF1A).Trim()
+				$Row.FindName('Label').Text = $Label
+				If(-not $Label) { $Row.FindName('Label').Visibility = 'Collapsed' }
 				$Row.FindName('Value').Text = $Entry.Value
 				# The first possibility (ticket) is highlighted: accent border and the primary button; all others have the normal button.
 				If($Entry.Primary) { $Row.BorderThickness = [System.Windows.Thickness]::new(2) }
+				# Remote help and the contacts are quiet: no card, less space; the ticket and Copilot Chat keep their card.
+				If($Entry.Kind -cin @('Remote', 'Contact'))
+					{
+						$Row.Background = [System.Windows.Media.Brushes]::Transparent
+						$Row.Padding = [System.Windows.Thickness]::new(4, 6, 4, 6)
+						$Row.Margin = [System.Windows.Thickness]::new(0, 0, 0, 4)
+						$Row.FindName('Icon').FontSize = 16
+					}
 				If($Entry.Note)
 					{
 						$Note = $Row.FindName('Note')
@@ -4938,8 +5085,17 @@ Function Show-SelfXHelpDialog
 						$Go.Content = $Entry.Button
 						$Go.Tag = $Entry.Uri
 						$Go.Visibility = 'Visible'
-						$Go.Add_Click({ Switch(([string]$this.Tag)) { 'selfx:ticket' { Show-SelfXTicketDialog } 'selfx:copilot' { Show-SelfXCopilotDialog } Default { Open-SelfXUri ([string]$this.Tag) } } })
+						# Name and help text for screen readers on every button of a row: the text of the button and the sentence of the row.
+						[System.Windows.Automation.AutomationProperties]::SetName($Go, "$($Entry.Button)")
+						[System.Windows.Automation.AutomationProperties]::SetHelpText($Go, "$($Entry.Value)")
+						# selfx:remotehelp starts the same tool as the tile through the same function (Start-SelfXRemoteHelp).
+						$Go.Add_Click({ Switch(([string]$this.Tag)) {
+							'selfx:ticket' { Show-SelfXTicketDialog }
+							'selfx:copilot' { Show-SelfXCopilotDialog }
+							'selfx:remotehelp' { Invoke-SelfXHelpRemoteHelp -Note $this.Parent.FindName('Note') }
+							Default { Open-SelfXUri ([string]$this.Tag) } } })
 					}
+				If($Entry.Kind -ceq 'Remote') { Set-SelfXHelpRemoteRow -Row $Row -ButtonText "$($Entry.Button)" }
 				[void]$Rows.Children.Add($Row)
 			}
 		# Support_Mail in the background when the own unit has another address ("Problems with SelfX itself").
@@ -4953,29 +5109,54 @@ Function Show-SelfXHelpDialog
 		[void]$Dialog.ShowDialog()
 	}
 
-# Rows of the help window in a fixed order: 1. ticket (highlighted, the responsible address as a note below), 2. Copilot Chat, 3. hours,
-# 4. phone, 5. e-mail (only without the ticket: with it the address is the note of the ticket row), 6. Teams, 7. website. Empty values are
-# left out. Uri = checked link (or selfx:ticket / selfx:copilot); without it the row has no button. No WPF here (Test-UI.ps1).
+# Layout of the remote help row (the row template stays the same for every row). The name of the tool makes the button wide, so it
+# stands below the sentence, indented by the symbol and its gap, with wrapping text: at 200 % text size the sentence keeps the full
+# width and the button is not cut off. The sentence is no value to copy and is the help text of the button: no tab stop of its own.
+# Texts only through TextBlock.Text.
+Function Set-SelfXHelpRemoteRow
+	{
+		param($Row, [string]$ButtonText)
+		$Go = $Row.FindName('Go')
+		[System.Windows.Controls.DockPanel]::SetDock($Go, [System.Windows.Controls.Dock]::Bottom)
+		$Go.HorizontalAlignment = 'Left'
+		$Go.Margin = [System.Windows.Thickness]::new(28, 8, 0, 0)
+		$Go_Text = New-Object System.Windows.Controls.TextBlock
+		$Go_Text.Text = $ButtonText
+		$Go_Text.TextWrapping = 'Wrap'
+		$Go.Content = $Go_Text
+		$Value = $Row.FindName('Value')
+		$Value.Focusable = $False
+		$Value.IsTabStop = $False
+	}
+
+# Rows of the help window in a fixed order: 1. ticket (highlighted, the responsible address as a note below), 2. remote help (quiet line,
+# only when the tile is visible: -RemoteTool RemoteHelp or QuickAssist from Get-SelfXRemoteHelpOffer, '' = no row), 3. Copilot Chat,
+# then the quiet contacts: 4. hours, 5. phone, 6. e-mail (only without the ticket: with it the address is the note of the ticket row),
+# 7. Teams, 8. website. Empty values are left out. Kind = Ticket, Remote, Copilot or Contact. Uri = checked link (or selfx:ticket /
+# selfx:remotehelp / selfx:copilot); without it the row has no button. No WPF here (Test-UI.ps1).
 Function Get-SelfXHelpEntries
 	{
 		param(
-			[bool]$TicketAvailable, [bool]$CopilotAvailable,
+			[bool]$TicketAvailable, [bool]$CopilotAvailable, [string]$RemoteTool,
 			[string]$Mail, [string]$MailUri, [string]$Phone, [string]$Hours,
 			[string]$Teams, [string]$TeamsUri, [string]$Website, [string]$WebsiteUri
 		)
-		$New = { param($Glyph, $Label, $Value, $Button, $Uri, $Primary, $Note) [pscustomobject]@{ Glyph = $Glyph; Label = $Label; Value = $Value; Button = $Button; Uri = $Uri; Primary = [bool]$Primary; Note = $Note } }
+		$New = { param($Kind, $Glyph, $Label, $Value, $Button, $Uri, $Primary, $Note) [pscustomobject]@{ Kind = $Kind; Glyph = $Glyph; Label = $Label; Value = $Value; Button = $Button; Uri = $Uri; Primary = [bool]$Primary; Note = $Note } }
 		$List = New-Object System.Collections.Generic.List[object]
 		If($TicketAvailable)
 			{
 				$Note = $(If("$Mail".Trim()) { Get-SelfXString 'Support_Responsible_Text' "$Mail".Trim() } Else { '' })
-				$List.Add((& $New 0xE7C3 (Get-SelfXString 'Ticket_Row_Label') (Get-SelfXString 'Ticket_Row_Text') (Get-SelfXString 'Ticket_Button') 'selfx:ticket' $True $Note))
+				$List.Add((& $New 'Ticket' 0xE7C3 (Get-SelfXString 'Ticket_Row_Label') (Get-SelfXString 'Ticket_Row_Text') (Get-SelfXString 'Ticket_Button') 'selfx:ticket' $True $Note))
 			}
-		If($CopilotAvailable) { $List.Add((& $New 0xE8F2 (Get-SelfXString 'Copilot_Row_Label') (Get-SelfXString 'Copilot_Row_Text') (Get-SelfXString 'Copilot_Button') 'selfx:copilot' $False $(If($TicketAvailable) { Get-SelfXString 'Copilot_Guide_Row_Hint' } Else { '' }))) }
-		If("$Hours".Trim()) { $List.Add((& $New 0xE823 (Get-SelfXString 'Support_Hours_Label') "$Hours".Trim() '' '' $False '')) }
-		If("$Phone".Trim()) { $List.Add((& $New 0xE717 (Get-SelfXString 'Support_Phone_Label') "$Phone".Trim() '' '' $False '')) }
-		If("$Mail".Trim() -and -not $TicketAvailable) { $List.Add((& $New 0xE715 (Get-SelfXString 'Support_Mail_Label') "$Mail".Trim() (Get-SelfXString 'Support_Mail_Button') $MailUri $False '')) }
-		If("$Teams".Trim()) { $List.Add((& $New 0xE8BD (Get-SelfXString 'Support_Teams_Label') "$Teams".Trim() (Get-SelfXString 'Support_Teams_Button') $TeamsUri $False '')) }
-		If("$Website".Trim() -and $WebsiteUri) { $List.Add((& $New 0xE774 (Get-SelfXString 'Support_Website_Label') "$Website".Trim() (Get-SelfXString 'Support_Website_Button') $WebsiteUri $False '')) }
+		# Only the two known tools; the name in the button is the one of the tile.
+		$RemoteName = Get-SelfXRemoteHelpName $RemoteTool
+		If($RemoteName) { $List.Add((& $New 'Remote' 0xE8A7 '' (Get-SelfXString 'Support_Remote_Text') (Get-SelfXString 'Support_Remote_Button' $RemoteName) 'selfx:remotehelp' $False '')) }
+		If($CopilotAvailable) { $List.Add((& $New 'Copilot' 0xE8F2 (Get-SelfXString 'Copilot_Row_Label') (Get-SelfXString 'Copilot_Row_Text') (Get-SelfXString 'Copilot_Button') 'selfx:copilot' $False $(If($TicketAvailable) { Get-SelfXString 'Copilot_Guide_Row_Hint' } Else { '' }))) }
+		If("$Hours".Trim()) { $List.Add((& $New 'Contact' 0xE823 (Get-SelfXString 'Support_Hours_Label') "$Hours".Trim() '' '' $False '')) }
+		If("$Phone".Trim()) { $List.Add((& $New 'Contact' 0xE717 (Get-SelfXString 'Support_Phone_Label') "$Phone".Trim() '' '' $False '')) }
+		If("$Mail".Trim() -and -not $TicketAvailable) { $List.Add((& $New 'Contact' 0xE715 (Get-SelfXString 'Support_Mail_Label') "$Mail".Trim() (Get-SelfXString 'Support_Mail_Button') $MailUri $False '')) }
+		If("$Teams".Trim()) { $List.Add((& $New 'Contact' 0xE8BD (Get-SelfXString 'Support_Teams_Label') "$Teams".Trim() (Get-SelfXString 'Support_Teams_Button') $TeamsUri $False '')) }
+		If("$Website".Trim() -and $WebsiteUri) { $List.Add((& $New 'Contact' 0xE774 (Get-SelfXString 'Support_Website_Label') "$Website".Trim() (Get-SelfXString 'Support_Website_Button') $WebsiteUri $False '')) }
 		# Plain output (no leading comma): the caller collects the rows with @().
 		return $List.ToArray()
 	}

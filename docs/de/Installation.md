@@ -308,6 +308,7 @@ mit Configuration Manager:
 
 1. Baue das Paket mit dem Assistenten und beantworte *Für welches Windows ist das Paket?* mit
    `WindowsServer`. Der Assistent fragt dann, wer den Gerätestatus bekommt (`TerminalServer_Health`),
+   ob die Fernhilfe erscheint (`TerminalServer_RemoteHelp`)
    und schreibt statt der Intune-Anleitung die Anleitung `SelfX-Server-Guide.<Sprache>.txt`. Eine Datei
    `.intunewin` wird dafür nicht gebaut und `IntuneWinAppUtil.exe` wird nicht gebraucht.
 2. Installiere PowerShell 7.6 oder neuer (MSI, für alle Nutzer) auf dem Server.

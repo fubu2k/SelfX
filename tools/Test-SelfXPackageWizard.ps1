@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.18.0
+    Version : 1.19.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -44,6 +44,8 @@
               1.18.0 (2026-11-29, fubu2k) Windows SDK projection removed: no question GreetingName and no Greeting_Name; the retired answer
                                          GreetingName is read (FirstName/Off, then skipped with a hint), any other value stops the build; five
                                          files for the Defender ASR exclusion; the signature mode refuses a file with a signature of another signer
+              1.19.0 (2026-11-30, fubu2k) question TerminalServerRemoteHelp: only for WindowsServer, default Off, Off or On, writes
+                                         TerminalServer_RemoteHelp; Windows11 writes nothing; on the page Basics
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -227,6 +229,12 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
     Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerHealth = 'AdminOnly' }).TerminalServer_Health -eq 'AdminOnly') 'TerminalServerHealth: AdminOnly is written'
     Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer' }).TerminalServer_Health -eq 'Off') 'TerminalServerHealth: WindowsServer without the answer writes Off'
     Assert (-not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11'; TerminalServerHealth = 'AdminOnly' }).Contains('TerminalServer_Health')) 'TerminalServerHealth: Windows11 writes nothing (the delivered Off stays)'
+    $remoteQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'TerminalServerRemoteHelp' })
+    Assert ($remoteQuestion.Count -eq 1 -and $remoteQuestion[0].Kind -eq 'choice' -and $remoteQuestion[0].Default -eq 'Off' -and (($remoteQuestion[0].Choices -join ',') -ceq 'Off,On') -and ((& $remoteQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $true) -and ((& $remoteQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $false) -and ((& $remoteQuestion[0].When @{}) -eq $false)) 'TerminalServerRemoteHelp: one question Off or On, default Off, asked only for WindowsServer'
+    foreach ($badRemote in 'Yes', 'AdminOnly', 'C:\Program Files\Remote Help\RemoteHelp.exe', '..\x.exe', 'On;calc') { Assert-Throws { ConvertTo-WizardValue -Kind 'choice' -Value $badRemote -Choices $remoteQuestion[0].Choices } "TerminalServerRemoteHelp: the value '$badRemote' is refused" }
+    Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerRemoteHelp = 'On' }).TerminalServer_RemoteHelp -eq 'On') 'TerminalServerRemoteHelp: On is written'
+    Assert ((Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer' }).TerminalServer_RemoteHelp -eq 'Off' -and (Get-WizardToolConfigValues -A @{ TargetOS = 'WindowsServer'; TerminalServerRemoteHelp = 'Off' }).TerminalServer_RemoteHelp -eq 'Off') 'TerminalServerRemoteHelp: WindowsServer without the answer or with Off writes Off'
+    Assert (-not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11'; TerminalServerRemoteHelp = 'On' }).Contains('TerminalServer_RemoteHelp')) 'TerminalServerRemoteHelp: Windows11 writes nothing (the delivered Off stays)'
     $disturbQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'DisturbWarning' })
     Assert ($disturbQuestion.Count -eq 1 -and $disturbQuestion[0].Kind -eq 'bool' -and $disturbQuestion[0].Default -eq $true -and $null -eq $disturbQuestion[0].When) 'DisturbWarning: one yes/no question, default yes, always asked'
     Assert ((Get-WizardToolConfigValues -A @{ DisturbWarning = $false }).Disturb_Warning -eq $false -and (Get-WizardToolConfigValues -A @{ DisturbWarning = $true }).Disturb_Warning -eq $true) 'DisturbWarning: the answer is written as Disturb_Warning'
