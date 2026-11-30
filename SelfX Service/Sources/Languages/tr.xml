@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -288,6 +289,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Tray_Notify_Click>Ayrıntıları görmek için buraya tıklayın.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Simge gizlendi. SelfX’te Ayarlar bölümünden yeniden gösterebilirsiniz.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Cihaz durumu denetleniyor ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Bu çözüm ne yapar?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +818,116 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Evet, Teams önbelleğini temizle</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Evet, Word'ü yeniden başlat</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Evet, Excel'i yeniden başlat</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Evet, Outlook'u yeniden başlat</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Evet, Store önbelleğini sıfırla</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Evet, OneDrive'ı yeniden başlat</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Evet, OneDrive'ı sıfırla</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Evet, Teams eklentisini aç</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Evet, ad önbelleğini temizle</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Evet, geçici dosyaları ve çöpü sil</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Evet, saati eşitle</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Evet, Intune hizmetini yeniden başlat</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Evet, ağ kartlarını yeniden başlat</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Evet, disk denetimini planla</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Evet, günlükleri topla</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Evet, Chrome verilerini sil</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Evet, Edge önbelleğini temizle</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Evet, Firefox verilerini sil</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Evet, adres önerilerini temizle</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Evet, ikinci Excel penceresini aç</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Evet, pencereleri geri getir</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Evet, Citrix uygulamasını yeniden başlat</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Evet, Office lisans verilerini kaldır</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Evet, OneDrive'ı başlat</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Evet, hızlı taramayı başlat</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Evet, ilkeleri güncelle</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Evet, sesi aç</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Evet, parola sayfasını aç</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Evet, güvenlik bilgilerini aç</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Evet, virüs imzalarını güncelle</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Evet, virüs imzalarını güncelle</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Evet, Windows Update'i aç</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Evet, Windows'u yeniden başlat</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Evet, uygulama kurulumunu yeniden dene</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Evet, yer aç</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Evet, Windows aramasını yeniden oluştur</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

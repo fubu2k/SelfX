@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -288,6 +289,7 @@
 		<Tray_Notify_Click>คลิกที่นี่เพื่อดูรายละเอียด</Tray_Notify_Click>
 		<Tray_Hidden_Text>ไอคอนถูกซ่อนแล้ว คุณสามารถแสดงอีกครั้งได้ใน SelfX ที่การตั้งค่า</Tray_Hidden_Text>
 		<Tray_Checking_Text>กำลังตรวจสอบสถานะอุปกรณ์ ...</Tray_Checking_Text>
+		<Plain_Explain_Button>วิธีแก้ปัญหานี้ทำอะไร</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +818,116 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 คุณต้องการดำเนินการต่อหรือไม่</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>ใช่ ล้างแคชของ Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>ใช่ รีสตาร์ต Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>ใช่ รีสตาร์ต Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>ใช่ รีสตาร์ต Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>ใช่ รีเซ็ตแคชของ Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>ใช่ รีสตาร์ต OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>ใช่ รีเซ็ต OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>ใช่ เปิดใช้ส่วนเสริม Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>ใช่ ล้างแคชชื่อ</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>ใช่ ล้างถังขยะและไฟล์ชั่วคราว</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>ใช่ ซิงค์นาฬิกา</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>ใช่ รีสตาร์ตบริการ Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>ใช่ รีสตาร์ตอแดปเตอร์เครือข่าย</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>ใช่ กำหนดเวลาตรวจสอบดิสก์</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>ใช่ รวบรวมบันทึก</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>ใช่ ลบข้อมูล Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>ใช่ ล้างแคช Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>ใช่ ลบข้อมูล Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>ใช่ ล้างคำแนะนำที่อยู่</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>ใช่ เปิดหน้าต่าง Excel ที่สอง</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>ใช่ นำหน้าต่างกลับมา</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>ใช่ รีสตาร์ตแอป Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>ใช่ ลบข้อมูลไลเซนส์ Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>ใช่ เริ่ม OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>ใช่ เริ่มการสแกนด่วน</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>ใช่ อัปเดตนโยบาย</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>ใช่ เปิดเสียง</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>ใช่ เปิดหน้ารหัสผ่าน</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>ใช่ เปิดข้อมูลความปลอดภัย</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>ใช่ อัปเดตซิกเนเจอร์ไวรัส</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>ใช่ อัปเดตซิกเนเจอร์ไวรัส</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>ใช่ เปิด Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>ใช่ รีสตาร์ต Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>ใช่ ลองติดตั้งแอปอีกครั้ง</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>ใช่ เพิ่มพื้นที่ว่าง</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>ใช่ สร้างการค้นหา Windows ใหม่</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

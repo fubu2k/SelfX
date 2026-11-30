@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -288,6 +289,7 @@
 		<Tray_Notify_Click>按一下這裡查看詳細資料。</Tray_Notify_Click>
 		<Tray_Hidden_Text>圖示已隱藏。您可以在 SelfX 的「設定」中重新顯示。</Tray_Hidden_Text>
 		<Tray_Checking_Text>正在檢查裝置狀態 ...</Tray_Checking_Text>
+		<Plain_Explain_Button>此解決方案有什麼作用？</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +818,116 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 是否要繼續？</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>是，清除 Teams 快取</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>是，重新啟動 Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>是，重新啟動 Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>是，重新啟動 Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>是，重設 Store 快取</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>是，重新啟動 OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>是，重設 OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>是，啟用 Teams 增益集</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>是，清除名稱快取</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>是，清空資源回收筒和暫存檔</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>是，同步時鐘</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>是，重新啟動 Intune 服務</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>是，重新啟動網路卡</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>是，排程磁碟檢查</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>是，收集記錄檔</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>是，刪除 Chrome 資料</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>是，清除 Edge 快取</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>是，刪除 Firefox 資料</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>是，清除地址建議</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>是，開啟第二個 Excel 視窗</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>是，恢復視窗</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>是，重新啟動 Citrix 應用程式</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>是，刪除 Office 授權資料</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>是，啟動 OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>是，開始快速掃描</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>是，更新原則</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>是，開啟聲音</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>是，開啟密碼頁面</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>是，開啟安全性資訊</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>是，更新病毒簽章</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>是，更新病毒簽章</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>是，開啟 Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>是，重新啟動 Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>是，重試應用程式安裝</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>是，釋出空間</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>是，重建 Windows 搜尋</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

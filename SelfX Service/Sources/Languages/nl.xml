@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -288,6 +289,7 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Tray_Notify_Click>Klik hier om de details te zien.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Het pictogram is verborgen. U kunt het in SelfX onder Instellingen weer tonen.</Tray_Hidden_Text>
 		<Tray_Checking_Text>De apparaatstatus wordt gecontroleerd ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Wat doet deze oplossing?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +818,116 @@ Wilt u doorgaan?</Alerte_MSG>
 Wilt u doorgaan?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Ja, cache van Teams wissen</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Ja, Word opnieuw opstarten</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Ja, Excel opnieuw opstarten</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Ja, Outlook opnieuw opstarten</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Ja, cache van Store resetten</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Ja, OneDrive opnieuw opstarten</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Ja, OneDrive resetten</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Ja, Teams-invoegtoepassing inschakelen</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Ja, cache van namen wissen</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Ja, prullenbak en temp-bestanden legen</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Ja, klok synchroniseren</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Ja, Intune-service opnieuw starten</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Ja, netwerkadapters opnieuw starten</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Ja, schijfcontrole plannen</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Ja, logboeken verzamelen</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Ja, Chrome-gegevens wissen</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Ja, cache van Edge wissen</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Ja, Firefox-gegevens wissen</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Ja, adressuggesties wissen</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Ja, tweede Excel-venster openen</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Ja, vensters terugzetten</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Ja, Citrix-app opnieuw starten</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Ja, Office-licentiegegevens verwijderen</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Ja, OneDrive starten</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Ja, snelle scan starten</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Ja, beleid bijwerken</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Ja, geluid aanzetten</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Ja, wachtwoordpagina openen</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Ja, beveiligingsgegevens openen</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Ja, virusdefinities bijwerken</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Ja, virusdefinities bijwerken</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Ja, Windows Update openen</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Ja, Windows opnieuw opstarten</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Ja, app-installatie opnieuw proberen</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Ja, ruimte vrijmaken</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Ja, Windows Zoeken opnieuw opbouwen</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

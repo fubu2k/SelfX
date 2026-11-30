@@ -47,6 +47,7 @@
     3.1.0    2026-11-27  fubu2k               Catalogue field TerminalServer is passed on with each action (Environment_Mode, SelfXEnvironment.ps1)
     3.1.0    2026-11-28  fubu2k               Catalogue field Disruptive is passed on with each action (SelfXDisturb.ps1)
     3.1.0    2026-11-29  fubu2k               Get-SelfXPlainText, Get-SelfXSearchKeywords, Get-SelfXPlainKeywordProblem (plain-language texts and search words, display only)
+    3.1.0    2026-11-30  fubu2k               Get-SelfXPlainText: field Yes (text of the confirmation button, "Yes, ...")
 #>
 
 $Script:SelfX_Language = $null
@@ -739,14 +740,14 @@ Function Get-SelfXPlainText
 	<#
 	.SYNOPSIS
 		Returns one plain-language text (What, Why, Keeps, Loses, Duration, Running, Success, Failure, What_TerminalServer, Finding,
-		NotNeeded) of a text group (Catalog/Plain/Group) in the selected language, then in English, else $null.
+		NotNeeded, Yes) of a text group (Catalog/Plain/Group) in the selected language, then in English, else $null.
 	.DESCRIPTION
 		Loses returns an empty string when the group says Nothing="true" (nothing can be lost) in the language that is used.
 		Only for display. The group Id comes from the catalogue (<Plain>), never from a request.
 	#>
 	param(
 		[Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_]{1,60}$')][string]$Group,
-		[Parameter(Mandatory)][ValidateSet('What', 'Why', 'Keeps', 'Loses', 'Duration', 'Running', 'Success', 'Failure', 'What_TerminalServer', 'Finding', 'NotNeeded')][string]$Field
+		[Parameter(Mandatory)][ValidateSet('What', 'Why', 'Keeps', 'Loses', 'Duration', 'Running', 'Success', 'Failure', 'What_TerminalServer', 'Finding', 'NotNeeded', 'Yes')][string]$Field
 	)
 	foreach($Document in @($Script:SelfX_Language, $Script:SelfX_LanguageFallback))
 		{

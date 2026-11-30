@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -288,6 +289,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Tray_Notify_Click>Bấm vào đây để xem chi tiết.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Biểu tượng đã bị ẩn. Bạn có thể hiển thị lại trong SelfX tại mục Cài đặt.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Đang kiểm tra trạng thái thiết bị ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Giải pháp này làm gì?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +818,116 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 Bạn có muốn tiếp tục không?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Có, xóa bộ nhớ đệm Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Có, khởi động lại Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Có, khởi động lại Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Có, khởi động lại Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Có, đặt lại bộ nhớ đệm Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Có, khởi động lại OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Có, đặt lại OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Có, bật tiện ích Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Có, xóa bộ nhớ đệm tên</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Có, làm trống thùng rác và tệp tạm</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Có, đồng bộ đồng hồ</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Có, khởi động lại dịch vụ Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Có, khởi động lại bộ điều hợp mạng</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Có, lên lịch kiểm tra ổ đĩa</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Có, thu thập nhật ký</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Có, xóa dữ liệu Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Có, xóa bộ nhớ đệm Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Có, xóa dữ liệu Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Có, xóa gợi ý địa chỉ</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Có, mở cửa sổ Excel thứ hai</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Có, đưa cửa sổ trở lại</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Có, khởi động lại ứng dụng Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Có, xóa dữ liệu giấy phép Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Có, khởi động OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Có, bắt đầu quét nhanh</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Có, cập nhật chính sách</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Có, bật âm thanh</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Có, mở trang mật khẩu</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Có, mở thông tin bảo mật</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Có, cập nhật định nghĩa virus</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Có, cập nhật định nghĩa virus</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Có, mở Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Có, khởi động lại Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Có, thử cài đặt ứng dụng lại</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Có, giải phóng dung lượng</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Có, xây dựng lại tìm kiếm Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

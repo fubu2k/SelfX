@@ -52,6 +52,7 @@
                                               NotOK, 240 s, no Settings), not in the catalogue, code file of the package, not offered on a server
     3.1.0    2026-11-29  fubu2k               Plain-language texts and search words: every action names a text group (<Plain>), every repair button has Fix_<Id>;
                                               en.xml and de.xml have all groups and 6 to 40 valid search words per entry (Get-SelfXPlainKeywordProblem, negative examples)
+    3.1.0    2026-11-30  fubu2k               UI text Plain_Explain_Button is required in en.xml and de.xml
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
@@ -457,7 +458,7 @@ foreach ($culture in $languageDocuments.Keys) {
 	foreach ($entry in @($languageDocument.SelectNodes('/SelfX_Language/Catalog/Search/Entry'))) {
 		Assert-True ($expectedSearchIds -ccontains $entry.GetAttribute('Id')) "$culture.xml search entry $($entry.GetAttribute('Id')) belongs to an action or repair button"
 	}
-	foreach ($key in 'Plain_What_Label', 'Plain_Why_Label', 'Plain_Keeps_Label', 'Plain_Loses_Label', 'Plain_Loses_Nothing', 'Plain_Duration_Label', 'Plain_Phase_Preparing', 'Plain_Phase_Running', 'Plain_Phase_Waiting', 'Plain_Phase_Checking', 'Plain_NoCancel', 'Plain_Result_Success_Title', 'Plain_Result_Failure_Title') {
+	foreach ($key in 'Plain_What_Label', 'Plain_Why_Label', 'Plain_Keeps_Label', 'Plain_Loses_Label', 'Plain_Loses_Nothing', 'Plain_Duration_Label', 'Plain_Phase_Preparing', 'Plain_Phase_Running', 'Plain_Phase_Waiting', 'Plain_Phase_Checking', 'Plain_NoCancel', 'Plain_Result_Success_Title', 'Plain_Result_Failure_Title', 'Plain_Explain_Button') {
 		Assert-True (-not [string]::IsNullOrWhiteSpace("$($languageDocument.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)")) "$culture.xml has the text $key"
 	}
 }

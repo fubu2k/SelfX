@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -288,6 +289,7 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Tray_Notify_Click>Klik di sini untuk melihat detail.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Ikon disembunyikan. Anda dapat menampilkannya lagi di SelfX pada Pengaturan.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Memeriksa status perangkat ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Apa yang dilakukan solusi ini?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +818,116 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 Apakah Anda ingin melanjutkan?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Ya, hapus cache Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Ya, mulai ulang Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Ya, mulai ulang Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Ya, mulai ulang Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Ya, atur ulang cache Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Ya, mulai ulang OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Ya, atur ulang OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Ya, aktifkan add-in Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Ya, hapus cache nama</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Ya, kosongkan sampah dan file sementara</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Ya, sinkronkan jam</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Ya, mulai ulang layanan Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Ya, mulai ulang adaptor jaringan</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Ya, jadwalkan pemeriksaan drive</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Ya, kumpulkan log</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Ya, hapus data Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Ya, hapus cache Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Ya, hapus data Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Ya, hapus saran alamat</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Ya, buka jendela Excel kedua</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Ya, kembalikan jendela</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Ya, mulai ulang aplikasi Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Ya, hapus data lisensi Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Ya, jalankan OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Ya, mulai pemindaian cepat</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Ya, perbarui kebijakan</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Ya, nyalakan suara</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Ya, buka halaman kata sandi</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Ya, buka info keamanan</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Ya, perbarui signature antivirus</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Ya, perbarui signature antivirus</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Ya, buka Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Ya, mulai ulang Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Ya, coba pasang aplikasi lagi</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Ya, kosongkan ruang disk</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Ya, bangun ulang pencarian Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

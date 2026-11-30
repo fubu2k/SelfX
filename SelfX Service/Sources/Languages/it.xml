@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -288,6 +289,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Tray_Notify_Click>Fare clic qui per vedere i dettagli.</Tray_Notify_Click>
 		<Tray_Hidden_Text>L’icona è nascosta. È possibile mostrarla di nuovo in SelfX in Impostazioni.</Tray_Hidden_Text>
 		<Tray_Checking_Text>Controllo dello stato del dispositivo ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Cosa fa questa soluzione?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +818,116 @@ Continuare?</Alerte_MSG>
 Continuare?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Sì, svuota la cache di Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Sì, riavvia Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Sì, riavvia Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Sì, riavvia Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Sì, ripristina la cache di Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Sì, riavvia OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Sì, ripristina OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Sì, attiva il componente Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Sì, svuota la cache dei nomi</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Sì, svuota cestino e file temporanei</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Sì, sincronizza l’orologio</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Sì, riavvia il servizio Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Sì, riavvia le schede di rete</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Sì, pianifica il controllo del disco</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Sì, raccogli i log</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Sì, elimina i dati di Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Sì, svuota la cache di Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Sì, elimina i dati di Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Sì, cancella i suggerimenti indirizzi</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Sì, apri una seconda finestra di Excel</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Sì, riporta le finestre</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Sì, riavvia l’app Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Sì, rimuovi i dati licenza Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Sì, avvia OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Sì, avvia la scansione rapida</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Sì, aggiorna i criteri</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Sì, attiva l’audio</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Sì, apri la pagina password</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Sì, apri le info di sicurezza</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Sì, aggiorna le firme antivirus</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Sì, aggiorna le firme antivirus</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Sì, apri Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Sì, riavvia Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Sì, riprova l’installazione app</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Sì, libera spazio su disco</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Sì, ricostruisci la ricerca Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>

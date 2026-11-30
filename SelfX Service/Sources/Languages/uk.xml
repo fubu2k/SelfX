@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
+	  3.1.0    2026-11-30  fubu2k               New: Yes in every Catalog/Plain group (text of the confirmation button), UI key Plain_Explain_Button
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -288,6 +289,7 @@
 		<Tray_Notify_Click>Натисніть тут, щоб побачити подробиці.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Значок приховано. Його можна знову показати в SelfX у розділі «Параметри».</Tray_Hidden_Text>
 		<Tray_Checking_Text>Перевірка стану пристрою ...</Tray_Checking_Text>
+		<Plain_Explain_Button>Що робить це рішення?</Plain_Explain_Button>
 	</UI>
 
 	<!-- Labels and values of the System information tab -->
@@ -816,5 +818,116 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 Продовжити?</Alerte_MSG>
 			</Action>
 		</Actions>
+		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
+		<Plain>
+			<Group Id="Teams_ResetCache">
+				<Yes>Так, очистити кеш Teams</Yes>
+			</Group>
+			<Group Id="Word_Reboot">
+				<Yes>Так, перезапустити Word</Yes>
+			</Group>
+			<Group Id="Excel_Reboot">
+				<Yes>Так, перезапустити Excel</Yes>
+			</Group>
+			<Group Id="Outlook_Reboot">
+				<Yes>Так, перезапустити Outlook</Yes>
+			</Group>
+			<Group Id="Store_Reset">
+				<Yes>Так, скинути кеш Store</Yes>
+			</Group>
+			<Group Id="OneDrive_Restart">
+				<Yes>Так, перезапустити OneDrive</Yes>
+			</Group>
+			<Group Id="OneDrive_Reset">
+				<Yes>Так, скинути OneDrive</Yes>
+			</Group>
+			<Group Id="Outlook_TeamsAddIn">
+				<Yes>Так, увімкнути надбудову Teams</Yes>
+			</Group>
+			<Group Id="Device_ClearCache">
+				<Yes>Так, очистити кеш імен</Yes>
+			</Group>
+			<Group Id="Device_Slow">
+				<Yes>Так, очистити кошик і тимчасові файли</Yes>
+			</Group>
+			<Group Id="Device_SyncTime">
+				<Yes>Так, синхронізувати час</Yes>
+			</Group>
+			<Group Id="Intune_Restart">
+				<Yes>Так, перезапустити службу Intune</Yes>
+			</Group>
+			<Group Id="Network_Restart">
+				<Yes>Так, перезапустити мережеві адаптери</Yes>
+			</Group>
+			<Group Id="OneDrive_Chkdsk">
+				<Yes>Так, запланувати перевірку диска</Yes>
+			</Group>
+			<Group Id="Device_SendLogs">
+				<Yes>Так, зібрати журнали</Yes>
+			</Group>
+			<Group Id="Chrome_Cache">
+				<Yes>Так, видалити дані Chrome</Yes>
+			</Group>
+			<Group Id="Edge_Cache">
+				<Yes>Так, очистити кеш Edge</Yes>
+			</Group>
+			<Group Id="Firefox_Cache">
+				<Yes>Так, видалити дані Firefox</Yes>
+			</Group>
+			<Group Id="Outlook_AutoComplete">
+				<Yes>Так, очистити підказки адрес</Yes>
+			</Group>
+			<Group Id="Excel_NewInstance">
+				<Yes>Так, відкрити друге вікно Excel</Yes>
+			</Group>
+			<Group Id="Device_BringWindowsBack">
+				<Yes>Так, повернути вікна</Yes>
+			</Group>
+			<Group Id="Citrix_Restart">
+				<Yes>Так, перезапустити застосунок Citrix</Yes>
+			</Group>
+			<Group Id="Office_ResetLicence">
+				<Yes>Так, видалити дані ліцензії Office</Yes>
+			</Group>
+			<Group Id="OneDrive_Start">
+				<Yes>Так, запустити OneDrive</Yes>
+			</Group>
+			<Group Id="Defender_QuickScan">
+				<Yes>Так, запустити швидке сканування</Yes>
+			</Group>
+			<Group Id="Device_GpUpdate">
+				<Yes>Так, оновити політики</Yes>
+			</Group>
+			<Group Id="Device_NoSound">
+				<Yes>Так, увімкнути звук</Yes>
+			</Group>
+			<Group Id="Account_PasswordReset">
+				<Yes>Так, відкрити сторінку пароля</Yes>
+			</Group>
+			<Group Id="Account_SecurityInfo">
+				<Yes>Так, відкрити дані безпеки</Yes>
+			</Group>
+			<Group Id="Fix_Defender">
+				<Yes>Так, оновити антивірусні сигнатури</Yes>
+			</Group>
+			<Group Id="Fix_Compliance">
+				<Yes>Так, оновити антивірусні сигнатури</Yes>
+			</Group>
+			<Group Id="Fix_Updates">
+				<Yes>Так, відкрити Windows Update</Yes>
+			</Group>
+			<Group Id="Fix_PendingReboot">
+				<Yes>Так, перезапустити Windows</Yes>
+			</Group>
+			<Group Id="Fix_Applications">
+				<Yes>Так, повторити встановлення програм</Yes>
+			</Group>
+			<Group Id="Fix_Disk">
+				<Yes>Так, звільнити місце</Yes>
+			</Group>
+			<Group Id="Fix_SearchIndex">
+				<Yes>Так, перебудувати пошук Windows</Yes>
+			</Group>
+		</Plain>
 	</Catalog>
 </SelfX_Language>
