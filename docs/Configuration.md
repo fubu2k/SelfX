@@ -957,7 +957,7 @@ to hide them.
 | `Brand_Logo_Height` | `40` | Height in the navigation (16 to 120 pixels). |
 | `Brand_Icon` | `Repair.ico` | Icon of the window, the taskbar and the status icon. A 256 × 256 pixel `.ico` gives a sharp image. |
 | `Brand_Accent_Color` | empty (uses `Tool_Color`) | Company color as `#RRGGBB` for buttons and selection. SelfX chooses the text color automatically. |
-| `Brand_TitleBar_Color` | Mica | Color of the title bar as `#RRGGBB`. Windows draws it behind the window buttons and chooses light or dark button symbols itself. Empty = Mica, or the window background where Mica is off (high contrast, transparency effects off, remote session). |
+| `Brand_TitleBar_Color` | Mica | Color of the title bar as `#RRGGBB`. Windows draws it behind the window buttons and chooses light or dark button symbols itself. Empty = Mica, or the window background where Mica is off (high contrast, transparency effects off, remote session). On Windows without `DWMWA_CAPTION_COLOR` (Windows Server 2022) and without `SelfXNative.dll` the window paints the color itself and it does not reach under the window buttons. |
 | `Brand_Run_Button_Color` | accent color | Color of the start buttons and of *Fix*. |
 | `Brand_Info_Button_Color` | accent color | Color of the "More information" symbols. |
 
@@ -974,7 +974,7 @@ SelfX adjusts very dark or very light colors so that they stay readable in both 
 ## Languages
 
 The base language is German. With `Tool_Language` = `Auto`, SelfX follows the display language of Windows.
-Users can choose a language themselves under the settings (gear icon). The texts are in
+Users can choose a language themselves under "Settings" at the bottom of the navigation. The texts are in
 `Sources\Languages\<language>.xml`. There are files for 24 languages, among them German, English, French, Spanish,
 Italian, Dutch, Polish, Turkish, Arabic (right to left) and Chinese.
 

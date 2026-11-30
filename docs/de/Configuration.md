@@ -1000,7 +1000,7 @@ Paketieren durch deine Werte, oder leere sie, um sie auszublenden.
 | `Brand_Logo_Height` | `40` | Höhe in der Navigation (16 bis 120 Pixel). |
 | `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Statussymbol. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. |
 | `Brand_Accent_Color` | leer (nutzt `Tool_Color`) | Firmenfarbe als `#RRGGBB` für Schaltflächen und Auswahl. Die Textfarbe wählt SelfX automatisch. |
-| `Brand_TitleBar_Color` | Mica | Farbe der Titelleiste als `#RRGGBB`. Windows zeichnet sie hinter den Fensterknöpfen und wählt helle oder dunkle Symbole der Knöpfe selbst. Leer = Mica, oder der Fensterhintergrund, wo Mica aus ist (Kontrastmodus, Transparenzeffekte aus, Remotesitzung). |
+| `Brand_TitleBar_Color` | Mica | Farbe der Titelleiste als `#RRGGBB`. Windows zeichnet sie hinter den Fensterknöpfen und wählt helle oder dunkle Symbole der Knöpfe selbst. Leer = Mica, oder der Fensterhintergrund, wo Mica aus ist (Kontrastmodus, Transparenzeffekte aus, Remotesitzung). Auf Windows ohne `DWMWA_CAPTION_COLOR` (Windows Server 2022) und ohne `SelfXNative.dll` malt das Fenster die Farbe selbst; sie reicht dann nicht unter die Fensterknöpfe. |
 | `Brand_Run_Button_Color` | Akzentfarbe | Farbe der Start-Schaltflächen und von *Beheben*. |
 | `Brand_Info_Button_Color` | Akzentfarbe | Farbe der Symbole „Mehr Informationen“. |
 
@@ -1017,7 +1017,7 @@ SelfX passt sehr dunkle oder sehr helle Farben an, damit sie in beiden Designs l
 ## Sprachen
 
 Die Basissprache ist Deutsch. Mit `Tool_Language` = `Auto` folgt SelfX der Anzeigesprache von
-Windows. Nutzer können unter den Einstellungen (Zahnrad) selbst eine Sprache wählen. Die Texte
+Windows. Nutzer können unter „Einstellungen“ unten in der Navigation selbst eine Sprache wählen. Die Texte
 stehen in `Sources\Languages\<Sprache>.xml`. Es gibt Dateien für 24 Sprachen, darunter Deutsch,
 Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Türkisch, Arabisch
 (rechts nach links) und Chinesisch.

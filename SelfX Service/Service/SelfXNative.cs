@@ -28,6 +28,10 @@
                                          buttons only where the window is transparent and picks their glyph color from the caption color.
     GetCaptionButtonBounds               Position of the caption buttons that Windows draws (DWMWA_CAPTION_BUTTON_BOUNDS, window
                                          relative, physical pixels), so the title bar of the window can be exactly as high as they are.
+    GetCaptionFrameMetrics               Caption height, sizing border and padded border of a standard window at the DPI of the window
+                                         (GetDpiForWindow, GetSystemMetricsForDpi, user32.dll) and the visible frame border
+                                         (DWMWA_VISIBLE_FRAME_BORDER_THICKNESS, build 22000): Windows paints the caption color in this
+                                         band, which is higher than the caption buttons.
 
     The library takes no path, starts no process, reads no file and no registry value, writes nothing to disk and needs no
     administrator rights. It only acts on the calling process, on the calling thread, on a window of that process (the window
@@ -51,6 +55,8 @@
                                               GetWindowDpiLevel) and the window frame of Windows 11 (SetBackdrop, SetDarkFrame,
                                               SetRoundCorners, SetCaptionColor, GetCaptionButtonBounds); window methods only for windows of
                                               this process.
+    3.1.0    2026-11-30  fubu2k               GetCaptionFrameMetrics (height of the caption band of Windows); the check of the own window is
+                                              inside the try block of every window method; constants of the DWM attributes in one group.
 */
 using System;
 using System.Runtime.InteropServices;
@@ -98,11 +104,18 @@ namespace SelfX
         private const int DwmwaUseImmersiveDarkMode = 20;
         private const int DwmwaWindowCornerPreference = 33;
         private const int DwmwaCaptionColor = 35;
+        private const int DwmwaVisibleFrameBorderThickness = 37;
+        private const int DwmwaSystemBackdropType = 38;
         // DWMWA_COLOR_DEFAULT: the caption color of Windows (with Mica: the backdrop).
         private const int DwmwaColorDefault = unchecked((int)0xFFFFFFFF);
         // Largest color of SetCaptionColor (0xRRGGBB).
         private const int MaxRgb = 0xFFFFFF;
-        private const int DwmwaSystemBackdropType = 38;
+        // GetSystemMetricsForDpi (winuser.h): SM_CYCAPTION, SM_CYSIZEFRAME, SM_CXPADDEDBORDER.
+        private const int SmCyCaption = 4;
+        private const int SmCySizeFrame = 33;
+        private const int SmCxPaddedBorder = 92;
+        // A metric above this value (physical pixels) is not a real frame size and is refused.
+        private const int MaxFrameMetric = 1024;
         // DWM_SYSTEMBACKDROP_TYPE: DWMSBT_NONE (no backdrop) and DWMSBT_MAINWINDOW (Mica).
         private const int DwmsbtNone = 1;
         private const int DwmsbtMainWindow = 2;
@@ -219,6 +232,18 @@ namespace SelfX
         [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute", ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int DwmGetWindowAttributeRect(IntPtr hwnd, int attribute, out Rect value, int size);
+
+        [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int DwmGetWindowAttributeUInt(IntPtr hwnd, int attribute, out uint value, int size);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int GetSystemMetricsForDpi(int index, uint dpi);
 
         private static bool IsValidAppId(string appId)
         {
@@ -389,8 +414,7 @@ namespace SelfX
 
         private static bool SetIntAttribute(IntPtr hwnd, int attribute, int value)
         {
-            if (!IsOwnWindow(hwnd)) return false;
-            try { return DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)) == 0; }
+            try { return IsOwnWindow(hwnd) && DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)) == 0; }
             catch (DllNotFoundException) { return false; }
             catch (EntryPointNotFoundException) { return false; }
         }
@@ -432,13 +456,40 @@ namespace SelfX
         public static bool GetCaptionButtonBounds(IntPtr hwnd, out int left, out int top, out int right, out int bottom)
         {
             left = 0; top = 0; right = 0; bottom = 0;
-            if (!IsOwnWindow(hwnd)) return false;
             try
             {
+                if (!IsOwnWindow(hwnd)) return false;
                 Rect bounds;
                 if (DwmGetWindowAttributeRect(hwnd, DwmwaCaptionButtonBounds, out bounds, Marshal.SizeOf<Rect>()) != 0) return false;
                 if (bounds.Right <= bounds.Left || bounds.Bottom <= bounds.Top) return false;
                 left = bounds.Left; top = bounds.Top; right = bounds.Right; bottom = bounds.Bottom;
+                return true;
+            }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Caption height (SM_CYCAPTION), sizing border (SM_CYSIZEFRAME) and padded border (SM_CXPADDEDBORDER) at the DPI of
+        /// the window, and the visible frame border of DWM (DWMWA_VISIBLE_FRAME_BORDER_THICKNESS), all in physical pixels. Windows paints
+        /// the caption color of a window in the band of a standard caption, which is higher than the caption buttons. False (all zero)
+        /// when the window is not a window of this process, a call fails or a value is out of range.</summary>
+        public static bool GetCaptionFrameMetrics(IntPtr hwnd, out int caption, out int sizeFrame, out int paddedBorder, out int visibleBorder)
+        {
+            caption = 0; sizeFrame = 0; paddedBorder = 0; visibleBorder = 0;
+            try
+            {
+                if (!IsOwnWindow(hwnd)) return false;
+                uint dpi = GetDpiForWindow(hwnd);
+                if (dpi == 0) return false;
+                // GetSystemMetricsForDpi returns 0 on failure: caption and sizing border are never 0 for a window with a caption. The
+                // padded border may be 0 by design, so 0 is accepted there.
+                int c = GetSystemMetricsForDpi(SmCyCaption, dpi);
+                int f = GetSystemMetricsForDpi(SmCySizeFrame, dpi);
+                int p = GetSystemMetricsForDpi(SmCxPaddedBorder, dpi);
+                uint b;
+                if (DwmGetWindowAttributeUInt(hwnd, DwmwaVisibleFrameBorderThickness, out b, sizeof(uint)) != 0) return false;
+                if (c <= 0 || c > MaxFrameMetric || f <= 0 || f > MaxFrameMetric || p < 0 || p > MaxFrameMetric || b > MaxFrameMetric) return false;
+                caption = c; sizeFrame = f; paddedBorder = p; visibleBorder = (int)b;
                 return true;
             }
             catch (DllNotFoundException) { return false; }

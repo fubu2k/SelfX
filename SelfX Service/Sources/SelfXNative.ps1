@@ -22,10 +22,18 @@
                             off, in a remote session (also every terminal server session) and without the library.
     Get-SelfXTransparencyEnabled  reads the Windows setting "Transparency effects" of the user (read only).
     Set-SelfXWindowMaterial applies backdrop, frame mode, rounded corners and the caption color to a window of this process and
-                            returns the mode that is in effect (Solid when Windows refuses Mica). The window keeps its title bar
-                            transparent: Windows draws its caption buttons only there and colors the band behind them with the
-                            caption color (Brand_TitleBar_Color, else the opaque window color in Solid, else Mica).
+                            returns what is in effect: Mode (Mica, or Solid when Windows refuses Mica), CaptionApplied and
+                            DarkFrameApplied (Windows accepted the value). Windows draws its caption buttons only where the window is
+                            transparent and colors the band behind them with the caption color. When the caption color does not work
+                            (no library, a refused hash, Windows without DWMWA_CAPTION_COLOR such as Windows Server 2022), the window
+                            paints the title bar itself left of the caption buttons.
+    Get-SelfXCaptionColor   pure choice of the caption color: Brand_TitleBar_Color, else the opaque window color in Solid, else -1
+                            (the default of Windows, with Mica the backdrop). Only #RRGGBB or #AARRGGBB is used.
     Get-SelfXCaptionButtonBounds  position of the caption buttons that Windows draws (physical pixels, window relative) or $null.
+    Get-SelfXCaptionFrameMetrics  caption height, sizing border, padded border and visible border at the DPI of the window or $null.
+    Get-SelfXTitleBarHeight pure height of the title bar: with a caption color that works, as high as the band that Windows paints in
+                            it; otherwise as high as the caption buttons (without the library: from the system metrics).
+    Get-SelfXMaximizedOverhang  pure: how far a maximized window reaches beyond the work area of its screen (physical pixels) or $null.
 
     Without the library: the window has no own taskbar identity, the status icon keeps old icon handles until it ends, and the pipe
     client cannot confirm the service (SelfXServiceClient.ps1), so it sends no action (RUN, APPRETRY) but still reads the status. The
@@ -45,6 +53,8 @@
                                               SelfXServiceClient.ps1).
     3.1.0    2026-11-30  fubu2k               Initialize-SelfXDpi, Get-SelfXMaterialMode, Get-SelfXTransparencyEnabled, Set-SelfXWindowMaterial,
                                               Get-SelfXCaptionButtonBounds (DPI of the UI thread, Mica, frame and caption color of the window).
+    3.1.0    2026-11-30  fubu2k               Set-SelfXWindowMaterial returns Mode, CaptionApplied and DarkFrameApplied; Get-SelfXCaptionColor,
+                                              Get-SelfXCaptionFrameMetrics, Get-SelfXTitleBarHeight, Get-SelfXMaximizedOverhang.
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -161,7 +171,8 @@ function Get-SelfXTransparencyEnabled {
 }
 
 function Set-SelfXWindowMaterial {
-	# Applies the frame to a window of this process. Returns the mode in effect: Mica only when Windows accepted it, otherwise Solid.
+	# Applies the frame to a window of this process. Returns what is in effect: Mode (Mica only when Windows accepted it, otherwise
+	# Solid), CaptionApplied and DarkFrameApplied (Windows accepted the value). Without the library: Solid, nothing applied.
 	# CaptionColor: 0xRRGGBB of the caption band, or -1 for the default of Windows (Mica shows through).
 	param(
 		[Parameter(Mandatory = $true)][IntPtr]$Handle,
@@ -169,19 +180,36 @@ function Set-SelfXWindowMaterial {
 		[bool]$DarkFrame,
 		[ValidateRange(-1, 0xFFFFFF)][int]$CaptionColor = -1
 	)
-	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return 'Solid' }
+	$result = [pscustomobject]@{ Mode = 'Solid'; CaptionApplied = $false; DarkFrameApplied = $false }
+	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return $result }
 	try {
-		[void][SelfX.SelfXNative]::SetDarkFrame($Handle, $DarkFrame)
+		$result.DarkFrameApplied = [bool][SelfX.SelfXNative]::SetDarkFrame($Handle, $DarkFrame)
 		[void][SelfX.SelfXNative]::SetRoundCorners($Handle)
-		[void][SelfX.SelfXNative]::SetCaptionColor($Handle, $CaptionColor)
-		if ($Mode -eq 'Mica' -and [SelfX.SelfXNative]::SetBackdrop($Handle, $true)) { return 'Mica' }
-		[void][SelfX.SelfXNative]::SetBackdrop($Handle, $false)
+		$result.CaptionApplied = [bool][SelfX.SelfXNative]::SetCaptionColor($Handle, $CaptionColor)
+		if ($Mode -eq 'Mica' -and [SelfX.SelfXNative]::SetBackdrop($Handle, $true)) { $result.Mode = 'Mica' }
+		else { [void][SelfX.SelfXNative]::SetBackdrop($Handle, $false) }
 	}
 	catch {
-		# The library methods do not throw; anything unexpected keeps the window opaque (fail closed to the readable colors).
-		return 'Solid'
+		# The library methods do not throw; anything unexpected keeps the window opaque and the title bar painted by the window.
+		return [pscustomobject]@{ Mode = 'Solid'; CaptionApplied = $false; DarkFrameApplied = $false }
 	}
-	return 'Solid'
+	return $result
+}
+
+function Get-SelfXCaptionColor {
+	# Color of the caption band as 0xRRGGBB, or -1 for the default of Windows. Order: the company color (Brand_TitleBar_Color), else
+	# the opaque window color when the window is Solid, else -1 (with Mica the backdrop shows). Only #RRGGBB or #AARRGGBB is used
+	# (the alpha part is ignored); any other value counts as not set.
+	param(
+		[string]$BrandColor,
+		[string]$Mode,
+		[string]$WindowColor
+	)
+	foreach ($candidate in @($BrandColor, $(if ($Mode -ne 'Mica') { $WindowColor } else { '' }))) {
+		$value = "$candidate".Trim()
+		if ($value -match '^#(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})$') { return [Convert]::ToInt32($Matches[1], 16) }
+	}
+	return -1
 }
 
 function Get-SelfXCaptionButtonBounds {
@@ -194,4 +222,64 @@ function Get-SelfXCaptionButtonBounds {
 		return [pscustomobject]@{ Left = $left; Top = $top; Right = $right; Bottom = $bottom }
 	}
 	catch { return $null }
+}
+
+function Get-SelfXCaptionFrameMetrics {
+	# Caption height, sizing border, padded border and visible frame border at the DPI of the window (physical pixels), or $null.
+	param([Parameter(Mandatory = $true)][IntPtr]$Handle)
+	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return $null }
+	try {
+		$caption = 0; $frame = 0; $padded = 0; $border = 0
+		if (-not [SelfX.SelfXNative]::GetCaptionFrameMetrics($Handle, [ref]$caption, [ref]$frame, [ref]$padded, [ref]$border)) { return $null }
+		return [pscustomobject]@{ Caption = $caption; SizeFrame = $frame; PaddedBorder = $padded; VisibleBorder = $border }
+	}
+	catch { return $null }
+}
+
+function Get-SelfXTitleBarHeight {
+	# Height of the visible title bar in device independent units. No Windows call.
+	# - A caption color that works (CaptionColorApplied): Windows paints it in the band of a standard caption (caption height, sizing
+	#   border and padded border at the DPI of the window). Maximized, the band reaches further down: by the overhang minus twice the
+	#   visible border (measured with Windows 11 build 26300 at 100 %). The title bar ends with the band, never above the buttons.
+	# - Otherwise (Mica or the default color of Windows): as high as the caption buttons (ButtonBottom, physical pixels).
+	# - Without bounds (no library): FallbackHeight in device independent units (from the system metrics).
+	# Physical values are window relative; the part above the screen (OverhangPx, maximized only) is not visible.
+	param(
+		[double]$DpiScale = 1,
+		[bool]$Maximized,
+		[double]$OverhangPx,
+		[int]$ButtonBottom,
+		[bool]$CaptionColorApplied,
+		[int]$CaptionPx,
+		[int]$SizeFramePx,
+		[int]$PaddedBorderPx,
+		[int]$VisibleBorderPx,
+		[double]$FallbackHeight
+	)
+	if ([double]::IsNaN($DpiScale) -or $DpiScale -lt 0.5 -or $DpiScale -gt 10) { $DpiScale = 1 }
+	if ([double]::IsNaN($OverhangPx) -or $OverhangPx -lt 0 -or -not $Maximized) { $OverhangPx = 0 }
+	$height = 0
+	if ($ButtonBottom -gt 0) { $height = $ButtonBottom - $OverhangPx }
+	elseif (-not [double]::IsNaN($FallbackHeight) -and $FallbackHeight -gt 0) { $height = $FallbackHeight * $DpiScale }
+	if ($CaptionColorApplied -and $CaptionPx -gt 0 -and $SizeFramePx -gt 0 -and $PaddedBorderPx -ge 0 -and $VisibleBorderPx -ge 0) {
+		$band = $CaptionPx + $SizeFramePx + $PaddedBorderPx
+		if ($Maximized) { $band = $band + $OverhangPx - 2 * $VisibleBorderPx }
+		$height = [Math]::Max([double]$height, [double]($band - $OverhangPx))
+	}
+	return [Math]::Max([double]16, [double]($height / $DpiScale))
+}
+
+function Get-SelfXMaximizedOverhang {
+	# How far a maximized window reaches beyond the work area of its screen (frame of Windows), in physical pixels; $null when the
+	# values do not describe such an overhang. Top first, the left edge when the top does not fit (for example a taskbar at the top).
+	param(
+		[double]$WindowLeft,
+		[double]$WindowTop,
+		[double]$WorkLeft,
+		[double]$WorkTop
+	)
+	foreach ($value in ($WorkTop - $WindowTop), ($WorkLeft - $WindowLeft)) {
+		if (-not [double]::IsNaN($value) -and $value -gt 0 -and $value -le 256) { return [double]$value }
+	}
+	return $null
 }

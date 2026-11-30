@@ -16,8 +16,10 @@
     The window helpers of SelfXNative.ps1: Get-SelfXMaterialMode (table of all fallback cases), Get-SelfXTransparencyEnabled
     (a test key below HKCU, removed afterwards), and that Initialize-SelfXDpi, Set-SelfXWindowMaterial and
     Get-SelfXCaptionButtonBounds do nothing without the library. With the built library: the DPI awareness of this test thread
-    becomes Per Monitor v2, the window methods refuse a zero, an invalid and a foreign window, and they work on a hidden window of
-    this test (created and closed by the test). The window and the status icon set the DPI awareness before their first window.
+    becomes Per Monitor v2, the window methods refuse a zero, an invalid and a foreign window (a hidden window of a child process that
+    the test starts and ends), and they work on a hidden window of this test (created and closed by the test); Mica refused gives
+    Solid. Pure functions with tables: Get-SelfXCaptionColor (also invalid values), Get-SelfXTitleBarHeight, Get-SelfXMaximizedOverhang.
+    The window and the status icon set the DPI awareness before their first window.
     PowerShell 7 (the library needs SHA256.HashData): pwsh -NoProfile -File .\Test-NativeLoad.ps1
 
 .NOTES
@@ -33,6 +35,10 @@
     3.1.0    2026-11-28  fubu2k               Initial version (check of SelfXNative.dll before it is loaded).
     3.1.0    2026-11-30  fubu2k               DPI of the UI thread and window frame: methods of the library, the helpers of SelfXNative.ps1, the
                                               order in the window and the status icon.
+    3.1.0    2026-11-30  fubu2k               Review: thirteen methods (GetCaptionFrameMetrics) and the same list as the CI; a window of another
+                                              process from an own child process (a visible "skipped:" line otherwise); Mica refused gives Solid;
+                                              tables of Get-SelfXCaptionColor, Get-SelfXTitleBarHeight and Get-SelfXMaximizedOverhang;
+                                              Set-SelfXWindowMaterial returns Mode, CaptionApplied and DarkFrameApplied.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -170,8 +176,81 @@ try {
 	# --- window helpers without the library: nothing happens, the window stays opaque ---
 	Assert-Equal ($null -eq ('SelfX.SelfXNative' -as [type])) $true 'helpers: the library is not loaded yet'
 	Assert-Equal (Initialize-SelfXDpi).Result 'NoLibrary' 'Initialize-SelfXDpi: without the library nothing is changed'
-	Assert-Equal (Set-SelfXWindowMaterial -Handle ([IntPtr]::new(1)) -Mode Mica -DarkFrame $true) 'Solid' 'Set-SelfXWindowMaterial: without the library the window stays opaque'
+	$none = Set-SelfXWindowMaterial -Handle ([IntPtr]::new(1)) -Mode Mica -DarkFrame $true -CaptionColor 0x0072BC
+	Assert-Equal "$($none.Mode)/$($none.CaptionApplied)/$($none.DarkFrameApplied)" 'Solid/False/False' 'Set-SelfXWindowMaterial: without the library the window stays opaque and nothing is applied (the window paints its title bar)'
 	Assert-Equal ($null -eq (Get-SelfXCaptionButtonBounds -Handle ([IntPtr]::new(1)))) $true 'Get-SelfXCaptionButtonBounds: without the library no bounds'
+	Assert-Equal ($null -eq (Get-SelfXCaptionFrameMetrics -Handle ([IntPtr]::new(1)))) $true 'Get-SelfXCaptionFrameMetrics: without the library no metrics'
+
+	# --- Get-SelfXCaptionColor: company color, else the window color in Solid, else -1; only checked color values ---
+	$captionCases = @(
+		@{ B = '#0072BC'; M = 'Mica'; W = '#F2F2F4'; E = 0x0072BC; T = 'company color with Mica' },
+		@{ B = '#0072BC'; M = 'Solid'; W = '#F2F2F4'; E = 0x0072BC; T = 'company color wins over the window color' },
+		@{ B = '#800072bc'; M = 'Solid'; W = ''; E = 0x0072BC; T = 'company color #AARRGGBB, alpha ignored, lower case' },
+		@{ B = ' #FFFFFF '; M = 'Mica'; W = ''; E = 0xFFFFFF; T = 'white with spaces' },
+		@{ B = '#000000'; M = 'Mica'; W = ''; E = 0; T = 'black' },
+		@{ B = ''; M = 'Solid'; W = '#F2F2F4'; E = 0xF2F2F4; T = 'no company color, Solid: window color' },
+		@{ B = ''; M = 'Mica'; W = '#F2F2F4'; E = -1; T = 'no company color, Mica: default of Windows' },
+		@{ B = 'blue'; M = 'Solid'; W = '#1A1A1F'; E = 0x1A1A1F; T = 'a color name is not used' },
+		@{ B = '#12345'; M = 'Solid'; W = ''; E = -1; T = 'five digits are not used' },
+		@{ B = '#1234567'; M = 'Mica'; W = ''; E = -1; T = 'seven digits are not used' },
+		@{ B = '#GGGGGG'; M = 'Mica'; W = ''; E = -1; T = 'not hexadecimal' },
+		@{ B = '0072BC'; M = 'Mica'; W = ''; E = -1; T = 'without #' },
+		@{ B = "#0072BC`n#FF0000"; M = 'Mica'; W = ''; E = -1; T = 'two lines' },
+		@{ B = '-1'; M = 'Mica'; W = ''; E = -1; T = 'a number is not a color' },
+		@{ B = $null; M = $null; W = $null; E = -1; T = 'nothing given' },
+		@{ B = ''; M = 'other'; W = 'x'; E = -1; T = 'unknown mode counts as Solid, invalid window color' },
+		@{ B = ''; M = 'other'; W = '#202026'; E = 0x202026; T = 'unknown mode counts as Solid (opaque)' }
+	)
+	foreach ($case in $captionCases) {
+		$value = Get-SelfXCaptionColor -BrandColor $case.B -Mode $case.M -WindowColor $case.W
+		Assert-Equal $value $case.E "Get-SelfXCaptionColor: $($case.T)"
+		Assert-Equal ($value -ge -1 -and $value -le 0xFFFFFF) $true "Get-SelfXCaptionColor: $($case.T) stays in the range -1 to 0xFFFFFF"
+	}
+
+	# --- Get-SelfXTitleBarHeight: band of Windows with a caption color, buttons otherwise (values in physical pixels) ---
+	# Measured with Windows 11 build 26300 at 100 %: buttons end at 30, the band at 31 (maximized: 37 from the top of the window, 8 of it
+	# above the screen). Caption 23, sizing border 4, padded border 4, visible border 1.
+	$heightCases = @(
+		@{ S = 1; Mx = $false; O = 0; B = 30; C = $true; E = 31; T = '100 %, caption color: ends with the band' },
+		@{ S = 1; Mx = $true; O = 8; B = 30; C = $true; E = 29; T = '100 %, maximized, caption color: ends with the band' },
+		@{ S = 1; Mx = $false; O = 0; B = 30; C = $false; E = 30; T = '100 %, Mica: as high as the buttons' },
+		@{ S = 1; Mx = $true; O = 8; B = 30; C = $false; E = 22; T = '100 %, maximized, Mica: as high as the visible buttons' },
+		@{ S = 1.5; Mx = $false; O = 0; B = 45; C = $true; Cp = 34; F = 6; P = 6; V = 2; E = (46 / 1.5); T = '150 %, caption color (system metrics of the window DPI)' },
+		@{ S = 2; Mx = $false; O = 0; B = 60; C = $false; Cp = 46; F = 8; P = 8; V = 2; E = 30; T = '200 %, Mica: buttons in device independent units' },
+		@{ S = 1; Mx = $false; O = 0; B = 40; C = $true; E = 40; T = 'caption color, buttons lower than the band: never above the buttons' },
+		@{ S = 1; Mx = $false; O = 0; B = 30; C = $true; Cp = 0; E = 30; T = 'caption color without metrics: as high as the buttons' },
+		@{ S = 1; Mx = $false; O = 0; B = 0; C = $false; Fb = 31; E = 31; T = 'no library: fallback from the system metrics' },
+		@{ S = 1; Mx = $false; O = 0; B = 0; C = $false; Fb = 0; E = 16; T = 'nothing known: minimum height' },
+		@{ S = 0; Mx = $false; O = 0; B = 30; C = $false; E = 30; T = 'invalid scale counts as 100 %' },
+		@{ S = [double]::NaN; Mx = $true; O = [double]::NaN; B = 30; C = $false; E = 30; T = 'NaN scale and overhang are ignored' },
+		@{ S = 1; Mx = $false; O = 8; B = 30; C = $false; E = 30; T = 'an overhang counts only while maximized' }
+	)
+	foreach ($case in $heightCases) {
+		$cap = $(if ($case.ContainsKey('Cp')) { $case.Cp } else { 23 })
+		$frame = $(if ($case.ContainsKey('F')) { $case.F } else { 4 })
+		$pad = $(if ($case.ContainsKey('P')) { $case.P } else { 4 })
+		$vis = $(if ($case.ContainsKey('V')) { $case.V } else { 1 })
+		$fallback = $(if ($case.ContainsKey('Fb')) { $case.Fb } else { 31 })
+		$value = Get-SelfXTitleBarHeight -DpiScale $case.S -Maximized $case.Mx -OverhangPx $case.O -ButtonBottom $case.B -CaptionColorApplied $case.C `
+			-CaptionPx $cap -SizeFramePx $frame -PaddedBorderPx $pad -VisibleBorderPx $vis -FallbackHeight $fallback
+		Assert-Equal ([Math]::Round($value, 4)) ([Math]::Round($case.E, 4)) "Get-SelfXTitleBarHeight: $($case.T)"
+	}
+
+	# --- Get-SelfXMaximizedOverhang: overhang of a maximized window beyond the work area (physical pixels) ---
+	$overhangCases = @(
+		@{ L = -8; T = -8; WL = 0; WT = 0; E = 8; X = '100 %: 8 pixels (sizing border 4 + padded border 4)' },
+		@{ L = -11; T = -11; WL = 0; WT = 0; E = 11; X = '150 %' },
+		@{ L = 1912; T = -8; WL = 1920; WT = 0; E = 8; X = 'second screen on the right' },
+		@{ L = -8; T = 40; WL = 0; WT = 48; E = 8; X = 'taskbar at the top' },
+		@{ L = -1928; T = -8; WL = -1920; WT = 0; E = 8; X = 'screen left of the primary one (negative coordinates)' },
+		@{ L = 100; T = 100; WL = 0; WT = 0; E = $null; X = 'not maximized: no overhang' },
+		@{ L = 0; T = 0; WL = 0; WT = 0; E = $null; X = 'window on the edge: no overhang' },
+		@{ L = -500; T = -500; WL = 0; WT = 0; E = $null; X = 'implausibly large: not used' },
+		@{ L = [double]::NaN; T = [double]::NaN; WL = 0; WT = 0; E = $null; X = 'NaN: not used' }
+	)
+	foreach ($case in $overhangCases) {
+		Assert-Equal "$(Get-SelfXMaximizedOverhang -WindowLeft $case.L -WindowTop $case.T -WorkLeft $case.WL -WorkTop $case.WT)" "$($case.E)" "Get-SelfXMaximizedOverhang: $($case.X)"
+	}
 
 	# --- Get-SelfXMaterialMode: Mica only when nothing speaks against it ---
 	$material = @(
@@ -220,7 +299,10 @@ try {
 		Assert-Equal (Initialize-SelfXNative -InstallFolder $install) $true 'built library: the checked DLL is loaded'
 		Assert-Equal (Initialize-SelfXNative -InstallFolder (Join-Path $root 'does-not-exist')) $true 'built library: a second call uses the loaded library'
 		$methods = @([SelfX.SelfXNative].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
-		Assert-Equal ($methods -join ',') 'DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the twelve public methods'
+		# Same list as the step "SelfXNative.dll loads in PowerShell 7" of .github\workflows\service-ci.yml.
+		Assert-Equal ($methods -join ',') 'DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the thirteen public methods'
+		$ciText = [IO.File]::ReadAllText((Join-Path (Split-Path $PSScriptRoot -Parent) '.github\workflows\service-ci.yml'))
+		Assert-Equal ($ciText.Contains("-ne '$($methods -join ',')'")) $true 'built library: the CI expects the same public methods'
 		# Invalid input is refused without a Windows call (nothing is changed on this computer).
 		Assert-Equal ([SelfX.SelfXNative]::SetProcessAppId('')) $false 'built library: an empty AppUserModelID is refused'
 		Assert-Equal ([SelfX.SelfXNative]::SetProcessAppId('SelfX Self Service')) $false 'built library: an AppUserModelID with spaces is refused'
@@ -261,16 +343,44 @@ try {
 			$l = 1; $t = 1; $r = 1; $b = 1
 			Assert-Equal ([SelfX.SelfXNative]::GetCaptionButtonBounds($bad, [ref]$l, [ref]$t, [ref]$r, [ref]$b)) $false "built library: GetCaptionButtonBounds refuses the handle $bad"
 			Assert-Equal "$l,$t,$r,$b" '0,0,0,0' "built library: GetCaptionButtonBounds gives zero bounds for the handle $bad"
+			$c = 1; $f = 1; $p = 1; $v = 1
+			Assert-Equal ([SelfX.SelfXNative]::GetCaptionFrameMetrics($bad, [ref]$c, [ref]$f, [ref]$p, [ref]$v)) $false "built library: GetCaptionFrameMetrics refuses the handle $bad"
+			Assert-Equal "$c,$f,$p,$v" '0,0,0,0' "built library: GetCaptionFrameMetrics gives zero metrics for the handle $bad"
 		}
-		$foreign = @([Diagnostics.Process]::GetProcesses() | Where-Object { $_.Id -ne $PID -and $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1)
-		if ($foreign.Count -eq 1) {
-			$handle = $foreign[0].MainWindowHandle
-			Assert-Equal ([SelfX.SelfXNative]::SetBackdrop($handle, $true)) $false 'built library: SetBackdrop refuses a window of another process'
-			Assert-Equal ([SelfX.SelfXNative]::SetDarkFrame($handle, $true)) $false 'built library: SetDarkFrame refuses a window of another process'
-			Assert-Equal ([SelfX.SelfXNative]::SetRoundCorners($handle)) $false 'built library: SetRoundCorners refuses a window of another process'
-			Assert-Equal ([SelfX.SelfXNative]::SetCaptionColor($handle, 0x0072BC)) $false 'built library: SetCaptionColor refuses a window of another process'
-			Assert-Equal ([SelfX.SelfXNative]::GetWindowDpiLevel($handle)) 'Unknown' 'built library: GetWindowDpiLevel refuses a window of another process'
-			Assert-Equal (Get-SelfXCaptionButtonBounds -Handle $handle) $null 'built library: no bounds of a window of another process'
+		# A window of another process: this test starts its own child process with a hidden window (exists on the CI as well), reads the
+		# handle and ends the process afterwards. The window is never shown and nothing else on the computer is touched.
+		$childCode = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.ShowInTaskbar = $false; [Console]::Out.WriteLine($f.Handle.ToInt64()); [Console]::Out.Flush(); [void][Console]::In.ReadLine(); $f.Dispose()'
+		$start = New-Object System.Diagnostics.ProcessStartInfo
+		$start.FileName = (Get-Process -Id $PID).Path
+		foreach ($argument in '-NoProfile', '-NonInteractive', '-EncodedCommand', [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childCode))) { $start.ArgumentList.Add($argument) }
+		$start.UseShellExecute = $false; $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.CreateNoWindow = $true
+		$child = $null; $handle = [IntPtr]::Zero; $skipReason = ''
+		try {
+			$child = [Diagnostics.Process]::Start($start)
+			$line = $child.StandardOutput.ReadLineAsync()
+			if (-not $line.Wait(30000)) { $skipReason = 'the child process gave no window handle within 30 s' }
+			elseif ("$($line.Result)" -match '^\d+$') { $handle = [IntPtr]::new([long]$line.Result) }
+			else { $skipReason = 'the child process gave no window handle' }
+		}
+		catch { $skipReason = "the child process could not be started ($($_.Exception.GetType().Name))" }
+		try {
+			if ($handle -ne [IntPtr]::Zero) {
+				Assert-Equal ($child.Id -ne $PID) $true 'built library: the foreign window belongs to another process'
+				Assert-Equal ([SelfX.SelfXNative]::SetBackdrop($handle, $true)) $false 'built library: SetBackdrop refuses a window of another process'
+				Assert-Equal ([SelfX.SelfXNative]::SetDarkFrame($handle, $true)) $false 'built library: SetDarkFrame refuses a window of another process'
+				Assert-Equal ([SelfX.SelfXNative]::SetRoundCorners($handle)) $false 'built library: SetRoundCorners refuses a window of another process'
+				Assert-Equal ([SelfX.SelfXNative]::SetCaptionColor($handle, 0x0072BC)) $false 'built library: SetCaptionColor refuses a window of another process'
+				Assert-Equal ([SelfX.SelfXNative]::GetWindowDpiLevel($handle)) 'Unknown' 'built library: GetWindowDpiLevel refuses a window of another process'
+				Assert-Equal (Get-SelfXCaptionButtonBounds -Handle $handle) $null 'built library: no bounds of a window of another process'
+				Assert-Equal (Get-SelfXCaptionFrameMetrics -Handle $handle) $null 'built library: no metrics of a window of another process'
+			}
+			else { Write-Output "skipped: window of another process ($skipReason)" }
+		}
+		finally {
+			if ($child) {
+				try { $child.StandardInput.WriteLine(''); if (-not $child.WaitForExit(10000)) { $child.Kill() } } catch { }
+				$child.Dispose()
+			}
 		}
 		# A hidden window of this test: the methods accept it (never shown, closed at once).
 		Add-Type -AssemblyName System.Windows.Forms
@@ -286,8 +396,23 @@ try {
 				Assert-Equal ([SelfX.SelfXNative]::SetRoundCorners($own)) $true 'built library: SetRoundCorners accepts a window of this process'
 				Assert-Equal ([SelfX.SelfXNative]::SetCaptionColor($own, 0x0072BC)) $true 'built library: SetCaptionColor accepts a color for a window of this process'
 				Assert-Equal ([SelfX.SelfXNative]::SetCaptionColor($own, -1)) $true 'built library: SetCaptionColor accepts the default of Windows'
+				$metrics = Get-SelfXCaptionFrameMetrics -Handle $own
+				Assert-Equal ($null -ne $metrics -and $metrics.Caption -gt 0 -and $metrics.SizeFrame -gt 0 -and $metrics.PaddedBorder -ge 0 -and $metrics.VisibleBorder -ge 0) $true 'built library: caption metrics of a window of this process'
+				$solid = Set-SelfXWindowMaterial -Handle $own -Mode Solid -DarkFrame $false -CaptionColor 0x0072BC
+				Assert-Equal "$($solid.Mode)/$($solid.CaptionApplied)/$($solid.DarkFrameApplied)" 'Solid/True/True' 'Set-SelfXWindowMaterial: Solid, caption color and frame applied'
 			}
-			Assert-Equal (Set-SelfXWindowMaterial -Handle $own -Mode Solid -DarkFrame $false) 'Solid' 'Set-SelfXWindowMaterial: Solid stays Solid'
+			$solid = Set-SelfXWindowMaterial -Handle $own -Mode Solid -DarkFrame $false
+			Assert-Equal $solid.Mode 'Solid' 'Set-SelfXWindowMaterial: Solid stays Solid'
+			# Mica refused: below build 22621 Windows has no DWMWA_SYSTEMBACKDROP_TYPE, the result must be Solid. From 22621 on Mica or
+			# Solid (a CI session may refuse it); never an exception.
+			$mica = $null
+			try { $mica = Set-SelfXWindowMaterial -Handle $own -Mode Mica -DarkFrame $false } catch { $script:errors.Add("Set-SelfXWindowMaterial -Mode Mica threw: $($_.Exception.Message)") }
+			$script:checks++
+			if ([Environment]::OSVersion.Version.Build -lt 22621) { Assert-Equal $mica.Mode 'Solid' 'Set-SelfXWindowMaterial: Mica refused below build 22621 gives Solid' }
+			else { Assert-Equal ($mica.Mode -in 'Mica', 'Solid') $true "Set-SelfXWindowMaterial: Mica gives Mica or Solid (here $($mica.Mode))" }
+			# Windows without DWMWA_CAPTION_COLOR (below build 22000, for example Windows Server 2022): the caption color is not applied,
+			# so the window paints its title bar itself.
+			if ([Environment]::OSVersion.Version.Build -lt 22000) { Assert-Equal $mica.CaptionApplied $false 'Set-SelfXWindowMaterial: no caption color below build 22000' }
 		}
 		finally { $probe.Dispose() }
 		Close-Handle
