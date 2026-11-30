@@ -1263,7 +1263,9 @@ Function Update-SelfXTitleBar
 				If($Chrome.CaptionHeight -ne $CaptionHeight) { $Chrome.CaptionHeight = $CaptionHeight }
 			}
 		# Space of the caption buttons: from their left edge to the right edge of the window, measured from the root.
-		$Reserve = 3 * [System.Windows.SystemParameters]::WindowCaptionButtonWidth
+		# Without the library a generous estimate from the system metrics (Get-SelfXCaptionButtonFallbackWidth), never narrower than the buttons.
+		$Reserve = Get-SelfXCaptionButtonFallbackWidth -ButtonWidth ([System.Windows.SystemParameters]::WindowCaptionButtonWidth) -CaptionHeight ([System.Windows.SystemParameters]::WindowCaptionHeight) `
+			-FrameRight ([System.Windows.SystemParameters]::WindowNonClientFrameThickness.Right) -ResizeRight ([System.Windows.SystemParameters]::WindowResizeBorderThickness.Right)
 		If($Bounds -and ($Form.ActualWidth -gt 0)) { $Reserve = [Math]::Max([double]0, [double](($Form.ActualWidth * $Dpi.DpiScaleX - $Bounds.Left) / $Dpi.DpiScaleX - $Margin)) }
 		$Reserve = [Math]::Ceiling($Reserve)
 		Set-SelfXTitleBand -Reserve $Reserve

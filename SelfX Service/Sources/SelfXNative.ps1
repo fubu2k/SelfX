@@ -34,6 +34,7 @@
     Get-SelfXTitleBarHeight pure height of the title bar: with a caption color that works, as high as the band that Windows paints in
                             it; otherwise as high as the caption buttons (without the library: from the system metrics).
     Get-SelfXMaximizedOverhang  pure: how far a maximized window reaches beyond the work area of its screen (physical pixels) or $null.
+    Get-SelfXCaptionButtonFallbackWidth  pure: generous width of the caption buttons without the library (never narrower).
 
     Without the library: the window has no own taskbar identity, the status icon keeps old icon handles until it ends, and the pipe
     client cannot confirm the service (SelfXServiceClient.ps1), so it sends no action (RUN, APPRETRY) but still reads the status. The
@@ -54,7 +55,8 @@
     3.1.0    2026-11-30  fubu2k               Initialize-SelfXDpi, Get-SelfXMaterialMode, Get-SelfXTransparencyEnabled, Set-SelfXWindowMaterial,
                                               Get-SelfXCaptionButtonBounds (DPI of the UI thread, Mica, frame and caption color of the window).
     3.1.0    2026-11-30  fubu2k               Set-SelfXWindowMaterial returns Mode, CaptionApplied and DarkFrameApplied; Get-SelfXCaptionColor,
-                                              Get-SelfXCaptionFrameMetrics, Get-SelfXTitleBarHeight, Get-SelfXMaximizedOverhang.
+                                              Get-SelfXCaptionFrameMetrics, Get-SelfXTitleBarHeight, Get-SelfXMaximizedOverhang,
+                                              Get-SelfXCaptionButtonFallbackWidth.
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -267,6 +269,22 @@ function Get-SelfXTitleBarHeight {
 		$height = [Math]::Max([double]$height, [double]($band - $OverhangPx))
 	}
 	return [Math]::Max([double]16, [double]($height / $DpiScale))
+}
+
+function Get-SelfXCaptionButtonFallbackWidth {
+	# Width to keep free for the caption buttons when their bounds are unknown (no library), device independent units. Windows 11
+	# draws wider buttons than SM_CXSIZE (measured 46 against 36 at 100 %), so the estimate is generous and never too narrow: three
+	# buttons of at least twice the caption height, plus the frame and the resize border on both sides of them.
+	param(
+		[double]$ButtonWidth,
+		[double]$CaptionHeight,
+		[double]$FrameRight,
+		[double]$ResizeRight
+	)
+	$values = foreach ($value in $ButtonWidth, $CaptionHeight, $FrameRight, $ResizeRight) { if ([double]::IsNaN($value) -or $value -lt 0 -or $value -gt 512) { 0 } else { $value } }
+	$button = [Math]::Max([double]$values[0], [double](2 * $values[1]))
+	if ($button -le 0) { $button = 46 }
+	return [double](3 * $button + 2 * ($values[2] + $values[3]))
 }
 
 function Get-SelfXMaximizedOverhang {

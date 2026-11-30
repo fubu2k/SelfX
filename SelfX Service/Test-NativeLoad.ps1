@@ -252,6 +252,17 @@ try {
 		Assert-Equal "$(Get-SelfXMaximizedOverhang -WindowLeft $case.L -WindowTop $case.T -WorkLeft $case.WL -WorkTop $case.WT)" "$($case.E)" "Get-SelfXMaximizedOverhang: $($case.X)"
 	}
 
+	# --- Get-SelfXCaptionButtonFallbackWidth: never narrower than the buttons of Windows 11 (measured 153 pixels at 100 %) ---
+	$widthCases = @(
+		@{ B = 36; C = 23; F = 4; R = 4; E = 154; X = '100 %: wider than the measured 153' },
+		@{ B = 60; C = 23; F = 4; R = 4; E = 196; X = 'wide buttons of SM_CXSIZE are used' },
+		@{ B = 0; C = 0; F = 0; R = 0; E = 138; X = 'nothing known: last resort' },
+		@{ B = -5; C = [double]::NaN; F = 9999; R = 4; E = 146; X = 'invalid values count as 0' }
+	)
+	foreach ($case in $widthCases) {
+		Assert-Equal (Get-SelfXCaptionButtonFallbackWidth -ButtonWidth $case.B -CaptionHeight $case.C -FrameRight $case.F -ResizeRight $case.R) $case.E "Get-SelfXCaptionButtonFallbackWidth: $($case.X)"
+	}
+
 	# --- Get-SelfXMaterialMode: Mica only when nothing speaks against it ---
 	$material = @(
 		@{ H = $false; T = $true; R = $false; N = $true; E = 'Mica'; M = 'normal case' },
