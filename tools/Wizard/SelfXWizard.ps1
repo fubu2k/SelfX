@@ -780,7 +780,7 @@ function Get-WizardQuestionSections {
 # The four text ids of the explanation of a question, in the order of the parts.
 function Get-WizardHelpTextIds {
     param([Parameter(Mandatory = $true)][string]$Id)
-    return , @($script:WizardHelpParts | ForEach-Object { "$Id.help.$_" })
+    return @($script:WizardHelpParts | ForEach-Object { "$Id.help.$_" })
 }
 
 # Every explanation text id that this version delivers (the tests check this list, not a fixed number).
@@ -790,7 +790,7 @@ function Get-WizardHelpIdList {
     foreach ($question in (Get-WizardQuestions)) {
         if ($script:WizardHelpTextSections -contains $sections[$question.Id]) { foreach ($id in (Get-WizardHelpTextIds -Id $question.Id)) { $ids.Add($id) } }
     }
-    return , $ids.ToArray()
+    return $ids.ToArray()
 }
 
 # The text ids of the mechanism itself (titles, headings, the lines of the facts) and of the section titles doc.<key> that the questions use.
@@ -801,7 +801,7 @@ function Get-WizardAllQuestions {
     foreach ($list in @((Get-WizardQuestions), (Get-WizardUnitQuestions -Answers @{ UseGroupTags = $true; HybridJoin = $true; UseDeviceClass = $true }), (Get-WizardTargetQuestions))) {
         foreach ($question in @($list)) { $all.Add($question) }
     }
-    return , $all.ToArray()
+    return $all.ToArray()
 }
 
 function Get-WizardHelpCommonIds {
@@ -811,12 +811,12 @@ function Get-WizardHelpCommonIds {
         'help.value.yes', 'help.value.no', 'help.value.empty', 'help.console.hint', 'help.none') { $ids.Add($id) }
     foreach ($part in $script:WizardHelpParts) { $ids.Add("help.part.$part") }
     $keys = @{}
-    $base = Get-WizardAllQuestions
+    $base = @(Get-WizardAllQuestions)
     foreach ($question in ($base + $Questions)) {
         if ($question.ContainsKey('Doc') -and $question.Doc) { $keys["$($question.Doc)"] = $true }
     }
     foreach ($key in ($keys.Keys | Sort-Object)) { $ids.Add("doc.$key") }
-    return , $ids.ToArray()
+    return $ids.ToArray()
 }
 
 function Test-WizardTextExists {
@@ -847,7 +847,7 @@ function Test-WizardQuestionMetadata {
         if ("$($Question.Doc)" -cnotmatch $script:WizardHelpDocPattern) { $problems.Add('document key') }
         elseif (-not (Test-WizardTextExists "doc.$($Question.Doc)")) { $problems.Add('document title is missing') }
     }
-    return , $problems.ToArray()
+    return $problems.ToArray()
 }
 
 # "Default: ..." of a question: the value, or the question whose answer it follows (a default that is a scriptblock).
@@ -870,7 +870,7 @@ function Format-WizardHelpDefault {
 function Get-WizardHelpFacts {
     param([Parameter(Mandatory = $true)][hashtable]$Question)
     $lines = New-Object System.Collections.Generic.List[string]
-    if (-not $Question.ContainsKey('File')) { return , $lines.ToArray() }
+    if (-not $Question.ContainsKey('File')) { return $lines.ToArray() }
     $problems = @(Test-WizardQuestionMetadata -Question $Question)
     if ($problems.Count -gt 0) { throw "The help data of the question $($Question.Id) is not valid: $($problems -join ', ')." }
     if ($Question.File -eq 'BuildOnly') { $lines.Add((Get-WText 'help.buildonly')) }
@@ -878,7 +878,7 @@ function Get-WizardHelpFacts {
     $default = Format-WizardHelpDefault -Question $Question
     if ($default) { $lines.Add($default) }
     if ($Question.ContainsKey('Doc') -and $Question.Doc) { $lines.Add((Get-WText 'help.doc' @((Get-WText "doc.$($Question.Doc)")))) }
-    return , $lines.ToArray()
+    return $lines.ToArray()
 }
 
 # The explanation in the console: the parts that have a text, then the facts. Only Write-Host with fixed colors.
