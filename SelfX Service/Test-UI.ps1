@@ -201,8 +201,11 @@ try {
     Assert-Equal ($Global:SelfX_TemplatesXaml -match '<TextBlock Name="ResultText" [^>]*LiveSetting') $false 'Result sentence: no live region of its own'
     Assert-Equal ($Global:SelfX_TemplatesXaml -match '<TextBox Name="ResultRunId" [^>]*AutomationProperties\.Name') $false 'Run ID: no name that repeats the value'
     $focusFn = Get-FunctionText $gui 'Set-SelfXFlowFocus'
-    Assert-Equal ($focusFn.Contains('$Focused_Now = [bool]$Element.Focus()') -and $focusFn.Contains('If($Request.Announce -and -not $Focused_Now)')) $true 'Live region of the row only when the focus did not read the element'
+    Assert-Equal ($focusFn.Contains('$Focused_Now = [bool]$Element.Focus()') -and $focusFn.Contains('If($Request.Announce -and -not $Focused_Now -and ')) $true 'Live region of the row only when the focus did not read the element'
     Assert-Equal ($focusFn -match "'ResultText'") $false 'The sentence is not announced on its own'
+    Assert-Equal ($focusFn.Contains('-not $Focused_Now -and (Test-SelfXFlowRowVisible $Global:SelfX_Flows[$Request.Key])')) $true 'A row out of view is announced by the line above the pages only (no second announcement)'
+    $runspaceFn = Get-FunctionText $gui 'New-SelfXActionRunspace'
+    Assert-Equal ($runspaceFn -match 'Catch\s*\{[^}]*\$Runspace\.Dispose\(\)[^}]*throw') $true 'A runspace that cannot be opened is freed'
     # S6: the line above the pages is a live region (a result on another page is announced).
     Assert-Equal ([string]$window.FindName('RunBar_Text').GetValue([System.Windows.Automation.AutomationProperties]::LiveSettingProperty)) 'Polite' 'Line above the pages: live region'
     Assert-Equal ([IO.File]::ReadAllText("$sources\Self_X.ps1") -match 'foreach\(\$Live in [^\r\n]*\$RunBar_Text\)') $true 'Line above the pages: announced when its text changes'

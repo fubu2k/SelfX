@@ -16,6 +16,7 @@
                                        Support_Mail); an address that is not one plain address is not used.
     3.1.0  2026-11-29  fubu2k          Expected German texts in the du form (fallback recipient and action name).
     3.1.0  2026-11-29  fubu2k          Log file names of the test use today's date; a fixed date fell outside the 7-day window.
+    3.1.0  2026-11-30  fubu2k          The runspace of a System action comes from New-SelfXActionRunspace (taken from Self_X.ps1 too).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -517,7 +518,7 @@ try {
 
     # --- GUI: MailReport step in the background runspace (functions taken from Self_X.ps1) ---------------
     $ast = [System.Management.Automation.Language.Parser]::ParseFile("$sources\Self_X.ps1", [ref]$null, [ref]$null)
-    foreach ($fn in @('Start-SelfXSystemAction', 'Show-SelfXReportMailResult')) {
+    foreach ($fn in @('Start-SelfXSystemAction', 'New-SelfXActionRunspace', 'Show-SelfXReportMailResult')) {
         $def = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $fn }, $true)
         Assert-Equal ($def -ne $null) $true "$fn found in Self_X.ps1"
         . ([scriptblock]::Create($def.Extent.Text))

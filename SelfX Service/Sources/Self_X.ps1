@@ -3002,8 +3002,9 @@ Function Set-SelfXFlowFocus
 							$Focused_Now = [bool]$Element.Focus()
 							$Element.BringIntoView()
 						}
-					# The element that got the focus is read out with it: no second announcement of the same text.
-					If($Request.Announce -and -not $Focused_Now)
+					# The element that got the focus is read out with it: no second announcement of the same text. A row that is scrolled out of
+					# view (the lists do not virtualize, so its elements stay "visible") is announced by the line above the pages instead.
+					If($Request.Announce -and -not $Focused_Now -and (Test-SelfXFlowRowVisible $Global:SelfX_Flows[$Request.Key]))
 						{
 							foreach($Name in 'ResultTitle', 'RunText')
 								{
@@ -3612,8 +3613,17 @@ $SvcAction_Timer.Add_Tick({
 Function New-SelfXActionRunspace
 	{
 		$Runspace = [runspacefactory]::CreateRunspace()
-		$Runspace.ApartmentState = 'STA'
-		$Runspace.Open()
+		Try
+			{
+				$Runspace.ApartmentState = 'STA'
+				$Runspace.Open()
+			}
+		Catch
+			{
+				# The caller logs the error and ends the flow; the runspace that could not be opened is freed here.
+				$Runspace.Dispose()
+				throw
+			}
 		return $Runspace
 	}
 
