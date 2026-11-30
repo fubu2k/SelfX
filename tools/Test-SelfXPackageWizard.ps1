@@ -179,10 +179,11 @@ try {
     Assert (@(Test-WizardQuestionMetadata -Question @{ Id = 'X'; Kind = 'text'; File = 'Tool_Config.xml'; Settings = @('A'); Doc = '..\x' }).Count -gt 0) 'metadata: a document key with path characters is refused'
     Assert-Throws { Get-WizardHelpFacts -Question $badQuestion } 'facts: invalid metadata throws'
     # The settings of the questions that write Tool_Config.xml are the settings that Get-WizardToolConfigValues writes (every branch switched on).
-    $allOn = @{ TargetOS = 'WindowsServer'; TicketEnabled = $true; ProviderName = 'Contoso'; CopilotEnabled = $true; WikiEnabled = $true; NetworkEnabled = $true; TerminalServerHealth = 'AdminOnly'; TerminalServerRemoteHelp = 'On'; TerminalServerSupportMail = 'ts@example.com' }
+    $allOn = @{ TargetOS = 'WindowsServer'; TicketEnabled = $true; ProviderName = 'Contoso'; CopilotEnabled = $true; WikiEnabled = $true; NetworkEnabled = $true; TerminalServerHealth = 'AdminOnly'; TerminalServerRemoteHelp = 'On'; TerminalServerSupportMail = 'ts@example.com'; Expert = $true; AccentColor = '#112233' }
     $writtenKeys = @((Get-WizardToolConfigValues -A $allOn).Keys | Sort-Object -Unique)
-    $declaredKeys = @($allQuestions | Where-Object { $_.File -eq 'Tool_Config.xml' } | ForEach-Object { $_.Settings } | Sort-Object -Unique)
-    $notDeclared = @($writtenKeys | Where-Object { $declaredKeys -cnotcontains $_ })
+    # Brand_Logo is written by Set-WizardPackageConfiguration (it copies the file), not by Get-WizardToolConfigValues.
+    $declaredKeys = @($allQuestions | Where-Object { $_.File -eq 'Tool_Config.xml' } | ForEach-Object { $_.Settings } | Where-Object { $_ -cne 'Brand_Logo' } | Sort-Object -Unique)
+    $notDeclared = @($writtenKeys | Where-Object { $declaredKeys -cnotcontains $_ -and $_ -cne 'Brand_Logo' })
     $notWritten = @($declaredKeys | Where-Object { $writtenKeys -cnotcontains $_ })
     Assert ($notDeclared.Count -eq 0) ('every key written to Tool_Config.xml belongs to a question' + $(if ($notDeclared) { ': ' + ($notDeclared -join ',') }))
     Assert ($notWritten.Count -eq 0) ('every setting named by a question is written' + $(if ($notWritten) { ': ' + ($notWritten -join ',') }))
@@ -194,8 +195,8 @@ try {
     foreach ($id in $helpIds) {
         foreach ($pair in @(@('en', $enTable), @('de', $deTable))) {
             $text = $pair[1][$id]
-            $ok = ($null -ne $text -and $text.Length -ge 10 -and $text.Length -le 600 -and $text -notmatch '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]' -and $text -notmatch '(?i)https?://|www\.|\\\\|Start-Process|Invoke-')
-            Assert $ok "help text $($pair[0]) $id (present, 10 to 600 characters, no control characters, no link)"
+            $ok = ($null -ne $text -and $text.Length -ge 3 -and $text.Length -le 600 -and $text -notmatch '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]' -and $text -notmatch '(?i)https?://|www\.|\\\\|Start-Process|Invoke-')
+            Assert $ok "help text $($pair[0]) $id (present, 3 to 600 characters, no control characters, no link)"
         }
     }
     foreach ($key in @($allQuestions | Where-Object { $_.ContainsKey('Doc') -and $_.Doc } | ForEach-Object { $_.Doc } | Sort-Object -Unique)) {

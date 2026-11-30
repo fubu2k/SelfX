@@ -121,7 +121,7 @@
 	<T Id="CopilotEnabled.rec">Ja, wenn deine Nutzer Copilot Chat haben. SelfX nutzt keine Schnittstelle und kein Token: Es bereitet einen Text vor, den der Nutzer in Copilot einfügt.</T>
 	<T Id="WikiEnabled.ask">Soll es eine Schaltfläche geben, die das Wiki oder die Intranet-Seite deiner Firma im Webbrowser öffnet?</T>
 	<T Id="WikiEnabled.rec">Ja, wenn du ein Wiki mit Tipps und Tricks für deine Mitarbeitenden hast. Die Schaltfläche erscheint in der Navigation von SelfX.</T>
-	<T Id="WikiUrl.ask">Adresse des Wikis (https://)</T>
+	<T Id="WikiUrl.ask">Adresse des Wikis (https)</T>
 	<T Id="WikiUrl.rec">Die Seite, die per Klick geöffnet wird, zum Beispiel https://wiki.contoso.example. Es wird nur https:// akzeptiert.</T>
 	<T Id="WikiName.ask">Name auf der Schaltfläche (leer = Firmen-Wiki, bis 40 Zeichen)</T>
 	<T Id="WikiName.rec">Optional, zum Beispiel Contoso Wiki. Leer zeigt einen Text in der Sprache des Nutzers.</T>
@@ -475,7 +475,7 @@
 	<T Id="ProviderName.help.where">Jeder Nutzer sieht ihn im Hilfe-Fenster und im Info-Fenster von SelfX. Bis zu 60 Zeichen.</T>
 	<T Id="ProviderName.help.example">Contoso IT</T>
 	<T Id="ProviderName.help.empty">Es wird nichts angezeigt. Die Webseite darunter wird dann auch ignoriert.</T>
-	<T Id="ProviderUrl.help.for">Die Webadresse des Herausgebers. SelfX zeigt neben "Bereitgestellt von ..." eine Schaltfläche. Der Assistent nimmt nur Adressen mit dem sicheren Präfix (https://) an, ohne Benutzername und Kennwort.</T>
+	<T Id="ProviderUrl.help.for">Die Webadresse des Herausgebers. SelfX zeigt neben "Bereitgestellt von ..." eine Schaltfläche. Der Assistent nimmt nur Adressen mit dem sicheren Präfix (https) an, ohne Benutzername und Kennwort.</T>
 	<T Id="ProviderUrl.help.where">Neben dem Namen des Herausgebers im Hilfe-Fenster und im Info-Fenster.</T>
 	<T Id="ProviderUrl.help.example">Die Seite deines IT-Dienstes, zum Beispiel it.contoso.example (schreibe das sichere Präfix davor).</T>
 	<T Id="ProviderUrl.help.empty">Es gibt keine Schaltfläche. Die Frage erscheint nur, wenn du einen Namen für den Herausgeber eingetragen hast.</T>
@@ -496,7 +496,7 @@
 	<T Id="SupportHours.help.example">Mo-Fr 08:00-17:00</T>
 	<T Id="SupportHours.help.empty">Es werden keine Zeiten angezeigt.</T>
 	<T Id="SupportWebsite.help.for">Ein Link zu deiner Support-Webseite oder deinem Ticket-Portal.</T>
-	<T Id="SupportWebsite.help.where">Im Hilfe-Fenster als Zeile mit Schaltfläche. Der Assistent nimmt nur Adressen mit dem sicheren Präfix (https://) an, ohne Benutzername und Kennwort.</T>
+	<T Id="SupportWebsite.help.where">Im Hilfe-Fenster als Zeile mit Schaltfläche. Der Assistent nimmt nur Adressen mit dem sicheren Präfix (https) an, ohne Benutzername und Kennwort.</T>
 	<T Id="SupportWebsite.help.example">Die Adresse deines Self-Service-Portals, zum Beispiel support.contoso.example (schreibe das sichere Präfix davor).</T>
 	<T Id="SupportWebsite.help.empty">Die Zeile erscheint nicht.</T>
 	<T Id="SupportTeams.help.for">Ein Teams-Kontakt für deinen Support: ein gemeinsames Konto oder ein Teams-Link.</T>

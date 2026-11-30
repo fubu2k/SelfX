@@ -407,7 +407,7 @@ try {
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
     Set-WizardGuiTexts
     # Explanations of the fields (step 26e): under every recommendation, closed at the start, only the parts that have a text, the facts from the metadata.
-    Assert ($context.HelpFoldouts.Count -gt 0 -and $context.Foldouts.Count -eq (@($script:WizardGuiTerms.Values | ForEach-Object { $_ } | ForEach-Object { $_ })).Count) 'field help: its foldouts are a separate list, the term foldouts are not touched'
+    Assert ($context.HelpFoldouts.Count -gt 0 -and @($context.Foldouts | Where-Object { $_.HelpFor }).Count -eq 0 -and @($context.HelpFoldouts | Where-Object { -not $_.HelpFor }).Count -eq 0) 'field help: its foldouts are a separate list, the term foldouts are not touched'
     $withoutHelp = @($context.Fields.Values | Where-Object { $_.Question.ContainsKey('File') -and $null -eq $_.Help } | ForEach-Object { $_.Id })
     Assert ($withoutHelp.Count -eq 0) ('field help: every field with metadata has an explanation' + $(if ($withoutHelp) { ': ' + ($withoutHelp -join ',') }))
     $toolHelp = $context.Fields['ToolName'].Help
@@ -421,7 +421,7 @@ try {
     Assert ($networkHelp.Blocks.Count -eq 0 -and $networkHelp.Facts.Text -match 'Network_Test_Config\.xml' -and $networkHelp.Facts.Text -notmatch '\[') 'field help: a section without texts shows only the facts and no [id]'
     $orgHelp = $context.Fields['OrgName'].Help
     Assert ($orgHelp.Facts.Text -match [regex]::Escape((Get-WText 'help.buildonly'))) 'field help: a build setting says that it is only used when building'
-    foreach ($help in $context.HelpFoldouts) { Assert (($help.Blocks | Where-Object { $_.Text -match '^\[' }).Count -eq 0 -and $help.Facts.Text -notmatch '\[[A-Za-z0-9._-]+\]') "field help $($help.HelpFor): no text shows an id in brackets" }
+    foreach ($entry in $context.HelpFoldouts) { Assert (@($entry.Blocks | Where-Object { $_.Text -match '^\[' }).Count -eq 0 -and $entry.Facts.Text -notmatch '\[[A-Za-z0-9._-]+\]') "field help $($entry.HelpFor): no text shows an id in brackets" }
     # The switch in the header: opens and closes all, lives in the window only.
     $context.Ui.ShowAllHelp.IsChecked = $true
     Assert (@($context.HelpFoldouts | Where-Object { -not $_.Toggle.IsChecked }).Count -eq 0 -and $context.Ui.ShowAllHelp.Content -eq (Get-WText 'help.showall') -and $context.Ui.ShowAllHelp.Content -cne 'Show all explanations') 'show all: opens every explanation'

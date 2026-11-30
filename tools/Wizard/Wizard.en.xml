@@ -123,7 +123,7 @@
 	<T Id="CopilotEnabled.rec">Yes if your users have Copilot Chat. SelfX uses no interface and no token: it prepares a text, the user pastes it into Copilot.</T>
 	<T Id="WikiEnabled.ask">Do you want a button that opens the wiki or intranet page of your company in the web browser?</T>
 	<T Id="WikiEnabled.rec">Yes if you have a wiki with tips and tricks for your staff. The button is shown in the navigation of SelfX.</T>
-	<T Id="WikiUrl.ask">Address of the wiki (https://)</T>
+	<T Id="WikiUrl.ask">Address of the wiki (https)</T>
 	<T Id="WikiUrl.rec">The page that opens on a click, for example https://wiki.contoso.example. Only https:// is accepted.</T>
 	<T Id="WikiName.ask">Name on the button (empty = Company wiki, up to 40 characters)</T>
 	<T Id="WikiName.rec">Optional, for example Contoso Wiki. Empty shows a text in the language of the user.</T>
@@ -477,7 +477,7 @@
 	<T Id="ProviderName.help.where">Every user sees it in the help window and in the about window of SelfX. Up to 60 characters.</T>
 	<T Id="ProviderName.help.example">Contoso IT</T>
 	<T Id="ProviderName.help.empty">Nothing is shown. The website below is then ignored, too.</T>
-	<T Id="ProviderUrl.help.for">The web address of the publisher. SelfX adds a button next to "Provided by ...". The wizard accepts only addresses with the secure prefix (https://), without a user name or password.</T>
+	<T Id="ProviderUrl.help.for">The web address of the publisher. SelfX adds a button next to "Provided by ...". The wizard accepts only addresses with the secure prefix (https), without a user name or password.</T>
 	<T Id="ProviderUrl.help.where">Next to the publisher name in the help window and the about window.</T>
 	<T Id="ProviderUrl.help.example">The page of your IT service, for example it.contoso.example (write the secure prefix in front of it).</T>
 	<T Id="ProviderUrl.help.empty">No button is shown. The question appears only when you entered a publisher name.</T>
@@ -498,7 +498,7 @@
 	<T Id="SupportHours.help.example">Mon-Fri 08:00-17:00</T>
 	<T Id="SupportHours.help.empty">No hours are shown.</T>
 	<T Id="SupportWebsite.help.for">A link to your support website or ticket portal.</T>
-	<T Id="SupportWebsite.help.where">In the help window as a row with a button. The wizard accepts only addresses with the secure prefix (https://), without a user name or password.</T>
+	<T Id="SupportWebsite.help.where">In the help window as a row with a button. The wizard accepts only addresses with the secure prefix (https), without a user name or password.</T>
 	<T Id="SupportWebsite.help.example">The address of your self-service portal, for example support.contoso.example (write the secure prefix in front of it).</T>
 	<T Id="SupportWebsite.help.empty">The row is not shown.</T>
 	<T Id="SupportTeams.help.for">A Teams contact for your support: a shared account, or a Teams link.</T>

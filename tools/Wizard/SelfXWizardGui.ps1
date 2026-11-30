@@ -1695,8 +1695,8 @@ function Register-WizardGuiEvents {
     }
     # Step 26e: the switch in the header opens or closes all explanations (F1 in a field is set up with the field). Nothing is stored: the state of
     # the switch lives in the window only (never in selfx-answers.json, the registry or a file).
-    $ui.ShowAllHelp.Add_Checked({ foreach ($help in @($script:Gui.HelpFoldouts)) { $help.Toggle.IsChecked = $true } })
-    $ui.ShowAllHelp.Add_Unchecked({ foreach ($help in @($script:Gui.HelpFoldouts)) { $help.Toggle.IsChecked = $false } })
+    $ui.ShowAllHelp.Add_Checked({ foreach ($entry in @($script:Gui.HelpFoldouts)) { $entry.Toggle.IsChecked = $true } })
+    $ui.ShowAllHelp.Add_Unchecked({ foreach ($entry in @($script:Gui.HelpFoldouts)) { $entry.Toggle.IsChecked = $false } })
     $ui.WizardLanguageBox.Add_SelectionChanged({
             if ($script:Gui.Loading) { return }
             $item = $script:Gui.Ui.WizardLanguageBox.SelectedItem
