@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.11.0
+    Version : 1.12.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -39,6 +39,7 @@
               1.9.0 (2026-11-29, fubu2k) fake payload with Search/SelfXSearch.dll
               1.10.0 (2026-11-29, fubu2k) page AI help removed with the on-premises AI interface: no page, no panel, no question of it
               1.11.0 (2026-11-29, fubu2k) fake payload without WinRT/SelfXWinRT.dll, with licence texts in Bin\Licenses; no question GreetingName
+              1.12.0 (2026-11-30, fubu2k) window color of the dark theme as in Branding.ps1 (#1A1A1F)
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -222,7 +223,7 @@ try {
             Write-Host "Window ($culture, $theme, PowerShell $($PSVersionTable.PSVersion.Major))"
             $context = New-WizardGuiWindow -Culture $culture -Theme $theme
             Assert ($null -ne $context.Window -and $context.Window.Title -eq (Get-WText 'title')) 'XAML loads, title from the language file'
-            Assert ($context.Window.Resources['Accent'] -is [System.Windows.Media.SolidColorBrush] -and $context.Window.Resources['WindowBg'].Color.ToString() -eq $(if ($theme -eq 'Dark') { '#FF1C1C1E' } else { '#FFF2F2F4' })) 'colors of the theme come from Branding.ps1'
+            Assert ($context.Window.Resources['Accent'] -is [System.Windows.Media.SolidColorBrush] -and $context.Window.Resources['WindowBg'].Color.ToString() -eq $(if ($theme -eq 'Dark') { '#FF1A1A1F' } else { '#FFF2F2F4' })) 'colors of the theme come from Branding.ps1'
             for ($i = 0; $i -lt $script:WizardGuiPages.Count; $i++) {
                 $opened = $true
                 try { Set-WizardGuiPage -Index $i -NoFocus } catch { $opened = $false; Write-Host "    $($_.Exception.Message)" }

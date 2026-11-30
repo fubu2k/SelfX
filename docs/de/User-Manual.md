@@ -47,6 +47,22 @@ ein dunkles Design. Standardmäßig folgt SelfX Windows.
 Bewege die Maus über eine Schaltfläche, um zu sehen, was sie tut. **Ohne deine
 Bestätigung geschieht nichts.**
 
+### Tastatur und Barrierefreiheit
+
+Du kannst SelfX ohne Maus bedienen. **Tab** springt zur nächsten Schaltfläche, **Enter** oder die **Leertaste**
+drückt sie. Ein dunkler oder heller Rahmen zeigt, wo du gerade bist.
+
+| Taste | Was sie tut |
+|---|---|
+| **Strg+F** | Springt in die Suche |
+| **Esc** | Leert die Suche. Sonst schließt sie die Meldung unten oder ein Fenster |
+| **F1** | Öffnet *Hilfe und Support* |
+
+In einer Bestätigung startet **Enter** allein nichts. Wähle die Schaltfläche vorher mit **Tab**.
+
+SelfX folgt diesen Windows-Einstellungen: **Textgröße** (Einstellungen > Barrierefreiheit > Textgröße), den
+**Kontrastdesigns** und den **Animationseffekten**. Screenreader wie die Sprachausgabe lesen Schaltflächen und Ergebnisse vor.
+
 ## Ein Problem lösen
 
 1. Öffne **Fehlerbehebung**.

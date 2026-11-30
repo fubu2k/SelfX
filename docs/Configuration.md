@@ -969,7 +969,10 @@ to hide them.
 <Brand_TitleBar_Color>#3A0021</Brand_TitleBar_Color>
 ```
 
-SelfX adjusts very dark or very light colors so that they stay readable in both designs.
+SelfX keeps every area in the configured color. Only text and symbols in a company color (accent, *More information*) and the
+border of the start buttons are made lighter or darker when they would not be readable (WCAG AA: 4.5:1 for text, 3:1 for
+borders); text on a colored area is white or black, whichever is readable. With a contrast theme of Windows SelfX uses only the
+colors of Windows and no company color.
 
 ## Languages
 

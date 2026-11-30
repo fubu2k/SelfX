@@ -1012,7 +1012,10 @@ Paketieren durch deine Werte, oder leere sie, um sie auszublenden.
 <Brand_TitleBar_Color>#3A0021</Brand_TitleBar_Color>
 ```
 
-SelfX passt sehr dunkle oder sehr helle Farben an, damit sie in beiden Designs lesbar bleiben.
+SelfX behält jede Fläche in der eingestellten Farbe. Nur Text und Symbole in einer Firmenfarbe (Akzent, *Mehr Informationen*)
+und der Rand der Start-Buttons werden heller oder dunkler, wenn sie sonst nicht lesbar wären (WCAG AA: 4,5:1 für Text, 3:1 für
+Ränder); Text auf einer farbigen Fläche ist weiß oder schwarz, je nachdem, was lesbar ist. Mit einem Kontrastdesign von Windows
+nutzt SelfX nur die Farben von Windows und keine Firmenfarbe.
 
 ## Sprachen
 

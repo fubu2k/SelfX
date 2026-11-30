@@ -111,6 +111,15 @@
                                               area from the resize border; margin while maximized from the position of the window; the caption
                                               color follows the mode in effect; the log names only what Windows accepted; help and settings in
                                               Set-SelfXNavButtons; the information is greyed out after a new language was chosen
+    3.1.0    2026-11-30  fubu2k               UI foundation: design tokens (radii, type ramp and minimum sizes from Branding.ps1, multiplied with the
+                                              text size of Windows, also after a change while the window is open); colors of the high contrast
+                                              mode from Windows (no company color, also not as caption color); focus ring of its own on every
+                                              control; Ctrl+F, Escape and F1; no default button in the confirmation (the text has the focus,
+                                              after closing a dialog the focus goes back); names for screen readers on every button with a
+                                              symbol or template, live regions (message bar, device status, system information, "Running"),
+                                              headings and dialogs marked; badge and service state with symbol and text; no fixed heights of
+                                              texts, navigation and tiles grow with the text; no turning symbols when Windows has animations
+                                              off (resting clock)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -434,18 +443,63 @@ foreach($Pair in @(@('Category_Device', 0xE7F4), @('Category_Windows', 0xE770), 
 # Shared styles of the main window and the dialogs (colors come from the theme dictionary)
 #******************************************************************************
 $Global:SelfX_StylesXaml = @'
+    <!-- Design tokens (constant text; colors, the type ramp and minimum sizes come from the theme dictionary of Branding.ps1) -->
+    <CornerRadius x:Key="RadiusPage">16,0,0,0</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">14</CornerRadius>
+    <CornerRadius x:Key="RadiusControl">8</CornerRadius>
+    <CornerRadius x:Key="RadiusFocus">10</CornerRadius>
+    <CornerRadius x:Key="RadiusPill">20</CornerRadius>
+    <Thickness x:Key="StrokeThickness">1</Thickness>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <!-- Keyboard focus: two rings (outer 2 px, inner 1 px) in colors of their own, independent of accent and branding. The ring is
+         drawn outside the element in the adorner layer, so a parent never cuts it off. -->
+    <Style x:Key="SelfXFocus">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Border Margin="-4" CornerRadius="{StaticResource RadiusFocus}" BorderThickness="2" BorderBrush="{DynamicResource FocusOuter}" SnapsToDevicePixels="True">
+              <Border CornerRadius="{StaticResource RadiusControl}" BorderThickness="1" BorderBrush="{DynamicResource FocusInner}"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
+    </Style>
     <Style x:Key="Glyph" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
+    <!-- Running state: a turning symbol, or a resting clock when Windows has animations off or the high contrast mode is on. -->
+    <Style x:Key="BusyGlyph" TargetType="TextBlock" BasedOn="{StaticResource Glyph}">
+      <Setter Property="Text" Value="&#xE916;"/>
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+      <Setter Property="RenderTransform"><Setter.Value><RotateTransform/></Setter.Value></Setter>
+      <Style.Triggers>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True"/>
+            <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="False"/>
+            <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Text" Value="&#xE895;"/>
+          <MultiDataTrigger.EnterActions>
+            <BeginStoryboard Name="BusySpin">
+              <Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.2" RepeatBehavior="Forever"/></Storyboard>
+            </BeginStoryboard>
+          </MultiDataTrigger.EnterActions>
+          <MultiDataTrigger.ExitActions><StopStoryboard BeginStoryboardName="BusySpin"/></MultiDataTrigger.ExitActions>
+        </MultiDataTrigger>
+      </Style.Triggers>
+    </Style>
     <Style TargetType="ToolTip">
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToolTip">
-            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" CornerRadius="10" Padding="12,9" MaxWidth="360">
-              <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextPrimary}"/>
+            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="{StaticResource StrokeThickness}" CornerRadius="{StaticResource RadiusControl}" Padding="12,8" MaxWidth="360">
+              <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" FontSize="{DynamicResource FontCaption}" Foreground="{DynamicResource TextPrimary}"/>
             </Border>
           </ControlTemplate>
         </Setter.Value>
@@ -454,23 +508,24 @@ $Global:SelfX_StylesXaml = @'
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource Surface}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="BorderThickness" Value="{StaticResource StrokeThickness}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
     </Style>
     <Style x:Key="BaseButton" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Padding" Value="18,9"/>
-      <Setter Property="MinHeight" Value="40"/>
+      <Setter Property="Padding" Value="16,8"/>
+      <Setter Property="MinHeight" Value="{DynamicResource HitMin}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
       <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
-      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
+      <Setter Property="BorderThickness" Value="{StaticResource StrokeThickness}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
       <Setter Property="ToolTipService.InitialShowDelay" Value="350"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusControl}" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -482,10 +537,12 @@ $Global:SelfX_StylesXaml = @'
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- "Start", repairs and "Fix all": area in Brand_Run_Button_Color (else the accent), a border that stands out on every surface. -->
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
       <Setter Property="Background" Value="{DynamicResource RunButton}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource RunButton}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource RunButtonBorder}"/>
       <Setter Property="Foreground" Value="{DynamicResource RunButtonFg}"/>
+      <Setter Property="MinHeight" Value="{DynamicResource HitComfort}"/>
     </Style>
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
       <Setter Property="Background" Value="Transparent"/>
@@ -498,12 +555,12 @@ $Global:SelfX_StylesXaml = @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+            <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource RadiusControl}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.7"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectedBg}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -512,8 +569,8 @@ $Global:SelfX_StylesXaml = @'
     </Style>
     <Style x:Key="OutlineIconButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
       <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/>
-      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
+      <Setter Property="BorderThickness" Value="{StaticResource StrokeThickness}"/>
     </Style>
     <Style x:Key="AccentIconButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
       <Setter Property="Width" Value="40"/>
@@ -521,11 +578,12 @@ $Global:SelfX_StylesXaml = @'
       <Setter Property="MinHeight" Value="0"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="Background" Value="{DynamicResource RunButton}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource RunButtonBorder}"/>
       <Setter Property="Foreground" Value="{DynamicResource RunButtonFg}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Name="Bd" Background="{TemplateBinding Background}" CornerRadius="20">
+            <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="20">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -539,18 +597,20 @@ $Global:SelfX_StylesXaml = @'
     <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
-      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="MinHeight" Value="{DynamicResource HitComfort}"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
-      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource HoverBg}"/></Trigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="ToolTile" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-      <Setter Property="Width" Value="136"/>
-      <Setter Property="MinHeight" Value="84"/>
-      <Setter Property="Margin" Value="0,0,10,10"/>
-      <Setter Property="Padding" Value="8,10"/>
+      <Setter Property="MinWidth" Value="{DynamicResource ToolTileWidth}"/>
+      <Setter Property="MaxWidth" Value="{DynamicResource ToolTileMaxWidth}"/>
+      <Setter Property="MinHeight" Value="{DynamicResource ToolTileMinHeight}"/>
+      <Setter Property="Margin" Value="0,0,12,12"/>
+      <Setter Property="Padding" Value="8,12"/>
       <Setter Property="Background" Value="{DynamicResource Surface}"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
@@ -558,13 +618,15 @@ $Global:SelfX_StylesXaml = @'
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
       <Setter Property="Margin" Value="0,2"/>
+      <Setter Property="MinHeight" Value="{DynamicResource HitComfort}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
       <Setter Property="ToolTipService.InitialShowDelay" Value="350"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border Name="Bd" Background="Transparent" CornerRadius="12" Height="46">
+            <Border Name="Bd" Background="Transparent" CornerRadius="{StaticResource RadiusControl}" Padding="0,8">
               <Grid>
-                <Rectangle Name="Ind" Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource Accent}" HorizontalAlignment="Left" Visibility="Hidden"/>
+                <Rectangle Name="Ind" Width="3" Height="16" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource PrimaryBorder}" HorizontalAlignment="Left" Visibility="Hidden"/>
                 <ContentPresenter Margin="12,0,8,0" VerticalAlignment="Center"/>
               </Grid>
             </Border>
@@ -573,6 +635,7 @@ $Global:SelfX_StylesXaml = @'
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectedBg}"/>
                 <Setter TargetName="Ind" Property="Visibility" Value="Visible"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -581,19 +644,21 @@ $Global:SelfX_StylesXaml = @'
     </Style>
     <Style x:Key="Pill" TargetType="RadioButton">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Margin" Value="0,0,6,6"/>
+      <Setter Property="Margin" Value="0,0,8,8"/>
+      <Setter Property="MinHeight" Value="{DynamicResource HitMin}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border Name="Bd" CornerRadius="18" Padding="16,7" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+            <Border Name="Bd" CornerRadius="{StaticResource RadiusPill}" Padding="16,6" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="{StaticResource StrokeThickness}">
               <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBorder}"/>
                 <Setter Property="Foreground" Value="{DynamicResource AccentFg}"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -603,17 +668,21 @@ $Global:SelfX_StylesXaml = @'
     </Style>
     <Style x:Key="Segment" TargetType="RadioButton">
       <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="MinHeight" Value="{DynamicResource HitMin}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border Name="Bd" CornerRadius="9" Padding="16,7" Background="Transparent">
+            <Border Name="Bd" CornerRadius="{StaticResource RadiusControl}" Padding="16,6" Background="Transparent">
               <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
+                <Setter TargetName="Bd" Property="BorderThickness" Value="{StaticResource StrokeThickness}"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -623,13 +692,15 @@ $Global:SelfX_StylesXaml = @'
     </Style>
     <Style x:Key="Switch" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="MinHeight" Value="{DynamicResource HitMin}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <DockPanel Background="Transparent">
-              <Border Name="Track" DockPanel.Dock="Left" Width="40" Height="20" CornerRadius="10" BorderThickness="1"
-                      BorderBrush="{DynamicResource TextSecondary}" Background="Transparent" VerticalAlignment="Top" Margin="0,1,10,0">
+              <Border Name="Track" DockPanel.Dock="Left" Width="40" Height="20" CornerRadius="10" BorderThickness="{StaticResource StrokeThickness}"
+                      BorderBrush="{DynamicResource TextSecondary}" Background="Transparent" VerticalAlignment="Center" Margin="0,0,10,0">
                 <Ellipse Name="Knob" Width="12" Height="12" Margin="4,0" HorizontalAlignment="Left" Fill="{DynamicResource TextSecondary}"/>
               </Border>
               <ContentPresenter VerticalAlignment="Center"/>
@@ -637,7 +708,7 @@ $Global:SelfX_StylesXaml = @'
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource PrimaryBorder}"/>
                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                 <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource AccentFg}"/>
               </Trigger>
@@ -672,12 +743,25 @@ $Global:SelfX_StylesXaml = @'
       <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
+    <Style x:Key="Caption" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource FontCaption}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
     <Style x:Key="PageTitle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="28"/>
+      <Setter Property="FontSize" Value="{DynamicResource FontTitle}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
     </Style>
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource FontBody}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+    </Style>
+    <!-- Buttons without a style of their own look like BaseButton (minimum size, focus ring, border with 3:1). -->
+    <Style TargetType="Button" BasedOn="{StaticResource BaseButton}"/>
 '@
 
 # Item templates of the main window: action row, status card and information card.
@@ -690,25 +774,25 @@ $Global:SelfX_TemplatesXaml = @'
             <TextBlock Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="20" Foreground="{DynamicResource AccentText}"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="16,0,12,0" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <TextBlock Text="{Binding ShortExplanation}" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="40"/>
+            <TextBlock Text="{Binding Name}" Style="{StaticResource CardTitle}"/>
+            <!-- Two lines at a text size of 100 %, the whole text with a larger text size (ShortTextMaxHeight, Set-SelfXTypeResources). -->
+            <TextBlock Text="{Binding ShortExplanation}" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource ShortTextMaxHeight}"/>
           </StackPanel>
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Name="CategoryText" Text="{Binding Category}" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Name="RunningText" Text="{DynamicResource Str_Action_Running}" Foreground="{DynamicResource AccentText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"/>
+            <TextBlock Name="CategoryText" Text="{Binding Category}" Foreground="{DynamicResource TextSecondary}" FontSize="{DynamicResource FontCaption}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBlock Name="RunningText" Text="{DynamicResource Str_Action_Running}" Foreground="{DynamicResource AccentText}" FontSize="{DynamicResource FontCaption}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"
+                       AutomationProperties.LiveSetting="Polite"/>
             <Border Name="Shield" Visibility="Collapsed" Background="Transparent" ToolTip="{DynamicResource Str_Shield}" Margin="0,0,6,0" Padding="4">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xEA18;" FontSize="15" Foreground="{DynamicResource AccentText}"/>
             </Border>
-            <Button Tag="Info" Style="{StaticResource IconButton}" ToolTip="{DynamicResource Str_Tooltip_Info}" Margin="0,0,6,0">
+            <Button Tag="Info" Style="{StaticResource IconButton}" ToolTip="{DynamicResource Str_Tooltip_Info}" AutomationProperties.Name="{DynamicResource Str_Tooltip_Info}" Margin="0,0,6,0">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="16" Foreground="{DynamicResource InfoIcon}"/>
             </Button>
-            <!-- While the action runs: rotating icon instead of the play icon, button locked (Running of the action). -->
-            <Button Name="RunButton" Tag="Run" Style="{StaticResource AccentIconButton}" ToolTip="{DynamicResource Str_Tooltip_Run}" ToolTipService.ShowOnDisabled="True">
+            <!-- While the action runs: running symbol instead of the play icon (turning, or a clock without animations), button locked. -->
+            <Button Name="RunButton" Tag="Run" Style="{StaticResource AccentIconButton}" ToolTip="{DynamicResource Str_Tooltip_Run}" AutomationProperties.Name="{DynamicResource Str_Tooltip_Run}" ToolTipService.ShowOnDisabled="True">
               <Grid>
                 <TextBlock Name="RunGlyph" Style="{StaticResource Glyph}" Text="&#xE768;" FontSize="14" Margin="2,0,0,0" Foreground="{DynamicResource RunButtonFg}"/>
-                <TextBlock Name="RunSpin" Style="{StaticResource Glyph}" Text="&#xE895;" FontSize="15" Foreground="{DynamicResource RunButtonFg}" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
-                  <TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform>
-                </TextBlock>
+                <TextBlock Name="RunSpin" Style="{StaticResource BusyGlyph}" FontSize="15" Foreground="{DynamicResource RunButtonFg}" Visibility="Collapsed"/>
               </Grid>
             </Button>
           </StackPanel>
@@ -716,7 +800,7 @@ $Global:SelfX_TemplatesXaml = @'
       </Border>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding Context}" Value="System"><Setter TargetName="Shield" Property="Visibility" Value="Visible"/></DataTrigger>
-        <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+        <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource PrimaryBorder}"/></Trigger>
         <DataTrigger Binding="{Binding Running}" Value="True">
           <Setter TargetName="RunGlyph" Property="Visibility" Value="Collapsed"/>
           <Setter TargetName="RunSpin" Property="Visibility" Value="Visible"/>
@@ -724,13 +808,7 @@ $Global:SelfX_TemplatesXaml = @'
           <Setter TargetName="RunButton" Property="ToolTip" Value="{DynamicResource Str_Action_Running}"/>
           <Setter TargetName="RunningText" Property="Visibility" Value="Visible"/>
           <Setter TargetName="CategoryText" Property="Visibility" Value="Collapsed"/>
-          <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-          <DataTrigger.EnterActions>
-            <BeginStoryboard Name="RunSpinStory">
-              <Storyboard><DoubleAnimation Storyboard.TargetName="RunSpin" Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.2" RepeatBehavior="Forever"/></Storyboard>
-            </BeginStoryboard>
-          </DataTrigger.EnterActions>
-          <DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="RunSpinStory"/></DataTrigger.ExitActions>
+          <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource PrimaryBorder}"/>
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
@@ -743,32 +821,30 @@ $Global:SelfX_TemplatesXaml = @'
             <Border Name="Chip" DockPanel.Dock="Right" CornerRadius="13" Padding="10,4" VerticalAlignment="Top" Background="{DynamicResource OkBg}">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Name="ChipGlyph" Style="{StaticResource Glyph}" Text="&#xE73E;" FontSize="11" Margin="0,0,5,0" Foreground="{DynamicResource OkFg}"/>
-                <TextBlock Name="ChipText" Text="{DynamicResource Str_Health_OK}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}"/>
+                <TextBlock Name="ChipText" Text="{DynamicResource Str_Health_OK}" FontSize="{DynamicResource FontCaption}" FontWeight="SemiBold" Foreground="{DynamicResource OkFg}"/>
               </StackPanel>
             </Border>
             <TextBlock Name="Icon" Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="20" VerticalAlignment="Top" Foreground="{DynamicResource OkFg}"/>
-            <TextBlock Text="{Binding Property}" FontSize="14" FontWeight="SemiBold" Margin="12,1,8,0" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Property}" Style="{StaticResource CardTitle}" Margin="12,1,8,0"/>
           </DockPanel>
-          <TextBlock Grid.Row="1" Text="{Binding Detail}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="96"
-                     Foreground="{DynamicResource TextSecondary}" Margin="0,10,0,12" ToolTip="{Binding Detail}"/>
+          <!-- The whole detail, without a height limit (a larger text size never cuts it off). -->
+          <TextBlock Grid.Row="1" Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,10,0,12"/>
           <StackPanel Grid.Row="2">
           <!-- Repair assigned but not possible at the moment (FixBlocked): the reason, as plain text only. -->
           <TextBlock Name="FixBlockedNote" Text="{Binding FixBlockedText}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,10"
                      Foreground="{DynamicResource TextSecondary}"/>
           <StackPanel Orientation="Horizontal">
             <Button Name="Fix" Tag="Fix" Style="{StaticResource PrimaryButton}" Visibility="Collapsed" Margin="0,0,8,0" ToolTip="{DynamicResource Str_Tooltip_Fix}"
-                    IsEnabled="{Binding FixEnabled}" AutomationProperties.HelpText="{Binding FixBlockedText}">
+                    IsEnabled="{Binding FixEnabled}" AutomationProperties.Name="{Binding FixText}" AutomationProperties.HelpText="{Binding FixBlockedText}">
               <StackPanel Orientation="Horizontal">
                 <Grid>
                   <TextBlock Name="FixIcon" Style="{StaticResource Glyph}" Text="{Binding FixGlyph}" FontSize="13" Foreground="{DynamicResource RunButtonFg}"/>
-                  <TextBlock Name="FixSpin" Style="{StaticResource Glyph}" Text="&#xE895;" FontSize="13" Foreground="{DynamicResource RunButtonFg}" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
-                    <TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform>
-                  </TextBlock>
+                  <TextBlock Name="FixSpin" Style="{StaticResource BusyGlyph}" FontSize="13" Foreground="{DynamicResource RunButtonFg}" Visibility="Collapsed"/>
                 </Grid>
                 <TextBlock Text="{Binding FixText}" Margin="8,0,0,0" Foreground="{DynamicResource RunButtonFg}"/>
               </StackPanel>
             </Button>
-            <Button Tag="Check" Style="{StaticResource OutlineIconButton}" ToolTip="{DynamicResource Str_Check_Tooltip}">
+            <Button Tag="Check" Style="{StaticResource OutlineIconButton}" ToolTip="{DynamicResource Str_Check_Tooltip}" AutomationProperties.Name="{DynamicResource Str_Check_Tooltip}">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" FontSize="14"/>
             </Button>
           </StackPanel>
@@ -778,17 +854,11 @@ $Global:SelfX_TemplatesXaml = @'
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding HasFix}" Value="True"><Setter TargetName="Fix" Property="Visibility" Value="Visible"/></DataTrigger>
         <DataTrigger Binding="{Binding HasBlock}" Value="True"><Setter TargetName="FixBlockedNote" Property="Visibility" Value="Visible"/></DataTrigger>
-        <!-- The repair of this card runs: rotating icon and "Running ..." until the service has answered. -->
+        <!-- The repair of this card runs: running symbol (BusyGlyph) and "Running ..." until the service has answered. -->
         <DataTrigger Binding="{Binding Running}" Value="True">
           <Setter TargetName="FixIcon" Property="Visibility" Value="Collapsed"/>
           <Setter TargetName="FixSpin" Property="Visibility" Value="Visible"/>
           <Setter TargetName="Fix" Property="ToolTip" Value="{DynamicResource Str_Action_Running}"/>
-          <DataTrigger.EnterActions>
-            <BeginStoryboard Name="FixSpinStory">
-              <Storyboard><DoubleAnimation Storyboard.TargetName="FixSpin" Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.2" RepeatBehavior="Forever"/></Storyboard>
-            </BeginStoryboard>
-          </DataTrigger.EnterActions>
-          <DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="FixSpinStory"/></DataTrigger.ExitActions>
         </DataTrigger>
         <DataTrigger Binding="{Binding Status}" Value="Pending">
           <Setter TargetName="Chip" Property="Background" Value="{DynamicResource WarnBg}"/>
@@ -822,7 +892,7 @@ $Global:SelfX_TemplatesXaml = @'
         <StackPanel Grid.IsSharedSizeScope="True">
           <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <TextBlock Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="16" Foreground="{DynamicResource AccentText}"/>
-            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0"/>
+            <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="10,0,0,0"/>
           </StackPanel>
           <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
@@ -866,19 +936,12 @@ $Global:SelfX_TemplatesXaml = @'
     <ItemsPanelTemplate x:Key="Wrap"><WrapPanel/></ItemsPanelTemplate>
 '@
 
-# Rotating "loading" icon (the transform is local to each element, so it can be animated).
+# "Loading" symbol of a page header: turning, or a resting clock when Windows has animations off (BusyGlyph).
 Function Get-SelfXSpinnerXaml
 	{
 		param([string]$Name)
 		return @"
-<TextBlock Name="$Name" Style="{StaticResource Glyph}" Text="&#xE895;" FontSize="16" Margin="0,0,10,0" Visibility="Collapsed" Foreground="{DynamicResource AccentText}" RenderTransformOrigin="0.5,0.5">
-  <TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform>
-  <TextBlock.Triggers>
-    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-      <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.2" RepeatBehavior="Forever"/></Storyboard></BeginStoryboard>
-    </EventTrigger>
-  </TextBlock.Triggers>
-</TextBlock>
+<TextBlock Name="$Name" Style="{StaticResource BusyGlyph}" FontSize="16" Margin="0,0,10,0" Visibility="Collapsed" Foreground="{DynamicResource AccentText}"/>
 "@
 	}
 
@@ -890,7 +953,7 @@ $MainXaml = @'
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SelfX" Width="1000" Height="680" MinWidth="640" MinHeight="480"
         WindowStyle="SingleBorderWindow" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
-        Background="Transparent" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        Background="Transparent" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="{DynamicResource FontBody}"
         Foreground="{DynamicResource TextPrimary}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <!-- Windows draws minimize, maximize and close (with Snap layouts, Alt+Space, high contrast). The glass frame covers the whole window
        so that Mica reaches the title bar and the navigation; the height of the title bar follows the caption buttons (Update-SelfXTitleBar).
@@ -927,83 +990,89 @@ __TEMPLATES__
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel>
           <Image Name="Brand_Logo" Height="40" MaxWidth="196" Margin="10,4,10,14" HorizontalAlignment="Left" Stretch="Uniform" Visibility="Collapsed"/>
-          <RadioButton Name="Nav_Actions" Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="True">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE90F;" FontSize="16" Width="20"/>
-              <TextBlock Name="NavText1" Margin="12,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
+          <!-- Texts wrap inside the navigation (no width limit of their own); the name for screen readers is the visible text. -->
+          <RadioButton Name="Nav_Actions" Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="True" AutomationProperties.Name="{Binding Text, ElementName=NavText1}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE90F;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Name="NavText1" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
           </RadioButton>
-          <RadioButton Name="Nav_Status" Style="{StaticResource NavItem}" GroupName="Nav">
-            <Grid>
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="16" Width="20"/>
-                <TextBlock Name="NavText2" Margin="12,0,0,0" VerticalAlignment="Center"/>
-              </StackPanel>
-              <Border Name="NavBadge" CornerRadius="8" Background="{DynamicResource ErrSolid}" MinWidth="16" Height="16" Padding="5,0"
-                      HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed">
-                <TextBlock Name="NavBadgeText" FontSize="10" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <RadioButton Name="Nav_Status" Style="{StaticResource NavItem}" GroupName="Nav" AutomationProperties.Name="{Binding Text, ElementName=NavText2}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <!-- Number of problems: a number and a color; screen readers hear the sentence of the status page (HelpText of Nav_Status). -->
+              <Border Name="NavBadge" DockPanel.Dock="Right" CornerRadius="9" Background="{DynamicResource ErrSolid}" MinWidth="18" MinHeight="18" Padding="5,0"
+                      VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed">
+                <TextBlock Name="NavBadgeText" FontSize="{DynamicResource FontCaption}" FontWeight="Bold" Foreground="{DynamicResource ErrSolidFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
-            </Grid>
+              <TextBlock Name="NavText2" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
           </RadioButton>
-          <RadioButton Name="Nav_Info" Style="{StaticResource NavItem}" GroupName="Nav">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE7F4;" FontSize="16" Width="20"/>
-              <TextBlock Name="NavText3" Margin="12,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
+          <RadioButton Name="Nav_Info" Style="{StaticResource NavItem}" GroupName="Nav" AutomationProperties.Name="{Binding Text, ElementName=NavText3}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE7F4;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Name="NavText3" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
           </RadioButton>
         </StackPanel>
         <StackPanel Grid.Row="2">
-          <Button Name="Btn_Ticket" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE7C3;" FontSize="16" Foreground="{DynamicResource RunButtonFg}"/>
-              <TextBlock Name="NavText5" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="150" FontWeight="SemiBold" Foreground="{DynamicResource RunButtonFg}"/>
-            </StackPanel>
+          <Button Name="Btn_Ticket" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed"
+                  AutomationProperties.Name="{Binding Text, ElementName=NavText5}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE7C3;" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource RunButtonFg}"/>
+              <TextBlock Name="NavText5" Margin="10,0,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource RunButtonFg}"/>
+            </DockPanel>
           </Button>
-          <Button Name="Btn_Copilot" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE8F2;" FontSize="16" Foreground="{DynamicResource AccentText}"/>
-              <TextBlock Name="NavText6" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="150"/>
-            </StackPanel>
+          <Button Name="Btn_Copilot" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed"
+                  AutomationProperties.Name="{Binding Text, ElementName=NavText6}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE8F2;" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource AccentText}"/>
+              <TextBlock Name="NavText6" Margin="10,0,0,0" TextWrapping="Wrap"/>
+            </DockPanel>
           </Button>
-          <Button Name="Btn_Wiki" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE736;" FontSize="16" Foreground="{DynamicResource AccentText}"/>
-              <TextBlock Name="NavText7" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="150"/>
-            </StackPanel>
+          <Button Name="Btn_Wiki" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed"
+                  AutomationProperties.Name="{Binding Text, ElementName=NavText7}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE736;" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource AccentText}"/>
+              <TextBlock Name="NavText7" Margin="10,0,0,0" TextWrapping="Wrap"/>
+            </DockPanel>
           </Button>
-          <Button Name="Btn_SendLogs" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,10" Padding="12,8">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE724;" FontSize="14"/>
-              <TextBlock Name="NavText4" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="160"/>
-            </StackPanel>
+          <Button Name="Btn_SendLogs" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,10" Padding="12,8"
+                  AutomationProperties.Name="{Binding Text, ElementName=NavText4}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE724;" FontSize="14" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Name="NavText4" Margin="10,0,0,0" TextWrapping="Wrap"/>
+            </DockPanel>
           </Button>
           <!-- Help and settings with a word next to the symbol: a symbol alone is not understood by everybody -->
-          <Button Name="Btn_Help" Style="{StaticResource NavButton}" Margin="0,0,0,2">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="16" Width="20"/>
-              <TextBlock Name="NavTextHelp" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="160" VerticalAlignment="Center"/>
-            </StackPanel>
+          <Button Name="Btn_Help" Style="{StaticResource NavButton}" Margin="0,0,0,2" AutomationProperties.Name="{Binding Text, ElementName=NavTextHelp}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Name="NavTextHelp" Margin="10,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
           </Button>
-          <Button Name="Btn_Settings" Style="{StaticResource NavButton}" Margin="0,0,0,10">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" FontSize="16" Width="20"/>
-              <TextBlock Name="NavTextSettings" Margin="10,0,0,0" TextWrapping="Wrap" MaxWidth="160" VerticalAlignment="Center"/>
-            </StackPanel>
+          <Button Name="Btn_Settings" Style="{StaticResource NavButton}" Margin="0,0,0,10" AutomationProperties.Name="{Binding Text, ElementName=NavTextSettings}">
+            <DockPanel>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Name="NavTextSettings" Margin="10,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
           </Button>
-          <Border Name="ServicePill" CornerRadius="12" Background="{DynamicResource SurfaceAlt}" Padding="10,7">
-            <StackPanel Orientation="Horizontal">
-              <Ellipse Name="ServiceDot" Width="8" Height="8" Fill="{DynamicResource NeutralFg}" VerticalAlignment="Center"/>
+          <!-- State of the service: color, symbol and text (Update-SelfXServiceStatus). -->
+          <Border Name="ServicePill" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Padding="10,7">
+            <DockPanel>
+              <TextBlock Name="ServiceDot" Style="{StaticResource Glyph}" Text="&#xE9CE;" FontSize="12" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{DynamicResource NeutralFg}"/>
               <StackPanel Name="ServiceText" Margin="10,0,0,0">
-                <TextBlock Name="ServiceLabel" FontSize="12" TextWrapping="Wrap" MaxWidth="160"/>
-                <TextBlock Name="VersionLabel" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                <TextBlock Name="ServiceLabel" Style="{StaticResource Caption}"/>
+                <TextBlock Name="VersionLabel" Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}"/>
               </StackPanel>
-            </StackPanel>
+            </DockPanel>
           </Border>
         </StackPanel>
       </Grid>
 
       <!-- Content -->
-      <Border Grid.Row="1" Grid.Column="1" Margin="0,0,12,12" Background="{DynamicResource ContentBg}" CornerRadius="18" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+      <!-- Content: opaque, rounded only at the top left corner where it meets the title bar and the navigation. -->
+      <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource ContentBg}" CornerRadius="{StaticResource RadiusPage}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1,1,0,0">
         <Grid Margin="32,26,20,16">
           <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
@@ -1015,11 +1084,11 @@ __TEMPLATES__
               <TextBlock Name="Main_Title" Style="{StaticResource PageTitle}"/>
               <TextBlock Name="Subtitle" Style="{StaticResource SubText}" Margin="0,4,0,0"/>
               <!-- Three simple steps (explanation only, not clickable) -->
-              <StackPanel Orientation="Horizontal" Margin="0,14,0,0" Focusable="False">
-                <Border CornerRadius="12" Background="{DynamicResource SurfaceAlt}" Padding="12,7" Margin="0,0,8,0"><StackPanel Orientation="Horizontal"><Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="1" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText1" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12"/></StackPanel></Border>
-                <Border CornerRadius="12" Background="{DynamicResource SurfaceAlt}" Padding="12,7" Margin="0,0,8,0"><StackPanel Orientation="Horizontal"><Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="2" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText2" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12"/></StackPanel></Border>
-                <Border CornerRadius="12" Background="{DynamicResource SurfaceAlt}" Padding="12,7"><StackPanel Orientation="Horizontal"><Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="3" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText3" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12"/></StackPanel></Border>
-              </StackPanel>
+              <WrapPanel Orientation="Horizontal" Margin="0,14,0,0" Focusable="False">
+                <Border CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Padding="12,7" Margin="0,0,8,8"><StackPanel Orientation="Horizontal"><Border MinWidth="20" MinHeight="20" Padding="5,0" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="1" Style="{StaticResource Caption}" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText1" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
+                <Border CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Padding="12,7" Margin="0,0,8,8"><StackPanel Orientation="Horizontal"><Border MinWidth="20" MinHeight="20" Padding="5,0" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="2" Style="{StaticResource Caption}" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText2" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
+                <Border CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Padding="12,7"><StackPanel Orientation="Horizontal"><Border MinWidth="20" MinHeight="20" Padding="5,0" CornerRadius="10" Background="{DynamicResource Accent}"><TextBlock Text="3" Style="{StaticResource Caption}" FontWeight="Bold" Foreground="{DynamicResource AccentFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Name="StepText3" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
+              </WrapPanel>
             </StackPanel>
             <DockPanel Grid.Row="1" Margin="0,16,12,10">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
@@ -1029,17 +1098,33 @@ __TEMPLATES__
                     <RadioButton Name="Mode_Detailed" Style="{StaticResource Segment}" GroupName="View"/>
                   </StackPanel>
                 </Border>
-                <Button Name="Btn_ViewHelp" Style="{StaticResource IconButton}" Margin="4,0,0,0">
+                <Button Name="Btn_ViewHelp" Style="{StaticResource IconButton}" Margin="4,0,0,0" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
                   <TextBlock Style="{StaticResource Glyph}" Text="&#xE9CE;" FontSize="15" Foreground="{DynamicResource InfoIcon}"/>
                 </Button>
               </StackPanel>
-              <Border CornerRadius="12" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Height="44">
-                <Grid Margin="10,0">
-                  <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="13" HorizontalAlignment="Left" Foreground="{DynamicResource TextSecondary}"/>
-                  <TextBlock Name="SearchHint" Margin="26,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" IsHitTestVisible="False"/>
-                  <TextBox Name="FilterTextBox" Margin="22,0,26,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}"/>
-                  <Button Name="Btn_ClearSearch" Style="{StaticResource IconButton}" Width="26" Height="26" HorizontalAlignment="Right" Visibility="Collapsed">
+              <!-- Search: grows with the text size (MinHeight); the whole field shows the focus ring while the text box has the keyboard focus. -->
+              <Border Name="SearchBox" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource Surface}" MinHeight="{DynamicResource SearchMinHeight}">
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                    <Setter Property="Padding" Value="1"/>
+                    <Style.Triggers>
+                      <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource FocusOuter}"/>
+                        <Setter Property="BorderThickness" Value="2"/>
+                        <Setter Property="Padding" Value="0"/>
+                      </Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
+                <Grid Margin="10,0,4,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="13" Foreground="{DynamicResource TextSecondary}"/>
+                  <TextBlock Name="SearchHint" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" IsHitTestVisible="False"/>
+                  <TextBox Name="FilterTextBox" Grid.Column="1" Margin="6,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" FocusVisualStyle="{x:Null}"
+                           Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}" AutomationProperties.Name="{Binding Text, ElementName=SearchHint}"/>
+                  <Button Name="Btn_ClearSearch" Grid.Column="2" Style="{StaticResource IconButton}" Visibility="Collapsed" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
                     <TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="10"/>
                   </Button>
                 </Grid>
@@ -1060,7 +1145,7 @@ __TEMPLATES__
             <DockPanel Margin="0,0,12,0">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
 __SPIN_STATUS__
-                <Button Name="Btn_CheckAll" Style="{StaticResource OutlineIconButton}">
+                <Button Name="Btn_CheckAll" Style="{StaticResource OutlineIconButton}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
                   <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" FontSize="15"/>
                 </Button>
               </StackPanel>
@@ -1069,9 +1154,10 @@ __SPIN_STATUS__
                 <TextBlock Name="Status_Subtitle" Style="{StaticResource SubText}" Margin="0,4,0,0"/>
               </StackPanel>
             </DockPanel>
-            <Border Name="Status_Banner" Grid.Row="1" CornerRadius="14" Background="{DynamicResource InfoBg}" Padding="20,16" Margin="0,18,24,16">
+            <Border Name="Status_Banner" Grid.Row="1" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource InfoBg}" Padding="20,16" Margin="0,18,24,16">
               <DockPanel>
-                <Button Name="Btn_FixAll" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed">
+                <Button Name="Btn_FixAll" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed"
+                        AutomationProperties.Name="{Binding Text, ElementName=Btn_FixAll_Text}">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource Glyph}" Text="&#xE90F;" FontSize="13" Foreground="{DynamicResource RunButtonFg}"/>
                     <TextBlock Name="Btn_FixAll_Text" Margin="8,0,0,0" Foreground="{DynamicResource RunButtonFg}"/>
@@ -1079,7 +1165,8 @@ __SPIN_STATUS__
                 </Button>
                 <TextBlock Name="Status_BannerGlyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Top"/>
                 <StackPanel>
-                  <TextBlock Name="Status_BannerTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                  <!-- Result of the checks: read out by screen readers when it changes (Send-SelfXLiveRegion). -->
+                  <TextBlock Name="Status_BannerTitle" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                   <TextBlock Name="Status_BannerText" Style="{StaticResource SubText}" Margin="0,2,0,0"/>
                   <Button Name="Btn_StatusCopilot" Style="{StaticResource BaseButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="12,5" Visibility="Collapsed"/>
                 </StackPanel>
@@ -1096,27 +1183,27 @@ __SPIN_STATUS__
             <DockPanel Margin="0,0,12,14">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
 __SPIN_INFO__
-                <Button Name="SysInfo_Refresh" Style="{StaticResource OutlineIconButton}" Margin="0,0,6,0"><TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" FontSize="15"/></Button>
-                <Button Name="SysInfo_Copy" Style="{StaticResource OutlineIconButton}" Margin="0,0,6,0"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8C8;" FontSize="15"/></Button>
-                <Button Name="SysInfo_Export" Style="{StaticResource OutlineIconButton}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE74E;" FontSize="15"/></Button>
+                <Button Name="SysInfo_Refresh" Style="{StaticResource OutlineIconButton}" Margin="0,0,6,0" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" FontSize="15"/></Button>
+                <Button Name="SysInfo_Copy" Style="{StaticResource OutlineIconButton}" Margin="0,0,6,0" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8C8;" FontSize="15"/></Button>
+                <Button Name="SysInfo_Export" Style="{StaticResource OutlineIconButton}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE74E;" FontSize="15"/></Button>
               </StackPanel>
               <StackPanel>
                 <TextBlock Name="SysInfo_Title" Style="{StaticResource PageTitle}"/>
-                <TextBlock Name="SysInfo_Status" Style="{StaticResource SubText}" Margin="0,4,0,0"/>
+                <TextBlock Name="SysInfo_Status" Style="{StaticResource SubText}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
               </StackPanel>
             </DockPanel>
             <ScrollViewer Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto">
               <StackPanel>
                 <ItemsControl Name="InfoCards" ItemTemplate="{StaticResource InfoTemplate}" ItemsPanel="{StaticResource Wrap}"/>
                 <StackPanel Name="SysInfo_Actions" Margin="0,8,12,0">
-              <TextBlock Name="Tools_Title" FontWeight="SemiBold" Margin="0,0,0,8"/>
+              <TextBlock Name="Tools_Title" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
               <WrapPanel>
-                <Button Name="SysInfo_SyncApps" Style="{StaticResource ToolTile}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE895;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_SyncApps_Label" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" FontSize="12"/></StackPanel></Button>
-                <Button Name="SysInfo_SyncCompliance" Style="{StaticResource ToolTile}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE9D5;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_SyncCompliance_Label" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" FontSize="12"/></StackPanel></Button>
-                <Button Name="SysInfo_CompanyPortal" Style="{StaticResource ToolTile}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE719;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_CompanyPortal_Label" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" FontSize="12"/></StackPanel></Button>
-                <Button Name="SysInfo_QuickAssist" Style="{StaticResource ToolTile}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE716;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_QuickAssist_Label" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" FontSize="12"/></StackPanel></Button>
-                <Button Name="SysInfo_MdmDiagnostics" Style="{StaticResource ToolTile}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE9F9;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_MdmDiagnostics_Label" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" FontSize="12"/></StackPanel></Button>
-                <Button Name="SysInfo_SendLogs" Style="{StaticResource ToolTile}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE724;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_SendLogs_Label" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" FontSize="12"/></StackPanel></Button>
+                <Button Name="SysInfo_SyncApps" Style="{StaticResource ToolTile}" AutomationProperties.Name="{Binding Text, ElementName=SysInfo_SyncApps_Label}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE895;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_SyncApps_Label" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,6,0,0"/></StackPanel></Button>
+                <Button Name="SysInfo_SyncCompliance" Style="{StaticResource ToolTile}" AutomationProperties.Name="{Binding Text, ElementName=SysInfo_SyncCompliance_Label}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE9D5;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_SyncCompliance_Label" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,6,0,0"/></StackPanel></Button>
+                <Button Name="SysInfo_CompanyPortal" Style="{StaticResource ToolTile}" AutomationProperties.Name="{Binding Text, ElementName=SysInfo_CompanyPortal_Label}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE719;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_CompanyPortal_Label" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,6,0,0"/></StackPanel></Button>
+                <Button Name="SysInfo_QuickAssist" Style="{StaticResource ToolTile}" AutomationProperties.Name="{Binding Text, ElementName=SysInfo_QuickAssist_Label}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE716;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_QuickAssist_Label" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,6,0,0"/></StackPanel></Button>
+                <Button Name="SysInfo_MdmDiagnostics" Style="{StaticResource ToolTile}" AutomationProperties.Name="{Binding Text, ElementName=SysInfo_MdmDiagnostics_Label}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE9F9;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_MdmDiagnostics_Label" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,6,0,0"/></StackPanel></Button>
+                <Button Name="SysInfo_SendLogs" Style="{StaticResource ToolTile}" AutomationProperties.Name="{Binding Text, ElementName=SysInfo_SendLogs_Label}"><StackPanel><TextBlock Style="{StaticResource Glyph}" Text="&#xE724;" FontSize="20" Foreground="{DynamicResource AccentText}"/><TextBlock Name="SysInfo_SendLogs_Label" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,6,0,0"/></StackPanel></Button>
               </WrapPanel>
                 </StackPanel>
               </StackPanel>
@@ -1124,12 +1211,13 @@ __SPIN_INFO__
           </Grid>
 
           <!-- Message bar: results of actions and the reboot reminder -->
-          <Border Grid.Row="1" Name="InfoBar" CornerRadius="6" Background="{DynamicResource InfoBg}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="12,8" Margin="0,10,12,0" Visibility="Collapsed">
+          <Border Grid.Row="1" Name="InfoBar" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource InfoBg}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="12,4" Margin="0,10,12,0" Visibility="Collapsed">
             <DockPanel>
-              <Button Name="InfoBar_Close" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="26" Height="26"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="10"/></Button>
+              <Button Name="InfoBar_Close" DockPanel.Dock="Right" Style="{StaticResource IconButton}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="10"/></Button>
               <Button Name="InfoBar_Copilot" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Padding="12,4" Margin="10,0,10,0" VerticalAlignment="Center" Visibility="Collapsed"/>
-              <TextBlock Name="InfoBar_Glyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Top"/>
-              <TextBlock Name="InfoBar_Text" VerticalAlignment="Center" TextWrapping="Wrap"/>
+              <TextBlock Name="InfoBar_Glyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <!-- Results of actions: read out by screen readers when they change (Send-SelfXLiveRegion). -->
+              <TextBlock Name="InfoBar_Text" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,8" AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
           </Border>
         </Grid>
@@ -1176,6 +1264,8 @@ Function Resolve-SelfXTheme
 		return (Get-SelfXSystemTheme)
 	}
 
+# Applies the theme. In the high contrast mode of Windows every color comes from the system colors (the branding is not used);
+# TextScale is the text size of Windows (Get-SelfXTextScale), WPF does not follow it by itself.
 Function Set-SelfXTheme
 	{
 		param([string]$Theme)
@@ -1183,9 +1273,15 @@ Function Set-SelfXTheme
 		$Global:SelfX_ThemeChoice = $Theme
 		$Effective = Resolve-SelfXTheme $Theme
 		$Global:SelfX_CurrentTheme = $Effective
-		$Colors = New-SelfXThemeColors -Theme $Effective -Accent $Global:SelfX_Accent -TitleBarColor (Get-SelfXText "Brand_TitleBar_Color" "") `
-			-RunButtonColor (Get-SelfXText "Brand_Run_Button_Color" "") -InfoButtonColor (Get-SelfXText "Brand_Info_Button_Color" "")
-		Set-SelfXThemeResources -Dictionary $Global:SelfX_Theme -Colors $Colors
+		$Global:SelfX_HighContrast = [bool][System.Windows.SystemParameters]::HighContrast
+		$Global:SelfX_TextScale = Get-SelfXTextScale
+		If($Global:SelfX_HighContrast) { $Colors = New-SelfXHighContrastColors }
+		Else
+			{
+				$Colors = New-SelfXThemeColors -Theme $Effective -Accent $Global:SelfX_Accent -TitleBarColor (Get-SelfXText "Brand_TitleBar_Color" "") `
+					-RunButtonColor (Get-SelfXText "Brand_Run_Button_Color" "") -InfoButtonColor (Get-SelfXText "Brand_Info_Button_Color" "")
+			}
+		Set-SelfXThemeResources -Dictionary $Global:SelfX_Theme -Colors $Colors -TextScale $Global:SelfX_TextScale
 		Update-SelfXWindowMaterial -Force
 	}
 
@@ -1204,7 +1300,8 @@ Function Update-SelfXWindowMaterial
 			-RemoteSession ([System.Windows.SystemParameters]::IsRemoteSession) -NativeAvailable ([bool]$Global:SelfX_Native)
 		# Caption band behind the caption buttons (Get-SelfXCaptionColor): Brand_TitleBar_Color, else the opaque window color (Solid), else
 		# Mica (-1). Windows picks light or dark button glyphs for this color itself.
-		$Brand = Get-SelfXText "Brand_TitleBar_Color" ""
+		# In the high contrast mode the company color is not used, also not as caption color.
+		$Brand = $(If($Global:SelfX_HighContrast) { '' } Else { Get-SelfXText "Brand_TitleBar_Color" "" })
 		$WindowColor = $(If($Global:SelfX_Theme['WindowBg'] -is [System.Windows.Media.SolidColorBrush]) { $C = $Global:SelfX_Theme['WindowBg'].Color; '#{0:X2}{1:X2}{2:X2}' -f $C.R, $C.G, $C.B } Else { '' })
 		$Caption = Get-SelfXCaptionColor -BrandColor $Brand -Mode $Wanted -WindowColor $WindowColor
 		$Key = "$Wanted|$DarkFrame|$Caption"
@@ -1310,14 +1407,24 @@ Function Get-SelfXMaximizedMargin
 	}
 
 # Theme Auto: follow a change of the Windows app mode while SelfX is open. The frame follows the high contrast mode, the transparency
-# effects and a remote session while the window is open.
+# effects and a remote session while the window is open; the colors follow the high contrast mode and the sizes the text size of Windows.
 Function Update-SelfXAutoTheme
 	{
+		If(([bool][System.Windows.SystemParameters]::HighContrast -ne $Global:SelfX_HighContrast) -or ((Get-SelfXTextScale) -ne $Global:SelfX_TextScale))
+			{
+				Set-SelfXTheme $Global:SelfX_ThemeChoice
+				Write-SelfXLog "Display of Windows changed: high contrast $Global:SelfX_HighContrast, text size $Global:SelfX_TextScale %."
+				If(Get-Command Update-SelfXLayout -ErrorAction SilentlyContinue) { Update-SelfXLayout }
+				return
+			}
 		Update-SelfXWindowMaterial
 		If($Global:SelfX_ThemeChoice -ne 'Auto') { return }
 		If((Get-SelfXSystemTheme) -ne $Global:SelfX_CurrentTheme) { Set-SelfXTheme 'Auto' }
 	}
 Set-SelfXTheme (Get-SelfXUserSetting 'Theme' (Get-SelfXText "Tool_Theme" "Auto"))
+# Animations of the window (turning symbols) only when Windows has animation effects on and no high contrast theme; otherwise a resting
+# clock (style BusyGlyph, it follows a change while the window is open).
+Write-SelfXLog "Display: text size $Global:SelfX_TextScale %, high contrast $Global:SelfX_HighContrast, animations $([bool]([System.Windows.SystemParameters]::ClientAreaAnimation -and -not [System.Windows.SystemParameters]::HighContrast))."
 $Theme_Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Theme_Timer.Interval = [TimeSpan]::FromSeconds(2)
 $Theme_Timer.Add_Tick({ Update-SelfXAutoTheme })
@@ -1413,8 +1520,9 @@ $VersionLabel.Text = Get-SelfXString 'Version_Text' $Tool_Version
 $Mode_Simple.Content = Get-SelfXString 'Solution_Mode_Simple'
 $Mode_Detailed.Content = Get-SelfXString 'Solution_Mode_Detailed'
 $Btn_ViewHelp.ToolTip = Get-SelfXString 'View_Help_Tooltip'
-$SearchHint.Text = Get-SelfXString 'Issue_filter_KeyWord_Text'
-$Btn_ClearSearch.ToolTip = Get-SelfXString 'Close_Button_Text'
+# Placeholder with the keyboard shortcut (Ctrl+F); it is also the name of the search field for screen readers.
+$SearchHint.Text = Get-SelfXString 'Search_Hint_Shortcut' (Get-SelfXString 'Issue_filter_KeyWord_Text')
+$Btn_ClearSearch.ToolTip = Get-SelfXString 'Search_Clear_Name'
 $Status_Title.Text = Get-SelfXString 'Nav_Status_Text'
 $Btn_CheckAll.ToolTip = Get-SelfXString 'Status_CheckAll_Tooltip'
 $Btn_FixAll_Text.Text = Get-SelfXString 'Status_FixAll'
@@ -1473,10 +1581,12 @@ Function Show-SelfXMessageBar
 		$InfoBar.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $Look[0])
 		$InfoBar_Glyph.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $Look[1])
 		$InfoBar_Glyph.Text = [string][char]$Look[2]
-		$InfoBar_Text.Text = $Text
 		# "Not solved? Ask Copilot" only after a failed action (the caller says so) and only when Copilot Chat is available.
 		$InfoBar_Copilot.Visibility = $(If($Kind -eq 'Error' -and $AskCopilot -and (Test-SelfXCopilotOffer -Available $Copilot_Available -Entry 'ActionFailed')) { 'Visible' } Else { 'Collapsed' })
 		$InfoBar.Visibility = 'Visible'
+		# Visible first, then the text: screen readers announce every message, also the same text a second time (live region).
+		$InfoBar_Text.Text = ''
+		$InfoBar_Text.Text = $Text
 		# Every message of the window is logged, so the support can follow what the user saw.
 		Write-SelfXLog "Message ($Kind): $Text" $(Switch($Kind) { 'Error' { 'Error' } 'Warning' { 'Warning' } Default { 'Info' } })
 	}
@@ -1500,16 +1610,17 @@ Function New-SelfXDialog
 		$DialogXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" ResizeMode="NoResize" SizeToContent="Height" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource Surface}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
-        Foreground="{DynamicResource TextPrimary}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+        Background="{DynamicResource Surface}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="{DynamicResource FontBody}"
+        Foreground="{DynamicResource TextPrimary}" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        AutomationProperties.IsDialog="True" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
   <Window.Resources>
 __STYLES__
   </Window.Resources>
-  <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+  <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="1">
     <StackPanel Margin="28,22,28,24">
       <DockPanel Name="DialogHeader" Background="Transparent" Margin="0,0,0,12">
         <TextBlock Name="DialogGlyph" Style="{StaticResource Glyph}" FontSize="20" Margin="0,0,12,0" Foreground="{DynamicResource AccentText}" Visibility="Collapsed"/>
-        <TextBlock Name="DialogTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock Name="DialogTitle" FontSize="{DynamicResource FontSubtitle}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1"/>
       </DockPanel>
 __CONTENT__
     </StackPanel>
@@ -1526,6 +1637,9 @@ __CONTENT__
 		$Dialog.FindName('DialogTitle').Text = $Title
 		If($Form.IsLoaded) { $Dialog.Owner = $Form } Else { $Dialog.WindowStartupLocation = 'CenterScreen' }
 		$Dialog.FindName('DialogHeader').Add_MouseLeftButtonDown({ Try { [System.Windows.Window]::GetWindow($this).DragMove() } Catch {} })
+		# After the dialog the keyboard focus goes back to the element that opened it (for example the button), when it is still there.
+		$Dialog.Tag = [System.Windows.Input.Keyboard]::FocusedElement
+		$Dialog.Add_Closed({ Restore-SelfXFocus $this.Tag })
 		return $Dialog
 	}
 
@@ -1538,15 +1652,16 @@ Function Show-SelfXDialog
 			[string]$AffirmativeText,
 			[string]$NegativeText = '',
 			[ValidateSet('Info', 'Question', 'Warning')][string]$Kind = 'Info',
-			# No default button: Enter does not confirm, only a click does (Escape still cancels).
+			# Kept for the callers: no dialog has a default button any more (Enter on the focused button still works, Escape cancels).
 			[switch]$NoDefault
 		)
+		# The text gets the keyboard focus when the dialog opens: screen readers read it first, and Enter never confirms by accident.
 		$Content = @'
-      <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto"><TextBlock Name="DialogText" TextWrapping="Wrap" LineHeight="20"/></ScrollViewer>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-        <Button Name="DialogYes" Style="{StaticResource PrimaryButton}" MinWidth="110" IsDefault="True"/>
-        <Button Name="DialogNo" Style="{StaticResource BaseButton}" MinWidth="110" Margin="8,0,0,0" IsCancel="True"/>
-      </StackPanel>
+      <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto"><TextBlock Name="DialogText" TextWrapping="Wrap" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"/></ScrollViewer>
+      <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+        <Button Name="DialogYes" Style="{StaticResource PrimaryButton}" MinWidth="110" Margin="0,0,0,8"/>
+        <Button Name="DialogNo" Style="{StaticResource BaseButton}" MinWidth="110" Margin="8,0,0,8" IsCancel="True"/>
+      </WrapPanel>
 '@
 		$Dialog = New-SelfXDialog -Title $Title -ContentXaml $Content
 		$Glyph = $Dialog.FindName('DialogGlyph')
@@ -1557,7 +1672,7 @@ Function Show-SelfXDialog
 		$Yes = $Dialog.FindName('DialogYes')
 		$No = $Dialog.FindName('DialogNo')
 		$Yes.Content = $AffirmativeText
-		If($NoDefault) { $Yes.IsDefault = $False }
+		$Dialog.Add_ContentRendered({ [void]$this.FindName('DialogText').Focus() })
 		$Yes.Add_Click({ $Global:SelfX_DialogResult = 'Affirmative'; [System.Windows.Window]::GetWindow($this).Close() })
 		If($NegativeText)
 			{
@@ -1589,7 +1704,7 @@ Function Select-SelfXRetryApp
 				return $null
 			}
 		$Content = @'
-      <TextBlock Name="DialogText" TextWrapping="Wrap" LineHeight="20"/>
+      <TextBlock Name="DialogText" TextWrapping="Wrap"/>
       <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0"><StackPanel Name="DialogApps"/></ScrollViewer>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
         <Button Name="DialogNo" Style="{StaticResource BaseButton}" MinWidth="110" IsCancel="True"/>
@@ -1700,6 +1815,15 @@ Function Set-SelfXActionRunning
 		If(-not $Row) { return }
 		$Row.Running = $Running
 		Try { $ActionsList.Items.Refresh() } Catch {}
+		# "Running ..." of the row is read out by screen readers, after WPF has built the row again.
+		If($Running -and ($ActionsList -is [System.Windows.Controls.ItemsControl]))
+			{
+				$Global:SelfX_LiveRow = $Row
+				$ActionsList.Dispatcher.BeginInvoke([Action]{
+					$Container = $ActionsList.ItemContainerGenerator.ContainerFromItem($Global:SelfX_LiveRow)
+					If($Container -is [System.Windows.Controls.ContentPresenter] -and $Container.ContentTemplate) { Send-SelfXLiveRegion ($Container.ContentTemplate.FindName('RunningText', $Container)) }
+				}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+			}
 	}
 
 # User actions run in their own process: watched here until the script has ended, then the result is shown.
@@ -2164,13 +2288,15 @@ Function Update-SelfXServiceStatus
 	{
 		If(Test-SelfXService)
 			{
-				$ServiceDot.SetResourceReference([System.Windows.Shapes.Shape]::FillProperty, 'OkSolid')
+				$ServiceDot.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'OkFg')
+				$ServiceDot.Text = [string][char]0xE73E
 				$ServiceLabel.Text = Get-SelfXString 'Service_Short_Running'
 				$ServicePill.ToolTip = $Service_Running_Text
 			}
 		Else
 			{
-				$ServiceDot.SetResourceReference([System.Windows.Shapes.Shape]::FillProperty, 'ErrSolid')
+				$ServiceDot.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, 'ErrFg')
+				$ServiceDot.Text = [string][char]0xEA39
 				$ServiceLabel.Text = Get-SelfXString 'Service_Short_Unavailable'
 				$ServicePill.ToolTip = $Service_Unavailable_Text
 			}
@@ -2411,6 +2537,11 @@ Function Update-SelfXStatusView
 		$NavBadge.Visibility = $(If($Issues) { 'Visible' } Else { 'Collapsed' })
 		$NavBadgeText.Text = "$Issues"
 		$NavBadge.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $(If($Errors) { 'ErrSolid' } Else { 'WarnSolid' }))
+		$NavBadgeText.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(If($Errors) { 'ErrSolidFg' } Else { 'WarnSolidFg' }))
+		# The badge is a number and a color only: screen readers hear the sentence of the status page with the page name.
+		$Badge_Text = $(If($Issues) { [string](Get-SelfXString 'Status_Issues_Title' $Issues) } Else { '' })
+		[System.Windows.Automation.AutomationProperties]::SetHelpText($Nav_Status, $Badge_Text)
+		$NavBadge.ToolTip = $(If($Issues) { $Badge_Text } Else { $null })
 
 		$Status_Spinner.Visibility = $(If(Test-SelfXCheckRunning) { 'Visible' } Else { 'Collapsed' })
 		$Btn_CheckAll.IsEnabled = -not (Test-SelfXCheckRunning)
@@ -2764,8 +2895,8 @@ Function Show-SelfXTicketDialog
       <TextBlock Name="TicketIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
       <TextBlock Name="TicketLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
       <TextBox Name="TicketText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="140" MaxLength="3000" Padding="6"/>
-      <CheckBox Name="TicketUseDescription" Style="{StaticResource Switch}" Margin="0,10,0,0" Visibility="Collapsed"><TextBlock Name="TicketUseDescriptionLabel" TextWrapping="Wrap"/></CheckBox>
-      <CheckBox Name="TicketCopilotTried" Style="{StaticResource Switch}" Margin="0,8,0,0" Visibility="Collapsed"><TextBlock Name="TicketCopilotTriedLabel" TextWrapping="Wrap"/></CheckBox>
+      <CheckBox Name="TicketUseDescription" Style="{StaticResource Switch}" Margin="0,10,0,0" Visibility="Collapsed" AutomationProperties.Name="{Binding Text, ElementName=TicketUseDescriptionLabel}"><TextBlock Name="TicketUseDescriptionLabel" TextWrapping="Wrap"/></CheckBox>
+      <CheckBox Name="TicketCopilotTried" Style="{StaticResource Switch}" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.Name="{Binding Text, ElementName=TicketCopilotTriedLabel}"><TextBlock Name="TicketCopilotTriedLabel" TextWrapping="Wrap"/></CheckBox>
       <TextBlock Name="TicketInfo" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,10,0,0"/>
       <TextBlock Name="TicketTarget" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
       <TextBlock Name="TicketResult" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
@@ -3174,14 +3305,14 @@ Function Show-SelfXHelpDialog
 		foreach($Entry in $Entries)
 			{
 				$Row = [Windows.Markup.XamlReader]::Parse(@'
-<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" CornerRadius="14" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Accent}" BorderThickness="0" Padding="16,14" Margin="0,0,0,10">
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" CornerRadius="14" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource PrimaryBorder}" BorderThickness="0" Padding="16,14" Margin="0,0,0,10">
   <DockPanel>
     <Button Name="Go" DockPanel.Dock="Right" Visibility="Collapsed" VerticalAlignment="Center" Margin="10,0,0,0"/>
     <TextBlock Name="Icon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" VerticalAlignment="Top" Margin="0,2,12,0" Foreground="{DynamicResource AccentText}"/>
     <StackPanel>
       <TextBlock Name="Label" FontWeight="SemiBold"/>
       <TextBox Name="Value" IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" Padding="0" Margin="0,2,0,0"/>
-      <TextBox Name="Note" IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" FontSize="12" Padding="0" Margin="0,6,0,0" Visibility="Collapsed"/>
+      <TextBox Name="Note" IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" FontSize="{DynamicResource FontCaption}" Padding="0" Margin="0,6,0,0" Visibility="Collapsed"/>
     </StackPanel>
   </DockPanel>
 </Border>
@@ -3341,11 +3472,12 @@ Function Show-SelfXSettingsDialog
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem">
               <Setter Property="Cursor" Value="Hand"/>
+              <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="ListBoxItem">
-                    <Border Name="Bd" CornerRadius="4" Padding="10,5" Margin="1" Background="Transparent">
-                      <ContentPresenter Name="Cp" TextElement.Foreground="{DynamicResource TextPrimary}"/>
+                    <Border Name="Bd" CornerRadius="{StaticResource RadiusControl}" Padding="10,5" Margin="1" Background="Transparent" MinHeight="{DynamicResource HitMin}">
+                      <ContentPresenter Name="Cp" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource TextPrimary}"/>
                     </Border>
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/></Trigger>
@@ -3371,16 +3503,16 @@ Function Show-SelfXSettingsDialog
         </StackPanel>
       </StackPanel>
       <StackPanel Name="TrayPanel">
-        <CheckBox Name="TraySwitch" Style="{StaticResource Switch}"><TextBlock Name="TrayLabel" TextWrapping="Wrap" FontWeight="SemiBold"/></CheckBox>
+        <CheckBox Name="TraySwitch" Style="{StaticResource Switch}" AutomationProperties.Name="{Binding Text, ElementName=TrayLabel}"><TextBlock Name="TrayLabel" TextWrapping="Wrap" FontWeight="SemiBold"/></CheckBox>
         <TextBlock Name="TrayHint" Style="{StaticResource SubText}" Margin="50,4,0,0"/>
       </StackPanel>
       <StackPanel Name="NotifyPanel" Margin="0,14,0,0">
-        <CheckBox Name="NotifySwitch" Style="{StaticResource Switch}"><TextBlock Name="NotifyLabel" TextWrapping="Wrap" FontWeight="SemiBold"/></CheckBox>
+        <CheckBox Name="NotifySwitch" Style="{StaticResource Switch}" AutomationProperties.Name="{Binding Text, ElementName=NotifyLabel}"><TextBlock Name="NotifyLabel" TextWrapping="Wrap" FontWeight="SemiBold"/></CheckBox>
         <TextBlock Name="NotifyHint" Style="{StaticResource SubText}" Margin="50,4,0,0"/>
       </StackPanel>
       <DockPanel Margin="0,20,0,0">
         <Button Name="SettingsClose" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinWidth="110" IsCancel="True" IsDefault="True"/>
-        <Button Name="SettingsAbout" Style="{StaticResource BaseButton}" HorizontalAlignment="Left">
+        <Button Name="SettingsAbout" Style="{StaticResource BaseButton}" HorizontalAlignment="Left" AutomationProperties.Name="{Binding Text, ElementName=SettingsAboutText}">
           <StackPanel Orientation="Horizontal">
             <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="14"/>
             <TextBlock Name="SettingsAboutText" Margin="8,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
@@ -3508,6 +3640,70 @@ $Btn_Settings.Add_Click({ Show-SelfXSettingsDialog })
 Set-SelfXNavButtons
 
 #******************************************************************************
+# Keyboard and screen readers
+#******************************************************************************
+# Keyboard focus back to the element that opened a dialog, when it is still shown (after Escape or Cancel the user goes on where he was).
+Function Restore-SelfXFocus
+	{
+		param($Element)
+		If(-not ($Element -is [System.Windows.UIElement])) { return }
+		If(-not $Element.IsVisible -or -not $Element.IsEnabled) { return }
+		Try { [void]$Element.Focus() } Catch { Write-SelfXLog "Keyboard focus not restored: $($_.Exception.GetType().Name)" Warning }
+	}
+
+# Tells screen readers that the text of a live region changed (AutomationProperties.LiveSetting="Polite"): they read it out when
+# they are not busy. Without an automation client (no screen reader) nothing happens.
+Function Send-SelfXLiveRegion
+	{
+		param($Element)
+		If(-not ($Element -is [System.Windows.UIElement])) { return }
+		If(-not [System.Windows.Automation.Peers.AutomationPeer]::ListenerExists([System.Windows.Automation.Peers.AutomationEvents]::LiveRegionChanged)) { return }
+		Try
+			{
+				$Peer = [System.Windows.Automation.Peers.UIElementAutomationPeer]::CreatePeerForElement($Element)
+				If($Peer) { $Peer.RaiseAutomationEvent([System.Windows.Automation.Peers.AutomationEvents]::LiveRegionChanged) }
+			}
+		Catch { Write-SelfXLog "Live region not announced: $($_.Exception.GetType().Name)" Warning }
+	}
+# The message bar, the result of the device status and the state of the system information are live regions: every new text is announced.
+$Global:SelfX_LiveTextChanged = [System.EventHandler]{ param($Sender) If($Sender.IsVisible -and $Sender.Text) { Send-SelfXLiveRegion $Sender } }
+foreach($Live in $InfoBar_Text, $Status_BannerTitle, $SysInfo_Status)
+	{
+		[System.ComponentModel.DependencyPropertyDescriptor]::FromProperty([System.Windows.Controls.TextBlock]::TextProperty, [System.Windows.Controls.TextBlock]).AddValueChanged($Live, $Global:SelfX_LiveTextChanged)
+	}
+
+# Keyboard shortcuts of the main window: Ctrl+F goes to the search (its text selected), Escape empties the search while it has the focus,
+# otherwise it closes the message bar, F1 opens "Help and support". Returns the action, or '' for a key the window does not handle.
+Function Get-SelfXKeyAction
+	{
+		param([string]$Key, [bool]$Control, [bool]$Alt, [bool]$SearchFocused, [bool]$SearchHasText, [bool]$MessageVisible, [bool]$HelpAvailable)
+		If(($Key -eq 'F') -and $Control -and -not $Alt) { return 'FocusSearch' }
+		If(($Key -eq 'F1') -and -not $Control -and -not $Alt) { return $(If($HelpAvailable) { 'Help' } Else { '' }) }
+		If(($Key -eq 'Escape') -and -not $Control -and -not $Alt)
+			{
+				If($SearchFocused -and $SearchHasText) { return 'ClearSearch' }
+				If($MessageVisible) { return 'CloseMessage' }
+			}
+		return ''
+	}
+$Form.Add_PreviewKeyDown({
+	param($Sender, $KeyArgs)
+	$Modifiers = [System.Windows.Input.Keyboard]::Modifiers
+	# F10 and Alt are reported as System keys; they are not handled here.
+	$Action = Get-SelfXKeyAction -Key "$($KeyArgs.Key)" -Control ([bool]($Modifiers -band [System.Windows.Input.ModifierKeys]::Control)) -Alt ([bool]($Modifiers -band [System.Windows.Input.ModifierKeys]::Alt)) `
+		-SearchFocused $FilterTextBox.IsKeyboardFocusWithin -SearchHasText ([bool]$FilterTextBox.Text) -MessageVisible ($InfoBar.Visibility -eq 'Visible') -HelpAvailable ($Btn_Help.Visibility -eq 'Visible')
+	Switch($Action)
+		{
+			'FocusSearch'  { If($Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]$FilterTextBox.Focus(); $FilterTextBox.SelectAll() }
+			'ClearSearch'  { $FilterTextBox.Text = '' }
+			'CloseMessage' { $msgbar.Clear() }
+			'Help'         { Show-SelfXHelpDialog }
+			Default        { return }
+		}
+	$KeyArgs.Handled = $True
+})
+
+#******************************************************************************
 # Navigation, adaptive layout and window
 #******************************************************************************
 If(((Get-SelfXText "Show_Status_Page" "True") -ne 'True') -or -not $Global:SelfX_View.Health) { $Nav_Status.Visibility = 'Collapsed' }
@@ -3535,11 +3731,20 @@ $Nav_Actions.ToolTip = $NavText1.Text
 $Nav_Status.ToolTip = $NavText2.Text
 $Nav_Info.ToolTip = $NavText3.Text
 
+# Width of the navigation: 220 at a text size of 100 %, wider with a larger text size, at most 280 (from 200 %); the texts wrap inside.
+Function Get-SelfXNavWidth
+	{
+		param([int]$TextScale = 100, [bool]$Narrow)
+		If($Narrow) { return [double]60 }
+		$Scale = ConvertTo-SelfXTextScale $TextScale
+		return [double][Math]::Min(280, 220 + ($Scale - 100) * 0.6)
+	}
+
 # Below 900 pixels the navigation shows only icons; cards reflow into 1-3 columns of the available width.
 Function Update-SelfXLayout
 	{
 		$Narrow = $Form.ActualWidth -lt 900
-		$NavColumn.Width = [System.Windows.GridLength]::new($(If($Narrow) { 60 } Else { 220 }))
+		$NavColumn.Width = [System.Windows.GridLength]::new((Get-SelfXNavWidth -TextScale $Global:SelfX_TextScale -Narrow $Narrow))
 		foreach($Element in $NavText1, $NavText2, $NavText3, $NavText4, $NavText5, $NavText6, $NavText7, $NavTextHelp, $NavTextSettings, $ServiceText) { $Element.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		If($Brand_Logo_Image -ne $null) { $Brand_Logo.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		$NavBadge.Margin = $(If($Narrow) { [System.Windows.Thickness]::new(0, -18, -6, 0) } Else { [System.Windows.Thickness]::new(0) })
