@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>Khắc phục sự cố</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Chuyển đổi giữa giao diện tối và sáng</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Liên hệ với nhóm hỗ trợ</Support_Button_ToolTip>
-		<About_Button_ToolTip>Giới thiệu về SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Giới thiệu về SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Chạy với quyền quản trị viên thông qua dịch vụ SelfX cục bộ</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@ Chúng tôi khuyên bạn nên dùng giao diện chi tiết nếu giao diện đ
 		<Report_Mail_Subject>Nhật ký thiết bị {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Xin chào,
 
-Đính kèm là nhật ký thiết bị của {0}, được SelfX thu thập vào {1}.
+Đính kèm là nhật ký thiết bị của {0}, được SelfX Service thu thập vào {1}.
 
 Mô tả sự cố:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Một email có đính kèm nhật ký thiết bị đã được mở. Hãy mô tả sự cố của bạn và gửi email.</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Kèm mô tả của tôi</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Không ghi tên, mật khẩu hoặc dữ liệu khách hàng vào phần mô tả. Copilot có thể sai: đừng chạy những lệnh mà bạn không hiểu.</Copilot_Warning_Text>
 		<Version_Text>Phiên bản {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: mọi thứ đều ổn</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} sự cố, {1} cảnh báo</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: chưa có trạng thái thiết bị</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Mở SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: mọi thứ đều ổn</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} sự cố, {1} cảnh báo</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: chưa có trạng thái thiết bị</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Mở SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Hiển thị trạng thái thiết bị</Tray_Menu_Status>
 		<Tray_Menu_Check>Kiểm tra trạng thái ngay</Tray_Menu_Check>
 		<Tray_Menu_Notify>Hiển thị thông báo</Tray_Menu_Notify>

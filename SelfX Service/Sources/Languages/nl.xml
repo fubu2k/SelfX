@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>Probleemoplossing</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Wisselen tussen donker en licht thema</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contact opnemen met support</Support_Button_ToolTip>
-		<About_Button_ToolTip>Over SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Over SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Wordt uitgevoerd met beheerdersrechten via de lokale SelfX-service</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@ We raden de gedetailleerde weergave aan als de eenvoudige weergave uw probleem n
 		<Report_Mail_Subject>Apparaatlogboeken van {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Hallo,
 
-In de bijlage vindt u de apparaatlogboeken van {0}, verzameld door SelfX op {1}.
+In de bijlage vindt u de apparaatlogboeken van {0}, verzameld door SelfX Service op {1}.
 
 Beschrijving van het probleem:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Er is een e-mail geopend met de apparaatlogboeken als bijlage. Beschrijf uw probleem en verstuur de e-mail.</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Mijn beschrijving opnemen</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Schrijf geen namen, wachtwoorden of klantgegevens in de beschrijving. Copilot kan zich vergissen: voer geen opdrachten uit die u niet begrijpt.</Copilot_Warning_Text>
 		<Version_Text>Versie {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: alles in orde</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} probleem/problemen, {1} waarschuwing(en)</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: status nog niet beschikbaar</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>SelfX openen</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: alles in orde</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} probleem/problemen, {1} waarschuwing(en)</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: status nog niet beschikbaar</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>SelfX Service openen</Tray_Menu_Open>
 		<Tray_Menu_Status>Apparaatstatus weergeven</Tray_Menu_Status>
 		<Tray_Menu_Check>Status nu controleren</Tray_Menu_Check>
 		<Tray_Menu_Notify>Meldingen weergeven</Tray_Menu_Notify>

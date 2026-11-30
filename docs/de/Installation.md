@@ -381,7 +381,8 @@ AppLocker-Regeln. Die Standardsprache der Oberfläche ist jetzt Deutsch
 ## Deinstallation
 
 `Uninstall.ps1` entfernt den Dienst, `%ProgramFiles%\SelfX` (mit `App` und `Config`, auch eine
-Installation im alten Aufbau von 3.0.x), die Verknüpfungen, den Eintrag
+Installation im alten Aufbau von 3.0.x), die Verknüpfungen (der eingestellte Name, *SelfX Service* und der alte
+Standardname; nur einfache Verknüpfungsdateien, die auf `SelfX.exe` im Installationsordner zeigen), den Eintrag
 unter Apps & Features, den Autostart des Statussymbols, den Status-Cache und die Berichte.
 Offene SelfX-Fenster und Statussymbole werden vorher geschlossen. Hält ein anderes
 Programm eine Datei offen, versucht der Deinstaller es bis zu 90 Sekunden lang erneut.
@@ -760,7 +761,11 @@ und die bisherige Installation bleibt unverändert. Danach:
 4. Es registriert und startet den Dienst `SelfXService` (LocalSystem, automatischer Start,
    Neustart nach einem Fehler) und begrenzt seine Rechte.
 5. Es legt Verknüpfungen auf dem öffentlichen Desktop und im Startmenü an und einen
-   Eintrag unter Apps & Features.
+   Eintrag unter Apps & Features (Name: *SelfX Service*). Bei einem Update entfernt es die
+   Verknüpfung des alten Standardnamens an diesen beiden Stellen, aber nur
+   eine einfache Verknüpfungsdatei, die auf `SelfX.exe` im Installationsordner zeigt. Ein
+   angeheftetes Symbol der alten Verknüpfung verschwindet damit: Hefte es neu an (Hinweis für
+   Administratoren).
 6. Ist `Show_Tray_Icon` = `True` (Standard), legt es den Autostart `SelfXTray` an. Als
    SYSTEM startet der Installer das Statussymbol in jeder aktiven Nutzersitzung mit den
    normalen Rechten des Nutzers. Bei manueller Installation erscheint es bei der nächsten

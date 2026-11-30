@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>استكشاف الأخطاء وإصلاحها</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>التبديل بين المظهر الداكن والخفيف</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>اتصل بفريق الدعم الخاص بك</Support_Button_ToolTip>
-		<About_Button_ToolTip>حول SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>حول SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>يعمل مع حقوق المسؤول من خلال خدمة SelfX المحلية</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@
 		<Report_Mail_Subject>سجلات الجهاز {0}</Report_Mail_Subject>
 		<Report_Mail_Body>مرحبًا،
 
-تجدون مرفقًا سجلات الجهاز {0} التي جمعها SelfX في {1}.
+تجدون مرفقًا سجلات الجهاز {0} التي جمعها SelfX Service في {1}.
 
 وصف المشكلة:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>تم فتح رسالة بريد إلكتروني مرفق بها سجلات الجهاز. صف مشكلتك وأرسل الرسالة.</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@
 		<Copilot_Guide_Ticket_UseDescription>تضمين وصفي</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>لا تكتب أسماء أو كلمات مرور أو بيانات عملاء في الوصف. قد يخطئ Copilot: لا تنفذ أوامر لا تفهمها.</Copilot_Warning_Text>
 		<Version_Text>الإصدار {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: كل شيء على ما يرام</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} مشكلة، {1} تحذير</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: حالة الجهاز غير متاحة بعد</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>فتح SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: كل شيء على ما يرام</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} مشكلة، {1} تحذير</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: حالة الجهاز غير متاحة بعد</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>فتح SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>إظهار حالة الجهاز</Tray_Menu_Status>
 		<Tray_Menu_Check>فحص الحالة الآن</Tray_Menu_Check>
 		<Tray_Menu_Notify>إظهار الإشعارات</Tray_Menu_Notify>

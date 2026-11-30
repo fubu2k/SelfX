@@ -1,19 +1,20 @@
-# SelfX (Self fix)
+# SelfX Service
 
 [English](README.md) | **Deutsch**
 
 [![CI](https://github.com/fubu2k/SelfX/actions/workflows/service-ci.yml/badge.svg)](https://github.com/fubu2k/SelfX/actions/workflows/service-ci.yml) [![Release](https://img.shields.io/github/v/release/fubu2k/SelfX)](https://github.com/fubu2k/SelfX/releases) [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-yellow.svg)](LICENSE.md)
 
-SelfX ist ein Self-Service-Werkzeug zur Fehlerbehebung unter Windows 11 mit Intune.
-Nutzer beheben häufige Probleme mit Teams, Office, OneDrive, Outlook, Windows Update
-und dem Netzwerk selbst, bevor sie den Support anrufen.
+SelfX Service hilft Menschen ohne technisches Wissen, häufige Windows-Probleme selbst
+zu beheben: mit Teams, Office, OneDrive, Outlook, Windows Update und dem Netzwerk.
+Sie öffnen ein Fenster, wählen das Problem und lassen es reparieren, bevor sie den
+Support anrufen. Es ist für Windows-11-Geräte gedacht, die mit Intune verwaltet werden.
 Es arbeitet vollständig offline und braucht kein Backend. Terminalserver mit Windows
 Server 2022 oder 2025 werden ebenfalls unterstützt; sie werden ohne Intune installiert
 ([Installation](docs/de/Installation.md#windows-server-terminalserver)).
 
-**SelfX Service** wird für das ganze Gerät installiert und arbeitet vollständig
-offline. Es führt Aktionen entweder als angemeldeter Nutzer aus oder über den
-lokalen Windows-Dienst **SelfXService** mit SYSTEM-Rechten. Zur Behebung eines
+Es wird für das ganze Gerät installiert. Es führt Aktionen entweder als
+angemeldeter Nutzer aus oder über den lokalen Windows-Dienst **SelfXService**
+mit SYSTEM-Rechten. Zur Behebung eines
 Problems sind weder Netzwerkzugriff noch SCCM oder Intune nötig. Siehe
 [Funktionen](#funktionen-von-selfx-service).
 

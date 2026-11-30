@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>Pemecahan masalah</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Beralih antara tema gelap dan terang</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Hubungi tim dukungan</Support_Button_ToolTip>
-		<About_Button_ToolTip>Tentang SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Tentang SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Dijalankan dengan hak administrator melalui layanan SelfX lokal</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@ Gunakan tampilan terperinci jika tampilan sederhana tidak menyelesaikan atau men
 		<Report_Mail_Subject>Log perangkat {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Halo,
 
-Terlampir log perangkat {0} yang dikumpulkan oleh SelfX pada {1}.
+Terlampir log perangkat {0} yang dikumpulkan oleh SelfX Service pada {1}.
 
 Deskripsi masalah:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>Email dengan log perangkat terlampir telah dibuka. Jelaskan masalah Anda dan kirim email tersebut.</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Sertakan deskripsi saya</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Jangan menulis nama, kata sandi, atau data pelanggan di deskripsi. Copilot bisa salah: jangan menjalankan perintah yang tidak Anda pahami.</Copilot_Warning_Text>
 		<Version_Text>Versi {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: semuanya baik</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} masalah, {1} peringatan</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: status belum tersedia</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Buka SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: semuanya baik</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} masalah, {1} peringatan</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: status belum tersedia</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Buka SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Tampilkan status perangkat</Tray_Menu_Status>
 		<Tray_Menu_Check>Periksa status sekarang</Tray_Menu_Check>
 		<Tray_Menu_Notify>Tampilkan pemberitahuan</Tray_Menu_Notify>

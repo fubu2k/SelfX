@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.20
+    Version : 3.1.21
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -70,6 +70,7 @@
                                               GreetingName is still read (value checked, then skipped with a hint: Remove-WizardRetiredAnswers); Defender
                                               ASR exclusion: five files (SelfXWinRT.dll removed); signature mode refuses a file that already has a valid
                                               signature of another signer (Test-SelfXForeignSignature)
+    3.1.21   2026-11-29  fubu2k               Product name SelfX Service: default of the question ToolName is SelfX Service (written to Tool_Name and Shortcut_Name)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -660,7 +661,7 @@ function Get-WizardQuestions {
     & $add @{ Section = 'basics'; Id = 'ToolLanguage'; Kind = 'culture'; Default = 'Auto' }
     & $add @{ Id = 'ShowLanguageSetting'; Kind = 'bool'; Default = $true }
     & $add @{ Id = 'OrgName'; Kind = 'text'; Max = 60; Required = $true; Default = '' }
-    & $add @{ Id = 'ToolName'; Kind = 'text'; Max = 40; Required = $true; Default = 'SelfX' }
+    & $add @{ Id = 'ToolName'; Kind = 'text'; Max = 40; Required = $true; Default = 'SelfX Service' }
     & $add @{ Id = 'TargetOS'; Kind = 'choice'; Choices = @('Windows11', 'WindowsServer'); Default = 'Windows11' }
     & $add @{ Id = 'TerminalServerHealth'; Kind = 'choice'; Choices = @('Off', 'AdminOnly'); When = { param($a) $a.TargetOS -eq 'WindowsServer' }; Default = 'Off' }
     & $add @{ Id = 'ProviderName'; Kind = 'text'; Max = 60; Default = '' }

@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>การแก้ไขปัญหา</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>สลับระหว่างธีมมืดและสว่าง</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>ติดต่อทีมสนับสนุนของคุณ</Support_Button_ToolTip>
-		<About_Button_ToolTip>เกี่ยวกับ SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>เกี่ยวกับ SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>ทำงานด้วยสิทธิ์ของผู้ดูแลระบบผ่านบริการ SelfX ในเครื่อง</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@
 		<Report_Mail_Subject>บันทึกอุปกรณ์ของ {0}</Report_Mail_Subject>
 		<Report_Mail_Body>สวัสดี
 
-แนบบันทึกอุปกรณ์ของ {0} ที่ SelfX รวบรวมเมื่อ {1}
+แนบบันทึกอุปกรณ์ของ {0} ที่ SelfX Service รวบรวมเมื่อ {1}
 
 คำอธิบายปัญหา:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>เปิดอีเมลที่แนบบันทึกอุปกรณ์แล้ว โปรดอธิบายปัญหาของคุณแล้วส่งอีเมล</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@
 		<Copilot_Guide_Ticket_UseDescription>รวมคำอธิบายของฉัน</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>อย่าเขียนชื่อ รหัสผ่าน หรือข้อมูลลูกค้าในคำอธิบาย Copilot อาจผิดพลาดได้ อย่าสั่งรันคำสั่งที่คุณไม่เข้าใจ</Copilot_Warning_Text>
 		<Version_Text>เวอร์ชัน {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: ทุกอย่างเรียบร้อย</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: ปัญหา {0} รายการ คำเตือน {1} รายการ</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: ยังไม่มีสถานะอุปกรณ์</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>เปิด SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: ทุกอย่างเรียบร้อย</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: ปัญหา {0} รายการ คำเตือน {1} รายการ</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: ยังไม่มีสถานะอุปกรณ์</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>เปิด SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>แสดงสถานะอุปกรณ์</Tray_Menu_Status>
 		<Tray_Menu_Check>ตรวจสอบสถานะตอนนี้</Tray_Menu_Check>
 		<Tray_Menu_Notify>แสดงการแจ้งเตือน</Tray_Menu_Notify>

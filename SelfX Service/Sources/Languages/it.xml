@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>Risoluzione dei problemi</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Passa dal tema scuro a quello chiaro</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contatta il supporto</Support_Button_ToolTip>
-		<About_Button_ToolTip>Informazioni su SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>Informazioni su SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Eseguito con diritti di amministratore tramite il servizio SelfX locale</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@ La visualizzazione dettagliata elenca diversi problemi specifici per prodotto ch
 		<Report_Mail_Subject>Log del dispositivo {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Buongiorno,
 
-in allegato i log del dispositivo {0}, raccolti da SelfX il {1}.
+in allegato i log del dispositivo {0}, raccolti da SelfX Service il {1}.
 
 Descrizione del problema:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>È stata aperta un'e-mail con i log del dispositivo in allegato. Descrivere il problema e inviare l'e-mail.</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@ Descrizione del problema:</Report_Mail_Body>
 		<Copilot_Guide_Ticket_UseDescription>Includi la mia descrizione</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Non scrivere nomi, password o dati dei clienti nella descrizione. Copilot può sbagliare: non eseguire comandi che non capisci.</Copilot_Warning_Text>
 		<Version_Text>Versione {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: tutto in ordine</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} problema/i, {1} avviso/i</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: stato non ancora disponibile</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Apri SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: tutto in ordine</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} problema/i, {1} avviso/i</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: stato non ancora disponibile</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Apri SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Mostra stato del dispositivo</Tray_Menu_Status>
 		<Tray_Menu_Check>Controlla lo stato ora</Tray_Menu_Check>
 		<Tray_Menu_Notify>Mostra notifiche</Tray_Menu_Notify>

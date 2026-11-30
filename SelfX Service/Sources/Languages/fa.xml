@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>عیب یابی</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>بین تم تیره و روشن جابه‌جا شوید</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>با تیم پشتیبانی خود تماس بگیرید</Support_Button_ToolTip>
-		<About_Button_ToolTip>درباره SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>درباره SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>با حقوق سرپرست از طریق سرویس محلی SelfX اجرا می شود</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@
 		<Report_Mail_Subject>گزارش‌های دستگاه {0}</Report_Mail_Subject>
 		<Report_Mail_Body>سلام،
 
-گزارش‌های دستگاه {0} که توسط SelfX در {1} جمع‌آوری شده‌اند، پیوست شده است.
+گزارش‌های دستگاه {0} که توسط SelfX Service در {1} جمع‌آوری شده‌اند، پیوست شده است.
 
 شرح مشکل:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>یک ایمیل با گزارش‌های دستگاه به‌صورت پیوست باز شد. مشکل خود را شرح دهید و ایمیل را ارسال کنید.</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@
 		<Copilot_Guide_Ticket_UseDescription>شامل کردن توضیح من</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>در توضیح، نام، گذرواژه یا اطلاعات مشتریان ننویسید. Copilot ممکن است اشتباه کند: دستوراتی را که نمی‌فهمید اجرا نکنید.</Copilot_Warning_Text>
 		<Version_Text>نسخه {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: همه چیز درست است</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} مشکل، {1} هشدار</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: وضعیت هنوز در دسترس نیست</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>باز کردن SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: همه چیز درست است</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} مشکل، {1} هشدار</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: وضعیت هنوز در دسترس نیست</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>باز کردن SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>نمایش وضعیت دستگاه</Tray_Menu_Status>
 		<Tray_Menu_Check>بررسی وضعیت اکنون</Tray_Menu_Check>
 		<Tray_Menu_Notify>نمایش اعلان‌ها</Tray_Menu_Notify>

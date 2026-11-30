@@ -8,7 +8,7 @@ selbst steht in der [Installationsanleitung](Installation.md).
 
 ![Seite Gerätestatus im neuen Design](../images/selfx-device-status-dark.png)
 
-*Der Gerätestatus in SelfX 3.0. Die Oberfläche hat ein helles und ein dunkles Design.*
+*Der Gerätestatus in SelfX Service 3.0. Die Oberfläche hat ein helles und ein dunkles Design.*
 
 ## Inhalt
 
@@ -68,7 +68,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 |---|---|---|
 | `Tool_Language` | `de` | Standardsprache. `Auto` nimmt die Anzeigesprache von Windows. Du kannst auch `en`, `fr-CH` oder `zh-Hans` schreiben. |
 | `Show_Language_Setting` | `True` | Nutzer können die Sprache selbst wählen. `False`: immer `Tool_Language`. |
-| `Tool_Name` | SelfX | Name in der Titelleiste. |
+| `Tool_Name` | SelfX Service | Name in der Titelleiste. |
 | `TerminalServer_Health` | `Off` | Nur auf Windows Server (Modus `TerminalServer`, siehe [Terminalserver](#terminalserver-windows-server)): wer den Gerätestatus bekommt. `Off`: niemand. `AdminOnly`: nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben. Jeder andere Wert gilt als `Off`. |
 | `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. |
 | `Show_Theme_Button` | `True` | Nutzer können das Design selbst wählen. |
@@ -86,7 +86,8 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Show_SystemInfo_Intune_Actions` | `True` | Werkzeuge (Intune, Company Portal, Fernwartung, Protokolle) auf der Seite *Systeminformationen* anzeigen. |
 | `SystemInfo_Internet_Test_Host`, `SystemInfo_Internet_Test_Port` | `www.msftconnecttest.com`, `80` | Ziel der Prüfung „Internet erreichbar“ auf der Seite *Systeminformationen*. |
 | `Ticket_Subject_Tag` | `SelfX` | Kennzeichen am Anfang des Betreffs einer Ticket-Mail. Erlaubt sind Buchstaben, Ziffern, `.`, `_`, `-` und höchstens 20 Zeichen, sonst `SelfX`. |
-| `Shortcut_Desktop`, `Shortcut_StartMenu`, `Shortcut_Name` | — | Verknüpfungen, die die Installation für alle Nutzer anlegt. |
+| `Shortcut_Desktop`, `Shortcut_StartMenu` | — | Verknüpfungen, die die Installation für alle Nutzer anlegt. |
+| `Shortcut_Name` | SelfX Service | Name dieser Verknüpfungen. Ein Update entfernt die Verknüpfung des alten Standardnamens (eine einfache Verknüpfung auf SelfX.exe im Installationsordner); ein Name, den du selbst gesetzt hast, bleibt unberührt. Ein angeheftetes Symbol der alten Verknüpfung muss neu angeheftet werden. |
 | `Log_Retention_Days` | `90` | Wie lange Protokolle aufbewahrt werden (1 bis 3650 Tage). |
 | `EventLog_CallerSid` | `False` | `True`: Das Windows-Ereignisprotokoll SelfX nennt die SID des Nutzers, der eine Aktion als SYSTEM gestartet hat (Ereignisse 4010 bis 4012). Jeder andere Wert: keine SID. Siehe [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung). |
 | `Service_FileCheck` | `Enforce` | `Enforce`: Der Dienst startet nichts, wenn Dateien nicht stimmen. `Audit`: Der Dienst meldet das nur. Siehe [Installationsanleitung](Installation.md#die-dateilisten-selfxcodejson-und-selfxconfigjson). |

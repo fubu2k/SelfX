@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>문제 해결</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>어두운 테마와 밝은 테마 간 전환</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>지원 팀에 문의</Support_Button_ToolTip>
-		<About_Button_ToolTip>SelfX 정보</About_Button_ToolTip>
+		<About_Button_ToolTip>SelfX Service 정보</About_Button_ToolTip>
 		<Shield_ToolTip>로컬 SelfX 서비스를 통해 관리자 권한으로 실행됩니다.</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@
 		<Report_Mail_Subject>{0} 장치 로그</Report_Mail_Subject>
 		<Report_Mail_Body>안녕하세요.
 
-SelfX가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
+SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 
 문제 설명:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>장치 로그가 첨부된 전자 메일이 열렸습니다. 문제를 설명하고 전자 메일을 보내세요.</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@ SelfX가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Copilot_Guide_Ticket_UseDescription>내 설명 포함</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>설명에 이름, 비밀번호, 고객 데이터를 쓰지 마세요. Copilot은 틀릴 수 있습니다. 이해하지 못하는 명령은 실행하지 마세요.</Copilot_Warning_Text>
 		<Version_Text>버전 {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: 모두 정상</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: 문제 {0}개, 경고 {1}개</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: 아직 상태를 사용할 수 없음</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>SelfX 열기</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: 모두 정상</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: 문제 {0}개, 경고 {1}개</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: 아직 상태를 사용할 수 없음</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>SelfX Service 열기</Tray_Menu_Open>
 		<Tray_Menu_Status>장치 상태 표시</Tray_Menu_Status>
 		<Tray_Menu_Check>지금 상태 확인</Tray_Menu_Check>
 		<Tray_Menu_Notify>알림 표시</Tray_Menu_Notify>

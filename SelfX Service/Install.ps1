@@ -52,7 +52,7 @@
     Restricts installed files against user modification and ProgramData\SelfX logs and the
     status cache to SYSTEM/administrators. Creates ProgramData\SelfX\Logs\Users, in which users
     may only create their own log folder (CREATOR OWNER) and cannot list or read other folders
-    (logs of the SelfX window, the status icon and the user actions, SelfXLog.ps1). Creates configured public desktop/Start Menu shortcuts and the
+    (logs of the SelfX window, the status icon and the user actions, SelfXLog.ps1). Creates configured public desktop/Start Menu shortcuts (and removes the shortcut of the old default name) and the
     HKLM Apps & Features entry, using Brand_Icon when a valid .ico exists. When Show_Tray_Icon
     is True in Tool_Config.xml, the HKLM Run entry "SelfXTray" starts the status icon
     (SelfX_Tray.ps1) at every sign-in for all users; otherwise the entry is removed. Running
@@ -121,6 +121,10 @@
                                               no /T), then the three rules (Set-SelfXInstallFolderRights): a rule of another identity from before no
                                               longer survives an update. S4: both icacls calls of Logs\Users are checked and stop the installation
                                               (Initialize-SelfXUserLogFolder); sc.exe description and failure write a warning when they fail
+    3.1.0    2026-11-29  fubu2k               An update removes the shortcut of the old default name at the public desktop and the machine Start Menu, but only a plain
+                                              file that points to SelfX.exe of the install folder (no link is followed; a company name is never touched)
+    3.1.0    2026-11-29  fubu2k               Apps & Features: DisplayName is SelfX Service (the key name SelfX and the Publisher SelfX stay)
+    3.1.0    2026-11-30  fubu2k               An empty Shortcut_Name does not stop the cleanup of the old shortcut (empty string allowed)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -138,6 +142,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $ServiceName = 'SelfXService'
 $ServiceDisplayName = 'SelfX Service'
+# The default name of the shortcut before the product name SelfX Service. An update removes a shortcut of this name (Remove-SelfXOwnShortcut).
+$LegacyShortcutName = 'SelfX (Self fix)'
 $PackageFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
 # Package: App (code) and Config (configuration); device: InstallFolder\App and InstallFolder\Config.
 $ConfigSource = Join-Path $PackageFolder 'Config'
@@ -515,6 +521,49 @@ function Resolve-SelfXInstalledImage {
 	Return $Full
 }
 
+function Remove-SelfXOwnShortcut {
+	# Removes the shortcut "<Name>.lnk" of a folder when, and only when, it is a plain shortcut file that points to a launcher program
+	# of SelfX (the install folder). Returns 'Removed', 'Absent' or 'Kept: <reason>'; never throws. SYSTEM runs this in folders that only
+	# administrators and SYSTEM can write (public desktop, machine Start Menu). The shortcut is read with WScript.Shell, which does not
+	# follow it; a link in the place of the file or of the folder is neither followed nor removed, and so is a file that is no shortcut of SelfX.
+	# Same text in Uninstall.ps1 (Test-ProductName.ps1 checks that both copies agree).
+	param([Parameter(Mandatory = $true)][string]$Folder, [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Name, [Parameter(Mandatory = $true)][string[]]$LauncherPath)
+	$Clean = "$Name".Trim()
+	If($Clean -eq '' -or $Clean.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0 -or $Clean -cne [IO.Path]::GetFileName($Clean) -or $Clean.EndsWith('.')) { return 'Kept: the name is not a plain file name' }
+	$FolderItem = Get-Item -LiteralPath $Folder -Force -ErrorAction SilentlyContinue
+	If($null -eq $FolderItem) { return 'Absent' }
+	If(-not $FolderItem.PSIsContainer -or ($FolderItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 'Kept: the folder is a link' }
+	$Item = Get-Item -LiteralPath (Join-Path $FolderItem.FullName "$Clean.lnk") -Force -ErrorAction SilentlyContinue
+	If($null -eq $Item) { return 'Absent' }
+	If($Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 'Kept: it is a folder or a link' }
+	$Shell = $null
+	Try
+	{
+		$Shell = New-Object -ComObject WScript.Shell
+		$Target = "$($Shell.CreateShortcut($Item.FullName).TargetPath)"
+		If($Target -eq '') { return 'Kept: it has no target' }
+		$TargetFull = [IO.Path]::GetFullPath($Target)
+		$Own = $false
+		ForEach($Launcher in $LauncherPath) { If($TargetFull -eq [IO.Path]::GetFullPath($Launcher)) { $Own = $true } }
+		If(-not $Own) { return 'Kept: it does not point to SelfX.exe of the install folder' }
+		[IO.File]::Delete($Item.FullName)
+		return 'Removed'
+	}
+	Catch { return "Kept: it could not be checked or removed ($($_.Exception.GetType().Name))" }
+	Finally { If($null -ne $Shell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) } }
+}
+function Remove-SelfXLegacyShortcut {
+	# The shortcut of the old default name in the given folders (the places where Install.ps1 creates shortcuts). Nothing happens when the
+	# company itself uses the old name as Shortcut_Name (that shortcut was just written again). Returns one line per folder that had an
+	# entry of that name (removed or kept, with the reason).
+	param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$ShortcutName, [Parameter(Mandatory = $true)][string]$LegacyName, [Parameter(Mandatory = $true)][string[]]$Folder, [Parameter(Mandatory = $true)][string[]]$LauncherPath)
+	If($ShortcutName -eq $LegacyName) { return }
+	ForEach($Item in $Folder)
+	{
+		$State = Remove-SelfXOwnShortcut -Folder $Item -Name $LegacyName -LauncherPath $LauncherPath
+		If($State -ne 'Absent') { "Shortcut of the old default name in '$Item': $State." }
+	}
+}
 function Select-SelfXProcess {
 	# Pure: the processes of a Win32_Process list (Name, ProcessId, CommandLine, ExecutablePath) that belong to SelfX: PowerShell or
 	# SelfX.exe whose command line or program file is below the install folder (followed by '\', so "SelfX2" does not match). OwnId is
@@ -1616,7 +1665,7 @@ Try
 
 	New-Service -Name $ServiceName -DisplayName $ServiceDisplayName -BinaryPathName "`"$ServiceExe`"" -StartupType Automatic | Out-Null
 	# Description and restart after a failure: a failure does not stop the installation (the service works without them), but is written to the log.
-	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') description $ServiceName 'Runs the SelfX actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.' | Out-Null
+	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') description $ServiceName 'Runs the SelfX Service actions that need administrator rights. Only scripts listed with Context System in the local SelfX catalog are accepted.' | Out-Null
 	If($LASTEXITCODE -ne 0) { Write-Warning "sc.exe description failed (exit code $LASTEXITCODE): the service has no description." }
 	& (Join-Path ([Environment]::SystemDirectory) 'sc.exe') failure $ServiceName reset= 86400 actions= restart/60000/restart/60000/restart/300000 | Out-Null
 	If($LASTEXITCODE -ne 0) { Write-Warning "sc.exe failure failed (exit code $LASTEXITCODE): Windows does not restart the service after a failure." }
@@ -1650,10 +1699,12 @@ Try
 		$Shortcut.IconLocation = $ShortcutIcon
 		$Shortcut.Save()
 	}
-
+	# An update from a version that created the shortcut under the old default name: remove that shortcut at both places where this script
+	# creates shortcuts (whatever the settings say now). Only a shortcut of SelfX is removed, and never one under a name the company set.
+	ForEach($Line in (Remove-SelfXLegacyShortcut -ShortcutName $ShortcutName -LegacyName $LegacyShortcutName -LauncherPath @($LauncherExe, (Join-Path $InstallFolder 'SelfX.exe')) -Folder @((Join-Path $env:PUBLIC 'Desktop'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')))) { Write-Output $Line }
 	# Entry in Apps & Features
 	New-Item -Path $UninstallKey -Force | Out-Null
-	Set-ItemProperty -Path $UninstallKey -Name DisplayName -Value 'SelfX'
+	Set-ItemProperty -Path $UninstallKey -Name DisplayName -Value 'SelfX Service'
 	Set-ItemProperty -Path $UninstallKey -Name DisplayVersion -Value $ToolVersion
 	Set-ItemProperty -Path $UninstallKey -Name Publisher -Value 'SelfX'
 	Set-ItemProperty -Path $UninstallKey -Name InstallLocation -Value $InstallFolder

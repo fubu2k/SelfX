@@ -1,4 +1,4 @@
-# Codesignatur-Zertifikat für SelfX
+# Codesignatur-Zertifikat für SelfX Service
 
 [English](../Certificate-Guide.md) | **Deutsch**
 

@@ -20,6 +20,7 @@
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
 	  3.1.0    2026-11-29  fubu2k               New: Catalog/Plain (plain-language texts per script group), Catalog/Search (search words), UI keys Plain_*
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -79,7 +80,7 @@
 		<Troubleshooting_Tab_Text>Troubleshooting</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Switch between dark and light theme</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contact your support team</Support_Button_ToolTip>
-		<About_Button_ToolTip>About SelfX</About_Button_ToolTip>
+		<About_Button_ToolTip>About SelfX Service</About_Button_ToolTip>
 		<Shield_ToolTip>Runs with administrator rights through the local SelfX service</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -142,7 +143,7 @@ We recommend the detailed view if the simplified view does not solve or include 
 		<Report_Mail_Subject>Device logs from {0}</Report_Mail_Subject>
 		<Report_Mail_Body>Hello,
 
-Please find attached the device logs of {0}, collected by SelfX on {1}.
+Please find attached the device logs of {0}, collected by SelfX Service on {1}.
 
 Description of the issue:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>An e-mail with the device logs attached has been opened. Describe your issue and send the e-mail.</Report_Mail_Opened_Text>
@@ -319,10 +320,10 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Service_Short_Running>SelfX service running</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX service not available</Service_Short_Unavailable>
 		<Version_Text>Version {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: everything is OK</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0} problem(s), {1} warning(s)</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: device status not available yet</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>Open SelfX</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: everything is OK</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0} problem(s), {1} warning(s)</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: device status not available yet</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>Open SelfX Service</Tray_Menu_Open>
 		<Tray_Menu_Status>Show device status</Tray_Menu_Status>
 		<Tray_Menu_Check>Check status now</Tray_Menu_Check>
 		<Tray_Menu_Notify>Show notifications</Tray_Menu_Notify>

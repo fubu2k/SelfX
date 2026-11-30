@@ -2,7 +2,7 @@
 
 [English](../Guided-Setup.md) | **Deutsch**
 
-Der Assistent `tools\New-SelfXPackage.ps1` führt dich mit Fragen durch die Einstellungen von SelfX
+Der Assistent `tools\New-SelfXPackage.ps1` führt dich mit Fragen durch die Einstellungen von SelfX Service
 und baut daraus das Intune-Paket. Zu jeder Frage zeigt er eine **Empfehlung**. Am Ende erklärt er in
 Kurzform, was du in Intune tun musst. Er läuft auf dem Build-Rechner, in Windows PowerShell 5.1 und
 PowerShell 7 und braucht keinen Netzwerkzugriff. Ein Kennwort fragt er nur ab, wenn du mit einer PFX-Datei signierst (siehe

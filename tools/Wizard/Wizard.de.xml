@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.13.4">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.13.5">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -32,7 +32,7 @@
 	<T Id="OrgName.ask">Name deiner Organisation (für den App-Namen in Intune und die Anleitung)</T>
 	<T Id="OrgName.rec">Der Kurzname deiner Firma oder Behörde, zum Beispiel Contoso.</T>
 	<T Id="ToolName.ask">Name des Werkzeugs in der Titelleiste und in den Verknüpfungen</T>
-	<T Id="ToolName.rec">Behalte SelfX. Nutzer finden es schneller, wenn der Name überall gleich ist.</T>
+	<T Id="ToolName.rec">Behalte SelfX Service. Nutzer finden es schneller, wenn der Name überall gleich ist.</T>
 	<T Id="TargetOS.ask">Für welches Windows ist das Paket? Windows11 (PCs und Notebooks, Installation mit Intune) oder WindowsServer (Windows Server 2022 oder 2025 als Terminalserver, Installation ohne Intune)</T>
 	<T Id="TargetOS.rec">Windows11 für PCs und Notebooks. WindowsServer für Terminalserver: Dort blendet SelfX Aktionen und Reparaturen aus, die den ganzen Server oder alle Nutzer betreffen, und der Dienst lehnt sie ab. SelfX erkennt das selbst an Windows; die Antwort wählt die Anleitung am Ende (Intune kann auf Windows Server keine Apps installieren) und die Frage zum Gerätestatus.</T>
 	<T Id="TerminalServerHealth.ask">Gerätestatus auf dem Terminalserver: Off (niemand) oder AdminOnly (nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben)</T>

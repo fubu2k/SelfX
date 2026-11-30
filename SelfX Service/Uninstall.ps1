@@ -51,6 +51,9 @@
     3.1.0    2026-11-29  fubu2k               Also ends a running request of the AI help (App\Assist\SelfX.Assist.exe, found by its path)
     3.1.0    2026-11-29  fubu2k               On-premises AI interface removed: no request of the AI help to end
     3.1.0    2026-11-29  fubu2k               Removes HKLM\SOFTWARE\SelfX\SearchIndex (LastResetUtc of the repair of the row Windows search)
+    3.1.0    2026-11-29  fubu2k               Removes the shortcuts of SelfX under the configured name, SelfX Service and the old default name, but only a plain
+                                              file that points to SelfX.exe of the install folder (before: only the configured name, without a check of the target)
+    3.1.0    2026-11-30  fubu2k               An empty name in the list of shortcut names does not stop the uninstall (empty string allowed)
 #>
 
 [CmdletBinding()]
@@ -63,6 +66,57 @@ $ServiceName = 'SelfXService'
 $UninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SelfX'
 $DataFolder = Join-Path $env:ProgramData 'SelfX'
 
+# Deletes a folder tree as SYSTEM without following junctions or symbolic links. Users own their subfolders of
+# Logs\Users and can create links there; a recursive delete could otherwise reach files outside the tree.
+# A link is removed itself (never its target); real files and folders are deleted bottom-up.
+function Remove-SelfXOwnShortcut {
+	# Removes the shortcut "<Name>.lnk" of a folder when, and only when, it is a plain shortcut file that points to a launcher program
+	# of SelfX (the install folder). Returns 'Removed', 'Absent' or 'Kept: <reason>'; never throws. SYSTEM runs this in folders that only
+	# administrators and SYSTEM can write (public desktop, machine Start Menu). The shortcut is read with WScript.Shell, which does not
+	# follow it; a link in the place of the file or of the folder is neither followed nor removed, and so is a file that is no shortcut of SelfX.
+	# Same text in Uninstall.ps1 (Test-ProductName.ps1 checks that both copies agree).
+	param([Parameter(Mandatory = $true)][string]$Folder, [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Name, [Parameter(Mandatory = $true)][string[]]$LauncherPath)
+	$Clean = "$Name".Trim()
+	If($Clean -eq '' -or $Clean.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0 -or $Clean -cne [IO.Path]::GetFileName($Clean) -or $Clean.EndsWith('.')) { return 'Kept: the name is not a plain file name' }
+	$FolderItem = Get-Item -LiteralPath $Folder -Force -ErrorAction SilentlyContinue
+	If($null -eq $FolderItem) { return 'Absent' }
+	If(-not $FolderItem.PSIsContainer -or ($FolderItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 'Kept: the folder is a link' }
+	$Item = Get-Item -LiteralPath (Join-Path $FolderItem.FullName "$Clean.lnk") -Force -ErrorAction SilentlyContinue
+	If($null -eq $Item) { return 'Absent' }
+	If($Item.PSIsContainer -or ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 'Kept: it is a folder or a link' }
+	$Shell = $null
+	Try
+	{
+		$Shell = New-Object -ComObject WScript.Shell
+		$Target = "$($Shell.CreateShortcut($Item.FullName).TargetPath)"
+		If($Target -eq '') { return 'Kept: it has no target' }
+		$TargetFull = [IO.Path]::GetFullPath($Target)
+		$Own = $false
+		ForEach($Launcher in $LauncherPath) { If($TargetFull -eq [IO.Path]::GetFullPath($Launcher)) { $Own = $true } }
+		If(-not $Own) { return 'Kept: it does not point to SelfX.exe of the install folder' }
+		[IO.File]::Delete($Item.FullName)
+		return 'Removed'
+	}
+	Catch { return "Kept: it could not be checked or removed ($($_.Exception.GetType().Name))" }
+	Finally { If($null -ne $Shell) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($Shell) } }
+}
+function Remove-SelfXAllShortcut {
+	# Removes the shortcuts of SelfX with the given names (the configured name, the default name, the old default name) in the given folders.
+	# Every shortcut passes the check of Remove-SelfXOwnShortcut (a plain shortcut file that points to SelfX.exe of the install folder).
+	# Returns one line for each shortcut that was removed or kept; places without a shortcut give no line.
+	param([Parameter(Mandatory = $true)][AllowEmptyString()][string[]]$Name, [Parameter(Mandatory = $true)][string[]]$Folder, [Parameter(Mandatory = $true)][string[]]$LauncherPath)
+	$Seen = @{}
+	ForEach($One in $Name)
+	{
+		If($null -eq $One -or $Seen.ContainsKey("$One".Trim().ToLowerInvariant())) { continue }
+		$Seen["$One".Trim().ToLowerInvariant()] = $true
+		ForEach($Place in $Folder)
+		{
+			$State = Remove-SelfXOwnShortcut -Folder $Place -Name $One -LauncherPath $LauncherPath
+			If($State -ne 'Absent') { "Shortcut '$("$One".Trim())' in '$Place': $State." }
+		}
+	}
+}
 # Deletes a folder tree as SYSTEM without following junctions or symbolic links. Users own their subfolders of
 # Logs\Users and can create links there; a recursive delete could otherwise reach files outside the tree.
 # A link is removed itself (never its target); real files and folders are deleted bottom-up.
@@ -143,7 +197,9 @@ If(Test-Path -LiteralPath (Join-Path $DataFolder 'Logs'))
 }
 
 # Current layout (Config\Tool_Config.xml, App\SelfXService.exe) first, then the layout of older versions (directly in InstallFolder).
-$ShortcutName = 'SelfX (Self fix)'
+$ShortcutName = 'SelfX Service'
+# The old default name (until 3.1.0): a shortcut of an update that was not cleaned is removed too (only with the check of the target).
+$LegacyShortcutName = 'SelfX (Self fix)'
 $ToolConfigFile = @((Join-Path $InstallFolder 'Config\Tool_Config.xml'), (Join-Path $InstallFolder 'Tool_Config.xml')) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
 If($ToolConfigFile)
 {
@@ -173,10 +229,7 @@ If($Service)
 Write-Output (Remove-SelfXEventLog)
 
 # Check both shared shortcut locations even if installation created only one shortcut.
-ForEach($Folder in @((Join-Path $env:PUBLIC 'Desktop'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')))
-{
-	Remove-Item -LiteralPath (Join-Path $Folder "$ShortcutName.lnk") -Force -ErrorAction SilentlyContinue
-}
+ForEach($Line in (Remove-SelfXAllShortcut -Name @($ShortcutName, 'SelfX Service', $LegacyShortcutName) -LauncherPath @((Join-Path $InstallFolder 'App\SelfX.exe'), (Join-Path $InstallFolder 'SelfX.exe')) -Folder @((Join-Path $env:PUBLIC 'Desktop'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')))) { Write-Output $Line }
 
 Remove-Item -Path $UninstallKey -Recurse -Force -ErrorAction SilentlyContinue
 Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name 'SelfXTray' -ErrorAction SilentlyContinue

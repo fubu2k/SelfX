@@ -19,6 +19,7 @@
 	History:
 	  Version  Date        Author               Change
 	  2.2.0    2026-10-28  Wolfgang Baeck       Initial version: multilingual user interface
+	  3.1.0    2026-11-30  fubu2k               Fixed texts that name the product (tray tooltips, tray menu, About tooltip, report mail body) say SelfX Service
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -78,7 +79,7 @@
 		<Troubleshooting_Tab_Text>সমস্যা সমাধান</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>অন্ধকার এবং হালকা থিমের মধ্যে স্যুইচ করুন</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>আপনার সমর্থন দলের সাথে যোগাযোগ করুন</Support_Button_ToolTip>
-		<About_Button_ToolTip>SelfX সম্পর্কে</About_Button_ToolTip>
+		<About_Button_ToolTip>SelfX Service সম্পর্কে</About_Button_ToolTip>
 		<Shield_ToolTip>স্থানীয় SelfX পরিষেবার মাধ্যমে প্রশাসকের অধিকার নিয়ে চলে</Shield_ToolTip>
 
 		<!-- Simplified or detailed view -->
@@ -141,7 +142,7 @@
 		<Report_Mail_Subject>{0}-এর ডিভাইস লগ</Report_Mail_Subject>
 		<Report_Mail_Body>নমস্কার,
 
-SelfX দ্বারা {1} তারিখে সংগৃহীত {0}-এর ডিভাইস লগ সংযুক্ত করা হলো।
+SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0}-এর ডিভাইস লগ সংযুক্ত করা হলো।
 
 সমস্যার বিবরণ:</Report_Mail_Body>
 		<Report_Mail_Opened_Text>ডিভাইস লগ সংযুক্ত একটি ইমেল খোলা হয়েছে। আপনার সমস্যা বর্ণনা করুন এবং ইমেলটি পাঠান।</Report_Mail_Opened_Text>
@@ -275,10 +276,10 @@ SelfX দ্বারা {1} তারিখে সংগৃহীত {0}-এর
 		<Copilot_Guide_Ticket_UseDescription>আমার বিবরণ যুক্ত করুন</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>বিবরণে নাম, পাসওয়ার্ড বা গ্রাহকের তথ্য লিখবেন না। Copilot ভুল করতে পারে: যে কমান্ড বোঝেন না তা চালাবেন না।</Copilot_Warning_Text>
 		<Version_Text>সংস্করণ {0}</Version_Text>
-		<Tray_Tooltip_OK>SelfX: সব ঠিক আছে</Tray_Tooltip_OK>
-		<Tray_Tooltip_Issues>SelfX: {0}টি সমস্যা, {1}টি সতর্কতা</Tray_Tooltip_Issues>
-		<Tray_Tooltip_Unknown>SelfX: অবস্থা এখনও উপলব্ধ নয়</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>SelfX খুলুন</Tray_Menu_Open>
+		<Tray_Tooltip_OK>SelfX Service: সব ঠিক আছে</Tray_Tooltip_OK>
+		<Tray_Tooltip_Issues>SelfX Service: {0}টি সমস্যা, {1}টি সতর্কতা</Tray_Tooltip_Issues>
+		<Tray_Tooltip_Unknown>SelfX Service: অবস্থা এখনও উপলব্ধ নয়</Tray_Tooltip_Unknown>
+		<Tray_Menu_Open>SelfX Service খুলুন</Tray_Menu_Open>
 		<Tray_Menu_Status>ডিভাইসের অবস্থা দেখান</Tray_Menu_Status>
 		<Tray_Menu_Check>এখন অবস্থা পরীক্ষা করুন</Tray_Menu_Check>
 		<Tray_Menu_Notify>বিজ্ঞপ্তি দেখান</Tray_Menu_Notify>
