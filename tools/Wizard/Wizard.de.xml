@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.15.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.16.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -249,21 +249,21 @@
 	<T Id="gui.page.basics">Grundlagen</T>
 	<T Id="gui.page.basics.intro">Der Name deiner Organisation und des Programms, wie deine Nutzer sie sehen; der Programmname SelfX Service ist empfohlen.</T>
 	<T Id="gui.page.support">Support</T>
-	<T Id="gui.page.support.intro">So erreichen deine Nutzer den Support; SelfX zeigt diese Kontakte im Hilfe-Dialog und blendet leere Felder aus, trage also nur ein, was du wirklich anbietest.</T>
+	<T Id="gui.page.support.intro">So erreichen deine Nutzer den Support. SelfX zeigt diese Kontakte im Hilfe-Dialog und blendet leere Felder aus, trage also nur ein, was du wirklich anbietest.</T>
 	<T Id="gui.page.branding">Branding</T>
 	<T Id="gui.page.branding.intro">Dein Logo, die Farbvariante (Pink ist voreingestellt) und optional deine Firmenfarbe; die Vorschau unten zeigt sie so, wie SelfX sie darstellt.</T>
 	<T Id="gui.page.ticket">Ticket</T>
-	<T Id="gui.page.ticket.intro">Die Ticket-E-Mail und, bei mehreren Organisationen, ein Support-Postfach je Organisation, zugeordnet über Gruppentag, OU oder Geräteklasse; lass die Ticketfunktion aus, wenn dein Service Desk keine Tickets per E-Mail annimmt.</T>
+	<T Id="gui.page.ticket.intro">Die Ticket-E-Mail und, bei mehreren Organisationen, ein Support-Postfach je Organisation, zugeordnet über Gruppentag, OU oder Geräteklasse. Lass die Ticketfunktion aus, wenn dein Service Desk keine Tickets per E-Mail annimmt.</T>
     <T Id="gui.page.network">Verbindungstest</T>
-    <T Id="gui.page.network.intro">Zeigt dem Nutzer sofort, ob Router, Internet, Microsoft-Dienste oder Firmennetz nicht erreichbar sind, nur mit einem Verbindungstest und ohne gesendete Daten; schalte es ein, wenn Nutzer das sehen sollen.</T>
+    <T Id="gui.page.network.intro">Zeigt dem Nutzer sofort, ob Router, Internet, Microsoft-Dienste oder Firmennetz nicht erreichbar sind, nur mit einem Verbindungstest und ohne gesendete Daten. Schalte es ein, wenn Nutzer das sehen sollen.</T>
 	<T Id="gui.page.more">Weitere Einstellungen</T>
-	<T Id="gui.page.more.intro">Copilot Chat, Firmen-Wiki, Verhalten auf dem Gerät und Regeln für AppLocker und App Control. Die empfohlenen Werte sind schon eingestellt.</T>
+	<T Id="gui.page.more.intro">Copilot Chat, Firmen-Wiki, Verhalten auf dem Gerät und Regeln für AppLocker und App Control. Lass die empfohlenen Werte stehen, wenn du nichts Bestimmtes brauchst.</T>
 	<T Id="gui.page.summary">Zusammenfassung</T>
-	<T Id="gui.page.summary.intro">Prüfe deine Antworten und wo das Paket gebaut wird. Es wird nichts installiert und nichts gesendet.</T>
+	<T Id="gui.page.summary.intro">Prüfe deine Antworten und den Ausgabeordner, bevor du baust. Es wird nichts installiert und nichts gesendet.</T>
 	<T Id="gui.page.build">Intune-Paket bauen</T>
-	<T Id="gui.page.build.intro">Das Paket entsteht in einem Arbeitsordner. Der Ausgabeordner wird erst ersetzt, wenn alle Schritte geklappt haben.</T>
+	<T Id="gui.page.build.intro">Das Paket entsteht in einem Arbeitsordner und ersetzt den Ausgabeordner erst, wenn alle Schritte geklappt haben. Lass das Fenster bis zum Ende offen.</T>
 	<T Id="gui.page.result">Ergebnis</T>
-	<T Id="gui.page.result.intro">Deine Dateien und die nächsten Schritte in Intune.</T>
+	<T Id="gui.page.result.intro">Deine Dateien und die nächsten Schritte in Intune. Teste das Paket zuerst mit einer kleinen Pilotgruppe.</T>
 	<T Id="gui.term.terminalserver.title">Was ist ein Terminalserver?</T>
 	<T Id="gui.term.terminalserver.text">Ein Terminalserver (Remotedesktop-Sitzungshost) ist ein Windows Server, auf dem viele Nutzer gleichzeitig arbeiten. Wähle WindowsServer nur für solche Rechner: Das Paket wird dann nicht als .intunewin-Datei verpackt, und Copilot Chat wird nicht angeboten.</T>
 	<T Id="gui.term.certificate.title">Was ist ein Codesignatur-Zertifikat?</T>
@@ -283,8 +283,8 @@
 	<T Id="gui.accent.sample">Schaltfläche</T>
 	<T Id="gui.accent.link">Link und Symbol</T>
 	<T Id="gui.accent.icon">Statussymbol</T>
-	<T Id="gui.accent.note.variant">Das Fenster und das Statussymbol nutzen die Farbvariante {0}.</T>
-	<T Id="gui.accent.note.company">Das Fenster nutzt deine Firmenfarbe. Die Farbvariante {0} färbt nur das Statussymbol.</T>
+	<T Id="gui.accent.note.variant">Das Fenster und das Statussymbol nutzen die Farbvariante {0}. Nutzer können sie unter Einstellungen selbst wechseln, solange Show_Theme_Button eingeschaltet ist (Standard).</T>
+	<T Id="gui.accent.note.company">Das Fenster nutzt deine Firmenfarbe. Die Farbvariante {0} färbt nur das Statussymbol; Nutzer können sie unter Einstellungen wechseln, solange Show_Theme_Button eingeschaltet ist (Standard).</T>
 <T Id="gui.accent.note.contrast">Windows zeigt gerade den Kontrastmodus. Der Assistent nutzt die Systemfarben; SelfX tut das auch. Das Statussymbol nutzt die Farbvariante {0}.</T>
 <T Id="gui.accent.note.fallback">Die Farben von SelfX sind nicht verfügbar. Das Fenster zeigt die Ersatzfarbe; prüfe, ob der Ordner tools neben dem Code-Ordner vollständig ist.</T>
 <T Id="gui.foldout.help">Zeigt oder verbirgt die Erklärung.</T>
