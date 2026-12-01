@@ -5,8 +5,8 @@ shipped inside the package of SelfX Service. Versions, authors and sources of al
 (English) and NOTICE.md (German).
 
 Whoever downloads, installs, uses or passes on SelfX Service accepts the licenses named in this file for these
-parts, in addition to the MIT License of SelfX Service. Read them first. If you do not agree with a license, do not
-use SelfX Service.
+parts, in addition to the MIT License of SelfX Service. This includes the Microsoft .NET Library License (text B
+below). Read the licenses first. If you do not agree with a license, do not use SelfX Service.
 
 The package ships no third-party DLL. Third-party code is embedded only in the two self-contained single-file
 programs SelfXService.exe and SelfX.exe. The license texts are also installed on every device in

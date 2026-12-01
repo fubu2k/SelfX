@@ -159,4 +159,6 @@ Library License: der Text steht in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES
 Bedingungen von Microsoft. Das Paket installiert den Text nach `App\Licenses`. Alle Teile anderer Hersteller und
 ihre Lizenzen stehen im [Hinweis zu Autoren und Quellen](NOTICE.md).
 
-Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt, erkennt diese Lizenzen an. Lies sie vorher.
+Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt, erkennt die MIT-Lizenz an und für die dort
+genannten Teile die Microsoft .NET Library License und die übrigen Lizenzen in `THIRD-PARTY-NOTICES.txt`. Lies sie
+vorher.
