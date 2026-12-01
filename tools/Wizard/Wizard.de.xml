@@ -45,7 +45,7 @@
 	<T Id="SupportMail.ask">E-Mail-Adresse des Supports (Funktionspostfach)</T>
 	<T Id="SupportMail.rec">Nimm ein Funktionspostfach, nie ein persönliches. Die Adresse ist auch der Empfänger der E-Mail mit den Geräteprotokollen.</T>
 	<T Id="TerminalServerSupportMail.ask">Feste Support-E-Mail-Adresse für den Terminalserver (Support-E-Mail, Ticket und Hilfe-Fenster)</T>
-	<T Id="TerminalServerSupportMail.rec">Die Adresse des Teams, das den Terminalserver betreut. Auf Windows Server ersetzt sie die Support-E-Mail und den Empfänger des Tickets, und die Zuordnung zu Support-Einheiten wird nicht genutzt (sie beschreibt Geräte einer Person). Der Computername des Servers bleibt im Ticket.</T>
+	<T Id="TerminalServerSupportMail.rec">Die Adresse des Teams, das den Terminalserver betreut. Auf Windows Server ersetzt sie die Support-E-Mail und den Empfänger des Tickets, und die Zuordnungen der Ticket-Zuordnung werden nicht genutzt (sie beschreiben Geräte einer Person). Der Computername des Servers bleibt im Ticket.</T>
 	<T Id="SupportPhone.ask">Telefonnummer des Supports (leer = ausblenden)</T>
 	<T Id="SupportPhone.rec">Trage eine Nummer nur ein, wenn sie in den Servicezeiten besetzt ist.</T>
 	<T Id="SupportHours.ask">Servicezeiten (leer = ausblenden)</T>
@@ -224,7 +224,7 @@
 	<T Id="gui.page.branding">Branding</T>
 	<T Id="gui.page.branding.intro">Dein Logo, die Farbvariante (Pink ist voreingestellt) und optional deine Firmenfarbe; die Vorschau unten zeigt sie so, wie SelfX sie darstellt.</T>
 	<T Id="gui.page.ticket">Ticket</T>
-	<T Id="gui.page.ticket.intro">Die Ticket-E-Mail und, bei mehreren Organisationen, ein Support-Postfach je Organisation, zugeordnet über Gruppentag, OU oder Geräteklasse. Lass die Ticketfunktion aus, wenn dein Service Desk keine Tickets per E-Mail annimmt.</T>
+	<T Id="gui.page.ticket.intro">Die Ticket-E-Mail und, bei mehreren Organisationen, Zuordnungen: je Zeile ein Group Tag oder eine OU, optional mit Kategorie, jede mit eigenem Support-Postfach. Lass die Ticketfunktion aus, wenn dein Service Desk keine Tickets per E-Mail annimmt.</T>
     <T Id="gui.page.network">Verbindungstest</T>
     <T Id="gui.page.network.intro">Zeigt dem Nutzer sofort, ob Router, Internet, Microsoft-Dienste oder Firmennetz nicht erreichbar sind, nur mit einem Verbindungstest und ohne gesendete Daten. Schalte es ein, wenn Nutzer das sehen sollen.</T>
 	<T Id="gui.page.more">Weitere Einstellungen</T>
@@ -453,7 +453,7 @@
 	<T Id="SupportMail.help.example">support@example.com</T>
 	<T Id="SupportMail.help.empty">Die Zeile erscheint nicht. Beim Senden der Geräteprotokolle muss der Nutzer den Empfänger selbst eintippen.</T>
 	<T Id="TerminalServerSupportMail.help.for">Eine feste Support-Adresse für den Terminalserver. Sie ersetzt dort die Support-Mail und den Ticket-Empfänger.</T>
-	<T Id="TerminalServerSupportMail.help.where">Im Hilfe-Fenster, in der Support-Mail und in Tickets auf dem Server. Die Weiterleitung an Support-Einheiten gilt auf einem Server nicht.</T>
+	<T Id="TerminalServerSupportMail.help.where">Im Hilfe-Fenster, in der Support-Mail und in Tickets auf dem Server. Die Zuordnungen der Ticket-Zuordnung gelten auf einem Server nicht.</T>
 	<T Id="TerminalServerSupportMail.help.example">terminalserver-support@example.com</T>
 	<T Id="TerminalServerSupportMail.help.empty">Für ein Server-Paket verlangt der Assistent eine Adresse. Sie beginnt mit deiner Support-Mail.</T>
 	<T Id="SupportPhone.help.for">Die Telefonnummer deines Supports.</T>
@@ -461,7 +461,7 @@
 	<T Id="SupportPhone.help.example">+49 555 0100</T>
 	<T Id="SupportPhone.help.empty">Es erscheint keine Telefonzeile. Trage eine Nummer nur ein, wenn zu den Support-Zeiten jemand abhebt.</T>
 	<T Id="SupportHours.help.for">Die Zeiten, zu denen dein Support erreichbar ist.</T>
-	<T Id="SupportHours.help.where">Im Hilfe-Fenster. Bis zu 60 Zeichen. Eine Support-Einheit kann eigene Zeiten haben. Geräte dieser Einheit zeigen dann diese.</T>
+	<T Id="SupportHours.help.where">Im Hilfe-Fenster. Bis zu 60 Zeichen. Eine Zuordnung kann eigene Zeiten haben. Passende Geräte zeigen dann diese.</T>
 	<T Id="SupportHours.help.example">Mo-Fr 08:00-17:00</T>
 	<T Id="SupportHours.help.empty">Es werden keine Zeiten angezeigt.</T>
 	<T Id="SupportWebsite.help.for">Ein Link zu deiner Support-Webseite oder deinem Ticket-Portal.</T>
@@ -493,7 +493,7 @@
 	<T Id="TicketMail.help.example">servicedesk@example.com</T>
 	<T Id="TicketMail.help.empty">Der Assistent verlangt eine Adresse. Sie beginnt mit deiner Support-Mail. Nur eine einfache Adresse.</T>
 	<T Id="TicketSubjectTag.help.for">Eine Markierung am Anfang der Betreffzeile, damit Mailfilter und dein Ticketsystem SelfX-Tickets sortieren können.</T>
-	<T Id="TicketSubjectTag.help.where">Im Betreff jeder Ticket-Mail, in der Form [Markierung][Art] Gerätename, mit Geräteklasse [Markierung][Art] Klasse - Gerätename. Dein Service Desk sieht sie.</T>
+	<T Id="TicketSubjectTag.help.where">Im Betreff jeder Ticket-Mail, in der Form [Markierung][Art] Gerätename, mit Gerätekategorie [Markierung][Art] Kategorie - Gerätename. Dein Service Desk sieht sie.</T>
 	<T Id="TicketSubjectTag.help.example">SelfX oder SERVICEDESK. Bis zu 20 Zeichen: Buchstaben, Ziffern und . _ -</T>
 	<T Id="TicketSubjectTag.help.empty">Leer geht nicht. Standard ist SelfX. SelfX nimmt SelfX auch, wenn der Wert auf dem Gerät ungültig ist.</T>
 	<T Id="MultiOrg.help.for">Schalte es ein, wenn je nach Gerät verschiedene Support-Teams Tickets bekommen sollen. Du legst dann Zuordnungen an: jede ist ein Group Tag oder eine OU, optional mit einer Gerätekategorie verfeinert, und hat ein eigenes Support-Postfach.</T>
@@ -638,7 +638,7 @@
 	<T Id="Additional.help.example">Der Fingerabdruck des nächsten Zertifikats (kopiere ihn aus den Details des Zertifikats).</T>
 	<T Id="Additional.help.empty">Nur dein Signaturzertifikat gilt als vertraut.</T>
 	<T Id="Assignment.header">Zuordnung {0}</T>
-	<T Id="Assignment.duplicate">Diese Zuordnung (Art, Wert und Kategorie) steht schon in der Liste.</T>
+	<T Id="Assignment.duplicate">Diese Zuordnung lässt sich so nicht anlegen. Gib sie neu ein.</T>
 	<T Id="AssignmentMore.ask">Weitere Zuordnung anlegen?</T>
 	<T Id="AssignmentMore.rec">Ja, bis jeder Group Tag und jede OU ein Postfach hat. Eine Zuordnung mit Kategorie gewinnt vor derselben ohne.</T>
 	<T Id="AssignmentKind.ask">Art dieser Zuordnung</T>
@@ -701,4 +701,5 @@
 	<T Id="guide.script.category">Set-SelfXCategory-Skript für die Kategorie {0}. Weise es der Entra-Gerätegruppe dieser Kategorie zu.</T>
 	<T Id="summary.assignments">  Zuordnungen (in der Reihenfolge, in der SelfX sie prüft):</T>
 	<T Id="gui.units.max">Höchstens {0} Zuordnungen sind möglich.</T>
+	<T Id="gui.units.collision">Dieser Wert ergibt denselben Skriptnamen wie Zeile {0}. Ändere einen der beiden.</T>
 </Wizard_Language>

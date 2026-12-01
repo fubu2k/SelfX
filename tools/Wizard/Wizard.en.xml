@@ -47,7 +47,7 @@
 	<T Id="SupportMail.ask">Support e-mail address (shared mailbox)</T>
 	<T Id="SupportMail.rec">Use a shared (functional) mailbox, never a personal one. The address is also the recipient of the device logs e-mail.</T>
 	<T Id="TerminalServerSupportMail.ask">Fixed support e-mail address for the terminal server (support e-mail, ticket and help window)</T>
-	<T Id="TerminalServerSupportMail.rec">The address of the team that supports the terminal server. On Windows Server it replaces the support e-mail and the ticket recipient, and the routing to support units is not used (it describes devices of one person). The computer name of the server stays in the ticket.</T>
+	<T Id="TerminalServerSupportMail.rec">The address of the team that supports the terminal server. On Windows Server it replaces the support e-mail and the ticket recipient, and the assignments of the ticket routing are not used (they describe devices of one person). The computer name of the server stays in the ticket.</T>
 	<T Id="SupportPhone.ask">Support phone number (empty = hide)</T>
 	<T Id="SupportPhone.rec">Enter a number only if somebody answers it during the support hours.</T>
 	<T Id="SupportHours.ask">Support hours (empty = hide)</T>
@@ -226,7 +226,7 @@
 	<T Id="gui.page.branding">Branding</T>
 	<T Id="gui.page.branding.intro">Your logo, the color variant (Pink is preset) and optionally your company color; the preview below shows them as SelfX will.</T>
 	<T Id="gui.page.ticket">Ticket</T>
-	<T Id="gui.page.ticket.intro">The ticket e-mail and, for several organisations, one support mailbox each, chosen by the group tag, the OU or the device class. Leave the ticket function off if your Service Desk does not accept tickets by e-mail.</T>
+	<T Id="gui.page.ticket.intro">The ticket e-mail and, for several organisations, assignments: one group tag or one OU per row, optionally with a category, each with its own support mailbox. Leave the ticket function off if your Service Desk does not accept tickets by e-mail.</T>
     <T Id="gui.page.network">Connection check</T>
     <T Id="gui.page.network.intro">Shows the user at once whether the router, the internet, Microsoft services or the company network cannot be reached, with a connection test only and no data sent. Switch it on if users should see this.</T>
 	<T Id="gui.page.more">Further settings</T>
@@ -455,7 +455,7 @@
 	<T Id="SupportMail.help.example">support@example.com</T>
 	<T Id="SupportMail.help.empty">The row is not shown. When a user sends the device logs, the user has to type the recipient.</T>
 	<T Id="TerminalServerSupportMail.help.for">One fixed support address for the terminal server. It replaces the support e-mail and the ticket recipient there.</T>
-	<T Id="TerminalServerSupportMail.help.where">In the help window, in the support e-mail and in tickets on the server. The routing rules for support units are not used on a server.</T>
+	<T Id="TerminalServerSupportMail.help.where">In the help window, in the support e-mail and in tickets on the server. The assignments of the ticket routing are not used on a server.</T>
 	<T Id="TerminalServerSupportMail.help.example">terminalserver-support@example.com</T>
 	<T Id="TerminalServerSupportMail.help.empty">The wizard requires an address for a server package. It starts as your support e-mail.</T>
 	<T Id="SupportPhone.help.for">The phone number of your support.</T>
@@ -463,7 +463,7 @@
 	<T Id="SupportPhone.help.example">+1 555 0100</T>
 	<T Id="SupportPhone.help.empty">No phone row is shown. Enter a number only if somebody answers it during the support hours.</T>
 	<T Id="SupportHours.help.for">The times when your support can be reached.</T>
-	<T Id="SupportHours.help.where">In the help window. Up to 60 characters. A support unit can have its own hours; devices of that unit show those instead.</T>
+	<T Id="SupportHours.help.where">In the help window. Up to 60 characters. An assignment can have its own hours; matching devices show those instead.</T>
 	<T Id="SupportHours.help.example">Mon-Fri 08:00-17:00</T>
 	<T Id="SupportHours.help.empty">No hours are shown.</T>
 	<T Id="SupportWebsite.help.for">A link to your support website or ticket portal.</T>
@@ -495,7 +495,7 @@
 	<T Id="TicketMail.help.example">servicedesk@example.com</T>
 	<T Id="TicketMail.help.empty">The wizard requires an address. It starts as your support e-mail. One plain address only.</T>
 	<T Id="TicketSubjectTag.help.for">A marker at the start of the subject line, so that mail filters and your ticket system can sort SelfX tickets.</T>
-	<T Id="TicketSubjectTag.help.where">In the subject of every ticket e-mail, in the form [marker][type] device name, with a device class [marker][type] class - device name. Your service desk sees it.</T>
+	<T Id="TicketSubjectTag.help.where">In the subject of every ticket e-mail, in the form [marker][type] device name, with a device category [marker][type] category - device name. Your service desk sees it.</T>
 	<T Id="TicketSubjectTag.help.example">SelfX, or SERVICEDESK. Up to 20 characters: letters, digits and . _ -</T>
 	<T Id="TicketSubjectTag.help.empty">You cannot leave it empty. The default is SelfX. SelfX also uses SelfX when the value on the device is not valid.</T>
 	<T Id="MultiOrg.help.for">Turn it on when several support teams should receive tickets, depending on the device. You then list assignments: each one is one group tag or one OU, optionally narrowed by a device category, with its own support mailbox.</T>
@@ -640,7 +640,7 @@
 	<T Id="Additional.help.example">The thumbprint of the next certificate (copy it from the details of the certificate).</T>
 	<T Id="Additional.help.empty">Only your signing certificate is trusted.</T>
 	<T Id="Assignment.header">Assignment {0}</T>
-	<T Id="Assignment.duplicate">This assignment (kind, value and category) is already in the list.</T>
+	<T Id="Assignment.duplicate">This assignment cannot be added like this. Enter it again.</T>
 	<T Id="AssignmentMore.ask">Add another assignment?</T>
 	<T Id="AssignmentMore.rec">Yes until every group tag and OU has its mailbox. An assignment with a category wins over the same one without.</T>
 	<T Id="AssignmentKind.ask">Kind of this assignment</T>
@@ -703,4 +703,5 @@
 	<T Id="guide.script.category">Set-SelfXCategory script for the category {0}. Assign it to the Entra device group of this category.</T>
 	<T Id="summary.assignments">  Assignments (in the order SelfX checks them):</T>
 	<T Id="gui.units.max">At most {0} assignments are possible.</T>
+	<T Id="gui.units.collision">This value gives the same script name as row {0}. Change one of them.</T>
 </Wizard_Language>

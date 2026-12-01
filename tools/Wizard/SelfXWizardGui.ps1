@@ -82,6 +82,9 @@
                                               (Get-WizardAssignmentProblems, error at the field), the same assignment twice and more than 200 are errors;
                                               answer files with Assignments (Units and the retired questions are refused); focus after removing an
                                               assignment; copy buttons of the guide may carry an argument (group rule per script)
+    1.23.0   2026-12-01  fubu2k               Assignments as the console takes them: an entry of an answer file without Kind, Value or Mail is refused, the
+                                              kind is normalized (grouptag, ou) in ConvertFrom-WizardGuiUnit; script name collisions and support hours with
+                                              direction marks are errors at the field; the rows go into the answers only with TicketEnabled and MultiOrg
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -211,7 +214,7 @@ function Get-WizardGuiTextIds {
     $ids = New-Object System.Collections.Generic.List[string]
     foreach ($id in 'title', 'rec', 'required', 'gui.back', 'gui.next', 'gui.load', 'gui.save', 'gui.browse', 'gui.wizardLanguage.ask', 'gui.wizardLanguage.rec',
         'gui.preview', 'gui.logo.none', 'gui.logo.invalid', 'gui.accent.sample', 'gui.accent.link', 'gui.accent.icon', 'gui.accent.note.variant', 'gui.accent.note.company', 'gui.accent.note.contrast', 'gui.accent.note.fallback', 'gui.foldout.help', 'gui.units.title', 'gui.units.rec', 'gui.units.add', 'gui.units.remove',
-        'gui.units.empty', 'gui.units.duplicate', 'gui.units.max', 'gui.unit.title', 'gui.unit.new', 'gui.unit.invalid', 'gui.targets.title', 'gui.targets.rec', 'gui.targets.add', 'gui.targets.remove', 'gui.targets.duplicate', 'gui.targets.max', 'gui.target.title', 'gui.target.new', 'gui.target.invalid', 'gui.summary.title', 'gui.summary.build', 'Payload.ask', 'Payload.rec', 'Payload.missing',
+        'gui.units.empty', 'gui.units.duplicate', 'gui.units.max', 'gui.units.collision', 'gui.unit.title', 'gui.unit.new', 'gui.unit.invalid', 'gui.targets.title', 'gui.targets.rec', 'gui.targets.add', 'gui.targets.remove', 'gui.targets.duplicate', 'gui.targets.max', 'gui.target.title', 'gui.target.new', 'gui.target.invalid', 'gui.summary.title', 'gui.summary.build', 'Payload.ask', 'Payload.rec', 'Payload.missing',
         'ConfigureOnly.ask', 'ConfigureOnly.rec', 'PackageKind.ask', 'PackageKind.rec', 'Output.ask', 'Output.rec', 'Tool.ask', 'Tool.rec', 'gui.build.start', 'gui.build.cancel', 'gui.build.running', 'gui.build.cancelling',
         'gui.build.cancelled', 'gui.build.failed', 'gui.build.done', 'gui.state.pending', 'gui.state.running', 'gui.state.done', 'gui.state.failed', 'gui.state.cancelled',
         'gui.result.text', 'gui.result.configured', 'gui.result.files', 'gui.result.open', 'gui.result.copy', 'gui.result.copied', 'gui.result.guide', 'gui.result.guide.server', 'gui.page.errors', 'gui.answers.loaded',
@@ -322,11 +325,14 @@ function New-WizardGuiUnit {
     return @{ AssignmentKind = 'GroupTag'; AssignmentValue = ''; AssignmentCategory = ''; AssignmentMail = ''; AssignmentCc = ''; AssignmentPhone = ''; AssignmentHours = '' }
 }
 
-# An assignment of the window (raw values by question id) as the object Get-WizardAssignmentProblems checks.
+# An assignment of the window (raw values by question id) as the object Get-WizardAssignmentProblems checks. The one place where the window turns
+# its rows into assignments (evaluation, list, answers): the kind is normalized like the choice of the console (grouptag -> GroupTag, ou -> OU).
 function ConvertFrom-WizardGuiUnit {
     param([Parameter(Mandatory = $true)][hashtable]$Unit)
+    $kind = "$($Unit.AssignmentKind)".Trim()
+    foreach ($choice in $script:WizardAssignmentKinds) { if ($choice -ieq $kind) { $kind = $choice } }
     return [pscustomobject]@{
-        Kind = "$($Unit.AssignmentKind)".Trim(); Value = "$($Unit.AssignmentValue)".Trim(); Category = "$($Unit.AssignmentCategory)".Trim(); Mail = "$($Unit.AssignmentMail)".Trim()
+        Kind = $kind; Value = "$($Unit.AssignmentValue)".Trim(); Category = "$($Unit.AssignmentCategory)".Trim(); Mail = "$($Unit.AssignmentMail)".Trim()
         Cc = "$($Unit.AssignmentCc)".Trim(); Phone = "$($Unit.AssignmentPhone)".Trim(); Hours = "$($Unit.AssignmentHours)".Trim()
     }
 }
@@ -412,6 +418,11 @@ function Get-WizardGuiEvaluation {
                 $keys[$key] = $true
             }
             $unitErrors.Add($problems)
+        }
+        # Two values with the same script name: the error stands at the later row (value or category), the message names the earlier row.
+        $converted = @($State.Units | ForEach-Object { ConvertFrom-WizardGuiUnit -Unit $_ })
+        foreach ($collision in (Get-WizardAssignmentScriptCollisions -Assignments $converted)) {
+            if (-not $unitErrors[$collision.Index].ContainsKey($collision.Field)) { $unitErrors[$collision.Index][$collision.Field] = (Get-WText 'gui.units.collision' @($collision.Other + 1)) }
         }
         if ($State.Units.Count -eq 0) { $unitsError = (Get-WText 'gui.units.empty') }
         elseif ($State.Units.Count -gt $script:WizardAssignmentMax) { $unitsError = (Get-WText 'gui.units.max' @($script:WizardAssignmentMax)) }
@@ -509,7 +520,15 @@ function Get-WizardGuiSource {
     param([Parameter(Mandatory = $true)]$State)
     $source = @{}
     foreach ($key in $State.Raw.Keys) { $source[$key] = $State.Raw[$key] }
-    $source['Assignments'] = @($State.Units | ForEach-Object { ConvertFrom-WizardGuiUnit -Unit $_ })
+    # Assignments only when the list is shown (ticket on and other mailboxes on), as the own network targets below: an answer file with assignments
+    # and MultiOrg off is refused.
+    $listShown = $true
+    foreach ($name in 'TicketEnabled', 'MultiOrg') {
+        $on = $false
+        if ($State.Raw.ContainsKey($name)) { try { $on = [bool](ConvertTo-WizardValue -Kind 'bool' -Value $State.Raw[$name]) } catch { $on = $false } }
+        if (-not $on) { $listShown = $false }
+    }
+    if ($listShown) { $source['Assignments'] = @($State.Units | ForEach-Object { ConvertFrom-WizardGuiUnit -Unit $_ }) }
     # Own targets only with the measurement switched on (an answer file with targets and the measurement off is refused).
     $enabled = $false
     if ($State.Raw.ContainsKey('NetworkEnabled')) {
@@ -560,6 +579,8 @@ function Import-WizardGuiAnswers {
                 if ($null -eq $entry) { continue }
                 if ($entry -isnot [psobject] -or $entry -is [string]) { throw "Answer 'Assignments': every entry must be an object with Kind, Value, Category, Mail, Cc, Phone and Hours." }
                 foreach ($name in @($entry.PSObject.Properties | ForEach-Object { $_.Name })) { if (@($pairs | Where-Object { $_[1] -eq $name }).Count -eq 0) { throw "Answer 'Assignments': unknown key '$name'." } }
+                # As the console: the kind, the value and the mailbox are never taken from a default (the default kind is only for a new row).
+                foreach ($name in 'Kind', 'Value', 'Mail') { if ($null -eq $entry.PSObject.Properties[$name]) { throw "Answer 'Assignments' entry $($units.Count + 1): the key '$name' is required." } }
                 $unit = New-WizardGuiUnit
                 foreach ($pair in $pairs) { if ($null -ne $entry.PSObject.Properties[$pair[1]]) { $unit[$pair[0]] = & $join $entry.($pair[1]) } }
                 $units.Add($unit)
@@ -972,7 +993,7 @@ function Update-WizardGuiView {
             $unit = $state.Units[$i]
             # Row text: kind and value, the category when there is one, the mailbox (the same for the screen reader).
             $value = "$($unit.AssignmentValue)".Trim()
-            $name = $(if ($value) { "$("$($unit.AssignmentKind)".Trim()) $value" } else { Get-WText 'gui.unit.new' })
+            $name = $(if ($value) { "$((ConvertFrom-WizardGuiUnit -Unit $unit).Kind) $value" } else { Get-WText 'gui.unit.new' })
             if ("$($unit.AssignmentCategory)".Trim()) { $name += " + $("$($unit.AssignmentCategory)".Trim())" }
             $mark = $(if ($i -lt $evaluation.UnitErrors.Count -and $evaluation.UnitErrors[$i].Count -gt 0) { '  !' } else { '' })
             $text = "$name  -  $("$($unit.AssignmentMail)".Trim())$mark"

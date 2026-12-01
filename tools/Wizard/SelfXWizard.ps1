@@ -89,6 +89,12 @@
                                               scripts Set-SelfXGroupTag-<tag>.ps1 and Set-SelfXCategory-<category>.ps1 (each sets only its own value, none
                                               sets TicketMail or TicketCc; file name collisions stop the build); guide with the dynamic group rule per
                                               script and a table of the assignments; summary in the order the assignments are checked
+    3.1.28   2026-12-01  fubu2k               Test-WizardTicketConfigFile compares the rules read back with the written ones (number, number with
+                                              category, components of every OU) and stops with a plain message when the reader of the package is
+                                              older; Test-WizardAssignmentList finds script name collisions before the build (rows, no values);
+                                              support hours of an assignment refuse the characters SelfX does not show (WizardDisplayTextForbidden);
+                                              console: a duplicate or a collision asks the assignment again from the kind; Assignments in an
+                                              answer file without TicketEnabled and MultiOrg are refused
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -173,6 +179,9 @@ $script:TagPattern = '^[A-Za-z0-9._ -]{1,64}\z'
 $script:WizardAssignmentKinds = @('GroupTag', 'OU')
 $script:WizardOuMaxLength = 400
 $script:WizardAssignmentMax = 200
+# Characters that SelfX does not show in a text of the help window (ConvertTo-SelfXSupportHours in Sources\TicketMail.ps1): control characters, the
+# marks that change the reading direction and line separators. Must stay the same as $script:SelfXDisplayTextForbidden there (the test compares both).
+$script:WizardDisplayTextForbidden = '[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]'
 # Network targets (Network_Test_Config.xml): the same rules as Read-SelfXNetworkTestConfig in Sources\SystemInfo.ps1.
 $script:NetLabelPattern = '^[A-Za-z0-9._ -]{1,40}\z'
 $script:NetHostPattern = '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\z'
@@ -326,7 +335,8 @@ function Get-WizardAssignmentProblems {
     if ($cc -and $cc -notmatch $script:MailPattern) { $problems['AssignmentCc'] = 'Cc: one plain e-mail address' }
     $phone = "$($Assignment.Phone)".Trim()
     if ($phone -and $phone -notmatch '^[0-9+()./ -]{3,30}\z') { $problems['AssignmentPhone'] = 'phone: digits and + ( ) . / - only, 3 to 30 characters' }
-    if (-not (Test-WizardText "$($Assignment.Hours)".Trim() 60)) { $problems['AssignmentHours'] = 'support hours: up to 60 characters without control characters' }
+    $hours = "$($Assignment.Hours)".Trim()
+    if ($hours.Length -gt 60 -or $hours -match $script:WizardDisplayTextForbidden) { $problems['AssignmentHours'] = 'support hours: up to 60 characters without control characters, direction marks or line separators' }
     return $problems
 }
 
@@ -344,7 +354,40 @@ function Get-WizardAssignmentKey {
     return ('{0}|{1}|{2}' -f $Assignment.Kind, $value, "$($Assignment.Category)".Trim()).ToUpperInvariant()
 }
 
-# The whole list: every assignment valid, at most WizardAssignmentMax, no assignment twice.
+# The file name of the platform script of one value (Set-SelfXGroupTag-<value>.ps1 or Set-SelfXCategory-<value>.ps1): characters other than
+# letters, digits . _ - become _. Used by Get-SelfXRoutingScriptList and by the check for collisions before the build.
+function Get-SelfXRoutingScriptName {
+    param([Parameter(Mandatory = $true)][ValidateSet('GroupTag', 'Category')][string]$Name, [AllowEmptyString()][string]$Value)
+    return ('Set-SelfX' + $Name + '-' + ("$Value" -replace '[^A-Za-z0-9._-]', '_') + '.ps1')
+}
+
+# Two different values that give the same script name (Windows ignores case; the cleaning turns other characters into _, so Kiosk 1 and Kiosk_1
+# collide). Returns one entry per later assignment: Index (0-based), Field (AssignmentValue or AssignmentCategory) and Other (0-based index of the
+# earlier assignment). Values only differing in case are one value, not a collision.
+function Get-WizardAssignmentScriptCollisions {
+    param([object[]]$Assignments = @())
+    $list = @($Assignments | Where-Object { $null -ne $_ })
+    $found = New-Object System.Collections.Generic.List[object]
+    $files = @{}
+    for ($i = 0; $i -lt $list.Count; $i++) {
+        $entries = @()
+        if ("$($list[$i].Kind)" -eq 'GroupTag' -and "$($list[$i].Value)".Trim()) { $entries += , @('GroupTag', "$($list[$i].Value)".Trim(), 'AssignmentValue') }
+        if ("$($list[$i].Category)".Trim()) { $entries += , @('Category', "$($list[$i].Category)".Trim(), 'AssignmentCategory') }
+        foreach ($entry in $entries) {
+            $fileKey = (Get-SelfXRoutingScriptName -Name $entry[0] -Value $entry[1]).ToUpperInvariant()
+            $valueKey = $entry[1].ToUpperInvariant()
+            if ($files.ContainsKey($fileKey)) {
+                if ($files[$fileKey].Value -ne $valueKey) { $found.Add([pscustomobject]@{ Index = $i; Field = $entry[2]; Other = $files[$fileKey].Index }) }
+            } else {
+                $files[$fileKey] = [pscustomobject]@{ Value = $valueKey; Index = $i }
+            }
+        }
+    }
+    return $found.ToArray()
+}
+
+# The whole list: every assignment valid, at most WizardAssignmentMax, no assignment twice, no two values with the same script name. The messages
+# name the rows (1-based), never the values.
 function Test-WizardAssignmentList {
     param([object[]]$Assignments = @())
     $list = @($Assignments | Where-Object { $null -ne $_ })
@@ -355,6 +398,10 @@ function Test-WizardAssignmentList {
         $key = Get-WizardAssignmentKey -Assignment $list[$i]
         if ($seen.ContainsKey($key)) { throw "Assignment $($i + 1) is the same as assignment $($seen[$key]) (kind, value and category)." }
         $seen[$key] = $i + 1
+    }
+    foreach ($collision in (Get-WizardAssignmentScriptCollisions -Assignments $list)) {
+        $what = $(if ($collision.Field -eq 'AssignmentValue') { 'group tag' } else { 'category' })
+        throw "Assignment $($collision.Index + 1): its $what gives the same script name as assignment $($collision.Other + 1). Change one of them."
     }
 }
 
@@ -457,13 +504,31 @@ function Set-SelfXTicketConfig {
 # Reads the written Ticket_Config.xml with the reader of SelfX (Read-SelfXTicketConfig of the TicketMail.ps1 in the same package: App in the
 # payload layout, Sources in the repository layout) and stops the build when it names any error. The package is the payload of this build
 # (administrator files on the build machine), the file only defines functions.
+# Assignments are the ones the file was written from: the rules read back must be the written ones. A reader of an older package reads the file
+# without an error but ignores Category and compares an OU as one text (wrong recipient, no message); it is recognized by the rule objects (no
+# property Category or MatchParts) and by the numbers. The messages name no address and no value.
 function Test-WizardTicketConfigFile {
-    param([Parameter(Mandatory = $true)][string]$PackageFolder, [Parameter(Mandatory = $true)][string]$Path)
+    param([Parameter(Mandatory = $true)][string]$PackageFolder, [Parameter(Mandatory = $true)][string]$Path, [object[]]$Assignments = @())
     $module = @((Join-Path $PackageFolder 'App\TicketMail.ps1'), (Join-Path $PackageFolder 'Sources\TicketMail.ps1')) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
     if (-not $module) { throw 'TicketMail.ps1 is missing in the package: Ticket_Config.xml cannot be checked.' }
     . $module
     $result = Read-SelfXTicketConfig -Path $Path
     if (@($result.Errors).Count -gt 0) { throw "The written Ticket_Config.xml is not valid: $((@($result.Errors) | Select-Object -First 3) -join ' / ')" }
+    $written = @((Get-SelfXTicketRouting -Assignments $Assignments).Rules)
+    $read = @($result.Rules)
+    $tooOld = $false
+    foreach ($rule in $read) {
+        if ($null -eq $rule.PSObject.Properties['Category'] -or $null -eq $rule.PSObject.Properties['MatchParts']) { $tooOld = $true }
+    }
+    if (-not $tooOld) {
+        $readWithCategory = @($read | Where-Object { "$($_.Category)" -ne '' }).Count
+        $writtenWithCategory = @($written | Where-Object { "$($_.Category)" -ne '' }).Count
+        $ouWithoutParts = @($read | Where-Object { $_.Source -eq 'OU' -and "$($_.Match)" -ne '' -and @($_.MatchParts).Count -lt 1 }).Count
+        if ($read.Count -ne $written.Count -or $readWithCategory -ne $writtenWithCategory -or $ouWithoutParts -gt 0) { $tooOld = $true }
+    }
+    if ($tooOld) {
+        throw 'The package is older than this wizard and does not know the assignments of the ticket routing (category, OU by components). Use the wizard and the package of the same release.'
+    }
 }
 
 # Switches the inventory file of the service on or off: the attribute Enabled of the element Inventory in Health_Config.xml, without
@@ -571,7 +636,6 @@ function Set-SelfXNetworkTestConfig {
 # devicePhysicalIds [OrderID] for the Autopilot group tag, deviceCategory for the Intune device category).
 function Get-SelfXRoutingScriptList {
     param([object[]]$Assignments = @())
-    $safe = { param($s) ("$s" -replace '[^A-Za-z0-9._-]', '_') }
     $list = New-Object System.Collections.Generic.List[object]
     $values = @{}
     $files = @{}
@@ -588,8 +652,8 @@ function Get-SelfXRoutingScriptList {
         $key = "$name|$value".ToUpperInvariant()
         if ($values.ContainsKey($key)) { continue }
         $values[$key] = $true
-        $file = 'Set-SelfX' + $name + '-' + (& $safe $value) + '.ps1'
-        # File names: Windows ignores case, and the cleaning turns other characters into _ (Kiosk 1 and Kiosk_1 give the same name).
+        $file = Get-SelfXRoutingScriptName -Name $name -Value $value
+        # Second safeguard (Test-WizardAssignmentList finds this before the build). File names: Windows ignores case, and the cleaning turns other characters into _ (Kiosk 1 and Kiosk_1 give the same name).
         $fileKey = $file.ToUpperInvariant()
         if ($files.ContainsKey($fileKey)) { throw "The values '$($files[$fileKey])' and '$value' give the same script name $file. Change one of them." }
         $files[$fileKey] = $value
@@ -1180,20 +1244,21 @@ function Read-WizardAssignments {
         do {
             Write-Host ''
             Write-Host (Get-WText 'Assignment.header' @($index)) -ForegroundColor Cyan
-            $values = @{}
-            foreach ($question in $questions) {
-                while ($true) {
-                    $values[$question.Id] = (Get-WizardAnswer -Question $question -Answers $values -Source @{})
-                    $problems = Get-WizardAssignmentProblems -Assignment (New-WizardAssignment $values)
-                    if ($problems.Contains($question.Id)) { Write-Host (Get-WText 'invalid' @($problems[$question.Id])) -ForegroundColor Yellow; continue }
-                    if ($question.Id -eq 'AssignmentCategory') {
-                        $candidate = New-WizardAssignment $values
-                        $key = Get-WizardAssignmentKey -Assignment $candidate
-                        if (@($assignments | Where-Object { (Get-WizardAssignmentKey -Assignment $_) -eq $key }).Count) { Write-Host (Get-WText 'Assignment.duplicate') -ForegroundColor Yellow; continue }
+            # The whole assignment is asked again from the kind when it is the same as an earlier one or its script name collides.
+            do {
+                $values = @{}
+                foreach ($question in $questions) {
+                    while ($true) {
+                        $values[$question.Id] = (Get-WizardAnswer -Question $question -Answers $values -Source @{})
+                        $problems = Get-WizardAssignmentProblems -Assignment (New-WizardAssignment $values)
+                        if ($problems.Contains($question.Id)) { Write-Host (Get-WText 'invalid' @($problems[$question.Id])) -ForegroundColor Yellow; continue }
+                        break
                     }
-                    break
                 }
-            }
+                $again = $false
+                try { Test-WizardAssignmentList -Assignments (@($assignments.ToArray()) + @(New-WizardAssignment $values)) }
+                catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor Yellow; Write-Host (Get-WText 'Assignment.duplicate') -ForegroundColor Yellow; $again = $true }
+            } while ($again)
             $assignments.Add((New-WizardAssignment $values))
             $index++
             if ($assignments.Count -ge $script:WizardAssignmentMax) { break }
@@ -1277,7 +1342,11 @@ function Read-WizardAnswers {
         if ($Source -and @(@($Source.NetworkTargets) | Where-Object { $null -ne $_ }).Count) { throw "Answer 'NetworkTargets' needs 'NetworkEnabled' = true." }
         $answers.NetworkTargets = @()
     }
-    if (-not ($answers.TicketEnabled -and $answers.MultiOrg)) { $answers.Assignments = @() }
+    if (-not ($answers.TicketEnabled -and $answers.MultiOrg)) {
+        # Assignments without the list switched on would be ignored silently: refuse them (as NetworkTargets without NetworkEnabled).
+        if ($Source -and @(@($Source.Assignments) | Where-Object { $null -ne $_ }).Count) { throw "Answer 'Assignments' needs 'TicketEnabled' and 'MultiOrg' = true." }
+        $answers.Assignments = @()
+    }
     # Other mailboxes switched on without one assignment: nothing would be routed (the window asks for at least one as well).
     if ($answers.TicketEnabled -and $answers.MultiOrg -and @($answers.Assignments).Count -eq 0) { throw "Answer 'Assignments': at least one assignment is needed when 'MultiOrg' is yes." }
     return $answers
@@ -1401,7 +1470,7 @@ function Set-WizardPackageConfiguration {
     Set-SelfXToolConfigValues -Path (Join-Path $sources 'Tool_Config.xml') -Values $values
     $ticketConfig = Join-Path $sources 'Ticket_Config.xml'
     Set-SelfXTicketConfig -Path $ticketConfig -Assignments @($Answers.Assignments)
-    Test-WizardTicketConfigFile -PackageFolder $PackageFolder -Path $ticketConfig
+    Test-WizardTicketConfigFile -PackageFolder $PackageFolder -Path $ticketConfig -Assignments @($Answers.Assignments)
     # Without NetworkEnabled the delivered Network_Test_Config.xml stays as it is (measurements off).
     if ($Answers.NetworkEnabled) {
         Set-SelfXNetworkTestConfig -Path (Join-Path $sources 'Network_Test_Config.xml') -Enabled $true -Microsoft ([bool]$Answers.NetworkMicrosoft) -HostNames ([bool]$Answers.NetworkHostNames) -Targets @($Answers.NetworkTargets)
