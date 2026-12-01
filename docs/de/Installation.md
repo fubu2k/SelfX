@@ -270,9 +270,7 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 
 **Update von 3.1.0-Builds mit `App\WinRT`:** Das Update entfernt `App\WinRT` (Windows-SDK-Projektion) mit dem Rest des
 Installationsordners und beendet vorher jeden SelfX-Prozess, auch eine Prüfung des Dienstes, die eine Bibliothek des alten Ordners
-offen hält. Die Begrüßung im Fenster ist immer neutral (*Willkommen.*); ein `Greeting_Name` in deiner `Tool_Config.xml` wirkt nicht
-mehr und schreibt eine Warnung ins Protokoll, entferne es. Eine Antwortdatei des Paket-Assistenten mit `GreetingName`
-funktioniert weiter (die Antwort wird mit einem Hinweis übergangen).
+offen hält.
 
 **Update von SelfX 2.6.9 (Upstream):** Zusätzlich brauchen die Geräte Windows 11 25H2 und
 PowerShell 7.6 (Schritt 3). Ersetze auch die

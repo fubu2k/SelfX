@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Tests the package wizard (New-SelfXPackage.ps1, Wizard\SelfXWizard.ps1) without building a package.
 
@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.23.0
+    Version : 1.24.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -51,6 +51,7 @@
               1.21.0 (2026-11-30, fubu2k) UiAccent with odd values (spaces, line breaks, control characters, number, list, null); Tool_Color empty in the delivered Tool_Config.xml
               1.22.0 (2026-12-01, fubu2k) field help (step 26e): metadata of every question (File, Settings, Doc), settings against Get-WizardToolConfigValues, four texts in en and de (600 characters, no link), anchors and headings of the configuration documents, a question mark in the console and in an answer file, no default line without a default, English fallback, unknown document key
               1.23.0 (2026-12-01, fubu2k) OU entry limit (one constant, 150 in the input and in Test-WizardUnitValues, 151 refused, 150 accepted); field help (step 26e-2): every question with a foldout (main, unit and target questions) has all four texts in en and de; the list of help ids has exactly four ids per question; the sub-fields of units and targets are covered
+              1.24.0 (2026-12-01, fubu2k) no retired answers: GreetingName is an unknown answer (console and answer file), Remove-WizardRetiredAnswers is gone
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -404,27 +405,12 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
     Assert ($disturbQuestion.Count -eq 1 -and $disturbQuestion[0].Kind -eq 'bool' -and $disturbQuestion[0].Default -eq $true -and $null -eq $disturbQuestion[0].When) 'DisturbWarning: one yes/no question, default yes, always asked'
     Assert ((Get-WizardToolConfigValues -A @{ DisturbWarning = $false }).Disturb_Warning -eq $false -and (Get-WizardToolConfigValues -A @{ DisturbWarning = $true }).Disturb_Warning -eq $true) 'DisturbWarning: the answer is written as Disturb_Warning'
     Assert ((Get-WizardToolConfigValues -A @{}).Disturb_Warning -eq $true) 'DisturbWarning: an answer file without it keeps the hint on'
-# Greeting: no question and no setting any more; GreetingName is a retired answer (read, checked, skipped with a hint).
-Assert (@((Get-WizardQuestions) | Where-Object { $_.Id -eq 'GreetingName' }).Count -eq 0) 'GreetingName: no question any more'
+# Greeting: no question, no setting and no retired answer; GreetingName is an unknown answer like any other.
+Assert (@((Get-WizardQuestions) | Where-Object { $_.Id -eq 'GreetingName' }).Count -eq 0) 'GreetingName: no question'
 Assert (-not (Get-WizardToolConfigValues -A @{ GreetingName = 'Off' }).Contains('Greeting_Name')) 'GreetingName: Greeting_Name is not written'
-foreach ($value in 'FirstName', 'Off', ' Off ') {
-    $retiredSource = @{ OrgName = 'C'; GreetingName = $value }
-    $removed = @(Remove-WizardRetiredAnswers -Source $retiredSource -WarningAction SilentlyContinue)
-    Assert (($removed -join ',') -eq 'GreetingName' -and -not $retiredSource.Contains('GreetingName') -and $retiredSource.OrgName -eq 'C') "GreetingName '$value': taken out of the answers (hashtable), the other answers stay"
-}
-$retiredJson = '{ "OrgName": "C", "GreetingName": "Off" }' | ConvertFrom-Json
-$null = Remove-WizardRetiredAnswers -Source $retiredJson -WarningVariable retiredWarning -WarningAction SilentlyContinue
-Assert ($null -eq $retiredJson.PSObject.Properties['GreetingName'] -and $retiredJson.OrgName -eq 'C') 'GreetingName: taken out of the answers (object of an answer file in the window)'
-Assert (@($retiredWarning).Count -eq 1 -and "$($retiredWarning[0])".Contains('GreetingName')) 'GreetingName: one hint names the answer'
-foreach ($value in 'DisplayName', '', 'FirstName;Off') {
-    Assert-Throws { Remove-WizardRetiredAnswers -Source @{ GreetingName = $value } -WarningAction SilentlyContinue } "GreetingName '$value': another value stops the build"
-}
-$untouched = @{ OrgName = 'C'; Unknown = 'x' }
-Assert (@(Remove-WizardRetiredAnswers -Source $untouched).Count -eq 0 -and $untouched.Contains('Unknown')) 'Retired answers: other unknown answers are not taken out (they stay refused)'
-$retiredSet = @{ OrgName = 'Contoso'; GreetingName = 'Off' }
-Assert ($null -ne (Test-WizardAnswerSet -Answers $retiredSet -WarningAction SilentlyContinue)) 'Test-WizardAnswerSet: an answer set with GreetingName is accepted'
-$guiWizardText = [IO.File]::ReadAllText((Join-Path $ScriptFolder 'Wizard\SelfXWizardGui.ps1'))
-Assert ($guiWizardText.IndexOf('[void](Remove-WizardRetiredAnswers -Source $json)') -gt 0 -and $guiWizardText.IndexOf('[void](Remove-WizardRetiredAnswers -Source $json)') -lt $guiWizardText.IndexOf('foreach ($property in $json.PSObject.Properties) { if ($known -notcontains $property.Name)')) 'Window: retired answers are taken out before unknown answers are refused'
+$greetingError = ''; try { [void](Test-WizardAnswerSet -Answers @{ OrgName = 'Contoso'; GreetingName = 'Off' }) } catch { $greetingError = $_.Exception.Message }
+Assert ($greetingError.Contains("Unknown answer 'GreetingName'")) 'GreetingName: an unknown answer'
+Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction SilentlyContinue)) 'No retired answers any more'
     # Publisher (step 27): ProviderName text up to 60 characters, ProviderUrl https only and only asked with a name.
     $providerName = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ProviderName' })
     $providerUrl = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ProviderUrl' })
@@ -697,15 +683,11 @@ Assert ($guiWizardText.IndexOf('[void](Remove-WizardRetiredAnswers -Source $json
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.Unknown = 'x'
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'bad2')).Exit -eq 1) 'unknown answer fails (typo protection)'
-    # An answer file of an older version with GreetingName: the build works, with a hint; another value fails.
+    # GreetingName is no answer any more: an answer file with it fails like any unknown answer.
     $old = [ordered]@{} ; foreach ($key in $answers.Keys) { $old[$key] = $answers[$key] }
     $old.GreetingName = 'Off'
     $oldRun = Invoke-Wizard -Answers $old -Folder (Join-Path $work 'retired')
-    Assert ($oldRun.Exit -eq 0 -and $oldRun.Output.Contains('GreetingName')) ('answer file with GreetingName = Off: the build works and names the skipped answer' + $(if ($oldRun.Exit -ne 0) { ': ' + $oldRun.Output }))
-    $oldConfig = New-Object Xml.XmlDocument; $oldConfig.XmlResolver = $null; $oldConfig.Load((Join-Path $work 'retired\package\Config\Tool_Config.xml'))
-    Assert ($null -eq $oldConfig.GUI_Config.SelectSingleNode('Greeting_Name')) 'answer file with GreetingName: the package has no Greeting_Name'
-    $old.GreetingName = 'DisplayName'
-    Assert ((Invoke-Wizard -Answers $old -Folder (Join-Path $work 'retired2')).Exit -eq 1) 'answer file with GreetingName = DisplayName fails'
+    Assert ($oldRun.Exit -eq 1 -and $oldRun.Output.Contains("Unknown answer 'GreetingName'")) 'answer file with GreetingName fails (unknown answer)'
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.OrgName = ''
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'bad3')).Exit -eq 1) 'missing organisation name fails'

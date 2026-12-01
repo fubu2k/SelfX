@@ -9,7 +9,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in Windows PowerShell 5.1 (STA): powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.0
+    Version: 3.1.1
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -69,6 +69,11 @@
                                        rows, quiet contacts, intro that points to the ticket, new texts in en.xml.
     3.1.0  2026-11-30  fubu2k          Review 26c-4: remote help button below the sentence with wrapping text, failure in the row
                                        (Support_Remote_Failed, live region, no message bar), sentence no tab stop, names and heading.
+    3.1.1  2026-12-01  fubu2k          Turning symbol: 24 fixed frames swap the whole transform (no animation of the angle, no transform in the
+                                       style); negative test with a frozen transform (old animation fails, new one turns); display errors of the
+                                       animation system are handled (Test-SelfXDisplayError, Invoke-SelfXDisplayErrorGuard), the dispatcher goes on,
+                                       other errors are not hidden. Greeting_Name: nothing reads it any more. Hint below the confirmation:
+                                       key and answer bold ([b]...[/b], Split-SelfXBoldText, five runs, all 24 language files, own texts).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -327,6 +332,116 @@ try {
     # Focus, motion, live regions, headings and status in the styles and templates.
     Assert-Equal ($Global:SelfX_StylesXaml -match '(?s)x:Key="SelfXFocus".*FocusOuter.*FocusInner') $true 'Focus ring with two colors of its own'
     Assert-Equal ($Global:SelfX_StylesXaml -match '(?s)x:Key="BusyGlyph".*?<Setter Property="Text" Value="&#xE916;"/>.*?\(SystemParameters\.ClientAreaAnimation\)\}" Value="True".*?\(SystemParameters\.HighContrast\)\}" Value="False".*?&#xE895;') $true 'Running symbol: resting clock, turning only with animations of Windows and without high contrast'
+    # Turning symbol (3.1.1): 24 fixed frames swap the whole RenderTransform; no transform is changed or cloned in place.
+    $busyGuiText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    # The package wizard reads the styles as one constant text (Get-WizardGuiSharedStyles): the frames are written out, nothing is filled in.
+    Assert-Equal ([regex]::Matches($busyGuiText, '(?m)^\$Global:SelfX_StylesXaml\s*=').Count) 1 'Turning symbol: the styles are assigned once, as a constant text'
+    Assert-Equal ($busyGuiText.Contains('RotateTransform.Angle)')) $false 'Turning symbol: no animation of the angle of a transform'
+    $busyStyle = $window.FindResource('BusyGlyph')
+    Assert-Equal (@($busyStyle.Setters | Where-Object { $_.Property -eq [System.Windows.UIElement]::RenderTransformProperty }).Count) 0 'Turning symbol: the style sets no transform (the resting clock stands upright)'
+    $busySpin = @(@($busyStyle.Triggers)[0].EnterActions)[0].Storyboard
+    $busyAnimation = @($busySpin.Children)[0]
+    Assert-Equal ($busyAnimation -is [System.Windows.Media.Animation.ObjectAnimationUsingKeyFrames]) $true 'Turning symbol: key frames of whole objects'
+    Assert-Equal ([System.Windows.Media.Animation.Storyboard]::GetTargetProperty($busyAnimation).Path) 'RenderTransform' 'Turning symbol: the animation sets the RenderTransform itself (simple path)'
+    Assert-Equal "$($busyAnimation.Duration)/$($busyAnimation.RepeatBehavior)" '00:00:01.2000000/Forever' 'Turning symbol: one turn in 1.2 seconds, endless'
+    $busyFrames = @($busyAnimation.KeyFrames)
+    Assert-Equal $busyFrames.Count 24 'Turning symbol: 24 frames'
+    Assert-Equal (($busyFrames | ForEach-Object { $_.Value.Angle }) -join ',') ((0..23 | ForEach-Object { 15 * $_ }) -join ',') 'Turning symbol: steps of 15 degrees'
+    Assert-Equal (($busyFrames | ForEach-Object { [Math]::Round($_.KeyTime.TimeSpan.TotalMilliseconds) }) -join ',') ((0..23 | ForEach-Object { 50 * $_ }) -join ',') 'Turning symbol: one frame every 50 ms'
+    Assert-Equal (@($busyFrames | Where-Object { -not $_.Value.IsFrozen }).Count) 0 'Turning symbol: the frames are fixed objects'
+
+    # Negative test of the crash of 3.1.0: a frozen transform whose value does not sit on the element itself (in the window: the template
+    # of a row that is drawn again; here: a resource reference) cannot be animated in place. The old animation of the angle fails with
+    # "cannot animate an immutable object"; the frames swap the transform and work. The frozen transform itself never changes.
+    function New-BusyTestTarget {
+        $frozenTurn = [System.Windows.Media.RotateTransform]::new()
+        $frozenTurn.Freeze()
+        $target = [System.Windows.Controls.TextBlock]::new()
+        $target.Resources['FrozenTurn'] = $frozenTurn
+        $target.SetResourceReference([System.Windows.UIElement]::RenderTransformProperty, 'FrozenTurn')
+        return $target
+    }
+    $oldSpin = [Windows.Markup.XamlReader]::Parse('<Storyboard xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.2" RepeatBehavior="Forever"/></Storyboard>')
+    $animationError = $null
+    try { $oldSpin.Begin((New-BusyTestTarget), $true) } catch { $animationError = $_.Exception }
+    Assert-Equal ($null -ne $animationError -and $animationError.GetBaseException() -is [System.InvalidOperationException]) $true 'Negative test: the old animation of the angle fails on a frozen transform'
+    $newTarget = New-BusyTestTarget
+    $frozenBefore = $newTarget.RenderTransform
+    $newError = $null
+    try { $busySpin.Begin($newTarget, $true); $busySpin.SeekAlignedToLastTick($newTarget, [timespan]::FromMilliseconds(300), [System.Windows.Media.Animation.TimeSeekOrigin]::BeginTime) } catch { $newError = $_.Exception }
+    Assert-Equal ($null -eq $newError) $true 'Turning symbol: the frames start on the same frozen transform'
+    Assert-Equal "$($newTarget.RenderTransform.Angle)/$($frozenBefore.Angle)" '90/0' 'Turning symbol: after 300 ms the symbol stands at 90 degrees, the frozen transform is unchanged'
+    $busySpin.Stop($newTarget)
+
+    # Display errors: an error of the animation system is marked handled and logged with its type only; every other error is not touched.
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Test-SelfXDisplayError')))
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Invoke-SelfXDisplayErrorGuard')))
+    Assert-Equal (Test-SelfXDisplayError $animationError) $true 'Display error: an error of the animation system'
+    Assert-Equal (Test-SelfXDisplayError (New-Object System.InvalidOperationException 'other')) $false 'Display error: another InvalidOperationException is none'
+    Assert-Equal (Test-SelfXDisplayError (New-Object System.ArgumentException 'other')) $false 'Display error: an ArgumentException is none'
+    Assert-Equal "$(Test-SelfXDisplayError $null)/$(Test-SelfXDisplayError 'text')" 'False/False' 'Display error: nothing or a text is none'
+    $guardLog = New-Object System.Collections.Generic.List[string]
+    $displayArgs = [pscustomobject]@{ Exception = $animationError; Handled = $false }
+    $otherArgs = [pscustomobject]@{ Exception = (New-Object System.ArgumentException 'C:\Users\someone\secret'); Handled = $false }
+    & {
+        function Write-SelfXLog { param($Message, $Level) $guardLog.Add("$Level|$Message") }
+        Assert-Equal (Invoke-SelfXDisplayErrorGuard -ErrorArgs $displayArgs) $true 'Display error: the guard takes it'
+        Assert-Equal (Invoke-SelfXDisplayErrorGuard -ErrorArgs $otherArgs) $false 'Display error: the guard leaves any other error'
+        Assert-Equal (Invoke-SelfXDisplayErrorGuard -ErrorArgs $null) $false 'Display error: the guard without arguments does nothing'
+    }
+    Assert-Equal "$($displayArgs.Handled)/$($otherArgs.Handled)" 'True/False' 'Display error: only the display error is marked handled'
+    Assert-Equal ($guardLog -join '#') 'Warning|Display error handled, the window stays open (InvalidOperationException).' 'Display error: one log line with the type only (no message, no path)'
+    Assert-Equal ($busyGuiText.Contains('$Form.Dispatcher.Add_UnhandledException({ param($Sender, $DisplayError) [void](Invoke-SelfXDisplayErrorGuard -ErrorArgs $DisplayError) })')) $true 'Display error: the guard is registered on the dispatcher of the window'
+    Assert-Equal ($busyGuiText.IndexOf('$Form.Dispatcher.Add_UnhandledException(') -lt $busyGuiText.IndexOf('[void]$Form.ShowDialog()')) $true 'Display error: the guard is registered before the window is shown'
+
+    # Hint below the confirmation (3.1.1): the key and the answer are bold. The language text marks them with [b]...[/b]; the window splits
+    # it into five runs (plain, bold, plain, bold, plain) and never reads a text as XAML.
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Split-SelfXBoldText')))
+    Assert-Equal ((Split-SelfXBoldText '[b]Esc[/b] cancels. Nothing happens without your “[b]Yes[/b]”.') -join '|') '|Esc| cancels. Nothing happens without your “|Yes|”.' 'Bold hint: five parts'
+    Assert-Equal ((Split-SelfXBoldText 'Press [b]Esc[/b] to stop, [b]Yes[/b]') -join '|') 'Press |Esc| to stop, |Yes|' 'Bold hint: the last part may be empty'
+    foreach ($case in @(
+        @('', '||||'), @('Esc cancels.', 'Esc cancels.||||'), @('[b]Esc[/b] cancels.', 'Esc cancels.||||'), @('[b]Esc[/b] [b]Yes[/b] [b]No[/b]', 'Esc Yes No||||'),
+        @('[b][b]Esc[/b][/b] and [b]Yes[/b]', 'Esc and Yes||||'), @('[b]Esc and [b]Yes[/b]', 'Esc and Yes||||'), @('[b][/b] and [b]Yes[/b]', ' and Yes||||'),
+        @('<Run Text="x"/> [b]{0}[/b] &amp; [b]Yes[/b]', '<Run Text="x"/> |{0}| &amp; |Yes|'))) {
+        Assert-Equal ((Split-SelfXBoldText $case[0]) -join '|') $case[1] "Bold hint: '$($case[0])'"
+    }
+    Assert-Equal (@(Split-SelfXBoldText 'x').Count) 5 'Bold hint: always five parts'
+    Assert-Equal ($busyGuiText.Contains('$EscHintParts = Split-SelfXBoldText ([string](Get-SelfXString ''Flow_Confirm_EscHint''))') -and $busyGuiText.Contains('$Global:SelfX_Theme[''Str_Flow_Confirm_EscHint''] = -join $EscHintParts')) $true 'Bold hint: the window splits the text and keeps the plain text without marks'
+    Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('{DynamicResource Str_Flow_Confirm_EscHint}')) $false 'Bold hint: no template shows the text with its marks'
+    $hintRuns = [regex]::Match((Get-AssignedText $gui '$Global:SelfX_FlowXaml'), '<TextBlock Style="\{StaticResource Caption\}"[^>]*>((?:<Run [^>]*/>){5})</TextBlock>')
+    Assert-Equal $hintRuns.Success $true 'Bold hint: five runs next to each other (no space between them)'
+    Assert-Equal ([regex]::Matches($hintRuns.Value, 'FontWeight="Bold" Foreground="\{DynamicResource TextPrimary\}"').Count) 2 'Bold hint: the key and the answer bold in the main text color'
+    foreach ($index in 0..4) { Assert-Equal ($hintRuns.Value.Contains("Str_Flow_Confirm_EscHint_$index")) $true "Bold hint: run $index" }
+    foreach ($file in Get-ChildItem -LiteralPath "$sources\Languages" -Filter '*.xml') {
+        $hintText = "$(([xml][IO.File]::ReadAllText($file.FullName)).SelfX_Language.UI.Flow_Confirm_EscHint)"
+        $hintParts = @(Split-SelfXBoldText $hintText)
+        Assert-Equal ($hintParts[1].Length -gt 0 -and $hintParts[3].Length -gt 0 -and -not ((-join $hintParts) -match '\[/?b\]')) $true "$($file.Name): the hint marks the key and the answer bold"
+    }
+    # In the dispatcher (where WPF draws the window): after a display error the next work item still runs, so the window stays open; any
+    # other error still ends the dispatcher as before.
+    $dispatcher = [System.Windows.Threading.Dispatcher]::CurrentDispatcher
+    $guardHandler = [System.Windows.Threading.DispatcherUnhandledExceptionEventHandler]{ param($Sender, $DisplayError) [void](Invoke-SelfXDisplayErrorGuard -ErrorArgs $DisplayError) }
+    $dispatcher.add_UnhandledException($guardHandler)
+    try {
+        $script:busyNext = $false
+        $script:busyFrame = New-Object System.Windows.Threading.DispatcherFrame
+        [void]$dispatcher.BeginInvoke([Action]{ $oldSpin.Begin((New-BusyTestTarget), $true) })
+        [void]$dispatcher.BeginInvoke([Action]{ $script:busyNext = $true; $script:busyFrame.Continue = $false })
+        $escaped = $null
+        try { [System.Windows.Threading.Dispatcher]::PushFrame($script:busyFrame) } catch { $escaped = $_.Exception }
+        Assert-Equal "$($null -eq $escaped)/$script:busyNext" 'True/True' 'Display error in the dispatcher: handled, the next work item runs (the window stays open)'
+        $script:busyFrame = New-Object System.Windows.Threading.DispatcherFrame
+        [void]$dispatcher.BeginInvoke([Action]{ throw (New-Object System.ArgumentException 'other') })
+        [void]$dispatcher.BeginInvoke([Action]{ $script:busyFrame.Continue = $false })
+        $escaped = $null
+        try { [System.Windows.Threading.Dispatcher]::PushFrame($script:busyFrame) } catch { $escaped = $_.Exception }
+        Assert-Equal ($null -ne $escaped -and $escaped.GetBaseException() -is [System.ArgumentException]) $true 'Any other error in the dispatcher is not hidden'
+        $script:busyFrame = New-Object System.Windows.Threading.DispatcherFrame
+        [void]$dispatcher.BeginInvoke([System.Windows.Threading.DispatcherPriority]::Background, [Action]{ $script:busyFrame.Continue = $false })
+        [System.Windows.Threading.Dispatcher]::PushFrame($script:busyFrame)
+    } finally {
+        $dispatcher.remove_UnhandledException($guardHandler)
+    }
     Assert-Equal ($Global:SelfX_StylesXaml -match '(?s)x:Key="PageTitle".*?HeadingLevel" Value="Level1"') $true 'Page titles are headings of level 1'
     Assert-Equal ($Global:SelfX_StylesXaml -match '(?s)x:Key="CardTitle".*?HeadingLevel" Value="Level2"') $true 'Card titles are headings of level 2'
     Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('Name="RunningText"') -and $Global:SelfX_TemplatesXaml -match 'Name="RunningText"[^>]*LiveSetting="Polite"') $true '"Running" of an action is a live region'
@@ -1275,9 +1390,8 @@ try {
     $guiTokens = $null; [void][System.Management.Automation.Language.Parser]::ParseFile("$sources\Self_X.ps1", [ref]$guiTokens, [ref]$null)
     $guiCode = (@($guiTokens | Where-Object { $_.Kind -ne 'Comment' } | ForEach-Object { $_.Text }) -join ' ')
     Assert-Equal ($guiCode -match 'SelfXWinRT|Windows\.System\.User|KnownUserProperties|UserName\.ps1|PrintFirstName|FirstNameLookup|GetUserNameEx|Greeting_(Morning|Day|Evening)') $false 'Greeting: the window reads no name (no WinRT, no lookup process, no texts with a name)'
-    # Greeting_Name of older versions: every value acts as Off; a set value gives one warning in the log without the value.
-    Assert-Equal ($guiText.Contains('If(-not [string]::IsNullOrWhiteSpace((Get-SelfXText "Greeting_Name" ""))) { Write-SelfXLog "Tool_Config.xml: the setting Greeting_Name has no effect any more (the greeting is always neutral); remove it." ''Warning'' }')) $true 'Greeting_Name: a set value writes a fixed warning (the value is not logged)'
-    Assert-Equal ([regex]::Matches($guiCode, 'Greeting_Name').Count) 2 'Greeting_Name: only read for the warning'
+    # Greeting_Name is no setting: the window does not read it.
+    Assert-Equal ($guiCode.Contains('Greeting_Name')) $false 'Greeting_Name: the window reads no such setting'
     $toolConfigGreeting = [xml][IO.File]::ReadAllText("$sources\Tool_Config.xml")
     Assert-Equal ($null -eq $toolConfigGreeting.GUI_Config.SelectSingleNode('Greeting_Name')) $true 'Greeting_Name: not in the delivered Tool_Config.xml'
     foreach ($file in Get-ChildItem -LiteralPath "$sources\Languages" -Filter '*.xml') {

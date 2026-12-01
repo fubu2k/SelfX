@@ -32,6 +32,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
+	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -331,7 +332,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Search_Status_Button>Mở trạng thái thiết bị</Search_Status_Button>
 		<!-- Guided run -->
 		<Flow_Confirm_Question>Tôi làm việc này ngay bây giờ chứ?</Flow_Confirm_Question>
-		<Flow_Confirm_EscHint>Esc để hủy. Nếu bạn không chọn “Có” thì sẽ không có gì xảy ra.</Flow_Confirm_EscHint>
+		<Flow_Confirm_EscHint>[b]Esc[/b] để hủy. Nếu bạn không chọn “[b]Có[/b]” thì sẽ không có gì xảy ra.</Flow_Confirm_EscHint>
 		<Flow_System_Note>Việc này chạy với quyền mở rộng của thiết bị. Khi đã bắt đầu, nó sẽ chạy đến cùng và không thể dừng lại.</Flow_System_Note>
 		<Flow_Yes_Default>Có, bắt đầu</Flow_Yes_Default>
 		<Flow_Phase_Confirmed>Đã xác nhận</Flow_Phase_Confirmed>

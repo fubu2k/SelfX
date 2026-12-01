@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.26
+    Version : 3.1.27
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -80,6 +80,7 @@
     3.1.25   2026-12-01  fubu2k               Step 26e correction: no default line for a question without a Default key; control characters removed from every
                                               help text in the console; help texts of the ticket routing, subject, accent color and organisation name corrected
     3.1.26   2026-12-01  fubu2k               Step 26e-2: Get-WizardHelpIdList covers every question (main, unit and target questions), not only four sections; one constant WizardOuMaxLength (150) for the OU entry limit in ConvertTo-WizardValue and Test-WizardUnitValues (was 150 and 250)
+    3.1.27   2026-12-01  fubu2k               Retired answers removed (Remove-WizardRetiredAnswers, GreetingName): an answer file with GreetingName is an unknown answer
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1229,33 +1230,12 @@ function ConvertTo-WizardAnswerSource {
     return $source
 }
 
-# Answers that older versions of the wizard asked and that have no effect any more, with the values they allowed. An answer file that
-# still has one is read: the value must be one of these (anything else stops the build, as for any wrong value), then the answer is
-# taken out with a hint. Every other unknown answer still stops the build.
-$script:WizardRetiredAnswers = @{ GreetingName = @('FirstName', 'Off') }
-
-function Remove-WizardRetiredAnswers {
-    # Source: hashtable (console) or the object of ConvertFrom-Json (window). Changes Source in place; returns the names taken out.
-    param([Parameter(Mandatory = $true)]$Source)
-    $removed = New-Object System.Collections.Generic.List[string]
-    foreach ($name in @($script:WizardRetiredAnswers.Keys)) {
-        $present = $(if ($Source -is [System.Collections.IDictionary]) { $Source.Contains($name) } else { $null -ne $Source.PSObject.Properties[$name] })
-        if (-not $present) { continue }
-        $value = "$($Source.$name)".Trim()
-        if (@($script:WizardRetiredAnswers[$name]) -notcontains $value) { throw (Get-WText 'invalid' @($name)) }
-        if ($Source -is [System.Collections.IDictionary]) { $Source.Remove($name) } else { $Source.PSObject.Properties.Remove($name) }
-        $removed.Add($name)
-        Write-Warning (Get-WText 'answer.retired' @($name))
-    }
-    return $removed.ToArray()
-}
 
 # Checks all answers again like an answer file (every value normalized, unknown answers refused) and returns the normalized answers.
 # There is no place for a password or a key: such a name is an unknown answer and stops the build.
 function Test-WizardAnswerSet {
     param([Parameter(Mandatory = $true)]$Answers)
     $source = ConvertTo-WizardAnswerSource -Answers $Answers
-    [void](Remove-WizardRetiredAnswers -Source $source)
     # TimestampServer is not an answer here: the build gets the address as the parameter -TimestampServer.
     $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('Units', 'NetworkTargets', 'WizardLanguage')
     foreach ($key in $source.Keys) { if ($known -notcontains $key) { throw "Unknown answer '$key'. The answers contain no password and no key." } }

@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.22.1
+    Version : 1.22.2
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -76,6 +76,7 @@
     1.21.0   2026-12-01  fubu2k               Step 26e correction: headings and texts of an explanation go through Format-WizardHelpText
     1.22.0   2026-12-01  fubu2k               Step 26e-2: the four explanation texts of the build and signature fields are part of Get-WizardGuiTextIds
     1.22.1   2026-12-01  fubu2k               Preview of the branding page: when one color of the palette is missing (not the whole palette), the note says that the colors are not available instead of the normal note over an empty color area
+    1.22.2   2026-12-01  fubu2k               No retired answers any more: GreetingName in an answer file is an unknown answer
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -521,7 +522,6 @@ function Import-WizardGuiAnswers {
     if ($item.PSIsContainer -or $item.Length -gt 1MB) { throw 'The answer file must be a JSON file of at most 1 MB.' }
     $json = [IO.File]::ReadAllText($item.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json
     if ($null -eq $json -or $json -isnot [psobject]) { throw 'The answer file is not a JSON object.' }
-    [void](Remove-WizardRetiredAnswers -Source $json)
     $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + $script:WizardAnswerFileExtraKeys
     foreach ($property in $json.PSObject.Properties) { if ($known -notcontains $property.Name) { throw "Unknown answer '$($property.Name)' in the answer file." } }
     # The time stamp service is a build setting of the page Signature (checked like the other answers before anything is changed).

@@ -76,7 +76,6 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Der Paketassistent setzt ihn auf der Seite *Branding*. Siehe [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Nutzer können das Design und die Farbe (*Pink* oder *Blau*) selbst wählen. `False` blendet beide Auswahlen aus; eine vorher gespeicherte Wahl gilt weiter. |
 | `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Sie sind anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
-| `Greeting_Name` | – | Wirkt nicht mehr: Das Fenster grüßt immer mit dem neutralen Text *Willkommen.* (`Greeting_Neutral` in den Sprachdateien, in `Config\Texts` änderbar) und liest keinen Namen des Nutzers. Ein alter Wert in einer Firmendatei gilt als `Off` und schreibt eine Warnung ins Protokoll (ohne den Wert); entferne ihn. |
 | `Default_Solution_Mode` | `Simplified` | Startseite der Fehlerbehebung: `Simplified` zeigt die einfachen Lösungen, `Detailed` klappt *Mehr Lösungen anzeigen* beim Start auf. Die Suche findet immer alle Lösungen. |
 | `Show_Status_Page` | `True` | Seite *Gerätestatus* anzeigen. |
 | `Show_SystemInfo_Tab` | `True` | Seite *Systeminformationen* anzeigen. |
@@ -1187,6 +1186,9 @@ So funktioniert es:
     und `SystemInfo_Export_Filter` behält seine Anzahl `|`-Trenner.
   - Seine Kennung kommt nur einmal vor.
 - Die Copilot-Prompts (`Copilot_Prompt_User`, `Copilot_Prompt_Admin`) lassen sich nicht überschreiben.
+- `Flow_Confirm_EscHint` (der Hinweis unter einer Bestätigung) markiert die Taste und die Antwort mit `[b]...[/b]`, zum Beispiel
+  `[b]Esc[/b] bricht ab. Ohne dein „[b]Ja[/b]“ passiert nichts.` Diese beiden Teile erscheinen fett. Ein Text ohne genau zwei markierte
+  Teile erscheint ohne Markierungen normal.
 - `Explanation` einer Aktion: Die erste Zeile ist der Kurztext in der Liste. *Was macht diese Lösung?* zeigt die Klartexte der
   Aktion; die weiteren Zeilen von `Explanation` stehen darunter, eine längere eigene Erklärung bleibt also sichtbar.
 - Eine Kennung, die keine mitgelieferte Datei kennt, wird **ignoriert** und im Protokoll des Nutzers

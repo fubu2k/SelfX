@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.18.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.19.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -14,7 +14,6 @@
 	<T Id="yesno">j = ja, n = nein</T>
 	<T Id="invalid">Dieser Wert ist nicht gültig: {0}</T>
 	<T Id="sign.foreign">Das Paket enthält Dateien, die schon jemand anderes signiert hat: {0}. SelfX signiert fremde Dateien nie neu. Nimm die unsignierten Dateien eines SelfX-Release. Es wurde nichts signiert.</T>
-	<T Id="answer.retired">Die Antwort {0} in deiner Antwortdatei wirkt nicht mehr und wird übergangen. Du kannst sie löschen.</T>
 	<T Id="required">Dieser Wert ist erforderlich.</T>
 	<T Id="section.basics">1/9 Grundlagen</T>
 	<T Id="section.support">2/9 Support-Kontakte</T>

@@ -85,7 +85,7 @@
     Name    : New-SelfXPackage.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 1.5.0
+    Version : 1.5.1
     Exit code: 0 = done, 1 = error or aborted
     Works in Windows PowerShell 5.1 and PowerShell 7. The wizard sends nothing; only -PfxPath makes it ask for the password of the PFX file (hidden, not stored).
 
@@ -106,6 +106,7 @@
     1.4.0    2026-11-28  fubu2k               Time stamp: -NoTimestamp (explicit confirmation of a signature without time stamp, asked interactively),
                                               TimestampServer from the answer file when the parameter is missing
     1.5.0    2026-11-29  fubu2k               An answer file with the retired answer GreetingName is still read (Remove-WizardRetiredAnswers)
+    1.5.1    2026-12-01  fubu2k               No retired answers any more: GreetingName in an answer file is an unknown answer
 #>
 [CmdletBinding()]
 param(
@@ -179,7 +180,6 @@ try {
         $json = Get-Content -LiteralPath $AnswerFile -Raw -Encoding UTF8 | ConvertFrom-Json
         $source = @{}
         foreach ($property in $json.PSObject.Properties) { $source[$property.Name] = $property.Value }
-        [void](Remove-WizardRetiredAnswers -Source $source)
         $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + $script:WizardAnswerFileExtraKeys
         foreach ($key in @($source.Keys)) { if ($known -notcontains $key) { throw "Unknown answer '$key' in the answer file." } }
         # The time stamp service is a build setting: taken out before the answers are read; the parameter wins.

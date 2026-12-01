@@ -32,6 +32,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
+	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -331,7 +332,7 @@
 		<Search_Status_Button>باز کردن وضعیت دستگاه</Search_Status_Button>
 		<!-- Guided run -->
 		<Flow_Confirm_Question>همین الان انجامش بدهم؟</Flow_Confirm_Question>
-		<Flow_Confirm_EscHint>Esc لغو می‌کند. بدون «بله»ی شما هیچ اتفاقی نمی‌افتد.</Flow_Confirm_EscHint>
+		<Flow_Confirm_EscHint>[b]Esc[/b] لغو می‌کند. بدون «[b]بله[/b]»ی شما هیچ اتفاقی نمی‌افتد.</Flow_Confirm_EscHint>
 		<Flow_System_Note>این کار با حقوق گسترده‌ی دستگاه اجرا می‌شود. پس از شروع، تا پایان اجرا می‌شود و نمی‌توان آن را متوقف کرد.</Flow_System_Note>
 		<Flow_Yes_Default>بله، شروع کنید</Flow_Yes_Default>
 		<Flow_Phase_Confirmed>تأیید شد</Flow_Phase_Confirmed>

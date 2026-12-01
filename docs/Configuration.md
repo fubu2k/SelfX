@@ -75,7 +75,6 @@ and changing the settings does not change the version.
 | `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). The package wizard sets it on the page *Branding*. See [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; a choice saved before stays in effect. |
 | `Disturb_Warning` | `True` | Before an action that closes Teams or Office programs, restarts the network adapters or restarts the device, SelfX adds the hint *You appear to be in a meeting or presentation* to the confirmation when Windows reports presentation settings, a full-screen program or quiet time for the own session of the user. See [Hint before disruptive actions](#hint-before-disruptive-actions). `False`: no hint. |
-| `Greeting_Name` | – | No effect any more: the window always greets with the neutral text *Welcome.* (`Greeting_Neutral` in the language files, can be changed in `Config\Texts`) and reads no name of the user. An old value in a company file acts as `Off` and writes one warning in the log (without the value); remove it. |
 | `Default_Solution_Mode` | `Simplified` | Start page of troubleshooting: `Simplified` shows the simple solutions, `Detailed` opens *Show more solutions* at the start. The search always finds all solutions. |
 | `Show_Status_Page` | `True` | Show the *Device status* page. |
 | `Show_SystemInfo_Tab` | `True` | Show the *System information* page. |
@@ -1132,6 +1131,9 @@ How it works:
     number of `|` separators;
   - its identifier is given once.
 - The Copilot prompts (`Copilot_Prompt_User`, `Copilot_Prompt_Admin`) cannot be overridden.
+- `Flow_Confirm_EscHint` (the hint below a confirmation) marks the key and the answer with `[b]...[/b]`, for example
+  `[b]Esc[/b] cancels. Nothing happens without your “[b]Yes[/b]”.` These two parts are shown bold. A text without exactly two marked
+  parts is shown plain, without the marks.
 - `Explanation` of an action: the first line is the short text in the list. *What does this solution do?* shows the plain-language
   texts of the action; the further lines of `Explanation` appear below them, so a longer explanation of your own stays visible.
 - An identifier that no bundled file knows is **ignored** and written to the log of the user (`Logs\Users\<SID>`, see

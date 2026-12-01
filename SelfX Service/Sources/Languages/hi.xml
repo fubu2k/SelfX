@@ -32,6 +32,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
+	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -331,7 +332,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Search_Status_Button>डिवाइस की स्थिति खोलें</Search_Status_Button>
 		<!-- Guided run -->
 		<Flow_Confirm_Question>क्या मैं यह अभी कर दूँ?</Flow_Confirm_Question>
-		<Flow_Confirm_EscHint>Esc से रद्द करें। आपकी “हाँ” के बिना कुछ नहीं होगा।</Flow_Confirm_EscHint>
+		<Flow_Confirm_EscHint>[b]Esc[/b] से रद्द करें। आपकी “[b]हाँ[/b]” के बिना कुछ नहीं होगा।</Flow_Confirm_EscHint>
 		<Flow_System_Note>यह डिवाइस के विस्तारित अधिकारों के साथ चलता है। शुरू होने के बाद यह अंत तक चलेगा और इसे रोका नहीं जा सकता।</Flow_System_Note>
 		<Flow_Yes_Default>हाँ, शुरू करें</Flow_Yes_Default>
 		<Flow_Phase_Confirmed>पुष्टि हो गई</Flow_Phase_Confirmed>
