@@ -56,48 +56,49 @@ Mehr dazu: [Installation](docs/de/Installation.md) und [Assistent](docs/de/Assis
 
 ## Bildschirmfotos
 
-Die Bildschirmfotos stammen von SelfX Service 2.8 (englische Oberfläche) und
-zeigen Beispieldaten (fiktives Gerät *Contoso*) sowie das Platzhalter-Logo der
-mitgelieferten Konfiguration.
+Die Bildschirmfotos stammen von SelfX Service 3.1 (deutsche Oberfläche) und
+zeigen Beispieldaten (fiktive Organisation *Contoso*, Kontakte auf example.org) sowie das
+Platzhalter-Logo der mitgelieferten Konfiguration.
 
 **Fehlerbehebung:** Aktionen in einfacher Sprache, mit Suche, Kategorien und
 einer Erklärung zu jeder Aktion.
 
-![Seite Fehlerbehebung, dunkles Design](docs/images/selfx-troubleshooting-dark.png)
+![Seite Fehlerbehebung mit Status-Kopf und häufigen Problemen, helles Design, Akzent Pink](docs/images/selfx-home-light-pink-de.png)
 
 **Gerätestatus:** die Ergebnisse der Hintergrundprüfungen, Probleme zuerst, mit
 einer Schaltfläche **Beheben**, wo eine Reparatur möglich ist.
 
-![Seite Gerätestatus mit Problemen und Warnungen](docs/images/selfx-device-status-dark.png)
+![Seite Gerätestatus mit Problemen und Warnungen, dunkles Design, Akzent Pink](docs/images/selfx-device-status-de.png)
 
 **Systeminformationen:** alles, was der Support erfragt, an einer Stelle, zum
 Kopieren oder Exportieren.
 
-![Seite Systeminformationen](docs/images/selfx-system-information-dark.png)
+![Seite Systeminformationen mit Verbindungskette und Gerätedaten, helles Design, Akzent Blau](docs/images/selfx-system-information-de.png)
 
-**Helles Design:** *Automatisch* folgt dem dunklen oder hellen Modus von Windows;
-jeder Nutzer kann auch *Dunkel* oder *Hell* wählen.
+**Dunkles Design und Farbvariante:** *Automatisch* folgt dem dunklen oder hellen Modus von Windows;
+jeder Nutzer kann in den Einstellungen auch *Dunkel* oder *Hell* und die Farbe *Pink* oder *Blau* wählen.
 
-![Seite Fehlerbehebung, helles Design](docs/images/selfx-troubleshooting-light.png)
+![Seite Fehlerbehebung, dunkles Design, Akzent Blau](docs/images/selfx-home-dark-blue-de.png)
+
+**Bestätigung vor einer Aktion:** SelfX erklärt, was passiert, was unverändert bleibt und
+was verloren gehen kann. Ohne dein *Ja* läuft nichts.
+
+![Bestätigung einer Aktion mit: Das passiert, Das bleibt unverändert, Das kann verloren gehen, So lange dauert es](docs/images/selfx-confirm-inline-de.png)
 
 **Hilfe in der Navigation:** mit `Ticket_Enabled` erscheint die Schaltfläche *Ticket beim IT-Support eröffnen*, mit `Copilot_Enabled` zusätzlich *Copilot Chat fragen* (beide standardmäßig aus).
 
-![Navigation mit Schaltflächen für Ticket und Copilot Chat](docs/images/selfx-ticket-copilot-light.png)
-
 **Anpassbares Fenster:** in einem schmalen Fenster zeigt die Navigation nur
 Symbole und die Karten ordnen sich neu an.
-
-![Gerätestatus in einem schmalen Fenster](docs/images/selfx-device-status-narrow.png)
 
 **Statussymbol neben der Uhr:** ein Schraubenschlüssel im Akzent mit einem Ring, der den Gerätestatus in Farbe
 und Form zeigt; das
 Menü öffnet SelfX, prüft den Status oder sendet die Protokolle.
 
-![Zustände und Menü des Statussymbols](docs/images/selfx-tray-icon.png)
+![Menü des Statussymbols neben der Uhr](docs/images/selfx-tray-icon-de.png)
 
-| Hilfe und Support-Kontakte | Einstellungen | Bestätigung vor einer Aktion |
-|---|---|---|
-| ![Hilfe-Dialog](docs/images/selfx-help.png) | ![Einstellungen](docs/images/selfx-settings.png) | ![Bestätigungsdialog](docs/images/selfx-confirm.png) |
+| Hilfe und Support-Kontakte | Einstellungen |
+|---|---|
+| ![Hilfe-Dialog mit Beispiel-Kontakten des Supports](docs/images/selfx-help-de.png) | ![Einstellungen mit Sprache, Darstellung, Farbe und Statussymbol](docs/images/selfx-settings-de.png) |
 
 ## Funktionen von SelfX Service
 

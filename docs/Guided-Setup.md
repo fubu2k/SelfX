@@ -34,7 +34,7 @@ archive (or in the repository). It starts Windows PowerShell 5.1 with `-NoProfil
 | Build the Intune package | One click; a list shows every step; **Cancel** stops the build, the output folder stays unchanged |
 | Result | Files, **Open folder**, **Copy instructions** and the steps for Intune as cards with copy buttons (app name, install and uninstall command with `-TrustedSigner`, requirement script, detection script, thumbprints, ASR file list) |
 
-*The screenshots of the wizard show the state before the color variant, the page intros and the foldable explanations were added; they are replaced in a separate step.*
+![Package wizard window: page Support with an open explanation](images/selfx-wizard-support-help-en.png)
 
 ![Package wizard window: Branding page with logo preview and company color](images/selfx-wizard-branding-en.png)
 
@@ -53,6 +53,8 @@ archive (or in the repository). It starts Windows PowerShell 5.1 with `-NoProfil
 - Network targets: the list works like the organisations on the page *Ticket*: **Add target**, **Remove**, the error is shown at the field. A host with `https://`, a path or a port, a port outside 1 to 65535, an unknown group, a kind outside the group *Company* and a name used twice are refused. At most 12 targets are possible in the file; four are delivered, so you can add 8.
 
 ![Package wizard window: page Signature with a PFX file (sample certificate)](images/selfx-wizard-signing-en.png)
+
+![Package wizard window: page Summary with the answers and the output folder](images/selfx-wizard-summary-en.png)
 
 ![Package wizard window: build with the progress list](images/selfx-wizard-build-en.png)
 

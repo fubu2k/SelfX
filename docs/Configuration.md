@@ -6,7 +6,7 @@ This guide explains which settings exist and where you change them. It is writte
 administrators. You do not need programming skills. The installation itself is described in the
 [installation guide](Installation.md).
 
-![Device status page in the new design](images/selfx-device-status-dark.png)
+![Device status page in the new design](images/selfx-device-status-en.png)
 
 *The device status in SelfX Service 3.0. The interface has a light and a dark design.*
 

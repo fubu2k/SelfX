@@ -6,7 +6,7 @@ Diese Anleitung erklärt, welche Einstellungen es gibt und wo du sie änderst. S
 Administratoren geschrieben. Programmierkenntnisse brauchst du nicht. Die Installation
 selbst steht in der [Installationsanleitung](Installation.md).
 
-![Seite Gerätestatus im neuen Design](../images/selfx-device-status-dark.png)
+![Seite Gerätestatus im neuen Design](../images/selfx-device-status-de.png)
 
 *Der Gerätestatus in SelfX Service 3.0. Die Oberfläche hat ein helles und ein dunkles Design.*
 

@@ -5,7 +5,7 @@
 This guide shows step by step how to prepare **SelfX Service**, deploy it with Microsoft
 Intune and check it. It is written for administrators. You do not need programming skills.
 
-![SelfX 3.0 with the new design: Troubleshooting page](images/selfx-troubleshooting-light.png)
+![SelfX 3.0 with the new design: Troubleshooting page](images/selfx-home-light-pink-en.png)
 
 *The new design of SelfX 3.0: calm colors, rounded cards, large buttons and a three-step hint
 ("Select problem – Confirm – Done"). There is a light and a dark design; SelfX follows the

@@ -6,7 +6,7 @@ Diese Anleitung zeigt Schritt für Schritt, wie du **SelfX Service** vorbereites
 Microsoft Intune verteilen und prüfen. Sie ist für Administratoren geschrieben. Sie
 brauchen keine Programmierkenntnisse.
 
-![SelfX 3.0 mit dem neuen Design: Seite Fehlerbehebung](../images/selfx-troubleshooting-light.png)
+![SelfX 3.0 mit dem neuen Design: Seite Fehlerbehebung](../images/selfx-home-light-pink-de.png)
 
 *Das neue Design von SelfX 3.0: ruhige Farben, runde Karten, große Schaltflächen und ein
 Drei-Schritte-Hinweis („Problem auswählen – Bestätigen – Fertig“). Es gibt ein helles und
