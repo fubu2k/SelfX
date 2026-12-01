@@ -1033,13 +1033,18 @@ Prüf es vor der Verteilung mit `tools\Test-SelfXTicketRouting.ps1`. Es liest di
 
 ```text
 PS> .\Test-SelfXTicketRouting.ps1 -ConfigPath .\Ticket_Config.xml -OU 'OU=Clients,OU=Hamburg,DC=contoso,DC=example' -Category Kiosk
+File: .\Ticket_Config.xml
 Units: 4, rules: 4
 Unit:  U4
 To:    kiosk-hh@contoso.example
+Cc:
+Phone:
+Hours:
 By:    Rule 2 (OU+Category), with category
 Ticket: Assignment: U4, Rule 2 (OU+Category)
 
 PS> .\Test-SelfXTicketRouting.ps1 -ConfigPath .\Ticket_Config.xml -Category Kiosk
+File: .\Ticket_Config.xml
 Units: 4, rules: 4
 No rule matches: the e-mail goes to Ticket_Mail (or Support_Mail) of Tool_Config.xml.
 ```

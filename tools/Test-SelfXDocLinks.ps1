@@ -10,7 +10,8 @@
     - an anchor (#name) exists in the target Markdown file: as a heading (GitHub rules: lower case, punctuation removed,
       spaces become hyphens, repeated headings get -1, -2, ...) or as an explicit <a id="name"> / <a name="name">.
     Links to web addresses (http, https, mailto) are not checked. Examples inside fenced code blocks and inline code are
-    not links. The rules are checked with the repository and with small temporary trees that break one rule each.
+    not links, with LF and with CRLF line ends. The rules are checked with the repository and with small temporary trees
+    that break one rule each.
 
 .NOTES
     Name    : Test-SelfXDocLinks.ps1
@@ -37,6 +38,8 @@ function Assert {
 # Removes fenced code blocks and inline code: examples there are not links and not headings.
 function Remove-SelfXMarkdownCode {
     param([string]$Text)
+    # Line ends are made LF first: with (?m) .NET matches $ only before LF, so a CRLF fence line would never close.
+    $Text = $Text.Replace("`r`n", "`n")
     $Text = [regex]::Replace($Text, '(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$', '')
     return [regex]::Replace($Text, '`[^`\r\n]*`', '``')
 }
@@ -44,12 +47,12 @@ function Remove-SelfXMarkdownCode {
 # Anchors of one Markdown file, as GitHub creates them, plus explicit <a id> / <a name>.
 function Get-SelfXMarkdownAnchor {
     param([Parameter(Mandatory = $true)][string]$Path)
-    $raw = [IO.File]::ReadAllText($Path)
+    $raw = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
     $anchors = @{}
     foreach ($m in [regex]::Matches($raw, '<a\s+(?:id|name)\s*=\s*["''](?<v>[^"'']+)["'']')) { $anchors[$m.Groups['v'].Value] = $true }
     $text = [regex]::Replace($raw, '(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$', '')
     $seen = @{}
-    foreach ($m in [regex]::Matches($text, '(?m)^[ ]{0,3}#{1,6}[ \t]+(?<h>.+?)[ \t]*#*[ \t]*\r?$')) {
+    foreach ($m in [regex]::Matches($text, '(?m)^[ ]{0,3}#{1,6}[ \t]+(?<h>.+?)[ \t]*#*[ \t]*$')) {
         $heading = $m.Groups['h'].Value
         $heading = [regex]::Replace($heading, '!?\[(?<t>[^\]]*)\]\([^)]*\)', '${t}')
         $heading = [regex]::Replace($heading, '<[^>]+>', '')
@@ -164,6 +167,12 @@ try {
 
     $root = New-Tree "``````text`n[a](docs/Missing.md)`n```````n``[b](docs/Missing.md)``" $guide
     Assert (@(Get-SelfXDocLinkProblem -Root $root).Count -eq 0) 'examples in code are not links'
+
+    $root = New-Tree "``````text`r`n[a](docs/Missing.md)`r`n```````r`n" $guide
+    Assert (@(Get-SelfXDocLinkProblem -Root $root).Count -eq 0) 'examples in code are not links, also with CRLF line ends'
+
+    $root = New-Tree '[a](docs/Guide.md#comment-in-code)' ("# Guide`r`n`r`n``````powershell`r`n# Comment in code`r`n```````r`n")
+    Assert ((@(Get-SelfXDocLinkProblem -Root $root) -join "`n") -match 'anchor not found') 'a comment line in a CRLF code block is no heading'
 
     $root = New-Tree '[a](https://example.org/x.md) [b](mailto:support@example.org)' $guide
     Assert (@(Get-SelfXDocLinkProblem -Root $root).Count -eq 0) 'web addresses are not checked'
