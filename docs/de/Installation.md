@@ -652,7 +652,8 @@ Junction: Eine Junction im Ordner wird als Verweis entfernt, ihr Ziel bleibt.
 
 **Lizenztexte auf dem Gerät.** `%ProgramFiles%\SelfX\App\Licenses` enthält die Lizenztexte von SelfX (`LICENSE.md`,
 `NOTICE.en.md`, `NOTICE.md`) und des fremden Codes in `SelfXService.exe` und `SelfX.exe` (.NET-Laufzeit mit ihren
-Drittanbieter-Hinweisen, `System.ServiceProcess.ServiceController`, `System.Diagnostics.EventLog`). Sie sind Code-Dateien, stehen in
+Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
+`System.Diagnostics.EventLog`). Sie sind Code-Dateien, stehen in
 `SelfX.Code.json` und gehören zur `.intunewin`. Das Paket enthält keine fremde DLL und keine Windows-SDK-Projektion.
 
 **Aufbau des Pakets.** Das Paket hat die Ordner `App` und `Config` statt

@@ -621,7 +621,8 @@ removed as a link, its target stays.
 
 **Licence texts on the device.** `%ProgramFiles%\SelfX\App\Licenses` holds the licence texts of SelfX (`LICENSE.md`,
 `NOTICE.en.md`, `NOTICE.md`) and of the third-party code inside `SelfXService.exe` and `SelfX.exe` (.NET runtime with its
-third-party notices, `System.ServiceProcess.ServiceController`, `System.Diagnostics.EventLog`). They are code files, listed in
+third-party notices and the Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
+`System.Diagnostics.EventLog`). They are code files, listed in
 `SelfX.Code.json`, and are part of the `.intunewin`. The package has no third-party DLL and no Windows SDK projection.
 
 **Package layout.** The package has the

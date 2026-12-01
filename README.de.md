@@ -151,4 +151,14 @@ Microsoft.
 
 ## Lizenz
 
-MIT, siehe [LICENSE.md](LICENSE.md).
+MIT, siehe [LICENSE.md](LICENSE.md). Das gilt für den Code dieses Repositorys.
+
+Die Programme `SelfXService.exe` und `SelfX.exe` enthalten die .NET-Laufzeit von Microsoft. In einem Programm, das
+als einzelne Datei für Windows veröffentlicht wird, lizenziert Microsoft diese Laufzeit unter der Microsoft .NET
+Library License: der Text steht in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Diese Teile bleiben unter den
+Bedingungen von Microsoft. Das Paket installiert den Text nach `App\Licenses`. Alle Teile anderer Hersteller und
+ihre Lizenzen stehen im [Hinweis zu Autoren und Quellen](NOTICE.md).
+
+Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt, erkennt die MIT-Lizenz an und für die dort
+genannten Teile die Microsoft .NET Library License und die übrigen Lizenzen in `THIRD-PARTY-NOTICES.txt`. Lies sie
+vorher.

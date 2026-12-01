@@ -12,7 +12,8 @@
       SelfX Service\Bin\SelfXSessionStarter.dll   used by Install.ps1 only (Service\SelfXSessionStarter.cs)
       SelfX Service\Bin\Search\SelfXSearch.dll    state of the Windows Search catalog, read only, SYSTEM (Service\SelfXSearch.cs)
       SelfX Service\Bin\Licenses\                 licence texts of the third-party code in the programs, copied from the restored
-                                                  packages (Export-SelfXLicenseTexts); the package installs them into App\Licenses
+                                                  packages and from tools\Licenses (Export-SelfXLicenseTexts); the package installs
+                                                  them into App\Licenses
       SelfX Service\Bin\SelfX.Binaries.json       manifest: SHA256 of the sources, the programs, the libraries and the licence texts
 
     Every library folder (Audio, Disturb, Native, Search) holds exactly the one library built from this repository: when the
@@ -44,7 +45,7 @@
     Name    : Build-SelfXBinaries.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = built, an exception otherwise
 
     History:
@@ -60,6 +61,8 @@
     3.1.0    2026-11-29  fubu2k               Bin\WinRT (SelfXWinRT.dll and the Windows SDK projection) is no longer built; a library folder holds only its own DLL
                                               (another DLL in the publish output stops the build); Bin\Licenses with the licence texts of the .NET runtime and
                                               of the packages of the lock files (only MIT is accepted), listed under Licenses in SelfX.Binaries.json
+    3.1.1    2026-12-01  fubu2k               Bin\Licenses also holds dotnet-library.LICENSE.txt (Microsoft .NET Library License, from
+                                              tools\Licenses): the .NET runtime inside a single-file program for Windows is licensed under it
 #>
 
 [CmdletBinding()]
@@ -99,6 +102,10 @@ $Programs = [ordered]@{
 # Licence of the third-party code that is shipped: only these SPDX expressions are accepted (an unknown or missing licence stops the
 # build, CLAUDE.md 3.5). The .NET runtime is the base: its LICENSE.TXT is the MIT text of dotnet/runtime.
 $script:SelfXAllowedLicenses = @('MIT')
+# The .NET runtime inside a program published as a single file for Windows is licensed under the Microsoft .NET Library License
+# (license information of .NET for Windows, github.com/dotnet/core, license-information-windows.md). The text is the LICENSE.txt
+# of the .NET SDK for Windows, kept in the repository so that the build gives the same file on every machine.
+$script:SelfXLibraryLicenseSource = Join-Path $PSScriptRoot 'Licenses\dotnet-library.LICENSE.txt'
 $script:SelfXRuntimePackId = 'microsoft.netcore.app.runtime.win-x64'
 
 function Get-SelfXNuspecLicense {
@@ -130,6 +137,8 @@ function Export-SelfXLicenseTexts {
     # Writes the licence texts of the shipped third-party code into LicenseFolder and returns name -> SHA256:
     #   dotnet-runtime.LICENSE.TXT, dotnet-runtime.THIRD-PARTY-NOTICES.TXT  from the runtime package that the self-contained programs
     #                                                                       were built with (exactly one version in the package cache)
+    #   dotnet-library.LICENSE.txt                                          the Microsoft .NET Library License from tools\Licenses (the
+    #                                                                       runtime inside the single-file programs for Windows)
     #   <package id>.LICENSE.txt                                            for every package of the RID part (win-x64) of the lock files
     #                                                                       of the self-contained programs: id, version, licence and
     #                                                                       copyright of the nuspec, then the MIT text of the runtime
@@ -149,6 +158,13 @@ function Export-SelfXLicenseTexts {
     $written = [ordered]@{}
     Copy-Item -LiteralPath $runtimeLicense -Destination (Join-Path $LicenseFolder 'dotnet-runtime.LICENSE.TXT')
     Copy-Item -LiteralPath $runtimeNotices -Destination (Join-Path $LicenseFolder 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT')
+    # Microsoft .NET Library License: only this text, recognized by its title and its section on distributable code (fail closed).
+    if (-not (Test-Path -LiteralPath $script:SelfXLibraryLicenseSource -PathType Leaf)) { throw 'tools\Licenses\dotnet-library.LICENSE.txt is missing.' }
+    $libraryText = [IO.File]::ReadAllText($script:SelfXLibraryLicenseSource)
+    if (-not ($libraryText.StartsWith('MICROSOFT SOFTWARE LICENSE TERMS') -and $libraryText -match 'MICROSOFT \.NET LIBRARY' -and $libraryText -match 'DISTRIBUTABLE CODE')) {
+        throw 'tools\Licenses\dotnet-library.LICENSE.txt is not the Microsoft .NET Library License.'
+    }
+    Copy-Item -LiteralPath $script:SelfXLibraryLicenseSource -Destination (Join-Path $LicenseFolder 'dotnet-library.LICENSE.txt')
     # Packages of the RID part (win-x64) of the lock files: they are embedded in the self-contained programs. The project folder
     # names the program (SelfXService -> SelfXService.exe, SelfXLauncher -> SelfX.exe).
     $programOf = @{ SelfXService = 'SelfXService.exe'; SelfXLauncher = 'SelfX.exe' }
