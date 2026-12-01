@@ -35,7 +35,7 @@ Nutzlast-Archiv (oder im Repository). sie startet Windows PowerShell 5.1 mit `-N
 | Intune-Paket bauen | Ein Klick; eine Liste zeigt jeden Schritt; **Abbrechen** beendet den Bau, der Ausgabeordner bleibt unverändert |
 | Ergebnis | Dateien, **Ordner öffnen**, **Anleitung kopieren** und die Schritte für Intune als Karten mit Kopieren-Schaltflächen (App-Name, Installations- und Deinstallationsbefehl mit `-TrustedSigner`, Anforderungsskript, Erkennungsskript, Fingerabdrücke, ASR-Dateiliste) |
 
-*Die Bilder des Assistenten zeigen den Stand vor der Farbvariante, den Seiteneinleitungen und den aufklappbaren Erklärungen; sie werden in einem eigenen Schritt ersetzt.*
+![Fenster des Paketassistenten: Seite Support mit aufgeklappter Erklärung](../images/selfx-wizard-support-help-de.png)
 
 ![Fenster des Paketassistenten: Seite Branding mit Logo-Vorschau und Firmenfarbe](../images/selfx-wizard-branding-de.png)
 
@@ -55,6 +55,8 @@ Nutzlast-Archiv (oder im Repository). sie startet Windows PowerShell 5.1 mit `-N
 - Netzwerkziele: Die Liste funktioniert wie die Organisationen auf der Seite *Ticket*: **Ziel hinzufügen**, **Entfernen**, der Fehler steht am Feld. Ein Host mit `https://`, Pfad oder Port, ein Port außerhalb von 1 bis 65535, eine unbekannte Gruppe, eine Art außerhalb der Gruppe *Company* und ein doppelter Name werden abgelehnt. Höchstens 12 Ziele sind in der Datei möglich; vier werden mitgeliefert, du kannst also 8 hinzufügen.
 
 ![Fenster des Paketassistenten: Seite Signatur mit PFX-Datei (Beispielzertifikat)](../images/selfx-wizard-signing-de.png)
+
+![Fenster des Paketassistenten: Seite Zusammenfassung mit den Antworten und dem Ausgabeordner](../images/selfx-wizard-summary-de.png)
 
 ![Fenster des Paketassistenten: Bau mit Fortschrittsliste](../images/selfx-wizard-build-de.png)
 

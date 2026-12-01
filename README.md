@@ -51,47 +51,48 @@ More details: [Installation](docs/Installation.md) and [Guided setup](docs/Guide
 
 ## Screenshots
 
-The screenshots were taken with SelfX Service 2.8 and show sample data (fictional device
-*Contoso*) and the placeholder logo of the delivered configuration.
+The screenshots were taken with SelfX Service 3.1 and show sample data (fictional organization
+*Contoso*, contacts on example.org) and the placeholder logo of the delivered configuration.
 
 **Troubleshooting:** actions in plain language, with search, categories and an
 explanation for each action.
 
-![Troubleshooting page, dark appearance](docs/images/selfx-troubleshooting-dark.png)
+![Troubleshooting page with the status banner and common problems, light appearance, pink accent](docs/images/selfx-home-light-pink-en.png)
 
 **Device status:** the results of the background checks, problems first, with
 a **Fix** button where a repair is available.
 
-![Device status page with problems and warnings](docs/images/selfx-device-status-dark.png)
+![Device status page with problems and warnings, dark appearance, pink accent](docs/images/selfx-device-status-en.png)
 
 **System information:** everything the support team asks for, in one place,
 ready to copy or export.
 
-![System information page](docs/images/selfx-system-information-dark.png)
+![System information page with the connection chain and device data, light appearance, blue accent](docs/images/selfx-system-information-en.png)
 
-**Light appearance:** *Automatic* follows the dark or light mode of Windows;
-each user can also choose *Dark* or *Light*.
+**Dark appearance and color variant:** *Automatic* follows the dark or light mode of Windows;
+each user can also choose *Dark* or *Light* and the color *Pink* or *Blue* in the settings.
 
-![Troubleshooting page, light appearance](docs/images/selfx-troubleshooting-light.png)
+![Troubleshooting page, dark appearance, blue accent](docs/images/selfx-home-dark-blue-en.png)
+
+**Confirmation before an action:** SelfX explains what happens, what stays unchanged and
+what can be lost. Nothing runs without your *Yes*.
+
+![Confirmation of an action with what happens, what stays unchanged, what can be lost and how long it takes](docs/images/selfx-confirm-inline-en.png)
 
 **Help in the navigation:** with `Ticket_Enabled` the button *Open a ticket with IT support* appears, with `Copilot_Enabled` also *Ask Copilot Chat* (both off by default).
 
-![Navigation with ticket and Copilot Chat buttons](docs/images/selfx-ticket-copilot-light.png)
-
 **Adaptive window:** in a narrow window the navigation shows only icons and the
 cards rearrange.
-
-![Device status in a narrow window](docs/images/selfx-device-status-narrow.png)
 
 **Status icon next to the clock:** a wrench in the accent with a ring that shows the device status in color and
 shape; the
 menu opens SelfX, checks the status or sends the logs.
 
-![Status icon states and menu](docs/images/selfx-tray-icon.png)
+![Menu of the status icon next to the clock](docs/images/selfx-tray-icon-en.png)
 
-| Help and support contacts | Settings | Confirmation before an action |
-|---|---|---|
-| ![Help dialog](docs/images/selfx-help.png) | ![Settings dialog](docs/images/selfx-settings.png) | ![Confirmation dialog](docs/images/selfx-confirm.png) |
+| Help and support contacts | Settings |
+|---|---|
+| ![Help dialog with sample support contacts](docs/images/selfx-help-en.png) | ![Settings dialog with language, appearance, color and status icon](docs/images/selfx-settings-en.png) |
 
 ## Features of SelfX Service
 

@@ -6,7 +6,7 @@ SelfX hilft dir, häufige Probleme an deinem Computer selbst zu lösen. Bevor du
 Support-Team anrufen oder schreiben, kannst du es hier versuchen. Welche Lösungen zur
 Verfügung stehen, legt dein Support-Team fest.
 
-![Seite Fehlerbehebung im hellen Design](../images/selfx-troubleshooting-light.png)
+![Seite Fehlerbehebung im hellen Design](../images/selfx-home-light-pink-de.png)
 
 ## Inhalt
 

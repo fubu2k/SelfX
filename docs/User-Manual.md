@@ -5,7 +5,7 @@
 SelfX helps you solve common problems on your computer yourself. Before you call or write to the
 support team, you can try it here. Your support team decides which solutions are available.
 
-![Troubleshooting page in the light design](images/selfx-troubleshooting-light.png)
+![Troubleshooting page in the light design](images/selfx-home-light-pink-en.png)
 
 ## Contents
 
