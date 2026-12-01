@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.10
+    Version : 3.1.11
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -44,6 +44,7 @@
                                               Test-SelfXAssistSchemas.ps1); the CI builds and checks no SelfX.Assist.exe
     3.1.9    2026-11-29  fubu2k               Fake payload with Bin/Native/SelfXNative.dll instead of Bin/WinRT/SelfXWinRT.dll (Windows SDK projection removed)
     3.1.10   2026-11-30  fubu2k               Fourteen Windows PowerShell 5.1 tests (SelfX Service\Test-ProductName.ps1)
+    3.1.11   2026-12-01  fubu2k               The real CHANGELOG.en.md is read for its section 3.1.1 (the sections 3.0.x are gone)
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -216,8 +217,8 @@ $empty = Join-Path $work 'CHANGELOG-empty.md'
 Assert (Test-Throws { Get-SelfXChangelogSection -Path $empty -Version '3.1.0' } 'is empty') 'an empty section is an error'
 Assert (Test-Throws { Get-SelfXChangelogSection -Path (Join-Path $work 'nothing.md') -Version '3.1.0' } 'changelog is missing') 'a missing changelog is an error'
 $real = Join-Path $RepositoryRoot 'CHANGELOG.en.md'
-$realSection = Get-SelfXChangelogSection -Path $real -Version '3.0.2'
-Assert ($realSection.Length -gt 20 -and $realSection -notmatch '(?m)^## ') 'the real CHANGELOG.en.md gives the section of 3.0.2'
+$realSection = Get-SelfXChangelogSection -Path $real -Version '3.1.1'
+Assert ($realSection.Length -gt 20 -and $realSection -notmatch '(?m)^## ') 'the real CHANGELOG.en.md gives the section of 3.1.1'
 
 # ---------------------------------------------------------------- release notes
 Write-Host 'Release notes'
