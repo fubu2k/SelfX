@@ -114,8 +114,8 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Provider_Url` | `https://it.contoso.example`. Optionale Webseite des Herausgebers (Schaltfläche neben *Bereitgestellt von*). Nur `https://`; alles andere wird ignoriert. Braucht `Provider_Name`. |
 
 `Support_Mail` ist auch der Empfänger der E-Mail mit den Geräteprotokollen. Trage
-**ein Funktionspostfach** ein, kein persönliches. Bei eingeschaltetem Ticket schickt ein Gerät, das zu einer
-Support-Einheit gehört, die Geräteprotokolle stattdessen an die Adresse dieser Einheit (siehe
+**ein Funktionspostfach** ein, kein persönliches. Bei eingeschaltetem Ticket schickt ein Gerät mit passender
+Zuordnung die Geräteprotokolle stattdessen an das Support-Postfach dieser Zuordnung (siehe
 [Hilfe-Fenster](#hilfe-fenster)).
 
 <a id="help-window"></a>
@@ -138,11 +138,12 @@ Mit Ticket beginnt das Fenster mit *Am schnellsten hilft dir ein Ticket. Ich ber
 
 **Adresse der eigenen Organisation (Windows 11, nur mit `Ticket_Enabled`).** SelfX nutzt dieselbe Zuordnung
 wie beim Ticket: zuerst die für das Gerät in der Registry gesetzte Adresse (`TicketMail` in
-`HKLM\SOFTWARE\SelfX\Support`), dann die Regeln aus `Ticket_Config.xml` (Group Tag, OU, Geräteklasse). Findet
-sie eine, zeigt das Hilfe-Fenster diese Adresse und `Phone` und `Hours` der Einheit. Ein leeres `Phone` oder
-`Hours` der Einheit wird nicht angezeigt; die globalen `Support_Phone_number` und `Support_Hours` treten dann
+`HKLM\SOFTWARE\SelfX\Support`), dann die Zuordnungen aus `Ticket_Config.xml` (Group Tag oder OU, optional mit
+Kategorie). Findet sie eine, zeigt das Hilfe-Fenster diese Adresse und `Phone` und `Hours` der Zuordnung. Eine von
+Hand in der Registry gesetzte Adresse hat kein Telefon und keine Zeiten. Ein leeres `Phone` oder `Hours` wird nicht
+angezeigt; die globalen `Support_Phone_number` und `Support_Hours` treten dann
 nicht an ihre Stelle. `Support_Mail` steht dann nur noch klein unter *Probleme mit SelfX selbst* (nicht, wenn
-es dieselbe Adresse ist). Die E-Mail mit den Geräteprotokollen geht an die Adresse der Einheit. Passt keine
+es dieselbe Adresse ist). Die E-Mail mit den Geräteprotokollen geht an die Adresse der Zuordnung. Passt keine
 Regel, ist das Ticket aus oder ist das Gerät ein Terminalserver, bleibt alles wie bisher: `Support_Mail` und
 die globalen Angaben zu Telefon und Zeiten (auf einem Terminalserver `TerminalServer_Support_Mail`). Genutzt
 werden nur Werte aus der Konfiguration und aus HKLM, nichts, was der Nutzer eingibt.
@@ -234,7 +235,7 @@ Die Prüfung anderer angemeldeter Sitzungen (`OtherSessions`, aktiv oder getrenn
 eine feste E-Mail-Adresse des Teams, das den Terminalserver betreut. Auf Windows Server ist sie die
 Support-E-Mail, der Empfänger des Tickets und die Adresse im Hilfe-Fenster. Die Ticket-Zuordnung
 (`Ticket_Config.xml` und die für ein Gerät in der Registry gesetzte Adresse) wird dort nicht genutzt:
-Support-Einheiten, Group Tags und Geräteklassen beschreiben das Gerät einer Person. Der Computername des
+Zuordnungen, Group Tags und Kategorien beschreiben das Gerät einer Person. Der Computername des
 Servers bleibt im Ticket. Ist `TerminalServer_Support_Mail` leer oder keine einzelne Adresse, gelten
 `Support_Mail` und `Ticket_Mail`, weiterhin ohne Zuordnung, und SelfX schreibt eine Warnung in sein
 Protokoll. Der Paket-Assistent fragt bei einem Paket für Windows Server nach der Adresse; auf Windows 11
@@ -727,7 +728,7 @@ E-Mail selbst.
 3. Der Ordner ist geschützt: Vollzugriff für SYSTEM und Administratoren, Lesen nur für den
    anfragenden Nutzer. Berichte, die älter als 7 Tage sind, löscht der Dienst einmal am Tag.
 4. Die Oberfläche kopiert den Bericht und öffnet die E-Mail. Empfänger ist `Support_Mail`, bei
-   eingeschaltetem Ticket die Adresse der eigenen Support-Einheit (siehe [Hilfe-Fenster](#hilfe-fenster)).
+   eingeschaltetem Ticket das Support-Postfach der passenden Zuordnung (siehe [Hilfe-Fenster](#hilfe-fenster)).
 
 **Was ein normaler Nutzer sieht:** Der Bericht wird pro Nutzer gekürzt. Administratoren mit
 erhöhten Rechten erhalten den vollständigen Bericht. Normale Nutzer sehen:
@@ -859,32 +860,40 @@ Hilfe-Dialog die Zeile *Problem melden* mit der Schaltfläche *Ticket erstellen*
 **Wer die E-Mail erhält.** Die Reihenfolge, von der höchsten Priorität:
 
 1. **Registrywerte pro Gerät:** `TicketMail` (und optional `TicketCc`) in
-   `HKLM\SOFTWARE\SelfX\Support`. Intune kann sie pro Gerätegruppe setzen (siehe
-   [Installationsanleitung](Installation.md#ticket-zuordnung-per-intune)).
-2. **Regeln in `Ticket_Config.xml`.**
+   `HKLM\SOFTWARE\SelfX\Support`, von einem Administrator von Hand gesetzt. Dann zeigt das Hilfe-Fenster kein
+   Telefon und keine Zeiten einer Zuordnung. Die Skripte des Paket-Assistenten setzen sie nie.
+2. **Zuordnungen in `Ticket_Config.xml`.**
 3. **`Ticket_Mail`** in `Tool_Config.xml`, sonst **`Support_Mail`**.
 
 Jede Adresse muss genau eine einfache Adresse sein. Ungültige Werte werden übersprungen. Der
 Empfänger steht im Dialog. Der Nutzer kann ihn nicht ändern.
 
-**Regeln in `Ticket_Config.xml`:**
+**Zuordnungen in `Ticket_Config.xml`.** Eine Zuordnung ist genau ein Group Tag oder genau eine OU, optional mit
+einer Gerätekategorie, und immer ein Support-Postfach. Eine Kategorie allein ist keine Zuordnung. Der
+Paket-Assistent schreibt die Datei; von Hand sieht sie so aus:
 
 ```xml
-<Unit Id="IT1" Mail="it1-service@example.com" Cc="" Phone="+49 30 5555" Hours="Mo.-Fr. 08:00-17:00" />
-<Rule Source="GroupTag" Match="DE-IT1-BER" Unit="IT1" />
-<Rule Source="OU" Regex="OU=Berlin" Unit="IT1" />
+<Unit Id="U1" Mail="ber@example.com" Phone="+49 30 5555" Hours="Mo.-Fr. 08:00-17:00" />
+<Unit Id="U2" Mail="kiosk@example.com" />
+<Rule Source="GroupTag" Match="DE-BER" Category="Kiosk" Unit="U2" />
+<Rule Source="GroupTag" Match="DE-BER" Unit="U1" />
+<Rule Source="OU" Match="OU=Hamburg,OU=Standorte" Unit="U1" />
 ```
 
-- `Unit` legt eine Einheit mit Empfänger und optionaler Kopie fest. `Phone` (Ziffern, Leerzeichen und
-  `+ ( ) . / -`, 3 bis 30 Zeichen) und `Hours` (Freitext bis 60 Zeichen) sind optional und erscheinen nur im
-  [Hilfe-Fenster](#hilfe-fenster) der Geräte dieser Einheit. Ein ungültiger Wert wird nicht angezeigt und im
-  Protokoll vermerkt; die Einheit bleibt.
-- `Rule` weist einen Wert einer Einheit zu. `Source` ist `GroupTag`, `OU` oder `Category`.
-  `Match` ist ein exakter Wert. Statt `Match` kannst du einen `Regex`-Ausdruck verwenden.
-- Regeln werden von oben nach unten geprüft. **Die erste passende Regel gewinnt.**
-- Ungültige Einträge werden übersprungen und im SelfX-Protokoll vermerkt.
-- **Vor der Verteilung prüfen:** `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...`
-  zeigt, welche Einheit herauskommt. Das Skript sendet nichts.
+- `Unit` enthält den Kontakt: Empfänger (Pflicht), optional `Cc`, `Phone` (Ziffern, Leerzeichen und
+  `+ ( ) . / -`, 3 bis 30 Zeichen) und `Hours` (Freitext bis 60 Zeichen). Telefon und Zeiten erscheinen nur im
+  [Hilfe-Fenster](#hilfe-fenster) der passenden Geräte. Ein ungültiger Wert wird nicht angezeigt und im Protokoll
+  vermerkt.
+- `Rule` ist eine Zuordnung. `Source` ist `GroupTag` oder `OU`. `Match` ist der genaue Wert (Groß-/Kleinschreibung
+  egal). Bei einer OU sind es ein oder mehrere ganze Bestandteile des Distinguished Name: `OU=Berlin` passt auf
+  `OU=Berlin` und die OUs darunter, nie auf `OU=Berlin-Nord`. Statt `Match` können Profis einen `Regex` nutzen
+  (wird überall im Wert gesucht, bis 300 Zeichen, Zeitlimit 200 ms).
+- `Category` (optional) verfeinert die Regel: Auch die Gerätekategorie muss passen. **Eine Regel mit Kategorie
+  gewinnt vor derselben Regel ohne**, egal wo sie steht: SelfX prüft erst alle Regeln mit Kategorie, dann die
+  übrigen; in jeder Gruppe gewinnt der erste Treffer in der Datei.
+- Ungültige Einträge werden übersprungen und im SelfX-Protokoll vermerkt. `Source="Category"` wird abgelehnt.
+- **Vor der Verteilung prüfen:** `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...` zeigt,
+  welche Regel greift, mit oder ohne Kategorie, und warnt vor doppelten Zuordnungen. Das Skript sendet nichts.
 
 **Postfächer:** Verwende nur gemeinsame Funktionspostfächer. `Ticket_Config.xml` liegt auf
 jedem Gerät und kann von jedem Nutzer gelesen werden. Adressen, die nicht jeder sehen soll,

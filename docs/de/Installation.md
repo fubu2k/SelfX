@@ -380,64 +380,55 @@ Release mit denselben Antworten und verteile das vollständige Paket zuerst.
 
 ### Ticket-Zuordnung per Intune
 
-Nur nötig, wenn du die Ticket-Funktion (`Ticket_Enabled`) mit Regeln für Group-Tag oder
-Kategorie in `Ticket_Config.xml` nutzen (siehe
-[Konfiguration](Configuration.md#ticket-per-e-mail)). SelfX liest die Werte nur. Sie stehen in
-`HKLM\SOFTWARE\SelfX\Support`:
+Nur nötig, wenn du die Ticket-Funktion (`Ticket_Enabled`) mit Zuordnungen nach Group Tag oder mit Kategorie in
+`Ticket_Config.xml` nutzt (siehe [Konfiguration](Configuration.md#ticket-per-e-mail)). SelfX liest die Werte nur.
+Sie stehen in `HKLM\SOFTWARE\SelfX\Support`:
 
 - `GroupTag` und `Category` (je bis 64 Zeichen: Buchstaben, Ziffern, Leerzeichen, `.`, `_`, `-`)
-- `TicketMail` und `TicketCc`: genau eine einfache Adresse je Wert, nur Funktionspostfächer,
-  keine persönlichen Postfächer
 
-Hybrid-Geräte können zusätzlich nach der OU zugeordnet werden; dafür ist nichts zu setzen.
+Hybrid-Geräte werden nach der OU des Computerkontos zugeordnet; dafür ist nichts zu setzen.
+
+Der Paket-Assistent schreibt die Skripte: **je Group Tag ein** `Set-SelfXGroupTag-<Tag>.ps1` und **je Kategorie
+ein** `Set-SelfXCategory-<Kategorie>.ps1`. Jedes Skript setzt genau seinen einen Wert und fasst keinen anderen an.
+Es gibt keine Skripte für Kombinationen, und zwei Skripte überschreiben sich nicht.
 
 So gehst du vor (*Geräte > Skripte und Fehlerbehebungen > Plattformskripts*):
 
-1. Kopiere das Skript unten je Einheit und passe die Werte oben an.
-2. Einstellungen: *Mit den Anmeldeinformationen des angemeldeten Benutzers ausführen* =
-   **Nein** (läuft als SYSTEM), *Skripthost in 64-Bit-PowerShell ausführen* = **Ja**.
-3. Weise das Skript einer Entra-Gerätegruppe zu. Die Gruppen sollten sich gegenseitig
-   ausschließen. Das Skript setzt immer alle vier Werte; wechselt ein Gerät die Gruppe,
-   ersetzt das Skript der neuen Gruppe die Werte der alten.
-4. Kontrolle auf dem Gerät: `Get-ItemProperty 'HKLM:\SOFTWARE\SelfX\Support'`. Vor der
-   Verteilung zeigt `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ...`, welche
-   Einheit herauskommt.
+1. Lege je Skript ein Plattformskript an. Einstellungen: *Mit den Anmeldeinformationen des angemeldeten Benutzers
+   ausführen* = **Nein** (läuft als SYSTEM), *Skripthost in 64-Bit-PowerShell ausführen* = **Ja**.
+2. Weise jedes Skript einer dynamischen Entra-Gerätegruppe zu. Die Anleitung des Assistenten nennt die Regel je
+   Skript, zum Beispiel `(device.devicePhysicalIds -any (_ -eq "[OrderID]:DE-IT1-BER"))` für einen Group Tag oder
+   `(device.deviceCategory -eq "Kiosk")` für eine Kategorie. Gruppen je Art dürfen sich nicht überschneiden: Ein
+   Gerät hat genau einen Group Tag und höchstens eine Kategorie.
+3. Kontrolle auf dem Gerät: `Get-ItemProperty 'HKLM:\SOFTWARE\SelfX\Support'`. Vor der Verteilung zeigt
+   `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...`, welche Zuordnung greift.
 
-Das Skript läuft in Windows PowerShell 5.1 und PowerShell 7 und ändert nur diese vier
-Werte. Ungültige Werte brechen ab, bevor etwas geschrieben wird.
+Intune führt ein Plattformskript nur erneut aus, wenn sich Skript oder Zuweisung ändern. Neu erzeugte Skripte lädst
+du deshalb hoch und ersetzt die alten.
+
+Das Skript läuft in Windows PowerShell 5.1 und PowerShell 7. Ein ungültiger Wert bricht ab, bevor etwas
+geschrieben wird (Exitcode 1).
 
 ```powershell
-# Set-SelfXSupportUnit.ps1 (example) - sets the values SelfX reads for the ticket routing.
-# Intune platform script: run as SYSTEM (not as the signed-in user), 64-bit, one copy per assignment.
-# Use shared (functional) mailboxes only, no personal mailboxes.
-$GroupTag   = 'DE-IT1-BER'          # optional, up to 64 characters: letters, digits, space, . _ -
-$Category   = 'Category-A'          # optional, same rules
-$TicketMail = 'it1-service@example.com'   # recipient of the ticket e-mail: exactly one plain address
-$TicketCc   = ''                    # optional second address (needs TicketMail)
-# An empty value removes the registry value. All four values are always set, so a script of a new
-# group replaces what a script of the old group set when a device moves to another group.
+# Set-SelfXGroupTag-DE-IT1-BER.ps1 (example) - sets the one value GroupTag that SelfX reads for the ticket routing.
+# Intune platform script: run as SYSTEM (not as the signed-in user), 64-bit. Sets only the value GroupTag and no other value.
+$Value = 'DE-IT1-BER'
 
 $ErrorActionPreference = 'Stop'
 $key = 'HKLM:\SOFTWARE\SelfX\Support'    # below HKLM\SOFTWARE: only administrators can write, users can only read
-$tag = '^[A-Za-z0-9._ -]{1,64}\z'
-$mail = '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z'
-$values = [ordered]@{ GroupTag = @($GroupTag, $tag); Category = @($Category, $tag); TicketMail = @($TicketMail, $mail); TicketCc = @($TicketCc, $mail) }
-foreach ($name in $values.Keys) {
-    $value = ("$($values[$name][0])").Trim()
-    if ($value -and $value -notmatch $values[$name][1]) { Write-Output "$name has an invalid value."; exit 1 }
-}
-foreach ($name in $values.Keys) {
-    $value = ("$($values[$name][0])").Trim()
-    if ($value) {
-        if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
-        New-ItemProperty -LiteralPath $key -Name $name -Value $value -PropertyType String -Force | Out-Null
-    } elseif (Test-Path -LiteralPath $key) {
-        Remove-ItemProperty -LiteralPath $key -Name $name -ErrorAction SilentlyContinue
-    }
-}
-Write-Output 'SelfX support values set.'
+$name = 'GroupTag'                        # Set-SelfXCategory-<category>.ps1: 'Category'
+$text = $Value.Trim()
+if ($text -notmatch '^[A-Za-z0-9._ -]{1,64}\z') { Write-Output "$name has an invalid value."; exit 1 }
+if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
+New-ItemProperty -LiteralPath $key -Name $name -Value $text -PropertyType String -Force | Out-Null
+Write-Output "SelfX value $name set."
 exit 0
 ```
+
+**Adresse von Hand (ohne Assistent).** Du kannst für ein einzelnes Gerät auch `TicketMail` (und optional
+`TicketCc`) in `HKLM\SOFTWARE\SelfX\Support` setzen: genau eine einfache Adresse je Wert, nur Funktionspostfächer.
+Diese Adresse gewinnt vor allen Zuordnungen. Das Hilfe-Fenster zeigt dann kein Telefon und keine Servicezeiten
+einer Zuordnung. Die Skripte des Assistenten setzen diese Werte nie.
 
 ### App Control for Business (WDAC)
 
