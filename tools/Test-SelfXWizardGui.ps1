@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.15.0
+    Version : 1.16.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -43,6 +43,7 @@
               1.13.0 (2026-11-30, fubu2k) step 26d: color variant UiAccent and company color, preview of the status icon, foldable explanations (New-WizardGuiFoldout), page intros
               1.14.0 (2026-11-30, fubu2k) preview checks independent of the taskbar and the high contrast setting of this PC; high contrast, no shared colors, help text of the toggle, limits and missing ids of a foldout, source check of the three explanation functions
               1.15.0 (2026-12-01, fubu2k) field help (step 26e): an explanation under every field with metadata (separate list, four parts, facts, automation id and name), F1 opens and closes it, the switch "Show all explanations" (not part of the answers), texts after a change of the language, control characters removed, the default line matches the start value
+              1.16.0 (2026-12-01, fubu2k) field help (step 26e-2): every build and signature field with a foldout has all four texts in en and de; negative test: a language table without the four texts of a field shows no text block, the facts and no id in brackets
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -169,6 +170,14 @@ try {
     foreach ($table in @(@('en', $en), @('de', $de))) {
         $missing = @($ids | Where-Object { -not $table[1].ContainsKey($_) -or -not $table[1][$_] })
         Assert ($missing.Count -eq 0) ("$($table[0]): every text id of the window exists" + $(if ($missing) { ': ' + ($missing -join ', ') }))
+    }
+    $buildFoldouts = @(@($script:WizardGuiBuildQuestions) + @($script:WizardGuiSigningQuestions) | Where-Object { $_.ContainsKey('File') })
+    Assert ($buildFoldouts.Count -gt 0) 'the build and signature fields have foldouts'
+    foreach ($question in $buildFoldouts) {
+        foreach ($table in @(@('en', $en), @('de', $de))) {
+            $missingParts = @($script:WizardHelpParts | Where-Object { -not $table[1].ContainsKey("$($question.Id).help.$_") -or -not $table[1]["$($question.Id).help.$_"] })
+            Assert ($missingParts.Count -eq 0) "$($table[0]): $($question.Id) has all four explanation texts"
+        }
     }
     $placeholder = @($ids | Where-Object { $en.ContainsKey($_) -and $de.ContainsKey($_) -and ((([regex]::Matches($en[$_], '\{\d+\}') | ForEach-Object Value | Sort-Object) -join ',') -ne (([regex]::Matches($de[$_], '\{\d+\}') | ForEach-Object Value | Sort-Object) -join ',')) })
     Assert ($placeholder.Count -eq 0) 'de and en have the same placeholders in the texts of the window'
@@ -430,10 +439,22 @@ try {
     Assert ([System.Windows.Automation.AutomationProperties]::GetName($toolHelp.Toggle) -eq (Get-WText 'help.toggle.name' @((Get-WText 'ToolName.ask')))) 'field help: the name for screen readers names the field'
     Assert ($toolHelp.Title.Text -eq (Get-WText 'help.title') -and $toolHelp.OpenTitle.Text -eq (Get-WText 'help.title.hide') -and $toolHelp.Title.Text -cne 'What do I enter here?') 'field help: both titles of the toggle'
     $networkHelp = $context.Fields['NetworkEnabled'].Help
-    Assert ($networkHelp.Blocks.Count -eq 0 -and $networkHelp.Facts.Text -match 'Network_Test_Config\.xml' -and $networkHelp.Facts.Text -notmatch '\[') 'field help: a section without texts shows only the facts and no [id]'
+    Assert ($networkHelp.Blocks.Count -eq 4 -and $networkHelp.Facts.Text -match 'Network_Test_Config\.xml' -and $networkHelp.Facts.Text -notmatch '\[') 'field help: a field of the network section (step 26e-2) shows four texts and the facts, no [id]'
     $orgHelp = $context.Fields['OrgName'].Help
     Assert ($orgHelp.Facts.Text -match [regex]::Escape((Get-WText 'help.buildonly'))) 'field help: a build setting says that it is only used when building'
     foreach ($entry in $context.HelpFoldouts) { Assert (@($entry.Blocks | Where-Object { $_.Text -match '^\[' }).Count -eq 0 -and $entry.Facts.Text -notmatch '\[[A-Za-z0-9._-]+\]') "field help $($entry.HelpFor): no text shows an id in brackets" }
+    # Fallback of a field without texts (step 26e-2): the four texts of NetworkEnabled are taken out of the language table in memory only;
+    # the explanation then has no text block, shows the facts and no id in brackets.
+    $savedHelpTexts = @{}
+    foreach ($part in $script:WizardHelpParts) { $key = "NetworkEnabled.help.$part"; $savedHelpTexts[$key] = $script:WizardTexts[$key]; $script:WizardTexts.Remove($key) }
+    try {
+        $bareField = New-WizardGuiFieldRow -Question $questions['NetworkEnabled'] -Scope 'answer'
+        Assert (-not (Test-WizardTextExists 'NetworkEnabled.help.for')) 'field help fallback: the four texts are removed from the table'
+        Assert ($bareField.Help.Blocks.Count -eq 0) 'field help fallback: a field without its four texts shows no text block'
+        Assert ($bareField.Help.Facts.Text -match 'Network_Test_Config\.xml' -and $bareField.Help.Facts.Text -match 'Enabled') 'field help fallback: the facts are still shown'
+        Assert ($bareField.Help.Facts.Text -notmatch '\[[A-Za-z0-9._-]+\]' -and @($bareField.Help.Headings | Where-Object { $_.Text -match '^\[' }).Count -eq 0) 'field help fallback: no id in brackets'
+    } finally { foreach ($key in $savedHelpTexts.Keys) { $script:WizardTexts[$key] = $savedHelpTexts[$key] } }
+    Assert ((Test-WizardTextExists 'NetworkEnabled.help.for') -and (Test-WizardTextExists 'NetworkEnabled.help.empty')) 'field help fallback: the texts are back in the table'
     # The switch in the header: opens and closes all, lives in the window only.
     $context.Ui.ShowAllHelp.IsChecked = $true
     Assert (@($context.HelpFoldouts | Where-Object { -not $_.Toggle.IsChecked }).Count -eq 0 -and $context.Ui.ShowAllHelp.Content -eq (Get-WText 'help.showall') -and $context.Ui.ShowAllHelp.Content -cne 'Show all explanations') 'show all: opens every explanation'

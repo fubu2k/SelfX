@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.25
+    Version : 3.1.26
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -79,6 +79,7 @@
                                               shows them in the interactive console and is refused in an answer file for choice, number and yes/no fields
     3.1.25   2026-12-01  fubu2k               Step 26e correction: no default line for a question without a Default key; control characters removed from every
                                               help text in the console; help texts of the ticket routing, subject, accent color and organisation name corrected
+    3.1.26   2026-12-01  fubu2k               Step 26e-2: Get-WizardHelpIdList covers every question (main, unit and target questions), not only four sections; one constant WizardOuMaxLength (150) for the OU entry limit in ConvertTo-WizardValue and Test-WizardUnitValues (was 150 and 250)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -158,6 +159,9 @@ function Get-WText {
 $script:WizardMaxLogoBytes = 2MB
 $script:MailPattern = '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z'
 $script:TagPattern = '^[A-Za-z0-9._ -]{1,64}\z'
+# One limit for an OU entry in every place the wizard checks it (input in the console, in the window and in an answer file, and Test-WizardUnitValues).
+# Sources\TicketMail.ps1 allows up to 400 characters for the OU it reads from the device: that is a limit for a value from the device, not for an input.
+$script:WizardOuMaxLength = 150
 # Network targets (Network_Test_Config.xml): the same rules as Read-SelfXNetworkTestConfig in Sources\SystemInfo.ps1.
 $script:NetLabelPattern = '^[A-Za-z0-9._ -]{1,40}\z'
 $script:NetHostPattern = '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\z'
@@ -257,7 +261,7 @@ function ConvertTo-WizardValue {
             $items = if ($Value -is [System.Collections.IEnumerable] -and $Value -isnot [string]) { @($Value | ForEach-Object { "$_".Trim() }) } else { @($text.Split(',') | ForEach-Object { $_.Trim() }) }
             $items = @($items | Where-Object { $_ })
             if ($items.Count -gt 100) { throw 'at most 100 entries' }
-            foreach ($item in $items) { if (-not (Test-WizardText $item 150)) { throw 'entries up to 150 characters without control characters' } }
+            foreach ($item in $items) { if (-not (Test-WizardText $item $script:WizardOuMaxLength)) { throw "entries up to $($script:WizardOuMaxLength) characters without control characters" } }
             return , $items
         }
     }
@@ -268,7 +272,7 @@ function Test-WizardUnitValues {
     param([Parameter(Mandatory = $true)]$Unit)
     foreach ($tag in @($Unit.GroupTags)) { if ($tag -notmatch $script:TagPattern) { throw 'group tag: letters, digits, space . _ - up to 64 characters' } }
     foreach ($category in @($Unit.Categories)) { if ($category -notmatch $script:TagPattern) { throw 'device class: letters, digits, space . _ - up to 64 characters' } }
-    foreach ($ou in @($Unit.OUs)) { if ($ou.Length -gt 250) { throw 'OU name: up to 250 characters' } }
+    foreach ($ou in @($Unit.OUs)) { if ($ou.Length -gt $script:WizardOuMaxLength) { throw "OU name: up to $($script:WizardOuMaxLength) characters" } }
 }
 
 # ---------------------------------------------------------------- settings files
@@ -765,8 +769,6 @@ $script:WizardHelpFiles = @('Tool_Config.xml', 'Ticket_Config.xml', 'Network_Tes
 # Key of a section in docs\Configuration.md (and docs\de\Configuration.md); the section has the anchor <a id="<key>"></a> above its heading and the
 # title doc.<key> in the language files.
 $script:WizardHelpDocPattern = '^[a-z0-9-]{1,60}\z'
-# The sections of Get-WizardQuestions whose questions have the four texts in this version (the others have only the facts of the metadata).
-$script:WizardHelpTextSections = @('basics', 'support', 'branding', 'ticket')
 
 # The section of every question of Get-WizardQuestions (the first question of a section carries its name).
 function Get-WizardQuestionSections {
@@ -785,12 +787,11 @@ function Get-WizardHelpTextIds {
     return @($script:WizardHelpParts | ForEach-Object { "$Id.help.$_" })
 }
 
-# Every explanation text id that this version delivers (the tests check this list, not a fixed number).
+# Every explanation text id that this version delivers: the four texts of every question of Get-WizardAllQuestions (the tests check this list, not a fixed number).
 function Get-WizardHelpIdList {
-    $sections = Get-WizardQuestionSections
     $ids = New-Object System.Collections.Generic.List[string]
-    foreach ($question in (Get-WizardQuestions)) {
-        if ($script:WizardHelpTextSections -contains $sections[$question.Id]) { foreach ($id in (Get-WizardHelpTextIds -Id $question.Id)) { $ids.Add($id) } }
+    foreach ($question in (Get-WizardAllQuestions)) {
+        foreach ($id in (Get-WizardHelpTextIds -Id $question.Id)) { $ids.Add($id) }
     }
     return $ids.ToArray()
 }

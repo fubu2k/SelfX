@@ -116,7 +116,7 @@
     <T Id="TargetGroup.ask">What does the target show?</T>
     <T Id="TargetGroup.rec">Local = your own router or printer, Internet = a public site, Microsoft = a Microsoft service, Company = the company network (VPN or intranet).</T>
     <T Id="TargetKind.ask">Kind of the company target</T>
-    <T Id="TargetKind.rec">Vpn = reachable only after the VPN is connected: SelfX then says "check the VPN". Intranet = reachable in the office network. None = no statement.</T>
+    <T Id="TargetKind.rec">Vpn = reachable only after the VPN is connected: SelfX then says "check the VPN". Intranet = reachable in the office network: SelfX then says "check the network connection at the location". None = no kind (the hint is the same as for Vpn).</T>
     <T Id="TargetMore.ask">Add another target?</T>
     <T Id="TargetMore.rec">Yes until every target is defined.</T>
 	<T Id="CopilotEnabled.ask">Do you have Microsoft 365 Copilot Chat licensed and want to offer it in the help dialog?</T>
@@ -545,4 +545,173 @@
 	<T Id="UseDeviceClass.help.where">You enter device classes per unit. Only counts when tickets go to several units. If the value is missing on the device, no rule of this kind matches. How you set it: installation guide, section Ticket routing with Intune.</T>
 	<T Id="UseDeviceClass.help.example">Kiosk for the devices of one unit.</T>
 	<T Id="UseDeviceClass.help.empty">The default is no: no rules by device class are written.</T>
+	<!-- Step 26e-2: explanations of the fields of the sections network, copilot, behavior and rules, of the units and the network targets, and of the fields of the build and the signature -->
+	<T Id="NetworkEnabled.help.for">Turns on the connection check in the system information. SelfX tells the user in four rows and one sentence whether the problem is probably the router or Wi-Fi, the internet, the Microsoft services or the company network.</T>
+	<T Id="NetworkEnabled.help.where">Users and support see it on the System information page, in Copy, Export, the support report and the ticket. The check runs in the user context and stops after 15 seconds. It only looks up names, pings the default gateway and opens and closes connections. It sends no data.</T>
+	<T Id="NetworkEnabled.help.example">Yes, if users often ask whether the VPN or the internet is the problem.</T>
+	<T Id="NetworkEnabled.help.empty">The default is no: the check stays off (Enabled=False) and nothing is measured. The questions about the targets are skipped.</T>
+	<T Id="NetworkMicrosoft.help.for">Decides whether the four delivered Microsoft targets are measured: Intune service, Entra ID sign-in, Entra ID directory and device registration. Each one is reached on TCP port 443.</T>
+	<T Id="NetworkMicrosoft.help.where">They make up the row Microsoft services (Intune, Entra ID). When the internet works but these targets fail, SelfX says that the Microsoft services for the management of this device cannot be reached.</T>
+	<T Id="NetworkMicrosoft.help.example">Yes. Answer no only if your firewall blocks these addresses on purpose.</T>
+	<T Id="NetworkMicrosoft.help.empty">The default is yes (Microsoft=True). With no the targets stay in the file but are skipped (Microsoft=False).</T>
+	<T Id="NetworkHostNames.help.for">Decides whether the details of the check show the host name and port of each target next to its result.</T>
+	<T Id="NetworkHostNames.help.where">In the detail rows of the System information page, and so in Copy, Export, the support report and the ticket. With no, only the result is shown, so internal host names do not appear there.</T>
+	<T Id="NetworkHostNames.help.example">Answer no if your own targets have internal names such as intranet.contoso.example.</T>
+	<T Id="NetworkHostNames.help.empty">The default is yes (HostNames=True): name and port are shown.</T>
+	<T Id="CopilotEnabled.help.for">Offers Copilot Chat in the help window. SelfX prepares a short text with basic device facts and the description of the user. The user checks it, SelfX copies it and opens Copilot Chat, and the user pastes and sends it.</T>
+	<T Id="CopilotEnabled.help.where">As a button in the help window (it needs the help and support button to be on). Names and addresses are replaced by placeholders. SelfX sends nothing and uses no interface or token. It is never offered on a terminal server.</T>
+	<T Id="CopilotEnabled.help.example">Yes, if your users have Copilot Chat in Microsoft 365.</T>
+	<T Id="CopilotEnabled.help.empty">The default is no (Copilot_Enabled=False): there is no Copilot button. The address that is opened stays the one of the delivered file; the wizard does not ask for it.</T>
+	<T Id="CopilotAudience.help.for">Chooses how Copilot is asked to answer. User means plain language for the user. Admin means technical steps for IT staff.</T>
+	<T Id="CopilotAudience.help.where">It selects the instruction in the prepared text (Copilot_Prompt_User or Copilot_Prompt_Admin in the language file). Only asked when Copilot Chat is on.</T>
+	<T Id="CopilotAudience.help.example">User for the devices of normal staff. Admin for devices that IT staff use themselves.</T>
+	<T Id="CopilotAudience.help.empty">The default is User. Any other value in the file also counts as User.</T>
+	<T Id="CopilotClearClipboard.help.for">SelfX empties the clipboard after a waiting time, but only if the text it copied is still there. If the user has copied something else, nothing happens.</T>
+	<T Id="CopilotClearClipboard.help.where">After the user opens Copilot Chat. The SelfX window must still be open then: if the user closes it earlier, the text stays. The entry in the Windows clipboard history (Win+V) is not removed by this; SelfX keeps the text out of the history when it copies it.</T>
+	<T Id="CopilotClearClipboard.help.example">Yes, if the text should not stay in the clipboard. The waiting time is 180 seconds, so the user can sign in and paste.</T>
+	<T Id="CopilotClearClipboard.help.empty">The wizard default is yes (Copilot_Clear_Clipboard=True); the delivered file alone has False. The waiting time stays at 180 seconds: the wizard does not change it.</T>
+	<T Id="WikiEnabled.help.for">Adds a button to the navigation of SelfX. One click opens your wiki or start page in the default web browser of the user.</T>
+	<T Id="WikiEnabled.help.where">In the navigation of the SelfX window. SelfX sends no data. The button only appears when the address is valid: an invalid address is ignored and a line is written to the log.</T>
+	<T Id="WikiEnabled.help.example">Yes, if you have a page with tips and tricks for your staff.</T>
+	<T Id="WikiEnabled.help.empty">The default is no (Wiki_Enabled=False): there is no button and the next two questions are skipped.</T>
+	<T Id="WikiUrl.help.for">The address that opens when the user clicks the wiki button.</T>
+	<T Id="WikiUrl.help.where">Behind the wiki button. SelfX accepts only addresses with the secure prefix (https), without user name and password. The wizard accepts up to 490 characters.</T>
+	<T Id="WikiUrl.help.example">wiki.contoso.example (write the secure prefix in front).</T>
+	<T Id="WikiUrl.help.empty">The wizard requires an address when the wiki is on. Without a valid address SelfX shows no button.</T>
+	<T Id="WikiName.help.for">The text on the wiki button.</T>
+	<T Id="WikiName.help.where">In the navigation of the SelfX window. Up to 40 characters: control characters become spaces and a longer name is cut.</T>
+	<T Id="WikiName.help.example">Contoso Wiki</T>
+	<T Id="WikiName.help.empty">SelfX shows the text Company wiki in the language of the user.</T>
+	<T Id="TrayIcon.help.for">Starts the status icon next to the clock when a user signs in. It shows the device status and gives a Windows notification once when a check changes to error.</T>
+	<T Id="TrayIcon.help.where">Install.ps1 sets the start entry for all users (Show_Tray_Icon=True). Each user can hide the icon in SelfX under Settings. With no, the icon does not start and the setting disappears from the Settings of SelfX.</T>
+	<T Id="TrayIcon.help.example">Yes, so that users see problems early and open SelfX with one click.</T>
+	<T Id="TrayIcon.help.empty">The default is yes (Show_Tray_Icon=True).</T>
+	<T Id="DisturbWarning.help.for">Before an action that closes Teams or Office programs, restarts the network adapters or restarts the device, SelfX adds a hint to the confirmation when Windows says that the user seems to be presenting.</T>
+	<T Id="DisturbWarning.help.where">In the confirmation of these actions. Windows reports presentation settings, a full-screen program or quiet time for the own session of the user. It is only a hint: nothing is blocked or sent to the service, and no program name is read or logged. Other meetings are not recognised.</T>
+	<T Id="DisturbWarning.help.example">Yes. Switch it off only if the extra sentence confuses your users.</T>
+	<T Id="DisturbWarning.help.empty">The default is yes (Disturb_Warning=True). An answer file without this answer also keeps yes.</T>
+	<T Id="HealthRemediation.help.for">Copies the detection script Detect-SelfXHealth.ps1 into the output folder. You upload it to Intune Remediations. It shows the SelfX device status of every Windows 11 device in one line. No remediation script is needed.</T>
+	<T Id="HealthRemediation.help.where">In Intune under Scripts and remediations. The script runs as SYSTEM, only reads the status cache of the SelfX service and changes nothing. It ends with exit code 1 when a row is Error or when the status cache cannot be used (the line then says why). In the signature mode the wizard signs it.</T>
+	<T Id="HealthRemediation.help.example">Yes, if you already use Intune Remediations (it needs a license for them, for example Windows Enterprise E3 or E5).</T>
+	<T Id="HealthRemediation.help.empty">The default is no: the script is not copied. The question is not asked for a package for Windows Server, because Intune does not manage it.</T>
+	<T Id="HealthInventory.help.for">Switches on the inventory file. After every full check the SelfX service appends one JSON line with the status per check type and the failed apps with their error code. A log collector such as the Azure Monitor Agent can read it.</T>
+	<T Id="HealthInventory.help.where">On the device in the folder ProgramData\SelfX\Inventory, file SelfX.Inventory.json. It holds no names and no detail texts. Before a line would take the file above MaxSizeKB (Health_Config.xml, delivered 1024, range 64 to 10240; the wizard does not change it), the file is renamed to SelfX.Inventory.json.old and the older .old file is deleted.</T>
+	<T Id="HealthInventory.help.example">Yes, if you collect the file with the Azure Monitor Agent into Log Analytics.</T>
+	<T Id="HealthInventory.help.empty">The default is no (Enabled=false in Health_Config.xml). On a terminal server nothing is written while its device status is off (TerminalServer_Health).</T>
+	<T Id="ShortcutDesktop.help.for">Creates a shortcut to SelfX on the public desktop, so that every user finds it.</T>
+	<T Id="ShortcutDesktop.help.where">Install.ps1 creates it for all users in the folder of the public desktop. The name of the shortcut is the name of the tool.</T>
+	<T Id="ShortcutDesktop.help.example">Yes for the start, so that users find SelfX. Switch it off if desktops should stay empty.</T>
+	<T Id="ShortcutDesktop.help.empty">The default is yes (Shortcut_Desktop=True).</T>
+	<T Id="ShortcutStartMenu.help.for">Creates a shortcut to SelfX in the Start menu for all users.</T>
+	<T Id="ShortcutStartMenu.help.where">Install.ps1 creates it in the Programs folder of the Start menu for all users. The name of the shortcut is the name of the tool.</T>
+	<T Id="ShortcutStartMenu.help.example">Yes, so that users find SelfX when they search in the Start menu.</T>
+	<T Id="ShortcutStartMenu.help.empty">The default is yes (Shortcut_StartMenu=True).</T>
+	<T Id="Expert.help.for">Opens three more questions: how long logs are kept, the file check of the service and the rights of the service. The answer itself is not written to the device.</T>
+	<T Id="Expert.help.where">Only in the wizard. With no, none of the three settings is written and the values of the delivered Tool_Config.xml apply: 90 days, Enforce and Restricted.</T>
+	<T Id="Expert.help.example">No for a normal rollout. Yes, for example, for a pilot with the file check on Audit.</T>
+	<T Id="Expert.help.empty">The default is no.</T>
+	<T Id="LogRetention.help.for">How many days log files are kept. Older files are deleted.</T>
+	<T Id="LogRetention.help.where">The SelfX service deletes old .log and .old files in ProgramData\SelfX\Logs once a day. Each user cleans the own log folder when a SelfX script starts, at most once a day. Allowed: 1 to 3650 days.</T>
+	<T Id="LogRetention.help.example">90 is a good balance between what the support needs and little stored data. 30 keeps less.</T>
+	<T Id="LogRetention.help.empty">The default is 90 days (Log_Retention_Days). A number outside 1 to 3650 in the file also counts as 90.</T>
+	<T Id="FileCheck.help.for">Decides what the service does when installed scripts or settings files differ from the lists SelfX.Code.json and SelfX.Config.json. Enforce: it starts nothing. Audit: it logs the difference and starts anyway.</T>
+	<T Id="FileCheck.help.where">In the SelfX service before every action as SYSTEM; the difference is event 4005 in the SelfX event log. Audit does not weaken the other checks: a failed signature check and an install folder that normal users could change still stop the start.</T>
+	<T Id="FileCheck.help.example">Enforce. Use Audit only for the first rollout to a pilot group, then switch back.</T>
+	<T Id="FileCheck.help.empty">The default is Enforce. Any other value in the file also counts as Enforce.</T>
+	<T Id="Privileges.help.for">Decides which Windows privileges the SelfX service keeps. Restricted removes the other privileges of the LocalSystem account. Default keeps all of them.</T>
+	<T Id="Privileges.help.where">Install.ps1 sets it with sc.exe when it installs the service. The service keeps what its actions need, for example restart, time synchronization, file repairs and the disk check. If setting it fails, the installation goes on with a warning and the service keeps the default privileges.</T>
+	<T Id="Privileges.help.example">Restricted. Use Default only to find out whether a missing privilege causes a problem, then change it back.</T>
+	<T Id="Privileges.help.empty">The default is Restricted. An invalid value in the file is replaced by Restricted, with a warning in the installation log.</T>
+	<T Id="AppLockerRules.help.for">Creates the file SelfX.AppLocker.xml with AppLocker rules that allow the programs of SelfX for everyone. You import it into your AppLocker policy yourself.</T>
+	<T Id="AppLockerRules.help.where">In the output folder, when the wizard builds a package (not for the configuration package and not when you only write the configuration). Unsigned package: one hash rule per file, new for every version. Signed package: publisher rules that stay the same for every version.</T>
+	<T Id="AppLockerRules.help.example">Yes, if you use AppLocker.</T>
+	<T Id="AppLockerRules.help.empty">The default is yes. The wizard needs the AppLocker cmdlets of Windows PowerShell 5.1 on this PC: without them answer no.</T>
+	<T Id="WdacBasePolicyId.help.for">Creates a supplemental App Control for Business (WDAC) policy for SelfX that expands your base policy. Enter the policy ID (GUID) of that base policy.</T>
+	<T Id="WdacBasePolicyId.help.where">In the folder AppControl of the output folder. It needs the ConfigCI module and takes a few minutes. The base policy must allow supplemental policies; its mode (audit or enforced) decides how the SelfX policy works. Unsigned package: hash rules. Signed package: a signer rule.</T>
+	<T Id="WdacBasePolicyId.help.example">12345678-1234-1234-1234-123456789abc (use the ID of your own base policy).</T>
+	<T Id="WdacBasePolicyId.help.empty">No App Control file is created. Nothing else changes.</T>
+	<T Id="UnitId.help.for">A short name of the support unit. The rules refer to it, so that tickets of matching devices go to the mailbox of this unit.</T>
+	<T Id="UnitId.help.where">In Ticket_Config.xml as the Id of the unit and as Unit in every rule of this unit. Letters, digits and . _ - up to 40 characters. The same name twice is refused; upper and lower case count as equal.</T>
+	<T Id="UnitId.help.example">IT-Berlin</T>
+	<T Id="UnitId.help.empty">You must enter a name. The wizard does not continue without it.</T>
+	<T Id="UnitMail.help.for">The mailbox of this unit. Tickets from the devices that match one of its rules go here.</T>
+	<T Id="UnitMail.help.where">In Ticket_Config.xml (Mail). On Windows 11 the help window and the device logs e-mail of these devices use it too. Every user on the device can read the file: use a shared mailbox. One plain address.</T>
+	<T Id="UnitMail.help.example">it-berlin@example.com</T>
+	<T Id="UnitMail.help.empty">You must enter an address. The wizard does not continue without it.</T>
+	<T Id="UnitCc.help.for">A second mailbox that gets a copy of the ticket e-mail of this unit.</T>
+	<T Id="UnitCc.help.where">In Ticket_Config.xml (Cc). Every user on the device can read the file, so use a shared mailbox. One plain address.</T>
+	<T Id="UnitCc.help.example">service@example.com</T>
+	<T Id="UnitCc.help.empty">There is no copy: the wizard writes an empty Cc.</T>
+	<T Id="UnitPhone.help.for">The phone number of this unit for the help window.</T>
+	<T Id="UnitPhone.help.where">In the help window of SelfX on Windows 11, only for devices that belong to this unit. Digits, spaces and + ( ) . / - only, 3 to 30 characters.</T>
+	<T Id="UnitPhone.help.example">+1 555 0101</T>
+	<T Id="UnitPhone.help.empty">The phone number is not shown. The wizard leaves Phone out of the file.</T>
+	<T Id="UnitHours.help.for">The support hours of this unit for the help window.</T>
+	<T Id="UnitHours.help.where">In the help window of SelfX on Windows 11, only for devices that belong to this unit. Free text up to 60 characters.</T>
+	<T Id="UnitHours.help.example">Mon-Fri 08:00-17:00</T>
+	<T Id="UnitHours.help.empty">The hours are not shown. The wizard leaves Hours out of the file.</T>
+	<T Id="UnitGroupTags.help.for">The group tags that put a device into this unit. The wizard writes one rule per tag: when the tag of the device equals it, the ticket goes to this unit.</T>
+	<T Id="UnitGroupTags.help.where">In Ticket_Config.xml (rule GroupTag, Match). The match is exact; case is ignored. SelfX reads the tag from the registry of the device (HKLM SOFTWARE\SelfX\Support, value GroupTag), which you write per device group. Rules are checked from top to bottom, group tags first, then OUs, then device classes. The first match wins.</T>
+	<T Id="UnitGroupTags.help.example">DE-IT1-BER, DE-IT1-MUC (separate several with commas).</T>
+	<T Id="UnitGroupTags.help.empty">This unit gets no rule by group tag. Each tag: letters, digits, space and . _ - up to 64 characters.</T>
+	<T Id="UnitOUs.help.for">Names that identify the organizational unit (OU) of the device. The wizard writes one rule per entry.</T>
+	<T Id="UnitOUs.help.where">In Ticket_Config.xml (rule OU). SelfX looks for each entry anywhere in the OU of the computer account, for hybrid joined devices; case is ignored. The entry is searched as typed. Only asked when you answered yes to the question whether the devices are hybrid joined.</T>
+	<T Id="UnitOUs.help.example">OU=Berlin</T>
+	<T Id="UnitOUs.help.empty">This unit gets no rule by OU. Each entry: up to 150 characters.</T>
+	<T Id="UnitCategories.help.for">The device classes that put a device into this unit. The wizard writes one rule per entry.</T>
+	<T Id="UnitCategories.help.where">In Ticket_Config.xml (rule Category). SelfX reads the value from the registry of the device (HKLM SOFTWARE\SelfX\Support, value Category), which you write per device group, for example with a platform script in Intune. The match is exact; case is ignored.</T>
+	<T Id="UnitCategories.help.example">Kiosk, Tablet (separate several with commas).</T>
+	<T Id="UnitCategories.help.empty">This unit gets no rule by device class. Each entry: letters, digits, space and . _ - up to 64 characters.</T>
+	<T Id="TargetLabel.help.for">The name of the target as the user sees it in the connection check.</T>
+	<T Id="TargetLabel.help.where">In the list of the System information page, in Copy, Export, the report and the ticket (Network_Test_Config.xml, Label). Letters, digits and . _ - and space, up to 40 characters. Every label only once; case counts as equal. Every user on the device can read the file: no secret names.</T>
+	<T Id="TargetLabel.help.example">VPN gateway</T>
+	<T Id="TargetLabel.help.empty">You must enter a name. The wizard does not accept a target without it.</T>
+	<T Id="TargetHost.help.for">The DNS name or the IPv4 address of the target. SelfX looks up the name and, with a port, opens a connection.</T>
+	<T Id="TargetHost.help.where">In Network_Test_Config.xml (Host). Only the name, without address prefix, path or port, up to 253 characters. An IPv4 address needs a port, because no name lookup is measured for it. Every user on the device can read the file.</T>
+	<T Id="TargetHost.help.example">vpn.contoso.example</T>
+	<T Id="TargetHost.help.empty">You must enter a host. The wizard does not accept a target without it.</T>
+	<T Id="TargetPort.help.for">The TCP port that SelfX opens, and closes at once, to measure the time of the connection.</T>
+	<T Id="TargetPort.help.where">In Network_Test_Config.xml (Port), 1 to 65535. Only the connection is opened; no data is sent. Enter 0 to look up the name only: the wizard then writes no port.</T>
+	<T Id="TargetPort.help.example">443 for a web service, 445 for a file server.</T>
+	<T Id="TargetPort.help.empty">The default is 443.</T>
+	<T Id="TargetGroup.help.for">Tells SelfX which row of the connection check the target belongs to, and so what a failure means.</T>
+	<T Id="TargetGroup.help.where">Local: a device in the local network. Internet: a public address. Microsoft: a Microsoft service. Company: a target that is reachable only in the company network or through VPN. The group decides the row and the sentence in the System information.</T>
+	<T Id="TargetGroup.help.example">Company for your VPN gateway or your file server.</T>
+	<T Id="TargetGroup.help.empty">The default is Company. The wizard always writes a group. A target without a group would be measured but would not count for the result.</T>
+	<T Id="TargetKind.help.for">For a company target: tells SelfX whether it is reachable only through VPN or also at the location. It chooses the hint that is shown when the company network cannot be reached.</T>
+	<T Id="TargetKind.help.where">Vpn: the hint says to check the VPN. Intranet: the hint says to check the network connection at the location. The location hint is shown only when every failing company target is Intranet; otherwise the VPN hint is shown. Only asked for the group Company.</T>
+	<T Id="TargetKind.help.example">Vpn for a VPN gateway. Intranet for a file server in the office.</T>
+	<T Id="TargetKind.help.empty">The default is Vpn. None writes no kind: the hint is then the same as for Vpn.</T>
+	<T Id="Payload.help.for">The folder with the package that the wizard configures: the unpacked payload archive of a release, or the folder SelfX Service of the repository.</T>
+	<T Id="Payload.help.where">Only while building. The wizard copies it and changes only the copy. Before anything is changed the copy is checked against App\SelfX.Code.json. A payload that is already signed or has the old layout (folder Sources) is refused.</T>
+	<T Id="Payload.help.example">Keep the proposed folder: it is the package next to the wizard.</T>
+	<T Id="Payload.help.empty">You must enter a folder. The default is the package next to the wizard (the folder SelfX Service in the repository).</T>
+	<T Id="Output.help.for">The folder that receives the result: the package, the detection script, the scripts for Intune and the instructions.</T>
+	<T Id="Output.help.where">Only while building. The folder must be new or empty, or hold the result of an earlier run. It must not be the root of a drive, a link, a folder inside the payload folder or a folder that contains it. An earlier result is replaced only when every step worked.</T>
+	<T Id="Output.help.example">A new folder named SelfX-Guided.</T>
+	<T Id="Output.help.empty">You must enter a folder. The default is build\SelfX-Guided in the repository, otherwise SelfX-Guided next to the unpacked payload.</T>
+	<T Id="ConfigureOnly.help.for">Only writes your settings into the copy of the package. It builds no .intunewin file, no detection script and no AppLocker or App Control files. Use it to check your answers.</T>
+	<T Id="ConfigureOnly.help.where">Only while building. The tool IntuneWinAppUtil.exe is not needed. It cannot be combined with a signature: a package that is only configured is not signed.</T>
+	<T Id="ConfigureOnly.help.example">Yes, to look at the written settings before you build the package.</T>
+	<T Id="ConfigureOnly.help.empty">The default is no: the full package is built.</T>
+	<T Id="PackageKind.help.for">Chooses which package the wizard builds.</T>
+	<T Id="PackageKind.help.where">Full: programs and settings, for the first installation and for every update of the programs. FullSeparateConfig: the full package of a setup with a second, small package for the settings; its detection script does not compare the settings. ConfigOnly: the small package that only replaces the settings of an installed SelfX; it has no programs and no AppLocker or App Control files.</T>
+	<T Id="PackageKind.help.example">Full for the first rollout.</T>
+	<T Id="PackageKind.help.empty">The default is Full.</T>
+	<T Id="Tool.help.for">The path of IntuneWinAppUtil.exe, the Microsoft tool that packs the folder into an .intunewin file for Intune.</T>
+	<T Id="Tool.help.where">Only while building. Before the wizard runs it, it checks that the file exists and has a valid Microsoft signature; otherwise it is not run. The question is not asked for a package for Windows Server (it has no .intunewin file) or when you only write the configuration.</T>
+	<T Id="Tool.help.example">The file IntuneWinAppUtil.exe of the Microsoft Win32 Content Prep Tool, saved in the tools folder of the wizard.</T>
+	<T Id="Tool.help.empty">You must enter a path. The default is IntuneWinAppUtil.exe in the tools folder next to the wizard.</T>
+	<T Id="Timestamp.help.for">The address of a time stamp service. When the wizard signs the package, the service confirms the time of the signature. With a time stamp the signatures stay valid after your certificate expires.</T>
+	<T Id="Timestamp.help.where">Only while building and only with a certificate. The address is not written into any settings file of the package. Before the first file is signed the wizard makes one test signature with the service; if it does not answer, the run stops. The address starts with http or https, has no user name and has up to 300 characters.</T>
+	<T Id="Timestamp.help.example">The time stamp address of the company that issued your certificate, or of your own PKI.</T>
+	<T Id="Timestamp.help.empty">Empty works only together with the switch Sign without a time stamp; otherwise the build stops with a message. Without a certificate the field is not used.</T>
+	<T Id="NoTimestamp.help.for">Signs the package without a time stamp. Not recommended.</T>
+	<T Id="NoTimestamp.help.where">Only while building and only with a certificate. Without a time stamp the signatures become invalid when the certificate expires, and SelfX then starts nothing on the devices.</T>
+	<T Id="NoTimestamp.help.example">Only for tests.</T>
+	<T Id="NoTimestamp.help.empty">The switch is off. Then you must give a time stamp service, or the build stops.</T>
+	<T Id="Additional.help.for">Thumbprints (SHA1) of further certificates whose signatures the devices accept besides your signing certificate. Use it to change the certificate: announce the new one before you sign with it.</T>
+	<T Id="Additional.help.where">Only while building and only with a certificate. The thumbprints go into the trusted signers of the install command; nothing is signed with them. At most 9, separated by commas, 40 hexadecimal characters each, up to 500 characters in total.</T>
+	<T Id="Additional.help.example">The thumbprint of the next certificate (copy it from the details of the certificate).</T>
+	<T Id="Additional.help.empty">Only your signing certificate is trusted.</T>
 </Wizard_Language>

@@ -114,7 +114,7 @@
     <T Id="TargetGroup.ask">Wofür steht das Ziel?</T>
     <T Id="TargetGroup.rec">Local = eigener Router oder Drucker, Internet = öffentliche Seite, Microsoft = ein Microsoft-Dienst, Company = Firmennetz (VPN oder Intranet).</T>
     <T Id="TargetKind.ask">Art des Firmenziels</T>
-    <T Id="TargetKind.rec">Vpn = nur nach dem Aufbau des VPN erreichbar: SelfX sagt dann „VPN prüfen“. Intranet = im Büronetz erreichbar. None = keine Aussage.</T>
+    <T Id="TargetKind.rec">Vpn = nur nach dem Aufbau des VPN erreichbar: SelfX sagt dann „VPN prüfen“. Intranet = im Büronetz erreichbar: SelfX sagt dann „Netzwerkverbindung am Standort prüfen“. None = keine Art (der Hinweis ist dann derselbe wie bei Vpn).</T>
     <T Id="TargetMore.ask">Weiteres Ziel hinzufügen?</T>
     <T Id="TargetMore.rec">Ja, bis jedes Ziel angelegt ist.</T>
 	<T Id="CopilotEnabled.ask">Hast du Microsoft 365 Copilot Chat lizenziert und möchtest ihn im Hilfe-Dialog anbieten?</T>
@@ -543,4 +543,173 @@
 	<T Id="UseDeviceClass.help.where">Du trägst je Einheit Geräteklassen ein. Zählt nur, wenn Tickets an mehrere Einheiten gehen. Fehlt der Wert auf dem Gerät, passt keine Regel dieser Art. Wie du ihn setzt: Installationsanleitung, Abschnitt Ticket-Zuordnung per Intune.</T>
 	<T Id="UseDeviceClass.help.example">Kiosk für die Geräte einer Einheit.</T>
 	<T Id="UseDeviceClass.help.empty">Standard ist Nein: Es werden keine Regeln nach Geräteklasse geschrieben.</T>
+	<!-- Schritt 26e-2: Erklärungen der Felder der Abschnitte Netzwerk, Copilot, Verhalten und Regeln, der Einheiten und Netzwerkziele sowie der Felder von Build und Signatur -->
+	<T Id="NetworkEnabled.help.for">Schaltet den Verbindungstest in den Systeminformationen ein. SelfX zeigt dem Nutzer in vier Zeilen und einem Satz, ob das Problem wahrscheinlich bei Router oder WLAN, Internet, Microsoft-Diensten oder Firmennetz liegt.</T>
+	<T Id="NetworkEnabled.help.where">Nutzer und Support sehen es auf der Seite Systeminformationen, in Kopieren, Export, im Support-Bericht und im Ticket. Der Test läuft im Nutzerkontext und endet nach 15 Sekunden. Er fragt nur Namen ab, pingt das Standardgateway und öffnet und schließt Verbindungen. Er sendet keine Daten.</T>
+	<T Id="NetworkEnabled.help.example">Ja, wenn Nutzer oft fragen, ob das VPN oder das Internet das Problem ist.</T>
+	<T Id="NetworkEnabled.help.empty">Standard ist Nein: Der Test bleibt aus (Enabled=False), es wird nichts gemessen. Die Fragen zu den Zielen entfallen.</T>
+	<T Id="NetworkMicrosoft.help.for">Legt fest, ob die vier mitgelieferten Microsoft-Ziele gemessen werden: Intune-Dienst, Entra-ID-Anmeldung, Entra-ID-Verzeichnis und Geräteregistrierung. Jedes wird auf TCP-Port 443 erreicht.</T>
+	<T Id="NetworkMicrosoft.help.where">Sie bilden die Zeile Microsoft-Dienste (Intune, Entra ID). Läuft das Internet, aber diese Ziele fallen aus, sagt SelfX, dass die Microsoft-Dienste zur Verwaltung dieses Geräts nicht erreichbar sind.</T>
+	<T Id="NetworkMicrosoft.help.example">Ja. Antworte nur dann mit Nein, wenn deine Firewall diese Adressen absichtlich sperrt.</T>
+	<T Id="NetworkMicrosoft.help.empty">Standard ist Ja (Microsoft=True). Bei Nein bleiben die Ziele in der Datei, werden aber übersprungen (Microsoft=False).</T>
+	<T Id="NetworkHostNames.help.for">Legt fest, ob die Details des Tests den Hostnamen und den Port jedes Ziels neben dem Ergebnis zeigen.</T>
+	<T Id="NetworkHostNames.help.where">In den Detailzeilen der Seite Systeminformationen und damit in Kopieren, Export, im Support-Bericht und im Ticket. Bei Nein steht nur das Ergebnis, dann tauchen interne Hostnamen dort nicht auf.</T>
+	<T Id="NetworkHostNames.help.example">Antworte mit Nein, wenn deine eigenen Ziele interne Namen haben, zum Beispiel intranet.contoso.example.</T>
+	<T Id="NetworkHostNames.help.empty">Standard ist Ja (HostNames=True): Name und Port werden gezeigt.</T>
+	<T Id="CopilotEnabled.help.for">Bietet Copilot Chat im Hilfe-Fenster an. SelfX bereitet einen kurzen Text mit einfachen Gerätedaten und der Beschreibung des Nutzers vor. Der Nutzer prüft ihn, SelfX kopiert ihn und öffnet Copilot Chat, der Nutzer fügt ihn ein und sendet ihn ab.</T>
+	<T Id="CopilotEnabled.help.where">Als Schaltfläche im Hilfe-Fenster (die Schaltfläche für Hilfe und Support muss dafür an sein). Namen und Adressen werden durch Platzhalter ersetzt. SelfX sendet nichts und nutzt keine Schnittstelle und kein Token. Auf einem Terminalserver wird es nie angeboten.</T>
+	<T Id="CopilotEnabled.help.example">Ja, wenn deine Nutzer Copilot Chat in Microsoft 365 haben.</T>
+	<T Id="CopilotEnabled.help.empty">Standard ist Nein (Copilot_Enabled=False): Es gibt keine Copilot-Schaltfläche. Die Adresse, die geöffnet wird, bleibt die der mitgelieferten Datei; der Assistent fragt sie nicht ab.</T>
+	<T Id="CopilotAudience.help.for">Legt fest, wie Copilot antworten soll. Nutzer heißt einfache Sprache für den Nutzer. Admin heißt technische Schritte für IT-Personal.</T>
+	<T Id="CopilotAudience.help.where">Es wählt die Anweisung im vorbereiteten Text (Copilot_Prompt_User oder Copilot_Prompt_Admin in der Sprachdatei). Wird nur gefragt, wenn Copilot Chat an ist.</T>
+	<T Id="CopilotAudience.help.example">User für die Geräte normaler Mitarbeiter. Admin für Geräte, die IT-Personal selbst nutzt.</T>
+	<T Id="CopilotAudience.help.empty">Standard ist User. Jeder andere Wert in der Datei gilt ebenfalls als User.</T>
+	<T Id="CopilotClearClipboard.help.for">SelfX leert die Zwischenablage nach einer Wartezeit, aber nur, wenn der kopierte Text noch darin liegt. Hat der Nutzer etwas anderes kopiert, passiert nichts.</T>
+	<T Id="CopilotClearClipboard.help.where">Nachdem der Nutzer Copilot Chat geöffnet hat. Das SelfX-Fenster muss dann noch offen sein: Schließt der Nutzer es früher, bleibt der Text liegen. Der Eintrag im Windows-Verlauf der Zwischenablage (Win+V) wird dadurch nicht entfernt; SelfX hält den Text beim Kopieren aus dem Verlauf heraus.</T>
+	<T Id="CopilotClearClipboard.help.example">Ja, wenn der Text nicht in der Zwischenablage bleiben soll. Die Wartezeit beträgt 180 Sekunden, damit der Nutzer sich anmelden und einfügen kann.</T>
+	<T Id="CopilotClearClipboard.help.empty">Standard im Assistenten ist Ja (Copilot_Clear_Clipboard=True); die mitgelieferte Datei allein hat False. Die Wartezeit bleibt bei 180 Sekunden: Der Assistent ändert sie nicht.</T>
+	<T Id="WikiEnabled.help.for">Fügt der Navigation von SelfX eine Schaltfläche hinzu. Ein Klick öffnet dein Wiki oder deine Startseite im Standardbrowser des Nutzers.</T>
+	<T Id="WikiEnabled.help.where">In der Navigation des SelfX-Fensters. SelfX sendet keine Daten. Die Schaltfläche erscheint nur bei einer gültigen Adresse: Eine ungültige Adresse wird ignoriert und eine Zeile ins Protokoll geschrieben.</T>
+	<T Id="WikiEnabled.help.example">Ja, wenn du eine Seite mit Tipps und Tricks für deine Mitarbeiter hast.</T>
+	<T Id="WikiEnabled.help.empty">Standard ist Nein (Wiki_Enabled=False): Es gibt keine Schaltfläche, und die nächsten zwei Fragen entfallen.</T>
+	<T Id="WikiUrl.help.for">Die Adresse, die sich beim Klick auf die Wiki-Schaltfläche öffnet.</T>
+	<T Id="WikiUrl.help.where">Hinter der Wiki-Schaltfläche. SelfX nimmt nur Adressen mit dem sicheren Präfix (https) an, ohne Benutzername und Kennwort. Der Assistent akzeptiert bis zu 490 Zeichen.</T>
+	<T Id="WikiUrl.help.example">wiki.contoso.example (schreibe das sichere Präfix davor).</T>
+	<T Id="WikiUrl.help.empty">Der Assistent verlangt eine Adresse, wenn das Wiki an ist. Ohne gültige Adresse zeigt SelfX keine Schaltfläche.</T>
+	<T Id="WikiName.help.for">Der Text auf der Wiki-Schaltfläche.</T>
+	<T Id="WikiName.help.where">In der Navigation des SelfX-Fensters. Bis zu 40 Zeichen: Steuerzeichen werden zu Leerzeichen, ein längerer Name wird gekürzt.</T>
+	<T Id="WikiName.help.example">Contoso Wiki</T>
+	<T Id="WikiName.help.empty">SelfX zeigt den Text Firmen-Wiki in der Sprache des Nutzers.</T>
+	<T Id="TrayIcon.help.for">Startet beim Anmelden das Statussymbol neben der Uhr. Es zeigt den Gerätestatus und meldet einmal per Windows-Benachrichtigung, wenn eine Prüfung auf Fehler wechselt.</T>
+	<T Id="TrayIcon.help.where">Install.ps1 setzt den Starteintrag für alle Nutzer (Show_Tray_Icon=True). Jeder Nutzer kann das Symbol in SelfX unter Einstellungen ausblenden. Bei Nein startet das Symbol nicht, und die Einstellung verschwindet aus den Einstellungen von SelfX.</T>
+	<T Id="TrayIcon.help.example">Ja, damit Nutzer Probleme früh sehen und SelfX mit einem Klick öffnen.</T>
+	<T Id="TrayIcon.help.empty">Standard ist Ja (Show_Tray_Icon=True).</T>
+	<T Id="DisturbWarning.help.for">Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um einen Hinweis, wenn Windows meldet, dass der Nutzer gerade präsentiert.</T>
+	<T Id="DisturbWarning.help.where">In der Bestätigung dieser Aktionen. Windows meldet Präsentationseinstellungen, ein Programm im Vollbild oder die Ruhezeit der eigenen Sitzung des Nutzers. Es ist nur ein Hinweis: Nichts wird blockiert oder an den Dienst gesendet, und kein Programmname wird gelesen oder protokolliert. Andere Besprechungen erkennt es nicht.</T>
+	<T Id="DisturbWarning.help.example">Ja. Schalte ihn nur ab, wenn der zusätzliche Satz deine Nutzer verwirrt.</T>
+	<T Id="DisturbWarning.help.empty">Standard ist Ja (Disturb_Warning=True). Auch eine Antwortdatei ohne diese Antwort behält Ja.</T>
+	<T Id="HealthRemediation.help.for">Kopiert das Erkennungsskript Detect-SelfXHealth.ps1 in den Ausgabeordner. Du lädst es in Intune Remediations hoch. Es zeigt den SelfX-Gerätestatus jedes Windows-11-Geräts in einer Zeile. Ein Behebungsskript ist nicht nötig.</T>
+	<T Id="HealthRemediation.help.where">In Intune unter Skripts und Problembehebungen. Das Skript läuft als SYSTEM, liest nur den Status-Zwischenspeicher des SelfX-Dienstes und ändert nichts. Es endet mit Exitcode 1, wenn eine Zeile den Status Fehler hat oder der Status-Zwischenspeicher nicht nutzbar ist (die Zeile sagt dann warum). Im Modus Signatur signiert der Assistent es.</T>
+	<T Id="HealthRemediation.help.example">Ja, wenn du Intune Remediations schon nutzt (dafür brauchst du eine Lizenz, zum Beispiel Windows Enterprise E3 oder E5).</T>
+	<T Id="HealthRemediation.help.empty">Standard ist Nein: Das Skript wird nicht kopiert. Für ein Paket für Windows Server wird nicht gefragt, weil Intune es nicht verwaltet.</T>
+	<T Id="HealthInventory.help.for">Schaltet die Inventardatei ein. Nach jeder vollständigen Prüfung hängt der SelfX-Dienst eine JSON-Zeile an, mit dem Status je Prüfungsart und den fehlerhaften Apps mit ihrem Fehlercode. Ein Log-Sammler wie der Azure Monitor Agent kann sie lesen.</T>
+	<T Id="HealthInventory.help.where">Auf dem Gerät im Ordner ProgramData\SelfX\Inventory, Datei SelfX.Inventory.json. Sie enthält keine Namen und keine Detailtexte. Würde die nächste Zeile die Datei über MaxSizeKB bringen (Health_Config.xml, mitgeliefert 1024, erlaubt 64 bis 10240; der Assistent ändert den Wert nicht), wird sie in SelfX.Inventory.json.old umbenannt und die ältere .old-Datei gelöscht.</T>
+	<T Id="HealthInventory.help.example">Ja, wenn du die Datei mit dem Azure Monitor Agent in Log Analytics sammelst.</T>
+	<T Id="HealthInventory.help.empty">Standard ist Nein (Enabled=false in Health_Config.xml). Auf einem Terminalserver wird nichts geschrieben, solange sein Gerätestatus aus ist (TerminalServer_Health).</T>
+	<T Id="ShortcutDesktop.help.for">Legt eine Verknüpfung zu SelfX auf dem öffentlichen Desktop an, damit jeder Nutzer sie findet.</T>
+	<T Id="ShortcutDesktop.help.where">Install.ps1 legt sie für alle Nutzer im Ordner des öffentlichen Desktops an. Der Name der Verknüpfung ist der Name des Tools.</T>
+	<T Id="ShortcutDesktop.help.example">Ja zum Start, damit Nutzer SelfX finden. Schalte sie ab, wenn die Desktops leer bleiben sollen.</T>
+	<T Id="ShortcutDesktop.help.empty">Standard ist Ja (Shortcut_Desktop=True).</T>
+	<T Id="ShortcutStartMenu.help.for">Legt eine Verknüpfung zu SelfX im Startmenü für alle Nutzer an.</T>
+	<T Id="ShortcutStartMenu.help.where">Install.ps1 legt sie im Ordner Programme des Startmenüs für alle Nutzer an. Der Name der Verknüpfung ist der Name des Tools.</T>
+	<T Id="ShortcutStartMenu.help.example">Ja, damit Nutzer SelfX finden, wenn sie im Startmenü suchen.</T>
+	<T Id="ShortcutStartMenu.help.empty">Standard ist Ja (Shortcut_StartMenu=True).</T>
+	<T Id="Expert.help.for">Öffnet drei weitere Fragen: wie lange Protokolle bleiben, die Dateiprüfung des Dienstes und die Rechte des Dienstes. Die Antwort selbst wird nicht aufs Gerät geschrieben.</T>
+	<T Id="Expert.help.where">Nur im Assistenten. Bei Nein wird keine der drei Einstellungen geschrieben, und es gelten die Werte der mitgelieferten Tool_Config.xml: 90 Tage, Enforce und Restricted.</T>
+	<T Id="Expert.help.example">Nein für einen normalen Rollout. Ja zum Beispiel für einen Pilot mit der Dateiprüfung auf Audit.</T>
+	<T Id="Expert.help.empty">Standard ist Nein.</T>
+	<T Id="LogRetention.help.for">Wie viele Tage Protokolldateien bleiben. Ältere Dateien werden gelöscht.</T>
+	<T Id="LogRetention.help.where">Der SelfX-Dienst löscht alte .log- und .old-Dateien in ProgramData\SelfX\Logs einmal am Tag. Jeder Nutzer räumt den eigenen Protokollordner auf, wenn ein SelfX-Skript startet, höchstens einmal am Tag. Erlaubt sind 1 bis 3650 Tage.</T>
+	<T Id="LogRetention.help.example">90 ist ein guter Mittelweg zwischen dem Bedarf des Supports und wenig gespeicherten Daten. 30 behält weniger.</T>
+	<T Id="LogRetention.help.empty">Standard sind 90 Tage (Log_Retention_Days). Eine Zahl außerhalb von 1 bis 3650 in der Datei gilt ebenfalls als 90.</T>
+	<T Id="FileCheck.help.for">Legt fest, was der Dienst tut, wenn installierte Skripte oder Einstellungsdateien von den Listen SelfX.Code.json und SelfX.Config.json abweichen. Enforce: Er startet nichts. Audit: Er protokolliert die Abweichung und startet trotzdem.</T>
+	<T Id="FileCheck.help.where">Im SelfX-Dienst vor jeder Aktion als SYSTEM; die Abweichung ist Ereignis 4005 im Ereignisprotokoll SelfX. Audit schwächt die anderen Prüfungen nicht: Eine fehlgeschlagene Signaturprüfung und ein Installationsordner, den normale Nutzer ändern könnten, verhindern den Start weiterhin.</T>
+	<T Id="FileCheck.help.example">Enforce. Nimm Audit nur für den ersten Rollout an eine Pilotgruppe und stelle dann zurück.</T>
+	<T Id="FileCheck.help.empty">Standard ist Enforce. Jeder andere Wert in der Datei gilt ebenfalls als Enforce.</T>
+	<T Id="Privileges.help.for">Legt fest, welche Windows-Rechte der SelfX-Dienst behält. Restricted entfernt die übrigen Rechte des Kontos LocalSystem. Default behält alle.</T>
+	<T Id="Privileges.help.where">Install.ps1 setzt es mit sc.exe, wenn es den Dienst installiert. Der Dienst behält, was seine Aktionen brauchen, zum Beispiel Neustart, Zeitsynchronisierung, Dateireparaturen und die Datenträgerprüfung. Schlägt das Setzen fehl, geht die Installation mit einer Warnung weiter, und der Dienst behält die Standardrechte.</T>
+	<T Id="Privileges.help.example">Restricted. Nimm Default nur, um herauszufinden, ob ein fehlendes Recht ein Problem verursacht, und stelle es dann zurück.</T>
+	<T Id="Privileges.help.empty">Standard ist Restricted. Ein ungültiger Wert in der Datei wird durch Restricted ersetzt, mit einer Warnung im Installationsprotokoll.</T>
+	<T Id="AppLockerRules.help.for">Erstellt die Datei SelfX.AppLocker.xml mit AppLocker-Regeln, die die Programme von SelfX für alle erlauben. Du importierst sie selbst in deine AppLocker-Richtlinie.</T>
+	<T Id="AppLockerRules.help.where">Im Ausgabeordner, wenn der Assistent ein Paket baut (nicht beim Konfigurationspaket und nicht, wenn du nur die Konfiguration schreibst). Unsigniertes Paket: eine Hash-Regel je Datei, neu bei jeder Version. Signiertes Paket: Herausgeber-Regeln, die für jede Version gleich bleiben.</T>
+	<T Id="AppLockerRules.help.example">Ja, wenn du AppLocker nutzt.</T>
+	<T Id="AppLockerRules.help.empty">Standard ist Ja. Der Assistent braucht die AppLocker-Cmdlets von Windows PowerShell 5.1 auf diesem PC: Fehlen sie, antworte mit Nein.</T>
+	<T Id="WdacBasePolicyId.help.for">Erstellt eine ergänzende Richtlinie von App Control for Business (WDAC) für SelfX, die deine Basisrichtlinie erweitert. Trage die Richtlinien-ID (GUID) dieser Basisrichtlinie ein.</T>
+	<T Id="WdacBasePolicyId.help.where">Im Ordner AppControl des Ausgabeordners. Es braucht das Modul ConfigCI und dauert einige Minuten. Die Basisrichtlinie muss ergänzende Richtlinien erlauben; ihr Modus (Überwachung oder Erzwingung) bestimmt, wie die SelfX-Richtlinie wirkt. Unsigniertes Paket: Hash-Regeln. Signiertes Paket: eine Signer-Regel.</T>
+	<T Id="WdacBasePolicyId.help.example">12345678-1234-1234-1234-123456789abc (nimm die ID deiner eigenen Basisrichtlinie).</T>
+	<T Id="WdacBasePolicyId.help.empty">Es entsteht keine App-Control-Datei. Sonst ändert sich nichts.</T>
+	<T Id="UnitId.help.for">Ein kurzer Name der Support-Einheit. Die Regeln verweisen darauf, damit Tickets passender Geräte im Postfach dieser Einheit landen.</T>
+	<T Id="UnitId.help.where">In Ticket_Config.xml als Id der Einheit und als Unit in jeder Regel dieser Einheit. Buchstaben, Ziffern und . _ - bis 40 Zeichen. Derselbe Name zweimal wird abgelehnt; Groß- und Kleinschreibung gelten als gleich.</T>
+	<T Id="UnitId.help.example">IT-Berlin</T>
+	<T Id="UnitId.help.empty">Du musst einen Namen eintragen. Ohne ihn geht der Assistent nicht weiter.</T>
+	<T Id="UnitMail.help.for">Das Postfach dieser Einheit. Tickets von Geräten, auf die eine ihrer Regeln passt, gehen hierhin.</T>
+	<T Id="UnitMail.help.where">In Ticket_Config.xml (Mail). Unter Windows 11 nutzen das Hilfe-Fenster und die Geräteprotokoll-Mail dieser Geräte sie ebenfalls. Jeder Nutzer auf dem Gerät kann die Datei lesen: Nimm ein gemeinsames Postfach. Eine einfache Adresse.</T>
+	<T Id="UnitMail.help.example">it-berlin@example.com</T>
+	<T Id="UnitMail.help.empty">Du musst eine Adresse eintragen. Ohne sie geht der Assistent nicht weiter.</T>
+	<T Id="UnitCc.help.for">Ein zweites Postfach, das eine Kopie der Ticket-Mail dieser Einheit bekommt.</T>
+	<T Id="UnitCc.help.where">In Ticket_Config.xml (Cc). Jeder Nutzer auf dem Gerät kann die Datei lesen, nimm also ein gemeinsames Postfach. Eine einfache Adresse.</T>
+	<T Id="UnitCc.help.example">service@example.com</T>
+	<T Id="UnitCc.help.empty">Es gibt keine Kopie: Der Assistent schreibt ein leeres Cc.</T>
+	<T Id="UnitPhone.help.for">Die Telefonnummer dieser Einheit für das Hilfe-Fenster.</T>
+	<T Id="UnitPhone.help.where">Im Hilfe-Fenster von SelfX unter Windows 11, nur für Geräte, die zu dieser Einheit gehören. Nur Ziffern, Leerzeichen und + ( ) . / - , 3 bis 30 Zeichen.</T>
+	<T Id="UnitPhone.help.example">+49 30 5550101</T>
+	<T Id="UnitPhone.help.empty">Die Nummer wird nicht gezeigt. Der Assistent lässt Phone in der Datei weg.</T>
+	<T Id="UnitHours.help.for">Die Supportzeiten dieser Einheit für das Hilfe-Fenster.</T>
+	<T Id="UnitHours.help.where">Im Hilfe-Fenster von SelfX unter Windows 11, nur für Geräte, die zu dieser Einheit gehören. Freier Text bis 60 Zeichen.</T>
+	<T Id="UnitHours.help.example">Mo-Fr 08:00-17:00</T>
+	<T Id="UnitHours.help.empty">Die Zeiten werden nicht gezeigt. Der Assistent lässt Hours in der Datei weg.</T>
+	<T Id="UnitGroupTags.help.for">Die Gruppen-Tags, die ein Gerät dieser Einheit zuordnen. Der Assistent schreibt je Tag eine Regel: Entspricht das Tag des Geräts dem Eintrag, geht das Ticket an diese Einheit.</T>
+	<T Id="UnitGroupTags.help.where">In Ticket_Config.xml (Regel GroupTag, Match). Der Vergleich ist exakt, die Groß- und Kleinschreibung zählt nicht. SelfX liest das Tag aus der Registry des Geräts (HKLM SOFTWARE\SelfX\Support, Wert GroupTag), die du je Gerätegruppe schreibst. Regeln werden von oben nach unten geprüft, erst Gruppen-Tags, dann OUs, dann Geräteklassen. Die erste passende gilt.</T>
+	<T Id="UnitGroupTags.help.example">DE-IT1-BER, DE-IT1-MUC (mehrere mit Komma trennen).</T>
+	<T Id="UnitGroupTags.help.empty">Diese Einheit bekommt keine Regel nach Gruppen-Tag. Je Tag: Buchstaben, Ziffern, Leerzeichen und . _ - bis 64 Zeichen.</T>
+	<T Id="UnitOUs.help.for">Namen, die die Organisationseinheit (OU) des Geräts erkennen lassen. Der Assistent schreibt je Eintrag eine Regel.</T>
+	<T Id="UnitOUs.help.where">In Ticket_Config.xml (Regel OU). SelfX sucht jeden Eintrag irgendwo in der OU des Computerkontos, bei hybrid eingebundenen Geräten; die Groß- und Kleinschreibung zählt nicht. Der Eintrag wird so gesucht, wie du ihn tippst. Wird nur gefragt, wenn du die Frage, ob die Geräte hybrid eingebunden sind, mit Ja beantwortet hast.</T>
+	<T Id="UnitOUs.help.example">OU=Berlin</T>
+	<T Id="UnitOUs.help.empty">Diese Einheit bekommt keine Regel nach OU. Je Eintrag: bis 150 Zeichen.</T>
+	<T Id="UnitCategories.help.for">Die Geräteklassen, die ein Gerät dieser Einheit zuordnen. Der Assistent schreibt je Eintrag eine Regel.</T>
+	<T Id="UnitCategories.help.where">In Ticket_Config.xml (Regel Category). SelfX liest den Wert aus der Registry des Geräts (HKLM SOFTWARE\SelfX\Support, Wert Category), den du je Gerätegruppe schreibst, zum Beispiel mit einem Plattformskript in Intune. Der Vergleich ist exakt, die Groß- und Kleinschreibung zählt nicht.</T>
+	<T Id="UnitCategories.help.example">Kiosk, Tablet (mehrere mit Komma trennen).</T>
+	<T Id="UnitCategories.help.empty">Diese Einheit bekommt keine Regel nach Geräteklasse. Je Eintrag: Buchstaben, Ziffern, Leerzeichen und . _ - bis 64 Zeichen.</T>
+	<T Id="TargetLabel.help.for">Der Name des Ziels, wie der Nutzer ihn im Verbindungstest sieht.</T>
+	<T Id="TargetLabel.help.where">In der Liste der Seite Systeminformationen, in Kopieren, Export, im Bericht und im Ticket (Network_Test_Config.xml, Label). Buchstaben, Ziffern und . _ - und Leerzeichen, bis 40 Zeichen. Jedes Label nur einmal; Groß- und Kleinschreibung gelten als gleich. Jeder Nutzer auf dem Gerät kann die Datei lesen: keine geheimen Namen.</T>
+	<T Id="TargetLabel.help.example">VPN-Gateway</T>
+	<T Id="TargetLabel.help.empty">Du musst einen Namen eintragen. Der Assistent nimmt kein Ziel ohne ihn an.</T>
+	<T Id="TargetHost.help.for">Der DNS-Name oder die IPv4-Adresse des Ziels. SelfX fragt den Namen ab und öffnet mit einem Port eine Verbindung.</T>
+	<T Id="TargetHost.help.where">In Network_Test_Config.xml (Host). Nur der Name, ohne Adresspräfix, Pfad und Port, bis 253 Zeichen. Eine IPv4-Adresse braucht einen Port, weil für sie keine Namensabfrage gemessen wird. Jeder Nutzer auf dem Gerät kann die Datei lesen.</T>
+	<T Id="TargetHost.help.example">vpn.contoso.example</T>
+	<T Id="TargetHost.help.empty">Du musst einen Host eintragen. Der Assistent nimmt kein Ziel ohne ihn an.</T>
+	<T Id="TargetPort.help.for">Der TCP-Port, den SelfX öffnet und sofort wieder schließt, um die Dauer der Verbindung zu messen.</T>
+	<T Id="TargetPort.help.where">In Network_Test_Config.xml (Port), 1 bis 65535. Es wird nur die Verbindung geöffnet, es werden keine Daten gesendet. Trage 0 ein, um nur den Namen abzufragen: Der Assistent schreibt dann keinen Port.</T>
+	<T Id="TargetPort.help.example">443 für einen Webdienst, 445 für einen Dateiserver.</T>
+	<T Id="TargetPort.help.empty">Standard ist 443.</T>
+	<T Id="TargetGroup.help.for">Sagt SelfX, zu welcher Zeile des Verbindungstests das Ziel gehört und was ein Ausfall damit bedeutet.</T>
+	<T Id="TargetGroup.help.where">Local: ein Gerät im lokalen Netz. Internet: eine öffentliche Adresse. Microsoft: ein Microsoft-Dienst. Company: ein Ziel, das nur im Firmennetz oder über VPN erreichbar ist. Die Gruppe bestimmt Zeile und Satz in den Systeminformationen.</T>
+	<T Id="TargetGroup.help.example">Company für dein VPN-Gateway oder deinen Dateiserver.</T>
+	<T Id="TargetGroup.help.empty">Standard ist Company. Der Assistent schreibt immer eine Gruppe. Ein Ziel ohne Gruppe würde gemessen, zählte aber nicht für das Ergebnis.</T>
+	<T Id="TargetKind.help.for">Für ein Firmenziel: sagt SelfX, ob es nur über VPN oder auch am Standort erreichbar ist. Es wählt den Hinweis, der erscheint, wenn das Firmennetz nicht erreichbar ist.</T>
+	<T Id="TargetKind.help.where">Vpn: Der Hinweis sagt, du sollst das VPN prüfen. Intranet: Der Hinweis sagt, du sollst die Netzwerkverbindung am Standort prüfen. Der Standort-Hinweis erscheint nur, wenn jedes ausgefallene Firmenziel Intranet ist; sonst erscheint der VPN-Hinweis. Wird nur für die Gruppe Company gefragt.</T>
+	<T Id="TargetKind.help.example">Vpn für ein VPN-Gateway. Intranet für einen Dateiserver im Büro.</T>
+	<T Id="TargetKind.help.empty">Standard ist Vpn. None schreibt keine Art: Der Hinweis ist dann derselbe wie bei Vpn.</T>
+	<T Id="Payload.help.for">Der Ordner mit dem Paket, das der Assistent konfiguriert: das entpackte Payload-Archiv eines Releases oder der Ordner SelfX Service des Repositories.</T>
+	<T Id="Payload.help.where">Nur beim Bauen. Der Assistent kopiert ihn und ändert nur die Kopie. Bevor etwas geändert wird, wird die Kopie gegen App\SelfX.Code.json geprüft. Ein Payload, der schon signiert ist oder das alte Layout hat (Ordner Sources), wird abgelehnt.</T>
+	<T Id="Payload.help.example">Behalte den vorgeschlagenen Ordner: Es ist das Paket neben dem Assistenten.</T>
+	<T Id="Payload.help.empty">Du musst einen Ordner eintragen. Standard ist das Paket neben dem Assistenten (der Ordner SelfX Service im Repository).</T>
+	<T Id="Output.help.for">Der Ordner, der das Ergebnis aufnimmt: das Paket, das Erkennungsskript, die Skripte für Intune und die Anleitung.</T>
+	<T Id="Output.help.where">Nur beim Bauen. Der Ordner muss neu oder leer sein oder das Ergebnis eines früheren Laufs enthalten. Er darf nicht die Wurzel eines Laufwerks, eine Verknüpfung, ein Ordner im Payload-Ordner oder ein Ordner sein, der ihn enthält. Ein früheres Ergebnis wird nur ersetzt, wenn jeder Schritt gelungen ist.</T>
+	<T Id="Output.help.example">Ein neuer Ordner namens SelfX-Guided.</T>
+	<T Id="Output.help.empty">Du musst einen Ordner eintragen. Standard ist build\SelfX-Guided im Repository, sonst SelfX-Guided neben dem entpackten Payload.</T>
+	<T Id="ConfigureOnly.help.for">Schreibt nur deine Einstellungen in die Kopie des Pakets. Es entstehen keine .intunewin-Datei, kein Erkennungsskript und keine AppLocker- oder App-Control-Dateien. Nutze es, um deine Antworten zu prüfen.</T>
+	<T Id="ConfigureOnly.help.where">Nur beim Bauen. Das Werkzeug IntuneWinAppUtil.exe wird nicht gebraucht. Es lässt sich nicht mit einer Signatur kombinieren: Ein Paket, das nur konfiguriert wird, wird nicht signiert.</T>
+	<T Id="ConfigureOnly.help.example">Ja, um die geschriebenen Einstellungen anzusehen, bevor du das Paket baust.</T>
+	<T Id="ConfigureOnly.help.empty">Standard ist Nein: Das vollständige Paket wird gebaut.</T>
+	<T Id="PackageKind.help.for">Legt fest, welches Paket der Assistent baut.</T>
+	<T Id="PackageKind.help.where">Full: Programme und Einstellungen, für die erste Installation und jedes Update der Programme. FullSeparateConfig: das volle Paket eines Aufbaus mit einem zweiten, kleinen Paket für die Einstellungen; sein Erkennungsskript vergleicht die Einstellungen nicht. ConfigOnly: das kleine Paket, das nur die Einstellungen eines installierten SelfX ersetzt; es hat keine Programme und keine AppLocker- oder App-Control-Dateien.</T>
+	<T Id="PackageKind.help.example">Full für den ersten Rollout.</T>
+	<T Id="PackageKind.help.empty">Standard ist Full.</T>
+	<T Id="Tool.help.for">Der Pfad von IntuneWinAppUtil.exe, dem Microsoft-Werkzeug, das den Ordner zu einer .intunewin-Datei für Intune packt.</T>
+	<T Id="Tool.help.where">Nur beim Bauen. Bevor der Assistent es startet, prüft er, ob die Datei existiert und eine gültige Microsoft-Signatur hat; sonst startet er es nicht. Für ein Paket für Windows Server (es hat keine .intunewin-Datei) und wenn du nur die Konfiguration schreibst, wird nicht gefragt.</T>
+	<T Id="Tool.help.example">Die Datei IntuneWinAppUtil.exe des Microsoft Win32 Content Prep Tools, abgelegt im Ordner tools des Assistenten.</T>
+	<T Id="Tool.help.empty">Du musst einen Pfad eintragen. Standard ist IntuneWinAppUtil.exe im Ordner tools neben dem Assistenten.</T>
+	<T Id="Timestamp.help.for">Die Adresse eines Zeitstempeldienstes. Wenn der Assistent das Paket signiert, bestätigt der Dienst den Zeitpunkt der Signatur. Mit Zeitstempel bleiben die Signaturen gültig, auch wenn dein Zertifikat abläuft.</T>
+	<T Id="Timestamp.help.where">Nur beim Bauen und nur mit einem Zertifikat. Die Adresse wird in keine Einstellungsdatei des Pakets geschrieben. Bevor die erste Datei signiert wird, macht der Assistent eine Testsignatur mit dem Dienst; antwortet er nicht, bricht der Lauf ab. Die Adresse beginnt mit http oder https, hat keinen Benutzernamen und bis zu 300 Zeichen.</T>
+	<T Id="Timestamp.help.example">Die Zeitstempeladresse des Unternehmens, das dein Zertifikat ausgestellt hat, oder deiner eigenen PKI.</T>
+	<T Id="Timestamp.help.empty">Leer geht nur zusammen mit dem Schalter Ohne Zeitstempel signieren; sonst bricht der Build mit einer Meldung ab. Ohne Zertifikat wird das Feld nicht benutzt.</T>
+	<T Id="NoTimestamp.help.for">Signiert das Paket ohne Zeitstempel. Nicht empfohlen.</T>
+	<T Id="NoTimestamp.help.where">Nur beim Bauen und nur mit einem Zertifikat. Ohne Zeitstempel werden die Signaturen ungültig, wenn das Zertifikat abläuft, und SelfX startet auf den Geräten dann nichts mehr.</T>
+	<T Id="NoTimestamp.help.example">Nur für Tests.</T>
+	<T Id="NoTimestamp.help.empty">Der Schalter ist aus. Dann musst du einen Zeitstempeldienst angeben, sonst bricht der Build ab.</T>
+	<T Id="Additional.help.for">Fingerabdrücke (SHA1) weiterer Zertifikate, deren Signaturen die Geräte neben deinem Signaturzertifikat akzeptieren. Nutze es für den Wechsel des Zertifikats: Kündige das neue an, bevor du damit signierst.</T>
+	<T Id="Additional.help.where">Nur beim Bauen und nur mit einem Zertifikat. Die Fingerabdrücke gehen in die vertrauten Signierer des Installationsbefehls; damit wird nichts signiert. Höchstens 9, durch Komma getrennt, je 40 Hexadezimalzeichen, insgesamt bis 500 Zeichen.</T>
+	<T Id="Additional.help.example">Der Fingerabdruck des nächsten Zertifikats (kopiere ihn aus den Details des Zertifikats).</T>
+	<T Id="Additional.help.empty">Nur dein Signaturzertifikat gilt als vertraut.</T>
 </Wizard_Language>
