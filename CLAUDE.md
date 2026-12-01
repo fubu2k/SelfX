@@ -279,6 +279,7 @@ as done. A failing or skipped test is reported, never hidden.
 | Package tests | all 42 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Documentation images | `tools\Test-SelfXDocImages.ps1` (every image in `docs\` is linked, every image link points to a file, alt text, names `selfx-<motif>-de.png` and `-en.png`, German pages link German images) | PowerShell 7 (job "Tests in PowerShell 7") |
+| Documentation links | `tools\Test-SelfXDocLinks.ps1` (every link between the Markdown files points to an existing file, exact case, and to an existing heading or `<a id>` anchor) | PowerShell 7 (job "Tests in PowerShell 7") |
 | Windows PowerShell 5.1 set (the CI expects exactly fourteen) | `Test-Compat51.ps1`, `Test-Detection.ps1`, `Test-FileManifest.ps1`, `Test-InstallBinaries.ps1`, `Test-InstallConfigOnly.ps1`, `Test-ProductName.ps1`, `Test-Uninstall.ps1` and the seven tool tests | job "Tests in Windows PowerShell 5.1" |
 | Signing | `tools\Test-SelfXSigning.ps1` | both editions (job "Signing library") |
 | Build | `tools\Build-SelfXBinaries.ps1` twice, SBOM, `Test-InstallBinaries.ps1` and `Test-SafeDelete.ps1` with the built `Bin` (`SELFX_REQUIRE_BIN=1`), DLL load, service in console mode | job "Build with .NET 10 (self-contained)" |
@@ -291,7 +292,7 @@ Run locally (each test in its own process, so mocks of one test cannot affect th
 
 ```powershell
 $tests = @(Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1') +
-         @(Get-Item .\tools\Test-SelfXPackageWizard.ps1, .\tools\Test-SelfXNuGetConfig.ps1, .\tools\Test-SelfXAppLockerRules.ps1, .\tools\Test-SelfXAsrEvents.ps1, .\tools\Test-SelfXRelease.ps1, .\tools\Test-SelfXWizardGui.ps1, .\tools\Test-SelfXHealthDetection.ps1, .\tools\Test-SelfXDocImages.ps1)
+         @(Get-Item .\tools\Test-SelfXPackageWizard.ps1, .\tools\Test-SelfXNuGetConfig.ps1, .\tools\Test-SelfXAppLockerRules.ps1, .\tools\Test-SelfXAsrEvents.ps1, .\tools\Test-SelfXRelease.ps1, .\tools\Test-SelfXWizardGui.ps1, .\tools\Test-SelfXHealthDetection.ps1, .\tools\Test-SelfXDocImages.ps1, .\tools\Test-SelfXDocLinks.ps1)
 foreach ($t in $tests) { pwsh -NoProfile -ExecutionPolicy Bypass -File $t.FullName; if ($LASTEXITCODE -ne 0) { Write-Warning "$($t.Name) failed" } }
 ```
 
