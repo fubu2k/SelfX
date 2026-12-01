@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.17.0">
+<Wizard_Language Culture="en" Name="English" Version="1.18.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -454,7 +454,7 @@
 	<T Id="ShowLanguageSetting.help.example">On for staff who work in several languages. Off if everyone should see the language you set above.</T>
 	<T Id="ShowLanguageSetting.help.empty">It is a yes/no switch. The default is yes.</T>
 	<T Id="OrgName.help.for">The short name of your organisation. The wizard uses it in the suggested Intune app name and in the title of the written instructions. It is not written to the device.</T>
-	<T Id="OrgName.help.where">You see it in the instructions the wizard creates, where the app name is SelfX Service - &lt;name&gt;. Users on the devices never see it. Up to 60 characters.</T>
+	<T Id="OrgName.help.where">You see it in the instructions the wizard creates, where the app name is SelfX Service - &lt;name&gt;. Users on the devices never see it. For the configuration package the app is called SelfX Configuration - &lt;name&gt;. Up to 60 characters.</T>
 	<T Id="OrgName.help.example">Contoso</T>
 	<T Id="OrgName.help.empty">You must enter a name. Without it the wizard does not continue.</T>
 	<T Id="ToolName.help.for">The name of the tool. It is the title of the SelfX window and the name of the shortcuts.</T>
@@ -510,7 +510,7 @@
 	<T Id="LogoPath.help.example">A PNG file with your logo, up to 2 MB. PNG, JPG and ICO files are accepted if the file content matches the extension.</T>
 	<T Id="LogoPath.help.empty">No logo is shown. The sample logo that comes with the package is removed from the copy.</T>
 	<T Id="UiAccent.help.for">Chooses the color variant of SelfX: Pink or Blue.</T>
-	<T Id="UiAccent.help.where">It colors the window when no company color is set, and always the status icon. A company color from the next field replaces the window color, but never the icon. Users can choose their own variant in the settings; that choice wins.</T>
+	<T Id="UiAccent.help.where">It colors the window when no company color is set, and always the status icon. A company color from the next field replaces the window color, but never the icon. Users can choose their own variant in the settings; that choice only counts while the settings show the color choice (Show_Theme_Button, default yes).</T>
 	<T Id="UiAccent.help.example">Blue if Pink does not fit your look and you set no company color.</T>
 	<T Id="UiAccent.help.empty">The default is Pink.</T>
 	<T Id="AccentColor.help.for">Your company color as #RRGGBB. SelfX uses it for buttons, selections, links and icons, and for the title bar. SelfX adjusts it when it is too dark or too light to read.</T>
@@ -522,27 +522,27 @@
 	<T Id="TicketEnabled.help.example">Yes, if your service desk accepts tickets by e-mail.</T>
 	<T Id="TicketEnabled.help.empty">The default is no: there is no ticket button. The function needs a valid ticket or support address.</T>
 	<T Id="TicketMail.help.for">The default recipient of ticket e-mails, usually the mailbox of your service desk.</T>
-	<T Id="TicketMail.help.where">Tickets go here when no routing rule matches the device. On a terminal server the fixed terminal server address is used instead. Use a shared mailbox, because every user on the device can read the setting.</T>
+	<T Id="TicketMail.help.where">Tickets go here when no routing rule matches the device. An address set for the device through Intune takes precedence over all rules and this recipient. On a terminal server the fixed terminal server address is used instead. Use a shared mailbox, because every user on the device can read the setting.</T>
 	<T Id="TicketMail.help.example">servicedesk@example.com</T>
 	<T Id="TicketMail.help.empty">The wizard requires an address. It starts as your support e-mail. One plain address only.</T>
 	<T Id="TicketSubjectTag.help.for">A marker at the start of the subject line, so that mail filters and your ticket system can sort SelfX tickets.</T>
-	<T Id="TicketSubjectTag.help.where">In the subject of every ticket e-mail, in the form [marker][type] device name. Your service desk sees it.</T>
+	<T Id="TicketSubjectTag.help.where">In the subject of every ticket e-mail, in the form [marker][type] device name, with a device class [marker][type] class - device name. Your service desk sees it.</T>
 	<T Id="TicketSubjectTag.help.example">SelfX, or SERVICEDESK. Up to 20 characters: letters, digits and . _ -</T>
 	<T Id="TicketSubjectTag.help.empty">You cannot leave it empty. The default is SelfX. SelfX also uses SelfX when the value on the device is not valid.</T>
 	<T Id="MultiOrg.help.for">Turn it on when several support teams (units) should receive tickets, depending on the device. You then enter each unit with its address, and rules assign devices to units.</T>
-	<T Id="MultiOrg.help.where">The wizard writes the units and rules into Ticket_Config.xml. Every user on the device can read that file, so use shared mailboxes only. The first rule that matches the device decides the unit; without a match the default recipient is used.</T>
+	<T Id="MultiOrg.help.where">The wizard writes the units and rules into Ticket_Config.xml. Every user on the device can read that file, so use shared mailboxes only. The first rule that matches the device decides the unit; without a match the default recipient is used. An address set for the device through Intune takes precedence over all of this.</T>
 	<T Id="MultiOrg.help.example">A company with one service desk in Berlin and another in Munich.</T>
-	<T Id="MultiOrg.help.empty">The default is no: all tickets go to the default recipient, and the file keeps no units and no rules.</T>
+	<T Id="MultiOrg.help.empty">The default is no: all tickets go to the default recipient (an address set for the device through Intune still takes precedence), and the file keeps no units and no rules.</T>
 	<T Id="HybridJoin.help.for">Turn it on when your devices are hybrid joined and the organizational unit (OU) of the computer account should decide which unit gets the ticket.</T>
 	<T Id="HybridJoin.help.where">You enter OU names per unit. SelfX reads the OU of the computer account from the Group Policy state of the device. Rules are checked top to bottom, and the first match wins.</T>
 	<T Id="HybridJoin.help.example">OU=Berlin for the devices of the Berlin service desk.</T>
 	<T Id="HybridJoin.help.empty">The default is no: no rules by OU are written.</T>
-	<T Id="UseGroupTags.help.for">Turn it on to assign devices to a unit by their group tag, for example the Autopilot group tag.</T>
-	<T Id="UseGroupTags.help.where">You enter group tags per unit. SelfX reads the tag that Intune sets on each device. Rules are checked top to bottom, and the first match wins. Group tag rules are checked before OU rules.</T>
+	<T Id="UseGroupTags.help.for">Turn it on to assign devices to a unit by a group tag. SelfX reads the value from the registry of the device. Intune does not set it by itself: you write it per device group with a platform script in Intune, for example with the same name as the Autopilot group tag.</T>
+	<T Id="UseGroupTags.help.where">You enter group tags per unit. Only counts when tickets go to several units. If the value is missing on the device, no rule of this kind matches. How you set it: installation guide, section Ticket routing with Intune.</T>
 	<T Id="UseGroupTags.help.example">DE-IT1-BER for the devices of unit IT1 in Berlin.</T>
 	<T Id="UseGroupTags.help.empty">The default is yes. With no, no rules by group tag are written.</T>
-	<T Id="UseDeviceClass.help.for">Turn it on to assign devices to a unit by a device class (the value Category that Intune sets on the device), for example notebooks or kiosk PCs.</T>
-	<T Id="UseDeviceClass.help.where">You enter device classes per unit. SelfX reads the value from the device. Rules are checked top to bottom, and the first match wins. Device class rules are checked after group tag and OU rules.</T>
+	<T Id="UseDeviceClass.help.for">Turn it on to assign devices to a unit by a device class, for example notebooks or kiosk PCs. SelfX reads the value from the registry of the device. Intune does not set it by itself: you write it per device group with a platform script in Intune.</T>
+	<T Id="UseDeviceClass.help.where">You enter device classes per unit. Only counts when tickets go to several units. If the value is missing on the device, no rule of this kind matches. How you set it: installation guide, section Ticket routing with Intune.</T>
 	<T Id="UseDeviceClass.help.example">Kiosk for the devices of one unit.</T>
 	<T Id="UseDeviceClass.help.empty">The default is no: no rules by device class are written.</T>
 </Wizard_Language>

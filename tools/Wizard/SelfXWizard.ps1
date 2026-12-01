@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.24
+    Version : 3.1.25
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -77,6 +77,8 @@
     3.1.24   2026-11-30  fubu2k               Step 26e: every question has File, Settings and Doc (what an answer writes and where it is documented);
                                               explanations <Id>.help.for/where/example/empty (Get-WizardHelpFacts, Write-WizardHelp); a question mark
                                               shows them in the interactive console and is refused in an answer file for choice, number and yes/no fields
+    3.1.25   2026-12-01  fubu2k               Step 26e correction: no default line for a question without a Default key; control characters removed from every
+                                              help text in the console; help texts of the ticket routing, subject, accent color and organisation name corrected
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })

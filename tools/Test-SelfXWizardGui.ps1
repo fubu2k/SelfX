@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.14.0
+    Version : 1.15.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -42,6 +42,7 @@
               1.12.0 (2026-11-30, fubu2k) window color of the dark theme as in Branding.ps1 (#1A1A1F)
               1.13.0 (2026-11-30, fubu2k) step 26d: color variant UiAccent and company color, preview of the status icon, foldable explanations (New-WizardGuiFoldout), page intros
               1.14.0 (2026-11-30, fubu2k) preview checks independent of the taskbar and the high contrast setting of this PC; high contrast, no shared colors, help text of the toggle, limits and missing ids of a foldout, source check of the three explanation functions
+              1.15.0 (2026-12-01, fubu2k) field help (step 26e): an explanation under every field with metadata (separate list, four parts, facts, automation id and name), F1 opens and closes it, the switch "Show all explanations" (not part of the answers), texts after a change of the language, control characters removed, the default line matches the start value
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'

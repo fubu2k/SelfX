@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.20.0
+    Version : 1.21.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -73,6 +73,7 @@
     1.20.0   2026-11-30  fubu2k               Step 26e: an explanation under the recommendation of every field (New-WizardGuiFoldout -HelpFor: four named parts and the facts
                                               of the metadata), F1 in a field opens and closes it, the switch "Show all explanations" in the page header (this
                                               session only), automation id Help_<question id>
+    1.21.0   2026-12-01  fubu2k               Step 26e correction: headings and texts of an explanation go through Format-WizardHelpText
 #>
 
 $ErrorActionPreference = 'Stop'
