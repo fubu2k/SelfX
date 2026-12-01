@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.18.0">
+<Wizard_Language Culture="en" Name="English" Version="1.19.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -16,7 +16,6 @@
 	<T Id="yesno">y = yes, n = no</T>
 	<T Id="invalid">This value is not valid: {0}</T>
 	<T Id="sign.foreign">The package has files that someone else has already signed: {0}. SelfX never re-signs files of others. Use the unsigned files of a SelfX release. Nothing was signed.</T>
-	<T Id="answer.retired">The answer {0} in your answer file has no effect any more and is skipped. You can delete it.</T>
 	<T Id="required">This value is required.</T>
 	<T Id="section.basics">1/9 Basics</T>
 	<T Id="section.support">2/9 Support contacts</T>

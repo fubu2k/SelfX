@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -171,6 +171,13 @@
     3.1.0    2026-11-30  fubu2k               Review of the help window: the button of remote help below its sentence with wrapping text; a failed start
                                               shows Support_Remote_Failed in the row (live region, error color) instead of the message bar; the
                                               sentence is no tab stop; Start-SelfXRemoteHelp starts nothing for an unknown tool
+    3.1.1    2026-12-01  fubu2k               The window no longer closes after "Yes": the turning symbol (BusyGlyph) swaps whole transforms in 24 fixed
+                                              frames instead of animating the angle of a transform from the style, which failed
+                                              when a row was drawn again during a run ("cannot animate an immutable object"); errors of the animation
+                                              system are handled and logged with their type (Invoke-SelfXDisplayErrorGuard), the window stays open. Hint
+                                              below the confirmation with the key and the answer bold (Split-SelfXBoldText). Greeting_Name is not read any more
+    3.1.1    2026-12-01  fubu2k               A user action that ends with exit code 3 and has a NotNeeded text shows "Not needed any more"
+                                              instead of a failure (Get-SelfXUserActionStatus)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -412,8 +419,6 @@ Write-SelfXLog "SelfX $Tool_Version opened: language $($SelfX_UI_Language.Cultur
 $Tool_Name = Get-SelfXText "Tool_Name" "SelfX Service"
 # Hint before a disruptive action when the own session looks busy (presentation, full screen, quiet time); only a text, nothing is blocked.
 $Global:SelfX_DisturbWarning = (Get-SelfXText "Disturb_Warning" "True") -ne 'False'
-# The greeting is always neutral. Greeting_Name of older versions has no effect (every value acts as Off); its value is not logged.
-If(-not [string]::IsNullOrWhiteSpace((Get-SelfXText "Greeting_Name" ""))) { Write-SelfXLog "Tool_Config.xml: the setting Greeting_Name has no effect any more (the greeting is always neutral); remove it." 'Warning' }
 $Support_Phone_number = Get-SelfXText "Support_Phone_number" ""
 # Support e-mail and ticket recipient only from the configuration (TicketSend.ps1, Get-SelfXSupportContact): Ticket_Mail empty =
 # Support_Mail. On a terminal server TerminalServer_Support_Mail replaces both (also in the help window) and the ticket routing is not used.
@@ -540,11 +545,13 @@ $Global:SelfX_StylesXaml = @'
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
-    <!-- Running state: a turning symbol, or a resting clock when Windows has animations off or the high contrast mode is on. -->
+    <!-- Running state: a turning symbol, or a resting clock when Windows has animations off or the high contrast mode is on.
+         The animation sets the whole RenderTransform to one fixed RotateTransform per frame (24 frames of 15 degrees) and never changes a
+         transform in place. WPF can start it while a row is drawn again and the style is not applied yet; an animation of the angle
+         of the transform then met a frozen transform and ended the window (3.1.0). -->
     <Style x:Key="BusyGlyph" TargetType="TextBlock" BasedOn="{StaticResource Glyph}">
       <Setter Property="Text" Value="&#xE916;"/>
       <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
-      <Setter Property="RenderTransform"><Setter.Value><RotateTransform/></Setter.Value></Setter>
       <Style.Triggers>
         <MultiDataTrigger>
           <MultiDataTrigger.Conditions>
@@ -555,7 +562,34 @@ $Global:SelfX_StylesXaml = @'
           <Setter Property="Text" Value="&#xE895;"/>
           <MultiDataTrigger.EnterActions>
             <BeginStoryboard Name="BusySpin">
-              <Storyboard><DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.2" RepeatBehavior="Forever"/></Storyboard>
+              <Storyboard>
+                <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="RenderTransform" Duration="0:0:1.2" RepeatBehavior="Forever">
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="0"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.05"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="15"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.1"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="30"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.15"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="45"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.2"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="60"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.25"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="75"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.3"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="90"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.35"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="105"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.4"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="120"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.45"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="135"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.5"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="150"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.55"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="165"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.6"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="180"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.65"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="195"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.7"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="210"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.75"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="225"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.8"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="240"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.85"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="255"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.9"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="270"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:0.95"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="285"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:1"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="300"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:1.05"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="315"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:1.1"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="330"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                  <DiscreteObjectKeyFrame KeyTime="0:0:1.15"><DiscreteObjectKeyFrame.Value><RotateTransform Angle="345"/></DiscreteObjectKeyFrame.Value></DiscreteObjectKeyFrame>
+                </ObjectAnimationUsingKeyFrames>
+              </Storyboard>
             </BeginStoryboard>
           </MultiDataTrigger.EnterActions>
           <MultiDataTrigger.ExitActions><StopStoryboard BeginStoryboardName="BusySpin"/></MultiDataTrigger.ExitActions>
@@ -1113,7 +1147,8 @@ $Global:SelfX_FlowXaml = @'
                       <TextBlock Text="{DynamicResource Str_Flow_Cancel}" TextWrapping="Wrap"/>
                     </Button>
                   </WrapPanel>
-                  <TextBlock Text="{DynamicResource Str_Flow_Confirm_EscHint}" Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}"/>
+                  <!-- Hint below the confirmation: the key (Esc) and the answer (Yes) bold, from [b]...[/b] of the language file (Split-SelfXBoldText). -->
+                  <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}"><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_0}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_1}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_2}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_3}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_4}"/></TextBlock>
                 </StackPanel>
               </Border>
               <!-- Phases: only what the window knows itself (the pipe reports no progress). No percentage, no stop button. -->
@@ -1936,6 +1971,19 @@ $Form.Add_DpiChanged({ $Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleB
 #******************************************************************************
 # Texts of the window (language file) and texts used by templates and tooltips
 #******************************************************************************
+# Splits a text with two bold parts ("[b]Esc[/b] cancels. Nothing happens without your “[b]Yes[/b]”.") into five parts: plain, bold,
+# plain, bold, plain. The parts are only set as Run.Text, never read as XAML. Any other text (no marks, one pair, nested or open marks,
+# for example an own text in Config\Texts) is shown plain in the first part, without the marks.
+Function Split-SelfXBoldText
+	{
+		param([AllowEmptyString()][string]$Text)
+		$Plain = '(?:(?!\[/?b\]).)*'
+		$Bold = '(?:(?!\[/?b\]).)+'
+		$Match = [regex]::Match($Text, "^($Plain)\[b\]($Bold)\[/b\]($Plain)\[b\]($Bold)\[/b\]($Plain)$", [System.Text.RegularExpressions.RegexOptions]::Singleline)
+		If($Match.Success) { return @($Match.Groups[1].Value, $Match.Groups[2].Value, $Match.Groups[3].Value, $Match.Groups[4].Value, $Match.Groups[5].Value) }
+		return @(($Text -replace '\[/?b\]', ''), '', '', '', '')
+	}
+
 $Form.FlowDirection = $SelfX_UI_Language.FlowDirection
 # The language tag lets WPF pick the right fonts for Chinese, Japanese, Korean, Arabic, Hindi, Thai ...
 Try { $Form.Language = [System.Windows.Markup.XmlLanguage]::GetLanguage($SelfX_UI_Language.Culture) }
@@ -1946,7 +1994,7 @@ foreach($Pair in @(
 	@('Str_Info_Show', 'Plain_Explain_Button'), @('Str_Info_Hide', 'Solution_Info_Hide'), @('Str_Plain_What_Label', 'Plain_What_Label'), @('Str_Plain_Why_Label', 'Plain_Why_Label'),
 	@('Str_Fix', 'Health_Fix'), @('Str_Tooltip_Fix', 'Tooltip_Fix'), @('Str_Flow_Locked_Hint', 'Flow_Locked_Hint'), @('Str_Check_Tooltip', 'Health_Check_Tooltip'), @('Str_Settings_Hint', 'Health_Settings_Hint'),
 	@('Str_Copy_Hint', 'SystemInfo_Hint_Text'),
-	@('Str_Flow_Confirm_Question', 'Flow_Confirm_Question'), @('Str_Flow_Confirm_EscHint', 'Flow_Confirm_EscHint'), @('Str_Flow_System_Note', 'Flow_System_Note'),
+	@('Str_Flow_Confirm_Question', 'Flow_Confirm_Question'), @('Str_Flow_System_Note', 'Flow_System_Note'),
 	@('Str_Flow_Cancel', 'Button_Cancel'), @('Str_Plain_Keeps_Label', 'Plain_Keeps_Label'), @('Str_Plain_Loses_Label', 'Plain_Loses_Label'),
 	@('Str_Plain_Duration_Label', 'Plain_Duration_Label'), @('Str_Flow_Phase_Confirmed', 'Flow_Phase_Confirmed'), @('Str_Flow_Phase_Running', 'Flow_Phase_Running'),
 	@('Str_Flow_Phase_Checking', 'Flow_Phase_Checking'), @('Str_Flow_Phase_Result', 'Flow_Phase_Result'), @('Str_Flow_Running_Hint', 'Flow_Running_Hint'),
@@ -1955,6 +2003,9 @@ foreach($Pair in @(
 		$Global:SelfX_Theme[$Pair[0]] = [string](Get-SelfXString $Pair[1])
 	}
 foreach($State in 'OK', 'Pending', 'Error', 'Unknown') { $Global:SelfX_Theme["Str_Health_$State"] = [string](Get-SelfXInfoText "Health_$State") }
+$EscHintParts = Split-SelfXBoldText ([string](Get-SelfXString 'Flow_Confirm_EscHint'))
+$Global:SelfX_Theme['Str_Flow_Confirm_EscHint'] = -join $EscHintParts
+for($Index = 0; $Index -lt 5; $Index++) { $Global:SelfX_Theme["Str_Flow_Confirm_EscHint_$Index"] = $EscHintParts[$Index] }
 
 $Main_Title_Text = Get-SelfXString 'Main_Title_Text'
 $Main_Title.Text = $(If((Get-SelfXText "Show_Computer_Name_MainGUI" "False") -eq 'True') { "$Main_Title_Text ($env:COMPUTERNAME)" } Else { $Main_Title_Text })
@@ -2666,8 +2717,11 @@ $UserRun_Timer.Add_Tick({
 			[void]$Global:SelfX_UserRuns.Remove($Run)
 			Write-SelfXLog "User action finished: $($Run.Script), exit code $Code." $(If($Code) { 'Warning' } Else { 'Info' })
 			If(-not @($Global:SelfX_UserRuns.ToArray() | Where-Object { [object]::ReferenceEquals($_.Row, $Run.Row) }).Count) { Set-SelfXActionRunning $Run.Row $False }
-			# The result stands in the row of the action (guided run); exit code 0 = success.
-			Complete-SelfXFlow -Key $Run.FlowKey -Status $(If($Code -eq 0) { 'Success' } Else { 'Failed' }) -ExitCode $Code
+			# The result stands in the row of the action (guided run): exit code 0 = success; 3 = "not needed" when the text group says
+			# why (Get-SelfXUserActionStatus); anything else = failure.
+			$RunFlow = $Global:SelfX_Flows[$Run.FlowKey]
+			$HasNotNeeded = [bool]($RunFlow -and $RunFlow.Plain -and $RunFlow.Plain['NotNeeded'])
+			Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code
 		}
 	If(-not $Global:SelfX_UserRuns.Count) { $UserRun_Timer.Stop() }
 })
@@ -3067,6 +3121,27 @@ Function Get-SelfXFlowElapsedText
 		return [string](Get-SelfXString $Elapsed.Key $Elapsed.Value)
 	}
 
+# True for an error of the WPF animation system (for example "cannot animate an immutable object"). Such an error only concerns the
+# display; the window can go on.
+Function Test-SelfXDisplayError
+	{
+		param($Exception)
+		If(-not ($Exception -is [System.Exception])) { return $False }
+		$Base = $Exception.GetBaseException()
+		If(-not ($Base -is [System.InvalidOperationException]) -or -not $Base.TargetSite -or -not $Base.TargetSite.DeclaringType) { return $False }
+		return ($Base.TargetSite.DeclaringType.Namespace -eq 'System.Windows.Media.Animation')
+	}
+
+# Handler of Dispatcher.UnhandledException: a display error is marked handled and logged with its type only (no message, no path).
+Function Invoke-SelfXDisplayErrorGuard
+	{
+		param($ErrorArgs)
+		If(-not $ErrorArgs -or -not (Test-SelfXDisplayError $ErrorArgs.Exception)) { return $False }
+		$ErrorArgs.Handled = $True
+		Write-SelfXLog "Display error handled, the window stays open ($($ErrorArgs.Exception.GetBaseException().GetType().Name))." Warning
+		return $True
+	}
+
 # The container (row of the list or card of the device status) of a flow, with its template applied; $null when it is not drawn.
 Function Get-SelfXFlowContainer
 	{
@@ -3098,7 +3173,7 @@ Function Test-SelfXFlowRowVisible
 			}
 		Catch
 			{
-				Write-SelfXLog "Place of the row of '$($Flow.Name)' not read ($($_.Exception.GetType().Name))." Warning
+				Write-SelfXLog "Place of the row of '$($Flow.Name)' not read ($($_.Exception.GetBaseException().GetType().Name))." Warning
 				return $False
 			}
 	}
@@ -5690,6 +5765,10 @@ $Form.Add_ContentRendered({
 	If($Show_Tray_Setting -and ([int](Get-SelfXUserSetting 'TrayIcon' 1) -ne 0) -and -not (Test-SelfXTrayRunning)) { Set-SelfXTrayEnabled $True }
 	If($Page -eq 'SendLogs') { Invoke-SelfXPageRequest 'SendLogs' }
 })
+
+# An error of WPF while it draws or animates (an animation that cannot start) never closes the window: the action of the user has
+# started and its result must stay visible. Only errors of the animation system are handled; every other error ends the window as before.
+$Form.Dispatcher.Add_UnhandledException({ param($Sender, $DisplayError) [void](Invoke-SelfXDisplayErrorGuard -ErrorArgs $DisplayError) })
 
 [void]$Form.ShowDialog()
 

@@ -25,6 +25,8 @@
     Get-SelfXConnectionChain   the connection check of the system information as a chain Local, Internet, Microsoft, Company
                                with the verdict.
     Get-SelfXFlowRunIdText     the run ID of the service for the error text, only when it has the format of protocol 1.3.0.
+    Get-SelfXUserActionStatus  status of a finished user action from its exit code: 0 = Success; 3 = NotNeeded, but only when the
+                               text group of the action has a NotNeeded text; everything else = Failed.
 
     There is no way to stop a running system action: the service has no request for it, and the window never shows one.
     The service stays the only check of what may run; these functions only decide what the window shows.
@@ -33,7 +35,7 @@
     Name    : SelfXFlow.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -42,6 +44,8 @@
     3.1.0    2026-11-30  fubu2k               Review 26c-3: status NotStarted; Partial after the part of the user of "Free up space";
                                               result of the report e-mail from its status; kind of the result in the line above the
                                               pages, first flow whose row is not in view; run ID with \A and \z; no Announce field.
+    3.1.1    2026-12-01  fubu2k               Get-SelfXUserActionStatus: exit code 3 of a user action is NotNeeded when its text group
+                                              has a NotNeeded text (for example Citrix Workspace not installed), not a failure.
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -50,6 +54,8 @@ $Script:SelfXFlowKinds = @('Success', 'Partial', 'Failed', 'Timeout', 'Busy', 'N
 # Run ID of the service (protocol 1.3.0): the same alphabet as $Script:SelfXRunIdPattern of SelfXServiceClient.ps1.
 # \A and \z: '$' would also take a run ID with a line feed at its end.
 $Script:SelfXFlowRunIdPattern = '\A[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z'
+# Exit code of a user action for "nothing to do here, I changed nothing" (for example the app is not installed).
+$Script:SelfXUserNotNeededExitCode = 3
 
 # New state of a flow. The state is a plain object: Phase, Checks (a status check follows the run), Kind, NoChange (the result
 # changed nothing) and Viewed (the result was seen). Focus names the element of the row that gets the keyboard focus (ConfirmText,
@@ -383,6 +389,18 @@ function Get-SelfXConnectionChain {
 	}
 	$verdictState = $(switch ("$($verdict[0].Status)") { 'OK' { 'OK' } 'Pending' { 'Pending' } 'Error' { 'Error' } default { 'None' } })
 	return [pscustomobject]@{ Stages = @($stages); Verdict = "$($verdict[0].Value)"; State = $verdictState }
+}
+
+# Status of a finished user action (Get-SelfXFlowResult takes it). 0 = Success. $Script:SelfXUserNotNeededExitCode (3) = NotNeeded, but
+# only when the text group of the action has a NotNeeded text: the script said it had nothing to do, and the group says why. A 3 of a
+# script without such a text, every other code and a missing or invalid code are Failed, so a failure is never shown as "not needed".
+function Get-SelfXUserActionStatus {
+	param($ExitCode = $null, [bool]$PlainNotNeeded = $false)
+	if ($null -eq $ExitCode -or "$ExitCode" -notmatch '^-?\d{1,10}$') { return 'Failed' }
+	$code = [long]"$ExitCode"
+	if ($code -eq 0) { return 'Success' }
+	if ($code -eq $Script:SelfXUserNotNeededExitCode -and $PlainNotNeeded) { return 'NotNeeded' }
+	return 'Failed'
 }
 
 # Run ID for the error text: only the 8 characters of protocol 1.3.0; anything else (missing, other text) gives ''.

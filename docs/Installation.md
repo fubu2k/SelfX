@@ -260,10 +260,7 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
 6. If only the settings change, a [second package for the configuration](#second-intune-package-the-configuration-only) is enough.
 
 **Update from 3.1.0 builds with `App\WinRT`:** the update removes `App\WinRT` (Windows SDK projection) with the rest of the
-install folder and ends every SelfX process first, also a check of the service that keeps a library of the old folder open. The
-greeting of the window is always neutral (*Welcome.*); a `Greeting_Name` in your `Tool_Config.xml` has no effect and writes a
-warning in the log, so remove it. An answer file of the package wizard with `GreetingName` still works (the answer is skipped
-with a hint).
+install folder and ends every SelfX process first, also a check of the service that keeps a library of the old folder open.
 
 **Update from SelfX 2.6.9 (upstream):** In addition the devices need Windows 11 25H2 and
 PowerShell 7.6 (step 3). Also replace the AppLocker rules. The

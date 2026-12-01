@@ -75,7 +75,6 @@ and changing the settings does not change the version.
 | `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). The package wizard sets it on the page *Branding*. See [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; a choice saved before stays in effect. |
 | `Disturb_Warning` | `True` | Before an action that closes Teams or Office programs, restarts the network adapters or restarts the device, SelfX adds the hint *You appear to be in a meeting or presentation* to the confirmation when Windows reports presentation settings, a full-screen program or quiet time for the own session of the user. See [Hint before disruptive actions](#hint-before-disruptive-actions). `False`: no hint. |
-| `Greeting_Name` | – | No effect any more: the window always greets with the neutral text *Welcome.* (`Greeting_Neutral` in the language files, can be changed in `Config\Texts`) and reads no name of the user. An old value in a company file acts as `Off` and writes one warning in the log (without the value); remove it. |
 | `Default_Solution_Mode` | `Simplified` | Start page of troubleshooting: `Simplified` shows the simple solutions, `Detailed` opens *Show more solutions* at the start. The search always finds all solutions. |
 | `Show_Status_Page` | `True` | Show the *Device status* page. |
 | `Show_SystemInfo_Tab` | `True` | Show the *System information* page. |
@@ -1067,7 +1066,7 @@ If a text is missing in the chosen language, it appears in English. A label ther
 | `SystemInfo` | Labels of the system information. |
 | `Catalog/Categories` | Names of the categories. |
 | `Catalog/Actions` | `Name`, `Explanation` and `Alerte_MSG` for each action `Id`. |
-| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
+| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. A user action that ends with exit code 3 shows its `NotNeeded` text as *Not needed any more* (nothing changed, no ticket); without a `NotNeeded` text exit code 3 is a failure. Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
 | `Catalog/Search` | One `Entry` per action `Id` (and `Fix_<Id>`) with 6 to 40 `Keyword` elements: how a person without IT knowledge describes the problem, for example *Teams will not start* or *no sound*. Written per language, not translated word by word. A search word is plain text of 2 to 60 characters without control characters, format characters (except U+200C and U+200D), markup (`<`, `>`) and duplicates. It only fills the search; it never starts anything. |
 
 **Add a new language:**
@@ -1132,6 +1131,9 @@ How it works:
     number of `|` separators;
   - its identifier is given once.
 - The Copilot prompts (`Copilot_Prompt_User`, `Copilot_Prompt_Admin`) cannot be overridden.
+- `Flow_Confirm_EscHint` (the hint below a confirmation) marks the key and the answer with `[b]...[/b]`, for example
+  `[b]Esc[/b] cancels. Nothing happens without your “[b]Yes[/b]”.` These two parts are shown bold. A text without exactly two marked
+  parts is shown plain, without the marks.
 - `Explanation` of an action: the first line is the short text in the list. *What does this solution do?* shows the plain-language
   texts of the action; the further lines of `Explanation` appear below them, so a longer explanation of your own stays visible.
 - An identifier that no bundled file knows is **ignored** and written to the log of the user (`Logs\Users\<SID>`, see

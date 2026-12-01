@@ -32,6 +32,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
+	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -331,7 +332,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Search_Status_Button>デバイスの状態を開く</Search_Status_Button>
 		<!-- Guided run -->
 		<Flow_Confirm_Question>今すぐ実行してもよろしいですか？</Flow_Confirm_Question>
-		<Flow_Confirm_EscHint>Esc で中止できます。「はい」を押すまで何も起きません。</Flow_Confirm_EscHint>
+		<Flow_Confirm_EscHint>[b]Esc[/b] で中止できます。「[b]はい[/b]」を押すまで何も起きません。</Flow_Confirm_EscHint>
 		<Flow_System_Note>このデバイスの拡張された権限で実行されます。一度開始すると最後まで実行され、途中で停止することはできません。</Flow_System_Note>
 		<Flow_Yes_Default>はい、開始します</Flow_Yes_Default>
 		<Flow_Phase_Confirmed>確認済み</Flow_Phase_Confirmed>

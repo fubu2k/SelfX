@@ -26,15 +26,20 @@
     Name    : Test-GuidedRun.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-30  fubu2k               Initial version (guided run of a solution)
     3.1.0    2026-11-30  fubu2k               Review 26c-3: NotStarted, Partial after the part of the user, report e-mail, run bar kind,
                                               stale confirmation, start functions end their flow, window functions with mocks
+    3.1.1    2026-12-01  fubu2k               Get-SelfXUserActionStatus: exit code 3 is NotNeeded only with a NotNeeded text; the window uses it
+                                              WPF assemblies loaded explicitly (CI: TextBlock was not found in Update-SelfXRunBar)
 #>
 $ErrorActionPreference = 'Stop'
+# The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
+# a fresh PowerShell 7 process does not always have them.
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $sources = Join-Path $PSScriptRoot 'Sources'
 . (Join-Path $sources 'SelfXFlow.ps1')
 
@@ -157,6 +162,14 @@ try {
         Assert-True ($res.Kind -cin $Script:SelfXFlowKinds) "Known kind: $label"
     }
     Assert-Equal (Get-SelfXFlowResult -Status NotNeeded -PlainNotNeeded $true).TextKey 'Plain:NotNeeded' 'Not needed: the text of the group when it has one'
+    # Status of a finished user action: 0 = Success; 3 = NotNeeded only when the text group has a NotNeeded text; anything else = Failed.
+    foreach ($case in @(@(0, $false, 'Success'), @(0, $true, 'Success'), @(3, $true, 'NotNeeded'), @('3', $true, 'NotNeeded'), @(3, $false, 'Failed'),
+        @(1, $true, 'Failed'), @(2, $true, 'Failed'), @(-3, $true, 'Failed'), @(4, $true, 'Failed'), @($null, $true, 'Failed'), @('', $true, 'Failed'),
+        @('3x', $true, 'Failed'), @('NotNeeded', $true, 'Failed'), @(12345678901, $true, 'Failed'))) {
+        Assert-Equal (Get-SelfXUserActionStatus -ExitCode $case[0] -PlainNotNeeded $case[1]) $case[2] "User action status: exit code '$($case[0])', NotNeeded text $($case[1])"
+    }
+    $userNotNeeded = Get-SelfXFlowResult -Status (Get-SelfXUserActionStatus -ExitCode 3 -PlainNotNeeded $true) -ExitCode 3 -PlainNotNeeded $true
+    Assert-Equal "$($userNotNeeded.Kind)/$($userNotNeeded.NoChange)/$($userNotNeeded.TextKey)/$($userNotNeeded.Ticket)/$($userNotNeeded.Retry)" 'NotNeeded/True/Plain:NotNeeded/False/False' 'User action with exit code 3 and a NotNeeded text: not needed, nothing changed, no ticket, no retry'
     $ns = Get-SelfXFlowResult -Status NotStarted -ExitCode 5
     Assert-Equal "$($ns.SkipCheck)/$($ns.ShowExitCode)/$($ns.ShowRunId)" 'True/False/False' 'NotStarted: no check, no exit code, no run ID'
 
@@ -289,6 +302,8 @@ try {
     $guiText = [IO.File]::ReadAllText($guiPath)
     $fn = { param($name) $n = $gui.Find({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $name }, $true); if (-not $n) { throw "Function $name not found" }; $n.Extent.Text }
     Assert-True ($guiText.Contains('. "$Current_Folder\SelfXFlow.ps1"')) 'The window loads SelfXFlow.ps1'
+    Assert-True ($guiText.Contains('Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code')) 'A finished user action takes its status from Get-SelfXUserActionStatus'
+    Assert-True (-not $guiText.Contains('-Status $(If($Code -eq 0) { ''Success'' } Else { ''Failed'' })')) 'No second mapping of the exit code of a user action'
     Assert-True (-not ((& $fn 'Run_Remediation') -match 'Show-SelfXDialog')) 'Start of a solution: no modal dialog'
     Assert-True ((& $fn 'Run_Remediation').Contains('Open-SelfXFlow')) 'Start of a solution opens the confirmation in the row'
     Assert-True (-not ((& $fn 'Open-SelfXRepairFlow') -match 'Show-SelfXDialog')) 'Repair: no modal dialog'

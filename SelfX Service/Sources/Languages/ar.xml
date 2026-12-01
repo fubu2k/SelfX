@@ -32,6 +32,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the guided run: Flow_Locked_Hint, Report_Mail_Failed_Text (machine translation); Flow_Elapsed_* with the number at the end
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
+	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -331,7 +332,7 @@
 		<Search_Status_Button>فتح حالة الجهاز</Search_Status_Button>
 		<!-- Guided run -->
 		<Flow_Confirm_Question>هل أنفّذ هذا الآن؟</Flow_Confirm_Question>
-		<Flow_Confirm_EscHint>اضغط Esc للإلغاء. لن يحدث شيء بدون “نعم” منك.</Flow_Confirm_EscHint>
+		<Flow_Confirm_EscHint>اضغط [b]Esc[/b] للإلغاء. لن يحدث شيء بدون “[b]نعم[/b]” منك.</Flow_Confirm_EscHint>
 		<Flow_System_Note>يعمل هذا بالصلاحيات الموسّعة للجهاز. بعد بدئه، يستمر حتى النهاية ولا يمكن إيقافه.</Flow_System_Note>
 		<Flow_Yes_Default>نعم، ابدأ</Flow_Yes_Default>
 		<Flow_Phase_Confirmed>تم التأكيد</Flow_Phase_Confirmed>

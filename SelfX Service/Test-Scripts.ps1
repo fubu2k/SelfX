@@ -31,6 +31,7 @@
                                        wrong hash with the real loader (21), stop or start of WSearch too slow (22, no hard end), wrappers
                                        with mocked service and registry, static checks (no deletion, no process start, no sc.exe, net.exe).
     3.1.1  2026-12-01  fubu2k          No empty catch block in Self_X.ps1, SelfX_Tray.ps1 and the helper files of the window (fixed log line instead)
+    3.1.1  2026-12-01  fubu2k          Citrix Workspace restart: not installed ends with exit code 3 (not needed)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -288,7 +289,8 @@ try {
 	$optionalCases = @(
 		@{ Group = 'Defender_QuickScan'; Script = 'SelfX_Defender_QuickScan.ps1'; Needs = @('Finding'); Code = @('exit 2') },
 		@{ Group = 'Device_GpUpdate'; Script = 'SelfX_Device_GpUpdate.ps1'; Needs = @('NotNeeded', 'What_TerminalServer'); Code = @('exit 3', '/target:user') },
-		@{ Group = 'Fix_SearchIndex'; Script = 'SelfX_Search_ResetIndex.ps1'; Needs = @('NotNeeded'); Code = @("'ok' { return 14 }") }
+		@{ Group = 'Fix_SearchIndex'; Script = 'SelfX_Search_ResetIndex.ps1'; Needs = @('NotNeeded'); Code = @("'ok' { return 14 }") },
+		@{ Group = 'Citrix_Restart'; Script = 'SelfX_Citrix_RestartWorkspace.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') }
 	)
 	foreach ($culture in 'en', 'de') {
 		foreach ($group in $plainDocs[$culture].SelectNodes('/SelfX_Language/Catalog/Plain/Group')) {
@@ -512,7 +514,7 @@ try {
 		$citrixScript = 'SelfX_Citrix_RestartWorkspace.ps1'
 		$selfService = Join-Path $pf86 'Citrix\ICA Client\SelfServicePlugin\SelfService.exe'
 		$run = Invoke-TestScript $citrixScript
-		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '0|0' 'Citrix: not installed and not running, nothing to do'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Citrix: not installed and not running, nothing to do (exit 3 = not needed)'
 		New-SandboxFile $selfService
 		$run = Invoke-TestScript $citrixScript
 		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Start-Process $selfService" 'Citrix: installed but not running, only started'
