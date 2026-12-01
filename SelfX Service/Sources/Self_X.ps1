@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -178,6 +178,7 @@
                                               below the confirmation with the key and the answer bold (Split-SelfXBoldText). Greeting_Name is not read any more
     3.1.1    2026-12-01  fubu2k               A user action that ends with exit code 3 and has a NotNeeded text shows "Not needed any more"
                                               instead of a failure (Get-SelfXUserActionStatus)
+    3.1.2    2026-12-01  fubu2k               Comment only: the comments of the ticket routing name assignment, group tag and category
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4728,7 +4729,7 @@ Function Show-SelfXTicketDialog
 					}
 			}
 		# Recipient from the routing (read only values of the device); the user cannot change it. On a terminal server the routing is not
-		# used: no unit, group tag, device class or address of the device, only the fixed recipient.
+		# used: no assignment, group tag, category or address of the device, only the fixed recipient.
 		If($Global:SelfX_Support.UseRouting) { $Target = Get-SelfXTicketTarget -DefaultMail $Ticket_Mail -Config $Ticket_Routing }
 		Else { $Target = Get-SelfXTicketTarget -DefaultMail $Ticket_Mail -Config $null -DeviceValues ([pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = '' }) }
 		$Global:SelfX_TicketTarget = $Target

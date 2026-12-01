@@ -21,7 +21,7 @@
     Name    : TicketSend.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -31,8 +31,9 @@
     3.1.0    2026-11-28  fubu2k               Get-SelfXHelpContact: the help window and the device logs e-mail use the address of the own
                                               support unit (same routing as the ticket, only with the ticket on, only on Windows 11); Phone and
                                               Hours of the unit
-    3.1.0    2026-12-01  fubu2k               Get-SelfXTicketDeviceValues: OU through Get-SelfXOuFromDistinguishedName (escaped comma in the
-                                              computer name); comments: the scripts of the wizard set only GroupTag or Category
+    3.1.1    2026-12-01  fubu2k               Get-SelfXTicketDeviceValues: OU through Get-SelfXOuFromDistinguishedName (escaped comma in the
+                                              computer name); comments: the scripts of the wizard set only GroupTag or Category; comment of
+                                              Get-SelfXSupportContact names assignment, group tag and category
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -69,7 +70,7 @@ function Get-SelfXSupportContact {
     #  - Client (Windows 11): Support_Mail; Ticket_Mail (empty = Support_Mail); the ticket routing is used (Ticket_Config.xml and the
     #    address set for the device in the registry, Get-SelfXTicketTarget).
     #  - TerminalServer (Windows Server): TerminalServer_Support_Mail is the support e-mail, the ticket recipient and the address in the
-    #    help window. The ticket routing is never used there: the support unit, the group tag and the device class describe a device of
+    #    help window. The ticket routing is never used there: the assignment, the group tag and the category describe a device of
     #    one person, not a server for many. Without one plain address in TerminalServer_Support_Mail Support_Mail and Ticket_Mail stay,
     #    still without routing, and Valid is $false so that the window can log it.
     # Needs Test-SelfXTicketAddress (TicketMail.ps1).

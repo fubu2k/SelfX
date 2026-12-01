@@ -30,7 +30,7 @@
     Name    : TicketMail.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -41,7 +41,7 @@
     3.1.0    2026-11-29  fubu2k               Comment only: UserName.ps1 (greeting with the first name) is removed
     3.1.0    2026-11-29  fubu2k               New-SelfXTicket: field "Run ID" (run ID of the last System action, from the answer of the service);
                                               cleaned by ConvertTo-SelfXTicketField and written only when it is 8 characters of the fixed alphabet
-    3.1.0    2026-12-01  fubu2k               Assignments: optional Category attribute of a GroupTag or OU rule (XML_Version 1.2.0); Source Category
+    3.1.1    2026-12-01  fubu2k               Assignments: optional Category attribute of a GroupTag or OU rule (XML_Version 1.2.0); Source Category
                                               alone is refused; two passes (rules with Category first); Match on OU compares whole components of
                                               the distinguished name (Split-SelfXDistinguishedName, Test-SelfXOuComponentMatch); escaped commas;
                                               Get-SelfXOuFromDistinguishedName

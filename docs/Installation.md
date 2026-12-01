@@ -392,6 +392,10 @@ How to proceed (*Devices > Scripts and remediations > Platform scripts*):
 Intune runs a platform script again only when the script or its assignment changes. Upload newly generated scripts
 and replace the old ones.
 
+A script sets its value and never removes it. When a device loses its group tag or its category, the value stays in
+`HKLM\SOFTWARE\SelfX\Support` until another script overwrites it or an administrator removes it. Intune does not run
+the script again on its own after a successful run ([Use PowerShell scripts on Windows devices in Intune](https://learn.microsoft.com/intune/device-management/tools/run-powershell-scripts-windows)).
+
 The script runs in Windows PowerShell 5.1 and PowerShell 7. An invalid value stops it before anything is written
 (exit code 1).
 

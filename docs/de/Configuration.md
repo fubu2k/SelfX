@@ -48,7 +48,7 @@ SelfX wird über XML-Dateien im Ordner `SelfX Service\Sources` eingestellt.
 | `Issues_List.xml` | Aktionen für die Fehlerbehebung |
 | `Health_Config.xml` | Gerätestatus: Prüfungen, Reparaturen, Hintergrundprüfung |
 | `Network_Test_Config.xml` | Verbindungstest und Netzwerk-Messungen (optional, standardmäßig aus) |
-| `Ticket_Config.xml` | Zuordnung von Tickets zu deinen IT-Einheiten (optional) |
+| `Ticket_Config.xml` | Zuordnungen der Ticket-Zuordnung (optional) |
 | `Languages\<Sprache>.xml` | Alle Texte, je Sprache |
 | `Texts\<Sprache>.xml` | Optional: ersetzt einzelne Texte einer mitgelieferten Sprache ([Text-Überschreibungen](#einzelne-texte-ändern-text-überschreibungen)) |
 

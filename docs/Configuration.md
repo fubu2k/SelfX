@@ -47,7 +47,7 @@ SelfX is configured with XML files in the folder `SelfX Service\Sources`.
 | `Issues_List.xml` | Actions for troubleshooting |
 | `Health_Config.xml` | Device status: checks, repairs, background check |
 | `Network_Test_Config.xml` | Connection check and network measurements (optional, off by default) |
-| `Ticket_Config.xml` | Assignment of tickets to your IT units (optional) |
+| `Ticket_Config.xml` | Assignments of the ticket routing (optional) |
 | `Languages\<language>.xml` | All texts, per language |
 | `Texts\<language>.xml` | Optional: replaces single texts of a bundled language ([text overrides](#change-single-texts-text-overrides)) |
 

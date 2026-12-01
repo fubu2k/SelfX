@@ -406,6 +406,10 @@ So gehst du vor (*Geräte > Skripte und Fehlerbehebungen > Plattformskripts*):
 Intune führt ein Plattformskript nur erneut aus, wenn sich Skript oder Zuweisung ändern. Neu erzeugte Skripte lädst
 du deshalb hoch und ersetzt die alten.
 
+Ein Skript setzt seinen Wert und entfernt ihn nie. Verliert ein Gerät seinen Group Tag oder seine Kategorie, bleibt der
+Wert in `HKLM\SOFTWARE\SelfX\Support` stehen, bis ein anderes Skript ihn überschreibt oder ein Administrator ihn entfernt.
+Nach einem erfolgreichen Lauf startet Intune das Skript nicht von selbst erneut ([Use PowerShell scripts on Windows devices in Intune](https://learn.microsoft.com/intune/device-management/tools/run-powershell-scripts-windows)).
+
 Das Skript läuft in Windows PowerShell 5.1 und PowerShell 7. Ein ungültiger Wert bricht ab, bevor etwas
 geschrieben wird (Exitcode 1).
 
