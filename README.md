@@ -148,4 +148,10 @@ included in this repository; the build script verifies its Microsoft Authenticod
 
 ## License
 
-MIT, see [LICENSE.md](LICENSE.md).
+MIT, see [LICENSE.md](LICENSE.md). This covers the code of this repository.
+
+The programs `SelfXService.exe` and `SelfX.exe` contain the .NET runtime of Microsoft. Inside a program that is
+published as a single file for Windows, Microsoft licenses this runtime under the Microsoft .NET Library License:
+[text of the license](tools/Licenses/dotnet-library.LICENSE.txt). These parts stay under Microsoft's terms. The
+package installs the text into `App\Licenses`. All third-party parts and their licenses are listed in the
+[notice of authors and sources](NOTICE.en.md).
