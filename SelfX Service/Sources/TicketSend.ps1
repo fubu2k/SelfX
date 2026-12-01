@@ -31,13 +31,16 @@
     3.1.0    2026-11-28  fubu2k               Get-SelfXHelpContact: the help window and the device logs e-mail use the address of the own
                                               support unit (same routing as the ticket, only with the ticket on, only on Windows 11); Phone and
                                               Hours of the unit
+    3.1.0    2026-12-01  fubu2k               Get-SelfXTicketDeviceValues: OU through Get-SelfXOuFromDistinguishedName (escaped comma in the
+                                              computer name); comments: the scripts of the wizard set only GroupTag or Category
 #>
 
 function Get-SelfXTicketDeviceValues {
     # Reads the values for the routing (read only): group tag and category as set by the administrator in
-    # HKLM\SOFTWARE\SelfX\Support (GroupTag, Category, and the addresses TicketMail and TicketCc of the responsible unit;
-    # only administrators can write there) and the OU of the computer account (Distinguished-Name of the Group Policy
-    # state, hybrid devices). Invalid values become empty; an address must be exactly one plain address.
+    # HKLM\SOFTWARE\SelfX\Support (GroupTag and Category, each written by its own Intune platform script of the package wizard;
+    # TicketMail and TicketCc only when an administrator sets an address for this device by hand; only administrators can write
+    # there) and the OU of the computer account (Distinguished-Name of the Group Policy state, hybrid devices). Invalid values become
+    # empty; an address must be exactly one plain address.
     param(
         [string]$SupportKey = 'HKLM:\SOFTWARE\SelfX\Support',
         [string]$PolicyKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine'
@@ -55,8 +58,8 @@ function Get-SelfXTicketDeviceValues {
     }
     if ($policy) {
         $distinguishedName = "$($policy.'Distinguished-Name')"
-        # OU part of the distinguished name (without the computer name)
-        $ou = ConvertTo-SelfXTicketDeviceValue ($distinguishedName -replace '^[^,]*,', '') 'OU'
+        # OU part of the distinguished name (without the computer name; an escaped comma in the name is part of the name)
+        $ou = ConvertTo-SelfXTicketDeviceValue (Get-SelfXOuFromDistinguishedName $distinguishedName) 'OU'
     }
     return [pscustomobject]@{ GroupTag = $groupTag; Category = $category; OU = $ou; Mail = $mail; Cc = $cc }
 }
@@ -90,8 +93,9 @@ function Get-SelfXSupportContact {
 }
 
 function Get-SelfXTicketTarget {
-    # Recipient, Cc and support unit for this device: 1. the address set for this device in the registry (TicketMail,
-    # TicketCc), 2. the first matching rule of Ticket_Config.xml, 3. DefaultMail.
+    # Recipient, Cc and support unit for this device: 1. the address set by hand for this device in the registry (TicketMail,
+    # TicketCc; then without Phone and Hours of a unit), 2. the matching assignment of Ticket_Config.xml (a rule with category
+    # first), 3. DefaultMail.
     param(
         [Parameter(Mandatory = $true)][string]$DefaultMail,
         $Config,

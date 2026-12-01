@@ -22,7 +22,8 @@
     3.1.0    2026-11-29  fubu2k               Field "Run ID": written only for 8 characters of the fixed alphabet of the service; a wrong length,
                                               foreign or lower-case characters, line breaks and an empty value leave the field out
     3.1.0    2026-12-01  fubu2k               Assignment model: a rule with Category wins over the same rule without it, whatever the order;
-                                              Match on OU compares whole components of the distinguished name (OU=Berlin, OU=Berlin-Nord)
+                                              Match on OU compares whole components of the distinguished name (OU=Berlin, OU=Berlin-Nord);
+                                              Source Category alone refused; escaped commas; help window with Phone and Hours of the assignment
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -199,6 +200,9 @@ try {
     <Rule Source="GroupTag" Regex="^x`$" />
     <Rule Source="GroupTag" Match="z" Unit="NOPE" />
     <Rule Source="GroupTag" Match="late" Unit="IT3" />
+    <Rule Source="GroupTag" Match="DE-IT1-BER" Category="Category-A" Unit="IT3" />
+    <Rule Source="GroupTag" Match="q" Category="a;b" Unit="IT1" />
+    <Rule Source="OU" Match="OU=" Unit="IT1" />
   </Rules>
 </Ticket_Config>
 "@
@@ -207,7 +211,11 @@ try {
 	Assert-Equal $config.Units['IT1'].Mail 'it1@example.com' 'config: the first entry of a duplicate unit is used'
 	Assert-Equal $config.Units['IT2'].Cc 'service@example.com' 'config: Cc is read'
 	Assert-Equal @($config.Rules).Count 5 'config: five valid rules (the others are skipped)'
-	Assert-Equal @($config.Errors).Count 10 'config: every skipped entry is named in the errors'
+	Assert-Equal @($config.Errors).Count 13 'config: every skipped entry is named in the errors'
+	Assert-Equal (@($config.Errors | Where-Object { $_ -like 'Rule 4:*Category attribute*' }).Count) 1 'config: Source Category alone is refused with a hint to the Category attribute'
+	Assert-Equal (@($config.Errors | Where-Object { $_ -like 'Rule 13:*Category is not valid*' }).Count) 1 'config: a Category with characters outside the rule is refused'
+	Assert-Equal (@($config.Errors | Where-Object { $_ -like 'Rule 14:*Match on OU*' }).Count) 1 'config: an OU component without a value is refused'
+	Assert-Equal ($config.Errors -join '|' -match 'a;b') $false 'config: errors do not repeat the invalid category'
 	Assert-Equal ($config.Errors -join '|' -match 'a@b.de') $false 'config: errors do not repeat the invalid addresses'
 
 	# --- resolving: first match wins, any number of rules
@@ -223,9 +231,11 @@ try {
 	$r = Resolve-SelfXTicketUnit -Config $config -OU 'OU=IT2,OU=Clients,DC=example,DC=com'
 	Assert-Equal $r.Unit 'IT2' 'resolve: OU rule'
 	$r = Resolve-SelfXTicketUnit -Config $config -Category 'Category-A'
-	Assert-Equal $r.Unit 'IT3' 'resolve: category rule'
+	Assert-Equal $null $r 'resolve: the category alone is not an assignment'
 	$r = Resolve-SelfXTicketUnit -Config $config -GroupTag 'DE-IT1-BER' -Category 'Category-A'
-	Assert-Equal $r.Unit 'IT1' 'resolve: the earlier rule wins'
+	Assert-Equal "$($r.Unit)|$($r.Source)|$($r.WithCategory)" 'IT3|Rule 12 (GroupTag+Category)|True' 'resolve: the rule with category wins over the earlier rule without category'
+	$r = Resolve-SelfXTicketUnit -Config $config -GroupTag 'DE-IT1-BER' -Category 'Category-B'
+	Assert-Equal "$($r.Unit)|$($r.WithCategory)" 'IT1|False' 'resolve: another category falls back to the rule without category'
 	$r = Resolve-SelfXTicketUnit -Config $config -GroupTag 'late'
 	Assert-Equal $r.Unit 'IT3' 'resolve: a rule behind skipped rules still works'
 	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $config) 'resolve: no values, no unit'
@@ -275,6 +285,10 @@ try {
 	Assert-Equal $dev.GroupTag 'DE-IT1-BER' 'device values: group tag'
 	Assert-Equal $dev.Category 'Category-A' 'device values: category'
 	Assert-Equal $dev.OU 'OU=IT2,OU=Clients,DC=example,DC=com' 'device values: OU without the computer name'
+	$script:regValues['HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine'] = @{ 'Distinguished-Name' = 'CN=PC\,1,OU=Berlin,DC=example,DC=com' }
+	Assert-Equal (Get-SelfXTicketDeviceValues).OU 'OU=Berlin,DC=example,DC=com' 'device values: an escaped comma in the computer name stays part of the name'
+	$script:regValues['HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine'] = @{ 'Distinguished-Name' = 'no distinguished name' }
+	Assert-Equal (Get-SelfXTicketDeviceValues).OU '' 'device values: a text that is no distinguished name gives no OU'
 	$script:regValues['HKLM:\SOFTWARE\SelfX\Support'] = @{ GroupTag = "x`r`ny"; Category = ('c' * 80) }
 	$dev = Get-SelfXTicketDeviceValues
 	Assert-Equal ($dev.GroupTag + $dev.Category) '' 'device values: invalid values become empty'
@@ -471,6 +485,54 @@ try {
 	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Berlin,OU=Standorte,DC=contoso,DC=com').Unit)" 'A' 'assignment (b): Match OU=Berlin finds the component in the distinguished name'
 	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Berlin-Nord,OU=Standorte,DC=contoso,DC=com') 'assignment (b): Match OU=Berlin does not match OU=Berlin-Nord'
 	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Hamburg-Nord,DC=contoso,DC=com').Unit)" 'B' 'assignment (b): a Regex on OU still searches anywhere in the value (unchanged for experts)'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -OU 'ou = berlin , DC=contoso,DC=com').Unit)" 'A' 'assignment (b): case and spaces around = and , are ignored'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Kiosk,OU=Berlin,OU=Standorte,DC=contoso,DC=com').Unit)" 'A' 'assignment (b): a nested OU below OU=Berlin matches'
+	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Nord-Berlin,DC=contoso,DC=com') 'assignment (b): OU=Berlin does not match a name that ends with Berlin'
+
+	# OU components: several RDNs one after the other, escaped commas, invalid values.
+	$ouFile = Join-Path $asgTemp 'ou.xml'
+	[IO.File]::WriteAllText($ouFile, @"
+<Ticket_Config>
+  <XML_Version>1.2.0</XML_Version>
+  <Units>
+    <Unit Id="S" Mail="s@example.com" />
+    <Unit Id="M" Mail="m@example.com" />
+    <Unit Id="K" Mail="k@example.com" />
+  </Units>
+  <Rules>
+    <Rule Source="OU" Match="OU=Berlin,OU=Standorte" Unit="S" />
+    <Rule Source="OU" Match="OU=Smith\, Miller" Unit="M" />
+    <Rule Source="OU" Match="OU=Hamburg" Category="Kiosk" Unit="K" />
+    <Rule Source="OU" Match="DC=contoso,,DC=com" Unit="S" />
+    <Rule Source="OU" Match="Berlin" Unit="S" />
+  </Rules>
+</Ticket_Config>
+"@)
+	$ouCfg = Read-SelfXTicketConfig -Path $ouFile
+	Assert-Equal "$(@($ouCfg.Rules).Count)|$(@($ouCfg.Errors).Count)" '3|2' 'OU: an empty component and a value without type are refused'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $ouCfg -OU 'OU=Berlin,OU=Standorte,DC=contoso,DC=com').Unit)" 'S' 'OU: two components one after the other match'
+	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $ouCfg -OU 'OU=Berlin,OU=Mitte,OU=Standorte,DC=contoso,DC=com') 'OU: two components with another one between do not match'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $ouCfg -OU 'OU=Smith\, Miller,DC=contoso,DC=com').Unit)" 'M' 'OU: an escaped comma stays part of the name'
+	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $ouCfg -OU 'OU=Smith,OU=Miller,DC=contoso,DC=com') 'OU: two OUs are not one name with an escaped comma'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $ouCfg -OU 'OU=Hamburg,DC=contoso,DC=com' -Category 'kiosk').Source)" 'Rule 3 (OU+Category)' 'OU: OU plus category'
+	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $ouCfg -OU 'OU=Hamburg,DC=contoso,DC=com') 'OU: a rule with category needs the category of the device'
+
+	# Help window: Phone and Hours of the assignment (rules of Ticket_Config.xml, no address in the registry).
+	$client = Get-SelfXSupportContact -Mode 'Client' -SupportMail 'support@example.com' -TicketMail '' -TerminalServerMail ''
+	$kioskDevice = [pscustomobject]@{ GroupTag = 'X'; Category = 'K'; OU = ''; Mail = ''; Cc = '' }
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $asg -DeviceValues $kioskDevice -Phone '' -Hours ''
+	Assert-Equal "$($h.Mail)|$($h.Phone)|$($h.Hours)|$($h.Source)" 'a@example.com|+49 30 1111|Mon-Fri 08:00-16:00|Rule 2 (GroupTag+Category)' 'help: Phone and Hours of the assignment with category'
+	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $asg -DeviceValues ([pscustomobject]@{ GroupTag = 'X'; Category = 'K'; OU = ''; Mail = 'hand@example.com'; Cc = '' }) -Phone '' -Hours ''
+	Assert-Equal "$($h.Mail)|$($h.Phone)|$($h.Source)" 'hand@example.com||Registry' 'help: an address set by hand in the registry still wins (without Phone and Hours)'
+	$ts = Get-SelfXSupportContact -Mode 'TerminalServer' -SupportMail 'support@example.com' -TicketMail '' -TerminalServerMail 'ts@example.com'
+	$h = Get-SelfXHelpContact -Contact $ts -TicketAvailable $true -Routing $asg -DeviceValues $kioskDevice -Phone '' -Hours ''
+	Assert-Equal "$($h.Mail)|$($h.Organization)" 'ts@example.com|False' 'help: no routing on a terminal server'
+
+	# Category attribute: allowed only on GroupTag and OU, characters as the device value.
+	$catFile = Join-Path $asgTemp 'cat.xml'
+	[IO.File]::WriteAllText($catFile, '<Ticket_Config><Units><Unit Id="A" Mail="a@example.com"/></Units><Rules><Rule Source="Category" Match="K" Unit="A"/><Rule Source="Category" Match="K" Category="K" Unit="A"/><Rule Source="GroupTag" Match="X" Category="K&#10;Bcc" Unit="A"/><Rule Source="GroupTag" Match="X" Category="' + ('k' * 65) + '" Unit="A"/></Rules></Ticket_Config>')
+	$catCfg = Read-SelfXTicketConfig -Path $catFile
+	Assert-Equal "$(@($catCfg.Rules).Count)|$(@($catCfg.Errors).Count)" '0|4' 'category: Source Category (with or without the attribute), a line break and 65 characters are refused'
 } finally {
 	Remove-Item -LiteralPath $asgTemp -Recurse -Force -ErrorAction SilentlyContinue
 }

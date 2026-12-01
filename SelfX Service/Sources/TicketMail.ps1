@@ -19,9 +19,10 @@
       - Field labels in the body are fixed English words, so tickets can be filtered and
         automated; they are not translated.
 
-    Routing: Ticket_Config.xml lists any number of support units (mail address, optional Cc) and rules
-    that map the group tag, the OU or the device category of the device to a unit (Read-SelfXTicketConfig,
-    Resolve-SelfXTicketUnit). Names and patterns are not fixed in the code. The file is read by the
+    Routing: Ticket_Config.xml lists any number of support units (mail address, optional Cc, Phone, Hours) and rules.
+    A rule is one assignment: exactly one group tag or one OU of the device, optionally narrowed by the device category
+    (Read-SelfXTicketConfig, Resolve-SelfXTicketUnit). A rule with a category wins over the same rule without one.
+    Names and patterns are not fixed in the code. The file is read by the
     GUI from the install folder (administrators only can change it).
     Not part of this file: user interface (Self_X.ps1), opening the mail and reading the device values (TicketSend.ps1). Sending is done by TicketSend.ps1.
 
@@ -40,6 +41,10 @@
     3.1.0    2026-11-29  fubu2k               Comment only: UserName.ps1 (greeting with the first name) is removed
     3.1.0    2026-11-29  fubu2k               New-SelfXTicket: field "Run ID" (run ID of the last System action, from the answer of the service);
                                               cleaned by ConvertTo-SelfXTicketField and written only when it is 8 characters of the fixed alphabet
+    3.1.0    2026-12-01  fubu2k               Assignments: optional Category attribute of a GroupTag or OU rule (XML_Version 1.2.0); Source Category
+                                              alone is refused; two passes (rules with Category first); Match on OU compares whole components of
+                                              the distinguished name (Split-SelfXDistinguishedName, Test-SelfXOuComponentMatch); escaped commas;
+                                              Get-SelfXOuFromDistinguishedName
 #>
 
 function ConvertTo-SelfXTicketField {
@@ -208,13 +213,90 @@ function ConvertTo-SelfXSupportHours {
     return ''
 }
 
+function Split-SelfXDistinguishedName {
+    # Splits a distinguished name, or a part of one, into its components at the commas that are not escaped (\,).
+    # Each component is Type=Value: spaces around = and , are dropped, escapes stay as written (\, stays \,), an escaped space at the
+    # end of a value stays. Returns $null when a component has no valid type or no value: the text is then not a distinguished name.
+    param([AllowNull()][AllowEmptyString()][string]$Value)
+    $text = "$Value"
+    if (-not $text.Trim()) { return $null }
+    $parts = New-Object System.Collections.Generic.List[string]
+    $current = New-Object System.Text.StringBuilder
+    for ($i = 0; $i -lt $text.Length; $i++) {
+        $char = $text[$i]
+        if ($char -eq '\' -and ($i + 1) -lt $text.Length) {
+            [void]$current.Append($char)
+            [void]$current.Append($text[$i + 1])
+            $i++
+            continue
+        }
+        if ($char -eq ',') {
+            $parts.Add($current.ToString())
+            [void]$current.Clear()
+            continue
+        }
+        [void]$current.Append($char)
+    }
+    $parts.Add($current.ToString())
+    $components = New-Object System.Collections.Generic.List[object]
+    foreach ($part in $parts) {
+        # The type has no backslash, so the first = ends it.
+        $equals = $part.IndexOf('=')
+        if ($equals -lt 1) { return $null }
+        $type = $part.Substring(0, $equals).Trim()
+        $raw = $part.Substring($equals + 1).TrimStart()
+        $name = $raw.TrimEnd()
+        if ($name.Length -lt $raw.Length) {
+            # An odd number of backslashes at the end escapes the first trailing space: keep that space.
+            $slashes = $name.Length - $name.TrimEnd('\').Length
+            if ($slashes % 2 -eq 1) { $name += ' ' }
+        }
+        if ($type -notmatch '^[A-Za-z][A-Za-z0-9-]{0,30}\z' -or -not $name) { return $null }
+        $components.Add([pscustomobject]@{ Type = $type; Value = $name })
+    }
+    return , $components.ToArray()
+}
+
+function Get-SelfXOuFromDistinguishedName {
+    # OU part of the distinguished name of the computer account: every component after the first one (the computer name).
+    # An escaped comma in the computer name (CN=PC\,1) is part of that name. Returns '' when the text is not a distinguished name.
+    param([AllowNull()][AllowEmptyString()][string]$DistinguishedName)
+    $components = Split-SelfXDistinguishedName $DistinguishedName
+    if ($null -eq $components) { return '' }
+    $list = @($components)
+    if ($list.Count -lt 2) { return '' }
+    return (($list[1..($list.Count - 1)] | ForEach-Object { "$($_.Type)=$($_.Value)" }) -join ',')
+}
+
+function Test-SelfXOuComponentMatch {
+    # True when the components of Pattern (one or more RDNs, e.g. OU=Berlin or OU=Berlin,OU=Sites) appear one after the other in the
+    # components of the OU of the device. Only whole components count: OU=Berlin does not match OU=Berlin-Nord. Case is ignored.
+    param([object[]]$Components, [object[]]$Pattern)
+    $have = @($Components)
+    $want = @($Pattern)
+    if ($want.Count -eq 0 -or $have.Count -lt $want.Count) { return $false }
+    for ($start = 0; $start -le ($have.Count - $want.Count); $start++) {
+        $all = $true
+        for ($k = 0; $k -lt $want.Count; $k++) {
+            $a = $have[$start + $k]
+            $b = $want[$k]
+            $sameType = [string]::Equals("$($a.Type)", "$($b.Type)", [StringComparison]::OrdinalIgnoreCase)
+            $sameValue = [string]::Equals("$($a.Value)", "$($b.Value)", [StringComparison]::OrdinalIgnoreCase)
+            if (-not ($sameType -and $sameValue)) { $all = $false; break }
+        }
+        if ($all) { return $true }
+    }
+    return $false
+}
+
 function Read-SelfXTicketConfig {
     <#
     .SYNOPSIS
-        Reads Ticket_Config.xml: Units (Id, Mail, optional Cc, Phone and Hours) and Rules (Source GroupTag, OU or Category;
-        Match = exact value, or Regex; Unit = fixed unit, or the named group "unit" of the Regex).
-        Any number of units and rules (limits MaxUnits and MaxRules). Entries that are not valid are skipped and
-        named in Errors; a file that cannot be read gives an empty configuration (the default recipient is used).
+        Reads Ticket_Config.xml: Units (Id, Mail, optional Cc, Phone and Hours) and Rules. A rule is one assignment: Source GroupTag or
+        OU, Match = exact value (on OU: one or more whole components of the distinguished name) or Regex, optional Category (exact device
+        category, case is ignored), Unit = fixed unit or the named group "unit" of the Regex.
+        Any number of units and rules (limits MaxUnits and MaxRules). Entries that are not valid are skipped and named in Errors (without
+        addresses or values of the device); a file that cannot be read gives an empty configuration (the default recipient is used).
     #>
     param([Parameter(Mandatory = $true)][string]$Path, [int]$MaxUnits = 500, [int]$MaxRules = 2000)
     $errors = New-Object System.Collections.Generic.List[string]
@@ -265,47 +347,84 @@ function Read-SelfXTicketConfig {
         $match = $node.GetAttribute('Match')
         $pattern = $node.GetAttribute('Regex')
         $unit = $node.GetAttribute('Unit').Trim()
-        $sourceName = @('GroupTag', 'OU', 'Category') | Where-Object { $_ -eq $source } | Select-Object -First 1
-        if (-not $sourceName) { $errors.Add("Rule ${count}: Source must be GroupTag, OU or Category: skipped."); continue }
+        $category = $node.GetAttribute('Category').Trim()
+        if ($source -eq 'Category') {
+            $errors.Add("Rule ${count}: Source Category alone is not an assignment; write the category as the Category attribute of a GroupTag or OU rule: skipped.")
+            continue
+        }
+        $sourceName = @('GroupTag', 'OU') | Where-Object { $_ -eq $source } | Select-Object -First 1
+        if (-not $sourceName) { $errors.Add("Rule ${count}: Source must be GroupTag or OU: skipped."); continue }
+        if ($category -and $category -notmatch '^[A-Za-z0-9._ -]{1,64}\z') { $errors.Add("Rule ${count}: Category is not valid (letters, digits, space . _ -, up to 64 characters): skipped."); continue }
         if ((-not $match -and -not $pattern) -or ($match -and $pattern)) { $errors.Add("Rule ${count}: use exactly one of Match and Regex: skipped."); continue }
         $regex = $null
+        $matchParts = @()
         if ($pattern) {
             if ($pattern.Length -gt 300) { $errors.Add("Rule ${count}: Regex is longer than 300 characters: skipped."); continue }
             try {
                 $regex = New-Object Text.RegularExpressions.Regex($pattern, ([Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant'), [timespan]::FromMilliseconds(200))
             } catch { $errors.Add("Rule ${count}: Regex is not valid: skipped."); continue }
             if (-not $unit -and $regex.GroupNumberFromName('unit') -lt 0) { $errors.Add("Rule ${count}: needs Unit or a named group 'unit' in the Regex: skipped."); continue }
-        } elseif (-not $unit) { $errors.Add("Rule ${count}: needs a Unit: skipped."); continue }
+        } else {
+            if (-not $unit) { $errors.Add("Rule ${count}: needs a Unit: skipped."); continue }
+            if ($sourceName -eq 'OU') {
+                # Match on OU: one or more whole components (OU=... or CN=...), no control characters, up to 400 characters.
+                $parsed = $null
+                if ($match.Length -le 400 -and $match -notmatch '[\x00-\x1F\x7F]') { $parsed = Split-SelfXDistinguishedName $match }
+                if ($null -eq $parsed) { $errors.Add("Rule ${count}: Match on OU must be one or more components such as OU=Berlin or OU=Berlin,OU=Sites: skipped."); continue }
+                $matchParts = @($parsed)
+            }
+        }
         if ($unit -and -not $units.ContainsKey($unit)) { $errors.Add("Rule ${count}: unit '$unit' is not listed: skipped."); continue }
-        $rules.Add([pscustomobject]@{ Index = $count; Source = $sourceName; Match = $match; Regex = $regex; Unit = $unit })
+        $rules.Add([pscustomobject]@{ Index = $count; Source = $sourceName; Match = $match; MatchParts = $matchParts; Regex = $regex; Category = $category; Unit = $unit })
     }
     # Plain arrays (not generic lists) in the result.
     return [pscustomobject]@{ Units = $units; Rules = $rules.ToArray(); Errors = $errors.ToArray() }
 }
 
 function Resolve-SelfXTicketUnit {
-    # First matching rule wins (order of the file). Returns Unit, Mail, Cc, Phone, Hours and Source, or $null (default recipient).
+    # Two passes: first every rule with Category, then every rule without; in each pass the order of the file counts and the first
+    # matching rule wins. A rule with Category matches only when its source and the category of the device both match, so it wins over
+    # the same rule without Category wherever it stands. Returns Unit, Mail, Cc, Phone, Hours, Source and WithCategory, or $null
+    # (default recipient).
     param([Parameter(Mandatory = $true)]$Config, [string]$GroupTag, [string]$Category, [string]$OU)
     $values = @{
         GroupTag = ConvertTo-SelfXTicketDeviceValue $GroupTag 'GroupTag'
         Category = ConvertTo-SelfXTicketDeviceValue $Category 'Category'
         OU       = ConvertTo-SelfXTicketDeviceValue $OU 'OU'
     }
-    foreach ($rule in $Config.Rules) {
-        $value = $values[$rule.Source]
-        if (-not $value) { continue }
-        $unitId = ''
-        if ($rule.Regex) {
-            try { $found = $rule.Regex.Match($value) } catch { continue }
-            if (-not $found.Success) { continue }
-            $unitId = if ($rule.Unit) { $rule.Unit } else { $found.Groups['unit'].Value }
-        } else {
-            if ($value -ne $rule.Match) { continue }
-            $unitId = $rule.Unit
-        }
-        if ($unitId -and $Config.Units.ContainsKey($unitId)) {
-            $unit = $Config.Units[$unitId]
-            return [pscustomobject]@{ Unit = $unit.Id; Mail = $unit.Mail; Cc = $unit.Cc; Phone = "$($unit.Phone)"; Hours = "$($unit.Hours)"; Source = "Rule $($rule.Index) ($($rule.Source))" }
+    $ouParts = @()
+    $ouValid = $false
+    if ($values.OU) {
+        $parsed = Split-SelfXDistinguishedName $values.OU
+        if ($null -ne $parsed) { $ouParts = @($parsed); $ouValid = $true }
+    }
+    foreach ($withCategory in @($true, $false)) {
+        foreach ($rule in @($Config.Rules)) {
+            $ruleCategory = "$($rule.Category)"
+            if ([bool]$ruleCategory -ne $withCategory) { continue }
+            if ($withCategory -and -not [string]::Equals($ruleCategory, $values.Category, [StringComparison]::OrdinalIgnoreCase)) { continue }
+            $value = $values[$rule.Source]
+            if (-not $value) { continue }
+            $unitId = ''
+            if ($rule.Regex) {
+                try { $found = $rule.Regex.Match($value) } catch { continue }
+                if (-not $found.Success) { continue }
+                $unitId = if ($rule.Unit) { $rule.Unit } else { $found.Groups['unit'].Value }
+            } elseif ($rule.Source -eq 'OU') {
+                if (-not $ouValid -or -not (Test-SelfXOuComponentMatch -Components $ouParts -Pattern @($rule.MatchParts))) { continue }
+                $unitId = $rule.Unit
+            } else {
+                if ($value -ne $rule.Match) { continue }
+                $unitId = $rule.Unit
+            }
+            if ($unitId -and $Config.Units.ContainsKey($unitId)) {
+                $unit = $Config.Units[$unitId]
+                $label = if ($withCategory) { "$($rule.Source)+Category" } else { "$($rule.Source)" }
+                return [pscustomobject]@{
+                    Unit = $unit.Id; Mail = $unit.Mail; Cc = $unit.Cc; Phone = "$($unit.Phone)"; Hours = "$($unit.Hours)"
+                    Source = "Rule $($rule.Index) ($label)"; WithCategory = [bool]$withCategory
+                }
+            }
         }
     }
     return $null
