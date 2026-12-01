@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.21.0
+    Version : 1.22.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -74,6 +74,7 @@
                                               of the metadata), F1 in a field opens and closes it, the switch "Show all explanations" in the page header (this
                                               session only), automation id Help_<question id>
     1.21.0   2026-12-01  fubu2k               Step 26e correction: headings and texts of an explanation go through Format-WizardHelpText
+    1.22.0   2026-12-01  fubu2k               Step 26e-2: the four explanation texts of the build and signature fields are part of Get-WizardGuiTextIds
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -219,6 +220,7 @@ function Get-WizardGuiTextIds {
     foreach ($page in $script:WizardGuiPages) { $ids.Add("gui.page.$($page.Id)"); $ids.Add("gui.page.$($page.Id).intro") }
     # Step 26e: titles and headings of the explanations, the lines of the facts and the section titles doc.<key> (Wizard.<culture>.xml).
     foreach ($id in (Get-WizardHelpCommonIds -Questions @($script:WizardGuiBuildQuestions + $script:WizardGuiSigningQuestions))) { $ids.Add($id) }
+    foreach ($question in @($script:WizardGuiBuildQuestions + $script:WizardGuiSigningQuestions)) { if ($question.ContainsKey('File')) { foreach ($id in (Get-WizardHelpTextIds -Id $question.Id)) { $ids.Add($id) } } }
     foreach ($pageTerms in $script:WizardGuiTerms.Values) { foreach ($term in $pageTerms) { $ids.Add("gui.term.$term.title"); $ids.Add("gui.term.$term.text") } }
     foreach ($kind in 'bool', 'text', 'mail', 'url', 'teams', 'guid', 'phone', 'color', 'culture', 'tag', 'unitid', 'int', 'choice', 'list') { $ids.Add("gui.kind.$kind") }
     foreach ($step in 'check', 'copy', 'config', 'sign', 'catalog', 'pack', 'detection', 'rules', 'guide', 'finish') { $ids.Add("step.$step") }

@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.22.0
+    Version : 1.23.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -50,6 +50,7 @@
                                          stays a separate answer
               1.21.0 (2026-11-30, fubu2k) UiAccent with odd values (spaces, line breaks, control characters, number, list, null); Tool_Color empty in the delivered Tool_Config.xml
               1.22.0 (2026-12-01, fubu2k) field help (step 26e): metadata of every question (File, Settings, Doc), settings against Get-WizardToolConfigValues, four texts in en and de (600 characters, no link), anchors and headings of the configuration documents, a question mark in the console and in an answer file, no default line without a default, English fallback, unknown document key
+              1.23.0 (2026-12-01, fubu2k) OU entry limit (one constant, 150 in the input and in Test-WizardUnitValues, 151 refused, 150 accepted); field help (step 26e-2): every question with a foldout (main, unit and target questions) has all four texts in en and de; the list of help ids has exactly four ids per question; the sub-fields of units and targets are covered
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -195,6 +196,15 @@ try {
     $linkPattern = '(?i)https?://|www\.|\\\\|docs\\|Start-Process|Invoke-'
     $helpIds = @(Get-WizardHelpIdList)
     Assert ($helpIds.Count -gt 0 -and $helpIds.Count % 4 -eq 0) "the list of help text ids has a multiple of four entries ($($helpIds.Count))"
+    $foldoutQuestions = @($allQuestions | Where-Object { $_.ContainsKey('File') })
+    Assert ($helpIds.Count -eq 4 * $foldoutQuestions.Count) "every question with a foldout has four help text ids ($($foldoutQuestions.Count) questions, $($helpIds.Count) ids)"
+    foreach ($question in $foldoutQuestions) {
+        foreach ($pair in @(@('en', $enTable), @('de', $deTable))) {
+            $missingParts = @($script:WizardHelpParts | Where-Object { -not $pair[1].ContainsKey("$($question.Id).help.$_") -or -not $pair[1]["$($question.Id).help.$_"] })
+            Assert ($missingParts.Count -eq 0) (("$($pair[0]): $($question.Id) has all four texts") + $(if ($missingParts) { ' (missing: ' + ($missingParts -join ',') + ')' }))
+        }
+    }
+    foreach ($name in 'UnitMail', 'TargetHost', 'TargetKind') { Assert ($helpIds -contains "$name.help.empty") "the sub-field $name is covered by the help ids" }
     foreach ($id in $helpIds) {
         foreach ($pair in @(@('en', $enTable), @('de', $deTable))) {
             $text = $pair[1][$id]
@@ -655,6 +665,15 @@ Assert ($guiWizardText.IndexOf('[void](Remove-WizardRetiredAnswers -Source $json
     $withStamp.TimestampServer = 'https://admin:secret@timestamp.contoso.example/'
     $badStampRun = Invoke-Wizard -Answers $withStamp -Folder (Join-Path $work 'stamp-bad')
     Assert ($badStampRun.Exit -eq 1 -and $badStampRun.Output -match 'TimestampServer' -and $badStampRun.Output -notmatch 'secret') 'console: an address with user information stops the run and is not repeated'
+
+    # The limit of an OU entry is one constant: the input and the check of a unit agree (150 accepted, 151 refused).
+    Assert ($script:WizardOuMaxLength -eq 150) 'OU limit: the constant is 150'
+    $ou150 = 'O' * $script:WizardOuMaxLength; $ou151 = 'O' * ($script:WizardOuMaxLength + 1)
+    Assert (@(ConvertTo-WizardValue -Kind 'list' -Value $ou150).Count -eq 1) 'OU limit: an entry of 150 characters is accepted as input'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'list' -Value $ou151 } 'OU limit: an entry of 151 characters is refused as input'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'list' -Value @('OU=A', $ou151) } 'OU limit: an entry of 151 characters is refused in a list from an answer file'
+    Test-WizardUnitValues -Unit ([pscustomobject]@{ GroupTags = @(); OUs = @($ou150); Categories = @() })
+    Assert-Throws { Test-WizardUnitValues -Unit ([pscustomobject]@{ GroupTags = @(); OUs = @($ou151); Categories = @() }) } 'OU limit: Test-WizardUnitValues refuses 151 characters (the same limit)'
 
     # ---------------------------------------------------------- injection in text answers
     $evilAnswers = [ordered]@{} ; foreach ($key in $answers.Keys) { $evilAnswers[$key] = $answers[$key] }
