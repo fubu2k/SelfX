@@ -89,13 +89,17 @@ a line at the top shows **Running: …** or **Done: …** with **Show**; the sym
 While a question is open in one row, the other start buttons are locked; their tooltip says
 *Answer the open question first.*
 
-The result stays in the row: **It worked**, **Partly done**, **That did not work**, **That took too long**,
+The result stays in the row: **That worked**, **Partly done**, **That did not work**, **That took too long**,
 **Something else is running right now**, **Not possible right now** or **Not needed any more**. When it did not
 work, **Create a ticket** is the first next step (on a client also **Not solved? Ask Copilot**) and
 **Try again** opens the confirmation again. After a failure or a time-out the row shows a **run ID**; give it to
 the support team, it helps them find the run. If SelfX could not start the solution at all (for example because
 another solution runs or another person is signed in), it says **I changed nothing.** **Try again** on the device
 status appears only when the repair can start right now; otherwise the card shows why it cannot.
+
+![Result of a solution: That worked, with the steps confirmed, running and result](images/selfx-result-success-en.png)
+
+![Result of a solution: That did not work, with the error code and the buttons Create ticket and Try again](images/selfx-result-failed-en.png)
 
 **Free up space** on the device status page shows the free space before and now as two bars and how much was
 freed. With the connection check switched on, **System information** shows the chain **Local → Internet →

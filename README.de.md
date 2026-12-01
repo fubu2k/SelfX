@@ -85,6 +85,13 @@ was verloren gehen kann. Ohne dein *Ja* läuft nichts.
 
 ![Bestätigung einer Aktion mit: Das passiert, Das bleibt unverändert, Das kann verloren gehen, So lange dauert es](docs/images/selfx-confirm-inline-de.png)
 
+**Ergebnis in der Zeile:** nach dem *Ja* zeigt die Zeile die Schritte und das Ergebnis. Hat etwas nicht geklappt, steht der nächste
+Schritt gleich dabei: Ticket erstellen oder noch einmal versuchen.
+
+| Hat geklappt | Hat nicht geklappt |
+|---|---|
+| ![Ergebnis einer Lösung: Das hat geklappt, mit den Schritten Bestätigt, Läuft und Ergebnis](docs/images/selfx-result-success-de.png) | ![Ergebnis einer Lösung: Das hat nicht geklappt, mit Fehlercode und den Schaltflächen Ticket erstellen und Noch einmal versuchen](docs/images/selfx-result-failed-de.png) |
+
 **Hilfe in der Navigation:** mit `Ticket_Enabled` erscheint die Schaltfläche *Ticket beim IT-Support eröffnen*, mit `Copilot_Enabled` zusätzlich *Copilot Chat fragen* (beide standardmäßig aus).
 
 **Anpassbares Fenster:** in einem schmalen Fenster zeigt die Navigation nur

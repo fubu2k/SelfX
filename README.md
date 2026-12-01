@@ -79,6 +79,13 @@ what can be lost. Nothing runs without your *Yes*.
 
 ![Confirmation of an action with what happens, what stays unchanged, what can be lost and how long it takes](docs/images/selfx-confirm-inline-en.png)
 
+**Result in the row:** after *Yes* the row shows the steps and the result. When something did not work, the next step is right there:
+create a ticket or try again.
+
+| It worked | It did not work |
+|---|---|
+| ![Result of a solution: That worked, with the steps confirmed, running and result](docs/images/selfx-result-success-en.png) | ![Result of a solution: That did not work, with the error code and the buttons Create ticket and Try again](docs/images/selfx-result-failed-en.png) |
+
 **Help in the navigation:** with `Ticket_Enabled` the button *Open a ticket with IT support* appears, with `Copilot_Enabled` also *Ask Copilot Chat* (both off by default).
 
 **Adaptive window:** in a narrow window the navigation shows only icons and the

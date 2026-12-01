@@ -101,6 +101,10 @@ Lösung gar nicht starten (zum Beispiel weil schon eine andere läuft oder eine 
 dort **Ich habe nichts verändert.** **Noch einmal versuchen** erscheint im Gerätestatus nur, wenn die Reparatur gerade
 starten kann; sonst zeigt die Karte, warum nicht.
 
+![Ergebnis einer Lösung: Das hat geklappt, mit den Schritten Bestätigt, Läuft und Ergebnis](../images/selfx-result-success-de.png)
+
+![Ergebnis einer Lösung: Das hat nicht geklappt, mit Fehlercode und den Schaltflächen Ticket erstellen und Noch einmal versuchen](../images/selfx-result-failed-de.png)
+
 **Speicherplatz freigeben** im Gerätestatus zeigt den freien Platz vorher und jetzt als zwei Balken und wie viel
 frei geworden ist. Ist der Verbindungstest eingeschaltet, zeigt **Systeminformationen** die Kette **Lokal → Internet →
 Microsoft → Firma** mit einem Satz je Stufe und der Antwort auf **Komme ich überall hin?**
