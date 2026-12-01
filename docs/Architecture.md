@@ -561,7 +561,7 @@ The mapping above was checked against the files of the repository and against
 
 ## Folder layout
 
-**Today** (from version 3.1.0). The two lists separate the files logically; the folders `App` and
+**Today.** The two lists separate the files logically; the folders `App` and
 `Config` separate them physically. The repository keeps the folder `Sources`;
 `tools\New-SelfXIntuneWin.ps1` sorts its files into `App` and `Config` by their file class
 (`ConvertTo-SelfXPackageLayout` in `tools\SelfXPackage.Common.ps1`). A file without a class stops
@@ -597,6 +597,6 @@ Package                                   Device (%ProgramFiles%\SelfX)
   the two folders (an empty folder that a running program still uses is allowed).
 - Images in `Tool_Config.xml`: `Branding\...` is in `Config`, another relative value is a default
   image in `App`, a full path is used as it is.
-- **Migration.** An installation in the old layout (up to 3.0.x, everything directly in
+- **Migration.** An installation in an older layout (everything directly in
   `%ProgramFiles%\SelfX`) is removed completely by the update before `App` and `Config` are copied;
   there is no mixed state. `Uninstall.ps1` removes both layouts.

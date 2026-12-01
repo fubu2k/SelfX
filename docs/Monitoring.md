@@ -2,7 +2,7 @@
 
 SelfX Service checks the device status on every device (see [Device status](Configuration.md#device-status)). Two
 optional ways show this status centrally. Both only read what the SelfX service already writes on the device.
-SelfX itself sends nothing and stays fully offline.
+SelfX itself sends nothing; Intune and Log Analytics collect the data.
 
 | Way | Systems | What you need |
 |---|---|---|

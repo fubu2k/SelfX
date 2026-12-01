@@ -6,11 +6,7 @@ Diese Anleitung zeigt Schritt für Schritt, wie du **SelfX Service** vorbereites
 Microsoft Intune verteilen und prüfen. Sie ist für Administratoren geschrieben. Sie
 brauchen keine Programmierkenntnisse.
 
-![SelfX 3.0 mit dem neuen Design: Seite Fehlerbehebung](../images/selfx-home-light-pink-de.png)
-
-*Das neue Design von SelfX 3.0: ruhige Farben, runde Karten, große Schaltflächen und ein
-Drei-Schritte-Hinweis („Problem auswählen – Bestätigen – Fertig“). Es gibt ein helles und
-ein dunkles Design; SelfX folgt der Windows-Einstellung.*
+![Seite Fehlerbehebung von SelfX Service](../images/selfx-home-light-pink-de.png)
 
 ## Inhalt
 
@@ -29,7 +25,7 @@ ein dunkles Design; SelfX folgt der Windows-Einstellung.*
 
 ## Das Wichtigste in Kürze
 
-- SelfX Service wird **einmal pro Gerät** installiert und arbeitet ohne Internet.
+- SelfX Service wird **einmal pro Gerät** installiert und läuft on-premises.
 - Du brauchst **kein .NET SDK** und keine NuGet-Pakete. Das Nutzlast-Archiv eines Releases enthält die fertigen Programme.
   Auf den Geräten wird nichts kompiliert.
 - Auf den Geräten müssen **Windows 11 25H2** (Build 26200 oder neuer) und
@@ -268,19 +264,9 @@ Get-ChildItem '.\SelfX Service' -Filter 'Test-*.ps1' | ForEach-Object {
    `Health_Config.xml` (siehe [Konfiguration](Configuration.md)).
 6. Ändern sich nur die Einstellungen, reicht ein [zweites Paket für die Konfiguration](#zweites-intune-paket-nur-die-konfiguration).
 
-**Update von 3.1.0-Builds mit `App\WinRT`:** Das Update entfernt `App\WinRT` (Windows-SDK-Projektion) mit dem Rest des
-Installationsordners und beendet vorher jeden SelfX-Prozess, auch eine Prüfung des Dienstes, die eine Bibliothek des alten Ordners
-offen hält.
-
-**Update von SelfX 2.6.9 (Upstream):** Zusätzlich brauchen die Geräte Windows 11 25H2 und
-PowerShell 7.6 (Schritt 3). Ersetze auch die
-AppLocker-Regeln. Die Standardsprache der Oberfläche ist jetzt Deutsch
-(`Tool_Language` = `de`). Alle Änderungen stehen im [Änderungsprotokoll](../../CHANGELOG.md).
-
 ## Deinstallation
 
-`Uninstall.ps1` entfernt den Dienst, `%ProgramFiles%\SelfX` (mit `App` und `Config`, auch eine
-Installation im alten Aufbau von 3.0.x), die Verknüpfungen (der eingestellte Name, *SelfX Service* und der alte
+`Uninstall.ps1` entfernt den Dienst, `%ProgramFiles%\SelfX` (mit `App` und `Config`), die Verknüpfungen (der eingestellte Name, *SelfX Service* und der alte
 Standardname; nur einfache Verknüpfungsdateien, die auf `SelfX.exe` im Installationsordner zeigen), den Eintrag
 unter Apps & Features, den Autostart des Statussymbols, den Status-Cache und die Berichte.
 Offene SelfX-Fenster und Statussymbole werden vorher geschlossen. Hält ein anderes
@@ -381,7 +367,7 @@ Release mit denselben Antworten und verteile das vollständige Paket zuerst.
 ### Ticket-Zuordnung per Intune
 
 Nur nötig, wenn du die Ticket-Funktion (`Ticket_Enabled`) mit Zuordnungen nach Group Tag oder mit Kategorie in
-`Ticket_Config.xml` nutzt (siehe [Konfiguration](Configuration.md#ticket-per-e-mail)). SelfX liest die Werte nur.
+`Ticket_Config.xml` nutzt (so funktioniert es: [Mehrere Organisationen](Configuration.md#multi-org)). SelfX liest die Werte nur.
 Sie stehen in `HKLM\SOFTWARE\SelfX\Support`:
 
 - `GroupTag` und `Category` (je bis 64 Zeichen: Buchstaben, Ziffern, Leerzeichen, `.`, `_`, `-`)
@@ -667,16 +653,9 @@ Junction: Eine Junction im Ordner wird als Verweis entfernt, ihr Ziel bleibt.
 **Lizenztexte auf dem Gerät.** `%ProgramFiles%\SelfX\App\Licenses` enthält die Lizenztexte von SelfX (`LICENSE.md`,
 `NOTICE.en.md`, `NOTICE.md`) und des fremden Codes in `SelfXService.exe` und `SelfX.exe` (.NET-Laufzeit mit ihren
 Drittanbieter-Hinweisen, `System.ServiceProcess.ServiceController`, `System.Diagnostics.EventLog`). Sie sind Code-Dateien, stehen in
-`SelfX.Code.json` und gehören zur `.intunewin`. Das Paket enthält keine fremde DLL und keine Windows-SDK-Projektion (`App\WinRT`
-gibt es nicht mehr; ein Update entfernt den Ordner einer älteren Version mit dem Rest des Installationsordners).
+`SelfX.Code.json` und gehören zur `.intunewin`. Das Paket enthält keine fremde DLL und keine Windows-SDK-Projektion.
 
-**Update von Version 3.0.x (alter Aufbau).** Bis 3.0.x lagen alle Dateien direkt in
-`%ProgramFiles%\SelfX`. Ab 3.1.0 entfernt der Installer diesen Inhalt zuerst vollständig und
-installiert danach `App` und `Config`; einen Mischzustand gibt es nicht. Ein leerer alter
-Ordner, den ein laufendes Programm noch als Arbeitsordner nutzt, darf bis zur nächsten
-Abmeldung bleiben; eine Datei des alten Aufbaus neben `App` und `Config` bricht die
-Installation ab (Exitcode 1). `Detection.ps1` von 3.1.0 erkennt den alten Aufbau nicht, daher
-installiert Intune das Update. Das Paket selbst hat die Ordner `App` und `Config` statt
+**Aufbau des Pakets.** Das Paket hat die Ordner `App` und `Config` statt
 `Sources`; baue es mit `tools\New-SelfXIntuneWin.ps1` (im Repository bleibt der Ordner
 `Sources`).
 
@@ -710,9 +689,7 @@ Dateien, die älter sind als `Log_Retention_Days` (Standard 90), werden automati
 Der Dienst schreibt seine Ereignisse in ein eigenes Protokoll **SelfX** (Ereignisanzeige:
 *Anwendungs- und Dienstprotokolle* > *SelfX*, Quelle `SelfXService`), damit Defender for
 Endpoint, Intune oder ein SIEM sie auswerten können. `Install.ps1` legt das Protokoll an (höchstens
-20 MB, wenn es voll ist, werden die ältesten Einträge überschrieben); `Uninstall.ps1` entfernt es.
-Versionen vor 3.1.0 schrieben mit derselben Quelle in das Protokoll *Anwendung*: Das Update hängt
-die Quelle in das Protokoll SelfX um, ältere Einträge bleiben im Protokoll Anwendung. Lässt sich
+20 MB, wenn es voll ist, werden die ältesten Einträge überschrieben); `Uninstall.ps1` entfernt es. Lässt sich
 das Protokoll nicht anlegen, läuft die Installation mit einer Warnung in `Install.log` weiter; der
 Dienst schreibt dann nur `SelfXService.log`.
 
