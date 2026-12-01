@@ -6,9 +6,9 @@ Diese Anleitung erklärt, welche Einstellungen es gibt und wo du sie änderst. S
 Administratoren geschrieben. Programmierkenntnisse brauchst du nicht. Die Installation
 selbst steht in der [Installationsanleitung](Installation.md).
 
-![Seite Gerätestatus im neuen Design](../images/selfx-device-status-de.png)
+![Seite Gerätestatus mit Problemen und Warnungen, dunkles Design](../images/selfx-device-status-de.png)
 
-*Der Gerätestatus in SelfX Service 3.0. Die Oberfläche hat ein helles und ein dunkles Design.*
+*Der Gerätestatus von SelfX Service. Die Oberfläche hat ein helles und ein dunkles Design.*
 
 ## Inhalt
 
@@ -23,12 +23,13 @@ selbst steht in der [Installationsanleitung](Installation.md).
 9. [Geräteprotokolle für den Support](#geräteprotokolle-für-den-support)
 10. [Netzwerk-Messungen](#netzwerk-messungen)
 11. [Ticket per E-Mail](#ticket-per-e-mail)
-12. [Firmen-Wiki](#firmen-wiki)
-13. [Copilot Chat](#copilot-chat)
-14. [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)
-15. [Branding (Firmenlogo und Farben)](#branding)
-16. [Sprachen](#sprachen)
-17. [Änderungen sicher ausliefern](#änderungen-sicher-ausliefern)
+12. [Mehrere Organisationen](#multi-org)
+13. [Firmen-Wiki](#firmen-wiki)
+14. [Copilot Chat](#copilot-chat)
+15. [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)
+16. [Branding (Firmenlogo und Farben)](#branding)
+17. [Sprachen](#sprachen)
+18. [Änderungen sicher ausliefern](#änderungen-sicher-ausliefern)
 
 ## Wo die Einstellungen liegen
 
@@ -359,8 +360,6 @@ nach `%ProgramFiles%\SelfX\Config\Scripts_to_run` bzw. `Config\HealthChecks`.
   if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
   ```
 
-  Skripte für 3.0.x, die `SelfXLog.ps1` oder `SelfXOffice.ps1` über `Split-Path -Parent $PSScriptRoot`
-  suchen, finden sie nicht mehr und müssen angepasst werden.
 
 ## Benutzeroberfläche
 
@@ -368,7 +367,7 @@ Das Fenster ist für Nutzer ohne Fachwissen gebaut. Es lässt sich in der Größ
 (mindestens 640 × 480). Größe, Position, Design, Sprache und das Statussymbol speichert SelfX
 für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
 
-**Das neue Design (SelfX 3.0):**
+**Das Design:**
 
 - Ruhigere Optik mit größeren Abständen, runden Karten und großen Schaltflächen.
 - Ein Drei-Schritte-Hinweis unter dem Titel: „Problem auswählen – Bestätigen – Fertig“.
@@ -378,7 +377,7 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
 - Zwei Akzente, *Pink* (Standard) und *Blau*. `Ui_Accent` legt den Standard fest, jeder Nutzer kann unter *Einstellungen*
   wählen. Mit *Blau* hat das dunkle Design nachtblaue Flächen. Eine Firmenfarbe (`Brand_Accent_Color`, `Tool_Color`) färbt
   weiter das Fenster; die Wahl des Nutzers färbt dann nur das Statussymbol.
-- Neues App-Icon für Fenster und Taskleiste.
+- Eigenes App-Symbol für Fenster und Taskleiste.
 
 **Bereiche des Fensters:**
 
@@ -865,6 +864,9 @@ Hilfe-Dialog die Zeile *Problem melden* mit der Schaltfläche *Ticket erstellen*
 2. **Zuordnungen in `Ticket_Config.xml`.**
 3. **`Ticket_Mail`** in `Tool_Config.xml`, sonst **`Support_Mail`**.
 
+Wie Zuordnungen für mehrere Teams funktionieren und wie du sie mit Intune oder Active Directory einrichtest,
+steht unter [Mehrere Organisationen](#multi-org).
+
 Jede Adresse muss genau eine einfache Adresse sein. Ungültige Werte werden übersprungen. Der
 Empfänger steht im Dialog. Der Nutzer kann ihn nicht ändern.
 
@@ -907,6 +909,177 @@ Felder werden bereinigt: keine Zeilenumbrüche im Betreff und feste Längen. Fre
 Geräteinformationen stehen in Codeblöcken, damit ein Ticketsystem daraus keine Befehle ausführt.
 Teste vor dem Einschalten, ob dein Ticketsystem das so behandelt. Das Protokoll nennt nur
 das Ergebnis, nie den Text.
+
+<a id="multi-org"></a>
+## Mehrere Organisationen
+
+Das brauchst du, wenn sich mehrere IT-Teams, Standorte oder Organisationen ein SelfX-Paket teilen und jedes die
+Tickets seiner eigenen Geräte bekommen soll. Bei einer Organisation brauchst du nichts davon: Das Ticket geht an
+`Ticket_Mail` oder `Support_Mail`.
+
+**Das Modell in einem Satz:** Eine *Zuordnung* ist genau ein Group Tag **oder** genau eine OU, wahlweise plus eine
+Intune-Gerätekategorie, und immer ein Support-Postfach.
+
+| Teil | Pflicht | Beispiel |
+|---|---|---|
+| Group Tag (Autopilot) **oder** OU (Hybrid-Geräte) | eins von beiden | `DE-BER` oder `OU=Hamburg` |
+| Gerätekategorie (Intune) | optional | `Kiosk` |
+| Support-Postfach | ja | `ber@contoso.example` |
+| Cc, Telefon, Servicezeiten | optional | `+49 30 5555 100`, `Mo.-Fr. 08:00-17:00` |
+
+Eine Kategorie allein ist keine Zuordnung. Eine Zuordnung mit Kategorie gewinnt vor derselben ohne.
+
+**Was je Zuordnung wechselt, was gleich bleibt.** Je Zuordnung: Empfänger, Cc, Telefon und Servicezeiten. Sie
+gelten für die Ticket-Mail, das Hilfe-Fenster und die Mail mit den Geräteprotokollen. Alles andere ist für alle
+Geräte des Pakets gleich: Name der Organisation, Werkzeugname, Logo, Farben, Wiki, Copilot und `Support_Mail`
+(das ist dann nur noch der Kontakt bei Problemen mit SelfX selbst). Ein Erscheinungsbild je Organisation gibt es
+nicht.
+
+### So findet SelfX das Postfach
+
+SelfX fragt weder Entra ID noch Active Directory noch Microsoft Graph. Es liest nur zwei lokale Werte in `HKLM`.
+Deshalb braucht es kein Token und keine App-Registrierung, und Nutzer können das Ergebnis nicht ändern.
+
+```mermaid
+flowchart LR
+  A[Entra-Gerät: Group Tag oder Kategorie] --> B[Dynamische Gerätegruppe]
+  B --> C[Intune-Plattformskript, SYSTEM]
+  C --> D["HKLM\SOFTWARE\SelfX\Support"]
+  E[AD-Computerkonto in einer OU] --> F[Gruppenrichtlinien-Client von Windows, mit Kontakt zu einem DC]
+  F --> G["HKLM\...\Group Policy\State\Machine"]
+  D --> H[SelfX]
+  G --> H
+  H --> I[Support-Postfach]
+```
+
+*Das Bild: Intune schreibt Group Tag und Kategorie über ein Skript; Windows selbst schreibt die OU, wenn es die
+Gruppenrichtlinien anwendet. SelfX liest beides und wählt das Postfach.*
+
+| Wert | Wo SelfX ihn liest | Wer ihn schreibt | Geeignet für |
+|---|---|---|---|
+| Group Tag | `HKLM\SOFTWARE\SelfX\Support`, Wert `GroupTag` | je Group Tag ein Intune-Plattformskript (Paket-Assistent) | Autopilot- und Cloud-Geräte |
+| OU | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine`, Wert `Distinguished-Name` (ohne den Computernamen) | Windows, wenn es die Gruppenrichtlinien anwendet | Hybrid-Geräte, die regelmäßig einen Domänencontroller sehen |
+| Kategorie | `HKLM\SOFTWARE\SelfX\Support`, Wert `Category` | je Kategorie ein Intune-Plattformskript (Paket-Assistent) | nur als Zusatz zu Group Tag oder OU |
+
+Der Group Tag von Autopilot ist das Attribut `OrderID` des Entra-Geräts. Andere „Geräte-Tags“ gibt es in Entra nicht.
+
+**Die Reihenfolge der Entscheidung** (nur unter Windows 11 und nur mit `Ticket_Enabled` = `True`):
+
+1. `TicketMail` / `TicketCc`, von Hand gesetzt in `HKLM\SOFTWARE\SelfX\Support`. Dann erscheinen kein Telefon und
+   keine Servicezeiten.
+2. Zuordnungen **mit** Kategorie, in der Reihenfolge der Datei. Der erste Treffer gewinnt.
+3. Zuordnungen **ohne** Kategorie, in der Reihenfolge der Datei. Der erste Treffer gewinnt.
+4. `Ticket_Mail` aus `Tool_Config.xml`.
+5. `Support_Mail` aus `Tool_Config.xml`.
+
+Auf einem Terminalserver nutzt SelfX nie Zuordnungen; dort gilt `TerminalServer_Support_Mail`.
+
+<a id="multi-org-ou"></a>
+### Woher SelfX die OU kennt
+
+SelfX baut keine Verbindung zu einem Domänencontroller auf. Windows schreibt den Wert, wenn es die
+Computerrichtlinie anwendet: beim Start und im Hintergrund alle 90 Minuten plus bis zu 30 Minuten
+([Microsoft Learn](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-grouppolicy#grouppolicyrefreshrate)).
+Dafür braucht Windows Kontakt zu einem Domänencontroller (im Büro oder per VPN). Danach bleibt der Wert auch ohne
+Kontakt stehen. Microsoft dokumentiert diesen Schlüssel nicht offiziell; er ist seit vielen Windows-Versionen
+stabil.
+
+| Situation | Was SelfX sieht |
+|---|---|
+| Richtlinie mit DC-Kontakt angewendet | die aktuelle OU |
+| Homeoffice ohne VPN | die zuletzt bekannte OU |
+| Computerkonto in eine andere OU verschoben | die alte OU, bis Windows die Richtlinie wieder mit DC-Kontakt anwendet |
+| nur Entra Join, oder Richtlinie lief noch nie | keine OU: SelfX geht zur nächsten Stufe der Reihenfolge |
+
+> **Empfehlung:** Nimm die OU nur für Geräte, die regelmäßig einen Domänencontroller sehen (am Standort oder mit
+> Always On VPN). Für Geräte, die lange ohne DC arbeiten, und für Cloud-Geräte nimm den Group Tag: Intune setzt
+> ihn über das Internet. Für Hybrid-Geräte im Mischbetrieb lege beide Zuordnungen an.
+
+**Beispiel:** Das Notebook NB-0815 wandert von `OU=Berlin` nach `OU=Hamburg`, aber sein Nutzer arbeitet seit zwei
+Wochen ohne VPN. SelfX sieht weiter `OU=Berlin` und schickt Tickets nach Berlin. Lösung: VPN verbinden,
+`gpupdate /target:computer` ausführen und erneut prüfen. `gpresult /r /scope computer` zeigt, wann die Richtlinie
+zuletzt angewendet wurde. Mit einer Zuordnung per Group Tag stimmt das Ticket, sobald das Intune-Skript gelaufen
+ist.
+
+Die OU wird in ganzen Teilen des Distinguished Name verglichen: `OU=Hamburg` trifft `OU=Clients,OU=Hamburg,…`, nie
+`OU=Hamburg-Nord`. Schreib die OU so, wie sie im `distinguishedName` des Geräts steht; maskierte Zeichen wie `\,`
+werden so verglichen, wie sie dastehen.
+
+### Einrichten
+
+**Cloud-Geräte (Autopilot):**
+
+1. Schalte im Paket-Assistenten das Ticket ein und beantworte *Müssen Tickets anderer Organisationen oder Standorte
+   an andere Postfächer gehen?* mit *Ja*. Dann trag die Zuordnungen ein.
+2. Der Assistent schreibt `Ticket_Config.xml`, je Group Tag ein Skript (`Set-SelfXGroupTag-<Tag>.ps1`) und je
+   Kategorie eins (`Set-SelfXCategory-<Kategorie>.ps1`) und nennt zu jedem Skript die Regel der dynamischen Gruppe.
+3. Leg die dynamischen Gerätegruppen und die Plattformskripte an, wie in der
+   [Installation](Installation.md#ticket-zuordnung-per-intune) beschrieben.
+4. Prüf das Ergebnis (unten).
+
+**Hybrid-Geräte:** Trag im Assistenten OU-Zuordnungen ein. Eine OU braucht kein Skript, nur Kategorien brauchen
+eins. Warte, bis Windows die Richtlinie angewendet hat, und prüf dann.
+
+### Beispiel: Contoso
+
+| Zuordnung | Postfach |
+|---|---|
+| Group Tag `DE-BER` | `ber@contoso.example` |
+| Group Tag `DE-BER` + Kategorie `Kiosk` | `kiosk@contoso.example` |
+| OU `OU=Hamburg` | `hh@contoso.example` |
+| OU `OU=Hamburg` + Kategorie `Kiosk` | `kiosk-hh@contoso.example` |
+
+Prüf es vor der Verteilung mit `tools\Test-SelfXTicketRouting.ps1`. Es liest die Datei und sendet nichts:
+
+```text
+PS> .\Test-SelfXTicketRouting.ps1 -ConfigPath .\Ticket_Config.xml -OU 'OU=Clients,OU=Hamburg,DC=contoso,DC=example' -Category Kiosk
+Units: 4, rules: 4
+Unit:  U4
+To:    kiosk-hh@contoso.example
+By:    Rule 2 (OU+Category), with category
+Ticket: Assignment: U4, Rule 2 (OU+Category)
+
+PS> .\Test-SelfXTicketRouting.ps1 -ConfigPath .\Ticket_Config.xml -Category Kiosk
+Units: 4, rules: 4
+No rule matches: the e-mail goes to Ticket_Mail (or Support_Mail) of Tool_Config.xml.
+```
+
+| Gerät | Postfach | Telefon im Hilfe-Fenster |
+|---|---|---|
+| Group Tag `DE-BER` | `ber@contoso.example` | ja, wenn eingetragen |
+| Group Tag `DE-BER`, Kategorie `Kiosk` | `kiosk@contoso.example` | ja, wenn eingetragen |
+| OU unter `OU=Hamburg` | `hh@contoso.example` | ja, wenn eingetragen |
+| OU unter `OU=Hamburg`, Kategorie `Kiosk` | `kiosk-hh@contoso.example` | ja, wenn eingetragen |
+| nur Kategorie `Kiosk` | `Ticket_Mail` / `Support_Mail` | nein |
+
+### Prüfen und Fehler suchen
+
+Auf dem Gerät: `Get-ItemProperty 'HKLM:\SOFTWARE\SelfX\Support'` und
+`Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine' -Name 'Distinguished-Name'`.
+Das SelfX-Protokoll nennt das Ergebnis, nie die Adresse: `Ticket recipient: assignment of the device: U3, Rule 4 (OU)`
+oder `Ticket recipient: default recipient`. Ungültige Einträge erscheinen als Warnung, die mit `Ticket_Config.xml:`
+beginnt.
+
+| Was du siehst | Ursache | Was du tust |
+|---|---|---|
+| Tickets gehen an das Standard-Postfach | kein Wert in der Registry oder keine Zuordnung trifft | beide Registry-Schlüssel prüfen und `Test-SelfXTicketRouting.ps1` mit den Werten aufrufen |
+| Tickets gehen an das falsche Team | Gruppen einer Art überschneiden sich | ein Gerät hat einen Group Tag und höchstens eine Kategorie; Gruppen trennen |
+| Die Kategorie wirkt nicht | Skript fehlt oder Gruppe falsch | Wert `Category` prüfen; Gruppenregel `device.deviceCategory -eq "…"` prüfen |
+| Altes Team nach Umzug in eine andere OU | OU ist veraltet (siehe [oben](#multi-org-ou)) | VPN, `gpupdate /target:computer` oder den Group Tag nutzen |
+| OU ist leer | Gerät ist nur Entra-verbunden | den Group Tag nutzen |
+| Telefon und Servicezeiten fehlen | `TicketMail` ist von Hand in der Registry gesetzt | `TicketMail` / `TicketCc` entfernen, wenn die Zuordnung gelten soll |
+| Alter Wert nach Wechsel von Group Tag oder Kategorie | ein Skript setzt seinen Wert und entfernt ihn nie | alten Wert entfernen; siehe [Installation](Installation.md#ticket-zuordnung-per-intune) |
+| Ein Wert wird nicht beachtet | ungültiger Wert (Buchstaben, Ziffern, Leerzeichen, `. _ -`, bis 64 Zeichen) | Wert korrigieren; Umlaute sind nicht erlaubt |
+
+**Grenzen:** kein Erscheinungsbild je Organisation; keine Zuordnungen auf einem Terminalserver; die OU nur für
+Hybrid-Geräte und nur so aktuell wie die letzte Anwendung der Richtlinie; Gruppenwechsel in Entra dauern eine Weile;
+die Ticket-Funktion muss an sein.
+
+**Sicherheit:** Nimm nur Funktionspostfächer. `Ticket_Config.xml` kann jeder Nutzer lesen; Adressen, die nicht
+jeder sehen soll, gehören in die Registry (dann ohne Telefon und Servicezeiten). Die beiden Registry-Schlüssel
+können nur Administratoren und SYSTEM schreiben. SelfX prüft jeden Wert beim Lesen. Der Nutzer sieht den
+Empfänger und sendet die Mail selbst; ein falscher Wert führt höchstens zu einem falschen Empfänger, nie zu mehr
+Rechten.
 
 <a id="wiki"></a>
 ## Firmen-Wiki
@@ -1017,7 +1190,7 @@ SelfX schreibt Protokolle nach `%ProgramData%\SelfX\Logs`. Es gibt pro Skript un
 `<Skript>_<Datum>.log`. Jede Zeile hat die Ortszeit des Geräts:
 
 ```text
-2026-11-06 13:29:56.522 | Info    |  52068 | SelfX 3.0.0 opened: language de (setting de), page ''.
+2026-11-06 13:29:56.522 | Info    |  52068 | SelfX 3.1.1 opened: language de (setting de), page ''.
 2026-11-06 13:30:04.426 | Warning |  52068 | Message (Warning): Windows restarts in about 30 seconds. ...
 ```
 

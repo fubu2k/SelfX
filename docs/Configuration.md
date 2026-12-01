@@ -6,9 +6,9 @@ This guide explains which settings exist and where you change them. It is writte
 administrators. You do not need programming skills. The installation itself is described in the
 [installation guide](Installation.md).
 
-![Device status page in the new design](images/selfx-device-status-en.png)
+![Device status page with problems and warnings, dark appearance](images/selfx-device-status-en.png)
 
-*The device status in SelfX Service 3.0. The interface has a light and a dark design.*
+*The device status of SelfX Service. The interface has a light and a dark design.*
 
 ## Contents
 
@@ -23,12 +23,13 @@ administrators. You do not need programming skills. The installation itself is d
 9. [Device logs for support](#device-logs-for-support)
 10. [Network measurements](#network-measurements)
 11. [Ticket by e-mail](#ticket-by-e-mail)
-12. [Company wiki](#company-wiki)
-13. [Copilot Chat](#copilot-chat)
-14. [Logs and retention](#logs-and-retention)
-15. [Branding (company logo and colors)](#branding)
-16. [Languages](#languages)
-17. [Delivering changes safely](#delivering-changes-safely)
+12. [Multiple organizations](#multi-org)
+13. [Company wiki](#company-wiki)
+14. [Copilot Chat](#copilot-chat)
+15. [Logs and retention](#logs-and-retention)
+16. [Branding (company logo and colors)](#branding)
+17. [Languages](#languages)
+18. [Delivering changes safely](#delivering-changes-safely)
 
 ## Where the settings are
 
@@ -346,8 +347,6 @@ of the package; the package build lists them in `SelfX.Config.json` and installs
   if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
   ```
 
-  Scripts written for 3.0.x that use `Split-Path -Parent $PSScriptRoot` to find `SelfXLog.ps1` or
-  `SelfXOffice.ps1` do not find them any more and have to be adapted.
 
 ## User interface
 
@@ -355,7 +354,7 @@ The window is built for users without technical knowledge. You can resize it (at
 SelfX stores size, position, design, language and the status icon setting for each user separately.
 Only one window runs per user.
 
-**The new design (SelfX 3.0):**
+**The design:**
 
 - Calmer look with larger spacing, rounded cards and large buttons.
 - A three-step hint under the title: "Select problem – Confirm – Done".
@@ -365,7 +364,7 @@ Only one window runs per user.
 - Two accents, *Pink* (default) and *Blue*. `Ui_Accent` sets the default, every user can choose under *Settings*. With *Blue* the
   dark design uses night blue areas. A company color (`Brand_Accent_Color`, `Tool_Color`) keeps coloring the window; the choice of
   the user then colors only the status icon.
-- New app icon for the window and the taskbar.
+- Own app icon for the window and the taskbar.
 
 **Parts of the window:**
 
@@ -830,6 +829,9 @@ the row *Report a problem* with the button *Create ticket*.
 2. **Assignments in `Ticket_Config.xml`.**
 3. **`Ticket_Mail`** in `Tool_Config.xml`, otherwise **`Support_Mail`**.
 
+How assignments work for several teams, and how to set them up with Intune or Active Directory, is explained in
+[Multiple organizations](#multi-org).
+
 Every address must be exactly one plain address. Invalid values are skipped. The recipient is shown in the
 dialog. The user cannot change it.
 
@@ -870,6 +872,170 @@ every user. Addresses that not everyone should see belong in the registry values
 are cleaned: no line breaks in the subject and fixed lengths. Free text and device information are placed
 in code blocks, so that a ticket system does not run commands from them. Test before switching it on
 whether your ticket system handles this. The log records only the result, never the text.
+
+<a id="multi-org"></a>
+## Multiple organizations
+
+Use this when several IT teams, sites or organizations share one SelfX package and each wants the tickets of its
+own devices. With one organization you need nothing of this: the ticket goes to `Ticket_Mail` or `Support_Mail`.
+
+**The model in one sentence:** an *assignment* is exactly one group tag **or** exactly one OU, optionally plus one
+Intune device category, and always one support mailbox.
+
+| Part | Required | Example |
+|---|---|---|
+| Group tag (Autopilot) **or** OU (hybrid devices) | one of the two | `DE-BER` or `OU=Hamburg` |
+| Device category (Intune) | optional | `Kiosk` |
+| Support mailbox | yes | `ber@contoso.example` |
+| Cc, phone, support hours | optional | `+49 30 5555 100`, `Mon-Fri 08:00-17:00` |
+
+A category alone is no assignment. An assignment with a category wins over the same one without.
+
+**What changes per assignment, what stays the same.** Per assignment: recipient, Cc, phone and support hours. They
+apply to the ticket e-mail, the help window and the e-mail with the device logs. Everything else stays the same for
+all devices of the package: name of the organization, tool name, logo, colors, wiki, Copilot and `Support_Mail`
+(which is then only the contact for problems with SelfX itself). There is no branding per organization.
+
+### How SelfX finds the mailbox
+
+SelfX does not ask Entra ID, Active Directory or Microsoft Graph. It only reads two local values in `HKLM`. So it
+needs no token and no app registration, and users cannot change the result.
+
+```mermaid
+flowchart LR
+  A[Entra device: group tag or category] --> B[Dynamic device group]
+  B --> C[Intune platform script, SYSTEM]
+  C --> D["HKLM\SOFTWARE\SelfX\Support"]
+  E[AD computer account in an OU] --> F[Group Policy client of Windows, with contact to a DC]
+  F --> G["HKLM\...\Group Policy\State\Machine"]
+  D --> H[SelfX]
+  G --> H
+  H --> I[Support mailbox]
+```
+
+*The picture: Intune writes group tag and category through a script; Windows itself writes the OU when it applies
+Group Policy. SelfX reads both and picks the mailbox.*
+
+| Value | Where SelfX reads it | Who writes it | Good for |
+|---|---|---|---|
+| Group tag | `HKLM\SOFTWARE\SelfX\Support`, value `GroupTag` | one Intune platform script per group tag (package wizard) | Autopilot and cloud devices |
+| OU | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine`, value `Distinguished-Name` (without the computer name) | Windows, when it applies Group Policy | hybrid devices that see a domain controller regularly |
+| Category | `HKLM\SOFTWARE\SelfX\Support`, value `Category` | one Intune platform script per category (package wizard) | only as an addition to group tag or OU |
+
+The group tag of Autopilot is the attribute `OrderID` of the Entra device. Entra has no other "device tags".
+
+**The order of the decision** (only on Windows 11 and only with `Ticket_Enabled` = `True`):
+
+1. `TicketMail` / `TicketCc` set by hand in `HKLM\SOFTWARE\SelfX\Support`. Then no phone and no hours are shown.
+2. Assignments **with** a category, in the order of the file. The first match wins.
+3. Assignments **without** a category, in the order of the file. The first match wins.
+4. `Ticket_Mail` of `Tool_Config.xml`.
+5. `Support_Mail` of `Tool_Config.xml`.
+
+On a terminal server SelfX never uses assignments; there `TerminalServer_Support_Mail` applies.
+
+<a id="multi-org-ou"></a>
+### Where SelfX gets the OU from
+
+SelfX does not connect to a domain controller. Windows writes the value when it applies the computer policy: at
+start-up and in the background every 90 minutes plus up to 30 minutes
+([Microsoft Learn](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-grouppolicy#grouppolicyrefreshrate)).
+For that Windows needs contact to a domain controller (in the office or through VPN). After that the value also
+stays when the device has no contact. Microsoft does not document this key officially; it has been stable for
+many Windows versions.
+
+| Situation | What SelfX sees |
+|---|---|
+| Policy applied with contact to a DC | the current OU |
+| Home office without VPN | the last known OU |
+| Computer account moved to another OU | the old OU until Windows applies the policy again with DC contact |
+| Entra joined only, or policy never applied | no OU: SelfX goes on with the next step of the order |
+
+> **Recommendation:** use the OU only for devices that see a domain controller regularly (on site or with
+> Always On VPN). For devices that work long without a DC, and for cloud devices, use the group tag: Intune sets
+> it over the internet. For hybrid devices in mixed operation create both assignments.
+
+**Example:** notebook NB-0815 moves from `OU=Berlin` to `OU=Hamburg`, but its user works without VPN for two weeks.
+SelfX still sees `OU=Berlin` and sends tickets to Berlin. Fix: connect the VPN, run `gpupdate /target:computer` and
+check again. `gpresult /r /scope computer` shows when the policy was last applied. With an assignment by group tag
+the ticket is right as soon as the Intune script has run.
+
+The OU is compared in whole parts of the distinguished name: `OU=Hamburg` matches `OU=Clients,OU=Hamburg,…`, never
+`OU=Hamburg-Nord`. Write the OU as it is in the `distinguishedName` of the device; escaped characters such as `\,`
+are compared as written.
+
+### Set it up
+
+**Cloud devices (Autopilot):**
+
+1. In the package wizard turn on the ticket and answer *Yes* to *Do tickets of other organisations or locations have to
+   go to other mailboxes?*. Then add the assignments.
+2. The wizard writes `Ticket_Config.xml`, one script per group tag (`Set-SelfXGroupTag-<tag>.ps1`) and one per
+   category (`Set-SelfXCategory-<category>.ps1`), and names the rule of the dynamic group for each script.
+3. Create the dynamic device groups and the platform scripts as described in
+   [Installation](Installation.md#ticket-routing-with-intune).
+4. Check the result (below).
+
+**Hybrid devices:** add OU assignments in the wizard. An OU needs no script; only categories do. Wait until Windows
+has applied the policy, then check.
+
+### Example: Contoso
+
+| Assignment | Mailbox |
+|---|---|
+| group tag `DE-BER` | `ber@contoso.example` |
+| group tag `DE-BER` + category `Kiosk` | `kiosk@contoso.example` |
+| OU `OU=Hamburg` | `hh@contoso.example` |
+| OU `OU=Hamburg` + category `Kiosk` | `kiosk-hh@contoso.example` |
+
+Before you deploy, check it with `tools\Test-SelfXTicketRouting.ps1`. It reads the file and sends nothing:
+
+```text
+PS> .\Test-SelfXTicketRouting.ps1 -ConfigPath .\Ticket_Config.xml -OU 'OU=Clients,OU=Hamburg,DC=contoso,DC=example' -Category Kiosk
+Units: 4, rules: 4
+Unit:  U4
+To:    kiosk-hh@contoso.example
+By:    Rule 2 (OU+Category), with category
+Ticket: Assignment: U4, Rule 2 (OU+Category)
+
+PS> .\Test-SelfXTicketRouting.ps1 -ConfigPath .\Ticket_Config.xml -Category Kiosk
+Units: 4, rules: 4
+No rule matches: the e-mail goes to Ticket_Mail (or Support_Mail) of Tool_Config.xml.
+```
+
+| Device | Mailbox | Phone in the help window |
+|---|---|---|
+| group tag `DE-BER` | `ber@contoso.example` | yes, if set |
+| group tag `DE-BER`, category `Kiosk` | `kiosk@contoso.example` | yes, if set |
+| OU below `OU=Hamburg` | `hh@contoso.example` | yes, if set |
+| OU below `OU=Hamburg`, category `Kiosk` | `kiosk-hh@contoso.example` | yes, if set |
+| only category `Kiosk` | `Ticket_Mail` / `Support_Mail` | no |
+
+### Check and troubleshoot
+
+On the device: `Get-ItemProperty 'HKLM:\SOFTWARE\SelfX\Support'` and
+`Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State\Machine' -Name 'Distinguished-Name'`.
+The SelfX log names the result, never the address: `Ticket recipient: assignment of the device: U3, Rule 4 (OU)` or
+`Ticket recipient: default recipient`. Invalid entries appear as warnings starting with `Ticket_Config.xml:`.
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| Tickets go to the default mailbox | no value in the registry, or no assignment matches | check both registry keys and run `Test-SelfXTicketRouting.ps1` with the values |
+| Tickets go to the wrong team | groups of one kind overlap | a device has one group tag and at most one category; make the groups distinct |
+| The category has no effect | script missing or wrong group | check the value `Category`; check the group rule `device.deviceCategory -eq "…"` |
+| Old team after a move to another OU | OU is outdated (see [above](#multi-org-ou)) | VPN, `gpupdate /target:computer`, or use the group tag |
+| OU is empty | device is Entra joined only | use the group tag |
+| Phone and hours are missing | `TicketMail` is set by hand in the registry | remove `TicketMail` / `TicketCc` if the assignment should apply |
+| Old value after a change of group tag or category | a script sets its value and never removes it | remove the old value; see [Installation](Installation.md#ticket-routing-with-intune) |
+| A value is ignored | invalid value (letters, digits, space, `. _ -`, up to 64 characters) | correct the value; umlauts are not allowed |
+
+**Limits:** no branding per organization; no assignments on a terminal server; the OU only for hybrid devices and
+only as current as the last policy run; group changes in Entra take a while; the ticket function must be on.
+
+**Security:** use shared functional mailboxes only. `Ticket_Config.xml` can be read by every user; put addresses
+that not everyone should see into the registry (then without phone and hours). Only administrators and SYSTEM can
+write the two registry keys. SelfX checks every value when it reads it. The user sees the recipient and sends the
+e-mail; a wrong value can only lead to a wrong recipient, never to more rights.
 
 <a id="wiki"></a>
 ## Company wiki
@@ -973,7 +1139,7 @@ SelfX writes logs to `%ProgramData%\SelfX\Logs`. There is one file per script an
 Each line has the local time of the device:
 
 ```text
-2026-11-06 13:29:56.522 | Info    |  52068 | SelfX 3.0.0 opened: language de (setting de), page ''.
+2026-11-06 13:29:56.522 | Info    |  52068 | SelfX 3.1.1 opened: language de (setting de), page ''.
 2026-11-06 13:30:04.426 | Warning |  52068 | Message (Warning): Windows restarts in about 30 seconds. ...
 ```
 
