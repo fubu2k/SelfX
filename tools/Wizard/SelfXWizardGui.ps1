@@ -1582,6 +1582,7 @@ function New-WizardGuiWindow {
         Evaluation = $null; Extra = @{}; ShowAll = (New-Object System.Collections.Generic.HashSet[string]); Build = $null; Result = $null; ProgressRows = @{}
         Timer = $null; Theme = $Theme; AppliedAccent = $null; LogoChecked = $null; ToolCultures = (Get-WizardGuiToolCultures -CodeFolder $script:GuiCodeFolder)
         CertInfo = $null; PfxMessage = $false; Foldouts = (New-Object System.Collections.Generic.List[object]); HelpFoldouts = (New-Object System.Collections.Generic.List[object])
+        FocusTarget = $null
     }
     $contrast = Get-WizardGuiHighContrast
     Set-WizardGuiColors -Window $window -AccentColor '' -AccentName 'Pink' -Theme $Theme -HighContrast $contrast
@@ -1714,6 +1715,16 @@ function Invoke-WizardGuiBrowse {
     if ($target) { $Field.Control.Text = $target; $null = $Field.Control.Focus() }
 }
 
+# Moves the keyboard focus to an element after the list of assignments changed. The layout is brought up to date first, so an element that has
+# just become visible can take the focus. FocusTarget keeps the element that was asked for (the test checks it; a window that is not shown
+# cannot take the keyboard focus).
+function Set-WizardGuiFocus {
+    param([Parameter(Mandatory = $true)]$Element)
+    $script:Gui.FocusTarget = $Element
+    if ($null -ne $script:Gui.Window) { $script:Gui.Window.UpdateLayout() }
+    $null = $Element.Focus()
+}
+
 function Register-WizardGuiEvents {
     $ui = $script:Gui.Ui
     # The handlers find their field by the control that raised the event (no closures: they would lose the functions of this script).
@@ -1748,7 +1759,7 @@ function Register-WizardGuiEvents {
             $script:Gui.State.Units.Add((New-WizardGuiUnit))
             Update-WizardGuiView
             $script:Gui.Ui.UnitList.SelectedIndex = $script:Gui.State.Units.Count - 1
-            $null = $script:Gui.Fields['AssignmentKind'].Control.Focus()
+            Set-WizardGuiFocus -Element $script:Gui.Fields['AssignmentKind'].Control
         })
     $ui.RemoveUnitButton.Add_Click({
             $index = $script:Gui.Ui.UnitList.SelectedIndex
@@ -1760,8 +1771,8 @@ function Register-WizardGuiEvents {
             # Keyboard: the focus goes to the list (the next row is selected) or, when the list is empty, to the button that adds one.
             if ($script:Gui.State.Units.Count -gt 0) {
                 $script:Gui.Ui.UnitList.SelectedIndex = [Math]::Min($index, $script:Gui.State.Units.Count - 1)
-                $null = $script:Gui.Ui.UnitList.Focus()
-            } else { $null = $script:Gui.Ui.AddUnitButton.Focus() }
+                Set-WizardGuiFocus -Element $script:Gui.Ui.UnitList
+            } else { Set-WizardGuiFocus -Element $script:Gui.Ui.AddUnitButton }
         })
     $ui.TargetList.Add_SelectionChanged({
             if ($script:Gui.Loading) { return }

@@ -541,8 +541,7 @@ try {
     Click $context.Ui.NextButton
     Assert ($context.Page -eq 4 -and $context.Ui.UnitsError.Visibility -eq 'Visible') 'without an assignment the next page is blocked'
     Click $context.Ui.AddUnitButton
-    $focused = [System.Windows.Input.FocusManager]::GetFocusedElement($context.Window)
-    Assert ([object]::ReferenceEquals($focused, $context.Fields['AssignmentKind'].Control)) "after adding, the kind field gets the focus ($(if ($focused) { $focused.GetType().Name } else { 'none' }))"
+    Assert ([object]::ReferenceEquals($context.FocusTarget, $context.Fields['AssignmentKind'].Control)) 'after adding, the kind field gets the focus'
     Assert ($context.Fields['AssignmentKind'].Control -is [System.Windows.Controls.ComboBox] -and @($context.Fields['AssignmentKind'].Control.Items).Count -eq 2) 'the kind is a choice of two (no free text)'
     foreach ($id in @((Get-WizardAssignmentQuestions) | ForEach-Object { $_.Id })) {
         $name = [System.Windows.Automation.AutomationProperties]::GetName($context.Fields[$id].Control)
@@ -554,7 +553,8 @@ try {
     Assert ($context.Fields['AssignmentValue'].Error.Visibility -eq 'Visible') 'two group tags in one assignment are refused at the field'
     Set-Field 'AssignmentValue' 'DE-IT1-BER'
     Set-Field 'AssignmentMail' ''
-    Assert ($context.Fields['AssignmentMail'].Error.Text -eq (Get-WText 'required')) 'the support mail is required (error at the field)'
+    Click $context.Ui.NextButton
+    Assert ($context.Page -eq 4 -and $context.Fields['AssignmentMail'].Error.Text -eq (Get-WText 'required') -and $context.Fields['AssignmentMail'].Error.Visibility -eq 'Visible') 'the support mail is required (error at the field, next page blocked)'
     Set-Field 'AssignmentMail' 'it-berlin@contoso.example'
     Set-Field 'AssignmentCategory' 'Kiosk;Tablet'
     Assert ($context.Fields['AssignmentCategory'].Error.Visibility -eq 'Visible') 'a category with ; is refused at the field'
@@ -573,14 +573,12 @@ try {
     Click $context.Ui.AddUnitButton
     Assert ($context.State.Units.Count -eq 3 -and $context.Ui.UnitList.SelectedIndex -eq 2) 'a third assignment is added and selected'
     Click $context.Ui.RemoveUnitButton
-    $focused = [System.Windows.Input.FocusManager]::GetFocusedElement($context.Window)
-    Assert ($context.State.Units.Count -eq 2 -and $context.Ui.UnitList.SelectedIndex -eq 1 -and [object]::ReferenceEquals($focused, $context.Ui.UnitList)) "after removing, the next row is selected and the list has the focus ($(if ($focused) { $focused.GetType().Name } else { 'none' }))"
+    Assert ($context.State.Units.Count -eq 2 -and $context.Ui.UnitList.SelectedIndex -eq 1 -and [object]::ReferenceEquals($context.FocusTarget, $context.Ui.UnitList)) 'after removing, the next row is selected and the list gets the focus'
     Click $context.Ui.RemoveUnitButton
     Assert ($context.State.Units.Count -eq 1) 'an assignment can be removed'
     $context.Ui.UnitList.SelectedIndex = 0
     Click $context.Ui.RemoveUnitButton
-    $focused = [System.Windows.Input.FocusManager]::GetFocusedElement($context.Window)
-    Assert ($context.State.Units.Count -eq 0 -and [object]::ReferenceEquals($focused, $context.Ui.AddUnitButton)) 'after removing the last assignment, the add button has the focus'
+    Assert ($context.State.Units.Count -eq 0 -and [object]::ReferenceEquals($context.FocusTarget, $context.Ui.AddUnitButton)) 'after removing the last assignment, the add button gets the focus'
     Click $context.Ui.AddUnitButton
     Set-Field 'AssignmentValue' 'DE-IT1-BER'; Set-Field 'AssignmentMail' 'it-berlin@contoso.example'
     Click $context.Ui.NextButton
@@ -866,7 +864,7 @@ try {
             $guide = Get-Content -LiteralPath (Join-Path $context.State.Build.Output 'SelfX-Intune-Guide.de.txt') -Raw
             $scripts = @($build.Sync.Result.ScriptFiles)
             Assert ((($scripts | Sort-Object) -join ',') -eq 'Set-SelfXCategory-Kiosk.ps1,Set-SelfXGroupTag-DE-BER.ps1' -and @($scripts | Where-Object { $guide -match ('(?m)^   - ' + [regex]::Escape($_) + '\r?$') }).Count -eq 2) "$($case.Name): one script per group tag and per category, each its own line of the instructions"
-            $routingStep = @($build.Sync.Result.GuideSteps | Where-Object { $_.Id -eq 'routing' })[0]
+            $routingStep = @($build.Sync.Result.GuideSteps.Steps | Where-Object { $_.Id -eq 'routing' })[0]
             Assert (@($routingStep.Copies | Where-Object { $_.Label -eq 'gui.copy.rule' }).Count -eq 2 -and (Get-WText 'gui.copy.rule' @('x')) -match 'x') "$($case.Name): the guide offers the group rule of each script to copy"
         }
         $saved = Get-Content -LiteralPath (Join-Path $context.State.Build.Output 'selfx-answers.json') -Raw
