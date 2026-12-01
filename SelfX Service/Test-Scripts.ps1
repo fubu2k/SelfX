@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.0
+    Version: 3.1.1
     History:
     3.1.0  2026-11-27  fubu2k          Free up space: part of the user (recycle bin, TEMP, Teams cache only while Teams is closed) and SYSTEM
                                        part (fixed DISM arguments, Delivery Optimization cache, fixed folders of the delete helper,
@@ -30,6 +30,7 @@
                                        (exit 10-16, 21, nothing changed), timestamp before the reset, HRESULT error and timeout (exit 20),
                                        wrong hash with the real loader (21), stop or start of WSearch too slow (22, no hard end), wrappers
                                        with mocked service and registry, static checks (no deletion, no process start, no sc.exe, net.exe).
+    3.1.1  2026-12-01  fubu2k          No empty catch block in Self_X.ps1, SelfX_Tray.ps1 and the helper files of the window (fixed log line instead)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -65,6 +66,12 @@ foreach ($name in 'Self_X.ps1', 'SelfX_Tray.ps1', 'SelfXServiceClient.ps1') {
 $global:SelfXTestCalls = New-Object System.Collections.Generic.List[string]
 $script:calls = $global:SelfXTestCalls
 $global:FakeProcesses = New-Object System.Collections.Generic.List[object]
+# No empty catch block in the window and its helper files: a failure leaves one fixed log line instead.
+foreach ($emptyCatchFile in 'Self_X.ps1', 'SelfX_Tray.ps1', 'HealthStatus.ps1', 'CopilotFacts.ps1', 'CopilotClipboard.ps1', 'SelfXOffice.ps1', 'SupportReport.ps1') {
+	$emptyCatchText = [IO.File]::ReadAllText((Join-Path $sources $emptyCatchFile))
+	Assert-Equal ([regex]::IsMatch($emptyCatchText, 'catch\s*(\[[^\]]+\])?\s*\{\s*(#[^\r\n]*)?\s*\}')) $false "$emptyCatchFile has no empty catch block"
+	Assert-Equal ([regex]::IsMatch($emptyCatchText, 'catch \{ if \([^\r\n]*Write-SelfXLog[^\r\n]*Exception\.Message')) $false "${emptyCatchFile}: a catch block logs the exception type, never its text"
+}
 function global:New-FakeProcess([string]$Name, [string]$Path) {
 	$process = [pscustomobject]@{ ProcessName = $Name; Name = $Name; Path = $Path; SessionId = 1; Id = (Get-Random -Minimum 10000 -Maximum 99999) }
 	$global:FakeProcesses.Add($process)

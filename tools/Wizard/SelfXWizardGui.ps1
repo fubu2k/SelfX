@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.22.0
+    Version : 1.22.1
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -75,6 +75,7 @@
                                               session only), automation id Help_<question id>
     1.21.0   2026-12-01  fubu2k               Step 26e correction: headings and texts of an explanation go through Format-WizardHelpText
     1.22.0   2026-12-01  fubu2k               Step 26e-2: the four explanation texts of the build and signature fields are part of Get-WizardGuiTextIds
+    1.22.1   2026-12-01  fubu2k               Preview of the branding page: when one color of the palette is missing (not the whole palette), the note says that the colors are not available instead of the normal note over an empty color area
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -618,7 +619,7 @@ function Set-WizardGuiAccentPreview {
     $name = Get-WText "UiAccent.choice.$variant"
     $note = $(if ($applied.HighContrast) { Get-WText 'gui.accent.note.contrast' @($name) }
         elseif ($null -ne (ConvertTo-SelfXColor $company)) { Get-WText 'gui.accent.note.company' @($name) }
-        elseif ($null -eq $palette) { Get-WText 'gui.accent.note.fallback' }
+        elseif ($null -eq $palette -or $color -isnot [System.Windows.Media.Color]) { Get-WText 'gui.accent.note.fallback' }
         else { Get-WText 'gui.accent.note.variant' @($name) })
     $ui.AccentNote.Text = $note
 }

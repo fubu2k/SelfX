@@ -18,12 +18,13 @@
     Name    : CopilotFacts.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               -TerminalServer (no kinds of connection) and -ServerFacts (Windows, uptime, drives, status rows of the server)
+    3.1.1    2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
 #>
 
 function ConvertTo-SelfXCopilotStatusRows {
@@ -68,7 +69,7 @@ function Get-SelfXCopilotDiskFacts {
 			if ($disks.Count -ge 6) { break }
 		}
 	}
-	catch { }
+	catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Copilot facts: the fixed drives could not be read ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
 	return $disks.ToArray()
 }
 
@@ -150,8 +151,8 @@ function Add-SelfXCopilotServerFacts {
 		if ($cv.DisplayVersion) { $facts.WindowsVersion = "$($cv.DisplayVersion)" }
 		if ($cv.CurrentBuildNumber) { $facts.WindowsBuild = ('{0}.{1}' -f $cv.CurrentBuildNumber, [int]$cv.UBR) }
 	}
-	catch { }
-	try { $facts.UptimeDays = [math]::Floor([Environment]::TickCount64 / 86400000) } catch { }
+	catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Copilot facts: the Windows version could not be read ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
+	try { $facts.UptimeDays = [math]::Floor([Environment]::TickCount64 / 86400000) } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Copilot facts: the uptime could not be read ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
 	$disks = @(Get-SelfXCopilotDiskFacts)
 	if ($disks.Count) { $facts.Disks = $disks }
 	$status = @(ConvertTo-SelfXCopilotStatusRows -HealthItems $HealthItems -IncludeAppNames $IncludeAppNames)

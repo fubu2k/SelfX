@@ -32,11 +32,12 @@
     Name    : SelfXOffice.ps1
     Package : SelfX Service
     Context : Dot-sourced by scripts in Scripts_to_run (user context); also loaded by tests
-    Version : 2.8.19
+    Version : 2.8.20
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.8.20   2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
 #>
 
 $Script:SelfXOfficeApps = @{
@@ -119,7 +120,7 @@ function Close-SelfXOwnSessionProcess {
 	)
 	$running = @(Get-SelfXOwnSessionProcess -Name $Name)
 	if (-not $running.Count) { return $true }
-	foreach ($process in $running) { try { [void]$process.CloseMainWindow() } catch { } }
+	foreach ($process in $running) { try { [void]$process.CloseMainWindow() } catch { if (Test-Path -LiteralPath Function:\Write-SelfXLog) { Write-SelfXLog (('Office helper: a program did not take the request to close its main window ({0}).') -f $_.Exception.GetType().Name) 'Info' } } }
 	for ($i = 0; $i -lt $GraceSeconds -and (Get-SelfXOwnSessionProcess -Name $Name).Count; $i++) { Start-Sleep -Seconds 1 }
 	$left = @(Get-SelfXOwnSessionProcess -Name $Name)
 	if ($left.Count) { $left | Stop-Process -Force -ErrorAction Stop }

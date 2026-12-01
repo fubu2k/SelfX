@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.16.0
+    Version : 1.17.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -44,6 +44,7 @@
               1.14.0 (2026-11-30, fubu2k) preview checks independent of the taskbar and the high contrast setting of this PC; high contrast, no shared colors, help text of the toggle, limits and missing ids of a foldout, source check of the three explanation functions
               1.15.0 (2026-12-01, fubu2k) field help (step 26e): an explanation under every field with metadata (separate list, four parts, facts, automation id and name), F1 opens and closes it, the switch "Show all explanations" (not part of the answers), texts after a change of the language, control characters removed, the default line matches the start value
               1.16.0 (2026-12-01, fubu2k) field help (step 26e-2): every build and signature field with a foldout has all four texts in en and de; negative test: a language table without the four texts of a field shows no text block, the facts and no id in brackets
+              1.17.0 (2026-12-01, fubu2k) preview: one missing palette color gives the note that the colors are not available
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -368,6 +369,14 @@ try {
         Set-Field 'AccentColor' 'red'
     } finally { Set-Item -Path Function:\Get-SelfXAccentPalette -Value $realPalette }
     Set-WizardGuiAccentPreview
+    # One color of the palette is missing but the palette exists (step 26d review): the icon preview stays empty, so the note must not claim a normal state.
+    try {
+        Set-Item -Path Function:\Get-SelfXAccentPalette -Value { [pscustomobject]@{ Name = 'Pink' } }
+        Set-WizardGuiAccentPreview
+        Assert ($context.Ui.IconSwatch.Background.Color.A -eq 0 -and $context.Ui.AccentNote.Text -eq (Get-WText 'gui.accent.note.fallback')) 'one palette color missing: the icon preview stays empty and the note says the colors are not available'
+    } finally { Set-Item -Path Function:\Get-SelfXAccentPalette -Value $realPalette }
+    Set-WizardGuiAccentPreview
+    Assert ($context.Ui.AccentNote.Text -ne (Get-WText 'gui.accent.note.fallback')) 'palette restored: the normal note is back'
     } finally { Set-Item -Path Function:\Get-SelfXTaskbarTheme -Value $realTaskbarFixed }
     # the status icon preview follows the taskbar (SystemUsesLightTheme), not the app mode of the window
     $realTaskbar = ${function:Get-SelfXTaskbarTheme}

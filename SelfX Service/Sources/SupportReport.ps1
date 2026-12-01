@@ -26,13 +26,14 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-29  fubu2k               Own user logs: owner check also on Windows PowerShell 5.1 (File.GetAccessControl);
                                               still fails closed when the owner cannot be read
+    3.1.1    2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
 #>
 
 function Get-SelfXReportFolder {
@@ -100,7 +101,7 @@ function Get-SelfXUserLogFiles {
                 $acl = [IO.File]::GetAccessControl($file.FullName)
             }
             $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
-        } catch { }
+        } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Support report: the owner of a user log could not be read, the file is skipped ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
         if ($owner -ne $Sid) { continue }
         $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\User\$($file.Name)" })
     }
@@ -151,7 +152,7 @@ function Add-SelfXUserLogsToReport {
                     try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
                     $total += $bytes.Length
                     $added++
-                } catch { }
+                } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Support report: a user log could not be added to the report ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
             }
         } finally { $archive.Dispose() }
     } else {
@@ -225,7 +226,7 @@ function Start-SelfXManualMail {
         $mailto = 'mailto:{0}?subject={1}&body={2}' -f ([uri]::EscapeDataString("$To") -replace '%40', '@'),
             [uri]::EscapeDataString("$Subject"), [uri]::EscapeDataString("$Body")
         Start-Process -FilePath $mailto
-    } catch { }
+    } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Support report: the mail program could not be started with the prepared mail ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
     Start-Process -FilePath ([IO.Path]::Combine($env:SystemRoot, 'explorer.exe')) -ArgumentList "/select,`"$Attachment`""
 }
 

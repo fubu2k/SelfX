@@ -1,11 +1,11 @@
-﻿<#
+<#
 .SYNOPSIS
     Run isolated health-check regression tests without querying or changing this computer.
 .DESCRIPTION
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 2.6.12
+    Version: 3.1.1
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -38,6 +38,7 @@
                                               with free space before and now goes into the card
         3.1.0    2026-11-30  fubu2k               Review 26c-3: a missing user script ends the flow with NotStarted; after the part of the user BUSY and
                                               "not needed" are Partial (real Complete-SelfXFlow), never "I changed nothing"
+        3.1.1    2026-12-01  fubu2k               Empty catch blocks of HealthStatus.ps1 log one fixed line: a failing Windows Update Agent leaves the exception type, never its text
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -231,6 +232,17 @@ try {
         $script:wuaRebootFails = $true
         Assert-Equal @(Get-SelfXPendingRebootMarkers).Count 0 'A failing Windows Update Agent does not make the check fail'
         $script:wuaRebootFails = $false
+        # The failing agent leaves one fixed log line with the type of the exception and never its text (step "Reste", empty catch blocks).
+        $script:logLines = New-Object System.Collections.Generic.List[string]
+        $realWriteLog = ${function:Write-SelfXLog}
+        function Write-SelfXLog { param([string]$Message, [string]$Level = 'Info') $script:logLines.Add("$Level|$Message") }
+        try {
+            $script:wuaRebootFails = $true
+            [void]@(Get-SelfXPendingRebootMarkers)
+            $script:wuaRebootFails = $false
+        } finally { Set-Item -Path Function:\Write-SelfXLog -Value $realWriteLog }
+        Assert-Equal @($script:logLines | Where-Object { $_ -ceq 'Info|Restart check: the reboot flag of the Windows Update Agent could not be read (RuntimeException).' }).Count 1 'A failing Windows Update Agent: one fixed log line with the exception type'
+        Assert-Equal @($script:logLines | Where-Object { $_ -match 'Mock WUA denied' }).Count 0 'A failing Windows Update Agent: no exception text in the log'
         $script:wuaTitlesFail = $true; $script:regKeys = @('RebootRequired')
         Assert-Equal (@(Get-SelfXPendingRebootMarkers) -join ',') 'Windows Update' 'A failing search of the waiting updates does not hide the registry marker'
         $script:wuaTitlesFail = $false; $script:regKeys = @()

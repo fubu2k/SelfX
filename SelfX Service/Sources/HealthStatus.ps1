@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.0
+    Version: 3.1.1
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -43,6 +43,7 @@
                                        PendingReboot no longer load a library
     3.1.0  2026-11-29  fubu2k          Row SearchIndex: while the catalog is rebuilt after a rebuild by SelfX (state 2 or 3, valid LastResetUtc
                                        inside the cooldown), the row is Pending (IndexBusy) also with low memory
+    3.1.1  2026-12-01  fubu2k          Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -170,9 +171,9 @@ function Get-SelfXPendingRebootMarkers {
     # Updates installed on Windows 11 24H2+ do not always set this key: the documented Windows Update Agent
     # APIs below are asked as well. They only add markers; failing APIs do not hide the registry.
     $wuaReboot = $false
-    try { $wuaReboot = Get-SelfXWuaRebootRequired } catch { }
+    try { $wuaReboot = Get-SelfXWuaRebootRequired } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Restart check: the reboot flag of the Windows Update Agent could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' } }
     $waiting = @()
-    try { $waiting = @(Get-SelfXWuaRebootTitles | Where-Object { $_ } | Select-Object -Unique) } catch { }
+    try { $waiting = @(Get-SelfXWuaRebootTitles | Where-Object { $_ } | Select-Object -Unique) } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Restart check: the titles of updates waiting for a restart could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' } }
     if ($waiting.Count) { $markers += 'Windows Update (' + ($waiting -join ', ') + ')' }
     elseif ($wuaReboot -or (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')) {
         $markers += 'Windows Update'
@@ -190,8 +191,8 @@ function Get-SelfXPendingRebootMarkers {
 function Get-SelfXRestartTimes {
     $boot = $null
     $install = $null
-    try { $boot = (Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime } catch { }
-    try { $install = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastInstallationSuccessDate } catch { }
+    try { $boot = (Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Restart times: the last boot time could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' } }
+    try { $install = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastInstallationSuccessDate } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Restart times: the last update installation time could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' } }
     [pscustomobject]@{ LastBoot = $boot; LastInstall = $install }
 }
 
@@ -245,7 +246,7 @@ function Get-SelfXUpdateHealth {
         $titles = @($search.Titles | Where-Object { $_ })
         # Installed and only waiting for the restart (Windows Update Agent): shown on the "Restart pending" row.
         $restart = @()
-        try { $restart = @(Get-SelfXWuaRebootTitles | Where-Object { $_ } | Select-Object -Unique) } catch { }
+        try { $restart = @(Get-SelfXWuaRebootTitles | Where-Object { $_ } | Select-Object -Unique) } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Update check: the titles of updates waiting for a restart could not be read ({0}).') -f $_.Exception.GetType().Name) 'Info' } }
         $titles = @($titles | Where-Object { $restart -notcontains $_ })
         $restartText = ''
         if ($restart.Count) { $restartText = " $($restart.Count) installed update(s) wait for the restart." }

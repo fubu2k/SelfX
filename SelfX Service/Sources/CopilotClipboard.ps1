@@ -26,11 +26,12 @@
     Name    : CopilotClipboard.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user, STA thread of the window), functions only
-    Version : 2.8.17
+    Version : 2.8.18
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.8.18   2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
 #>
 
 $script:SelfXClipboardPrivateFormats = @(
@@ -176,7 +177,7 @@ function Start-SelfXClipboardClearTimer {
 		if (Get-Command Write-SelfXLog -ErrorAction SilentlyContinue) {
 			Write-SelfXLog "Clipboard: Copilot text, result of the timer: $result" $(if ($result -eq 'Error') { 'Warning' } else { 'Info' })
 		}
-		if ($state.OnDone) { try { & $state.OnDone $result } catch { } }
+		if ($state.OnDone) { try { & $state.OnDone $result } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Clipboard: the callback after the Copilot text failed ({0}).') -f $_.Exception.GetType().Name) 'Warning' } } }
 	})
 	$script:SelfXClipboardTimer = $timer
 	$timer.Start()
