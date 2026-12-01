@@ -1066,7 +1066,7 @@ If a text is missing in the chosen language, it appears in English. A label ther
 | `SystemInfo` | Labels of the system information. |
 | `Catalog/Categories` | Names of the categories. |
 | `Catalog/Actions` | `Name`, `Explanation` and `Alerte_MSG` for each action `Id`. |
-| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
+| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. A user action that ends with exit code 3 shows its `NotNeeded` text as *Not needed any more* (nothing changed, no ticket); without a `NotNeeded` text exit code 3 is a failure. Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
 | `Catalog/Search` | One `Entry` per action `Id` (and `Fix_<Id>`) with 6 to 40 `Keyword` elements: how a person without IT knowledge describes the problem, for example *Teams will not start* or *no sound*. Written per language, not translated word by word. A search word is plain text of 2 to 60 characters without control characters, format characters (except U+200C and U+200D), markup (`<`, `>`) and duplicates. It only fills the search; it never starts anything. |
 
 **Add a new language:**

@@ -1116,7 +1116,7 @@ also nie leer.
 | `SystemInfo` | Beschriftungen der Systeminformationen. |
 | `Catalog/Categories` | Namen der Kategorien. |
 | `Catalog/Actions` | `Name`, `Explanation` und `Alerte_MSG` je Aktions-`Id`. |
-| `Catalog/Plain` | Eine `Group` je Skript (und `Fix_<Id>` je Reparatur-Schaltfläche aus `Health_Config.xml`) mit den Feldern `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"`, wenn nichts verloren gehen kann), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. Ich-Form für SelfX, Du-Form für den Nutzer; ein Satz hat höchstens 14 Wörter. |
+| `Catalog/Plain` | Eine `Group` je Skript (und `Fix_<Id>` je Reparatur-Schaltfläche aus `Health_Config.xml`) mit den Feldern `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"`, wenn nichts verloren gehen kann), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. Endet eine Nutzeraktion mit Exit-Code 3, zeigt das Fenster ihren `NotNeeded`-Text als *Nicht mehr nötig* (nichts geändert, kein Ticket); ohne `NotNeeded`-Text ist Exit-Code 3 ein Fehlschlag. Ich-Form für SelfX, Du-Form für den Nutzer; ein Satz hat höchstens 14 Wörter. |
 | `Catalog/Search` | Ein `Entry` je Aktions-`Id` (und `Fix_<Id>`) mit 6 bis 40 `Keyword`-Elementen: so beschreibt ein Laie das Problem, zum Beispiel *Teams startet nicht* oder *kein Ton*. Je Sprache eigens geschrieben, nicht Wort für Wort übersetzt. Ein Suchwort ist Text mit 2 bis 60 Zeichen, ohne Steuerzeichen, Formatzeichen (außer U+200C und U+200D), Markup (`<`, `>`) und Doppelte. Es füllt nur die Suche und startet nie etwas. |
 
 **Neue Sprache hinzufügen:**

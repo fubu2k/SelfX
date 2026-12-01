@@ -15,17 +15,19 @@
     text from the user is passed.
     Only processes of the own Windows session are touched (multi-user devices).
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = done (also when the app is not installed: nothing to do); exit 1 = the app did not close or did not start.
+    Exit 0 = done; exit 1 = the app did not close or did not start; exit 3 = the app is not installed (below Program Files):
+    nothing was done (the window shows "Not needed any more" with the NotNeeded text of the group Citrix_Restart).
 
 .NOTES
     Name    : SelfX_Citrix_RestartWorkspace.ps1
     Package : SelfX Service
     Context : User
-    Version : 2.8.24
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.1    2026-12-01  fubu2k               Not installed: exit 3 instead of 0 (the window said the app had started again)
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -54,7 +56,7 @@ foreach ($candidate in $candidates) {
 if (-not $path) {
 	if ($running.Count) { throw 'The program path of the Citrix Workspace app could not be determined; nothing was closed.' }
 	Write-SelfXLog 'The Citrix Workspace app is not installed (or not below Program Files); nothing to restart.'
-	exit 0
+	exit 3
 }
 
 if ($running.Count) {

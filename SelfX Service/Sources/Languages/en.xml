@@ -35,6 +35,7 @@
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
+	  3.1.1    2026-12-01  fubu2k               Catalog/Plain Citrix_Restart: NotNeeded (the app is not installed); Device_GpUpdate and Fix_SearchIndex NotNeeded without the sentence the window adds itself
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -814,6 +815,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing the Citrix app and starting it again.</Running>
 				<Success>The Citrix app has started again. Sign in if it asks you to.</Success>
 				<Failure>The app could not be restarted. Restart your device. If that does not help, contact the support.</Failure>
+				<NotNeeded>The Citrix Workspace app is not installed on this device.</NotNeeded>
 				<Yes>Yes, restart Citrix app</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
@@ -860,7 +862,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Success>The policies are updated. Some settings apply only after a restart or a new sign-in.</Success>
 				<Failure>The update did not work. Check your connection to the company network or the VPN. If that does not help, contact the support.</Failure>
 				<What_TerminalServer>I have Windows apply your user settings from the group policies again. I do not change the settings of the computer.</What_TerminalServer>
-				<NotNeeded>Your device is not joined to a domain. I changed nothing.</NotNeeded>
+				<NotNeeded>Your device is not joined to a domain.</NotNeeded>
 				<Yes>Yes, update policies</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
@@ -971,7 +973,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am rebuilding the search index.</Running>
 				<Success>I restarted the search. It is now rebuilding its index in the background.</Success>
 				<Failure>I could not rebuild the search. Restart your device. If that does not help, contact the support.</Failure>
-				<NotNeeded>The search works normally again. I did not change anything.</NotNeeded>
+				<NotNeeded>The search works normally again.</NotNeeded>
 				<Yes>Yes, rebuild Windows search</Yes>
 			</Group>
 		</Plain>

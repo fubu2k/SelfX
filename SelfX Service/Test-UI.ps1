@@ -896,6 +896,8 @@ try {
     # Guided run (26c-3): the result of a user action goes into its row (Complete-SelfXFlow), not into the message bar.
     $script:completed = New-Object System.Collections.Generic.List[string]
     function Complete-SelfXFlow { param($Key, $Status, $ExitCode) $script:completed.Add("$Key/$Status/$ExitCode") }
+    . "$sources\SelfXFlow.ps1"
+    $Global:SelfX_Flows = @{ 'A:D_Citrix_Test' = [pscustomobject]@{ Plain = @{ NotNeeded = 'Not installed.' } }; 'A:D_Other_Test' = [pscustomobject]@{ Plain = @{} } }
     $UserRun_Timer = New-Object PSObject
     $UserRun_Timer | Add-Member ScriptMethod Stop { $script:timerStopped = $true }
     $tick = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $n.Expression.Extent.Text -eq '$UserRun_Timer' -and $n.Member.Value -eq 'Add_Tick' }, $true)
@@ -917,6 +919,13 @@ try {
     $runB.Process.HasExited = $true
     & $userTick
     Assert-Equal "$($rowB.Running)/$($script:completed[-1])/$script:timerStopped/$($Global:SelfX_UserRuns.Count)" 'False/A:D_OneDrive_Test/Failed/1/True/0' 'Failed action (exit 1): button normal, result Failed with the exit code, watching stops'
+    # Exit code 3: "not needed" only for an action whose text group has a NotNeeded text (Citrix Workspace not installed).
+    $rowC = [pscustomobject]@{ Name = 'Citrix'; Running = $false; Id = 'D_Citrix_Test' }
+    $rowD = [pscustomobject]@{ Name = 'Other'; Running = $false; Id = 'D_Other_Test' }
+    $Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $rowC; Process = (New-FakeProcess $true 3); Name = 'Citrix'; Script = 'c.ps1'; FlowKey = 'A:D_Citrix_Test' })
+    $Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $rowD; Process = (New-FakeProcess $true 3); Name = 'Other'; Script = 'd.ps1'; FlowKey = 'A:D_Other_Test' })
+    & $userTick
+    Assert-Equal "$($script:completed[-2])|$($script:completed[-1])" 'A:D_Citrix_Test/NotNeeded/3|A:D_Other_Test/Failed/3' 'Exit code 3: not needed with a NotNeeded text, otherwise a failure'
 
     # --- Window: no empty catch, IsDefault only on the allowed buttons (step 26c-3) ---------------
     $emptyCatch = @($gui.FindAll({ param($n) $n -is [System.Management.Automation.Language.CatchClauseAst] -and $n.Body.Statements.Count -eq 0 }, $true))

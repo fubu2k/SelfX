@@ -176,6 +176,8 @@
                                               when a row was drawn again during a run ("cannot animate an immutable object"); errors of the animation
                                               system are handled and logged with their type (Invoke-SelfXDisplayErrorGuard), the window stays open. Hint
                                               below the confirmation with the key and the answer bold (Split-SelfXBoldText). Greeting_Name is not read any more
+    3.1.1    2026-12-01  fubu2k               A user action that ends with exit code 3 and has a NotNeeded text shows "Not needed any more"
+                                              instead of a failure (Get-SelfXUserActionStatus)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -2715,8 +2717,11 @@ $UserRun_Timer.Add_Tick({
 			[void]$Global:SelfX_UserRuns.Remove($Run)
 			Write-SelfXLog "User action finished: $($Run.Script), exit code $Code." $(If($Code) { 'Warning' } Else { 'Info' })
 			If(-not @($Global:SelfX_UserRuns.ToArray() | Where-Object { [object]::ReferenceEquals($_.Row, $Run.Row) }).Count) { Set-SelfXActionRunning $Run.Row $False }
-			# The result stands in the row of the action (guided run); exit code 0 = success.
-			Complete-SelfXFlow -Key $Run.FlowKey -Status $(If($Code -eq 0) { 'Success' } Else { 'Failed' }) -ExitCode $Code
+			# The result stands in the row of the action (guided run): exit code 0 = success; 3 = "not needed" when the text group says
+			# why (Get-SelfXUserActionStatus); anything else = failure.
+			$RunFlow = $Global:SelfX_Flows[$Run.FlowKey]
+			$HasNotNeeded = [bool]($RunFlow -and $RunFlow.Plain -and $RunFlow.Plain['NotNeeded'])
+			Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code
 		}
 	If(-not $Global:SelfX_UserRuns.Count) { $UserRun_Timer.Stop() }
 })
