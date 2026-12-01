@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.27
+    Version : 3.1.28
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -81,6 +81,20 @@
                                               help text in the console; help texts of the ticket routing, subject, accent color and organisation name corrected
     3.1.26   2026-12-01  fubu2k               Step 26e-2: Get-WizardHelpIdList covers every question (main, unit and target questions), not only four sections; one constant WizardOuMaxLength (150) for the OU entry limit in ConvertTo-WizardValue and Test-WizardUnitValues (was 150 and 250)
     3.1.27   2026-12-01  fubu2k               Retired answers removed (Remove-WizardRetiredAnswers, GreetingName): an answer file with GreetingName is an unknown answer
+    3.1.28   2026-12-01  fubu2k               Ticket routing by assignments: one group tag or one OU, optional category, required support mail, optional
+                                              Cc, phone and hours (questions Assignment*, answer file key Assignments, at most 200, no duplicate); the
+                                              questions HybridJoin, UseGroupTags and UseDeviceClass and the units (Units, Unit*) are gone, an answer file
+                                              with them is refused with a plain message; Ticket_Config.xml: one unit per contact (automatic Id), rules with
+                                              category first, Match on OU as whole components, checked with Read-SelfXTicketConfig after writing; platform
+                                              scripts Set-SelfXGroupTag-<tag>.ps1 and Set-SelfXCategory-<category>.ps1 (each sets only its own value, none
+                                              sets TicketMail or TicketCc; file name collisions stop the build); guide with the dynamic group rule per
+                                              script and a table of the assignments; summary in the order the assignments are checked
+    3.1.28   2026-12-01  fubu2k               Test-WizardTicketConfigFile compares the rules read back with the written ones (number, number with
+                                              category, components of every OU) and stops with a plain message when the reader of the package is
+                                              older; Test-WizardAssignmentList finds script name collisions before the build (rows, no values);
+                                              support hours of an assignment refuse the characters SelfX does not show (WizardDisplayTextForbidden);
+                                              console: a duplicate or a collision asks the assignment again from the kind; Assignments in an
+                                              answer file without TicketEnabled and MultiOrg are refused
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -160,9 +174,14 @@ function Get-WText {
 $script:WizardMaxLogoBytes = 2MB
 $script:MailPattern = '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z'
 $script:TagPattern = '^[A-Za-z0-9._ -]{1,64}\z'
-# One limit for an OU entry in every place the wizard checks it (input in the console, in the window and in an answer file, and Test-WizardUnitValues).
-# Sources\TicketMail.ps1 allows up to 400 characters for the OU it reads from the device: that is a limit for a value from the device, not for an input.
-$script:WizardOuMaxLength = 150
+# Assignments of the ticket routing: the kind (one group tag or one OU), the limit of an OU (the same 400 characters as the OU that
+# Sources\TicketMail.ps1 reads from the device) and the number of assignments.
+$script:WizardAssignmentKinds = @('GroupTag', 'OU')
+$script:WizardOuMaxLength = 400
+$script:WizardAssignmentMax = 200
+# Characters that SelfX does not show in a text of the help window (ConvertTo-SelfXSupportHours in Sources\TicketMail.ps1): control characters, the
+# marks that change the reading direction and line separators. Must stay the same as $script:SelfXDisplayTextForbidden there (the test compares both).
+$script:WizardDisplayTextForbidden = '[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]'
 # Network targets (Network_Test_Config.xml): the same rules as Read-SelfXNetworkTestConfig in Sources\SystemInfo.ps1.
 $script:NetLabelPattern = '^[A-Za-z0-9._ -]{1,40}\z'
 $script:NetHostPattern = '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\z'
@@ -222,7 +241,7 @@ function ConvertTo-WizardValue {
         'color' { if ($text -ne '' -and $text -notmatch '^#[0-9A-Fa-f]{6}\z') { throw '#RRGGBB' }; return $text.ToUpperInvariant() }
         'culture' { if ($text -notmatch '^(Auto|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2})\z') { throw 'a culture such as de, en, fr-CH or Auto' }; return $text }
         'tag' { if ($text -notmatch '^[A-Za-z0-9._-]{1,20}\z') { throw 'letters, digits . _ - up to 20 characters' }; return $text }
-        'unitid' { if ($text -notmatch '^[A-Za-z0-9._-]{1,40}\z') { throw 'letters, digits . _ - up to 40 characters' }; return $text }
+        'category' { if ($text -ne '' -and $text -notmatch $script:TagPattern) { throw 'letters, digits, space . _ - up to 64 characters' }; return $text }
         'int' {
             $number = 0
             if (-not [int]::TryParse($text, [ref]$number) -or $number -lt $Min -or $number -gt $Max) { throw "a whole number from $Min to $Max" }
@@ -257,23 +276,133 @@ function ConvertTo-WizardValue {
             }
             return [pscustomobject]@{ Label = $label; Host = $hostName; Port = $port; Group = $group; Kind = $kind }
         }
-        'list' {
-            # Comma separated list (or an array from an answer file) of group tags, OU names or device classes.
-            $items = if ($Value -is [System.Collections.IEnumerable] -and $Value -isnot [string]) { @($Value | ForEach-Object { "$_".Trim() }) } else { @($text.Split(',') | ForEach-Object { $_.Trim() }) }
-            $items = @($items | Where-Object { $_ })
-            if ($items.Count -gt 100) { throw 'at most 100 entries' }
-            foreach ($item in $items) { if (-not (Test-WizardText $item $script:WizardOuMaxLength)) { throw "entries up to $($script:WizardOuMaxLength) characters without control characters" } }
-            return , $items
-        }
     }
     throw "unknown kind $Kind"
 }
 
-function Test-WizardUnitValues {
-    param([Parameter(Mandatory = $true)]$Unit)
-    foreach ($tag in @($Unit.GroupTags)) { if ($tag -notmatch $script:TagPattern) { throw 'group tag: letters, digits, space . _ - up to 64 characters' } }
-    foreach ($category in @($Unit.Categories)) { if ($category -notmatch $script:TagPattern) { throw 'device class: letters, digits, space . _ - up to 64 characters' } }
-    foreach ($ou in @($Unit.OUs)) { if ($ou.Length -gt $script:WizardOuMaxLength) { throw "OU name: up to $($script:WizardOuMaxLength) characters" } }
+# One OU of an assignment: one or more components OU=... or CN=... separated by commas (an escaped comma \, belongs to the name), no
+# control characters, at most WizardOuMaxLength characters, no DC= part. Returns the components joined with commas, without the spaces
+# around = and , (the type in capitals), or throws a message that names the problem (without the value).
+function ConvertTo-WizardOuValue {
+    param([AllowNull()][AllowEmptyString()][string]$Value)
+    $text = "$Value".Trim()
+    if (-not $text) { throw 'an OU such as OU=Berlin or OU=Berlin,OU=Sites' }
+    if ($text.Length -gt $script:WizardOuMaxLength -or $text -match '[\x00-\x1F\x7F]') { throw "up to $($script:WizardOuMaxLength) characters without control characters" }
+    $parts = New-Object System.Collections.Generic.List[string]
+    $current = New-Object System.Text.StringBuilder
+    for ($i = 0; $i -lt $text.Length; $i++) {
+        $char = $text[$i]
+        if ($char -eq '\' -and ($i + 1) -lt $text.Length) {
+            [void]$current.Append($char)
+            [void]$current.Append($text[$i + 1])
+            $i++
+            continue
+        }
+        if ($char -eq ',') { $parts.Add($current.ToString()); [void]$current.Clear(); continue }
+        [void]$current.Append($char)
+    }
+    $parts.Add($current.ToString())
+    $components = New-Object System.Collections.Generic.List[string]
+    foreach ($part in $parts) {
+        if ($part -notmatch '^\s*(?<type>[A-Za-z]+)\s*=\s*(?<name>.*?)\s*\z') { throw 'each part as OU=name or CN=name, separated by commas' }
+        $type = $Matches['type'].ToUpperInvariant()
+        $name = $Matches['name']
+        if ($type -ne 'OU' -and $type -ne 'CN') { throw 'each part OU=... or CN=... (no DC= part is needed)' }
+        if (-not $name) { throw 'each part needs a name after =' }
+        # A backslash at the end would escape the comma or the end of the text.
+        if ((($name.Length - $name.TrimEnd('\').Length) % 2) -eq 1) { throw 'a name must not end with a backslash' }
+        $components.Add("$type=$name")
+    }
+    return ($components -join ',')
+}
+
+# The problems of one assignment by question id (an empty table is fine). Messages name the problem, never the value.
+function Get-WizardAssignmentProblems {
+    param([Parameter(Mandatory = $true)]$Assignment)
+    $problems = [ordered]@{}
+    $kind = "$($Assignment.Kind)"
+    $value = "$($Assignment.Value)".Trim()
+    if ($script:WizardAssignmentKinds -cnotcontains $kind) { $problems['AssignmentKind'] = 'kind: GroupTag or OU' }
+    elseif ($kind -eq 'GroupTag') {
+        if ($value -notmatch $script:TagPattern) { $problems['AssignmentValue'] = 'group tag: exactly one, letters, digits, space . _ - up to 64 characters' }
+    } else {
+        try { $null = ConvertTo-WizardOuValue $value } catch { $problems['AssignmentValue'] = "OU: $($_.Exception.Message)" }
+    }
+    $category = "$($Assignment.Category)".Trim()
+    if ($category -and $category -notmatch $script:TagPattern) { $problems['AssignmentCategory'] = 'category: letters, digits, space . _ - up to 64 characters' }
+    if ("$($Assignment.Mail)".Trim() -notmatch $script:MailPattern) { $problems['AssignmentMail'] = 'support mail: one plain e-mail address (required)' }
+    $cc = "$($Assignment.Cc)".Trim()
+    if ($cc -and $cc -notmatch $script:MailPattern) { $problems['AssignmentCc'] = 'Cc: one plain e-mail address' }
+    $phone = "$($Assignment.Phone)".Trim()
+    if ($phone -and $phone -notmatch '^[0-9+()./ -]{3,30}\z') { $problems['AssignmentPhone'] = 'phone: digits and + ( ) . / - only, 3 to 30 characters' }
+    $hours = "$($Assignment.Hours)".Trim()
+    if ($hours.Length -gt 60 -or $hours -match $script:WizardDisplayTextForbidden) { $problems['AssignmentHours'] = 'support hours: up to 60 characters without control characters, direction marks or line separators' }
+    return $problems
+}
+
+function Test-WizardAssignmentValues {
+    param([Parameter(Mandatory = $true)]$Assignment)
+    $problems = Get-WizardAssignmentProblems -Assignment $Assignment
+    if ($problems.Count) { throw "$(@($problems.Values)[0])" }
+}
+
+# What makes two assignments the same: kind, value (an OU by its components) and category; upper and lower case count as equal.
+function Get-WizardAssignmentKey {
+    param([Parameter(Mandatory = $true)]$Assignment)
+    $value = "$($Assignment.Value)".Trim()
+    if ("$($Assignment.Kind)" -eq 'OU') { try { $value = ConvertTo-WizardOuValue $value } catch { $value = "$($Assignment.Value)".Trim() } }
+    return ('{0}|{1}|{2}' -f $Assignment.Kind, $value, "$($Assignment.Category)".Trim()).ToUpperInvariant()
+}
+
+# The file name of the platform script of one value (Set-SelfXGroupTag-<value>.ps1 or Set-SelfXCategory-<value>.ps1): characters other than
+# letters, digits . _ - become _. Used by Get-SelfXRoutingScriptList and by the check for collisions before the build.
+function Get-SelfXRoutingScriptName {
+    param([Parameter(Mandatory = $true)][ValidateSet('GroupTag', 'Category')][string]$Name, [AllowEmptyString()][string]$Value)
+    return ('Set-SelfX' + $Name + '-' + ("$Value" -replace '[^A-Za-z0-9._-]', '_') + '.ps1')
+}
+
+# Two different values that give the same script name (Windows ignores case; the cleaning turns other characters into _, so Kiosk 1 and Kiosk_1
+# collide). Returns one entry per later assignment: Index (0-based), Field (AssignmentValue or AssignmentCategory) and Other (0-based index of the
+# earlier assignment). Values only differing in case are one value, not a collision.
+function Get-WizardAssignmentScriptCollisions {
+    param([object[]]$Assignments = @())
+    $list = @($Assignments | Where-Object { $null -ne $_ })
+    $found = New-Object System.Collections.Generic.List[object]
+    $files = @{}
+    for ($i = 0; $i -lt $list.Count; $i++) {
+        $entries = @()
+        if ("$($list[$i].Kind)" -eq 'GroupTag' -and "$($list[$i].Value)".Trim()) { $entries += , @('GroupTag', "$($list[$i].Value)".Trim(), 'AssignmentValue') }
+        if ("$($list[$i].Category)".Trim()) { $entries += , @('Category', "$($list[$i].Category)".Trim(), 'AssignmentCategory') }
+        foreach ($entry in $entries) {
+            $fileKey = (Get-SelfXRoutingScriptName -Name $entry[0] -Value $entry[1]).ToUpperInvariant()
+            $valueKey = $entry[1].ToUpperInvariant()
+            if ($files.ContainsKey($fileKey)) {
+                if ($files[$fileKey].Value -ne $valueKey) { $found.Add([pscustomobject]@{ Index = $i; Field = $entry[2]; Other = $files[$fileKey].Index }) }
+            } else {
+                $files[$fileKey] = [pscustomobject]@{ Value = $valueKey; Index = $i }
+            }
+        }
+    }
+    return $found.ToArray()
+}
+
+# The whole list: every assignment valid, at most WizardAssignmentMax, no assignment twice, no two values with the same script name. The messages
+# name the rows (1-based), never the values.
+function Test-WizardAssignmentList {
+    param([object[]]$Assignments = @())
+    $list = @($Assignments | Where-Object { $null -ne $_ })
+    if ($list.Count -gt $script:WizardAssignmentMax) { throw "At most $($script:WizardAssignmentMax) assignments are possible." }
+    $seen = @{}
+    for ($i = 0; $i -lt $list.Count; $i++) {
+        try { Test-WizardAssignmentValues -Assignment $list[$i] } catch { throw "Assignment $($i + 1): $($_.Exception.Message)" }
+        $key = Get-WizardAssignmentKey -Assignment $list[$i]
+        if ($seen.ContainsKey($key)) { throw "Assignment $($i + 1) is the same as assignment $($seen[$key]) (kind, value and category)." }
+        $seen[$key] = $i + 1
+    }
+    foreach ($collision in (Get-WizardAssignmentScriptCollisions -Assignments $list)) {
+        $what = $(if ($collision.Field -eq 'AssignmentValue') { 'group tag' } else { 'category' })
+        throw "Assignment $($collision.Index + 1): its $what gives the same script name as assignment $($collision.Other + 1). Change one of them."
+    }
 }
 
 # ---------------------------------------------------------------- settings files
@@ -315,24 +444,45 @@ function Set-SelfXToolConfigValues {
     Write-WizardFileText -Path $Path -Text $text -Bom $file.Bom
 }
 
-# Rules: group tags first, then OUs, then device classes (the first match wins in SelfX).
-function Get-SelfXTicketRuleList {
-    param([object[]]$Units)
-    $rules = New-Object System.Collections.Generic.List[object]
-    foreach ($unit in $Units) { foreach ($tag in @($unit.GroupTags)) { $rules.Add([pscustomobject]@{ Source = 'GroupTag'; Attribute = 'Match'; Value = $tag; Unit = $unit.Id }) } }
-    foreach ($unit in $Units) { foreach ($ou in @($unit.OUs)) { $rules.Add([pscustomobject]@{ Source = 'OU'; Attribute = 'Regex'; Value = [regex]::Escape($ou); Unit = $unit.Id }) } }
-    foreach ($unit in $Units) { foreach ($category in @($unit.Categories)) { $rules.Add([pscustomobject]@{ Source = 'Category'; Attribute = 'Match'; Value = $category; Unit = $unit.Id }) } }
-    return , $rules.ToArray()
+# Ticket_Config.xml from the assignments: assignments with the same contact (Mail, Cc, Phone, Hours) share one unit with an automatic Id
+# (U1, U2 ...); the rules with a category come first, then the rules without (SelfX checks them in this order anyway, the file stays
+# readable). An OU is written as Match with its components (SelfX compares whole components).
+function Get-SelfXTicketRouting {
+    param([object[]]$Assignments = @())
+    $units = New-Object System.Collections.Generic.List[object]
+    $unitByContact = @{}
+    $withCategory = New-Object System.Collections.Generic.List[object]
+    $withoutCategory = New-Object System.Collections.Generic.List[object]
+    foreach ($assignment in @($Assignments | Where-Object { $null -ne $_ })) {
+        $mail = "$($assignment.Mail)".Trim()
+        $cc = "$($assignment.Cc)".Trim()
+        $phone = "$($assignment.Phone)".Trim()
+        $hours = "$($assignment.Hours)".Trim()
+        $contact = ('{0}|{1}|{2}|{3}' -f $mail.ToLowerInvariant(), $cc.ToLowerInvariant(), $phone, $hours)
+        if (-not $unitByContact.ContainsKey($contact)) {
+            $id = 'U' + ($units.Count + 1)
+            $unitByContact[$contact] = $id
+            $units.Add([pscustomobject]@{ Id = $id; Mail = $mail; Cc = $cc; Phone = $phone; Hours = $hours })
+        }
+        $value = "$($assignment.Value)".Trim()
+        if ("$($assignment.Kind)" -eq 'OU') { $value = ConvertTo-WizardOuValue $value }
+        $category = "$($assignment.Category)".Trim()
+        $rule = [pscustomobject]@{ Source = "$($assignment.Kind)"; Value = $value; Category = $category; Unit = $unitByContact[$contact]; Mail = $mail }
+        if ($category) { $withCategory.Add($rule) } else { $withoutCategory.Add($rule) }
+    }
+    return [pscustomobject]@{ Units = $units.ToArray(); Rules = (@($withCategory.ToArray()) + @($withoutCategory.ToArray())) }
 }
 
 function Set-SelfXTicketConfig {
-    param([Parameter(Mandatory = $true)][string]$Path, [object[]]$Units = @())
+    param([Parameter(Mandatory = $true)][string]$Path, [object[]]$Assignments = @())
+    Test-WizardAssignmentList -Assignments $Assignments
+    $routing = Get-SelfXTicketRouting -Assignments $Assignments
     $file = Read-WizardFileText -Path $Path
-    $esc = { param($s) [System.Security.SecurityElement]::Escape($s) }
-    # Phone and Hours only when they are set (an empty value is not shown in SelfX anyway).
+    $esc = { param($s) [System.Security.SecurityElement]::Escape("$s") }
+    # Cc, Phone, Hours and Category only when they are set.
     $optional = { param($name, $value) if ("$value" -ne '') { " $name=`"$(& $esc "$value")`"" } else { '' } }
-    $unitLines = foreach ($unit in $Units) { "`t`t<Unit Id=`"$(& $esc $unit.Id)`" Mail=`"$(& $esc $unit.Mail)`" Cc=`"$(& $esc $unit.Cc)`"$(& $optional 'Phone' $unit.Phone)$(& $optional 'Hours' $unit.Hours) />" }
-    $ruleLines = foreach ($rule in (Get-SelfXTicketRuleList -Units $Units)) { "`t`t<Rule Source=`"$($rule.Source)`" $($rule.Attribute)=`"$(& $esc $rule.Value)`" Unit=`"$(& $esc $rule.Unit)`" />" }
+    $unitLines = foreach ($unit in $routing.Units) { "`t`t<Unit Id=`"$(& $esc $unit.Id)`" Mail=`"$(& $esc $unit.Mail)`"$(& $optional 'Cc' $unit.Cc)$(& $optional 'Phone' $unit.Phone)$(& $optional 'Hours' $unit.Hours) />" }
+    $ruleLines = foreach ($rule in $routing.Rules) { "`t`t<Rule Source=`"$($rule.Source)`" Match=`"$(& $esc $rule.Value)`"$(& $optional 'Category' $rule.Category) Unit=`"$(& $esc $rule.Unit)`" />" }
     $newline = if ($file.Text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $text = $file.Text
     foreach ($part in @(@('Units', $unitLines), @('Rules', $ruleLines))) {
@@ -349,6 +499,36 @@ function Set-SelfXTicketConfig {
     $check.XmlResolver = $null
     $check.LoadXml($text)
     Write-WizardFileText -Path $Path -Text $text -Bom $file.Bom
+}
+
+# Reads the written Ticket_Config.xml with the reader of SelfX (Read-SelfXTicketConfig of the TicketMail.ps1 in the same package: App in the
+# payload layout, Sources in the repository layout) and stops the build when it names any error. The package is the payload of this build
+# (administrator files on the build machine), the file only defines functions.
+# Assignments are the ones the file was written from: the rules read back must be the written ones. A reader of an older package reads the file
+# without an error but ignores Category and compares an OU as one text (wrong recipient, no message); it is recognized by the rule objects (no
+# property Category or MatchParts) and by the numbers. The messages name no address and no value.
+function Test-WizardTicketConfigFile {
+    param([Parameter(Mandatory = $true)][string]$PackageFolder, [Parameter(Mandatory = $true)][string]$Path, [object[]]$Assignments = @())
+    $module = @((Join-Path $PackageFolder 'App\TicketMail.ps1'), (Join-Path $PackageFolder 'Sources\TicketMail.ps1')) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (-not $module) { throw 'TicketMail.ps1 is missing in the package: Ticket_Config.xml cannot be checked.' }
+    . $module
+    $result = Read-SelfXTicketConfig -Path $Path
+    if (@($result.Errors).Count -gt 0) { throw "The written Ticket_Config.xml is not valid: $((@($result.Errors) | Select-Object -First 3) -join ' / ')" }
+    $written = @((Get-SelfXTicketRouting -Assignments $Assignments).Rules)
+    $read = @($result.Rules)
+    $tooOld = $false
+    foreach ($rule in $read) {
+        if ($null -eq $rule.PSObject.Properties['Category'] -or $null -eq $rule.PSObject.Properties['MatchParts']) { $tooOld = $true }
+    }
+    if (-not $tooOld) {
+        $readWithCategory = @($read | Where-Object { "$($_.Category)" -ne '' }).Count
+        $writtenWithCategory = @($written | Where-Object { "$($_.Category)" -ne '' }).Count
+        $ouWithoutParts = @($read | Where-Object { $_.Source -eq 'OU' -and "$($_.Match)" -ne '' -and @($_.MatchParts).Count -lt 1 }).Count
+        if ($read.Count -ne $written.Count -or $readWithCategory -ne $writtenWithCategory -or $ouWithoutParts -gt 0) { $tooOld = $true }
+    }
+    if ($tooOld) {
+        throw 'The package is older than this wizard and does not know the assignments of the ticket routing (category, OU by components). Use the wizard and the package of the same release.'
+    }
 }
 
 # Switches the inventory file of the service on or off: the attribute Enabled of the element Inventory in Health_Config.xml, without
@@ -449,42 +629,115 @@ function Set-SelfXNetworkTestConfig {
 
 # ---------------------------------------------------------------- Intune scripts and instructions
 
-# Same script as in docs\Installation.md (Ticket-Zuordnung per Intune), with the values of one unit.
-function New-SelfXSupportUnitScript {
-    param([Parameter(Mandatory = $true)]$Unit, [string]$GroupTag = '', [string]$Category = '')
+# The platform scripts of the ticket routing: one per different group tag (Set-SelfXGroupTag-<tag>.ps1, sets only GroupTag) and one per different
+# category (Set-SelfXCategory-<category>.ps1, sets only Category), so no script overwrites the value of another one and there are no scripts for
+# combinations. An OU needs no script (Group Policy). Values of the same kind that differ only in case are one value (SelfX ignores case).
+# Every entry: Name (GroupTag or Category), Value, File and Rule (the dynamic membership rule of the Entra device group, Microsoft Learn:
+# devicePhysicalIds [OrderID] for the Autopilot group tag, deviceCategory for the Intune device category).
+function Get-SelfXRoutingScriptList {
+    param([object[]]$Assignments = @())
+    $list = New-Object System.Collections.Generic.List[object]
+    $values = @{}
+    $files = @{}
+    $entries = New-Object System.Collections.Generic.List[object]
+    foreach ($assignment in @($Assignments | Where-Object { $null -ne $_ })) {
+        if ("$($assignment.Kind)" -eq 'GroupTag') { $entries.Add(@('GroupTag', "$($assignment.Value)".Trim())) }
+    }
+    foreach ($assignment in @($Assignments | Where-Object { $null -ne $_ })) {
+        $category = "$($assignment.Category)".Trim()
+        if ($category) { $entries.Add(@('Category', $category)) }
+    }
+    foreach ($entry in $entries) {
+        $name = $entry[0]; $value = $entry[1]
+        $key = "$name|$value".ToUpperInvariant()
+        if ($values.ContainsKey($key)) { continue }
+        $values[$key] = $true
+        $file = Get-SelfXRoutingScriptName -Name $name -Value $value
+        # Second safeguard (Test-WizardAssignmentList finds this before the build). File names: Windows ignores case, and the cleaning turns other characters into _ (Kiosk 1 and Kiosk_1 give the same name).
+        $fileKey = $file.ToUpperInvariant()
+        if ($files.ContainsKey($fileKey)) { throw "The values '$($files[$fileKey])' and '$value' give the same script name $file. Change one of them." }
+        $files[$fileKey] = $value
+        $rule = if ($name -eq 'GroupTag') { "(device.devicePhysicalIds -any (_ -eq `"[OrderID]:$value`"))" } else { "(device.deviceCategory -eq `"$value`")" }
+        $list.Add([pscustomobject]@{ Name = $name; Value = $value; File = $file; Rule = $rule })
+    }
+    return , $list.ToArray()
+}
+
+# The text of one platform script: it sets exactly one registry value (GroupTag or Category) below HKLM\SOFTWARE\SelfX\Support and touches no other.
+# The value is in single quotes with a doubled ' (no code from a value), and the script checks it with the same rule as SelfX before it writes.
+# Intune: run as SYSTEM, 64-bit. Exit code 0 = set, 1 = invalid value (nothing written).
+function New-SelfXRoutingValueScript {
+    param([Parameter(Mandatory = $true)][ValidateSet('GroupTag', 'Category')][string]$Name, [Parameter(Mandatory = $true)][string]$Value)
+    if ($Value -notmatch $script:TagPattern) { throw "The $Name is not valid: letters, digits, space . _ - up to 64 characters." }
     $q = { param($s) "$s".Replace("'", "''") }
-    $header = Get-WText 'guide.script.header' @($Unit.Id)
+    $header = Get-WText $(if ($Name -eq 'GroupTag') { 'guide.script.grouptag' } else { 'guide.script.category' }) @($Value)
     $lines = @(
         "# $header",
-        "# Intune platform script: run as SYSTEM (not as the signed-in user), 64-bit. Shared (functional) mailboxes only.",
-        "`$GroupTag   = '$(& $q $GroupTag)'",
-        "`$Category   = '$(& $q $Category)'",
-        "`$TicketMail = '$(& $q $Unit.Mail)'",
-        "`$TicketCc   = '$(& $q $Unit.Cc)'",
-        "# An empty value removes the registry value. All four values are always set.",
+        "# Intune platform script: run as SYSTEM (not as the signed-in user), 64-bit. Sets only the value $Name and no other value.",
+        "`$Value = '$(& $q $Value)'",
         '',
         "`$ErrorActionPreference = 'Stop'",
         "`$key = 'HKLM:\SOFTWARE\SelfX\Support'",
-        "`$tag = '^[A-Za-z0-9._ -]{1,64}\z'",
-        "`$mail = '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z'",
-        "`$values = [ordered]@{ GroupTag = @(`$GroupTag, `$tag); Category = @(`$Category, `$tag); TicketMail = @(`$TicketMail, `$mail); TicketCc = @(`$TicketCc, `$mail) }",
-        'foreach ($name in $values.Keys) {',
-        '    $value = ("$($values[$name][0])").Trim()',
-        '    if ($value -and $value -notmatch $values[$name][1]) { Write-Output "$name has an invalid value."; exit 1 }',
-        '}',
-        'foreach ($name in $values.Keys) {',
-        '    $value = ("$($values[$name][0])").Trim()',
-        '    if ($value) {',
-        '        if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }',
-        '        New-ItemProperty -LiteralPath $key -Name $name -Value $value -PropertyType String -Force | Out-Null',
-        '    } elseif (Test-Path -LiteralPath $key) {',
-        '        Remove-ItemProperty -LiteralPath $key -Name $name -ErrorAction SilentlyContinue',
-        '    }',
-        '}',
-        "Write-Output 'SelfX support values set.'",
+        "`$name = '$Name'",
+        '$text = $Value.Trim()',
+        "if (`$text -notmatch '^[A-Za-z0-9._ -]{1,64}\z') { Write-Output `"`$name has an invalid value.`"; exit 1 }",
+        'if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }',
+        'New-ItemProperty -LiteralPath $key -Name $name -Value $text -PropertyType String -Force | Out-Null',
+        'Write-Output "SelfX value $name set."',
         'exit 0'
     )
     return ($lines -join "`r`n") + "`r`n"
+}
+
+# The assignments in the order SelfX checks them (first the ones with a category, then the others; in each group the order of the list). Every
+# row: Order, Kind, Value, Category, Mail and WinsOver (the order number of the same assignment without category, 0 = none).
+function Get-WizardAssignmentOrder {
+    param([object[]]$Assignments = @())
+    $list = @($Assignments | Where-Object { $null -ne $_ })
+    $ordered = @($list | Where-Object { "$($_.Category)".Trim() }) + @($list | Where-Object { -not "$($_.Category)".Trim() })
+    $rows = New-Object System.Collections.Generic.List[object]
+    $plain = @{}
+    for ($i = 0; $i -lt $ordered.Count; $i++) {
+        $item = $ordered[$i]
+        if (-not "$($item.Category)".Trim()) {
+            $key = (Get-WizardAssignmentKey -Assignment ([pscustomobject]@{ Kind = $item.Kind; Value = $item.Value; Category = '' }))
+            if (-not $plain.ContainsKey($key)) { $plain[$key] = $i + 1 }
+        }
+    }
+    for ($i = 0; $i -lt $ordered.Count; $i++) {
+        $item = $ordered[$i]
+        $category = "$($item.Category)".Trim()
+        $winsOver = 0
+        if ($category) {
+            $key = (Get-WizardAssignmentKey -Assignment ([pscustomobject]@{ Kind = $item.Kind; Value = $item.Value; Category = '' }))
+            if ($plain.ContainsKey($key)) { $winsOver = $plain[$key] }
+        }
+        $value = "$($item.Value)".Trim()
+        if ("$($item.Kind)" -eq 'OU') { try { $value = ConvertTo-WizardOuValue $value } catch { $value = "$($item.Value)".Trim() } }
+        $rows.Add([pscustomobject]@{ Order = $i + 1; Kind = "$($item.Kind)"; Value = $value; Category = $category; Mail = "$($item.Mail)".Trim(); WinsOver = $winsOver })
+    }
+    return , $rows.ToArray()
+}
+
+# The assignments as a table of plain text (columns: number, kind, value, category, address, and which assignment a row wins over). The column
+# titles come from the language file.
+function Format-WizardAssignmentTable {
+    param([object[]]$Assignments = @(), [string]$Indent = '  ')
+    $rows = Get-WizardAssignmentOrder -Assignments $Assignments
+    $head = @('#', (Get-WText 'guide.col.kind'), (Get-WText 'guide.col.value'), (Get-WText 'guide.col.category'), (Get-WText 'guide.col.mail'), (Get-WText 'guide.col.wins'))
+    $cells = New-Object System.Collections.Generic.List[object]
+    $cells.Add($head)
+    foreach ($row in $rows) {
+        $cells.Add(@("$($row.Order)", $row.Kind, $row.Value, $(if ($row.Category) { $row.Category } else { '-' }), $row.Mail, $(if ($row.WinsOver) { "#$($row.WinsOver)" } else { '' })))
+    }
+    $widths = @(0, 0, 0, 0, 0, 0)
+    foreach ($cell in $cells) { for ($c = 0; $c -lt 6; $c++) { if ("$($cell[$c])".Length -gt $widths[$c]) { $widths[$c] = "$($cell[$c])".Length } } }
+    $lines = New-Object System.Collections.Generic.List[string]
+    foreach ($cell in $cells) {
+        $parts = for ($c = 0; $c -lt 6; $c++) { "$($cell[$c])".PadRight($widths[$c]) }
+        $lines.Add(($Indent + ($parts -join '  ')).TrimEnd())
+    }
+    return , $lines.ToArray()
 }
 
 # The requirement script of the guide (step 3) as its own value, so that the window can copy it.
@@ -522,7 +775,8 @@ function Get-SelfXIntuneGuideSteps {
         param([string]$Id, [string[]]$Lines, [object[]]$Copies = @())
         $steps.Add([pscustomobject]@{ Id = $Id; Lines = @($Lines); Copies = @($Copies | Where-Object { $null -ne $_ -and $_.Value }) })
     }
-    $copy = { param([string]$Label, [string]$Value) [pscustomobject]@{ Label = $Label; Value = $Value } }
+    # A copy button: Label is a text id, Arguments its placeholders (e.g. the script of a group rule).
+    $copy = { param([string]$Label, [string]$Value, [object[]]$Arguments = @()) [pscustomobject]@{ Label = $Label; Value = $Value; Arguments = @($Arguments) } }
     # Signature, AppLocker / App Control and Defender ASR: the same steps in both instructions. Takes the number of the first of these
     # steps and returns the number of the last one (the ASR step).
     $addSecurity = {
@@ -614,19 +868,30 @@ function Get-SelfXIntuneGuideSteps {
     & $add 'detection' @((Get-WText 'guide.s4' @($DetectionFile))) @((& $copy 'gui.copy.detection' (& $inOutput $DetectionFile)))
     & $add 'dependency' @((Get-WText 'guide.s5'))
     & $add 'assignment' @((Get-WText 'guide.s6'))
-    if ($ScriptFiles.Count -gt 0) {
+    # Ticket routing: the platform scripts with the dynamic group rule of each, the hint that the groups of one kind must not overlap, and the
+    # table of the assignments in the order SelfX checks them.
+    $assignments = @($Answers.Assignments | Where-Object { $null -ne $_ })
+    if ($assignments.Count -gt 0) {
         $lines = New-Object System.Collections.Generic.List[string]
+        $copies = New-Object System.Collections.Generic.List[object]
+        $copies.Add((& $copy 'gui.copy.folder' $OutputFolder))
         $lines.Add((Get-WText 'guide.s7'))
-        foreach ($unit in @($Answers.Units)) {
-            $tags = if (@($unit.GroupTags).Count) { (@($unit.GroupTags) -join ', ') } else { '-' }
-            $classes = if (@($unit.Categories).Count) { (@($unit.Categories) -join ', ') } else { '-' }
-            $lines.Add((Get-WText 'guide.s7item' @($unit.Id, $tags, $classes)))
+        $routingScripts = Get-SelfXRoutingScriptList -Assignments $assignments
+        if ($routingScripts.Count -gt 0) {
+            $lines.Add((Get-WText 'guide.s7scripts'))
+            foreach ($entry in $routingScripts) {
+                $lines.Add("   - $($entry.File)")
+                $lines.Add((Get-WText 'guide.s7rule' @($entry.Rule)))
+                $copies.Add((& $copy 'gui.copy.rule' $entry.Rule @($entry.File)))
+            }
+            $lines.Add((Get-WText 'guide.s7overlap'))
         }
-        foreach ($file in $ScriptFiles) { $lines.Add("   - $file") }
-        $lines.Add((Get-WText 'guide.s7tag'))
-        & $add 'routing' $lines.ToArray() @((& $copy 'gui.copy.folder' $OutputFolder))
+        if (@($assignments | Where-Object { "$($_.Kind)" -eq 'OU' }).Count -gt 0) { $lines.Add((Get-WText 'guide.s7ou')) }
+        $lines.Add((Get-WText 'guide.s7table'))
+        foreach ($line in (Format-WizardAssignmentTable -Assignments $assignments -Indent '   ')) { $lines.Add($line) }
+        & $add 'routing' $lines.ToArray() $copies.ToArray()
     }
-    $step = if ($ScriptFiles.Count -gt 0) { 8 } else { 7 }
+    $step = if ($assignments.Count -gt 0) { 8 } else { 7 }
     $step = & $addMonitoring $step
     $step = & $addSecurity $step
     & $add 'test' @((Get-WText 'guide.s8' @($step + 1)))
@@ -696,10 +961,7 @@ function Get-WizardQuestions {
     & $add @{ Id = 'TicketMail'; Kind = 'mail'; Required = $true; When = { param($a) $a.TicketEnabled }; Default = { param($a) $a.SupportMail }; DefaultFrom = 'SupportMail'; File = 'Tool_Config.xml'; Settings = @('Ticket_Mail'); Doc = 'ticket' }
     & $add @{ Id = 'TicketSubjectTag'; Kind = 'tag'; When = { param($a) $a.TicketEnabled }; Default = 'SelfX'; File = 'Tool_Config.xml'; Settings = @('Ticket_Subject_Tag'); Doc = 'ticket' }
     & $add @{ Id = 'MultiOrg'; Kind = 'bool'; When = { param($a) $a.TicketEnabled }; Default = $false; File = 'Ticket_Config.xml'; Settings = @('Units', 'Rules'); Doc = 'ticket' }
-    & $add @{ Id = 'HybridJoin'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $false; File = 'Ticket_Config.xml'; Settings = @('Rules (OU)'); Doc = 'ticket' }
-    & $add @{ Id = 'UseGroupTags'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $true; File = 'Ticket_Config.xml'; Settings = @('Rules (GroupTag)'); Doc = 'ticket' }
-    & $add @{ Id = 'UseDeviceClass'; Kind = 'bool'; When = { param($a) $a.TicketEnabled -and $a.MultiOrg }; Default = $false; File = 'Ticket_Config.xml'; Settings = @('Rules (Category)'); Doc = 'ticket' }
-    # The units are asked in a loop (see Read-WizardUnits).
+    # The assignments follow in a loop (see Read-WizardAssignments); the kind (group tag or OU) is a field of each assignment.
     & $add @{ Section = 'network'; Id = 'NetworkEnabled'; Kind = 'bool'; Default = $false; File = 'Network_Test_Config.xml'; Settings = @('Settings (Enabled)'); Doc = 'network-measurements' }
     & $add @{ Id = 'NetworkMicrosoft'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true; File = 'Network_Test_Config.xml'; Settings = @('Settings (Microsoft)'); Doc = 'network-measurements' }
     & $add @{ Id = 'NetworkHostNames'; Kind = 'bool'; When = { param($a) $a.NetworkEnabled }; Default = $true; File = 'Network_Test_Config.xml'; Settings = @('Settings (HostNames)'); Doc = 'network-measurements' }
@@ -727,17 +989,17 @@ function Get-WizardQuestions {
     return , $q.ToArray()
 }
 
-function Get-WizardUnitQuestions {
-    param([hashtable]$Answers)
+# The questions of one assignment of the ticket routing (asked in a loop, see Read-WizardAssignments; the window shows the same fields). In an
+# answer file an assignment is an object of the array Assignments with the keys Kind, Value, Category, Mail, Cc, Phone and Hours.
+function Get-WizardAssignmentQuestions {
     $q = New-Object System.Collections.Generic.List[hashtable]
-    $q.Add(@{ Id = 'UnitId'; Kind = 'unitid'; Required = $true; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Id)'); Doc = 'ticket' })
-    $q.Add(@{ Id = 'UnitMail'; Kind = 'mail'; Required = $true; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Mail)'); Doc = 'ticket' })
-    $q.Add(@{ Id = 'UnitCc'; Kind = 'mail'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Cc)'); Doc = 'ticket' })
-    $q.Add(@{ Id = 'UnitPhone'; Kind = 'phone'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Phone)'); Doc = 'ticket' })
-    $q.Add(@{ Id = 'UnitHours'; Kind = 'text'; Max = 60; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Hours)'); Doc = 'ticket' })
-    if ($Answers.UseGroupTags) { $q.Add(@{ Id = 'UnitGroupTags'; Kind = 'list'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Rules (GroupTag)'); Doc = 'ticket' }) }
-    if ($Answers.HybridJoin) { $q.Add(@{ Id = 'UnitOUs'; Kind = 'list'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Rules (OU)'); Doc = 'ticket' }) }
-    if ($Answers.UseDeviceClass) { $q.Add(@{ Id = 'UnitCategories'; Kind = 'list'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Rules (Category)'); Doc = 'ticket' }) }
+    $q.Add(@{ Id = 'AssignmentKind'; Key = 'Kind'; Kind = 'choice'; Choices = @('GroupTag', 'OU'); ChoiceTexts = $true; Required = $true; Default = 'GroupTag'; File = 'Ticket_Config.xml'; Settings = @('Rules (Source)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'AssignmentValue'; Key = 'Value'; Kind = 'text'; Max = 400; Required = $true; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Rules (Match)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'AssignmentCategory'; Key = 'Category'; Kind = 'category'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Rules (Category)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'AssignmentMail'; Key = 'Mail'; Kind = 'mail'; Required = $true; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Mail)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'AssignmentCc'; Key = 'Cc'; Kind = 'mail'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Cc)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'AssignmentPhone'; Key = 'Phone'; Kind = 'phone'; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Phone)'); Doc = 'ticket' })
+    $q.Add(@{ Id = 'AssignmentHours'; Key = 'Hours'; Kind = 'text'; Max = 60; Default = ''; File = 'Ticket_Config.xml'; Settings = @('Units (Hours)'); Doc = 'ticket' })
     return , $q.ToArray()
 }
 
@@ -798,11 +1060,11 @@ function Get-WizardHelpIdList {
 }
 
 # The text ids of the mechanism itself (titles, headings, the lines of the facts) and of the section titles doc.<key> that the questions use.
-# Every question of the wizard in one flat list: the main questions, the questions of a unit (all switches on) and of a network target.
+# Every question of the wizard in one flat list: the main questions, the questions of an assignment and of a network target.
 # (The functions return their list wrapped in one more array; this one unwraps it.)
 function Get-WizardAllQuestions {
     $all = New-Object System.Collections.Generic.List[hashtable]
-    foreach ($list in @((Get-WizardQuestions), (Get-WizardUnitQuestions -Answers @{ UseGroupTags = $true; HybridJoin = $true; UseDeviceClass = $true }), (Get-WizardTargetQuestions))) {
+    foreach ($list in @((Get-WizardQuestions), (Get-WizardAssignmentQuestions), (Get-WizardTargetQuestions))) {
         foreach ($question in @($list)) { $all.Add($question) }
     }
     return $all.ToArray()
@@ -945,57 +1207,79 @@ function Get-WizardAnswer {
     }
 }
 
-# Units: a loop of "unit" questions. In an answer file the units are the array "Units".
-function Read-WizardUnits {
+# Assignments: a loop of "assignment" questions. In an answer file they are the array "Assignments" (keys Kind, Value, Category, Mail, Cc, Phone,
+# Hours; any other key is refused). Every assignment is checked as a whole (the value depends on the kind), and the list too: at most
+# WizardAssignmentMax, no assignment twice.
+function Read-WizardAssignments {
     param([hashtable]$Answers, [hashtable]$Source)
-    $units = New-Object System.Collections.Generic.List[object]
+    $assignments = New-Object System.Collections.Generic.List[object]
+    $questions = Get-WizardAssignmentQuestions
     if (-not $script:WizardInteractive) {
-        foreach ($entry in @($Source.Units)) {
-            if ($null -eq $entry) { continue }
+        $entries = @(@($Source.Assignments) | Where-Object { $null -ne $_ })
+        if ($entries.Count -gt $script:WizardAssignmentMax) { throw "Answer 'Assignments': at most $($script:WizardAssignmentMax) assignments are possible." }
+        $keys = @($questions | ForEach-Object { $_.Key })
+        $index = 0
+        foreach ($entry in $entries) {
+            $index++
             $table = @{}
-            foreach ($property in $entry.PSObject.Properties) { $table[$property.Name] = $property.Value }
-            $unit = @{}
-            foreach ($question in (Get-WizardUnitQuestions -Answers $Answers)) { $unit[$question.Id] = (Get-WizardAnswer -Question $question -Answers $unit -Source $table) }
-            $units.Add((New-WizardUnit $unit))
+            if ($entry -is [System.Collections.IDictionary]) { foreach ($name in $entry.Keys) { $table["$name"] = $entry[$name] } }
+            elseif ($entry -is [string]) { throw "Answer 'Assignments' entry ${index}: an object with Kind, Value, Category, Mail, Cc, Phone and Hours." }
+            else { foreach ($property in $entry.PSObject.Properties) { $table[$property.Name] = $property.Value } }
+            foreach ($name in @($table.Keys)) { if ($keys -notcontains $name) { throw "Answer 'Assignments' entry ${index}: unknown key '$name'." } }
+            # The kind, the value and the mailbox are never taken from a default: each entry names them.
+            foreach ($name in 'Kind', 'Value', 'Mail') { if (-not $table.ContainsKey($name)) { throw "Answer 'Assignments' entry ${index}: the key '$name' is required." } }
+            $values = @{}
+            foreach ($question in $questions) {
+                $item = @{}
+                if ($table.ContainsKey($question.Key)) { $item[$question.Id] = $table[$question.Key] }
+                try { $values[$question.Id] = (Get-WizardAnswer -Question $question -Answers $values -Source $item) }
+                catch { throw "Answer 'Assignments' entry ${index}: $($_.Exception.Message)" }
+            }
+            $assignment = New-WizardAssignment $values
+            try { Test-WizardAssignmentValues -Assignment $assignment } catch { throw "Answer 'Assignments' entry ${index}: $($_.Exception.Message)" }
+            $assignments.Add($assignment)
         }
     } else {
         $index = 1
         do {
             Write-Host ''
-            Write-Host (Get-WText 'Unit.header' @($index)) -ForegroundColor Cyan
-            $unit = @{}
-            foreach ($question in (Get-WizardUnitQuestions -Answers $Answers)) {
-                while ($true) {
-                    $unit[$question.Id] = (Get-WizardAnswer -Question $question -Answers $unit -Source @{})
-                    $candidate = New-WizardUnit $unit
-                    try { Test-WizardUnitValues -Unit $candidate; break } catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor Yellow }
+            Write-Host (Get-WText 'Assignment.header' @($index)) -ForegroundColor Cyan
+            # The whole assignment is asked again from the kind when it is the same as an earlier one or its script name collides.
+            do {
+                $values = @{}
+                foreach ($question in $questions) {
+                    while ($true) {
+                        $values[$question.Id] = (Get-WizardAnswer -Question $question -Answers $values -Source @{})
+                        $problems = Get-WizardAssignmentProblems -Assignment (New-WizardAssignment $values)
+                        if ($problems.Contains($question.Id)) { Write-Host (Get-WText 'invalid' @($problems[$question.Id])) -ForegroundColor Yellow; continue }
+                        break
+                    }
                 }
-            }
-            $units.Add((New-WizardUnit $unit))
+                $again = $false
+                try { Test-WizardAssignmentList -Assignments (@($assignments.ToArray()) + @(New-WizardAssignment $values)) }
+                catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor Yellow; Write-Host (Get-WText 'Assignment.duplicate') -ForegroundColor Yellow; $again = $true }
+            } while ($again)
+            $assignments.Add((New-WizardAssignment $values))
             $index++
-            $more = Get-WizardAnswer -Question @{ Id = 'UnitMore'; Kind = 'bool'; Default = ($index -le 1) } -Answers $Answers -Source @{}
+            if ($assignments.Count -ge $script:WizardAssignmentMax) { break }
+            $more = Get-WizardAnswer -Question @{ Id = 'AssignmentMore'; Kind = 'bool'; Default = ($index -le 1) } -Answers $Answers -Source @{}
         } while ($more)
     }
-    $ids = @{}
-    foreach ($unit in $units) {
-        Test-WizardUnitValues -Unit $unit
-        if ($ids.ContainsKey($unit.Id.ToLowerInvariant())) { throw "The unit '$($unit.Id)' is defined twice." }
-        $ids[$unit.Id.ToLowerInvariant()] = $true
-    }
-    return , $units.ToArray()
+    Test-WizardAssignmentList -Assignments $assignments.ToArray()
+    return , $assignments.ToArray()
 }
 
-function New-WizardUnit {
+# One assignment from the answers of its questions (values trimmed; the kind as one of GroupTag, OU).
+function New-WizardAssignment {
     param([hashtable]$Values)
     return [pscustomobject]@{
-        Id         = [string]$Values.UnitId
-        Mail       = [string]$Values.UnitMail
-        Cc         = [string]$Values.UnitCc
-        Phone      = [string]$Values.UnitPhone
-        Hours      = [string]$Values.UnitHours
-        GroupTags  = @($Values.UnitGroupTags | Where-Object { $_ })
-        OUs        = @($Values.UnitOUs | Where-Object { $_ })
-        Categories = @($Values.UnitCategories | Where-Object { $_ })
+        Kind     = "$($Values.AssignmentKind)".Trim()
+        Value    = "$($Values.AssignmentValue)".Trim()
+        Category = "$($Values.AssignmentCategory)".Trim()
+        Mail     = "$($Values.AssignmentMail)".Trim()
+        Cc       = "$($Values.AssignmentCc)".Trim()
+        Phone    = "$($Values.AssignmentPhone)".Trim()
+        Hours    = "$($Values.AssignmentHours)".Trim()
     }
 }
 
@@ -1048,8 +1332,8 @@ function Read-WizardAnswers {
         if ($question.Section -and $script:WizardInteractive) { Write-Host ''; Write-Host (Get-WText "section.$($question.Section)") -ForegroundColor Green }
         if ($question.When -and -not (& $question.When $answers)) { continue }
         $answers[$question.Id] = Get-WizardAnswer -Question $question -Answers $answers -Source $Source
-        # The units follow the last ticket question.
-        if ($question.Id -eq 'UseDeviceClass') { $answers.Units = Read-WizardUnits -Answers $answers -Source $Source }
+        # The assignments follow the question about other mailboxes.
+        if ($question.Id -eq 'MultiOrg' -and $answers.MultiOrg) { $answers.Assignments = Read-WizardAssignments -Answers $answers -Source $Source }
         # The own network targets follow the last network question.
         if ($question.Id -eq 'NetworkHostNames') { $answers.NetworkTargets = Read-WizardNetworkTargets -Answers $answers -Source $Source }
     }
@@ -1058,8 +1342,13 @@ function Read-WizardAnswers {
         if ($Source -and @(@($Source.NetworkTargets) | Where-Object { $null -ne $_ }).Count) { throw "Answer 'NetworkTargets' needs 'NetworkEnabled' = true." }
         $answers.NetworkTargets = @()
     }
-    if ($answers.TicketEnabled -and -not $answers.MultiOrg) { $answers.Units = @() }
-    if (-not $answers.ContainsKey('Units')) { $answers.Units = @() }
+    if (-not ($answers.TicketEnabled -and $answers.MultiOrg)) {
+        # Assignments without the list switched on would be ignored silently: refuse them (as NetworkTargets without NetworkEnabled).
+        if ($Source -and @(@($Source.Assignments) | Where-Object { $null -ne $_ }).Count) { throw "Answer 'Assignments' needs 'TicketEnabled' and 'MultiOrg' = true." }
+        $answers.Assignments = @()
+    }
+    # Other mailboxes switched on without one assignment: nothing would be routed (the window asks for at least one as well).
+    if ($answers.TicketEnabled -and $answers.MultiOrg -and @($answers.Assignments).Count -eq 0) { throw "Answer 'Assignments': at least one assignment is needed when 'MultiOrg' is yes." }
     return $answers
 }
 
@@ -1179,7 +1468,9 @@ function Set-WizardPackageConfiguration {
         if (Test-Path -LiteralPath $placeholder -PathType Leaf) { Remove-Item -LiteralPath $placeholder -Force }
     }
     Set-SelfXToolConfigValues -Path (Join-Path $sources 'Tool_Config.xml') -Values $values
-    Set-SelfXTicketConfig -Path (Join-Path $sources 'Ticket_Config.xml') -Units @($Answers.Units)
+    $ticketConfig = Join-Path $sources 'Ticket_Config.xml'
+    Set-SelfXTicketConfig -Path $ticketConfig -Assignments @($Answers.Assignments)
+    Test-WizardTicketConfigFile -PackageFolder $PackageFolder -Path $ticketConfig -Assignments @($Answers.Assignments)
     # Without NetworkEnabled the delivered Network_Test_Config.xml stays as it is (measurements off).
     if ($Answers.NetworkEnabled) {
         Set-SelfXNetworkTestConfig -Path (Join-Path $sources 'Network_Test_Config.xml') -Enabled $true -Microsoft ([bool]$Answers.NetworkMicrosoft) -HostNames ([bool]$Answers.NetworkHostNames) -Targets @($Answers.NetworkTargets)
@@ -1191,12 +1482,15 @@ function Set-WizardPackageConfiguration {
 function Get-WizardSummary {
     param([hashtable]$A)
     $lines = New-Object System.Collections.Generic.List[string]
-    foreach ($key in ($A.Keys | Where-Object { $_ -ne 'Units' -and $_ -ne 'NetworkTargets' } | Sort-Object)) { $lines.Add(('  {0,-22} {1}' -f $key, (Format-WizardValue $A[$key]))) }
+    foreach ($key in ($A.Keys | Where-Object { $_ -ne 'Assignments' -and $_ -ne 'NetworkTargets' } | Sort-Object)) { $lines.Add(('  {0,-22} {1}' -f $key, (Format-WizardValue $A[$key]))) }
     foreach ($target in @($A.NetworkTargets)) {
         $lines.Add(('  Network target {0}: {1}{2}; group {3}{4}' -f $target.Label, $target.Host, $(if ($target.Port) { ':' + $target.Port } else { '' }), $target.Group, $(if ($target.Kind) { ' (' + $target.Kind + ')' } else { '' })))
     }
-    foreach ($unit in @($A.Units)) {
-        $lines.Add(('  Unit {0}: {1} (Cc {2}; phone {6}; hours {7}); GroupTags: {3}; OUs: {4}; Classes: {5}' -f $unit.Id, $unit.Mail, $unit.Cc, (@($unit.GroupTags) -join ', '), (@($unit.OUs) -join ', '), (@($unit.Categories) -join ', '), $unit.Phone, $unit.Hours))
+    # The assignments in the order SelfX checks them: an assignment with a category wins over the same one without (column of the winner).
+    $assignments = @($A.Assignments | Where-Object { $null -ne $_ })
+    if ($assignments.Count) {
+        $lines.Add((Get-WText 'summary.assignments'))
+        foreach ($line in (Format-WizardAssignmentTable -Assignments $assignments -Indent '  ')) { $lines.Add($line) }
     }
     return $lines.ToArray()
 }
@@ -1204,29 +1498,14 @@ function Get-WizardSummary {
 # ---------------------------------------------------------------- one-step package build
 
 # Answers (hashtable of Read-WizardAnswers, or an object with the same properties) -> the Source of Read-WizardAnswers (the shape of
-# selfx-answers.json). Units may have the properties Id/Mail/... (New-WizardUnit) or UnitId/UnitMail/... (answer file).
+# selfx-answers.json). Assignments have the keys Kind, Value, Category, Mail, Cc, Phone and Hours (New-WizardAssignment and answer file alike).
 function ConvertTo-WizardAnswerSource {
     param([Parameter(Mandatory = $true)]$Answers)
     $source = @{}
     if ($Answers -is [System.Collections.IDictionary]) { foreach ($key in $Answers.Keys) { $source["$key"] = $Answers[$key] } }
     elseif ($Answers -is [psobject]) { foreach ($property in $Answers.PSObject.Properties) { $source[$property.Name] = $property.Value } }
     else { throw 'The answers must be a hashtable or an object.' }
-    $get = { param($o, [string[]]$names) foreach ($n in $names) { if ($o -is [System.Collections.IDictionary]) { if ($o.Contains($n)) { return $o[$n] } } elseif ($null -ne $o.PSObject.Properties[$n]) { return $o.$n } } return $null }
-    $units = New-Object System.Collections.Generic.List[object]
-    foreach ($unit in @($source['Units'])) {
-        if ($null -eq $unit) { continue }
-        $units.Add([pscustomobject]@{
-                UnitId         = (& $get $unit @('UnitId', 'Id'))
-                UnitMail       = (& $get $unit @('UnitMail', 'Mail'))
-                UnitCc         = (& $get $unit @('UnitCc', 'Cc'))
-                UnitPhone      = (& $get $unit @('UnitPhone', 'Phone'))
-                UnitHours      = (& $get $unit @('UnitHours', 'Hours'))
-                UnitGroupTags  = (& $get $unit @('UnitGroupTags', 'GroupTags'))
-                UnitOUs        = (& $get $unit @('UnitOUs', 'OUs'))
-                UnitCategories = (& $get $unit @('UnitCategories', 'Categories'))
-            })
-    }
-    $source['Units'] = $units.ToArray()
+    if ($source.ContainsKey('Assignments')) { $source['Assignments'] = @(@($source['Assignments']) | Where-Object { $null -ne $_ }) }
     return $source
 }
 
@@ -1236,8 +1515,9 @@ function ConvertTo-WizardAnswerSource {
 function Test-WizardAnswerSet {
     param([Parameter(Mandatory = $true)]$Answers)
     $source = ConvertTo-WizardAnswerSource -Answers $Answers
+    Assert-WizardNoRetiredAnswers -Source $source
     # TimestampServer is not an answer here: the build gets the address as the parameter -TimestampServer.
-    $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('Units', 'NetworkTargets', 'WizardLanguage')
+    $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('Assignments', 'NetworkTargets', 'WizardLanguage')
     foreach ($key in $source.Keys) { if ($known -notcontains $key) { throw "Unknown answer '$key'. The answers contain no password and no key." } }
     $previous = $script:WizardInteractive
     $script:WizardInteractive = $false
@@ -1247,7 +1527,19 @@ function Test-WizardAnswerSet {
 
 # The keys of selfx-answers.json besides the questions. TimestampServer is a build setting (Get-WizardAnswerFileTimestamp), not a setting
 # of the package.
-$script:WizardAnswerFileExtraKeys = @('Units', 'NetworkTargets', 'WizardLanguage', 'TimestampServer')
+$script:WizardAnswerFileExtraKeys = @('Assignments', 'NetworkTargets', 'WizardLanguage', 'TimestampServer')
+
+# Answers of the unit model of earlier wizard versions (never released). They are refused with a plain message instead of "unknown answer":
+# the ticket routing is now a list of assignments (Assignments), and the kind of each assignment replaces the three questions.
+$script:WizardRetiredAnswers = @('Units', 'HybridJoin', 'UseGroupTags', 'UseDeviceClass')
+function Assert-WizardNoRetiredAnswers {
+    param([Parameter(Mandatory = $true)][System.Collections.IDictionary]$Source)
+    $found = @($script:WizardRetiredAnswers | Where-Object { $Source.Contains($_) })
+    if ($found.Count) {
+        throw ("The answer file uses the support units of an earlier wizard ($($found -join ', ')). Write the mailboxes as 'Assignments' instead: one entry " +
+            "per group tag or OU with Kind (GroupTag or OU), Value, optional Category, Mail (required) and optional Cc, Phone, Hours. A category alone is no assignment.")
+    }
+}
 
 # Takes the address of the time stamp service out of the answers of an answer file (Source of Read-WizardAnswers) and returns it, or ''.
 # The address is only used while the package is built: it never reaches Read-WizardAnswers, so no settings file of the package gets it.
@@ -1266,33 +1558,21 @@ function Save-WizardAnswers {
     param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][hashtable]$Answers, [string]$Language = 'en', [string]$TimestampServer)
     $stamp = ConvertTo-WizardValue -Kind 'timestamp' -Value $TimestampServer
     $saved = [ordered]@{ WizardLanguage = $Language }
-    foreach ($key in ($Answers.Keys | Where-Object { $_ -ne 'Units' -and $_ -ne 'NetworkTargets' } | Sort-Object)) { $saved[$key] = $Answers[$key] }
+    foreach ($key in ($Answers.Keys | Where-Object { $_ -ne 'Assignments' -and $_ -ne 'NetworkTargets' } | Sort-Object)) { $saved[$key] = $Answers[$key] }
     if ($stamp -ne '') { $saved['TimestampServer'] = $stamp }
     $saved['NetworkTargets'] = @($Answers.NetworkTargets | ForEach-Object { [ordered]@{ Label = $_.Label; Host = $_.Host; Port = $_.Port; Group = $_.Group; Kind = $_.Kind } })
-    $saved['Units'] = @($Answers.Units | ForEach-Object { [ordered]@{ UnitId = $_.Id; UnitMail = $_.Mail; UnitCc = $_.Cc; UnitPhone = $_.Phone; UnitHours = $_.Hours; UnitGroupTags = @($_.GroupTags); UnitOUs = @($_.OUs); UnitCategories = @($_.Categories) } })
+    $saved['Assignments'] = @($Answers.Assignments | Where-Object { $null -ne $_ } | ForEach-Object { [ordered]@{ Kind = $_.Kind; Value = $_.Value; Category = $_.Category; Mail = $_.Mail; Cc = $_.Cc; Phone = $_.Phone; Hours = $_.Hours } })
     [IO.File]::WriteAllText($Path, ($saved | ConvertTo-Json -Depth 6), (New-Object System.Text.UTF8Encoding($false)))
 }
 
-# Writes the Intune platform scripts of the ticket routing into Folder and returns their file names.
-function Write-SelfXSupportUnitScripts {
+# Writes the Intune platform scripts of the ticket routing into Folder (Get-SelfXRoutingScriptList) and returns their file names.
+function Write-SelfXRoutingScripts {
     param([Parameter(Mandatory = $true)][hashtable]$Answers, [Parameter(Mandatory = $true)][string]$Folder)
     $scriptFiles = New-Object System.Collections.Generic.List[string]
-    $safe = { param($s) ("$s" -replace '[^A-Za-z0-9._-]', '_') }
-    foreach ($unit in @($Answers.Units)) {
-        $tags = @($unit.GroupTags); $classes = @($unit.Categories)
-        $combos = New-Object System.Collections.Generic.List[object]
-        if ($tags.Count -and $classes.Count) { foreach ($t in $tags) { foreach ($c in $classes) { $combos.Add(@($t, $c)) } } }
-        elseif ($tags.Count) { foreach ($t in $tags) { $combos.Add(@($t, '')) } }
-        elseif ($classes.Count) { foreach ($c in $classes) { $combos.Add(@('', $c)) } }
-        # Units that are matched by OU only need no script: the rules of Ticket_Config.xml route them.
-        if ($combos.Count -gt 50) { throw "The unit '$($unit.Id)' needs more than 50 scripts. Reduce the group tags or device classes." }
-        foreach ($combo in $combos) {
-            $name = 'Set-SelfXSupportUnit-' + (& $safe $unit.Id)
-            if ($combo[0]) { $name += '-' + (& $safe $combo[0]) }
-            if ($combo[1]) { $name += '-' + (& $safe $combo[1]) }
-            [IO.File]::WriteAllText((Join-Path $Folder ($name + '.ps1')), (New-SelfXSupportUnitScript -Unit $unit -GroupTag $combo[0] -Category $combo[1]), (New-Object System.Text.UTF8Encoding($false)))
-            $scriptFiles.Add($name + '.ps1')
-        }
+    foreach ($entry in (Get-SelfXRoutingScriptList -Assignments @($Answers.Assignments))) {
+        # With a byte order mark: the header comment is in the language of the wizard, and Windows PowerShell 5.1 reads a file without one as ANSI.
+        [IO.File]::WriteAllText((Join-Path $Folder $entry.File), (New-SelfXRoutingValueScript -Name $entry.Name -Value $entry.Value), (New-Object System.Text.UTF8Encoding($true)))
+        $scriptFiles.Add($entry.File)
     }
     return , $scriptFiles.ToArray()
 }
@@ -1562,7 +1842,7 @@ function Invoke-SelfXPackageBuild {
         # ---- platform scripts, answers, instructions
         & $progress 'guide'
         # The function returns one array (return , ...); @() around it would nest it and join the names into one line of the instructions.
-        $scriptFiles = [string[]](Write-SelfXSupportUnitScripts -Answers $a -Folder $out)
+        $scriptFiles = [string[]](Write-SelfXRoutingScripts -Answers $a -Folder $out)
         # Monitoring (Intune Remediations, inventory file): fixed files of tools\Intune. In the mode Signature the detection script is signed
         # too, so the script package can enforce the signature check.
         $monitoringFiles = [string[]](Copy-SelfXMonitoringFiles -Answers $a -Folder $out)

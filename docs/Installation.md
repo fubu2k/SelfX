@@ -366,62 +366,59 @@ release and the same answers, and roll out the full package first.
 
 ### Ticket routing with Intune
 
-Only needed if you use the ticket function (`Ticket_Enabled`) with rules for group tag or
-category in `Ticket_Config.xml` (see [Configuration](Configuration.md#ticket-by-e-mail)). SelfX
-only reads the values. They are in `HKLM\SOFTWARE\SelfX\Support`:
+Only needed if you use the ticket function (`Ticket_Enabled`) with assignments by group tag or with a category in
+`Ticket_Config.xml` (see [Configuration](Configuration.md#ticket-by-e-mail)). SelfX only reads the values. They
+are in `HKLM\SOFTWARE\SelfX\Support`:
 
 - `GroupTag` and `Category` (each up to 64 characters: letters, digits, space, `.`, `_`, `-`)
-- `TicketMail` and `TicketCc`: exactly one plain address per value, shared (functional)
-  mailboxes only, no personal mailboxes
 
-Hybrid devices can also be assigned by OU; nothing has to be set for that.
+Hybrid devices are assigned by the OU of the computer account; nothing has to be set for that.
+
+The package wizard writes the scripts: **one** `Set-SelfXGroupTag-<tag>.ps1` **per group tag** and **one**
+`Set-SelfXCategory-<category>.ps1` **per category**. Each script sets exactly its one value and touches no other.
+There are no scripts for combinations, and no two scripts overwrite each other.
 
 How to proceed (*Devices > Scripts and remediations > Platform scripts*):
 
-1. Copy the script below for each unit and adjust the values at the top.
-2. Settings: *Run this script using the logged on credentials* = **No** (runs as SYSTEM),
-   *Run script in 64-bit PowerShell host* = **Yes**.
-3. Assign the script to an Entra device group. The groups should exclude each other. The script
-   always sets all four values; when a device moves to another group, the script of the new
-   group replaces the values of the old one.
-4. Check on the device: `Get-ItemProperty 'HKLM:\SOFTWARE\SelfX\Support'`. Before deployment,
-   `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ...` shows which unit results.
+1. Create one platform script per script file. Settings: *Run this script using the logged on credentials* =
+   **No** (runs as SYSTEM), *Run script in 64-bit PowerShell host* = **Yes**.
+2. Assign each script to a dynamic Entra device group. The guide of the wizard names the rule of each script, for
+   example `(device.devicePhysicalIds -any (_ -eq "[OrderID]:DE-IT1-BER"))` for a group tag or
+   `(device.deviceCategory -eq "Kiosk")` for a category. The groups of one kind must not overlap: a device has
+   exactly one group tag and at most one category.
+3. Check on the device: `Get-ItemProperty 'HKLM:\SOFTWARE\SelfX\Support'`. Before deployment,
+   `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...` shows which assignment matches.
 
-The script runs in Windows PowerShell 5.1 and PowerShell 7 and changes only these four values.
-Invalid values stop it before anything is written.
+Intune runs a platform script again only when the script or its assignment changes. Upload newly generated scripts
+and replace the old ones.
+
+A script sets its value and never removes it. When a device loses its group tag or its category, the value stays in
+`HKLM\SOFTWARE\SelfX\Support` until another script overwrites it or an administrator removes it. Intune does not run
+the script again on its own after a successful run ([Use PowerShell scripts on Windows devices in Intune](https://learn.microsoft.com/intune/device-management/tools/run-powershell-scripts-windows)).
+
+The script runs in Windows PowerShell 5.1 and PowerShell 7. An invalid value stops it before anything is written
+(exit code 1).
 
 ```powershell
-# Set-SelfXSupportUnit.ps1 (example) - sets the values SelfX reads for the ticket routing.
-# Intune platform script: run as SYSTEM (not as the signed-in user), 64-bit, one copy per assignment.
-# Use shared (functional) mailboxes only, no personal mailboxes.
-$GroupTag   = 'DE-IT1-BER'          # optional, up to 64 characters: letters, digits, space, . _ -
-$Category   = 'Category-A'          # optional, same rules
-$TicketMail = 'it1-service@example.com'   # recipient of the ticket e-mail: exactly one plain address
-$TicketCc   = ''                    # optional second address (needs TicketMail)
-# An empty value removes the registry value. All four values are always set, so a script of a new
-# group replaces what a script of the old group set when a device moves to another group.
+# Set-SelfXGroupTag-DE-IT1-BER.ps1 (example) - sets the one value GroupTag that SelfX reads for the ticket routing.
+# Intune platform script: run as SYSTEM (not as the signed-in user), 64-bit. Sets only the value GroupTag and no other value.
+$Value = 'DE-IT1-BER'
 
 $ErrorActionPreference = 'Stop'
 $key = 'HKLM:\SOFTWARE\SelfX\Support'    # below HKLM\SOFTWARE: only administrators can write, users can only read
-$tag = '^[A-Za-z0-9._ -]{1,64}\z'
-$mail = '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z'
-$values = [ordered]@{ GroupTag = @($GroupTag, $tag); Category = @($Category, $tag); TicketMail = @($TicketMail, $mail); TicketCc = @($TicketCc, $mail) }
-foreach ($name in $values.Keys) {
-    $value = ("$($values[$name][0])").Trim()
-    if ($value -and $value -notmatch $values[$name][1]) { Write-Output "$name has an invalid value."; exit 1 }
-}
-foreach ($name in $values.Keys) {
-    $value = ("$($values[$name][0])").Trim()
-    if ($value) {
-        if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
-        New-ItemProperty -LiteralPath $key -Name $name -Value $value -PropertyType String -Force | Out-Null
-    } elseif (Test-Path -LiteralPath $key) {
-        Remove-ItemProperty -LiteralPath $key -Name $name -ErrorAction SilentlyContinue
-    }
-}
-Write-Output 'SelfX support values set.'
+$name = 'GroupTag'                        # Set-SelfXCategory-<category>.ps1: 'Category'
+$text = $Value.Trim()
+if ($text -notmatch '^[A-Za-z0-9._ -]{1,64}\z') { Write-Output "$name has an invalid value."; exit 1 }
+if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
+New-ItemProperty -LiteralPath $key -Name $name -Value $text -PropertyType String -Force | Out-Null
+Write-Output "SelfX value $name set."
 exit 0
 ```
+
+**Address by hand (without the wizard).** For a single device you can also set `TicketMail` (and optionally
+`TicketCc`) in `HKLM\SOFTWARE\SelfX\Support`: exactly one plain address per value, shared mailboxes only. That
+address wins over all assignments. The help window then shows no phone and no support hours of an assignment. The
+scripts of the wizard never set these values.
 
 ### App Control for Business (WDAC)
 

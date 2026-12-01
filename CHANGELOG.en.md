@@ -14,6 +14,39 @@ The package version is the one line of `SelfX Service\Version.txt`; the build wr
 
 ## Unreleased (SelfX Service)
 
+- **Ticket routing by assignments (`Sources\TicketMail.ps1` 3.1.1, `Sources\TicketSend.ps1` 3.1.1, `Sources\Self_X.ps1` 3.1.2, `Sources\Ticket_Config.xml` (XML_Version 1.2.0), `tools\Test-SelfXTicketRouting.ps1`, `tools\Wizard\SelfXWizard.ps1` 3.1.28, `tools\Wizard\SelfXWizardGui.ps1` 1.23.0, `tools\New-SelfXPackage.ps1` 1.6.0, `tools\Wizard\Wizard.en.xml`, `tools\Wizard\Wizard.de.xml`, `Test-Ticket.ps1` 3.1.1, `Test-DeviceLogs.ps1` 3.1.1, `tools\Test-SelfXPackageWizard.ps1` 1.26.0, `tools\Test-SelfXWizardGui.ps1` 1.18.0, `docs\Configuration.md`, `docs\Installation.md`, `docs\Guided-Setup.md` and the German files):**
+  An assignment is now exactly one group tag or exactly one OU, optionally with a device category, and always one support
+  mailbox of its own. A category alone is no assignment. An assignment with a category wins over the same one without, wherever
+  it stands in the file: SelfX checks all rules with a category first. An OU matches only whole parts of the distinguished name,
+  so `OU=Berlin` no longer matches `OU=Berlin-Nord`; an escaped comma in a name is handled. Phone, hours and Cc are set per
+  assignment and appear in the help window. The package wizard lists assignments (kind, value, category, support mail, Cc, phone,
+  hours; at most 200; the same assignment twice is an error) instead of units and the questions about hybrid join, group tags and
+  device classes. It writes one platform script per group tag (`Set-SelfXGroupTag-<tag>.ps1`) and one per category
+  (`Set-SelfXCategory-<category>.ps1`); each sets only its own value, none sets `TicketMail` or `TicketCc`. The guide names the rule
+  of the dynamic device group of each script and shows the assignments in the order SelfX checks them. The written
+  `Ticket_Config.xml` is read back with the reader of SelfX before the build goes on; the rules read back must be the written ones
+  (number, number with a category, components of every OU), so a package older than the wizard stops the build with a plain message
+  instead of routing to a wrong mailbox. Script name collisions (for example `Kiosk 1` and `Kiosk_1`) are found before the build and
+  shown at the field of the later row; the messages name rows, not values. The window takes assignments like the answer file: an
+  entry without `Kind`, `Value` or `Mail` is refused, the kind is accepted in any case. Support hours of an assignment refuse the
+  characters SelfX does not show (direction marks, line separators) at the field. Assignments in an answer file without
+  `TicketEnabled` and `MultiOrg` are refused; the window passes its rows only when the list is shown. In the console a duplicate asks
+  the assignment again from the kind. The ticket names the assignment: the field `Assignment` (before `Support unit`) shows the
+  Id of the support contact and the matching rule, for example `U1, Rule 2 (GroupTag)`, or `address set on this device` for an
+  address in the registry; without a match it is left out. Log texts and comments speak of the assignment instead of the support
+  unit; `tools\Test-SelfXTicketRouting.ps1` shows the field as the ticket will have it.
+  **Notes for administrators:** an answer file with `Units` (or `HybridJoin`, `UseGroupTags`, `UseDeviceClass`) is refused: write
+  the mailboxes as `Assignments`. Build the package again, delete the old `Set-SelfXSupportUnit-*.ps1` scripts in Intune and add the
+  new scripts with their device groups. On test devices that ran an old script, remove `TicketMail` and `TicketCc` from
+  `HKLM\SOFTWARE\SelfX\Support` by hand: an address there still wins over every assignment. A script sets its value and never
+  removes it: when a device loses its group tag or category, the value stays until another script overwrites it or an administrator
+  removes it. `Source="Category"` in
+  `Ticket_Config.xml` is refused. Tests: `Test-Ticket.ps1`, `tools\Test-SelfXPackageWizard.ps1` and `tools\Test-SelfXWizardGui.ps1`
+  (PowerShell 7 and Windows PowerShell 5.1), among them a component of another type (`CN=Berlin` does not match `OU=Berlin`), errors
+  and older readers of the package, the field `Assignment` (rule, registry, default, a source of another shape), collisions, support hours with direction marks, and the same verdict in the answer file and the
+  window for 34 kinds of entries. Not yet tried on a device: Entra and hybrid devices with and without category, change
+  of group, help window, ticket and device logs e-mail.
+
 - **The window no longer closes after "Yes" (`Sources\Self_X.ps1` 3.1.1, `Sources\Languages\*.xml` (24 files), `Test-UI.ps1` 3.1.1):** In 3.1.0 the window closed within a second after any action was confirmed; the action itself ran to the end, but its result was not visible. Cause: the turning symbol of the running state animated the angle of a transform that came from its style. When a row was drawn again during the run, WPF started the animation before the style was in effect and could not animate the frozen transform (*cannot animate an immutable object*); the error ended the window. The same error was behind the log warning *Place of the row ... not read*. The turning symbol now swaps the whole transform in 24 fixed frames (15 degrees each, one turn in 1.2 seconds) and changes nothing in place. In addition, an error of the WPF animation system no longer ends the window: it is handled and logged once with its type only (no message, no path); every other error ends the window as before. The crash happened only with the animation effects of Windows on and without a high contrast theme (otherwise the symbol is a resting clock); the accent color and the text size play no part. The warning about the place of a row now names the inner error. Hint below the confirmation: *Esc* and the answer (*Yes*) are bold and in the main text color. The language files mark both with `[b]...[/b]`; the window shows the text as five runs and never reads it as XAML. An own text in `Config\Texts` without exactly two marked parts is shown plain, without the marks. **Tests:** `Test-UI.ps1` (24 frames, no transform in the style, negative test: the old animation fails on a frozen transform and the frames turn it; display errors are handled and logged with the type only, other errors are not hidden, also inside the dispatcher; hint parts with missing, single, nested, open and empty marks; all 24 language files), `Test-LanguageFiles.ps1`, `Test-ConfirmTexts.ps1`, `Test-GuidedRun.ps1`, `Test-TextOverrides.ps1`; on a Windows 11 development PC the window stays open after *Bring windows back* and shows the result. **Not tried on a device:** a terminal server, a right-to-left language in the window, a screen reader.
 
 - **`Greeting_Name` removed for good (`Sources\Self_X.ps1`, `tools\Wizard\SelfXWizard.ps1` 3.1.27, `tools\Wizard\SelfXWizardGui.ps1` 1.22.2, `tools\New-SelfXPackage.ps1` 1.5.1, `tools\Wizard\Wizard.en.xml`, `tools\Wizard\Wizard.de.xml`, `tools\Test-SelfXPackageWizard.ps1` 1.24.0, `Test-UI.ps1`, `docs\Configuration.md`, `docs\Installation.md` and the German files):** The setting and the wizard answer `GreetingName` were never part of a release. The window no longer reads `Greeting_Name` (no warning), the documentation no longer lists it, and the package wizard no longer skips `GreetingName`: an answer file with it is refused like any unknown answer (console and window). **Tests:** `tools\Test-SelfXPackageWizard.ps1` (no question, no setting, an answer set and an answer file with `GreetingName` are refused as unknown), `Test-UI.ps1` (the window does not read the setting).

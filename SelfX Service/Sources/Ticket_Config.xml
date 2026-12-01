@@ -4,39 +4,48 @@
   Only used when Ticket_Enabled is True in Tool_Config.xml. Without a matching rule the e-mail goes to Ticket_Mail
   (or Support_Mail) of Tool_Config.xml, so that address must always be valid.
 
-  Units: any number of support units. Id = short name (letters, digits . _ -, up to 40 characters),
-         Mail = recipient (one plain address), Cc = optional second address.
-         Phone = optional phone number of the unit (digits, space and + ( ) . / -, 3 to 30 characters),
+  Units: the support contacts of the assignments. Id = short name (letters, digits . _ -, up to 40 characters; the
+         package wizard writes U1, U2, ...), Mail = recipient (one plain address, required), Cc = optional second address.
+         Phone = optional phone number (digits, space and + ( ) . / -, 3 to 30 characters),
          Hours = optional support hours (free text up to 60 characters, e.g. Mon-Fri 08:00-17:00).
-         Phone and Hours are only shown in the help window of SelfX (Windows 11), when the device belongs to the unit;
-         an empty or invalid value is not shown. On Windows 11 the help window and the device logs e-mail also use
-         Mail of the unit (only with Ticket_Enabled True; on a terminal server this file is not used).
-  Rules: any number of rules, checked from top to bottom, the first match wins.
-         Source = GroupTag, OU or Category (values of the device, see below).
-         Match  = the value must be exactly this text (case is ignored), or
-         Regex  = .NET regular expression (case is ignored, up to 300 characters, searched anywhere in the value:
-                  use ^ and $ to match the whole value).
-         Unit   = the unit of the rule. With Regex it can be left out if the expression has a named group
-                  (?'unit'...): the text of the group is then the unit Id.
+         Phone and Hours are only shown in the help window of SelfX (Windows 11), when an assignment of the device points to
+         the contact; an empty or invalid value is not shown. On Windows 11 the help window and the device logs e-mail also
+         use Mail of the contact (only with Ticket_Enabled True; on a terminal server this file is not used).
+  Rules: one rule is one assignment: exactly one group tag or one OU, optionally narrowed by a device category.
+         Source   = GroupTag or OU (values of the device, see below). A category alone is not an assignment.
+         Match    = the value must be exactly this text (case is ignored). For OU it is one or more whole components
+                    of the distinguished name, e.g. OU=Berlin or OU=Berlin,OU=Sites: OU=Berlin does not match
+                    OU=Berlin-Nord. Spaces around = and , are ignored; an escaped comma (\,) stays part of the name.
+         Regex    = instead of Match: .NET regular expression for experts (case is ignored, up to 300 characters,
+                    searched anywhere in the value: use ^ and $ to match the whole value).
+         Category = optional: the device category must be exactly this text as well (case is ignored; letters, digits,
+                    space . _ -, up to 64 characters).
+         Unit     = Id of the support contact of the rule. With Regex it can be left out if the expression has a named
+                    group (?'unit'...): the text of the group is then the Id.
+         Order: first all rules with Category, then all rules without; in each pass the order of the file counts and the
+         first matching rule wins. So a rule with Category wins over the same rule without it, wherever it stands.
+         The ticket e-mail names the result in the field Assignment, e.g. "Assignment: IT1, Rule 2 (GroupTag)".
   Values of the device (read only, nothing is entered by the user):
-         GroupTag, Category = HKLM\SOFTWARE\SelfX\Support, values GroupTag and Category (REG_SZ, set by Intune).
+         GroupTag, Category = HKLM\SOFTWARE\SelfX\Support, values GroupTag and Category (REG_SZ, set by Intune platform scripts).
          OU = organizational unit of the computer account (hybrid devices, from the Group Policy state).
+         An address set by hand in HKLM\SOFTWARE\SelfX\Support (TicketMail, TicketCc) comes before these rules.
   Entries that are not valid are skipped and named in the SelfX log (Warning), the e-mail then uses the default recipient.
   Examples (remove the comment marks to use them):
 
   <Units>
     <Unit Id="IT1" Mail="it1@example.com" Cc="" Phone="+1 555 0101" Hours="Mon-Fri 08:00-17:00" />
+    <Unit Id="IT1-Kiosk" Mail="kiosk@example.com" />
     <Unit Id="IT2" Mail="it2@example.com" Cc="service@example.com" />
   </Units>
   <Rules>
+    <Rule Source="GroupTag" Match="DE-IT1-BER" Category="Kiosk" Unit="IT1-Kiosk" />
     <Rule Source="GroupTag" Match="DE-IT1-BER" Unit="IT1" />
     <Rule Source="GroupTag" Regex="^[A-Z]{2}-(?'unit'IT[0-9]+)-[A-Z]{3}$" />
-    <Rule Source="OU" Regex="OU=IT2," Unit="IT2" />
-    <Rule Source="Category" Match="Category-A" Unit="IT1" />
+    <Rule Source="OU" Match="OU=IT2,OU=Sites" Unit="IT2" />
   </Rules>
 -->
 <Ticket_Config>
-	<XML_Version>1.1.0</XML_Version>
+	<XML_Version>1.2.0</XML_Version>
 	<Units>
 	</Units>
 	<Rules>

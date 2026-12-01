@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -178,6 +178,8 @@
                                               below the confirmation with the key and the answer bold (Split-SelfXBoldText). Greeting_Name is not read any more
     3.1.1    2026-12-01  fubu2k               A user action that ends with exit code 3 and has a NotNeeded text shows "Not needed any more"
                                               instead of a failure (Get-SelfXUserActionStatus)
+    3.1.2    2026-12-01  fubu2k               Ticket routing: the ticket gets the field "Assignment" (-RoutingSource); log texts and comments name
+                                              the assignment of the device
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -429,7 +431,7 @@ $Support_Mail = $Global:SelfX_Support.SupportMail
 $Ticket_Mail = $Global:SelfX_Support.TicketMail
 $Ticket_Tag = (Get-SelfXText "Ticket_Subject_Tag" "SelfX").Trim()
 $Ticket_Available = ((Get-SelfXText "Ticket_Enabled" "False") -eq 'True') -and (Test-SelfXTicketAddress $Ticket_Mail)
-# Routing to the support units (Ticket_Config.xml); a file that cannot be used leaves the default recipient
+# Routing of the assignments (Ticket_Config.xml); a file that cannot be used leaves the default recipient
 $Ticket_Routing = $null
 If($Ticket_Available -and $Global:SelfX_Support.UseRouting)
 	{
@@ -441,16 +443,16 @@ If($Ticket_Available -and $Global:SelfX_Support.UseRouting)
 		Catch { Write-SelfXLog "Ticket_Config.xml could not be read: $($_.Exception.Message)" 'Warning' }
 	}
 # Contact of the help window and recipient of the device logs e-mail (TicketSend.ps1, Get-SelfXHelpContact): with the ticket on and on
-# Windows 11 the address, phone and hours of the own support unit (same routing as the ticket); otherwise Support_Mail and the global
+# Windows 11 the address, phone and hours of the assignment of the device (same routing as the ticket); otherwise Support_Mail and the global
 # Support_Phone_number and Support_Hours. On a terminal server UseRouting is off, so it stays the fixed address of Get-SelfXSupportContact.
 Try { $Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing -Phone $Support_Phone_number -Hours (Get-SelfXText "Support_Hours" "") }
 Catch
 	{
-		Write-SelfXLog "The support unit could not be determined: $($_.Exception.Message)" 'Warning'
+		Write-SelfXLog "The assignment of the device could not be determined: $($_.Exception.Message)" 'Warning'
 		$Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $False -Phone $Support_Phone_number -Hours (Get-SelfXText "Support_Hours" "")
 	}
-If($Global:SelfX_HelpContact.Organization) { Write-SelfXLog "Help window: support unit '$($Global:SelfX_HelpContact.Unit)' ($($Global:SelfX_HelpContact.Source))." }
-# Recipient of the device logs e-mail: the address of the own support unit, otherwise Support_Mail.
+If($Global:SelfX_HelpContact.Organization) { Write-SelfXLog "Help window: assignment of the device: $(ConvertTo-SelfXTicketAssignmentText -Unit $Global:SelfX_HelpContact.Unit -Source $Global:SelfX_HelpContact.Source)." }
+# Recipient of the device logs e-mail: the address of the assignment of the device, otherwise Support_Mail.
 $Report_Mail = $Global:SelfX_HelpContact.ReportMail
 # Publisher of the package ("Provided by {0}" in the help and about windows; SupportLinks.ps1). Off when Provider_Name is empty.
 $Provider = Get-SelfXProviderSettings -Name (Get-SelfXText "Provider_Name" "") -Url (Get-SelfXText "Provider_Url" "")
@@ -4728,11 +4730,11 @@ Function Show-SelfXTicketDialog
 					}
 			}
 		# Recipient from the routing (read only values of the device); the user cannot change it. On a terminal server the routing is not
-		# used: no unit, group tag, device class or address of the device, only the fixed recipient.
+		# used: no assignment, group tag, category or address of the device, only the fixed recipient.
 		If($Global:SelfX_Support.UseRouting) { $Target = Get-SelfXTicketTarget -DefaultMail $Ticket_Mail -Config $Ticket_Routing }
 		Else { $Target = Get-SelfXTicketTarget -DefaultMail $Ticket_Mail -Config $null -DeviceValues ([pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = '' }) }
 		$Global:SelfX_TicketTarget = $Target
-		Write-SelfXLog "Ticket recipient: $($Target.Source), unit '$($Target.Unit)'"
+		Write-SelfXLog "Ticket recipient: $(If($Target.Source -ceq 'Default') { 'default recipient' } Else { 'assignment of the device: ' + (ConvertTo-SelfXTicketAssignmentText -Unit $Target.Unit -Source $Target.Source) })"
 		$Dialog.FindName('TicketTarget').Text = Get-SelfXString 'Ticket_Recipient_Text' $Target.To
 		$Close = $Dialog.FindName('TicketClose')
 		$Close.Content = Get-SelfXString 'Close_Button_Text'
@@ -4748,7 +4750,7 @@ Function Show-SelfXTicketDialog
 				{
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
-					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_LastRunId -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
+					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_LastRunId -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -DeviceInfoText $Info_Text
 					# The log names the result only, never the text of the user or the device information.
 					Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $($Items.Count)"
@@ -5062,7 +5064,7 @@ Function Show-SelfXHelpDialog
 		$Close.Content = Get-SelfXString 'Close_Button_Text'
 		$Close.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })
 
-		# Contact from Get-SelfXHelpContact (configuration and HKLM only): the own support unit with the ticket on (Windows 11), otherwise
+		# Contact from Get-SelfXHelpContact (configuration and HKLM only): the assignment of the device with the ticket on (Windows 11), otherwise
 		# Support_Mail; on a terminal server the fixed address. The order is fixed by Get-SelfXHelpEntries; values reach the window only as text.
 		$Contact = $Global:SelfX_HelpContact
 		$Mail = "$($Contact.Mail)".Trim()

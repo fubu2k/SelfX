@@ -45,7 +45,7 @@
 	<T Id="SupportMail.ask">E-Mail-Adresse des Supports (Funktionspostfach)</T>
 	<T Id="SupportMail.rec">Nimm ein Funktionspostfach, nie ein persönliches. Die Adresse ist auch der Empfänger der E-Mail mit den Geräteprotokollen.</T>
 	<T Id="TerminalServerSupportMail.ask">Feste Support-E-Mail-Adresse für den Terminalserver (Support-E-Mail, Ticket und Hilfe-Fenster)</T>
-	<T Id="TerminalServerSupportMail.rec">Die Adresse des Teams, das den Terminalserver betreut. Auf Windows Server ersetzt sie die Support-E-Mail und den Empfänger des Tickets, und die Zuordnung zu Support-Einheiten wird nicht genutzt (sie beschreibt Geräte einer Person). Der Computername des Servers bleibt im Ticket.</T>
+	<T Id="TerminalServerSupportMail.rec">Die Adresse des Teams, das den Terminalserver betreut. Auf Windows Server ersetzt sie die Support-E-Mail und den Empfänger des Tickets, und die Zuordnungen der Ticket-Zuordnung werden nicht genutzt (sie beschreiben Geräte einer Person). Der Computername des Servers bleibt im Ticket.</T>
 	<T Id="SupportPhone.ask">Telefonnummer des Supports (leer = ausblenden)</T>
 	<T Id="SupportPhone.rec">Trage eine Nummer nur ein, wenn sie in den Servicezeiten besetzt ist.</T>
 	<T Id="SupportHours.ask">Servicezeiten (leer = ausblenden)</T>
@@ -69,32 +69,7 @@
 	<T Id="TicketSubjectTag.ask">Kennzeichen am Anfang des Betreffs (für Mail-Filter)</T>
 	<T Id="TicketSubjectTag.rec">Behalte SelfX oder nimm ein kurzes Kennzeichen, nach dem dein Ticketsystem filtert. Bis 20 Zeichen: Buchstaben, Ziffern . _ -</T>
 	<T Id="MultiOrg.ask">Müssen Tickets anderer Organisationen oder Standorte an andere Postfächer gehen?</T>
-	<T Id="MultiOrg.rec">Ja, wenn mehrere IT-Einheiten für verschiedene Geräte zuständig sind. Du legst dann je Postfach eine Einheit an.</T>
-	<T Id="HybridJoin.ask">Sind Geräte Hybrid-Join (Active Directory)? Dann kann SelfX nach der OU zuordnen.</T>
-	<T Id="HybridJoin.rec">Ja, wenn deine Geräte in einer lokalen Domäne sind. Reine Cloud-Geräte (Entra Join) haben keine OU.</T>
-	<T Id="UseGroupTags.ask">Ordnest du nach dem Autopilot-Group-Tag (Entra ID) zu?</T>
-	<T Id="UseGroupTags.rec">Ja, wenn deine Autopilot-Geräte je Organisation einen Group Tag tragen. Für reine Cloud-Geräte ist das das zuverlässigste Merkmal.</T>
-	<T Id="UseDeviceClass.ask">Ordnest du nach Geräteklasse (Notebook, PC, Tablet) zu?</T>
-	<T Id="UseDeviceClass.rec">Ja, wenn ein anderes Team Tablets oder Kiosk-PCs betreut. SelfX läuft nur unter Windows 11: Smartphones (iOS, Android) kann SelfX nicht abdecken.</T>
-	<T Id="Unit.header">Organisation / Einheit {0}</T>
-	<T Id="UnitId.ask">Kurzname der Einheit (Buchstaben, Ziffern . _ -)</T>
-	<T Id="UnitId.rec">Zum Beispiel IT-Berlin. Der Name wird nur in der Konfiguration verwendet.</T>
-	<T Id="UnitMail.ask">Postfach dieser Einheit</T>
-	<T Id="UnitMail.rec">Genau eine einfache Adresse, nur Funktionspostfach. Die Datei Ticket_Config.xml kann jeder Nutzer auf dem Gerät lesen. Adressen, die verborgen bleiben sollen, gehören in den Registrywert TicketMail je Gerät.</T>
-	<T Id="UnitCc.ask">Kopie (Cc) dieser Einheit (leer = keine)</T>
-	<T Id="UnitCc.rec">Optional ein zweites Funktionspostfach.</T>
-	<T Id="UnitGroupTags.ask">Autopilot-Group-Tags dieser Einheit (durch Komma getrennt)</T>
-	<T Id="UnitGroupTags.rec">Genau wie in Entra ID, zum Beispiel DE-IT1-BER. Buchstaben, Ziffern, Leerzeichen . _ - bis 64 Zeichen.</T>
-	<T Id="UnitOUs.ask">OU-Namen dieser Einheit (durch Komma getrennt)</T>
-	<T Id="UnitOUs.rec">Teil des Distinguished Name, zum Beispiel OU=Berlin. SelfX sucht ihn in der OU des Computerkontos.</T>
-	<T Id="UnitPhone.ask">Telefonnummer dieser Einheit (leer = ausblenden)</T>
-	<T Id="UnitPhone.rec">Steht im Hilfe-Fenster der Geräte dieser Einheit. Nur Ziffern und + ( ) . / -.</T>
-	<T Id="UnitHours.ask">Servicezeiten dieser Einheit (leer = ausblenden)</T>
-	<T Id="UnitHours.rec">Zum Beispiel Mo.-Fr. 08:00-17:00. Steht im Hilfe-Fenster der Geräte dieser Einheit.</T>
-	<T Id="UnitCategories.ask">Geräteklassen dieser Einheit (durch Komma getrennt)</T>
-	<T Id="UnitCategories.rec">Freie Namen wie Notebook, Desktop, Tablet. Intune setzt den Wert je Gerätegruppe.</T>
-	<T Id="UnitMore.ask">Weitere Einheit anlegen?</T>
-	<T Id="UnitMore.rec">Ja, bis jedes Postfach angelegt ist. Die erste passende Regel gewinnt: zuerst Group Tags, dann OUs, dann Geräteklassen.</T>
+	<T Id="MultiOrg.rec">Ja, wenn mehrere IT-Stellen für verschiedene Geräte zuständig sind. Du legst dann Zuordnungen an: je Zeile ein Group Tag (Entra / Autopilot) oder eine OU (Hybrid Join), jede mit eigenem Support-Postfach.</T>
     <T Id="NetworkEnabled.ask">Soll der Verbindungstest (WLAN, Internet, Microsoft-Dienste, Firmennetz) in den Systeminformationen angezeigt werden?</T>
     <T Id="NetworkEnabled.rec">Ja, wenn Benutzer sofort sehen sollen, ob Router, Internet oder Firmennetz das Problem ist. SelfX prüft nur, ob eine Verbindung aufgebaut werden kann, und sendet keine Daten. In der ausgelieferten Datei ist der Test aus.</T>
     <T Id="NetworkMicrosoft.ask">Sollen auch die Microsoft-Dienste für Intune und Entra ID geprüft werden?</T>
@@ -186,9 +161,7 @@
 	<T Id="guide.s4">4. Erkennungsregel: Benutzerdefiniertes Skript. Lade {0} hoch (nicht die Datei im Repository). Skript als 32-Bit-Prozess ausführen: Nein. Skriptsignaturprüfung erzwingen: Nein.</T>
 	<T Id="guide.s5">5. Abhängigkeit: PowerShell 7.6 oder neuer als eigene Win32-App (MSI von Microsoft), Automatisch installieren: Ja. Einzelheiten: docs\de\Installation.md, Kapitel 3.2.</T>
 	<T Id="guide.s6">6. Zuweisung: Weise die App einer Pilot-Gerätegruppe als Erforderlich zu. Nimm weder SelfX noch PowerShell 7 in die blockierenden Apps der Autopilot-Statusseite (ESP) auf.</T>
-	<T Id="guide.s7">7. Ticket-Zuordnung: Lege je Datei unten ein Plattformskript an (Geräte > Skripte und Fehlerbehebungen > Plattformskripts). Mit den Anmeldeinformationen des angemeldeten Benutzers ausführen: Nein. Skripthost in 64-Bit-PowerShell ausführen: Ja. Weise jedes Skript der passenden Entra-Gerätegruppe zu; die Gruppen sollten sich gegenseitig ausschließen.</T>
-	<T Id="guide.s7item">   {0}: Group Tags {1}; Geräteklassen {2}</T>
-	<T Id="guide.s7tag">   Tipp für eine dynamische Gerätegruppe zu einem Group Tag: (device.devicePhysicalIds -any (_ -eq "[OrderID]:TAG"))</T>
+	<T Id="guide.s7">7. Ticket-Zuordnung: SelfX liest Group Tag und Kategorie des Geräts aus der Registry. Lege je Datei unten ein Plattformskript an (Geräte &gt; Skripte und Fehlerbehebungen &gt; Plattformskripts). Mit den Anmeldeinformationen des angemeldeten Benutzers ausführen: Nein. Skripthost in 64-Bit-PowerShell ausführen: Ja. Jedes Skript setzt nur seinen eigenen Wert. Weise jedes Skript einer dynamischen Entra-Gerätegruppe mit der Regel darunter zu.</T>
 	<T Id="guide.trust">{0}. Vertrauensmodus Signatur: Der Installationsbefehl oben enthält -TrustedSigner mit dem Fingerabdruck deines Signaturzertifikats. Entferne ihn nicht: Ohne ihn lehnt Install.ps1 das signierte Paket ab, und ein Gerät in diesem Modus lehnt ein unsigniertes Paket ab. Das Paket enthält die Kataloge SelfX.Code.cat und Config\SelfX.Config.cat.</T>
 	<T Id="guide.trust2">   Um auf einem Gerät zu unsignierten Paketen zurückzukehren, installiere einmal das unsignierte Paket mit dem Schalter -AllowHashMode. Einzelheiten: docs\de\Installation.md, Abschnitt "Einmal einrichten statt je Version".</T>
 	<T Id="guide.rules">{0}. AppLocker / App Control: Führe diese Dateien aus dem Ausgabeordner in deine Richtlinien ein. Die Regeln sind Hash-Regeln: Für jede neue Version ein neues Paket bauen, die Dateien neu erzeugen und die alten Regeln ersetzen.</T>
@@ -233,7 +206,6 @@
 	<T Id="guide.srv.update">Später aktualisieren: Payload-Archiv des neuen Release entpacken, den Assistenten mit deinen gespeicherten Antworten ({0}) erneut ausführen und den neuen Paketordner auf dieselbe Weise installieren.</T>
 	<T Id="guide.update">Update später: das Nutzlast-Archiv des neuen Release entpacken, den Assistenten mit deinen gespeicherten Antworten erneut starten ({0}) und das neue Paket als neue Version der App hochladen.</T>
 	<T Id="guide.answers">Deine Antworten sind in {0} gespeichert. Die Datei enthält deine Postfachadressen: nicht in Git einchecken.</T>
-	<T Id="guide.script.header">Set-SelfXSupportUnit-Skript für die Einheit {0}. Weise es der Entra-Gerätegruppe dieser Einheit zu.</T>
 	<!-- Fenster des Assistenten (tools\Wizard\SelfXWizardGui.ps1) -->
 	<T Id="gui.back">_Zurück</T>
 	<T Id="gui.next">_Weiter</T>
@@ -252,7 +224,7 @@
 	<T Id="gui.page.branding">Branding</T>
 	<T Id="gui.page.branding.intro">Dein Logo, die Farbvariante (Pink ist voreingestellt) und optional deine Firmenfarbe; die Vorschau unten zeigt sie so, wie SelfX sie darstellt.</T>
 	<T Id="gui.page.ticket">Ticket</T>
-	<T Id="gui.page.ticket.intro">Die Ticket-E-Mail und, bei mehreren Organisationen, ein Support-Postfach je Organisation, zugeordnet über Gruppentag, OU oder Geräteklasse. Lass die Ticketfunktion aus, wenn dein Service Desk keine Tickets per E-Mail annimmt.</T>
+	<T Id="gui.page.ticket.intro">Die Ticket-E-Mail und, bei mehreren Organisationen, Zuordnungen: je Zeile ein Group Tag oder eine OU, optional mit Kategorie, jede mit eigenem Support-Postfach. Lass die Ticketfunktion aus, wenn dein Service Desk keine Tickets per E-Mail annimmt.</T>
     <T Id="gui.page.network">Verbindungstest</T>
     <T Id="gui.page.network.intro">Zeigt dem Nutzer sofort, ob Router, Internet, Microsoft-Dienste oder Firmennetz nicht erreichbar sind, nur mit einem Verbindungstest und ohne gesendete Daten. Schalte es ein, wenn Nutzer das sehen sollen.</T>
 	<T Id="gui.page.more">Weitere Einstellungen</T>
@@ -287,13 +259,13 @@
 	<T Id="gui.accent.note.contrast">Windows zeigt gerade den Kontrastmodus. Der Assistent nutzt die Systemfarben; SelfX tut das auch. Das Statussymbol nutzt die Farbvariante {0}.</T>
 	<T Id="gui.accent.note.fallback">Die Farben von SelfX sind nicht verfügbar. Das Fenster zeigt die Ersatzfarbe; prüfe, ob der Ordner tools neben dem Code-Ordner vollständig ist.</T>
 	<T Id="gui.foldout.help">Zeigt oder verbirgt die Erklärung.</T>
-	<T Id="gui.units.title">Organisationen und ihre Support-Postfächer</T>
-	<T Id="gui.units.rec">Lege je Postfach einen Eintrag an. Die erste passende Regel gilt: zuerst Gruppentags, dann OUs, dann Geräteklassen. Geräte ohne passende Regel verwenden den Standardempfänger oben.</T>
-	<T Id="gui.units.add">Organisation _hinzufügen</T>
+	<T Id="gui.units.title">Zuordnungen und ihre Support-Postfächer</T>
+	<T Id="gui.units.rec">Eine Zeile ist ein Group Tag oder eine OU, optional mit Kategorie, und immer ein Support-Postfach. Eine Zuordnung mit Kategorie gewinnt vor derselben ohne. Geräte ohne Treffer verwenden den Standard-Empfänger oben.</T>
+	<T Id="gui.units.add">Zuordnung _hinzufügen</T>
 	<T Id="gui.units.remove">_Entfernen</T>
-	<T Id="gui.units.empty">Lege mindestens eine Organisation an oder beantworte die Frage nach anderen Postfächern mit Nein.</T>
-	<T Id="gui.units.duplicate">Dieser Kurzname ist doppelt vergeben.</T>
-	<T Id="gui.unit.title">Gewählte Organisation</T>
+	<T Id="gui.units.empty">Lege mindestens eine Zuordnung an oder beantworte die Frage nach anderen Postfächern mit Nein.</T>
+	<T Id="gui.units.duplicate">Diese Zuordnung (Art, Wert und Kategorie) ist doppelt vorhanden.</T>
+	<T Id="gui.unit.title">Gewählte Zuordnung</T>
 	<T Id="gui.unit.new">(neu)</T>
 	<T Id="gui.unit.invalid">Nicht gültig. {0}</T>
     <T Id="gui.targets.title">Eigene Netzwerkziele</T>
@@ -350,10 +322,8 @@
 	<T Id="gui.kind.color">Gib eine Farbe als #RRGGBB ein, zum Beispiel #0072BC, oder lass das Feld leer.</T>
 	<T Id="gui.kind.culture">Wähle Auto oder eine Sprache.</T>
 	<T Id="gui.kind.tag">Nur Buchstaben, Ziffern und . _ -, höchstens 20 Zeichen.</T>
-	<T Id="gui.kind.unitid">Nur Buchstaben, Ziffern und . _ -, höchstens 40 Zeichen.</T>
 	<T Id="gui.kind.int">Eine ganze Zahl von {0} bis {1}.</T>
 	<T Id="gui.kind.choice">Wähle eins von: {0}.</T>
-	<T Id="gui.kind.list">Trenne die Einträge mit Kommas: höchstens 100 Einträge mit je bis zu 150 Zeichen.</T>
 	<!-- Signature page and steps of the instructions (step 15) -->
 	<T Id="guide.trust3">   Wird die Signatur auf einem Gerät nicht anerkannt, startet der Dienst nichts: Ereignis 4006 (Vertrauensanker fehlt oder ist unsicher) oder 4007 (ein Skript, eine Bibliothek oder ein Katalog hat keine gültige Signatur eines erlaubten Signierers) im Anwendungsprotokoll; SelfXService.log nennt Datei und Grund (docs\Installation.md, Fehlerbehebung).</T>
 	<T Id="guide.trust4">   Lehnt Install.ps1 die Signaturen des Pakets ab, endet es mit Exitcode 1, bevor es Install.log schreibt, und verändert nichts. Den Grund siehst du, wenn du den Installationsbefehl einmal in einer Windows PowerShell mit Administratorrechten auf einem Pilotgerät ausführst.</T>
@@ -483,7 +453,7 @@
 	<T Id="SupportMail.help.example">support@example.com</T>
 	<T Id="SupportMail.help.empty">Die Zeile erscheint nicht. Beim Senden der Geräteprotokolle muss der Nutzer den Empfänger selbst eintippen.</T>
 	<T Id="TerminalServerSupportMail.help.for">Eine feste Support-Adresse für den Terminalserver. Sie ersetzt dort die Support-Mail und den Ticket-Empfänger.</T>
-	<T Id="TerminalServerSupportMail.help.where">Im Hilfe-Fenster, in der Support-Mail und in Tickets auf dem Server. Die Weiterleitung an Support-Einheiten gilt auf einem Server nicht.</T>
+	<T Id="TerminalServerSupportMail.help.where">Im Hilfe-Fenster, in der Support-Mail und in Tickets auf dem Server. Die Zuordnungen der Ticket-Zuordnung gelten auf einem Server nicht.</T>
 	<T Id="TerminalServerSupportMail.help.example">terminalserver-support@example.com</T>
 	<T Id="TerminalServerSupportMail.help.empty">Für ein Server-Paket verlangt der Assistent eine Adresse. Sie beginnt mit deiner Support-Mail.</T>
 	<T Id="SupportPhone.help.for">Die Telefonnummer deines Supports.</T>
@@ -491,7 +461,7 @@
 	<T Id="SupportPhone.help.example">+49 555 0100</T>
 	<T Id="SupportPhone.help.empty">Es erscheint keine Telefonzeile. Trage eine Nummer nur ein, wenn zu den Support-Zeiten jemand abhebt.</T>
 	<T Id="SupportHours.help.for">Die Zeiten, zu denen dein Support erreichbar ist.</T>
-	<T Id="SupportHours.help.where">Im Hilfe-Fenster. Bis zu 60 Zeichen. Eine Support-Einheit kann eigene Zeiten haben. Geräte dieser Einheit zeigen dann diese.</T>
+	<T Id="SupportHours.help.where">Im Hilfe-Fenster. Bis zu 60 Zeichen. Eine Zuordnung kann eigene Zeiten haben. Passende Geräte zeigen dann diese.</T>
 	<T Id="SupportHours.help.example">Mo-Fr 08:00-17:00</T>
 	<T Id="SupportHours.help.empty">Es werden keine Zeiten angezeigt.</T>
 	<T Id="SupportWebsite.help.for">Ein Link zu deiner Support-Webseite oder deinem Ticket-Portal.</T>
@@ -523,25 +493,13 @@
 	<T Id="TicketMail.help.example">servicedesk@example.com</T>
 	<T Id="TicketMail.help.empty">Der Assistent verlangt eine Adresse. Sie beginnt mit deiner Support-Mail. Nur eine einfache Adresse.</T>
 	<T Id="TicketSubjectTag.help.for">Eine Markierung am Anfang der Betreffzeile, damit Mailfilter und dein Ticketsystem SelfX-Tickets sortieren können.</T>
-	<T Id="TicketSubjectTag.help.where">Im Betreff jeder Ticket-Mail, in der Form [Markierung][Art] Gerätename, mit Geräteklasse [Markierung][Art] Klasse - Gerätename. Dein Service Desk sieht sie.</T>
+	<T Id="TicketSubjectTag.help.where">Im Betreff jeder Ticket-Mail, in der Form [Markierung][Art] Gerätename, mit Gerätekategorie [Markierung][Art] Kategorie - Gerätename. Dein Service Desk sieht sie.</T>
 	<T Id="TicketSubjectTag.help.example">SelfX oder SERVICEDESK. Bis zu 20 Zeichen: Buchstaben, Ziffern und . _ -</T>
 	<T Id="TicketSubjectTag.help.empty">Leer geht nicht. Standard ist SelfX. SelfX nimmt SelfX auch, wenn der Wert auf dem Gerät ungültig ist.</T>
-	<T Id="MultiOrg.help.for">Schalte es ein, wenn mehrere Support-Teams (Einheiten) je nach Gerät Tickets bekommen sollen. Du trägst dann jede Einheit mit Adresse ein, und Regeln ordnen Geräte den Einheiten zu.</T>
-	<T Id="MultiOrg.help.where">Der Assistent schreibt Einheiten und Regeln in die Datei Ticket_Config.xml. Jeder Nutzer auf dem Gerät kann sie lesen. Nimm deshalb nur gemeinsame Postfächer. Die erste Regel, die zum Gerät passt, bestimmt die Einheit. Ohne Treffer gilt der Standard-Empfänger. Eine über Intune für das Gerät gesetzte Adresse hat Vorrang vor all dem.</T>
+	<T Id="MultiOrg.help.for">Schalte es ein, wenn je nach Gerät verschiedene Support-Teams Tickets bekommen sollen. Du legst dann Zuordnungen an: jede ist ein Group Tag oder eine OU, optional mit einer Gerätekategorie verfeinert, und hat ein eigenes Support-Postfach.</T>
+	<T Id="MultiOrg.help.where">Der Assistent schreibt die Zuordnungen in die Datei Ticket_Config.xml. Jeder Nutzer auf dem Gerät kann sie lesen. Nimm deshalb nur gemeinsame Postfächer. Eine Zuordnung mit Kategorie gewinnt vor derselben ohne. Ohne Treffer gilt der Standard-Empfänger. Eine von Hand in der Registry für das Gerät gesetzte Adresse hat vor allem Vorrang.</T>
 	<T Id="MultiOrg.help.example">Eine Firma mit einem Service Desk in Berlin und einem weiteren in München.</T>
-	<T Id="MultiOrg.help.empty">Standard ist Nein: Alle Tickets gehen an den Standard-Empfänger (eine über Intune für das Gerät gesetzte Adresse hat weiter Vorrang), und die Datei enthält keine Einheiten und keine Regeln.</T>
-	<T Id="HybridJoin.help.for">Schalte es ein, wenn deine Geräte Hybrid Join nutzen und die Organisationseinheit (OU) des Computerkontos entscheiden soll, welche Einheit das Ticket bekommt.</T>
-	<T Id="HybridJoin.help.where">Du trägst je Einheit OU-Namen ein. SelfX liest die OU des Computerkontos aus dem Gruppenrichtlinien-Stand des Geräts. Die Regeln werden von oben nach unten geprüft, der erste Treffer gilt.</T>
-	<T Id="HybridJoin.help.example">OU=Berlin für die Geräte des Service Desks in Berlin.</T>
-	<T Id="HybridJoin.help.empty">Standard ist Nein: Es werden keine Regeln nach OU geschrieben.</T>
-	<T Id="UseGroupTags.help.for">Schalte es ein, um Geräte über ein Gruppen-Tag einer Einheit zuzuordnen. SelfX liest den Wert aus der Registry des Geräts. Intune setzt ihn nicht von selbst: Du schreibst ihn je Gerätegruppe mit einem Plattformskript in Intune, zum Beispiel mit demselben Namen wie das Autopilot-Gruppen-Tag.</T>
-	<T Id="UseGroupTags.help.where">Du trägst je Einheit Gruppen-Tags ein. Zählt nur, wenn Tickets an mehrere Einheiten gehen. Fehlt der Wert auf dem Gerät, passt keine Regel dieser Art. Wie du ihn setzt: Installationsanleitung, Abschnitt Ticket-Zuordnung per Intune.</T>
-	<T Id="UseGroupTags.help.example">DE-IT1-BER für die Geräte der Einheit IT1 in Berlin.</T>
-	<T Id="UseGroupTags.help.empty">Standard ist Ja. Mit Nein werden keine Regeln nach Gruppen-Tag geschrieben.</T>
-	<T Id="UseDeviceClass.help.for">Schalte es ein, um Geräte über eine Geräteklasse einer Einheit zuzuordnen, zum Beispiel Notebooks oder Kiosk-PCs. SelfX liest den Wert aus der Registry des Geräts. Intune setzt ihn nicht von selbst: Du schreibst ihn je Gerätegruppe mit einem Plattformskript in Intune.</T>
-	<T Id="UseDeviceClass.help.where">Du trägst je Einheit Geräteklassen ein. Zählt nur, wenn Tickets an mehrere Einheiten gehen. Fehlt der Wert auf dem Gerät, passt keine Regel dieser Art. Wie du ihn setzt: Installationsanleitung, Abschnitt Ticket-Zuordnung per Intune.</T>
-	<T Id="UseDeviceClass.help.example">Kiosk für die Geräte einer Einheit.</T>
-	<T Id="UseDeviceClass.help.empty">Standard ist Nein: Es werden keine Regeln nach Geräteklasse geschrieben.</T>
+	<T Id="MultiOrg.help.empty">Standard ist Nein: Alle Tickets gehen an den Standard-Empfänger, und die Datei enthält keine Zuordnungen.</T>
 	<!-- Schritt 26e-2: Erklärungen der Felder der Abschnitte Netzwerk, Copilot, Verhalten und Regeln, der Einheiten und Netzwerkziele sowie der Felder von Build und Signatur -->
 	<T Id="NetworkEnabled.help.for">Schaltet den Verbindungstest in den Systeminformationen ein. SelfX zeigt dem Nutzer in vier Zeilen und einem Satz, ob das Problem wahrscheinlich bei Router oder WLAN, Internet, Microsoft-Diensten oder Firmennetz liegt.</T>
 	<T Id="NetworkEnabled.help.where">Nutzer und Support sehen es auf der Seite Systeminformationen, in Kopieren, Export, im Support-Bericht und im Ticket. Der Test läuft im Nutzerkontext und endet nach 15 Sekunden. Er fragt nur Namen ab, pingt das Standardgateway und öffnet und schließt Verbindungen. Er sendet keine Daten.</T>
@@ -627,38 +585,6 @@
 	<T Id="WdacBasePolicyId.help.where">Im Ordner AppControl des Ausgabeordners. Es braucht das Modul ConfigCI und dauert einige Minuten. Die Basisrichtlinie muss ergänzende Richtlinien erlauben; ihr Modus (Überwachung oder Erzwingung) bestimmt, wie die SelfX-Richtlinie wirkt. Unsigniertes Paket: Hash-Regeln. Signiertes Paket: eine Signer-Regel.</T>
 	<T Id="WdacBasePolicyId.help.example">12345678-1234-1234-1234-123456789abc (nimm die ID deiner eigenen Basisrichtlinie).</T>
 	<T Id="WdacBasePolicyId.help.empty">Es entsteht keine App-Control-Datei. Sonst ändert sich nichts.</T>
-	<T Id="UnitId.help.for">Ein kurzer Name der Support-Einheit. Die Regeln verweisen darauf, damit Tickets passender Geräte im Postfach dieser Einheit landen.</T>
-	<T Id="UnitId.help.where">In Ticket_Config.xml als Id der Einheit und als Unit in jeder Regel dieser Einheit. Buchstaben, Ziffern und . _ - bis 40 Zeichen. Derselbe Name zweimal wird abgelehnt; Groß- und Kleinschreibung gelten als gleich.</T>
-	<T Id="UnitId.help.example">IT-Berlin</T>
-	<T Id="UnitId.help.empty">Du musst einen Namen eintragen. Ohne ihn geht der Assistent nicht weiter.</T>
-	<T Id="UnitMail.help.for">Das Postfach dieser Einheit. Tickets von Geräten, auf die eine ihrer Regeln passt, gehen hierhin.</T>
-	<T Id="UnitMail.help.where">In Ticket_Config.xml (Mail). Unter Windows 11 nutzen das Hilfe-Fenster und die Geräteprotokoll-Mail dieser Geräte sie ebenfalls. Jeder Nutzer auf dem Gerät kann die Datei lesen: Nimm ein gemeinsames Postfach. Eine einfache Adresse.</T>
-	<T Id="UnitMail.help.example">it-berlin@example.com</T>
-	<T Id="UnitMail.help.empty">Du musst eine Adresse eintragen. Ohne sie geht der Assistent nicht weiter.</T>
-	<T Id="UnitCc.help.for">Ein zweites Postfach, das eine Kopie der Ticket-Mail dieser Einheit bekommt.</T>
-	<T Id="UnitCc.help.where">In Ticket_Config.xml (Cc). Jeder Nutzer auf dem Gerät kann die Datei lesen, nimm also ein gemeinsames Postfach. Eine einfache Adresse.</T>
-	<T Id="UnitCc.help.example">service@example.com</T>
-	<T Id="UnitCc.help.empty">Es gibt keine Kopie: Der Assistent schreibt ein leeres Cc.</T>
-	<T Id="UnitPhone.help.for">Die Telefonnummer dieser Einheit für das Hilfe-Fenster.</T>
-	<T Id="UnitPhone.help.where">Im Hilfe-Fenster von SelfX unter Windows 11, nur für Geräte, die zu dieser Einheit gehören. Nur Ziffern, Leerzeichen und + ( ) . / - , 3 bis 30 Zeichen.</T>
-	<T Id="UnitPhone.help.example">+49 30 5550101</T>
-	<T Id="UnitPhone.help.empty">Die Nummer wird nicht gezeigt. Der Assistent lässt Phone in der Datei weg.</T>
-	<T Id="UnitHours.help.for">Die Supportzeiten dieser Einheit für das Hilfe-Fenster.</T>
-	<T Id="UnitHours.help.where">Im Hilfe-Fenster von SelfX unter Windows 11, nur für Geräte, die zu dieser Einheit gehören. Freier Text bis 60 Zeichen.</T>
-	<T Id="UnitHours.help.example">Mo-Fr 08:00-17:00</T>
-	<T Id="UnitHours.help.empty">Die Zeiten werden nicht gezeigt. Der Assistent lässt Hours in der Datei weg.</T>
-	<T Id="UnitGroupTags.help.for">Die Gruppen-Tags, die ein Gerät dieser Einheit zuordnen. Der Assistent schreibt je Tag eine Regel: Entspricht das Tag des Geräts dem Eintrag, geht das Ticket an diese Einheit.</T>
-	<T Id="UnitGroupTags.help.where">In Ticket_Config.xml (Regel GroupTag, Match). Der Vergleich ist exakt, die Groß- und Kleinschreibung zählt nicht. SelfX liest das Tag aus der Registry des Geräts (HKLM SOFTWARE\SelfX\Support, Wert GroupTag), die du je Gerätegruppe schreibst. Regeln werden von oben nach unten geprüft, erst Gruppen-Tags, dann OUs, dann Geräteklassen. Die erste passende gilt.</T>
-	<T Id="UnitGroupTags.help.example">DE-IT1-BER, DE-IT1-MUC (mehrere mit Komma trennen).</T>
-	<T Id="UnitGroupTags.help.empty">Diese Einheit bekommt keine Regel nach Gruppen-Tag. Je Tag: Buchstaben, Ziffern, Leerzeichen und . _ - bis 64 Zeichen.</T>
-	<T Id="UnitOUs.help.for">Namen, die die Organisationseinheit (OU) des Geräts erkennen lassen. Der Assistent schreibt je Eintrag eine Regel.</T>
-	<T Id="UnitOUs.help.where">In Ticket_Config.xml (Regel OU). SelfX sucht jeden Eintrag irgendwo in der OU des Computerkontos, bei hybrid eingebundenen Geräten; die Groß- und Kleinschreibung zählt nicht. Der Eintrag wird so gesucht, wie du ihn tippst. Wird nur gefragt, wenn du die Frage, ob die Geräte hybrid eingebunden sind, mit Ja beantwortet hast.</T>
-	<T Id="UnitOUs.help.example">OU=Berlin</T>
-	<T Id="UnitOUs.help.empty">Diese Einheit bekommt keine Regel nach OU. Je Eintrag: bis 150 Zeichen.</T>
-	<T Id="UnitCategories.help.for">Die Geräteklassen, die ein Gerät dieser Einheit zuordnen. Der Assistent schreibt je Eintrag eine Regel.</T>
-	<T Id="UnitCategories.help.where">In Ticket_Config.xml (Regel Category). SelfX liest den Wert aus der Registry des Geräts (HKLM SOFTWARE\SelfX\Support, Wert Category), den du je Gerätegruppe schreibst, zum Beispiel mit einem Plattformskript in Intune. Der Vergleich ist exakt, die Groß- und Kleinschreibung zählt nicht.</T>
-	<T Id="UnitCategories.help.example">Kiosk, Tablet (mehrere mit Komma trennen).</T>
-	<T Id="UnitCategories.help.empty">Diese Einheit bekommt keine Regel nach Geräteklasse. Je Eintrag: Buchstaben, Ziffern, Leerzeichen und . _ - bis 64 Zeichen.</T>
 	<T Id="TargetLabel.help.for">Der Name des Ziels, wie der Nutzer ihn im Verbindungstest sieht.</T>
 	<T Id="TargetLabel.help.where">In der Liste der Seite Systeminformationen, in Kopieren, Export, im Bericht und im Ticket (Network_Test_Config.xml, Label). Buchstaben, Ziffern und . _ - und Leerzeichen, bis 40 Zeichen. Jedes Label nur einmal; Groß- und Kleinschreibung gelten als gleich. Jeder Nutzer auf dem Gerät kann die Datei lesen: keine geheimen Namen.</T>
 	<T Id="TargetLabel.help.example">VPN-Gateway</T>
@@ -711,4 +637,69 @@
 	<T Id="Additional.help.where">Nur beim Bauen und nur mit einem Zertifikat. Die Fingerabdrücke gehen in die vertrauten Signierer des Installationsbefehls; damit wird nichts signiert. Höchstens 9, durch Komma getrennt, je 40 Hexadezimalzeichen, insgesamt bis 500 Zeichen.</T>
 	<T Id="Additional.help.example">Der Fingerabdruck des nächsten Zertifikats (kopiere ihn aus den Details des Zertifikats).</T>
 	<T Id="Additional.help.empty">Nur dein Signaturzertifikat gilt als vertraut.</T>
+	<T Id="Assignment.header">Zuordnung {0}</T>
+	<T Id="Assignment.duplicate">Diese Zuordnung lässt sich so nicht anlegen. Gib sie neu ein.</T>
+	<T Id="AssignmentMore.ask">Weitere Zuordnung anlegen?</T>
+	<T Id="AssignmentMore.rec">Ja, bis jeder Group Tag und jede OU ein Postfach hat. Eine Zuordnung mit Kategorie gewinnt vor derselben ohne.</T>
+	<T Id="AssignmentKind.ask">Art dieser Zuordnung</T>
+	<T Id="AssignmentKind.rec">Group Tag für Geräte mit Entra Join (Autopilot), OU für Geräte mit Hybrid Join.</T>
+	<T Id="AssignmentKind.choice.GroupTag">Group Tag (Entra ID, Autopilot)</T>
+	<T Id="AssignmentKind.choice.OU">OU (Hybrid Join, Active Directory)</T>
+	<T Id="AssignmentValue.ask">Group Tag oder OU dieser Zuordnung</T>
+	<T Id="AssignmentValue.rec">Genau ein Group Tag (Buchstaben, Ziffern, Leerzeichen . _ - bis 64 Zeichen) oder eine OU wie OU=Berlin oder OU=Berlin,OU=Standorte (Teile mit OU= oder CN=, kein DC=-Teil).</T>
+	<T Id="AssignmentCategory.ask">Gerätekategorie (leer = keine)</T>
+	<T Id="AssignmentCategory.rec">Optional. Nur zur Verfeinerung, zum Beispiel für die Kiosk-Geräte eines Standorts. Sie gewinnt vor derselben Zuordnung ohne Kategorie.</T>
+	<T Id="AssignmentMail.ask">Support-Postfach dieser Zuordnung</T>
+	<T Id="AssignmentMail.rec">Pflicht. Genau eine Adresse, nur gemeinsame Postfächer: Jeder Nutzer auf dem Gerät kann Ticket_Config.xml lesen.</T>
+	<T Id="AssignmentCc.ask">Kopie (Cc) dieser Zuordnung (leer = keine)</T>
+	<T Id="AssignmentCc.rec">Optionales zweites gemeinsames Postfach.</T>
+	<T Id="AssignmentPhone.ask">Telefonnummer dieser Zuordnung (leer = ausblenden)</T>
+	<T Id="AssignmentPhone.rec">Erscheint im Hilfe-Fenster der Geräte dieser Zuordnung. Nur Ziffern und + ( ) . / -.</T>
+	<T Id="AssignmentHours.ask">Servicezeiten dieser Zuordnung (leer = ausblenden)</T>
+	<T Id="AssignmentHours.rec">Zum Beispiel Mo-Fr 08:00-17:00. Erscheint im Hilfe-Fenster der Geräte dieser Zuordnung.</T>
+	<T Id="AssignmentKind.help.for">Legt fest, worauf die Zuordnung passt: auf den Group Tag des Geräts (Geräte mit Entra Join, gesetzt per Intune-Plattformskript) oder auf die OU des Computerkontos (Geräte mit Hybrid Join).</T>
+	<T Id="AssignmentKind.help.where">In Ticket_Config.xml als Source der Regel. Für einen Group Tag schreibt der Assistent ein Plattformskript, das auf dem Gerät den Wert GroupTag setzt. Eine OU braucht kein Skript: SelfX liest sie aus dem Gruppenrichtlinien-Status.</T>
+	<T Id="AssignmentKind.help.example">Group Tag für die Autopilot-Geräte in Berlin, OU für die Hybrid-Geräte in Hamburg.</T>
+	<T Id="AssignmentKind.help.empty">Du musst eine Art wählen. Vorgabe in der Konsole ist Group Tag.</T>
+	<T Id="AssignmentValue.help.for">Der eine Group Tag oder die eine OU dieser Zuordnung. Ein Gerät mit genau diesem Wert bekommt das Support-Postfach der Zeile.</T>
+	<T Id="AssignmentValue.help.where">In Ticket_Config.xml als Match. Ein Group Tag muss gleich sein (Groß-/Kleinschreibung egal). Eine OU zählt nur als ganze Teile des Distinguished Name: OU=Berlin passt auf OU=Berlin und OUs darunter, nie auf OU=Berlin-Nord. Bis 400 Zeichen, Teile mit OU= oder CN=, kein DC=-Teil.</T>
+	<T Id="AssignmentValue.help.example">DE-IT1-BER als Group Tag, OU=Berlin,OU=Standorte als OU.</T>
+	<T Id="AssignmentValue.help.empty">Du musst einen Wert eingeben. Ohne ihn geht der Assistent nicht weiter.</T>
+	<T Id="AssignmentCategory.help.for">Verfeinert die Zuordnung auf Geräte mit dieser Intune-Gerätekategorie, zum Beispiel die Kiosk-Geräte eines Standorts. Eine Kategorie allein ist keine Zuordnung.</T>
+	<T Id="AssignmentCategory.help.where">In Ticket_Config.xml als Category der Regel. Der Assistent schreibt ein Plattformskript, das auf dem Gerät den Wert Category setzt. SelfX prüft Zuordnungen mit Kategorie zuerst. Sie gewinnen deshalb vor derselben Zuordnung ohne, egal wo sie in der Liste stehen.</T>
+	<T Id="AssignmentCategory.help.example">Kiosk</T>
+	<T Id="AssignmentCategory.help.empty">Die Zuordnung gilt für jedes Gerät mit diesem Group Tag oder dieser OU. Buchstaben, Ziffern, Leerzeichen und . _ - bis 64 Zeichen.</T>
+	<T Id="AssignmentMail.help.for">Das Support-Postfach dieser Zuordnung. Tickets passender Geräte gehen hierhin.</T>
+	<T Id="AssignmentMail.help.where">In Ticket_Config.xml (Mail). Unter Windows 11 nutzen auch das Hilfe-Fenster und die Mail mit den Geräteprotokollen dieser Geräte diese Adresse. Jeder Nutzer auf dem Gerät kann die Datei lesen: Nimm ein gemeinsames Postfach. Genau eine Adresse.</T>
+	<T Id="AssignmentMail.help.example">it-berlin@example.com</T>
+	<T Id="AssignmentMail.help.empty">Du musst eine Adresse eingeben. Jede Zuordnung hat ihr eigenes Postfach.</T>
+	<T Id="AssignmentCc.help.for">Ein zweites Postfach, das eine Kopie der Ticket-Mail dieser Zuordnung bekommt.</T>
+	<T Id="AssignmentCc.help.where">In Ticket_Config.xml (Cc). Jeder Nutzer auf dem Gerät kann die Datei lesen. Nimm deshalb ein gemeinsames Postfach. Genau eine Adresse.</T>
+	<T Id="AssignmentCc.help.example">service@example.com</T>
+	<T Id="AssignmentCc.help.empty">Es gibt keine Kopie.</T>
+	<T Id="AssignmentPhone.help.for">Die Telefonnummer dieser Zuordnung für das Hilfe-Fenster.</T>
+	<T Id="AssignmentPhone.help.where">Im Hilfe-Fenster von SelfX unter Windows 11, nur für Geräte dieser Zuordnung. Nur Ziffern, Leerzeichen und + ( ) . / -, 3 bis 30 Zeichen.</T>
+	<T Id="AssignmentPhone.help.example">+49 30 1234 5678</T>
+	<T Id="AssignmentPhone.help.empty">Die Telefonnummer wird nicht angezeigt.</T>
+	<T Id="AssignmentHours.help.for">Die Servicezeiten dieser Zuordnung für das Hilfe-Fenster.</T>
+	<T Id="AssignmentHours.help.where">Im Hilfe-Fenster von SelfX unter Windows 11, nur für Geräte dieser Zuordnung. Freier Text bis 60 Zeichen.</T>
+	<T Id="AssignmentHours.help.example">Mo-Fr 08:00-17:00</T>
+	<T Id="AssignmentHours.help.empty">Die Servicezeiten werden nicht angezeigt.</T>
+	<T Id="gui.kind.category">Nur Buchstaben, Ziffern, Leerzeichen und . _ -, höchstens 64 Zeichen, oder leer.</T>
+	<T Id="gui.copy.rule">Gruppenregel für {0} kopieren</T>
+	<T Id="guide.s7scripts">   Skripte und die Regel ihrer dynamischen Gerätegruppe:</T>
+	<T Id="guide.s7rule">     Gruppenregel: {0}</T>
+	<T Id="guide.s7overlap">   Gruppen je Art dürfen sich nicht überschneiden: Ein Gerät hat genau einen Group Tag und höchstens eine Kategorie.</T>
+	<T Id="guide.s7ou">   OU-Zuordnungen brauchen kein Skript: SelfX liest die OU des Computerkontos aus der Gruppenrichtlinie.</T>
+	<T Id="guide.s7table">   Zuordnungen in der Reihenfolge, in der SelfX sie prüft (der erste Treffer gewinnt; eine Zuordnung mit Kategorie gewinnt vor derselben ohne):</T>
+	<T Id="guide.col.kind">Art</T>
+	<T Id="guide.col.value">Wert</T>
+	<T Id="guide.col.category">Kategorie</T>
+	<T Id="guide.col.mail">Adresse</T>
+	<T Id="guide.col.wins">Gewinnt vor</T>
+	<T Id="guide.script.grouptag">Set-SelfXGroupTag-Skript für den Group Tag {0}. Weise es der Entra-Gerätegruppe dieses Group Tags zu.</T>
+	<T Id="guide.script.category">Set-SelfXCategory-Skript für die Kategorie {0}. Weise es der Entra-Gerätegruppe dieser Kategorie zu.</T>
+	<T Id="summary.assignments">  Zuordnungen (in der Reihenfolge, in der SelfX sie prüft):</T>
+	<T Id="gui.units.max">Höchstens {0} Zuordnungen sind möglich.</T>
+	<T Id="gui.units.collision">Dieser Wert ergibt denselben Skriptnamen wie Zeile {0}. Ändere einen der beiden.</T>
 </Wizard_Language>

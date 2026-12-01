@@ -26,7 +26,7 @@ archive (or in the repository). It starts Windows PowerShell 5.1 with `-NoProfil
 | Basics | Name of your organisation and of the tool, where SelfX runs |
 | Support | E-mail address, phone, hours, website and Teams contact of the support |
 | Branding | Logo (file dialog, preview), the color variant *Pink* or *Blue* (`Ui_Accent`) and, optionally, a company color; the window and the preview show the choice at once |
-| Ticket | Ticket e-mail and, for several organisations, one mailbox per organisation, chosen by group tag, OU or device class |
+| Ticket | Ticket e-mail and, for several organisations, assignments: one group tag or one OU per row, optionally with a category, each with its own mailbox |
 | Connection check | Switch the connection check on, the delivered Microsoft targets on or off, host names in the report on or off, and your own targets (name, host, port, group, kind; up to 8 own targets). See [Network measurements](Configuration.md#network-measurements) |
 | Further settings | Copilot Chat, company wiki, status icon, hint before disruptive actions, monitoring (Intune Remediations, inventory file), shortcuts, expert settings, AppLocker and App Control (recommended values preset) |
 | Signature | No certificate (trust mode Hash), a certificate from the store (only suitable, valid ones) or a PFX file with its password; time stamp service; additional signers for a change of the certificate. Shows subject, issuer, end of validity, thumbprint and the revocation list addresses with warnings. See [Code signing certificate](Certificate-Guide.md) |
@@ -101,18 +101,20 @@ In the console, type `?` and press Enter at a question to see its explanation (t
 2. **Support contacts:** shared mailbox, phone, hours, website, Teams; for Windows Server also the fixed support address of the terminal server (`TerminalServer_Support_Mail`, required).
 3. **Branding:** logo (copied), the color variant (`UiAccent`: `Pink`, the default, or `Blue`; written to `Ui_Accent`) and an optional company color (`AccentColor`, `#RRGGBB`; written to `Brand_Accent_Color` and `Brand_TitleBar_Color`). The two are separate: without a company color the variant colors the window and the status icon; with a company color the window has it and the variant colors only the status icon. An answer file without `UiAccent` writes `Pink`; the wizard always writes `Ui_Accent`. `Tool_Color` stays empty in the delivered `Tool_Config.xml` and the wizard does not write it; if you set it by hand, the window has another color than the preview shows.
 4. **Ticket by e-mail:** on or off, default recipient, subject marker. If **other organisations or
-   locations** need other mailboxes, you define one **unit** per mailbox. The wizard asks about
-   - **hybrid join:** SelfX then routes by **OU name** (for example `OU=Berlin`),
-   - **Autopilot group tag (Entra ID):** the most reliable criterion for cloud-only devices,
-   - **device class** (for example notebook, desktop, tablet) if another team handles tablets or kiosk PCs.
+   locations** need other mailboxes, you list **assignments**, at most 200. Each row has
+   - **kind:** *Group Tag* for Entra joined devices (Autopilot) or *OU* for hybrid joined devices,
+   - **value:** exactly one group tag, or one OU such as `OU=Berlin` or `OU=Berlin,OU=Sites` (whole components,
+     `OU=` or `CN=`, no `DC=` part),
+   - optional **category:** only to narrow an assignment, for example the kiosk devices of one location,
+   - **support mail** (required) and optional Cc, **phone number** and **support hours** (empty = not shown).
 
-   Each unit can also have a **phone number** and **support hours** (both optional, empty = not shown). With
-   the ticket on, the help window of a device of the unit shows its address, phone and hours (see
-   [Configuration](Configuration.md#help-window)).
+   A category alone is no assignment. **An assignment with a category wins over the same one without.** The
+   same assignment twice is an error. With the ticket on, the help window of a matching device shows the address,
+   phone and hours of its assignment (see [Configuration](Configuration.md#help-window)). The summary lists the
+   assignments in the order SelfX checks them. In an answer file the key is `Assignments` (objects with `Kind`,
+   `Value`, `Category`, `Mail`, `Cc`, `Phone`, `Hours`); an answer file with the older `Units` is refused.
 
    SelfX runs on Windows 11 only. **SelfX cannot cover smartphones (iOS, Android).**
-   The rules are written to `Ticket_Config.xml` in this order: group tags, then OUs, then device
-   classes; the first matching rule wins.
 5. **Connection check:** on or off (default off), the delivered Microsoft targets, host names in the report and your own targets (a loop of questions: name, host, port, group, kind). The answers are `NetworkEnabled`, `NetworkMicrosoft`, `NetworkHostNames` and `NetworkTargets`; a target without `NetworkEnabled` is refused, not ignored. The wizard writes them into `Network_Test_Config.xml` and keeps its comments and the four Microsoft targets.
 6. **Copilot Chat and company wiki:** offer Copilot only if it is licensed (not asked for `WindowsServer`:
    SelfX never offers Copilot Chat on a terminal server); audience of the answer, clear the clipboard. Optionally a wiki button with an `https://` address and a name.
@@ -155,7 +157,7 @@ certificate protected: whoever has it can sign files that SelfX accepts.
 | `SelfX-Service-<version>.intunewin` | The package for Intune. Not built for a package for Windows Server: its installation is the folder `package`. |
 | `SelfX-Service-<version>.Detection.ps1` | The detection script. Upload **this** file. |
 | `SelfX-Config-<version>.intunewin`, `SelfX-Config-<version>.Detection.ps1` | Instead of the two files above, when you build the configuration package (summary page: *Configuration package*, console: `-ConfigPackage`). It holds only `Install.ps1`, `Detection.ps1` and `Config` and is installed with `Install.ps1 -ConfigOnly`: [second package for the configuration](Installation.md#second-intune-package-the-configuration-only). |
-| `Set-SelfXSupportUnit-*.ps1` | Platform scripts for the ticket routing (per unit, group tag and device class). Units routed by OU only need none. |
+| `Set-SelfXGroupTag-*.ps1`, `Set-SelfXCategory-*.ps1` | Platform scripts for the ticket routing: one per group tag and one per category; each sets only its own value. An OU needs none. The guide names the rule of the dynamic device group of each. |
 | `SelfX-Intune-Guide.<language>.txt` | Short Intune instructions. For a package for Windows Server: `SelfX-Server-Guide.<language>.txt` (installation by hand or with Configuration Manager; Intune cannot install apps on Windows Server). |
 | `selfx-answers.json` | Your answers for the next run. **Contains mailbox addresses: do not commit it.** |
 | `SelfX.AppLocker.xml` | AppLocker rules (hash rules, or one publisher rule for a signed package). Only with the answer *yes*. |

@@ -13,7 +13,7 @@
     reaches the state, the answers, a text, a log or the window title. The certificate lives in memory and is disposed when the window closes.
 
     The window only shows and collects: every value is checked with the functions of SelfXWizard.ps1 (ConvertTo-WizardValue,
-    Test-WizardUnitValues, Read-WizardLogo) as soon as it is typed, the error is shown at the field. The answers are the same object the
+    Get-WizardAssignmentProblems, Read-WizardLogo) as soon as it is typed, the error is shown at the field. The answers are the same object the
     console builds from an answer file (Test-WizardAnswerSet), and the build is Invoke-SelfXWizardBuild in a background runspace, so the
     window stays usable and the build can be cancelled (until the result is written). Answers can be loaded from and saved to
     selfx-answers.json (Save-WizardAnswers; never a password or a key). Texts come from Wizard.<culture>.xml only.
@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.22.2
+    Version : 1.23.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -77,6 +77,14 @@
     1.22.0   2026-12-01  fubu2k               Step 26e-2: the four explanation texts of the build and signature fields are part of Get-WizardGuiTextIds
     1.22.1   2026-12-01  fubu2k               Preview of the branding page: when one color of the palette is missing (not the whole palette), the note says that the colors are not available instead of the normal note over an empty color area
     1.22.2   2026-12-01  fubu2k               No retired answers any more: GreetingName in an answer file is an unknown answer
+    1.23.0   2026-12-01  fubu2k               Ticket page: list of assignments (kind, value, category, support mail, Cc, phone, hours) instead of units; the
+                                              questions HybridJoin, UseGroupTags and UseDeviceClass are gone; every assignment is checked as a whole
+                                              (Get-WizardAssignmentProblems, error at the field), the same assignment twice and more than 200 are errors;
+                                              answer files with Assignments (Units and the retired questions are refused); focus after removing an
+                                              assignment; copy buttons of the guide may carry an argument (group rule per script)
+    1.23.0   2026-12-01  fubu2k               Assignments as the console takes them: an entry of an answer file without Kind, Value or Mail is refused, the
+                                              kind is normalized (grouptag, ou) in ConvertFrom-WizardGuiUnit; script name collisions and support hours with
+                                              direction marks are errors at the field; the rows go into the answers only with TicketEnabled and MultiOrg
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -144,7 +152,7 @@ $script:WizardGuiPages = @(
     [pscustomobject]@{ Id = 'basics'; Questions = @('OrgName', 'ToolName', 'TargetOS', 'TerminalServerHealth', 'TerminalServerRemoteHelp', 'ProviderName', 'ProviderUrl') },
     [pscustomobject]@{ Id = 'support'; Questions = @('SupportMail', 'TerminalServerSupportMail', 'SupportPhone', 'SupportHours', 'SupportWebsite', 'SupportTeams') },
     [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'UiAccent', 'AccentColor') },
-    [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg', 'HybridJoin', 'UseGroupTags', 'UseDeviceClass') },
+    [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg') },
     [pscustomobject]@{ Id = 'network'; Questions = @('NetworkEnabled', 'NetworkMicrosoft', 'NetworkHostNames') },
     [pscustomobject]@{ Id = 'more'; Questions = @('CopilotEnabled', 'CopilotAudience', 'CopilotClearClipboard', 'WikiEnabled', 'WikiUrl', 'WikiName', 'TrayIcon', 'DisturbWarning', 'HealthRemediation', 'HealthInventory', 'ShortcutDesktop', 'ShortcutStartMenu', 'Expert', 'LogRetention', 'FileCheck', 'Privileges', 'AppLockerRules', 'WdacBasePolicyId') },
     [pscustomobject]@{ Id = 'signing'; Questions = @() },
@@ -206,7 +214,7 @@ function Get-WizardGuiTextIds {
     $ids = New-Object System.Collections.Generic.List[string]
     foreach ($id in 'title', 'rec', 'required', 'gui.back', 'gui.next', 'gui.load', 'gui.save', 'gui.browse', 'gui.wizardLanguage.ask', 'gui.wizardLanguage.rec',
         'gui.preview', 'gui.logo.none', 'gui.logo.invalid', 'gui.accent.sample', 'gui.accent.link', 'gui.accent.icon', 'gui.accent.note.variant', 'gui.accent.note.company', 'gui.accent.note.contrast', 'gui.accent.note.fallback', 'gui.foldout.help', 'gui.units.title', 'gui.units.rec', 'gui.units.add', 'gui.units.remove',
-        'gui.units.empty', 'gui.units.duplicate', 'gui.unit.title', 'gui.unit.new', 'gui.unit.invalid', 'gui.targets.title', 'gui.targets.rec', 'gui.targets.add', 'gui.targets.remove', 'gui.targets.duplicate', 'gui.targets.max', 'gui.target.title', 'gui.target.new', 'gui.target.invalid', 'gui.summary.title', 'gui.summary.build', 'Payload.ask', 'Payload.rec', 'Payload.missing',
+        'gui.units.empty', 'gui.units.duplicate', 'gui.units.max', 'gui.units.collision', 'gui.unit.title', 'gui.unit.new', 'gui.unit.invalid', 'gui.targets.title', 'gui.targets.rec', 'gui.targets.add', 'gui.targets.remove', 'gui.targets.duplicate', 'gui.targets.max', 'gui.target.title', 'gui.target.new', 'gui.target.invalid', 'gui.summary.title', 'gui.summary.build', 'Payload.ask', 'Payload.rec', 'Payload.missing',
         'ConfigureOnly.ask', 'ConfigureOnly.rec', 'PackageKind.ask', 'PackageKind.rec', 'Output.ask', 'Output.rec', 'Tool.ask', 'Tool.rec', 'gui.build.start', 'gui.build.cancel', 'gui.build.running', 'gui.build.cancelling',
         'gui.build.cancelled', 'gui.build.failed', 'gui.build.done', 'gui.state.pending', 'gui.state.running', 'gui.state.done', 'gui.state.failed', 'gui.state.cancelled',
         'gui.result.text', 'gui.result.configured', 'gui.result.files', 'gui.result.open', 'gui.result.copy', 'gui.result.copied', 'gui.result.guide', 'gui.result.guide.server', 'gui.page.errors', 'gui.answers.loaded',
@@ -216,7 +224,7 @@ function Get-WizardGuiTextIds {
         'gui.sign.file.loaded', 'gui.sign.pfx.filter', 'gui.sign.details', 'gui.sign.subject', 'gui.sign.issuer', 'gui.sign.valid', 'gui.sign.thumbprint', 'gui.sign.crl',
         'gui.crl.none', 'gui.crl.nohttp', 'gui.crl.internal', 'gui.kind.timestamp', 'gui.sign.additional.invalid', 'gui.sign.configureonly', 'gui.summary.sign.none',
         'gui.summary.sign', 'gui.summary.sign.notimestamp', 'gui.copy.name', 'gui.copy.package', 'gui.copy.install', 'gui.copy.uninstall', 'gui.copy.requirement',
-        'gui.copy.detection', 'gui.copy.folder', 'gui.copy.thumbprints', 'gui.copy.asr', 'gui.copy.packagefolder', 'gui.result.copied.value') {
+        'gui.copy.detection', 'gui.copy.folder', 'gui.copy.thumbprints', 'gui.copy.asr', 'gui.copy.packagefolder', 'gui.copy.rule', 'gui.result.copied.value') {
         $ids.Add($id)
     }
     foreach ($page in $script:WizardGuiPages) { $ids.Add("gui.page.$($page.Id)"); $ids.Add("gui.page.$($page.Id).intro") }
@@ -224,17 +232,16 @@ function Get-WizardGuiTextIds {
     foreach ($id in (Get-WizardHelpCommonIds -Questions @($script:WizardGuiBuildQuestions + $script:WizardGuiSigningQuestions))) { $ids.Add($id) }
     foreach ($question in @($script:WizardGuiBuildQuestions + $script:WizardGuiSigningQuestions)) { if ($question.ContainsKey('File')) { foreach ($id in (Get-WizardHelpTextIds -Id $question.Id)) { $ids.Add($id) } } }
     foreach ($pageTerms in $script:WizardGuiTerms.Values) { foreach ($term in $pageTerms) { $ids.Add("gui.term.$term.title"); $ids.Add("gui.term.$term.text") } }
-    foreach ($kind in 'bool', 'text', 'mail', 'url', 'teams', 'guid', 'phone', 'color', 'culture', 'tag', 'unitid', 'int', 'choice', 'list') { $ids.Add("gui.kind.$kind") }
+    foreach ($kind in 'bool', 'text', 'mail', 'url', 'teams', 'guid', 'phone', 'color', 'culture', 'tag', 'category', 'int', 'choice') { $ids.Add("gui.kind.$kind") }
     foreach ($step in 'check', 'copy', 'config', 'sign', 'catalog', 'pack', 'detection', 'rules', 'guide', 'finish') { $ids.Add("step.$step") }
     return , $ids.ToArray()
 }
 
-# All questions the window shows, by id: the answers, the unit questions (all six) and the build settings.
+# All questions the window shows, by id: the answers, the questions of an assignment and of a network target, and the build settings.
 function Get-WizardGuiQuestionTable {
     $table = @{}
     foreach ($question in (Get-WizardQuestions)) { $table[$question.Id] = $question }
-    $everyUnit = @{ UseGroupTags = $true; HybridJoin = $true; UseDeviceClass = $true }
-    foreach ($question in (Get-WizardUnitQuestions -Answers $everyUnit)) { $table[$question.Id] = $question }
+    foreach ($question in (Get-WizardAssignmentQuestions)) { $table[$question.Id] = $question }
     foreach ($question in (Get-WizardTargetQuestions)) { $table[$question.Id] = $question }
     foreach ($question in $script:WizardGuiBuildQuestions) { $table[$question.Id] = $question }
     foreach ($question in $script:WizardGuiSigningQuestions) { $table[$question.Id] = $question }
@@ -244,7 +251,7 @@ function Get-WizardGuiQuestionTable {
 # ---------------------------------------------------------------- state of the window (no WPF here: tested by Test-SelfXWizardGui.ps1)
 
 # Raw = typed values by question id (a missing id means: the default, exactly as a missing answer in an answer file). Units = raw values of the
-# units. Targets = raw values of the own network targets. Build = the build settings.
+# assignments of the ticket routing (one hashtable per row, keys = the question ids Assignment*). Targets = raw values of the own network targets. Build = the build settings.
 function New-WizardGuiState {
     param([Parameter(Mandatory = $true)][string]$ToolsFolder, [string]$Culture = 'en')
     $defaults = Get-WizardBuildDefaults -ToolsFolder $ToolsFolder
@@ -313,8 +320,21 @@ function Clear-WizardGuiCertificates {
     if (-not $StoreOnly -and $null -ne $State.PfxCertificate) { $State.PfxCertificate.Dispose(); $State.PfxCertificate = $null }
 }
 
+# A new assignment with the values the questions start with (kind Group Tag).
 function New-WizardGuiUnit {
-    return @{ UnitId = ''; UnitMail = ''; UnitCc = ''; UnitPhone = ''; UnitHours = ''; UnitGroupTags = ''; UnitOUs = ''; UnitCategories = '' }
+    return @{ AssignmentKind = 'GroupTag'; AssignmentValue = ''; AssignmentCategory = ''; AssignmentMail = ''; AssignmentCc = ''; AssignmentPhone = ''; AssignmentHours = '' }
+}
+
+# An assignment of the window (raw values by question id) as the object Get-WizardAssignmentProblems checks. The one place where the window turns
+# its rows into assignments (evaluation, list, answers): the kind is normalized like the choice of the console (grouptag -> GroupTag, ou -> OU).
+function ConvertFrom-WizardGuiUnit {
+    param([Parameter(Mandatory = $true)][hashtable]$Unit)
+    $kind = "$($Unit.AssignmentKind)".Trim()
+    foreach ($choice in $script:WizardAssignmentKinds) { if ($choice -ieq $kind) { $kind = $choice } }
+    return [pscustomobject]@{
+        Kind = $kind; Value = "$($Unit.AssignmentValue)".Trim(); Category = "$($Unit.AssignmentCategory)".Trim(); Mail = "$($Unit.AssignmentMail)".Trim()
+        Cc = "$($Unit.AssignmentCc)".Trim(); Phone = "$($Unit.AssignmentPhone)".Trim(); Hours = "$($Unit.AssignmentHours)".Trim()
+    }
 }
 
 # A new own network target with the values the questions start with.
@@ -357,7 +377,8 @@ function Get-WizardGuiShownValue {
 }
 
 # Goes through the questions in the order of Read-WizardAnswers: which are shown (When), which have an error, the normalized answers so far.
-# Units: an error list per unit, at least one unit when units are asked (as in the console), no id twice.
+# Assignments: an error list per assignment (field by field, then the assignment as a whole), at least one when they are asked, at most
+# WizardAssignmentMax, no assignment twice (kind, value and category; as Test-WizardAssignmentList).
 function Get-WizardGuiEvaluation {
     param([Parameter(Mandatory = $true)]$State)
     $answers = @{}
@@ -375,30 +396,36 @@ function Get-WizardGuiEvaluation {
         $answers[$question.Id] = ConvertTo-WizardValue -Kind $question.Kind -Value $raw -Choices $choices -Min $min -Max $max
     }
     $unitsShown = [bool]($answers.TicketEnabled -and $answers.MultiOrg)
-    # Get-WizardUnitQuestions returns one array (return , ...): not wrapped in @() again.
-    $unitQuestions = Get-WizardUnitQuestions -Answers $answers
+    # Get-WizardAssignmentQuestions returns one array (return , ...): not wrapped in @() again.
+    $unitQuestions = Get-WizardAssignmentQuestions
     $unitErrors = New-Object System.Collections.Generic.List[hashtable]
     $unitsError = $null
     if ($unitsShown) {
-        $ids = @{}
+        $keys = @{}
         foreach ($unit in $State.Units) {
             $problems = @{}
             foreach ($question in $unitQuestions) {
                 $problem = Test-WizardGuiValue -Question $question -Value $unit[$question.Id]
-                if ($null -ne $problem) { $problems[$question.Id] = $problem; continue }
-                if ($question.Kind -eq 'list') {
-                    $items = ConvertTo-WizardValue -Kind 'list' -Value $unit[$question.Id]
-                    $probe = [pscustomobject]@{ GroupTags = @(); OUs = @(); Categories = @() }
-                    $probe.($question.Id.Substring(4)) = @($items)
-                    try { Test-WizardUnitValues -Unit $probe } catch { $problems[$question.Id] = (Get-WText 'gui.unit.invalid' @((Get-WText "$($question.Id).rec"))) }
-                }
+                if ($null -ne $problem) { $problems[$question.Id] = $problem }
             }
-            $key = "$($unit.UnitId)".Trim().ToLowerInvariant()
-            if ($key -and $ids.ContainsKey($key)) { $problems['UnitId'] = (Get-WText 'gui.units.duplicate') }
-            if ($key) { $ids[$key] = $true }
+            # The value depends on the kind (one group tag or one OU): the assignment as a whole, the error at its field.
+            $assignment = ConvertFrom-WizardGuiUnit -Unit $unit
+            $whole = Get-WizardAssignmentProblems -Assignment $assignment
+            foreach ($id in @($whole.Keys)) { if (-not $problems.ContainsKey($id)) { $problems[$id] = (Get-WText 'gui.unit.invalid' @((Get-WText "$id.rec"))) } }
+            if ($assignment.Value) {
+                $key = Get-WizardAssignmentKey -Assignment $assignment
+                if ($keys.ContainsKey($key) -and -not $problems.ContainsKey('AssignmentValue')) { $problems['AssignmentValue'] = (Get-WText 'gui.units.duplicate') }
+                $keys[$key] = $true
+            }
             $unitErrors.Add($problems)
         }
+        # Two values with the same script name: the error stands at the later row (value or category), the message names the earlier row.
+        $converted = @($State.Units | ForEach-Object { ConvertFrom-WizardGuiUnit -Unit $_ })
+        foreach ($collision in (Get-WizardAssignmentScriptCollisions -Assignments $converted)) {
+            if (-not $unitErrors[$collision.Index].ContainsKey($collision.Field)) { $unitErrors[$collision.Index][$collision.Field] = (Get-WText 'gui.units.collision' @($collision.Other + 1)) }
+        }
         if ($State.Units.Count -eq 0) { $unitsError = (Get-WText 'gui.units.empty') }
+        elseif ($State.Units.Count -gt $script:WizardAssignmentMax) { $unitsError = (Get-WText 'gui.units.max' @($script:WizardAssignmentMax)) }
     }
     # Own network targets: an error list per target (field by field, then the whole target as Set-SelfXNetworkTestConfig takes it), no label
     # twice, at most NetMaxTargets (the delivered Microsoft targets in the file count too).
@@ -488,12 +515,20 @@ function Get-WizardGuiPageErrors {
     return , $list.ToArray()
 }
 
-# The answers in the shape of an answer file (selfx-answers.json): only typed values; the units with their raw values.
+# The answers in the shape of an answer file (selfx-answers.json): only typed values; the assignments with their raw values.
 function Get-WizardGuiSource {
     param([Parameter(Mandatory = $true)]$State)
     $source = @{}
     foreach ($key in $State.Raw.Keys) { $source[$key] = $State.Raw[$key] }
-    $source['Units'] = @($State.Units | ForEach-Object { [pscustomobject]@{ UnitId = $_.UnitId; UnitMail = $_.UnitMail; UnitCc = $_.UnitCc; UnitPhone = $_.UnitPhone; UnitHours = $_.UnitHours; UnitGroupTags = $_.UnitGroupTags; UnitOUs = $_.UnitOUs; UnitCategories = $_.UnitCategories } })
+    # Assignments only when the list is shown (ticket on and other mailboxes on), as the own network targets below: an answer file with assignments
+    # and MultiOrg off is refused.
+    $listShown = $true
+    foreach ($name in 'TicketEnabled', 'MultiOrg') {
+        $on = $false
+        if ($State.Raw.ContainsKey($name)) { try { $on = [bool](ConvertTo-WizardValue -Kind 'bool' -Value $State.Raw[$name]) } catch { $on = $false } }
+        if (-not $on) { $listShown = $false }
+    }
+    if ($listShown) { $source['Assignments'] = @($State.Units | ForEach-Object { ConvertFrom-WizardGuiUnit -Unit $_ }) }
     # Own targets only with the measurement switched on (an answer file with targets and the measurement off is refused).
     $enabled = $false
     if ($State.Raw.ContainsKey('NetworkEnabled')) {
@@ -522,6 +557,9 @@ function Import-WizardGuiAnswers {
     if ($item.PSIsContainer -or $item.Length -gt 1MB) { throw 'The answer file must be a JSON file of at most 1 MB.' }
     $json = [IO.File]::ReadAllText($item.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json
     if ($null -eq $json -or $json -isnot [psobject]) { throw 'The answer file is not a JSON object.' }
+    $names = @{}
+    foreach ($property in $json.PSObject.Properties) { $names[$property.Name] = $true }
+    Assert-WizardNoRetiredAnswers -Source $names
     $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + $script:WizardAnswerFileExtraKeys
     foreach ($property in $json.PSObject.Properties) { if ($known -notcontains $property.Name) { throw "Unknown answer '$($property.Name)' in the answer file." } }
     # The time stamp service is a build setting of the page Signature (checked like the other answers before anything is changed).
@@ -535,13 +573,19 @@ function Import-WizardGuiAnswers {
     foreach ($property in $json.PSObject.Properties) {
         if ($property.Name -eq 'WizardLanguage') { $language = "$($property.Value)"; continue }
         if ($property.Name -eq 'TimestampServer') { continue }
-        if ($property.Name -eq 'Units') {
+        if ($property.Name -eq 'Assignments') {
+            $pairs = @((Get-WizardAssignmentQuestions) | ForEach-Object { , @($_.Id, $_.Key) })
             foreach ($entry in @($property.Value)) {
                 if ($null -eq $entry) { continue }
+                if ($entry -isnot [psobject] -or $entry -is [string]) { throw "Answer 'Assignments': every entry must be an object with Kind, Value, Category, Mail, Cc, Phone and Hours." }
+                foreach ($name in @($entry.PSObject.Properties | ForEach-Object { $_.Name })) { if (@($pairs | Where-Object { $_[1] -eq $name }).Count -eq 0) { throw "Answer 'Assignments': unknown key '$name'." } }
+                # As the console: the kind, the value and the mailbox are never taken from a default (the default kind is only for a new row).
+                foreach ($name in 'Kind', 'Value', 'Mail') { if ($null -eq $entry.PSObject.Properties[$name]) { throw "Answer 'Assignments' entry $($units.Count + 1): the key '$name' is required." } }
                 $unit = New-WizardGuiUnit
-                foreach ($name in @($unit.Keys)) { if ($null -ne $entry.PSObject.Properties[$name]) { $unit[$name] = & $join $entry.$name } }
+                foreach ($pair in $pairs) { if ($null -ne $entry.PSObject.Properties[$pair[1]]) { $unit[$pair[0]] = & $join $entry.($pair[1]) } }
                 $units.Add($unit)
             }
+            if ($units.Count -gt $script:WizardAssignmentMax) { throw "Answer 'Assignments': at most $($script:WizardAssignmentMax) assignments are possible." }
             continue
         }
         if ($property.Name -eq 'NetworkTargets') {
@@ -947,9 +991,12 @@ function Update-WizardGuiView {
         $ui.UnitList.Items.Clear()
         for ($i = 0; $i -lt $state.Units.Count; $i++) {
             $unit = $state.Units[$i]
-            $name = $(if ("$($unit.UnitId)".Trim()) { "$($unit.UnitId)".Trim() } else { Get-WText 'gui.unit.new' })
+            # Row text: kind and value, the category when there is one, the mailbox (the same for the screen reader).
+            $value = "$($unit.AssignmentValue)".Trim()
+            $name = $(if ($value) { "$((ConvertFrom-WizardGuiUnit -Unit $unit).Kind) $value" } else { Get-WText 'gui.unit.new' })
+            if ("$($unit.AssignmentCategory)".Trim()) { $name += " + $("$($unit.AssignmentCategory)".Trim())" }
             $mark = $(if ($i -lt $evaluation.UnitErrors.Count -and $evaluation.UnitErrors[$i].Count -gt 0) { '  !' } else { '' })
-            $text = "$name  -  $("$($unit.UnitMail)".Trim())$mark"
+            $text = "$name  -  $("$($unit.AssignmentMail)".Trim())$mark"
             $item = New-Object System.Windows.Controls.ListBoxItem
             $item.Content = $text
             [System.Windows.Automation.AutomationProperties]::SetName($item, $text)
@@ -1464,10 +1511,12 @@ function Set-WizardGuiGuideSteps {
                 $button = New-Object System.Windows.Controls.Button
                 $button.Style = $window.FindResource('BaseButton')
                 $button.Margin = [System.Windows.Thickness]::new(0, 0, 8, 6)
-                $button.Content = (Get-WText $copy.Label)
+                # The label may carry arguments (the group rule names its script).
+                $copyText = $(if ($null -ne $copy.PSObject.Properties['Arguments'] -and @($copy.Arguments).Count) { Get-WText $copy.Label @($copy.Arguments) } else { Get-WText $copy.Label })
+                $button.Content = $copyText
                 $button.Tag = [string]$copy.Value
                 $button.ToolTip = [string]$copy.Value
-                [System.Windows.Automation.AutomationProperties]::SetName($button, (Get-WText $copy.Label))
+                [System.Windows.Automation.AutomationProperties]::SetName($button, $copyText)
                 [System.Windows.Automation.AutomationProperties]::SetHelpText($button, [string]$copy.Value)
                 $button.Add_Click({
                         param($sender)
@@ -1554,6 +1603,7 @@ function New-WizardGuiWindow {
         Evaluation = $null; Extra = @{}; ShowAll = (New-Object System.Collections.Generic.HashSet[string]); Build = $null; Result = $null; ProgressRows = @{}
         Timer = $null; Theme = $Theme; AppliedAccent = $null; LogoChecked = $null; ToolCultures = (Get-WizardGuiToolCultures -CodeFolder $script:GuiCodeFolder)
         CertInfo = $null; PfxMessage = $false; Foldouts = (New-Object System.Collections.Generic.List[object]); HelpFoldouts = (New-Object System.Collections.Generic.List[object])
+        FocusTarget = $null
     }
     $contrast = Get-WizardGuiHighContrast
     Set-WizardGuiColors -Window $window -AccentColor '' -AccentName 'Pink' -Theme $Theme -HighContrast $contrast
@@ -1591,7 +1641,7 @@ function New-WizardGuiWindow {
             $script:Gui.Fields[$id] = $field
         }
     }
-    foreach ($id in 'UnitId', 'UnitMail', 'UnitCc', 'UnitPhone', 'UnitHours', 'UnitGroupTags', 'UnitOUs', 'UnitCategories') {
+    foreach ($id in @((Get-WizardAssignmentQuestions) | ForEach-Object { $_.Id })) {
         $field = New-WizardGuiFieldRow -Question $questions[$id] -Scope 'unit'
         $null = $ui.Fields_unit.Children.Add($field.Row)
         $script:Gui.Fields[$id] = $field
@@ -1686,6 +1736,16 @@ function Invoke-WizardGuiBrowse {
     if ($target) { $Field.Control.Text = $target; $null = $Field.Control.Focus() }
 }
 
+# Moves the keyboard focus to an element after the list of assignments changed. The layout is brought up to date first, so an element that has
+# just become visible can take the focus. FocusTarget keeps the element that was asked for (the test checks it; a window that is not shown
+# cannot take the keyboard focus).
+function Set-WizardGuiFocus {
+    param([Parameter(Mandatory = $true)]$Element)
+    $script:Gui.FocusTarget = $Element
+    if ($null -ne $script:Gui.Window) { $script:Gui.Window.UpdateLayout() }
+    $null = $Element.Focus()
+}
+
 function Register-WizardGuiEvents {
     $ui = $script:Gui.Ui
     # The handlers find their field by the control that raised the event (no closures: they would lose the functions of this script).
@@ -1716,10 +1776,11 @@ function Register-WizardGuiEvents {
             Update-WizardGuiView
         })
     $ui.AddUnitButton.Add_Click({
+            if ($script:Gui.State.Units.Count -ge $script:WizardAssignmentMax) { return }
             $script:Gui.State.Units.Add((New-WizardGuiUnit))
             Update-WizardGuiView
             $script:Gui.Ui.UnitList.SelectedIndex = $script:Gui.State.Units.Count - 1
-            $null = $script:Gui.Fields['UnitId'].Control.Focus()
+            Set-WizardGuiFocus -Element $script:Gui.Fields['AssignmentKind'].Control
         })
     $ui.RemoveUnitButton.Add_Click({
             $index = $script:Gui.Ui.UnitList.SelectedIndex
@@ -1728,6 +1789,11 @@ function Register-WizardGuiEvents {
             Update-WizardGuiView
             Set-WizardGuiUnitValues
             Update-WizardGuiView
+            # Keyboard: the focus goes to the list (the next row is selected) or, when the list is empty, to the button that adds one.
+            if ($script:Gui.State.Units.Count -gt 0) {
+                $script:Gui.Ui.UnitList.SelectedIndex = [Math]::Min($index, $script:Gui.State.Units.Count - 1)
+                Set-WizardGuiFocus -Element $script:Gui.Ui.UnitList
+            } else { Set-WizardGuiFocus -Element $script:Gui.Ui.AddUnitButton }
         })
     $ui.TargetList.Add_SelectionChanged({
             if ($script:Gui.Loading) { return }

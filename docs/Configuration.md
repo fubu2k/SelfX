@@ -47,7 +47,7 @@ SelfX is configured with XML files in the folder `SelfX Service\Sources`.
 | `Issues_List.xml` | Actions for troubleshooting |
 | `Health_Config.xml` | Device status: checks, repairs, background check |
 | `Network_Test_Config.xml` | Connection check and network measurements (optional, off by default) |
-| `Ticket_Config.xml` | Assignment of tickets to your IT units (optional) |
+| `Ticket_Config.xml` | Assignments of the ticket routing (optional) |
 | `Languages\<language>.xml` | All texts, per language |
 | `Texts\<language>.xml` | Optional: replaces single texts of a bundled language ([text overrides](#change-single-texts-text-overrides)) |
 
@@ -113,8 +113,8 @@ and changing the settings does not change the version.
 | `Provider_Url` | `https://it.contoso.example`. Optional website of the publisher (button next to *Provided by*). `https://` only; anything else is ignored. Needs `Provider_Name`. |
 
 `Support_Mail` is also the recipient of the e-mail with the device logs. Enter **a shared
-mailbox**, not a personal one. With the ticket on, a device that belongs to a support unit sends the device
-logs to the address of that unit instead (see [Help window](#help-window)).
+mailbox**, not a personal one. With the ticket on, a device with a matching assignment sends the device
+logs to the support mailbox of that assignment instead (see [Help window](#help-window)).
 
 <a id="help-window"></a>
 ### Help window
@@ -135,11 +135,11 @@ With the ticket the window starts with *A ticket is the fastest way to get help.
 
 **Address of the own organization (Windows 11, only with `Ticket_Enabled`).** SelfX uses the same routing as
 for the ticket: first the address set for the device in the registry (`TicketMail` in
-`HKLM\SOFTWARE\SelfX\Support`), then the rules of `Ticket_Config.xml` (group tag, OU, device class). When it
-finds one, the help window shows that address and the `Phone` and `Hours` of the unit. An empty `Phone` or
-`Hours` of the unit is not shown; the global `Support_Phone_number` and `Support_Hours` are not used for it.
+`HKLM\SOFTWARE\SelfX\Support`), then the assignments of `Ticket_Config.xml` (group tag or OU, optionally with a
+category). When it finds one, the help window shows that address and the `Phone` and `Hours` of the assignment. An
+address set by hand in the registry has no phone or hours. An empty `Phone` or `Hours` is not shown; the global `Support_Phone_number` and `Support_Hours` are not used for it.
 `Support_Mail` then appears only in small type under *Problems with SelfX itself* (not when it is the same
-address). The e-mail with the device logs goes to the address of the unit. When no rule matches, the ticket is
+address). The e-mail with the device logs goes to the address of the assignment. When no rule matches, the ticket is
 off or the device is a terminal server, everything stays as before: `Support_Mail` and the global phone and
 hours (on a terminal server `TerminalServer_Support_Mail`). Only values of the configuration and of HKLM are
 used, nothing the user enters.
@@ -227,8 +227,8 @@ The check of other signed-in sessions (`OtherSessions`, active or disconnected) 
 **Support address on a terminal server.** `TerminalServer_Support_Mail` in `Tool_Config.xml` is one
 fixed e-mail address of the team that supports the terminal server. On Windows Server it is the support
 e-mail, the recipient of the ticket and the address in the help window. The ticket routing
-(`Ticket_Config.xml` and the address set for a device in the registry) is not used there: support units,
-group tags and device classes describe the device of one person. The computer name of the server stays
+(`Ticket_Config.xml` and the address set for a device in the registry) is not used there: assignments,
+group tags and categories describe the device of one person. The computer name of the server stays
 in the ticket. If `TerminalServer_Support_Mail` is empty or not one plain address, `Support_Mail` and
 `Ticket_Mail` are used, still without routing, and SelfX writes a warning to its log. The package wizard
 asks for the address for a package for Windows Server; on Windows 11 the setting is ignored. Copilot Chat is
@@ -698,7 +698,7 @@ the problem and sends the e-mail themselves.
 3. The folder is protected: full control for SYSTEM and administrators, read only for the requesting user.
    The service deletes reports older than 7 days once a day.
 4. The user interface copies the report and opens the e-mail. The recipient is `Support_Mail`, or with the
-   ticket on the address of the own support unit (see [Help window](#help-window)).
+   ticket on the support mailbox of the matching assignment (see [Help window](#help-window)).
 
 **What a normal user sees:** The report is shortened per user. Administrators with elevated rights get the
 complete report. Normal users see:
@@ -825,32 +825,43 @@ the row *Report a problem* with the button *Create ticket*.
 **Who receives the e-mail.** The order, from highest priority:
 
 1. **Registry values per device:** `TicketMail` (and optionally `TicketCc`) in
-   `HKLM\SOFTWARE\SelfX\Support`. Intune can set them per device group (see the
-   [installation guide](Installation.md#ticket-routing-with-intune)).
-2. **Rules in `Ticket_Config.xml`.**
+   `HKLM\SOFTWARE\SelfX\Support`, set by hand by an administrator. Then the help window shows no phone and no
+   hours of an assignment. The scripts of the package wizard never set them.
+2. **Assignments in `Ticket_Config.xml`.**
 3. **`Ticket_Mail`** in `Tool_Config.xml`, otherwise **`Support_Mail`**.
 
 Every address must be exactly one plain address. Invalid values are skipped. The recipient is shown in the
 dialog. The user cannot change it.
 
-**Rules in `Ticket_Config.xml`:**
+**Assignments in `Ticket_Config.xml`.** An assignment is exactly one group tag or exactly one OU, optionally
+with a device category, and always one support mailbox. A category alone is no assignment. The package wizard
+writes the file; by hand it looks like this:
 
 ```xml
-<Unit Id="IT1" Mail="it1-service@example.com" Cc="" Phone="+1 555 0101" Hours="Mon-Fri 08:00-17:00" />
-<Rule Source="GroupTag" Match="DE-IT1-BER" Unit="IT1" />
-<Rule Source="OU" Regex="OU=Berlin" Unit="IT1" />
+<Unit Id="U1" Mail="ber@example.com" Phone="+1 555 0101" Hours="Mon-Fri 08:00-17:00" />
+<Unit Id="U2" Mail="kiosk@example.com" />
+<Rule Source="GroupTag" Match="DE-BER" Category="Kiosk" Unit="U2" />
+<Rule Source="GroupTag" Match="DE-BER" Unit="U1" />
+<Rule Source="OU" Match="OU=Hamburg,OU=Sites" Unit="U1" />
 ```
 
-- `Unit` defines a unit with recipient and optional copy. `Phone` (digits, space and `+ ( ) . / -`, 3 to 30
-  characters) and `Hours` (free text up to 60 characters) are optional and only shown in the
-  [help window](#help-window) of the devices of the unit. An invalid value is not shown and noted in the log;
-  the unit stays.
-- `Rule` assigns a value to a unit. `Source` is `GroupTag`, `OU` or `Category`. `Match` is an exact value.
-  Instead of `Match` you can use a `Regex` expression.
-- Rules are checked from top to bottom. **The first matching rule wins.**
-- Invalid entries are skipped and noted in the SelfX log.
+- `Unit` holds the contact: recipient (required), optional `Cc`, `Phone` (digits, space and `+ ( ) . / -`, 3 to 30
+  characters) and `Hours` (free text up to 60 characters). Phone and hours are only shown in the
+  [help window](#help-window) of the matching devices. An invalid phone or hours is not shown and noted in the log.
+- `Rule` is one assignment. `Source` is `GroupTag` or `OU`. `Match` is the exact value (case is ignored). For an
+  OU it is one or more whole components of the distinguished name: `OU=Berlin` matches `OU=Berlin` and the OUs
+  below it, never `OU=Berlin-Nord`. Instead of `Match`, experts can use a `Regex` (searched anywhere in the value,
+  up to 300 characters, 200 ms time limit).
+- `Category` (optional) narrows the rule: the device category must match as well. **A rule with a category wins
+  over the same rule without one**, wherever it stands: SelfX checks all rules with a category first, then the
+  others; in each group the first match in the file wins.
+- Invalid entries are skipped and noted in the SelfX log. `Source="Category"` is refused.
+- The ticket names why it went to this mailbox in the field `Assignment`, for example `Assignment: U1, Rule 2 (GroupTag)`.
+  An address set for the device in the registry gives `Assignment: address set on this device`; without a match the field
+  is left out.
 - **Check before deployment:** `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...` shows
-  which unit results. The script sends nothing.
+  which rule results, with or without category, and warns about assignments that are listed twice. The script
+  sends nothing.
 
 **Mailboxes:** Use only shared functional mailboxes. `Ticket_Config.xml` is on every device and can be read by
 every user. Addresses that not everyone should see belong in the registry values per device.
