@@ -715,9 +715,9 @@ function Set-WizardGuiFoldoutText {
     [System.Windows.Automation.AutomationProperties]::SetName($Foldout.Toggle, $name)
     [System.Windows.Automation.AutomationProperties]::SetHelpText($Foldout.Toggle, (Get-WText 'gui.foldout.help'))
     for ($i = 0; $i -lt $Foldout.TextIds.Count; $i++) {
-        $text = Get-WText $Foldout.TextIds[$i]
+        $text = Format-WizardHelpText (Get-WText $Foldout.TextIds[$i])
         $Foldout.Blocks[$i].Text = $(if ($Foldout.Numbered) { '{0}. {1}' -f ($i + 1), $text } else { $text })
-        if ($Foldout.Headings.Count -gt $i) { $Foldout.Headings[$i].Text = (Get-WText $Foldout.HeadingIds[$i]) }
+        if ($Foldout.Headings.Count -gt $i) { $Foldout.Headings[$i].Text = (Format-WizardHelpText (Get-WText $Foldout.HeadingIds[$i])) }
     }
     if ($null -ne $Foldout.Facts) {
         $lines = @(Get-WizardHelpFacts -Question $script:Gui.State.Questions[$Foldout.HelpFor])

@@ -220,6 +220,17 @@ try {
     foreach ($pair in @(@('New-WizardGuiFoldout', $foldoutSource), @('Set-WizardGuiFoldoutText', $foldoutTextSource), @('Add-WizardGuiTerms', $termsSource))) {
         Assert ($pair[1].Length -gt 150 -and $pair[1] -notmatch 'add_|AddHandler|Start-Process|\bProcess\b|Invoke-Item|XamlReader|Invoke-Expression|Get-Content|ReadAllText|\[IO\.File\]|\[System\.IO|Test-Path|Import-|Hyperlink|NavigateUri') ('the explanation function ' + $pair[0] + ' has no event handler, no process, no XamlReader and no file access')
     }
+    # Field help (step 26e): the new functions and the events of the switch neither write (registry, file) nor start anything.
+    $writeSources = @(
+        @('Write-WizardHelp', [regex]::Match([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizard.ps1')), '(?s)function Write-WizardHelp .*?\r?\n\}\r?\n').Value),
+        @('Get-WizardHelpFacts', [regex]::Match([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizard.ps1')), '(?s)function Get-WizardHelpFacts .*?\r?\n\}\r?\n').Value),
+        @('New-WizardGuiFoldout', $foldoutSource),
+        @('Set-WizardGuiFoldoutText', $foldoutTextSource),
+        @('ShowAllHelp events', (@([regex]::Matches($guiSource, '(?m)^.*ShowAllHelp\.Add_.*$') | ForEach-Object { $_.Value }) -join "`n"))
+    )
+    foreach ($pair in $writeSources) {
+        Assert ($pair[1].Length -gt 60 -and $pair[1] -notmatch 'Set-ItemProperty|New-ItemProperty|Registry|Set-Content|Out-File|Add-Content|WriteAllText|Start-Process|Invoke-Item') "field help: $($pair[0]) writes no registry value and no file and starts nothing"
+    }
     $fake = Join-Path $work 'fake-selfx.ps1'
     [IO.File]::WriteAllText($fake, "`$x = 1`n`$Global:SelfX_StylesXaml = `"<Style x:Key='A'/> `$x`"`n")
     Assert-Throws { Get-WizardGuiSharedStyles -SelfXScript $fake } 'styles that are an expression (not a constant text) are refused'
@@ -428,6 +439,39 @@ try {
     Assert (@($context.State.Raw.Keys | Where-Object { $_ -match 'Help' }).Count -eq 0) 'show all: the state of the switch is not part of the answers'
     $context.Ui.ShowAllHelp.IsChecked = $false
     Assert (@($context.HelpFoldouts | Where-Object { $_.Toggle.IsChecked }).Count -eq 0) 'show all: closes every explanation'
+    # The switch is not part of the saved answers: the answer file has no key for it.
+    $savedFolder = Join-Path $work 'help-switch'
+    $null = New-Item -ItemType Directory -Path $savedFolder -Force
+    $switchState = New-WizardGuiState -ToolsFolder $ScriptFolder
+    $switchState.Raw['OrgName'] = 'Contoso Test'
+    $context.Ui.ShowAllHelp.IsChecked = $true
+    $switchAnswers = Get-WizardGuiAnswers -State $switchState
+    $switchFile = Join-Path $savedFolder 'selfx-answers.json'
+    Save-WizardAnswers -Path $switchFile -Answers $switchAnswers -Language 'de'
+    $switchText = [IO.File]::ReadAllText($switchFile)
+    Assert ($switchText -notmatch '(?i)help|explanation|ShowAll|Erkl') 'show all: the answer file has no key for the switch (switch on)'
+    $context.Ui.ShowAllHelp.IsChecked = $false
+    # The default line of a field is the start value of the window: no default line without a Default key (build and signature fields).
+    $startState = New-WizardGuiState -ToolsFolder $ScriptFolder -Culture 'de'
+    $noDefaultIds = @('Payload', 'Output', 'Tool', 'ConfigureOnly', 'PackageKind', 'NoTimestamp')
+    $mismatch = New-Object System.Collections.Generic.List[string]
+    foreach ($entry in $startState.Questions.GetEnumerator()) {
+        $question = $entry.Value
+        $line = if ($question.ContainsKey('File')) { Format-WizardHelpDefault -Question $question } else { $null }
+        if ($noDefaultIds -contains $question.Id -and $line) { $mismatch.Add("$($question.Id): has a default line") }
+        if ($line -and -not $question.ContainsKey('Default')) { $mismatch.Add("$($question.Id): default line without a Default key") }
+        if ($line -and $question.Default -isnot [scriptblock]) {
+            $start = $null; $known = $false
+            if ($startState.Build.ContainsKey($question.Id)) { $start = $startState.Build[$question.Id]; $known = $true }
+            elseif ($startState.Signing.ContainsKey($question.Id)) { $start = $startState.Signing[$question.Id]; $known = $true }
+            if ($known -and "$start" -ne "$($question.Default)") { $mismatch.Add("$($question.Id): the default line differs from the start value") }
+        }
+    }
+    Assert ($mismatch.Count -eq 0) ('field help: the default line matches the start value of the window' + $(if ($mismatch.Count) { ': ' + ($mismatch -join '; ') }))
+    foreach ($id in $noDefaultIds) {
+        $field = $context.Fields[$id]
+        if ($null -ne $field -and $null -ne $field.Help) { Assert ($field.Help.Facts.Text -notmatch '(?m)^Standard:') "field help: $id shows no line Standard" }
+    }
     # F1 in the field of the question toggles its explanation.
     $keySource = New-Object System.Windows.Interop.HwndSource(0, 0, 0, 0, 0, 'SelfXHelpKeyTest', [IntPtr]::Zero)
     try {

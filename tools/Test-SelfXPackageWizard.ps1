@@ -190,12 +190,14 @@ try {
     # The questions of the four sections have the four texts in English and in German, each at most 600 characters, no control characters, no link.
     $enTable = Read-WizardTextFile -Path (Join-Path $WizardFolder 'Wizard.en.xml')
     $deTable = Read-WizardTextFile -Path (Join-Path $WizardFolder 'Wizard.de.xml')
+    # No link, no UNC path, no path of the documents and no command in any text of the field help (all help.* and doc.* texts and the four texts of a question).
+    $linkPattern = '(?i)https?://|www\.|\\\\|docs\\|Start-Process|Invoke-'
     $helpIds = @(Get-WizardHelpIdList)
     Assert ($helpIds.Count -gt 0 -and $helpIds.Count % 4 -eq 0) "the list of help text ids has a multiple of four entries ($($helpIds.Count))"
     foreach ($id in $helpIds) {
         foreach ($pair in @(@('en', $enTable), @('de', $deTable))) {
             $text = $pair[1][$id]
-            $ok = ($null -ne $text -and $text.Length -ge 3 -and $text.Length -le 600 -and $text -notmatch '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]' -and $text -notmatch '(?i)https?://|www\.|\\\\|Start-Process|Invoke-')
+            $ok = ($null -ne $text -and $text.Length -ge 3 -and $text.Length -le 600 -and $text -notmatch '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]' -and $text -notmatch $linkPattern)
             Assert $ok "help text $($pair[0]) $id (present, 3 to 600 characters, no control characters, no link)"
         }
     }
@@ -215,6 +217,38 @@ try {
     Assert (($facts -join "`n") -match 'SelfX Service' -and ($facts -join "`n") -match 'docs/Configuration\.md') 'facts: default and document are named'
     $orgFacts = @(Get-WizardHelpFacts -Question (@($allQuestions | Where-Object { $_.Id -eq 'OrgName' })[0]))
     Assert ($orgFacts[0] -eq (Get-WText 'help.buildonly')) 'facts: a build setting says that it is only used when building'
+    # Texts of the mechanism and the document titles: no link, no control character (in both languages).
+    $commonIds = @(Get-WizardHelpCommonIds -Questions @())
+    $allTextIds = @(@($commonIds) + @($enTable.Keys | Where-Object { $_ -like 'help.*' -or $_ -like 'doc.*' }) | Sort-Object -Unique)
+    foreach ($id in $allTextIds) {
+        foreach ($pair in @(@('en', $enTable), @('de', $deTable))) {
+            $text = $pair[1][$id]
+            Assert ($null -ne $text -and $text -notmatch '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]' -and $text -notmatch $linkPattern) "text $($pair[0]) $id exists, has no control character and no link"
+        }
+    }
+    Assert ((Format-WizardHelpText ('a' + [char]27 + '[31mb' + [char]7)) -ceq 'a[31mb') 'Format-WizardHelpText removes an escape character (negative test)'
+    # A question without a Default key shows no default line; Default = '' still shows "(empty)".
+    $noDefault = @{ Id = 'X'; Kind = 'bool'; File = 'BuildOnly'; Settings = @() }
+    Assert ($null -eq (Format-WizardHelpDefault -Question $noDefault)) 'default: a question without a Default key has no default line'
+    Assert (@(Get-WizardHelpFacts -Question $noDefault | Where-Object { $_ -eq (Get-WText 'help.default' @((Get-WText 'help.value.empty'))) -or $_ -like 'Default:*' }).Count -eq 0) 'facts: no default line without a Default key'
+    $emptyDefault = @{ Id = 'X'; Kind = 'text'; File = 'Tool_Config.xml'; Settings = @('Tool_Name'); Default = '' }
+    Assert ((Format-WizardHelpDefault -Question $emptyDefault) -eq (Get-WText 'help.default' @((Get-WText 'help.value.empty')))) 'default: Default = empty still shows (empty)'
+    Assert (@($allQuestions | Where-Object { $_.File -eq 'BuildOnly' -and -not $_.ContainsKey('Default') -and $null -ne (Format-WizardHelpDefault -Question $_) }).Count -eq 0) 'default: no question without a Default key has a default line'
+    # An unknown document key with a valid shape is refused: its title is missing.
+    $unknownDoc = @{ Id = 'X'; Kind = 'text'; File = 'Tool_Config.xml'; Settings = @('Tool_Name'); Doc = 'no-such-section' }
+    Assert ((@(Test-WizardQuestionMetadata -Question $unknownDoc)) -contains 'document title is missing') 'metadata: an unknown document key is refused (title is missing)'
+    # A help text that is missing in German falls back to English (copy of the language files in an own folder below the temporary folder).
+    $fallbackFolder = Join-Path ([IO.Path]::GetTempPath()) ('SelfX-WizardFallback-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    try {
+        $null = New-Item -ItemType Directory -Path $fallbackFolder
+        Copy-Item -LiteralPath (Join-Path $WizardFolder 'Wizard.en.xml') -Destination $fallbackFolder
+        $deLines = [IO.File]::ReadAllLines((Join-Path $WizardFolder 'Wizard.de.xml'), [Text.Encoding]::UTF8) | Where-Object { $_ -notmatch '<T Id="ToolName\.help\.example"' }
+        [IO.File]::WriteAllLines((Join-Path $fallbackFolder 'Wizard.de.xml'), $deLines, (New-Object Text.UTF8Encoding($true)))
+        Initialize-WizardTexts -Folder $fallbackFolder -Culture 'de'
+        Assert ((Get-WText 'ToolName.help.example') -ceq $enTable['ToolName.help.example']) 'fallback: a help text missing in German is the English text'
+        Assert ((Get-WText 'ToolName.help.for') -ceq $deTable['ToolName.help.for']) 'fallback: the other German texts stay German'
+    } finally { Remove-Item -LiteralPath $fallbackFolder -Recurse -Force -ErrorAction SilentlyContinue }
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
     $interactiveBefore = $script:WizardInteractive
     $script:WizardInteractive = $false
     foreach ($kind in @('bool', 'int', 'choice', 'culture')) {

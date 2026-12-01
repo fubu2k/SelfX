@@ -851,8 +851,12 @@ function Test-WizardQuestionMetadata {
 }
 
 # "Default: ..." of a question: the value, or the question whose answer it follows (a default that is a scriptblock).
+# Returns $null for a question without a Default key, so that Get-WizardHelpFacts leaves the line out.
 function Format-WizardHelpDefault {
     param([Parameter(Mandatory = $true)][hashtable]$Question)
+    # A question without a Default key (the build and signature fields) has no default to show: the window takes its start values from
+    # New-WizardGuiState, and a line "Default: (empty)" would be wrong for them.
+    if (-not $Question.ContainsKey('Default')) { return $null }
     if ($Question.ContainsKey('DefaultFrom') -and $Question.DefaultFrom) {
         $label = (Get-WText "$($Question.DefaultFrom).ask") -replace '\s*\(.*$', ''
         return (Get-WText 'help.default.follows' @($label))
@@ -888,12 +892,12 @@ function Write-WizardHelp {
     foreach ($part in $script:WizardHelpParts) {
         $id = "$($Question.Id).help.$part"
         if (-not (Test-WizardTextExists $id)) { continue }
-        Write-Host (Get-WText "help.part.$part") -ForegroundColor DarkCyan
+        Write-Host (Format-WizardHelpText (Get-WText "help.part.$part")) -ForegroundColor DarkCyan
         Write-Host (Format-WizardHelpText (Get-WText $id))
         $shown = $true
     }
     foreach ($line in @(Get-WizardHelpFacts -Question $Question)) { Write-Host (Format-WizardHelpText $line) -ForegroundColor DarkGray; $shown = $true }
-    if (-not $shown) { Write-Host (Get-WText 'help.none') -ForegroundColor DarkGray }
+    if (-not $shown) { Write-Host (Format-WizardHelpText (Get-WText 'help.none')) -ForegroundColor DarkGray }
 }
 
 # Asks one question (interactive) or takes the value from the answer file. Returns the normalized value.
@@ -922,7 +926,7 @@ function Get-WizardAnswer {
     if ($Question.Kind -eq 'bool') { Write-Host (Get-WText 'yesno') -ForegroundColor DarkGray }
     if ($choices.Count) { Write-Host ($choices -join ' / ') -ForegroundColor DarkGray }
     if ($Question.ChoiceTexts) { foreach ($choice in $choices) { Write-Host ('  {0}: {1}' -f $choice, (Get-WText "$($Question.Id).choice.$choice")) -ForegroundColor DarkGray } }
-    if ($Question.ContainsKey('File')) { Write-Host (Get-WText 'help.console.hint') -ForegroundColor DarkGray }
+    if ($Question.ContainsKey('File')) { Write-Host (Format-WizardHelpText (Get-WText 'help.console.hint')) -ForegroundColor DarkGray }
     while ($true) {
         $shown = Format-WizardValue $default
         $answer = Read-Host $(if ($shown -ne '') { "[$shown]" } else { '[ ]' })
