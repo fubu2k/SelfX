@@ -52,6 +52,7 @@ SelfX wird über XML-Dateien im Ordner `SelfX Service\Sources` eingestellt.
 | `Languages\<Sprache>.xml` | Alle Texte, je Sprache |
 | `Texts\<Sprache>.xml` | Optional: ersetzt einzelne Texte einer mitgelieferten Sprache ([Text-Überschreibungen](#einzelne-texte-ändern-text-überschreibungen)) |
 
+<a id="important-settings"></a>
 ## Die wichtigsten Einstellungen
 
 Die Datei `Tool_Config.xml` enthält nur Einstellungen, keine Texte. Die Texte stehen in den
@@ -118,6 +119,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 Support-Einheit gehört, die Geräteprotokolle stattdessen an die Adresse dieser Einheit (siehe
 [Hilfe-Fenster](#hilfe-fenster)).
 
+<a id="help-window"></a>
 ### Hilfe-Fenster
 
 *Hilfe und Support* unten in der Navigation öffnet das Hilfe-Fenster. Die Zeilen haben eine feste Reihenfolge; ein
@@ -203,6 +205,7 @@ Do you want to continue?</Alerte_MSG>
 Sprachdateien. Ohne Übersetzung erscheint der englische Text. Stufe sie mit `TerminalServer`
 ein; ohne diese Angabe schlägt `Test-Catalog.ps1` fehl.
 
+<a id="terminal-server"></a>
 ### Terminalserver (Windows Server)
 
 Ein Paket funktioniert auf PCs und auf Terminalservern. SelfX übernimmt den Modus von Windows; es gibt
@@ -312,6 +315,7 @@ Mitgelieferte Skripte für `System`-Aktionen:
 | `SelfX_OneDrive_CHKDSK.ps1` | Festplattenprüfung für das Systemlaufwerk beim nächsten Neustart planen |
 | `SelfX_Device_CollectLogs.ps1` | Geräteprotokolle sammeln und eine E-Mail mit dem Bericht öffnen |
 
+<a id="disturb-hint"></a>
 ### Hinweis vor störenden Aktionen
 
 Manche Aktionen können eine Besprechung oder Präsentation beenden: Sie schließen Teams, Word, Excel oder Outlook, starten
@@ -424,6 +428,7 @@ die Kachel sichtbar ist (`Show_SystemInfo_Intune_Actions`, auf einem Terminalser
   Richtlinien (zum Beispiel Intune, AppLocker oder App Control).
 - Auf Windows 11 gibt es dafür keine Einstellung. Auf einem Terminalserver siehe `TerminalServer_RemoteHelp`.
 
+<a id="status-icon"></a>
 ## Statussymbol
 
 Das SelfX-Symbol im Infobereich ist ein Schraubenschlüssel im Akzent (*Pink* oder *Blau*: die Wahl des Nutzers, sonst
@@ -755,6 +760,7 @@ gelesen. Ein Nutzer könnte sie sonst über Verknüpfungen auf geschützte Datei
 **Exitcodes des Sammelskripts:** `0` Bericht erstellt, `1` Fehler, `2` anfragender Nutzer
 unbekannt.
 
+<a id="network-measurements"></a>
 ## Netzwerk-Messungen
 
 Optional und standardmäßig aus. Die Datei `Network_Test_Config.xml` fügt auf der Seite *Systeminformationen*
@@ -828,6 +834,7 @@ Assistent schreibt sie von der Seite *Verbindungstest* (siehe [Paketassistent](A
 und ungültige Einträge. Mit `-Run` führt es die Messungen einmal auf dem aktuellen Gerät aus und gibt die vier
 Zeilen und den Satz aus.
 
+<a id="ticket"></a>
 ## Ticket per E-Mail
 
 Optional und standardmäßig aus (`Ticket_Enabled` = `False`). Ist die Funktion an, zeigt der
@@ -890,6 +897,7 @@ Geräteinformationen stehen in Codeblöcken, damit ein Ticketsystem daraus keine
 Teste vor dem Einschalten, ob dein Ticketsystem das so behandelt. Das Protokoll nennt nur
 das Ergebnis, nie den Text.
 
+<a id="wiki"></a>
 ## Firmen-Wiki
 
 Optional und standardmäßig aus (`Wiki_Enabled` = `False`). Ist die Funktion an und `Wiki_Url` gültig, zeigt
@@ -905,6 +913,7 @@ des Nutzers, zum Beispiel eine Seite mit Tipps und Tricks deiner Firma. SelfX se
 Die Schaltfläche läuft im Nutzerkontext, der Dienst ist nicht beteiligt. Der Assistent (`tools\New-SelfXPackage.ps1`)
 fragt die drei Werte ab.
 
+<a id="copilot"></a>
 ## Copilot Chat
 
 Optional und standardmäßig aus (`Copilot_Enabled` = `False`). Ist die Funktion an, zeigt der
@@ -990,6 +999,7 @@ SelfX stellt keine Netzwerkverbindung her und ruft keinen Dienst auf. Der Text w
 Werten erstellt. Das Protokoll nennt nur Zielgruppe, Länge und Host, nie den Text. Entscheide
 vor dem Einschalten, ob deine Richtlinien erlauben, Text aus SelfX in Copilot Chat einzufügen.
 
+<a id="logs"></a>
 ## Protokolle und Aufbewahrung
 
 SelfX schreibt Protokolle nach `%ProgramData%\SelfX\Logs`. Es gibt pro Skript und Tag eine Datei
@@ -1033,6 +1043,7 @@ der eine Aktion gestartet hat, steht nur mit `EventLog_CallerSid` = `True` darin
 dein SIEM sie braucht und deine Regeln für personenbezogene Daten es erlauben. `Uninstall.ps1` entfernt das
 Protokoll. IDs und Felder: [Installationsanleitung](Installation.md#windows-ereignisprotokoll).
 
+<a id="branding"></a>
 ## Branding
 
 Firmenlogo, Symbol und Farben stehen im Bereich `Branding` von `Tool_Config.xml`. Kopiere die

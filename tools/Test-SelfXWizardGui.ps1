@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.14.0
+    Version : 1.15.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -42,6 +42,7 @@
               1.12.0 (2026-11-30, fubu2k) window color of the dark theme as in Branding.ps1 (#1A1A1F)
               1.13.0 (2026-11-30, fubu2k) step 26d: color variant UiAccent and company color, preview of the status icon, foldable explanations (New-WizardGuiFoldout), page intros
               1.14.0 (2026-11-30, fubu2k) preview checks independent of the taskbar and the high contrast setting of this PC; high contrast, no shared colors, help text of the toggle, limits and missing ids of a foldout, source check of the three explanation functions
+              1.15.0 (2026-12-01, fubu2k) field help (step 26e): an explanation under every field with metadata (separate list, four parts, facts, automation id and name), F1 opens and closes it, the switch "Show all explanations" (not part of the answers), texts after a change of the language, control characters removed, the default line matches the start value
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -219,6 +220,17 @@ try {
     $termsSource = [regex]::Match($guiSource, '(?s)function Add-WizardGuiTerms .*?\r?\n\}\r?\n').Value
     foreach ($pair in @(@('New-WizardGuiFoldout', $foldoutSource), @('Set-WizardGuiFoldoutText', $foldoutTextSource), @('Add-WizardGuiTerms', $termsSource))) {
         Assert ($pair[1].Length -gt 150 -and $pair[1] -notmatch 'add_|AddHandler|Start-Process|\bProcess\b|Invoke-Item|XamlReader|Invoke-Expression|Get-Content|ReadAllText|\[IO\.File\]|\[System\.IO|Test-Path|Import-|Hyperlink|NavigateUri') ('the explanation function ' + $pair[0] + ' has no event handler, no process, no XamlReader and no file access')
+    }
+    # Field help (step 26e): the new functions and the events of the switch neither write (registry, file) nor start anything.
+    $writeSources = @(
+        @('Write-WizardHelp', [regex]::Match([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizard.ps1')), '(?s)function Write-WizardHelp .*?\r?\n\}\r?\n').Value),
+        @('Get-WizardHelpFacts', [regex]::Match([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizard.ps1')), '(?s)function Get-WizardHelpFacts .*?\r?\n\}\r?\n').Value),
+        @('New-WizardGuiFoldout', $foldoutSource),
+        @('Set-WizardGuiFoldoutText', $foldoutTextSource),
+        @('ShowAllHelp events', (@([regex]::Matches($guiSource, '(?m)^.*ShowAllHelp\.Add_.*$') | ForEach-Object { $_.Value }) -join "`n"))
+    )
+    foreach ($pair in $writeSources) {
+        Assert ($pair[1].Length -gt 60 -and $pair[1] -notmatch 'Set-ItemProperty|New-ItemProperty|Registry|Set-Content|Out-File|Add-Content|WriteAllText|Start-Process|Invoke-Item') "field help: $($pair[0]) writes no registry value and no file and starts nothing"
     }
     $fake = Join-Path $work 'fake-selfx.ps1'
     [IO.File]::WriteAllText($fake, "`$x = 1`n`$Global:SelfX_StylesXaml = `"<Style x:Key='A'/> `$x`"`n")
@@ -406,6 +418,85 @@ try {
     Assert ([System.Windows.Automation.AutomationProperties]::GetHelpText($hash.Toggle) -eq 'Shows or hides the explanation.') 'foldout: the help text follows a change of the language'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
     Set-WizardGuiTexts
+    # Explanations of the fields (step 26e): under every recommendation, closed at the start, only the parts that have a text, the facts from the metadata.
+    Assert ($context.HelpFoldouts.Count -gt 0 -and @($context.Foldouts | Where-Object { $_.HelpFor }).Count -eq 0 -and @($context.HelpFoldouts | Where-Object { -not $_.HelpFor }).Count -eq 0) 'field help: its foldouts are a separate list, the term foldouts are not touched'
+    $withoutHelp = @($context.Fields.Values | Where-Object { $_.Question.ContainsKey('File') -and $null -eq $_.Help } | ForEach-Object { $_.Id })
+    Assert ($withoutHelp.Count -eq 0) ('field help: every field with metadata has an explanation' + $(if ($withoutHelp) { ': ' + ($withoutHelp -join ',') }))
+    $toolHelp = $context.Fields['ToolName'].Help
+    Assert ($toolHelp.Blocks.Count -eq 4 -and $toolHelp.Headings.Count -eq 4 -and -not [bool]$toolHelp.Toggle.IsChecked) 'field help: four parts with headings, closed at the start'
+    Assert ($toolHelp.Blocks[0].Text -eq (Get-WText 'ToolName.help.for') -and $toolHelp.Headings[0].Text -eq (Get-WText 'help.part.for') -and $toolHelp.Headings[3].Text -eq (Get-WText 'help.part.empty')) 'field help: the order is for, where, example, empty'
+    Assert ($toolHelp.Facts.Text -match 'Tool_Config\.xml' -and $toolHelp.Facts.Text -match 'Tool_Name' -and $toolHelp.Facts.Text -match 'docs/de/Configuration\.md') 'field help: the facts name file, settings and document'
+    Assert ([System.Windows.Automation.AutomationProperties]::GetAutomationId($toolHelp.Toggle) -eq 'Help_ToolName') 'field help: automation id Help_<question id>'
+    Assert ([System.Windows.Automation.AutomationProperties]::GetName($toolHelp.Toggle) -eq (Get-WText 'help.toggle.name' @((Get-WText 'ToolName.ask')))) 'field help: the name for screen readers names the field'
+    Assert ($toolHelp.Title.Text -eq (Get-WText 'help.title') -and $toolHelp.OpenTitle.Text -eq (Get-WText 'help.title.hide') -and $toolHelp.Title.Text -cne 'What do I enter here?') 'field help: both titles of the toggle'
+    $networkHelp = $context.Fields['NetworkEnabled'].Help
+    Assert ($networkHelp.Blocks.Count -eq 0 -and $networkHelp.Facts.Text -match 'Network_Test_Config\.xml' -and $networkHelp.Facts.Text -notmatch '\[') 'field help: a section without texts shows only the facts and no [id]'
+    $orgHelp = $context.Fields['OrgName'].Help
+    Assert ($orgHelp.Facts.Text -match [regex]::Escape((Get-WText 'help.buildonly'))) 'field help: a build setting says that it is only used when building'
+    foreach ($entry in $context.HelpFoldouts) { Assert (@($entry.Blocks | Where-Object { $_.Text -match '^\[' }).Count -eq 0 -and $entry.Facts.Text -notmatch '\[[A-Za-z0-9._-]+\]') "field help $($entry.HelpFor): no text shows an id in brackets" }
+    # The switch in the header: opens and closes all, lives in the window only.
+    $context.Ui.ShowAllHelp.IsChecked = $true
+    Assert (@($context.HelpFoldouts | Where-Object { -not $_.Toggle.IsChecked }).Count -eq 0 -and $context.Ui.ShowAllHelp.Content -eq (Get-WText 'help.showall') -and $context.Ui.ShowAllHelp.Content -cne 'Show all explanations') 'show all: opens every explanation'
+    Assert (@($context.State.Raw.Keys | Where-Object { $_ -match 'Help' }).Count -eq 0) 'show all: the state of the switch is not part of the answers'
+    $context.Ui.ShowAllHelp.IsChecked = $false
+    Assert (@($context.HelpFoldouts | Where-Object { $_.Toggle.IsChecked }).Count -eq 0) 'show all: closes every explanation'
+    # The switch is not part of the saved answers: the answer file has no key for it.
+    $savedFolder = Join-Path $work 'help-switch'
+    $null = New-Item -ItemType Directory -Path $savedFolder -Force
+    $switchState = New-WizardGuiState -ToolsFolder $ScriptFolder
+    $switchState.Raw['OrgName'] = 'Contoso Test'
+    $context.Ui.ShowAllHelp.IsChecked = $true
+    $switchAnswers = Get-WizardGuiAnswers -State $switchState
+    $switchFile = Join-Path $savedFolder 'selfx-answers.json'
+    Save-WizardAnswers -Path $switchFile -Answers $switchAnswers -Language 'de'
+    $switchText = [IO.File]::ReadAllText($switchFile)
+    Assert ($switchText -notmatch '(?i)help|explanation|ShowAll|Erkl') 'show all: the answer file has no key for the switch (switch on)'
+    $context.Ui.ShowAllHelp.IsChecked = $false
+    # The default line of a field is the start value of the window: no default line without a Default key (build and signature fields).
+    $startState = New-WizardGuiState -ToolsFolder $ScriptFolder -Culture 'de'
+    $noDefaultIds = @('Payload', 'Output', 'Tool', 'ConfigureOnly', 'PackageKind', 'NoTimestamp')
+    $mismatch = New-Object System.Collections.Generic.List[string]
+    foreach ($entry in $startState.Questions.GetEnumerator()) {
+        $question = $entry.Value
+        $line = if ($question.ContainsKey('File')) { Format-WizardHelpDefault -Question $question } else { $null }
+        if ($noDefaultIds -contains $question.Id -and $line) { $mismatch.Add("$($question.Id): has a default line") }
+        if ($line -and -not $question.ContainsKey('Default')) { $mismatch.Add("$($question.Id): default line without a Default key") }
+        if ($line -and $question.Default -isnot [scriptblock]) {
+            $start = $null; $known = $false
+            if ($startState.Build.ContainsKey($question.Id)) { $start = $startState.Build[$question.Id]; $known = $true }
+            elseif ($startState.Signing.ContainsKey($question.Id)) { $start = $startState.Signing[$question.Id]; $known = $true }
+            if ($known -and "$start" -ne "$($question.Default)") { $mismatch.Add("$($question.Id): the default line differs from the start value") }
+        }
+    }
+    Assert ($mismatch.Count -eq 0) ('field help: the default line matches the start value of the window' + $(if ($mismatch.Count) { ': ' + ($mismatch -join '; ') }))
+    foreach ($id in $noDefaultIds) {
+        $field = $context.Fields[$id]
+        if ($null -ne $field -and $null -ne $field.Help) { Assert ($field.Help.Facts.Text -notmatch '(?m)^Standard:') "field help: $id shows no line Standard" }
+    }
+    # F1 in the field of the question toggles its explanation.
+    $keySource = New-Object System.Windows.Interop.HwndSource(0, 0, 0, 0, 0, 'SelfXHelpKeyTest', [IntPtr]::Zero)
+    try {
+        $f1 = New-Object System.Windows.Input.KeyEventArgs([System.Windows.Input.Keyboard]::PrimaryDevice, $keySource, 0, [System.Windows.Input.Key]::F1)
+        $f1.RoutedEvent = [System.Windows.Input.Keyboard]::PreviewKeyDownEvent
+        $context.Fields['ToolName'].Control.RaiseEvent($f1)
+        Assert ($toolHelp.Toggle.IsChecked -eq $true -and $f1.Handled) 'F1 in the field opens its explanation'
+        $f1b = New-Object System.Windows.Input.KeyEventArgs([System.Windows.Input.Keyboard]::PrimaryDevice, $keySource, 0, [System.Windows.Input.Key]::F1)
+        $f1b.RoutedEvent = [System.Windows.Input.Keyboard]::PreviewKeyDownEvent
+        $context.Fields['ToolName'].Control.RaiseEvent($f1b)
+        Assert ($toolHelp.Toggle.IsChecked -eq $false) 'F1 in the field closes it again'
+        $other = New-Object System.Windows.Input.KeyEventArgs([System.Windows.Input.Keyboard]::PrimaryDevice, $keySource, 0, [System.Windows.Input.Key]::F2)
+        $other.RoutedEvent = [System.Windows.Input.Keyboard]::PreviewKeyDownEvent
+        $context.Fields['ToolName'].Control.RaiseEvent($other)
+        Assert ($toolHelp.Toggle.IsChecked -eq $false -and -not $other.Handled) 'another key does not touch the explanation'
+    } finally { $keySource.Dispose() }
+    # The texts follow the language.
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+    Set-WizardGuiTexts
+    Assert ($toolHelp.Facts.Text -match 'Writes: Tool_Config\.xml' -and $toolHelp.Facts.Text -match 'docs/Configuration\.md' -and $toolHelp.Title.Text -eq 'What do I enter here?') 'field help: the texts follow a change of the language'
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+    Set-WizardGuiTexts
+    # Texts are data: a question mark of the field and control characters are shown as text, nothing is interpreted.
+    Assert ((Format-WizardHelpText ('a' + [char]27 + '[31mb' + [char]7)) -ceq 'a[31mb') 'field help: control characters are removed from a text'
     Set-WizardGuiPage -Index 4 -NoFocus
     Assert ($context.Fields['TicketMail'].Row.Visibility -eq 'Collapsed') 'ticket questions are hidden while the ticket function is off'
     Set-Field 'TicketEnabled' $true
