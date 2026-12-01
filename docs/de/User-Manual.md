@@ -2,8 +2,8 @@
 
 [English](../User-Manual.md) | **Deutsch**
 
-SelfX hilft dir, häufige Probleme an deinem Computer selbst zu lösen. Bevor du das
-Support-Team anrufen oder schreiben, kannst du es hier versuchen. Welche Lösungen zur
+SelfX Service hilft dir, häufige Probleme an deinem Computer selbst zu lösen. Bevor du das
+Support-Team anrufst oder ihm schreibst, kannst du es hier versuchen. Welche Lösungen zur
 Verfügung stehen, legt dein Support-Team fest.
 
 ![Seite Fehlerbehebung im hellen Design](../images/selfx-home-light-pink-de.png)
@@ -40,9 +40,11 @@ Die Leiste links hat drei Bereiche:
 
 Ist das Firmen-Wiki eingeschaltet, zeigt die Leiste außerdem die Schaltfläche **Firmen-Wiki**. Sie öffnet das Wiki deines Unternehmens im Webbrowser.
 
-SelfX hat ein **neues Design**: ruhige Farben, große Schaltflächen und einen Hinweis oben,
-der die Schritte zeigt: **Problem auswählen – Bestätigen – Fertig**. Es gibt ein helles und
-ein dunkles Design. Standardmäßig folgt SelfX Windows.
+SelfX hat ruhige Farben, große Schaltflächen und einen Hinweis oben, der die Schritte zeigt:
+**Problem auswählen – Bestätigen – Fertig**. Es gibt ein helles und ein dunkles Design.
+Standardmäßig folgt SelfX Windows.
+
+![Seite Fehlerbehebung im dunklen Design mit der Farbe Blau](../images/selfx-home-dark-blue-de.png)
 
 Bewege die Maus über eine Schaltfläche, um zu sehen, was sie tut. **Ohne deine
 Bestätigung geschieht nichts.**
@@ -116,11 +118,11 @@ SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
 - **Passwort vergessen oder abgelaufen:** öffnet die Seite, auf der du dein Kennwort selbst zurücksetzt.
 - **Anmeldemethoden verwalten:** öffnet die Sicherheitsinformationen deines Kontos, zum Beispiel für eine neue Telefonnummer oder eine neue Authenticator-App.
 
-**Neu in Version 3.0 (Beispiele):**
+**Weitere Beispiele:**
 
 - **Citrix Workspace reagiert nicht oder zeigt keine Anwendungen:** startet die Citrix-Workspace-App deines Benutzerkontos neu. Bereits geöffnete Anwendungen und Desktops werden nicht beendet.
 - **Ein Programmfenster liegt außerhalb des Bildschirms:** holt Fenster deines Benutzers, die nach dem Abstecken eines Monitors nicht mehr sichtbar sind, auf den Hauptbildschirm. Nichts wird geschlossen.
-- **Excel öffnet alle Dateien im selben Fenster:** startet eine zweite, unabhängige Excel-Instanz, damit du zwei Arbeitsmappen auf zwei Bildschirmen vergleichen können. Nichts wird geschlossen oder geändert.
+- **Excel öffnet alle Dateien im selben Fenster:** startet eine zweite, unabhängige Excel-Instanz, damit du zwei Arbeitsmappen auf zwei Bildschirmen vergleichen kannst. Nichts wird geschlossen oder geändert.
 
 **Lösungen mit einem Schild** brauchen Administratorrechte. SelfX führt sie über seinen lokalen
 Dienst aus, du brauchst also kein Administratorkonto. Es läuft immer nur eine solche Lösung.
@@ -210,6 +212,8 @@ Netzwerk. Die letzten Werte stehen sofort da und werden im Hintergrund aktualisi
 
 Ist die Citrix-Workspace-App installiert, steht ihre Version unter **Gerät**.
 
+![Seite Systeminformationen mit Verbindungskette und Gerätedaten, helles Design, Akzent Blau](../images/selfx-system-information-de.png)
+
 Die Angaben enthalten Gerätename, Benutzername und Netzwerkadressen. Gib sie nur an dein
 Support-Team weiter.
 
@@ -220,6 +224,8 @@ SelfX bietet zwei Wege, das Support-Team zu erreichen.
 **Kontakt anzeigen:** Klicke oben rechts auf **?**. Dort stehen Servicezeiten, Telefonnummer,
 E-Mail-Adresse, Teams-Adresse und Website. Schaltflächen öffnen direkt eine E-Mail, einen Teams-Chat
 oder die Website.
+
+![Hilfe-Dialog mit Beispiel-Kontakten des Supports](../images/selfx-help-de.png)
 
 **Problem melden (Ticket per E-Mail):** Ist diese Funktion eingeschaltet, zeigt der Hilfe-Dialog die
 Zeile **Problem melden**. So geht es:
@@ -291,6 +297,8 @@ des Symbols aus. Das farbige Symbol zeigt den Status trotzdem.
 **Rechtsklick auf das Symbol:** SelfX öffnen, Status jetzt prüfen, Protokolle senden oder das Symbol
 verbergen. Wieder anzeigen kannst du es über **Einstellungen** in SelfX.
 
+![Menü des Statussymbols neben der Uhr](../images/selfx-tray-icon-de.png)
+
 ## Einstellungen: Sprache und Design
 
 Klicke in SelfX unten in der Navigation auf **Einstellungen** (dort findest du auch *Informationen zu SelfX Service*):
@@ -307,6 +315,8 @@ Klicke in SelfX unten in der Navigation auf **Einstellungen** (dort findest du a
 - **Benachrichtigungen über Probleme** ein- oder ausschalten.
 
 Unter **i** findest du die Version von SelfX.
+
+![Einstellungen mit Sprache, Darstellung, Farbe und Statussymbol](../images/selfx-settings-de.png)
 
 ## Wichtige Hinweise
 

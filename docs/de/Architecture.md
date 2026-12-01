@@ -586,7 +586,7 @@ geprüft. Diese Punkte lassen sich ohne eine weitere Regel nicht klären:
 
 ## Ordneraufbau
 
-**Heute** (ab Version 3.1.0). Die zwei Listen trennen die Dateien logisch, die Ordner `App` und
+**Heute.** Die zwei Listen trennen die Dateien logisch, die Ordner `App` und
 `Config` trennen sie physisch. Das Repository behält den Ordner `Sources`;
 `tools\New-SelfXIntuneWin.ps1` sortiert dessen Dateien nach ihrer Dateiklasse in `App` und
 `Config` (`ConvertTo-SelfXPackageLayout` in `tools\SelfXPackage.Common.ps1`). Eine Datei ohne
@@ -624,6 +624,6 @@ Paket                                     Gerät (%ProgramFiles%\SelfX)
   zwei Ordnern liegen (ein leerer Ordner, den ein laufendes Programm noch nutzt, ist erlaubt).
 - Bilder in `Tool_Config.xml`: `Branding\...` liegt in `Config`, ein anderer relativer Wert ist ein
   Standardbild in `App`, ein vollständiger Pfad wird unverändert verwendet.
-- **Umstellung.** Eine Installation im alten Aufbau (bis 3.0.x, alles direkt in
+- **Umstellung.** Eine Installation in einem älteren Aufbau (alles direkt in
   `%ProgramFiles%\SelfX`) entfernt das Update vollständig, bevor `App` und `Config` kopiert werden;
   einen Mischzustand gibt es nicht. `Uninstall.ps1` entfernt beide Aufbauten.

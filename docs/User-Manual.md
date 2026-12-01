@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](de/User-Manual.md)
 
-SelfX helps you solve common problems on your computer yourself. Before you call or write to the
+SelfX Service helps you solve common problems on your computer yourself. Before you call or write to the
 support team, you can try it here. Your support team decides which solutions are available.
 
 ![Troubleshooting page in the light design](images/selfx-home-light-pink-en.png)
@@ -39,9 +39,11 @@ The bar on the left has three areas:
 
 If the option is on for the device, the bar also shows the **Company wiki** button. It opens your company's wiki in the web browser.
 
-SelfX has a **new design**: calm colors, large buttons and a hint at the top that shows the steps:
+SelfX uses calm colors, large buttons and a hint at the top that shows the steps:
 **Select problem – Confirm – Done**. There is a light and a dark design. By default SelfX follows
 Windows.
+
+![Troubleshooting page in the dark design with the blue color](images/selfx-home-dark-blue-en.png)
 
 Move the mouse over a button to see what it does. **Nothing happens without your confirmation.**
 
@@ -112,7 +114,7 @@ SelfX writes in short sentences. In German it addresses you as "du".
 - **Forgot or expired password:** opens the page where you can reset your password yourself.
 - **Manage sign-in methods:** opens the security info of your account, for example to add a new phone number or authenticator app.
 
-**New in version 3.0 (examples):**
+**More examples:**
 
 - **Citrix Workspace does not respond or does not show your apps:** restarts the Citrix Workspace app of your user account. Application and desktop sessions that are already open are not ended.
 - **A program window is outside the screen:** moves windows of your user account that you can no longer see (for example after a monitor was disconnected) to the main screen. Nothing is closed.
@@ -194,6 +196,8 @@ last values appear at once and are updated in the background.
 
 If the Citrix Workspace app is installed, its version appears under **Device**.
 
+![System information page with the connection chain and device data, light appearance, blue accent](images/selfx-system-information-en.png)
+
 The details contain your device name, your user name and network addresses. Share them only with your
 support team.
 
@@ -203,6 +207,8 @@ SelfX offers two ways to reach the support team.
 
 **Show contact details:** Click **?** at the top right. You will find support hours, phone number, e-mail
 address, Teams address and website. Buttons open an e-mail, a Teams chat or the website directly.
+
+![Help dialog with sample support contacts](images/selfx-help-en.png)
 
 **Report a problem (ticket by e-mail):** If this function is switched on, the help dialog shows the row
 **Report a problem**. Here is how it works:
@@ -270,6 +276,8 @@ shows the status.
 **Right-click the icon:** open SelfX, check the status now, send logs or hide the icon. To show it again, use
 **Settings** in SelfX.
 
+![Menu of the status icon next to the clock](images/selfx-tray-icon-en.png)
+
 ## Settings: language and design
 
 Click **Settings** at the bottom of the navigation in SelfX (*About SelfX Service* is there too):
@@ -285,6 +293,8 @@ Click **Settings** at the bottom of the navigation in SelfX (*About SelfX Servic
 - **Switch notifications about problems** on or off.
 
 Under **i** you find the version of SelfX.
+
+![Settings dialog with language, appearance, color and status icon](images/selfx-settings-en.png)
 
 ## Important notes
 
