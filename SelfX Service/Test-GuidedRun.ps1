@@ -34,8 +34,12 @@
     3.1.0    2026-11-30  fubu2k               Review 26c-3: NotStarted, Partial after the part of the user, report e-mail, run bar kind,
                                               stale confirmation, start functions end their flow, window functions with mocks
     3.1.1    2026-12-01  fubu2k               Get-SelfXUserActionStatus: exit code 3 is NotNeeded only with a NotNeeded text; the window uses it
+                                              WPF assemblies loaded explicitly (CI: TextBlock was not found in Update-SelfXRunBar)
 #>
 $ErrorActionPreference = 'Stop'
+# The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
+# a fresh PowerShell 7 process does not always have them.
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $sources = Join-Path $PSScriptRoot 'Sources'
 . (Join-Path $sources 'SelfXFlow.ps1')
 
@@ -299,7 +303,7 @@ try {
     $fn = { param($name) $n = $gui.Find({ param($x) $x -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $name }, $true); if (-not $n) { throw "Function $name not found" }; $n.Extent.Text }
     Assert-True ($guiText.Contains('. "$Current_Folder\SelfXFlow.ps1"')) 'The window loads SelfXFlow.ps1'
     Assert-True ($guiText.Contains('Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code')) 'A finished user action takes its status from Get-SelfXUserActionStatus'
-    Assert-True (-not $guiText.Contains("-Status $(If($Code -eq 0) { 'Success' } Else { 'Failed' })")) 'No second mapping of the exit code of a user action'
+    Assert-True (-not $guiText.Contains('-Status $(If($Code -eq 0) { ''Success'' } Else { ''Failed'' })')) 'No second mapping of the exit code of a user action'
     Assert-True (-not ((& $fn 'Run_Remediation') -match 'Show-SelfXDialog')) 'Start of a solution: no modal dialog'
     Assert-True ((& $fn 'Run_Remediation').Contains('Open-SelfXFlow')) 'Start of a solution opens the confirmation in the row'
     Assert-True (-not ((& $fn 'Open-SelfXRepairFlow') -match 'Show-SelfXDialog')) 'Repair: no modal dialog'
