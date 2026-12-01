@@ -24,7 +24,8 @@
     3.1.1    2026-12-01  fubu2k               Assignment model: a rule with Category wins over the same rule without it, whatever the order;
                                               Match on OU compares whole components of the distinguished name (OU=Berlin, OU=Berlin-Nord);
                                               Source Category alone refused; escaped commas; help window with Phone and Hours of the assignment;
-                                              the type of a component counts (CN=Berlin does not match OU=Berlin)
+                                              the type of a component counts (CN=Berlin does not match OU=Berlin); field "Assignment" instead of
+                                              "Support unit" (Id and rule, address of the device, nothing for the default, other shapes add nothing)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -70,13 +71,13 @@ $ticket = New-SelfXTicket -Tag 'SelfX' -KindText 'Stoerung' -Category 'Kategorie
 Assert-Equal $ticket.Subject '[SelfX][Stoerung] Kategorie-A - PC-0815' 'ticket: subject follows the fixed scheme'
 Assert-Equal ($ticket.Body -match '(?m)^Time \(UTC\): 2026-11-22 14:30\r?$') $true 'ticket: time is UTC'
 Assert-Equal ($ticket.Body -match '(?m)^Computer: PC-0815\r?$') $true 'ticket: computer name field'
-Assert-Equal ($ticket.Body -match '(?m)^Support unit: IT1\r?$') $true 'ticket: unit field'
+Assert-Equal ($ticket.Body -match '(?m)^Assignment: IT1\r?$') $true 'ticket: assignment field (Id only without a routing source)'
 Assert-Equal ($ticket.Body -match '(?m)^Action: Q_Outlook\r?$') $true 'ticket: action field'
 Assert-Equal ($ticket.Body -match 'Description of the user:\r\n```\nOutlook hangs\n```$') $true 'ticket: free text comes last in a fenced block'
 $minimal = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time
 Assert-Equal $minimal.Subject '[SelfX][Incident] PC-1' 'ticket: defaults and no category'
 Assert-Equal ($minimal.Body -match 'Description') $false 'ticket: no free text, no description block'
-Assert-Equal ($minimal.Body -match 'Support unit') $false 'ticket: empty fields are left out'
+Assert-Equal ($minimal.Body -match 'Assignment') $false 'ticket: empty fields are left out'
 $bad = New-SelfXTicket -Tag "X]`r`nBcc: a@b.de" -KindText "Fault`r`nBcc: a@b.de" -Category "Cat`r`nBcc: a@b.de" -DeviceName "PC`r`nBcc: a@b.de" -Timestamp $time
 Assert-Equal ($bad.Subject -match "[\r\n]") $false 'ticket: no line break can get into the subject'
 Assert-Equal $bad.Subject.StartsWith('[SelfX][') $true 'ticket: invalid tag falls back to SelfX'
@@ -336,7 +337,19 @@ foreach ($badCc in 'a@b.de,c@d.de', 'a@b.de?bcc=x@y.de', 'no-at') {
 }
 $withGroup = New-SelfXTicket -DeviceName 'PC-1' -Unit 'IT1' -GroupTag 'DE-IT1-BER' -Category 'Category-A' -Timestamp $time
 Assert-Equal ($withGroup.Body -match '(?m)^Group tag: DE-IT1-BER\r?$') $true 'ticket: group tag field'
-Assert-Equal ($withGroup.Body -match '(?m)^Support unit: IT1\r?$') $true 'ticket: support unit field'
+Assert-Equal ($withGroup.Body -match '(?m)^Assignment: IT1\r?$') $true 'ticket: assignment field'
+# The field "Assignment" names the support contact and the rule that matched; only fixed shapes of the routing source are written.
+$byRule = New-SelfXTicket -DeviceName 'PC-1' -Unit 'U4' -RoutingSource 'Rule 2 (OU+Category)' -Timestamp $time
+Assert-Equal ($byRule.Body -match '(?m)^Assignment: U4, Rule 2 \(OU\+Category\)\r?$') $true 'ticket: assignment names the Id and the rule'
+Assert-Equal ($byRule.Body -match 'Support unit') $false 'ticket: no field "Support unit" any more'
+$byRegistry = New-SelfXTicket -DeviceName 'PC-1' -RoutingSource 'Registry' -Timestamp $time
+Assert-Equal ($byRegistry.Body -match '(?m)^Assignment: address set on this device\r?$') $true 'ticket: an address of the device in the registry is named as such'
+$byDefault = New-SelfXTicket -DeviceName 'PC-1' -RoutingSource 'Default' -Timestamp $time
+Assert-Equal ($byDefault.Body -match 'Assignment') $false 'ticket: the default recipient gives no assignment field'
+$byOdd = New-SelfXTicket -DeviceName 'PC-1' -Unit 'U1' -RoutingSource "Rule 1 (OU)`r`nBcc: x@example.com" -Timestamp $time
+Assert-Equal ($byOdd.Body -match '(?m)^Assignment: U1\r?$' -and $byOdd.Body -notmatch 'Bcc') $true 'ticket: a routing source of another shape adds nothing'
+Assert-Equal (ConvertTo-SelfXTicketAssignmentText -Unit '' -Source 'Rule 3 (GroupTag)') 'Rule 3 (GroupTag)' 'assignment text: a rule without an Id'
+Assert-Equal (ConvertTo-SelfXTicketAssignmentText -Unit 'U1' -Source 'rule 3 (grouptag)') 'U1' 'assignment text: the shape of the source is case-sensitive'
 $ccTemp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXTicketCc-' + [guid]::NewGuid().ToString('N'))
 $script:outlookCalls = @(); $script:started = @(); $script:outlookFails = $false
 function New-SelfXOutlookMail { param($To, $Subject, $Body, $Attachment, $Cc) if ($script:outlookFails) { throw 'no COM' }; $script:outlookCalls += [pscustomobject]@{ To = $To; Cc = $Cc } }

@@ -10,13 +10,14 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.0
+    Version: 3.1.1
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
     3.1.0  2026-11-29  fubu2k          Expected German texts in the du form (fallback recipient and action name).
     3.1.0  2026-11-29  fubu2k          Log file names of the test use today's date; a fixed date fell outside the 7-day window.
     3.1.0  2026-11-30  fubu2k          The runspace of a System action comes from New-SelfXActionRunspace (taken from Self_X.ps1 too).
+    3.1.1  2026-12-01  fubu2k          Comment and check text: the address of the assignment of the device.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -536,7 +537,7 @@ try {
     $Form = [pscustomobject]@{ Cursor = $null }
     $SvcAction_Timer = [pscustomobject]@{}
     $SvcAction_Timer | Add-Member -MemberType ScriptMethod -Name Start -Value { }
-    # Recipient of the device logs e-mail: Get-SelfXHelpContact.ReportMail (address of the own support unit, otherwise Support_Mail).
+    # Recipient of the device logs e-mail: Get-SelfXHelpContact.ReportMail (address of the assignment of the device, otherwise Support_Mail).
     $Report_Mail = 'help@contoso.com'
     $Global:SvcAction_Running = $false
     # Stubs instead of the real pipe client and e-mail helper: they only echo what they receive.
@@ -552,7 +553,7 @@ try {
     Start-SelfXSystemAction -Script 'SelfX_Device_CollectLogs.ps1' -ActionName 'Send logs' -PostAction 'MailReport'
     $result = @($Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)) | Select-Object -Last 1
     $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false
-    Assert-Equal $result.Report.To 'it1@contoso.com' 'Recipient is the address of the own support unit when there is one'
+    Assert-Equal $result.Report.To 'it1@contoso.com' 'Recipient is the address of the assignment of the device when there is one'
     $Report_Mail = 'a@contoso.com;b@contoso.com'
     Start-SelfXSystemAction -Script 'SelfX_Device_CollectLogs.ps1' -ActionName 'Send logs' -PostAction 'MailReport'
     $result = @($Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)) | Select-Object -Last 1

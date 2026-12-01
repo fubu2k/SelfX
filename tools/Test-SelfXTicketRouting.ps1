@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Shows which support unit and recipient the ticket e-mail of SelfX would use for a given group tag, OU and category.
+    Shows which assignment and recipient the ticket e-mail of SelfX would use for a given group tag, OU and category.
 
 .DESCRIPTION
     For administrators, before the package is distributed. Reads Ticket_Config.xml (default: the one in
     SelfX Service\Sources) and prints the entries that are not valid, the assignments that are listed twice (same source,
-    same value, same category), the number of units and rules, and the result for the given values: the rule that matched
-    and whether it matched with or without a category. Nothing is sent, nothing is changed, no registry value is read: the
+    same value, same category), the number of support contacts (units) and rules, and the result for the given values: the
+    rule that matched, whether it matched with or without a category, and the field "Assignment" of the ticket. Nothing is sent, nothing is changed, no registry value is read: the
     values are the parameters. -OU is the OU part of the distinguished name, without the computer name.
 
 .EXAMPLE
@@ -25,7 +25,8 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-12-01  fubu2k               Shows whether the rule matched with or without a category, Phone and Hours; lists
-                                              assignments that are listed twice (same source, value and category) as a warning
+                                              assignments that are listed twice (same source, value and category) as a warning;
+                                              shows the field "Assignment" of the ticket
 #>
 [CmdletBinding()]
 param(
@@ -71,6 +72,7 @@ if ($result) {
     Write-Output "Phone: $($result.Phone)"
     Write-Output "Hours: $($result.Hours)"
     Write-Output "By:    $($result.Source), $kind"
+    Write-Output "Ticket: Assignment: $(ConvertTo-SelfXTicketAssignmentText -Unit $result.Unit -Source $result.Source)"
 } else {
     Write-Output 'No rule matches: the e-mail goes to Ticket_Mail (or Support_Mail) of Tool_Config.xml.'
 }

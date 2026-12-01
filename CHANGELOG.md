@@ -14,7 +14,7 @@ Beispiel `v3.0.0`); der Release-Workflow prüft, dass Tag und `Version.txt` übe
 
 ## Unveröffentlicht (SelfX Service)
 
-- **Ticket-Zuordnung über Zuordnungen (`Sources\TicketMail.ps1` 3.1.1, `Sources\TicketSend.ps1` 3.1.1, `Sources\Self_X.ps1` 3.1.2 (Kommentar), `Sources\Ticket_Config.xml` (XML_Version 1.2.0), `tools\Test-SelfXTicketRouting.ps1`, `tools\Wizard\SelfXWizard.ps1` 3.1.28, `tools\Wizard\SelfXWizardGui.ps1` 1.23.0, `tools\New-SelfXPackage.ps1` 1.6.0, `tools\Wizard\Wizard.en.xml`, `tools\Wizard\Wizard.de.xml`, `Test-Ticket.ps1` 3.1.1, `tools\Test-SelfXPackageWizard.ps1` 1.26.0, `tools\Test-SelfXWizardGui.ps1` 1.18.0, `docs\Configuration.md`, `docs\Installation.md`, `docs\Guided-Setup.md` und die deutschen Dateien):**
+- **Ticket-Zuordnung über Zuordnungen (`Sources\TicketMail.ps1` 3.1.1, `Sources\TicketSend.ps1` 3.1.1, `Sources\Self_X.ps1` 3.1.2, `Sources\Ticket_Config.xml` (XML_Version 1.2.0), `tools\Test-SelfXTicketRouting.ps1`, `tools\Wizard\SelfXWizard.ps1` 3.1.28, `tools\Wizard\SelfXWizardGui.ps1` 1.23.0, `tools\New-SelfXPackage.ps1` 1.6.0, `tools\Wizard\Wizard.en.xml`, `tools\Wizard\Wizard.de.xml`, `Test-Ticket.ps1` 3.1.1, `Test-DeviceLogs.ps1` 3.1.1, `tools\Test-SelfXPackageWizard.ps1` 1.26.0, `tools\Test-SelfXWizardGui.ps1` 1.18.0, `docs\Configuration.md`, `docs\Installation.md`, `docs\Guided-Setup.md` und die deutschen Dateien):**
   Eine Zuordnung ist jetzt genau ein Group Tag oder genau eine OU, optional mit einer Gerätekategorie, und immer ein eigenes
   Support-Postfach. Eine Kategorie allein ist keine Zuordnung. Eine Zuordnung mit Kategorie gewinnt vor derselben ohne, egal wo sie
   in der Datei steht: SelfX prüft zuerst alle Regeln mit Kategorie. Eine OU passt nur auf ganze Teile des Distinguished Name,
@@ -32,7 +32,10 @@ Beispiel `v3.0.0`); der Release-Workflow prüft, dass Tag und `Version.txt` übe
   `Mail` wird abgelehnt, die Art wird in jeder Schreibweise angenommen. Servicezeiten einer Zuordnung lehnen die Zeichen, die SelfX
   nicht anzeigt (Richtungszeichen, Zeilentrenner), schon am Feld ab. Zuordnungen in einer Antwortdatei ohne `TicketEnabled` und
   `MultiOrg` werden abgelehnt; das Fenster gibt seine Zeilen nur mit, wenn die Liste gezeigt wird. In der Konsole fragt ein Duplikat
-  die Zuordnung ab der Art neu ab.
+  die Zuordnung ab der Art neu ab. Das Ticket nennt die Zuordnung: Das Feld `Assignment` (vorher `Support unit`) zeigt die Id des
+  Support-Kontakts und die passende Regel, zum Beispiel `U1, Rule 2 (GroupTag)`, oder `address set on this device` für eine Adresse
+  in der Registry; ohne Treffer fehlt es. Protokolltexte und Kommentare sprechen von der Zuordnung statt von der Support-Einheit;
+  `tools\Test-SelfXTicketRouting.ps1` zeigt das Feld so, wie es im Ticket steht.
   **Hinweise für Admins:** Eine Antwortdatei mit `Units` (oder `HybridJoin`, `UseGroupTags`, `UseDeviceClass`) wird abgelehnt:
   Schreibe die Postfächer als `Assignments`. Baue das Paket neu, lösche die alten Skripte `Set-SelfXSupportUnit-*.ps1` in Intune und
   lege die neuen Skripte mit ihren Gerätegruppen an. Auf Testgeräten, auf denen ein altes Skript lief, entferne `TicketMail` und
@@ -41,7 +44,7 @@ Beispiel `v3.0.0`); der Release-Workflow prüft, dass Tag und `Version.txt` übe
   Skript ihn überschreibt oder ein Administrator ihn entfernt.
   `Source="Category"` in `Ticket_Config.xml` wird abgelehnt. Tests: `Test-Ticket.ps1`, `tools\Test-SelfXPackageWizard.ps1` und
   `tools\Test-SelfXWizardGui.ps1` (PowerShell 7 und Windows PowerShell 5.1), darunter ein Bestandteil anderen Typs (`CN=Berlin`
-  trifft nicht `OU=Berlin`), Fehler und ältere Leser des Pakets, gleiche Skriptnamen, Servicezeiten mit Richtungszeichen und dasselbe
+  trifft nicht `OU=Berlin`), Fehler und ältere Leser des Pakets, das Feld `Assignment` (Regel, Registry, Standard, eine Quelle anderer Form), gleiche Skriptnamen, Servicezeiten mit Richtungszeichen und dasselbe
   Urteil in Antwortdatei und Fenster für 34 Arten von Einträgen. Noch nicht auf einem Gerät ausprobiert: Geräte mit
   Entra Join und Hybrid Join mit und ohne Kategorie, Gruppenwechsel, Hilfe-Fenster, Ticket- und Protokoll-Mail.
 

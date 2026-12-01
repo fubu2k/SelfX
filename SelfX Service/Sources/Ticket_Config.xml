@@ -4,13 +4,13 @@
   Only used when Ticket_Enabled is True in Tool_Config.xml. Without a matching rule the e-mail goes to Ticket_Mail
   (or Support_Mail) of Tool_Config.xml, so that address must always be valid.
 
-  Units: any number of support units. Id = short name (letters, digits . _ -, up to 40 characters),
-         Mail = recipient (one plain address, required), Cc = optional second address.
-         Phone = optional phone number of the unit (digits, space and + ( ) . / -, 3 to 30 characters),
+  Units: the support contacts of the assignments. Id = short name (letters, digits . _ -, up to 40 characters; the
+         package wizard writes U1, U2, ...), Mail = recipient (one plain address, required), Cc = optional second address.
+         Phone = optional phone number (digits, space and + ( ) . / -, 3 to 30 characters),
          Hours = optional support hours (free text up to 60 characters, e.g. Mon-Fri 08:00-17:00).
-         Phone and Hours are only shown in the help window of SelfX (Windows 11), when the device belongs to the unit;
-         an empty or invalid value is not shown. On Windows 11 the help window and the device logs e-mail also use
-         Mail of the unit (only with Ticket_Enabled True; on a terminal server this file is not used).
+         Phone and Hours are only shown in the help window of SelfX (Windows 11), when an assignment of the device points to
+         the contact; an empty or invalid value is not shown. On Windows 11 the help window and the device logs e-mail also
+         use Mail of the contact (only with Ticket_Enabled True; on a terminal server this file is not used).
   Rules: one rule is one assignment: exactly one group tag or one OU, optionally narrowed by a device category.
          Source   = GroupTag or OU (values of the device, see below). A category alone is not an assignment.
          Match    = the value must be exactly this text (case is ignored). For OU it is one or more whole components
@@ -20,10 +20,11 @@
                     searched anywhere in the value: use ^ and $ to match the whole value).
          Category = optional: the device category must be exactly this text as well (case is ignored; letters, digits,
                     space . _ -, up to 64 characters).
-         Unit     = the unit of the rule. With Regex it can be left out if the expression has a named group
-                    (?'unit'...): the text of the group is then the unit Id.
+         Unit     = Id of the support contact of the rule. With Regex it can be left out if the expression has a named
+                    group (?'unit'...): the text of the group is then the Id.
          Order: first all rules with Category, then all rules without; in each pass the order of the file counts and the
          first matching rule wins. So a rule with Category wins over the same rule without it, wherever it stands.
+         The ticket e-mail names the result in the field Assignment, e.g. "Assignment: IT1, Rule 2 (GroupTag)".
   Values of the device (read only, nothing is entered by the user):
          GroupTag, Category = HKLM\SOFTWARE\SelfX\Support, values GroupTag and Category (REG_SZ, set by Intune platform scripts).
          OU = organizational unit of the computer account (hybrid devices, from the Group Policy state).

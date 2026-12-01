@@ -892,6 +892,9 @@ Paket-Assistent schreibt die Datei; von Hand sieht sie so aus:
   gewinnt vor derselben Regel ohne**, egal wo sie steht: SelfX prüft erst alle Regeln mit Kategorie, dann die
   übrigen; in jeder Gruppe gewinnt der erste Treffer in der Datei.
 - Ungültige Einträge werden übersprungen und im SelfX-Protokoll vermerkt. `Source="Category"` wird abgelehnt.
+- Das Ticket nennt im Feld `Assignment`, warum es an dieses Postfach geht, zum Beispiel `Assignment: U1, Rule 2 (GroupTag)`.
+  Eine Adresse, die für das Gerät in der Registry steht, ergibt `Assignment: address set on this device`; ohne Treffer fehlt
+  das Feld. Die Feldnamen des Tickets sind feste englische Wörter, damit ein Ticketsystem sie auswerten kann.
 - **Vor der Verteilung prüfen:** `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...` zeigt,
   welche Regel greift, mit oder ohne Kategorie, und warnt vor doppelten Zuordnungen. Das Skript sendet nichts.
 

@@ -14,7 +14,7 @@ The package version is the one line of `SelfX Service\Version.txt`; the build wr
 
 ## Unreleased (SelfX Service)
 
-- **Ticket routing by assignments (`Sources\TicketMail.ps1` 3.1.1, `Sources\TicketSend.ps1` 3.1.1, `Sources\Self_X.ps1` 3.1.2 (comment), `Sources\Ticket_Config.xml` (XML_Version 1.2.0), `tools\Test-SelfXTicketRouting.ps1`, `tools\Wizard\SelfXWizard.ps1` 3.1.28, `tools\Wizard\SelfXWizardGui.ps1` 1.23.0, `tools\New-SelfXPackage.ps1` 1.6.0, `tools\Wizard\Wizard.en.xml`, `tools\Wizard\Wizard.de.xml`, `Test-Ticket.ps1` 3.1.1, `tools\Test-SelfXPackageWizard.ps1` 1.26.0, `tools\Test-SelfXWizardGui.ps1` 1.18.0, `docs\Configuration.md`, `docs\Installation.md`, `docs\Guided-Setup.md` and the German files):**
+- **Ticket routing by assignments (`Sources\TicketMail.ps1` 3.1.1, `Sources\TicketSend.ps1` 3.1.1, `Sources\Self_X.ps1` 3.1.2, `Sources\Ticket_Config.xml` (XML_Version 1.2.0), `tools\Test-SelfXTicketRouting.ps1`, `tools\Wizard\SelfXWizard.ps1` 3.1.28, `tools\Wizard\SelfXWizardGui.ps1` 1.23.0, `tools\New-SelfXPackage.ps1` 1.6.0, `tools\Wizard\Wizard.en.xml`, `tools\Wizard\Wizard.de.xml`, `Test-Ticket.ps1` 3.1.1, `Test-DeviceLogs.ps1` 3.1.1, `tools\Test-SelfXPackageWizard.ps1` 1.26.0, `tools\Test-SelfXWizardGui.ps1` 1.18.0, `docs\Configuration.md`, `docs\Installation.md`, `docs\Guided-Setup.md` and the German files):**
   An assignment is now exactly one group tag or exactly one OU, optionally with a device category, and always one support
   mailbox of its own. A category alone is no assignment. An assignment with a category wins over the same one without, wherever
   it stands in the file: SelfX checks all rules with a category first. An OU matches only whole parts of the distinguished name,
@@ -31,7 +31,10 @@ The package version is the one line of `SelfX Service\Version.txt`; the build wr
   entry without `Kind`, `Value` or `Mail` is refused, the kind is accepted in any case. Support hours of an assignment refuse the
   characters SelfX does not show (direction marks, line separators) at the field. Assignments in an answer file without
   `TicketEnabled` and `MultiOrg` are refused; the window passes its rows only when the list is shown. In the console a duplicate asks
-  the assignment again from the kind.
+  the assignment again from the kind. The ticket names the assignment: the field `Assignment` (before `Support unit`) shows the
+  Id of the support contact and the matching rule, for example `U1, Rule 2 (GroupTag)`, or `address set on this device` for an
+  address in the registry; without a match it is left out. Log texts and comments speak of the assignment instead of the support
+  unit; `tools\Test-SelfXTicketRouting.ps1` shows the field as the ticket will have it.
   **Notes for administrators:** an answer file with `Units` (or `HybridJoin`, `UseGroupTags`, `UseDeviceClass`) is refused: write
   the mailboxes as `Assignments`. Build the package again, delete the old `Set-SelfXSupportUnit-*.ps1` scripts in Intune and add the
   new scripts with their device groups. On test devices that ran an old script, remove `TicketMail` and `TicketCc` from
@@ -40,7 +43,7 @@ The package version is the one line of `SelfX Service\Version.txt`; the build wr
   removes it. `Source="Category"` in
   `Ticket_Config.xml` is refused. Tests: `Test-Ticket.ps1`, `tools\Test-SelfXPackageWizard.ps1` and `tools\Test-SelfXWizardGui.ps1`
   (PowerShell 7 and Windows PowerShell 5.1), among them a component of another type (`CN=Berlin` does not match `OU=Berlin`), errors
-  and older readers of the package, collisions, support hours with direction marks, and the same verdict in the answer file and the
+  and older readers of the package, the field `Assignment` (rule, registry, default, a source of another shape), collisions, support hours with direction marks, and the same verdict in the answer file and the
   window for 34 kinds of entries. Not yet tried on a device: Entra and hybrid devices with and without category, change
   of group, help window, ticket and device logs e-mail.
 

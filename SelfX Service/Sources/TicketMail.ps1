@@ -19,9 +19,10 @@
       - Field labels in the body are fixed English words, so tickets can be filtered and
         automated; they are not translated.
 
-    Routing: Ticket_Config.xml lists any number of support units (mail address, optional Cc, Phone, Hours) and rules.
-    A rule is one assignment: exactly one group tag or one OU of the device, optionally narrowed by the device category
+    Routing: Ticket_Config.xml lists the assignments. A rule is one assignment: exactly one group tag or one OU of the device,
+    optionally narrowed by the device category; it points to a support contact (Unit: mail address, optional Cc, Phone, Hours)
     (Read-SelfXTicketConfig, Resolve-SelfXTicketUnit). A rule with a category wins over the same rule without one.
+    The ticket names the assignment in the field "Assignment" (ConvertTo-SelfXTicketAssignmentText).
     Names and patterns are not fixed in the code. The file is read by the
     GUI from the install folder (administrators only can change it).
     Not part of this file: user interface (Self_X.ps1), opening the mail and reading the device values (TicketSend.ps1). Sending is done by TicketSend.ps1.
@@ -44,8 +45,25 @@
     3.1.1    2026-12-01  fubu2k               Assignments: optional Category attribute of a GroupTag or OU rule (XML_Version 1.2.0); Source Category
                                               alone is refused; two passes (rules with Category first); Match on OU compares whole components of
                                               the distinguished name (Split-SelfXDistinguishedName, Test-SelfXOuComponentMatch); escaped commas;
-                                              Get-SelfXOuFromDistinguishedName
+                                              Get-SelfXOuFromDistinguishedName; New-SelfXTicket: field "Assignment" (Id of the support contact
+                                              and the matching rule, or "address set on this device") instead of "Support unit"
+                                              (-RoutingSource, ConvertTo-SelfXTicketAssignmentText)
 #>
+
+function ConvertTo-SelfXTicketAssignmentText {
+    # Text of the ticket field "Assignment": why the e-mail goes to this support. Unit is the Id of the support contact, Source the
+    # result of the routing (Get-SelfXTicketTarget: "Rule <n> (<kind>)", "Registry" or "Default"). Only these fixed shapes are
+    # written; any other Source adds nothing, so the field holds at most the cleaned Id. '' = the field is left out.
+    param([AllowNull()][AllowEmptyString()][string]$Unit, [AllowNull()][AllowEmptyString()][string]$Source)
+    $unitText = ConvertTo-SelfXTicketField $Unit 40
+    $sourceText = ConvertTo-SelfXTicketField $Source 40
+    if ($sourceText -ceq 'Registry') { return 'address set on this device' }
+    if ($sourceText -cmatch '^Rule [0-9]{1,4} \((GroupTag|OU)(\+Category)?\)\z') {
+        if ($unitText) { return "$unitText, $sourceText" }
+        return $sourceText
+    }
+    return $unitText
+}
 
 function ConvertTo-SelfXTicketField {
     # Single-line field: no control characters or line breaks, one space between words, limited length.
@@ -82,6 +100,7 @@ function New-SelfXTicket {
         Builds the ticket: Subject (one line) and Body (fixed fields, then the free text).
         Tag is the subject marker from the configuration (letters, digits . _ -, up to 20, otherwise SelfX).
         KindText is the short type shown in the subject (language of the user), Timestamp is UTC.
+        Unit and RoutingSource (Get-SelfXTicketTarget) give the field "Assignment" (ConvertTo-SelfXTicketAssignmentText).
         RunId is the run ID of the last System action (answer of the service); anything that is not 8 characters of the fixed
         alphabet of the service is left out.
     #>
@@ -90,6 +109,7 @@ function New-SelfXTicket {
         [string]$KindText = 'Incident',
         [string]$Category,
         [string]$Unit,
+        [string]$RoutingSource,
         [string]$GroupTag,
         [string]$DeviceName,
         [string]$WindowsBuild,
@@ -119,7 +139,7 @@ function New-SelfXTicket {
     $fields = [ordered]@{
         'Time (UTC)'      = $Timestamp.ToUniversalTime().ToString('yyyy-MM-dd HH:mm')
         'Computer'        = $computer
-        'Support unit'    = ConvertTo-SelfXTicketField $Unit 40
+        'Assignment'      = ConvertTo-SelfXTicketAssignmentText -Unit $Unit -Source $RoutingSource
         'Group tag'       = ConvertTo-SelfXTicketField $GroupTag 64
         'Device category' = $categoryText
         'Windows build'   = ConvertTo-SelfXTicketField $WindowsBuild 30
@@ -193,7 +213,7 @@ function ConvertTo-SelfXTicketDeviceValue {
 }
 
 function ConvertTo-SelfXSupportPhone {
-    # Phone number of a support unit: digits, space and + ( ) . / - only, 3 to 30 characters. Anything else gives '' (not shown).
+    # Phone number of a support contact: digits, space and + ( ) . / - only, 3 to 30 characters. Anything else gives '' (not shown).
     param($Value)
     $text = "$Value".Trim()
     if ($text -match '^[0-9+()./ -]{3,30}\z') { return $text }
@@ -292,9 +312,9 @@ function Test-SelfXOuComponentMatch {
 function Read-SelfXTicketConfig {
     <#
     .SYNOPSIS
-        Reads Ticket_Config.xml: Units (Id, Mail, optional Cc, Phone and Hours) and Rules. A rule is one assignment: Source GroupTag or
+        Reads Ticket_Config.xml: Units (the support contacts: Id, Mail, optional Cc, Phone and Hours) and Rules. A rule is one assignment: Source GroupTag or
         OU, Match = exact value (on OU: one or more whole components of the distinguished name) or Regex, optional Category (exact device
-        category, case is ignored), Unit = fixed unit or the named group "unit" of the Regex.
+        category, case is ignored), Unit = Id of the support contact or the named group "unit" of the Regex.
         Any number of units and rules (limits MaxUnits and MaxRules). Entries that are not valid are skipped and named in Errors (without
         addresses or values of the device); a file that cannot be read gives an empty configuration (the default recipient is used).
     #>

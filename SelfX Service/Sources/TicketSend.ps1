@@ -33,7 +33,8 @@
                                               Hours of the unit
     3.1.1    2026-12-01  fubu2k               Get-SelfXTicketDeviceValues: OU through Get-SelfXOuFromDistinguishedName (escaped comma in the
                                               computer name); comments: the scripts of the wizard set only GroupTag or Category; comment of
-                                              Get-SelfXSupportContact names assignment, group tag and category
+                                              Get-SelfXSupportContact names assignment, group tag and category; comment of
+                                              Get-SelfXTicketTarget names the assignment
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -94,7 +95,7 @@ function Get-SelfXSupportContact {
 }
 
 function Get-SelfXTicketTarget {
-    # Recipient, Cc and support unit for this device: 1. the address set by hand for this device in the registry (TicketMail,
+    # Recipient, Cc and assignment for this device (Unit = Id of the support contact, Source = how it was found): 1. the address set by hand for this device in the registry (TicketMail,
     # TicketCc; then without Phone and Hours of a unit), 2. the matching assignment of Ticket_Config.xml (a rule with category
     # first), 3. DefaultMail.
     param(

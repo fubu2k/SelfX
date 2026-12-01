@@ -856,6 +856,9 @@ writes the file; by hand it looks like this:
   over the same rule without one**, wherever it stands: SelfX checks all rules with a category first, then the
   others; in each group the first match in the file wins.
 - Invalid entries are skipped and noted in the SelfX log. `Source="Category"` is refused.
+- The ticket names why it went to this mailbox in the field `Assignment`, for example `Assignment: U1, Rule 2 (GroupTag)`.
+  An address set for the device in the registry gives `Assignment: address set on this device`; without a match the field
+  is left out.
 - **Check before deployment:** `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...` shows
   which rule results, with or without category, and warns about assignments that are listed twice. The script
   sends nothing.
