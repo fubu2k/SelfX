@@ -158,3 +158,5 @@ als einzelne Datei für Windows veröffentlicht wird, lizenziert Microsoft diese
 Library License: [Text der Lizenz](tools/Licenses/dotnet-library.LICENSE.txt). Diese Teile bleiben unter den
 Bedingungen von Microsoft. Das Paket installiert den Text nach `App\Licenses`. Alle Teile anderer Hersteller und
 ihre Lizenzen stehen im [Hinweis zu Autoren und Quellen](NOTICE.md).
+
+Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt, erkennt diese Lizenzen an. Lies sie vorher.

@@ -62,6 +62,15 @@ Nur für den Build verwendet, nicht ausgeliefert:
 
 In `App\Licenses` liegen außerdem [LICENSE.md](LICENSE.md), die englische Fassung [NOTICE.en.md](NOTICE.en.md) und diese Datei.
 
+## Anerkennung der Lizenzen
+
+SelfX Service enthält Teile anderer Hersteller. Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt,
+erkennt für diese Teile die Lizenzen an, die in dieser Datei genannt sind, zusätzlich zur MIT-Lizenz von SelfX. Dazu
+gehört die Microsoft .NET Library License für die .NET-Laufzeit in `SelfXService.exe` und `SelfX.exe`. Lies die
+Lizenztexte vorher. Sie liegen in diesem Repository ([LICENSE.md](LICENSE.md), [tools/Licenses](tools/Licenses)) und
+auf jedem Gerät in `%ProgramFiles%\SelfX\App\Licenses`. Wenn du mit einer Lizenz nicht einverstanden bist, nutze
+SelfX Service nicht.
+
 ## Haftungsausschluss
 
 Die Software wird so bereitgestellt, wie sie ist, ohne jede ausdrückliche oder stillschweigende Gewährleistung, unter

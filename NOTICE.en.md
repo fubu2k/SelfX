@@ -61,6 +61,14 @@ Used only by the build, not shipped:
 
 `App\Licenses` also holds [LICENSE.md](LICENSE.md), this file and its German version [NOTICE.md](NOTICE.md).
 
+## Accepting the licenses
+
+SelfX Service contains parts of other parties. Whoever downloads, installs, uses or passes on SelfX Service accepts
+the licenses named in this file for these parts, in addition to the MIT License of SelfX. This includes the Microsoft
+.NET Library License for the .NET runtime inside `SelfXService.exe` and `SelfX.exe`. Read the license texts first.
+They are in this repository ([LICENSE.md](LICENSE.md), [tools/Licenses](tools/Licenses)) and on every device in
+`%ProgramFiles%\SelfX\App\Licenses`. If you do not agree with a license, do not use SelfX Service.
+
 ## Disclaimer
 
 The software is provided as is, without warranty of any kind, express or implied, including but not limited to

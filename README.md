@@ -155,3 +155,5 @@ published as a single file for Windows, Microsoft licenses this runtime under th
 [text of the license](tools/Licenses/dotnet-library.LICENSE.txt). These parts stay under Microsoft's terms. The
 package installs the text into `App\Licenses`. All third-party parts and their licenses are listed in the
 [notice of authors and sources](NOTICE.en.md).
+
+Whoever downloads, installs, uses or passes on SelfX Service accepts these licenses. Read them first.
