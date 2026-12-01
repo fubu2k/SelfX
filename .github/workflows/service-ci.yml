@@ -157,7 +157,7 @@ jobs:
           $pwsh = (Get-Command pwsh).Source
           $rows = New-Object System.Collections.Generic.List[string]
           $failed = 0
-          $tests = @(Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'SelfX Service') -Filter 'Test-*.ps1') + @(Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXPackageWizard.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXNuGetConfig.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAppLockerRules.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAsrEvents.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXRelease.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXWizardGui.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXHealthDetection.ps1')) | Sort-Object Name
+          $tests = @(Get-ChildItem -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'SelfX Service') -Filter 'Test-*.ps1') + @(Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXPackageWizard.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXNuGetConfig.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAppLockerRules.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXAsrEvents.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXRelease.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXWizardGui.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXHealthDetection.ps1'), (Join-Path $env:GITHUB_WORKSPACE 'tools\Test-SelfXDocImages.ps1')) | Sort-Object Name
           foreach ($test in $tests) {
             Write-Output "::group::$($test.Name)"
             $outFile = Join-Path $env:RUNNER_TEMP "pwsh7-$($test.BaseName).out.txt"
