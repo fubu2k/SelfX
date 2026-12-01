@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.25.0
+    Version : 1.26.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -52,6 +52,10 @@
               1.22.0 (2026-12-01, fubu2k) field help (step 26e): metadata of every question (File, Settings, Doc), settings against Get-WizardToolConfigValues, four texts in en and de (600 characters, no link), anchors and headings of the configuration documents, a question mark in the console and in an answer file, no default line without a default, English fallback, unknown document key
               1.23.0 (2026-12-01, fubu2k) OU entry limit (one constant, 150 in the input and in Test-WizardUnitValues, 151 refused, 150 accepted); field help (step 26e-2): every question with a foldout (main, unit and target questions) has all four texts in en and de; the list of help ids has exactly four ids per question; the sub-fields of units and targets are covered
               1.24.0 (2026-12-01, fubu2k) no retired answers: GreetingName is an unknown answer (console and answer file), Remove-WizardRetiredAnswers is gone
+              1.26.0 (2026-12-01, fubu2k) ticket routing by assignments: fields and keys, one assignment as a whole (kind, value, OU components, DC= only, control
+                                         characters, 400 characters, category, required mail), the same assignment twice, 200 and 201, scripts one per group tag
+                                         and per category that set only their value, file name collisions, guide with group rules and table, answer files with
+                                         Assignments, old answer files (Units, HybridJoin, UseDeviceClass) refused, Ticket_Config.xml checked
               1.25.0 (2026-12-01, fubu2k) ticket routing: an OU does not match a longer OU name (OU=Berlin, OU=Berlin-Nord); no generated script sets TicketMail or TicketCc; a device set up by the scripts shows Phone and Hours of its assignment in the help window
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
@@ -157,7 +161,7 @@ try {
     # ---------------------------------------------------------- language files
     Write-Host 'Language files'
     $en = Read-WizardTextFile -Path (Join-Path $WizardFolder 'Wizard.en.xml')
-    $questionIds = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('UnitId', 'UnitMail', 'UnitCc', 'UnitPhone', 'UnitHours', 'UnitGroupTags', 'UnitOUs', 'UnitCategories', 'UnitMore', 'Tool', 'BuildBinaries', 'Output', 'summary')
+    $questionIds = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @((Get-WizardAssignmentQuestions) | ForEach-Object { $_.Id }) + @('AssignmentMore', 'Tool', 'BuildBinaries', 'Output', 'summary')
     $missing = @($questionIds | Where-Object { -not $en.ContainsKey("$_.ask") -or -not $en.ContainsKey("$_.rec") })
     Assert ($missing.Count -eq 0) ("English has .ask and .rec for every question" + $(if ($missing) { ': ' + ($missing -join ',') }))
     foreach ($language in @(Get-WizardLanguages -Folder $WizardFolder)) {
@@ -207,7 +211,7 @@ try {
             Assert ($missingParts.Count -eq 0) (("$($pair[0]): $($question.Id) has all four texts") + $(if ($missingParts) { ' (missing: ' + ($missingParts -join ',') + ')' }))
         }
     }
-    foreach ($name in 'UnitMail', 'TargetHost', 'TargetKind') { Assert ($helpIds -contains "$name.help.empty") "the sub-field $name is covered by the help ids" }
+    foreach ($name in 'AssignmentMail', 'AssignmentCategory', 'TargetHost', 'TargetKind') { Assert ($helpIds -contains "$name.help.empty") "the sub-field $name is covered by the help ids" }
     foreach ($id in $helpIds) {
         foreach ($pair in @(@('en', $enTable), @('de', $deTable))) {
             $text = $pair[1][$id]
@@ -321,7 +325,9 @@ try {
     Assert-Throws { ConvertTo-WizardValue -Kind 'color' -Value 'red' } 'color rejects names'
     Assert ((ConvertTo-WizardValue -Kind 'color' -Value '#e20074') -eq '#E20074') 'color normalized'
     Assert-Throws { ConvertTo-WizardValue -Kind 'tag' -Value 'a b' } 'subject tag rejects space'
-    Assert-Throws { ConvertTo-WizardValue -Kind 'unitid' -Value '..\x' } 'unit id rejects path characters'
+    Assert ((ConvertTo-WizardValue -Kind 'category' -Value '') -eq '' -and (ConvertTo-WizardValue -Kind 'category' -Value ' Kiosk ') -eq 'Kiosk') 'category: empty or one name'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'category' -Value 'Kiosk;Tablet' } 'category rejects ; (one category only)'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'category' -Value ('k' * 65) } 'category rejects 65 characters'
     Assert-Throws { ConvertTo-WizardValue -Kind 'int' -Value '0' -Min 1 -Max 3650 } 'int below minimum'
     Assert-Throws { ConvertTo-WizardValue -Kind 'int' -Value '99999' -Min 1 -Max 3650 } 'int above maximum'
 # Network targets (kind netTarget)
@@ -431,11 +437,57 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     Assert ($copilotQuestion.Count -eq 1 -and ((& $copilotQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $true) -and ((& $copilotQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $false)) 'CopilotEnabled: asked for Windows11 only'
     $serverAnswers = Test-WizardAnswerSet -Answers @{ OrgName = 'Contoso'; TargetOS = 'WindowsServer'; TerminalServerSupportMail = 'ts@contoso.example'; CopilotEnabled = $true }
     Assert ((Get-WizardToolConfigValues -A $serverAnswers).Copilot_Enabled -eq $false) 'CopilotEnabled: an answer file for WindowsServer with Copilot on writes Copilot_Enabled False'
-    # Units: optional Phone and Hours.
-    $unitIds = @((Get-WizardUnitQuestions -Answers @{}) | ForEach-Object { $_.Id })
-    Assert (($unitIds -join ',') -eq 'UnitId,UnitMail,UnitCc,UnitPhone,UnitHours') 'Units: Phone and Hours follow Cc'
-    Assert-Throws { ConvertTo-WizardValue -Kind 'phone' -Value '+49 30 1234; x' } 'UnitPhone: other characters are refused'
-    Assert-Throws { ConvertTo-WizardValue -Kind 'text' -Value ('a' * 61) -Max 60 } 'UnitHours: 61 characters are refused'
+    # Assignments: kind, value, optional category, required mail, optional Cc, phone and hours; the answer file keys.
+    # Get-WizardAssignmentQuestions returns one array (return , ...): not wrapped in @() again.
+    $assignmentQuestions = Get-WizardAssignmentQuestions
+    Assert ((@($assignmentQuestions | ForEach-Object { $_.Id }) -join ',') -eq 'AssignmentKind,AssignmentValue,AssignmentCategory,AssignmentMail,AssignmentCc,AssignmentPhone,AssignmentHours') 'Assignments: the fields in order'
+    Assert ((@($assignmentQuestions | ForEach-Object { $_.Key }) -join ',') -eq 'Kind,Value,Category,Mail,Cc,Phone,Hours') 'Assignments: the keys of the answer file'
+    Assert ((@($assignmentQuestions | Where-Object { $_.Required } | ForEach-Object { $_.Id }) -join ',') -eq 'AssignmentKind,AssignmentValue,AssignmentMail') 'Assignments: kind, value and mail are required'
+    Assert ((@($assignmentQuestions | Where-Object Id -eq 'AssignmentKind')[0].Choices -join ',') -eq 'GroupTag,OU') 'Assignments: the kind is a choice of GroupTag and OU (no free text)'
+    Assert (-not (@((Get-WizardQuestions) | ForEach-Object { $_.Id }) | Where-Object { $_ -in @('HybridJoin', 'UseGroupTags', 'UseDeviceClass') })) 'the questions HybridJoin, UseGroupTags and UseDeviceClass are gone'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'phone' -Value '+49 30 1234; x' } 'AssignmentPhone: other characters are refused'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'text' -Value ('a' * 61) -Max 60 } 'AssignmentHours: 61 characters are refused'
+    # One assignment as a whole: the value depends on the kind.
+    $okAssignment = { param([hashtable]$Change) $item = [ordered]@{ Kind = 'GroupTag'; Value = 'DE-IT1-BER'; Category = ''; Mail = 'it@contoso.example'; Cc = ''; Phone = ''; Hours = '' }; foreach ($k in $Change.Keys) { $item[$k] = $Change[$k] }; [pscustomobject]$item }
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{})).Count -eq 0) 'assignment: a group tag with mail is valid'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Mail = '' })).Contains('AssignmentMail')) 'assignment: the support mail is required'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Mail = 'a@contoso.example;b@contoso.example' })).Contains('AssignmentMail')) 'assignment: exactly one address'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Value = 'DE-BER, DE-MUC' })).Contains('AssignmentValue')) 'assignment: exactly one group tag (no list)'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Value = '' })).Contains('AssignmentValue')) 'assignment: a category alone is impossible (the value is required)'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Kind = 'Category'; Value = 'Kiosk' })).Contains('AssignmentKind')) 'assignment: the kind Category does not exist'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Category = 'Kiosk;x' })).Contains('AssignmentCategory')) 'assignment: a category with ; is refused'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Kind = 'OU'; Value = 'OU=Berlin,OU=Sites' })).Count -eq 0) 'assignment: an OU with two components is valid'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Kind = 'OU'; Value = 'CN=Computers' })).Count -eq 0) 'assignment: a CN= component is valid'
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Kind = 'OU'; Value = 'OU=Smith\, Miller' })).Count -eq 0) 'assignment: an OU with an escaped comma is valid'
+    foreach ($badOu in @('DC=contoso,DC=com', 'OU=Berlin,DC=contoso', 'Berlin', 'OU=', 'OU=Berlin,,OU=Sites', "OU=Ber`tlin", ('OU=' + ('a' * 398)), 'OU=Berlin\')) {
+        Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Kind = 'OU'; Value = $badOu })).Contains('AssignmentValue')) "assignment: the OU '$($badOu.Substring(0, [Math]::Min(20, $badOu.Length)))' is refused"
+    }
+    Assert ((ConvertTo-WizardOuValue ' ou = Berlin , OU=Sites ') -eq 'OU=Berlin,OU=Sites') 'OU: spaces around = and , are removed, the type in capitals'
+    Assert ((ConvertTo-WizardOuValue ('OU=' + ('a' * 397))).Length -eq 400) 'OU: 400 characters are accepted'
+    # The list: no assignment twice (case ignored, an OU by its components), at most 200.
+    Test-WizardAssignmentList -Assignments @((& $okAssignment @{}), (& $okAssignment @{ Category = 'Kiosk'; Mail = 'kiosk@contoso.example' }))
+    Assert-Throws { Test-WizardAssignmentList -Assignments @((& $okAssignment @{}), (& $okAssignment @{ Value = 'de-it1-ber'; Mail = 'other@contoso.example' })) } 'the same assignment twice is refused (case ignored)'
+    Assert-Throws { Test-WizardAssignmentList -Assignments @((& $okAssignment @{ Kind = 'OU'; Value = 'OU=Berlin' }), (& $okAssignment @{ Kind = 'OU'; Value = ' ou = berlin ' })) } 'the same OU twice is refused (compared by components)'
+    Assert-Throws { Test-WizardAssignmentList -Assignments @((& $okAssignment @{ Category = 'Kiosk' }), (& $okAssignment @{ Category = 'KIOSK' })) } 'the same assignment with category twice is refused'
+    $many = @(1..200 | ForEach-Object { & $okAssignment @{ Value = "TAG-$_" } })
+    Test-WizardAssignmentList -Assignments $many
+    Assert-Throws { Test-WizardAssignmentList -Assignments @($many + @(& $okAssignment @{ Value = 'TAG-201' })) } '201 assignments are refused (200 accepted)'
+    # Ticket_Config.xml: one unit per contact, rules with category first.
+    $routing = Get-SelfXTicketRouting -Assignments @((& $okAssignment @{}), (& $okAssignment @{ Kind = 'OU'; Value = 'OU=Berlin' }), (& $okAssignment @{ Category = 'Kiosk'; Mail = 'kiosk@contoso.example' }))
+    Assert ((@($routing.Units).Count -eq 2) -and (@($routing.Rules | ForEach-Object { "$($_.Source):$($_.Category):$($_.Unit)" }) -join ',') -eq 'GroupTag:Kiosk:U2,GroupTag::U1,OU::U1') 'routing: two assignments with the same contact share a unit, the rule with category comes first'
+    # Platform scripts: one per group tag and one per category; file name collisions stop the build.
+    $scriptList = Get-SelfXRoutingScriptList -Assignments @((& $okAssignment @{}), (& $okAssignment @{ Category = 'Kiosk' }), (& $okAssignment @{ Kind = 'OU'; Value = 'OU=Hamburg'; Category = 'kiosk' }), (& $okAssignment @{ Value = 'de-it1-ber'; Category = 'Tablet' }))
+    Assert ((@($scriptList | ForEach-Object { $_.File }) -join ',') -eq 'Set-SelfXGroupTag-DE-IT1-BER.ps1,Set-SelfXCategory-Kiosk.ps1,Set-SelfXCategory-Tablet.ps1') 'scripts: one per group tag and one per category (case ignored), none for an OU'
+    Assert ($scriptList[0].Rule -eq '(device.devicePhysicalIds -any (_ -eq "[OrderID]:DE-IT1-BER"))' -and $scriptList[1].Rule -eq '(device.deviceCategory -eq "Kiosk")') 'scripts: the dynamic group rule of each (OrderID, deviceCategory)'
+    Assert-Throws { Get-SelfXRoutingScriptList -Assignments @((& $okAssignment @{ Value = 'Kiosk 1' }), (& $okAssignment @{ Value = 'Kiosk_1' })) } 'scripts: two values that give the same file name stop the build'
+    foreach ($entry in $scriptList) {
+        $text = New-SelfXRoutingValueScript -Name $entry.Name -Value $entry.Value
+        $parseErrors = $null; $tokens = $null
+        $ast = [Management.Automation.Language.Parser]::ParseInput($text, [ref]$tokens, [ref]$parseErrors)
+        $names = @($ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $true) | ForEach-Object { $_.GetCommandName() } | Where-Object { $_ } | Sort-Object -Unique)
+        Assert (@($parseErrors).Count -eq 0 -and $text -notmatch 'Ticket(Mail|Cc)' -and $text -match "\`$name = '$($entry.Name)'" -and (@($names | Where-Object { $_ -notin @('Test-Path', 'New-Item', 'New-ItemProperty', 'Out-Null', 'Write-Output') }).Count -eq 0)) "$($entry.File): parses, sets only $($entry.Name), no TicketMail, only the expected commands"
+    }
+    Assert-Throws { New-SelfXRoutingValueScript -Name 'GroupTag' -Value "T'; Remove-Item C:\ -Recurse; '" } 'scripts: a value outside the rule is refused before the script is written'
     $tsMailQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'TerminalServerSupportMail' })
     Assert ($tsMailQuestion.Count -eq 1 -and $tsMailQuestion[0].Kind -eq 'mail' -and $tsMailQuestion[0].Required -and ((& $tsMailQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $true) -and ((& $tsMailQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $false) -and ((& $tsMailQuestion[0].Default @{ SupportMail = 's@contoso.example' }) -eq 's@contoso.example')) 'TerminalServerSupportMail: one required mail question, only for WindowsServer, default the support mail'
     Assert-Throws { ConvertTo-WizardValue -Kind 'mail' -Value 'a@contoso.example;b@contoso.example' } 'TerminalServerSupportMail: a list of addresses is refused'
@@ -444,7 +496,7 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     # Instructions for Windows Server: no Intune; the commands run in a 64-bit process (System32, not sysnative). English texts here; the
     # German ones of the tests before are loaded again afterwards.
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
-    $srvGuide = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'WindowsServer'; Units = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1' -OutputFolder 'C:\Out'
+    $srvGuide = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'WindowsServer'; Assignments = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1' -OutputFolder 'C:\Out'
     $srvIds = @($srvGuide.Steps | ForEach-Object { $_.Id }) -join ','
     $srvText = (@($srvGuide.Header) + @($srvGuide.Steps | ForEach-Object { $_.Lines })) -join "`n"
     $srvInstall = @($srvGuide.Steps | Where-Object Id -eq 'program' | ForEach-Object { $_.Copies } | Where-Object Label -eq 'gui.copy.install')[0].Value
@@ -453,16 +505,16 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     Assert ($srvText -match '20348' -and $srvText -match 'Server Core' -and $srvText -match 'Configuration Manager' -and $srvText -match '(?m)^6\. Test on a pilot server') 'server guide: requirements, Configuration Manager and the test step (6)'
     Assert ((@($srvGuide.Steps | Where-Object Id -eq 'files')[0].Copies[0].Value) -eq 'C:\Out\package') 'server guide: the path of the package folder can be copied'
     Assert ($srvText -notmatch '(?i)intunewin' -and $srvText -notmatch 'p\.intunewin') 'server guide: does not name the .intunewin file'
-    $srvSigned = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'WindowsServer'; Units = @(@{ Id = 'U'; GroupTags = @('T') }) } -Version '3.1.0' -PackageFile 'p' -DetectionFile 'd' -ScriptFiles @('Set-SelfXSupportUnit-U.ps1') -TrustedSigner @(('A' * 40)) -RuleFiles @('SelfX.AppLocker.xml') -PackageKind FullSeparateConfig
+    $srvSigned = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'WindowsServer'; Assignments = @([pscustomobject]@{ Kind = 'GroupTag'; Value = 'T'; Category = ''; Mail = 'u@contoso.example' }) } -Version '3.1.0' -PackageFile 'p' -DetectionFile 'd' -ScriptFiles @('Set-SelfXGroupTag-T.ps1') -TrustedSigner @(('A' * 40)) -RuleFiles @('SelfX.AppLocker.xml') -PackageKind FullSeparateConfig
     Assert ((@($srvSigned.Steps | ForEach-Object { $_.Id }) -join ',') -eq 'requirements,files,program,configmgr,trust,certchange,rules,asr,test,separate' -and ((@($srvSigned.Steps | ForEach-Object { $_.Lines }) -join "`n") -match "-TrustedSigner $('A' * 40)")) 'server guide: signature, rules and the note of a separate configuration; no Intune platform scripts for the ticket routing'
-    $srvConfig = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'WindowsServer'; Units = @() } -Version '3.1.0' -PackageFile 'p' -DetectionFile 'd' -PackageKind ConfigOnly
+    $srvConfig = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'WindowsServer'; Assignments = @() } -Version '3.1.0' -PackageFile 'p' -DetectionFile 'd' -PackageKind ConfigOnly
     $srvConfigText = (@($srvConfig.Header) + @($srvConfig.Steps | ForEach-Object { $_.Lines })) -join "`n"
     Assert ((@($srvConfig.Steps | ForEach-Object { $_.Id }) -join ',') -eq 'requirements,files,program,configmgr,test' -and $srvConfigText -match 'Install\.ps1 -ConfigOnly' -and $srvConfigText -match 'configuration package' -and $srvConfigText -notmatch 'Uninstall\.ps1') 'server guide of the configuration package: -ConfigOnly, nothing to uninstall'
-    Assert ((@((Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'Windows11'; Units = @() } -Version '3.1.0').Steps | ForEach-Object { $_.Id }) -join ',') -eq 'app,program,requirements,detection,dependency,assignment,asr,test') 'Windows11: the Intune guide as before'
+    Assert ((@((Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'Windows11'; Assignments = @() } -Version '3.1.0').Steps | ForEach-Object { $_.Id }) -join ',') -eq 'app,program,requirements,detection,dependency,assignment,asr,test') 'Windows11: the Intune guide as before'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de-CH'
     Assert-Throws { ConvertTo-WizardValue -Kind 'text' -Value "a`r`nb" -Max 40 } 'text rejects line breaks'
-    Assert ((ConvertTo-WizardValue -Kind 'list' -Value 'A, B ,,C').Count -eq 3) 'list splits at commas'
-    Assert-Throws { Test-WizardUnitValues -Unit ([pscustomobject]@{ GroupTags = @('x;y'); Categories = @(); OUs = @() }) } 'group tag rejects ;'
+    Assert-Throws { Test-WizardAssignmentValues -Assignment ([pscustomobject]@{ Kind = 'GroupTag'; Value = 'x;y'; Category = ''; Mail = 'a@contoso.example' }) } 'group tag rejects ;'
+    Assert-Throws { ConvertTo-WizardValue -Kind 'list' -Value 'A, B' } 'the kind list is gone (one value per assignment)'
 
     # ---------------------------------------------------------- XML patching
     Write-Host 'XML patching'
@@ -489,10 +541,10 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
         SupportMail = 'it-support@contoso.example'; SupportPhone = '+49 30 1234'; SupportHours = 'Mo.-Fr. 08:00-17:00'
         SupportWebsite = 'https://support.contoso.example'; SupportTeams = ''; LogoPath = $logo; AccentColor = '#e20074'
         TicketEnabled = $true; TicketMail = 'servicedesk@contoso.example'; TicketSubjectTag = 'SelfX'; MultiOrg = $true
-        HybridJoin = $true; UseGroupTags = $true; UseDeviceClass = $true
-        Units = @(
-            [ordered]@{ UnitId = 'IT-Berlin'; UnitMail = 'it-berlin@contoso.example'; UnitCc = ''; UnitPhone = '+49 30 5555'; UnitHours = 'Mo.-Fr. <08-16> & Sa.'; UnitGroupTags = @('DE-IT1-BER'); UnitOUs = @('OU=Berlin'); UnitCategories = @() },
-            [ordered]@{ UnitId = 'IT-Mobile'; UnitMail = 'it-mobile@contoso.example'; UnitCc = 'service@contoso.example'; UnitGroupTags = @(); UnitOUs = @(); UnitCategories = @('Tablet') }
+        Assignments = @(
+            [ordered]@{ Kind = 'GroupTag'; Value = 'DE-IT1-BER'; Category = ''; Mail = 'it-berlin@contoso.example'; Cc = ''; Phone = '+49 30 5555'; Hours = 'Mo.-Fr. <08-16> & Sa.' },
+            [ordered]@{ Kind = 'OU'; Value = 'OU=Berlin'; Mail = 'it-berlin@contoso.example'; Phone = '+49 30 5555'; Hours = 'Mo.-Fr. <08-16> & Sa.' },
+            [ordered]@{ Kind = 'GroupTag'; Value = 'DE-IT1-BER'; Category = 'Tablet'; Mail = 'it-mobile@contoso.example'; Cc = 'service@contoso.example' }
         )
         CopilotEnabled = $true; CopilotAudience = 'User'; CopilotClearClipboard = $true
         WikiEnabled = $true; WikiUrl = 'https://wiki.contoso.example/start'; WikiName = 'Contoso <Wiki>'
@@ -550,7 +602,9 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     Assert (-not (Test-Path (Join-Path $out 'package\Service\Projects')) -and @(Get-ChildItem (Join-Path $out 'package') -Recurse -Filter 'Test-*.ps1').Count -eq 0) 'copy has no project files and no tests'
 
     $ticket = Read-SelfXTicketConfig -Path (Join-Path $out 'package\Config\Ticket_Config.xml')
-    Assert ($ticket.Errors.Count -eq 0 -and @($ticket.Units.Keys).Count -eq 2 -and @($ticket.Rules).Count -eq 3) 'Ticket_Config: no errors, 2 units, 3 rules'
+    Assert ($ticket.Errors.Count -eq 0 -and @($ticket.Units.Keys).Count -eq 2 -and @($ticket.Rules).Count -eq 3) 'Ticket_Config: no errors, 2 units (same contact shares one), 3 rules'
+    $ticketText = [IO.File]::ReadAllText((Join-Path $out 'package\Config\Ticket_Config.xml'))
+    Assert ($ticketText -match '<XML_Version>1\.2\.0</XML_Version>' -and $ticket.Rules[0].Category -eq 'Tablet' -and $ticket.Rules[2].Source -eq 'OU' -and $ticket.Rules[2].Match -eq 'OU=Berlin') 'Ticket_Config: the rule with category comes first, the OU is written as Match'
     $netFile = Join-Path $out 'package\Config\Network_Test_Config.xml'
     $net = Read-NetTestFile -Path $netFile
     Assert ($net.Enabled -and $net.Microsoft -and -not $net.HostNames) 'Network_Test_Config: measurement on, Microsoft targets on, host names off'
@@ -558,22 +612,25 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     Assert ((Get-Content -LiteralPath $netFile -Raw) -match '(?s)<!--.*Network endpoints for Microsoft Intune') 'Network_Test_Config: the comments of the delivered file stay'
     $r1 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag 'DE-IT1-BER' -Category '' -OU ''
     $r2 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag '' -Category '' -OU 'OU=Berlin,DC=contoso,DC=example'
-    $r3 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag '' -Category 'Tablet' -OU ''
-    $r4 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag 'XX' -Category 'Notebook' -OU ''
+    $r3 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag 'DE-IT1-BER' -Category 'Tablet' -OU ''
+    $r4 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag 'XX' -Category 'Tablet' -OU ''
     Assert ($r1.Mail -eq 'it-berlin@contoso.example' -and $r2.Mail -eq 'it-berlin@contoso.example') 'routing by group tag and OU'
-    Assert ($r3.Mail -eq 'it-mobile@contoso.example' -and $r3.Cc -eq 'service@contoso.example') 'routing by device class with Cc'
-    Assert ($null -eq $r4) 'no rule: default recipient'
-    Assert ($r1.Phone -eq '+49 30 5555' -and $r1.Hours -eq 'Mo.-Fr. <08-16> & Sa.') 'Ticket_Config: Phone and Hours of the unit (escaped, read back unchanged)'
-    Assert ($r3.Phone -eq '' -and $r3.Hours -eq '' -and (Get-Content -LiteralPath (Join-Path $out 'package\Config\Ticket_Config.xml') -Raw) -match '<Unit Id="IT-Mobile" Mail="it-mobile@contoso.example" Cc="service@contoso.example" />') 'Ticket_Config: a unit without Phone and Hours gets no empty attributes'
+    Assert ($r3.Mail -eq 'it-mobile@contoso.example' -and $r3.Cc -eq 'service@contoso.example' -and $r3.WithCategory) 'routing by group tag plus category with Cc'
+    Assert ($null -eq $r4) 'the category alone matches nothing: default recipient'
+    Assert ($r1.Phone -eq '+49 30 5555' -and $r1.Hours -eq 'Mo.-Fr. <08-16> & Sa.') 'Ticket_Config: Phone and Hours of the assignment (escaped, read back unchanged)'
+    Assert ($r3.Phone -eq '' -and $r3.Hours -eq '' -and $ticketText -match '<Unit Id="U2" Mail="it-mobile@contoso.example" Cc="service@contoso.example" />') 'Ticket_Config: a unit without Phone and Hours gets no empty attributes'
 
-    $scripts = @(Get-ChildItem -LiteralPath $out -Filter 'Set-SelfXSupportUnit-*.ps1')
-    Assert ($scripts.Count -eq 2) 'one Intune script per unit with group tag or device class (OU-only needs none)'
+    $scripts = @(Get-ChildItem -LiteralPath $out -Filter 'Set-SelfX*.ps1' | Sort-Object Name)
+    Assert ((@($scripts | ForEach-Object { $_.Name }) -join ',') -eq 'Set-SelfXCategory-Tablet.ps1,Set-SelfXGroupTag-DE-IT1-BER.ps1') 'one script per group tag and one per category, none for the OU, no combination script'
     foreach ($script in $scripts) {
         $errors = $null; [void][Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$null, [ref]$errors)
-        Assert (@($errors).Count -eq 0) "$($script.Name) parses"
+        $bytes = [IO.File]::ReadAllBytes($script.FullName)
+        Assert (@($errors).Count -eq 0 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) "$($script.Name) parses and has a byte order mark"
     }
-    $berlin = Get-Content -LiteralPath (Join-Path $out 'Set-SelfXSupportUnit-IT-Berlin-DE-IT1-BER.ps1') -Raw
-    Assert ($berlin -match "\`$GroupTag\s+= 'DE-IT1-BER'" -and $berlin -match "\`$TicketMail = 'it-berlin@contoso.example'") 'script carries group tag and mailbox'
+    $berlin = Get-Content -LiteralPath (Join-Path $out 'Set-SelfXGroupTag-DE-IT1-BER.ps1') -Raw
+    Assert ($berlin -match "\`$Value = 'DE-IT1-BER'" -and $berlin -match "\`$name = 'GroupTag'" -and $berlin -notmatch 'Category') 'the group tag script sets only GroupTag'
+    $tablet = Get-Content -LiteralPath (Join-Path $out 'Set-SelfXCategory-Tablet.ps1') -Raw
+    Assert ($tablet -match "\`$Value = 'Tablet'" -and $tablet -match "\`$name = 'Category'" -and $tablet -notmatch 'GroupTag') 'the category script sets only Category'
     # (b) OU=Berlin must not route a device of OU=Berlin-Nord; (c) the scripts of the wizard leave the routing to Ticket_Config.xml, so a
     # device set up by them shows Phone and Hours of its assignment in the help window (an address in the registry would skip the rules).
     $r5 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag '' -Category '' -OU 'OU=Berlin-Nord,DC=contoso,DC=example'
@@ -593,20 +650,47 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     Assert ($asrFiles.Count -eq 5 -and @($asrFiles | Where-Object { $_ -notmatch '^C:\\Program Files\\SelfX\\App\\([A-Za-z]+\\)?[A-Za-z][A-Za-z.]*\.(exe|dll)$' }).Count -eq 0) 'guide names exactly five program files below SelfX\App for the exclusion (no folder, no wildcard)'
     Assert ($guide -match '(?m)^8\. Defender' -and $guide -match '(?m)^9\. Auf einem Pilotger' -and $guide -match '(?m)^7\. Ticket-Zuordnung') 'ASR step comes after the ticket step and before the test step (numbers 8 and 9 with scripts)'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
-    $enGuide = New-SelfXIntuneGuide -Answers @{ OrgName = 'Contoso'; Units = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1'
+    Assert ($guide -match [regex]::Escape('(device.devicePhysicalIds -any (_ -eq "[OrderID]:DE-IT1-BER"))') -and $guide -match [regex]::Escape('(device.deviceCategory -eq "Tablet")') -and $guide -match 'nicht' -and $guide -match 'OU=Berlin') 'German guide: the group rule of each script, the overlap hint and the table of the assignments'
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+    $enGuide = New-SelfXIntuneGuide -Answers @{ OrgName = 'Contoso'; Assignments = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1'
     Assert ($enGuide -match '(?m)^7\. Defender attack surface reduction' -and $enGuide -match '(?m)^8\. Test on a pilot device' -and $enGuide -match 'no guarantee') 'English guide without scripts: ASR step 7, test step 8, no promise that signing helps'
     Assert ($enGuide -notmatch '(?m)^   - .*(\*|SelfX\\?$)') 'English guide: no wildcard and no folder entry in the exclusion list'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de-CH'
     $saved = Get-Content -LiteralPath (Join-Path $out 'selfx-answers.json') -Raw | ConvertFrom-Json
-    Assert (@($saved.Units).Count -eq 2 -and $saved.OrgName -eq 'Contoso <&> Test') 'answers are saved'
+    Assert (@($saved.Assignments).Count -eq 3 -and $saved.OrgName -eq 'Contoso <&> Test' -and $null -eq $saved.PSObject.Properties['Units'] -and (@($saved.Assignments[0].PSObject.Properties | ForEach-Object { $_.Name }) -join ',') -eq 'Kind,Value,Category,Mail,Cc,Phone,Hours') 'answers are saved (Assignments with Kind, Value, Category, Mail, Cc, Phone, Hours)'
     # Re-run with the saved file itself (round trip).
     $roundTrip = & $hostExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ScriptFolder 'New-SelfXPackage.ps1') -AnswerFile (Join-Path $out 'selfx-answers.json') -OutputFolder (Join-Path $work 'round') -PayloadFolder $fakePayload -ConfigureOnly 2>&1
     Assert ($LASTEXITCODE -eq 0) ('saved answers can be used again' + $(if ($LASTEXITCODE) { ': ' + ($roundTrip | Out-String) }))
 
     $minimal = [ordered]@{} ; foreach ($key in $answers.Keys) { $minimal[$key] = $answers[$key] }
-    $minimal.UseDeviceClass = $false
-    $minimal.Units = @([ordered]@{ UnitId = 'IT1'; UnitMail = 'it1@contoso.example'; UnitGroupTags = @('DE-IT1-BER') })
-    Assert ((Invoke-Wizard -Answers $minimal -Folder (Join-Path $work 'minimal')).Exit -eq 0) 'unit without OU and device class keys is accepted'
+    $minimal.Assignments = @([ordered]@{ Kind = 'GroupTag'; Value = 'DE-IT1-BER'; Mail = 'it1@contoso.example' })
+    Assert ((Invoke-Wizard -Answers $minimal -Folder (Join-Path $work 'minimal')).Exit -eq 0) 'an assignment with only Kind, Value and Mail is accepted'
+    # Old answer files (units of an earlier wizard) are refused with a plain message, also units with categories only.
+    foreach ($retired in @(@{ Units = @([ordered]@{ UnitId = 'IT1'; UnitMail = 'it1@contoso.example'; UnitGroupTags = @('DE-IT1-BER') }) }, @{ Units = @([ordered]@{ UnitId = 'IT1'; UnitMail = 'it1@contoso.example'; UnitCategories = @('Tablet') }) }, @{ HybridJoin = $true }, @{ UseDeviceClass = $false })) {
+        $old = [ordered]@{} ; foreach ($key in $answers.Keys) { if ($key -ne 'Assignments') { $old[$key] = $answers[$key] } }
+        foreach ($key in $retired.Keys) { $old[$key] = $retired[$key] }
+        $oldRun = Invoke-Wizard -Answers $old -Folder (Join-Path $work ('retired-' + [guid]::NewGuid().ToString('N').Substring(0, 6)))
+        Assert ($oldRun.Exit -eq 1 -and $oldRun.Output -match 'earlier wizard' -and $oldRun.Output -match 'Assignments') "an answer file with $(@($retired.Keys)[0]) is refused with a plain message"
+    }
+    foreach ($case in @(
+            @{ Name = 'without Kind'; Entry = [ordered]@{ Value = 'DE-IT1-BER'; Mail = 'it1@contoso.example' } },
+            @{ Name = 'without Mail'; Entry = [ordered]@{ Kind = 'GroupTag'; Value = 'DE-IT1-BER' } },
+            @{ Name = 'with an unknown key'; Entry = [ordered]@{ Kind = 'GroupTag'; Value = 'DE-IT1-BER'; Mail = 'it1@contoso.example'; Unit = 'IT1' } },
+            @{ Name = 'with the kind Category'; Entry = [ordered]@{ Kind = 'Category'; Value = 'Kiosk'; Mail = 'it1@contoso.example' } },
+            @{ Name = 'with an OU of DC= only'; Entry = [ordered]@{ Kind = 'OU'; Value = 'DC=contoso,DC=example'; Mail = 'it1@contoso.example' } },
+            @{ Name = 'with two group tags'; Entry = [ordered]@{ Kind = 'GroupTag'; Value = 'DE-IT1-BER, DE-IT1-MUC'; Mail = 'it1@contoso.example' } })) {
+        $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
+        $bad.Assignments = @($case.Entry)
+        Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work ('asg-' + [guid]::NewGuid().ToString('N').Substring(0, 6)))).Exit -eq 1) "an assignment $($case.Name) fails"
+    }
+    $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
+    $bad.Assignments = @()
+    Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-none')).Exit -eq 1) 'MultiOrg yes without an assignment fails'
+    $bad.Assignments = @(1..201 | ForEach-Object { [ordered]@{ Kind = 'GroupTag'; Value = "TAG-$_"; Mail = 'it1@contoso.example' } })
+    Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-201')).Exit -eq 1) '201 assignments fail'
+    $bad.Assignments = @([ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk 1'; Mail = 'a@contoso.example' }, [ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk_1'; Mail = 'b@contoso.example' })
+    $collision = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-collision')
+    Assert ($collision.Exit -eq 1 -and $collision.Output -match 'same script name') 'two group tags that give the same script name stop the build'
 
     # ---- the on-premises AI interface was removed: no question, no setting, no file, no text of it
     Write-Host 'No on-premises AI interface'
@@ -648,11 +732,11 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
         Assert ($thrown -like "Answer 'TimestampServer' is not valid*" -and $thrown -notmatch 'secret') "an invalid address in the answer file is refused without repeating it ($thrown)"
     }
     $savedFile = Join-Path $work 'saved-stamp.json'
-    Save-WizardAnswers -Path $savedFile -Answers @{ OrgName = 'C'; Units = @(); NetworkTargets = @() } -TimestampServer $stampUrl
+    Save-WizardAnswers -Path $savedFile -Answers @{ OrgName = 'C'; Assignments = @(); NetworkTargets = @() } -TimestampServer $stampUrl
     Assert ((Get-Content -LiteralPath $savedFile -Raw | ConvertFrom-Json).TimestampServer -eq $stampUrl) 'Save-WizardAnswers writes the address as TimestampServer'
-    Save-WizardAnswers -Path $savedFile -Answers @{ OrgName = 'C'; Units = @(); NetworkTargets = @() }
+    Save-WizardAnswers -Path $savedFile -Answers @{ OrgName = 'C'; Assignments = @(); NetworkTargets = @() }
     Assert ($null -eq (Get-Content -LiteralPath $savedFile -Raw | ConvertFrom-Json).PSObject.Properties['TimestampServer']) 'without an address the answer file has no TimestampServer'
-    Assert-Throws { Save-WizardAnswers -Path $savedFile -Answers @{ OrgName = 'C'; Units = @(); NetworkTargets = @() } -TimestampServer 'http://u:p@ts.example/' } 'Save-WizardAnswers refuses an address with user information'
+    Assert-Throws { Save-WizardAnswers -Path $savedFile -Answers @{ OrgName = 'C'; Assignments = @(); NetworkTargets = @() } -TimestampServer 'http://u:p@ts.example/' } 'Save-WizardAnswers refuses an address with user information'
     $thrown = $null; try { $null = Test-WizardAnswerSet -Answers @{ OrgName = 'C'; ToolName = 'SelfX'; TimestampServer = $stampUrl } } catch { $thrown = $_.Exception.Message }
     Assert ($thrown -like "Unknown answer 'TimestampServer'*") 'the answers of the build do not carry the address (it is the parameter -TimestampServer)'
     $withStamp = [ordered]@{} ; foreach ($key in $answers.Keys) { $withStamp[$key] = $answers[$key] }
@@ -666,28 +750,24 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     $badStampRun = Invoke-Wizard -Answers $withStamp -Folder (Join-Path $work 'stamp-bad')
     Assert ($badStampRun.Exit -eq 1 -and $badStampRun.Output -match 'TimestampServer' -and $badStampRun.Output -notmatch 'secret') 'console: an address with user information stops the run and is not repeated'
 
-    # The limit of an OU entry is one constant: the input and the check of a unit agree (150 accepted, 151 refused).
-    Assert ($script:WizardOuMaxLength -eq 150) 'OU limit: the constant is 150'
-    $ou150 = 'O' * $script:WizardOuMaxLength; $ou151 = 'O' * ($script:WizardOuMaxLength + 1)
-    Assert (@(ConvertTo-WizardValue -Kind 'list' -Value $ou150).Count -eq 1) 'OU limit: an entry of 150 characters is accepted as input'
-    Assert-Throws { ConvertTo-WizardValue -Kind 'list' -Value $ou151 } 'OU limit: an entry of 151 characters is refused as input'
-    Assert-Throws { ConvertTo-WizardValue -Kind 'list' -Value @('OU=A', $ou151) } 'OU limit: an entry of 151 characters is refused in a list from an answer file'
-    Test-WizardUnitValues -Unit ([pscustomobject]@{ GroupTags = @(); OUs = @($ou150); Categories = @() })
-    Assert-Throws { Test-WizardUnitValues -Unit ([pscustomobject]@{ GroupTags = @(); OUs = @($ou151); Categories = @() }) } 'OU limit: Test-WizardUnitValues refuses 151 characters (the same limit)'
+    # The limit of an OU is one constant: the input field and the check of an assignment agree (400 accepted, 401 refused).
+    Assert ($script:WizardOuMaxLength -eq 400 -and (@((Get-WizardAssignmentQuestions) | Where-Object Id -eq 'AssignmentValue')[0].Max -eq 400)) 'OU limit: the constant and the field are 400'
 
     # ---------------------------------------------------------- injection in text answers
     $evilAnswers = [ordered]@{} ; foreach ($key in $answers.Keys) { $evilAnswers[$key] = $answers[$key] }
     $evilAnswers.ToolName = 'Self</Tool_Name><Evil/>X'
-    $evilAnswers.Units = @([ordered]@{ UnitId = 'IT1'; UnitMail = 'it1@contoso.example'; UnitCc = ''; UnitGroupTags = @("T'; Remove-Item C:\ -Recurse; '"); UnitOUs = @(); UnitCategories = @() })
+    $evilAnswers.Assignments = @([ordered]@{ Kind = 'GroupTag'; Value = "T'; Remove-Item C:\ -Recurse; '"; Mail = 'it1@contoso.example' })
     $run = Invoke-Wizard -Answers $evilAnswers -Folder (Join-Path $work 'evil')
     Assert ($run.Exit -eq 1) 'group tag with a quote is refused'
-    $evilAnswers.Units = @([ordered]@{ UnitId = 'IT1'; UnitMail = 'it1@contoso.example'; UnitCc = ''; UnitGroupTags = @(); UnitOUs = @('OU=A"/><Rule Source="OU" Regex=".*" Unit="IT1'); UnitCategories = @() })
+    $evilAnswers.Assignments = @([ordered]@{ Kind = 'GroupTag'; Value = 'T'; Category = "K'; calc; '"; Mail = 'it1@contoso.example' })
+    Assert ((Invoke-Wizard -Answers $evilAnswers -Folder (Join-Path $work 'evil-cat')).Exit -eq 1) 'category with a quote is refused'
+    $evilAnswers.Assignments = @([ordered]@{ Kind = 'OU'; Value = 'OU=A"/><Rule Source="OU" Regex=".*" Unit="U1'; Mail = 'it1@contoso.example' })
     $run = Invoke-Wizard -Answers $evilAnswers -Folder (Join-Path $work 'evil2')
     Assert ($run.Exit -eq 0) 'XML characters in OU name are accepted as text'
     $cfgEvil = New-Object Xml.XmlDocument; $cfgEvil.XmlResolver = $null; $cfgEvil.Load((Join-Path $work 'evil2\package\Config\Tool_Config.xml'))
     Assert ($cfgEvil.GUI_Config.Tool_Name -eq 'Self</Tool_Name><Evil/>X' -and $null -eq $cfgEvil.SelectSingleNode('//Evil')) 'Tool_Name with XML is stored as text'
     $ticketEvil = Read-SelfXTicketConfig -Path (Join-Path $work 'evil2\package\Config\Ticket_Config.xml')
-    Assert (@($ticketEvil.Rules).Count -eq 1) 'OU with XML characters stays one rule'
+    Assert (@($ticketEvil.Rules).Count -eq 1 -and @($ticketEvil.Errors).Count -eq 0 -and $null -eq $ticketEvil.Rules[0].Regex) 'OU with XML characters stays one rule (Match, no Regex)'
 
     # ---------------------------------------------------------- invalid answer files
     Write-Host 'Invalid answer files'
@@ -706,8 +786,8 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     $bad.OrgName = ''
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'bad3')).Exit -eq 1) 'missing organisation name fails'
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
-    $bad.Units = @($answers.Units[0], $answers.Units[0])
-    Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'bad4')).Exit -eq 1) 'duplicate unit fails'
+    $bad.Assignments = @($answers.Assignments[0], [ordered]@{ Kind = 'GroupTag'; Value = 'de-it1-ber'; Mail = 'other@contoso.example' })
+    Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'bad4')).Exit -eq 1) 'the same assignment twice fails'
     $netCases = [ordered]@{
         'a scheme in the host'  = @{ Label = 'X'; Host = 'https://x.contoso.example'; Port = 443; Group = 'Company'; Kind = 'Vpn' }
         'a path in the host'    = @{ Label = 'X'; Host = 'x.contoso.example/a'; Port = 443; Group = 'Company'; Kind = 'Vpn' }
@@ -840,7 +920,7 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     $answersJson = Get-Content -LiteralPath (Join-Path $finalOut 'selfx-answers.json') -Raw
     Assert ($answersJson -notmatch '(?i)password|pfx|secret|privatekey|thumbprint') 'selfx-answers.json has no password, key or certificate'
     $savedKeys = @((ConvertFrom-Json $answersJson).PSObject.Properties.Name)
-    $allowedKeys = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('Units', 'NetworkTargets', 'WizardLanguage')
+    $allowedKeys = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('Assignments', 'NetworkTargets', 'WizardLanguage')
     Assert (@($savedKeys | Where-Object { $allowedKeys -notcontains $_ }).Count -eq 0) 'selfx-answers.json has only known answers'
 
     # Second run, same input, same output folder: SelfX.Code.json unchanged, the earlier result is replaced.
@@ -1065,9 +1145,9 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     # ---- the guide with a signer
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
     $thumb = ('AB' * 20)
-    $signedGuide = New-SelfXIntuneGuide -Answers @{ OrgName = 'Contoso'; Units = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1' -TrustedSigner @($thumb.ToLower()) -RuleFiles @('SelfX.AppLocker.xml', 'AppControl\')
+    $signedGuide = New-SelfXIntuneGuide -Answers @{ OrgName = 'Contoso'; Assignments = @() } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1' -TrustedSigner @($thumb.ToLower()) -RuleFiles @('SelfX.AppLocker.xml', 'AppControl\')
     Assert ($signedGuide -match "Install\.ps1 -TrustedSigner $thumb" -and $signedGuide -match 'stay the same for every version' -and $signedGuide -match '-AllowHashMode') 'guide: -TrustedSigner with the thumbprint, publisher rules, way back'
-    Assert-Throws { New-SelfXIntuneGuide -Answers @{ OrgName = 'C'; Units = @() } -Version '3.1.0' -PackageFile 'p' -DetectionFile 'd' -TrustedSigner @('1234; calc') } 'guide refuses a thumbprint that is not 40 hex characters'
+    Assert-Throws { New-SelfXIntuneGuide -Answers @{ OrgName = 'C'; Assignments = @() } -Version '3.1.0' -PackageFile 'p' -DetectionFile 'd' -TrustedSigner @('1234; calc') } 'guide refuses a thumbprint that is not 40 hex characters'
 
     # ---------------------------------------------------------- trust mode Signature (real signatures; trusted test root needed)
     Write-Host 'Trust mode Signature'

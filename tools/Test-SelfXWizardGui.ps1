@@ -10,7 +10,7 @@
       - look: the shared styles come from Self_X.ps1 (parsed, not run), negative cases for a changed Self_X.ps1;
       - the XAML loads in this edition (Windows PowerShell 5.1 or PowerShell 7) in light and dark, every page opens, every input has a name
         for screen readers and no text is missing;
-      - checks at the field: wrong e-mail address, required value, wrong logo, units (empty, twice, wrong group tag), next page blocked;
+      - checks at the field: wrong e-mail address, required value, wrong logo, assignments (empty, twice, wrong group tag or OU), next page blocked;
       - answers: the answers of the window are identical to the answers of the console with the same input (selfx-answers.json, Tool_Config.xml
         and Ticket_Config.xml of a build with -ConfigureOnly, the window's build running in the background runspace);
       - answer files: load, unknown answer, too large, not JSON; cancel of a running build leaves no half-finished output;
@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.17.0
+    Version : 1.18.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -45,6 +45,9 @@
               1.15.0 (2026-12-01, fubu2k) field help (step 26e): an explanation under every field with metadata (separate list, four parts, facts, automation id and name), F1 opens and closes it, the switch "Show all explanations" (not part of the answers), texts after a change of the language, control characters removed, the default line matches the start value
               1.16.0 (2026-12-01, fubu2k) field help (step 26e-2): every build and signature field with a foldout has all four texts in en and de; negative test: a language table without the four texts of a field shows no text block, the facts and no id in brackets
               1.17.0 (2026-12-01, fubu2k) preview: one missing palette color gives the note that the colors are not available
+              1.18.0 (2026-12-01, fubu2k) ticket routing by assignments: list, fields with names for screen readers, kind as a choice, errors at the field
+                                         (two group tags, ;, required mail, DC= only, the same assignment twice), focus after adding and removing, the
+                                         Contoso example (window = console), one script per group tag and category, group rules to copy, answer files
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -194,7 +197,9 @@ try {
     # Publisher (step 27): both questions on the page Basics; the units have Phone and Hours.
     $basics = @($script:WizardGuiPages | Where-Object { $_.Id -eq 'basics' })[0].Questions
     Assert (($basics -contains 'ProviderName') -and ($basics -contains 'ProviderUrl') -and ([array]::IndexOf($basics, 'ProviderName') + 1 -eq [array]::IndexOf($basics, 'ProviderUrl'))) 'page Basics: ProviderName and then ProviderUrl'
-    Assert ((@((New-WizardGuiUnit).Keys) -contains 'UnitPhone') -and (@((New-WizardGuiUnit).Keys) -contains 'UnitHours')) 'a new unit of the window has Phone and Hours'
+    Assert ((@((New-WizardGuiUnit).Keys | Sort-Object) -join ',') -eq ((@((Get-WizardAssignmentQuestions) | ForEach-Object { $_.Id }) | Sort-Object) -join ',') -and (New-WizardGuiUnit).AssignmentKind -eq 'GroupTag') 'a new assignment of the window has every field of the console, kind Group Tag'
+    $ticketPage = @($script:WizardGuiPages | Where-Object { $_.Id -eq 'ticket' })[0].Questions
+    Assert ((($ticketPage) -join ',') -eq 'TicketEnabled,TicketMail,TicketSubjectTag,MultiOrg') 'page Ticket: no questions HybridJoin, UseGroupTags, UseDeviceClass'
     # The time stamp service is a field of the page Signature only: no console question, no other page, one field of the signing list.
     Assert ($consoleIds -notcontains 'Timestamp' -and $consoleIds -notcontains 'TimestampServer' -and $onPages -notcontains 'Timestamp') 'the time stamp service is no question of the settings pages'
     $stampFields = @($script:WizardGuiSigningQuestions | Where-Object { $_.Id -eq 'Timestamp' })
@@ -532,22 +537,54 @@ try {
     Set-Field 'TicketEnabled' $true
     Assert ($context.Fields['TicketMail'].Row.Visibility -eq 'Visible' -and $context.Fields['TicketMail'].Control.Text -eq 'support@contoso.example') 'the ticket recipient shows the support address as default'
     Set-Field 'MultiOrg' $true
-    Assert ($context.Ui.UnitsPanel.Visibility -eq 'Visible') 'the list of organisations appears for several organisations'
+    Assert ($context.Ui.UnitsPanel.Visibility -eq 'Visible') 'the list of assignments appears for several mailboxes'
     Click $context.Ui.NextButton
-    Assert ($context.Page -eq 4 -and $context.Ui.UnitsError.Visibility -eq 'Visible') 'without an organisation the next page is blocked'
+    Assert ($context.Page -eq 4 -and $context.Ui.UnitsError.Visibility -eq 'Visible') 'without an assignment the next page is blocked'
     Click $context.Ui.AddUnitButton
-    Set-Field 'UnitId' 'IT-Berlin'; Set-Field 'UnitMail' 'it-berlin@contoso.example'; Set-Field 'UnitGroupTags' 'DE;BER'
-    Assert ($context.Fields['UnitGroupTags'].Error.Visibility -eq 'Visible') 'a group tag with ; is refused at the field'
-    Set-Field 'UnitGroupTags' 'DE-IT1-BER'
+    $focused = [System.Windows.Input.FocusManager]::GetFocusedElement($context.Window)
+    Assert ([object]::ReferenceEquals($focused, $context.Fields['AssignmentKind'].Control)) "after adding, the kind field gets the focus ($(if ($focused) { $focused.GetType().Name } else { 'none' }))"
+    Assert ($context.Fields['AssignmentKind'].Control -is [System.Windows.Controls.ComboBox] -and @($context.Fields['AssignmentKind'].Control.Items).Count -eq 2) 'the kind is a choice of two (no free text)'
+    foreach ($id in @((Get-WizardAssignmentQuestions) | ForEach-Object { $_.Id })) {
+        $name = [System.Windows.Automation.AutomationProperties]::GetName($context.Fields[$id].Control)
+        Assert ($name -and $name -notmatch '^\[') "the field $id has a name for screen readers"
+    }
+    Set-Field 'AssignmentValue' 'DE;BER'; Set-Field 'AssignmentMail' 'it-berlin@contoso.example'
+    Assert ($context.Fields['AssignmentValue'].Error.Visibility -eq 'Visible') 'a group tag with ; is refused at the field'
+    Set-Field 'AssignmentValue' 'DE-IT1-BER, DE-IT1-MUC'
+    Assert ($context.Fields['AssignmentValue'].Error.Visibility -eq 'Visible') 'two group tags in one assignment are refused at the field'
+    Set-Field 'AssignmentValue' 'DE-IT1-BER'
+    Set-Field 'AssignmentMail' ''
+    Assert ($context.Fields['AssignmentMail'].Error.Text -eq (Get-WText 'required')) 'the support mail is required (error at the field)'
+    Set-Field 'AssignmentMail' 'it-berlin@contoso.example'
+    Set-Field 'AssignmentCategory' 'Kiosk;Tablet'
+    Assert ($context.Fields['AssignmentCategory'].Error.Visibility -eq 'Visible') 'a category with ; is refused at the field'
+    Set-Field 'AssignmentCategory' ''
     Click $context.Ui.AddUnitButton
-    Set-Field 'UnitId' 'it-berlin'; Set-Field 'UnitMail' 'other@contoso.example'
-    Assert ($context.Fields['UnitId'].Error.Text -eq (Get-WText 'gui.units.duplicate')) 'the same unit name twice is refused'
-    Set-Field 'UnitId' '..\x'
-    Assert ($context.Fields['UnitId'].Error.Visibility -eq 'Visible') 'a unit name with path characters is refused'
+    Set-Field 'AssignmentValue' 'de-it1-ber'; Set-Field 'AssignmentMail' 'other@contoso.example'
+    Assert ($context.Fields['AssignmentValue'].Error.Text -eq (Get-WText 'gui.units.duplicate')) 'the same assignment twice is refused at the value'
+    Set-Field 'AssignmentCategory' 'Kiosk'
+    Assert ($context.Fields['AssignmentValue'].Error.Visibility -eq 'Collapsed') 'the same group tag with a category is another assignment'
+    Set-Field 'AssignmentKind' 'OU'
+    Set-Field 'AssignmentValue' 'DC=contoso,DC=example'
+    Assert ($context.Fields['AssignmentValue'].Error.Visibility -eq 'Visible') 'an OU of DC= parts only is refused at the field'
+    Set-Field 'AssignmentValue' 'OU=Hamburg,OU=Sites'
+    Assert ($context.Fields['AssignmentValue'].Error.Visibility -eq 'Collapsed') 'an OU with two components is accepted'
+    Assert ("$($context.Ui.UnitList.Items[1].Content)" -match '^OU OU=Hamburg,OU=Sites \+ Kiosk') 'the row names kind, value and category'
+    Click $context.Ui.AddUnitButton
+    Assert ($context.State.Units.Count -eq 3 -and $context.Ui.UnitList.SelectedIndex -eq 2) 'a third assignment is added and selected'
     Click $context.Ui.RemoveUnitButton
-    Assert ($context.State.Units.Count -eq 1) 'a unit can be removed'
+    $focused = [System.Windows.Input.FocusManager]::GetFocusedElement($context.Window)
+    Assert ($context.State.Units.Count -eq 2 -and $context.Ui.UnitList.SelectedIndex -eq 1 -and [object]::ReferenceEquals($focused, $context.Ui.UnitList)) "after removing, the next row is selected and the list has the focus ($(if ($focused) { $focused.GetType().Name } else { 'none' }))"
+    Click $context.Ui.RemoveUnitButton
+    Assert ($context.State.Units.Count -eq 1) 'an assignment can be removed'
+    $context.Ui.UnitList.SelectedIndex = 0
+    Click $context.Ui.RemoveUnitButton
+    $focused = [System.Windows.Input.FocusManager]::GetFocusedElement($context.Window)
+    Assert ($context.State.Units.Count -eq 0 -and [object]::ReferenceEquals($focused, $context.Ui.AddUnitButton)) 'after removing the last assignment, the add button has the focus'
+    Click $context.Ui.AddUnitButton
+    Set-Field 'AssignmentValue' 'DE-IT1-BER'; Set-Field 'AssignmentMail' 'it-berlin@contoso.example'
     Click $context.Ui.NextButton
-    Assert ($context.Page -eq 5) 'with one valid organisation the next page opens'
+    Assert ($context.Page -eq 5) 'with one valid assignment the next page opens'
     $context.Window.Close()
 
     # ---------------------------------------------------------- network targets
@@ -735,7 +772,7 @@ try {
     Write-Host 'Instructions as steps'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
     $signers = @(('AB' * 20), ('cd' * 20))
-    $guideArgs = @{ Answers = @{ OrgName = 'Contoso'; Units = @() }; Version = '3.1.0'; PackageFile = 'p.intunewin'; DetectionFile = 'd.ps1'; TrustedSigner = $signers; RuleFiles = @('SelfX.AppLocker.xml') }
+    $guideArgs = @{ Answers = @{ OrgName = 'Contoso'; Assignments = @() }; Version = '3.1.0'; PackageFile = 'p.intunewin'; DetectionFile = 'd.ps1'; TrustedSigner = $signers; RuleFiles = @('SelfX.AppLocker.xml') }
     $guide = Get-SelfXIntuneGuideSteps @guideArgs -OutputFolder 'C:\Out'
     $text = New-SelfXIntuneGuide @guideArgs
     $joined = (@($guide.Header) + @('') + @($guide.Steps | ForEach-Object { @($_.Lines) + @('') }) + @($guide.Footer)) -join "`r`n"
@@ -745,8 +782,8 @@ try {
     Assert (@($guide.Steps | ForEach-Object { $_.Copies } | Where-Object { $_.Label -eq 'gui.copy.detection' })[0].Value -eq 'C:\Out\d.ps1') 'copy value: full path of the detection script'
     Assert ((@($guide.Steps | ForEach-Object { $_.Id }) -join ',') -eq 'app,program,requirements,detection,dependency,assignment,trust,certchange,rules,asr,test') 'steps in the mode Signature: trust and change of the certificate before the rules'
     Assert ($text -match '4006' -and $text -match '4007' -and $text -match 'Install\.log' -and $text -match '60 minutes') 'instructions: events 4006/4007, refused signature without Install.log, 60 minutes'
-    Assert-Throws { Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; Units = @() } -Version '1' -TrustedSigner @(1..11 | ForEach-Object { '{0:X40}' -f $_ }) } 'more than 10 signers are refused'
-    $hashGuide = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; Units = @() } -Version '1' -PackageFile 'p' -DetectionFile 'd'
+    Assert-Throws { Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; Assignments = @() } -Version '1' -TrustedSigner @(1..11 | ForEach-Object { '{0:X40}' -f $_ }) } 'more than 10 signers are refused'
+    $hashGuide = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; Assignments = @() } -Version '1' -PackageFile 'p' -DetectionFile 'd'
     Assert (@($hashGuide.Steps | Where-Object { $_.Id -in 'trust', 'certchange' }).Count -eq 0) 'mode Hash: no trust and no certificate steps'
 
     # ---------------------------------------------------------- answers of the window = answers of the console
@@ -757,7 +794,6 @@ try {
         SupportMail = 'it-support@contoso.example'; SupportPhone = '+49 30 1234'; SupportHours = 'Mo.-Fr. 08:00-17:00'
         SupportWebsite = 'https://support.contoso.example'; SupportTeams = 'team@contoso.example'; LogoPath = $png; AccentColor = '#e20074'
         TicketEnabled = $true; TicketMail = 'servicedesk@contoso.example'; TicketSubjectTag = 'SelfX'; MultiOrg = $true
-        HybridJoin = $true; UseGroupTags = $true; UseDeviceClass = $true
         CopilotEnabled = $true; CopilotAudience = 'Admin'; CopilotClearClipboard = $false
         WikiEnabled = $true; WikiUrl = 'https://wiki.contoso.example/start'; WikiName = 'Contoso <Wiki>'
         ProviderName = 'Contoso IT'; ProviderUrl = 'https://it.contoso.example'
@@ -769,9 +805,12 @@ try {
         [ordered]@{ TargetLabel = 'VPN gateway'; TargetHost = 'vpn.contoso.example'; TargetPort = '443'; TargetGroup = 'Company'; TargetKind = 'Vpn' },
         [ordered]@{ TargetLabel = 'Router printer'; TargetHost = '192.168.1.20'; TargetPort = '9100'; TargetGroup = 'Local'; TargetKind = 'None' }
     )
+    # Contoso: GroupTag DE-BER, GroupTag DE-BER + Kiosk, OU=Hamburg, OU=Hamburg + Kiosk (the same example as the result of the routing fix).
     $units = @(
-        [ordered]@{ UnitId = 'IT-Berlin'; UnitMail = 'it-berlin@contoso.example'; UnitCc = ''; UnitPhone = '+49 30 5555'; UnitHours = 'Mo.-Fr. 08:00-16:00'; UnitGroupTags = 'DE-IT1-BER, DE-IT2-BER'; UnitOUs = 'OU=Berlin'; UnitCategories = '' },
-        [ordered]@{ UnitId = 'IT-Mobile'; UnitMail = 'it-mobile@contoso.example'; UnitCc = 'service@contoso.example'; UnitPhone = ''; UnitHours = ''; UnitGroupTags = ''; UnitOUs = ''; UnitCategories = 'Tablet' }
+        [ordered]@{ AssignmentKind = 'GroupTag'; AssignmentValue = 'DE-BER'; AssignmentCategory = ''; AssignmentMail = 'ber@contoso.example'; AssignmentCc = ''; AssignmentPhone = '+49 30 5555'; AssignmentHours = 'Mo.-Fr. 08:00-16:00' },
+        [ordered]@{ AssignmentKind = 'GroupTag'; AssignmentValue = 'DE-BER'; AssignmentCategory = 'Kiosk'; AssignmentMail = 'kiosk@contoso.example'; AssignmentCc = 'service@contoso.example'; AssignmentPhone = ''; AssignmentHours = '' },
+        [ordered]@{ AssignmentKind = 'OU'; AssignmentValue = 'OU=Hamburg'; AssignmentCategory = ''; AssignmentMail = 'hh@contoso.example'; AssignmentCc = ''; AssignmentPhone = ''; AssignmentHours = '' },
+        [ordered]@{ AssignmentKind = 'OU'; AssignmentValue = 'OU=Hamburg'; AssignmentCategory = 'Kiosk'; AssignmentMail = 'kiosk-hh@contoso.example'; AssignmentCc = ''; AssignmentPhone = ''; AssignmentHours = '' }
     )
     $cases = @(
         @{ Name = 'all answers'; Input = $inputValues; Units = $units; Targets = $netTargets },
@@ -799,7 +838,7 @@ try {
         # Console: the same input as an answer file (lists as arrays, as a saved file has them).
         $file = [ordered]@{ WizardLanguage = 'de' }
         foreach ($key in $case.Input.Keys) { $file[$key] = $case.Input[$key] }
-        $file['Units'] = @($case.Units | ForEach-Object { [ordered]@{ UnitId = $_.UnitId; UnitMail = $_.UnitMail; UnitCc = $_.UnitCc; UnitPhone = $_.UnitPhone; UnitHours = $_.UnitHours; UnitGroupTags = @($_.UnitGroupTags.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }); UnitOUs = @($_.UnitOUs.Split(',') | Where-Object { $_ }); UnitCategories = @($_.UnitCategories.Split(',') | Where-Object { $_ }) } })
+        if ($case.Units.Count) { $file['Assignments'] = @($case.Units | ForEach-Object { [ordered]@{ Kind = $_.AssignmentKind; Value = $_.AssignmentValue; Category = $_.AssignmentCategory; Mail = $_.AssignmentMail; Cc = $_.AssignmentCc; Phone = $_.AssignmentPhone; Hours = $_.AssignmentHours } }) }
         if ($case.Targets.Count) { $file['NetworkTargets'] = @($case.Targets | ForEach-Object { [ordered]@{ Label = $_.TargetLabel; Host = $_.TargetHost; Port = [int]$_.TargetPort; Group = $_.TargetGroup; Kind = $(if ($_.TargetKind -eq 'None') { '' } else { $_.TargetKind }) } }) }
         $answerFile = Join-Path $work ("answers-" + $caseIndex + '.json')
         [IO.File]::WriteAllText($answerFile, ($file | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
@@ -826,7 +865,9 @@ try {
         if ($case.Units.Count) {
             $guide = Get-Content -LiteralPath (Join-Path $context.State.Build.Output 'SelfX-Intune-Guide.de.txt') -Raw
             $scripts = @($build.Sync.Result.ScriptFiles)
-            Assert ($scripts.Count -eq 3 -and @($scripts | Where-Object { $guide -match ('(?m)^   - ' + [regex]::Escape($_) + '\r?$') }).Count -eq 3) "$($case.Name): each platform script is its own entry of the result and its own line of the instructions"
+            Assert ((($scripts | Sort-Object) -join ',') -eq 'Set-SelfXCategory-Kiosk.ps1,Set-SelfXGroupTag-DE-BER.ps1' -and @($scripts | Where-Object { $guide -match ('(?m)^   - ' + [regex]::Escape($_) + '\r?$') }).Count -eq 2) "$($case.Name): one script per group tag and per category, each its own line of the instructions"
+            $routingStep = @($build.Sync.Result.GuideSteps | Where-Object { $_.Id -eq 'routing' })[0]
+            Assert (@($routingStep.Copies | Where-Object { $_.Label -eq 'gui.copy.rule' }).Count -eq 2 -and (Get-WText 'gui.copy.rule' @('x')) -match 'x') "$($case.Name): the guide offers the group rule of each script to copy"
         }
         $saved = Get-Content -LiteralPath (Join-Path $context.State.Build.Output 'selfx-answers.json') -Raw
         Assert ($saved -notmatch '(?i)password|pfx|secret|privatekey|thumbprint') "$($case.Name): selfx-answers.json of the window has no password, key or certificate"
@@ -837,7 +878,15 @@ try {
     Write-Host 'Answer files'
     $state = New-WizardGuiState -ToolsFolder $ScriptFolder
     $language = Import-WizardGuiAnswers -State $state -Path (Join-Path $work 'answers-0.json')
-    Assert ($language -eq 'de' -and $state.Raw['OrgName'] -eq 'Contoso <&> Test' -and $state.Units.Count -eq 2 -and $state.Units[0].UnitGroupTags -eq 'DE-IT1-BER, DE-IT2-BER') 'an answer file is loaded with its units and language'
+    Assert ($language -eq 'de' -and $state.Raw['OrgName'] -eq 'Contoso <&> Test' -and $state.Units.Count -eq 4 -and $state.Units[1].AssignmentValue -eq 'DE-BER' -and $state.Units[1].AssignmentCategory -eq 'Kiosk' -and $state.Units[3].AssignmentKind -eq 'OU') 'an answer file is loaded with its assignments and language'
+    $bad = Join-Path $work 'bad.json'
+    foreach ($oldJson in '{ "OrgName": "x", "Units": [ { "UnitId": "IT1", "UnitMail": "it1@contoso.example" } ] }', '{ "OrgName": "x", "UseGroupTags": true }') {
+        [IO.File]::WriteAllText($bad, $oldJson)
+        $thrown = ''; try { $null = Import-WizardGuiAnswers -State (New-WizardGuiState -ToolsFolder $ScriptFolder) -Path $bad } catch { $thrown = $_.Exception.Message }
+        Assert ($thrown -match 'earlier wizard') 'an answer file of the unit model is refused with a plain message'
+    }
+    [IO.File]::WriteAllText($bad, '{ "OrgName": "x", "Assignments": [ { "Kind": "GroupTag", "Value": "T", "Mail": "a@contoso.example", "Unit": "U1" } ] }')
+    Assert-Throws { Import-WizardGuiAnswers -State (New-WizardGuiState -ToolsFolder $ScriptFolder) -Path $bad } 'an assignment with an unknown key is refused'
     Assert ($state.Targets.Count -eq 2 -and $state.Targets[0].TargetHost -eq 'vpn.contoso.example' -and $state.Targets[1].TargetKind -eq 'None' -and $state.Targets[1].TargetPort -eq '9100') 'an answer file is loaded with its network targets'
     Assert ((Get-FileHash $guiSaved).Hash -ne '' -and @((Get-WizardGuiEvaluation -State $state).Errors.Keys).Count -eq 0) 'the loaded answers are valid'
     $bad = Join-Path $work 'bad.json'
