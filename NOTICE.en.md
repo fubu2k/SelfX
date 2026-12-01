@@ -62,7 +62,7 @@ Used only by the build, not shipped:
 |---|---|---|
 | `Microsoft.NET.ILLink.Tasks` (lock file of `SelfXService`) | 10.0.15 | MIT |
 
-`App\Licenses` also holds [LICENSE.md](LICENSE.md), this file and its German version [NOTICE.md](NOTICE.md).
+`App\Licenses` also holds [LICENSE.md](LICENSE.md), [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), this file and its German version [NOTICE.md](NOTICE.md).
 
 ## Accepting the licenses
 

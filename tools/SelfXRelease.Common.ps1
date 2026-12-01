@@ -15,7 +15,7 @@
 
     The payload archive (New-SelfXPayloadArchive) is the package folder exactly as it is packed into the .intunewin (Install.ps1,
     Uninstall.ps1, Detection.ps1, Bin\, App\ with SelfX.Code.json, Config\ with SelfX.Config.json and the default configuration,
-    Service\*.cs) plus tools\ (the package assistant and the scripts it calls), LICENSE.md, NOTICE.md and NOTICE.en.md. The set of
+    Service\*.cs) plus tools\ (the package assistant and the scripts it calls), LICENSE.md, NOTICE.md, NOTICE.en.md and THIRD-PARTY-NOTICES.txt. The set of
     tool files is a fixed list in this file; a new file of the assistant has to be added here, the test fails until it is. The archive
     is reproducible: entries in ordinal order of their names, a fixed time stamp, names with '/'. A link, a name outside the allowed
     characters or two entries with the same name stops the build (fail closed).
@@ -31,7 +31,7 @@
     Name    : SelfXRelease.Common.ps1
     Package : tools
     Context : Build machine / CI (any user; not installed, not shipped)
-    Version : 3.1.2
+    Version : 3.1.3
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -40,6 +40,7 @@
     3.1.0    2026-11-27  fubu2k               Initial version: release notes from CHANGELOG.en.md, payload archive, checksum file
     3.1.1    2026-11-27  fubu2k               tools\Start-SelfXPackageWizard.cmd (window of the package wizard) in the payload archive
     3.1.2    2026-11-28  fubu2k               tools\Intune (detection script of Intune Remediations, sample data collection rule) in the payload archive
+    3.1.3    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt (root of the repository) in the payload archive
 #>
 
 # A release version: <major>.<minor>.<patch> (the release workflow checks the tag against Version.txt with the same rule).
@@ -62,7 +63,7 @@ $script:SelfXPayloadToolFiles = @(
 # Every file below these folders of the repository is part of the payload.
 $script:SelfXPayloadToolFolders = @('tools/Wizard', 'tools/Intune')
 # Files of the repository root.
-$script:SelfXPayloadRootFiles = @('LICENSE.md', 'NOTICE.md', 'NOTICE.en.md')
+$script:SelfXPayloadRootFiles = @('LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt')
 # Files that must be in the payload besides the tool files and the root files.
 $script:SelfXPayloadRequired = @(
     'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfX.Binaries.json', 'Bin/SelfXService.exe', 'Bin/SelfX.exe',
@@ -73,7 +74,7 @@ $script:SelfXPayloadRequired = @(
 # The names at the top of the archive: the package folder as it is packed, tools and the files of the root.
 $script:SelfXPayloadTopLevel = @(
     'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'README.md', 'README.en.md', 'Bin', 'App', 'Config', 'Service', 'tools',
-    'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md'
+    'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt'
 )
 
 function Get-SelfXReleaseFileNames {

@@ -27,7 +27,7 @@
 
     Layout of the package (ConvertTo-SelfXPackageLayout; the repository keeps the folder Sources):
       App\     the code files of Sources (names unchanged), the licence texts in App\Licenses (Add-SelfXLicenseFolder: the texts of
-               Bin\Licenses written by the build, LICENSE.md, NOTICE.md and NOTICE.en.md of the repository) and SelfX.Code.json
+               Bin\Licenses written by the build, LICENSE.md, NOTICE.md, NOTICE.en.md and THIRD-PARTY-NOTICES.txt of the repository) and SelfX.Code.json
       Config\  the configuration files of Sources (names unchanged) and SelfX.Config.json
       Bin\, Service\*.cs, Install.ps1, Uninstall.ps1, Detection.ps1 stay at the top of the package. Install.ps1 installs App\, the
       programs and libraries of Bin and Uninstall.ps1 into %ProgramFiles%\SelfX\App and Config\ into %ProgramFiles%\SelfX\Config.
@@ -77,6 +77,7 @@
     3.1.0    2026-11-29  fubu2k               Code file Scripts_to_run/SelfX_Search_ResetIndex.ps1 (repair of the row Windows search)
     3.1.0    2026-11-30  fubu2k               Code file SelfXFlow.ps1 (guided run of a solution in the window)
     3.1.1    2026-12-01  fubu2k               Licence text Licenses/dotnet-library.LICENSE.txt (Microsoft .NET Library License)
+    3.1.1    2026-12-01  fubu2k               Licence text Licenses/THIRD-PARTY-NOTICES.txt from the root of the repository (list, root files, payload archive)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -85,12 +86,12 @@ $script:SelfXConfigFileNames = @('Health_Config.xml', 'Issues_List.xml', 'Networ
 # Licence texts of the third-party code and of SelfX, installed into App\Licenses (Add-SelfXLicenseFolder). The names are fixed: a new
 # package in a lock file gives a new <package id>.LICENSE.txt, and the build of the package stops until the name is added here.
 $script:SelfXLicenseFileNames = @(
-    'Licenses/LICENSE.md', 'Licenses/NOTICE.en.md', 'Licenses/NOTICE.md',
+    'Licenses/LICENSE.md', 'Licenses/NOTICE.en.md', 'Licenses/NOTICE.md', 'Licenses/THIRD-PARTY-NOTICES.txt',
     'Licenses/System.Diagnostics.EventLog.LICENSE.txt', 'Licenses/System.ServiceProcess.ServiceController.LICENSE.txt',
     'Licenses/dotnet-runtime.LICENSE.TXT', 'Licenses/dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'Licenses/dotnet-library.LICENSE.txt'
 )
 # The licence texts that the build writes into Bin\Licenses (the others come from the root of the repository).
-$script:SelfXRepositoryLicenseFiles = @('LICENSE.md', 'NOTICE.en.md', 'NOTICE.md')
+$script:SelfXRepositoryLicenseFiles = @('LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt')
 
 # Names of all files of the project that are installed and are code (the programs come from Bin, the rest from Sources).
 # A new file of the project has to be added here; the tests fail until it is.
@@ -193,8 +194,8 @@ function Get-SelfXFileClass {
 
 function Add-SelfXLicenseFolder {
     # Puts the licence texts into Stage\Sources\Licenses before the files are sorted into App and Config: the texts that the build wrote
-    # into Stage\Bin\Licenses (each one listed under Licenses in Bin\SelfX.Binaries.json with its SHA256) and LICENSE.md, NOTICE.md and
-    # NOTICE.en.md of LicenseSource (the root of the repository or of the payload). Bin\Licenses is removed from the stage afterwards, so
+    # into Stage\Bin\Licenses (each one listed under Licenses in Bin\SelfX.Binaries.json with its SHA256) and LICENSE.md, NOTICE.md, NOTICE.en.md and
+    # THIRD-PARTY-NOTICES.txt of LicenseSource (the root of the repository or of the payload). Bin\Licenses is removed from the stage afterwards, so
     # Bin holds only programs and libraries. Throws when a text is missing, changed, not listed or not one of $script:SelfXLicenseFileNames,
     # or when Sources\Licenses exists already (fail closed). Returns the number of licence texts.
     param([Parameter(Mandatory = $true)][string]$Stage, [Parameter(Mandatory = $true)][string]$LicenseSource)
@@ -519,7 +520,7 @@ function Convert-SelfXPackageToConfigOnly {
 # The entries at the top of the payload folder that are the package itself (what goes into the .intunewin).
 $script:SelfXPackageTopLevel = @('Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'README.md', 'README.en.md', 'Bin', 'App', 'Config', 'Service')
 # Entries of the payload archive that are not part of the package (tools of the assistant, licence texts); they are not copied.
-$script:SelfXPayloadOnlyTopLevel = @('tools', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md')
+$script:SelfXPayloadOnlyTopLevel = @('tools', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt')
 
 function Copy-SelfXPayloadPackage {
     # Copies the package part of an unpacked payload archive (see $script:SelfXPackageTopLevel) into Target (a new, empty folder or one
@@ -619,7 +620,7 @@ function New-SelfXPayloadFromRepository {
     # Makes a payload-like package folder from the package folder of the repository ('SelfX Service' with the built folder Bin), the same
     # way as tools\New-SelfXIntuneWin.ps1 stages it: without tests, Version.txt and the project files, sorted into App and Config, with
     # SelfX.Code.json and SelfX.Config.json. Target must not exist. Returns the version.
-    # LicenseSource: folder with LICENSE.md, NOTICE.md and NOTICE.en.md (default: the parent of SourceFolder, the root of the repository).
+    # LicenseSource: folder with LICENSE.md, NOTICE.md, NOTICE.en.md and THIRD-PARTY-NOTICES.txt (default: the parent of SourceFolder, the root of the repository).
     param([Parameter(Mandatory = $true)][string]$SourceFolder, [Parameter(Mandatory = $true)][string]$Target, [string]$LicenseSource)
     if (-not $LicenseSource) { $LicenseSource = Split-Path -Parent ([IO.Path]::GetFullPath($SourceFolder).TrimEnd('\')) }
     $version = Get-SelfXVersionFromFile -Path (Join-Path $SourceFolder 'Version.txt')

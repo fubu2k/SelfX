@@ -77,7 +77,7 @@ folder `SelfX Service` of the repository. "Installed as" is the path in the code
 `%ProgramFiles%\SelfX\Config` with the same relative name (see [Folder layout](#folder-layout)).
 
 **Today**, the two lists together contain: every file below `Sources` (97 files), `Uninstall.ps1`, the
-eight licence texts of `App\Licenses` (as `Licenses/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
+nine licence texts of `App\Licenses` (as `Licenses/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
 `Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (as `Search/SelfXSearch.dll`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
 folder `Service\Projects` are removed from the staging folder before packaging and are not
 shipped.
@@ -104,7 +104,7 @@ another DLL. There is no folder `Bin\WinRT` any more: `Install.ps1` and the pack
 | `Bin\Licenses\dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT` (copied by the build from the .NET runtime package) | `Licenses/<name>` | Code |
 | `Bin\Licenses\dotnet-library.LICENSE.txt` (Microsoft .NET Library License of the runtime inside the single-file programs, copied by the build from `tools\Licenses`) | `Licenses/<name>` | Code |
 | `Bin\Licenses\System.Diagnostics.EventLog.LICENSE.txt`, `System.ServiceProcess.ServiceController.LICENSE.txt` (written by the build: id, version, licence and copyright of the nuspec, then the MIT text of the .NET runtime) | `Licenses/<name>` | Code |
-| `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md` of the repository root | `Licenses/<name>` | Code |
+| `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`, `THIRD-PARTY-NOTICES.txt` of the repository root | `Licenses/<name>` | Code |
 
 `Bin\SelfX.Binaries.json` lists the texts of `Bin\Licenses` with their SHA256 (`Licenses`). The packaging checks them, moves them
 with the three files of the repository root into `Licenses` and removes `Bin\Licenses` (`Add-SelfXLicenseFolder`). The names are a
