@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -55,6 +55,7 @@
     3.1.0    2026-11-29  fubu2k               S1: Set-SelfXInstallFolderRights removes rules of other identities from before on the install folder and App
                                               (no /T: a junction below App is not followed), a failed reset stops; its place after the copy step.
                                               S4: a failed icacls for Logs\Users stops the installation; every icacls.exe and sc.exe checks its exit code.
+    3.1.1    2026-12-01  fubu2k               App\Licenses holds THIRD-PARTY-NOTICES.txt.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -624,7 +625,7 @@ else {
 	Assert-Equal (Get-TopEntries) 'App,Config' 'old layout -> new: the install folder holds only App and Config'
 	try { $installedCount = Test-SelfXInstalledFiles -InstallFolder $device } catch { $installedCount = "refused: $($_.Exception.Message)" }
 	Assert-Equal $installedCount $packageCount 'old layout -> new: the installed folders match both lists'
-	foreach ($name in 'App\SelfXService.exe', 'App\SelfX.exe', 'App\Uninstall.ps1', 'App\SelfX.Code.json', 'App\SelfXPaths.ps1', 'App\Licenses\NOTICE.en.md', 'App\Licenses\dotnet-runtime.LICENSE.TXT', 'App\Audio\SelfXAudio.dll', 'App\Disturb\SelfXDisturb.dll', 'App\Native\SelfXNative.dll', 'App\Search\SelfXSearch.dll', 'App\Scripts_to_run\SelfX_Device_Restart.ps1', 'Config\Tool_Config.xml', 'Config\Issues_List.xml', 'Config\SelfX.Config.json', 'Config\Branding\company_logo.png') {
+	foreach ($name in 'App\SelfXService.exe', 'App\SelfX.exe', 'App\Uninstall.ps1', 'App\SelfX.Code.json', 'App\SelfXPaths.ps1', 'App\Licenses\NOTICE.en.md', 'App\Licenses\THIRD-PARTY-NOTICES.txt', 'App\Licenses\dotnet-runtime.LICENSE.TXT', 'App\Audio\SelfXAudio.dll', 'App\Disturb\SelfXDisturb.dll', 'App\Native\SelfXNative.dll', 'App\Search\SelfXSearch.dll', 'App\Scripts_to_run\SelfX_Device_Restart.ps1', 'Config\Tool_Config.xml', 'Config\Issues_List.xml', 'Config\SelfX.Config.json', 'Config\Branding\company_logo.png') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $device $name) -PathType Leaf) $true "old layout -> new: $name is installed"
 	}
 	foreach ($name in 'App\Tool_Config.xml', 'Config\Self_X.ps1', 'Config\SelfX.Code.json', 'App\SelfX.Config.json', 'App\SelfX.Files.json', 'App\Scripts_to_run\Own_Old.ps1', 'Config\Scripts_to_run\Own_Old.ps1', 'App\WinRT\Microsoft.Windows.SDK.NET.dll', 'App\WinRT\WinRT.Runtime.dll', 'App\WinRT\SelfXWinRT.dll', 'App\WinRT') {

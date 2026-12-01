@@ -25,7 +25,7 @@
     Name    : Test-SelfXRelease.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.11
+    Version : 3.1.12
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
@@ -45,6 +45,7 @@
     3.1.9    2026-11-29  fubu2k               Fake payload with Bin/Native/SelfXNative.dll instead of Bin/WinRT/SelfXWinRT.dll (Windows SDK projection removed)
     3.1.10   2026-11-30  fubu2k               Fourteen Windows PowerShell 5.1 tests (SelfX Service\Test-ProductName.ps1)
     3.1.11   2026-12-01  fubu2k               The real CHANGELOG.en.md is read for its section 3.1.1 (the sections 3.0.x are gone)
+    3.1.12   2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt of the repository root is in the payload archive; a payload without it is refused
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -341,7 +342,7 @@ Assert (@(Get-SelfXPayloadArchiveProblems -Path $archive).Count -eq 0) 'the arch
 $sorted = @($zipNames); [Array]::Sort($sorted, [StringComparer]::Ordinal)
 Assert (($sorted -join '|') -eq ($zipNames -join '|')) 'the entries are in ordinal order'
 Assert (@($zipNames | Where-Object { $_.Contains('\') -or $_.StartsWith('/') -or $_.EndsWith('/') -or $_ -match '\.\.' }).Count -eq 0) "the names use '/', are relative and have no folder entries"
-foreach ($name in 'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfXService.exe', 'Bin/Native/SelfXNative.dll', 'App/SelfX.Code.json', 'Config/SelfX.Config.json', 'Config/Branding/logo.png', 'Service/SelfXService.cs', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'tools/Wizard/SelfXWizard.ps1', 'tools/Wizard/Wizard.de.xml', 'tools/Wizard/Wizard.en.xml') {
+foreach ($name in 'Install.ps1', 'Uninstall.ps1', 'Detection.ps1', 'Bin/SelfXService.exe', 'Bin/Native/SelfXNative.dll', 'App/SelfX.Code.json', 'Config/SelfX.Config.json', 'Config/Branding/logo.png', 'Service/SelfXService.cs', 'LICENSE.md', 'NOTICE.md', 'NOTICE.en.md', 'THIRD-PARTY-NOTICES.txt', 'tools/Wizard/SelfXWizard.ps1', 'tools/Wizard/Wizard.de.xml', 'tools/Wizard/Wizard.en.xml') {
     Assert ($name -in $zipNames) "the archive has $name"
 }
 $missingTools = @($script:SelfXPayloadToolFiles | Where-Object { $_ -notin $zipNames })
@@ -429,7 +430,8 @@ $mutations = @(
     @{ Name = 'a name twice (other case)'; Names = $goodNames + 'app/SELFX.CODE.JSON'; Pattern = 'Name twice' },
     @{ Name = 'a missing required file'; Names = @($goodNames | Where-Object { $_ -ne 'Install.ps1' }); Pattern = "Missing: 'Install.ps1'" },
     @{ Name = 'a missing file of the assistant'; Names = @($goodNames | Where-Object { $_ -ne 'tools/New-SelfXPackage.ps1' }); Pattern = "Missing: 'tools/New-SelfXPackage.ps1'" },
-    @{ Name = 'a missing notice'; Names = @($goodNames | Where-Object { $_ -ne 'NOTICE.en.md' }); Pattern = "Missing: 'NOTICE.en.md'" }
+    @{ Name = 'a missing notice'; Names = @($goodNames | Where-Object { $_ -ne 'NOTICE.en.md' }); Pattern = "Missing: 'NOTICE.en.md'" },
+    @{ Name = 'a missing third-party notice'; Names = @($goodNames | Where-Object { $_ -ne 'THIRD-PARTY-NOTICES.txt' }); Pattern = "Missing: 'THIRD-PARTY-NOTICES.txt'" }
 )
 foreach ($mutation in $mutations) {
     $path = Join-Path $work ('mut-' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.zip')

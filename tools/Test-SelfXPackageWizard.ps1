@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.26.0
+    Version : 1.27.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -52,6 +52,7 @@
               1.22.0 (2026-12-01, fubu2k) field help (step 26e): metadata of every question (File, Settings, Doc), settings against Get-WizardToolConfigValues, four texts in en and de (600 characters, no link), anchors and headings of the configuration documents, a question mark in the console and in an answer file, no default line without a default, English fallback, unknown document key
               1.23.0 (2026-12-01, fubu2k) OU entry limit (one constant, 150 in the input and in Test-WizardUnitValues, 151 refused, 150 accepted); field help (step 26e-2): every question with a foldout (main, unit and target questions) has all four texts in en and de; the list of help ids has exactly four ids per question; the sub-fields of units and targets are covered
               1.24.0 (2026-12-01, fubu2k) no retired answers: GreetingName is an unknown answer (console and answer file), Remove-WizardRetiredAnswers is gone
+              1.27.0 (2026-12-01, fubu2k) THIRD-PARTY-NOTICES.txt at the top of a payload is a licence text and not part of the package
               1.26.0 (2026-12-01, fubu2k) collisions before the build (rows, no values), support hours with direction marks and line separators,
                                          the forbidden characters compared with TicketMail.ps1, the check of the written Ticket_Config.xml with an error
                                          of the reader and with older readers, assignments with MultiOrg or the ticket off refused
@@ -137,6 +138,7 @@ function New-FakePayload {
     New-Item -ItemType Directory -Path (Join-Path $payload 'tools') -Force | Out-Null
     [IO.File]::WriteAllText((Join-Path $payload 'tools\note.txt'), 'tools')
     [IO.File]::WriteAllText((Join-Path $payload 'LICENSE.md'), 'licence')
+    [IO.File]::WriteAllText((Join-Path $payload 'THIRD-PARTY-NOTICES.txt'), 'licence')
     Remove-Item -LiteralPath $repo -Recurse -Force
     return $payload
 }
@@ -949,7 +951,7 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     Assert (@($steps | Where-Object { $_ -match '\[' }).Count -eq 0) 'every step has a text'
     Assert ((Get-TreeDigest -Folder $payload) -eq $payloadBefore) 'the payload folder is unchanged'
     Assert (@(Get-ChildItem -LiteralPath (Split-Path -Parent $finalOut) -Force | Where-Object { $_.Name -like '.selfx-*' }).Count -eq 0) 'no work folder is left'
-    Assert (-not (Test-Path -LiteralPath (Join-Path $finalOut 'package\tools')) -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'package\LICENSE.md'))) 'tools and licence texts are not part of the package'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $finalOut 'package\tools')) -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'package\LICENSE.md')) -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'package\THIRD-PARTY-NOTICES.txt'))) 'tools and licence texts are not part of the package'
     Assert ((Get-FileHash (Join-Path $finalOut 'package\App\SelfX.Code.json')).Hash -eq (Get-FileHash (Join-Path $payload 'App\SelfX.Code.json')).Hash) 'Hash mode: SelfX.Code.json is the one of the payload'
     $configList = Get-Content -LiteralPath (Join-Path $finalOut 'package\Config\SelfX.Config.json') -Raw | ConvertFrom-Json
     Assert ($null -ne $configList.Files.PSObject.Properties['Tool_Config.xml'] -and $null -ne $configList.Files.PSObject.Properties['Branding/logo.png']) 'SelfX.Config.json lists the configuration and the logo'

@@ -81,7 +81,7 @@ der Klasse Konfiguration werden mit demselben relativen Namen nach `%ProgramFile
 installiert (siehe [Ordneraufbau](#ordneraufbau)).
 
 **Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (97 Dateien), `Uninstall.ps1`, die
-acht Lizenztexte von `App\Licenses` (als `Licenses/<Name>`), `Bin\Audio\SelfXAudio.dll` (als
+neun Lizenztexte von `App\Licenses` (als `Licenses/<Name>`), `Bin\Audio\SelfXAudio.dll` (als
 `Audio/SelfXAudio.dll`), `Bin\Disturb\SelfXDisturb.dll` (als `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (als `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (als `Search/SelfXSearch.dll`) und die Programme `SelfXService.exe` und `SelfX.exe` aus `Bin`. Dateien
 mit dem Namen `Test-*.ps1` und der Ordner `Service\Projects` werden vor dem Verpacken aus dem
 Zwischenordner entfernt und nicht ausgeliefert.
@@ -108,7 +108,7 @@ Paketwerkzeuge lehnen ein Paket ab, das ihn noch hat.
 | `Bin\Licenses\dotnet-runtime.LICENSE.TXT`, `dotnet-runtime.THIRD-PARTY-NOTICES.TXT` (vom Build aus dem Paket der .NET-Laufzeit kopiert) | `Licenses/<Name>` | Code |
 | `Bin\Licenses\dotnet-library.LICENSE.txt` (Microsoft .NET Library License der Laufzeit in den Single-File-Programmen, vom Build aus `tools\Licenses` kopiert) | `Licenses/<Name>` | Code |
 | `Bin\Licenses\System.Diagnostics.EventLog.LICENSE.txt`, `System.ServiceProcess.ServiceController.LICENSE.txt` (vom Build geschrieben: ID, Version, Lizenz und Copyright aus dem nuspec, danach der MIT-Text der .NET-Laufzeit) | `Licenses/<Name>` | Code |
-| `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md` aus dem Stamm des Repositorys | `Licenses/<Name>` | Code |
+| `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`, `THIRD-PARTY-NOTICES.txt` aus dem Stamm des Repositorys | `Licenses/<Name>` | Code |
 
 `Bin\SelfX.Binaries.json` listet die Texte aus `Bin\Licenses` mit ihrem SHA256 (`Licenses`). Die Paketierung prüft sie, verschiebt
 sie zusammen mit den drei Dateien aus dem Repository-Stamm nach `Licenses` und entfernt `Bin\Licenses` (`Add-SelfXLicenseFolder`).

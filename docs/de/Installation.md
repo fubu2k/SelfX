@@ -108,7 +108,7 @@ Microsoft-Signatur. Es lädt nichts nach Intune hoch.
 |---|---|
 | `SelfX-Service-<Version>.intunewin` | Das Paket für Intune mit der Standardkonfiguration, für Tests. |
 | `SelfX-Service-<Version>.Detection.ps1` | Das Erkennungsskript dieses Pakets. |
-| `SelfX-Service-<Version>-payload.zip` | Das Nutzlast-Archiv: der Paketordner, wie er gepackt wird (`Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Bin`, `App` mit `SelfX.Code.json`, `Config` mit der Standardkonfiguration und `SelfX.Config.json`, `Service`), der Paketassistent und die Skripte, die er aufruft (`tools`), `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`. Damit konfigurierst und packst du SelfX für deine Firma. |
+| `SelfX-Service-<Version>-payload.zip` | Das Nutzlast-Archiv: der Paketordner, wie er gepackt wird (`Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Bin`, `App` mit `SelfX.Code.json`, `Config` mit der Standardkonfiguration und `SelfX.Config.json`, `Service`), der Paketassistent und die Skripte, die er aufruft (`tools`), `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`, `THIRD-PARTY-NOTICES.txt`. Damit konfigurierst und packst du SelfX für deine Firma. |
 | `SelfX-Service-<Version>.sbom.cdx.json` | Stückliste (SBOM). |
 | `SHA256SUMS.txt` | SHA-256 aller anderen Dateien. Die Release-Notes zeigen einen Befehl zur Prüfung. |
 
@@ -651,7 +651,7 @@ leert er den Ordner, statt ihn zu löschen, und wiederholt gesperrte Dateien 20 
 Junction: Eine Junction im Ordner wird als Verweis entfernt, ihr Ziel bleibt.
 
 **Lizenztexte auf dem Gerät.** `%ProgramFiles%\SelfX\App\Licenses` enthält die Lizenztexte von SelfX (`LICENSE.md`,
-`NOTICE.en.md`, `NOTICE.md`) und des fremden Codes in `SelfXService.exe` und `SelfX.exe` (.NET-Laufzeit mit ihren
+`NOTICE.en.md`, `NOTICE.md`, `THIRD-PARTY-NOTICES.txt`) und des fremden Codes in `SelfXService.exe` und `SelfX.exe` (.NET-Laufzeit mit ihren
 Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
 `System.Diagnostics.EventLog`). Sie sind Code-Dateien, stehen in
 `SelfX.Code.json` und gehören zur `.intunewin`. Das Paket enthält keine fremde DLL und keine Windows-SDK-Projektion.

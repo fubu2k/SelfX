@@ -63,7 +63,7 @@ Nur für den Build verwendet, nicht ausgeliefert:
 |---|---|---|
 | `Microsoft.NET.ILLink.Tasks` (Lock-Datei von `SelfXService`) | 10.0.15 | MIT |
 
-In `App\Licenses` liegen außerdem [LICENSE.md](LICENSE.md), die englische Fassung [NOTICE.en.md](NOTICE.en.md) und diese Datei.
+In `App\Licenses` liegen außerdem [LICENSE.md](LICENSE.md), [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), die englische Fassung [NOTICE.en.md](NOTICE.en.md) und diese Datei.
 
 ## Anerkennung der Lizenzen
 

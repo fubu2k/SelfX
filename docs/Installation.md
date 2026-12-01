@@ -105,7 +105,7 @@ signature. It uploads nothing to Intune.
 |---|---|
 | `SelfX-Service-<version>.intunewin` | The package for Intune with the default configuration, for tests. |
 | `SelfX-Service-<version>.Detection.ps1` | The detection script of that package. |
-| `SelfX-Service-<version>-payload.zip` | The payload archive: the package folder as it is packed (`Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Bin`, `App` with `SelfX.Code.json`, `Config` with the default configuration and `SelfX.Config.json`, `Service`), the package assistant and the scripts it calls (`tools`), `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`. Use it to configure and package SelfX for your company. |
+| `SelfX-Service-<version>-payload.zip` | The payload archive: the package folder as it is packed (`Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Bin`, `App` with `SelfX.Code.json`, `Config` with the default configuration and `SelfX.Config.json`, `Service`), the package assistant and the scripts it calls (`tools`), `LICENSE.md`, `NOTICE.md`, `NOTICE.en.md`, `THIRD-PARTY-NOTICES.txt`. Use it to configure and package SelfX for your company. |
 | `SelfX-Service-<version>.sbom.cdx.json` | Bill of materials (SBOM). |
 | `SHA256SUMS.txt` | SHA-256 of all other files. The release notes show a command to check them. |
 
@@ -620,7 +620,7 @@ instead of deleting it and retries locked files for 20 seconds. Delete code foll
 removed as a link, its target stays.
 
 **Licence texts on the device.** `%ProgramFiles%\SelfX\App\Licenses` holds the licence texts of SelfX (`LICENSE.md`,
-`NOTICE.en.md`, `NOTICE.md`) and of the third-party code inside `SelfXService.exe` and `SelfX.exe` (.NET runtime with its
+`NOTICE.en.md`, `NOTICE.md`, `THIRD-PARTY-NOTICES.txt`) and of the third-party code inside `SelfXService.exe` and `SelfX.exe` (.NET runtime with its
 third-party notices and the Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,
 `System.Diagnostics.EventLog`). They are code files, listed in
 `SelfX.Code.json`, and are part of the `.intunewin`. The package has no third-party DLL and no Windows SDK projection.

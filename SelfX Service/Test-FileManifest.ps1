@@ -52,6 +52,7 @@
                                               text in tools\Licenses and in a built Bin is that licence; both notice files name it.
     3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt in the root ends with exactly that licence text; both notice files
                                               link it and LICENSE.md.
+    3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt is a licence text of the package (App\Licenses): list, root files; a missing file stops the build.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -217,6 +218,10 @@ try {
 	Remove-Item -LiteralPath $licenseStage -Recurse -Force; New-Item -ItemType Directory -Path (Join-Path $licenseStage 'Sources') -Force | Out-Null
 	Copy-Item -LiteralPath (Join-Path $pristine 'Bin') -Destination (Join-Path $licenseStage 'Bin') -Recurse
 	Assert-Throws { Add-SelfXLicenseFolder -Stage $licenseStage -LicenseSource $emptySource } 'LICENSE.md is missing next to the package folder' 'licences: a missing LICENSE.md of the root is refused'
+	$partialSource = Join-Path $root 'licence-partial'
+	New-Item -ItemType Directory -Path $partialSource -Force | Out-Null
+	foreach ($name in $script:SelfXRepositoryLicenseFiles) { if ($name -ne 'THIRD-PARTY-NOTICES.txt') { Copy-Item -LiteralPath (Join-Path $licenseSource $name) -Destination $partialSource } }
+	Assert-Throws { Add-SelfXLicenseFolder -Stage $licenseStage -LicenseSource $partialSource } 'THIRD-PARTY-NOTICES.txt is missing next to the package folder' 'licences: a missing THIRD-PARTY-NOTICES.txt of the root is refused'
 	Remove-Item -LiteralPath $licenseStage -Recurse -Force
 	Assert-Equal (Add-SelfXLicenseFolder -Stage $pristine -LicenseSource $licenseSource) $script:SelfXLicenseFileNames.Count 'licences: every text of the list is put into Sources\Licenses'
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine 'Bin\Licenses')) $false 'licences: Bin\Licenses is removed from the package'
@@ -765,7 +770,7 @@ try {
 			}
 		}
 	}
-	foreach ($required in 'LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'dotnet-library.LICENSE.txt') {
+	foreach ($required in 'LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt', 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'dotnet-library.LICENSE.txt') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "App\Licenses\$required") -PathType Leaf) $true "fall-back: App\Licenses holds $required"
 	}
 	# The runtime inside a single-file program for Windows is under the Microsoft .NET Library License: the build copies the text from
@@ -780,6 +785,7 @@ try {
 	$thirdPartyText = [IO.File]::ReadAllText($thirdPartyPath)
 	Assert-Equal $thirdPartyText.EndsWith($libraryText, [StringComparison]::Ordinal) $true 'fall-back: THIRD-PARTY-NOTICES.txt ends with the text of the Microsoft .NET Library License'
 	Assert-Equal ($thirdPartyText -match 'The MIT License \(MIT\)' -and $thirdPartyText -match 'accepts the licenses') $true 'fall-back: THIRD-PARTY-NOTICES.txt holds the MIT text of .NET and the sentence on accepting the licenses'
+	Assert-Equal (($script:SelfXLicenseFileNames -contains 'Licenses/THIRD-PARTY-NOTICES.txt') -and ($script:SelfXRepositoryLicenseFiles -contains 'THIRD-PARTY-NOTICES.txt')) $true 'fall-back: THIRD-PARTY-NOTICES.txt is in the lists of licence texts'
 	foreach ($notice in @(@('NOTICE.en.md', $noticeEn), @('NOTICE.md', $noticeDe))) {
 		Assert-Equal ($notice[1].Contains('](THIRD-PARTY-NOTICES.txt)') -and $notice[1].Contains('](LICENSE.md)')) $true "fall-back: $($notice[0]) links THIRD-PARTY-NOTICES.txt and LICENSE.md"
 	}
