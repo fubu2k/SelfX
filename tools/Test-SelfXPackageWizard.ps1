@@ -52,6 +52,9 @@
               1.22.0 (2026-12-01, fubu2k) field help (step 26e): metadata of every question (File, Settings, Doc), settings against Get-WizardToolConfigValues, four texts in en and de (600 characters, no link), anchors and headings of the configuration documents, a question mark in the console and in an answer file, no default line without a default, English fallback, unknown document key
               1.23.0 (2026-12-01, fubu2k) OU entry limit (one constant, 150 in the input and in Test-WizardUnitValues, 151 refused, 150 accepted); field help (step 26e-2): every question with a foldout (main, unit and target questions) has all four texts in en and de; the list of help ids has exactly four ids per question; the sub-fields of units and targets are covered
               1.24.0 (2026-12-01, fubu2k) no retired answers: GreetingName is an unknown answer (console and answer file), Remove-WizardRetiredAnswers is gone
+              1.26.0 (2026-12-01, fubu2k) collisions before the build (rows, no values), support hours with direction marks and line separators,
+                                         the forbidden characters compared with TicketMail.ps1, the check of the written Ticket_Config.xml with an error
+                                         of the reader and with older readers, assignments with MultiOrg or the ticket off refused
               1.26.0 (2026-12-01, fubu2k) ticket routing by assignments: fields and keys, one assignment as a whole (kind, value, OU components, DC= only, control
                                          characters, 400 characters, category, required mail), the same assignment twice, 200 and 201, scripts one per group tag
                                          and per category that set only their value, file name collisions, guide with group rules and table, answer files with
@@ -488,6 +491,42 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
         Assert (@($parseErrors).Count -eq 0 -and $text -notmatch 'Ticket(Mail|Cc)' -and $text -match "\`$name = '$($entry.Name)'" -and (@($names | Where-Object { $_ -notin @('Test-Path', 'New-Item', 'New-ItemProperty', 'Out-Null', 'Write-Output') }).Count -eq 0)) "$($entry.File): parses, sets only $($entry.Name), no TicketMail, only the expected commands"
     }
     Assert-Throws { New-SelfXRoutingValueScript -Name 'GroupTag' -Value "T'; Remove-Item C:\ -Recurse; '" } 'scripts: a value outside the rule is refused before the script is written'
+    # Collisions of script names are found before the build; the message names the rows, not the values.
+    $collisionMessage = ''
+    try { Test-WizardAssignmentList -Assignments @((& $okAssignment @{ Value = 'Kiosk 1' }), (& $okAssignment @{ Value = 'Kiosk_1'; Mail = 'b@contoso.example' })) } catch { $collisionMessage = $_.Exception.Message }
+    Assert ($collisionMessage -match '^Assignment 2: its group tag gives the same script name as assignment 1' -and $collisionMessage -notmatch 'Kiosk') "collision before the build: rows named, no values ($collisionMessage)"
+    $categoryCollision = @(Get-WizardAssignmentScriptCollisions -Assignments @((& $okAssignment @{ Category = 'Kiosk 1' }), (& $okAssignment @{ Value = 'X'; Category = 'Kiosk_1' })))
+    Assert ($categoryCollision.Count -eq 1 -and $categoryCollision[0].Index -eq 1 -and $categoryCollision[0].Field -eq 'AssignmentCategory' -and $categoryCollision[0].Other -eq 0) 'collision of two categories: at the category of the later row'
+    Assert (@(Get-WizardAssignmentScriptCollisions -Assignments @((& $okAssignment @{ Value = 'Kiosk' }), (& $okAssignment @{ Value = 'X'; Category = 'Kiosk' }))).Count -eq 0) 'a group tag and a category with the same text are no collision (other script names)'
+    Assert (@(Get-WizardAssignmentScriptCollisions -Assignments @((& $okAssignment @{ Category = 'Kiosk' }), (& $okAssignment @{ Value = 'X'; Category = 'KIOSK' }))).Count -eq 0) 'the same category in another case is one value, no collision'
+    # Support hours of an assignment: the same characters as SelfX refuses for the help window (one constant, compared with TicketMail.ps1).
+    Assert ($script:WizardDisplayTextForbidden -ceq $script:SelfXDisplayTextForbidden) 'support hours: the forbidden characters of the wizard are the ones of TicketMail.ps1'
+    foreach ($mark in @([char]0x202E, [char]0x2028, [char]0x200F, [char]0x2066, [char]0x0085)) {
+        Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Hours = ('Mo-Fr ' + $mark + '08-16') })).Contains('AssignmentHours')) ("support hours with U+{0:X4} are refused at the field" -f [int]$mark)
+    }
+    Assert ((Get-WizardAssignmentProblems -Assignment (& $okAssignment @{ Hours = 'Mo.-Fr. <08-16> & Sa.' })).Count -eq 0) 'support hours with < > & are accepted (they are escaped in the file)'
+    # The check of the written Ticket_Config.xml: errors of the reader, an older reader and a reader that loses rules stop the build.
+    $readerAssignments = @((& $okAssignment @{}), (& $okAssignment @{ Category = 'Kiosk'; Mail = 'kiosk@contoso.example' }), (& $okAssignment @{ Kind = 'OU'; Value = 'OU=Hamburg'; Mail = 'hh@contoso.example' }))
+    $readerRoot = Join-Path $work 'reader'
+    $readerConfig = Join-Path $readerRoot 'Ticket_Config.xml'
+    New-Item -ItemType Directory -Path (Join-Path $readerRoot 'real\Sources'), (Join-Path $readerRoot 'errors\App'), (Join-Path $readerRoot 'old\App'), (Join-Path $readerRoot 'fewer\App'), (Join-Path $readerRoot 'flat\App') -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $RepositoryRoot 'SelfX Service\Sources\Ticket_Config.xml') -Destination $readerConfig
+    Set-SelfXTicketConfig -Path $readerConfig -Assignments $readerAssignments
+    Copy-Item -LiteralPath (Join-Path $RepositoryRoot 'SelfX Service\Sources\TicketMail.ps1') -Destination (Join-Path $readerRoot 'real\Sources\TicketMail.ps1')
+    # Stand-ins for the reader of a package: one with an error, one of an older version (rules without Category and MatchParts), one that loses a
+    # rule with a category, one that reads the OU as one text (no components).
+    [IO.File]::WriteAllText((Join-Path $readerRoot 'errors\App\TicketMail.ps1'), 'function Read-SelfXTicketConfig { param($Path) [pscustomobject]@{ Units = @{}; Rules = @(); Errors = @(''Rule 1: stand-in error'') } }')
+    [IO.File]::WriteAllText((Join-Path $readerRoot 'old\App\TicketMail.ps1'), 'function Read-SelfXTicketConfig { param($Path) [pscustomobject]@{ Units = @{}; Rules = @(1..3 | ForEach-Object { [pscustomobject]@{ Index = $_; Source = ''GroupTag''; Match = ''x''; Regex = $null; Unit = ''U1'' } }); Errors = @() } }')
+    [IO.File]::WriteAllText((Join-Path $readerRoot 'fewer\App\TicketMail.ps1'), 'function Read-SelfXTicketConfig { param($Path) [pscustomobject]@{ Units = @{}; Rules = @(1..3 | ForEach-Object { [pscustomobject]@{ Index = $_; Source = ''GroupTag''; Match = ''x''; MatchParts = @(); Regex = $null; Category = ''''; Unit = ''U1'' } }); Errors = @() } }')
+    [IO.File]::WriteAllText((Join-Path $readerRoot 'flat\App\TicketMail.ps1'), 'function Read-SelfXTicketConfig { param($Path) [pscustomobject]@{ Units = @{}; Rules = @([pscustomobject]@{ Index = 1; Source = ''GroupTag''; Match = ''x''; MatchParts = @(); Regex = $null; Category = ''Kiosk''; Unit = ''U2'' }, [pscustomobject]@{ Index = 2; Source = ''GroupTag''; Match = ''x''; MatchParts = @(); Regex = $null; Category = ''''; Unit = ''U1'' }, [pscustomobject]@{ Index = 3; Source = ''OU''; Match = ''OU=Hamburg''; MatchParts = @(); Regex = $null; Category = ''''; Unit = ''U3'' }); Errors = @() } }')
+    Test-WizardTicketConfigFile -PackageFolder (Join-Path $readerRoot 'real') -Path $readerConfig -Assignments $readerAssignments
+    Assert $true 'Ticket_Config.xml check: the reader of the same version accepts the written file'
+    $readerMessage = { param($folder) $message = ''; try { Test-WizardTicketConfigFile -PackageFolder (Join-Path $readerRoot $folder) -Path $readerConfig -Assignments $readerAssignments } catch { $message = $_.Exception.Message }; $message }
+    Assert ((& $readerMessage 'errors') -like 'The written Ticket_Config.xml is not valid:*') 'Ticket_Config.xml check: an error of the reader stops the build'
+    foreach ($folder in 'old', 'fewer', 'flat') {
+        $message = & $readerMessage $folder
+        Assert ($message -like 'The package is older than this wizard*' -and $message -notmatch '@|DE-IT1-BER|Kiosk|Hamburg') "Ticket_Config.xml check: a reader '$folder' stops the build with a plain message without values"
+    }
     $tsMailQuestion = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'TerminalServerSupportMail' })
     Assert ($tsMailQuestion.Count -eq 1 -and $tsMailQuestion[0].Kind -eq 'mail' -and $tsMailQuestion[0].Required -and ((& $tsMailQuestion[0].When @{ TargetOS = 'WindowsServer' }) -eq $true) -and ((& $tsMailQuestion[0].When @{ TargetOS = 'Windows11' }) -eq $false) -and ((& $tsMailQuestion[0].Default @{ SupportMail = 's@contoso.example' }) -eq 's@contoso.example')) 'TerminalServerSupportMail: one required mail question, only for WindowsServer, default the support mail'
     Assert-Throws { ConvertTo-WizardValue -Kind 'mail' -Value 'a@contoso.example;b@contoso.example' } 'TerminalServerSupportMail: a list of addresses is refused'
@@ -686,11 +725,22 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.Assignments = @()
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-none')).Exit -eq 1) 'MultiOrg yes without an assignment fails'
+    $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
+    $bad.MultiOrg = $false
+    $offRun = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-off')
+    Assert ($offRun.Exit -eq 1 -and $offRun.Output -match "needs 'TicketEnabled' and 'MultiOrg'") 'MultiOrg no with assignments in the answer file fails (not ignored)'
+    $bad.TicketEnabled = $false
+    Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-ticketoff')).Exit -eq 1) 'the ticket off with assignments in the answer file fails'
+    $bad.Assignments = @()
+    Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-ticketoff-empty')).Exit -eq 0) 'the ticket off with an empty list of assignments is accepted'
+    $bad.TicketEnabled = $true
+    $bad.MultiOrg = $true
     $bad.Assignments = @(1..201 | ForEach-Object { [ordered]@{ Kind = 'GroupTag'; Value = "TAG-$_"; Mail = 'it1@contoso.example' } })
-    Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-201')).Exit -eq 1) '201 assignments fail'
+    $limitRun = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-201')
+    Assert ($limitRun.Exit -eq 1 -and $limitRun.Output -match 'At most 200 assignments') '201 assignments fail at the limit'
     $bad.Assignments = @([ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk 1'; Mail = 'a@contoso.example' }, [ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk_1'; Mail = 'b@contoso.example' })
     $collision = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-collision')
-    Assert ($collision.Exit -eq 1 -and $collision.Output -match 'same script name') 'two group tags that give the same script name stop the build'
+    Assert ($collision.Exit -eq 1 -and $collision.Output -match 'Assignment 2: its group tag gives the same script name as assignment 1' -and $collision.Output -notmatch 'Kiosk[ _]1') 'two group tags that give the same script name stop the run before the build (rows, no values)'
 
     # ---- the on-premises AI interface was removed: no question, no setting, no file, no text of it
     Write-Host 'No on-premises AI interface'

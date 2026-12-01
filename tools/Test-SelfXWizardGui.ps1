@@ -47,7 +47,10 @@
               1.17.0 (2026-12-01, fubu2k) preview: one missing palette color gives the note that the colors are not available
               1.18.0 (2026-12-01, fubu2k) ticket routing by assignments: list, fields with names for screen readers, kind as a choice, errors at the field
                                          (two group tags, ;, required mail, DC= only, the same assignment twice), focus after adding and removing, the
-                                         Contoso example (window = console), one script per group tag and category, group rules to copy, answer files
+                                         Contoso example (window = console), one script per group tag and category, group rules to copy, answer files;
+                                         an entry without Kind, Value or Mail refused, kind in small letters normalized, collision and support hours with
+                                         a direction mark at the field, MultiOrg off with rows builds without assignments, 34 entries with the same verdict
+                                         in the answer file and the window
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -572,6 +575,15 @@ try {
     Assert ("$($context.Ui.UnitList.Items[1].Content)" -match '^OU OU=Hamburg,OU=Sites \+ Kiosk') 'the row names kind, value and category'
     Click $context.Ui.AddUnitButton
     Assert ($context.State.Units.Count -eq 3 -and $context.Ui.UnitList.SelectedIndex -eq 2) 'a third assignment is added and selected'
+    # Script name collision and support hours with a direction mark: errors at the field of the later row.
+    Set-Field 'AssignmentValue' 'Kiosk 1'; Set-Field 'AssignmentMail' 'k1@contoso.example'
+    Click $context.Ui.AddUnitButton
+    Set-Field 'AssignmentValue' 'Kiosk_1'; Set-Field 'AssignmentMail' 'k2@contoso.example'
+    Assert ($context.Fields['AssignmentValue'].Error.Text -eq (Get-WText 'gui.units.collision' @(3)) -and $context.Fields['AssignmentValue'].Error.Visibility -eq 'Visible') 'a value with the same script name as row 3 is refused at the value of the later row'
+    Set-Field 'AssignmentHours' ('Mo-Fr ' + [char]0x202E + '08-16')
+    Assert ($context.Fields['AssignmentHours'].Error.Visibility -eq 'Visible') 'support hours with a direction mark are refused at the field'
+    Set-Field 'AssignmentHours' ''
+    Click $context.Ui.RemoveUnitButton
     Click $context.Ui.RemoveUnitButton
     Assert ($context.State.Units.Count -eq 2 -and $context.Ui.UnitList.SelectedIndex -eq 1 -and [object]::ReferenceEquals($context.FocusTarget, $context.Ui.UnitList)) 'after removing, the next row is selected and the list gets the focus'
     Click $context.Ui.RemoveUnitButton
@@ -885,6 +897,92 @@ try {
     }
     [IO.File]::WriteAllText($bad, '{ "OrgName": "x", "Assignments": [ { "Kind": "GroupTag", "Value": "T", "Mail": "a@contoso.example", "Unit": "U1" } ] }')
     Assert-Throws { Import-WizardGuiAnswers -State (New-WizardGuiState -ToolsFolder $ScriptFolder) -Path $bad } 'an assignment with an unknown key is refused'
+    foreach ($missing in 'Kind', 'Value', 'Mail') {
+        $entry = [ordered]@{ Kind = 'GroupTag'; Value = 'T'; Mail = 'a@contoso.example' }
+        $entry.Remove($missing)
+        [IO.File]::WriteAllText($bad, ([ordered]@{ OrgName = 'x'; TicketEnabled = $true; MultiOrg = $true; Assignments = @($entry) } | ConvertTo-Json -Depth 4))
+        $thrown = ''; try { $null = Import-WizardGuiAnswers -State (New-WizardGuiState -ToolsFolder $ScriptFolder) -Path $bad } catch { $thrown = $_.Exception.Message }
+        Assert ($thrown -match "the key '$missing' is required") "an assignment without $missing is refused like in the console"
+    }
+    $lowState = New-WizardGuiState -ToolsFolder $ScriptFolder
+    [IO.File]::WriteAllText($bad, '{ "OrgName": "x", "TicketEnabled": true, "MultiOrg": true, "Assignments": [ { "Kind": "grouptag", "Value": "T", "Mail": "a@contoso.example" }, { "Kind": "ou", "Value": "OU=A", "Mail": "b@contoso.example" } ] }')
+    $null = Import-WizardGuiAnswers -State $lowState -Path $bad
+    $lowEvaluation = Get-WizardGuiEvaluation -State $lowState
+    $lowSource = Get-WizardGuiSource -State $lowState
+    Assert (@($lowEvaluation.UnitErrors | Where-Object { $_.Count }).Count -eq 0 -and (@($lowSource.Assignments | ForEach-Object { $_.Kind }) -join ',') -ceq 'GroupTag,OU') 'a kind in small letters is normalized like in the console (no error, GroupTag and OU in the answers)'
+
+    # Answer file and window give the same verdict for every entry (the console reads the file, the window imports it and checks the rows).
+    Write-Host 'Answer file and window: the same verdict'
+    $cmp = { param([hashtable]$Change, [string[]]$Drop = @()) $e = [ordered]@{ Kind = 'GroupTag'; Value = 'DE-BER'; Category = ''; Mail = 'ber@contoso.example'; Cc = ''; Phone = ''; Hours = '' }; foreach ($k in $Change.Keys) { $e[$k] = $Change[$k] }; foreach ($k in $Drop) { $e.Remove($k) }; $e }
+    $cases = [ordered]@{
+        'group tag'                  = @(& $cmp @{})
+        'OU'                         = @(& $cmp @{ Kind = 'OU'; Value = 'OU=Hamburg' })
+        'OU with CN'                 = @(& $cmp @{ Kind = 'OU'; Value = 'CN=Computers,OU=Hamburg' })
+        'nested OU'                  = @(& $cmp @{ Kind = 'OU'; Value = 'OU=Kiosk,OU=Hamburg,OU=Sites' })
+        'OU with escaped comma'      = @(& $cmp @{ Kind = 'OU'; Value = 'OU=Smith\, Miller' })
+        'kind grouptag'              = @(& $cmp @{ Kind = 'grouptag' })
+        'kind ou'                    = @(& $cmp @{ Kind = 'ou'; Value = 'OU=Hamburg' })
+        'kind Category'              = @(& $cmp @{ Kind = 'Category'; Value = 'Kiosk' })
+        'kind empty'                 = @(& $cmp @{ Kind = '' })
+        'without Kind'               = @(& $cmp @{} @('Kind'))
+        'without Value'              = @(& $cmp @{} @('Value'))
+        'without Mail'               = @(& $cmp @{} @('Mail'))
+        'empty value'                = @(& $cmp @{ Value = '' })
+        'two group tags'             = @(& $cmp @{ Value = 'DE-BER, DE-MUC' })
+        'group tag with ;'           = @(& $cmp @{ Value = 'DE;BER' })
+        'group tag of 65'            = @(& $cmp @{ Value = ('A' * 65) })
+        'OU of DC= only'             = @(& $cmp @{ Kind = 'OU'; Value = 'DC=contoso,DC=example' })
+        'OU without ='               = @(& $cmp @{ Kind = 'OU'; Value = 'Hamburg' })
+        'OU of 401'                  = @(& $cmp @{ Kind = 'OU'; Value = ('OU=' + ('a' * 398)) })
+        'OU with a tab'              = @(& $cmp @{ Kind = 'OU'; Value = "OU=Ham`tburg" })
+        'category'                   = @(& $cmp @{ Category = 'Kiosk' })
+        'category with ;'            = @(& $cmp @{ Category = 'Kiosk;Tablet' })
+        'category of 65'             = @(& $cmp @{ Category = ('k' * 65) })
+        'mail not valid'             = @(& $cmp @{ Mail = 'ber@' })
+        'two mails'                  = @(& $cmp @{ Mail = 'a@contoso.example;b@contoso.example' })
+        'Cc not valid'               = @(& $cmp @{ Cc = 'x' })
+        'phone not valid'            = @(& $cmp @{ Phone = '+49 30; 1' })
+        'phone'                      = @(& $cmp @{ Phone = '+49 30 1234' })
+        'hours of 61'                = @(& $cmp @{ Hours = ('h' * 61) })
+        'hours with U+202E'          = @(& $cmp @{ Hours = ('Mo ' + [char]0x202E + 'Fr') })
+        'unknown key'                = @(& $cmp @{ Unit = 'U1' })
+        'the same assignment twice'  = @((& $cmp @{}), (& $cmp @{ Value = 'de-ber'; Mail = 'other@contoso.example' }))
+        'same script name'           = @((& $cmp @{ Value = 'Kiosk 1' }), (& $cmp @{ Value = 'Kiosk_1'; Mail = 'other@contoso.example' }))
+        'with and without category'  = @((& $cmp @{}), (& $cmp @{ Category = 'Kiosk'; Mail = 'kiosk@contoso.example' }))
+    }
+    $differences = New-Object System.Collections.Generic.List[string]
+    foreach ($name in $cases.Keys) {
+        $file = [ordered]@{ OrgName = 'Contoso'; TicketEnabled = $true; TicketMail = 'servicedesk@contoso.example'; MultiOrg = $true; Assignments = @($cases[$name]) }
+        [IO.File]::WriteAllText($bad, ($file | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
+        $source = @{}; foreach ($property in (Get-Content -LiteralPath $bad -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties) { $source[$property.Name] = $property.Value }
+        $consoleOk = $true; try { $null = Test-WizardAnswerSet -Answers $source } catch { $consoleOk = $false }
+        $windowOk = $true
+        try {
+            $caseState = New-WizardGuiState -ToolsFolder $ScriptFolder
+            $null = Import-WizardGuiAnswers -State $caseState -Path $bad
+            $caseEvaluation = Get-WizardGuiEvaluation -State $caseState
+            if ($caseEvaluation.Errors.Count -or $caseEvaluation.UnitsError -or @($caseEvaluation.UnitErrors | Where-Object { $_.Count }).Count) { $windowOk = $false }
+        } catch { $windowOk = $false }
+        if ($consoleOk -ne $windowOk) { $differences.Add("$name (file $consoleOk, window $windowOk)") }
+    }
+    # Rows in the list, then the other mailboxes switched off: the answers carry no assignments and the build writes none.
+    $offContext = New-WizardGuiWindow -Culture 'de' -Theme 'Light'
+    $null = Import-WizardGuiAnswers -State $offContext.State -Path (Join-Path $work 'answers-0.json')
+    $offContext.State.Raw['MultiOrg'] = $false
+    $offContext.State.Build.Payload = $payload
+    $offContext.State.Build.ConfigureOnly = $true
+    $offContext.State.Build.Output = Join-Path $work 'gui-multiorg-off'
+    $offSource = Get-WizardGuiSource -State $offContext.State
+    $offAnswers = Get-WizardGuiAnswers -State $offContext.State
+    Assert ($offContext.State.Units.Count -eq 4 -and -not $offSource.ContainsKey('Assignments') -and @($offAnswers.Assignments).Count -eq 0) 'MultiOrg off with rows: the answers carry no assignments (the rows stay in the window)'
+    $offBuild = Start-WizardGuiBuild -State $offContext.State
+    Wait-GuiBuild -Build $offBuild
+    $offTicket = Join-Path $offContext.State.Build.Output 'package\Config\Ticket_Config.xml'
+    $offRules = -1
+    if (Test-Path -LiteralPath $offTicket) { $offXml = New-Object Xml.XmlDocument; $offXml.XmlResolver = $null; $offXml.Load($offTicket); $offRules = @($offXml.SelectNodes('/Ticket_Config/Rules/Rule')).Count }
+    Assert ($null -ne $offBuild.Sync.Result -and -not $offBuild.Sync.Error -and $offRules -eq 0 -and @($offBuild.Sync.Result.ScriptFiles).Count -eq 0) ('MultiOrg off with rows: the build works and writes no assignment and no script' + $(if ($offBuild.Sync.Error) { ': ' + $offBuild.Sync.Error }))
+    $offContext.Window.Close()
+    Assert ($differences.Count -eq 0 -and $cases.Count -eq 34) ("answer file and window give the same verdict in all $($cases.Count) cases" + $(if ($differences.Count) { ': ' + ($differences -join '; ') }))
     Assert ($state.Targets.Count -eq 2 -and $state.Targets[0].TargetHost -eq 'vpn.contoso.example' -and $state.Targets[1].TargetKind -eq 'None' -and $state.Targets[1].TargetPort -eq '9100') 'an answer file is loaded with its network targets'
     Assert ((Get-FileHash $guiSaved).Hash -ne '' -and @((Get-WizardGuiEvaluation -State $state).Errors.Keys).Count -eq 0) 'the loaded answers are valid'
     $bad = Join-Path $work 'bad.json'

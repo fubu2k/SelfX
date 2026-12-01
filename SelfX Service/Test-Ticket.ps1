@@ -9,7 +9,7 @@
     Name    : Test-Ticket.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -21,9 +21,10 @@
                                               cleaned like every other description
     3.1.0    2026-11-29  fubu2k               Field "Run ID": written only for 8 characters of the fixed alphabet of the service; a wrong length,
                                               foreign or lower-case characters, line breaks and an empty value leave the field out
-    3.1.0    2026-12-01  fubu2k               Assignment model: a rule with Category wins over the same rule without it, whatever the order;
+    3.1.1    2026-12-01  fubu2k               Assignment model: a rule with Category wins over the same rule without it, whatever the order;
                                               Match on OU compares whole components of the distinguished name (OU=Berlin, OU=Berlin-Nord);
-                                              Source Category alone refused; escaped commas; help window with Phone and Hours of the assignment
+                                              Source Category alone refused; escaped commas; help window with Phone and Hours of the assignment;
+                                              the type of a component counts (CN=Berlin does not match OU=Berlin)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -488,6 +489,7 @@ try {
 	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -OU 'ou = berlin , DC=contoso,DC=com').Unit)" 'A' 'assignment (b): case and spaces around = and , are ignored'
 	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Kiosk,OU=Berlin,OU=Standorte,DC=contoso,DC=com').Unit)" 'A' 'assignment (b): a nested OU below OU=Berlin matches'
 	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Nord-Berlin,DC=contoso,DC=com') 'assignment (b): OU=Berlin does not match a name that ends with Berlin'
+	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $asg -OU 'CN=Berlin,OU=Standorte,DC=contoso,DC=com') 'assignment (b): OU=Berlin does not match a component of another type (CN=Berlin)'
 
 	# OU components: several RDNs one after the other, escaped commas, invalid values.
 	$ouFile = Join-Path $asgTemp 'ou.xml'
