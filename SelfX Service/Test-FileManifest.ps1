@@ -50,6 +50,8 @@
                                               is in NOTICE.en.md; App\Licenses holds the required texts.
     3.1.1    2026-12-01  fubu2k               App\Licenses also holds the Microsoft .NET Library License (dotnet-library.LICENSE.txt); the
                                               text in tools\Licenses and in a built Bin is that licence; both notice files name it.
+    3.1.1    2026-12-01  fubu2k               THIRD-PARTY-NOTICES.txt in the root ends with exactly that licence text; both notice files
+                                              link it and LICENSE.md.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -772,6 +774,15 @@ try {
 	Assert-Equal ($libraryText.StartsWith('MICROSOFT SOFTWARE LICENSE TERMS') -and $libraryText -match 'MICROSOFT \.NET LIBRARY' -and $libraryText -match 'DISTRIBUTABLE CODE') $true 'fall-back: tools\Licenses\dotnet-library.LICENSE.txt is the Microsoft .NET Library License'
 	Assert-Equal ($noticeEn -match '\.NET Library License' -and $noticeEn -match 'dotnet-library\.LICENSE\.txt') $true 'fall-back: NOTICE.en.md names the .NET Library License and its text'
 	Assert-Equal ($noticeDe -match '\.NET Library License' -and $noticeDe -match 'dotnet-library\.LICENSE\.txt') $true 'fall-back: NOTICE.md names the .NET Library License and its text'
+	# THIRD-PARTY-NOTICES.txt in the root holds the same licence text (its last part), and both notice files link it and LICENSE.md.
+	$thirdPartyPath = Join-Path $repository 'THIRD-PARTY-NOTICES.txt'
+	Assert-Equal (Test-Path -LiteralPath $thirdPartyPath -PathType Leaf) $true 'fall-back: THIRD-PARTY-NOTICES.txt is in the root of the repository'
+	$thirdPartyText = [IO.File]::ReadAllText($thirdPartyPath)
+	Assert-Equal $thirdPartyText.EndsWith($libraryText, [StringComparison]::Ordinal) $true 'fall-back: THIRD-PARTY-NOTICES.txt ends with the text of the Microsoft .NET Library License'
+	Assert-Equal ($thirdPartyText -match 'The MIT License \(MIT\)' -and $thirdPartyText -match 'accepts the licenses') $true 'fall-back: THIRD-PARTY-NOTICES.txt holds the MIT text of .NET and the sentence on accepting the licenses'
+	foreach ($notice in @(@('NOTICE.en.md', $noticeEn), @('NOTICE.md', $noticeDe))) {
+		Assert-Equal ($notice[1].Contains('](THIRD-PARTY-NOTICES.txt)') -and $notice[1].Contains('](LICENSE.md)')) $true "fall-back: $($notice[0]) links THIRD-PARTY-NOTICES.txt and LICENSE.md"
+	}
 	# The built Bin (when present; required with SELFX_REQUIRE_BIN=1): no forbidden file, the libraries of the project only, the licence
 	# texts listed and real, and no forbidden assembly embedded in the two single-file programs (bundle manifest and deps.json).
 	$builtBin = Join-Path $PSScriptRoot 'Bin'

@@ -4,6 +4,9 @@ As of 2026-12-01. This repository is a fork of SelfX (the SelfX Service package 
 [LICENSE.md](LICENSE.md) contains the text and the original copyright line of the original project (MIT License) unchanged,
 plus the copyright line for the changes in this fork. This notice adds to it and does not replace it.
 
+The license of SelfX Service is in [LICENSE.md](LICENSE.md). The licenses of the third-party parts in the package, with
+their texts, are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
 ## Origin
 
 | Part | Author / source | License |
@@ -66,7 +69,7 @@ Used only by the build, not shipped:
 SelfX Service contains parts of other parties. Whoever downloads, installs, uses or passes on SelfX Service accepts
 the licenses named in this file for these parts, in addition to the MIT License of SelfX. This includes the Microsoft
 .NET Library License for the .NET runtime inside `SelfXService.exe` and `SelfX.exe`. Read the license texts first.
-They are in this repository ([LICENSE.md](LICENSE.md), [tools/Licenses](tools/Licenses)) and on every device in
+They are in this repository ([LICENSE.md](LICENSE.md), [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)) and on every device in
 `%ProgramFiles%\SelfX\App\Licenses`. If you do not agree with a license, do not use SelfX Service.
 
 ## Disclaimer

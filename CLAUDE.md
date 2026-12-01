@@ -215,7 +215,9 @@ pull request. They are constants in `SelfXService.cs`:
   MIT; a new package also needs its name in `$script:SelfXLicenseFileNames`). `Test-FileManifest.ps1` checks both. The .NET
   runtime inside the single-file programs for Windows is under the Microsoft .NET Library License: its text
   (`tools\Licenses\dotnet-library.LICENSE.txt`, the LICENSE.txt of the .NET SDK for Windows) is shipped as
-  `App\Licenses\dotnet-library.LICENSE.txt`, and both notice files name it. When a new .NET SDK brings another text of that
+  `App\Licenses\dotnet-library.LICENSE.txt`, and both notice files name it. The same text is the last part of
+  `THIRD-PARTY-NOTICES.txt` in the root, which both notice files link (`Test-FileManifest.ps1` compares the two texts): change
+  both together. When a new .NET SDK brings another text of that
   licence, replace the file with it.
 - Never re-sign a file that already has a valid signature of another signer (a Microsoft DLL, a vendor binary). The
   signing paths (`tools\SelfXSigning.ps1`, the signature mode of the package wizard) sign only files of this

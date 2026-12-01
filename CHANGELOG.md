@@ -85,7 +85,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Defender for Endpoint oder ein SIEM.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
-  unter den Bedingungen von Microsoft stehen.
+  unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer
+  Hersteller mit ihren Texten. Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt, erkennt sie an.
 - Keine fremde DLL und keine Windows-SDK-Projektion auf dem Gerät. Die NuGet-Pakete des Builds kommen nur von
   nuget.org mit Pflicht-Signatur des Repositorys.
 

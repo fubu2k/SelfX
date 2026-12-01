@@ -80,6 +80,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   or a SIEM.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
+  `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. Whoever downloads,
+  installs, uses or passes on SelfX Service accepts them.
 - No third-party DLL and no Windows SDK projection on the device. NuGet packages of the build come only from
   nuget.org with a required repository signature.
 
