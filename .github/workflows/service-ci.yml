@@ -281,7 +281,7 @@ jobs:
           if (($dlls -join '|') -ne (($expected | Sort-Object) -join '|')) { throw "Bin holds other DLLs than the libraries of this repository: $($dlls -join ', ')" }
           $manifest = Get-Content -LiteralPath (Join-Path $bin 'SelfX.Binaries.json') -Raw | ConvertFrom-Json
           Get-ChildItem -LiteralPath (Join-Path $bin 'Licenses') -File | Format-Table Name, Length
-          foreach ($name in 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT') {
+          foreach ($name in 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'dotnet-library.LICENSE.txt') {
             if ($null -eq $manifest.Licenses.PSObject.Properties[$name]) { throw "Bin\SelfX.Binaries.json does not list the licence text $name." }
           }
 

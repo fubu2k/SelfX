@@ -37,7 +37,7 @@
     Name    : SelfXPackage.Common.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.0
+    Version : 3.1.1
     Works in Windows PowerShell 5.1 and PowerShell 7.
 
     History:
@@ -76,6 +76,7 @@
     3.1.0    2026-11-30  fubu2k               Code file SelfX_Styles.xaml (shared accents and shapes of the status icon)
     3.1.0    2026-11-29  fubu2k               Code file Scripts_to_run/SelfX_Search_ResetIndex.ps1 (repair of the row Windows search)
     3.1.0    2026-11-30  fubu2k               Code file SelfXFlow.ps1 (guided run of a solution in the window)
+    3.1.1    2026-12-01  fubu2k               Licence text Licenses/dotnet-library.LICENSE.txt (Microsoft .NET Library License)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -86,7 +87,7 @@ $script:SelfXConfigFileNames = @('Health_Config.xml', 'Issues_List.xml', 'Networ
 $script:SelfXLicenseFileNames = @(
     'Licenses/LICENSE.md', 'Licenses/NOTICE.en.md', 'Licenses/NOTICE.md',
     'Licenses/System.Diagnostics.EventLog.LICENSE.txt', 'Licenses/System.ServiceProcess.ServiceController.LICENSE.txt',
-    'Licenses/dotnet-runtime.LICENSE.TXT', 'Licenses/dotnet-runtime.THIRD-PARTY-NOTICES.TXT'
+    'Licenses/dotnet-runtime.LICENSE.TXT', 'Licenses/dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'Licenses/dotnet-library.LICENSE.txt'
 )
 # The licence texts that the build writes into Bin\Licenses (the others come from the root of the repository).
 $script:SelfXRepositoryLicenseFiles = @('LICENSE.md', 'NOTICE.en.md', 'NOTICE.md')

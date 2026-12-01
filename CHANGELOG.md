@@ -83,6 +83,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Der Lösch-Helfer folgt nie Junctions, auch nicht, wenn ein Ordner getauscht wird, während er offen ist.
 - Eigenes Windows-Ereignisprotokoll *SelfX* mit Vorgangsnummer, Gründen und Zeiten für Aktionen als SYSTEM, für
   Defender for Endpoint oder ein SIEM.
+- Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
+  Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
+  unter den Bedingungen von Microsoft stehen.
 - Keine fremde DLL und keine Windows-SDK-Projektion auf dem Gerät. Die NuGet-Pakete des Builds kommen nur von
   nuget.org mit Pflicht-Signatur des Repositorys.
 

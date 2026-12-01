@@ -212,7 +212,11 @@ pull request. They are constants in `SelfXService.cs`:
   in the pull request. A licence that is missing or unclear means the code is not used. The conditions are met in the
   same pull request: `NOTICE.en.md` and `NOTICE.md` list every package of the lock files with version and licence, and the
   licence texts are delivered with the package in `App\Licenses` (the build copies them from the packages and accepts only
-  MIT; a new package also needs its name in `$script:SelfXLicenseFileNames`). `Test-FileManifest.ps1` checks both.
+  MIT; a new package also needs its name in `$script:SelfXLicenseFileNames`). `Test-FileManifest.ps1` checks both. The .NET
+  runtime inside the single-file programs for Windows is under the Microsoft .NET Library License: its text
+  (`tools\Licenses\dotnet-library.LICENSE.txt`, the LICENSE.txt of the .NET SDK for Windows) is shipped as
+  `App\Licenses\dotnet-library.LICENSE.txt`, and both notice files name it. When a new .NET SDK brings another text of that
+  licence, replace the file with it.
 - Never re-sign a file that already has a valid signature of another signer (a Microsoft DLL, a vendor binary). The
   signing paths (`tools\SelfXSigning.ps1`, the signature mode of the package wizard) sign only files of this
   repository and refuse such a file (fail closed, `Test-SelfXForeignSignature`; any signer certificate counts, whatever the

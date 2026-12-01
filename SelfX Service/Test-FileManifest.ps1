@@ -22,7 +22,7 @@
     Name    : Test-FileManifest.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -48,6 +48,8 @@
                                               checks: package, Bin, SelfX.Code.json, SelfX.Binaries.json and the deps.json of the bundles hold no projection,
                                               MSAL, MCP or Microsoft.Extensions file; no project for windows10 or C#/WinRT; every package of the lock files
                                               is in NOTICE.en.md; App\Licenses holds the required texts.
+    3.1.1    2026-12-01  fubu2k               App\Licenses also holds the Microsoft .NET Library License (dotnet-library.LICENSE.txt); the
+                                              text in tools\Licenses and in a built Bin is that licence; both notice files name it.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -761,9 +763,15 @@ try {
 			}
 		}
 	}
-	foreach ($required in 'LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT') {
+	foreach ($required in 'LICENSE.md', 'NOTICE.en.md', 'NOTICE.md', 'dotnet-runtime.LICENSE.TXT', 'dotnet-runtime.THIRD-PARTY-NOTICES.TXT', 'dotnet-library.LICENSE.txt') {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $pristine "App\Licenses\$required") -PathType Leaf) $true "fall-back: App\Licenses holds $required"
 	}
+	# The runtime inside a single-file program for Windows is under the Microsoft .NET Library License: the build copies the text from
+	# tools\Licenses, and both notice files name the licence.
+	$libraryText = [IO.File]::ReadAllText((Join-Path $repository 'tools\Licenses\dotnet-library.LICENSE.txt'))
+	Assert-Equal ($libraryText.StartsWith('MICROSOFT SOFTWARE LICENSE TERMS') -and $libraryText -match 'MICROSOFT \.NET LIBRARY' -and $libraryText -match 'DISTRIBUTABLE CODE') $true 'fall-back: tools\Licenses\dotnet-library.LICENSE.txt is the Microsoft .NET Library License'
+	Assert-Equal ($noticeEn -match '\.NET Library License' -and $noticeEn -match 'dotnet-library\.LICENSE\.txt') $true 'fall-back: NOTICE.en.md names the .NET Library License and its text'
+	Assert-Equal ($noticeDe -match '\.NET Library License' -and $noticeDe -match 'dotnet-library\.LICENSE\.txt') $true 'fall-back: NOTICE.md names the .NET Library License and its text'
 	# The built Bin (when present; required with SELFX_REQUIRE_BIN=1): no forbidden file, the libraries of the project only, the licence
 	# texts listed and real, and no forbidden assembly embedded in the two single-file programs (bundle manifest and deps.json).
 	$builtBin = Join-Path $PSScriptRoot 'Bin'
@@ -781,6 +789,7 @@ try {
 			Assert-Equal ($script:SelfXLicenseFileNames -contains "Licenses/$($property.Name)") $true "fall-back (Bin): $($property.Name) is in the list of licence texts"
 		}
 		Assert-Equal ([IO.File]::ReadAllText((Join-Path $builtBin 'Licenses\dotnet-runtime.LICENSE.TXT')).StartsWith('The MIT License (MIT)')) $true 'fall-back (Bin): the licence text of the .NET runtime is the MIT licence'
+		Assert-Equal ([IO.File]::ReadAllText((Join-Path $builtBin 'Licenses\dotnet-library.LICENSE.txt')).StartsWith('MICROSOFT SOFTWARE LICENSE TERMS')) $true 'fall-back (Bin): the text of the Microsoft .NET Library License is in Bin\Licenses'
 		foreach ($program in 'SelfXService.exe', 'SelfX.exe') {
 			$bundle = Get-BundleContent (Join-Path $builtBin $program)
 			Assert-Equal ($bundle.Names.Count -gt 50 -and $bundle.Deps.Length -gt 100) $true "fall-back (Bin): the bundle of $program is read ($($bundle.Names.Count) files, format $($bundle.Major))"
