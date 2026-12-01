@@ -17,7 +17,7 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.24.0
+    Version : 1.25.0
     History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
@@ -52,6 +52,7 @@
               1.22.0 (2026-12-01, fubu2k) field help (step 26e): metadata of every question (File, Settings, Doc), settings against Get-WizardToolConfigValues, four texts in en and de (600 characters, no link), anchors and headings of the configuration documents, a question mark in the console and in an answer file, no default line without a default, English fallback, unknown document key
               1.23.0 (2026-12-01, fubu2k) OU entry limit (one constant, 150 in the input and in Test-WizardUnitValues, 151 refused, 150 accepted); field help (step 26e-2): every question with a foldout (main, unit and target questions) has all four texts in en and de; the list of help ids has exactly four ids per question; the sub-fields of units and targets are covered
               1.24.0 (2026-12-01, fubu2k) no retired answers: GreetingName is an unknown answer (console and answer file), Remove-WizardRetiredAnswers is gone
+              1.25.0 (2026-12-01, fubu2k) ticket routing: an OU does not match a longer OU name (OU=Berlin, OU=Berlin-Nord); no generated script sets TicketMail or TicketCc; a device set up by the scripts shows Phone and Hours of its assignment in the help window
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -60,6 +61,7 @@ $RepositoryRoot = Split-Path -Parent $ScriptFolder
 $WizardFolder = Join-Path $ScriptFolder 'Wizard'
 . (Join-Path $WizardFolder 'SelfXWizard.ps1')
 . (Join-Path $RepositoryRoot 'SelfX Service\Sources\TicketMail.ps1')
+. (Join-Path $RepositoryRoot 'SelfX Service\Sources\TicketSend.ps1')
 . (Join-Path $ScriptFolder 'SelfXTestCertificate.ps1')
 $hostExe = (Get-Process -Id $PID).Path
 
@@ -572,6 +574,18 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     }
     $berlin = Get-Content -LiteralPath (Join-Path $out 'Set-SelfXSupportUnit-IT-Berlin-DE-IT1-BER.ps1') -Raw
     Assert ($berlin -match "\`$GroupTag\s+= 'DE-IT1-BER'" -and $berlin -match "\`$TicketMail = 'it-berlin@contoso.example'") 'script carries group tag and mailbox'
+    # (b) OU=Berlin must not route a device of OU=Berlin-Nord; (c) the scripts of the wizard leave the routing to Ticket_Config.xml, so a
+    # device set up by them shows Phone and Hours of its assignment in the help window (an address in the registry would skip the rules).
+    $r5 = Resolve-SelfXTicketUnit -Config $ticket -GroupTag '' -Category '' -OU 'OU=Berlin-Nord,DC=contoso,DC=example'
+    Assert ($null -eq $r5) 'routing (b): the OU OU=Berlin does not match OU=Berlin-Nord'
+    $generated = @(Get-ChildItem -LiteralPath $out -Filter '*.ps1' -File | ForEach-Object { [IO.File]::ReadAllText($_.FullName) })
+    Assert (@($generated | Where-Object { $_ -match '\bTicket(Mail|Cc)\b' }).Count -eq 0) 'routing (c): no generated script sets TicketMail or TicketCc'
+    $registryMail = ''
+    foreach ($scriptText in @($generated | Where-Object { $_ -match "'DE-IT1-BER'" })) { if ($scriptText -match "\`$TicketMail\s*=\s*'([^']*)'") { $registryMail = $Matches[1] } }
+    $deviceState = [pscustomobject]@{ GroupTag = 'DE-IT1-BER'; Category = ''; OU = ''; Mail = $registryMail; Cc = '' }
+    $helpContact = Get-SelfXSupportContact -Mode 'Client' -SupportMail 'it-support@contoso.example' -TicketMail 'servicedesk@contoso.example' -TerminalServerMail ''
+    $help = Get-SelfXHelpContact -Contact $helpContact -TicketAvailable $true -Routing $ticket -DeviceValues $deviceState -Phone '' -Hours ''
+    Assert ($help.Mail -eq 'it-berlin@contoso.example' -and $help.Phone -eq '+49 30 5555' -and $help.Hours -eq 'Mo.-Fr. <08-16> & Sa.') ('routing (c): the help window shows Phone and Hours of the assignment (got: ' + $help.Source + ', ' + $help.Phone + ')')
     $guide = Get-Content -LiteralPath (Join-Path $out 'SelfX-Intune-Guide.de.txt') -Raw -Encoding UTF8
     Assert ($guide -match 'Contoso <&> Test' -and $guide -match 'Installationsbefehl' -and $guide -match 'Plattformskript' -and $guide -match 'Detection\.ps1') 'German guide mentions app, commands, detection and scripts'
     Assert ($guide -match 'Get-SelfXAsrEvents\.ps1' -and $guide -match '01443614-cd74-433a-b99e-2ecdc07bfc25' -and $guide -match 'ASR Only Per Rule Exclusions') 'German guide has the step about the Defender ASR rule'

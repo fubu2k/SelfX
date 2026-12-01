@@ -21,6 +21,8 @@
                                               cleaned like every other description
     3.1.0    2026-11-29  fubu2k               Field "Run ID": written only for 8 characters of the fixed alphabet of the service; a wrong length,
                                               foreign or lower-case characters, line breaks and an empty value leave the field out
+    3.1.0    2026-12-01  fubu2k               Assignment model: a rule with Category wins over the same rule without it, whatever the order;
+                                              Match on OU compares whole components of the distinguished name (OU=Berlin, OU=Berlin-Nord)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -435,6 +437,43 @@ try {
 	Remove-Item -LiteralPath $helpTemp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# --- assignment model: one group tag or one OU, optional category -----------------------------------
+# A rule with Category matches only when the source and the category match, and it wins over the same rule without Category
+# whatever the order in the file. A Match on OU compares whole components of the distinguished name.
+$asgTemp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXTicketAsg-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $asgTemp -Force | Out-Null
+try {
+	$asgFile = Join-Path $asgTemp 'assign.xml'
+	[IO.File]::WriteAllText($asgFile, @"
+<Ticket_Config>
+  <XML_Version>1.2.0</XML_Version>
+  <Units>
+    <Unit Id="A" Mail="a@example.com" Phone="+49 30 1111" Hours="Mon-Fri 08:00-16:00" />
+    <Unit Id="B" Mail="b@example.com" />
+  </Units>
+  <Rules>
+    <Rule Source="GroupTag" Match="X" Unit="B" />
+    <Rule Source="GroupTag" Match="X" Category="K" Unit="A" />
+    <Rule Source="OU" Match="OU=Berlin" Unit="A" />
+    <Rule Source="OU" Regex="OU=Hamburg" Unit="B" />
+  </Rules>
+</Ticket_Config>
+"@)
+	$asg = Read-SelfXTicketConfig -Path $asgFile
+	Assert-Equal @($asg.Errors).Count 0 'assignment: a file with the Category attribute has no errors'
+	# (a) group tag plus category
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -GroupTag 'X' -Category 'K').Unit)" 'A' 'assignment (a): group tag X with category K gives mailbox A, although the rule without category comes first'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -GroupTag 'x' -Category 'k').Unit)" 'A' 'assignment (a): case is ignored for the category'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -GroupTag 'X').Unit)" 'B' 'assignment (a): group tag X without category gives mailbox B'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -GroupTag 'X' -Category 'Other').Unit)" 'B' 'assignment (a): another category falls back to the rule without category'
+	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $asg -GroupTag 'Y' -Category 'K') 'assignment (a): the category alone matches nothing'
+	# (b) OU as whole components
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Berlin,OU=Standorte,DC=contoso,DC=com').Unit)" 'A' 'assignment (b): Match OU=Berlin finds the component in the distinguished name'
+	Assert-Equal $null (Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Berlin-Nord,OU=Standorte,DC=contoso,DC=com') 'assignment (b): Match OU=Berlin does not match OU=Berlin-Nord'
+	Assert-Equal "$((Resolve-SelfXTicketUnit -Config $asg -OU 'OU=Hamburg-Nord,DC=contoso,DC=com').Unit)" 'B' 'assignment (b): a Regex on OU still searches anywhere in the value (unchanged for experts)'
+} finally {
+	Remove-Item -LiteralPath $asgTemp -Recurse -Force -ErrorAction SilentlyContinue
+}
 # --- the file has no side effects ---------------------------------------------------------------
 $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\TicketMail.ps1'))
 foreach ($pattern in 'Start-Process', 'Invoke-Expression', '\biex\b', 'Set-ItemProperty', 'New-Item', 'Out-File', 'Set-Content', 'Invoke-WebRequest', 'Invoke-RestMethod', 'Get-ItemProperty') {
