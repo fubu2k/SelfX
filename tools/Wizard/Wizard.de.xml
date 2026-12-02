@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.20.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.21.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -86,9 +86,9 @@
     <T Id="TargetPort.ask">TCP-Port (0 = nur den Namen auflösen)</T>
     <T Id="TargetPort.rec">Zum Beispiel 443 oder 445. Eine IPv4-Adresse braucht einen Port.</T>
     <T Id="TargetGroup.ask">Wofür steht das Ziel?</T>
-    <T Id="TargetGroup.rec">Local = eigener Router oder Drucker, Internet = öffentliche Seite, Microsoft = ein Microsoft-Dienst, Company = Firmennetz (VPN oder Intranet).</T>
+    <T Id="TargetGroup.rec">Lokal (Local) = eigener Router oder Drucker, Internet = öffentliche Seite, Microsoft = ein Microsoft-Dienst, Firma (Company) = Firmennetz (VPN oder Intranet).</T>
     <T Id="TargetKind.ask">Art des Firmenziels</T>
-    <T Id="TargetKind.rec">Vpn = nur nach dem Aufbau des VPN erreichbar: SelfX sagt dann „VPN prüfen“. Intranet = im Büronetz erreichbar: SelfX sagt dann „Netzwerkverbindung am Standort prüfen“. None = keine Art (der Hinweis ist dann derselbe wie bei Vpn).</T>
+    <T Id="TargetKind.rec">VPN (Vpn) = nur nach dem Aufbau des VPN erreichbar: SelfX sagt dann „VPN prüfen“. Intranet = im Büronetz erreichbar: SelfX sagt dann „Netzwerkverbindung am Standort prüfen“. Keine (None) = keine Art (der Hinweis ist dann derselbe wie bei VPN).</T>
     <T Id="TargetMore.ask">Weiteres Ziel hinzufügen?</T>
     <T Id="TargetMore.rec">Ja, bis jedes Ziel angelegt ist.</T>
 	<T Id="CopilotEnabled.ask">Hast du Microsoft 365 Copilot Chat lizenziert und möchtest ihn im Hilfe-Dialog anbieten?</T>
@@ -285,7 +285,7 @@
 	<T Id="ConfigureOnly.ask">Nur die Konfiguration schreiben (kein Intune-Paket)</T>
 	<T Id="ConfigureOnly.rec">Nein. Nur wählen, um die Einstellungen ohne IntuneWinAppUtil.exe zu prüfen.</T>
 	<T Id="PackageKind.ask">Welches Paket baust du?</T>
-	<T Id="PackageKind.rec">Full: das erste Paket und jedes Update der Programme. FullSeparateConfig: das vollständige Paket einer Umgebung mit einem zweiten, kleinen Paket für die Einstellungen. ConfigOnly: das kleine Paket, das nur die Einstellungen eines installierten SelfX ersetzt.</T>
+	<T Id="PackageKind.rec">Vollständig: das erste Paket und jedes Update der Programme. Vollständig, Konfiguration getrennt: das vollständige Paket einer Umgebung mit einem zweiten, kleinen Paket für die Einstellungen. Nur Konfiguration: das kleine Paket, das nur die Einstellungen eines installierten SelfX ersetzt.</T>
 	<T Id="gui.build.start">_Intune-Paket bauen</T>
 	<T Id="gui.build.cancel">_Abbrechen</T>
 	<T Id="gui.build.running">Das Paket wird gebaut. Du kannst das Fenster weiter benutzen.</T>
@@ -597,13 +597,13 @@
 	<T Id="TargetPort.help.example">443 für einen Webdienst, 445 für einen Dateiserver.</T>
 	<T Id="TargetPort.help.empty">Standard ist 443.</T>
 	<T Id="TargetGroup.help.for">Sagt SelfX, zu welcher Zeile des Verbindungstests das Ziel gehört und was ein Ausfall damit bedeutet.</T>
-	<T Id="TargetGroup.help.where">Local: ein Gerät im lokalen Netz. Internet: eine öffentliche Adresse. Microsoft: ein Microsoft-Dienst. Company: ein Ziel, das nur im Firmennetz oder über VPN erreichbar ist. Die Gruppe bestimmt Zeile und Satz in den Systeminformationen.</T>
-	<T Id="TargetGroup.help.example">Company für dein VPN-Gateway oder deinen Dateiserver.</T>
-	<T Id="TargetGroup.help.empty">Standard ist Company. Der Assistent schreibt immer eine Gruppe. Ein Ziel ohne Gruppe würde gemessen, zählte aber nicht für das Ergebnis.</T>
+	<T Id="TargetGroup.help.where">Lokal (Local): ein Gerät im lokalen Netz. Internet: eine öffentliche Adresse. Microsoft: ein Microsoft-Dienst. Firma (Company): ein Ziel, das nur im Firmennetz oder über VPN erreichbar ist. Die Gruppe bestimmt Zeile und Satz in den Systeminformationen.</T>
+	<T Id="TargetGroup.help.example">Firma (Company) für dein VPN-Gateway oder deinen Dateiserver.</T>
+	<T Id="TargetGroup.help.empty">Standard ist Firma (Company). Der Assistent schreibt immer eine Gruppe. Ein Ziel ohne Gruppe würde gemessen, zählte aber nicht für das Ergebnis.</T>
 	<T Id="TargetKind.help.for">Für ein Firmenziel: sagt SelfX, ob es nur über VPN oder auch am Standort erreichbar ist. Es wählt den Hinweis, der erscheint, wenn das Firmennetz nicht erreichbar ist.</T>
-	<T Id="TargetKind.help.where">Vpn: Der Hinweis sagt, du sollst das VPN prüfen. Intranet: Der Hinweis sagt, du sollst die Netzwerkverbindung am Standort prüfen. Der Standort-Hinweis erscheint nur, wenn jedes ausgefallene Firmenziel Intranet ist; sonst erscheint der VPN-Hinweis. Wird nur für die Gruppe Company gefragt.</T>
-	<T Id="TargetKind.help.example">Vpn für ein VPN-Gateway. Intranet für einen Dateiserver im Büro.</T>
-	<T Id="TargetKind.help.empty">Standard ist Vpn. None schreibt keine Art: Der Hinweis ist dann derselbe wie bei Vpn.</T>
+	<T Id="TargetKind.help.where">VPN (Vpn): Der Hinweis sagt, du sollst das VPN prüfen. Intranet: Der Hinweis sagt, du sollst die Netzwerkverbindung am Standort prüfen. Der Standort-Hinweis erscheint nur, wenn jedes ausgefallene Firmenziel Intranet ist; sonst erscheint der VPN-Hinweis. Wird nur für die Gruppe Firma (Company) gefragt.</T>
+	<T Id="TargetKind.help.example">VPN (Vpn) für ein VPN-Gateway. Intranet für einen Dateiserver im Büro.</T>
+	<T Id="TargetKind.help.empty">Standard ist VPN (Vpn). Keine (None) schreibt keine Art: Der Hinweis ist dann derselbe wie bei VPN.</T>
 	<T Id="Payload.help.for">Der Ordner mit dem Paket, das der Assistent konfiguriert: das entpackte Payload-Archiv eines Releases oder der Ordner SelfX Service des Repositories.</T>
 	<T Id="Payload.help.where">Nur beim Bauen. Der Assistent kopiert ihn und ändert nur die Kopie. Bevor etwas geändert wird, wird die Kopie gegen App\SelfX.Code.json geprüft. Ein Payload, der schon signiert ist oder das alte Layout hat (Ordner Sources), wird abgelehnt.</T>
 	<T Id="Payload.help.example">Behalte den vorgeschlagenen Ordner: Es ist das Paket neben dem Assistenten.</T>
@@ -617,9 +617,9 @@
 	<T Id="ConfigureOnly.help.example">Ja, um die geschriebenen Einstellungen anzusehen, bevor du das Paket baust.</T>
 	<T Id="ConfigureOnly.help.empty">Standard ist Nein: Das vollständige Paket wird gebaut.</T>
 	<T Id="PackageKind.help.for">Legt fest, welches Paket der Assistent baut.</T>
-	<T Id="PackageKind.help.where">Full: Programme und Einstellungen, für die erste Installation und jedes Update der Programme. FullSeparateConfig: das volle Paket eines Aufbaus mit einem zweiten, kleinen Paket für die Einstellungen; sein Erkennungsskript vergleicht die Einstellungen nicht. ConfigOnly: das kleine Paket, das nur die Einstellungen eines installierten SelfX ersetzt; es hat keine Programme und keine AppLocker- oder App-Control-Dateien.</T>
-	<T Id="PackageKind.help.example">Full für den ersten Rollout.</T>
-	<T Id="PackageKind.help.empty">Standard ist Full.</T>
+	<T Id="PackageKind.help.where">Vollständig: Programme und Einstellungen, für die erste Installation und jedes Update der Programme. Vollständig, Konfiguration getrennt: das volle Paket eines Aufbaus mit einem zweiten, kleinen Paket für die Einstellungen; sein Erkennungsskript vergleicht die Einstellungen nicht. Nur Konfiguration: das kleine Paket, das nur die Einstellungen eines installierten SelfX ersetzt; es hat keine Programme und keine AppLocker- oder App-Control-Dateien.</T>
+	<T Id="PackageKind.help.example">Vollständig für den ersten Rollout.</T>
+	<T Id="PackageKind.help.empty">Standard ist Vollständig.</T>
 	<T Id="Tool.help.for">Der Pfad von IntuneWinAppUtil.exe, dem Microsoft-Werkzeug, das den Ordner zu einer .intunewin-Datei für Intune packt.</T>
 	<T Id="Tool.help.where">Nur beim Bauen. Bevor der Assistent es startet, prüft er, ob die Datei existiert und eine gültige Microsoft-Signatur hat; sonst startet er es nicht. Für ein Paket für Windows Server (es hat keine .intunewin-Datei) und wenn du nur die Konfiguration schreibst, wird nicht gefragt.</T>
 	<T Id="Tool.help.example">Die Datei IntuneWinAppUtil.exe des Microsoft Win32 Content Prep Tools, abgelegt im Ordner tools des Assistenten.</T>
@@ -698,6 +698,50 @@
 	<T Id="guide.col.wins">Gewinnt vor</T>
 	<T Id="guide.script.grouptag">Set-SelfXGroupTag-Skript für den Group Tag {0}. Weise es der Entra-Gerätegruppe dieses Group Tags zu.</T>
 	<T Id="guide.script.category">Set-SelfXCategory-Skript für die Kategorie {0}. Weise es der Entra-Gerätegruppe dieser Kategorie zu.</T>
+	<T Id="ToolLanguage.label">Standardsprache der App</T>
+	<T Id="ShowLanguageSetting.label">Spracheinstellung für Nutzer</T>
+	<T Id="OrgName.label">Name der Organisation</T>
+	<T Id="ToolName.label">Name der App</T>
+	<T Id="TargetOS.label">Zielsystem</T>
+	<T Id="TerminalServerHealth.label">Terminalserver: Gerätestatus</T>
+	<T Id="TerminalServerRemoteHelp.label">Terminalserver: Fernhilfe</T>
+	<T Id="ProviderName.label">Name des Anbieters</T>
+	<T Id="ProviderUrl.label">Adresse des Anbieters</T>
+	<T Id="SupportMail.label">Support-E-Mail</T>
+	<T Id="TerminalServerSupportMail.label">Terminalserver: Support-Mail</T>
+	<T Id="SupportPhone.label">Support-Telefon</T>
+	<T Id="SupportHours.label">Support-Zeiten</T>
+	<T Id="SupportWebsite.label">Support-Webseite</T>
+	<T Id="SupportTeams.label">Support in Teams</T>
+	<T Id="LogoPath.label">Firmenlogo</T>
+	<T Id="UiAccent.label">Farbvariante</T>
+	<T Id="AccentColor.label">Firmenfarbe</T>
+	<T Id="TicketEnabled.label">Ticket-Funktion</T>
+	<T Id="TicketMail.label">Ticket-Postfach</T>
+	<T Id="TicketSubjectTag.label">Betreff-Kennzeichen</T>
+	<T Id="MultiOrg.label">Mehrere Organisationen</T>
+	<T Id="NetworkEnabled.label">Netzwerkmessung</T>
+	<T Id="NetworkMicrosoft.label">Microsoft-Dienste prüfen</T>
+	<T Id="NetworkHostNames.label">Hostnamen anzeigen</T>
+	<T Id="CopilotEnabled.label">Copilot-Absprung</T>
+	<T Id="CopilotAudience.label">Copilot-Zielgruppe</T>
+	<T Id="CopilotClearClipboard.label">Zwischenablage leeren</T>
+	<T Id="WikiEnabled.label">Wiki-Schaltfläche</T>
+	<T Id="WikiUrl.label">Wiki-Adresse</T>
+	<T Id="WikiName.label">Wiki-Name</T>
+	<T Id="TrayIcon.label">Statussymbol</T>
+	<T Id="DisturbWarning.label">Hinweis vor Störung</T>
+	<T Id="HealthRemediation.label">Intune-Remediation</T>
+	<T Id="HealthInventory.label">Inventardatei</T>
+	<T Id="ShortcutDesktop.label">Desktop-Verknüpfung</T>
+	<T Id="ShortcutStartMenu.label">Startmenü-Eintrag</T>
+	<T Id="Expert.label">Expertenmodus</T>
+	<T Id="LogRetention.label">Aufbewahrung der Logs</T>
+	<T Id="FileCheck.label">Dateiprüfung</T>
+	<T Id="Privileges.label">Rechte des Dienstes</T>
+	<T Id="AppLockerRules.label">AppLocker-Regeln</T>
+	<T Id="WdacBasePolicyId.label">WDAC-Basisrichtlinie</T>
+	<T Id="WizardLanguage.label">Sprache des Assistenten</T>
 	<T Id="summary.assignments">  Zuordnungen (in der Reihenfolge, in der SelfX sie prüft):</T>
 	<T Id="gui.units.max">Höchstens {0} Zuordnungen sind möglich.</T>
 	<T Id="modules.foreign">Windows PowerShell 5.1 hat Module von PowerShell 7 geladen: {0}. Das passiert, wenn der Assistent aus einer PowerShell-7-Sitzung gestartet wird und deren Modulpfad weitergegeben wird. Schließe dieses Fenster und starte den Assistenten neu mit tools\Start-SelfXPackageWizard.cmd oder aus einer normalen Windows PowerShell (powershell.exe). Es wurde nichts gebaut.</T>
@@ -723,7 +767,7 @@
 	<T Id="err.target.ipv4port">Eine IPv4-Adresse braucht einen Port (für sie wird keine Namensauflösung gemessen)</T>
 	<T Id="err.target.group">Gruppe: eine von {0}</T>
 	<T Id="err.target.kind">Art: eine von {0} (oder keine)</T>
-	<T Id="err.target.kindgroup">Art: nur für die Gruppe Company</T>
+	<T Id="err.target.kindgroup">Art: nur für die Gruppe Firma (Company)</T>
 	<T Id="err.ou.empty">eine OU wie OU=Berlin oder OU=Berlin,OU=Standorte</T>
 	<T Id="err.ou.length">höchstens {0} Zeichen ohne Steuerzeichen</T>
 	<T Id="err.ou.part">jeder Teil als OU=Name oder CN=Name, durch Kommas getrennt</T>
@@ -749,6 +793,17 @@
 	<T Id="err.assignments.entry">Antwort 'Assignments', Eintrag {0}: {1}</T>
 	<T Id="err.targets.entry">Antwort 'NetworkTargets', Eintrag {0} ist nicht gültig: {1}</T>
 	<T Id="err.targets.needs">Die Antwort 'NetworkTargets' braucht 'NetworkEnabled' = true.</T>
+	<T Id="err.assignlist.max">Höchstens {0} Zuordnungen sind möglich.</T>
+	<T Id="err.assignlist.entry">Zuordnung {0}: {1}</T>
+	<T Id="err.assignlist.same">Zuordnung {0} ist dieselbe wie Zuordnung {1} (Art, Wert und Kategorie).</T>
+	<T Id="err.assignlist.script">Zuordnung {0}: {1} ergibt denselben Skriptnamen wie Zuordnung {2}. Ändere einen der beiden Werte.</T>
+	<T Id="err.assignlist.what.GroupTag">Der Group Tag</T>
+	<T Id="err.assignlist.what.Category">Die Kategorie</T>
+	<T Id="err.targets.max">Höchstens {0} Netzwerkziele sind insgesamt möglich: {1} eigene Ziele plus die mitgelieferten Microsoft-Ziele.</T>
+	<T Id="err.targets.duplicate">Die Bezeichnung '{0}' wird zweimal verwendet.</T>
+	<T Id="err.retired">Die Antwortdatei enthält die Support-Einheiten eines früheren Assistenten ({0}). Trage die Postfächer stattdessen als 'Assignments' ein: je ein Eintrag pro Group Tag oder OU mit Kind (GroupTag oder OU), Value, optional Category, Mail (Pflicht) und optional Cc, Phone, Hours. Eine Kategorie allein ist keine Zuordnung.</T>
+	<T Id="err.answerfile.missing">Die Antwortdatei wurde nicht gefunden: {0}</T>
+	<T Id="err.answerfile.json">Die Antwortdatei ist kein gültiges JSON: {0}</T>
 	<T Id="err.assignments.needs">Die Antwort 'Assignments' braucht 'TicketEnabled' und 'MultiOrg' = true.</T>
 	<T Id="err.assignments.atleast">Antwort 'Assignments': Bei 'MultiOrg' = Ja ist mindestens eine Zuordnung nötig.</T>
 	<T Id="err.timestamp.text">Die Antwort 'TimestampServer' ist nicht gültig: eine Adresse als Text.</T>
@@ -769,7 +824,7 @@
 	<T Id="summary.target">  Netzwerkziel {0}: {1}{2}; Gruppe {3}{4}</T>
 	<T Id="guide.kind.GroupTag">Group Tag</T>
 	<T Id="guide.kind.OU">OU</T>
-	<T Id="gui.copy.folder.rules">Ordner mit den Regeldateien kopieren</T>
-	<T Id="gui.copy.folder.monitoring">Ordner mit den Überwachungsdateien kopieren</T>
-	<T Id="gui.copy.folder.routing">Ordner mit den Plattformskripten kopieren</T>
+	<T Id="gui.copy.folder.rules">Pfad des Ordners mit den Regeldateien kopieren</T>
+	<T Id="gui.copy.folder.monitoring">Pfad des Ordners mit den Überwachungsdateien kopieren</T>
+	<T Id="gui.copy.folder.routing">Pfad des Ordners mit den Plattformskripten kopieren</T>
 </Wizard_Language>

@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.32
+    Version : 3.1.33
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -106,6 +106,8 @@
     3.1.32   2026-12-02  fubu2k               B-7: choice texts for the network target groups and kinds (ChoiceTexts); the summary shows Ja/Nein, the texts of the
                                               choices and a translated network target line; the errors of an answer file come from the language files (err.*);
                                               Get-WText loads English when no texts are initialized; one copy button text per folder (gui.copy.folder.*)
+    3.1.33   2026-12-02  fubu2k               B-7 review: texts of the answer file errors in the language file (assignments, targets, old answers, unknown answer, missing
+                                              or invalid file); the summary shows the label and the answer name in brackets (Get-WizardSummary)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -460,17 +462,17 @@ function Get-WizardAssignmentScriptCollisions {
 function Test-WizardAssignmentList {
     param([object[]]$Assignments = @())
     $list = @($Assignments | Where-Object { $null -ne $_ })
-    if ($list.Count -gt $script:WizardAssignmentMax) { throw "At most $($script:WizardAssignmentMax) assignments are possible." }
+    if ($list.Count -gt $script:WizardAssignmentMax) { throw (Get-WText 'err.assignlist.max' @($script:WizardAssignmentMax)) }
     $seen = @{}
     for ($i = 0; $i -lt $list.Count; $i++) {
-        try { Test-WizardAssignmentValues -Assignment $list[$i] } catch { throw "Assignment $($i + 1): $($_.Exception.Message)" }
+        try { Test-WizardAssignmentValues -Assignment $list[$i] } catch { throw (Get-WText 'err.assignlist.entry' @(($i + 1), $_.Exception.Message)) }
         $key = Get-WizardAssignmentKey -Assignment $list[$i]
-        if ($seen.ContainsKey($key)) { throw "Assignment $($i + 1) is the same as assignment $($seen[$key]) (kind, value and category)." }
+        if ($seen.ContainsKey($key)) { throw (Get-WText 'err.assignlist.same' @(($i + 1), $seen[$key])) }
         $seen[$key] = $i + 1
     }
     foreach ($collision in (Get-WizardAssignmentScriptCollisions -Assignments $list)) {
-        $what = $(if ($collision.Field -eq 'AssignmentValue') { 'group tag' } else { 'category' })
-        throw "Assignment $($collision.Index + 1): its $what gives the same script name as assignment $($collision.Other + 1). Change one of them."
+        $what = Get-WText $(if ($collision.Field -eq 'AssignmentValue') { 'err.assignlist.what.GroupTag' } else { 'err.assignlist.what.Category' })
+        throw (Get-WText 'err.assignlist.script' @(($collision.Index + 1), $what, ($collision.Other + 1)))
     }
 }
 
@@ -644,12 +646,12 @@ function Copy-SelfXMonitoringFiles {
 # like in Read-SelfXNetworkTestConfig).
 function Test-WizardNetworkTargets {
     param([object[]]$Targets = @(), [int]$Existing = 0, [string[]]$ExistingLabels = @())
-    if (@($Targets).Count + $Existing -gt $script:NetMaxTargets) { throw "At most $($script:NetMaxTargets) network targets are possible in total: $($script:NetMaxOwnTargets) own targets plus the delivered Microsoft targets." }
+    if (@($Targets).Count + $Existing -gt $script:NetMaxTargets) { throw (Get-WText 'err.targets.max' @($script:NetMaxTargets, $script:NetMaxOwnTargets)) }
     $labels = @{}
     foreach ($label in $ExistingLabels) { $labels["$label".ToLowerInvariant()] = $true }
     foreach ($target in @($Targets)) {
         $key = "$($target.Label)".ToLowerInvariant()
-        if ($labels.ContainsKey($key)) { throw "The label '$($target.Label)' is used twice." }
+        if ($labels.ContainsKey($key)) { throw (Get-WText 'err.targets.duplicate' @($target.Label)) }
         $labels[$key] = $true
     }
 }
@@ -1560,9 +1562,14 @@ function Get-WizardSummary {
     foreach ($group in @((Get-WizardQuestions), (Get-WizardTargetQuestions))) { foreach ($question in $group) { if ($question.ChoiceTexts) { $choiceTexts[$question.Id] = $true } } }
     # A choice with texts shows the text of the wizard language; the stored value stays English.
     $choiceText = { param([string]$Id, $Value) if ($choiceTexts.ContainsKey($Id) -and (Test-WizardTextExists "$Id.choice.$Value")) { return (Get-WText "$Id.choice.$Value") }; return "$Value" }
+    # Left: the label of the language and, in brackets, the name of the answer for the answer file ("Netzwerkmessung (NetworkEnabled)").
+    $names = @{}
+    foreach ($key in $A.Keys) { $names["$key"] = $(if (Test-WizardTextExists "$key.label") { '{0} ({1})' -f (Get-WText "$key.label"), $key } else { "$key" }) }
+    $width = 0
+    foreach ($name in $names.Values) { if ($name.Length -gt $width) { $width = $name.Length } }
     foreach ($key in ($A.Keys | Where-Object { $_ -ne 'Assignments' -and $_ -ne 'NetworkTargets' } | Sort-Object)) {
         $shown = $(if ($A[$key] -is [string]) { & $choiceText $key $A[$key] } else { Format-WizardValue $A[$key] -Long })
-        $lines.Add(('  {0,-22} {1}' -f $key, $shown))
+        $lines.Add(('  {0} {1}' -f $names["$key"].PadRight($width), $shown))
     }
     foreach ($target in @($A.NetworkTargets)) {
         $port = $(if ($target.Port) { ':' + $target.Port } else { '' })
@@ -1619,8 +1626,7 @@ function Assert-WizardNoRetiredAnswers {
     param([Parameter(Mandatory = $true)][System.Collections.IDictionary]$Source)
     $found = @($script:WizardRetiredAnswers | Where-Object { $Source.Contains($_) })
     if ($found.Count) {
-        throw ("The answer file uses the support units of an earlier wizard ($($found -join ', ')). Write the mailboxes as 'Assignments' instead: one entry " +
-            "per group tag or OU with Kind (GroupTag or OU), Value, optional Category, Mail (required) and optional Cc, Phone, Hours. A category alone is no assignment.")
+        throw (Get-WText 'err.retired' @($found -join ', '))
     }
 }
 
