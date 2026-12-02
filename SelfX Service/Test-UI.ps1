@@ -17,6 +17,7 @@
                                        ticket.
     3.1.0  2026-11-28  fubu2k          The window and the status icon take the mode from Windows, not from Environment_Mode.
     3.1.0  2026-11-28  fubu2k          Terminal server: fixed support address (Get-SelfXSupportContact), no ticket routing.
+    3.1.1  2026-12-02  fubu2k          B24: the ticket dialog takes its recipient from Get-SelfXResponsibleTarget (same function as the help window).
     3.1.0    2026-11-28  fubu2k               Answer NotNeeded of the service (When="NotOK") has its own message
     3.1.0  2026-11-28  fubu2k          Greeting: names with markup, braces, control and direction characters, empty name, 40 characters,
                                        hours of the day, Greeting_Name, Off, time limit, right to left, texts in all language files.
@@ -1201,7 +1202,7 @@ try {
     Assert-Equal ($guiText -notmatch "Get-SelfXText 'Environment_Mode'" -and $trayText -notmatch "Get-TrayConfig 'Environment_Mode'") $true 'Mode: no setting Environment_Mode is read'
     # Terminal server (19e): TerminalServer_Support_Mail replaces Support_Mail and Ticket_Mail, and the ticket routing is not used.
     Assert-Equal ($guiText.Contains('$Global:SelfX_Support = Get-SelfXSupportContact -Mode $Global:SelfX_Environment.Mode') -and $guiText.Contains('$Support_Mail = $Global:SelfX_Support.SupportMail') -and $guiText.Contains('$Ticket_Mail = $Global:SelfX_Support.TicketMail')) $true 'Terminal server: support e-mail and ticket recipient come from Get-SelfXSupportContact'
-    Assert-Equal ($guiText.Contains('If($Ticket_Available -and $Global:SelfX_Support.UseRouting)') -and $guiText.Contains("Get-SelfXTicketTarget -DefaultMail `$Ticket_Mail -Config `$null -DeviceValues")) $true 'Terminal server: Ticket_Config.xml and the device values are not used for the ticket'
+    Assert-Equal ($guiText -notmatch 'Get-SelfXTicketTarget -DefaultMail' -and $guiText.Contains('Get-SelfXResponsibleTarget -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing')) $true 'Terminal server: the ticket recipient comes from Get-SelfXResponsibleTarget (no routing there, tested in Test-Ticket.ps1)'
     Assert-Equal ([regex]::Matches($guiText, 'Get-SelfXText "(Support_Mail|Ticket_Mail)"').Count) 2 'Terminal server: Support_Mail and Ticket_Mail are read only once, for Get-SelfXSupportContact'
     # --- Help window (step 27): ticket first and highlighted, address of the own unit, publisher, no Copilot on a terminal server --------
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXRemoteHelpName')))

@@ -124,7 +124,7 @@ logs to the support mailbox of that assignment instead (see [Help window](#help-
 shown:
 
 1. *Report a problem* with *Create ticket* (only with `Ticket_Enabled`), highlighted. Below it, in small type,
-   the responsible e-mail address.
+   the responsible e-mail address. It is the address the ticket goes to (see below).
 2. Remote help as a quiet line: *With your consent, the support can connect to your screen.* with *Open Remote Help* or
    *Open Quick Assist*. Only when the tile *Remote Help* or *Quick Assist* is shown (see [Remote support](#remote-support-remote-help-or-quick-assist)).
 3. *Ask Copilot Chat* (only with `Copilot_Enabled`, never on a terminal server).
@@ -140,10 +140,12 @@ for the ticket: first the address set for the device in the registry (`TicketMai
 category). When it finds one, the help window shows that address and the `Phone` and `Hours` of the assignment. An
 address set by hand in the registry has no phone or hours. An empty `Phone` or `Hours` is not shown; the global `Support_Phone_number` and `Support_Hours` are not used for it.
 `Support_Mail` then appears only in small type under *Problems with SelfX itself* (not when it is the same
-address). The e-mail with the device logs goes to the address of the assignment. When no rule matches, the ticket is
-off or the device is a terminal server, everything stays as before: `Support_Mail` and the global phone and
-hours (on a terminal server `TerminalServer_Support_Mail`). Only values of the configuration and of HKLM are
-used, nothing the user enters.
+address). The e-mail with the device logs goes to the address of the assignment. The help window and the ticket
+always name the same address; one function decides it, in this order: the address set for the device in the registry,
+the matching assignment, `Ticket_Mail` (empty = `Support_Mail`). When no rule matches (or the device is a terminal
+server), the help window shows `Ticket_Mail` with the global phone and hours (on a terminal server
+`TerminalServer_Support_Mail`) and no second address. Only when the ticket is off, the help window shows
+`Support_Mail`. Only values of the configuration and of HKLM are used, nothing the user enters.
 
 **Publisher.** With `Provider_Name` the help and about windows show *Provided by Contoso IT*. The name is
 shown only as text. With a valid `Provider_Url` a button opens the website in the browser of the user.
