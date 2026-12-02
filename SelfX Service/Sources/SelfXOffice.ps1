@@ -40,6 +40,7 @@
         Program Files or in the profile, or the data folder of the user (Chrome: Google\Chrome\User Data; Firefox: the
         Profiles folder below LOCALAPPDATA or APPDATA).
       - Get-SelfXOneDrivePath: OneDrive.exe of the running process, of the profile or below Program Files; $null if none.
+      - Start-SelfXOfficeApp: starts Outlook, Word or Excel with the checked program path and no argument (restart actions, app not running).
 
 .NOTES
     Name    : SelfXOffice.ps1
@@ -50,6 +51,7 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.1    2026-12-02  fubu2k               B42 review: Start-SelfXOfficeApp starts the app with the checked path and no argument when a restart action finds it not running
     3.1.1    2026-12-02  fubu2k               B42: functions that tell whether an app is installed (Office app, Teams, Chrome, Firefox, OneDrive); no network query
     2.8.20   2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
 #>
@@ -171,6 +173,17 @@ function Test-SelfXAnyPathExists {
 		if ($candidate -and [IO.Path]::IsPathRooted($candidate) -and (Test-Path -LiteralPath $candidate)) { return $true }
 	}
 	return $false
+}
+
+function Start-SelfXOfficeApp {
+	# Starts classic Outlook, Word or Excel with the checked program path (Get-SelfXOfficeAppPath) and no argument. Used by the
+	# restart actions when the app was not running, so that the action ends the way its text says. Returns the path that was started.
+	# Throws when no valid program path is known (nothing is started then).
+	param([Parameter(Mandatory = $true)][ValidateSet('Outlook', 'Word', 'Excel')][string]$Application)
+	$path = Get-SelfXOfficeAppPath -Application $Application
+	if (-not $path) { throw "The program path of $Application could not be determined; $Application was not started." }
+	Start-Process -FilePath $path
+	return $path
 }
 
 function Test-SelfXOfficeAppMissing {

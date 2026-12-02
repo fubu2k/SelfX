@@ -39,6 +39,8 @@
                                               Get-SelfXPageRequestAction; Receive-SelfXPageRequest removes ShowPage; a second "Send logs"
                                               keeps the open confirmation
     3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep Skip; Remove-SelfXUserSetting against a test key below HKCU
+    3.1.1    2026-12-02  fubu2k               B42: exit code 3 of a System action with a NotNeeded text is NotNeeded; without the text, with another code or
+                                              with a special repair (Scan, AppRetry) it stays a failure
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,

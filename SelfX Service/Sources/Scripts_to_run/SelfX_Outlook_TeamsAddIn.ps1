@@ -13,7 +13,7 @@
     The program path is independent of the Office version, the bitness and the installation type and is checked (SelfXOffice.ps1,
     Stop-SelfXOfficeApp): below Program Files, no link; if no valid path is known, nothing is closed.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = add-in enabled (and Outlook restarted when it was running); exit 1 = error; exit 3 = classic Outlook is not installed
+    Exit 0 = add-in enabled (and Outlook restarted, or started when it was not running); exit 1 = error; exit 3 = classic Outlook is not installed
     (no valid program path, not running): nothing was written to the registry (the window shows "Not needed any more").
 
 .NOTES
@@ -26,6 +26,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
+    3.1.1    2026-12-02  fubu2k               B42 review: classic Outlook installed but not running: it is started after the values are set (checked path, no argument), so the text "Outlook is restarted" is true
     3.1.1    2026-12-02  fubu2k               Not installed (no classic Outlook found, not running): exit 3 and no registry key or value is written
 #>
 
@@ -56,10 +57,11 @@ if (-not (Test-Path -LiteralPath $doNotDisable)) { New-Item -Path $doNotDisable 
 Set-ItemProperty -LiteralPath $doNotDisable -Name 'TeamsAddin.FastConnect' -Value 1 -Type DWord -Force
 Write-SelfXLog 'Teams meeting add-in: LoadBehavior = 3, DoNotDisableAddinList = 1.'
 
-# Outlook must be restarted so that the setting is loaded; nothing is closed if Outlook is not running.
+# Outlook must be restarted so that the setting is loaded; if it is not running it is started (checked path, no argument).
 $result = Stop-SelfXOfficeApp -Application Outlook -TimeoutSeconds 30
 if (-not $result.WasRunning) {
-	Write-SelfXLog 'Outlook is not running; the add-in loads at the next start of Outlook.'
+	$started = Start-SelfXOfficeApp -Application Outlook
+	Write-SelfXLog "Outlook is not running; started it so that the add-in loads ($started)."
 	exit 0
 }
 Write-SelfXLog "Closed $($result.ProcessCount) Outlook process(es) ($($result.Path))."

@@ -7,7 +7,7 @@
     session, retains the first executable path and terminates them. Unsaved workbook changes
     can be lost. Waits up to 15 seconds until Excel has stopped before launching the retained
     executable; workbooks are not explicitly reopened.
-    Exits 0 when no Excel process exists. A missing path, failed termination or a surviving
+    Exits 0 after it started Excel, also when no Excel process existed (Excel is then started with the checked path). A missing path, failed termination or a surviving
     Excel process raise an error (exit 1) instead of starting another instance.
     Exit 3 = classic Excel is not installed (no valid program path, not running): nothing was done (the window shows
     "Not needed any more" with the NotNeeded text of the group Excel_Reboot).
@@ -25,6 +25,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2026-10-28  Wolfgang Baeck       Initial version (based on SelfX_Word_Reboot.ps1)
+    3.1.1    2026-12-02  fubu2k               B42 review: Excel installed but not running: started with the checked path and no argument (exit 0), not reported as a restart that did not happen
     3.1.1    2026-12-02  fubu2k               Not installed (no program found, not running): exit 3 instead of 0 (the window said Excel had restarted)
 #>
 
@@ -45,7 +46,8 @@ if (Test-SelfXOfficeAppMissing -Application Excel) {
 }
 $result = Stop-SelfXOfficeApp -Application Excel -TimeoutSeconds 15
 if (-not $result.WasRunning) {
-	Write-SelfXLog 'Excel is not running; nothing to restart.'
+	$started = Start-SelfXOfficeApp -Application Excel
+	Write-SelfXLog "Excel is not running; started it ($started)."
 	exit 0
 }
 Write-SelfXLog "Closed $($result.ProcessCount) Excel process(es) ($($result.Path))."

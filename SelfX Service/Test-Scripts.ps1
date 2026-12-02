@@ -37,6 +37,9 @@
     3.1.1  2026-12-02  fubu2k          B42: the user actions for Teams, Word, Excel, Outlook, Chrome, Firefox, the Office license and OneDrive end with exit
                                        code 3 when the app is missing (app present, missing, not running; nothing closed, started or written); Outlook add-in
                                        writes no registry value without Outlook; the IME restart ends with exit code 3 without the service.
+    3.1.1  2026-12-02  fubu2k          B42 review: Word, Excel, Outlook and the Outlook add-in start the app with the checked path when it is not running (one
+                                       Start-Process, no argument; only the new Outlook running: classic Outlook is started); the add-in counts its registry values;
+                                       a dead call of the add-in test removed.
     3.1.1  2026-12-02  fubu2k          B47: network restart of physical adapters that are up or disconnected, the wait for the adapters that
                                        were up, information lines, access denied per adapter, no IP or MAC in the log.
 #>
@@ -488,7 +491,7 @@ try {
 		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Excel: not running and no program registered = not installed, exit 3'
 		$global:FakeRegValues['HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\EXCEL.EXE'] = [pscustomobject]@{ '(default)' = $excel86 }
 		$run = Invoke-TestScript 'SelfX_Excel_Reboot.ps1'
-		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '0|0' 'Excel: installed (App Paths) but not running, nothing to do'
+		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Start-Process $excel86" 'Excel: installed (App Paths) but not running, started once with the checked path (B42 review)'
 		$global:FakeRegValues.Clear()
 		$global:FakeProcesses.Clear()
 
@@ -507,10 +510,15 @@ try {
 		Assert-Equal @($global:FakeProcesses | Where-Object ProcessName -eq 'olk').Count 1 'Outlook: new Outlook keeps running'
 		$run = Invoke-TestScript 'SelfX_Outlook_Reboot.ps1'
 		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Outlook: only the new Outlook runs and classic Outlook is not registered = not installed, exit 3'
-		$global:FakeProcesses.Clear()
+		# B42 review: classic Outlook installed but only the new Outlook runs: classic Outlook is started (the user said Yes), the new Outlook is not touched.
 		$global:FakeRegValues['HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\OUTLOOK.EXE'] = [pscustomobject]@{ '(default)' = $out64 }
 		$run = Invoke-TestScript 'SelfX_Outlook_Reboot.ps1'
-		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '0|0' 'Outlook: installed (App Paths) but not running, nothing to do'
+		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Start-Process $out64" 'Outlook: classic installed, only the new Outlook runs: classic Outlook started, nothing stopped'
+		Assert-Equal @($global:FakeProcesses | Where-Object ProcessName -eq 'olk').Count 1 'Outlook: new Outlook keeps running when classic Outlook is started'
+		Assert-Equal ((Get-SandboxLog 'SelfX_Outlook_Reboot') -match 'new Outlook') $true 'Outlook: the log names that only the new Outlook was running'
+		$global:FakeProcesses.Clear()
+		$run = Invoke-TestScript 'SelfX_Outlook_Reboot.ps1'
+		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Start-Process $out64" 'Outlook: installed (App Paths) but not running, started once with the checked path'
 		$global:FakeRegValues.Clear()
 
 		# Process path without a usable value: the path comes from App Paths (any bitness).
@@ -518,7 +526,11 @@ try {
 		$global:FakeRegValues['HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\WINWORD.EXE'] = [pscustomobject]@{ '(default)' = $word64 }
 		$run = Invoke-TestScript 'SelfX_Word_Reboot.ps1'
 		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Stop-Process WINWORD;Start-Process $word64" 'Word: path from App Paths when the process has none'
-		$global:FakeRegValues.Clear(); $global:FakeProcesses.Clear()
+		$global:FakeProcesses.Clear()
+		$run = Invoke-TestScript 'SelfX_Word_Reboot.ps1'
+		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Start-Process $word64" 'Word: installed (App Paths) but not running, started once with the checked path (B42 review)'
+		Assert-Equal ((Get-SandboxLog 'SelfX_Word_Reboot') -match 'not running; started') $true 'Word: the log says that Word was not running and was started'
+		$global:FakeRegValues.Clear()
 		$run = Invoke-TestScript 'SelfX_Word_Reboot.ps1'
 		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Word: not running and no program registered = not installed, exit 3'
 		Assert-Equal ((Get-SandboxLog 'SelfX_Word_Reboot') -match 'not installed') $true 'Word: not installed is logged'
@@ -607,14 +619,14 @@ try {
 		Assert-Equal (@($script:calls | Where-Object { $_ -like 'Set-ItemProperty HKCU:*DoNotDisableAddinList TeamsAddin.FastConnect=1' }).Count) 1 'Outlook add-in: not disabled again'
 		Assert-Equal "$($script:calls[-2])|$($script:calls[-1])" "Stop-Process OUTLOOK|Start-Process $out64" 'Outlook add-in: Outlook restarted'
 		$global:FakeProcesses.Clear()
-		$run = Invoke-TestScript 'SelfX_Outlook_TeamsAddIn.ps1'
 		# B42: without classic Outlook (not running, nothing registered) nothing is written to the registry and nothing is closed or started.
 		$run = Invoke-TestScript 'SelfX_Outlook_TeamsAddIn.ps1'
 		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Outlook add-in: classic Outlook not installed = exit 3, no registry value or key written, nothing closed or started'
 		Assert-Equal ((Get-SandboxLog 'SelfX_Outlook_TeamsAddIn') -match 'not installed') $true 'Outlook add-in: not installed is logged'
 		$global:FakeRegValues['HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\OUTLOOK.EXE'] = [pscustomobject]@{ '(default)' = $out64 }
 		$run = Invoke-TestScript 'SelfX_Outlook_TeamsAddIn.ps1'
-		Assert-Equal "$($run.ExitCode)|$(@($script:calls | Where-Object { $_ -like 'Set-ItemProperty*' }).Count)|$(@($script:calls | Where-Object { $_ -like 'Stop-Process*' -or $_ -like 'Start-Process*' }).Count)" '0|2|0' 'Outlook add-in: Outlook installed but not running, values set, no restart'
+		Assert-Equal "$($run.ExitCode)|$(@($script:calls | Where-Object { $_ -like 'Set-ItemProperty*' }).Count)|$(@($script:calls | Where-Object { $_ -like 'Stop-Process*' -or $_ -like 'Start-Process*' }).Count)" '0|2|1' 'Outlook add-in: Outlook installed but not running, two values set, Outlook started once (B42 review)'
+		Assert-Equal "$($script:calls[-1])" "Start-Process $out64" 'Outlook add-in: Outlook is started with the checked path and no argument'
 		$global:FakeRegValues.Clear()
 	} finally {
 		$env:ProgramFiles = $savedProgramFiles.PF; $env:ProgramW6432 = $savedProgramFiles.PF6432; ${env:ProgramFiles(x86)} = $savedProgramFiles.PF86
