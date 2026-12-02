@@ -1920,6 +1920,61 @@ $Global:SelfX_TemplatesXaml
             Assert-Equal ($uiaClicks -join '|') 'FlowNo:CardB' "B41, status cards (new cards $round): ""Cancel"" reaches its own card"
         }
 
+        # B21 (A7 review): the system information (cards and their rows) and the connection chain through UI Automation, with the
+        # real InfoTemplate and the stage template of the window. A card is named by its title, a row by its property with the value as
+        # help text, a stage by its label with its state as help text; no name is the text of a data object.
+        $infoCardsXaml = [regex]::Match($guiText, '<ItemsControl Name="InfoCards"[^>]*/>').Value
+        $stagesXaml = [regex]::Match($guiText, '(?s)<ItemsControl Name="Chain_Stages".*?</ItemsControl>').Value
+        Assert-Equal ($infoCardsXaml.Contains('InfoTemplate') -and $stagesXaml.Contains('<DataTemplate>')) $true 'B21: the system information list and the stages are taken from the window'
+        $infoWindow = [Windows.Markup.XamlReader]::Parse(@"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SelfX UI Automation info test" Width="900" Height="900" Left="-20000" Top="-20000" ShowActivated="False" ShowInTaskbar="False">
+  <Window.Resources>
+$Global:SelfX_StylesXaml
+$Global:SelfX_TemplatesXaml
+  </Window.Resources>
+  <StackPanel>
+    $infoCardsXaml
+    $stagesXaml
+  </StackPanel>
+</Window>
+"@)
+        $infoWindow.Resources.MergedDictionaries.Add($dictionary)
+        $infoWindow.FindName('InfoCards').ItemsSource = @(foreach ($card in 'One', 'Two') {
+            [pscustomobject]@{ Title = "Info $card"; Glyph = 'x'; Rows = @(foreach ($row in 1, 2) { [pscustomobject]@{ Property = "Row $card$row"; Value = "Value $card$row"; Status = 'OK' } }) } })
+        $infoWindow.FindName('Chain_Stages').ItemsSource = @(foreach ($stage in 1, 2) {
+            [pscustomobject]@{ Glyph = 'x'; State = 'OK'; Label = "Stage $stage"; StateText = "State $stage"; Explain = "Explain $stage"; Value = "Value $stage"; Last = ($stage -eq 2) } })
+        $infoProbe = {
+            param([IntPtr]$Handle, [string]$ListId)
+            $element = [System.Windows.Automation.AutomationElement]
+            $list = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, $ListId))
+            foreach ($item in $list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
+                $type = [System.Windows.Automation.PropertyCondition]::new($element::ControlTypeProperty, $item.Current.ControlType)
+                $inner = @($item.FindAll('Descendants', $type) | ForEach-Object { "$($_.Current.Name)/$($_.Current.HelpText)" })
+                "$($item.Current.Name)/$($item.Current.HelpText)" + $(if ($inner.Count) { ' > ' + ($inner -join ', ') } else { '' })
+            }
+        }
+        function Get-UiaInfo([string]$ListId) {
+            $infoWindow.UpdateLayout()
+            $client = [powershell]::Create()
+            [void]$client.AddScript($infoProbe).AddArgument((New-Object System.Windows.Interop.WindowInteropHelper $infoWindow).Handle).AddArgument($ListId)
+            $async = $client.BeginInvoke()
+            Wait-UiaDispatcher -Done { $async.IsCompleted }.GetNewClosure() -Seconds 30
+            if (-not $async.IsCompleted) { $client.Stop(); throw "B21: the UI Automation client did not answer within 30 seconds ($ListId)" }
+            $result = @($client.EndInvoke($async)); $client.Dispose()
+            return $result
+        }
+        try {
+            $infoWindow.Show()
+            $infoTree = @(Get-UiaInfo 'InfoCards')
+            Assert-Equal ($infoTree -join ' | ') 'Info One/ > Row One1/Value One1, Row One2/Value One2 | Info Two/ > Row Two1/Value Two1, Row Two2/Value Two2' 'B21: system information cards are named by their title, their rows by property with the value as help text'
+            $stageTree = @(Get-UiaInfo 'Chain_Stages')
+            Assert-Equal ($stageTree -join ' | ') 'Stage 1/State 1 | Stage 2/State 2' 'B21: the stages of the connection chain are named by their label with the state as help text'
+            Assert-Equal ((@($infoTree) + @($stageTree) | Where-Object { $_.Contains('@{') -or $_.Contains('Property=') }).Count) 0 'B21: no system information or stage name is the text of a data object'
+        } finally {
+            $infoWindow.Close()
+        }
+
         # Dialogs of New-SelfXDialog: below the window they belong to, a dialog for UI Automation, the text boxes named by their labels and
         # with the introduction as help text. Copilot Chat is shown without opening Copilot, without the clipboard and without a process.
         $Form = $probeWindow
@@ -1975,6 +2030,41 @@ $Global:SelfX_TemplatesXaml
             if ($step -eq 2) { Assert-Equal ((Get-UiaDialog 'UIA Copilot test' 'CopilotPreview').Split('|')[2]) 'Check the text' 'B41: Copilot Chat, step 2: the box of the text has the name of its label' }
         }
         $copilotDialog.Close()
+        # B25 (A7 review): the boxes of the help window in the UI Automation tree. A row with a label and one without (the general name),
+        # the note box of each row, and the box of the SelfX version named by its label.
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXHelpRowNames')))
+        $helpDialog = New-SelfXDialog -Title 'UIA help test' -ContentXaml (Get-UiaDialogXaml 'Show-SelfXHelpDialog' 'Name="HelpSelfXValue"')
+        $helpRowXaml = Get-UiaDialogXaml 'Show-SelfXHelpDialog' 'Name="Note"'
+        foreach ($entry in @(@('Support address', 'help@example.com', 'Weekdays'), @('', '+1 555 0100', 'Office hours'))) {
+            $helpRow = [Windows.Markup.XamlReader]::Parse($helpRowXaml)
+            $helpRow.FindName('Label').Text = $entry[0]
+            if (-not $entry[0]) { $helpRow.FindName('Label').Visibility = 'Collapsed' }
+            $helpRow.FindName('Value').Text = $entry[1]
+            Set-SelfXHelpRowNames -Row $helpRow -Label $entry[0]
+            $helpRow.FindName('Note').Text = $entry[2]; $helpRow.FindName('Note').Visibility = 'Visible'
+            [void]$helpDialog.FindName('HelpRows').Children.Add($helpRow)
+        }
+        $helpDialog.FindName('HelpSelfXLabel').Text = 'SelfX version'
+        $helpDialog.FindName('HelpSelfXValue').Text = '3.1.1'
+        $helpDialog.FindName('HelpSelfX').Visibility = 'Visible'
+        Show-UiaDialog $helpDialog
+        $helpProbe = {
+            param([IntPtr]$Handle, [string]$Title)
+            $element = [System.Windows.Automation.AutomationElement]
+            $dialog = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::NameProperty, $Title))
+            if (-not $dialog) { return 'not found' }
+            $edit = [System.Windows.Automation.PropertyCondition]::new($element::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+            @($dialog.FindAll('Descendants', $edit) | ForEach-Object { "$($_.Current.AutomationId)=$($_.Current.Name)" }) -join ';'
+        }
+        $client = [powershell]::Create()
+        [void]$client.AddScript($helpProbe).AddArgument((New-Object System.Windows.Interop.WindowInteropHelper $probeWindow).Handle).AddArgument('UIA help test')
+        $async = $client.BeginInvoke()
+        Wait-UiaDispatcher -Done { $async.IsCompleted }.GetNewClosure() -Seconds 30
+        if (-not $async.IsCompleted) { $client.Stop(); throw 'B25: the UI Automation client did not answer within 30 seconds (help window)' }
+        $helpTree = "$(@($client.EndInvoke($async)) -join ';')"; $client.Dispose()
+        $noteName = Get-SelfXString 'Help_Note_Name'
+        Assert-Equal $helpTree "Value=Support address;Note=$noteName;Value=$(Get-SelfXString 'Help_Value_Name');Note=$noteName;HelpSelfXValue=SelfX version" 'B25: the boxes of the help window have names in the UI Automation tree (label, general name, note, SelfX version)'
+        $helpDialog.Close()
     } finally {
         $probeWindow.Close()
     }
