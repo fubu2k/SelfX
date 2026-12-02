@@ -1431,7 +1431,7 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     # The entry points call the check before they do any work.
     $consoleText = [IO.File]::ReadAllText((Join-Path $ScriptFolder 'New-SelfXPackage.ps1'))
     $windowText = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.ps1'))
-    Assert ($consoleText.IndexOf('Assert-WizardCoreModules') -gt $consoleText.IndexOf('Initialize-WizardTexts -Folder') -and $consoleText.IndexOf('Initialize-WizardTexts -Folder') -gt 0) 'the console wizard calls Assert-WizardCoreModules after the texts are loaded'
+    Assert ($consoleText -match '(?m)^\s+Initialize-WizardTexts -Folder \$WizardFolder -Culture \$Language\r?\n(\s*#[^\n]*\n)*\s+Assert-WizardCoreModules\r?$') 'the console wizard calls Assert-WizardCoreModules right after the texts are loaded'
     Assert ($windowText -match '(?s)function Show-SelfXWizardGui.*?Assert-WizardCoreModules.*?New-WizardGuiWindow') 'the window calls Assert-WizardCoreModules before it builds the window'
     # Every start of Windows PowerShell from the tools goes through Invoke-SelfXWindowsPowerShell.
     foreach ($name in @('Wizard\SelfXWizard.ps1', 'Build-SelfXBinaries.ps1', 'Measure-SelfXRevocationDelay.ps1')) {
