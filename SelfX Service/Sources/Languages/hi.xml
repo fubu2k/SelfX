@@ -34,6 +34,8 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -322,6 +324,14 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<More_Solutions_Hide>कम समाधान दिखाएँ</More_Solutions_Hide>
 		<More_Solutions_Hint>अलग-अलग समस्याओं के लिए अधिक विशेष समाधान। खोज इन्हें हमेशा ढूँढ लेती है।</More_Solutions_Hint>
 		<Solution_Info_Hide>व्याख्या छिपाएँ</Solution_Info_Hide>
+		<Action_Run_Named>{0}: शुरू करें</Action_Run_Named>
+		<Action_Info_Show_Named>{0}: यह समाधान क्या करता है?</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}: स्पष्टीकरण छिपाएँ</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}: {1}</Card_Item_Named>
+		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
+		<Card_Check_Named>{0}: फिर से जाँचें</Card_Check_Named>
+		<Help_Value_Name>संपर्क जानकारी</Help_Value_Name>
+		<Help_Note_Name>नोट</Help_Note_Name>
 		<Health_FixBlocked_Line>अभी संभव नहीं: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>सेटिंग्स खोलता है</Health_Settings_Hint>
 		<StatusHead_Partial_One>आपका डिवाइस चल रहा है। मैं {0} चीज़ की जाँच नहीं कर सका।</StatusHead_Partial_One>

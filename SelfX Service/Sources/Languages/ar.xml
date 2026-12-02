@@ -34,6 +34,8 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -322,6 +324,14 @@
 		<More_Solutions_Hide>أظهر حلولًا أقل</More_Solutions_Hide>
 		<More_Solutions_Hint>حلول أدق لمشكلات محددة. البحث يجدها دائمًا.</More_Solutions_Hint>
 		<Solution_Info_Hide>أخفِ الشرح</Solution_Info_Hide>
+		<Action_Run_Named>{0}: ابدأ</Action_Run_Named>
+		<Action_Info_Show_Named>{0}: ماذا يفعل هذا الحل؟</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}: أخفِ الشرح</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}: {1}</Card_Item_Named>
+		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
+		<Card_Check_Named>{0}: أعد الفحص</Card_Check_Named>
+		<Help_Value_Name>بيانات الاتصال</Help_Value_Name>
+		<Help_Note_Name>ملاحظة</Help_Note_Name>
 		<Health_FixBlocked_Line>غير ممكن الآن: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>يفتح الإعدادات</Health_Settings_Hint>
 		<StatusHead_Partial_One>جهازك يعمل. لا أستطيع فحص هذه البنود ({0}).</StatusHead_Partial_One>

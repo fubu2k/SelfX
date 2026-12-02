@@ -34,6 +34,8 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -322,6 +324,14 @@ Deskripsi masalah:</Report_Mail_Body>
 		<More_Solutions_Hide>Tampilkan lebih sedikit solusi</More_Solutions_Hide>
 		<More_Solutions_Hint>Solusi yang lebih spesifik untuk masalah tertentu. Pencarian selalu menemukannya.</More_Solutions_Hint>
 		<Solution_Info_Hide>Sembunyikan penjelasan</Solution_Info_Hide>
+		<Action_Run_Named>{0}: mulai</Action_Run_Named>
+		<Action_Info_Show_Named>{0}: apa yang dilakukan solusi ini?</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}: sembunyikan penjelasan</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}: {1}</Card_Item_Named>
+		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
+		<Card_Check_Named>{0}: periksa lagi</Card_Check_Named>
+		<Help_Value_Name>Detail kontak</Help_Value_Name>
+		<Help_Note_Name>Catatan</Help_Note_Name>
 		<Health_FixBlocked_Line>Belum bisa sekarang: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>membuka Pengaturan</Health_Settings_Hint>
 		<StatusHead_Partial_One>Perangkat Anda berfungsi. Saya tidak dapat memeriksa {0} hal.</StatusHead_Partial_One>

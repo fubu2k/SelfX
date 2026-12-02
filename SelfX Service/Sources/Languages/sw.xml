@@ -34,6 +34,8 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -322,6 +324,14 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<More_Solutions_Hide>Onyesha suluhisho chache</More_Solutions_Hide>
 		<More_Solutions_Hint>Suluhisho mahususi zaidi kwa matatizo ya pekee. Utafutaji daima huzipata.</More_Solutions_Hint>
 		<Solution_Info_Hide>Ficha maelezo</Solution_Info_Hide>
+		<Action_Run_Named>{0}: anza</Action_Run_Named>
+		<Action_Info_Show_Named>{0}: suluhisho hili hufanya nini?</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}: ficha maelezo</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}: {1}</Card_Item_Named>
+		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
+		<Card_Check_Named>{0}: kagua tena</Card_Check_Named>
+		<Help_Value_Name>Taarifa ya mawasiliano</Help_Value_Name>
+		<Help_Note_Name>Dokezo</Help_Note_Name>
 		<Health_FixBlocked_Line>Haiwezekani sasa: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>hufungua Mipangilio</Health_Settings_Hint>
 		<StatusHead_Partial_One>Kifaa chako kinafanya kazi. Sikuweza kukagua kipengee {0}.</StatusHead_Partial_One>

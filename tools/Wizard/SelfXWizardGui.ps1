@@ -1180,6 +1180,8 @@ function Set-WizardGuiTexts {
     [System.Windows.Automation.AutomationProperties]::SetHelpText($ui.WizardLanguageBox, $ui.WizardLanguageHint.Text)
     $ui.PreviewTitle.Text = (Get-WText 'gui.preview')
     $ui.AccentSample.Content = (Get-WText 'gui.accent.sample')
+    # The sample button only shows the accent color; its text is just "Button". The name says that it is a preview (B4).
+    [System.Windows.Automation.AutomationProperties]::SetName($ui.AccentSample, (Get-WText 'gui.accent.sample.name'))
     $ui.AccentSampleLink.Text = (Get-WText 'gui.accent.link')
     $ui.AccentIconLabel.Text = (Get-WText 'gui.accent.icon')
     Set-WizardGuiAccentPreview

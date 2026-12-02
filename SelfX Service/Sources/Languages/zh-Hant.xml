@@ -34,6 +34,8 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -322,6 +324,14 @@
 		<More_Solutions_Hide>顯示較少解決方法</More_Solutions_Hide>
 		<More_Solutions_Hint>針對個別問題的更具體解決方法。搜尋一定找得到它們。</More_Solutions_Hint>
 		<Solution_Info_Hide>隱藏說明</Solution_Info_Hide>
+		<Action_Run_Named>{0}：開始</Action_Run_Named>
+		<Action_Info_Show_Named>{0}：此解決方案會做什麼？</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}：隱藏說明</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}：{1}</Card_Item_Named>
+		<Card_Fix_Named>{0}：{1}</Card_Fix_Named>
+		<Card_Check_Named>{0}：重新檢查</Card_Check_Named>
+		<Help_Value_Name>聯絡資訊</Help_Value_Name>
+		<Help_Note_Name>備註</Help_Note_Name>
 		<Health_FixBlocked_Line>目前無法執行：{0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>開啟「設定」</Health_Settings_Hint>
 		<StatusHead_Partial_One>您的裝置運作正常。我無法檢查 {0} 項內容。</StatusHead_Partial_One>

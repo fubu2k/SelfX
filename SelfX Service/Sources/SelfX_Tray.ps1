@@ -303,11 +303,18 @@ Function Update-TrayTaskbarTheme
 	}
 
 # Tooltip text of a NotifyIcon is limited to 63 characters.
+# Windows keeps the first tooltip of a shown icon and adds every new one after it: the name of the icon for screen readers was
+# "old text new text" (B31). A new text is therefore set while the icon is hidden and the icon is shown again. The same text again changes
+# nothing (the status is read every minute; no flicker). While the icon is not shown yet, the text is only set.
 Function Set-TrayText
 	{
 		param([string]$Text)
 		If($Text.Length -gt 63) { $Text = $Text.Substring(0, 60) + '...' }
+		If($Global:Tray.Text -ceq $Text) { return }
+		$Shown = [bool]$Global:Tray.Visible
+		If($Shown) { $Global:Tray.Visible = $False }
 		$Global:Tray.Text = $Text
+		If($Shown) { $Global:Tray.Visible = $True }
 	}
 
 #******************************************************************************

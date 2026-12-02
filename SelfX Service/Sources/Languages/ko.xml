@@ -34,6 +34,8 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -322,6 +324,14 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<More_Solutions_Hide>해결 방법 적게 보기</More_Solutions_Hide>
 		<More_Solutions_Hint>개별 문제를 위한 더 구체적인 해결 방법입니다. 검색하면 항상 찾을 수 있습니다.</More_Solutions_Hint>
 		<Solution_Info_Hide>설명 숨기기</Solution_Info_Hide>
+		<Action_Run_Named>{0}: 시작</Action_Run_Named>
+		<Action_Info_Show_Named>{0}: 이 해결 방법은 무엇을 하나요?</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}: 설명 숨기기</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}: {1}</Card_Item_Named>
+		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
+		<Card_Check_Named>{0}: 다시 확인</Card_Check_Named>
+		<Help_Value_Name>연락처 정보</Help_Value_Name>
+		<Help_Note_Name>참고</Help_Note_Name>
 		<Health_FixBlocked_Line>지금은 할 수 없음: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>설정을 엽니다</Health_Settings_Hint>
 		<StatusHead_Partial_One>장치는 작동하고 있습니다. {0}개 항목은 확인하지 못했습니다.</StatusHead_Partial_One>

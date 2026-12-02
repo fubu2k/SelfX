@@ -252,6 +252,7 @@
 	<T Id="gui.tool.filter">IntuneWinAppUtil.exe|IntuneWinAppUtil.exe|Programme (*.exe)|*.exe</T>
 	<T Id="gui.answers.filter">Antwortdatei (*.json)|*.json</T>
 	<T Id="gui.accent.sample">Schaltfläche</T>
+	<T Id="gui.accent.sample.name">Vorschau der Akzentfarbe: Beispiel einer Schaltfläche</T>
 	<T Id="gui.accent.link">Link und Symbol</T>
 	<T Id="gui.accent.icon">Statussymbol</T>
 	<T Id="gui.accent.note.variant">Das Fenster und das Statussymbol nutzen die Farbvariante {0}. Nutzer können sie unter Einstellungen selbst wechseln, solange Show_Theme_Button eingeschaltet ist (Standard).</T>

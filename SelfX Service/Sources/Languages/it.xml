@@ -34,6 +34,8 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed, Support_Intro_Ticket_Text and Support_Remote_Text corrected (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -322,6 +324,14 @@ Descrizione del problema:</Report_Mail_Body>
 		<More_Solutions_Hide>Mostra meno soluzioni</More_Solutions_Hide>
 		<More_Solutions_Hint>Soluzioni più specifiche per singoli problemi. La ricerca le trova sempre.</More_Solutions_Hint>
 		<Solution_Info_Hide>Nascondi la spiegazione</Solution_Info_Hide>
+		<Action_Run_Named>{0}: avvia</Action_Run_Named>
+		<Action_Info_Show_Named>{0}: cosa fa questa soluzione?</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}: nascondi la spiegazione</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}: {1}</Card_Item_Named>
+		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
+		<Card_Check_Named>{0}: controlla di nuovo</Card_Check_Named>
+		<Help_Value_Name>Dato di contatto</Help_Value_Name>
+		<Help_Note_Name>Nota</Help_Note_Name>
 		<Health_FixBlocked_Line>Non possibile al momento: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>apre Impostazioni</Health_Settings_Hint>
 		<StatusHead_Partial_One>Il dispositivo funziona. Non ho potuto controllare {0} elemento.</StatusHead_Partial_One>
