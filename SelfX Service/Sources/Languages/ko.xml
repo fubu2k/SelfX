@@ -38,6 +38,7 @@
 	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed (texts of Intune_Restart)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
+	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -378,6 +379,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Flow_FreeSpace_Before>이전 여유 공간: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>현재 여유 공간: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB 여유 공간 확보</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>{0}의 여유 공간을 확보했어요.</Device_Slow_Freed>
 		<Flow_Chain_Title>모든 곳에 연결되나요?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>연결 다시 확인</Flow_Chain_Recheck>
 		<Flow_Chain_Local>로컬</Flow_Chain_Local>

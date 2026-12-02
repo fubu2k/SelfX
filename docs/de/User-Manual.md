@@ -331,6 +331,9 @@ Unter **i** findest du die Version von SelfX.
   dauern. Starte den Computer danach neu.
 - **Netzwerk-Neustart:** Während die Netzwerkadapter neu starten, ist die Verbindung kurz unterbrochen.
 - **Speicher aufräumen:** Löscht temporäre Dateien und leert den Papierkorb deines Benutzers.
+- **Dein Gerät ist langsam:** Löscht deine temporären Dateien und leert den Papierkorb deines Benutzers. Das Ergebnis
+  nennt, wie viel Platz die gelöschten temporären Dateien belegt haben. Der Papierkorb wird nicht mitgezählt. Unter
+  1 MB nennt das Ergebnis keine Größe.
 - **Zeit korrigieren:** Gleicht die Uhr deines Geräts mit der Zeitquelle ab.
 - **Datenschutz:** SelfX sendet nichts von selbst. Protokolle, Berichte und Texte gehen nur an dein
   Support-Team, wenn du es bestätigst. Protokolle enthalten keine Passwörter. Sie werden nach 90 Tagen

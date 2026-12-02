@@ -109,6 +109,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Reparaturen und dem, was jede tut, den Folgen nur dort, wo eine Reparatur welche hat, und den Reparaturen, die gerade
   nicht möglich sind, mit Begründung. *Ja, 3 Probleme beheben* startet die Reparaturen nacheinander; Esc oder
   *Abbrechen* ändert nichts. Öffnen, Abbrechen und Start stehen im Nutzerlog.
+- „Dein Gerät ist langsam“ nennt den frei gewordenen Platz im Ergebnis („Ich habe 25,7 GB freigegeben.“). Die Größe zählt
+  jede gelöschte Datei unter dem temporären Ordner, in allen Unterordnern; was geblieben ist (Dateien in Benutzung), wird
+  abgezogen. Der Papierkorb wird wie bisher geleert, aber nicht mitgezählt, weil Windows dafür keine Größe meldet. Unter
+  1 MB nennt das Ergebnis keine Größe. Die Protokollzeile nennt die Größe aller gelöschten Dateien statt nur der ersten
+  Ebene. Eine Datei in Benutzung hält die Löschung der übrigen Dateien im selben Ordner nicht mehr auf. Der neue Text
+  liegt in allen 24 Sprachdateien.
 
 ### Paket-Assistent
 
@@ -264,6 +270,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   die Bestätigung mit einer Sprachausgabe.
 - Nicht auf einem Gerät mit dem installierten Paket geprüft: Lösungsliste, Ticket und Copilot Chat mit der
   Sprachausgabe (Narrator); der Test prüft Liste und Ticket-Dialog mit einem UI-Automation-Client.
+- Nicht auf einem Gerät geprüft: der frei gewordene Platz bei *Dein Gerät ist langsam* mit einem großen temporären
+  Ordner, einer gesperrten Datei und in Englisch.
 
 ### Herkunft
 

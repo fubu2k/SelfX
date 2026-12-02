@@ -38,6 +38,7 @@
 	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed (texts of Intune_Restart)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
+	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -378,6 +379,7 @@
 		<Flow_FreeSpace_Before>Вільно до: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Вільно зараз: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB вільно</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>Я звільнив {0}.</Device_Slow_Freed>
 		<Flow_Chain_Title>Чи все доступно?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Перевірити з’єднання ще раз</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Локально</Flow_Chain_Local>

@@ -103,6 +103,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   repairs and what each one does, the consequences only where a repair has them, and repairs that are not possible
   right now with their reason. *Yes, fix 3 problems* starts the repairs one after another; Escape or *Cancel*
   changes nothing. Opening, cancelling and starting are in the user log.
+- "Your device is running slow" names the freed space in the result ("I have freed 25.7 GB."). The size counts every
+  file that was deleted below the temporary folder, in all subfolders; what stayed (files in use) is subtracted. The
+  recycle bin is emptied as before but not counted, because Windows reports no size for it. Below 1 MB the result
+  has no size. The log line gives the size of all deleted files instead of the first level only. A file in use no
+  longer stops the removal of the other files in the same folder. The new text exists in all 24 language files.
 
 ### Package wizard
 
@@ -246,6 +251,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   confirmation with a screen reader.
 - Not tried on a device with the installed package: the list of solutions, the ticket and Copilot Chat with Narrator
   (the test checks the list and the ticket dialog with a UI Automation client).
+- Not tried on a device: the freed space of *Your device is running slow* with a large temporary folder, a file in
+  use and in English.
 
 ### Origin
 

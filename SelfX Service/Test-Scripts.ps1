@@ -43,6 +43,8 @@
     3.1.1  2026-12-02  fubu2k          B47: network restart of physical adapters that are up or disconnected, the wait for the adapters that
                                        were up, information lines, access denied per adapter, no IP or MAC in the log.
     3.1.1  2026-12-02  fubu2k          Fix_IME: the text group of the repair of the Intune service row has a NotNeeded text, because the script has exit 3.
+    3.1.1  2026-12-03  fubu2k          B45: Device slow reports the freed bytes of the whole TEMP tree (folder tree, file in use, empty folder, empty TEMP)
+                                       in exactly one output line.
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
 $ErrorActionPreference = 'Stop'
@@ -394,6 +396,31 @@ try {
 	Assert-Equal $run.ExitCode 0 'Device slow: an empty recycle bin is no error'
 	Assert-Equal @(Get-ChildItem -LiteralPath $env:TEMP -Force | Where-Object { $_.Name -ne 'SelfX' }).Count 0 'Device slow: TEMP emptied'
 	Assert-Equal ((Get-SandboxLog 'SelfX_Device_DeviceSlow') -match 'TEMP: 2 item\(s\) removed') $true 'Device slow: logged'
+	Assert-Equal @($run.Output | Where-Object { "$_" -match '^SELFX_FREED_BYTES=\d+$' }).Count 1 'Device slow: one result line with the freed bytes, also when TEMP holds only tiny files'
+
+	# Freed space counts every deleted file of the whole tree (not only the first level); a file in use is not counted.
+	function New-SandboxBytes([string]$Path, [int]$Size) { [void][IO.Directory]::CreateDirectory((Split-Path -Parent $Path)); [IO.File]::WriteAllBytes($Path, (New-Object byte[] $Size)) }
+	New-SandboxBytes (Join-Path $env:TEMP 'a.bin') 1000
+	New-SandboxBytes (Join-Path $env:TEMP 'sub\b.bin') 2000
+	New-SandboxBytes (Join-Path $env:TEMP 'sub\deep\c.bin') 3000
+	[void][IO.Directory]::CreateDirectory((Join-Path $env:TEMP 'emptydir'))
+	New-SandboxBytes (Join-Path $env:TEMP 'locked\keep.bin') 5000
+	New-SandboxBytes (Join-Path $env:TEMP 'locked\other.bin') 700
+	$lock = [IO.File]::Open((Join-Path $env:TEMP 'locked\keep.bin'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+	try { $run = Invoke-TestScript 'SelfX_Device_DeviceSlow.ps1' } finally { $lock.Dispose() }
+	Assert-Equal $run.ExitCode 0 'Device slow: a file in use is no failure'
+	$freed = @($run.Output | Where-Object { "$_" -match '^SELFX_FREED_BYTES=\d+$' })
+	Assert-Equal ($freed -join '|') 'SELFX_FREED_BYTES=6700' 'Device slow: freed bytes = all deleted files of the tree (1000 + 2000 + 3000 + 700), the file in use is not counted'
+	# The window reads the output only after the end of the process: one line and nothing else (no progress, no other output).
+	Assert-Equal (@($run.Output | ForEach-Object { "$_" }) -join '|') 'SELFX_FREED_BYTES=6700' 'Device slow: the output of the tree run is exactly one line'
+	Assert-Equal "$(Test-Path (Join-Path $env:TEMP 'locked\keep.bin'))/$(Test-Path (Join-Path $env:TEMP 'locked\other.bin'))/$(Test-Path (Join-Path $env:TEMP 'sub'))/$(Test-Path (Join-Path $env:TEMP 'emptydir'))" 'True/False/False/False' 'Device slow: the file in use stays, everything else around it is deleted'
+	Assert-Equal ((Get-SandboxLog 'SelfX_Device_DeviceSlow') -match '3 item\(s\) removed, [\d.,]+ MB freed .*1 item\(s\) in use or not accessible') $true 'Device slow: log names removed items, freed size and items in use'
+	Remove-Item -LiteralPath (Join-Path $env:TEMP 'locked') -Recurse -Force
+	# An empty TEMP folder: nothing freed, result line with 0.
+	$run = Invoke-TestScript 'SelfX_Device_DeviceSlow.ps1'
+	Assert-Equal (@($run.Output | Where-Object { "$_" -match '^SELFX_FREED_BYTES=' }) -join '|') 'SELFX_FREED_BYTES=0' 'Device slow: empty TEMP = 0 bytes freed'
+	Assert-Equal (@($run.Output | ForEach-Object { "$_" }) -join '|') 'SELFX_FREED_BYTES=0' 'Device slow: the output with an empty TEMP is exactly one line'
+	Assert-Equal $run.ExitCode 0 'Device slow: empty TEMP is no failure'
 
 	# Free up space, part of the user: recycle bin, TEMP; the Teams cache only while no Teams process of the session runs.
 	$classicTeams = Join-Path $env:APPDATA 'Microsoft\Teams'

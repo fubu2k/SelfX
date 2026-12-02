@@ -38,6 +38,7 @@
 	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed (texts of Intune_Restart)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
+	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -378,6 +379,7 @@ Opis problemu:</Report_Mail_Body>
 		<Flow_FreeSpace_Before>Wolne przed: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Wolne teraz: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB wolnego miejsca</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>Zwolniłem {0} miejsca.</Device_Slow_Freed>
 		<Flow_Chain_Title>Czy mam dostęp do wszystkiego?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Sprawdź połączenie ponownie</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Lokalnie</Flow_Chain_Local>
