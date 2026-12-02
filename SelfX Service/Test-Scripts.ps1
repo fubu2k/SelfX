@@ -43,6 +43,8 @@
     3.1.1  2026-12-02  fubu2k          B47: network restart of physical adapters that are up or disconnected, the wait for the adapters that
                                        were up, information lines, access denied per adapter, no IP or MAC in the log.
     3.1.1  2026-12-02  fubu2k          Fix_IME: the text group of the repair of the Intune service row has a NotNeeded text, because the script has exit 3.
+    3.1.1  2026-12-03  fubu2k          B45: Device slow reports the freed bytes of the whole TEMP tree (folder tree, file in use, empty folder, empty TEMP)
+                                       in exactly one output line.
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
 $ErrorActionPreference = 'Stop'

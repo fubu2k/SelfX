@@ -254,6 +254,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   die Bestätigung mit einer Sprachausgabe.
 - Nicht auf einem Gerät mit dem installierten Paket geprüft: Lösungsliste, Ticket und Copilot Chat mit der
   Sprachausgabe (Narrator); der Test prüft Liste und Ticket-Dialog mit einem UI-Automation-Client.
+- Nicht auf einem Gerät geprüft: der frei gewordene Platz bei *Dein Gerät ist langsam* mit einem großen temporären
+  Ordner, einer gesperrten Datei und in Englisch.
 
 ### Herkunft
 
