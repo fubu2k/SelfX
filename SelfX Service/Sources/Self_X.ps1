@@ -2536,7 +2536,7 @@ Function Get-SelfXActionAutomationNames
 Function Get-SelfXCardAutomationNames
 	{
 		param([string]$Property, [string]$Status, [string]$Detail, [string]$FixText)
-		$State = $(Switch -CaseSensitive ($Status) { 'OK' { Get-SelfXString 'Health_OK' } 'Pending' { Get-SelfXString 'Health_Pending' } 'Error' { Get-SelfXString 'Health_Error' } Default { Get-SelfXString 'Health_Unknown' } })
+		$State = $(Switch -CaseSensitive ($Status) { 'OK' { Get-SelfXInfoText 'Health_OK' } 'Pending' { Get-SelfXInfoText 'Health_Pending' } 'Error' { Get-SelfXInfoText 'Health_Error' } Default { Get-SelfXInfoText 'Health_Unknown' } })
 		return [pscustomobject]@{
 			ItemName = [string](Get-SelfXString 'Card_Item_Named' $Property $State)
 			ItemHelp = [string]$Detail
