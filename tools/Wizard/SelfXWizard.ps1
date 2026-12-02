@@ -193,7 +193,7 @@ function Get-WizardForeignCoreModule {
         [scriptblock]$FindCommand = { param($Name) Get-Command -Name $Name -ErrorAction SilentlyContinue | Select-Object -First 1 }
     )
     $foreign = New-Object System.Collections.Generic.List[string]
-    if ($Edition -ne 'Desktop') { return , @() }
+    if ($Edition -ne 'Desktop') { return }
     $ownFolder = [IO.Path]::GetFullPath($ShellHome).TrimEnd('\') + '\'
     foreach ($name in $script:WizardCoreModules.Keys) {
         $inOwnFolder = $false
@@ -208,7 +208,7 @@ function Get-WizardForeignCoreModule {
         catch { $inOwnFolder = $false }
         if (-not $inOwnFolder) { $foreign.Add($name) }
     }
-    return , $foreign.ToArray()
+    return $foreign.ToArray()
 }
 
 # Stops with a plain message (module names only, no path) when Get-WizardForeignCoreModule finds a core module of another PowerShell. The texts
