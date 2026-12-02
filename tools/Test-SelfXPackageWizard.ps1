@@ -17,7 +17,12 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.28.0
+    Version : 1.30.0
+    History : 1.30.0 (2026-12-02, fubu2k) B11: fourth background (5.1 blue with the legacy palette; the 5.1 shortcut redefines slots 5 and 6), every color of
+                                         WizardConsoleColors checked directly, the written colors must come from the table, static check: no fixed color in
+                                         Write-WizardHelp and Get-WizardAnswer
+    History : 1.29.0 (2026-12-02, fubu2k) B11: console colors of the explanation and question lines reach 4.5:1 on the blue of Windows PowerShell 5.1,
+                                         the classic blue and the Windows Terminal black (one color table)
     History : 1.28.0 (2026-12-02, fubu2k) B7: Invoke-SelfXWindowsPowerShell, Get-WizardForeignCoreModule and Assert-WizardCoreModules (module path of PowerShell 7)
               1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
@@ -425,6 +430,95 @@ Assert (-not (Get-WizardToolConfigValues -A @{ GreetingName = 'Off' }).Contains(
 $greetingError = ''; try { [void](Test-WizardAnswerSet -Answers @{ OrgName = 'Contoso'; GreetingName = 'Off' }) } catch { $greetingError = $_.Exception.Message }
 Assert ($greetingError.Contains("Unknown answer 'GreetingName'")) 'GreetingName: an unknown answer'
 Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction SilentlyContinue)) 'No retired answers any more'
+# Console colors of the hint, explanation and question lines (B11). Every color of $script:WizardConsoleColors must reach 4.5:1 (WCAG AA, sRGB
+# formula) on the blue of Windows PowerShell 5.1 (with the Campbell and with the legacy palette), on the classic console blue and on the black of
+# Windows Terminal. The shortcut of Windows PowerShell 5.1 redefines only two slots of the palette: color 5 (DarkMagenta) as #012456, the
+# background, and color 6 (DarkYellow) as #EEEDF0, the body text; the other 14 colors come from the console palette (Campbell on current Windows).
+$consoleContrastPalettes = @{
+    Campbell = @{ Black = '#0C0C0C'; DarkBlue = '#0037DA'; DarkGreen = '#13A10E'; DarkCyan = '#3A96DD'; DarkRed = '#C50F1F'; DarkMagenta = '#881798'; DarkYellow = '#C19C00'; Gray = '#CCCCCC'; DarkGray = '#767676'; Blue = '#3B78FF'; Green = '#16C60C'; Cyan = '#61D6D6'; Red = '#E74856'; Magenta = '#B4009E'; Yellow = '#F9F1A5'; White = '#F2F2F2' }
+    Legacy   = @{ Black = '#000000'; DarkBlue = '#000080'; DarkGreen = '#008000'; DarkCyan = '#008080'; DarkRed = '#800000'; DarkMagenta = '#800080'; DarkYellow = '#808000'; Gray = '#C0C0C0'; DarkGray = '#808080'; Blue = '#0000FF'; Green = '#00FF00'; Cyan = '#00FFFF'; Red = '#FF0000'; Magenta = '#FF00FF'; Yellow = '#FFFF00'; White = '#FFFFFF' }
+}
+$consoleShortcutSlots = @{ DarkMagenta = '#012456'; DarkYellow = '#EEEDF0' }
+$consoleContrastCombos = @(
+    @{ Name = 'Windows PowerShell 5.1 blue #012456, Campbell palette'; Background = '#012456'; Palette = 'Campbell'; Slots = $consoleShortcutSlots }
+    @{ Name = 'Windows PowerShell 5.1 blue #012456, legacy palette'; Background = '#012456'; Palette = 'Legacy'; Slots = $consoleShortcutSlots }
+    @{ Name = 'classic console blue #000080, legacy palette'; Background = '#000080'; Palette = 'Legacy'; Slots = @{} }
+    @{ Name = 'Windows Terminal black #0C0C0C, Campbell palette'; Background = '#0C0C0C'; Palette = 'Campbell'; Slots = @{} }
+)
+function Get-ConsoleContrastRatio {
+    param([string]$Foreground, [string]$Background)
+    $values = @()
+    foreach ($hex in @($Foreground, $Background)) {
+        $channels = foreach ($offset in 1, 3, 5) {
+            $c = [Convert]::ToInt32($hex.Substring($offset, 2), 16) / 255
+            if ($c -le 0.03928) { $c / 12.92 } else { [math]::Pow(($c + 0.055) / 1.055, 2.4) }
+        }
+        $values += (0.2126 * $channels[0]) + (0.7152 * $channels[1]) + (0.0722 * $channels[2])
+    }
+    $light = [math]::Max($values[0], $values[1]); $dark = [math]::Min($values[0], $values[1])
+    return ($light + 0.05) / ($dark + 0.05)
+}
+function Get-ConsoleColorHex {
+    param([hashtable]$Combo, [string]$Color)
+    if ($Combo.Slots.ContainsKey($Color)) { return $Combo.Slots[$Color] }
+    return $consoleContrastPalettes[$Combo.Palette][$Color]
+}
+# The colors that Write-WizardHelp and Get-WizardAnswer really write are collected while the Write-Host mock runs; it prints nothing.
+$previousInteractive = $script:WizardInteractive
+$script:WizardInteractive = $true
+$script:ConsoleColorsUsed = New-Object System.Collections.Generic.List[string]
+function Write-Host { param([Parameter(Position = 0)]$Object, $ForegroundColor, [switch]$NoNewline) if ($ForegroundColor) { $script:ConsoleColorsUsed.Add("$ForegroundColor") } }
+function Read-Host { param($Prompt) return '' }
+$consoleColorError = ''
+try {
+    # Get-WizardQuestions returns the whole list as one array (return ,), so the list is kept in a variable and unrolled from there.
+    $colorQuestions = Get-WizardQuestions
+    $colorQuestions | ForEach-Object { Write-WizardHelp -Question $_ }
+    foreach ($kind in 'bool', 'choice') {
+        $colorAsk = @($colorQuestions | Where-Object { $_.Kind -eq $kind } | Select-Object -First 1)
+        if ($colorAsk.Count) { $null = Get-WizardAnswer -Question $colorAsk[0] -Answers @{} }
+    }
+} catch { $consoleColorError = "$($_.Exception.Message) [line $($_.InvocationInfo.ScriptLineNumber)]" }
+finally {
+    Remove-Item -Path Function:\Write-Host, Function:\Read-Host -ErrorAction SilentlyContinue
+    $script:WizardInteractive = $previousInteractive
+}
+$consoleColorsUsed = @($script:ConsoleColorsUsed | Sort-Object -Unique)
+$consoleColorTable = $script:WizardConsoleColors
+Assert ($consoleColorError -eq '') "the help and the question lines are written without an error $consoleColorError"
+Assert ($consoleColorsUsed.Count -gt 0) 'the help and the question lines set a console color'
+Assert (@($consoleColorsUsed | Where-Object { $_ -notin @($consoleColorTable.Values) }).Count -eq 0) "the colors written by the help and the question lines all come from WizardConsoleColors (written: $($consoleColorsUsed -join ', '))"
+Assert (@('Heading', 'Recommendation', 'Explanation', 'Ask', 'Warning' | Where-Object { -not $consoleColorTable.ContainsKey($_) }).Count -eq 0) 'WizardConsoleColors has Heading, Recommendation, Explanation, Ask and Warning'
+Assert ($consoleColorTable.Explanation -ne 'Gray') 'WizardConsoleColors: the explanation color is not Gray (too close to the body text)'
+foreach ($combo in $consoleContrastCombos) {
+    foreach ($role in @($consoleColorTable.Keys | Sort-Object)) {
+        $color = $consoleColorTable[$role]
+        $hex = Get-ConsoleColorHex -Combo $combo -Color $color
+        if (-not $hex) { Assert $false "WizardConsoleColors.$role = $color is no console color"; continue }
+        $ratio = Get-ConsoleContrastRatio -Foreground $hex -Background $combo.Background
+        Assert ($ratio -ge 4.5) ("console color $role = $color on $($combo.Name): $([math]::Round($ratio, 2)):1, 4.5:1 needed")
+    }
+}
+# Static check: the help and the question path name no color of its own. A Write-Host there takes its -ForegroundColor (and -BackgroundColor)
+# only from $script:WizardConsoleColors.<role>.
+$wizardTokens = $null; $wizardParseErrors = $null
+$wizardAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $WizardFolder 'SelfXWizard.ps1'), [ref]$wizardTokens, [ref]$wizardParseErrors)
+foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
+    $functionAst = $wizardAst.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName }, $true)
+    $writeHostCalls = @($functionAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Write-Host' }, $true))
+    $ownColors = @()
+    foreach ($call in $writeHostCalls) {
+        $elements = @($call.CommandElements)
+        for ($index = 0; $index -lt $elements.Count; $index++) {
+            $element = $elements[$index]
+            if ($element -isnot [System.Management.Automation.Language.CommandParameterAst] -or $element.ParameterName -notin 'ForegroundColor', 'BackgroundColor') { continue }
+            $valueText = if ($element.Argument) { $element.Argument.Extent.Text } elseif ($index + 1 -lt $elements.Count) { $elements[$index + 1].Extent.Text } else { '' }
+            if ($valueText -notmatch '^\$script:WizardConsoleColors\.[A-Za-z]+$') { $ownColors += "-$($element.ParameterName) $valueText" }
+        }
+    }
+    Assert ($null -ne $functionAst -and $writeHostCalls.Count -gt 0) "$functionName is found and writes with Write-Host"
+    Assert ($ownColors.Count -eq 0) "$functionName has no fixed color of its own ($($ownColors -join '; '))"
+}
     # Publisher (step 27): ProviderName text up to 60 characters, ProviderUrl https only and only asked with a name.
     $providerName = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ProviderName' })
     $providerUrl = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'ProviderUrl' })

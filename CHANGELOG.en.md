@@ -88,6 +88,13 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   not recognized*). The programs the wizard and the build tools start in Windows PowerShell do the same. If Windows PowerShell
   still takes a core module from a PowerShell 7 folder, the wizard stops at the start with a plain message and builds nothing.
 
+- The console version of the wizard shows its hint, explanation and question lines in colors that reach at least 4.5:1
+  on four backgrounds: the blue of Windows PowerShell 5.1 (with the current and with the legacy palette), the classic
+  blue and the black of Windows Terminal. The explanation lines are now green instead of dark gray, headings and
+  recommendations light cyan instead of dark cyan. The colors are set in one place; a test checks every value of the
+  table and that the help and question lines set no color of their own. Red error lines are not part of this change.
+  Not tried on a device yet: the console in Windows PowerShell 5.1 and in Windows Terminal (photo for the documentation).
+
 ### Service and security
 
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
@@ -109,6 +116,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   device (cable and Wi-Fi) instead of all adapters.
 - Own Windows event log *SelfX* with run ID, reason codes and times for actions as SYSTEM, for Defender for Endpoint
   or a SIEM.
+- Rate limited events: 4099 with the number of entries left out is written about 15 seconds after the window has
+  ended, also when no further event of that ID follows, and for every open count at once when the service stops or
+  Windows shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop.
+  Limits and event IDs are unchanged. Not yet tried on a device: the timer, the restart of the service and the
+  shutdown of Windows.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,
@@ -140,10 +152,15 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   manual in English and German, with new screenshots.
 - New section *Multiple organizations* in the configuration guide; new `CONTRIBUTING`.
 - Tests check that every picture and every link between the documents is valid.
+- The monitoring guide shows the detection output with all check types in the order of the script and says when
+  `FailedApps` appears. The German configuration guide quotes the hint before disruptive actions as the window shows it.
 
 ### Known limits
 
 - Terminal server mode is a preview until it has been tested on a server.
+- Rate limited events (4099): when the service ends hard (crash, power loss, end of a Windows shutdown before the
+  service has stopped) and for entries limited in the last moments of a stop, the number left out can be missing.
+  `SelfXService.log` keeps rejected requests with its own limit.
 - Package wizard: when Windows changes the high contrast mode while the wizard is open, the colors follow with the
   next change of a field; a change from one high contrast theme to another needs the wizard to be opened again.
 - The OU for ticket assignments is only as current as the last Group Policy run with contact to a domain controller.

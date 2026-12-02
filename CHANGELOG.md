@@ -94,6 +94,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Nimmt Windows PowerShell trotzdem ein Kernmodul aus einem PowerShell-7-Ordner, bricht der Assistent am Anfang mit einer
   klaren Meldung ab und baut nichts.
 
+- Die Konsolenfassung des Assistenten zeigt Hinweis-, Erklär- und Fragezeilen in Farben, die auf vier Hintergründen
+  mindestens 4,5:1 erreichen: Blau von Windows PowerShell 5.1 (mit der aktuellen und mit der alten Farbpalette),
+  klassisches Blau und Schwarz von Windows Terminal. Die Erklärzeilen sind jetzt grün statt dunkelgrau, Überschriften
+  und Empfehlungen hellcyan statt dunkelcyan. Die Farben stehen an einer Stelle; ein Test prüft jeden Wert der Tabelle
+  und dass Hilfe- und Fragezeilen keine eigene Farbe setzen. Rote Fehlzeilen sind nicht Teil dieser Änderung. Auf
+  einem Gerät noch nicht geprüft: die Konsole in Windows PowerShell 5.1 und in Windows Terminal (Foto für die Doku).
+
 ### Dienst und Sicherheit
 
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
@@ -117,6 +124,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   nennt die Adapter des Geräts (Kabel und WLAN) statt aller Adapter.
 - Eigenes Windows-Ereignisprotokoll *SelfX* mit Vorgangsnummer, Gründen und Zeiten für Aktionen als SYSTEM, für
   Defender for Endpoint oder ein SIEM.
+- Begrenzte Ereignisse: 4099 mit der Zahl der ausgelassenen Einträge wird etwa 15 Sekunden nach dem Ende des
+  Zeitfensters geschrieben, auch wenn kein weiteres Ereignis dieser ID folgt, und für jede offene Zahl sofort, wenn
+  der Dienst stoppt oder Windows herunterfährt. Vorher kam die Zahl erst mit dem nächsten Ereignis derselben ID und
+  ging beim Stoppen verloren. Grenzen und Ereignis-IDs bleiben gleich. Noch nicht auf einem Gerät geprüft: der
+  Zeitgeber, der Neustart des Dienstes und das Herunterfahren von Windows.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
   unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer
@@ -151,10 +163,16 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Benutzerhandbuch auf Englisch und Deutsch, mit neuen Bildern.
 - Neuer Abschnitt *Mehrere Organisationen* in der Konfigurationsanleitung; neues `CONTRIBUTING`.
 - Tests prüfen, dass jedes Bild und jeder Verweis zwischen den Dokumenten stimmt.
+- Die Überwachungsanleitung zeigt die Ausgabe der Erkennung mit allen Prüfungsarten in der Reihenfolge des Skripts und nennt,
+  wann `FailedApps` erscheint. Die deutsche Konfigurationsanleitung zitiert den Hinweis vor störenden Aktionen so, wie ihn das
+  Fenster zeigt.
 
 ### Bekannte Grenzen
 
 - Der Terminalserver-Modus ist eine Vorschau, bis er auf einem Server getestet ist.
+- Begrenzte Ereignisse (4099): Endet der Dienst hart (Absturz, Stromausfall, Ende des Herunterfahrens, bevor der
+  Dienst gestoppt ist), und für Einträge, die in den letzten Augenblicken des Stoppens begrenzt werden, kann die Zahl
+  der ausgelassenen fehlen. `SelfXService.log` hält abgelehnte Anfragen mit eigener Grenze fest.
 - Paket-Assistent: Wechselt Windows den Kontrastmodus, während der Assistent offen ist, folgen die Farben erst mit
   der nächsten Änderung eines Feldes; nach einem Wechsel von einem Kontrastdesign zu einem anderen musst du den
   Assistenten neu öffnen.

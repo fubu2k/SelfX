@@ -38,12 +38,18 @@ Windows PowerShell 5.1, reads the status cache of the service and changes nothin
 **Output.** Exactly one line of at most 2000 characters (Intune keeps at most 2048):
 
 ```text
-SelfX Error | IME=OK; Defender=OK; Compliance=Pending; Applications=Error; Disk=OK; Updates=Pending | FailedApps=0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C
+SelfX Error | IME=OK; Defender=OK; Compliance=Pending; Applications=Error; Disk=OK; BitLocker=OK; PendingReboot=OK; Updates=Pending; SearchIndex=OK | FailedApps=0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C
 ```
 
 Per check type the worst status of its rows (`Error`, `Pending`, `Unknown`, `OK`), then at most 20 failed apps
 with their error code (`Stalled` for a download without progress). The line has no names, no detail texts, no user
 names and no paths. It also has no time, so it only changes when the status changes.
+
+The check types stand in the order of the check script: `IME`, `Defender`, `Compliance`, `Applications`, `Disk`,
+`BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (own services) and `Custom` (own checks) follow, but only
+when `Health_Config.xml` lists any; the example above has none. A type without a row is not in the line, for example
+`SearchIndex` when the row is switched off with `Enabled="false"`. `FailedApps` appears only when at least one app failed
+or stalled; without such an app the line ends after the last check type.
 
 | Exit code | Meaning | Intune shows |
 |---|---|---|
@@ -74,6 +80,9 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   the run ID of the run (field 5 of 4010, field 7 of 4011 and 4012; the older fields keep their place). The same run ID
   is in `SelfXService.log` and in the ticket of the user, so a failed action in the event log leads to its log lines.
   Field list: [Fields for a SIEM](Installation.md#fields-for-a-siem).
+- Many rejected requests in a short time (4002) are rate limited: after 10 entries in 10 minutes the service writes
+  4099 with the event ID and the number left out, about 15 seconds after the window has ended and also when the
+  service stops. A SIEM rule on 4002 should therefore also count field 3 of 4099 with field 2 = `4002`.
 - The file is plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (licenses, settings, the limit of 2048 characters).

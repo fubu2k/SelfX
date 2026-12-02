@@ -38,13 +38,19 @@ Windows PowerShell 5.1, liest den Status-Cache des Dienstes und ändert nichts. 
 **Ausgabe.** Genau eine Zeile mit höchstens 2000 Zeichen (Intune behält höchstens 2048):
 
 ```text
-SelfX Error | IME=OK; Defender=OK; Compliance=Pending; Applications=Error; Disk=OK; Updates=Pending | FailedApps=0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C
+SelfX Error | IME=OK; Defender=OK; Compliance=Pending; Applications=Error; Disk=OK; BitLocker=OK; PendingReboot=OK; Updates=Pending; SearchIndex=OK | FailedApps=0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C
 ```
 
 Je Prüfungsart der schlechteste Status ihrer Zeilen (`Error`, `Pending`, `Unknown`, `OK`), danach höchstens 20
 fehlgeschlagene Apps mit Fehlercode (`Stalled` für einen Download ohne Fortschritt). Die Zeile enthält keine Namen,
 keine Detailtexte, keine Benutzernamen und keine Pfade. Sie enthält auch keine Uhrzeit und ändert sich deshalb nur,
 wenn sich der Status ändert.
+
+Die Prüfungsarten stehen in der Reihenfolge des Prüfskripts: `IME`, `Defender`, `Compliance`, `Applications`, `Disk`,
+`BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (eigene Dienste) und `Custom` (eigene Prüfungen) folgen,
+aber nur, wenn `Health_Config.xml` welche aufführt; das Beispiel oben hat keine. Eine Art ohne Zeile steht nicht in der Zeile,
+zum Beispiel `SearchIndex`, wenn die Zeile mit `Enabled="false"` abgeschaltet ist. `FailedApps` erscheint nur, wenn
+mindestens eine App fehlgeschlagen ist oder stockt; ohne eine solche App endet die Zeile nach der letzten Prüfungsart.
 
 | Exitcode | Bedeutung | Intune zeigt |
 |---|---|---|
@@ -75,6 +81,9 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   Ereignisse die Vorgangsnummer des Laufs (Feld 5 von 4010, Feld 7 von 4011 und 4012; die älteren Felder behalten ihren
   Platz). Dieselbe Nummer steht in `SelfXService.log` und im Ticket des Nutzers, so führt eine fehlgeschlagene Aktion im
   Ereignisprotokoll zu ihren Logzeilen. Feldliste: [Felder für ein SIEM](Installation.md#felder-für-ein-siem).
+- Viele abgelehnte Anfragen in kurzer Zeit (4002) werden begrenzt: Nach 10 Einträgen in 10 Minuten schreibt der Dienst
+  4099 mit der Ereignis-ID und der Zahl der ausgelassenen, etwa 15 Sekunden nach dem Ende des Zeitfensters und
+  auch beim Stoppen des Dienstes. Eine SIEM-Regel auf 4002 sollte deshalb auch Feld 3 von 4099 mit Feld 2 = `4002` zählen.
 - Die Datei ist reines ASCII; Intune liest sie deshalb auch mit erzwungener Signaturprüfung als UTF-8.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (Lizenzen, Einstellungen, die Grenze von 2048 Zeichen).
