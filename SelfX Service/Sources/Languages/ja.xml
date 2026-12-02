@@ -171,7 +171,12 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Status_CheckAll_Tooltip>今すぐすべてを再確認します。最大 1 分かかる場合があります。</Status_CheckAll_Tooltip>
 		<Status_FixAll>すべての問題を修正</Status_FixAll>
 		<Status_FixAll_Tooltip>問題ごとに構成済みの修復を順番に実行します。その後、すべてを再確認します。</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>これら {0} 件の問題に対して構成済みの修復を順番に実行しますか?&#10;&#10;{1}&#10;&#10;アプリケーションが終了したり、サービスやネットワーク接続が中断されたりする場合があります。先に作業内容を保存してください。その後、すべてを再確認します。</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>この問題を修正します:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>次の{0}件の問題を順番に修正します:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>はい、1件の問題を修正する</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>はい、{0}件の問題を修正する</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>今回は次の項目を見送ります:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>そのあと、もう一度すべてを確認します。デバイスは再起動しません。</Flow_FixAll_After>
 		<Status_FixAll_Done>{1} 件中 {0} 件の修復が正常に完了しました。状態を再確認しています。</Status_FixAll_Done>
 		<Status_FixAll_Failed>失敗: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>この問題を自動的に修復します。最初に確認を求められます。</Tooltip_Fix>

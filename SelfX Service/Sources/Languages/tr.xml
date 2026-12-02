@@ -171,7 +171,12 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Şimdi her şeyi yeniden denetle. Bu bir dakika kadar sürebilir.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Tüm sorunları düzelt</Status_FixAll>
 		<Status_FixAll_Tooltip>Her sorun için yapılandırılmış onarımı sırayla çalıştırır. Ardından her şey yeniden denetlenir.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Bu {0} sorun için yapılandırılmış onarımlar sırayla çalıştırılsın mı?&#10;&#10;{1}&#10;&#10;Uygulamalar kapatılabilir, hizmetler veya ağ bağlantıları kesilebilir. Önce çalışmanızı kaydedin. Ardından her şey yeniden denetlenir.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Bu sorunu gideriyorum:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Bu {0} sorunu sırayla gideriyorum:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Evet, 1 sorunu gider</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Evet, {0} sorunu gider</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Şimdilik bunları atlıyorum:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Ardından her şeyi yeniden kontrol ederim. Cihazın yeniden başlatılmaz.</Flow_FixAll_After>
 		<Status_FixAll_Done>{1} onarımdan {0} tanesi başarıyla tamamlandı. Durum yeniden denetleniyor.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Başarısız: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Bu sorunu otomatik olarak onarır. Önce onayınız istenir.</Tooltip_Fix>

@@ -176,7 +176,12 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Alles noch einmal prüfen. Das kann bis zu einer Minute dauern. Es wird nichts verändert.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Alle Probleme beheben</Status_FixAll>
 		<Status_FixAll_Tooltip>Repariert alle Probleme nacheinander, für die es eine automatische Reparatur gibt. Danach prüft SelfX alles noch einmal. Einen Neustart löst diese Schaltfläche nie aus.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>SelfX repariert jetzt nacheinander diese {0} Probleme:&#10;&#10;{1}&#10;&#10;Dabei können Programme geschlossen und Netzwerkverbindungen kurz unterbrochen werden. Speichere zuerst deine Arbeit. Danach prüft SelfX alles noch einmal. Dein Gerät wird dabei nicht neu gestartet.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Ich behebe dieses Problem:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Ich behebe diese {0} Probleme nacheinander:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Ja, 1 Problem beheben</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Ja, {0} Probleme beheben</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Das lasse ich im Moment aus:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Danach prüfe ich alles noch einmal. Dein Gerät wird nicht neu gestartet.</Flow_FixAll_After>
 		<Status_FixAll_Done>{0} von {1} Reparaturen waren erfolgreich. SelfX prüft den Status jetzt erneut.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Nicht geklappt hat: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Repariert dieses Problem automatisch. Vorher wirst du um Bestätigung gebeten.</Tooltip_Fix>

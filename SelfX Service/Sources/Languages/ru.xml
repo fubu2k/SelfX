@@ -171,7 +171,12 @@
 		<Status_CheckAll_Tooltip>Проверить всё снова сейчас. Это может занять до минуты.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Устранить все проблемы</Status_FixAll>
 		<Status_FixAll_Tooltip>Поочерёдно запускает настроенное исправление для каждой проблемы. Затем всё проверяется заново.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Поочерёдно запустить настроенные исправления для этих проблем ({0})?&#10;&#10;{1}&#10;&#10;Приложения могут быть закрыты, а службы или сетевые подключения прерваны. Сначала сохраните свою работу. Затем всё проверяется заново.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Я исправлю эту проблему:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Я по очереди исправлю эти проблемы ({0}):</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Да, исправить 1 проблему</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Да, исправить проблемы: {0}</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Эти пока пропускаю:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>После этого я ещё раз всё проверю. Твоё устройство не перезагрузится.</Flow_FixAll_After>
 		<Status_FixAll_Done>Успешно выполнено исправлений: {0} из {1}. Состояние проверяется заново.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Не удалось: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Автоматически устраняет эту проблему. Сначала потребуется подтверждение.</Tooltip_Fix>

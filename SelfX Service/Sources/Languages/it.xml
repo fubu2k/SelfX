@@ -171,7 +171,12 @@ Descrizione del problema:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Controllare di nuovo tutto ora. Può richiedere fino a un minuto.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Risolvi tutti i problemi</Status_FixAll>
 		<Status_FixAll_Tooltip>Esegue una dopo l’altra la riparazione configurata per ogni problema. Al termine tutto viene verificato di nuovo.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Eseguire una dopo l’altra le riparazioni configurate per questi {0} problemi?&#10;&#10;{1}&#10;&#10;Le applicazioni potrebbero essere chiuse e i servizi o le connessioni di rete interrotti. Salvare prima il lavoro. Al termine tutto viene verificato di nuovo.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Risolvo questo problema:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Risolvo questi {0} problemi uno dopo l'altro:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Sì, risolvere 1 problema</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Sì, risolvere {0} problemi</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Per ora salto questi:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Poi controllo di nuovo tutto. Il tuo dispositivo non viene riavviato.</Flow_FixAll_After>
 		<Status_FixAll_Done>{0} di {1} riparazioni completate correttamente. Lo stato viene verificato di nuovo.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Non riuscito: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Ripara automaticamente questo problema. Prima viene chiesta una conferma.</Tooltip_Fix>

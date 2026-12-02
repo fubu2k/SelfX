@@ -171,7 +171,12 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Kiểm tra lại mọi thứ ngay. Quá trình này có thể mất đến một phút.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Khắc phục tất cả sự cố</Status_FixAll>
 		<Status_FixAll_Tooltip>Lần lượt chạy bản sửa lỗi đã cấu hình cho từng sự cố. Sau đó mọi thứ sẽ được kiểm tra lại.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Lần lượt chạy các bản sửa lỗi đã cấu hình cho {0} sự cố này?&#10;&#10;{1}&#10;&#10;Ứng dụng có thể bị đóng và dịch vụ hoặc kết nối mạng có thể bị gián đoạn. Hãy lưu công việc của bạn trước. Sau đó mọi thứ sẽ được kiểm tra lại.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Mình sẽ sửa vấn đề này:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Mình sẽ lần lượt sửa {0} vấn đề này:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Có, sửa 1 vấn đề</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Có, sửa {0} vấn đề</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Những mục này mình tạm bỏ qua:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Sau đó mình kiểm tra lại mọi thứ. Thiết bị của bạn không bị khởi động lại.</Flow_FixAll_After>
 		<Status_FixAll_Done>Đã hoàn tất thành công {0} trên {1} bản sửa lỗi. Trạng thái đang được kiểm tra lại.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Không thành công: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Tự động sửa sự cố này. Bạn sẽ được yêu cầu xác nhận trước.</Tooltip_Fix>

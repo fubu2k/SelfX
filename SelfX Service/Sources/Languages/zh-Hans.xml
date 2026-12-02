@@ -171,7 +171,12 @@
 		<Status_CheckAll_Tooltip>立即重新检查所有内容。这可能需要一分钟。</Status_CheckAll_Tooltip>
 		<Status_FixAll>修复所有问题</Status_FixAll>
 		<Status_FixAll_Tooltip>依次为每个问题运行已配置的修复。之后将重新检查所有内容。</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>是否依次运行针对这 {0} 个问题的已配置修复?&#10;&#10;{1}&#10;&#10;应用程序可能会被关闭,服务或网络连接可能会中断。请先保存您的工作。之后将重新检查所有内容。</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>我来修复这个问题：</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>我来依次修复这 {0} 个问题：</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>是，修复 1 个问题</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>是，修复 {0} 个问题</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>以下几项目前先跳过：</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>之后我会再检查一遍。你的设备不会重启。</Flow_FixAll_After>
 		<Status_FixAll_Done>{1} 项修复中有 {0} 项已成功完成。正在重新检查状态。</Status_FixAll_Done>
 		<Status_FixAll_Failed>未成功: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>自动修复此问题。会先请您确认。</Tooltip_Fix>

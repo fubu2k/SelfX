@@ -170,7 +170,9 @@ under the title shows when the last check ran.
   after a few days. **Cancel** or Escape changes nothing. *Fix all problems* never does this. If Explorer
   hangs only in OneDrive folders, look at this card first.
 - **Arrow** on a card (*Check only this item again*): checks only this status again. At the top: checks everything again.
-- **Fix all problems**: runs all possible repairs one after another. Save your work first.
+- **Fix all problems**: asks first, in a question under the banner. It lists the repairs with what each one does, names
+  consequences only for a repair that has them, and names repairs that are not possible right now with the reason.
+  **Yes, fix … problems** runs the repairs one after another; **Cancel** or Escape changes nothing. Save your work first.
 - A **Fix** button that is grey, with a lock and *Not possible right now: …* above it, cannot be used right now, for example because the device runs on battery or the search is still building its index. The note says why and what to do. Such a repair is never part of **Fix all problems**.
 - A button with *opens the Settings* below its name (for example **Open Windows Update**) changes nothing itself: it opens a page of the Windows Settings app.
 

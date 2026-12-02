@@ -99,6 +99,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when
   it returns nothing, the reason says so. An error text that the status check reports itself is logged without paths (drive and network paths become "<path>", at most 200 characters), and the banner in the window shows the same text, also when the status job breaks off in the window itself. If the state changes from "no data yet" to a real problem, the reason is logged once
   as a warning. The same state is logged only once.
+- *Fix all problems* on the device status asks like every solution: a question under the banner (no dialog) with the
+  repairs and what each one does, the consequences only where a repair has them, and repairs that are not possible
+  right now with their reason. *Yes, fix 3 problems* starts the repairs one after another; Escape or *Cancel*
+  changes nothing. Opening, cancelling and starting are in the user log.
 
 ### Package wizard
 

@@ -171,7 +171,12 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Status_CheckAll_Tooltip>지금 모두 다시 확인합니다. 최대 1분 정도 걸릴 수 있습니다.</Status_CheckAll_Tooltip>
 		<Status_FixAll>모든 문제 해결</Status_FixAll>
 		<Status_FixAll_Tooltip>각 문제에 대해 구성된 복구를 차례로 실행합니다. 그런 다음 모든 항목을 다시 확인합니다.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>이 {0}개 문제에 대해 구성된 복구를 차례로 실행하시겠습니까?&#10;&#10;{1}&#10;&#10;애플리케이션이 닫히고 서비스 또는 네트워크 연결이 중단될 수 있습니다. 먼저 작업을 저장하세요. 그런 다음 모든 항목을 다시 확인합니다.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>이 문제를 해결할게요:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>이 문제 {0}개를 차례대로 해결할게요:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>예, 문제 1개 해결</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>예, 문제 {0}개 해결</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>지금은 이 항목을 건너뛸게요:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>그다음 모든 것을 다시 확인할게요. 기기는 다시 시작되지 않아요.</Flow_FixAll_After>
 		<Status_FixAll_Done>{1}개 중 {0}개 복구가 완료되었습니다. 상태를 다시 확인하는 중입니다.</Status_FixAll_Done>
 		<Status_FixAll_Failed>실패: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>이 문제를 자동으로 해결합니다. 먼저 확인을 요청합니다.</Tooltip_Fix>

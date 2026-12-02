@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -211,6 +211,12 @@
                                               (Set-SelfXHelpRowNames)
     3.1.4    2026-12-03  fubu2k               Help window: the sentence of the remote help row is named by the remote help tool for screen readers
                                               (Set-SelfXHelpRemoteRow -Name), no longer as the general "Contact detail"
+    3.1.5    2026-12-03  fubu2k               B44: "Fix all problems" asks inline under the banner (like every solution) instead of a modal Yes/No
+                                              dialog: the repairs with what each one does, consequences only where a repair has them, repairs
+                                              that are not possible right now with their reason, "Yes, n problems: fix them" (singular and
+                                              plural), Escape and "Cancel"; open, cancel and start are in the user log; the start buttons are
+                                              locked while it is open; it closes when the page changes, another confirmation opens or the
+                                              repairs of the status change. The list comes from Get-SelfXFixAllConfirm (SelfXFlow.ps1)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1667,7 +1673,7 @@ __TEMPLATES__
 
           <!-- Page: device status -->
           <Grid Name="Page_Status" Grid.Row="1" Visibility="Collapsed">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,12,0">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
 __SPIN_STATUS__
@@ -1698,7 +1704,74 @@ __SPIN_STATUS__
                 </StackPanel>
               </DockPanel>
             </Border>
-            <ScrollViewer Name="Page_Status_Scroll" Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <!-- "Fix all problems": the question stands here, like the confirmation of every solution (B44): what each repair does, the consequences
+                 only where a repair has them, the repairs that stay out with their reason. Texts only from the language files. No default button. -->
+            <Border Name="FixAllConfirm" Grid.Row="2" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Margin="0,0,24,16" Visibility="Collapsed">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
+                  <Setter Property="BorderThickness" Value="1"/>
+                  <Setter Property="Padding" Value="14,12"/>
+                  <Style.Triggers>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                      <Setter Property="BorderBrush" Value="{DynamicResource FocusOuter}"/>
+                      <Setter Property="BorderThickness" Value="2"/>
+                      <Setter Property="Padding" Value="13,11"/>
+                    </Trigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <StackPanel>
+                <TextBlock Name="FixAll_Question" Text="{DynamicResource Str_Flow_Confirm_Question}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True"
+                           FocusVisualStyle="{StaticResource SelfXFocus}" AutomationProperties.HeadingLevel="Level3"/>
+                <TextBlock Name="FixAll_Intro" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                <ItemsControl Name="FixAll_Items" Focusable="False" Margin="0,2,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Margin="0,6,0,0">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding What}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Name="FixAll_ConsPanel" Visibility="Collapsed">
+                  <TextBlock Text="{DynamicResource Str_Plain_Loses_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                  <ItemsControl Name="FixAll_Cons" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Text, Mode=OneWay}"/></TextBlock>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+                <StackPanel Name="FixAll_BlockedPanel" Visibility="Collapsed">
+                  <TextBlock Text="{DynamicResource Str_Flow_FixAll_Blocked_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                  <ItemsControl Name="FixAll_Blocked" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Reason, Mode=OneWay}"/></TextBlock>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+                <TextBlock Text="{DynamicResource Str_Flow_FixAll_After}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                <DockPanel Margin="0,10,0,0">
+                  <TextBlock Style="{StaticResource Glyph}" Text="&#xEA18;" FontSize="14" VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource AccentText}"/>
+                  <TextBlock Text="{DynamicResource Str_Flow_System_Note}" TextWrapping="Wrap"/>
+                </DockPanel>
+                <WrapPanel Margin="0,12,0,0">
+                  <Button Name="FixAll_Yes" Style="{StaticResource AccentButton}" Margin="0,0,8,8" AutomationProperties.Name="{Binding Text, ElementName=FixAll_Yes_Text}">
+                    <TextBlock Name="FixAll_Yes_Text" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
+                  </Button>
+                  <Button Name="FixAll_No" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Cancel}">
+                    <TextBlock Text="{DynamicResource Str_Flow_Cancel}" TextWrapping="Wrap"/>
+                  </Button>
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}"><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_0}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_1}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_2}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_3}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_4}"/></TextBlock>
+              </StackPanel>
+            </Border>
+            <ScrollViewer Name="Page_Status_Scroll" Grid.Row="3" VerticalScrollBarVisibility="Auto">
               <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}" ItemContainerStyle="{StaticResource CardItemContainer}" ItemsPanel="{StaticResource Wrap}"/>
             </ScrollViewer>
           </Grid>
@@ -2103,6 +2176,7 @@ foreach($Pair in @(
 	@('Str_Fix', 'Health_Fix'), @('Str_Tooltip_Fix', 'Tooltip_Fix'), @('Str_Flow_Locked_Hint', 'Flow_Locked_Hint'), @('Str_Check_Tooltip', 'Health_Check_Tooltip'), @('Str_Settings_Hint', 'Health_Settings_Hint'),
 	@('Str_Copy_Hint', 'SystemInfo_Hint_Text'),
 	@('Str_Flow_Confirm_Question', 'Flow_Confirm_Question'), @('Str_Flow_System_Note', 'Flow_System_Note'),
+	@('Str_Flow_FixAll_Blocked_Label', 'Flow_FixAll_Blocked_Label'), @('Str_Flow_FixAll_After', 'Flow_FixAll_After'),
 	@('Str_Flow_Cancel', 'Button_Cancel'), @('Str_Plain_Keeps_Label', 'Plain_Keeps_Label'), @('Str_Plain_Loses_Label', 'Plain_Loses_Label'),
 	@('Str_Plain_Duration_Label', 'Plain_Duration_Label'), @('Str_Flow_Phase_Confirmed', 'Flow_Phase_Confirmed'), @('Str_Flow_Phase_Running', 'Flow_Phase_Running'),
 	@('Str_Flow_Phase_Checking', 'Flow_Phase_Checking'), @('Str_Flow_Phase_Result', 'Flow_Phase_Result'), @('Str_Flow_Running_Hint', 'Flow_Running_Hint'),
@@ -2982,6 +3056,7 @@ Function Open-SelfXFlow
 		$Current = $Global:SelfX_Flows[$Flow.Key]
 		If($Current -and ("$($Current.State.Phase)" -cin @('Running', 'Checking'))) { return }
 		If($Global:SelfX_ConfirmKey -and ($Global:SelfX_ConfirmKey -ne $Flow.Key)) { Close-SelfXConfirm -Reason Lose -NoView }
+		If($Global:SelfX_FixAllConfirm) { [void](Close-SelfXFixAllConfirm -Reason Lose -NoView) }
 		$Plain = Get-SelfXFlowPlain $Flow.Group
 		# The confirmation of one app names the app; the rest comes from the group of the repair.
 		If($What) { $Plain['What'] = $What }
@@ -3195,7 +3270,7 @@ Function Set-SelfXRowFlowView
 			NextTicket = $False; NextCopilot = $False; NextRetry = $False
 			FreeShow = $False; FreeBeforeRatio = [double]0; FreeAfterRatio = [double]0; FreeBeforeText = ''; FreeAfterText = ''; FreeGainedText = ''; FreeGainedShow = $False
 			# Every start button is locked while a confirmation is open.
-			StartLocked = [bool]$Global:SelfX_ConfirmKey
+			StartLocked = [bool]($Global:SelfX_ConfirmKey -or $Global:SelfX_FixAllConfirm)
 		}
 		If($Flow -and $Flow.Confirm -and ($Phase -ceq 'Confirm'))
 			{
@@ -4378,12 +4453,16 @@ Function Format-SelfXTime
 
 # "Fix all problems": visible while at least one error or warning has a configured repair.
 $Global:Health_FixAll_Cards = @()
+# The cards of the device status as drawn last (for "Fix all problems") and the open inline confirmation of it (Model and Keys of the
+# repairs it names); $null while none is open.
+$Global:Health_StatusCards = @()
+$Global:SelfX_FixAllConfirm = $null
 $Global:FixAll_Active = $False
 $Global:FixAll_Queue = New-Object System.Collections.Queue
 Function Update-SelfXFixAllButton
 	{
 		$Btn_FixAll.Visibility = $(If(@($Global:Health_FixAll_Cards).Count -or $Global:FixAll_Active) { 'Visible' } Else { 'Collapsed' })
-		$Btn_FixAll.IsEnabled = -not ((Test-SelfXCheckRunning) -or $Global:SvcAction_Running -or $Global:FixAll_Active -or $Global:FreeSpace_Active)
+		$Btn_FixAll.IsEnabled = -not ((Test-SelfXCheckRunning) -or $Global:SvcAction_Running -or $Global:FixAll_Active -or $Global:FreeSpace_Active -or $Global:SelfX_FixAllConfirm)
 	}
 
 # Status head of the start page: one sentence about the device and at most one recommendation ("Have a look now" opens the device
@@ -4541,10 +4620,10 @@ Function Update-SelfXStatusView
 				Apps = @($(If("$($_.HealthId)" -eq 'Applications' -and $_.PSObject.Properties['Apps']) { @($_.Apps) }))
 				FixText = $Fix_Text; FixGlyph = [string][char]$Fix_Glyph; Running = $Fix_Running
 				# Locked while it is blocked, while a confirmation is open (here or in another row) and while its own run is not finished.
-				FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked) -and (-not $Global:SelfX_ConfirmKey -or [bool]$SettingsPage) -and -not $Flow_Busy
+				FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked) -and (-not ($Global:SelfX_ConfirmKey -or $Global:SelfX_FixAllConfirm) -or [bool]$SettingsPage) -and -not $Flow_Busy
 				# Reason of a locked button for the tooltip and screen readers: blocked, or a question that is open in a row.
-				IsSettings = [bool]$SettingsPage; FixHelp = $(If($Blocked) { $Blocked_Text } ElseIf($SettingsPage) { [string](Get-SelfXString 'Health_Settings_Hint') } ElseIf($Global:SelfX_ConfirmKey -and -not $Flow_Busy) { [string](Get-SelfXString 'Flow_Locked_Hint') } Else { '' })
-				FixLocked = [bool]((-not $Blocked) -and $Global:SelfX_ConfirmKey -and -not $SettingsPage -and -not $Flow_Busy)
+				IsSettings = [bool]$SettingsPage; FixHelp = $(If($Blocked) { $Blocked_Text } ElseIf($SettingsPage) { [string](Get-SelfXString 'Health_Settings_Hint') } ElseIf(($Global:SelfX_ConfirmKey -or $Global:SelfX_FixAllConfirm) -and -not $Flow_Busy) { [string](Get-SelfXString 'Flow_Locked_Hint') } Else { '' })
+				FixLocked = [bool]((-not $Blocked) -and ($Global:SelfX_ConfirmKey -or $Global:SelfX_FixAllConfirm) -and -not $SettingsPage -and -not $Flow_Busy)
 				Glyph = [string][char]$Glyph; Rank = $Order["$($_.Status)"]; Index = $Index++
 			}
 		} | Sort-Object Rank, Index)
@@ -4588,10 +4667,15 @@ Function Update-SelfXStatusView
 		$Seen = @{}
 		# A repair that is blocked at the moment (FixBlocked) and the repair of the Windows search (HealthId SearchIndex: it empties the
 		# search index and has its own confirmation) are not part of it either.
-		$Global:Health_FixAll_Cards = @($Cards | Where-Object { $_.HasFix -and -not $_.SettingsPage -and $_.Status -in @('Error', 'Pending') -and $_.Remediation -ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne 'SearchIndex' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript } | Where-Object {
-			$Key = "$($_.Remediation)".ToLowerInvariant()
-			If($Seen.ContainsKey($Key)) { $False } Else { $Seen[$Key] = $True; $True }
-		})
+		# The list comes from one place (Get-SelfXFixAllConfirm, SelfXFlow.ps1), also for the confirmation.
+		$Global:Health_StatusCards = $Cards
+		$Global:Health_FixAll_Cards = @((Get-SelfXFixAllConfirm -Cards $Cards -Plain @{} -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript).Cards)
+		# An open question names the repairs of an older status: when the repairs changed, it is closed (nothing was started) and drawn again.
+		If(Close-SelfXStaleFixAllConfirm -Keys @($Global:Health_FixAll_Cards | ForEach-Object { Get-SelfXCardKey $_ }))
+			{
+				Update-SelfXStatusView
+				return
+			}
 		Update-SelfXFixAllButton
 
 		If($Global:Health_CollectedAt)
@@ -4697,27 +4781,124 @@ Function Start-SelfXNextFixAll
 			}
 	}
 
-$Btn_FixAll.Add_Click({
-	If($Global:SvcAction_Running -or (Test-SelfXCheckRunning) -or $Global:FixAll_Active -or $Global:FreeSpace_Active)
-		{
-			$msgbar.SetWarningAlert($Service_Busy_Text)
-			return
-		}
-	$Cards = @($Global:Health_FixAll_Cards)
-	If(-not $Cards.Count) { return }
-	$List = ($Cards | ForEach-Object { [string][char]0x2022 + ' ' + $_.Property }) -join "`r`n"
-	$Answer = Show-SelfXDialog -Title (Get-SelfXString 'Status_FixAll') -Message (Get-SelfXString 'Health_FixAll_Confirm' $Cards.Count $List) `
-		-AffirmativeText (Get-SelfXString 'Button_Yes') -NegativeText (Get-SelfXString 'Button_No') -Kind Warning
-	If($Answer -ne 'Affirmative') { return }
-	$Global:FixAll_Queue.Clear()
-	foreach($Card in $Cards) { $Global:FixAll_Queue.Enqueue($Card) }
-	$Global:FixAll_Total = $Cards.Count
-	$Global:FixAll_Success = 0
-	$Global:FixAll_Failed = New-Object System.Collections.Generic.List[string]
-	$Global:FixAll_Active = $True
-	Update-SelfXFixAllButton
-	Start-SelfXNextFixAll
-})
+# "Fix all problems": the question opens under the banner (like the confirmation of every solution), not in a dialog. It names the repairs
+# with what each does, the consequences only of repairs that have them, and the repairs that stay out with their reason. Nothing starts
+# before "Yes"; Escape and "Cancel" close it. Open, cancel and start are in the user log.
+Function Open-SelfXFixAllConfirm
+	{
+		If($Global:SvcAction_Running -or (Test-SelfXCheckRunning) -or $Global:FixAll_Active -or $Global:FreeSpace_Active)
+			{
+				$msgbar.SetWarningAlert($Service_Busy_Text)
+				return
+			}
+		If($Global:SelfX_FixAllConfirm) { Set-SelfXFixAllFocus; return }
+		$Plain = @{}
+		foreach($Card in @($Global:Health_StatusCards))
+			{
+				$Group = Get-SelfXRepairTextGroup -HealthId "$($Card.HealthId)" -Remediation "$($Card.Remediation)"
+				If(-not $Group) { continue }
+				$Texts = Get-SelfXFlowPlain $Group
+				$Entry = @{}
+				If($Texts['What']) { $Entry['What'] = $Texts['What'] }
+				If($Texts.ContainsKey('Loses')) { $Entry['Loses'] = $Texts['Loses'] }
+				$Plain[(Get-SelfXCardKey $Card)] = $Entry
+			}
+		$Model = Get-SelfXFixAllConfirm -Cards @($Global:Health_StatusCards) -Plain $Plain -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript
+		If(-not $Model.Open) { Write-SelfXLog "Fix all problems: no repair to confirm; nothing was opened."; return }
+		If($Global:SelfX_ConfirmKey) { Close-SelfXConfirm -Reason Lose -NoView }
+		$Global:SelfX_FixAllConfirm = [pscustomobject]@{ Model = $Model; Keys = (@($Model.Cards | ForEach-Object { Get-SelfXCardKey $_ }) -join ';') }
+		$FixAll_Intro.Text = [string](Get-SelfXString $Model.IntroKey $Model.Count)
+		$FixAll_Items.ItemsSource = @($Model.Repairs | ForEach-Object { [pscustomobject]@{ Name = $_.Name; What = $_.What } })
+		$FixAll_Cons.ItemsSource = @($Model.Consequences | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Text = $_.Text } })
+		$FixAll_ConsPanel.Visibility = $(If($Model.HasConsequences) { 'Visible' } Else { 'Collapsed' })
+		$FixAll_Blocked.ItemsSource = @($Model.Blocked | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Reason = $_.Reason } })
+		$FixAll_BlockedPanel.Visibility = $(If($Model.HasBlocked) { 'Visible' } Else { 'Collapsed' })
+		$FixAll_Yes_Text.Text = [string](Get-SelfXString $Model.YesKey $Model.Count)
+		$FixAllConfirm.Visibility = 'Visible'
+		Write-SelfXLog "Confirmation of 'Fix all problems' opened ($($Model.Count) repair(s), $(@($Model.Blocked).Count) not possible right now)."
+		# Every start button is locked while the question is open; the focus goes to the question (Enter never confirms by accident).
+		Update-SelfXFlowView
+		Set-SelfXFixAllFocus
+	}
+
+# Keyboard focus on the question of "Fix all problems" and the whole block in view (after the layout of the page).
+Function Set-SelfXFixAllFocus
+	{
+		$Form.Dispatcher.BeginInvoke([Action]{
+			Try
+				{
+					If($Global:SelfX_FixAllConfirm -and $FixAllConfirm.IsVisible)
+						{
+							$FixAllConfirm.BringIntoView()
+							[void]$FixAll_Question.Focus()
+						}
+				}
+			Catch { Write-SelfXLog "Fix all problems: the focus was not set ($($_.Exception.GetType().Name))." Warning }
+		}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+	}
+
+# Closes the question without starting anything: Cancel (Escape, "Cancel": the focus goes back to the button "Fix all problems") or Lose
+# (another page, another confirmation, the repairs changed). Returns $True when one was open.
+Function Close-SelfXFixAllConfirm
+	{
+		param([ValidateSet('Cancel', 'Lose')][string]$Reason, [switch]$NoView)
+		If(-not $Global:SelfX_FixAllConfirm) { return $False }
+		$Global:SelfX_FixAllConfirm = $null
+		$FixAllConfirm.Visibility = 'Collapsed'
+		$FixAll_Items.ItemsSource = $null
+		$FixAll_Cons.ItemsSource = $null
+		$FixAll_Blocked.ItemsSource = $null
+		Write-SelfXLog "Confirmation of 'Fix all problems' closed ($Reason); nothing was started."
+		If(-not $NoView)
+			{
+				Update-SelfXFlowView
+				If($Reason -eq 'Cancel')
+					{
+						$Form.Dispatcher.BeginInvoke([Action]{
+							If($Btn_FixAll.IsVisible -and $Btn_FixAll.IsEnabled) { [void]$Btn_FixAll.Focus() }
+						}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+					}
+			}
+		return $True
+	}
+
+# The repairs of the device status changed while the question was open (a new check): the question named other repairs than the ones
+# that would run, so it is closed. Returns $True when it was closed (the caller draws the status again).
+Function Close-SelfXStaleFixAllConfirm
+	{
+		param([string[]]$Keys)
+		If(-not $Global:SelfX_FixAllConfirm) { return $False }
+		If((@($Keys) -join ';') -ceq $Global:SelfX_FixAllConfirm.Keys) { return $False }
+		return (Close-SelfXFixAllConfirm -Reason Lose -NoView)
+	}
+
+# "Yes, ...": the repairs of the question run one after another (Start-SelfXNextFixAll); afterwards everything is checked again.
+Function Confirm-SelfXFixAll
+	{
+		If(-not $Global:SelfX_FixAllConfirm) { return }
+		If($Global:SvcAction_Running -or (Test-SelfXCheckRunning) -or $Global:FixAll_Active -or $Global:FreeSpace_Active)
+			{
+				[void](Close-SelfXFixAllConfirm -Reason Lose)
+				$msgbar.SetWarningAlert($Service_Busy_Text)
+				return
+			}
+		$Cards = @($Global:SelfX_FixAllConfirm.Model.Cards)
+		$Global:SelfX_FixAllConfirm = $null
+		$FixAllConfirm.Visibility = 'Collapsed'
+		Write-SelfXLog "Fix all problems: confirmed by the user, $($Cards.Count) repair(s) start one after another."
+		$Global:FixAll_Queue.Clear()
+		foreach($Card in $Cards) { $Global:FixAll_Queue.Enqueue($Card) }
+		$Global:FixAll_Total = $Cards.Count
+		$Global:FixAll_Success = 0
+		$Global:FixAll_Failed = New-Object System.Collections.Generic.List[string]
+		$Global:FixAll_Active = $True
+		Update-SelfXFixAllButton
+		Start-SelfXNextFixAll
+	}
+
+$Btn_FixAll.Add_Click({ Open-SelfXFixAllConfirm })
+$FixAll_Yes.Add_Click({ Confirm-SelfXFixAll })
+$FixAll_No.Add_Click({ [void](Close-SelfXFixAllConfirm -Reason Cancel) })
 
 # While the window is open, the cached status of the background checks is read every minute (no check is run).
 $Status_Refresh_Timer = New-Object System.Windows.Threading.DispatcherTimer
@@ -5870,12 +6051,12 @@ $Form.Add_PreviewKeyDown({
 	# F10 and Alt are reported as System keys; they are not handled here.
 	$Action = Get-SelfXKeyAction -Key "$($KeyArgs.Key)" -Control ([bool]($Modifiers -band [System.Windows.Input.ModifierKeys]::Control)) -Alt ([bool]($Modifiers -band [System.Windows.Input.ModifierKeys]::Alt)) `
 		-SearchFocused $FilterTextBox.IsKeyboardFocusWithin -SearchHasText ([bool]$FilterTextBox.Text) -MessageVisible ($InfoBar.Visibility -eq 'Visible') -HelpAvailable ($Btn_Help.Visibility -eq 'Visible') `
-		-ConfirmOpen ([bool]$Global:SelfX_ConfirmKey)
+		-ConfirmOpen ([bool]($Global:SelfX_ConfirmKey -or $Global:SelfX_FixAllConfirm))
 	Switch($Action)
 		{
 			'FocusSearch'  { If($Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]$FilterTextBox.Focus(); $FilterTextBox.SelectAll(); $SearchBox.BringIntoView() }
 			'ClearSearch'  { $FilterTextBox.Text = '' }
-			'CancelConfirm' { Close-SelfXConfirm -Reason Cancel }
+			'CancelConfirm' { If($Global:SelfX_FixAllConfirm) { [void](Close-SelfXFixAllConfirm -Reason Cancel) } Else { Close-SelfXConfirm -Reason Cancel } }
 			'CloseMessage' { $msgbar.Clear() }
 			'Help'         { Show-SelfXHelpDialog }
 			Default        { return }
@@ -5896,7 +6077,7 @@ Function Show-SelfXPage
 		If(($Name -eq 'SystemInfo') -and ($Nav_Info.Visibility -ne 'Visible')) { $Name = 'Troubleshooting' }
 		# Another page closes an open confirmation (nothing is started).
 		$Shown = $(If($Page_Status.Visibility -eq 'Visible') { 'Status' } ElseIf($Page_Info.Visibility -eq 'Visible') { 'SystemInfo' } Else { 'Troubleshooting' })
-		If($Shown -ne $Name) { Close-SelfXConfirm -Reason Lose }
+		If($Shown -ne $Name) { Close-SelfXConfirm -Reason Lose; [void](Close-SelfXFixAllConfirm -Reason Lose) }
 		$Page_Actions.Visibility = $(If($Name -eq 'Status' -or $Name -eq 'SystemInfo') { 'Collapsed' } Else { 'Visible' })
 		$Page_Status.Visibility = $(If($Name -eq 'Status') { 'Visible' } Else { 'Collapsed' })
 		$Page_Info.Visibility = $(If($Name -eq 'SystemInfo') { 'Visible' } Else { 'Collapsed' })

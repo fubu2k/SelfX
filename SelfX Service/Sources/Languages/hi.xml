@@ -171,7 +171,12 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Status_CheckAll_Tooltip>अभी सब कुछ फिर से जाँचें। इसमें एक मिनट तक लग सकता है।</Status_CheckAll_Tooltip>
 		<Status_FixAll>सभी समस्याएँ ठीक करें</Status_FixAll>
 		<Status_FixAll_Tooltip>हर समस्या के लिए कॉन्फ़िगर की गई मरम्मत एक के बाद एक चलाता है। इसके बाद सब कुछ फिर से जाँचा जाता है।</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>क्या इन {0} समस्याओं के लिए कॉन्फ़िगर की गई मरम्मतें एक के बाद एक चलाई जाएँ?&#10;&#10;{1}&#10;&#10;ऐप्लिकेशन बंद हो सकते हैं और सेवाएँ या नेटवर्क कनेक्शन बाधित हो सकते हैं। पहले अपना काम सहेजें। इसके बाद सब कुछ फिर से जाँचा जाता है।</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>मैं इस समस्या को ठीक करता हूँ:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>मैं इन {0} समस्याओं को एक-एक करके ठीक करता हूँ:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>हाँ, 1 समस्या ठीक करें</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>हाँ, {0} समस्याएँ ठीक करें</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>इन्हें अभी छोड़ रहा हूँ:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>इसके बाद मैं सब कुछ फिर से जाँचता हूँ। तुम्हारा डिवाइस रीस्टार्ट नहीं होगा।</Flow_FixAll_After>
 		<Status_FixAll_Done>{1} में से {0} मरम्मतें सफलतापूर्वक पूरी हुईं। स्थिति फिर से जाँची जा रही है।</Status_FixAll_Done>
 		<Status_FixAll_Failed>असफल: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>इस समस्या को स्वचालित रूप से ठीक करता है। पहले आपसे पुष्टि माँगी जाती है।</Tooltip_Fix>

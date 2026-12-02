@@ -171,7 +171,12 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Status_CheckAll_Tooltip>ابھی سب کچھ دوبارہ جانچیں۔ اس میں ایک منٹ تک لگ سکتا ہے۔</Status_CheckAll_Tooltip>
 		<Status_FixAll>تمام مسائل حل کریں</Status_FixAll>
 		<Status_FixAll_Tooltip>ہر مسئلے کے لیے ترتیب دی گئی مرمت ایک کے بعد ایک چلاتا ہے۔ اس کے بعد سب کچھ دوبارہ چیک کیا جاتا ہے۔</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>کیا ان مسائل ({0}) کے لیے ترتیب دی گئی مرمتیں ایک کے بعد ایک چلائی جائیں؟&#10;&#10;{1}&#10;&#10;ایپلیکیشنز بند ہو سکتی ہیں اور سروسز یا نیٹ ورک کنکشن منقطع ہو سکتے ہیں۔ پہلے اپنا کام محفوظ کریں۔ اس کے بعد سب کچھ دوبارہ چیک کیا جاتا ہے۔</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>میں اس مسئلے کو ٹھیک کرتا ہوں:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>میں ان {0} مسائل کو ایک ایک کر کے ٹھیک کرتا ہوں:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>ہاں، 1 مسئلہ ٹھیک کریں</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>ہاں، {0} مسائل ٹھیک کریں</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>انہیں ابھی چھوڑ رہا ہوں:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>اس کے بعد میں سب کچھ دوبارہ جانچتا ہوں۔ تمہارا آلہ دوبارہ شروع نہیں ہوگا۔</Flow_FixAll_After>
 		<Status_FixAll_Done>{1} میں سے {0} مرمتیں کامیابی سے مکمل ہوئیں۔ حالت دوبارہ چیک کی جا رہی ہے۔</Status_FixAll_Done>
 		<Status_FixAll_Failed>ناکام: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>یہ مسئلہ خودکار طور پر ٹھیک کرتا ہے۔ پہلے آپ سے تصدیق لی جاتی ہے۔</Tooltip_Fix>

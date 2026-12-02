@@ -105,6 +105,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   die Statusprüfung selbst ab, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert
   sie nichts, sagt der Grund das. Einen Fehlertext, den die Statusprüfung selbst meldet, protokolliert SelfX ohne Pfade (Laufwerks- und Netzwerkpfade werden zu „<path>“, höchstens 200 Zeichen); das Banner im Fenster zeigt denselben Text, auch wenn der Statusjob im Fenster selbst abbricht. Wechselt der Zustand von „no data yet“ zu einem echten Problem, steht der Grund
   einmal als Warnung im Protokoll. Derselbe Zustand wird nur einmal protokolliert.
+- *Alle Probleme beheben* im Gerätestatus fragt wie jede Lösung: eine Frage unter dem Banner (kein Dialog) mit den
+  Reparaturen und dem, was jede tut, den Folgen nur dort, wo eine Reparatur welche hat, und den Reparaturen, die gerade
+  nicht möglich sind, mit Begründung. *Ja, 3 Probleme beheben* startet die Reparaturen nacheinander; Esc oder
+  *Abbrechen* ändert nichts. Öffnen, Abbrechen und Start stehen im Nutzerlog.
 
 ### Paket-Assistent
 
