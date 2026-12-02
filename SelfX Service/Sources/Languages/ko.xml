@@ -33,6 +33,7 @@
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
+	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -618,7 +619,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 			<Action Id="Q_Network_Restart">
 				<Name>네트워크 어댑터 다시 시작</Name>
 				<Explanation>네트워크 문제가 있어 네트워크 어댑터를 다시 시작하려고 합니다. 이 작업은 로컬 SelfX 서비스를 통해 관리자 권한으로 실행됩니다.</Explanation>
-				<Alerte_MSG>모든 네트워크 어댑터가 다시 시작됩니다. 잠시 네트워크에 연결할 수 없습니다.
+				<Alerte_MSG>이 장치의 네트워크 어댑터(유선 및 Wi-Fi)가 다시 시작됩니다. 잠시 네트워크에 연결할 수 없습니다.
 
 계속하시겠습니까?</Alerte_MSG>
 			</Action>

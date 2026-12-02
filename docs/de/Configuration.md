@@ -311,7 +311,7 @@ Mitgelieferte Skripte für `System`-Aktionen:
 | Skript | Zweck |
 |---|---|
 | `SelfX_Intune_RestartService.ps1` | Dienst der Intune Management Extension neu starten |
-| `SelfX_Device_AirePlaneMode.ps1` | Alle aktiven Netzwerkadapter neu starten |
+| `SelfX_Device_AirePlaneMode.ps1` | Die physischen Netzwerkadapter neu starten, die verbunden oder getrennt sind (Kabel und WLAN; keine abgeschalteten, VPN- oder Hyper-V-Adapter), und warten, bis die vorher verbundenen wieder verbunden sind |
 | `SelfX_Device_SyncTime.ps1` | Uhr mit der Zeitquelle abgleichen (die Zeit-Konfiguration bleibt unverändert) |
 | `SelfX_OneDrive_CHKDSK.ps1` | Festplattenprüfung für das Systemlaufwerk beim nächsten Neustart planen |
 | `SelfX_Device_CollectLogs.ps1` | Geräteprotokolle sammeln und eine E-Mail mit dem Bericht öffnen |

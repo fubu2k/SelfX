@@ -69,7 +69,7 @@
     Name    : Install.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -125,6 +125,8 @@
                                               file that points to SelfX.exe of the install folder (no link is followed; a company name is never touched)
     3.1.0    2026-11-29  fubu2k               Apps & Features: DisplayName is SelfX Service (the key name SelfX and the Publisher SelfX stay)
     3.1.0    2026-11-30  fubu2k               An empty Shortcut_Name does not stop the cleanup of the old shortcut (empty string allowed)
+    3.1.1    2026-12-02  fubu2k               B47: SeLoadDriverPrivilege in the list of the service (restart of the network adapters); set on every
+                                              installation and update; the service removes it from every other script
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -1404,12 +1406,15 @@ function Invoke-SelfXConfigOnly {
 
 function Get-SelfXServicePrivileges {
 	# Privileges the service (LocalSystem) keeps. Everything else of the LocalSystem token is removed, so the
-	# service and every script it starts cannot use SeTcb, SeDebug, SeCreateToken, SeLoadDriver, SeSecurity and the like.
+	# service and every script it starts cannot use SeTcb, SeDebug, SeCreateToken, SeSecurity and the like.
 	# Needed: ChangeNotify (every process), Impersonate (pipe client), CreateGlobal (global objects), Shutdown (restart
-	# action), Systemtime (time sync), Backup/Restore/TakeOwnership (file repairs), ManageVolume (disk check).
+	# action), Systemtime (time sync), Backup/Restore/TakeOwnership (file repairs), ManageVolume (disk check),
+	# LoadDriver (restart of the network adapters: Plug and Play refuses MSFT_NetAdapter.Restart without it). The service
+	# removes LoadDriver from every script it starts except SelfX_Device_AirePlaneMode.ps1 (ChildPrivileges in SelfXService.cs).
 	return @(
 		'SeChangeNotifyPrivilege', 'SeImpersonatePrivilege', 'SeCreateGlobalPrivilege', 'SeShutdownPrivilege',
-		'SeSystemtimePrivilege', 'SeBackupPrivilege', 'SeRestorePrivilege', 'SeTakeOwnershipPrivilege', 'SeManageVolumePrivilege'
+		'SeSystemtimePrivilege', 'SeBackupPrivilege', 'SeRestorePrivilege', 'SeTakeOwnershipPrivilege', 'SeManageVolumePrivilege',
+		'SeLoadDriverPrivilege'
 	)
 }
 

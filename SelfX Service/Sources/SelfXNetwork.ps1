@@ -17,17 +17,24 @@
                               10 BlueTooth, 14 802.3)
       - MediaType           = text of NdisMedium (0 802.3, 16 Native 802.11, 19 IP)
     Hidden adapters (removed hardware) are left out, as Get-NetAdapter does by default.
-    Reading needs no administrator rights. Restart-SelfXNetAdapter needs them (the service runs it as SYSTEM).
+    Reading needs no administrator rights. Restart-SelfXNetAdapter needs them and SeLoadDriverPrivilege: the CIM method disables and
+    enables the device through Plug and Play, which refuses the caller without that privilege ("access denied"). The service keeps
+    the privilege only for SelfX_Device_AirePlaneMode.ps1 (System). Wait-SelfXNetAdapterUp waits until restarted adapters are up again
+    (by name: the interface index may change when an adapter is disabled and enabled).
 
 .NOTES
     Name    : SelfXNetwork.ps1
     Package : SelfX Service
     Context : User (read) and System (restart), dot-sourced
-    Version : 2.6.10
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.1    2026-12-02  fubu2k               B47: Wait-SelfXNetAdapterUp (bounded wait until restarted adapters are up again),
+                                              Test-SelfXAccessDenied (a refused restart is named as such in the log)
+    3.1.1    2026-12-02  fubu2k               B47: Wait-SelfXNetAdapterUp matches adapters by name and ends when the required adapters are up
+                                              again, or, without required adapters, when the first one is up
 #>
 
 $Script:SelfXNetworkNamespace = 'root\StandardCimv2'
@@ -77,4 +84,43 @@ function Restart-SelfXNetAdapter {
 	param([Parameter(Mandatory = $true)]$Adapter)
 	if (-not $Adapter.CimInstance) { throw 'The adapter has no CIM instance.' }
 	[void](Invoke-CimMethod -InputObject $Adapter.CimInstance -MethodName Restart -ErrorAction Stop)
+}
+
+# Longest wait for restarted adapters to be up again (a cable link needs about 10 s, a Wi-Fi reconnect longer), and the poll interval.
+$Script:SelfXNetAdapterUpTimeoutSeconds = 60
+$Script:SelfXNetAdapterUpPollSeconds = 2
+
+# Names (of the given ones) of the adapters that are up within TimeoutSeconds. The wait ends when every name of RequiredNames is up;
+# without RequiredNames it ends when the first adapter is up. Adapters are matched by name, because the interface index may change
+# when an adapter is disabled and enabled. Polls the CIM class; the number of polls is fixed, so the wait ends also when the clock
+# is changed. An unreadable class counts as "not up" for this poll.
+function Wait-SelfXNetAdapterUp {
+	param([string[]]$Names = @(), [string[]]$RequiredNames = @(), [int]$TimeoutSeconds = $Script:SelfXNetAdapterUpTimeoutSeconds, [int]$PollSeconds = $Script:SelfXNetAdapterUpPollSeconds)
+	$watched = @($Names | Where-Object { $_ } | Sort-Object -Unique)
+	$required = @($RequiredNames | Where-Object { $watched -contains $_ } | Sort-Object -Unique)
+	$up = [Collections.Generic.List[string]]::new()
+	$polls = [Math]::Max(1, [int][Math]::Ceiling($TimeoutSeconds / [Math]::Max(1, $PollSeconds)))
+	for ($i = 0; $i -lt $polls -and $watched.Count; $i++) {
+		# The first look comes after one interval: right after the call the link is still being negotiated.
+		Start-Sleep -Seconds $PollSeconds
+		$current = @()
+		try { $current = @(Get-SelfXNetAdapters) } catch { continue }
+		foreach ($adapter in $current) {
+			if ($watched -contains "$($adapter.Name)" -and $adapter.Status -eq 'Up' -and -not $up.Contains("$($adapter.Name)")) { $up.Add("$($adapter.Name)") }
+		}
+		if ($required.Count) { if (@($required | Where-Object { -not $up.Contains($_) }).Count -eq 0) { break } }
+		elseif ($up.Count) { break }
+	}
+	return @($up)
+}
+
+# True when an error of Restart-SelfXNetAdapter is a refusal for missing rights (CIM AccessDenied, Win32 or WMI access denied).
+function Test-SelfXAccessDenied {
+	param($Exception)
+	for ($e = $Exception; $e; $e = $e.InnerException) {
+		if ($e -is [UnauthorizedAccessException]) { return $true }
+		if ("$($e.PSObject.Properties['NativeErrorCode'].Value)" -eq 'AccessDenied') { return $true }
+		if ($e.HResult -in @(0x80070005, 0x80041003)) { return $true }
+	}
+	return $false
 }

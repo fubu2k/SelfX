@@ -737,7 +737,7 @@ ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanz
 | 4001-4008 | fester Text | - | - | - | - | - | - |
 | 4010 | fester Text | Skript (Dateiname aus dem Katalog) | SID des Aufrufers oder `-` | Aufrufer ist erhöhter Administrator: `True` / `False` | Vorgangsnummer | - | - |
 | 4011 | fester Text | Skript | Ergebnis: `ExitCode` | Exitcode: `0` | Dauer in Sekunden | SID des Aufrufers oder `-` | Vorgangsnummer |
-| 4012 | fester Text | Skript | Ergebnis: `ExitCode`, `Timeout` oder `StartError` | Exitcode, `-` ohne | Dauer in Sekunden | SID des Aufrufers oder `-` | Vorgangsnummer |
+| 4012 | fester Text | Skript | Ergebnis: `ExitCode`, `Timeout`, `StartError` oder `PrivilegeError` (der Dienst konnte `SeLoadDriverPrivilege` nicht aus dem Skript entfernen) | Exitcode, `-` ohne | Dauer in Sekunden | SID des Aufrufers oder `-` | Vorgangsnummer |
 | 4013 | fester Text | Art der Prüfung (`Id` in `Health_Config.xml`, zum Beispiel `Disk`, `Services`) | Name der Zeile (zum Beispiel Laufwerk oder Dienst, kann leer sein = `-`) | vorheriger Status (`OK`, `Pending`, `Unknown` oder `-` bei der ersten Prüfung) | - | - | - |
 | 4014 | fester Text | App-ID (GUID der Intune-App, Kleinbuchstaben) | Fehlercode als `0x` und acht Hexadezimalziffern (zum Beispiel `0x87D1041C`) | vorheriger Zustand (`EnforcementState` des Caches, zum Beispiel `2000`, oder `-` bei der ersten Prüfung) | - | - | - |
 | 4015 | fester Text | Exitcode (`20` oder `22`) | HRESULT als `0x` und acht Hexadezimalziffern (`0x00000000` bei 22) | Schritt: `Reset`, `Stop` oder `Start` | - | - | - |
@@ -820,8 +820,8 @@ Signaturkonzept gibt es nicht.
 
 Der Dienst läuft als LocalSystem. `Install.ps1` begrenzt sein Token mit `sc.exe privs` auf die
 nötigen Rechte (`Service_Privileges` = `Restricted`, Standard). Gefährliche Rechte wie
-`SeTcbPrivilege`, `SeDebugPrivilege`, `SeCreateTokenPrivilege`, `SeLoadDriverPrivilege` und
-`SeSecurityPrivilege` hat der Dienst dann nicht.
+`SeTcbPrivilege`, `SeDebugPrivilege`, `SeCreateTokenPrivilege` und `SeSecurityPrivilege` hat der
+Dienst dann nicht.
 
 | Recht | Wofür |
 |---|---|
@@ -832,6 +832,12 @@ nötigen Rechte (`Service_Privileges` = `Restricted`, Standard). Gefährliche Re
 | `SeSystemtimePrivilege` | Zeit synchronisieren |
 | `SeBackupPrivilege`, `SeRestorePrivilege`, `SeTakeOwnershipPrivilege` | Dateireparaturen (zum Beispiel Spooler) |
 | `SeManageVolumePrivilege` | Datenträgerprüfung |
+| `SeLoadDriverPrivilege` | Netzwerkadapter neu starten (ohne dieses Recht verweigert Windows den Neustart eines Netzwerkadapters); nur `SelfX_Device_AirePlaneMode.ps1` behält es |
+
+Der Dienst entfernt `SeLoadDriverPrivilege` direkt nach dem Start dauerhaft aus jedem anderen
+Skript, das er startet. Im Token des Dienstes ist das Recht vorhanden, aber nicht aktiviert; ein
+Skript müsste es also erst selbst einschalten. Klappt das Entfernen nicht, beendet der Dienst das
+Skript, und die Aktion scheitert (Ereignis 4012 mit dem Ergebnis `PrivilegeError`).
 
 Prüfen: `sc.exe qprivs SelfXService`. Schlägt das Setzen fehl, meldet `Install.ps1` nur eine
 Warnung (Autopilot scheitert nie daran). `Service_Privileges` = `Default` lässt alle Rechte

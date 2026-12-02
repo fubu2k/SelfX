@@ -60,9 +60,10 @@
 	  2.4.16   2026-11-29  fubu2k               Q_OneDrive_Restart: the explanation points to the row Windows search of the device status
 	  2.4.17   2026-11-29  fubu2k               New required field Plain (text group of the language file) on every action; wording of Q_Teams, Q_Device_Slow and
 	                                            Msg_Intune_Restart matches the script (Teams always starts again; recycle bin cannot be restored; running installations)
+	  2.4.18   2026-12-02  fubu2k               Q_Network_Restart: the confirmation names the network adapters of the device (cable and Wi-Fi) instead of all adapters
 -->
 <Actions>
-	<XML_Version>2.4.17</XML_Version>
+	<XML_Version>2.4.18</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -297,7 +298,7 @@ Do you want to continue?</Alerte_MSG>
 			<OtherSessions>Block</OtherSessions>
 			<TimeoutSeconds>300</TimeoutSeconds>
 			<Category>Device</Category>
-			<Alerte_MSG>All network adapters will be restarted. Network access will be interrupted for a short time.
+			<Alerte_MSG>The network adapters of your device (cable and Wi-Fi) will be restarted. Network access will be interrupted for a short time.
 
 Do you want to continue?</Alerte_MSG>
 			<Plain>Network_Restart</Plain>

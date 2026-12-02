@@ -462,6 +462,17 @@ gelesen). Der Dienst akzeptiert `Audit` nur, wenn die Dateiliste intakt ist, `To
 nicht zu den Abweichungen gehört und die Prüfung nicht an ihrer Grenze von 20 Problemen
 abgebrochen wurde.
 
+Mit `Service_Privileges` = `Restricted` behält der Dienst zehn Rechte (Liste unter
+[Installation](Installation.md#rechte-des-dienstes)). Eines davon, `SeLoadDriverPrivilege`, braucht nur
+der Neustart der Netzwerkadapter (`MSFT_NetAdapter.Restart` läuft über Plug and Play). Direkt nach
+jedem Start entfernt der Dienst es dauerhaft aus dem Token des neuen PowerShell-Prozesses
+(`AdjustTokenPrivileges` mit `SE_PRIVILEGE_REMOVED`, danach zurückgelesen), außer bei einem
+Aktionslauf von `SelfX_Device_AirePlaneMode.ps1`. Ein Prozess, der es noch hat, wird beendet,
+bevor er ins Job-Objekt kommt, und der Lauf scheitert (Ereignis 4012 mit dem Ergebnis
+`PrivilegeError`; `StartError`, wenn PowerShell schon beendet war). Prüfläufe behalten es nie. Im
+Token des Dienstes ist das Recht vorhanden, aber nicht aktiviert (Attribute 0), und so ist es auch
+in einem neuen Prozess bis zum Entfernen; so früh läuft noch keine Zeile des geprüften Skripts.
+
 ## Pipe-Protokoll
 
 Fenster und Status-Symbol sprechen mit dem Dienst über die lokale Named Pipe `\\.\pipe\SelfX.Service` (Netzwerkzugriff

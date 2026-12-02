@@ -91,7 +91,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 2.9.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -176,6 +176,16 @@ Notes:
                                               RunScript refuses (log line only, answers unchanged; refusals that were not logged are now logged
                                               through the rate limit without an event). Times in milliseconds: rights and file or signature
                                               check, process start, run time
+    3.1.1    2026-12-02  fubu2k               B47: the service keeps SeLoadDriverPrivilege (restart of the network adapters through Plug and Play)
+                                              and removes it for good from the token of every PowerShell it starts, except for an action run of
+                                              SelfX_Device_AirePlaneMode.ps1 (ChildPrivileges, AdjustTokenPrivileges with SE_PRIVILEGE_REMOVED, read
+                                              back). A child that keeps it by mistake is ended before it joins the job and the run fails
+    3.1.1    2026-12-02  fubu2k               B47: ApplyChildPrivilegeRule (keep or remove, false on failure); event 4012 with the result
+                                              PrivilegeError when the privilege cannot be removed, StartError and an own log line when
+                                              PowerShell had already ended
+    3.1.1    2026-12-02  fubu2k               B47: after a failed removal EndChild ends the child (Kill of the process tree, wait, taskkill only
+                                              as a fallback) and checks its end; a child that does not end is logged; AggregateException of Kill(true)
+                                              leads to the wait and the fallback
 */
 
 using System;
@@ -396,6 +406,16 @@ namespace SelfX
         // and hands the ID it read itself to the fixed repair script (environment variable, never a path or an argument).
         const string AppRetryScript = "SelfX_Apps_RetryInstall.ps1";
         const string AppIdVariable = "SELFX_APP_ID";
+
+        // B47: the restart of the network adapters (MSFT_NetAdapter.Restart disables and enables the device through Plug and Play)
+        // is refused without SeLoadDriverPrivilege. The service keeps that privilege (Install.ps1, Get-SelfXServicePrivileges) and
+        // removes it for good from the token of every PowerShell it starts, except for this one script of the catalog.
+        const string DriverPrivilegeScript = "SelfX_Device_AirePlaneMode.ps1";
+        const string LoadDriverPrivilege = "SeLoadDriverPrivilege";
+        // Result field of event 4012 when the privilege could not be removed from a child (the run is ended, fail closed).
+        const string PrivilegeErrorResult = "PrivilegeError";
+        // Longest wait for a child to end after Kill and after the taskkill fallback (EndChild).
+        const int ChildEndWaitMs = 10000;
         static readonly Regex AppRetryRequestPattern = new Regex(
             @"^APPRETRY ([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant);
         static readonly Regex AppIdPattern = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z", RegexOptions.CultureInvariant);
@@ -3124,6 +3144,26 @@ namespace SelfX
                     throw;
                 }
                 processStartMs = watch.ElapsedMilliseconds;
+                // B47: only the network script keeps SeLoadDriverPrivilege. Removed right after the start. The privilege is present
+                // but disabled in the token of the service and therefore of the child (measured on Windows 11 26H2, attributes 0):
+                // until the removal, pwsh would have to enable it itself, and no line of the checked script runs that early.
+                if (!ApplyChildPrivilegeRule(process, scriptName, health, LoadDriverPrivilege))
+                {
+                    bool ended = HasEnded(process);
+                    if (!EndChild(process))
+                    {
+                        Log("Run " + runId + " of '" + scriptName + "': PowerShell could not be ended after the failed removal of " + LoadDriverPrivilege + "; it may still run (process " + process.Id.ToString(CultureInfo.InvariantCulture) + ").");
+                    }
+                    if (!health)
+                    {
+                        WriteEventRecord(EventActionFailed, EventLogEntryType.Error,
+                            ActionEventFields(EventActionFailed, scriptName, ended ? "StartError" : PrivilegeErrorResult, EventNoValue, (long)watch.Elapsed.TotalSeconds, eventSid, callerIsAdmin, runId));
+                    }
+                    Log(ended
+                        ? "Run " + runId + " of '" + scriptName + "': PowerShell ended before " + LoadDriverPrivilege + " could be removed; the run failed."
+                        : "Run " + runId + " of '" + scriptName + "': " + LoadDriverPrivilege + " could not be removed from PowerShell; the run was ended.");
+                    throw new InvalidOperationException(LoadDriverPrivilege + " could not be removed from the child process.");
+                }
                 AttachToJob(process, scriptName);
                 if (background)
                 {
@@ -3538,6 +3578,181 @@ namespace SelfX
             catch
             {
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// B47: true only for an action run (not a health run) of the network script, which needs SeLoadDriverPrivilege for
+        /// MSFT_NetAdapter.Restart. The name is the checked file name of the whitelist; the comparison ignores case like the whitelist.
+        /// </summary>
+        internal static bool KeepsDriverPrivilege(string scriptName, bool health)
+        {
+            return !health && string.Equals(scriptName, DriverPrivilegeScript, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// B47: the rule for one privilege of a started child: true when the child may run (it keeps the privilege by
+        /// KeepsDriverPrivilege, or the privilege is no longer in its token); false on every failure, also for a process that has
+        /// already ended (the caller ends the run, fail closed).
+        /// </summary>
+        internal static bool ApplyChildPrivilegeRule(Process process, string scriptName, bool health, string privilege)
+        {
+            if (KeepsDriverPrivilege(scriptName, health)) return true;
+            return ChildPrivileges.Remove(process, privilege);
+        }
+
+        /// <summary>
+        /// B47: ends a started child and its descendants and waits for the end; true when the child has ended. Used before the
+        /// child joins the job object, so the job cannot end it. Kill(true) first; taskkill only as a fallback.
+        /// </summary>
+        static bool EndChild(Process process)
+        {
+            // Kill(true) throws AggregateException when not every process of the tree could be ended; the wait below decides.
+            try { process.Kill(true); }
+            catch (AggregateException) { }
+            catch (InvalidOperationException) { }
+            catch (System.ComponentModel.Win32Exception) { }
+            catch (NotSupportedException) { }
+            try { if (process.WaitForExit(ChildEndWaitMs)) return true; }
+            catch (InvalidOperationException) { return true; }
+            catch (System.ComponentModel.Win32Exception) { }
+            KillProcessTree(process.Id);
+            try { return process.WaitForExit(ChildEndWaitMs); }
+            catch (InvalidOperationException) { return true; }
+            catch (System.ComponentModel.Win32Exception) { return false; }
+        }
+
+        /// <summary>True when the process has ended or its state cannot be read.</summary>
+        static bool HasEnded(Process process)
+        {
+            try { return process.HasExited; }
+            catch (InvalidOperationException) { return true; }
+            catch (System.ComponentModel.Win32Exception) { return true; }
+        }
+
+        /// <summary>
+        /// B47: removes one privilege for good from the primary token of a child process (AdjustTokenPrivileges with
+        /// SE_PRIVILEGE_REMOVED; it cannot be enabled again). The service runs as SYSTEM and started the child itself, so it may open
+        /// the token of the child. Every failure counts as "not removed" (fail closed); a privilege the token never had is the wanted
+        /// state. Has reads the privileges of the token (GetTokenInformation, TokenPrivileges), also for the check after the removal.
+        /// </summary>
+        internal static class ChildPrivileges
+        {
+            const uint TokenQuery = 0x0008;
+            const uint TokenAdjustPrivileges = 0x0020;
+            const uint SePrivilegeRemoved = 0x00000004;
+            const int TokenPrivilegesClass = 3;
+            const int ErrorNotAllAssigned = 1300;
+            const int ErrorInsufficientBuffer = 122;
+            // TOKEN_PRIVILEGES: a DWORD count, then LUID_AND_ATTRIBUTES entries of 12 bytes (LUID 8, attributes 4).
+            const int PrivilegeEntrySize = 12;
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct Luid
+            {
+                public uint LowPart;
+                public int HighPart;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct SinglePrivilege
+            {
+                public uint PrivilegeCount;
+                public Luid Luid;
+                public uint Attributes;
+            }
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool OpenProcessToken(IntPtr process, uint desiredAccess, out IntPtr token);
+            [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+            static extern bool LookupPrivilegeValueW(string systemName, string name, out Luid luid);
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAllPrivileges, ref SinglePrivilege newState, uint bufferLength, IntPtr previousState, IntPtr returnLength);
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr info, uint infoLength, out uint returnLength);
+            [DllImport("kernel32.dll", SetLastError = true)]
+            static extern bool CloseHandle(IntPtr handle);
+
+            /// <summary>True when the privilege is no longer in the token of the running process (removed now or never there).</summary>
+            public static bool Remove(Process process, string privilege)
+            {
+                Luid luid;
+                if (!TryLookup(privilege, out luid)) return false;
+                IntPtr token;
+                if (!TryOpen(process, TokenAdjustPrivileges | TokenQuery, out token)) return false;
+                try
+                {
+                    SinglePrivilege state = new SinglePrivilege();
+                    state.PrivilegeCount = 1;
+                    state.Luid = luid;
+                    state.Attributes = SePrivilegeRemoved;
+                    if (!AdjustTokenPrivileges(token, false, ref state, 0, IntPtr.Zero, IntPtr.Zero)) return false;
+                    int error = Marshal.GetLastWin32Error();
+                    if (error != 0 && error != ErrorNotAllAssigned) return false;
+                    // Read back: only a token without the privilege counts.
+                    bool present;
+                    return TryContains(token, luid, out present) && !present;
+                }
+                finally { CloseHandle(token); }
+            }
+
+            /// <summary>True when the token of the running process has the privilege (enabled or not); false also when it cannot be read.</summary>
+            public static bool Has(Process process, string privilege)
+            {
+                Luid luid;
+                if (!TryLookup(privilege, out luid)) return false;
+                IntPtr token;
+                if (!TryOpen(process, TokenQuery, out token)) return false;
+                try
+                {
+                    bool present;
+                    return TryContains(token, luid, out present) && present;
+                }
+                finally { CloseHandle(token); }
+            }
+
+            static bool TryLookup(string privilege, out Luid luid)
+            {
+                luid = new Luid();
+                return !string.IsNullOrEmpty(privilege) && LookupPrivilegeValueW(null, privilege, out luid);
+            }
+
+            static bool TryOpen(Process process, uint access, out IntPtr token)
+            {
+                token = IntPtr.Zero;
+                try
+                {
+                    if (process == null || process.HasExited) return false;
+                    return OpenProcessToken(process.Handle, access, out token) && token != IntPtr.Zero;
+                }
+                catch (InvalidOperationException) { return false; }
+                catch (System.ComponentModel.Win32Exception) { return false; }
+            }
+
+            static bool TryContains(IntPtr token, Luid luid, out bool present)
+            {
+                present = false;
+                uint length;
+                GetTokenInformation(token, TokenPrivilegesClass, IntPtr.Zero, 0, out length);
+                if (Marshal.GetLastWin32Error() != ErrorInsufficientBuffer || length < 4) return false;
+                IntPtr buffer = Marshal.AllocHGlobal((int)length);
+                try
+                {
+                    if (!GetTokenInformation(token, TokenPrivilegesClass, buffer, length, out length)) return false;
+                    uint count = (uint)Marshal.ReadInt32(buffer);
+                    if (4 + (long)count * PrivilegeEntrySize > length) return false;
+                    for (int i = 0; i < count; i++)
+                    {
+                        int offset = 4 + i * PrivilegeEntrySize;
+                        if ((uint)Marshal.ReadInt32(buffer, offset) == luid.LowPart && Marshal.ReadInt32(buffer, offset + 4) == luid.HighPart)
+                        {
+                            present = true;
+                            break;
+                        }
+                    }
+                    return true;
+                }
+                finally { Marshal.FreeHGlobal(buffer); }
             }
         }
 
@@ -3968,7 +4183,7 @@ namespace SelfX
 
         /// <summary>
         /// Fields of 4010 (started): message, script, caller SID, caller elevated (True/False), run ID.
-        /// Fields of 4011 (succeeded) and 4012 (failed): message, script, result (ExitCode, Timeout, StartError), exit code
+        /// Fields of 4011 (succeeded) and 4012 (failed): message, script, result (ExitCode, Timeout, StartError, PrivilegeError), exit code
         /// ("-" without one), duration in whole seconds, caller SID, run ID. The run ID is the last field (added in protocol 1.3.0),
         /// so the order of the older fields stays; a value that is not a run ID becomes "-".
         /// </summary>

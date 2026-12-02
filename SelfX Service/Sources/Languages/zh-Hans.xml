@@ -33,6 +33,7 @@
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
+	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -618,7 +619,7 @@
 			<Action Id="Q_Network_Restart">
 				<Name>重新启动网络适配器</Name>
 				<Explanation>您遇到网络问题，希望重新启动网络适配器。此操作通过本地 SelfX 服务以管理员权限运行。</Explanation>
-				<Alerte_MSG>将重新启动所有网络适配器。网络访问将短暂中断。
+				<Alerte_MSG>将重新启动此设备的网络适配器（有线和 Wi-Fi）。网络访问将短暂中断。
 
 是否要继续？</Alerte_MSG>
 			</Action>

@@ -300,7 +300,7 @@ Bundled scripts for `System` actions:
 | Script | Purpose |
 |---|---|
 | `SelfX_Intune_RestartService.ps1` | Restart the Intune Management Extension service |
-| `SelfX_Device_AirePlaneMode.ps1` | Restart all active network adapters |
+| `SelfX_Device_AirePlaneMode.ps1` | Restart the physical network adapters that are connected or disconnected (cable and Wi-Fi; not disabled, VPN or Hyper-V adapters) and wait until those that were connected are connected again |
 | `SelfX_Device_SyncTime.ps1` | Synchronize the clock with the time source (the time configuration stays unchanged) |
 | `SelfX_OneDrive_CHKDSK.ps1` | Schedule a disk check for the system drive at the next restart |
 | `SelfX_Device_CollectLogs.ps1` | Collect device logs and open an e-mail with the report |

@@ -33,6 +33,7 @@
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
+	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -618,7 +619,7 @@
 			<Action Id="Q_Network_Restart">
 				<Name>أعد تشغيل محولات الشبكة</Name>
 				<Explanation>لديك مشكلات في الشبكة وتريد إعادة تشغيل محولات الشبكة. يتم تشغيل هذا الإجراء باستخدام حقوق المسؤول من خلال خدمة SelfX المحلية.</Explanation>
-				<Alerte_MSG>سيتم إعادة تشغيل كافة محولات الشبكة. سيتم قطع الوصول إلى الشبكة لفترة قصيرة.
+				<Alerte_MSG>سيتم إعادة تشغيل محولات الشبكة في جهازك (السلكية وWi-Fi). سيتم قطع الوصول إلى الشبكة لفترة قصيرة.
 
 هل تريد المتابعة؟</Alerte_MSG>
 			</Action>

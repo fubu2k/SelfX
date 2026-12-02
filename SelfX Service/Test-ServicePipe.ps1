@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -85,6 +85,9 @@
                                               without doubles, every refusal of ProcessRequest and ProcessAppRetry goes through Refuse with a code,
                                               the answers to the client are unchanged, the code is in the log line. Times of the checks, the
                                               process start and the run time are in the log.
+    3.1.1    2026-12-02  fubu2k               B47: KeepsDriverPrivilege, ChildPrivileges and ApplyChildPrivilegeRule on real child processes;
+                                              order and fail-closed path of StartScript (result PrivilegeError of 4012); EndChild ends a
+                                              child and waits for its end.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2198,6 +2201,88 @@ if ($null -ne $jobType) {
 			Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
 		}
 	}
+}
+
+# --- B47: SeLoadDriverPrivilege only for the restart of the network adapters (ChildPrivileges) ---
+# The service keeps SeLoadDriverPrivilege (Install.ps1) and removes it for good from the token of every PowerShell it starts, except
+# for the network script. A child whose privilege cannot be removed is ended before it is added to the job (fail closed).
+$keepType = [SelfX.SelfXService].GetMethod('KeepsDriverPrivilege', [Reflection.BindingFlags]'NonPublic,Static')
+Assert-True ($null -ne $keepType) 'B47: the service has KeepsDriverPrivilege'
+if ($null -ne $keepType) {
+	Assert-True ($keepType.Invoke($null, @('SelfX_Device_AirePlaneMode.ps1', $false)) -eq $true) 'B47: the network script keeps SeLoadDriverPrivilege'
+	Assert-True ($keepType.Invoke($null, @('selfx_device_aireplanemode.PS1', $false)) -eq $true) 'B47: the script name is compared without case (as the whitelist)'
+	Assert-True ($keepType.Invoke($null, @('SelfX_Device_AirePlaneMode.ps1', $true)) -eq $false) 'B47: a health run never keeps SeLoadDriverPrivilege'
+	foreach ($other in 'SelfX_Device_Restart.ps1', 'SelfX_Apps_RetryInstall.ps1', 'HealthStatus.ps1', 'SelfX_Device_AirePlaneMode.ps1.ps1', 'xSelfX_Device_AirePlaneMode.ps1', '', $null) {
+		Assert-True ($keepType.Invoke($null, @($other, $false)) -eq $false) "B47: '$other' does not keep SeLoadDriverPrivilege"
+	}
+}
+# The decision "keep or remove, false on failure" is ApplyChildPrivilegeRule; StartScript calls it right after the start and before
+# the child joins the job. Measured on Windows 11 26H2: the privilege is present but disabled in the token of the service and of a child.
+Assert-True ($sourceText -match 'if \(!ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)') 'B47: StartScript applies the privilege rule to every child'
+Assert-True ($sourceText.IndexOf('ApplyChildPrivilegeRule(process, scriptName, health, LoadDriverPrivilege)') -gt 0 -and $sourceText.IndexOf('ApplyChildPrivilegeRule(process, scriptName, health, LoadDriverPrivilege)') -lt $sourceText.IndexOf('AttachToJob(process, scriptName);')) 'B47: the privilege is removed right after the start, before the child joins the job'
+Assert-True ($sourceText -match '(?s)ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)\s*\{\s*bool ended = HasEnded\(process\);\s*if \(!EndChild\(process\)\).*?throw new InvalidOperationException') 'B47: a child that keeps the privilege by mistake is ended and the run fails (fail closed)'
+Assert-True ($sourceText -match 'const string PrivilegeErrorResult = "PrivilegeError";' -and $sourceText -match 'ended \? "StartError" : PrivilegeErrorResult') 'B47: 4012 has its own result PrivilegeError when the privilege cannot be removed; StartError when PowerShell had already ended'
+Assert-True ($sourceText -match 'PowerShell ended before " \+ LoadDriverPrivilege \+ " could be removed') 'B47: an ended PowerShell has its own log line'
+$ruleMethod = [SelfX.SelfXService].GetMethod('ApplyChildPrivilegeRule', [Reflection.BindingFlags]'NonPublic,Static')
+Assert-True ($null -ne $ruleMethod) 'B47: the service has ApplyChildPrivilegeRule'
+if ($null -ne $ruleMethod) {
+	$pwshForRule = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+	$hasForRule = [SelfX.SelfXService].GetNestedType('ChildPrivileges', [Reflection.BindingFlags]'NonPublic,Public').GetMethod('Has')
+	# One child per case: a removed privilege cannot come back. SeTimeZonePrivilege is in every interactive token.
+	foreach ($case in @(
+			@{ Script = 'SelfX_Device_AirePlaneMode.ps1'; Health = $false; Keeps = $true; Name = 'the network script as an action keeps the privilege' },
+			@{ Script = 'SelfX_Device_SyncTime.ps1'; Health = $false; Keeps = $false; Name = 'any other script loses the privilege' },
+			@{ Script = 'SelfX_Device_AirePlaneMode.ps1'; Health = $true; Keeps = $false; Name = 'a health run loses the privilege' })) {
+		$ruleChild = [Diagnostics.Process]::Start((New-Object Diagnostics.ProcessStartInfo($pwshForRule, '-NoLogo -NoProfile -NonInteractive -Command Start-Sleep -Seconds 60')))
+		try {
+			$ok = $ruleMethod.Invoke($null, @($ruleChild, $case.Script, $case.Health, 'SeTimeZonePrivilege'))
+			$still = $hasForRule.Invoke($null, @($ruleChild, 'SeTimeZonePrivilege'))
+			Assert-True ($ok -eq $true -and $still -eq $case.Keeps) "B47: ApplyChildPrivilegeRule on a real child: $($case.Name)"
+		}
+		finally { try { if (-not $ruleChild.HasExited) { $ruleChild.Kill() } } catch { }; [void]$ruleChild.WaitForExit(5000); $ruleChild.Dispose() }
+	}
+	$endedChild = [Diagnostics.Process]::Start((New-Object Diagnostics.ProcessStartInfo($pwshForRule, '-NoLogo -NoProfile -NonInteractive -Command exit 0')))
+	[void]$endedChild.WaitForExit(30000)
+	Assert-True ($ruleMethod.Invoke($null, @($endedChild, 'SelfX_Device_SyncTime.ps1', $false, 'SeTimeZonePrivilege')) -eq $false) 'B47: ApplyChildPrivilegeRule on an ended process is false (fail closed)'
+	$endedChild.Dispose()
+}
+Assert-True ($sourceText -match '(?s)ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)\s*\{\s*bool ended = HasEnded\(process\);\s*if \(!EndChild\(process\)\)') 'B47: after a failed removal the child is ended through EndChild and the end is checked'
+Assert-True ($sourceText -match 'PowerShell could not be ended after the failed removal of') 'B47: a child that does not end has its own log line'
+Assert-True ($sourceText -match '(?s)static bool EndChild\(Process process\).*?process\.Kill\(true\);.*?WaitForExit\(ChildEndWaitMs\).*?KillProcessTree\(process\.Id\);') 'B47: EndChild ends the process tree directly, waits and uses taskkill only as a fallback'
+Assert-True ($sourceText -match '(?s)static bool EndChild\(Process process\)\s*\{.*?try \{ process\.Kill\(true\); \}\s*catch \(AggregateException\) \{ \}') 'B47: EndChild goes on to the wait and the fallback when Kill(true) could not end every process of the tree (AggregateException)'
+$endMethod = [SelfX.SelfXService].GetMethod('EndChild', [Reflection.BindingFlags]'NonPublic,Static')
+Assert-True ($null -ne $endMethod) 'B47: the service has EndChild'
+if ($null -ne $endMethod) {
+	$endProbe = [Diagnostics.Process]::Start((New-Object Diagnostics.ProcessStartInfo([Diagnostics.Process]::GetCurrentProcess().MainModule.FileName, '-NoLogo -NoProfile -NonInteractive -Command Start-Sleep -Seconds 120')))
+	try {
+		Assert-True ($endMethod.Invoke($null, @($endProbe)) -eq $true -and $endProbe.HasExited) 'B47: EndChild ends a running child and reports its end'
+		Assert-True ($endMethod.Invoke($null, @($endProbe)) -eq $true) 'B47: EndChild on a process that has already ended is true'
+	}
+	finally { try { if (-not $endProbe.HasExited) { $endProbe.Kill() } } catch { }; $endProbe.Dispose() }
+}
+$privType = [SelfX.SelfXService].GetNestedType('ChildPrivileges', [Reflection.BindingFlags]'NonPublic,Public')
+Assert-True ($null -ne $privType) 'B47: the service has the class ChildPrivileges'
+if ($null -ne $privType) {
+	$hasMethod = $privType.GetMethod('Has')
+	$removeMethod = $privType.GetMethod('Remove')
+	$pwshPath = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+	$probe = [Diagnostics.Process]::Start((New-Object Diagnostics.ProcessStartInfo($pwshPath, '-NoLogo -NoProfile -NonInteractive -Command Start-Sleep -Seconds 60')))
+	try {
+		# SeTimeZonePrivilege is in the token of every interactive user (standard user and administrator, also on the CI runner);
+		# the test removes it from its own child only.
+		Assert-True ($hasMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $true) 'B47: Has finds a privilege of the child token'
+		Assert-True ($removeMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $true) 'B47: Remove takes the privilege out of the child token'
+		Assert-True ($hasMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $false) 'B47: the privilege is gone from the child token for good'
+		Assert-True ($removeMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $true) 'B47: Remove of a privilege the token does not have is success (the wanted state)'
+		Assert-True ($hasMethod.Invoke($null, @($probe, 'SeChangeNotifyPrivilege')) -eq $true) 'B47: other privileges of the child stay'
+		Assert-True ($removeMethod.Invoke($null, @($probe, 'SeNoSuchPrivilege')) -eq $false) 'B47: an unknown privilege name fails closed'
+	}
+	finally {
+		try { if (-not $probe.HasExited) { $probe.Kill() } } catch { }
+	}
+	[void]$probe.WaitForExit(5000)
+	Assert-True ($removeMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $false) 'B47: an ended process fails closed'
+	$probe.Dispose()
 }
 
 $service = New-Object SelfX.SelfXService($pipeName, $logDirectory)

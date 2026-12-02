@@ -81,6 +81,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   in einer getrennten Sitzung); der Bericht mit den Geräteprotokollen enthält nur die eigenen Daten des anfragenden
   Nutzers.
 - Der Lösch-Helfer folgt nie Junctions, auch nicht, wenn ein Ordner getauscht wird, während er offen ist.
+- Der Dienst behält `SeLoadDriverPrivilege` nur für den Neustart der Netzwerkadapter: Direkt nach jedem Start
+  entfernt er das Recht aus jedem anderen Skript, das er ausführt; ein Skript, das es noch hat, wird beendet
+  (Ereignis 4012 mit dem Ergebnis `PrivilegeError`).
+- *Netzwerkverbindung neu starten* startet die physischen Adapter neu, die verbunden oder getrennt sind (Kabel und
+  WLAN, keine abgeschalteten, VPN- oder Hyper-V-Adapter), wartet bis zu 60 Sekunden, bis die vorher verbundenen
+  wieder verbunden sind, und meldet nur Erfolg, wenn mindestens ein Adapter wieder verbunden ist. Die Bestätigung
+  nennt die Adapter des Geräts (Kabel und WLAN) statt aller Adapter.
 - Eigenes Windows-Ereignisprotokoll *SelfX* mit Vorgangsnummer, Gründen und Zeiten für Aktionen als SYSTEM, für
   Defender for Endpoint oder ein SIEM.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
