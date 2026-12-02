@@ -31,7 +31,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -66,6 +66,8 @@
                                               or "unknown error". A change from "no data yet" to a real reason logs a warning once
     3.1.2    2026-12-02  fubu2k               B31: Set-TrayText sets a new tooltip while the icon is hidden and shows it again (Windows keeps the first tooltip as the name
                                               of the icon otherwise, so a screen reader read the old and the new text); the same text is not set again
+    3.1.3    2026-12-02  fubu2k               A7 review: B31 without hiding the icon (the keyboard focus moved to the next icon): Show-TrayIcon shows
+                                              the icon once with an empty tooltip, Set-TrayText only sets a new text
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -305,18 +307,25 @@ Function Update-TrayTaskbarTheme
 	}
 
 # Tooltip text of a NotifyIcon is limited to 63 characters.
-# Windows keeps the first tooltip of a shown icon and adds every new one after it: the name of the icon for screen readers was
-# "old text new text" (B31). A new text is therefore set while the icon is hidden and the icon is shown again. The same text again changes
-# nothing (the status is read every minute; no flicker). While the icon is not shown yet, the text is only set.
+# B31, measured on Windows 11 26H2 (build 26300): the name of a status icon for screen readers is the tooltip the icon was shown with,
+# followed by the current tooltip ("old text new text"). With an empty tooltip at that moment the name is only the current text. So the
+# icon is shown once with an empty tooltip (Show-TrayIcon) and a new text is only set. Hiding and showing the icon for each text gave the
+# right name too, but moved the keyboard focus from the icon to the next one. The same text again changes nothing.
 Function Set-TrayText
 	{
 		param([string]$Text)
 		If($Text.Length -gt 63) { $Text = $Text.Substring(0, 60) + '...' }
 		If($Global:Tray.Text -ceq $Text) { return }
-		$Shown = [bool]$Global:Tray.Visible
-		If($Shown) { $Global:Tray.Visible = $False }
 		$Global:Tray.Text = $Text
-		If($Shown) { $Global:Tray.Visible = $True }
+	}
+
+# Shows the status icon with an empty tooltip and then sets its text (B31, see Set-TrayText).
+Function Show-TrayIcon
+	{
+		$Text = [string]$Global:Tray.Text
+		$Global:Tray.Text = ''
+		$Global:Tray.Visible = $true
+		$Global:Tray.Text = $Text
 	}
 
 #******************************************************************************
@@ -603,7 +612,7 @@ If($Global:Tray_Notify)
 $Global:Tray.ContextMenuStrip = $Menu
 $Global:Tray.Add_MouseDoubleClick({ Open-SelfX 'Status' })
 $Global:Tray.Add_BalloonTipClicked({ Open-SelfX 'Status' })
-$Global:Tray.Visible = $true
+Show-TrayIcon
 
 #******************************************************************************
 # Timer: user switch, update/uninstall detection, status polling

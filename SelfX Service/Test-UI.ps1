@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.1
+    Version: 3.1.3
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -90,6 +90,7 @@
                                        help texts and the focus of each step; handler checks through the syntax tree; runs in PowerShell 7.
     3.1.2  2026-12-02  fubu2k          B17, B21, B25, B31: static test for templated buttons without a name, UI Automation test of the list and status names, help dialog names,
                                        tray text after two status changes
+    3.1.3  2026-12-02  fubu2k          A7 review: B31 tray tests for Show-TrayIcon (empty first tooltip, no hiding for a new text)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1254,7 +1255,8 @@ try {
     $script:trayOps.Clear()
     Set-TrayText ('y' * 100)
     Assert-Equal $script:trayOps.Count 0 'B31: the same long text again changes nothing (compared after shortening)'
-    Assert-Equal ([regex]::Matches($trayText, '(?m)^\s*\$Global:Tray\.Visible\s*=\s*\$true').Count) 0 'B31: the icon is shown only through Show-TrayIcon (never with its text already set)'
+    Assert-Equal ([regex]::Matches($trayText, '(?m)^\s*\$Global:Tray\.Visible\s*=\s*\$true').Count) 1 'B31: the icon is shown in one place only'
+    Assert-Equal ((Get-FunctionText $tray 'Show-TrayIcon') -match '\$Global:Tray\.Visible\s*=\s*\$true') $true 'B31: that place is Show-TrayIcon (never with the text already set)'
     Assert-Equal ([regex]::Matches($trayText, '(?m)^Show-TrayIcon\s*$').Count) 1 'B31: the tray script shows the icon once through Show-TrayIcon'
     # Two status changes through Update-TrayStatus: the tooltip is the text of the last state only, the icon stays shown.
     $Global:Tray_Show_Result = $false
