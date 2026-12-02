@@ -26,12 +26,13 @@
     Name    : Measure-SelfXRevocationDelay.ps1
     Package : tools
     Context : Test device (signed-in user; not installed, not shipped)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version
+    3.1.1    2026-12-02  fubu2k               The check script starts in Windows PowerShell 5.1 without PSModulePath (Invoke-SelfXWindowsPowerShell, B7)
 #>
 [CmdletBinding()]
 param(
@@ -40,6 +41,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Invoke-SelfXWindowsPowerShell (the file only defines functions).
+. (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'SelfXPackage.Common.ps1')
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw 'This script needs Windows.' }
 
 function Get-CdpExtensionHex {
@@ -136,7 +139,7 @@ foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Filter '*.ps1' | Sort-Ob
         $signWatch.Stop()
         Write-Host "Signer '$name': $FileCount files signed in $($signWatch.ElapsedMilliseconds) ms; checking in a new process ..."
         $totalWatch = [Diagnostics.Stopwatch]::StartNew()
-        $lines = @(& $powershellExe -NoProfile -ExecutionPolicy Bypass -File $checkScript -Folder $folder)
+        $lines = @((Invoke-SelfXWindowsPowerShell -Path $powershellExe -Arguments @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $checkScript, '-Folder', $folder)).Output)
         $totalWatch.Stop()
         $times = New-Object System.Collections.Generic.List[int]
         $statuses = @{}

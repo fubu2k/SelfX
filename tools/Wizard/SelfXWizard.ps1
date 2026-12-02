@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.28
+    Version : 3.1.29
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -95,6 +95,9 @@
                                               support hours of an assignment refuse the characters SelfX does not show (WizardDisplayTextForbidden);
                                               console: a duplicate or a collision asks the assignment again from the kind; Assignments in an
                                               answer file without TicketEnabled and MultiOrg are refused
+    3.1.29   2026-12-02  fubu2k               B7: Assert-WizardCoreModules stops with a plain message when Windows PowerShell 5.1 takes a core module from
+                                              outside its own folder (module path of a PowerShell 7 session); the rule scripts start through
+                                              Invoke-SelfXWindowsPowerShell (no PSModulePath)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -167,6 +170,62 @@ function Get-WText {
     if ($null -eq $text) { return "[$Id]" }
     if ($Arguments.Count -gt 0) { return ($text -f $Arguments) }
     return $text
+}
+
+# The core modules of Windows PowerShell and one cmdlet of each. A PowerShell 7 session hands its module folders on to a Windows PowerShell 5.1
+# that is started below it (for example through cmd.exe); 5.1 then takes these modules from the PowerShell 7 folders, cannot load them and does
+# not find the cmdlets (Get-FileHash is the first one the wizard needs).
+$script:WizardCoreModules = [ordered]@{
+    'Microsoft.PowerShell.Utility'    = 'Get-FileHash'
+    'Microsoft.PowerShell.Management' = 'Get-ChildItem'
+    'Microsoft.PowerShell.Security'   = 'Get-AuthenticodeSignature'
+}
+
+# Returns the names of the core modules that Windows PowerShell 5.1 does not take from its own folder (the first module found is not below
+# $PSHOME, the module is not found, or its cmdlet cannot be found). Only the edition Desktop (5.1) is checked; PowerShell 7 returns nothing.
+# FindModule and FindCommand are replaced by the tests.
+function Get-WizardForeignCoreModule {
+    [CmdletBinding()]
+    param(
+        [string]$Edition = $PSVersionTable.PSEdition,
+        [string]$ShellHome = $PSHOME,
+        [scriptblock]$FindModule = { param($Name) Get-Module -Name $Name -ListAvailable -ErrorAction SilentlyContinue | Select-Object -First 1 },
+        [scriptblock]$FindCommand = { param($Name) Get-Command -Name $Name -ErrorAction SilentlyContinue | Select-Object -First 1 }
+    )
+    $foreign = New-Object System.Collections.Generic.List[string]
+    if ($Edition -ne 'Desktop') { return , @() }
+    $ownFolder = [IO.Path]::GetFullPath($ShellHome).TrimEnd('\') + '\'
+    foreach ($name in $script:WizardCoreModules.Keys) {
+        $inOwnFolder = $false
+        try {
+            $module = & $FindModule $name
+            if ($null -ne $module -and "$($module.ModuleBase)" -ne '') {
+                $base = [IO.Path]::GetFullPath("$($module.ModuleBase)").TrimEnd('\') + '\'
+                $inOwnFolder = $base.StartsWith($ownFolder, [StringComparison]::OrdinalIgnoreCase)
+            }
+            if ($inOwnFolder -and $null -eq (& $FindCommand $script:WizardCoreModules[$name])) { $inOwnFolder = $false }
+        }
+        catch { $inOwnFolder = $false }
+        if (-not $inOwnFolder) { $foreign.Add($name) }
+    }
+    return , $foreign.ToArray()
+}
+
+# Stops with a plain message (module names only, no path) when Get-WizardForeignCoreModule finds a core module of another PowerShell. The texts
+# must be loaded (Initialize-WizardTexts). Called first by the console wizard and by the window.
+function Assert-WizardCoreModules {
+    [CmdletBinding()]
+    param(
+        [string]$Edition = $PSVersionTable.PSEdition,
+        [string]$ShellHome = $PSHOME,
+        [scriptblock]$FindModule,
+        [scriptblock]$FindCommand
+    )
+    $arguments = @{ Edition = $Edition; ShellHome = $ShellHome }
+    if ($FindModule) { $arguments.FindModule = $FindModule }
+    if ($FindCommand) { $arguments.FindCommand = $FindCommand }
+    $foreign = @(Get-WizardForeignCoreModule @arguments)
+    if ($foreign.Count -gt 0) { throw (Get-WText 'modules.foreign' @(($foreign -join ', '))) }
 }
 
 # ---------------------------------------------------------------- validation
@@ -1584,8 +1643,9 @@ function Invoke-SelfXRuleScript {
     param([Parameter(Mandatory = $true)][string]$Script, [Parameter(Mandatory = $true)][string[]]$Arguments)
     $windowsPowerShell = Join-Path ([Environment]::GetFolderPath('System')) 'WindowsPowerShell\v1.0\powershell.exe'
     if (-not (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf)) { throw 'Windows PowerShell 5.1 was not found (needed for the AppLocker and App Control rules).' }
-    $output = @(& $windowsPowerShell -NoProfile -ExecutionPolicy Bypass -File $Script @Arguments 2>&1 | ForEach-Object { "$_" })
-    if ($LASTEXITCODE -ne 0) { throw "$(Split-Path -Leaf $Script) failed (exit code $LASTEXITCODE): $((@($output | Select-Object -Last 4)) -join ' / ')" }
+    # Without PSModulePath (B7): a wizard that was started from PowerShell 7 must not hand that module path to the rule script.
+    $run = Invoke-SelfXWindowsPowerShell -Path $windowsPowerShell -Arguments (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $Script) + @($Arguments))
+    if ($run.ExitCode -ne 0) { throw "$(Split-Path -Leaf $Script) failed (exit code $($run.ExitCode)): $((@($run.Output | Select-Object -Last 4)) -join ' / ')" }
 }
 
 # After signing the programs in Bin the hashes in Bin\SelfX.Binaries.json must be the signed ones (Install.ps1 compares them).

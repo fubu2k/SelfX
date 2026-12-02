@@ -701,5 +701,6 @@
 	<T Id="guide.script.category">Set-SelfXCategory-Skript für die Kategorie {0}. Weise es der Entra-Gerätegruppe dieser Kategorie zu.</T>
 	<T Id="summary.assignments">  Zuordnungen (in der Reihenfolge, in der SelfX sie prüft):</T>
 	<T Id="gui.units.max">Höchstens {0} Zuordnungen sind möglich.</T>
+	<T Id="modules.foreign">Windows PowerShell 5.1 hat Module von PowerShell 7 geladen: {0}. Das passiert, wenn der Assistent aus einer PowerShell-7-Sitzung gestartet wird und deren Modulpfad weitergegeben wird. Schließe dieses Fenster und starte den Assistenten neu mit tools\Start-SelfXPackageWizard.cmd oder aus einer normalen Windows PowerShell (powershell.exe). Es wurde nichts gebaut.</T>
 	<T Id="gui.units.collision">Dieser Wert ergibt denselben Skriptnamen wie Zeile {0}. Ändere einen der beiden.</T>
 </Wizard_Language>

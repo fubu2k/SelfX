@@ -85,7 +85,7 @@
     Name    : New-SelfXPackage.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 1.6.0
+    Version : 1.6.1
     Exit code: 0 = done, 1 = error or aborted
     Works in Windows PowerShell 5.1 and PowerShell 7. The wizard sends nothing; only -PfxPath makes it ask for the password of the PFX file (hidden, not stored).
 
@@ -109,6 +109,8 @@
     1.5.1    2026-12-01  fubu2k               No retired answers any more: GreetingName in an answer file is an unknown answer
     1.6.0    2026-12-01  fubu2k               Ticket routing by assignments (answer Assignments); an answer file with Units, HybridJoin, UseGroupTags or
                                               UseDeviceClass is refused with a plain message; platform scripts Set-SelfXGroupTag-*.ps1, Set-SelfXCategory-*.ps1
+    1.6.1    2026-12-02  fubu2k               B7: stops with a plain message when Windows PowerShell 5.1 took its core modules from a PowerShell 7 module path
+                                              (Assert-WizardCoreModules)
 #>
 [CmdletBinding()]
 param(
@@ -168,6 +170,8 @@ try {
         }
     }
     Initialize-WizardTexts -Folder $WizardFolder -Culture $Language
+    # B7: stop with a plain message when Windows PowerShell 5.1 took its core modules from a PowerShell 7 module path.
+    Assert-WizardCoreModules
 
     if ($interactive) {
         Write-Host ''

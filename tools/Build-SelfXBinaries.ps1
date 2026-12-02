@@ -63,6 +63,7 @@
                                               of the packages of the lock files (only MIT is accepted), listed under Licenses in SelfX.Binaries.json
     3.1.1    2026-12-01  fubu2k               Bin\Licenses also holds dotnet-library.LICENSE.txt (Microsoft .NET Library License, from
                                               tools\Licenses): the .NET runtime inside a single-file program for Windows is licensed under it
+    3.1.1    2026-12-02  fubu2k               The AppLocker rule script starts in Windows PowerShell 5.1 without PSModulePath (Invoke-SelfXWindowsPowerShell, B7)
 #>
 
 [CmdletBinding()]
@@ -326,8 +327,10 @@ try {
     else {
         $windowsPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         if (-not (Test-Path -LiteralPath $windowsPowerShell -PathType Leaf)) { throw 'Windows PowerShell 5.1 was not found.' }
-        $rulesOutput = & $windowsPowerShell -NoProfile -ExecutionPolicy Bypass -File $rulesScript -PathList $pathList -OutputFile $policyPath -RuleNamePrefix $rulePrefix 2>&1 | Out-String
-        $rulesExit = $LASTEXITCODE
+        # Without PSModulePath (B7): a build started from PowerShell 7 must not hand that module path to Windows PowerShell.
+        $rulesRun = Invoke-SelfXWindowsPowerShell -Path $windowsPowerShell -Arguments @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rulesScript, '-PathList', $pathList, '-OutputFile', $policyPath, '-RuleNamePrefix', $rulePrefix)
+        $rulesOutput = ($rulesRun.Output -join [Environment]::NewLine)
+        $rulesExit = $rulesRun.ExitCode
     }
 }
 catch { $rulesOutput = $_.Exception.Message }

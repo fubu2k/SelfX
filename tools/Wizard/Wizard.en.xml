@@ -703,5 +703,6 @@
 	<T Id="guide.script.category">Set-SelfXCategory script for the category {0}. Assign it to the Entra device group of this category.</T>
 	<T Id="summary.assignments">  Assignments (in the order SelfX checks them):</T>
 	<T Id="gui.units.max">At most {0} assignments are possible.</T>
+	<T Id="modules.foreign">Windows PowerShell 5.1 loaded modules from PowerShell 7: {0}. This happens when the wizard is started from a PowerShell 7 session and the module path of that session is handed on. Close this window and start the wizard again with tools\Start-SelfXPackageWizard.cmd, or from a normal Windows PowerShell (powershell.exe). Nothing was built.</T>
 	<T Id="gui.units.collision">This value gives the same script name as row {0}. Change one of them.</T>
 </Wizard_Language>

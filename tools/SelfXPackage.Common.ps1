@@ -78,6 +78,7 @@
     3.1.0    2026-11-30  fubu2k               Code file SelfXFlow.ps1 (guided run of a solution in the window)
     3.1.1    2026-12-01  fubu2k               Licence text Licenses/dotnet-library.LICENSE.txt (Microsoft .NET Library License)
     3.1.1    2026-12-01  fubu2k               Licence text Licenses/THIRD-PARTY-NOTICES.txt from the root of the repository (list, root files, payload archive)
+    3.1.1    2026-12-02  fubu2k               Invoke-SelfXWindowsPowerShell: child process of Windows PowerShell 5.1 without PSModulePath (B7)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -129,6 +130,28 @@ $script:SelfXCodeFileNames = @(
 
 # One file name of a list: plain relative names, never '.' or '..' as a segment.
 $script:SelfXListedNamePattern = '^[A-Za-z0-9_][A-Za-z0-9_ .()\-]*(/[A-Za-z0-9_][A-Za-z0-9_ .()\-]*)*$'
+
+# Starts a program (Windows PowerShell 5.1) as a child process and waits for it. The child gets no PSModulePath: a PowerShell 7 session hands its
+# own module folders on, and Windows PowerShell 5.1 then loads modules it cannot use (Get-FileHash is not found). Without the variable Windows
+# PowerShell builds its default path itself (CurrentUser, AllUsers and its own folder; about_PSModulePath). The variable is removed from this
+# process only while the child runs and is put back in every case; nothing is written to the machine or user settings. Every argument is its own
+# element (no command line is built from text). Returns ExitCode and Output (one text per line, standard error included).
+function Invoke-SelfXWindowsPowerShell {
+    param([Parameter(Mandatory = $true)][string]$Path, [string[]]$Arguments = @())
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "The program was not found: $Path" }
+    # Windows PowerShell 5.1 raises an error for every line a child writes to standard error when this is Stop; the exit code decides.
+    $ErrorActionPreference = 'Continue'
+    $saved = [Environment]::GetEnvironmentVariable('PSModulePath', 'Process')
+    $lines = @()
+    $exitCode = -1
+    try {
+        [Environment]::SetEnvironmentVariable('PSModulePath', $null, 'Process')
+        $lines = @(& $Path @Arguments 2>&1)
+        $exitCode = $LASTEXITCODE
+    }
+    finally { [Environment]::SetEnvironmentVariable('PSModulePath', $saved, 'Process') }
+    return [pscustomobject]@{ ExitCode = $exitCode; Output = @($lines | ForEach-Object { "$_" }) }
+}
 
 function Test-SelfXListedName {
     param([string]$Name)
