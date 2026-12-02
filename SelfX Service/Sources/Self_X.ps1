@@ -979,6 +979,18 @@ $Global:SelfX_TemplatesXaml = @'
       <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
       <Setter Property="AutomationProperties.HelpText" Value="{Binding StateText}"/>
     </Style>
+    <Style x:Key="FixAllRepairItemContainer" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding What}"/>
+    </Style>
+    <Style x:Key="FixAllConsItemContainer" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding Text}"/>
+    </Style>
+    <Style x:Key="FixAllBlockedItemContainer" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding Reason}"/>
+    </Style>
 
     <DataTemplate x:Key="ActionTemplate">
       <Border Name="Row" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10">
@@ -1725,7 +1737,7 @@ __SPIN_STATUS__
                 <TextBlock Name="FixAll_Question" Text="{DynamicResource Str_Flow_Confirm_Question}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True"
                            FocusVisualStyle="{StaticResource SelfXFocus}" AutomationProperties.HeadingLevel="Level3"/>
                 <TextBlock Name="FixAll_Intro" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                <ItemsControl Name="FixAll_Items" Focusable="False" Margin="0,2,0,0">
+                <ItemsControl Name="FixAll_Items" Focusable="False" ItemContainerStyle="{StaticResource FixAllRepairItemContainer}" Margin="0,2,0,0">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
                       <StackPanel Margin="0,6,0,0">
@@ -1737,7 +1749,7 @@ __SPIN_STATUS__
                 </ItemsControl>
                 <StackPanel Name="FixAll_ConsPanel" Visibility="Collapsed">
                   <TextBlock Text="{DynamicResource Str_Plain_Loses_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                  <ItemsControl Name="FixAll_Cons" Focusable="False">
+                  <ItemsControl Name="FixAll_Cons" Focusable="False" ItemContainerStyle="{StaticResource FixAllConsItemContainer}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
                         <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Text, Mode=OneWay}"/></TextBlock>
@@ -1747,7 +1759,7 @@ __SPIN_STATUS__
                 </StackPanel>
                 <StackPanel Name="FixAll_BlockedPanel" Visibility="Collapsed">
                   <TextBlock Text="{DynamicResource Str_Flow_FixAll_Blocked_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                  <ItemsControl Name="FixAll_Blocked" Focusable="False">
+                  <ItemsControl Name="FixAll_Blocked" Focusable="False" ItemContainerStyle="{StaticResource FixAllBlockedItemContainer}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
                         <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Reason, Mode=OneWay}"/></TextBlock>
