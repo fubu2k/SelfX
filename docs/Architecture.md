@@ -444,7 +444,10 @@ restart the network adapters (`MSFT_NetAdapter.Restart` goes through Plug and Pl
 every start the service removes it for good from the token of the new PowerShell process
 (`AdjustTokenPrivileges` with `SE_PRIVILEGE_REMOVED`, then read back), except for an action run of
 `SelfX_Device_AirePlaneMode.ps1`. A process that still has it is ended before it joins the job
-object, and the run fails (event 4012). Health runs never keep it.
+object, and the run fails (event 4012 with the result `PrivilegeError`; `StartError` when PowerShell
+had already ended). Health runs never keep it. In the token of the service the right is present but
+not enabled (attributes 0), and so it is in a new process until the removal; no line of the checked
+script runs that early.
 
 ## Pipe protocol
 

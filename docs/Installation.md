@@ -704,7 +704,7 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4001-4008 | fixed text | - | - | - | - | - | - |
 | 4010 | fixed text | script (file name from the catalog) | SID of the caller or `-` | caller is an elevated administrator: `True` / `False` | run ID | - | - |
 | 4011 | fixed text | script | result: `ExitCode` | exit code: `0` | duration in seconds | SID of the caller or `-` | run ID |
-| 4012 | fixed text | script | result: `ExitCode`, `Timeout` or `StartError` | exit code, `-` without one | duration in seconds | SID of the caller or `-` | run ID |
+| 4012 | fixed text | script | result: `ExitCode`, `Timeout`, `StartError` or `PrivilegeError` (the service could not remove `SeLoadDriverPrivilege` from the script) | exit code, `-` without one | duration in seconds | SID of the caller or `-` | run ID |
 | 4013 | fixed text | type of the check (`Id` in `Health_Config.xml`, for example `Disk`, `Services`) | name of the row (for example the drive or the service, can be empty = `-`) | previous status (`OK`, `Pending`, `Unknown` or `-` at the first check) | - | - | - |
 | 4014 | fixed text | app ID (GUID of the Intune app, lower case) | error code as `0x` and eight hex digits (for example `0x87D1041C`) | previous state (`EnforcementState` of the cache, for example `2000`, or `-` at the first check) | - | - | - |
 | 4015 | fixed text | exit code (`20` or `22`) | HRESULT as `0x` and eight hex digits (`0x00000000` for 22) | step: `Reset`, `Stop` or `Start` | - | - | - |
@@ -795,7 +795,9 @@ not held by the service.
 | `SeLoadDriverPrivilege` | restart the network adapters (Windows refuses the restart of a network adapter without it); only `SelfX_Device_AirePlaneMode.ps1` keeps it |
 
 The service removes `SeLoadDriverPrivilege` for good from every other script it starts, right after
-the start. If that fails, the script is ended and the action fails (event 4012).
+the start. In the token of the service the right is present but not enabled, so a script would have
+to enable it itself. If the removal fails, the script is ended and the action fails (event 4012 with
+the result `PrivilegeError`).
 
 Check: `sc.exe qprivs SelfXService`. If setting fails, `Install.ps1` only reports a warning
 (Autopilot never fails because of it). `Service_Privileges` = `Default` keeps all rights and is

@@ -19,19 +19,22 @@
     Hidden adapters (removed hardware) are left out, as Get-NetAdapter does by default.
     Reading needs no administrator rights. Restart-SelfXNetAdapter needs them and SeLoadDriverPrivilege: the CIM method disables and
     enables the device through Plug and Play, which refuses the caller without that privilege ("access denied"). The service keeps
-    the privilege only for SelfX_Device_AirePlaneMode.ps1 (System). Wait-SelfXNetAdapterUp waits until restarted adapters are up again.
+    the privilege only for SelfX_Device_AirePlaneMode.ps1 (System). Wait-SelfXNetAdapterUp waits until restarted adapters are up again
+    (by name: the interface index may change when an adapter is disabled and enabled).
 
 .NOTES
     Name    : SelfXNetwork.ps1
     Package : SelfX Service
     Context : User (read) and System (restart), dot-sourced
-    Version : 2.6.11
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-02  fubu2k               B47: Wait-SelfXNetAdapterUp (bounded wait until restarted adapters are up again),
                                               Test-SelfXAccessDenied (a refused restart is named as such in the log)
+    3.1.1    2026-12-02  fubu2k               B47: Wait-SelfXNetAdapterUp matches adapters by name and ends when the required adapters are up
+                                              again, or, without required adapters, when the first one is up
 #>
 
 $Script:SelfXNetworkNamespace = 'root\StandardCimv2'
@@ -87,22 +90,26 @@ function Restart-SelfXNetAdapter {
 $Script:SelfXNetAdapterUpTimeoutSeconds = 60
 $Script:SelfXNetAdapterUpPollSeconds = 2
 
-# Interface indexes (of the given ones) that are up again within TimeoutSeconds. Polls the CIM class; the number of polls is fixed,
-# so the wait ends also when the clock is changed. An unreadable class counts as "not up" for this poll.
+# Names (of the given ones) of the adapters that are up within TimeoutSeconds. The wait ends when every name of RequiredNames is up;
+# without RequiredNames it ends when the first adapter is up. Adapters are matched by name, because the interface index may change
+# when an adapter is disabled and enabled. Polls the CIM class; the number of polls is fixed, so the wait ends also when the clock
+# is changed. An unreadable class counts as "not up" for this poll.
 function Wait-SelfXNetAdapterUp {
-	param([int[]]$InterfaceIndexes = @(), [int]$TimeoutSeconds = $Script:SelfXNetAdapterUpTimeoutSeconds, [int]$PollSeconds = $Script:SelfXNetAdapterUpPollSeconds)
-	$pending = [Collections.Generic.List[int]]::new()
-	foreach ($index in @($InterfaceIndexes | Sort-Object -Unique)) { $pending.Add($index) }
-	$up = [Collections.Generic.List[int]]::new()
+	param([string[]]$Names = @(), [string[]]$RequiredNames = @(), [int]$TimeoutSeconds = $Script:SelfXNetAdapterUpTimeoutSeconds, [int]$PollSeconds = $Script:SelfXNetAdapterUpPollSeconds)
+	$watched = @($Names | Where-Object { $_ } | Sort-Object -Unique)
+	$required = @($RequiredNames | Where-Object { $watched -contains $_ } | Sort-Object -Unique)
+	$up = [Collections.Generic.List[string]]::new()
 	$polls = [Math]::Max(1, [int][Math]::Ceiling($TimeoutSeconds / [Math]::Max(1, $PollSeconds)))
-	for ($i = 0; $i -lt $polls -and $pending.Count; $i++) {
+	for ($i = 0; $i -lt $polls -and $watched.Count; $i++) {
 		# The first look comes after one interval: right after the call the link is still being negotiated.
 		Start-Sleep -Seconds $PollSeconds
 		$current = @()
 		try { $current = @(Get-SelfXNetAdapters) } catch { continue }
 		foreach ($adapter in $current) {
-			if ($pending.Contains([int]$adapter.ifIndex) -and $adapter.Status -eq 'Up') { [void]$pending.Remove([int]$adapter.ifIndex); $up.Add([int]$adapter.ifIndex) }
+			if ($watched -contains "$($adapter.Name)" -and $adapter.Status -eq 'Up' -and -not $up.Contains("$($adapter.Name)")) { $up.Add("$($adapter.Name)") }
 		}
+		if ($required.Count) { if (@($required | Where-Object { -not $up.Contains($_) }).Count -eq 0) { break } }
+		elseif ($up.Count) { break }
 	}
 	return @($up)
 }

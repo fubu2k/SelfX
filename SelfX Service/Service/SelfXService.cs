@@ -91,7 +91,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 2.9.1
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -180,6 +180,9 @@ Notes:
                                               and removes it for good from the token of every PowerShell it starts, except for an action run of
                                               SelfX_Device_AirePlaneMode.ps1 (ChildPrivileges, AdjustTokenPrivileges with SE_PRIVILEGE_REMOVED, read
                                               back). A child that keeps it by mistake is ended before it joins the job and the run fails
+    3.1.1    2026-12-02  fubu2k               B47: ApplyChildPrivilegeRule (keep or remove, false on failure); event 4012 with the result
+                                              PrivilegeError when the privilege cannot be removed, StartError and an own log line when
+                                              PowerShell had already ended
 */
 
 using System;
@@ -406,6 +409,8 @@ namespace SelfX
         // removes it for good from the token of every PowerShell it starts, except for this one script of the catalog.
         const string DriverPrivilegeScript = "SelfX_Device_AirePlaneMode.ps1";
         const string LoadDriverPrivilege = "SeLoadDriverPrivilege";
+        // Result field of event 4012 when the privilege could not be removed from a child (the run is ended, fail closed).
+        const string PrivilegeErrorResult = "PrivilegeError";
         static readonly Regex AppRetryRequestPattern = new Regex(
             @"^APPRETRY ([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant);
         static readonly Regex AppIdPattern = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z", RegexOptions.CultureInvariant);
@@ -3134,17 +3139,21 @@ namespace SelfX
                     throw;
                 }
                 processStartMs = watch.ElapsedMilliseconds;
-                // B47: only the network script keeps SeLoadDriverPrivilege. Removed right after the start: pwsh needs far longer to
-                // load than this call, so no line of the (checked) script runs with it. A child that keeps it by mistake is ended.
-                if (!KeepsDriverPrivilege(scriptName, health) && !ChildPrivileges.Remove(process, LoadDriverPrivilege))
+                // B47: only the network script keeps SeLoadDriverPrivilege. Removed right after the start. The privilege is present
+                // but disabled in the token of the service and therefore of the child (measured on Windows 11 26H2, attributes 0):
+                // until the removal, pwsh would have to enable it itself, and no line of the checked script runs that early.
+                if (!ApplyChildPrivilegeRule(process, scriptName, health, LoadDriverPrivilege))
                 {
+                    bool ended = HasEnded(process);
                     KillProcessTree(process.Id);
                     if (!health)
                     {
                         WriteEventRecord(EventActionFailed, EventLogEntryType.Error,
-                            ActionEventFields(EventActionFailed, scriptName, "StartError", EventNoValue, (long)watch.Elapsed.TotalSeconds, eventSid, callerIsAdmin, runId));
+                            ActionEventFields(EventActionFailed, scriptName, ended ? "StartError" : PrivilegeErrorResult, EventNoValue, (long)watch.Elapsed.TotalSeconds, eventSid, callerIsAdmin, runId));
                     }
-                    Log("Run " + runId + " of '" + scriptName + "': " + LoadDriverPrivilege + " could not be removed from PowerShell; the run was ended.");
+                    Log(ended
+                        ? "Run " + runId + " of '" + scriptName + "': PowerShell ended before " + LoadDriverPrivilege + " could be removed; the run failed."
+                        : "Run " + runId + " of '" + scriptName + "': " + LoadDriverPrivilege + " could not be removed from PowerShell; the run was ended.");
                     throw new InvalidOperationException(LoadDriverPrivilege + " could not be removed from the child process.");
                 }
                 AttachToJob(process, scriptName);
@@ -3571,6 +3580,25 @@ namespace SelfX
         internal static bool KeepsDriverPrivilege(string scriptName, bool health)
         {
             return !health && string.Equals(scriptName, DriverPrivilegeScript, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// B47: the rule for one privilege of a started child: true when the child may run (it keeps the privilege by
+        /// KeepsDriverPrivilege, or the privilege is no longer in its token); false on every failure, also for a process that has
+        /// already ended (the caller ends the run, fail closed).
+        /// </summary>
+        internal static bool ApplyChildPrivilegeRule(Process process, string scriptName, bool health, string privilege)
+        {
+            if (KeepsDriverPrivilege(scriptName, health)) return true;
+            return ChildPrivileges.Remove(process, privilege);
+        }
+
+        /// <summary>True when the process has ended or its state cannot be read.</summary>
+        static bool HasEnded(Process process)
+        {
+            try { return process.HasExited; }
+            catch (InvalidOperationException) { return true; }
+            catch (System.ComponentModel.Win32Exception) { return true; }
         }
 
         /// <summary>
@@ -4126,7 +4154,7 @@ namespace SelfX
 
         /// <summary>
         /// Fields of 4010 (started): message, script, caller SID, caller elevated (True/False), run ID.
-        /// Fields of 4011 (succeeded) and 4012 (failed): message, script, result (ExitCode, Timeout, StartError), exit code
+        /// Fields of 4011 (succeeded) and 4012 (failed): message, script, result (ExitCode, Timeout, StartError, PrivilegeError), exit code
         /// ("-" without one), duration in whole seconds, caller SID, run ID. The run ID is the last field (added in protocol 1.3.0),
         /// so the order of the older fields stays; a value that is not a run ID becomes "-".
         /// </summary>
