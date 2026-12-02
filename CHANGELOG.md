@@ -56,9 +56,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   sendet sie selbst), Copilot Chat in drei geführten Schritten und Remote Help oder Quick Assist. Hilfe-Fenster
   und Ticket nennen dieselbe zuständige Adresse: ohne passende Zuordnung ist das `Ticket_Mail` (leer =
   `Support_Mail`), bei ausgeschaltetem Ticket `Support_Mail`. Das Hilfe-Fenster zeigt nur diese eine Adresse.
-- Der Text für Copilot Chat nennt Windows nach Produkttyp und Build (Windows 11, auch dort, wo die Registry noch
-  „Windows 10“ sagt), lässt Versionsnummern und Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und
-  IPv6-Adressen. Auf einem PC ohne Domäne steht der Rechnername als Gerät, nicht als Domäne. Schritt 1 und die
+- Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
+  „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
+  Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt
+  („fe80::1:“ wird „<ip>:“). Auf einem PC ohne Domäne steht der Rechnername als Gerät, nicht als Domäne. Schritt 1 und die
   Erklärung sagen, was ersetzt wird: E-Mail-Adressen, Netzwerkadressen, Benutzerordner, Freigaben, Gerätename, Konto
   und Domäne.
 - Statussymbol neben der Uhr: ein Schraubenschlüssel mit einem Ring, der den Status in Farbe und Form zeigt.
@@ -147,7 +148,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   seine Kategorie verliert.
 - Der Text für Copilot Chat ersetzt keine Namen, die der Nutzer in die Beschreibung schreibt (der Hinweis, keine Namen
   zu schreiben, bleibt). Eine Versionsnummer mit vier Teilen bis 255 (zum Beispiel 4.18.2.1) sieht wie eine
-  IPv4-Adresse aus und wird ersetzt.
+  IPv4-Adresse aus und wird ersetzt. Die Zeilen zum Gerätestatus in diesem Text sind englisch, auch wenn das Fenster
+  eine andere Sprache zeigt.
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC.
 
 ### Herkunft

@@ -1157,6 +1157,17 @@ MAC-Adressen, Seriennummern, Protokolle. Taucht so etwas in der Beschreibung auf
 es durch Platzhalter (zum Beispiel `<email>`). Die Erkennung ist nicht vollständig. Deshalb
 sieht der Nutzer den Text vor dem Kopieren. Der Text ist auf 6000 Zeichen begrenzt.
 
+Grenzen der Platzhalter:
+
+- Namen, die der Nutzer selbst in die Beschreibung schreibt (zum Beispiel eines Kollegen), werden nicht
+  ersetzt. Schritt 1 bittet darum, keine Namen zu schreiben.
+- Eine Versionsnummer mit vier Teilen bis 255 (zum Beispiel 4.18.2.1) sieht wie eine IPv4-Adresse aus und
+  wird durch `<ip>` ersetzt.
+- Auf einem PC ohne Domäne (Arbeitsgruppe) wird der Rechnername durch `<device>` ersetzt, nicht durch
+  `<domain>`.
+- Die Zeilen zum Gerätestatus sind englisch, auch wenn das Fenster eine andere Sprache zeigt, damit Copilot sie
+  auf jedem Gerät gleich liest.
+
 | Einstellung | Bedeutung |
 |---|---|
 | `Copilot_Enabled` | `False` (Standard) oder `True`. |
