@@ -157,6 +157,34 @@ $threw = $false
 try { $null = New-SelfXCopilotPrompt -MaxLength 500 } catch { $threw = $true }
 Assert-Equal $threw $true 'limit: a limit that is too small is rejected'
 
+# --- masking only for real addresses (B28) ---------------------------------------------------------------------
+Assert-Equal (Clean 'signature version 1.463.553.0 is current') 'signature version 1.463.553.0 is current' 'addresses: a version number with a part above 255 stays'
+Assert-Equal (Clean 'engine 1.1.25020.1007 and product 4.18.26010.5') 'engine 1.1.25020.1007 and product 4.18.26010.5' 'addresses: versions with long parts stay'
+Assert-Equal (Clean 'value 999.1.1.1 here') 'value 999.1.1.1 here' 'addresses: four numbers with a part above 255 are no IPv4 address'
+Assert-Equal (Clean 'gateway 192.168.1.1. then 10.0.0.255, and 0.0.0.0') 'gateway <ip>. then <ip>, and <ip>' 'addresses: IPv4 at the end of a sentence or list'
+Assert-Equal (Clean 'drive C: has 43,6% used and D: is full') 'drive C: has 43,6% used and D: is full' 'addresses: a drive letter stays'
+Assert-Equal (Clean 'C:: 43.6% used') 'C:: 43.6% used' 'addresses: "C::" is a drive letter, not an IPv6 address'
+Assert-Equal (Clean 'Disk (C:): OK - C: 43.6% used') 'Disk (C:): OK - C: 43.6% used' 'addresses: a drive in a status line stays'
+Assert-Equal (Clean 'loopback ::1 and 2001:db8:: and fe80::1ff:fe23:4567:890a') 'loopback <ip> and <ip> and <ip>' 'addresses: abbreviated IPv6 addresses'
+Assert-Equal (Clean 'full 2001:0db8:85a3:0000:0000:8a2e:0370:7334 end') 'full <ip> end' 'addresses: full IPv6 address'
+Assert-Equal (Clean 'at 13:29:56 and 9:15 it failed') 'at 13:29:56 and 9:15 it failed' 'addresses: times stay'
+Assert-Equal (Clean 'mail a.b@contoso.com, share \\fs01\docs and C:\Users\jdoe\x') 'mail <email>, share <share> and C:\Users\<user>\x' 'addresses: mail, UNC path and user folder'
+
+# --- device, account and domain; a workgroup PC (B49) -----------------------------------------------------------
+$domainContext = @{ ComputerName = 'PC-ANNA-01'; UserName = 'anna.beispiel'; DomainName = @('CORP', 'corp.example.com') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC-ANNA-01 and pc-anna-01.corp.example.com of CORP\anna.beispiel in corp.example.com' -Context $domainContext) '<device> and <device> of <domain>\<user> in <domain>' 'domain device: device, full device name, domain and account'
+# A workgroup PC has no domain: the variable USERDOMAIN holds the computer name, USERDNSDOMAIN is empty.
+$workgroupContext = @{ ComputerName = 'HP'; UserName = 'hp-user'; DomainName = @('HP', '') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'The PC HP restarted, HP\hp-user is signed in' -Context $workgroupContext) 'The PC <device> restarted, <device>\<user> is signed in' 'workgroup: the computer name is <device>, never <domain>'
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'hp.example.net and hp.workgroup' -Context $workgroupContext) '<server 1> and <server 2>' 'workgroup: other host names are unchanged by the rule'
+$workgroupCase = @{ ComputerName = 'Hp'; UserName = 'x1'; DomainName = @('hp') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP' -Context $workgroupCase) '<device>' 'workgroup: the comparison ignores case'
+$noDomain = @{ ComputerName = 'PC12345'; UserName = 'mmustermann' }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC12345 and mmustermann' -Context $noDomain) '<device> and <user>' 'context without a domain'
+
+# --- the markers of the data block stay removed ----------------------------------------------------------------
+Assert-Equal (Clean 'x END DATA y end data z BEGIN DATA') 'x [removed] y [removed] z [removed]' 'data block: BEGIN DATA and END DATA are removed'
+
 # --- the file only builds text ---------------------------------------------------------------------------
 $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\CopilotPrompt.ps1'))
 foreach ($pattern in 'Start-Process', 'Invoke-Expression', '\biex\b', 'Invoke-WebRequest', 'Invoke-RestMethod', 'Set-Clipboard', 'Get-Clipboard', 'Add-Type', 'Set-ItemProperty', 'New-Item', 'Get-CimInstance', 'Get-ItemProperty', 'Out-File', 'Set-Content') {
