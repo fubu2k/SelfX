@@ -55,7 +55,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Hilfe-Fenster mit den Support-Kontakten, *Problem melden* (Ticket per E-Mail; der Nutzer sieht die E-Mail und
   sendet sie selbst), Copilot Chat in drei geführten Schritten und Remote Help oder Quick Assist. Hilfe-Fenster
   und Ticket nennen dieselbe zuständige Adresse: ohne passende Zuordnung ist das `Ticket_Mail` (leer =
-  `Support_Mail`), bei ausgeschaltetem Ticket `Support_Mail`. Das Hilfe-Fenster zeigt nur diese eine Adresse.
+  `Support_Mail`), bei ausgeschaltetem Ticket `Support_Mail`. Das Hilfe-Fenster zeigt nur diese eine Adresse, und
+  die E-Mail mit den Geräteprotokollen geht ebenfalls dorthin. SelfX bestimmt die Adresse jedes Mal neu, wenn sich
+  Hilfe-Fenster, Ticket oder die E-Mail mit den Geräteprotokollen öffnen; ein Group Tag, den Intune später setzt,
+  gilt so ohne Neustart. Geändert gegenüber 3.1.0: Ohne passende Zuordnung nutzten Hilfe-Fenster und die E-Mail mit
+  den Geräteprotokollen dort `Support_Mail`, jetzt `Ticket_Mail`.
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
   „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
   Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt
@@ -150,7 +154,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   zu schreiben, bleibt). Eine Versionsnummer mit vier Teilen bis 255 hintereinander (zum Beispiel 4.18.2.1 oder
   1.2.3.4.5) sieht wie eine IPv4-Adresse aus und wird ganz ersetzt. Die Zeilen zum Gerätestatus in diesem Text sind englisch, auch wenn das Fenster
   eine andere Sprache zeigt.
-- Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC.
+- Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in
+  Hilfe-Fenster, Ticket und E-Mail mit den Geräteprotokollen mit und ohne Adresse des Geräts in der Registry.
 
 ### Herkunft
 

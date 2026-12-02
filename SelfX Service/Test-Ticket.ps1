@@ -29,6 +29,8 @@
     3.1.1    2026-12-02  fubu2k               B24: Get-SelfXResponsibleTarget; help window and ticket name the same address (default, group tag, OU,
                                               category, address in the registry, ticket off, Ticket_Mail empty); without a match the help window
                                               names Ticket_Mail and no second address
+    3.1.1    2026-12-02  fubu2k               Follow-up to B24: the device logs e-mail goes to the address of the ticket (ReportMail), Target of the help
+                                              contact; a bad address of the device gives the default recipient for help window and ticket alike
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -442,17 +444,16 @@ try {
 	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'T1' 'device@example.com') -Phone '' -Hours ''
 	Assert-Equal (& $format $h) 'True||device@example.com|||support@example.com|device@example.com' 'help: the address of the device in the registry comes first (as for the ticket)'
 	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'NONE' '') -Phone '+1 555 0100' -Hours 'global'
-	Assert-Equal (& $format $h) 'False||desk@example.com|+1 555 0100|global||support@example.com' 'help: no match = the address the ticket goes to (Ticket_Mail) with the global Phone and Hours, no second address (B24)'
+	Assert-Equal (& $format $h) 'False||desk@example.com|+1 555 0100|global||desk@example.com' 'help: no match = the address the ticket goes to (Ticket_Mail) with the global Phone and Hours, no second address (B24); the logs e-mail goes there too'
 	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $false -Routing $helpCfg -DeviceValues (& $dv 'T1' 'device@example.com') -Phone '+1 555 0100' -Hours 'global'
 	Assert-Equal (& $format $h) 'False||support@example.com|+1 555 0100|global||support@example.com' 'help: with the ticket off no routing at all (as before)'
 	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $null -DeviceValues (& $dv 'T1' '') -Phone '' -Hours ''
-	Assert-Equal (& $format $h) 'False||desk@example.com||||support@example.com' 'help: Ticket_Config.xml not readable = Ticket_Mail, as the ticket'
+	Assert-Equal (& $format $h) 'False||desk@example.com||||desk@example.com' 'help: Ticket_Config.xml not readable = Ticket_Mail, as the ticket (also for the logs e-mail)'
 	foreach ($tsMail in 'ts@example.com', '') {
 		$ts = Get-SelfXSupportContact -Mode 'TerminalServer' -SupportMail 'support@example.com' -TicketMail 'desk@example.com' -TerminalServerMail $tsMail
 		$expected = $(if ($tsMail) { $tsMail } else { 'desk@example.com' })
-		$expectedReport = $(if ($tsMail) { $tsMail } else { 'support@example.com' })
 		$h = Get-SelfXHelpContact -Contact $ts -TicketAvailable $true -Routing $helpCfg -DeviceValues (& $dv 'T1' 'device@example.com') -Phone '+1 555 0100' -Hours 'global'
-		Assert-Equal (& $format $h) "False||$expected|+1 555 0100|global||$expectedReport" "help on a terminal server ('$tsMail'): the address of the ticket, no unit, no address of the device"
+		Assert-Equal (& $format $h) "False||$expected|+1 555 0100|global||$expected" "help on a terminal server ('$tsMail'): the address of the ticket (also for the logs e-mail), no unit, no address of the device"
 	}
 	# On a terminal server the device values are not even read.
 	function Get-SelfXTicketDeviceValues { throw 'device values must not be read' }
@@ -462,9 +463,10 @@ try {
 	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $false -Routing $helpCfg -Phone '' -Hours ''
 	Assert-Equal $h.Mail 'support@example.com' 'help with the ticket off: HKLM is not read'
 	Remove-Item function:Get-SelfXTicketDeviceValues
-	# A device value with a bad address from the registry is never used (Get-SelfXTicketDeviceValues gives '' for it).
+	# A device value with a bad address from the registry is never used (Get-SelfXTicketDeviceValues gives '' for it; Get-SelfXResponsibleTarget
+	# falls back to the default recipient as well): help window, logs e-mail and ticket name Ticket_Mail.
 	$h = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $helpCfg -DeviceValues ([pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = 'a@example.com;b@example.com'; Cc = '' }) -Phone '' -Hours ''
-	Assert-Equal "$($h.Organization)|$($h.Mail)|$($h.ReportMail)" 'False|support@example.com|support@example.com' 'help: an address that is not one plain address is not used'
+	Assert-Equal "$($h.Organization)|$($h.Mail)|$($h.ReportMail)|$($h.Target.To)|$($h.Target.Source)" 'False|desk@example.com|desk@example.com|desk@example.com|Default' 'help: an address that is not one plain address is not used; help, logs e-mail and ticket name the default recipient'
 
 	# --- B24: help window and ticket name the same responsible address ------------------------------------------
 	# The ticket dialog and the help window both ask Get-SelfXResponsibleTarget; the help contact must show exactly its address.
@@ -496,6 +498,7 @@ try {
 		$helpContact = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $b24Cfg -DeviceValues $case.Dv -Phone '' -Hours ''
 		Assert-Equal $ticketTarget.To $case.Expect "B24 $($case.Name): the ticket goes to the responsible address"
 		Assert-Equal $helpContact.Mail $ticketTarget.To "B24 $($case.Name): the help window names the address of the ticket"
+		Assert-Equal "$($helpContact.ReportMail)|$($helpContact.Target.To)" "$($ticketTarget.To)|$($ticketTarget.To)" "B24 $($case.Name): the device logs e-mail and the target of the help contact use the same address"
 	}
 	$ticketOff = Get-SelfXResponsibleTarget -Contact $client -TicketAvailable $false -Routing $b24Cfg -DeviceValues (& $dv2 'TAG1' '' '' '')
 	$helpOff = Get-SelfXHelpContact -Contact $client -TicketAvailable $false -Routing $b24Cfg -DeviceValues (& $dv2 'TAG1' '' '' '') -Phone '' -Hours ''
@@ -505,6 +508,12 @@ try {
 	Assert-Equal "$((Get-SelfXResponsibleTarget -Contact $noTicketMail -TicketAvailable $true -Routing $b24Cfg -DeviceValues (& $dv2 '' '' '' '')).To)|$($helpNoTm.Mail)" 'support@example.com|support@example.com' 'B24 Ticket_Mail empty: ticket and help window use Support_Mail'
 	$helpDefault = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $b24Cfg -DeviceValues (& $dv2 '' '' '' '') -Phone '' -Hours ''
 	Assert-Equal "$($helpDefault.SelfXMail)|$($helpDefault.Organization)" '|False' 'B24 default: only one address, no second line for Support_Mail'
+	Assert-Equal "$($helpOff.ReportMail)|$($helpOff.Target.To)" 'support@example.com|support@example.com' 'B24 ticket off: the device logs e-mail goes to Support_Mail'
+	# An address of the device that is not one plain address gives the default recipient; the group tag stays for the ticket text.
+	$badTarget = Get-SelfXResponsibleTarget -Contact $client -TicketAvailable $true -Routing $b24Cfg -DeviceValues (& $dv2 'TAG1' '' '' 'a@example.com;b@example.com')
+	Assert-Equal "$($badTarget.To)|$($badTarget.Source)|$($badTarget.GroupTag)|$($badTarget.Cc)" 'desk@example.com|Default|TAG1|' 'B24 bad address of the device: default recipient, group tag kept, no Cc'
+	$badHelp = Get-SelfXHelpContact -Contact $client -TicketAvailable $true -Routing $b24Cfg -DeviceValues (& $dv2 'TAG1' '' '' 'a@example.com;b@example.com') -Phone '' -Hours ''
+	Assert-Equal "$($badHelp.Mail)|$($badHelp.ReportMail)" "$($badTarget.To)|$($badTarget.To)" 'B24 bad address of the device: help window and logs e-mail name the address of the ticket'
 } finally {
 	Remove-Item -LiteralPath $helpTemp -Recurse -Force -ErrorAction SilentlyContinue
 }

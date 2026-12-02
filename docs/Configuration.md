@@ -113,9 +113,9 @@ and changing the settings does not change the version.
 | `Provider_Name` | `Contoso IT`. Optional publisher, shown as *Provided by ...* in the help and about windows. Up to 60 characters, no control characters. Empty = not shown. |
 | `Provider_Url` | `https://it.contoso.example`. Optional website of the publisher (button next to *Provided by*). `https://` only; anything else is ignored. Needs `Provider_Name`. |
 
-`Support_Mail` is also the recipient of the e-mail with the device logs. Enter **a shared
-mailbox**, not a personal one. With the ticket on, a device with a matching assignment sends the device
-logs to the support mailbox of that assignment instead (see [Help window](#help-window)).
+With the ticket off, `Support_Mail` is also the recipient of the e-mail with the device logs. Enter **a shared
+mailbox**, not a personal one. With the ticket on, the device logs go to the same address as the ticket: the
+address of the matching assignment, otherwise `Ticket_Mail` (see [Help window](#help-window)).
 
 <a id="help-window"></a>
 ### Help window
@@ -145,7 +145,12 @@ always name the same address; one function decides it, in this order: the addres
 the matching assignment, `Ticket_Mail` (empty = `Support_Mail`). When no rule matches (or the device is a terminal
 server), the help window shows `Ticket_Mail` with the global phone and hours (on a terminal server
 `TerminalServer_Support_Mail`) and no second address. Only when the ticket is off, the help window shows
-`Support_Mail`. Only values of the configuration and of HKLM are used, nothing the user enters.
+`Support_Mail`. The e-mail with the device logs always goes to the address that the help window shows. SelfX
+determines the address again each time the help window, the ticket or the device logs e-mail opens, so a group
+tag or an address set later through Intune applies without a restart of SelfX. When the values of the device
+cannot be read, all three use `Ticket_Mail`. An address of the device or of an assignment that is not one plain
+address is never used; `Ticket_Mail` applies instead. Only values of the configuration and of HKLM are used,
+nothing the user enters.
 
 **Publisher.** With `Provider_Name` the help and about windows show *Provided by Contoso IT*. The name is
 shown only as text. With a valid `Provider_Url` a button opens the website in the browser of the user.
@@ -698,8 +703,9 @@ the problem and sends the e-mail themselves.
    (`DeviceLogs_Compress`).
 3. The folder is protected: full control for SYSTEM and administrators, read only for the requesting user.
    The service deletes reports older than 7 days once a day.
-4. The user interface copies the report and opens the e-mail. The recipient is `Support_Mail`, or with the
-   ticket on the support mailbox of the matching assignment (see [Help window](#help-window)).
+4. The user interface copies the report and opens the e-mail. With the ticket on, the recipient is the address the
+   ticket goes to (the matching assignment, otherwise `Ticket_Mail`); with the ticket off it is `Support_Mail` (see
+   [Help window](#help-window)).
 
 **What a normal user sees:** The report is shortened per user. Administrators with elevated rights get the
 complete report. Normal users see:

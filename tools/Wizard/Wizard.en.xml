@@ -45,7 +45,7 @@
 	<T Id="ProviderUrl.ask">Website of the publisher (empty = none)</T>
 	<T Id="ProviderUrl.rec">Optional. An https:// address; SelfX shows a button next to "Provided by". Other addresses are refused.</T>
 	<T Id="SupportMail.ask">Support e-mail address (shared mailbox)</T>
-	<T Id="SupportMail.rec">Use a shared (functional) mailbox, never a personal one. The address is also the recipient of the device logs e-mail.</T>
+	<T Id="SupportMail.rec">Use a shared (functional) mailbox, never a personal one. With the ticket off, the address is also the recipient of the device logs e-mail.</T>
 	<T Id="TerminalServerSupportMail.ask">Fixed support e-mail address for the terminal server (support e-mail, ticket and help window)</T>
 	<T Id="TerminalServerSupportMail.rec">The address of the team that supports the terminal server. On Windows Server it replaces the support e-mail and the ticket recipient, and the assignments of the ticket routing are not used (they describe devices of one person). The computer name of the server stays in the ticket.</T>
 	<T Id="SupportPhone.ask">Support phone number (empty = hide)</T>
@@ -450,10 +450,10 @@
 	<T Id="ProviderUrl.help.where">Next to the publisher name in the help window and the about window.</T>
 	<T Id="ProviderUrl.help.example">The page of your IT service, for example it.contoso.example (write the secure prefix in front of it).</T>
 	<T Id="ProviderUrl.help.empty">No button is shown. The question appears only when you entered a publisher name.</T>
-	<T Id="SupportMail.help.for">The address users write to for help. It is also the default recipient of the device logs e-mail and of tickets.</T>
-	<T Id="SupportMail.help.where">In the help window and when a user sends the device logs. Everyone on the device can read the setting, so use a shared mailbox, never a personal one.</T>
+	<T Id="SupportMail.help.for">The address users write to for help. With the ticket off it is also the recipient of the device logs e-mail. With the ticket on it is used only when the default recipient of tickets is empty.</T>
+	<T Id="SupportMail.help.where">With the ticket off: in the help window and as the recipient when a user sends the device logs. With the ticket on, the help window shows the address of the ticket; this address then appears at most in small type under "Problems with SelfX itself", when an assignment matches. Everyone on the device can read the setting, so use a shared mailbox, never a personal one.</T>
 	<T Id="SupportMail.help.example">support@example.com</T>
-	<T Id="SupportMail.help.empty">The row is not shown. When a user sends the device logs, the user has to type the recipient.</T>
+	<T Id="SupportMail.help.empty">With the ticket off, the row is not shown and a user who sends the device logs has to type the recipient.</T>
 	<T Id="TerminalServerSupportMail.help.for">One fixed support address for the terminal server. It replaces the support e-mail and the ticket recipient there.</T>
 	<T Id="TerminalServerSupportMail.help.where">In the help window, in the support e-mail and in tickets on the server. The assignments of the ticket routing are not used on a server.</T>
 	<T Id="TerminalServerSupportMail.help.example">terminalserver-support@example.com</T>
@@ -491,7 +491,7 @@
 	<T Id="TicketEnabled.help.example">Yes, if your service desk accepts tickets by e-mail.</T>
 	<T Id="TicketEnabled.help.empty">The default is no: there is no ticket button. The function needs a valid ticket or support address.</T>
 	<T Id="TicketMail.help.for">The default recipient of ticket e-mails, usually the mailbox of your service desk.</T>
-	<T Id="TicketMail.help.where">Tickets go here when no routing rule matches the device. An address set for the device through Intune takes precedence over all rules and this recipient. On a terminal server the fixed terminal server address is used instead. Use a shared mailbox, because every user on the device can read the setting.</T>
+	<T Id="TicketMail.help.where">Tickets go here when no routing rule matches the device. The help window then names this address, and the device logs e-mail goes here as well. An address set for the device through Intune takes precedence over all rules and this recipient. On a terminal server the fixed terminal server address is used instead. Use a shared mailbox, because every user on the device can read the setting.</T>
 	<T Id="TicketMail.help.example">servicedesk@example.com</T>
 	<T Id="TicketMail.help.empty">The wizard requires an address. It starts as your support e-mail. One plain address only.</T>
 	<T Id="TicketSubjectTag.help.for">A marker at the start of the subject line, so that mail filters and your ticket system can sort SelfX tickets.</T>

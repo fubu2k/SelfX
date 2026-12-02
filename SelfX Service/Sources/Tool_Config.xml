@@ -29,6 +29,7 @@
 	3.1.0    2026-11-30  fubu2k               Comments only: Show_Theme_Button also shows or hides the color; Ui_Accent is not the named Pink or Blue of Tool_Color
 	3.1.0    2026-11-30  fubu2k               Comment only: Default_Solution_Mode Detailed opens "Show more solutions" at the start (no switch of the view any more)
 	3.1.0    2026-11-30  fubu2k               New setting TerminalServer_RemoteHelp (Off or On): remote help (tile and row of the help window) on a terminal server
+	3.1.1    2026-12-02  fubu2k               Comments only: with the ticket on, the device logs e-mail goes to the address of the ticket (assignment, otherwise Ticket_Mail); Support_Mail only with the ticket off
 -->
 <GUI_Config>	
 	<!-- Language of the user interface. All texts are in Languages\<culture>.xml (see docs\Configuration.md) -->
@@ -82,7 +83,7 @@
 	<Support_Phone_number>+1 555 0100</Support_Phone_number> <!-- Support phone number (placeholder) -->
 	<Support_Teams></Support_Teams> <!-- Teams chat: address of a user or shared support account (opens a chat), or a full https Teams link -->
 	<Support_Website>https://support.example.com</Support_Website> <!-- Placeholder. Website or ticket system, must start with https:// (http:// is ignored) -->
-	<Support_Mail>support@example.com</Support_Mail> <!-- Placeholder. Support e-mail address. Also the recipient of the device logs e-mail (Post_Action MailReport). Empty = the user enters the recipient -->
+	<Support_Mail>support@example.com</Support_Mail> <!-- Placeholder. Support e-mail address. With the ticket off also the recipient of the device logs e-mail (Post_Action MailReport; with the ticket on the logs go to the address of the ticket). Empty = the user enters the recipient -->
 	<Provider_Name></Provider_Name> <!-- Optional publisher of this package (your company or IT service), shown as "Provided by ..." in the help and about windows. Up to 60 characters, no control characters. Empty = not shown -->
 	<Provider_Url></Provider_Url> <!-- Optional website of the publisher (button next to "Provided by"). Must start with https:// (no user name or password in it); anything else is ignored. Needs Provider_Name -->
 	<TerminalServer_Support_Mail></TerminalServer_Support_Mail> <!-- Only on Windows Server (terminal server; ignored on Windows 11): one fixed e-mail address of the support. It replaces Support_Mail and Ticket_Mail there (support e-mail, ticket recipient, help window) and the ticket routing of Ticket_Config.xml is not used. Empty or not one plain address = Support_Mail and Ticket_Mail, still without routing. The package wizard asks for it for a package for Windows Server -->
@@ -98,7 +99,7 @@
 
 	<!-- Ticket by e-mail (button in the help dialog): the user describes the issue, SelfX adds the device information (text and file) and opens the e-mail, the user sends it -->
 	<Ticket_Enabled>False</Ticket_Enabled> <!-- True or False. Needs a valid Ticket_Mail or Support_Mail -->
-	<Ticket_Mail></Ticket_Mail> <!-- Placeholder. Recipient of the ticket e-mail (for example the Service Desk address of the ticket system). Empty = Support_Mail. One plain address only -->
+	<Ticket_Mail></Ticket_Mail> <!-- Placeholder. Recipient of the ticket e-mail (for example the Service Desk address of the ticket system). Without a matching assignment also the address of the help window and the recipient of the device logs e-mail. Empty = Support_Mail. One plain address only -->
 	<Ticket_Subject_Tag>SelfX</Ticket_Subject_Tag> <!-- Marker at the start of the subject for filters: letters, digits . _ - (up to 20 characters), otherwise SelfX -->
 
 	<!-- Copilot Chat (button in the help dialog, needs Show_Support_Button): SelfX prepares a short text (your description and basic device facts, names and addresses replaced by placeholders), the user checks it, SelfX copies it and opens Copilot Chat, the user pastes and sends it. SelfX sends nothing and uses no API -->

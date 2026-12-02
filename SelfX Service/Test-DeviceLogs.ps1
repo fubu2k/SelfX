@@ -18,6 +18,8 @@
     3.1.0  2026-11-29  fubu2k          Log file names of the test use today's date; a fixed date fell outside the 7-day window.
     3.1.0  2026-11-30  fubu2k          The runspace of a System action comes from New-SelfXActionRunspace (taken from Self_X.ps1 too).
     3.1.1  2026-12-01  fubu2k          Comment and check text: the address of the assignment of the device.
+    3.1.1  2026-12-02  fubu2k          Follow-up to B24: the MailReport step asks Update-SelfXHelpContact for the recipient first (stub that counts
+                                       the calls; Report_Mail is set by the test).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -525,6 +527,9 @@ try {
         . ([scriptblock]::Create($def.Extent.Text))
     }
     function Update-SelfXFixAllButton {}
+    # Update-SelfXHelpContact determines Report_Mail again in Self_X.ps1 (tested in Test-UI.ps1); here it only counts, the test sets Report_Mail.
+    $script:helpContactUpdates = 0
+    function Update-SelfXHelpContact { $script:helpContactUpdates++ }
     function Update-SelfXStatusView {}
     function Set-SelfXActionRunning { param($Row, $Running) if ($Row) { $Row.Running = $Running } }
     function ConvertTo-SelfXUserTime { param([datetime]$Time) $Time.ToLocalTime() }
@@ -537,7 +542,7 @@ try {
     $Form = [pscustomobject]@{ Cursor = $null }
     $SvcAction_Timer = [pscustomobject]@{}
     $SvcAction_Timer | Add-Member -MemberType ScriptMethod -Name Start -Value { }
-    # Recipient of the device logs e-mail: Get-SelfXHelpContact.ReportMail (address of the assignment of the device, otherwise Support_Mail).
+    # Recipient of the device logs e-mail: Get-SelfXHelpContact.ReportMail (the address of the ticket; with the ticket off Support_Mail).
     $Report_Mail = 'help@contoso.com'
     $Global:SvcAction_Running = $false
     # Stubs instead of the real pipe client and e-mail helper: they only echo what they receive.
@@ -549,6 +554,7 @@ try {
     Assert-Equal $result.Script "Selfx_O'Test.ps1" 'Script name with quote passed unchanged'
     Assert-Equal $result.Report.Status 'Outlook' 'MailReport step runs after success'
     Assert-Equal $result.Report.To 'help@contoso.com' 'Recipient from Report_Mail'
+    Assert-Equal $script:helpContactUpdates 1 'The MailReport step determines the recipient again before the e-mail opens (Update-SelfXHelpContact)'
     $Report_Mail = 'it1@contoso.com'
     Start-SelfXSystemAction -Script 'SelfX_Device_CollectLogs.ps1' -ActionName 'Send logs' -PostAction 'MailReport'
     $result = @($Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)) | Select-Object -Last 1

@@ -52,7 +52,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Help window with the support contacts, *Report a problem* (ticket by e-mail; the user sees the e-mail and sends it),
   Copilot Chat in three guided steps, and Remote Help or Quick Assist. The help window and the ticket name the same
   responsible address: without a matching assignment that is `Ticket_Mail` (empty = `Support_Mail`), with the ticket
-  off `Support_Mail`. The help window shows only this one address.
+  off `Support_Mail`. The help window shows only this one address, and the e-mail with the device logs goes there too.
+  SelfX determines the address again each time the help window, the ticket or the device logs e-mail opens, so a group
+  tag set later through Intune applies without a restart. Changed compared with 3.1.0: without a matching assignment
+  the help window and the device logs e-mail used `Support_Mail` there, now they use `Ticket_Mail`.
 - The text for Copilot Chat names Windows with its edition the same way as *System information* (for example
   "Windows 11 Pro", also where the registry still says "Windows 10"), keeps version numbers and drive letters, and
   replaces only real IPv4 and IPv6 addresses, also next to a colon ("fe80::1:" becomes "<ip>:"). On a PC without a
@@ -137,7 +140,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The text for Copilot Chat does not replace names that the user types into the description (the notice not to write
   names stays). A version number with four parts up to 255 in a row (for example 4.18.2.1 or 1.2.3.4.5) looks like an
   IPv4 address and is replaced as a whole. The device status rows in this text are English, also when the window shows another language.
-- Not tried on a device: the Windows name on Windows Server and on a domain-joined PC.
+- Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help
+  window, the ticket and the device logs e-mail with and without an address of the device in the registry.
 
 ### Origin
 

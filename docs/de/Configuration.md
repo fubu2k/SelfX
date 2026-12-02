@@ -114,9 +114,9 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Provider_Name` | `Contoso IT`. Optionaler Herausgeber, im Hilfe- und Info-Fenster als *Bereitgestellt von …*. Höchstens 60 Zeichen, keine Steuerzeichen. Leer = nicht angezeigt. |
 | `Provider_Url` | `https://it.contoso.example`. Optionale Webseite des Herausgebers (Schaltfläche neben *Bereitgestellt von*). Nur `https://`; alles andere wird ignoriert. Braucht `Provider_Name`. |
 
-`Support_Mail` ist auch der Empfänger der E-Mail mit den Geräteprotokollen. Trage
-**ein Funktionspostfach** ein, kein persönliches. Bei eingeschaltetem Ticket schickt ein Gerät mit passender
-Zuordnung die Geräteprotokolle stattdessen an das Support-Postfach dieser Zuordnung (siehe
+Bei ausgeschaltetem Ticket ist `Support_Mail` auch der Empfänger der E-Mail mit den Geräteprotokollen. Trage
+**ein Funktionspostfach** ein, kein persönliches. Bei eingeschaltetem Ticket gehen die Geräteprotokolle an
+dieselbe Adresse wie das Ticket: an die Adresse der passenden Zuordnung, sonst an `Ticket_Mail` (siehe
 [Hilfe-Fenster](#hilfe-fenster)).
 
 <a id="help-window"></a>
@@ -149,8 +149,12 @@ Ticket nennen immer dieselbe Adresse; eine Funktion bestimmt sie in dieser Reihe
 Registry gesetzte Adresse, die passende Zuordnung, `Ticket_Mail` (leer = `Support_Mail`). Passt keine Regel (oder
 ist das Gerät ein Terminalserver), zeigt das Hilfe-Fenster `Ticket_Mail` mit den globalen Angaben zu Telefon und
 Zeiten (auf einem Terminalserver `TerminalServer_Support_Mail`) und keine zweite Adresse. Nur bei ausgeschaltetem
-Ticket zeigt das Hilfe-Fenster `Support_Mail`. Genutzt werden nur Werte aus der Konfiguration und aus HKLM,
-nichts, was der Nutzer eingibt.
+Ticket zeigt das Hilfe-Fenster `Support_Mail`. Die E-Mail mit den Geräteprotokollen geht immer an die Adresse,
+die das Hilfe-Fenster zeigt. SelfX bestimmt die Adresse jedes Mal neu, wenn sich Hilfe-Fenster, Ticket oder die
+E-Mail mit den Geräteprotokollen öffnen. Ein Group Tag oder eine Adresse, die Intune später setzt, gilt so ohne
+Neustart von SelfX. Lassen sich die Werte des Geräts nicht lesen, nutzen alle drei `Ticket_Mail`. Eine Adresse des
+Geräts oder einer Zuordnung, die keine einzelne Adresse ist, wird nie genutzt; dann gilt `Ticket_Mail`. Genutzt
+werden nur Werte aus der Konfiguration und aus HKLM, nichts, was der Nutzer eingibt.
 
 **Herausgeber.** Mit `Provider_Name` zeigen das Hilfe- und das Info-Fenster *Bereitgestellt von Contoso IT*.
 Der Name erscheint nur als Text. Mit einer gültigen `Provider_Url` öffnet eine Schaltfläche die Webseite im
@@ -729,8 +733,9 @@ E-Mail selbst.
    (Standard) oder `.txt` (`DeviceLogs_Compress`).
 3. Der Ordner ist geschützt: Vollzugriff für SYSTEM und Administratoren, Lesen nur für den
    anfragenden Nutzer. Berichte, die älter als 7 Tage sind, löscht der Dienst einmal am Tag.
-4. Die Oberfläche kopiert den Bericht und öffnet die E-Mail. Empfänger ist `Support_Mail`, bei
-   eingeschaltetem Ticket das Support-Postfach der passenden Zuordnung (siehe [Hilfe-Fenster](#hilfe-fenster)).
+4. Die Oberfläche kopiert den Bericht und öffnet die E-Mail. Bei eingeschaltetem Ticket ist der Empfänger die
+   Adresse, an die auch das Ticket geht (die passende Zuordnung, sonst `Ticket_Mail`); bei ausgeschaltetem Ticket
+   ist es `Support_Mail` (siehe [Hilfe-Fenster](#hilfe-fenster)).
 
 **Was ein normaler Nutzer sieht:** Der Bericht wird pro Nutzer gekürzt. Administratoren mit
 erhöhten Rechten erhalten den vollständigen Bericht. Normale Nutzer sehen:
