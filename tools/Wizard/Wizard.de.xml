@@ -43,7 +43,7 @@
 	<T Id="ProviderUrl.ask">Webseite des Herausgebers (leer = keine)</T>
 	<T Id="ProviderUrl.rec">Optional. Eine https://-Adresse; SelfX zeigt neben „Bereitgestellt von“ eine Schaltfläche. Andere Adressen werden abgelehnt.</T>
 	<T Id="SupportMail.ask">E-Mail-Adresse des Supports (Funktionspostfach)</T>
-	<T Id="SupportMail.rec">Nimm ein Funktionspostfach, nie ein persönliches. Die Adresse ist auch der Empfänger der E-Mail mit den Geräteprotokollen.</T>
+	<T Id="SupportMail.rec">Nimm ein Funktionspostfach, nie ein persönliches. Bei ausgeschaltetem Ticket ist die Adresse auch der Empfänger der E-Mail mit den Geräteprotokollen.</T>
 	<T Id="TerminalServerSupportMail.ask">Feste Support-E-Mail-Adresse für den Terminalserver (Support-E-Mail, Ticket und Hilfe-Fenster)</T>
 	<T Id="TerminalServerSupportMail.rec">Die Adresse des Teams, das den Terminalserver betreut. Auf Windows Server ersetzt sie die Support-E-Mail und den Empfänger des Tickets, und die Zuordnungen der Ticket-Zuordnung werden nicht genutzt (sie beschreiben Geräte einer Person). Der Computername des Servers bleibt im Ticket.</T>
 	<T Id="SupportPhone.ask">Telefonnummer des Supports (leer = ausblenden)</T>
@@ -448,10 +448,10 @@
 	<T Id="ProviderUrl.help.where">Neben dem Namen des Herausgebers im Hilfe-Fenster und im Info-Fenster.</T>
 	<T Id="ProviderUrl.help.example">Die Seite deines IT-Dienstes, zum Beispiel it.contoso.example (schreibe das sichere Präfix davor).</T>
 	<T Id="ProviderUrl.help.empty">Es gibt keine Schaltfläche. Die Frage erscheint nur, wenn du einen Namen für den Herausgeber eingetragen hast.</T>
-	<T Id="SupportMail.help.for">Die Adresse, an die Nutzer sich bei Problemen wenden. Sie ist auch der Standard-Empfänger der Geräteprotokoll-Mail und der Tickets.</T>
-	<T Id="SupportMail.help.where">Im Hilfe-Fenster und wenn ein Nutzer die Geräteprotokolle sendet. Jeder auf dem Gerät kann die Einstellung lesen. Nimm deshalb ein gemeinsames Postfach, nie ein persönliches.</T>
+	<T Id="SupportMail.help.for">Die Adresse, an die Nutzer sich bei Problemen wenden. Bei ausgeschaltetem Ticket ist sie auch der Empfänger der Geräteprotokoll-Mail. Bei eingeschaltetem Ticket gilt sie nur, wenn der Standard-Empfänger der Tickets leer ist.</T>
+	<T Id="SupportMail.help.where">Bei ausgeschaltetem Ticket im Hilfe-Fenster und als Empfänger, wenn ein Nutzer die Geräteprotokolle sendet. Bei eingeschaltetem Ticket zeigt das Hilfe-Fenster die Adresse des Tickets; diese Adresse steht dann höchstens klein unter „Probleme mit SelfX selbst“, wenn eine Zuordnung greift. Jeder auf dem Gerät kann die Einstellung lesen. Nimm deshalb ein gemeinsames Postfach, nie ein persönliches.</T>
 	<T Id="SupportMail.help.example">support@example.com</T>
-	<T Id="SupportMail.help.empty">Die Zeile erscheint nicht. Beim Senden der Geräteprotokolle muss der Nutzer den Empfänger selbst eintippen.</T>
+	<T Id="SupportMail.help.empty">Bei ausgeschaltetem Ticket erscheint die Zeile nicht, und beim Senden der Geräteprotokolle muss der Nutzer den Empfänger selbst eintippen.</T>
 	<T Id="TerminalServerSupportMail.help.for">Eine feste Support-Adresse für den Terminalserver. Sie ersetzt dort die Support-Mail und den Ticket-Empfänger.</T>
 	<T Id="TerminalServerSupportMail.help.where">Im Hilfe-Fenster, in der Support-Mail und in Tickets auf dem Server. Die Zuordnungen der Ticket-Zuordnung gelten auf einem Server nicht.</T>
 	<T Id="TerminalServerSupportMail.help.example">terminalserver-support@example.com</T>
@@ -489,7 +489,7 @@
 	<T Id="TicketEnabled.help.example">Ja, wenn dein Service Desk Tickets per E-Mail annimmt.</T>
 	<T Id="TicketEnabled.help.empty">Standard ist Nein: Es gibt keine Ticket-Schaltfläche. Die Funktion braucht eine gültige Ticket- oder Support-Adresse.</T>
 	<T Id="TicketMail.help.for">Der Standard-Empfänger der Ticket-Mails, meist das Postfach deines Service Desks.</T>
-	<T Id="TicketMail.help.where">Tickets gehen hierhin, wenn keine Weiterleitungsregel zum Gerät passt. Eine über Intune für das Gerät gesetzte Adresse hat Vorrang vor allen Regeln und diesem Empfänger. Auf einem Terminalserver gilt stattdessen die feste Terminalserver-Adresse. Nimm ein gemeinsames Postfach, denn jeder Nutzer auf dem Gerät kann die Einstellung lesen.</T>
+	<T Id="TicketMail.help.where">Tickets gehen hierhin, wenn keine Weiterleitungsregel zum Gerät passt. Das Hilfe-Fenster nennt dann diese Adresse, und die E-Mail mit den Geräteprotokollen geht ebenfalls hierhin. Eine über Intune für das Gerät gesetzte Adresse hat Vorrang vor allen Regeln und diesem Empfänger. Auf einem Terminalserver gilt stattdessen die feste Terminalserver-Adresse. Nimm ein gemeinsames Postfach, denn jeder Nutzer auf dem Gerät kann die Einstellung lesen.</T>
 	<T Id="TicketMail.help.example">servicedesk@example.com</T>
 	<T Id="TicketMail.help.empty">Der Assistent verlangt eine Adresse. Sie beginnt mit deiner Support-Mail. Nur eine einfache Adresse.</T>
 	<T Id="TicketSubjectTag.help.for">Eine Markierung am Anfang der Betreffzeile, damit Mailfilter und dein Ticketsystem SelfX-Tickets sortieren können.</T>

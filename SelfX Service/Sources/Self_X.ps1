@@ -182,6 +182,9 @@
                                               the assignment of the device
     3.1.2    2026-12-02  fubu2k               B24: the ticket dialog takes its recipient from Get-SelfXResponsibleTarget, the same function the help
                                               window uses for the responsible address
+    3.1.2    2026-12-02  fubu2k               Follow-up to B24: Update-SelfXHelpContact determines the contact again when the help window, the ticket,
+                                              Copilot Chat ("No") or the device logs e-mail opens; the ticket takes its recipient from the same result
+                                              (Target); when the values of the device cannot be read, all of them use the default recipient of the ticket
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -444,18 +447,36 @@ If($Ticket_Available -and $Global:SelfX_Support.UseRouting)
 			}
 		Catch { Write-SelfXLog "Ticket_Config.xml could not be read: $($_.Exception.Message)" 'Warning' }
 	}
-# Contact of the help window and recipient of the device logs e-mail (TicketSend.ps1, Get-SelfXHelpContact): with the ticket on and on
-# Windows 11 the address, phone and hours of the assignment of the device (same routing as the ticket); otherwise Support_Mail and the global
-# Support_Phone_number and Support_Hours. On a terminal server UseRouting is off, so it stays the fixed address of Get-SelfXSupportContact.
-Try { $Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing -Phone $Support_Phone_number -Hours (Get-SelfXText "Support_Hours" "") }
-Catch
+# Contact of the help window, recipient of the ticket and recipient of the device logs e-mail (TicketSend.ps1, Get-SelfXHelpContact and
+# Get-SelfXResponsibleTarget): all three name the same address. With the ticket on: the address of the device in the registry, the
+# assignment of the device (with its phone and hours), otherwise Ticket_Mail (empty = Support_Mail) with the global Support_Phone_number and
+# Support_Hours. With the ticket off: Support_Mail. On a terminal server UseRouting is off, so it stays the fixed address of
+# Get-SelfXSupportContact. Determined again each time the help window, the ticket, Copilot Chat ("No") or the device logs e-mail opens, so
+# that a group tag or an address set later through Intune applies without a restart of SelfX.
+Function Update-SelfXHelpContact
 	{
-		Write-SelfXLog "The assignment of the device could not be determined: $($_.Exception.Message)" 'Warning'
-		$Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $False -Phone $Support_Phone_number -Hours (Get-SelfXText "Support_Hours" "")
+		$Hours = Get-SelfXText "Support_Hours" ""
+		Try { $Contact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing -Phone $Support_Phone_number -Hours $Hours }
+		Catch
+			{
+				# The values of the device cannot be read: everything uses the default recipient of the ticket (Ticket_Mail, with the ticket
+				# off Support_Mail), the same as without a matching assignment.
+				Write-SelfXLog "The assignment of the device could not be determined: $($_.Exception.Message)" 'Warning'
+				$No_Device = [pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = '' }
+				$Contact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $null -DeviceValues $No_Device -Phone $Support_Phone_number -Hours $Hours
+			}
+		$Previous = $Global:SelfX_HelpContact
+		$Changed = ($null -eq $Previous) -or ("$($Previous.Source)|$($Previous.Unit)|$($Previous.Mail)" -cne "$($Contact.Source)|$($Contact.Unit)|$($Contact.Mail)")
+		If($Changed -and $Contact.Organization) { Write-SelfXLog "Help window: assignment of the device: $(ConvertTo-SelfXTicketAssignmentText -Unit $Contact.Unit -Source $Contact.Source)." }
+		ElseIf($Changed -and $null -ne $Previous) { Write-SelfXLog "Help window: no assignment of the device any more, default recipient." }
+		$Global:SelfX_HelpContact = $Contact
+		# Recipient of the device logs e-mail: the same address as the ticket (with the ticket off Support_Mail).
+		$Script:Report_Mail = $Contact.ReportMail
+		return $Contact
 	}
-If($Global:SelfX_HelpContact.Organization) { Write-SelfXLog "Help window: assignment of the device: $(ConvertTo-SelfXTicketAssignmentText -Unit $Global:SelfX_HelpContact.Unit -Source $Global:SelfX_HelpContact.Source)." }
-# Recipient of the device logs e-mail: the address of the assignment of the device, otherwise Support_Mail.
-$Report_Mail = $Global:SelfX_HelpContact.ReportMail
+$Global:SelfX_HelpContact = $null
+$Report_Mail = ''
+$null = Update-SelfXHelpContact
 # Publisher of the package ("Provided by {0}" in the help and about windows; SupportLinks.ps1). Off when Provider_Name is empty.
 $Provider = Get-SelfXProviderSettings -Name (Get-SelfXText "Provider_Name" "") -Url (Get-SelfXText "Provider_Url" "")
 foreach($Provider_Warning in $Provider.Warnings) { Write-SelfXLog $Provider_Warning 'Warning' }
@@ -3887,6 +3908,8 @@ Function Start-SelfXSystemAction
 					}
 				If($PostAction -eq 'MailReport')
 					{
+						# Recipient determined again now, the same address as in the help window and the ticket ($Report_Mail).
+						$null = Update-SelfXHelpContact
 						# Texts are prepared here in the language of the user; the background runspace only opens the e-mail.
 						$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXMail', @{
 							To      = $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' })
@@ -4731,10 +4754,10 @@ Function Show-SelfXTicketDialog
 						$Use.Add_Unchecked({ $Dlg = [System.Windows.Window]::GetWindow($this); $Box = $Dlg.FindName('TicketText'); If("$($Box.Text)".Trim() -ceq "$($Dlg.Tag)".Trim()) { $Box.Text = '' } })
 					}
 			}
-		# Recipient from Get-SelfXResponsibleTarget (read only values of the device; the same function names the address in the help window);
-		# the user cannot change it. On a terminal server the routing is not used: no assignment, group tag, category or address of the
-		# device, only the fixed recipient.
-		$Target = Get-SelfXResponsibleTarget -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing
+		# Recipient from Update-SelfXHelpContact (Get-SelfXResponsibleTarget, read only values of the device, determined again now): the same
+		# result names the address in the help window and is the recipient of the device logs e-mail; the user cannot change it. On a terminal
+		# server the routing is not used: no assignment, group tag, category or address of the device, only the fixed recipient.
+		$Target = (Update-SelfXHelpContact).Target
 		$Global:SelfX_TicketTarget = $Target
 		Write-SelfXLog "Ticket recipient: $(If($Target.Source -ceq 'Default') { 'default recipient' } Else { 'assignment of the device: ' + (ConvertTo-SelfXTicketAssignmentText -Unit $Target.Unit -Source $Target.Source) })"
 		$Dialog.FindName('TicketTarget').Text = Get-SelfXString 'Ticket_Recipient_Text' $Target.To
@@ -5015,7 +5038,7 @@ Function Show-SelfXCopilotDialog
 					$Dlg.Close()
 					return
 				}
-			$Contact = $Global:SelfX_HelpContact
+			$Contact = Update-SelfXHelpContact
 			$Where = "$($Contact.Mail)".Trim()
 			If(-not $Where) { $Where = "$($Contact.Phone)".Trim() }
 			If(-not $Where)
@@ -5066,9 +5089,10 @@ Function Show-SelfXHelpDialog
 		$Close.Content = Get-SelfXString 'Close_Button_Text'
 		$Close.Add_Click({ [System.Windows.Window]::GetWindow($this).Close() })
 
-		# Contact from Get-SelfXHelpContact (configuration and HKLM only): the assignment of the device with the ticket on (Windows 11), otherwise
-		# Support_Mail; on a terminal server the fixed address. The order is fixed by Get-SelfXHelpEntries; values reach the window only as text.
-		$Contact = $Global:SelfX_HelpContact
+		# Contact from Update-SelfXHelpContact (configuration and HKLM only, determined again now): with the ticket on the address the ticket
+		# goes to (assignment of the device on Windows 11, otherwise Ticket_Mail), with the ticket off Support_Mail; on a terminal server the
+		# fixed address. The order is fixed by Get-SelfXHelpEntries; values reach the window only as text.
+		$Contact = Update-SelfXHelpContact
 		$Mail = "$($Contact.Mail)".Trim()
 		$Mail_Uri = $null
 		If($Mail)

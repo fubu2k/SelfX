@@ -31,13 +31,17 @@
     3.1.0    2026-11-28  fubu2k               Get-SelfXHelpContact: the help window and the device logs e-mail use the address of the own
                                               support unit (same routing as the ticket, only with the ticket on, only on Windows 11); Phone and
                                               Hours of the unit
-    3.1.1    2026-12-02  fubu2k               B24: Get-SelfXResponsibleTarget is the one place that names the responsible address (registry, assignment,
-                                              Ticket_Mail, Support_Mail); the help window and the ticket both use it. Without a match the help
-                                              window names Ticket_Mail (as the ticket does) and no second address
     3.1.1    2026-12-01  fubu2k               Get-SelfXTicketDeviceValues: OU through Get-SelfXOuFromDistinguishedName (escaped comma in the
                                               computer name); comments: the scripts of the wizard set only GroupTag or Category; comment of
                                               Get-SelfXSupportContact names assignment, group tag and category; comment of
                                               Get-SelfXTicketTarget names the assignment
+    3.1.1    2026-12-02  fubu2k               B24: Get-SelfXResponsibleTarget is the one place that names the responsible address (registry, assignment,
+                                              Ticket_Mail, Support_Mail); the help window and the ticket both use it. Without a match the help
+                                              window names Ticket_Mail (as the ticket does) and no second address
+    3.1.1    2026-12-02  fubu2k               Follow-up to B24: an address of the device or of an assignment that is not one plain address gives the
+                                              default recipient (group tag and category stay); Get-SelfXHelpContact returns the whole target
+                                              (Target) and the device logs e-mail goes to the same address as the ticket (ReportMail = Mail with
+                                              the ticket on)
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -128,6 +132,8 @@ function Get-SelfXResponsibleTarget {
     # the same value). Order with the ticket on: 1. the address set by hand for the device in the registry, 2. the matching assignment of
     # Ticket_Config.xml, 3. Ticket_Mail (empty = Support_Mail, see Get-SelfXSupportContact). With the ticket off: Support_Mail.
     # Without routing (terminal server, Contact.UseRouting is not $true) the registry and Ticket_Config.xml are not read at all.
+    # An address of the device or of an assignment that is not one plain address is never used: then the default recipient applies (the
+    # group tag and the category of the device stay for the ticket text).
     # Returns the result of Get-SelfXTicketTarget (To, Cc, Unit, Phone, Hours, GroupTag, Category, Source). Needs Get-SelfXTicketTarget
     # (this file) and Test-SelfXTicketAddress (TicketMail.ps1). Reads HKLM only through Get-SelfXTicketDeviceValues.
     param(
@@ -144,7 +150,12 @@ function Get-SelfXResponsibleTarget {
     if (-not $ticket) { $ticket = $support }
     if ($Contact.UseRouting -eq $true) {
         if ($null -eq $DeviceValues) { $DeviceValues = Get-SelfXTicketDeviceValues }
-        return Get-SelfXTicketTarget -DefaultMail $ticket -Config $Routing -DeviceValues $DeviceValues
+        $target = Get-SelfXTicketTarget -DefaultMail $ticket -Config $Routing -DeviceValues $DeviceValues
+        if ($target.Source -cne 'Default' -and -not (Test-SelfXTicketAddress "$($target.To)")) {
+            $noAddress = [pscustomobject]@{ GroupTag = "$($DeviceValues.GroupTag)"; Category = "$($DeviceValues.Category)"; OU = ''; Mail = ''; Cc = '' }
+            $target = Get-SelfXTicketTarget -DefaultMail $ticket -Config $null -DeviceValues $noAddress
+        }
+        return $target
     }
     $none = [pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = '' }
     return Get-SelfXTicketTarget -DefaultMail $ticket -Config $null -DeviceValues $none
@@ -159,9 +170,11 @@ function Get-SelfXHelpContact {
     #  - Ticket on, no match (or terminal server): Mail = the address the ticket goes to (Ticket_Mail, empty = Support_Mail; on a terminal
     #    server the fixed address), the global Phone and Hours; no SelfXMail (the help window names exactly one address).
     #  - Ticket off: Mail = SupportMail of the contact, the global Phone and Hours; no SelfXMail.
-    # The address comes from Get-SelfXResponsibleTarget, the same function the ticket dialog uses.
-    # ReportMail is the recipient of the device logs e-mail: the address of the organization, otherwise SupportMail.
-    # Needs Get-SelfXResponsibleTarget (this file) and Test-SelfXTicketAddress (TicketMail.ps1).
+    # The address comes from Get-SelfXResponsibleTarget, the same function the ticket dialog uses. Target is its whole result: the ticket
+    # dialog takes its recipient from there, so the help window, the ticket and the device logs e-mail name one address.
+    # ReportMail is the recipient of the device logs e-mail: with the ticket on the same address as Mail (the address the ticket goes to),
+    # with the ticket off SupportMail.
+    # Needs Get-SelfXResponsibleTarget (this file).
     param(
         [Parameter(Mandatory = $true)]$Contact,
         [bool]$TicketAvailable,
@@ -171,25 +184,24 @@ function Get-SelfXHelpContact {
         [AllowNull()][AllowEmptyString()][string]$Hours
     )
     $support = "$($Contact.SupportMail)".Trim()
+    $target = Get-SelfXResponsibleTarget -Contact $Contact -TicketAvailable $TicketAvailable -Routing $Routing -DeviceValues $DeviceValues
     $result = [pscustomobject]@{
         Organization = $false; Unit = ''; Source = 'Default'; Mail = $support; Phone = "$Phone".Trim(); Hours = "$Hours".Trim()
-        SelfXMail = ''; ReportMail = $support
+        SelfXMail = ''; ReportMail = $support; Target = $target
     }
     if (-not $TicketAvailable) { return $result }
-    $target = Get-SelfXResponsibleTarget -Contact $Contact -TicketAvailable $TicketAvailable -Routing $Routing -DeviceValues $DeviceValues
-    if (-not (Test-SelfXTicketAddress $target.To)) { return $result }
+    # With the ticket on, the help window and the device logs e-mail name the address the ticket goes to.
+    $result.Mail = "$($target.To)"
+    $result.ReportMail = "$($target.To)"
     if ($target.Source -ceq 'Default') {
-        # No assignment: the help window names the address the ticket goes to, nothing else. The logs e-mail keeps Support_Mail.
-        $result.Mail = $target.To
+        # No assignment: only this one address, the global Phone and Hours.
         return $result
     }
     $result.Organization = $true
     $result.Unit = "$($target.Unit)"
     $result.Source = "$($target.Source)"
-    $result.Mail = $target.To
     $result.Phone = "$($target.Phone)"
     $result.Hours = "$($target.Hours)"
-    $result.ReportMail = $target.To
     if ($support -and $support -ine $target.To) { $result.SelfXMail = $support }
     return $result
 }
