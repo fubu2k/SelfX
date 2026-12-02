@@ -18,14 +18,26 @@ Werkzeugpfad, optionales Zertifikat und ein Rückruf für den Fortschritt.
 ## Das Fenster (empfohlen)
 
 `tools\Start-SelfXPackageWizard.cmd` öffnet den Assistenten als Fenster im Stil von SelfX. Doppelklicke die Datei im entpackten
-Nutzlast-Archiv (oder im Repository). sie startet Windows PowerShell 5.1 mit `-NoProfile -STA`; PowerShell 7 geht ebenso
+Nutzlast-Archiv (oder im Repository). Sie startet PowerShell 7 aus seinem Ordner unter `%ProgramFiles%`, wenn es dort installiert ist,
+sonst Windows PowerShell 5.1, immer mit `-NoProfile -STA`. Du kannst das Fensterskript auch selbst starten
 (`pwsh -NoProfile -STA -File .\tools\Wizard\SelfXWizardGui.ps1`). Administratorrechte sind nicht nötig.
+
+**Dunkelmodus.** Im Dunkelmodus von Windows hat das Fenster auch eine dunkle Titelleiste, und es folgt einem Wechsel von Windows bei
+offenem Fenster (hell oder dunkel, Kontrastmodus an oder aus) innerhalb von etwa zwei Sekunden. Die Titelleiste nutzt `SelfXNative.dll`,
+die Bibliothek des SelfX-Fensters. Sie ist für .NET 10 gebaut und lädt deshalb nur in PowerShell 7 und nur, wenn die Programme gebaut
+sind: im Repository nach `tools\Build-SelfXBinaries.ps1`, im Nutzlast-Archiv sind sie enthalten. Der Assistent prüft die Datei gegen die
+Liste der Programme (`SelfX.Binaries.json` oder `SelfX.Code.json`), bevor er sie lädt. In Windows PowerShell 5.1, ohne gebaute
+Programme oder nach einer fehlgeschlagenen Prüfung behält die Titelleiste die Farben von Windows; das Fenster arbeitet wie bisher, und
+die Konsole der Startdatei nennt den Grund in einer Zeile. In Windows PowerShell 5.1 bleibt die Titelleiste im Dunkelmodus deshalb hell.
+Läuft die Startdatei in einer 32-Bit-Eingabeaufforderung, zeigt `%ProgramFiles%` auf `Program Files (x86)`, und die Datei startet ohne
+Hinweis Windows PowerShell 5.1; starte sie dann aus dem Explorer oder einer 64-Bit-Eingabeaufforderung.
 
 Du kannst die Datei auch aus einer PowerShell-7-Sitzung starten. Eine PowerShell-7-Sitzung gibt ihre Modulordner an jedes Programm weiter,
 das sie startet, und Windows PowerShell 5.1 kann die Module darin nicht verwenden (der Bau brach mit *Get-FileHash wurde nicht erkannt* ab).
-Die Datei leert deshalb `PSModulePath` für ihren eigenen Prozess, bevor sie Windows PowerShell startet; Windows PowerShell bildet dann
-seinen Standard-Modulpfad selbst ([about_PSModulePath](https://learn.microsoft.com/de-de/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-5.1):
-die Ordner des aktuellen Benutzers, aller Benutzer und von Windows PowerShell selbst). Die Einstellungen des Rechners und deines Kontos
+Die Datei leert deshalb `PSModulePath` für ihren eigenen Prozess, bevor sie PowerShell startet. Ohne `PSModulePath` bildet
+PowerShell 7 bzw. Windows PowerShell den eigenen Standard-Modulpfad: die Ordner des aktuellen Benutzers, aller Benutzer und dieser
+PowerShell selbst (about_PSModulePath für [PowerShell 7](https://learn.microsoft.com/de-de/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-7.6) und
+[Windows PowerShell 5.1](https://learn.microsoft.com/de-de/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-5.1)). Die Einstellungen des Rechners und deines Kontos
 werden nicht geändert. Dasselbe gilt für jedes Programm, das der Assistent und die Werkzeuge in Windows PowerShell starten (die Skripte für
 AppLocker- und App-Control-Regeln). Nimmt Windows PowerShell trotzdem ein Kernmodul aus einem PowerShell-7-Ordner (zum Beispiel, wenn du das
 Fensterskript aus einer veränderten Umgebung direkt mit `powershell.exe` startest), bricht der Assistent gleich am Anfang mit einer Meldung ab,

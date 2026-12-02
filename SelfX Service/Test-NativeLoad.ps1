@@ -8,7 +8,8 @@
     installed and nothing on this computer is changed.
     Checked: the unchanged folder is accepted and the DLL stays open (no writing while the check holds it); a changed, missing,
     additional or unlisted file, a sub folder, a link (folder, entry), a missing, broken, oversized or unknown list, an invalid
-    hash and a list without SelfXNative.dll are refused and leave no handle open; Import-SelfXNative refuses before it loads
+    hash and a list without SelfXNative.dll are refused and leave no handle open; the same for the list of the programs
+    (SelfX.Binaries.json, -List Binaries, used by the package wizard); Import-SelfXNative refuses before it loads
     anything; Initialize-SelfXNative returns $false when the check fails; without the library the pipe client cannot confirm
     the service (no action is sent, a reading request is); the window, the status icon and the pipe client use the library
     only after Initialize-SelfXNative and compile nothing on the device. With a built Bin\Native\SelfXNative.dll the real
@@ -42,6 +43,9 @@
     3.1.1    2026-12-02  fubu2k               B33: fourteen methods (AllowForeground) and the same list as the CI; AllowForeground refuses 0,
                                               ASFW_ANY, the own process, a missing process and a process of another session.
     3.1.1    2026-12-02  fubu2k               B33, review: a visible "skipped:" line when the check with another session cannot run.
+    3.1.1    2026-12-02  fubu2k               B14: -List Binaries (SelfX.Binaries.json, ManifestVersion 3, section Binaries): accepted, changed,
+                                              missing, wrong version, wrong or missing section, oversized, additional DLL; the default keeps
+                                              SelfX.Code.json and its messages; an unknown kind of list is refused.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -141,6 +145,53 @@ try {
 		New-Item -ItemType Junction -Path (Join-Path $native 'jl') -Target $linkTarget | Out-Null
 		Assert-Refused 'is a link' 'a junction inside Native is refused'
 	}
+
+	# --- the list of the programs (SelfX.Binaries.json of Bin; used by the package wizard with -List Binaries): ManifestVersion 3, section Binaries ---
+	function Write-BinariesList([hashtable]$Binaries, $Version = 3, [string]$Section = 'Binaries') {
+		$data = [ordered]@{ ManifestVersion = $Version; ToolVersion = '9.9.9' }
+		if ($Section) { $data[$Section] = $Binaries }
+		[IO.File]::WriteAllText((Join-Path $install 'SelfX.Binaries.json'), ($data | ConvertTo-Json -Depth 4))
+	}
+	function Assert-BinariesRefused([string]$Pattern, [string]$Message) {
+		Assert-Throws { Test-SelfXNativeFiles -InstallFolder $install -List Binaries } $Pattern $Message
+		Assert-Equal ($null -eq $Script:SelfXNativeHandle) $true "${Message}: no handle stays open"
+	}
+	New-Install; Write-BinariesList @{ 'Native/SelfXNative.dll' = (Get-Hash $dll) }
+	Test-SelfXNativeFiles -InstallFolder $install -List Binaries
+	Assert-Equal ($null -ne $Script:SelfXNativeHandle) $true 'Binaries: a matching SelfX.Binaries.json is accepted and the DLL is kept open'
+	Close-Handle
+	New-Install; Write-BinariesList @{ 'Native/SelfXNative.dll' = (Get-Hash $dll) }; [IO.File]::WriteAllBytes($dll, [byte[]](1, 2, 3, 9))
+	Assert-BinariesRefused 'SelfXNative\.dll does not match SelfX\.Binaries\.json\.$' 'Binaries: a changed SelfXNative.dll is refused'
+	New-Install
+	Assert-BinariesRefused '^SelfX\.Binaries\.json is missing\.$' 'Binaries: SelfX.Code.json is not used in place of SelfX.Binaries.json'
+	New-Install; Write-BinariesList @{ 'Native/SelfXNative.dll' = (Get-Hash $dll) } 1
+	Assert-BinariesRefused '^SelfX\.Binaries\.json has an unknown format\.$' 'Binaries: ManifestVersion 1 is refused'
+	New-Install; Write-BinariesList @{ 'Native/SelfXNative.dll' = (Get-Hash $dll) } 3 'Files'
+	Assert-BinariesRefused 'unknown format' 'Binaries: a list with the section Files instead of Binaries is refused'
+	New-Install; Write-BinariesList @{} 3 ''
+	Assert-BinariesRefused 'unknown format' 'Binaries: a list without a section is refused'
+	New-Install; Write-BinariesList @{ 'Tool_Config.xml' = ('AB' * 32) }
+	Assert-BinariesRefused 'SelfXNative\.dll is not listed in SelfX\.Binaries\.json' 'Binaries: a list without SelfXNative.dll is refused'
+	New-Install; [IO.File]::WriteAllText((Join-Path $install 'SelfX.Binaries.json'), ('{"ManifestVersion":3,"Binaries":{"x":"' + ('A' * 1100000) + '"}}'))
+	Assert-BinariesRefused 'SelfX\.Binaries\.json is too large' 'Binaries: an oversized list is refused'
+	New-Install; Write-BinariesList @{ 'Native/SelfXNative.dll' = (Get-Hash $dll) }; [IO.File]::WriteAllBytes((Join-Path $native 'Extra.dll'), [byte[]](1))
+	Assert-BinariesRefused 'Extra\.dll is not expected' 'Binaries: an additional DLL is refused'
+	# The window and the status icon (no -List) keep SelfX.Code.json and the same messages.
+	New-Install; Write-List @{ 'Tool_Config.xml' = (Get-Hash (Join-Path $install 'Tool_Config.xml')) }; Write-BinariesList @{ 'Native/SelfXNative.dll' = (Get-Hash $dll) }
+	Assert-Refused '^SelfXNative\.dll is not listed in SelfX\.Code\.json\.$' 'default: SelfX.Binaries.json is never used without -List Binaries'
+	New-Install; [IO.File]::WriteAllBytes($dll, [byte[]](1, 2, 3, 9))
+	Assert-Refused '^Native\\SelfXNative\.dll does not match SelfX\.Code\.json\.$' 'default: the message names SelfX.Code.json as before'
+	New-Install; Remove-Item -LiteralPath (Join-Path $install 'SelfX.Code.json')
+	Assert-Refused '^SelfX\.Code\.json is missing\.$' 'default: a missing SelfX.Code.json gives the message as before'
+	Assert-Throws { Test-SelfXNativeFiles -InstallFolder $install -List 'Other' } 'Other' 'an unknown kind of list is refused'
+	New-Install; Write-BinariesList @{ 'Native/SelfXNative.dll' = (Get-Hash $dll) }
+	Assert-Throws { Import-SelfXNative -InstallFolder $install -List Binaries } 'load|format|assembly' 'Import-SelfXNative -List Binaries: a checked file reaches the loader (stand-in bytes are no assembly)'
+	Close-Handle
+	Assert-Equal (Initialize-SelfXNative -InstallFolder $install -List Binaries) $false 'Initialize-SelfXNative -List Binaries: stand-in bytes give $false'
+	Close-Handle
+	New-Install; Write-BinariesList @{ 'Native/SelfXNative.dll' = ('0' * 64) }
+	Assert-Equal (Initialize-SelfXNative -InstallFolder $install -List Binaries) $false 'Initialize-SelfXNative -List Binaries: a changed DLL gives $false'
+	Close-Handle
 
 	# --- Import-SelfXNative: nothing is loaded when the check fails; with a valid check it gets to the loader ---
 	New-Install; [IO.File]::WriteAllBytes($dll, [byte[]](9, 9, 9, 9))
