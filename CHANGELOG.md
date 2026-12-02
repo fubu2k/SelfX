@@ -47,6 +47,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Tastatur an *Starten* zurück.
 - *Protokolle an Support senden* aus dem Menü des Statussymbols holt das SelfX-Fenster nach vorn und öffnet die
   Bestätigung in der Lösungsliste. Ein zweiter Klick lässt eine offene Bestätigung offen, statt sie neu zu öffnen.
+- Eine Sprachausgabe findet nach jeder Änderung alle Teile einer Lösung in der Liste: die Bestätigung mit *Ja* und
+  *Abbrechen*, die Schritte einer laufenden Lösung, das Ergebnis und den Start-Knopf, auch nach einer Suche. Vorher
+  gingen sie verloren, sobald die Liste neu gezeichnet wurde, und eine Sprachausgabe konnte den Start-Knopf einer
+  anderen Lösung auslösen. Die Textfelder im Ticket und in Copilot Chat werden mit ihrer Beschriftung und der
+  Einleitung vorgelesen, die Tastatur steht beim Öffnen im ersten Feld. In Copilot Chat geht die Tastatur nach
+  *Weiter* und *Zurück* auf das erste Element des Schritts, damit eine Sprachausgabe den neuen Schritt vorliest.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.
@@ -193,6 +199,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Nicht auf einem Gerät mit dem installierten Paket geprüft: das SelfX-Fenster kommt vom Statussymbol aus nach vorn,
   der Rahmen um eine offene Bestätigung, die Bestätigung einer Reparatur im Gerätestatus in einem kleinen Fenster und
   die Bestätigung mit einer Sprachausgabe.
+- Nicht auf einem Gerät mit dem installierten Paket geprüft: Lösungsliste, Ticket und Copilot Chat mit der
+  Sprachausgabe (Narrator); der Test prüft Liste und Ticket-Dialog mit einem UI-Automation-Client.
 
 ### Herkunft
 
