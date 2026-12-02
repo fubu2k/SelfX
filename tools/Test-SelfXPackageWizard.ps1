@@ -17,8 +17,9 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.27.0
-    History : 1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
+    Version : 1.28.0
+    History : 1.28.0 (2026-12-02, fubu2k) B7: Invoke-SelfXWindowsPowerShell, Get-WizardForeignCoreModule and Assert-WizardCoreModules (module path of PowerShell 7)
+              1.1.0 (2026-11-27, fubu2k) tests of Invoke-SelfXPackageBuild; the console tests use a fake payload (layout App/Config)
               1.2.0 (2026-11-27, fubu2k) configuration package and the full package of a setup with a configuration package (-PackageKind)
               1.3.0 (2026-11-27, fubu2k) question EnvironmentMode: default Client, TerminalServer written, other values refused
               1.4.0 (2026-11-28, fubu2k) question TerminalServerHealth: only with TerminalServer, default Off, AdminOnly written
@@ -1337,6 +1338,105 @@ Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction Silently
     }
     finally {
         if ($null -ne $stubCertificate) { Remove-SelfXTestCertificate -Thumbprint $stubCertificate.Thumbprint }
+    }
+
+    # ---------------------------------------------------------- module path of PowerShell 7 (B7)
+    Write-Host 'Module path of PowerShell 7'
+    $windowsPowerShellExe = Join-Path ([Environment]::GetFolderPath('System')) 'WindowsPowerShell\v1.0\powershell.exe'
+    function ConvertTo-EncodedCommand { param([string]$Script) return [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Script)) }
+
+    # Invoke-SelfXWindowsPowerShell: the child starts without PSModulePath, this process keeps its own value.
+    $savedModulePath = $env:PSModulePath
+    $machineModulePathBefore = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
+    $userModulePathBefore = [Environment]::GetEnvironmentVariable('PSModulePath', 'User')
+    try {
+        $env:PSModulePath = 'C:\SelfXMarker\Modules;' + $savedModulePath
+        $encoded = ConvertTo-EncodedCommand "if (`$env:PSModulePath -like '*SelfXMarker*') { 'marker' } else { 'clean' }; exit 7"
+        $child = Invoke-SelfXWindowsPowerShell -Path $windowsPowerShellExe -Arguments @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded)
+        Assert ($child.ExitCode -eq 7) 'the child process: the exit code is returned'
+        Assert ((@($child.Output) -join ' ').Trim() -eq 'clean') 'the child process does not get the PSModulePath of this process'
+        Assert ($env:PSModulePath -eq ('C:\SelfXMarker\Modules;' + $savedModulePath)) 'the PSModulePath of this process is back after the child ended'
+        Assert-Throws { Invoke-SelfXWindowsPowerShell -Path (Join-Path $work 'missing-powershell.exe') -Arguments @('-NoProfile') } 'a program that does not exist throws'
+        Assert ($env:PSModulePath -eq ('C:\SelfXMarker\Modules;' + $savedModulePath)) 'the PSModulePath of this process is back after an error'
+    }
+    finally { $env:PSModulePath = $savedModulePath }
+    Assert ([Environment]::GetEnvironmentVariable('PSModulePath', 'Machine') -eq $machineModulePathBefore -and [Environment]::GetEnvironmentVariable('PSModulePath', 'User') -eq $userModulePathBefore) 'the machine and user value of PSModulePath are not changed'
+
+    # Get-WizardForeignCoreModule: which core modules does this Windows PowerShell take from outside its own folder.
+    $shellHome = 'C:\Windows\System32\WindowsPowerShell\v1.0'
+    $ownModule = { param($Name) [pscustomobject]@{ Name = $Name; ModuleBase = "$shellHome\Modules\$Name\" } }
+    $sevenModule = { param($Name) [pscustomobject]@{ Name = $Name; ModuleBase = "C:\Program Files\PowerShell\7\Modules\$Name" } }
+    $foundCommand = { param($Name) [pscustomobject]@{ Name = $Name } }
+    Assert (@(Get-WizardForeignCoreModule -Edition 'Desktop' -ShellHome $shellHome -FindModule $ownModule -FindCommand $foundCommand).Count -eq 0) 'core modules: all from the folder of Windows PowerShell, nothing reported'
+    Assert (@(Get-WizardForeignCoreModule -Edition 'Desktop' -ShellHome ($shellHome + '\') -FindModule $ownModule -FindCommand $foundCommand).Count -eq 0) 'core modules: a trailing backslash of the home folder does not matter'
+    Assert (@(Get-WizardForeignCoreModule -Edition 'Core' -ShellHome 'C:\Program Files\PowerShell\7' -FindModule $sevenModule -FindCommand $foundCommand).Count -eq 0) 'core modules: PowerShell 7 itself is not checked'
+    $foreign = @(Get-WizardForeignCoreModule -Edition 'Desktop' -ShellHome $shellHome -FindModule $sevenModule -FindCommand $foundCommand)
+    Assert ($foreign.Count -eq 3 -and $foreign -contains 'Microsoft.PowerShell.Utility' -and $foreign -contains 'Microsoft.PowerShell.Security') 'core modules: modules of PowerShell 7 are reported by name'
+    $onlyUtility = { param($Name) if ($Name -eq 'Microsoft.PowerShell.Utility') { & $sevenModule $Name } else { & $ownModule $Name } }
+    Assert ((@(Get-WizardForeignCoreModule -Edition 'Desktop' -ShellHome $shellHome -FindModule $onlyUtility -FindCommand $foundCommand) -join ',') -eq 'Microsoft.PowerShell.Utility') 'core modules: only the module that comes from PowerShell 7 is reported'
+    $lookAlike = { param($Name) [pscustomobject]@{ Name = $Name; ModuleBase = "$shellHome`Evil\Modules\$Name" } }
+    Assert (@(Get-WizardForeignCoreModule -Edition 'Desktop' -ShellHome $shellHome -FindModule $lookAlike -FindCommand $foundCommand).Count -eq 3) 'core modules: a folder that only starts with the same letters is foreign'
+    $noModule = { param($Name) $null }
+    Assert (@(Get-WizardForeignCoreModule -Edition 'Desktop' -ShellHome $shellHome -FindModule $noModule -FindCommand $foundCommand).Count -eq 3) 'core modules: a module that is not found is reported'
+    $noFileHash = { param($Name) if ($Name -eq 'Get-FileHash') { $null } else { [pscustomobject]@{ Name = $Name } } }
+    Assert ((@(Get-WizardForeignCoreModule -Edition 'Desktop' -ShellHome $shellHome -FindModule $ownModule -FindCommand $noFileHash) -join ',') -eq 'Microsoft.PowerShell.Utility') 'core modules: Get-FileHash that cannot be found reports Microsoft.PowerShell.Utility (the report of B7)'
+    $thrower = { param($Name) throw 'lookup failed' }
+    Assert (@(Get-WizardForeignCoreModule -Edition 'Desktop' -ShellHome $shellHome -FindModule $thrower -FindCommand $foundCommand).Count -eq 3) 'core modules: a failing lookup is a finding, not a crash'
+
+    # Assert-WizardCoreModules: a plain message with the module names, without a path, in both languages.
+    foreach ($culture in @('en', 'de')) {
+        Initialize-WizardTexts -Folder $WizardFolder -Culture $culture
+        $message = $null
+        try { Assert-WizardCoreModules -Edition 'Desktop' -ShellHome $shellHome -FindModule $sevenModule -FindCommand $foundCommand } catch { $message = $_.Exception.Message }
+        Assert ($message -and $message -match 'Microsoft\.PowerShell\.Utility' -and $message -match 'PowerShell 7' -and $message -match 'Start-SelfXPackageWizard\.cmd') "message $culture : names the modules, the cause and the way out"
+        Assert ($message -and $message -notmatch '\[modules\.' -and $message -notmatch '\\Modules' -and $message -notmatch 'C:\\') "message $culture : no text Id left over and no path"
+        $noMessage = $null
+        try { Assert-WizardCoreModules -Edition 'Desktop' -ShellHome $shellHome -FindModule $ownModule -FindCommand $foundCommand } catch { $noMessage = $_.Exception.Message }
+        Assert ($null -eq $noMessage) "check $culture : nothing thrown when the modules are the own ones"
+    }
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+
+    # The same check in a real Windows PowerShell 5.1 whose PSModulePath comes from a PowerShell 7 session: the wizard stops with the message.
+    function Invoke-FivePointOne {
+        param([AllowNull()][string]$ModulePath, [string]$Script)
+        $info = New-Object System.Diagnostics.ProcessStartInfo
+        $info.FileName = $windowsPowerShellExe
+        $info.Arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ' + (ConvertTo-EncodedCommand $Script)
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $info.RedirectStandardOutput = $true
+        $info.RedirectStandardError = $true
+        $info.EnvironmentVariables.Remove('PSModulePath')
+        if (-not [string]::IsNullOrEmpty($ModulePath)) { $info.EnvironmentVariables['PSModulePath'] = $ModulePath }
+        $process = [System.Diagnostics.Process]::Start($info)
+        $text = $process.StandardOutput.ReadToEnd(); $null = $process.StandardError.ReadToEnd()
+        if (-not $process.WaitForExit(120000)) { $process.Kill(); throw 'Windows PowerShell did not end within 120 seconds.' }
+        return $text
+    }
+    $fakeSeven = Join-Path $work 'PowerShell7Modules'
+    foreach ($coreName in @('Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security')) {
+        $fakeModule = Join-Path $fakeSeven $coreName
+        New-Item -ItemType Directory -Path $fakeModule -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $fakeModule "$coreName.psd1"), "@{ ModuleVersion = '7.0.0.0'; PowerShellVersion = '7.0'; CompatiblePSEditions = @('Core'); GUID = '$([guid]::NewGuid())'; RootModule = '$coreName.psm1' }", (New-Object System.Text.UTF8Encoding($false)))
+        [IO.File]::WriteAllText((Join-Path $fakeModule "$coreName.psm1"), '# PowerShell 7 only', (New-Object System.Text.UTF8Encoding($false)))
+    }
+    $defaultModulePath = @((Join-Path $HOME 'Documents\WindowsPowerShell\Modules'), (Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules'), (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules')) -join ';'
+    $checkScript = "`$ErrorActionPreference = 'Stop'; . '$($WizardFolder.Replace("'", "''"))\SelfXWizard.ps1'; Initialize-WizardTexts -Folder '$($WizardFolder.Replace("'", "''"))' -Culture 'en'; try { Assert-WizardCoreModules; 'OK' } catch { 'MESSAGE ' + `$_.Exception.Message }"
+    $polluted = (Invoke-FivePointOne -ModulePath ($fakeSeven + ';' + $defaultModulePath) -Script $checkScript).Trim()
+    Assert ($polluted -like 'MESSAGE *' -and $polluted -match 'Microsoft\.PowerShell\.Utility') 'Windows PowerShell 5.1 with the module path of PowerShell 7: the wizard stops with the message'
+    $clean = (Invoke-FivePointOne -ModulePath $defaultModulePath -Script $checkScript).Trim()
+    Assert ($clean -eq 'OK') 'Windows PowerShell 5.1 with its own module path: the check passes'
+    $unset = (Invoke-FivePointOne -ModulePath $null -Script $checkScript).Trim()
+    Assert ($unset -eq 'OK') 'Windows PowerShell 5.1 without a PSModulePath: the check passes'
+    # The entry points call the check before they do any work.
+    $consoleText = [IO.File]::ReadAllText((Join-Path $ScriptFolder 'New-SelfXPackage.ps1'))
+    $windowText = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.ps1'))
+    Assert ($consoleText -match '(?m)^\s+Initialize-WizardTexts -Folder \$WizardFolder -Culture \$Language\r?\n(\s*#[^\n]*\n)*\s+Assert-WizardCoreModules\r?$') 'the console wizard calls Assert-WizardCoreModules right after the texts are loaded'
+    Assert ($windowText -match '(?s)function Show-SelfXWizardGui.*?Assert-WizardCoreModules.*?New-WizardGuiWindow') 'the window calls Assert-WizardCoreModules before it builds the window'
+    # Every start of Windows PowerShell from the tools goes through Invoke-SelfXWindowsPowerShell.
+    foreach ($name in @('Wizard\SelfXWizard.ps1', 'Build-SelfXBinaries.ps1', 'Measure-SelfXRevocationDelay.ps1')) {
+        $toolText = [IO.File]::ReadAllText((Join-Path $ScriptFolder $name))
+        Assert ($toolText -match 'Invoke-SelfXWindowsPowerShell' -and $toolText -notmatch '&\s+\$(windowsPowerShell|powershellExe)\b') "$name starts Windows PowerShell only through Invoke-SelfXWindowsPowerShell"
     }
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

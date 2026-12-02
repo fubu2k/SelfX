@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.23.0
+    Version : 1.23.1
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -85,6 +85,8 @@
     1.23.0   2026-12-01  fubu2k               Assignments as the console takes them: an entry of an answer file without Kind, Value or Mail is refused, the
                                               kind is normalized (grouptag, ou) in ConvertFrom-WizardGuiUnit; script name collisions and support hours with
                                               direction marks are errors at the field; the rows go into the answers only with TicketEnabled and MultiOrg
+    1.23.1   2026-12-02  fubu2k               B7: the window stops with a plain message when Windows PowerShell took its core modules from a PowerShell 7 module
+                                              path (Assert-WizardCoreModules, before the window is built)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -1945,6 +1947,9 @@ function Show-SelfXWizardGui {
         $ui = [System.Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName
         if (@(Get-WizardLanguages -Folder $script:GuiFolder | ForEach-Object { $_.Culture }) -contains $ui) { $Culture = $ui }
     }
+    # B7: stop with a plain message when Windows PowerShell 5.1 took its core modules from a PowerShell 7 module path.
+    Initialize-WizardTexts -Folder $script:GuiFolder -Culture $Culture
+    Assert-WizardCoreModules
     $context = New-WizardGuiWindow -Culture $Culture
     Set-WizardGuiPage -Index 0
     try { $null = $context.Window.ShowDialog() }

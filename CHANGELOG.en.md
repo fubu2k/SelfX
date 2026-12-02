@@ -63,6 +63,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   disruptive actions, terminal server and signature (certificate and time stamp service).
 - A second package with only the configuration (`Install.ps1 -ConfigOnly`), so a change of settings does not need
   the full package.
+- The window starts from a PowerShell 7 session as well: `Start-SelfXPackageWizard.cmd` clears the inherited `PSModulePath`
+  for its own process, so Windows PowerShell 5.1 uses its own modules (before, the build stopped with *Get-FileHash was
+  not recognized*). The programs the wizard and the build tools start in Windows PowerShell do the same. If Windows PowerShell
+  still takes a core module from a PowerShell 7 folder, the wizard stops at the start with a plain message and builds nothing.
 
 ### Service and security
 

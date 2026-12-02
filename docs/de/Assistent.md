@@ -21,6 +21,16 @@ Werkzeugpfad, optionales Zertifikat und ein Rückruf für den Fortschritt.
 Nutzlast-Archiv (oder im Repository). sie startet Windows PowerShell 5.1 mit `-NoProfile -STA`; PowerShell 7 geht ebenso
 (`pwsh -NoProfile -STA -File .\tools\Wizard\SelfXWizardGui.ps1`). Administratorrechte sind nicht nötig.
 
+Du kannst die Datei auch aus einer PowerShell-7-Sitzung starten. Eine PowerShell-7-Sitzung gibt ihre Modulordner an jedes Programm weiter,
+das sie startet, und Windows PowerShell 5.1 kann die Module darin nicht verwenden (der Bau brach mit *Get-FileHash wurde nicht erkannt* ab).
+Die Datei leert deshalb `PSModulePath` für ihren eigenen Prozess, bevor sie Windows PowerShell startet; Windows PowerShell bildet dann
+seinen Standard-Modulpfad selbst ([about_PSModulePath](https://learn.microsoft.com/de-de/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-5.1):
+die Ordner des aktuellen Benutzers, aller Benutzer und von Windows PowerShell selbst). Die Einstellungen des Rechners und deines Kontos
+werden nicht geändert. Dasselbe gilt für jedes Programm, das der Assistent und die Werkzeuge in Windows PowerShell starten (die Skripte für
+AppLocker- und App-Control-Regeln). Nimmt Windows PowerShell trotzdem ein Kernmodul aus einem PowerShell-7-Ordner (zum Beispiel, wenn du das
+Fensterskript aus einer veränderten Umgebung direkt mit `powershell.exe` startest), bricht der Assistent gleich am Anfang mit einer Meldung ab,
+die die Module nennt, und baut nichts. Schließe ihn und starte `Start-SelfXPackageWizard.cmd` neu.
+
 | Seite | Was du einstellst |
 |---|---|
 | Sprache | Sprache des Assistenten (de, en) und Standardsprache von SelfX auf den Geräten |

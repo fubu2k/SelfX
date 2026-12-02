@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.18.0
+    Version : 1.19.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -51,6 +51,8 @@
                                          an entry without Kind, Value or Mail refused, kind in small letters normalized, collision and support hours with
                                          a direction mark at the field, MultiOrg off with rows builds without assignments, 34 entries with the same verdict
                                          in the answer file and the window
+              1.19.0 (2026-12-02, fubu2k) B7: the start file clears PSModulePath for its own process; run with the module path of PowerShell 7, without
+                                         a PSModulePath (double click) and with the one of Windows PowerShell
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -1072,6 +1074,79 @@ try {
     $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $WizardFolder 'SelfXWizardGui.ps1'), [ref]$tokens, [ref]$errors)
     Assert (@($errors).Count -eq 0) 'SelfXWizardGui.ps1 parses'
     Assert ([IO.File]::ReadAllText((Join-Path $ScriptFolder 'Start-SelfXPackageWizard.cmd')) -match '%SystemRoot%\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe" -NoProfile -STA ') 'the start file runs Windows PowerShell by its full path with -NoProfile -STA'
+
+    # ---------------------------------------------------------- start file and the module path of PowerShell 7 (B7)
+    Write-Host 'Start file with the module path of PowerShell 7'
+    $cmdText = [IO.File]::ReadAllText((Join-Path $ScriptFolder 'Start-SelfXPackageWizard.cmd'))
+    $cmdLines = @($cmdText -split "`r?`n")
+    $setLocalLine = @($cmdLines | Select-String -Pattern '^setlocal\b' | ForEach-Object { $_.LineNumber })
+    $clearLine = @($cmdLines | Select-String -Pattern '^set "PSModulePath="\s*$' | ForEach-Object { $_.LineNumber })
+    $startLine = @($cmdLines | Select-String -Pattern 'WindowsPowerShell\\v1\.0\\powershell\.exe' | Where-Object { $_.Line -notmatch '^\s*rem\b' } | ForEach-Object { $_.LineNumber })
+    Assert ($setLocalLine.Count -eq 1 -and $clearLine.Count -eq 1 -and $startLine.Count -eq 1 -and $setLocalLine[0] -lt $clearLine[0] -and $clearLine[0] -lt $startLine[0]) 'the start file clears PSModulePath after setlocal (this process only) and before it starts Windows PowerShell'
+    Assert ($cmdText -notmatch '(?i)setx\b|\breg\s+(add|delete)\b|HKLM|HKCU') 'the start file changes no setting of the machine or the user'
+
+    # The start file runs in a copy with a stand-in for the window script that reports what Windows PowerShell 5.1 sees: the edition, whether
+    # Get-FileHash can be found (the cmdlet of the report B7) and the module path.
+    $starter = Join-Path $work 'starter'
+    New-Item -ItemType Directory -Path (Join-Path $starter 'Wizard') -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $ScriptFolder 'Start-SelfXPackageWizard.cmd') -Destination $starter
+    $probeScript = @'
+$edition = $PSVersionTable.PSEdition
+$found = $false
+try { $found = [bool](Get-Command -Name Get-FileHash -ErrorAction Stop) } catch { $found = $false }
+$hashWorks = $false
+try { $null = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256 -ErrorAction Stop).Hash; $hashWorks = $true } catch { $hashWorks = $false }
+$lines = @("edition=$edition", "command=$found", "hash=$hashWorks", "modulepath=$($env:PSModulePath)")
+[IO.File]::WriteAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'probe.txt'), ($lines -join "`n"))
+exit 0
+'@
+    [IO.File]::WriteAllText((Join-Path $starter 'Wizard\SelfXWizardGui.ps1'), $probeScript, (New-Object System.Text.UTF8Encoding($false)))
+
+    # PSModulePath as a PowerShell 7 session hands it on: its own folders in front of the ones of Windows PowerShell. The fake folder holds a
+    # module with the name of a core module that needs PowerShell 7, so the test reproduces the failure on a PC without PowerShell 7 too.
+    $fakeSeven = Join-Path $work 'PowerShell7Modules'
+    foreach ($coreName in @('Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security')) {
+        $fakeModule = Join-Path $fakeSeven $coreName
+        New-Item -ItemType Directory -Path $fakeModule -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $fakeModule "$coreName.psd1"), "@{ ModuleVersion = '7.0.0.0'; PowerShellVersion = '7.0'; CompatiblePSEditions = @('Core'); GUID = '$([guid]::NewGuid())'; RootModule = '$coreName.psm1' }", (New-Object System.Text.UTF8Encoding($false)))
+        [IO.File]::WriteAllText((Join-Path $fakeModule "$coreName.psm1"), '# PowerShell 7 only', (New-Object System.Text.UTF8Encoding($false)))
+    }
+    $sevenPath = @($fakeSeven, (Join-Path $env:ProgramFiles 'PowerShell\7\Modules'), (Join-Path $env:ProgramFiles 'PowerShell\Modules'), (Join-Path $HOME 'Documents\PowerShell\Modules')) -join ';'
+    $defaultPath = @((Join-Path $HOME 'Documents\WindowsPowerShell\Modules'), (Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules'), (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules')) -join ';'
+
+    function Invoke-StarterProbe {
+        # Runs the start file in a cmd.exe whose environment has the given PSModulePath (null = the variable is not set, as after a double click
+        # when the machine has none) and returns the lines of the stand-in as a table.
+        param([AllowNull()][string]$ModulePath)
+        $probeFile = Join-Path $starter 'probe.txt'
+        Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+        $info = New-Object System.Diagnostics.ProcessStartInfo
+        $info.FileName = Join-Path $env:SystemRoot 'System32\cmd.exe'
+        $info.Arguments = '/d /c ""' + (Join-Path $starter 'Start-SelfXPackageWizard.cmd') + '""'
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $info.RedirectStandardOutput = $true
+        $info.RedirectStandardError = $true
+        $info.EnvironmentVariables.Remove('PSModulePath')
+        if (-not [string]::IsNullOrEmpty($ModulePath)) { $info.EnvironmentVariables['PSModulePath'] = $ModulePath }
+        $process = [System.Diagnostics.Process]::Start($info)
+        $null = $process.StandardOutput.ReadToEnd(); $null = $process.StandardError.ReadToEnd()
+        if (-not $process.WaitForExit(120000)) { $process.Kill(); throw 'The start file did not end within 120 seconds.' }
+        $table = [ordered]@{ ExitCode = $process.ExitCode }
+        if (Test-Path -LiteralPath $probeFile) { foreach ($line in @([IO.File]::ReadAllText($probeFile) -split "`n")) { if ($line -match '^([a-z]+)=(.*)$') { $table[$Matches[1]] = $Matches[2] } } }
+        return [pscustomobject]$table
+    }
+
+    $inherited = Invoke-StarterProbe -ModulePath ($sevenPath + ';' + $defaultPath)
+    Assert ($inherited.ExitCode -eq 0 -and $inherited.edition -eq 'Desktop') 'started with the module path of PowerShell 7: Windows PowerShell 5.1 runs the window script'
+    Assert ($inherited.command -eq 'True' -and $inherited.hash -eq 'True') 'started with the module path of PowerShell 7: Get-FileHash is found and works'
+    # Only the folder handed over by the test must be gone. The default path of Windows PowerShell can hold a machine-wide PowerShell 7 folder (%ProgramFiles%\PowerShell\Modules, as on the CI runners); that is not inherited.
+    Assert ($inherited.modulepath -notlike "*$fakeSeven*") 'started with the module path of PowerShell 7: no folder of PowerShell 7 is in the module path of the child'
+    $doubleClick = Invoke-StarterProbe -ModulePath $null
+    Assert ($doubleClick.ExitCode -eq 0 -and $doubleClick.edition -eq 'Desktop' -and $doubleClick.command -eq 'True' -and $doubleClick.hash -eq 'True') 'double click (no PSModulePath): the window script runs as before'
+    $machinePath = Invoke-StarterProbe -ModulePath $defaultPath
+    Assert ($machinePath.ExitCode -eq 0 -and $machinePath.command -eq 'True' -and $machinePath.hash -eq 'True') 'the module path of Windows PowerShell itself: the window script runs as before'
+    Assert ($doubleClick.modulepath -eq $machinePath.modulepath -and $doubleClick.modulepath -eq $inherited.modulepath) 'the module path of the child is the same in all three cases (Windows PowerShell builds its default)'
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
