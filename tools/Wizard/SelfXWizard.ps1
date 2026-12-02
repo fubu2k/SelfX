@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.29
+    Version : 3.1.31
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -98,6 +98,11 @@
     3.1.29   2026-12-02  fubu2k               B7: Assert-WizardCoreModules stops with a plain message when Windows PowerShell 5.1 takes a core module from
                                               outside its own folder (module path of a PowerShell 7 session); the rule scripts start through
                                               Invoke-SelfXWindowsPowerShell (no PSModulePath)
+    3.1.30   2026-12-02  fubu2k               B11: console colors of the explanation and question lines in one table (WizardConsoleColors);
+                                              DarkGray and DarkCyan replaced (4.5:1 on the blue of Windows PowerShell 5.1, classic and Terminal)
+    3.1.31   2026-12-02  fubu2k               B11: explanation lines in Green instead of Gray (Gray is too close to the body text); the warning lines of
+                                              Get-WizardAnswer take their color from the table too (key Warning), no fixed color left in Write-WizardHelp
+                                              and Get-WizardAnswer
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1085,6 +1090,10 @@ function Format-WizardValue {
 # The four parts of an explanation in the order they are shown. The texts are <Id>.help.<part> (at most 600 characters each); the headings are
 # help.part.<part>. Texts are plain data: they are shown, never run, never opened and never read from a file at run time.
 $script:WizardHelpParts = @('for', 'where', 'example', 'empty')
+# The console colors of the explanation and the question lines, all in one place (Write-WizardHelp and Get-WizardAnswer use no other color).
+# Each must reach 4.5:1 on the blue of Windows PowerShell 5.1 (Campbell and legacy palette), on the classic blue and on the black of Windows
+# Terminal (Test-SelfXPackageWizard.ps1, console colors). DarkGray and DarkCyan do not; Gray is too close to the body text.
+$script:WizardConsoleColors = @{ Heading = 'Cyan'; Recommendation = 'Cyan'; Explanation = 'Green'; Ask = 'White'; Warning = 'Yellow' }
 $script:WizardHelpMaxLength = 600
 # The files an answer can be written to. 'BuildOnly' = the answer only counts while the package is built (nothing is written to a device).
 $script:WizardHelpFiles = @('Tool_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Health_Config.xml', 'BuildOnly')
@@ -1217,12 +1226,12 @@ function Write-WizardHelp {
     foreach ($part in $script:WizardHelpParts) {
         $id = "$($Question.Id).help.$part"
         if (-not (Test-WizardTextExists $id)) { continue }
-        Write-Host (Format-WizardHelpText (Get-WText "help.part.$part")) -ForegroundColor DarkCyan
+        Write-Host (Format-WizardHelpText (Get-WText "help.part.$part")) -ForegroundColor $script:WizardConsoleColors.Heading
         Write-Host (Format-WizardHelpText (Get-WText $id))
         $shown = $true
     }
-    foreach ($line in @(Get-WizardHelpFacts -Question $Question)) { Write-Host (Format-WizardHelpText $line) -ForegroundColor DarkGray; $shown = $true }
-    if (-not $shown) { Write-Host (Format-WizardHelpText (Get-WText 'help.none')) -ForegroundColor DarkGray }
+    foreach ($line in @(Get-WizardHelpFacts -Question $Question)) { Write-Host (Format-WizardHelpText $line) -ForegroundColor $script:WizardConsoleColors.Explanation; $shown = $true }
+    if (-not $shown) { Write-Host (Format-WizardHelpText (Get-WText 'help.none')) -ForegroundColor $script:WizardConsoleColors.Explanation }
 }
 
 # Asks one question (interactive) or takes the value from the answer file. Returns the normalized value.
@@ -1246,12 +1255,12 @@ function Get-WizardAnswer {
         return , $value
     }
     Write-Host ''
-    Write-Host (Get-WText "$($Question.Id).ask") -ForegroundColor White
-    Write-Host ((Get-WText 'rec') + (Get-WText "$($Question.Id).rec")) -ForegroundColor DarkCyan
-    if ($Question.Kind -eq 'bool') { Write-Host (Get-WText 'yesno') -ForegroundColor DarkGray }
-    if ($choices.Count) { Write-Host ($choices -join ' / ') -ForegroundColor DarkGray }
-    if ($Question.ChoiceTexts) { foreach ($choice in $choices) { Write-Host ('  {0}: {1}' -f $choice, (Get-WText "$($Question.Id).choice.$choice")) -ForegroundColor DarkGray } }
-    if ($Question.ContainsKey('File')) { Write-Host (Format-WizardHelpText (Get-WText 'help.console.hint')) -ForegroundColor DarkGray }
+    Write-Host (Get-WText "$($Question.Id).ask") -ForegroundColor $script:WizardConsoleColors.Ask
+    Write-Host ((Get-WText 'rec') + (Get-WText "$($Question.Id).rec")) -ForegroundColor $script:WizardConsoleColors.Recommendation
+    if ($Question.Kind -eq 'bool') { Write-Host (Get-WText 'yesno') -ForegroundColor $script:WizardConsoleColors.Explanation }
+    if ($choices.Count) { Write-Host ($choices -join ' / ') -ForegroundColor $script:WizardConsoleColors.Explanation }
+    if ($Question.ChoiceTexts) { foreach ($choice in $choices) { Write-Host ('  {0}: {1}' -f $choice, (Get-WText "$($Question.Id).choice.$choice")) -ForegroundColor $script:WizardConsoleColors.Explanation } }
+    if ($Question.ContainsKey('File')) { Write-Host (Format-WizardHelpText (Get-WText 'help.console.hint')) -ForegroundColor $script:WizardConsoleColors.Explanation }
     while ($true) {
         $shown = Format-WizardValue $default
         $answer = Read-Host $(if ($shown -ne '') { "[$shown]" } else { '[ ]' })
@@ -1259,10 +1268,10 @@ function Get-WizardAnswer {
         $raw = if ($answer.Trim() -eq '') { $default } else { $answer }
         try {
             $value = ConvertTo-WizardValue -Kind $Question.Kind -Value $raw -Choices $choices -Min $min -Max $max
-            if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { Write-Host (Get-WText 'required') -ForegroundColor Yellow; continue }
-            if ($Question.MustBeTrue -and $value -ne $true) { Write-Host (Get-WText "$($Question.Id).required") -ForegroundColor Yellow; continue }
+            if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { Write-Host (Get-WText 'required') -ForegroundColor $script:WizardConsoleColors.Warning; continue }
+            if ($Question.MustBeTrue -and $value -ne $true) { Write-Host (Get-WText "$($Question.Id).required") -ForegroundColor $script:WizardConsoleColors.Warning; continue }
             return , $value
-        } catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor Yellow }
+        } catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor $script:WizardConsoleColors.Warning }
     }
 }
 
