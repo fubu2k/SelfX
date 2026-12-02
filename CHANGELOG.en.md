@@ -87,7 +87,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The status icon's log line "Status not available" always gives a reason. Right after sign-in, before the first
   status check, it is an information entry ("no data yet") instead of a warning with an empty reason. When the
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when
-  it returns nothing, the reason says so. An error text that the status check reports itself is logged as before. If the state changes from "no data yet" to a real problem, the reason is logged once
+  it returns nothing, the reason says so. An error text that the status check reports itself is logged without paths (drive and network paths become "<path>", at most 200 characters), and the banner in the window shows the same text. If the state changes from "no data yet" to a real problem, the reason is logged once
   as a warning. The same state is logged only once.
 
 ### Package wizard
@@ -138,6 +138,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   Windows shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop.
   Limits and event IDs are unchanged. Not yet tried on a device: the timer, the restart of the service and the
   shutdown of Windows.
+- `SelfXService.log` is readable: the service starts every PowerShell it runs with `NO_COLOR=1` and without an inherited
+  `TERM`, `COLORTERM`, `FORCE_COLOR` or `CLICOLOR_FORCE`, so errors and other output of PowerShell are plain text and no
+  longer show up as `?[31;1m` and `?[0m`. A program that a script starts inherits `NO_COLOR` too; one that ignores it can
+  still write colour codes, which show up as `?[...`. An escape character in a script's output is still replaced by `?`. Not
+  yet tried on a device: a failing action (for example restarting the Intune service) in the log of an installed service.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,
