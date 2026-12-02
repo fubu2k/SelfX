@@ -42,6 +42,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   es dauert. Ohne *Ja* läuft nichts.
 - Das Ergebnis bleibt in der Zeile, mit dem nächsten Schritt: *Ticket erstellen*, *Noch einmal versuchen* oder
   *Copilot fragen*. Bei Fehlern steht eine Vorgangsnummer für den Support dabei.
+- Eine offene Bestätigung ist immer ganz zu sehen, mit dem Namen ihrer Lösung, wenn er Platz hat, auch in einem
+  kleinen Fenster und im Gerätestatus. Die Tastatur steht auf ihrer Frage, ein Rahmen zeigt das. Esc gibt die
+  Tastatur an *Starten* zurück.
+- *Protokolle an Support senden* aus dem Menü des Statussymbols holt das SelfX-Fenster nach vorn und öffnet die
+  Bestätigung in der Lösungsliste. Ein zweiter Klick lässt eine offene Bestätigung offen, statt sie neu zu öffnen.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.
@@ -156,6 +161,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   eine andere Sprache zeigt.
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in
   Hilfe-Fenster, Ticket und E-Mail mit den Geräteprotokollen mit und ohne Adresse des Geräts in der Registry.
+- Ob Windows das SelfX-Fenster nach einem Klick auf das Statussymbol nach vorn holen lässt, entscheidet Windows
+  (Benachrichtigungen aus, eine Vollbild-App, ein offenes Menü). Darf es nicht, blinkt der Taskleisten-Knopf von SelfX.
 
 ### Herkunft
 
