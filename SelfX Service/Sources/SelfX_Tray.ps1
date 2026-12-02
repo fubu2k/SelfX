@@ -31,7 +31,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -64,6 +64,8 @@
     3.1.1    2026-12-02  fubu2k               B30: "Status not available" always names a reason: "no data yet" (information, right after the start),
                                               the type of the exception (never its text) when the status job breaks off, "no result from the status job",
                                               or "unknown error". A change from "no data yet" to a real reason logs a warning once
+    3.1.2    2026-12-02  fubu2k               B31: Set-TrayText sets a new tooltip while the icon is hidden and shows it again (Windows keeps the first tooltip as the name
+                                              of the icon otherwise, so a screen reader read the old and the new text); the same text is not set again
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path

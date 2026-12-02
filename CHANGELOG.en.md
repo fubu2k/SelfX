@@ -52,6 +52,13 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   The text boxes of the ticket and of Copilot Chat are read with their label and the introduction, and the keyboard
   starts in the first box. In Copilot Chat the keyboard moves to the first element of each step after *Next* and
   *Back*, so a screen reader reads the new step.
+- Screen readers read every button and list item with the name of what it belongs to: *Teams: start* and *Teams:
+  what does this solution do?* instead of the same button name in every row, *BitLocker (C:): Error* with the detail
+  as help text instead of the text of the data object, named boxes in the help window and a named preview button in
+  the package wizard. The status icon shows only the current text as its name, no longer the old and the new one
+  after each other (Windows keeps the first tooltip when it is replaced while the icon is shown; SelfX now replaces it
+  while the icon is hidden for a moment). Not tried on a device: Narrator on the start page, the device status and the
+  help window, and the position of the status icon after the short hiding.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
 - Keyboard, screen readers, text size, contrast themes and animation settings of Windows are followed. The window
   frame of Windows 11 stays sharp on every monitor.

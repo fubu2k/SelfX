@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.19.0
+    Version : 1.20.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -54,6 +54,7 @@
               1.19.0 (2026-12-02, fubu2k) B7: the start file clears PSModulePath for its own process; run with the module path of PowerShell 7, without
                                          a PSModulePath (double click) and with the one of Windows PowerShell
     Exit code: 0 = all tests passed, 1 = at least one failed
+    1.20.0   2026-12-02  fubu2k               B4: every button of the window has an automation name; the preview button is named
 #>
 $ErrorActionPreference = 'Stop'
 $hostExe = (Get-Process -Id $PID).Path

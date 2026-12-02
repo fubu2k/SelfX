@@ -88,6 +88,8 @@
     3.1.1  2026-12-02  fubu2k          B41, review: a client that holds a row across drawings (same element back, parts there, no press of
                                        another row); status cards built twice with new objects; Copilot Chat as a dialog with named boxes,
                                        help texts and the focus of each step; handler checks through the syntax tree; runs in PowerShell 7.
+    3.1.2  2026-12-02  fubu2k          B17, B21, B25, B31: static test for templated buttons without a name, UI Automation test of the list and status names, help dialog names,
+                                       tray text after two status changes
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

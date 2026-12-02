@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.23.1
+    Version : 1.23.2
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -87,6 +87,7 @@
                                               direction marks are errors at the field; the rows go into the answers only with TicketEnabled and MultiOrg
     1.23.1   2026-12-02  fubu2k               B7: the window stops with a plain message when Windows PowerShell took its core modules from a PowerShell 7 module
                                               path (Assert-WizardCoreModules, before the window is built)
+    1.23.2   2026-12-02  fubu2k               B4: the sample button of the accent color has a name (preview)
 #>
 
 $ErrorActionPreference = 'Stop'

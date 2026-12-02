@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -201,6 +201,10 @@
                                               (Get-SelfXCopilotStepFocus, Set-SelfXCopilotStepFocus; step 3 text can take the focus); the description
                                               boxes of the ticket and Copilot Chat get the introduction as help text (Set-SelfXFieldHelp); comment why
                                               the status cards are new objects; comment of Update-SelfXActionRows says what WPF does with held peers
+    3.1.3    2026-12-02  fubu2k               B17, B21, B25: the start, info, repair and check buttons name their solution or card (Get-SelfXActionAutomationNames,
+                                              Get-SelfXCardAutomationNames); list items of solutions, device status, system information and connection chain get a readable
+                                              name through an ItemContainerStyle instead of the text of the data object; the read-only boxes of the help window have names
+                                              (Set-SelfXHelpRowNames)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
