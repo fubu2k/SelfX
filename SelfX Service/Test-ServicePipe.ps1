@@ -88,6 +88,8 @@
     3.1.1    2026-12-02  fubu2k               B47: KeepsDriverPrivilege, ChildPrivileges and ApplyChildPrivilegeRule on real child processes;
                                               order and fail-closed path of StartScript (result PrivilegeError of 4012); EndChild ends a
                                               child and waits for its end.
+    3.1.1    2026-12-02  fubu2k               N6: waits until the ID file of the grandchild holds a number, not only until it exists
+                                              (the test failed on a fast runner when it read the empty file).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2179,8 +2181,13 @@ if ($null -ne $jobType) {
 		try {
 			$added = $jobType.GetMethod('Add').Invoke($job, @($child))
 			Assert-True ($added -eq $true) 'N6: a started process is added to the job'
-			for ($i = 0; $i -lt 40 -and -not (Test-Path -LiteralPath $pidFile); $i++) { Start-Sleep -Milliseconds 500 }
-			if (Test-Path -LiteralPath $pidFile) { $grandchildId = [int](Get-Content -LiteralPath $pidFile -Raw).Trim() }
+			# Set-Content creates the file before it writes the ID: wait until the file holds a number, not only until it exists.
+			for ($i = 0; $i -lt 40 -and $grandchildId -le 0; $i++) {
+				Start-Sleep -Milliseconds 500
+				$pidText = Get-Content -LiteralPath $pidFile -Raw -ErrorAction SilentlyContinue
+				$parsedId = 0
+				if ($null -ne $pidText -and [int]::TryParse($pidText.Trim(), [ref]$parsedId)) { $grandchildId = $parsedId }
+			}
 			Assert-True ($grandchildId -gt 0) 'N6: the test child started a grandchild process'
 			$jobType.GetMethod('Terminate').Invoke($job, @()) | Out-Null
 			Assert-True ($child.WaitForExit(5000)) 'N6: Terminate ends the child process'
