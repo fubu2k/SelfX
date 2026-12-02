@@ -670,7 +670,9 @@ empty field is `-`.
 
 Rate limit per event ID: security events (4001-4008) at most 10 entries in 10 minutes,
 operational events (4010-4014) at most 20 entries per minute (event 4015 is written by the repair script itself, at most once per cooldown of the repair). After that, 4099 reports the
-number of entries that were left out. The same events are written on Windows 11 and on a terminal
+number of entries that were left out, at most 15 seconds after the window has ended, also when no further event of
+that ID follows. When the service stops (also on a restart or when Windows shuts down), it writes 4099 at once for
+every window that still holds a count. Each count is reported once. The same events are written on Windows 11 and on a terminal
 server.
 
 | ID | Level | Meaning |
@@ -690,7 +692,7 @@ server.
 | 4013 | Warning | A row of the health checks changed to the status *Error*. Also written for a row that is in *Error* at the first check after the service has started. |
 | 4014 | Warning | An Intune app (Win32 app of the Intune Management Extension) changed to *failed* in the local cache of the Intune Management Extension. Written after a health check, only when the app was not failed before (and once for an app that is failed at the first check after the service has started). |
 | 4015 | Warning | The rebuild of the Windows search (`SelfX_Search_ResetIndex.ps1`, SYSTEM) failed after `LastResetUtc` was written: `Reset` failed or did not answer in time (exit code 20), or `WSearch` did not stop or start in time (22). Written by the script, not by the service; 4012 follows with the exit code. |
-| 4099 | Warning | Further events of one ID were not written (rate limit). |
+| 4099 | Warning | Further events of one ID were not written (rate limit). Written at most 15 seconds after the window has ended, and when the service stops for every count that is still open. |
 
 #### Fields for a SIEM
 
@@ -708,7 +710,7 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4013 | fixed text | type of the check (`Id` in `Health_Config.xml`, for example `Disk`, `Services`) | name of the row (for example the drive or the service, can be empty = `-`) | previous status (`OK`, `Pending`, `Unknown` or `-` at the first check) | - | - | - |
 | 4014 | fixed text | app ID (GUID of the Intune app, lower case) | error code as `0x` and eight hex digits (for example `0x87D1041C`) | previous state (`EnforcementState` of the cache, for example `2000`, or `-` at the first check) | - | - | - |
 | 4015 | fixed text | exit code (`20` or `22`) | HRESULT as `0x` and eight hex digits (`0x00000000` for 22) | step: `Reset`, `Stop` or `Start` | - | - | - |
-| 4099 | fixed text | event ID that was limited | number of entries left out | - | - | - | - |
+| 4099 | fixed text | event ID that was limited (for example `4002`) | number of entries left out in that window | - | - | - | - |
 
 The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in the
 answer to the window and in the ticket (see [Architecture](Architecture.md#pipe-protocol)). 4010 and its 4011 or 4012

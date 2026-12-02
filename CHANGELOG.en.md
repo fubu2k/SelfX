@@ -100,6 +100,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   device (cable and Wi-Fi) instead of all adapters.
 - Own Windows event log *SelfX* with run ID, reason codes and times for actions as SYSTEM, for Defender for Endpoint
   or a SIEM.
+- Rate limited events: 4099 with the number of entries left out is written at most 15 seconds after the window has
+  ended, also when no further event of that ID follows, and for every open count when the service stops or Windows
+  shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop. Limits
+  and event IDs are unchanged. Not yet tried on a device: the report at shutdown.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,

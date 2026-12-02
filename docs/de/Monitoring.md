@@ -75,6 +75,9 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   Ereignisse die Vorgangsnummer des Laufs (Feld 5 von 4010, Feld 7 von 4011 und 4012; die älteren Felder behalten ihren
   Platz). Dieselbe Nummer steht in `SelfXService.log` und im Ticket des Nutzers, so führt eine fehlgeschlagene Aktion im
   Ereignisprotokoll zu ihren Logzeilen. Feldliste: [Felder für ein SIEM](Installation.md#felder-für-ein-siem).
+- Viele abgelehnte Anfragen in kurzer Zeit (4002) werden begrenzt: Nach 10 Einträgen in 10 Minuten schreibt der Dienst
+  4099 mit der Ereignis-ID und der Zahl der ausgelassenen, höchstens 15 Sekunden nach dem Ende des Zeitfensters und
+  auch beim Stoppen des Dienstes. Eine SIEM-Regel auf 4002 sollte deshalb auch Feld 3 von 4099 mit Feld 2 = `4002` zählen.
 - Die Datei ist reines ASCII; Intune liest sie deshalb auch mit erzwungener Signaturprüfung als UTF-8.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (Lizenzen, Einstellungen, die Grenze von 2048 Zeichen).
