@@ -1227,7 +1227,8 @@ exit 0
         $info.RedirectStandardError = $true
         $info.EnvironmentVariables.Remove('PSModulePath')
         if (-not [string]::IsNullOrEmpty($ModulePath)) { $info.EnvironmentVariables['PSModulePath'] = $ModulePath }
-        if ($ProgramFilesFolder) { $info.EnvironmentVariables['ProgramFiles'] = $ProgramFilesFolder }
+        # cmd.exe sets %ProgramFiles% from ProgramW6432 on 64-bit Windows, so both are handed over.
+        if ($ProgramFilesFolder) { $info.EnvironmentVariables['ProgramFiles'] = $ProgramFilesFolder; $info.EnvironmentVariables['ProgramW6432'] = $ProgramFilesFolder }
         $process = [System.Diagnostics.Process]::Start($info)
         $null = $process.StandardOutput.ReadToEnd(); $null = $process.StandardError.ReadToEnd()
         if (-not $process.WaitForExit(120000)) { $process.Kill(); throw 'The start file did not end within 120 seconds.' }
