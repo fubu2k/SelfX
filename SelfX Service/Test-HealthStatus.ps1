@@ -34,6 +34,8 @@
                                            objects (criteria, offline search, result codes, BrowseOnly, RebootRequired).
         3.1.0  2026-11-29  fubu2k          Row SearchIndex: Pending (IndexBusy) while the catalog is busy after a rebuild by SelfX (valid LastResetUtc
                                            inside the cooldown, only states 2 and 3), OK without it; shipped repair SelfX_Search_ResetIndex.ps1 is active (attributes).
+        3.1.1  2026-12-03  fubu2k          B44: "Fix all problems" takes its list from Get-SelfXFixAllConfirm (SelfXFlow.ps1); the static check reads
+                                           the exclusions there.
         3.1.0    2026-11-30  fubu2k               Guided run (26c-3): "Free up space" reports busy and a missing user script as results of the flow; with a flow the result
                                               with free space before and now goes into the card
         3.1.0    2026-11-30  fubu2k               Review 26c-3: a missing user script ends the flow with NotStarted; after the part of the user BUSY and
@@ -1172,7 +1174,9 @@ try {
         $Global:SelfX_Flows = @{}
         # "Fix all problems" never contains a repair with a part of the user.
         $selfx = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-        Assert-Equal ($selfx.Contains('-ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript }')) $true 'Fix all excludes repairs with a part of the user, blocked repairs and the rebuild of the Windows search'
+        $flowText = [IO.File]::ReadAllText("$sources\SelfXFlow.ps1")
+        Assert-Equal ($flowText.Contains('$_.Remediation -ne $RestartScript -and -not $_.UserRemediation -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $SearchIndexScript') -and $flowText.Contains('Where-Object { -not $_.FixBlocked }')) $true 'Fix all excludes repairs with a part of the user, blocked repairs and the rebuild of the Windows search'
+        Assert-Equal $selfx.Contains('Get-SelfXFixAllConfirm -Cards $Cards -Plain @{} -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript') $true 'The window takes the list of "Fix all problems" from Get-SelfXFixAllConfirm (also its confirmation)'
         $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false; $Global:FreeSpace_Pending = $false
     }
     & {

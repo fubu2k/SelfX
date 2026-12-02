@@ -511,7 +511,7 @@ try {
     Assert-True ($guiText -match '<DataTrigger Binding="\{Binding StartLocked\}" Value="True">[\s\S]{0,400}?Property="ToolTip" Value="\{DynamicResource Str_Flow_Locked_Hint\}"[\s\S]{0,200}?Property="AutomationProperties.HelpText" Value="\{DynamicResource Str_Flow_Locked_Hint\}"') 'Start button locked by a question: reason as tooltip and help text'
     Assert-True ($guiText -match '<DataTrigger Binding="\{Binding FixLocked\}" Value="True"><Setter TargetName="Fix" Property="ToolTip" Value="\{DynamicResource Str_Flow_Locked_Hint\}"/>') 'Fix button locked by a question: reason as tooltip'
     Assert-True ($guiText -match '<Button Name="Fix" [^>]*ToolTipService.ShowOnDisabled="True"') 'Fix button: tooltip also when locked'
-    Assert-True ($guiText.Contains("ElseIf(`$Global:SelfX_ConfirmKey -and -not `$Flow_Busy) { [string](Get-SelfXString 'Flow_Locked_Hint') }")) 'Fix button locked by a question: reason for screen readers (FixHelp)'
+    Assert-True ($guiText.Contains("ElseIf((`$Global:SelfX_ConfirmKey -or `$Global:SelfX_FixAllConfirm) -and -not `$Flow_Busy) { [string](Get-SelfXString 'Flow_Locked_Hint') }")) 'Fix button locked by a question: reason for screen readers (FixHelp)'
     # S6: the line above the pages is shown before its text changes (the live region announces only a visible text).
     $runBarFn = & $fn 'Update-SelfXRunBar'
     Assert-True ($runBarFn.IndexOf("`$RunBar.Visibility = 'Visible'") -lt $runBarFn.IndexOf('$RunBar_Text.Text = $Text') -and $runBarFn.IndexOf("`$RunBar.Visibility = 'Visible'") -gt 0) 'Run bar visible before its text is set'
