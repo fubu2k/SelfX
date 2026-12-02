@@ -670,9 +670,11 @@ empty field is `-`.
 
 Rate limit per event ID: security events (4001-4008) at most 10 entries in 10 minutes,
 operational events (4010-4014) at most 20 entries per minute (event 4015 is written by the repair script itself, at most once per cooldown of the repair). After that, 4099 reports the
-number of entries that were left out, at most 15 seconds after the window has ended, also when no further event of
+number of entries that were left out, about 15 seconds after the window has ended, also when no further event of
 that ID follows. When the service stops (also on a restart or when Windows shuts down), it writes 4099 at once for
-every window that still holds a count. Each count is reported once. The same events are written on Windows 11 and on a terminal
+every window that still holds a count; an entry that is limited while the service stops gets a second 4099 of that
+ID (the sum is the number left out). Each count is reported once. At a shutdown of Windows the report is not
+guaranteed: Windows gives services only a short time to stop and may already have stopped the event log. The same events are written on Windows 11 and on a terminal
 server.
 
 | ID | Level | Meaning |
@@ -692,7 +694,7 @@ server.
 | 4013 | Warning | A row of the health checks changed to the status *Error*. Also written for a row that is in *Error* at the first check after the service has started. |
 | 4014 | Warning | An Intune app (Win32 app of the Intune Management Extension) changed to *failed* in the local cache of the Intune Management Extension. Written after a health check, only when the app was not failed before (and once for an app that is failed at the first check after the service has started). |
 | 4015 | Warning | The rebuild of the Windows search (`SelfX_Search_ResetIndex.ps1`, SYSTEM) failed after `LastResetUtc` was written: `Reset` failed or did not answer in time (exit code 20), or `WSearch` did not stop or start in time (22). Written by the script, not by the service; 4012 follows with the exit code. |
-| 4099 | Warning | Further events of one ID were not written (rate limit). Written at most 15 seconds after the window has ended, and when the service stops for every count that is still open. |
+| 4099 | Warning | Further events of one ID were not written (rate limit). Written about 15 seconds after the window has ended, and when the service stops for every count that is still open (at a shutdown of Windows not guaranteed). |
 
 #### Fields for a SIEM
 

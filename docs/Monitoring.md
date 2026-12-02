@@ -75,7 +75,7 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   is in `SelfXService.log` and in the ticket of the user, so a failed action in the event log leads to its log lines.
   Field list: [Fields for a SIEM](Installation.md#fields-for-a-siem).
 - Many rejected requests in a short time (4002) are rate limited: after 10 entries in 10 minutes the service writes
-  4099 with the event ID and the number left out, at most 15 seconds after the window has ended and also when the
+  4099 with the event ID and the number left out, about 15 seconds after the window has ended and also when the
   service stops. A SIEM rule on 4002 should therefore also count field 3 of 4099 with field 2 = `4002`.
 - The file is plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)

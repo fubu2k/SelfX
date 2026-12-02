@@ -704,9 +704,12 @@ Zeichen); ein leeres Feld ist `-`.
 
 Begrenzung je Ereignis-ID: Sicherheitsereignisse (4001-4008) höchstens 10 Einträge in 10 Minuten,
 Betriebsereignisse (4010-4014) höchstens 20 Einträge je Minute (Ereignis 4015 schreibt das Reparaturskript selbst, höchstens einmal je Wartezeit der Reparatur). Danach meldet 4099 die Zahl der
-ausgelassenen Einträge, höchstens 15 Sekunden nach dem Ende des Zeitfensters, auch wenn kein weiteres Ereignis dieser
+ausgelassenen Einträge, etwa 15 Sekunden nach dem Ende des Zeitfensters, auch wenn kein weiteres Ereignis dieser
 ID folgt. Beim Stoppen des Dienstes (auch bei einem Neustart oder wenn Windows herunterfährt) schreibt er 4099 sofort
-für jedes Zeitfenster, das noch eine Zahl hat. Jede Zahl wird einmal gemeldet. Auf Windows 11 und auf einem Terminalserver entstehen dieselben Ereignisse.
+für jedes Zeitfenster, das noch eine Zahl hat; ein Eintrag, der während des Stoppens begrenzt wird, bekommt ein zweites
+4099 dieser ID (die Summe ist die Zahl der ausgelassenen). Jede Zahl wird einmal gemeldet. Beim Herunterfahren von
+Windows ist die Meldung nicht garantiert: Windows gibt Diensten nur kurz Zeit zum Beenden und hat das
+Ereignisprotokoll unter Umständen schon beendet. Auf Windows 11 und auf einem Terminalserver entstehen dieselben Ereignisse.
 
 | ID | Stufe | Bedeutung |
 |---|---|---|
@@ -725,7 +728,7 @@ für jedes Zeitfenster, das noch eine Zahl hat. Jede Zahl wird einmal gemeldet. 
 | 4013 | Warnung | Eine Zeile des Gerätestatus hat auf *Fehler* gewechselt. Auch für eine Zeile, die bei der ersten Prüfung nach dem Start des Dienstes auf *Fehler* steht. |
 | 4014 | Warnung | Eine Intune-App (Win32-App der Intune Management Extension) hat im lokalen Cache der Intune Management Extension auf *fehlgeschlagen* gewechselt. Geschrieben nach einer Prüfung des Gerätestatus, nur wenn die App vorher nicht fehlgeschlagen war (und einmal für eine App, die bei der ersten Prüfung nach dem Start des Dienstes fehlgeschlagen ist). |
 | 4015 | Warnung | Der Neuaufbau der Windows-Suche (`SelfX_Search_ResetIndex.ps1`, SYSTEM) ist fehlgeschlagen, nachdem `LastResetUtc` geschrieben war: `Reset` schlug fehl oder antwortete nicht rechtzeitig (Exitcode 20), oder `WSearch` ließ sich nicht rechtzeitig beenden oder starten (22). Geschrieben vom Skript, nicht vom Dienst; 4012 folgt mit dem Exitcode. |
-| 4099 | Warnung | Weitere Ereignisse einer ID wurden nicht geschrieben (Begrenzung). Geschrieben höchstens 15 Sekunden nach dem Ende des Zeitfensters und beim Stoppen des Dienstes für jede noch offene Zahl. |
+| 4099 | Warnung | Weitere Ereignisse einer ID wurden nicht geschrieben (Begrenzung). Geschrieben etwa 15 Sekunden nach dem Ende des Zeitfensters und beim Stoppen des Dienstes für jede noch offene Zahl (beim Herunterfahren von Windows nicht garantiert). |
 
 #### Felder für ein SIEM
 

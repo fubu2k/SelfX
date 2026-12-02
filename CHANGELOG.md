@@ -107,11 +107,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   nennt die Adapter des Geräts (Kabel und WLAN) statt aller Adapter.
 - Eigenes Windows-Ereignisprotokoll *SelfX* mit Vorgangsnummer, Gründen und Zeiten für Aktionen als SYSTEM, für
   Defender for Endpoint oder ein SIEM.
-- Begrenzte Ereignisse: 4099 mit der Zahl der ausgelassenen Einträge wird höchstens 15 Sekunden nach dem Ende des
-  Zeitfensters geschrieben, auch wenn kein weiteres Ereignis dieser ID folgt, und für jede offene Zahl, wenn der
-  Dienst stoppt oder Windows herunterfährt. Vorher kam die Zahl erst mit dem nächsten Ereignis derselben ID und ging
-  beim Stoppen verloren. Grenzen und Ereignis-IDs bleiben gleich. Noch nicht auf einem Gerät geprüft: die Meldung beim
-  Herunterfahren.
+- Begrenzte Ereignisse: 4099 mit der Zahl der ausgelassenen Einträge wird etwa 15 Sekunden nach dem Ende des
+  Zeitfensters geschrieben, auch wenn kein weiteres Ereignis dieser ID folgt, und für jede offene Zahl sofort, wenn
+  der Dienst stoppt oder Windows herunterfährt. Vorher kam die Zahl erst mit dem nächsten Ereignis derselben ID und
+  ging beim Stoppen verloren. Grenzen und Ereignis-IDs bleiben gleich. Noch nicht auf einem Gerät geprüft: der
+  Zeitgeber, der Neustart des Dienstes und das Herunterfahren von Windows.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
   unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer
@@ -150,6 +150,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 ### Bekannte Grenzen
 
 - Der Terminalserver-Modus ist eine Vorschau, bis er auf einem Server getestet ist.
+- Begrenzte Ereignisse (4099): Endet der Dienst hart (Absturz, Stromausfall, Ende des Herunterfahrens, bevor der
+  Dienst gestoppt ist), und für Einträge, die in den letzten Augenblicken des Stoppens begrenzt werden, kann die Zahl
+  der ausgelassenen fehlen. `SelfXService.log` hält abgelehnte Anfragen mit eigener Grenze fest.
 - Paket-Assistent: Wechselt Windows den Kontrastmodus, während der Assistent offen ist, folgen die Farben erst mit
   der nächsten Änderung eines Feldes; nach einem Wechsel von einem Kontrastdesign zu einem anderen musst du den
   Assistenten neu öffnen.

@@ -84,8 +84,8 @@ Description:
     Every entry carries its fields as separate insertion strings in a fixed order (field 1 = fixed English text): security
     events 4001-4008 (at most 10 per ID in 10 minutes), System action started/succeeded/failed 4010-4012 and a health row that
     changed to Error 4013 and an Intune app that changed to failed 4014 (at most 20 per ID and minute), 4099 = entries left out
-    (written at most 15 s after the window is over, also without a further event of the ID, and for open windows when the service
-    stops or Windows shuts down). No user names, no paths, no detail texts; the
+    (written about 15 s after the window is over, also without a further event of the ID, and for open windows at once when the
+    service stops; at a shutdown of Windows only when Windows leaves the time and the event log still runs). No user names, no paths, no detail texts; the
     SID of the caller only with EventLog_CallerSid = True in Tool_Config.xml. Fields are cleaned (control characters) and shortened.
     Built with the .NET 10 SDK (Projects\SelfXService\SelfXService.csproj); no remote API is used.
 
@@ -191,6 +191,8 @@ Notes:
     3.1.1    2026-12-02  fubu2k               B50: 4099 also without a further event of the same ID: a timer (every 15 s) reports windows that are
                                               over, StopListening (stop and shutdown) reports the open ones; each count once (ReportSuppressedEvents).
                                               Limits and event IDs unchanged
+    3.1.1    2026-12-02  fubu2k               B50 review: StopListening reports the open counts at once (before ending the children and every
+                                              wait) and once more after the threads for entries limited during the stop; limits named in comments
 */
 
 using System;
@@ -533,8 +535,8 @@ namespace SelfX
         const int EventSuppressed = 4099;
         sealed class EventWindow { public DateTime Start = DateTime.MinValue; public int Count; public int Suppressed; }
         // B50: a timer writes 4099 for a window that is over, also when no further event of that ID follows (otherwise a user
-        // could cause 10 rejections and keep trying unseen). Every 15 s, so a count is reported at most 15 s after its window;
-        // StopListening writes the counts of the windows that are still open (stop and shutdown).
+        // could cause 10 rejections and keep trying unseen). Every 15 s on the thread pool, so a count is reported about 15 s
+        // after its window; StopListening writes the counts of the windows that are still open (stop and shutdown).
         static readonly TimeSpan SuppressedEventTimerInterval = TimeSpan.FromSeconds(15);
         Timer suppressedEventTimer;
         // Last status per health row (Id + name) seen by this service process, for event 4013 (change to Error).
@@ -666,6 +668,13 @@ namespace SelfX
         {
             stopping = true;
             stopEvent.Set();
+            // B50: report the open counts of rate limited events first, before any wait below. On a shutdown Windows gives the
+            // services only a short time (about 20 s by default, WaitToKillServiceTimeout) and may already have stopped the event
+            // log, so a report after the waits (up to about 14 s) would often come too late. The timer is stopped first; a callback
+            // that is still running cannot report a count twice (ReportSuppressedEvents takes each count under eventLock and sets
+            // it to 0).
+            StopSuppressedEventTimer();
+            ReportSuppressedEvents(true);
             // N6: end every running PowerShell child with its descendants (RUN, HEALTH and background), so that an update or
             // an uninstall does not find a SYSTEM process that still holds files. New starts are refused (stopping).
             ChildJob job = childJob;
@@ -706,10 +715,10 @@ namespace SelfX
             {
                 background.Join(5000);
             }
-            // B50: the counts of rate limited events would be lost with the process (stop, restart, shutdown): report them now.
-            // The timer is stopped first; a callback that is still running cannot report a count twice (ReportSuppressedEvents
-            // takes each count under eventLock and sets it to 0).
-            StopSuppressedEventTimer();
+            // B50: second report, only for entries that were rate limited while the service stopped (a request that was already
+            // being handled). Two 4099 of one ID at a stop are possible; their sum is the number left out. Limit: connection
+            // threads (HandleConnection) are not awaited and both Join calls have a time limit, so an entry limited after this
+            // report is not reported (SelfXService.log keeps rejected requests with its own limit).
             ReportSuppressedEvents(true);
             Log("Service stopped.");
         }
@@ -4163,7 +4172,8 @@ namespace SelfX
         /// all = false (timer): only windows that are over. all = true (service stop): every window, also an open one. Each count
         /// is taken and set to 0 under eventLock, so it is reported exactly once: by this method or by WriteEventRecord when the
         /// next event of the ID opens a new window. The window itself is not changed, so the limits stay as they are. Returns the
-        /// number of 4099 entries written.
+        /// number of 4099 entries written. StopListening calls it twice (at once and after the threads); an entry limited after the
+        /// last call, or a count held when the process ends hard (crash, power loss, end of a shutdown), is not reported.
         /// </summary>
         int ReportSuppressedEvents(bool all)
         {

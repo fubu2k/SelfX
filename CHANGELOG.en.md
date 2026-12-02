@@ -100,10 +100,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   device (cable and Wi-Fi) instead of all adapters.
 - Own Windows event log *SelfX* with run ID, reason codes and times for actions as SYSTEM, for Defender for Endpoint
   or a SIEM.
-- Rate limited events: 4099 with the number of entries left out is written at most 15 seconds after the window has
-  ended, also when no further event of that ID follows, and for every open count when the service stops or Windows
-  shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop. Limits
-  and event IDs are unchanged. Not yet tried on a device: the report at shutdown.
+- Rate limited events: 4099 with the number of entries left out is written about 15 seconds after the window has
+  ended, also when no further event of that ID follows, and for every open count at once when the service stops or
+  Windows shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop.
+  Limits and event IDs are unchanged. Not yet tried on a device: the timer, the restart of the service and the
+  shutdown of Windows.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,
@@ -139,6 +140,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 ### Known limits
 
 - Terminal server mode is a preview until it has been tested on a server.
+- Rate limited events (4099): when the service ends hard (crash, power loss, end of a Windows shutdown before the
+  service has stopped) and for entries limited in the last moments of a stop, the number left out can be missing.
+  `SelfXService.log` keeps rejected requests with its own limit.
 - Package wizard: when Windows changes the high contrast mode while the wizard is open, the colors follow with the
   next change of a field; a change from one high contrast theme to another needs the wizard to be opened again.
 - The OU for ticket assignments is only as current as the last Group Policy run with contact to a domain controller.
