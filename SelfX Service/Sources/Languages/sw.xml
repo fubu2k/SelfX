@@ -35,6 +35,7 @@
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
+	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed (texts of Intune_Restart)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
@@ -1038,6 +1039,10 @@ Je, ungependa kuendelea?</Alerte_MSG>
 			</Group>
 			<Group Id="Fix_SearchIndex">
 				<Yes>Ndiyo, jenga upya utafutaji wa Windows</Yes>
+			</Group>
+			<Group Id="Fix_IME">
+				<NotNeeded>Huduma ya Intune haijasakinishwa kwenye kifaa hiki.</NotNeeded>
+				<Yes>Ndiyo, anzisha upya huduma ya Intune</Yes>
 			</Group>
 		</Plain>
 		<Search>

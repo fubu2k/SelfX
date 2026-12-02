@@ -201,6 +201,10 @@
                                               (Get-SelfXCopilotStepFocus, Set-SelfXCopilotStepFocus; step 3 text can take the focus); the description
                                               boxes of the ticket and Copilot Chat get the introduction as help text (Set-SelfXFieldHelp); comment why
                                               the status cards are new objects; comment of Update-SelfXActionRows says what WPF does with held peers
+    3.1.2    2026-12-02  fubu2k               B30, follow-up: the error text of a status job that breaks off (EndInvoke) goes through
+                                              ConvertTo-SelfXStatusMessage as well (log line and banner: no paths, at most 200 characters)
+    3.1.2    2026-12-02  fubu2k               Text group Fix_IME for the repair button of the Intune service row (SelfX_Intune_RestartService.ps1):
+                                              its texts in the confirmation, and exit code 3 (service not installed) shows "Not needed any more"
     3.1.3    2026-12-02  fubu2k               B17, B21, B25: the start, info, repair and check buttons name their solution or card (Get-SelfXActionAutomationNames,
                                               Get-SelfXCardAutomationNames); list items of solutions, device status, system information and connection chain get a readable
                                               name through an ItemContainerStyle instead of the text of the data object; the read-only boxes of the help window have names
@@ -3731,10 +3735,12 @@ $Global:SelfX_FreeSpaceScript = 'SelfX_Device_FreeSpace.ps1'
 # Rebuild of the Windows search (row SearchIndex): own button, own confirmation, own texts per exit code; never in "Fix all problems".
 $Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'
 # Text groups of the repairs (Catalog/Plain Fix_<Id>) with the script they describe (Health_Config.xml of the project). Fix_Updates opens
-# a page of the Settings app and has no guided run.
+# a page of the Settings app and has no guided run. Fix_IME belongs to the example repair of the Intune service row (commented out in
+# the delivered Health_Config.xml): a company that turns it on gets these texts and "Not needed any more" when the service is missing.
 $Global:SelfX_RepairTextGroups = @{
 	Fix_Defender = 'SelfX_Defender_UpdateSignature.ps1'; Fix_Compliance = 'SelfX_Defender_UpdateSignature.ps1'; Fix_PendingReboot = $Global:SelfX_RestartScript
 	Fix_Applications = $Global:SelfX_AppsScript; Fix_Disk = $Global:SelfX_FreeSpaceScript; Fix_SearchIndex = $Global:SelfX_SearchIndexScript
+	Fix_IME = 'SelfX_Intune_RestartService.ps1'
 }
 # Text group of the confirmation of a repair: Fix_<HealthId> only when the card runs the script that the group describes (the name of the
 # script without regard to case, like Windows); a company that assigns another script gets '' and with it the neutral Health_Fix_Confirm.
@@ -4300,7 +4306,7 @@ $Health_Timer.Add_Tick({
 	If(-not $Global:Health_Handle.IsCompleted) { return }
 	$Health_Timer.Stop()
 	Try { $Data = @($Global:Health_PS.EndInvoke($Global:Health_Handle)) | Select-Object -Last 1 }
-	Catch { $Data = [pscustomobject]@{ Mode = $Global:Health_Job; Ok = $False; Message = $_.Exception.Message; Items = @() } }
+	Catch { $Data = [pscustomobject]@{ Mode = $Global:Health_Job; Ok = $False; Message = (ConvertTo-SelfXStatusMessage $_.Exception.Message); Items = @() } }
 	$Global:Health_PS.Dispose()
 	$Global:Health_Busy = $False
 	$Start_Full = $False

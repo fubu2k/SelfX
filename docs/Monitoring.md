@@ -80,7 +80,7 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   the run ID of the run (field 5 of 4010, field 7 of 4011 and 4012; the older fields keep their place). The same run ID
   is in `SelfXService.log` and in the ticket of the user, so a failed action in the event log leads to its log lines.
   Exit code 3 of a System action means "nothing to do" (for example the Intune service is missing): the window of a solution
-  from the list shows *Not needed any more*, the event stays 4012 with exit code 3.
+  from the list, and of the *Fix* button of the Intune service row, shows *Not needed any more*; the event stays 4012 with exit code 3.
   Field list: [Fields for a SIEM](Installation.md#fields-for-a-siem).
 - Many rejected requests in a short time (4002) are rate limited: after 10 entries in 10 minutes the service writes
   4099 with the event ID and the number left out, about 15 seconds after the window has ended and also when the
