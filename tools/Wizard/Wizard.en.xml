@@ -830,4 +830,5 @@
 	<T Id="gui.copy.folder.rules">Copy path of the folder with the rule files</T>
 	<T Id="gui.copy.folder.monitoring">Copy path of the folder with the monitoring files</T>
 	<T Id="gui.copy.folder.routing">Copy path of the folder with the platform scripts</T>
+	<T Id="error.prefix">Error:</T>
 </Wizard_Language>

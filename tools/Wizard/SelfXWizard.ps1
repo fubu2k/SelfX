@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.34
+    Version : 3.1.35
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -109,6 +109,7 @@
     3.1.33   2026-12-02  fubu2k               B-7 review: texts of the answer file errors in the language file (assignments, targets, old answers, unknown answer, missing
                                               or invalid file); the summary shows the label and the answer name in brackets (Get-WizardSummary)
     3.1.34   2026-12-02  fubu2k               The summary is sorted by the label of the language, not by the name of the answer (Get-WizardSummary)
+    3.1.35   2026-12-03  fubu2k               B-9b: error lines of the console use the color table (Error, Yellow; Red reaches only 3.8 to 3.9:1 on the 5.1 blue) and start with error.prefix
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1102,7 +1103,8 @@ $script:WizardHelpParts = @('for', 'where', 'example', 'empty')
 # The console colors of the explanation and the question lines, all in one place (Write-WizardHelp and Get-WizardAnswer use no other color).
 # Each must reach 4.5:1 on the blue of Windows PowerShell 5.1 (Campbell and legacy palette), on the classic blue and on the black of Windows
 # Terminal (Test-SelfXPackageWizard.ps1, console colors). DarkGray and DarkCyan do not; Gray is too close to the body text.
-$script:WizardConsoleColors = @{ Heading = 'Cyan'; Recommendation = 'Cyan'; Explanation = 'Green'; Ask = 'White'; Warning = 'Yellow' }
+# Errors are Yellow: Red reaches only 3.8 to 3.9:1 on the blue of Windows PowerShell 5.1, so no error line is red. Error lines start with error.prefix.
+$script:WizardConsoleColors = @{ Heading = 'Cyan'; Recommendation = 'Cyan'; Explanation = 'Green'; Ask = 'White'; Warning = 'Yellow'; Error = 'Yellow' }
 $script:WizardHelpMaxLength = 600
 # The files an answer can be written to. 'BuildOnly' = the answer only counts while the package is built (nothing is written to a device).
 $script:WizardHelpFiles = @('Tool_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Health_Config.xml', 'BuildOnly')
@@ -1280,7 +1282,7 @@ function Get-WizardAnswer {
             if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { Write-Host (Get-WText 'required') -ForegroundColor $script:WizardConsoleColors.Warning; continue }
             if ($Question.MustBeTrue -and $value -ne $true) { Write-Host (Get-WText "$($Question.Id).required") -ForegroundColor $script:WizardConsoleColors.Warning; continue }
             return , $value
-        } catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor $script:WizardConsoleColors.Warning }
+        } catch { Write-Host ((Get-WText 'error.prefix') + ' ' + (Get-WText 'invalid' @($_.Exception.Message))) -ForegroundColor $script:WizardConsoleColors.Error }
     }
 }
 
@@ -1328,13 +1330,13 @@ function Read-WizardAssignments {
                     while ($true) {
                         $values[$question.Id] = (Get-WizardAnswer -Question $question -Answers $values -Source @{})
                         $problems = Get-WizardAssignmentProblems -Assignment (New-WizardAssignment $values)
-                        if ($problems.Contains($question.Id)) { Write-Host (Get-WText 'invalid' @($problems[$question.Id])) -ForegroundColor Yellow; continue }
+                        if ($problems.Contains($question.Id)) { Write-Host ((Get-WText 'error.prefix') + ' ' + (Get-WText 'invalid' @($problems[$question.Id]))) -ForegroundColor $script:WizardConsoleColors.Error; continue }
                         break
                     }
                 }
                 $again = $false
                 try { Test-WizardAssignmentList -Assignments (@($assignments.ToArray()) + @(New-WizardAssignment $values)) }
-                catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor Yellow; Write-Host (Get-WText 'Assignment.duplicate') -ForegroundColor Yellow; $again = $true }
+                catch { Write-Host ((Get-WText 'error.prefix') + ' ' + (Get-WText 'invalid' @($_.Exception.Message))) -ForegroundColor $script:WizardConsoleColors.Error; Write-Host (Get-WText 'Assignment.duplicate') -ForegroundColor $script:WizardConsoleColors.Error; $again = $true }
             } while ($again)
             $assignments.Add((New-WizardAssignment $values))
             $index++
@@ -1388,7 +1390,7 @@ function Read-WizardNetworkTargets {
                     $candidate = ConvertTo-WizardValue -Kind 'netTarget' -Value ([pscustomobject]@{ Label = $target.TargetLabel; Host = $target.TargetHost; Port = $target.TargetPort; Group = $target.TargetGroup; Kind = $target.TargetKind })
                     Test-WizardNetworkTargets -Targets (@($targets.ToArray()) + @($candidate)) -Existing $script:NetDeliveredTargets
                     break
-                } catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor Yellow }
+                } catch { Write-Host ((Get-WText 'error.prefix') + ' ' + (Get-WText 'invalid' @($_.Exception.Message))) -ForegroundColor $script:WizardConsoleColors.Error }
             }
             $targets.Add($candidate)
             $index++

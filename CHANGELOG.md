@@ -159,6 +159,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   gemeldete Verlust ließ sich nicht nachstellen. Auf einem Gerät noch nicht geprüft: der komplette Durchlauf des Fensters
   mit diesen Änderungen.
 
+- Konsolen-Assistent: Fehlerzeilen sind gelb und beginnen mit „Fehler:“. Rot ist auf dem Blau von Windows PowerShell 5.1 kaum lesbar (3,8 bis 3,9:1), deshalb wird Rot für Fehler nicht mehr benutzt. Noch nicht auf einem Gerät geprüft: der Konsolen-Assistent in Windows PowerShell 5.1 und im Windows Terminal.
+
 ### Dienst und Sicherheit
 
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen

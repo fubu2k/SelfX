@@ -35,7 +35,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.24.1
+    Version : 1.24.2
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -102,6 +102,7 @@
                                               and a change of the app mode or the high contrast setting of Windows is taken over while the window is open
                                               (Get-WizardGuiThemeFromValue, Initialize-WizardGuiNative, Set-WizardGuiTitleBar, Update-WizardGuiTheme)
     1.24.1   2026-12-02  fubu2k               B-8 review: Initialize-WizardGuiNative uses the check of the window (Import-SelfXNative of SelfXNative.ps1,
+    1.24.2   2026-12-03  fubu2k               B-9b: console fallback of the error message uses the color table (Error) and the prefix error.prefix
                                               -List Binaries or Code) instead of an own check and refuses a linked folder Bin or App; a plain console
                                               line in Windows PowerShell 5.1
 #>
@@ -2127,7 +2128,7 @@ if (-not $script:GuiIsDotSourced) {
     try { Show-SelfXWizardGui; exit 0 }
     catch {
         $message = "SelfX package wizard: $($_.Exception.Message)"
-        try { $null = [System.Windows.MessageBox]::Show($message, 'SelfX', 'OK', 'Error') } catch { Write-Host $message -ForegroundColor Red }
+        try { $null = [System.Windows.MessageBox]::Show($message, 'SelfX', 'OK', 'Error') } catch { Write-Host ((Get-WText 'error.prefix') + ' ' + $message) -ForegroundColor $script:WizardConsoleColors.Error }
         exit 1
     }
 }

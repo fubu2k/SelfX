@@ -150,6 +150,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   the page of the network targets keeps all targets; the loss that was reported could not be reproduced.
   Not tried on a device yet: the complete walk through the window with these changes.
 
+- Console wizard: error lines are yellow and start with `Error:`. Red is hard to read on the blue of Windows PowerShell 5.1 (3.8 to 3.9:1), so it is not used for errors any more. Not tried on a device yet: the console wizard in Windows PowerShell 5.1 and Windows Terminal.
+
 ### Service and security
 
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass

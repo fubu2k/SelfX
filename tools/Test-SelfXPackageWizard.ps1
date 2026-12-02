@@ -17,8 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.33.0
-    History : 1.33.0 (2026-12-02, fubu2k) The summary is sorted by the label of the language
+    Version : 1.34.0
+    History : 1.34.0 (2026-12-03, fubu2k) B-9b: error color of the console lines (Yellow; Red fails 4.5:1 on the 5.1 blue), red check, static check of direct colors in tools\. The summary is sorted by the label of the language
     History : 1.32.0 (2026-12-02, fubu2k) B-7 review: choice texts of all choice questions, answer file errors in both languages (also through New-SelfXPackage.ps1), summary labels
     History : 1.31.0 (2026-12-02, fubu2k) B-7: tests for choice texts, summary, answer file errors in both languages, copy button names, ASR count in the docs
     History : 1.30.0 (2026-12-02, fubu2k) B11: fourth background (5.1 blue with the legacy palette; the 5.1 shortcut redefines slots 5 and 6), every color of
@@ -491,7 +491,7 @@ $consoleColorTable = $script:WizardConsoleColors
 Assert ($consoleColorError -eq '') "the help and the question lines are written without an error $consoleColorError"
 Assert ($consoleColorsUsed.Count -gt 0) 'the help and the question lines set a console color'
 Assert (@($consoleColorsUsed | Where-Object { $_ -notin @($consoleColorTable.Values) }).Count -eq 0) "the colors written by the help and the question lines all come from WizardConsoleColors (written: $($consoleColorsUsed -join ', '))"
-Assert (@('Heading', 'Recommendation', 'Explanation', 'Ask', 'Warning' | Where-Object { -not $consoleColorTable.ContainsKey($_) }).Count -eq 0) 'WizardConsoleColors has Heading, Recommendation, Explanation, Ask and Warning'
+Assert (@('Heading', 'Recommendation', 'Explanation', 'Ask', 'Warning', 'Error' | Where-Object { -not $consoleColorTable.ContainsKey($_) }).Count -eq 0) 'WizardConsoleColors has Heading, Recommendation, Explanation, Ask and Warning'
 Assert ($consoleColorTable.Explanation -ne 'Gray') 'WizardConsoleColors: the explanation color is not Gray (too close to the body text)'
 foreach ($combo in $consoleContrastCombos) {
     foreach ($role in @($consoleColorTable.Keys | Sort-Object)) {
@@ -502,6 +502,15 @@ foreach ($combo in $consoleContrastCombos) {
         Assert ($ratio -ge 4.5) ("console color $role = $color on $($combo.Name): $([math]::Round($ratio, 2)):1, 4.5:1 needed")
     }
 }
+# Red must fail this check (B-9b): on the blue of Windows PowerShell 5.1 it reaches 3.8 to 3.9:1, so no error line is red.
+Assert ((Get-ConsoleContrastRatio -Foreground '#E74856' -Background '#012456') -lt 4.5) 'red #E74856 is below 4.5:1 on the 5.1 blue: errors are not red'
+# Static check (B-9b): no error or warning line in tools\ takes a console color of its own; the color table is the only place for one.
+# Test scripts (their FAIL lines) are not checked. Get-SelfXAsrEvents.ps1 is the one listed exception: it does not load the wizard and keeps its red ERROR line.
+$directColorFiles = @(Get-ChildItem -LiteralPath $ScriptFolder -Filter '*.ps1' -File | Where-Object { $_.Name -notlike 'Test-*' -and $_.Name -ne 'Get-SelfXAsrEvents.ps1' })
+$directColorFiles += @(Get-ChildItem -LiteralPath $WizardFolder -Filter '*.ps1' -File)
+$directColorHits = @()
+foreach ($file in $directColorFiles) { foreach ($hit in @(Select-String -LiteralPath $file.FullName -Pattern '-ForegroundColor\s+(Red|Yellow|DarkRed|DarkYellow|Magenta|DarkMagenta)\b')) { $directColorHits += "$($file.Name):$($hit.LineNumber)" } }
+Assert ($directColorHits.Count -eq 0) "no error or warning line takes a direct console color (found: $($directColorHits -join ', '))"
 # Static check: the help and the question path name no color of its own. A Write-Host there takes its -ForegroundColor (and -BackgroundColor)
 # only from $script:WizardConsoleColors.<role>.
 $wizardTokens = $null; $wizardParseErrors = $null

@@ -828,4 +828,5 @@
 	<T Id="gui.copy.folder.rules">Pfad des Ordners mit den Regeldateien kopieren</T>
 	<T Id="gui.copy.folder.monitoring">Pfad des Ordners mit den Überwachungsdateien kopieren</T>
 	<T Id="gui.copy.folder.routing">Pfad des Ordners mit den Plattformskripten kopieren</T>
+	<T Id="error.prefix">Fehler:</T>
 </Wizard_Language>
