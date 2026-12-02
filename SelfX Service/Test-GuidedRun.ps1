@@ -353,6 +353,52 @@ try {
         Assert-Equal "$($plan.Action)/$($plan.Page)" $case[4] "Page request '$($case[0])' (send logs '$($case[1])', open '$($case[2])', phase '$($case[3])')"
     }
 
+    # --- Get-SelfXFixAllConfirm: B44, inline confirmation of "Fix all problems" ----------------------------------------------------
+    $fixCard = {
+        param($name, $script, $status = 'Error', $blocked = '', $settings = '', $user = '', $healthId = 'Defender')
+        [pscustomobject]@{
+            Property = $name; HealthId = $healthId; HealthName = ''; Status = $status; Remediation = $script; UserRemediation = $user
+            SettingsPage = $settings; HasFix = [bool]($script -or $settings); FixBlocked = $blocked
+            FixBlockedText = $(if ($blocked) { "Not possible right now: $blocked" } else { '' })
+        }
+    }
+    $fixPlain = @{
+        'H:Defender|' = @{ What = 'I load the newest virus signatures.'; Loses = '' }
+        'H:Disk|C:'   = @{ What = 'I free up space on drive C:.'; Loses = 'Files in the recycle bin are gone for good.' }
+        'H:Apps|'     = @{ What = 'I try the company apps again.' }
+    }
+    $fixArgs = @{ RestartScript = 'SelfX_Device_Restart.ps1'; SearchIndexScript = 'SelfX_Search_ResetIndex.ps1' }
+    $none = Get-SelfXFixAllConfirm -Cards @() -Plain @{} @fixArgs
+    Assert-Equal "$($none.Open)/$($none.Count)/$(@($none.Repairs).Count)/$(@($none.Blocked).Count)" 'False/0/0/0' 'Fix all: no problems, nothing to confirm'
+    $one = Get-SelfXFixAllConfirm -Cards @((& $fixCard 'Defender' 'SelfX_Defender_UpdateSignature.ps1')) -Plain $fixPlain @fixArgs
+    Assert-Equal "$($one.Open)/$($one.Count)/$($one.IntroKey)/$($one.YesKey)" 'True/1/Flow_FixAll_Intro_One/Flow_FixAll_Yes_One' 'Fix all with one problem: singular texts'
+    Assert-Equal "$(@($one.Repairs).Count)/$($one.Repairs[0].Name)/$($one.Repairs[0].What)" '1/Defender/I load the newest virus signatures.' 'Fix all with one problem: the repair with what it does'
+    Assert-Equal "$($one.HasConsequences)/$(@($one.Consequences).Count)" 'False/0' 'Fix all: a repair that loses nothing gives no consequence line (no general warning)'
+    $many = Get-SelfXFixAllConfirm -Cards @(
+        (& $fixCard 'Defender' 'SelfX_Defender_UpdateSignature.ps1'),
+        (& $fixCard 'Disk C:' 'SelfX_Device_FreeSpace_Alt.ps1' 'Pending' '' '' '' 'Disk'),
+        (& $fixCard 'Compliance' 'selfx_defender_updatesignature.ps1' 'Pending' '' '' '' 'Compliance')) `
+        -Plain @{ 'H:Defender|' = $fixPlain['H:Defender|']; 'H:Disk|' = @{ What = 'I free up space on drive C:.'; Loses = 'Files in the recycle bin are gone for good.' } } @fixArgs
+    Assert-Equal "$($many.Count)/$($many.IntroKey)/$($many.YesKey)" '2/Flow_FixAll_Intro_Other/Flow_FixAll_Yes_Other' 'Fix all with several problems: plural texts; one repair per script (also with another case)'
+    Assert-Equal ((@($many.Repairs) | ForEach-Object { $_.Name }) -join ',') 'Defender,Disk C:' 'Fix all: order of the cards stays'
+    Assert-Equal "$($many.HasConsequences)/$(@($many.Consequences).Count)/$($many.Consequences[0].Name)/$($many.Consequences[0].Text)" 'True/1/Disk C:/Files in the recycle bin are gone for good.' 'Fix all: only the repair that has a consequence names it'
+    $mixed = Get-SelfXFixAllConfirm -Cards @(
+        (& $fixCard 'Defender' 'SelfX_Defender_UpdateSignature.ps1'),
+        (& $fixCard 'Disk C:' 'SelfX_Device_FreeSpace.ps1' 'Error' 'LowDisk' '' '' 'Disk'),
+        (& $fixCard 'Updates' '' 'Pending' '' 'windowsupdate' '' 'Updates'),
+        (& $fixCard 'Restart' 'SelfX_Device_Restart.ps1' 'Pending' '' '' '' 'PendingReboot'),
+        (& $fixCard 'Search' 'SelfX_Search_ResetIndex.ps1' 'Pending' '' '' '' 'SearchIndex'),
+        (& $fixCard 'Free up' 'SelfX_Device_FreeSpace2.ps1' 'Error' '' '' 'UserPart.ps1' 'Disk2'),
+        (& $fixCard 'Network' 'SelfX_Net.ps1' 'OK')) -Plain $fixPlain @fixArgs
+    Assert-Equal ((@($mixed.Repairs) | ForEach-Object { $_.Name }) -join ',') 'Defender' 'Fix all: no settings row, no restart, no search rebuild, no repair with a part of the user, no card without a problem, no blocked repair'
+    Assert-Equal "$(@($mixed.Blocked).Count)/$($mixed.Blocked[0].Name)/$($mixed.Blocked[0].Reason)/$($mixed.HasBlocked)" '1/Disk C:/Not possible right now: LowDisk/True' 'Fix all: a blocked repair stays out and is named with its reason; a settings row is not named'
+    $onlyBlocked = Get-SelfXFixAllConfirm -Cards @((& $fixCard 'Disk C:' 'SelfX_Device_FreeSpace.ps1' 'Error' 'OnBattery' '' '' 'Disk')) -Plain $fixPlain @fixArgs
+    Assert-Equal "$($onlyBlocked.Open)/$($onlyBlocked.Count)" 'False/0' 'Fix all: only blocked repairs, nothing to confirm'
+    $noText = Get-SelfXFixAllConfirm -Cards @((& $fixCard 'Own check' 'Company_Repair.ps1' 'Error' '' '' '' 'Own')) -Plain @{} @fixArgs
+    Assert-Equal "$($noText.Count)/$($noText.Repairs[0].What)/$($noText.HasConsequences)" '1//False' 'Fix all: a repair of the company without a text group is named without a claim about what it does'
+    $odd = Get-SelfXFixAllConfirm -Cards @((& $fixCard "Disk`r`n[x]" 'A.ps1' 'Error' '' '' '' 'Disk')) -Plain @{} @fixArgs
+    Assert-True ($odd.Repairs[0].Name -notmatch "[\r\n]") 'Fix all: the name of a card is one line'
+
     # --- Static checks of the window -----------------------------------------------------------------------------------------------
     $guiPath = Join-Path $sources 'Self_X.ps1'
     $gui = [System.Management.Automation.Language.Parser]::ParseFile($guiPath, [ref]$null, [ref]$null)
@@ -364,6 +410,15 @@ try {
     Assert-True (-not ((& $fn 'Run_Remediation') -match 'Show-SelfXDialog')) 'Start of a solution: no modal dialog'
     Assert-True ((& $fn 'Run_Remediation').Contains('Open-SelfXFlow')) 'Start of a solution opens the confirmation in the row'
     Assert-True (-not ((& $fn 'Open-SelfXRepairFlow') -match 'Show-SelfXDialog')) 'Repair: no modal dialog'
+    # B44: "Fix all problems" asks inline (block under the banner), not with a modal dialog; open, cancel and start are in the user log.
+    Assert-True ($guiText -notmatch "Show-SelfXDialog -Title \(Get-SelfXString 'Status_FixAll'\)") 'Fix all: no modal dialog'
+    Assert-True ($guiText -notmatch "Health_FixAll_Confirm") 'Fix all: the text of the modal dialog is gone'
+    foreach ($name in 'Open-SelfXFixAllConfirm', 'Close-SelfXFixAllConfirm', 'Confirm-SelfXFixAll') {
+        Assert-True ((& $fn $name).Contains('Write-SelfXLog')) "$name writes a log line"
+    }
+    Assert-True ($guiText.Contains('Name="FixAllConfirm"') -and $guiText.Contains('Name="FixAll_Yes"') -and $guiText.Contains('Name="FixAll_No"')) 'Fix all: the confirmation block has Yes and Cancel'
+    Assert-True ($guiText -notmatch 'Name="(FixAll_Yes|FixAll_No)"[^>]*IsDefault') 'Fix all: no default button'
+    Assert-True ((& $fn 'Get-SelfXKeyAction').Contains('CancelConfirm') -and $guiText.Contains('Close-SelfXFixAllConfirm -Reason Cancel')) 'Fix all: Escape cancels the confirmation'
     Assert-True ($guiText -notmatch '(?i)\bCANCEL\b[^\r\n]*Invoke-SelfXService|Cancellable') 'No CANCEL request and no Cancellable'
     Assert-True ($guiText -notmatch 'Name="(FlowStop|FlowCancelRun|StopButton)"') 'No stop button'
     Assert-True ((& $fn 'Start-SelfXSystemAction').Contains("SetVariable('SelfXRunScript', `$Script)") -and (& $fn 'Start-SelfXSystemAction').Contains('Invoke-SelfXSystemAction -Script $SelfXRunScript')) 'The name of a System script goes into the runspace as a variable'
@@ -745,6 +800,25 @@ try {
         Assert-Equal ($script:calls -join ',') 'Page:SystemInfo' 'Without the action "Send logs": only the system information'
         $Global:SelfX_Flows = @{}
         $Global:SelfX_ConfirmKey = ''
+    }
+
+    # B44: texts of the inline confirmation of "Fix all problems" in all 24 files (singular and plural, no modal text).
+    $fixAllKeys = 'Flow_FixAll_Intro_One', 'Flow_FixAll_Intro_Other', 'Flow_FixAll_Yes_One', 'Flow_FixAll_Yes_Other', 'Flow_FixAll_Blocked_Label', 'Flow_FixAll_After'
+    $langFiles = @(Get-ChildItem (Join-Path $sources 'Languages') -Filter '*.xml')
+    Assert-Equal $langFiles.Count 24 'Language files'
+    foreach ($file in $langFiles) {
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        $doc.Load($file.FullName)
+        Assert-True ($null -eq $doc.SelectSingleNode('/SelfX_Language/UI/Health_FixAll_Confirm')) "$($file.Name): the text of the modal dialog is removed"
+        foreach ($key in $fixAllKeys) {
+            $node = $doc.SelectSingleNode("/SelfX_Language/UI/$key")
+            Assert-True ($null -ne $node -and $node.InnerText.Trim()) "$($file.Name) has $key"
+        }
+        foreach ($key in 'Flow_FixAll_Intro_Other', 'Flow_FixAll_Yes_Other') {
+            Assert-True ($doc.SelectSingleNode("/SelfX_Language/UI/$key").InnerText.Contains('{0}')) "$($file.Name): $key shows the number"
+        }
+        Assert-True ($doc.SelectSingleNode('/SelfX_Language/UI/Flow_FixAll_Yes_One').InnerText -ne $doc.SelectSingleNode('/SelfX_Language/UI/Flow_FixAll_Yes_Other').InnerText) "$($file.Name): singular and plural differ"
     }
 
     Write-Host "Test-GuidedRun: $script:assertions assertions passed." -ForegroundColor Green
