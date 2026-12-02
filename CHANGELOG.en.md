@@ -70,7 +70,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   followed by the current one; SelfX now shows the icon with an empty tooltip and then sets the text, so the icon is
   never hidden and the keyboard focus stays on it. After a restart of the taskbar (explorer.exe) the old and the new
   text can be read again until SelfX starts anew. Not tried on a device: Narrator on the start page, the device
-  status, the help window and the status icon.
+  status, the help window and the status icon. In the help window the sentence of the remote help row is read with
+  the name of the remote help tool (for example *Quick Assist*) instead of the general *Contact detail*.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
 - Keyboard, screen readers, text size, contrast themes and animation settings of Windows are followed. The window
   frame of Windows 11 stays sharp on every monitor.
