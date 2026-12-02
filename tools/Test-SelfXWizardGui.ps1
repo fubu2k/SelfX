@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.21.0
+    Version : 1.22.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -53,6 +53,8 @@
                                          in the answer file and the window
               1.20.0 (2026-12-02, fubu2k) B-7: page hint, focus frame room, copy button names, network targets after repeated Back and Next
               1.21.0 (2026-12-02, fubu2k) B-7 review: page hint after a change of the language, copy button texts, network targets after a blocked Next, a switch and a language change
+              1.22.0 (2026-12-02, fubu2k) B14: dark title bar and live change of the theme (theme value, frame, change while the window is open,
+                                         fallback with a log line, loader of SelfXNative.dll, start file prefers PowerShell 7)
               1.19.0 (2026-12-02, fubu2k) B7: the start file clears PSModulePath for its own process; run with the module path of PowerShell 7, without
                                          a PSModulePath (double click) and with the one of Windows PowerShell
     Exit code: 0 = all tests passed, 1 = at least one failed
@@ -1213,7 +1215,7 @@ exit 0
     function Invoke-StarterProbe {
         # Runs the start file in a cmd.exe whose environment has the given PSModulePath (null = the variable is not set, as after a double click
         # when the machine has none) and returns the lines of the stand-in as a table.
-        param([AllowNull()][string]$ModulePath)
+        param([AllowNull()][string]$ModulePath, [string]$ProgramFilesFolder)
         $probeFile = Join-Path $starter 'probe.txt'
         Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
         $info = New-Object System.Diagnostics.ProcessStartInfo
@@ -1225,6 +1227,7 @@ exit 0
         $info.RedirectStandardError = $true
         $info.EnvironmentVariables.Remove('PSModulePath')
         if (-not [string]::IsNullOrEmpty($ModulePath)) { $info.EnvironmentVariables['PSModulePath'] = $ModulePath }
+        if ($ProgramFilesFolder) { $info.EnvironmentVariables['ProgramFiles'] = $ProgramFilesFolder }
         $process = [System.Diagnostics.Process]::Start($info)
         $null = $process.StandardOutput.ReadToEnd(); $null = $process.StandardError.ReadToEnd()
         if (-not $process.WaitForExit(120000)) { $process.Kill(); throw 'The start file did not end within 120 seconds.' }
@@ -1233,16 +1236,169 @@ exit 0
         return [pscustomobject]$table
     }
 
+    $expectedEdition = $(if (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe') -PathType Leaf) { 'Core' } else { 'Desktop' })
     $inherited = Invoke-StarterProbe -ModulePath ($sevenPath + ';' + $defaultPath)
-    Assert ($inherited.ExitCode -eq 0 -and $inherited.edition -eq 'Desktop') 'started with the module path of PowerShell 7: Windows PowerShell 5.1 runs the window script'
+    Assert ($inherited.ExitCode -eq 0 -and $inherited.edition -eq $expectedEdition) 'started with the module path of PowerShell 7: the window script runs (PowerShell 7 when it is installed in its folder, else Windows PowerShell 5.1)'
     Assert ($inherited.command -eq 'True' -and $inherited.hash -eq 'True') 'started with the module path of PowerShell 7: Get-FileHash is found and works'
     # Only the folder handed over by the test must be gone. The default path of Windows PowerShell can hold a machine-wide PowerShell 7 folder (%ProgramFiles%\PowerShell\Modules, as on the CI runners); that is not inherited.
     Assert ($inherited.modulepath -notlike "*$fakeSeven*") 'started with the module path of PowerShell 7: no folder of PowerShell 7 is in the module path of the child'
     $doubleClick = Invoke-StarterProbe -ModulePath $null
-    Assert ($doubleClick.ExitCode -eq 0 -and $doubleClick.edition -eq 'Desktop' -and $doubleClick.command -eq 'True' -and $doubleClick.hash -eq 'True') 'double click (no PSModulePath): the window script runs as before'
+    Assert ($doubleClick.ExitCode -eq 0 -and $doubleClick.edition -eq $expectedEdition -and $doubleClick.command -eq 'True' -and $doubleClick.hash -eq 'True') 'double click (no PSModulePath): the window script runs as before'
     $machinePath = Invoke-StarterProbe -ModulePath $defaultPath
     Assert ($machinePath.ExitCode -eq 0 -and $machinePath.command -eq 'True' -and $machinePath.hash -eq 'True') 'the module path of Windows PowerShell itself: the window script runs as before'
     Assert ($doubleClick.modulepath -eq $machinePath.modulepath -and $doubleClick.modulepath -eq $inherited.modulepath) 'the module path of the child is the same in all three cases (Windows PowerShell builds its default)'
+    # B14: PowerShell 7 is taken from its fixed folder under %ProgramFiles% only; without it the start file falls back to Windows PowerShell 5.1.
+    $noSeven = Join-Path $work 'no-powershell-7'
+    New-Item -ItemType Directory -Path $noSeven -Force | Out-Null
+    $fallback = Invoke-StarterProbe -ModulePath $null -ProgramFilesFolder $noSeven
+    Assert ($fallback.ExitCode -eq 0 -and $fallback.edition -eq 'Desktop') 'no PowerShell 7 in %ProgramFiles%: the start file falls back to Windows PowerShell 5.1'
+    $sevenLine = @($cmdLines | Select-String -Pattern '^"%ProgramFiles%\\PowerShell\\7\\pwsh\.exe" -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0Wizard\\SelfXWizardGui\.ps1"\s*$' | ForEach-Object { $_.LineNumber })
+    Assert ($sevenLine.Count -eq 1 -and $clearLine.Count -eq 1 -and $clearLine[0] -lt $sevenLine[0] -and $sevenLine[0] -lt $startLine[0]) 'the start file runs PowerShell 7 from its fixed folder after PSModulePath is cleared and before the fallback'
+    Assert (@($cmdLines | Select-String -Pattern '^\s*"?pwsh(\.exe)?"?\s' ).Count -eq 0 -and $cmdText -match '(?m)^if not exist "%ProgramFiles%\\PowerShell\\7\\pwsh\.exe" goto ') 'PowerShell 7 is never looked up on the search path (a folder a user can write)'
+
+    # ---------------------------------------------------------- dark title bar and live change of the theme (B14)
+    Write-Host 'Title bar and theme change (B14)'
+    $saved = @{}
+    function Set-TestFunction {
+        param([string]$Name, [scriptblock]$Body)
+        if (-not $saved.ContainsKey($Name)) { $item = Get-Item -LiteralPath "Function:\$Name" -ErrorAction SilentlyContinue; $saved[$Name] = $(if ($item) { $item.ScriptBlock } else { $null }) }
+        Set-Item -Path "Function:\$Name" -Value $Body
+    }
+    function Restore-TestFunctions {
+        foreach ($name in @($saved.Keys)) {
+            if ($null -eq $saved[$name]) { Remove-Item -LiteralPath "Function:\$name" -ErrorAction SilentlyContinue } else { Set-Item -Path "Function:\$name" -Value $saved[$name] }
+        }
+        $saved.Clear()
+    }
+    function Invoke-Soft { param([scriptblock]$Script) try { & $Script } catch { $null } }
+    $script:LogLines = New-Object System.Collections.Generic.List[string]
+    $script:FrameCalls = New-Object System.Collections.Generic.List[object]
+    try {
+        # the value of Windows: 0 = dark, anything else (also no value) = light
+        Assert ((Invoke-Soft { Get-WizardGuiThemeFromValue 0 }) -eq 'Dark' -and (Invoke-Soft { Get-WizardGuiThemeFromValue '0' }) -eq 'Dark') 'theme value 0 is dark'
+        Assert ((Invoke-Soft { Get-WizardGuiThemeFromValue 1 }) -eq 'Light' -and (Invoke-Soft { Get-WizardGuiThemeFromValue $null }) -eq 'Light' -and (Invoke-Soft { Get-WizardGuiThemeFromValue '' }) -eq 'Light' -and (Invoke-Soft { Get-WizardGuiThemeFromValue 'abc' }) -eq 'Light') 'theme value 1, no value, empty and unreadable text are light'
+        Assert ((Invoke-Soft { Get-WizardGuiFrameDark -Theme 'Dark' -HighContrast $false }) -eq $true) 'dark theme: dark frame'
+        Assert ((Invoke-Soft { Get-WizardGuiFrameDark -Theme 'Light' -HighContrast $false }) -eq $false) 'light theme: light frame'
+        Assert ((Invoke-Soft { Get-WizardGuiFrameDark -Theme 'Dark' -HighContrast $true }) -eq $false) 'high contrast: light frame whatever the theme'
+
+        Set-TestFunction 'Write-WizardGuiLog' { param([string]$Message) $script:LogLines.Add($Message) }
+        Set-TestFunction 'Invoke-WizardGuiSetDarkFrame' { param([IntPtr]$Handle, [bool]$Dark) $script:FrameCalls.Add([pscustomobject]@{ Handle = $Handle; Dark = $Dark }); return $true }
+        $script:GuiNative = $true
+
+        # the frame is asked for as soon as the window has a handle (SourceInitialized), before it is shown
+        foreach ($theme in 'Dark', 'Light') {
+            $script:FrameCalls.Clear()
+            $context = New-WizardGuiWindow -Culture 'en' -Theme $theme
+            $handle = ([System.Windows.Interop.WindowInteropHelper](New-Object System.Windows.Interop.WindowInteropHelper($context.Window))).EnsureHandle()
+            Assert ($handle -ne [IntPtr]::Zero -and $script:FrameCalls.Count -ge 1 -and $script:FrameCalls[$script:FrameCalls.Count - 1].Dark -eq ($theme -eq 'Dark') -and $script:FrameCalls[$script:FrameCalls.Count - 1].Handle -eq $handle) "title bar: the window asks for the $theme frame when its handle exists"
+            $context.Window.Close()
+        }
+
+        # change of Windows while the window is open: surface and title bar follow, no change = no work
+        $script:FrameCalls.Clear()
+        $context = New-WizardGuiWindow -Culture 'en' -Theme 'Light'
+        $handle = ([System.Windows.Interop.WindowInteropHelper](New-Object System.Windows.Interop.WindowInteropHelper($context.Window))).EnsureHandle()
+        $script:FrameCalls.Clear()
+        $script:LogLines.Clear()
+        Assert ((Invoke-Soft { Update-WizardGuiTheme }) -eq $false -and $script:FrameCalls.Count -eq 0) 'no change of Windows: nothing is repainted and the frame is not asked for again'
+        Set-TestFunction 'Get-WizardGuiTheme' { 'Dark' }
+        $changed = Invoke-Soft { Update-WizardGuiTheme }
+        Assert ($changed -eq $true -and $context.Theme -eq 'Dark') 'Windows switches to dark while the window is open: the change is taken over'
+        Assert ($context.Window.Resources['WindowBg'].Color.ToString() -eq '#FF1A1A1F') 'dark: the surface of the window is dark at once'
+        Assert ($script:FrameCalls.Count -eq 1 -and $script:FrameCalls[0].Dark -eq $true -and $script:FrameCalls[0].Handle -eq $handle) 'dark: the title bar is switched to the dark frame'
+        Assert ((Invoke-Soft { Update-WizardGuiTheme }) -eq $false -and $script:FrameCalls.Count -eq 1) 'the same value again: no second repaint'
+        Set-TestFunction 'Get-WizardGuiTheme' { 'Light' }
+        $changed = Invoke-Soft { Update-WizardGuiTheme }
+        Assert ($changed -eq $true -and $context.Theme -eq 'Light' -and $script:FrameCalls.Count -eq 2 -and $script:FrameCalls[1].Dark -eq $false) 'Windows switches back to light: surface and title bar follow'
+        Assert ($context.Window.Resources['WindowBg'].Color.ToString() -ne '#FF1A1A1F') 'light: the surface is not dark any more'
+        # high contrast turned on while the window is open
+        Set-TestFunction 'Get-WizardGuiTheme' { 'Dark' }
+        Set-Item -Path Function:\Get-WizardGuiHighContrast -Value { $true }
+        $changed = Invoke-Soft { Update-WizardGuiTheme }
+        Assert ($changed -eq $true -and $context.AppliedAccent.HighContrast -eq $true -and $script:FrameCalls[$script:FrameCalls.Count - 1].Dark -eq $false) 'high contrast turned on while the window is open: system colors and the light frame'
+        Set-Item -Path Function:\Get-WizardGuiHighContrast -Value { $false }
+        $null = Invoke-Soft { Update-WizardGuiTheme }
+        Assert ($context.AppliedAccent.HighContrast -eq $false -and $script:FrameCalls[$script:FrameCalls.Count - 1].Dark -eq $true) 'high contrast turned off again: the theme of Windows is back'
+
+        # fallback: a refused or failing call must neither stop the window nor the repaint, and says why in one log line
+        $script:FrameCalls.Clear(); $script:LogLines.Clear()
+        Set-TestFunction 'Invoke-WizardGuiSetDarkFrame' { param([IntPtr]$Handle, [bool]$Dark) throw 'native call failed' }
+        Set-TestFunction 'Get-WizardGuiTheme' { 'Light' }
+        $thrown = $false
+        try { $null = Update-WizardGuiTheme } catch { $thrown = $true }
+        Assert (-not $thrown -and $context.Theme -eq 'Light') 'a failing native call does not stop the window and the theme is still taken over'
+        Assert (@($script:LogLines | Where-Object { $_ -match '(?i)title bar' }).Count -eq 1) 'a failing native call leaves one log line about the title bar'
+        $script:LogLines.Clear()
+        Set-TestFunction 'Invoke-WizardGuiSetDarkFrame' { param([IntPtr]$Handle, [bool]$Dark) return $false }
+        Set-TestFunction 'Get-WizardGuiTheme' { 'Dark' }
+        $thrown = $false
+        try { $null = Update-WizardGuiTheme } catch { $thrown = $true }
+        Assert (-not $thrown -and @($script:LogLines | Where-Object { $_ -match '(?i)title bar' }).Count -eq 1) 'Windows refusing the value: no error, one log line'
+        $script:LogLines.Clear(); $script:FrameCalls.Clear()
+        Set-TestFunction 'Invoke-WizardGuiSetDarkFrame' { param([IntPtr]$Handle, [bool]$Dark) $script:FrameCalls.Add([pscustomobject]@{ Handle = $Handle; Dark = $Dark }); return $true }
+        $script:GuiNative = $false
+        Set-TestFunction 'Get-WizardGuiTheme' { 'Light' }
+        $thrown = $false
+        try { $null = Update-WizardGuiTheme } catch { $thrown = $true }
+        Assert (-not $thrown -and $script:FrameCalls.Count -eq 0 -and $context.Theme -eq 'Light') 'without the native library the title bar stays as it is, the surface still follows, no error'
+        $result = Invoke-Soft { Set-WizardGuiTitleBar -Window $context.Window -Theme 'Dark' -HighContrast $false }
+        Assert ($null -ne $result -and $result.Applied -eq $false) 'without the native library Set-WizardGuiTitleBar reports that nothing was applied'
+        $script:GuiNative = $true
+        $context.Window.Close()
+        Restore-TestFunctions
+        Set-Item -Path Function:\Get-WizardGuiHighContrast -Value { $false }
+        Set-TestFunction 'Write-WizardGuiLog' { param([string]$Message) $script:LogLines.Add($Message) }
+
+        # loader: the library is taken from Bin (repository) or Native (payload) after a check against the list, only in PowerShell 7
+        $loader = Join-Path $work 'loader'
+        $loaderTools = Join-Path $loader 'tools'
+        $loaderBin = Join-Path $loader 'SelfX Service\Bin'
+        New-Item -ItemType Directory -Path $loaderTools, (Join-Path $loaderBin 'Native') -Force | Out-Null
+        $standIn = Join-Path $loaderBin 'Native\SelfXNative.dll'
+        [IO.File]::WriteAllBytes($standIn, [byte[]](1..64))
+        $standInHash = (Get-FileHash -LiteralPath $standIn -Algorithm SHA256).Hash
+        function Write-LoaderList { param([hashtable]$Binaries) [IO.File]::WriteAllText((Join-Path $loaderBin 'SelfX.Binaries.json'), (@{ Binaries = $Binaries } | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false))) }
+        $script:GuiNative = $false
+        $script:LogLines.Clear()
+        Assert ((Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder (Join-Path $work 'no-such-package\tools') -Edition 'Core' }) -eq $false -and $script:LogLines.Count -ge 1) 'loader: no Bin folder next to tools is refused with a log line'
+        Write-LoaderList @{ 'Native/SelfXNative.dll' = $standInHash }
+        $script:LogLines.Clear()
+        Assert ((Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder $loaderTools -Edition 'Desktop' }) -eq $false -and @($script:LogLines | Where-Object { $_ -match 'PowerShell 7' }).Count -eq 1 -and $script:GuiNative -eq $false) 'loader: Windows PowerShell 5.1 cannot load the library (net10.0): false and one log line'
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            Write-LoaderList @{ 'Native/SelfXNative.dll' = ('0' * 64) }
+            $script:LogLines.Clear()
+            Assert ((Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder $loaderTools }) -eq $false -and @($script:LogLines | Where-Object { $_ -match 'does not match' }).Count -eq 1) 'loader: a file that does not match the list is not loaded'
+            Write-LoaderList @{ 'Other/Thing.dll' = $standInHash }
+            $script:LogLines.Clear()
+            Assert ((Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder $loaderTools }) -eq $false -and $script:LogLines.Count -eq 1) 'loader: a list without SelfXNative.dll is refused'
+            [IO.File]::WriteAllText((Join-Path $loaderBin 'SelfX.Binaries.json'), '{ not json')
+            $script:LogLines.Clear()
+            Assert ((Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder $loaderTools }) -eq $false -and $script:LogLines.Count -eq 1) 'loader: a list that is not JSON is refused'
+            Write-LoaderList @{ 'Native/SelfXNative.dll' = $standInHash }
+            $script:LogLines.Clear()
+            Assert ((Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder $loaderTools }) -eq $false -and $script:LogLines.Count -eq 1 -and $null -eq ('SelfX.SelfXNative' -as [type])) 'loader: a listed file that is no assembly gives false, one log line, no type'
+            $removed = $true
+            try { Remove-Item -LiteralPath $standIn -Force -ErrorAction Stop } catch { $removed = $false }
+            Assert $removed 'loader: after a refusal no handle stays open on the file'
+            $built = Join-Path $RepositoryRoot 'SelfX Service\Bin\Native\SelfXNative.dll'
+            if ((Test-Path -LiteralPath $built -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'SelfX Service\Bin\SelfX.Binaries.json') -PathType Leaf)) {
+                $script:LogLines.Clear()
+                Assert ((Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder $ScriptFolder }) -eq $true -and $script:GuiNative -eq $true -and $null -ne ('SelfX.SelfXNative' -as [type])) 'loader: the built library of Bin is checked against SelfX.Binaries.json and loaded'
+                $probe = New-WizardGuiWindow -Culture 'en' -Theme 'Dark'
+                $probeHandle = (New-Object System.Windows.Interop.WindowInteropHelper($probe.Window)).EnsureHandle()
+                $real = Invoke-Soft { Invoke-WizardGuiSetDarkFrame -Handle $probeHandle -Dark $true }
+                Assert ($real -is [bool]) 'the real library answers true or false for a window of this process'
+                $probe.Window.Close()
+            }
+            else { Write-Host '  skipped: loader with the built library (SelfX Service\Bin is not built on this machine)' }
+        }
+        else { Write-Host '  skipped: loader negative cases for PowerShell 7 (this is Windows PowerShell)' }
+    }
+    finally {
+        Restore-TestFunctions
+        Set-Item -Path Function:\Get-WizardGuiHighContrast -Value { $false }
+        $script:GuiNative = $false
+    }
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
