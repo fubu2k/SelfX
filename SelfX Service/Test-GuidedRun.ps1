@@ -39,6 +39,8 @@
                                               Get-SelfXPageRequestAction; Receive-SelfXPageRequest removes ShowPage; a second "Send logs"
                                               keeps the open confirmation
     3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep Skip; Remove-SelfXUserSetting against a test key below HKCU
+    3.1.1    2026-12-02  fubu2k               B42: exit code 3 of a System action with a NotNeeded text is NotNeeded; without the text, with another code or
+                                              with a special repair (Scan, AppRetry) it stays a failure
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -174,6 +176,14 @@ try {
     }
     $userNotNeeded = Get-SelfXFlowResult -Status (Get-SelfXUserActionStatus -ExitCode 3 -PlainNotNeeded $true) -ExitCode 3 -PlainNotNeeded $true
     Assert-Equal "$($userNotNeeded.Kind)/$($userNotNeeded.NoChange)/$($userNotNeeded.TextKey)/$($userNotNeeded.Ticket)/$($userNotNeeded.Retry)" 'NotNeeded/True/Plain:NotNeeded/False/False' 'User action with exit code 3 and a NotNeeded text: not needed, nothing changed, no ticket, no retry'
+    # System action (answer of the service DONE 3): not needed too, when the group has a NotNeeded text and the action is no special repair
+    # (the IME restart without the Intune service). Without the text, with another code or with a special repair it stays a failure.
+    $sysNotNeeded = Get-SelfXFlowResult -Status Failed -ExitCode 3 -PlainNotNeeded $true
+    Assert-Equal "$($sysNotNeeded.Kind)/$($sysNotNeeded.NoChange)/$($sysNotNeeded.TextKey)/$($sysNotNeeded.Ticket)/$($sysNotNeeded.Retry)/$($sysNotNeeded.ShowRunId)" 'NotNeeded/True/Plain:NotNeeded/False/False/False' 'System action with exit code 3 and a NotNeeded text: not needed, nothing changed, no ticket, no retry, no run ID'
+    foreach ($case in @(@(3, $false, '', 'Failed'), @(1, $true, '', 'Failed'), @(2, $true, '', 'Failed'), @(3, $true, 'Scan', 'Failed'), @(3, $true, 'AppRetry', 'Failed'))) {
+        $res = Get-SelfXFlowResult -Status Failed -ExitCode $case[0] -Special $case[2] -PlainNotNeeded $case[1]
+        Assert-Equal "$($res.Kind)/$($res.TextKey -ceq 'Plain:NotNeeded')" "$($case[3])/False" "System action: exit code $($case[0]), NotNeeded text $($case[1]), special '$($case[2])' stays a failure"
+    }
     $ns = Get-SelfXFlowResult -Status NotStarted -ExitCode 5
     Assert-Equal "$($ns.SkipCheck)/$($ns.ShowExitCode)/$($ns.ShowRunId)" 'True/False/False' 'NotStarted: no check, no exit code, no run ID'
 

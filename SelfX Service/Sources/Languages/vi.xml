@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -907,27 +908,34 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Teams chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, xóa bộ nhớ đệm Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Word chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Excel chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Outlook cổ điển chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>Có, đặt lại bộ nhớ đệm Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>OneDrive chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>OneDrive chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, đặt lại OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Outlook cổ điển chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, bật tiện ích Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -940,6 +948,7 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Yes>Có, đồng bộ đồng hồ</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>Dịch vụ Intune chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại dịch vụ Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -952,18 +961,22 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Yes>Có, thu thập nhật ký</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Chrome chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, xóa dữ liệu Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>Có, xóa bộ nhớ đệm Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Firefox chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, xóa dữ liệu Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Outlook cổ điển chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, xóa gợi ý địa chỉ</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Excel chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, mở cửa sổ Excel thứ hai</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -973,9 +986,11 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 				<Yes>Có, khởi động lại ứng dụng Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>Không có dữ liệu giấy phép Office nào được lưu trên thiết bị này. Không có gì để xóa.</NotNeeded>
 				<Yes>Có, xóa dữ liệu giấy phép Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>OneDrive chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

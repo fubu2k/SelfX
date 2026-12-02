@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -907,27 +908,34 @@ Je, ungependa kuendelea?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Teams haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, futa akiba ya Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Word haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Excel haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Outlook ya kawaida haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>Ndiyo, weka upya akiba ya Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>OneDrive haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>OneDrive haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, weka upya OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Outlook ya kawaida haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, washa nyongeza ya Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -940,6 +948,7 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Yes>Ndiyo, sawazisha saa</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>Huduma ya Intune haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya huduma ya Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -952,18 +961,22 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Yes>Ndiyo, kusanya kumbukumbu</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Chrome haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, futa data ya Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>Ndiyo, futa akiba ya Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Firefox haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, futa data ya Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Outlook ya kawaida haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, futa mapendekezo ya anwani</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Excel haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, fungua dirisha la pili la Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -973,9 +986,11 @@ Je, ungependa kuendelea?</Alerte_MSG>
 				<Yes>Ndiyo, anzisha upya programu ya Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>Hakuna data ya leseni ya Office iliyohifadhiwa kwenye kifaa hiki. Hakuna cha kuondoa.</NotNeeded>
 				<Yes>Ndiyo, ondoa data ya leseni ya Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>OneDrive haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, washa OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

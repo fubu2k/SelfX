@@ -47,6 +47,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Tastatur an *Starten* zurück.
 - *Protokolle an Support senden* aus dem Menü des Statussymbols holt das SelfX-Fenster nach vorn und öffnet die
   Bestätigung in der Lösungsliste. Ein zweiter Klick lässt eine offene Bestätigung offen, statt sie neu zu öffnen.
+- Eine Aktion für eine App, die nicht auf dem Gerät ist (Teams, Word, Excel, klassisches Outlook, Chrome, Firefox,
+  OneDrive, die Office-Lizenzdaten, der Intune-Dienst), meldet nicht mehr „Das hat geklappt“. Das Fenster zeigt
+  *Nicht mehr nötig* mit dem Grund, zum Beispiel „Word ist auf diesem Gerät nicht installiert“, in allen 24 Sprachen.
+  Dann wird nichts geschlossen, gestartet oder geschrieben: Die Add-in-Aktion für Outlook legt ohne Outlook keine
+  Registry-Schlüssel mehr an, und das Zurücksetzen der Lizenz schließt Office nicht mehr, wenn es nichts zu entfernen
+  gibt. Bei fehlendem OneDrive oder fehlendem Intune-Dienst rät SelfX nicht mehr zum Neustart des Geräts. Das gilt für die
+  Lösungen aus der Liste; der Knopf *Beheben* an der Zeile Intune-Dienst im Gerätestatus meldet bei fehlendem Dienst weiter
+  einen Fehlschlag (siehe *Bekannte Grenzen*).
+- Die Neustart-Aktionen für Word, Excel und das klassische Outlook sowie die Add-in-Aktion für Outlook melden nicht mehr
+  „neu gestartet“, wenn die App nicht lief: Sie starten sie (geprüfter Programmpfad, kein Argument), damit der Text stimmt.
+  Läuft nur das neue Outlook, wird das klassische Outlook gestartet; das neue Outlook bleibt unberührt.
 - Eine Sprachausgabe findet nach jeder Änderung alle Teile einer Lösung in der Liste: die Bestätigung mit *Ja* und
   *Abbrechen*, die Schritte einer laufenden Lösung, das Ergebnis und den Start-Knopf, auch nach einer Suche. Vorher
   gingen sie verloren, sobald die Liste neu gezeichnet wurde, und eine Sprachausgabe konnte den Start-Knopf einer
@@ -195,6 +206,15 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   zu schreiben, bleibt). Eine Versionsnummer mit vier Teilen bis 255 hintereinander (zum Beispiel 4.18.2.1 oder
   1.2.3.4.5) sieht wie eine IPv4-Adresse aus und wird ganz ersetzt. Die Zeilen zum Gerätestatus in diesem Text sind englisch, auch wenn das Fenster
   eine andere Sprache zeigt.
+- Eine App gilt als installiert, wenn ihr Programm oder ihr Datenordner vorhanden ist oder sie in der eigenen Sitzung
+  läuft (Office: Programmregistrierung; keine Abfrage im Netzwerk). Ein Teams, das installiert, aber auf dem Gerät nie
+  gestartet wurde, erscheint als nicht installiert. Firefox aus dem Microsoft Store hat seine Profile unter
+  `%LOCALAPPDATA%\Packages`: Läuft es nicht, meldet die Aktion „nicht installiert“ (sie hätte dort nichts gelöscht).
+- Der Knopf *Beheben* an der Zeile Intune-Dienst im Gerätestatus hat keine Textgruppe für „nicht mehr nötig“: Ohne den
+  Dienst meldet er einen Fehlschlag, und das Ereignis 4012 des Dienstes hat Exit-Code 3. Exit-Code 3 einer System-Aktion
+  bedeutet „nichts zu tun“ (siehe [Überwachung](docs/de/Monitoring.md)).
+- Nicht auf einem Gerät geprüft: der Weg „die App fehlt“ (*Nicht mehr nötig*, B3-1 bis B3-4 des Gerätetests) und die
+  Erkennung der installierten Apps (neues Teams, Chrome, Firefox, OneDrive, Neustart einer App, die nicht läuft).
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in
   Hilfe-Fenster, Ticket und E-Mail mit den Geräteprotokollen mit und ohne Adresse des Geräts in der Registry.
 - Ob Windows das SelfX-Fenster nach einem Klick auf das Statussymbol nach vorn holen lässt, entscheidet Windows

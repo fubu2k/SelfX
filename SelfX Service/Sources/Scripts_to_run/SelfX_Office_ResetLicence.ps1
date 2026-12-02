@@ -16,19 +16,20 @@
     logged, so nothing outside the license folders can be deleted. When an Office app does not close, nothing is
     deleted. Does not start the Office apps again and does not restart Windows.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = done (also when no license token folder exists); exit 1 = an Office app did not close or an item could
-    not be removed.
+    Exit 0 = done; exit 1 = an Office app did not close or an item could not be removed; exit 3 = no license token folder exists
+    (Office is not installed or was never started): nothing was closed or removed (the window shows "Not needed any more").
 
 .NOTES
     Name    : SelfX_Office_ResetLicence.ps1
     Package : SelfX Service
     Context : User
-    Version : 2.8.4
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
+    3.1.1    2026-12-02  fubu2k               No license token folder: exit 3 before any Office app is closed (the window said the license data was removed)
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -63,6 +64,13 @@ function Test-FolderChainPlain {
 	return $true
 }
 
+# Nothing to remove: no Office app is closed for nothing.
+$folders = @(Get-SelfXOfficeLicenseFolder)
+if (-not $folders.Count) {
+	Write-SelfXLog 'No license token folder found (Office is not installed or was never started); nothing to remove, nothing closed.'
+	exit 3
+}
+
 # Close the Office apps of the own session first so that the tokens are not in use.
 $running = @(Get-SelfXOwnSessionProcess -Name $officeProcesses)
 if ($running.Count) {
@@ -70,12 +78,6 @@ if ($running.Count) {
 	if (-not (Close-SelfXOwnSessionProcess -Name $officeProcesses)) { throw 'An Office app is still running after 40 seconds; the license tokens were not removed.' }
 } else {
 	Write-SelfXLog 'No Office app is running.'
-}
-
-$folders = @(Get-SelfXOfficeLicenseFolder)
-if (-not $folders.Count) {
-	Write-SelfXLog 'No license token folder found, nothing to remove.'
-	exit 0
 }
 
 $failed = 0

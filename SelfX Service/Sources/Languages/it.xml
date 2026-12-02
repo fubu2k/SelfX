@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed, Support_Intro_Ticket_Text and Support_Remote_Text corrected (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -907,27 +908,34 @@ Continuare?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Teams non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, svuota la cache di Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Word non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvia Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Excel non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvia Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvia Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>Sì, ripristina la cache di Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvia OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, ripristina OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, attiva il componente Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -940,6 +948,7 @@ Continuare?</Alerte_MSG>
 				<Yes>Sì, sincronizza l’orologio</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>Il servizio Intune non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvia il servizio Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -952,18 +961,22 @@ Continuare?</Alerte_MSG>
 				<Yes>Sì, raccogli i log</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Chrome non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, elimina i dati di Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>Sì, svuota la cache di Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Firefox non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, elimina i dati di Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, cancella i suggerimenti indirizzi</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Excel non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, apri una seconda finestra di Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -973,9 +986,11 @@ Continuare?</Alerte_MSG>
 				<Yes>Sì, riavvia l’app Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>Su questo dispositivo non sono salvati dati di licenza di Office. Non c’è nulla da rimuovere.</NotNeeded>
 				<Yes>Sì, rimuovi i dati licenza Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, avvia OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

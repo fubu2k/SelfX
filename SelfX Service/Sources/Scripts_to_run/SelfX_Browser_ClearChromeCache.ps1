@@ -10,18 +10,20 @@
     are permanently removed, which can sign the user out of websites. Items that cannot be
     removed (for example still locked) are logged; the action continues with the next item.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = done (also when Chrome is not installed); exit 1 = at least one item could not be removed.
+    Exit 0 = done; exit 1 = at least one item could not be removed; exit 3 = Chrome is not installed (no process of this session, no
+    program, no data folder of the user): nothing was done (the window shows "Not needed any more").
 
 .NOTES
     Name    : SelfX_Browser_ClearChromeCache.ps1
     Package : SelfX Service
     Context : User
-    Version : 2.6.1
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
+    3.1.1    2026-12-02  fubu2k               Not installed (no process, program or data folder): exit 3 instead of 0 (the window said the browser data was deleted)
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -29,6 +31,15 @@ $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }
 trap { Write-SelfXLog "Failed: $($_.Exception.Message)" Error; break }
+
+# The helper tells whether the app is installed (no network query) and has the process functions of the own session (SelfXOffice.ps1).
+$officeHelper = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXOffice.ps1'
+if (-not (Test-Path -LiteralPath $officeHelper -PathType Leaf)) { throw 'SelfXOffice.ps1 is missing in the installation folder.' }
+. $officeHelper
+if (-not (Test-SelfXChromeInstalled)) {
+	Write-SelfXLog 'Chrome is not installed (no process, no program, no data folder of the user); nothing to delete.'
+	exit 3
+}
 
 # Close Chrome first so open database and cache handles can be released.
 $session = (Get-Process -Id $PID).SessionId
