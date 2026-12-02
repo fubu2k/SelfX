@@ -288,6 +288,14 @@ try {
             $buttons = @('BackButton', 'NextButton', 'LoadButton', 'SaveButton', 'AddUnitButton', 'RemoveUnitButton', 'AddTargetButton', 'RemoveTargetButton', 'BuildButton', 'CancelBuildButton', 'OpenFolderButton', 'CopyGuideButton',
                 'SignNone', 'SignStore', 'SignFile', 'RefreshCertsButton', 'PfxBrowseButton', 'PfxOpenButton', 'CertList', 'PfxPathBox', 'PfxPasswordBox')
             Assert (@($buttons | Where-Object { -not [System.Windows.Automation.AutomationProperties]::GetName($context.Ui[$_]) }).Count -eq 0) 'every button has a name for screen readers'
+            # B4: every button of the XAML has a name for screen readers, and the sample button of the preview says that it is a preview
+            # (its text is only "Button" / "Schaltfläche"; a screen reader read that as the name of a button that does nothing).
+            $xamlButtons = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.xaml')), '<Button\s+Name="(\w+)"') | ForEach-Object { $_.Groups[1].Value })
+            Assert ($xamlButtons.Count -ge 15 -and $xamlButtons -contains 'AccentSample') "B4: the check finds the buttons of the XAML ($($xamlButtons.Count))"
+            $unnamedButtons = @($xamlButtons | Where-Object { -not [System.Windows.Automation.AutomationProperties]::GetName($context.Window.FindName($_)) })
+            Assert ($unnamedButtons.Count -eq 0) "B4: no button of the XAML is without a name for screen readers ($($unnamedButtons -join ', '))"
+            $sampleName = [string][System.Windows.Automation.AutomationProperties]::GetName($context.Ui.AccentSample)
+            Assert ($sampleName -eq (Get-WText 'gui.accent.sample.name') -and $sampleName -ne [string]$context.Ui.AccentSample.Content -and $sampleName -notmatch '^\[') 'B4: the sample button of the preview is named as a preview, not only "Button"'
             Assert ($context.Ui.NextButton.Content -is [System.Windows.Controls.AccessText] -and $context.Ui.NextButton.Content.Text.Contains('_')) 'buttons have an access key'
             $missingText = @($context.Fields.Values | Where-Object { $_.Label.Text -match '^\[' -or $_.Hint.Text -match '\[' })
             Assert ($missingText.Count -eq 0) 'no field shows a missing text'
