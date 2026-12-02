@@ -91,7 +91,7 @@ Notes:
     Name    : SelfXService.cs
     Package : SelfX Service
     Context : System (LOCAL SYSTEM service; current user in /console mode)
-    Version : 2.9.0
+    Version : 2.9.1
 
     History:
     Version  Date        Author               Change
@@ -176,6 +176,10 @@ Notes:
                                               RunScript refuses (log line only, answers unchanged; refusals that were not logged are now logged
                                               through the rate limit without an event). Times in milliseconds: rights and file or signature
                                               check, process start, run time
+    3.1.1    2026-12-02  fubu2k               B47: the service keeps SeLoadDriverPrivilege (restart of the network adapters through Plug and Play)
+                                              and removes it for good from the token of every PowerShell it starts, except for an action run of
+                                              SelfX_Device_AirePlaneMode.ps1 (ChildPrivileges, AdjustTokenPrivileges with SE_PRIVILEGE_REMOVED, read
+                                              back). A child that keeps it by mistake is ended before it joins the job and the run fails
 */
 
 using System;
@@ -396,6 +400,12 @@ namespace SelfX
         // and hands the ID it read itself to the fixed repair script (environment variable, never a path or an argument).
         const string AppRetryScript = "SelfX_Apps_RetryInstall.ps1";
         const string AppIdVariable = "SELFX_APP_ID";
+
+        // B47: the restart of the network adapters (MSFT_NetAdapter.Restart disables and enables the device through Plug and Play)
+        // is refused without SeLoadDriverPrivilege. The service keeps that privilege (Install.ps1, Get-SelfXServicePrivileges) and
+        // removes it for good from the token of every PowerShell it starts, except for this one script of the catalog.
+        const string DriverPrivilegeScript = "SelfX_Device_AirePlaneMode.ps1";
+        const string LoadDriverPrivilege = "SeLoadDriverPrivilege";
         static readonly Regex AppRetryRequestPattern = new Regex(
             @"^APPRETRY ([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant);
         static readonly Regex AppIdPattern = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z", RegexOptions.CultureInvariant);
@@ -3124,6 +3134,19 @@ namespace SelfX
                     throw;
                 }
                 processStartMs = watch.ElapsedMilliseconds;
+                // B47: only the network script keeps SeLoadDriverPrivilege. Removed right after the start: pwsh needs far longer to
+                // load than this call, so no line of the (checked) script runs with it. A child that keeps it by mistake is ended.
+                if (!KeepsDriverPrivilege(scriptName, health) && !ChildPrivileges.Remove(process, LoadDriverPrivilege))
+                {
+                    KillProcessTree(process.Id);
+                    if (!health)
+                    {
+                        WriteEventRecord(EventActionFailed, EventLogEntryType.Error,
+                            ActionEventFields(EventActionFailed, scriptName, "StartError", EventNoValue, (long)watch.Elapsed.TotalSeconds, eventSid, callerIsAdmin, runId));
+                    }
+                    Log("Run " + runId + " of '" + scriptName + "': " + LoadDriverPrivilege + " could not be removed from PowerShell; the run was ended.");
+                    throw new InvalidOperationException(LoadDriverPrivilege + " could not be removed from the child process.");
+                }
                 AttachToJob(process, scriptName);
                 if (background)
                 {
@@ -3538,6 +3561,141 @@ namespace SelfX
             catch
             {
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// B47: true only for an action run (not a health run) of the network script, which needs SeLoadDriverPrivilege for
+        /// MSFT_NetAdapter.Restart. The name is the checked file name of the whitelist; the comparison ignores case like the whitelist.
+        /// </summary>
+        internal static bool KeepsDriverPrivilege(string scriptName, bool health)
+        {
+            return !health && string.Equals(scriptName, DriverPrivilegeScript, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// B47: removes one privilege for good from the primary token of a child process (AdjustTokenPrivileges with
+        /// SE_PRIVILEGE_REMOVED; it cannot be enabled again). The service runs as SYSTEM and started the child itself, so it may open
+        /// the token of the child. Every failure counts as "not removed" (fail closed); a privilege the token never had is the wanted
+        /// state. Has reads the privileges of the token (GetTokenInformation, TokenPrivileges), also for the check after the removal.
+        /// </summary>
+        internal static class ChildPrivileges
+        {
+            const uint TokenQuery = 0x0008;
+            const uint TokenAdjustPrivileges = 0x0020;
+            const uint SePrivilegeRemoved = 0x00000004;
+            const int TokenPrivilegesClass = 3;
+            const int ErrorNotAllAssigned = 1300;
+            const int ErrorInsufficientBuffer = 122;
+            // TOKEN_PRIVILEGES: a DWORD count, then LUID_AND_ATTRIBUTES entries of 12 bytes (LUID 8, attributes 4).
+            const int PrivilegeEntrySize = 12;
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct Luid
+            {
+                public uint LowPart;
+                public int HighPart;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct SinglePrivilege
+            {
+                public uint PrivilegeCount;
+                public Luid Luid;
+                public uint Attributes;
+            }
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool OpenProcessToken(IntPtr process, uint desiredAccess, out IntPtr token);
+            [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+            static extern bool LookupPrivilegeValueW(string systemName, string name, out Luid luid);
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAllPrivileges, ref SinglePrivilege newState, uint bufferLength, IntPtr previousState, IntPtr returnLength);
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr info, uint infoLength, out uint returnLength);
+            [DllImport("kernel32.dll", SetLastError = true)]
+            static extern bool CloseHandle(IntPtr handle);
+
+            /// <summary>True when the privilege is no longer in the token of the running process (removed now or never there).</summary>
+            public static bool Remove(Process process, string privilege)
+            {
+                Luid luid;
+                if (!TryLookup(privilege, out luid)) return false;
+                IntPtr token;
+                if (!TryOpen(process, TokenAdjustPrivileges | TokenQuery, out token)) return false;
+                try
+                {
+                    SinglePrivilege state = new SinglePrivilege();
+                    state.PrivilegeCount = 1;
+                    state.Luid = luid;
+                    state.Attributes = SePrivilegeRemoved;
+                    if (!AdjustTokenPrivileges(token, false, ref state, 0, IntPtr.Zero, IntPtr.Zero)) return false;
+                    int error = Marshal.GetLastWin32Error();
+                    if (error != 0 && error != ErrorNotAllAssigned) return false;
+                    // Read back: only a token without the privilege counts.
+                    bool present;
+                    return TryContains(token, luid, out present) && !present;
+                }
+                finally { CloseHandle(token); }
+            }
+
+            /// <summary>True when the token of the running process has the privilege (enabled or not); false also when it cannot be read.</summary>
+            public static bool Has(Process process, string privilege)
+            {
+                Luid luid;
+                if (!TryLookup(privilege, out luid)) return false;
+                IntPtr token;
+                if (!TryOpen(process, TokenQuery, out token)) return false;
+                try
+                {
+                    bool present;
+                    return TryContains(token, luid, out present) && present;
+                }
+                finally { CloseHandle(token); }
+            }
+
+            static bool TryLookup(string privilege, out Luid luid)
+            {
+                luid = new Luid();
+                return !string.IsNullOrEmpty(privilege) && LookupPrivilegeValueW(null, privilege, out luid);
+            }
+
+            static bool TryOpen(Process process, uint access, out IntPtr token)
+            {
+                token = IntPtr.Zero;
+                try
+                {
+                    if (process == null || process.HasExited) return false;
+                    return OpenProcessToken(process.Handle, access, out token) && token != IntPtr.Zero;
+                }
+                catch (InvalidOperationException) { return false; }
+                catch (System.ComponentModel.Win32Exception) { return false; }
+            }
+
+            static bool TryContains(IntPtr token, Luid luid, out bool present)
+            {
+                present = false;
+                uint length;
+                GetTokenInformation(token, TokenPrivilegesClass, IntPtr.Zero, 0, out length);
+                if (Marshal.GetLastWin32Error() != ErrorInsufficientBuffer || length < 4) return false;
+                IntPtr buffer = Marshal.AllocHGlobal((int)length);
+                try
+                {
+                    if (!GetTokenInformation(token, TokenPrivilegesClass, buffer, length, out length)) return false;
+                    uint count = (uint)Marshal.ReadInt32(buffer);
+                    if (4 + (long)count * PrivilegeEntrySize > length) return false;
+                    for (int i = 0; i < count; i++)
+                    {
+                        int offset = 4 + i * PrivilegeEntrySize;
+                        if ((uint)Marshal.ReadInt32(buffer, offset) == luid.LowPart && Marshal.ReadInt32(buffer, offset + 4) == luid.HighPart)
+                        {
+                            present = true;
+                            break;
+                        }
+                    }
+                    return true;
+                }
+                finally { Marshal.FreeHGlobal(buffer); }
             }
         }
 
