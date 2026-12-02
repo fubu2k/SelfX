@@ -61,6 +61,9 @@
     3.1.1    2026-12-02  fubu2k               B33, review: an open window gets the request directly (value ShowPage and its event, no second start
                                               of PowerShell, so the right to come to the front is still valid); WindowProcessId counts only
                                               with the start time of that process (WindowProcessStart), never for the icon itself
+    3.1.1    2026-12-02  fubu2k               B30: "Status not available" always names a reason: "no data yet" (information, right after the start),
+                                              the type of the exception (never its text) when the status job breaks off, "no result from the status job",
+                                              or "unknown error". A change from "no data yet" to a real reason logs a warning once
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -435,6 +438,17 @@ Function Start-TrayStatusJob
 		$Global:Tray_Job = $Global:Tray_PS.BeginInvoke()
 	}
 
+# Status data for a status job that failed or returned nothing. The reason is the type of the exception, never its text
+# (the text can contain paths); without an exception it says that the job returned no result. PowerShell wraps an error of
+# a .NET method call (EndInvoke) in a MethodInvocationException: the type of the real error inside is used.
+Function Get-TrayStatusFailure
+	{
+		param($Exception)
+		If($Exception -is [System.Management.Automation.MethodInvocationException] -and $Exception.InnerException) { $Exception = $Exception.InnerException }
+		If($Exception) { $Reason = "$($Exception.GetType().Name)" } Else { $Reason = 'no result from the status job' }
+		return [pscustomobject]@{ Ok = $false; Items = @(); Message = $Reason }
+	}
+
 # Shows the status in the icon and notifies once about each check that changed to Error.
 Function Update-TrayStatus
 	{
@@ -442,7 +456,25 @@ Function Update-TrayStatus
 		$Items = @($Data.Items)
 		If(-not $Data.Ok -or -not $Items.Count)
 			{
-				If($Global:Tray_LastState -ne 'Unknown') { Write-SelfXLog "Status not available: $($Data.Message)" Warning; $Global:Tray_LastState = 'Unknown' }
+				# The log line always names a reason. Right after the start the status cache is still empty: that is no
+				# error, so it is logged once as information with "no data yet". Two states are remembered apart:
+				# 'Unknown-Info' (no data yet) and 'Unknown' (a real reason). A change from the first to the second logs
+				# the reason once as a warning; the same state is logged only once.
+				$Reason = "$($Data.Message)".Trim()
+				If(-not $Reason -and $Data.Ok)
+					{
+						If($Global:Tray_LastState -ne 'Unknown' -and $Global:Tray_LastState -ne 'Unknown-Info')
+							{
+								Write-SelfXLog 'Status not available: no data yet' Info
+								$Global:Tray_LastState = 'Unknown-Info'
+							}
+					}
+				ElseIf($Global:Tray_LastState -ne 'Unknown')
+					{
+						If(-not $Reason) { $Reason = 'unknown error' }
+						Write-SelfXLog "Status not available: $Reason" Warning
+						$Global:Tray_LastState = 'Unknown'
+					}
 				$Global:Tray.Icon = New-TrayIcon Unknown
 				Set-TrayText (Get-SelfXString 'Tray_Tooltip_Unknown')
 				$Global:Tray_Status_Item.Text = Get-SelfXString 'Tray_Tooltip_Unknown'
@@ -618,7 +650,8 @@ $Global:Tray_Timer.Add_Tick({
 
 	If($Global:Tray_Job -and $Global:Tray_Job.IsCompleted)
 		{
-			Try { $Data = @($Global:Tray_PS.EndInvoke($Global:Tray_Job)) | Select-Object -Last 1 } Catch { $Data = [pscustomobject]@{ Ok = $false; Items = @() } }
+			Try { $Data = @($Global:Tray_PS.EndInvoke($Global:Tray_Job)) | Select-Object -Last 1 } Catch { $Data = Get-TrayStatusFailure $_.Exception }
+			If($null -eq $Data) { $Data = Get-TrayStatusFailure $null }
 			$Global:Tray_PS.Dispose()
 			$Global:Tray_Job = $null
 			Update-TrayStatus $Data
