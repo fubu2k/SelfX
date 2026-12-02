@@ -216,6 +216,21 @@ try {
     Assert-Equal ($focusFn.Contains('$Focused_Now = [bool]$Element.Focus()') -and $focusFn.Contains('If($Request.Announce -and -not $Focused_Now -and ')) $true 'Live region of the row only when the focus did not read the element'
     Assert-Equal ($focusFn -match "'ResultText'") $false 'The sentence is not announced on its own'
     Assert-Equal ($focusFn.Contains('-not $Focused_Now -and (Test-SelfXFlowRowVisible $Global:SelfX_Flows[$Request.Key])')) $true 'A row out of view is announced by the line above the pages only (no second announcement)'
+    # B33: the whole confirmation (panel, and the head of its row when it fits) is scrolled into view, not only its question; a row that
+    # is not drawn yet is tried again after the next render, a limited number of times; a failure leaves one log line.
+    Assert-Equal ($focusFn.Contains("FindName('ConfirmPanel', `$Container)") -and $focusFn.Contains('Get-SelfXRevealOffset') -and $focusFn.Contains('.ScrollToVerticalOffset(')) $true 'Confirmation: the whole panel is scrolled into view'
+    Assert-Equal ($focusFn.Contains('Get-SelfXFlowFocusStep -Attempt') -and $focusFn.Contains('[System.Windows.Threading.DispatcherPriority]::ContextIdle')) $true 'Row not drawn yet: tried again after the next render'
+    Assert-Equal ($focusFn -match "'Fail'[\s\S]{0,400}?Write-SelfXLog [^\r\n]*not brought into view") $true 'Confirmation not shown after the last try: one log line'
+    Assert-Equal ($focusFn -match 'If\(-not \$Container\) \{ return \}') $false 'No silent return when the row is not drawn'
+    Assert-Equal ($Global:SelfX_FlowXaml -match '<Border Name="ConfirmPanel"[\s\S]{0,900}?<Trigger Property="IsKeyboardFocusWithin" Value="True">\s*<Setter Property="BorderBrush" Value="\{DynamicResource FocusOuter\}"') $true 'Confirmation: visible frame while the keyboard is in it (also after a focus set by the window)'
+    $requestFn = Get-FunctionText $gui 'Invoke-SelfXPageRequest'
+    Assert-Equal ($requestFn.Contains('Get-SelfXPageRequestAction') -and -not $requestFn.Contains("Show-SelfXPage 'SystemInfo'")) $true 'Send logs of the status icon: no detour over the system information (a page change closed the open confirmation)'
+    $guiAll = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    Assert-Equal ($guiAll -match 'Invoke-SelfXPageRequest \(Receive-SelfXPageRequest\)') $true 'Second start: the request is read once and removed'
+    $firstStart = $guiAll.Substring($guiAll.IndexOf('If(-not $IsFirstInstance)'))
+    Assert-Equal ($firstStart.IndexOf("Remove-SelfXUserSetting 'ShowPage'") -gt 0 -and $firstStart.IndexOf("Remove-SelfXUserSetting 'ShowPage'") -lt $firstStart.IndexOf('$Global:SelfX_AppId = ')) $true 'First start: an old request is removed'
+    $trayText = [IO.File]::ReadAllText("$sources\SelfX_Tray.ps1")
+    Assert-Equal ($trayText.Contains('[SelfX.SelfXNative]::AllowForeground(') -and $trayText.Contains('Get-SelfXForegroundTarget')) $true 'Status icon: the window may come to the front (AllowSetForegroundWindow for one process)'
     $runspaceFn = Get-FunctionText $gui 'New-SelfXActionRunspace'
     Assert-Equal ($runspaceFn -match 'Catch\s*\{[^}]*\$Runspace\.Dispose\(\)[^}]*throw') $true 'A runspace that cannot be opened is freed'
     # S6: the line above the pages is a live region (a result on another page is announced).
