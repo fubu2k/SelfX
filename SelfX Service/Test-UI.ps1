@@ -1256,7 +1256,7 @@ try {
     Set-TrayText ('y' * 100)
     Assert-Equal $script:trayOps.Count 0 'B31: the same long text again changes nothing (compared after shortening)'
     Assert-Equal ([regex]::Matches($trayText, '(?m)^\s*\$Global:Tray\.Visible\s*=\s*\$true').Count) 1 'B31: the icon is shown in one place only'
-    Assert-Equal ((Get-FunctionText $tray 'Show-TrayIcon') -match '\$Global:Tray\.Visible\s*=\s*\$true') $true 'B31: that place is Show-TrayIcon (never with the text already set)'
+    Assert-Equal ($trayText -match '(?s)Function Show-TrayIcon\s*\{[^}]*\$Global:Tray\.Text = ''\s*\$Global:Tray\.Visible\s*=\s*\$true') $true 'B31: that place is Show-TrayIcon (never with the text already set)'
     Assert-Equal ([regex]::Matches($trayText, '(?m)^Show-TrayIcon\s*$').Count) 1 'B31: the tray script shows the icon once through Show-TrayIcon'
     # Two status changes through Update-TrayStatus: the tooltip is the text of the last state only, the icon stays shown.
     $Global:Tray_Show_Result = $false
