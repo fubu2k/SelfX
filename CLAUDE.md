@@ -277,7 +277,8 @@ and a test checklist. Write titles, descriptions and commit messages in English.
 
 ## 5. Tests and quality
 
-All of these must pass locally and in CI (`.github\workflows\service-ci.yml`, five jobs) before a change counts
+All of these must pass locally and in CI (`.github\workflows\service-ci.yml`, six jobs; the PowerShell 7 tests run in
+three parallel parts and the job "Tests in PowerShell 7" passes only when all parts passed) before a change counts
 as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
