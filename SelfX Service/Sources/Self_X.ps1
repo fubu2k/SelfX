@@ -180,6 +180,8 @@
                                               instead of a failure (Get-SelfXUserActionStatus)
     3.1.2    2026-12-01  fubu2k               Ticket routing: the ticket gets the field "Assignment" (-RoutingSource); log texts and comments name
                                               the assignment of the device
+    3.1.2    2026-12-02  fubu2k               B24: the ticket dialog takes its recipient from Get-SelfXResponsibleTarget, the same function the help
+                                              window uses for the responsible address
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4729,10 +4731,10 @@ Function Show-SelfXTicketDialog
 						$Use.Add_Unchecked({ $Dlg = [System.Windows.Window]::GetWindow($this); $Box = $Dlg.FindName('TicketText'); If("$($Box.Text)".Trim() -ceq "$($Dlg.Tag)".Trim()) { $Box.Text = '' } })
 					}
 			}
-		# Recipient from the routing (read only values of the device); the user cannot change it. On a terminal server the routing is not
-		# used: no assignment, group tag, category or address of the device, only the fixed recipient.
-		If($Global:SelfX_Support.UseRouting) { $Target = Get-SelfXTicketTarget -DefaultMail $Ticket_Mail -Config $Ticket_Routing }
-		Else { $Target = Get-SelfXTicketTarget -DefaultMail $Ticket_Mail -Config $null -DeviceValues ([pscustomobject]@{ GroupTag = ''; Category = ''; OU = ''; Mail = ''; Cc = '' }) }
+		# Recipient from Get-SelfXResponsibleTarget (read only values of the device; the same function names the address in the help window);
+		# the user cannot change it. On a terminal server the routing is not used: no assignment, group tag, category or address of the
+		# device, only the fixed recipient.
+		$Target = Get-SelfXResponsibleTarget -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing
 		$Global:SelfX_TicketTarget = $Target
 		Write-SelfXLog "Ticket recipient: $(If($Target.Source -ceq 'Default') { 'default recipient' } Else { 'assignment of the device: ' + (ConvertTo-SelfXTicketAssignmentText -Unit $Target.Unit -Source $Target.Source) })"
 		$Dialog.FindName('TicketTarget').Text = Get-SelfXString 'Ticket_Recipient_Text' $Target.To

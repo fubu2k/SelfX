@@ -50,7 +50,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Device status with *Free up space* (before and after), *Rebuild search* for Windows search, retry of a single
   company app, plain text for app error codes. The row *Updates* opens *Check for updates* in Settings.
 - Help window with the support contacts, *Report a problem* (ticket by e-mail; the user sees the e-mail and sends it),
-  Copilot Chat in three guided steps, and Remote Help or Quick Assist.
+  Copilot Chat in three guided steps, and Remote Help or Quick Assist. The help window and the ticket name the same
+  responsible address: without a matching assignment that is `Ticket_Mail` (empty = `Support_Mail`), with the ticket
+  off `Support_Mail`. The help window shows only this one address.
 - Status icon next to the clock: a wrench with a ring that shows the status in color and shape.
 
 ### Package wizard
