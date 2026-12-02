@@ -41,6 +41,8 @@
     3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep Skip; Remove-SelfXUserSetting against a test key below HKCU
     3.1.1    2026-12-02  fubu2k               B42: exit code 3 of a System action with a NotNeeded text is NotNeeded; without the text, with another code or
                                               with a special repair (Scan, AppRetry) it stays a failure
+    3.1.1    2026-12-02  fubu2k               Fix_IME: text group of the repair SelfX_Intune_RestartService.ps1 (also without regard to case, not for
+                                              another script); exit code 3 of the repair with the NotNeeded text of en.xml and de.xml is not needed
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -538,7 +540,7 @@ try {
             @('PendingReboot', 'SelfX_Device_Restart.ps1', 'Fix_PendingReboot'), @('Applications', 'SelfX_Apps_RetryInstall.ps1', 'Fix_Applications'),
             @('Disk', 'SelfX_Device_FreeSpace.ps1', 'Fix_Disk'), @('SearchIndex', 'SelfX_Search_ResetIndex.ps1', 'Fix_SearchIndex'),
             @('Disk', 'selfx_device_freespace.PS1', 'Fix_Disk'), @('Disk', 'Company_FreeSpace.ps1', ''), @('Defender', 'SelfX_Device_Restart.ps1', ''),
-            @('IME', 'SelfX_Intune_RestartService.ps1', ''), @('Updates', 'SelfX_Defender_UpdateSignature.ps1', ''), @('Unknown', 'SelfX_Device_FreeSpace.ps1', ''),
+            @('IME', 'SelfX_Intune_RestartService.ps1', 'Fix_IME'), @('IME', 'selfx_intune_restartservice.PS1', 'Fix_IME'), @('IME', 'Company_RestartIme.ps1', ''), @('Updates', 'SelfX_Defender_UpdateSignature.ps1', ''), @('Unknown', 'SelfX_Device_FreeSpace.ps1', ''),
             @('disk', 'SelfX_Device_FreeSpace.ps1', ''), @('Disk', '', ''), @("Disk'x", 'SelfX_Device_FreeSpace.ps1', ''), @('', 'SelfX_Device_FreeSpace.ps1', ''))) {
             Assert-Equal (Get-SelfXRepairTextGroup -HealthId $case[0] -Remediation $case[1]) $case[2] "Text group of $($case[0]) with $($case[1])"
         }
@@ -549,6 +551,15 @@ try {
             $id = "$($entry.Key)".Substring(4)
             Assert-True ($health -match "<Remediation Id=`"$id`"[^>]*Script=`"$([regex]::Escape($entry.Value))`"") "Health_Config.xml: $id runs $($entry.Value)"
             Assert-True ($enText.Contains("Group Id=`"$($entry.Key)`"")) "en.xml has the group $($entry.Key)"
+        }
+        # Fix_IME (example repair of the Intune service row, commented out in Health_Config.xml): with the NotNeeded text of the group the exit
+        # code 3 of SelfX_Intune_RestartService.ps1 (service not installed) is "Not needed any more", no failure and no ticket.
+        foreach ($culture in 'en', 'de') {
+            $languageDocument = [xml][IO.File]::ReadAllText((Join-Path $sources "Languages\$culture.xml"))
+            $notNeeded = $languageDocument.SelectSingleNode("/SelfX_Language/Catalog/Plain/Group[@Id='Fix_IME']/NotNeeded")
+            Assert-True (($null -ne $notNeeded) -and -not [string]::IsNullOrWhiteSpace($notNeeded.InnerText)) "$culture.xml group Fix_IME has a NotNeeded text"
+            $res = Get-SelfXFlowResult -Status Failed -ExitCode 3 -Special '' -PlainNotNeeded ($null -ne $notNeeded)
+            Assert-Equal "$($res.Kind)/$($res.TextKey)/$($res.Ticket)/$($res.Retry)" 'NotNeeded/Plain:NotNeeded/False/False' "$culture.xml: repair Fix_IME with exit code 3 is not needed"
         }
 
         # S4: "Try again" on the device status only when the card can start now.

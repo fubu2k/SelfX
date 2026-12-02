@@ -51,8 +51,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   the reason, for example "Word is not installed on this device", in all 24 languages. Nothing is closed, started
   or written then: the add-in action for Outlook no longer creates registry keys without Outlook, and the license
   reset no longer closes Office when there is nothing to remove. A missing OneDrive or Intune service no longer
-  advises to restart the device. This holds for the solutions in the list; the *Fix* button of the Intune service row in
-  the device status still reports a failure when the service is missing (see *Known limits*).
+  advises to restart the device. This holds for the solutions in the list and for the *Fix* button of the Intune service row in
+  the device status (the example repair `IME` of `Health_Config.xml`, which also gets its own texts in the confirmation).
 - The restart actions for Word, Excel and classic Outlook, and the Outlook add-in action, no longer say "restarted" when the app
   was not running: they start it (checked program path, no argument), so the text is true. When only the new Outlook runs,
   classic Outlook is started and the new Outlook is not touched.
@@ -208,8 +208,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   program registration; no query on the network). A Teams that is installed but was never started on the device is
   shown as not installed. Firefox from the Microsoft Store keeps its profiles below `%LOCALAPPDATA%\Packages`: when it does not
   run, the action reports "not installed" (it would have removed nothing there).
-- The *Fix* button of the Intune service row in the device status has no text group for "not needed": without the
-  service it reports a failure, and the event 4012 of the service has exit code 3. Exit code 3 of a System action means
+- Without the Intune service the event 4012 of the service keeps exit code 3. Exit code 3 of a System action means
   "nothing to do" (see [Monitoring](docs/Monitoring.md)).
 - Not tried on a device: the way "the app is missing" (*Not needed any more*, B3-1 to B3-4 of the device test) and the
   recognition of the apps that are installed (new Teams, Chrome, Firefox, OneDrive, restart of an app that does not run).
