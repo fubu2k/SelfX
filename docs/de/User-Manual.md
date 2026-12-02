@@ -120,6 +120,7 @@ SelfX schreibt in kurzen Sätzen und spricht dich mit "du" an.
 
 **Weitere Beispiele:**
 
+- **Eine App ist nicht auf deinem Gerät:** SelfX tut dann nicht so, als hätte es geholfen. Bei Teams, Word, Excel, dem klassischen Outlook, Chrome, Firefox, OneDrive und der Office-Lizenz zeigt das Fenster *Nicht mehr nötig* und nennt den Grund: Die App ist nicht installiert. Es wurde nichts geändert.
 - **Citrix Workspace reagiert nicht oder zeigt keine Anwendungen:** startet die Citrix-Workspace-App deines Benutzerkontos neu. Bereits geöffnete Anwendungen und Desktops werden nicht beendet.
 - **Ein Programmfenster liegt außerhalb des Bildschirms:** holt Fenster deines Benutzers, die nach dem Abstecken eines Monitors nicht mehr sichtbar sind, auf den Hauptbildschirm. Nichts wird geschlossen.
 - **Excel öffnet alle Dateien im selben Fenster:** startet eine zweite, unabhängige Excel-Instanz, damit du zwei Arbeitsmappen auf zwei Bildschirmen vergleichen kannst. Nichts wird geschlossen oder geändert.

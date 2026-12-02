@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -907,27 +908,34 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>이 장치에는 Teams이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Teams 캐시 지우기</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>이 장치에는 Word이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Word 다시 시작</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>이 장치에는 Excel이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Excel 다시 시작</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>이 장치에는 클래식 Outlook이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Outlook 다시 시작</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>예, Store 캐시 초기화</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>이 장치에는 OneDrive이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, OneDrive 다시 시작</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>이 장치에는 OneDrive이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, OneDrive 초기화</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>이 장치에는 클래식 Outlook이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Teams 추가 기능 켜기</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -940,6 +948,7 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Yes>예, 시계 동기화</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>이 장치에는 Intune 서비스가 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Intune 서비스 다시 시작</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -952,18 +961,22 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Yes>예, 로그 수집</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>이 장치에는 Chrome이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Chrome 데이터 삭제</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>예, Edge 캐시 지우기</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>이 장치에는 Firefox이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Firefox 데이터 삭제</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>이 장치에는 클래식 Outlook이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, 주소 제안 지우기</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>이 장치에는 Excel이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Excel 두 번째 창 열기</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -973,9 +986,11 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 				<Yes>예, Citrix 앱 다시 시작</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>이 장치에는 저장된 Office 라이선스 데이터가 없습니다. 제거할 항목이 없습니다.</NotNeeded>
 				<Yes>예, Office 라이선스 정보 삭제</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>이 장치에는 OneDrive이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, OneDrive 시작</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

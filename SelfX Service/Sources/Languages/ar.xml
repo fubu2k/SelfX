@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -907,27 +908,34 @@
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Teams غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، امسح ذاكرة Teams المؤقتة</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Word غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Excel غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Outlook الكلاسيكي غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>نعم، أعد ضبط ذاكرة Store المؤقتة</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>OneDrive غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>OneDrive غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد ضبط OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Outlook الكلاسيكي غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، فعّل إضافة Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -940,6 +948,7 @@
 				<Yes>نعم، زامن الساعة</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>خدمة Intune غير مثبّتة على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل خدمة Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -952,18 +961,22 @@
 				<Yes>نعم، اجمع السجلات</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Chrome غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، احذف بيانات Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>نعم، امسح ذاكرة Edge المؤقتة</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Firefox غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، احذف بيانات Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Outlook الكلاسيكي غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، امسح اقتراحات العناوين</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Excel غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، افتح نافذة Excel ثانية</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -973,9 +986,11 @@
 				<Yes>نعم، أعد تشغيل تطبيق Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>لا توجد بيانات ترخيص Office محفوظة على هذا الجهاز. لا يوجد ما يمكن إزالته.</NotNeeded>
 				<Yes>نعم، احذف بيانات ترخيص Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>OneDrive غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، شغّل OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

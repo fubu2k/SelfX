@@ -47,6 +47,23 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Tastatur an *Starten* zurück.
 - *Protokolle an Support senden* aus dem Menü des Statussymbols holt das SelfX-Fenster nach vorn und öffnet die
   Bestätigung in der Lösungsliste. Ein zweiter Klick lässt eine offene Bestätigung offen, statt sie neu zu öffnen.
+- Eine Aktion für eine App, die nicht auf dem Gerät ist (Teams, Word, Excel, klassisches Outlook, Chrome, Firefox,
+  OneDrive, die Office-Lizenzdaten, der Intune-Dienst), meldet nicht mehr „Das hat geklappt“. Das Fenster zeigt
+  *Nicht mehr nötig* mit dem Grund, zum Beispiel „Word ist auf diesem Gerät nicht installiert“, in allen 24 Sprachen.
+  Dann wird nichts geschlossen, gestartet oder geschrieben: Die Add-in-Aktion für Outlook legt ohne Outlook keine
+  Registry-Schlüssel mehr an, und das Zurücksetzen der Lizenz schließt Office nicht mehr, wenn es nichts zu entfernen
+  gibt. Bei fehlendem OneDrive oder fehlendem Intune-Dienst rät SelfX nicht mehr zum Neustart des Geräts. Das gilt für die
+  Lösungen aus der Liste; der Knopf *Beheben* an der Zeile Intune-Dienst im Gerätestatus meldet bei fehlendem Dienst weiter
+  einen Fehlschlag (siehe *Bekannte Grenzen*).
+- Die Neustart-Aktionen für Word, Excel und das klassische Outlook sowie die Add-in-Aktion für Outlook melden nicht mehr
+  „neu gestartet“, wenn die App nicht lief: Sie starten sie (geprüfter Programmpfad, kein Argument), damit der Text stimmt.
+  Läuft nur das neue Outlook, wird das klassische Outlook gestartet; das neue Outlook bleibt unberührt.
+- Eine Sprachausgabe findet nach jeder Änderung alle Teile einer Lösung in der Liste: die Bestätigung mit *Ja* und
+  *Abbrechen*, die Schritte einer laufenden Lösung, das Ergebnis und den Start-Knopf, auch nach einer Suche. Vorher
+  gingen sie verloren, sobald die Liste neu gezeichnet wurde, und eine Sprachausgabe konnte den Start-Knopf einer
+  anderen Lösung auslösen. Die Textfelder im Ticket und in Copilot Chat werden mit ihrer Beschriftung und der
+  Einleitung vorgelesen, die Tastatur steht beim Öffnen im ersten Feld. In Copilot Chat geht die Tastatur nach
+  *Weiter* und *Zurück* auf das erste Element des Schritts, damit eine Sprachausgabe den neuen Schritt vorliest.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.
@@ -75,7 +92,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Die Protokollzeile „Status not available“ des Statussymbols nennt immer einen Grund. Direkt nach der Anmeldung,
   vor der ersten Statusprüfung, steht dort ein Infoeintrag („no data yet“) statt einer Warnung ohne Grund. Bricht
   die Statusprüfung selbst ab, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert
-  sie nichts, sagt der Grund das. Einen Fehlertext, den die Statusprüfung selbst meldet, protokolliert SelfX wie bisher. Wechselt der Zustand von „no data yet“ zu einem echten Problem, steht der Grund
+  sie nichts, sagt der Grund das. Einen Fehlertext, den die Statusprüfung selbst meldet, protokolliert SelfX ohne Pfade (Laufwerks- und Netzwerkpfade werden zu „<path>“, höchstens 200 Zeichen); das Banner im Fenster zeigt denselben Text. Wechselt der Zustand von „no data yet“ zu einem echten Problem, steht der Grund
   einmal als Warnung im Protokoll. Derselbe Zustand wird nur einmal protokolliert.
 
 ### Paket-Assistent
@@ -143,6 +160,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   der Dienst stoppt oder Windows herunterfährt. Vorher kam die Zahl erst mit dem nächsten Ereignis derselben ID und
   ging beim Stoppen verloren. Grenzen und Ereignis-IDs bleiben gleich. Noch nicht auf einem Gerät geprüft: der
   Zeitgeber, der Neustart des Dienstes und das Herunterfahren von Windows.
+- `SelfXService.log` ist lesbar: Der Dienst startet jede PowerShell mit `NO_COLOR=1` und ohne geerbtes `TERM`, `COLORTERM`,
+  `FORCE_COLOR` oder `CLICOLOR_FORCE`; Fehler und Ausgabe von PowerShell stehen als Klartext im Protokoll und nicht mehr als
+  `?[31;1m` und `?[0m`. Ein Programm, das ein Skript startet, erbt `NO_COLOR` ebenfalls; eines, das es ignoriert, kann weiter
+  Farbcodes schreiben, die als `?[...` erscheinen. Ein Escape-Zeichen in der Ausgabe eines Skripts wird weiterhin durch `?` ersetzt. Noch nicht auf einem Gerät geprüft: eine fehlschlagende Aktion (zum Beispiel Neustart des Intune-Dienstes) im
+  Protokoll eines installierten Dienstes.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
   unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer
@@ -198,6 +220,15 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   zu schreiben, bleibt). Eine Versionsnummer mit vier Teilen bis 255 hintereinander (zum Beispiel 4.18.2.1 oder
   1.2.3.4.5) sieht wie eine IPv4-Adresse aus und wird ganz ersetzt. Die Zeilen zum Gerätestatus in diesem Text sind englisch, auch wenn das Fenster
   eine andere Sprache zeigt.
+- Eine App gilt als installiert, wenn ihr Programm oder ihr Datenordner vorhanden ist oder sie in der eigenen Sitzung
+  läuft (Office: Programmregistrierung; keine Abfrage im Netzwerk). Ein Teams, das installiert, aber auf dem Gerät nie
+  gestartet wurde, erscheint als nicht installiert. Firefox aus dem Microsoft Store hat seine Profile unter
+  `%LOCALAPPDATA%\Packages`: Läuft es nicht, meldet die Aktion „nicht installiert“ (sie hätte dort nichts gelöscht).
+- Der Knopf *Beheben* an der Zeile Intune-Dienst im Gerätestatus hat keine Textgruppe für „nicht mehr nötig“: Ohne den
+  Dienst meldet er einen Fehlschlag, und das Ereignis 4012 des Dienstes hat Exit-Code 3. Exit-Code 3 einer System-Aktion
+  bedeutet „nichts zu tun“ (siehe [Überwachung](docs/de/Monitoring.md)).
+- Nicht auf einem Gerät geprüft: der Weg „die App fehlt“ (*Nicht mehr nötig*, B3-1 bis B3-4 des Gerätetests) und die
+  Erkennung der installierten Apps (neues Teams, Chrome, Firefox, OneDrive, Neustart einer App, die nicht läuft).
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in
   Hilfe-Fenster, Ticket und E-Mail mit den Geräteprotokollen mit und ohne Adresse des Geräts in der Registry.
 - Ob Windows das SelfX-Fenster nach einem Klick auf das Statussymbol nach vorn holen lässt, entscheidet Windows
@@ -207,6 +238,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Nicht auf einem Gerät mit dem installierten Paket geprüft: das SelfX-Fenster kommt vom Statussymbol aus nach vorn,
   der Rahmen um eine offene Bestätigung, die Bestätigung einer Reparatur im Gerätestatus in einem kleinen Fenster und
   die Bestätigung mit einer Sprachausgabe.
+- Nicht auf einem Gerät mit dem installierten Paket geprüft: Lösungsliste, Ticket und Copilot Chat mit der
+  Sprachausgabe (Narrator); der Test prüft Liste und Ticket-Dialog mit einem UI-Automation-Client.
 
 ### Herkunft
 

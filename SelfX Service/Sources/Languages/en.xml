@@ -36,6 +36,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-01  fubu2k               Catalog/Plain Citrix_Restart: NotNeeded (the app is not installed); Device_GpUpdate and Fix_SearchIndex NotNeeded without the sentence the window adds itself
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (Teams, Word, Excel, Outlook, Chrome, Firefox, Office license, OneDrive, Intune); OneDrive failure texts no longer say the app was not found
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -584,6 +585,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Teams and cleaning up its cache.</Running>
 				<Success>Teams has started again. Try whether it works now.</Success>
 				<Failure>I could not clean up everything. Sign out of Teams and back in. If that does not help, contact the support.</Failure>
+				<NotNeeded>Teams is not installed on this device.</NotNeeded>
 				<Yes>Yes, clear Teams cache</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
@@ -595,6 +597,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Word and starting it again.</Running>
 				<Success>Word has started again. Check whether Word offers a recovered version.</Success>
 				<Failure>I could not close Word. Save your work, close Word yourself and start it again. If that does not help, contact the support.</Failure>
+				<NotNeeded>Word is not installed on this device.</NotNeeded>
 				<Yes>Yes, restart Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
@@ -606,6 +609,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Excel and starting it again.</Running>
 				<Success>Excel has started again. Check whether Excel offers a recovered version.</Success>
 				<Failure>I could not restart Excel. Save your work, close Excel yourself and start it again. If that does not help, contact the support.</Failure>
+				<NotNeeded>Excel is not installed on this device.</NotNeeded>
 				<Yes>Yes, restart Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
@@ -617,6 +621,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Outlook and starting it again.</Running>
 				<Success>Outlook has started again. The first start can take a little longer.</Success>
 				<Failure>I could not close Outlook. Save your work and close Outlook yourself. If that does not help, contact the support.</Failure>
+				<NotNeeded>Classic Outlook is not installed on this device.</NotNeeded>
 				<Yes>Yes, restart Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
@@ -638,7 +643,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Duration>This takes about half a minute.</Duration>
 				<Running>I am closing OneDrive and starting it again.</Running>
 				<Success>OneDrive is running again and syncs quietly. This can take a moment.</Success>
-				<Failure>I could not find OneDrive or could not close it. Restart your device. If that does not help, contact the support.</Failure>
+				<Failure>I could not close OneDrive or start it again. Restart your device. If that does not help, contact the support.</Failure>
+				<NotNeeded>OneDrive is not installed on this device.</NotNeeded>
 				<Yes>Yes, restart OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
@@ -649,7 +655,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Duration>This takes about a minute. The new sync can take longer afterwards.</Duration>
 				<Running>I am resetting OneDrive and starting it again.</Running>
 				<Success>OneDrive is reset and syncs again. This can take a while.</Success>
-				<Failure>I could not find OneDrive. Restart your device. If that does not help, contact the support.</Failure>
+				<Failure>I could not reset OneDrive. Restart your device. If that does not help, contact the support.</Failure>
+				<NotNeeded>OneDrive is not installed on this device.</NotNeeded>
 				<Yes>Yes, reset OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
@@ -661,6 +668,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am switching the add-in on and restarting Outlook.</Running>
 				<Success>Outlook has started again. The Teams meeting button should be back.</Success>
 				<Failure>I could not switch the add-in on. If the button is still missing, contact the support.</Failure>
+				<NotNeeded>Classic Outlook is not installed on this device.</NotNeeded>
 				<Yes>Yes, switch on Teams add-in</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -705,6 +713,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am restarting the Intune service.</Running>
 				<Success>The service is running again. New apps and settings arrive in a few minutes.</Success>
 				<Failure>I could not restart the service. Restart your device. If that does not help, contact the support.</Failure>
+				<NotNeeded>The Intune service is not installed on this device.</NotNeeded>
 				<Yes>Yes, restart Intune service</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -749,6 +758,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Chrome and deleting the browser data.</Running>
 				<Success>The browser data is deleted. Start Chrome and sign in to your websites again.</Success>
 				<Failure>I could not delete everything. Close Chrome completely and try again. If that does not help, contact the support.</Failure>
+				<NotNeeded>Chrome is not installed on this device.</NotNeeded>
 				<Yes>Yes, delete Chrome data</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
@@ -771,6 +781,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Firefox and deleting the browser data.</Running>
 				<Success>The browser data is deleted. Start Firefox and sign in to your websites again.</Success>
 				<Failure>I could not delete everything. Close Firefox completely and try again. If that does not help, contact the support.</Failure>
+				<NotNeeded>Firefox is not installed on this device.</NotNeeded>
 				<Yes>Yes, delete Firefox data</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
@@ -782,6 +793,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Outlook and clearing the suggestion list.</Running>
 				<Success>Outlook has started again. The suggestions build up again as you send mail.</Success>
 				<Failure>I could not close Outlook. Save your work and close Outlook yourself. If that does not help, contact the support.</Failure>
+				<NotNeeded>Classic Outlook is not installed on this device.</NotNeeded>
 				<Yes>Yes, clear address suggestions</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
@@ -793,6 +805,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am opening a second Excel window.</Running>
 				<Success>The new Excel window is open. Open your second workbook in it.</Success>
 				<Failure>I could not start Excel. Contact the support.</Failure>
+				<NotNeeded>Excel is not installed on this device.</NotNeeded>
 				<Yes>Yes, open second Excel window</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -827,6 +840,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am closing Office and removing the license data.</Running>
 				<Success>I removed the license data. Start an Office program and sign in with your work account.</Success>
 				<Failure>An Office program would not close, so I deleted nothing. Save your work, close Office yourself and try again.</Failure>
+				<NotNeeded>This device has no stored Office license data. There is nothing to remove.</NotNeeded>
 				<Yes>Yes, remove Office license data</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
@@ -837,7 +851,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Duration>This takes a few seconds.</Duration>
 				<Running>I am starting OneDrive.</Running>
 				<Success>OneDrive is running and syncing. This can take a moment.</Success>
-				<Failure>I could not find OneDrive. Contact the support.</Failure>
+				<Failure>I could not start OneDrive. Contact the support.</Failure>
+				<NotNeeded>OneDrive is not installed on this device.</NotNeeded>
 				<Yes>Yes, start OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

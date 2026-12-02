@@ -52,8 +52,10 @@
                                               has a NotNeeded text (for example Citrix Workspace not installed), not a failure.
     3.1.1    2026-12-02  fubu2k               B33: Get-SelfXRevealOffset (whole confirmation in view), Get-SelfXFlowFocusStep (row not drawn
                                               yet), Get-SelfXPageRequestAction (second request keeps the open confirmation).
+    3.1.1    2026-12-02  fubu2k               B42: Get-SelfXFlowResult: exit code 3 of a System action with a NotNeeded text is NotNeeded (IME restart without the service).
     3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep gives Skip for an element that need not be there (no
                                               retry and no log line for a card without its repair button).
+    3.1.1    2026-12-02  fubu2k               B41: comment of Get-SelfXFlowFocusStep names Update-SelfXActionRows (no Items.Refresh)
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -220,6 +222,12 @@ function Get-SelfXFlowResult {
 			}
 			elseif ($Special -ceq 'AppRetry' -and $code -eq 4) {
 				$result.Kind = 'NotNeeded'; $result.NoChange = $true; $result.TextKey = 'Health_Apps_Gone'; $result.Ticket = $false
+				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif (-not $Special -and $PlainNotNeeded -and $code -eq $Script:SelfXUserNotNeededExitCode) {
+				# A System action whose script says "nothing to do" (exit code 3, for example the IME restart without the service) and whose
+				# text group says why: not a failure. Without the text, or with a special repair, a 3 stays a failure.
+				$result.Kind = 'NotNeeded'; $result.NoChange = $true; $result.TextKey = 'Plain:NotNeeded'; $result.Ticket = $false
 				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
 			}
 		}
@@ -437,7 +445,7 @@ function Get-SelfXRevealOffset {
 	return [Math]::Max([double]0, $new)
 }
 
-# Focus of a flow whose row may not be drawn yet (after Items.Refresh the containers are made during the next layout): Set when the
+# Focus of a flow whose row may not be drawn yet (after Update-SelfXActionRows the containers are made during the next layout): Set when the
 # row is ready, Retry (after the next render) up to $Script:SelfXFlowFocusTries tries, then Fail (the window writes one log line).
 # Expected = the element must be there (the question of an open confirmation, the start button of a row of the list). A card of the
 # device status can lose its repair button or leave the page after a repair: not expected, so Skip (no retry, no log line).

@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed, Support_Remote_Button corrected (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -907,27 +908,34 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Застосунок Teams не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, очистити кеш Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Застосунок Word не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, перезапустити Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Застосунок Excel не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, перезапустити Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Застосунок Outlook (класичний) не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, перезапустити Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>Так, скинути кеш Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>Застосунок OneDrive не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, перезапустити OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>Застосунок OneDrive не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, скинути OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Застосунок Outlook (класичний) не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, увімкнути надбудову Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -940,6 +948,7 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Yes>Так, синхронізувати час</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>Службу Intune не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, перезапустити службу Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -952,18 +961,22 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Yes>Так, зібрати журнали</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Застосунок Chrome не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, видалити дані Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>Так, очистити кеш Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Застосунок Firefox не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, видалити дані Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Застосунок Outlook (класичний) не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, очистити підказки адрес</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Застосунок Excel не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, відкрити друге вікно Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -973,9 +986,11 @@ SelfX не видаляє й не змінює файли. Якщо Defender з�
 				<Yes>Так, перезапустити застосунок Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>На цьому пристрої немає збережених даних ліцензії Office. Видаляти нічого.</NotNeeded>
 				<Yes>Так, видалити дані ліцензії Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>Застосунок OneDrive не встановлено на цьому пристрої.</NotNeeded>
 				<Yes>Так, запустити OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

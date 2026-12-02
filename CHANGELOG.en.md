@@ -46,6 +46,22 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   *Start*.
 - *Send logs to support* from the menu of the status icon brings the SelfX window to the front and opens the
   confirmation in the list of solutions. A second click keeps an open confirmation instead of opening it again.
+- An action for an app that is not on the device (Teams, Word, Excel, classic Outlook, Chrome, Firefox, OneDrive, the
+  Office license data, the Intune service) no longer says "That worked". The window shows *Not needed any more* with
+  the reason, for example "Word is not installed on this device", in all 24 languages. Nothing is closed, started
+  or written then: the add-in action for Outlook no longer creates registry keys without Outlook, and the license
+  reset no longer closes Office when there is nothing to remove. A missing OneDrive or Intune service no longer
+  advises to restart the device. This holds for the solutions in the list; the *Fix* button of the Intune service row in
+  the device status still reports a failure when the service is missing (see *Known limits*).
+- The restart actions for Word, Excel and classic Outlook, and the Outlook add-in action, no longer say "restarted" when the app
+  was not running: they start it (checked program path, no argument), so the text is true. When only the new Outlook runs,
+  classic Outlook is started and the new Outlook is not touched.
+- Screen readers find every part of a solution in the list after each change: the confirmation with *Yes* and
+  *Cancel*, the steps of a running solution, the result and the start button, also after a search. Before, they lost
+  them as soon as the list was drawn again, and a screen reader could press the start button of another solution.
+  The text boxes of the ticket and of Copilot Chat are read with their label and the introduction, and the keyboard
+  starts in the first box. In Copilot Chat the keyboard moves to the first element of each step after *Next* and
+  *Back*, so a screen reader reads the new step.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
 - Keyboard, screen readers, text size, contrast themes and animation settings of Windows are followed. The window
   frame of Windows 11 stays sharp on every monitor.
@@ -71,7 +87,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The status icon's log line "Status not available" always gives a reason. Right after sign-in, before the first
   status check, it is an information entry ("no data yet") instead of a warning with an empty reason. When the
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when
-  it returns nothing, the reason says so. An error text that the status check reports itself is logged as before. If the state changes from "no data yet" to a real problem, the reason is logged once
+  it returns nothing, the reason says so. An error text that the status check reports itself is logged without paths (drive and network paths become "<path>", at most 200 characters), and the banner in the window shows the same text. If the state changes from "no data yet" to a real problem, the reason is logged once
   as a warning. The same state is logged only once.
 
 ### Package wizard
@@ -136,6 +152,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   Windows shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop.
   Limits and event IDs are unchanged. Not yet tried on a device: the timer, the restart of the service and the
   shutdown of Windows.
+- `SelfXService.log` is readable: the service starts every PowerShell it runs with `NO_COLOR=1` and without an inherited
+  `TERM`, `COLORTERM`, `FORCE_COLOR` or `CLICOLOR_FORCE`, so errors and other output of PowerShell are plain text and no
+  longer show up as `?[31;1m` and `?[0m`. A program that a script starts inherits `NO_COLOR` too; one that ignores it can
+  still write colour codes, which show up as `?[...`. An escape character in a script's output is still replaced by `?`. Not
+  yet tried on a device: a failing action (for example restarting the Intune service) in the log of an installed service.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,
@@ -183,6 +204,15 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The text for Copilot Chat does not replace names that the user types into the description (the notice not to write
   names stays). A version number with four parts up to 255 in a row (for example 4.18.2.1 or 1.2.3.4.5) looks like an
   IPv4 address and is replaced as a whole. The device status rows in this text are English, also when the window shows another language.
+- An app counts as installed when its program or its data folder exists or it is running in the own session (Office:
+  program registration; no query on the network). A Teams that is installed but was never started on the device is
+  shown as not installed. Firefox from the Microsoft Store keeps its profiles below `%LOCALAPPDATA%\Packages`: when it does not
+  run, the action reports "not installed" (it would have removed nothing there).
+- The *Fix* button of the Intune service row in the device status has no text group for "not needed": without the
+  service it reports a failure, and the event 4012 of the service has exit code 3. Exit code 3 of a System action means
+  "nothing to do" (see [Monitoring](docs/Monitoring.md)).
+- Not tried on a device: the way "the app is missing" (*Not needed any more*, B3-1 to B3-4 of the device test) and the
+  recognition of the apps that are installed (new Teams, Chrome, Firefox, OneDrive, restart of an app that does not run).
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help
   window, the ticket and the device logs e-mail with and without an address of the device in the registry.
 - Whether Windows lets the SelfX window come to the front after a click on the status icon depends on Windows
@@ -191,6 +221,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Not tried on a device with the installed package: the SelfX window coming to the front from the status icon, the
   frame around an open confirmation, the confirmation of a repair on the device status in a small window, and the
   confirmation with a screen reader.
+- Not tried on a device with the installed package: the list of solutions, the ticket and Copilot Chat with Narrator
+  (the test checks the list and the ticket dialog with a UI Automation client).
 
 ### Origin
 

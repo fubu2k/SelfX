@@ -43,6 +43,8 @@
                                               FixBlocked and FixBlockedUntil are passed on to the window
     3.1.1    2026-12-02  fubu2k               Windows name from Win32_OperatingSystem.Caption through ConvertTo-SelfXWindowsName (pure function, also used
                                               for the text for Copilot Chat): "Microsoft " removed, only a plain name that starts with Windows, else empty
+    3.1.1    2026-12-02  fubu2k               Error text of the status job (Message): absolute paths replaced by <path>, control characters removed, 200
+                                              characters at most (ConvertTo-SelfXStatusMessage, pure function)
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -342,6 +344,19 @@ function Get-SelfXHealthCheckInfo {
     }
 }
 
+function ConvertTo-SelfXStatusMessage {
+    # Error text of the status job for the window banner and the logs. Absolute paths (drive and UNC) are replaced
+    # by <path>, control characters by a space, and the text is shortened. The sentence stays readable.
+    param([AllowNull()][string]$Text)
+    $limit = 200
+    $clean = [regex]::Replace("$Text", '[\x00-\x1F\x7F\u0085\u2028\u2029]+', ' ')
+    $clean = [regex]::Replace($clean, '\\\\[^\s\\"''<>|]+(?:\\[^"''<>|:*?]*)?', '<path>')
+    $clean = [regex]::Replace($clean, '(?i)(?<![A-Za-z0-9])[A-Z]:\\[^"''<>|:*?]*', '<path>')
+    $clean = $clean.Trim()
+    if ($clean.Length -gt $limit) { $clean = $clean.Substring(0, $limit) }
+    return $clean
+}
+
 function Get-SelfXStatusData {
     # Device status for the GUI and the tray icon (runs in a background runspace):
     #   Cached = status cache of the background checks (STATUS, immediate), Full = all checks now (HEALTH),
@@ -370,7 +385,7 @@ function Get-SelfXStatusData {
         }
     } catch {
         $data.Ok = $false
-        $data.Message = $_.Exception.Message
+        $data.Message = ConvertTo-SelfXStatusMessage $_.Exception.Message
     }
     return $data
 }
