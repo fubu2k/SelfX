@@ -10,7 +10,7 @@
 .NOTES
     Name    : Test-TrayStatusLog.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.1.0
+    Version : 1.2.0
 
     History:
     Version  Date        Author  Change
@@ -18,6 +18,7 @@
     1.0.0    2026-12-02  fubu2k  First version
     1.1.0    2026-12-02  fubu2k  Level stub like the real one (ValidateSet); status job without result, exception type as reason, change
                                  from information to warning, change from Unknown to a valid status
+    1.2.0    2026-12-03  fubu2k  B32: the icon goes through Set-TrayIconImage of SelfX_Tray.ps1 (loaded from the script, no host)
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -54,7 +55,10 @@ $Global:Tray_Show_Result = $false
 $Global:Tray_Notify = $false
 
 # Dot-sourced here (script scope), so the functions stay visible.
-foreach ($name in 'Update-TrayStatus', 'Get-TrayStatusFailure') { . ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1') $name))) }
+# Set-TrayIconImage (B32) puts the icon on the icon in use; here the former icon of PowerShell (no host).
+Add-Type -AssemblyName System.Drawing
+$Global:Tray_Shell = $null
+foreach ($name in 'Update-TrayStatus', 'Get-TrayStatusFailure', 'Set-TrayIconImage') { . ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1') $name))) }
 
 # Calls Update-TrayStatus with a new state and returns the "Status not available" lines it wrote.
 function Get-NotAvailableLines($Data) {
