@@ -485,7 +485,7 @@ function Get-SelfXFreedBytes {
 	param($Output = $null)
 	$found = $null
 	foreach ($line in @("$($Output -join "`n")" -split "\r?\n")) {
-		if ($line -match '\A\s*SELFX_FREED_BYTES=(\d{1,15})\s*\z') { $found = [long]$Matches[1] }
+		if ($line -cmatch '\A\s*SELFX_FREED_BYTES=(\d{1,15})\s*\z') { $found = [long]$Matches[1] }
 	}
 	return $found
 }
