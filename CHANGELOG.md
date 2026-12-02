@@ -71,7 +71,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   alten und den neuen nacheinander. Gemessen auf Windows 11 26H2 (Build 26300): Der Name ist der Tooltip, mit dem das
   Symbol eingeblendet wurde, gefolgt vom aktuellen; SelfX blendet das Symbol jetzt mit leerem Tooltip ein und setzt
   den Text danach, das Symbol wird nie ausgeblendet und die Tastatur bleibt darauf. Nach einem Neustart der
-  Taskleiste (explorer.exe) können wieder alter und neuer Text zu hören sein, bis SelfX neu startet. Nicht auf einem
+  Taskleiste (explorer.exe) können beim Ersatzsymbol von PowerShell wieder alter und neuer Text zu hören sein, bis SelfX
+  neu startet; das Symbol am Fenster von `SelfX.exe` legt SelfX auch dann zuerst mit leerem Tooltip an. Nicht auf einem
   Gerät ausprobiert: Sprachausgabe auf der Startseite, im Gerätestatus, im Hilfe-Fenster und am Statussymbol. Im
   Hilfe-Fenster liest eine Sprachausgabe den Satz der Fernhilfe-Zeile mit dem Namen des Werkzeugs (zum Beispiel
   *Remotehilfe (Quick Assist)*) statt mit dem allgemeinen *Kontaktangabe*.
@@ -100,6 +101,18 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Erklärung sagen, was ersetzt wird: E-Mail-Adressen, Netzwerkadressen, Benutzerordner, Freigaben, Gerätename, Konto
   und Domäne.
 - Statussymbol neben der Uhr: ein Schraubenschlüssel mit einem Ring, der den Status in Farbe und Form zeigt.
+- Das Statussymbol heißt unter *Einstellungen > Personalisierung > Taskleiste > Andere Taskleistensymbole* jetzt
+  *SelfX Service* und hat dort eine eigene Einstellung. Bisher stand dort *PowerShell 7*, und die Wahl galt für jedes
+  Symbol eines PowerShell-Skripts. Windows benennt ein Symbol nach dem Programm, dem sein Fenster gehört (gemessen auf
+  Windows 11 26H2, Build 26300). `SelfX.exe /tray` läuft deshalb weiter, solange das Statussymbol läuft, und das
+  Symbol hängt an einem versteckten Fenster von `SelfX.exe` mit einer festen GUID; die Wahl „anzeigen“ bleibt so nach
+  Updates erhalten. Je angemeldetem Nutzer läuft ein Prozess `SelfX.exe` mehr. Nach dem Update auf diese Version legt
+  Windows den Eintrag *SelfX Service* einmal neu an: `Tray_Pin_Icon` setzt ihn wie bisher neben die Uhr, eine eigene
+  Wahl unter *PowerShell 7* wird nicht übernommen. Das Menü öffnet sich auch per Tastatur (Umschalt+F10 oder
+  Menütaste). Wird das Statussymbol direkt über PowerShell gestartet oder lehnt die Prüfung das Fenster ab, gehört es
+  wie bisher PowerShell (Logzeile). Die Deinstallation beendet auch `SelfX.exe`. Nicht auf einem Gerät mit dem
+  installierten Paket geprüft: Name in den Einstellungen, Menü, Doppelklick, Benachrichtigung mit Klick, Neustart der
+  Taskleiste, Update und Sprachausgabe am Symbol.
 - Die Protokollzeile „Status not available“ des Statussymbols nennt immer einen Grund. Direkt nach der Anmeldung,
   vor der ersten Statusprüfung, steht dort ein Infoeintrag („no data yet“) statt einer Warnung ohne Grund. Bricht
   die Statusprüfung selbst ab, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert

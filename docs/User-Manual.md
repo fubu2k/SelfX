@@ -270,7 +270,8 @@ The icon next to the clock shows the device status at a glance:
 - **grey**: no result yet
 
 Move the mouse over it to see a summary. On Windows 11 the icon stays permanently next to the clock. It does
-not disappear into the overflow menu (arrow).
+not disappear into the overflow menu (arrow). In the Windows settings (**Personalization > Taskbar > Other
+system tray icons**) the icon is called *SelfX Service*.
 
 When a problem is found, Windows shows a notification once. Clicking it opens the device status. If you do not
 want notifications, switch them off under **Settings** or in the menu of the icon. The colored icon still

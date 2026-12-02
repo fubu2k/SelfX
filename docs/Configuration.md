@@ -442,7 +442,7 @@ The right-click menu opens SelfX, checks the status, sends logs or hides the ico
 | `Show_Tray_Icon` | `True` | The icon starts at every sign-in. `False` removes this start. |
 | `Tray_Notifications` | `True` | Notification on an error. `False` switches them off for everyone. |
 | `Tray_Poll_Seconds` | `60` | How often the icon reads the cache (15 to 3600). It runs no check itself. |
-| `Tray_Pin_Icon` | `True` | Windows 11 hides new icons in the overflow (arrow). `True` keeps the icon permanently next to the clock. A user can switch this off with `HKCU\Software\SelfX\TrayPin = 0`. |
+| `Tray_Pin_Icon` | `True` | Windows 11 hides new icons in the overflow (arrow). `True` keeps the icon permanently next to the clock (the entry *SelfX Service*, found by the fixed GUID of the icon). A user can switch this off with `HKCU\Software\SelfX\TrayPin = 0`. |
 
 **Per user:** Each user can switch notifications off (`HKCU\Software\SelfX\TrayNotifications`) and hide
 the icon (`HKCU\Software\SelfX\TrayIcon`). Problems are still remembered. Replies to the user's own

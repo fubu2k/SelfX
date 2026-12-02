@@ -69,7 +69,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   after each other. Measured on Windows 11 26H2 (build 26300): the name is the tooltip the icon was shown with,
   followed by the current one; SelfX now shows the icon with an empty tooltip and then sets the text, so the icon is
   never hidden and the keyboard focus stays on it. After a restart of the taskbar (explorer.exe) the old and the new
-  text can be read again until SelfX starts anew. Not tried on a device: Narrator on the start page, the device
+  text can be read again with the fallback icon of PowerShell until SelfX starts anew; the icon on the window of
+  `SelfX.exe` is added with an empty tooltip first then too. Not tried on a device: Narrator on the start page, the device
   status, the help window and the status icon. In the help window the sentence of the remote help row is read with
   the name of the remote help tool (for example *Quick Assist*) instead of the general *Contact detail*.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
@@ -94,6 +95,17 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   what is replaced: e-mail addresses, network addresses, user folders, shares, the device name, the account and the
   domain.
 - Status icon next to the clock: a wrench with a ring that shows the status in color and shape.
+- The status icon is now called *SelfX Service* in *Settings > Personalization > Taskbar > Other system tray icons*
+  and has a setting of its own there. Before, the entry was *PowerShell 7*, and the choice applied to every icon of a
+  PowerShell script. Windows names an icon after the program that owns its window (measured on Windows 11 26H2, build
+  26300). `SelfX.exe /tray` therefore keeps running while the status icon runs, and the icon belongs to a hidden window
+  of `SelfX.exe` with a fixed GUID, so the choice "show" stays after updates. One more `SelfX.exe` process runs per
+  signed-in user. After the update to this version Windows creates the entry *SelfX Service* once: `Tray_Pin_Icon`
+  puts it next to the clock as before, an own choice under *PowerShell 7* is not taken over. The menu also opens by
+  keyboard (Shift+F10 or the menu key). When the status icon is started directly through PowerShell or the check
+  refuses the window, it belongs to PowerShell as before (log line). The uninstallation also ends `SelfX.exe`. Not
+  tried on a device with the installed package: name in Settings, menu, double click, notification with a click,
+  restart of the taskbar, update and a screen reader on the icon.
 - The status icon's log line "Status not available" always gives a reason. Right after sign-in, before the first
   status check, it is an information entry ("no data yet") instead of a warning with an empty reason. When the
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when

@@ -291,7 +291,8 @@ Das Symbol neben der Uhr zeigt den Gerätestatus auf einen Blick:
 - **grau**: noch kein Ergebnis
 
 Bewege die Maus darüber, um eine Zusammenfassung zu sehen. Das Symbol bleibt unter Windows 11
-dauerhaft neben der Uhr. Es verschwindet also nicht im Überlaufmenü (Pfeil).
+dauerhaft neben der Uhr. Es verschwindet also nicht im Überlaufmenü (Pfeil). In den Windows-Einstellungen
+(**Personalisierung > Taskleiste > Andere Taskleistensymbole**) heißt das Symbol *SelfX Service*.
 
 Wird ein Problem gefunden, zeigt Windows einmal eine Benachrichtigung. Ein Klick darauf öffnet den
 Gerätestatus. Möchtest du keine Benachrichtigungen, schalte sie unter **Einstellungen** oder im Menü
