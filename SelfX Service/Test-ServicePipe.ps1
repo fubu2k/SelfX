@@ -2220,7 +2220,7 @@ if ($null -ne $keepType) {
 # the child joins the job. Measured on Windows 11 26H2: the privilege is present but disabled in the token of the service and of a child.
 Assert-True ($sourceText -match 'if \(!ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)') 'B47: StartScript applies the privilege rule to every child'
 Assert-True ($sourceText.IndexOf('ApplyChildPrivilegeRule(process, scriptName, health, LoadDriverPrivilege)') -gt 0 -and $sourceText.IndexOf('ApplyChildPrivilegeRule(process, scriptName, health, LoadDriverPrivilege)') -lt $sourceText.IndexOf('AttachToJob(process, scriptName);')) 'B47: the privilege is removed right after the start, before the child joins the job'
-Assert-True ($sourceText -match '(?s)ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)\s*\{.*?KillProcessTree\(process\.Id\);.*?throw new InvalidOperationException') 'B47: a child that keeps the privilege by mistake is ended and the run fails (fail closed)'
+Assert-True ($sourceText -match '(?s)ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)\s*\{\s*bool ended = HasEnded\(process\);\s*if \(!EndChild\(process\)\).*?throw new InvalidOperationException') 'B47: a child that keeps the privilege by mistake is ended and the run fails (fail closed)'
 Assert-True ($sourceText -match 'const string PrivilegeErrorResult = "PrivilegeError";' -and $sourceText -match 'ended \? "StartError" : PrivilegeErrorResult') 'B47: 4012 has its own result PrivilegeError when the privilege cannot be removed; StartError when PowerShell had already ended'
 Assert-True ($sourceText -match 'PowerShell ended before " \+ LoadDriverPrivilege \+ " could be removed') 'B47: an ended PowerShell has its own log line'
 $ruleMethod = [SelfX.SelfXService].GetMethod('ApplyChildPrivilegeRule', [Reflection.BindingFlags]'NonPublic,Static')
@@ -2249,6 +2249,7 @@ if ($null -ne $ruleMethod) {
 Assert-True ($sourceText -match '(?s)ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)\s*\{\s*bool ended = HasEnded\(process\);\s*if \(!EndChild\(process\)\)') 'B47: after a failed removal the child is ended through EndChild and the end is checked'
 Assert-True ($sourceText -match 'PowerShell could not be ended after the failed removal of') 'B47: a child that does not end has its own log line'
 Assert-True ($sourceText -match '(?s)static bool EndChild\(Process process\).*?process\.Kill\(true\);.*?WaitForExit\(ChildEndWaitMs\).*?KillProcessTree\(process\.Id\);') 'B47: EndChild ends the process tree directly, waits and uses taskkill only as a fallback'
+Assert-True ($sourceText -match '(?s)static bool EndChild\(Process process\)\s*\{\s*try \{ process\.Kill\(true\); \}.*?catch \(AggregateException\) \{ \}') 'B47: EndChild goes on to the wait and the fallback when Kill(true) could not end every process of the tree (AggregateException)'
 $endMethod = [SelfX.SelfXService].GetMethod('EndChild', [Reflection.BindingFlags]'NonPublic,Static')
 Assert-True ($null -ne $endMethod) 'B47: the service has EndChild'
 if ($null -ne $endMethod) {
