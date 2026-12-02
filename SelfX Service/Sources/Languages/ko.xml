@@ -35,6 +35,7 @@
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
+	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed (texts of Intune_Restart)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1028,6 +1029,10 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 			</Group>
 			<Group Id="Fix_SearchIndex">
 				<Yes>예, Windows 검색 다시 만들기</Yes>
+			</Group>
+			<Group Id="Fix_IME">
+				<NotNeeded>이 장치에는 Intune 서비스가 설치되어 있지 않습니다.</NotNeeded>
+				<Yes>예, Intune 서비스 다시 시작</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->

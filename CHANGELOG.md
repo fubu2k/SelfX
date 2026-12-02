@@ -53,8 +53,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Dann wird nichts geschlossen, gestartet oder geschrieben: Die Add-in-Aktion für Outlook legt ohne Outlook keine
   Registry-Schlüssel mehr an, und das Zurücksetzen der Lizenz schließt Office nicht mehr, wenn es nichts zu entfernen
   gibt. Bei fehlendem OneDrive oder fehlendem Intune-Dienst rät SelfX nicht mehr zum Neustart des Geräts. Das gilt für die
-  Lösungen aus der Liste; der Knopf *Beheben* an der Zeile Intune-Dienst im Gerätestatus meldet bei fehlendem Dienst weiter
-  einen Fehlschlag (siehe *Bekannte Grenzen*).
+  Lösungen aus der Liste und für den Knopf *Beheben* an der Zeile Intune-Dienst im Gerätestatus (die Beispiel-Reparatur
+  `IME` aus `Health_Config.xml`, die dazu eigene Texte in der Bestätigung bekommt).
 - Die Neustart-Aktionen für Word, Excel und das klassische Outlook sowie die Add-in-Aktion für Outlook melden nicht mehr
   „neu gestartet“, wenn die App nicht lief: Sie starten sie (geprüfter Programmpfad, kein Argument), damit der Text stimmt.
   Läuft nur das neue Outlook, wird das klassische Outlook gestartet; das neue Outlook bleibt unberührt.
@@ -133,7 +133,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Antwortdatei mit den englischen Werten lädt wie bisher. Die Empfehlung zu den Hostnamen der Messung passt jetzt zum
   Standard (Ja). Die Zusammenfassung vor dem Bau zeigt Ja und Nein in Worten, die Zeile der Netzwerkziele in der Sprache
   des Assistenten und vor jedem Wert die Beschriftung mit dem Namen der Antwort in Klammern (*Netzwerkmessung
-  (NetworkEnabled)*), in der Konsole und im Fenster gleich. Fehler aus einer Antwortdatei (falscher Wert, unbekannte Antwort, falsches Netzwerkziel oder falsche
+  (NetworkEnabled)*), in der Konsole und im Fenster gleich; die Zeilen sind nach der Beschriftung sortiert, nicht nach dem Namen der Antwort. Fehler aus einer Antwortdatei (falscher Wert, unbekannte Antwort, falsches Netzwerkziel oder falsche
   Zuordnung, unbekannte Antwort, fehlende oder ungültige Datei) stehen in der Sprache des Assistenten. Die drei Knöpfe, die den Ausgabeordner in der Intune-Anleitung
   kopieren, heißen *Pfad des Ordners mit den … kopieren* (Regeldateien, Überwachungsdateien, Plattformskripten). Der Hinweis unter einem Schalter liegt nicht mehr unter dessen Fokusrahmen, und der rote
   Hinweis einer Seite verschwindet, sobald die Ursache behoben ist; nach einem Wechsel der Sprache steht er in der neuen Sprache. Die Erklärung zum Defender-Ausschluss nennt fünf Dateien
@@ -232,9 +232,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   läuft (Office: Programmregistrierung; keine Abfrage im Netzwerk). Ein Teams, das installiert, aber auf dem Gerät nie
   gestartet wurde, erscheint als nicht installiert. Firefox aus dem Microsoft Store hat seine Profile unter
   `%LOCALAPPDATA%\Packages`: Läuft es nicht, meldet die Aktion „nicht installiert“ (sie hätte dort nichts gelöscht).
-- Der Knopf *Beheben* an der Zeile Intune-Dienst im Gerätestatus hat keine Textgruppe für „nicht mehr nötig“: Ohne den
-  Dienst meldet er einen Fehlschlag, und das Ereignis 4012 des Dienstes hat Exit-Code 3. Exit-Code 3 einer System-Aktion
-  bedeutet „nichts zu tun“ (siehe [Überwachung](docs/de/Monitoring.md)).
+- Ohne den Intune-Dienst behält das Ereignis 4012 des Dienstes Exit-Code 3. Exit-Code 3 einer System-Aktion bedeutet
+  „nichts zu tun“ (siehe [Überwachung](docs/de/Monitoring.md)).
 - Nicht auf einem Gerät geprüft: der Weg „die App fehlt“ (*Nicht mehr nötig*, B3-1 bis B3-4 des Gerätetests) und die
   Erkennung der installierten Apps (neues Teams, Chrome, Firefox, OneDrive, Neustart einer App, die nicht läuft).
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in

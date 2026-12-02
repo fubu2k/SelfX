@@ -37,6 +37,7 @@
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-01  fubu2k               Catalog/Plain Citrix_Restart: NotNeeded (the app is not installed); Device_GpUpdate and Fix_SearchIndex NotNeeded without the sentence the window adds itself
 	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (Teams, Word, Excel, Outlook, Chrome, Firefox, Office license, OneDrive, Intune); OneDrive failure texts no longer say the app was not found
+	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -990,6 +991,18 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Failure>I could not rebuild the search. Restart your device. If that does not help, contact the support.</Failure>
 				<NotNeeded>The search works normally again.</NotNeeded>
 				<Yes>Yes, rebuild Windows search</Yes>
+			</Group>
+			<Group Id="Fix_IME">
+				<What>I restart the Intune service of your device. Then the device checks in with Intune.</What>
+				<Why>The Intune service brings the apps and settings of your company to your device.</Why>
+				<Keeps>Your files and programs stay unchanged. Windows does not restart.</Keeps>
+				<Loses>If an app installation from Intune is running, it can be interrupted.</Loses>
+				<Duration>The restart takes a few seconds. New apps arrive after a few minutes.</Duration>
+				<Running>I am restarting the Intune service.</Running>
+				<Success>The service is running again. I check the status again.</Success>
+				<Failure>I could not restart the service. Restart your device. If that does not help, contact the support.</Failure>
+				<NotNeeded>The Intune service is not installed on this device.</NotNeeded>
+				<Yes>Yes, restart Intune service</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->
