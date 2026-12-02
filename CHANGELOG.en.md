@@ -79,6 +79,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   not recognized*). The programs the wizard and the build tools start in Windows PowerShell do the same. If Windows PowerShell
   still takes a core module from a PowerShell 7 folder, the wizard stops at the start with a plain message and builds nothing.
 
+- The console version of the wizard shows its explanation and question lines in colors that read on the blue of
+  Windows PowerShell 5.1, the classic blue and the black of Windows Terminal (at least 4.5:1). Gray and dark cyan
+  were too faint on blue; the colors are set in one place. Not tried on a device yet: the console on Windows
+  PowerShell 5.1 and in Windows Terminal (photo for the documentation).
+
 ### Service and security
 
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass

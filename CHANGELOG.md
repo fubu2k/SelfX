@@ -84,6 +84,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Nimmt Windows PowerShell trotzdem ein Kernmodul aus einem PowerShell-7-Ordner, bricht der Assistent am Anfang mit einer
   klaren Meldung ab und baut nichts.
 
+- Die Konsolenfassung des Assistenten zeigt Hinweis-, Erklär- und Fragezeilen in Farben, die auf dem Blau von
+  Windows PowerShell 5.1, auf dem klassischen Blau und auf dem Schwarz von Windows Terminal mindestens 4,5:1
+  erreichen. Grau und dunkles Cyan waren auf Blau zu blass; die Farben stehen jetzt an einer Stelle. Auf einem
+  Gerät noch nicht geprüft: die Konsole in Windows PowerShell 5.1 und in Windows Terminal (Foto für die Doku).
+
 ### Dienst und Sicherheit
 
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
