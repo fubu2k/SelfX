@@ -84,10 +84,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Nimmt Windows PowerShell trotzdem ein Kernmodul aus einem PowerShell-7-Ordner, bricht der Assistent am Anfang mit einer
   klaren Meldung ab und baut nichts.
 
-- Die Konsolenfassung des Assistenten zeigt Hinweis-, Erklär- und Fragezeilen in Farben, die auf dem Blau von
-  Windows PowerShell 5.1, auf dem klassischen Blau und auf dem Schwarz von Windows Terminal mindestens 4,5:1
-  erreichen. Grau und dunkles Cyan waren auf Blau zu blass; die Farben stehen jetzt an einer Stelle. Auf einem
-  Gerät noch nicht geprüft: die Konsole in Windows PowerShell 5.1 und in Windows Terminal (Foto für die Doku).
+- Die Konsolenfassung des Assistenten zeigt Hinweis-, Erklär- und Fragezeilen in Farben, die auf vier Hintergründen
+  mindestens 4,5:1 erreichen: Blau von Windows PowerShell 5.1 (mit der aktuellen und mit der alten Farbpalette),
+  klassisches Blau und Schwarz von Windows Terminal. Die Erklärzeilen sind jetzt grün statt dunkelgrau, Überschriften
+  und Empfehlungen hellcyan statt dunkelcyan. Die Farben stehen an einer Stelle; ein Test prüft jeden Wert der Tabelle
+  und dass Hilfe- und Fragezeilen keine eigene Farbe setzen. Rote Fehlzeilen sind nicht Teil dieser Änderung. Auf
+  einem Gerät noch nicht geprüft: die Konsole in Windows PowerShell 5.1 und in Windows Terminal (Foto für die Doku).
 
 ### Dienst und Sicherheit
 

@@ -79,10 +79,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   not recognized*). The programs the wizard and the build tools start in Windows PowerShell do the same. If Windows PowerShell
   still takes a core module from a PowerShell 7 folder, the wizard stops at the start with a plain message and builds nothing.
 
-- The console version of the wizard shows its explanation and question lines in colors that read on the blue of
-  Windows PowerShell 5.1, the classic blue and the black of Windows Terminal (at least 4.5:1). Gray and dark cyan
-  were too faint on blue; the colors are set in one place. Not tried on a device yet: the console on Windows
-  PowerShell 5.1 and in Windows Terminal (photo for the documentation).
+- The console version of the wizard shows its hint, explanation and question lines in colors that reach at least 4.5:1
+  on four backgrounds: the blue of Windows PowerShell 5.1 (with the current and with the legacy palette), the classic
+  blue and the black of Windows Terminal. The explanation lines are now green instead of dark gray, headings and
+  recommendations light cyan instead of dark cyan. The colors are set in one place; a test checks every value of the
+  table and that the help and question lines set no color of their own. Red error lines are not part of this change.
+  Not tried on a device yet: the console in Windows PowerShell 5.1 and in Windows Terminal (photo for the documentation).
 
 ### Service and security
 

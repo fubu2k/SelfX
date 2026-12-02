@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.30
+    Version : 3.1.31
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -100,6 +100,9 @@
                                               Invoke-SelfXWindowsPowerShell (no PSModulePath)
     3.1.30   2026-12-02  fubu2k               B11: console colors of the explanation and question lines in one table (WizardConsoleColors);
                                               DarkGray and DarkCyan replaced (4.5:1 on the blue of Windows PowerShell 5.1, classic and Terminal)
+    3.1.31   2026-12-02  fubu2k               B11: explanation lines in Green instead of Gray (Gray is too close to the body text); the warning lines of
+                                              Get-WizardAnswer take their color from the table too (key Warning), no fixed color left in Write-WizardHelp
+                                              and Get-WizardAnswer
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1087,9 +1090,10 @@ function Format-WizardValue {
 # The four parts of an explanation in the order they are shown. The texts are <Id>.help.<part> (at most 600 characters each); the headings are
 # help.part.<part>. Texts are plain data: they are shown, never run, never opened and never read from a file at run time.
 $script:WizardHelpParts = @('for', 'where', 'example', 'empty')
-# The console colors of the explanation and the question lines, all in one place. Each must reach 4.5:1 on the blue of Windows PowerShell 5.1,
-# on the classic blue and on the black of Windows Terminal (Test-SelfXPackageWizard.ps1, console colors). DarkGray and DarkCyan do not.
-$script:WizardConsoleColors = @{ Heading = 'Cyan'; Recommendation = 'Cyan'; Explanation = 'Gray'; Ask = 'White' }
+# The console colors of the explanation and the question lines, all in one place (Write-WizardHelp and Get-WizardAnswer use no other color).
+# Each must reach 4.5:1 on the blue of Windows PowerShell 5.1 (Campbell and legacy palette), on the classic blue and on the black of Windows
+# Terminal (Test-SelfXPackageWizard.ps1, console colors). DarkGray and DarkCyan do not; Gray is too close to the body text.
+$script:WizardConsoleColors = @{ Heading = 'Cyan'; Recommendation = 'Cyan'; Explanation = 'Green'; Ask = 'White'; Warning = 'Yellow' }
 $script:WizardHelpMaxLength = 600
 # The files an answer can be written to. 'BuildOnly' = the answer only counts while the package is built (nothing is written to a device).
 $script:WizardHelpFiles = @('Tool_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Health_Config.xml', 'BuildOnly')
@@ -1264,10 +1268,10 @@ function Get-WizardAnswer {
         $raw = if ($answer.Trim() -eq '') { $default } else { $answer }
         try {
             $value = ConvertTo-WizardValue -Kind $Question.Kind -Value $raw -Choices $choices -Min $min -Max $max
-            if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { Write-Host (Get-WText 'required') -ForegroundColor Yellow; continue }
-            if ($Question.MustBeTrue -and $value -ne $true) { Write-Host (Get-WText "$($Question.Id).required") -ForegroundColor Yellow; continue }
+            if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { Write-Host (Get-WText 'required') -ForegroundColor $script:WizardConsoleColors.Warning; continue }
+            if ($Question.MustBeTrue -and $value -ne $true) { Write-Host (Get-WText "$($Question.Id).required") -ForegroundColor $script:WizardConsoleColors.Warning; continue }
             return , $value
-        } catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor Yellow }
+        } catch { Write-Host (Get-WText 'invalid' @($_.Exception.Message)) -ForegroundColor $script:WizardConsoleColors.Warning }
     }
 }
 
