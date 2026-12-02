@@ -1841,7 +1841,7 @@ $Global:SelfX_TemplatesXaml
         foreach ($step in 1, 2, 3) {
             Set-SelfXCopilotStep $copilotDialog $step
             Set-SelfXCopilotStepFocus $copilotDialog
-            Assert-Equal "$([System.Windows.Input.FocusManager]::GetFocusedElement($copilotDialog).Name)" (Get-SelfXCopilotStepFocus $step) "B41: Copilot Chat, step $step`: the focus is on the first element of the step"
+            Assert-Equal "$([System.Windows.Input.FocusManager]::GetFocusedElement($copilotDialog).Name)" (@('CopilotText', 'CopilotPreview', 'CopilotDoIntro')[$step - 1]) "B41: Copilot Chat, step $step`: the focus is on the first element of the step"
             if ($step -eq 2) { Assert-Equal ((Get-UiaDialog 'UIA Copilot test' 'CopilotPreview').Split('|')[2]) 'Check the text' 'B41: Copilot Chat, step 2: the box of the text has the name of its label' }
         }
         $copilotDialog.Close()
