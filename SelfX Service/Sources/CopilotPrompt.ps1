@@ -60,6 +60,8 @@
                                               parses it and it is no drive letter ("C::"); on a workgroup PC the computer name is <device>, not <domain>
     3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence ("fe80::1:", ":fe80::1", eight groups and a colon) is replaced, the colon
                                               stays; every computer name of an array is compared with the domain name and with host names
+    3.1.1    2026-12-02  fubu2k               IPv4: every run of four or more dotted numbers with four parts up to 255 in a row becomes <ip>, also after a dot;
+                                              only ASCII digits (other digits made the cleaning fail). IPv6 with a port without brackets becomes <ip>:<port>
 #>
 
 # File extensions that are not host names ("setup.exe", "report.txt").
@@ -156,34 +158,47 @@ function ConvertTo-SelfXCopilotText {
 	$text = [regex]::Replace($text, '\bS-1-\d+(?:-\d+)+\b', '<id>', $options)
 	$text = [regex]::Replace($text, '\b[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\b', '<id>')
 	$text = [regex]::Replace($text, '\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b', '<mac>')
-	# IPv4: four parts of one to three digits, each up to 255. A version number such as 1.463.553.0 or 1.1.25020.1007 is not an address.
-	$text = [regex]::Replace($text, '(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w]|\.\d)', [System.Text.RegularExpressions.MatchEvaluator] {
+	# IPv4: every run of four or more dotted numbers is checked as a whole, whatever stands before it ("...192.168.1.10",
+	# "Gateway.10.0.0.1"). When any four parts in a row are an address (one to three digits, each up to 255), the whole run becomes
+	# <ip> (fail closed: "3.10.0.0.1" holds 10.0.0.1). A version number such as 1.463.553.0 or 10.0.26100.4652 has no such four parts
+	# and stays. Only ASCII digits: \d would also take other digits, which the conversion to a number does not accept.
+	$text = [regex]::Replace($text, '(?<![0-9])[0-9]+(?:\.[0-9]+){3,}(?![0-9]|\.[0-9])', [System.Text.RegularExpressions.MatchEvaluator] {
 		param($m)
-		foreach ($part in $m.Value.Split('.')) { if ([int]$part -gt 255) { return $m.Value } }
-		return '<ip>'
+		$parts = $m.Value.Split('.')
+		for ($i = 0; $i -le ($parts.Count - 4); $i++) {
+			$window = $parts[$i..($i + 3)]
+			if (@($window | Where-Object { $_.Length -le 3 -and [int]$_ -le 255 }).Count -eq 4) { return '<ip>' }
+		}
+		return $m.Value
 	})
 	# IPv6: only groups that cannot be a time (a "::", a hex letter or eight groups), only when .NET reads it as an IPv6 address, and
 	# never a drive letter with a doubled colon ("C::"). The pattern also takes a colon of the sentence before or after the address
 	# ("fe80::1: no ping", " :fe80::1"), up to nine parts for eight groups with such colons. These colons are cut off one by one and
-	# kept in the text, so the address is replaced and the punctuation stays; a time with a colon after it ("13:29:56:") stays.
-	$text = [regex]::Replace($text, '(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,9}[0-9A-Fa-f]{0,4}(?![\w:])', [System.Text.RegularExpressions.MatchEvaluator] {
+	# kept in the text, so the address is replaced and the punctuation stays; a time with a colon after it ("13:29:56:") stays. An
+	# address with a port and without brackets ("2001:db8:0:0:0:0:0:1:443") is read without the last part (a decimal port of up to
+	# five digits, so the last part of the pattern takes five characters) and becomes "<ip>:443".
+	$text = [regex]::Replace($text, '(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,9}[0-9A-Fa-f]{0,5}(?![\w:])', [System.Text.RegularExpressions.MatchEvaluator] {
 		param($m)
 		$v = $m.Value
 		if ($v -match '^[A-Za-z]::?$') { return $v }
+		$isIPv6 = {
+			param([string]$Candidate)
+			if (-not ($Candidate.Contains('::') -or $Candidate -match '[A-Fa-f]' -or ($Candidate -split ':').Count -eq 8)) { return $false }
+			$address = $null
+			return ([System.Net.IPAddress]::TryParse($Candidate, [ref]$address) -and $address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6)
+		}
 		$leads = @('')
 		if ($v.StartsWith(':')) { $leads += ':' }
 		foreach ($lead in $leads) {
 			$core = $v.Substring($lead.Length)
 			$trail = ''
 			while ($core.Length -gt 0) {
-				if ($core.Contains('::') -or $core -match '[A-Fa-f]' -or ($core -split ':').Count -eq 8) {
-					$address = $null
-					if ([System.Net.IPAddress]::TryParse($core, [ref]$address) -and $address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) { return $lead + '<ip>' + $trail }
-				}
+				if (& $isIPv6 $core) { return $lead + '<ip>' + $trail }
 				if (-not $core.EndsWith(':')) { break }
 				$core = $core.Substring(0, $core.Length - 1)
 				$trail = ':' + $trail
 			}
+			if ($v.Substring($lead.Length) -match '^(.+):([0-9]{1,5})$' -and (& $isIPv6 $Matches[1])) { return $lead + '<ip>:' + $Matches[2] }
 		}
 		return $v
 	})
