@@ -183,6 +183,8 @@ Notes:
     3.1.1    2026-12-02  fubu2k               B47: ApplyChildPrivilegeRule (keep or remove, false on failure); event 4012 with the result
                                               PrivilegeError when the privilege cannot be removed, StartError and an own log line when
                                               PowerShell had already ended
+    3.1.1    2026-12-02  fubu2k               B47: after a failed removal EndChild ends the child (Kill of the process tree, wait, taskkill only
+                                              as a fallback) and checks its end; a child that does not end is logged
 */
 
 using System;
@@ -411,6 +413,8 @@ namespace SelfX
         const string LoadDriverPrivilege = "SeLoadDriverPrivilege";
         // Result field of event 4012 when the privilege could not be removed from a child (the run is ended, fail closed).
         const string PrivilegeErrorResult = "PrivilegeError";
+        // Longest wait for a child to end after Kill and after the taskkill fallback (EndChild).
+        const int ChildEndWaitMs = 10000;
         static readonly Regex AppRetryRequestPattern = new Regex(
             @"^APPRETRY ([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant);
         static readonly Regex AppIdPattern = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z", RegexOptions.CultureInvariant);
@@ -3145,7 +3149,10 @@ namespace SelfX
                 if (!ApplyChildPrivilegeRule(process, scriptName, health, LoadDriverPrivilege))
                 {
                     bool ended = HasEnded(process);
-                    KillProcessTree(process.Id);
+                    if (!EndChild(process))
+                    {
+                        Log("Run " + runId + " of '" + scriptName + "': PowerShell could not be ended after the failed removal of " + LoadDriverPrivilege + "; it may still run (process " + process.Id.ToString(CultureInfo.InvariantCulture) + ").");
+                    }
                     if (!health)
                     {
                         WriteEventRecord(EventActionFailed, EventLogEntryType.Error,
@@ -3591,6 +3598,25 @@ namespace SelfX
         {
             if (KeepsDriverPrivilege(scriptName, health)) return true;
             return ChildPrivileges.Remove(process, privilege);
+        }
+
+        /// <summary>
+        /// B47: ends a started child and its descendants and waits for the end; true when the child has ended. Used before the
+        /// child joins the job object, so the job cannot end it. Kill(true) first; taskkill only as a fallback.
+        /// </summary>
+        static bool EndChild(Process process)
+        {
+            try { process.Kill(true); }
+            catch (InvalidOperationException) { }
+            catch (System.ComponentModel.Win32Exception) { }
+            catch (NotSupportedException) { }
+            try { if (process.WaitForExit(ChildEndWaitMs)) return true; }
+            catch (InvalidOperationException) { return true; }
+            catch (System.ComponentModel.Win32Exception) { }
+            KillProcessTree(process.Id);
+            try { return process.WaitForExit(ChildEndWaitMs); }
+            catch (InvalidOperationException) { return true; }
+            catch (System.ComponentModel.Win32Exception) { return false; }
         }
 
         /// <summary>True when the process has ended or its state cannot be read.</summary>
