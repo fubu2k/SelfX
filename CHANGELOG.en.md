@@ -66,9 +66,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   what does this solution do?* instead of the same button name in every row, *BitLocker (C:): Error* with the detail
   as help text instead of the text of the data object, named boxes in the help window and a named preview button in
   the package wizard. The status icon shows only the current text as its name, no longer the old and the new one
-  after each other (Windows keeps the first tooltip when it is replaced while the icon is shown; SelfX now replaces it
-  while the icon is hidden for a moment). Not tried on a device: Narrator on the start page, the device status and the
-  help window, and the position of the status icon after the short hiding.
+  after each other. Measured on Windows 11 26H2 (build 26300): the name is the tooltip the icon was shown with,
+  followed by the current one; SelfX now shows the icon with an empty tooltip and then sets the text, so the icon is
+  never hidden and the keyboard focus stays on it. After a restart of the taskbar (explorer.exe) the old and the new
+  text can be read again until SelfX starts anew. Not tried on a device: Narrator on the start page, the device
+  status, the help window and the status icon.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
 - Keyboard, screen readers, text size, contrast themes and animation settings of Windows are followed. The window
   frame of Windows 11 stays sharp on every monitor.

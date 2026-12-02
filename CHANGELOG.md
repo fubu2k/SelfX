@@ -68,10 +68,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   starten* und *Teams: Was macht diese Lösung?* statt in jeder Zeile desselben Knopfnamens, *BitLocker (C:): Fehler*
   mit dem Detail als Hilfetext statt des Texts des Datenobjekts, benannte Felder im Hilfe-Fenster und ein benannter
   Vorschau-Knopf im Paket-Assistenten. Das Statussymbol zeigt als Namen nur noch den aktuellen Text, nicht mehr den
-  alten und den neuen nacheinander (Windows behält den ersten Tooltip, wenn er bei sichtbarem Symbol ersetzt wird;
-  SelfX ersetzt ihn jetzt, während das Symbol kurz ausgeblendet ist). Nicht auf einem Gerät ausprobiert: Sprachausgabe
-  auf der Startseite, im Gerätestatus und im Hilfe-Fenster sowie die Position des Statussymbols nach dem kurzen
-  Ausblenden.
+  alten und den neuen nacheinander. Gemessen auf Windows 11 26H2 (Build 26300): Der Name ist der Tooltip, mit dem das
+  Symbol eingeblendet wurde, gefolgt vom aktuellen; SelfX blendet das Symbol jetzt mit leerem Tooltip ein und setzt
+  den Text danach, das Symbol wird nie ausgeblendet und die Tastatur bleibt darauf. Nach einem Neustart der
+  Taskleiste (explorer.exe) können wieder alter und neuer Text zu hören sein, bis SelfX neu startet. Nicht auf einem
+  Gerät ausprobiert: Sprachausgabe auf der Startseite, im Gerätestatus, im Hilfe-Fenster und am Statussymbol.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.
