@@ -201,6 +201,8 @@
                                               (Get-SelfXCopilotStepFocus, Set-SelfXCopilotStepFocus; step 3 text can take the focus); the description
                                               boxes of the ticket and Copilot Chat get the introduction as help text (Set-SelfXFieldHelp); comment why
                                               the status cards are new objects; comment of Update-SelfXActionRows says what WPF does with held peers
+    3.1.2    2026-12-02  fubu2k               Text group Fix_IME for the repair button of the Intune service row (SelfX_Intune_RestartService.ps1):
+                                              its texts in the confirmation, and exit code 3 (service not installed) shows "Not needed any more"
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3674,10 +3676,12 @@ $Global:SelfX_FreeSpaceScript = 'SelfX_Device_FreeSpace.ps1'
 # Rebuild of the Windows search (row SearchIndex): own button, own confirmation, own texts per exit code; never in "Fix all problems".
 $Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'
 # Text groups of the repairs (Catalog/Plain Fix_<Id>) with the script they describe (Health_Config.xml of the project). Fix_Updates opens
-# a page of the Settings app and has no guided run.
+# a page of the Settings app and has no guided run. Fix_IME belongs to the example repair of the Intune service row (commented out in
+# the delivered Health_Config.xml): a company that turns it on gets these texts and "Not needed any more" when the service is missing.
 $Global:SelfX_RepairTextGroups = @{
 	Fix_Defender = 'SelfX_Defender_UpdateSignature.ps1'; Fix_Compliance = 'SelfX_Defender_UpdateSignature.ps1'; Fix_PendingReboot = $Global:SelfX_RestartScript
 	Fix_Applications = $Global:SelfX_AppsScript; Fix_Disk = $Global:SelfX_FreeSpaceScript; Fix_SearchIndex = $Global:SelfX_SearchIndexScript
+	Fix_IME = 'SelfX_Intune_RestartService.ps1'
 }
 # Text group of the confirmation of a repair: Fix_<HealthId> only when the card runs the script that the group describes (the name of the
 # script without regard to case, like Windows); a company that assigns another script gets '' and with it the neutral Health_Fix_Confirm.

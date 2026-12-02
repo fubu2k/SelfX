@@ -38,6 +38,7 @@
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-01  fubu2k               Catalog/Plain Citrix_Restart: NotNeeded (the app is not installed); Device_GpUpdate and Fix_SearchIndex NotNeeded without the sentence the window adds itself
 	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (Teams, Word, Excel, Outlook, Chrome, Firefox, Office license, OneDrive, Intune); OneDrive failure texts no longer say the app was not found
+	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1399,6 +1400,18 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Failure>Ich konnte die Suche nicht neu aufbauen. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
 				<NotNeeded>Die Suche funktioniert wieder normal.</NotNeeded>
 				<Yes>Ja, Windows-Suche neu aufbauen</Yes>
+			</Group>
+			<Group Id="Fix_IME">
+				<What>Ich starte den Intune-Dienst deines Geräts neu. Danach meldet sich das Gerät bei Intune.</What>
+				<Why>Der Intune-Dienst bringt die Apps und Einstellungen deiner Firma auf dein Gerät.</Why>
+				<Keeps>Deine Dateien und Programme bleiben unverändert. Windows startet nicht neu.</Keeps>
+				<Loses>Läuft gerade eine App-Installation von Intune, kann sie unterbrochen werden.</Loses>
+				<Duration>Der Neustart dauert ein paar Sekunden. Neue Apps kommen nach einigen Minuten.</Duration>
+				<Running>Ich starte den Intune-Dienst neu.</Running>
+				<Success>Der Dienst läuft wieder. Ich prüfe den Status erneut.</Success>
+				<Failure>Ich konnte den Dienst nicht neu starten. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<NotNeeded>Der Intune-Dienst ist auf diesem Gerät nicht installiert.</NotNeeded>
+				<Yes>Ja, Intune-Dienst neu starten</Yes>
 			</Group>
 		</Plain>
 		<!-- Search words in everyday language per action Id and per repair button (Fix_<Id>). They only fill the search. -->

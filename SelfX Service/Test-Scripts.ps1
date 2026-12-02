@@ -42,6 +42,7 @@
                                        a dead call of the add-in test removed.
     3.1.1  2026-12-02  fubu2k          B47: network restart of physical adapters that are up or disconnected, the wait for the adapters that
                                        were up, information lines, access denied per adapter, no IP or MAC in the log.
+    3.1.1  2026-12-02  fubu2k          Fix_IME: the text group of the repair of the Intune service row has a NotNeeded text, because the script has exit 3.
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
 $ErrorActionPreference = 'Stop'
@@ -326,7 +327,8 @@ try {
 		@{ Group = 'OneDrive_Restart'; Script = 'SelfX_OneDrive_Reboot.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
 		@{ Group = 'OneDrive_Start'; Script = 'SelfX_OneDrive_Run.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
 		@{ Group = 'OneDrive_Reset'; Script = 'SelfX_OneDrive_Reset.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
-		@{ Group = 'Intune_Restart'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') }
+		@{ Group = 'Intune_Restart'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Fix_IME'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') }
 	)
 	foreach ($culture in 'en', 'de') {
 		foreach ($group in $plainDocs[$culture].SelectNodes('/SelfX_Language/Catalog/Plain/Group')) {
