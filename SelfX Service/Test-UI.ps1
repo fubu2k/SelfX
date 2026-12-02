@@ -1417,7 +1417,11 @@ try {
     . ([scriptblock]::Create($invokeText))
     $helpRowXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="Note"') -and $n.Value.Contains('<Border') }, $true).Value
     $remoteLayout = [Windows.Markup.XamlReader]::Parse($helpRowXaml)
-    Set-SelfXHelpRemoteRow -Row $remoteLayout -ButtonText 'Remotehilfe (Quick Assist) öffnen'
+    Set-SelfXHelpRemoteRow -Row $remoteLayout -ButtonText 'Remotehilfe (Quick Assist) öffnen' -Name 'Remotehilfe (Quick Assist)'
+    # Device test of A7 (03.12.2026): the remote help row has no label, so its sentence was read as "Contact detail". It is named by the tool.
+    Assert-Equal "$([System.Windows.Automation.AutomationProperties]::GetName($remoteLayout.FindName('Value')))" 'Remotehilfe (Quick Assist)' 'Help: the sentence of remote help is named by the remote help tool, not "Contact detail"'
+    Assert-Equal ($helpDialogText.Contains("Set-SelfXHelpRemoteRow -Row `$Row -ButtonText `"`$(`$Entry.Button)`" -Name (Get-SelfXRemoteHelpName `$Global:SelfX_RemoteHelp.Tool)")) $true 'Help: the remote help row gets the name of the same tool as its button'
+    Assert-Equal ($helpDialogText.IndexOf('Set-SelfXHelpRowNames -Row $Row') -lt $helpDialogText.IndexOf('Set-SelfXHelpRemoteRow -Row $Row')) $true 'Help: the remote help name is set after the general names (it replaces "Contact detail")'
     $layoutGo = $remoteLayout.FindName('Go')
     Assert-Equal "$([System.Windows.Controls.DockPanel]::GetDock($layoutGo))|$($layoutGo.HorizontalAlignment)|$($layoutGo.Margin.Left)|$($layoutGo.Margin.Top)" 'Bottom|Left|28|8' 'Help: the remote help button is docked below the sentence, left, indented by the symbol, 8 above'
     Assert-Equal "$($layoutGo.Content.GetType().Name)|$($layoutGo.Content.TextWrapping)|$($layoutGo.Content.Text)" 'TextBlock|Wrap|Remotehilfe (Quick Assist) öffnen' 'Help: the text of the remote help button wraps (TextBlock.Text)'
