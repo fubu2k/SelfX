@@ -5,10 +5,10 @@
     Loads the XAML of the main window and the dialogs (without showing them), checks the theme colors of the
     branding, the notification logic of the tray icon, the per-user cache of the system information and that
     every text used by Self_X.ps1 and SelfX_Tray.ps1 exists in Languages\en.xml.
-    One small window is shown out of view (no taskbar button, never activated) for the UI Automation test of the list of solutions
-    and the ticket dialog (B41); no other window is shown, no service is contacted, no process is started and no setting of the user is changed;
+    One small window is shown out of view (no taskbar button, never activated) for the UI Automation test of the list of solutions,
+    the status cards, the ticket dialog and Copilot Chat (B41); no other window is shown, no service is contacted, no process is started and no setting of the user is changed;
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
-    Run in Windows PowerShell 5.1 (STA): powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
+    Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
     Version: 3.1.1
     History:
@@ -85,6 +85,9 @@
     3.1.1  2026-12-02  fubu2k          B41: UI Automation test with a window out of view and a client on a second thread: every row keeps its
                                        buttons, confirmation, phases and result after each change and a search, a press hits its own row;
                                        the ticket dialog is a dialog below its window with a named description box; no Items.Refresh.
+    3.1.1  2026-12-02  fubu2k          B41, review: a client that holds a row across drawings (same element back, parts there, no press of
+                                       another row); status cards built twice with new objects; Copilot Chat as a dialog with named boxes,
+                                       help texts and the focus of each step; handler checks through the syntax tree; runs in PowerShell 7.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

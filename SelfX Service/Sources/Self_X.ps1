@@ -197,6 +197,10 @@
                                               confirmation, the phases, the result and the start button of every row after each change and search;
                                               the text boxes of the ticket and Copilot Chat dialogs are named by their labels, and the keyboard focus
                                               starts in the first text box
+    3.1.2    2026-12-02  fubu2k               B41, review: Copilot Chat puts the keyboard focus on the first element of every step it shows
+                                              (Get-SelfXCopilotStepFocus, Set-SelfXCopilotStepFocus; step 3 text can take the focus); the description
+                                              boxes of the ticket and Copilot Chat get the introduction as help text (Set-SelfXFieldHelp); comment why
+                                              the status cards are new objects; comment of Update-SelfXActionRows says what WPF does with held peers
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]

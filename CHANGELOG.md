@@ -50,8 +50,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Eine Sprachausgabe findet nach jeder Änderung alle Teile einer Lösung in der Liste: die Bestätigung mit *Ja* und
   *Abbrechen*, die Schritte einer laufenden Lösung, das Ergebnis und den Start-Knopf, auch nach einer Suche. Vorher
   gingen sie verloren, sobald die Liste neu gezeichnet wurde, und eine Sprachausgabe konnte den Start-Knopf einer
-  anderen Lösung auslösen. Die Textfelder im Ticket und in Copilot Chat werden mit ihrer Beschriftung vorgelesen, die
-  Tastatur steht beim Öffnen im ersten Feld.
+  anderen Lösung auslösen. Die Textfelder im Ticket und in Copilot Chat werden mit ihrer Beschriftung und der
+  Einleitung vorgelesen, die Tastatur steht beim Öffnen im ersten Feld. In Copilot Chat geht die Tastatur nach
+  *Weiter* und *Zurück* auf das erste Element des Schritts, damit eine Sprachausgabe den neuen Schritt vorliest.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.
