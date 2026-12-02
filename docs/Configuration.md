@@ -1266,7 +1266,7 @@ If a text is missing in the chosen language, it appears in English. A label ther
 | `SystemInfo` | Labels of the system information. |
 | `Catalog/Categories` | Names of the categories. |
 | `Catalog/Actions` | `Name`, `Explanation` and `Alerte_MSG` for each action `Id`. |
-| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. A user action or a System action that ends with exit code 3 shows its `NotNeeded` text as *Not needed any more* (nothing changed, no ticket); without a `NotNeeded` text exit code 3 is a failure (a System action with a special repair keeps its own codes). The actions for a missing app end this way: see [Apps that are not installed](#apps-that-are-not-installed). Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
+| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. A user action or a System action of the list of solutions that ends with exit code 3 shows its `NotNeeded` text as *Not needed any more* (nothing changed, no ticket); without a `NotNeeded` text exit code 3 is a failure (a System action with a special repair keeps its own codes). The *Fix* button of a row of the device status has no such text group for the Intune service: there exit code 3 stays a failure. The actions for a missing app end this way: see [Apps that are not installed](#apps-that-are-not-installed). Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
 | `Catalog/Search` | One `Entry` per action `Id` (and `Fix_<Id>`) with 6 to 40 `Keyword` elements: how a person without IT knowledge describes the problem, for example *Teams will not start* or *no sound*. Written per language, not translated word by word. A search word is plain text of 2 to 60 characters without control characters, format characters (except U+200C and U+200D), markup (`<`, `>`) and duplicates. It only fills the search; it never starts anything. |
 
 **Apps that are not installed:**
@@ -1285,10 +1285,15 @@ program to find out; it reads the file system, the registry (Office only) and th
 | Firefox (`SelfX_Browser_ClearFirefoxCache.ps1`) | a `firefox` process runs, or `firefox.exe` exists below Program Files or in `%LOCALAPPDATA%\Mozilla Firefox`, or a `Mozilla\Firefox\Profiles` folder exists below `%LOCALAPPDATA%` or `%APPDATA%` |
 | OneDrive (`SelfX_OneDrive_Reboot.ps1`, `_Reset.ps1`, `_Run.ps1`) | `OneDrive.exe` exists in the path of the running process, in `%LOCALAPPDATA%\Microsoft\OneDrive` or below Program Files (`Microsoft OneDrive`) |
 | Office license data (`SelfX_Office_ResetLicence.ps1`) | a license token folder exists (`%LOCALAPPDATA%\Microsoft\Office\Licenses` or `<version>\Licensing`); otherwise nothing is closed |
-| Intune service (`SelfX_Intune_RestartService.ps1`, System) | the service `IntuneManagementExtension` exists |
+| Intune service (`SelfX_Intune_RestartService.ps1`, System; *Restart Intune service* and *Sync Intune* in the list of solutions) | the service `IntuneManagementExtension` exists |
 
+The restart actions for Word, Excel and classic Outlook, and the Outlook add-in action, start the app when it is installed but not
+running (the checked program path, no argument), so the text of the group is true: after the add-in action the add-in is enabled and
+Outlook runs. When only the new Outlook runs, classic Outlook is started and the new Outlook is not touched.
 The Outlook add-in action writes no registry key or value without classic Outlook. A Teams that is installed but was never
-started on the device has no data folder and is shown as not installed. Edge has no such check (Edge is part of Windows).
+started on the device has no data folder and is shown as not installed. Firefox from the Microsoft Store keeps its profiles below
+`%LOCALAPPDATA%\Packages\Mozilla.Firefox_...`: when it does not run, the action reports it as not installed (it would have
+removed nothing there). Edge has no such check (Edge is part of Windows).
 
 **Add a new language:**
 

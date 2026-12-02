@@ -51,7 +51,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   the reason, for example "Word is not installed on this device", in all 24 languages. Nothing is closed, started
   or written then: the add-in action for Outlook no longer creates registry keys without Outlook, and the license
   reset no longer closes Office when there is nothing to remove. A missing OneDrive or Intune service no longer
-  advises to restart the device.
+  advises to restart the device. This holds for the solutions in the list; the *Fix* button of the Intune service row in
+  the device status still reports a failure when the service is missing (see *Known limits*).
+- The restart actions for Word, Excel and classic Outlook, and the Outlook add-in action, no longer say "restarted" when the app
+  was not running: they start it (checked program path, no argument), so the text is true. When only the new Outlook runs,
+  classic Outlook is started and the new Outlook is not touched.
 - Screen readers find every part of a solution in the list after each change: the confirmation with *Yes* and
   *Cancel*, the steps of a running solution, the result and the start button, also after a search. Before, they lost
   them as soon as the list was drawn again, and a screen reader could press the start button of another solution.
@@ -183,7 +187,13 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   IPv4 address and is replaced as a whole. The device status rows in this text are English, also when the window shows another language.
 - An app counts as installed when its program or its data folder exists or it is running in the own session (Office:
   program registration; no query on the network). A Teams that is installed but was never started on the device is
-  shown as not installed. Not tried on a device with the apps installed: the recognition of the new Teams, Chrome, Firefox and OneDrive.
+  shown as not installed. Firefox from the Microsoft Store keeps its profiles below `%LOCALAPPDATA%\Packages`: when it does not
+  run, the action reports "not installed" (it would have removed nothing there).
+- The *Fix* button of the Intune service row in the device status has no text group for "not needed": without the
+  service it reports a failure, and the event 4012 of the service has exit code 3. Exit code 3 of a System action means
+  "nothing to do" (see [Monitoring](docs/Monitoring.md)).
+- Not tried on a device: the way "the app is missing" (*Not needed any more*, B3-1 to B3-4 of the device test) and the
+  recognition of the apps that are installed (new Teams, Chrome, Firefox, OneDrive, restart of an app that does not run).
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help
   window, the ticket and the device logs e-mail with and without an address of the device in the registry.
 - Whether Windows lets the SelfX window come to the front after a click on the status icon depends on Windows
