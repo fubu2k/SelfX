@@ -116,6 +116,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Installation und Betrieb
 
+- Die Erkennungsprüfung der Paket-Testsuite wird auf einem Gerät mit installiertem SelfX als übersprungen gemeldet; die übrigen Prüfungen laufen weiter. Ohne Installation bleibt die Prüfung aktiv.
+
 - Dienst und Starter sind .NET-10-Programme (eigenständig). Sie werden einmal mit `tools\Build-SelfXBinaries.ps1`
   gebaut und bei der Installation per Hash geprüft.
 - **Mehrere Organisationen:** Tickets gehen per Autopilot-Group-Tag oder OU an das richtige Team, wahlweise
