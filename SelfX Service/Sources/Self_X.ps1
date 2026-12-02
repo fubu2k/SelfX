@@ -180,6 +180,10 @@
                                               instead of a failure (Get-SelfXUserActionStatus)
     3.1.2    2026-12-01  fubu2k               Ticket routing: the ticket gets the field "Assignment" (-RoutingSource); log texts and comments name
                                               the assignment of the device
+    3.1.2    2026-12-02  fubu2k               B33: an open confirmation comes into view whole and gets a visible frame while the keyboard is in it;
+                                              a row that is not drawn yet is tried again, a failure is logged; "Send logs" of the status
+                                              icon keeps an open confirmation (no detour over the system information); ShowPage is
+                                              removed after reading and at the first start; WindowProcessId for the status icon
     3.1.2    2026-12-02  fubu2k               B24: the ticket dialog takes its recipient from Get-SelfXResponsibleTarget, the same function the help
                                               window uses for the responsible address
     3.1.2    2026-12-02  fubu2k               Follow-up to B24: Update-SelfXHelpContact determines the contact again when the help window, the ticket,
@@ -231,6 +235,18 @@ Function Set-SelfXUserSetting
 		Catch { Write-SelfXLog "Setting '$Name' of the user was not saved ($($_.Exception.GetType().Name))." Warning }
 	}
 
+Function Remove-SelfXUserSetting
+	{
+		param([string]$Name)
+		Try
+			{
+				If(-not (Test-Path -LiteralPath $Global:SelfX_UserKey)) { return }
+				$Item = Get-ItemProperty -LiteralPath $Global:SelfX_UserKey -ErrorAction Stop
+				If($Item.PSObject.Properties[$Name]) { Remove-ItemProperty -LiteralPath $Global:SelfX_UserKey -Name $Name -ErrorAction Stop }
+			}
+		Catch { Write-SelfXLog "Setting '$Name' of the user was not removed ($($_.Exception.GetType().Name))." Warning }
+	}
+
 #******************************************************************************
 # One window per user: a second start shows the open window (and the requested page)
 #******************************************************************************
@@ -244,6 +260,10 @@ If(-not $IsFirstInstance)
 		[void]$Global:SelfX_ShowEvent.Set()
 		exit
 	}
+# The first window: a request left over from an earlier window never acts (the page of this start is the parameter -Page). The status
+# icon reads the process ID to let this window come to the front (AllowSetForegroundWindow); it is removed when the window closes.
+Remove-SelfXUserSetting 'ShowPage'
+Set-SelfXUserSetting 'WindowProcessId' $PID
 
 #******************************************************************************
 # Own taskbar identity: without it Windows groups the window with powershell.exe and shows the PowerShell
@@ -1129,8 +1149,20 @@ $Global:SelfX_FlowXaml = @'
             <!-- Guided run (SelfXFlow.ps1): confirmation, phases and result in the row. Texts only from the language files and the catalogue.
                  No stop button: a started action runs until it ends or the service ends it after its time limit. -->
             <StackPanel Name="FlowPanel" Visibility="Collapsed" Margin="0,12,0,0">
-              <Border Name="ConfirmPanel" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource StrokeStrong}"
+              <Border Name="ConfirmPanel" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}"
                       BorderThickness="{StaticResource StrokeThickness}" Padding="14,12" Visibility="Collapsed">
+                <!-- Frame in the color of the focus ring while the keyboard is in the confirmation: also visible when the window set the focus
+                     (the focus ring of the question shows only after a key; B33). -->
+                <Border.Style>
+                  <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
+                    <Style.Triggers>
+                      <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter Property="BorderBrush" Value="{DynamicResource FocusOuter}"/>
+                      </Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
                 <StackPanel>
                   <!-- The keyboard focus starts on the question: Enter never confirms by accident, screen readers read it first. -->
                   <TextBlock Name="ConfirmText" Text="{DynamicResource Str_Flow_Confirm_Question}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True"
@@ -3207,26 +3239,53 @@ Function Test-SelfXFlowRowVisible
 # focus is only taken when it is in that row, nowhere, or the change came from the row itself (confirm, cancel); a result that arrives while
 # the user works elsewhere never steals the focus. Screen readers hear it once: by the focus, else by the live region of the row when the
 # row is in view, else by the line above the pages ("Running: ..." / "Done: ...", a live region of its own).
+# An open confirmation comes into view whole, with the head of its row when it fits (Get-SelfXRevealOffset; B33: only its question was
+# brought into view, so it stood on the lower edge and its buttons below). A row of a confirmation or a cancel that is not drawn yet is
+# tried again after the next render, at most $Script:SelfXFlowFocusTries times (Get-SelfXFlowFocusStep); then one log line.
 Function Set-SelfXFlowFocus
 	{
-		param([string]$Key, [string]$Target, [bool]$Announce)
-		$Global:SelfX_FocusFlow = @{ Key = $Key; Target = $Target; Announce = $Announce }
+		param([string]$Key, [string]$Target, [bool]$Announce, [int]$Attempt = 0)
+		$Global:SelfX_FocusFlow = @{ Key = $Key; Target = $Target; Announce = $Announce; Attempt = $Attempt }
+		# First try after the layout of Items.Refresh (Loaded); a further try after the next render (ContextIdle).
+		$Priority = $(If($Attempt -gt 0) { [System.Windows.Threading.DispatcherPriority]::ContextIdle } Else { [System.Windows.Threading.DispatcherPriority]::Loaded })
 		$Form.Dispatcher.BeginInvoke([Action]{
 			Try
 				{
 					$Request = $Global:SelfX_FocusFlow
+					$Flow = $Global:SelfX_Flows[$Request.Key]
+					If(-not $Flow) { return }
 					$Container = Get-SelfXFlowContainer $Request.Key
+					$Template = $(If($Container) { $Container.ContentTemplate } Else { $null })
+					$Names = @{ ConfirmText = 'ConfirmText'; Start = $(If($Flow.Page -eq 'Status') { 'Fix' } Else { 'RunButton' }); Phases = 'RunText'; Result = 'ResultTitle' }
+					$Element = $(If($Template -and $Names[$Request.Target]) { $Template.FindName($Names[$Request.Target], $Container) } Else { $null })
+					$Panel = $(If($Template -and ($Request.Target -eq 'ConfirmText')) { $Template.FindName('ConfirmPanel', $Container) } Else { $null })
+					# The user acted in the row (confirmation, cancel): the row must be drawn. Other targets keep the rule above (no focus
+					# when the row is not drawn or on another page), without a retry.
+					If($Request.Target -in @('ConfirmText', 'Start'))
+						{
+							$Ready = $Element -and $Element.IsVisible -and (($Request.Target -ne 'ConfirmText') -or ($Panel -and $Panel.IsVisible -and ($Panel.ActualHeight -gt 0)))
+							Switch(Get-SelfXFlowFocusStep -Attempt $Request.Attempt -Ready ([bool]$Ready))
+								{
+									'Retry' { Set-SelfXFlowFocus -Key $Request.Key -Target $Request.Target -Announce $Request.Announce -Attempt ($Request.Attempt + 1); return }
+									'Fail'
+										{
+											$Reason = $(If(-not $Container) { 'row not drawn' } ElseIf(-not $Element) { 'element not found' } Else { 'not visible' })
+											Write-SelfXLog "Guided run of '$($Flow.Name)': $($Request.Target) not brought into view ($Reason) after $($Request.Attempt + 1) tries." Warning
+											return
+										}
+								}
+						}
+					# Phases and result of a row that is not in the list right now (search, "Show more solutions" closed): nothing to focus.
 					If(-not $Container) { return }
-					$Template = $Container.ContentTemplate
-					$Names = @{ ConfirmText = 'ConfirmText'; Start = $(If($Global:SelfX_Flows[$Request.Key].Page -eq 'Status') { 'Fix' } Else { 'RunButton' }); Phases = 'RunText'; Result = 'ResultTitle' }
-					$Element = $(If($Names[$Request.Target]) { $Template.FindName($Names[$Request.Target], $Container) } Else { $null })
 					$Focused = [System.Windows.Input.Keyboard]::FocusedElement
 					$Inside = ($null -eq $Focused) -or ($Focused -is [System.Windows.Window]) -or (($Focused -is [System.Windows.DependencyObject]) -and $Container.IsAncestorOf($Focused))
 					$Focused_Now = $False
 					If($Element -and $Element.IsVisible -and ($Inside -or $Request.Target -in @('ConfirmText', 'Start')))
 						{
 							$Focused_Now = [bool]$Element.Focus()
-							$Element.BringIntoView()
+							If(-not $Focused_Now) { Write-SelfXLog "Guided run of '$($Flow.Name)': keyboard focus not taken by $($Request.Target)." Warning }
+							If($Panel) { Show-SelfXConfirmWhole -Flow $Flow -Container $Container -Panel $Panel }
+							Else { $Element.BringIntoView() }
 						}
 					# The element that got the focus is read out with it: no second announcement of the same text. A row that is scrolled out of
 					# view (the lists do not virtualize, so its elements stay "visible") is announced by the line above the pages instead.
@@ -3240,7 +3299,29 @@ Function Set-SelfXFlowFocus
 						}
 				}
 			Catch { Write-SelfXLog "Keyboard focus of the guided run not set ($($_.Exception.GetType().Name))." Warning }
-		}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+		}, $Priority) | Out-Null
+	}
+
+# Scrolls the page of a flow so that its open confirmation is in view whole (Get-SelfXRevealOffset). The layout is brought up to date
+# first: the focus may have moved the scroll area already (Focus brings the question into view on its own).
+Function Show-SelfXConfirmWhole
+	{
+		param($Flow, $Container, $Panel)
+		$Scroll = $(If($Flow.Page -eq 'Status') { $Page_Status_Scroll } Else { $Page_Actions_Scroll })
+		Try
+			{
+				$Scroll.UpdateLayout()
+				$Origin = [System.Windows.Point]::new(0, 0)
+				$RowTop = $Container.TransformToAncestor($Scroll).Transform($Origin).Y
+				$Top = $Panel.TransformToAncestor($Scroll).Transform($Origin).Y
+				$Offset = Get-SelfXRevealOffset -Offset $Scroll.VerticalOffset -Viewport $Scroll.ViewportHeight -RowTop $RowTop -Top $Top -Bottom ($Top + $Panel.ActualHeight)
+				If([Math]::Abs($Offset - $Scroll.VerticalOffset) -ge 1) { $Scroll.ScrollToVerticalOffset($Offset) }
+			}
+		Catch
+			{
+				Write-SelfXLog "Confirmation of '$($Flow.Name)' not brought into view whole ($($_.Exception.GetBaseException().GetType().Name))." Warning
+				$Panel.BringIntoView()
+			}
 	}
 
 # Keyboard focus inside a list that is drawn again (the list of solutions after a change, the cards after the status of the service was
@@ -5745,22 +5826,40 @@ $Form.Add_Closing({
 			Set-SelfXUserSetting 'WindowTop' ([int]$Bounds.Top)
 		}
 	Set-SelfXUserSetting 'WindowMaximized' ([int]($Form.WindowState -eq 'Maximized'))
+	Remove-SelfXUserSetting 'WindowProcessId'
 	$Status_Refresh_Timer.Stop()
 	$Show_Request_Timer.Stop()
 	$Theme_Timer.Stop()
 	Write-SelfXLog 'SelfX closed.'
 })
 
-# Requests of a second start (shortcut or tray icon): bring this window to the front and show the page.
+# Request of a second start (value ShowPage of the user, written by Self_X.ps1 of the second start): read once and removed, so it
+# never acts again (B33).
+Function Receive-SelfXPageRequest
+	{
+		$Name = [string](Get-SelfXUserSetting 'ShowPage' '')
+		If(-not $Name) { return 'Activate' }
+		Remove-SelfXUserSetting 'ShowPage'
+		return $Name
+	}
+
+# Requests of a second start (shortcut or tray icon) and of -Page SendLogs: show the page (Get-SelfXPageRequestAction). "Send logs" opens
+# its confirmation in the list of solutions; a second request keeps an open confirmation and shows it again (B33: going over the system
+# information first closed it and opened it again).
 Function Invoke-SelfXPageRequest
 	{
 		param([string]$Name)
-		If($Name -eq 'SendLogs')
+		$Key = $(If($Global:SysInfo_SendLogs_Action) { Get-SelfXActionKey $Global:SysInfo_SendLogs_Action } Else { '' })
+		$Flow = $(If($Key) { $Global:SelfX_Flows[$Key] } Else { $null })
+		$Plan = Get-SelfXPageRequestAction -Name $Name -SendLogsKey $Key -ConfirmKey "$Global:SelfX_ConfirmKey" -SendLogsPhase $(If($Flow) { "$($Flow.State.Phase)" } Else { '' })
+		Switch($Plan.Action)
 			{
-				Show-SelfXPage 'SystemInfo'
-				If($Global:SysInfo_SendLogs_Action) { Run_Remediation -rowObj $Global:SysInfo_SendLogs_Action }
+				'Page'          { Show-SelfXPage $Plan.Page }
+				'OpenSendLogs'  { Run_Remediation -rowObj $Global:SysInfo_SendLogs_Action }
+				'RevealConfirm' { Set-SelfXFlowFocus -Key $Key -Target 'ConfirmText' -Announce $False }
+				'ShowRow'       { Show-SelfXFlowRow $Key }
 			}
-		ElseIf($Name -and ($Name -ne 'Activate')) { Show-SelfXPage $Name }
+		If($Plan.Action -ne 'None') { Write-SelfXLog ("Request of a second start: $($Plan.Action) $($Plan.Page)").TrimEnd() }
 	}
 $Show_Request_Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Show_Request_Timer.Interval = [TimeSpan]::FromMilliseconds(400)
@@ -5770,7 +5869,7 @@ $Show_Request_Timer.Add_Tick({
 	[void]$Form.Activate()
 	$Form.Topmost = $True
 	$Form.Topmost = $False
-	Invoke-SelfXPageRequest ([string](Get-SelfXUserSetting 'ShowPage' 'Activate'))
+	Invoke-SelfXPageRequest (Receive-SelfXPageRequest)
 })
 
 If((Get-SelfXText "Show_Reboot_Warning" "True") -eq 'True') { $msgbar.SetInformationAlert((Get-SelfXString 'Reboot_Alert')) }

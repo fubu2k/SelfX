@@ -77,6 +77,8 @@
     3.1.1  2026-12-02  fubu2k          B24: the ticket dialog takes its recipient from Get-SelfXResponsibleTarget (same function as the help window).
     3.1.1  2026-12-02  fubu2k          Follow-up to B24: help window, ticket, Copilot Chat ("No") and device logs e-mail ask Update-SelfXHelpContact
                                        each time; behaviour test of Update-SelfXHelpContact (determined again, fallback to the default recipient).
+    3.1.1  2026-12-02  fubu2k          B33: whole confirmation in view (Show-SelfXConfirmWhole), retry and log line, focus frame of the
+                                       confirmation, page request read once, Get-SelfXForegroundTarget of the status icon.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -218,10 +220,12 @@ try {
     Assert-Equal ($focusFn.Contains('-not $Focused_Now -and (Test-SelfXFlowRowVisible $Global:SelfX_Flows[$Request.Key])')) $true 'A row out of view is announced by the line above the pages only (no second announcement)'
     # B33: the whole confirmation (panel, and the head of its row when it fits) is scrolled into view, not only its question; a row that
     # is not drawn yet is tried again after the next render, a limited number of times; a failure leaves one log line.
-    Assert-Equal ($focusFn.Contains("FindName('ConfirmPanel', `$Container)") -and $focusFn.Contains('Get-SelfXRevealOffset') -and $focusFn.Contains('.ScrollToVerticalOffset(')) $true 'Confirmation: the whole panel is scrolled into view'
+    $wholeFn = Get-FunctionText $gui 'Show-SelfXConfirmWhole'
+    Assert-Equal ($focusFn.Contains("FindName('ConfirmPanel', `$Container)") -and $focusFn.Contains('Show-SelfXConfirmWhole -Flow $Flow -Container $Container -Panel $Panel')) $true 'Confirmation: the panel is shown whole after the focus'
+    Assert-Equal ($wholeFn.Contains('Get-SelfXRevealOffset') -and $wholeFn.Contains('.ScrollToVerticalOffset(') -and $wholeFn.Contains('.UpdateLayout()')) $true 'Confirmation: the scroll area moves by Get-SelfXRevealOffset after an up-to-date layout'
     Assert-Equal ($focusFn.Contains('Get-SelfXFlowFocusStep -Attempt') -and $focusFn.Contains('[System.Windows.Threading.DispatcherPriority]::ContextIdle')) $true 'Row not drawn yet: tried again after the next render'
     Assert-Equal ($focusFn -match "'Fail'[\s\S]{0,400}?Write-SelfXLog [^\r\n]*not brought into view") $true 'Confirmation not shown after the last try: one log line'
-    Assert-Equal ($focusFn -match 'If\(-not \$Container\) \{ return \}') $false 'No silent return when the row is not drawn'
+    Assert-Equal ($focusFn.IndexOf("If(`$Request.Target -in @('ConfirmText', 'Start'))") -gt 0 -and $focusFn.IndexOf("If(`$Request.Target -in @('ConfirmText', 'Start'))") -lt $focusFn.IndexOf('If(-not $Container) { return }')) $true 'Confirmation and cancel: a row that is not drawn is tried again and logged before the silent return of the other targets'
     Assert-Equal ($Global:SelfX_FlowXaml -match '<Border Name="ConfirmPanel"[\s\S]{0,900}?<Trigger Property="IsKeyboardFocusWithin" Value="True">\s*<Setter Property="BorderBrush" Value="\{DynamicResource FocusOuter\}"') $true 'Confirmation: visible frame while the keyboard is in it (also after a focus set by the window)'
     $requestFn = Get-FunctionText $gui 'Invoke-SelfXPageRequest'
     Assert-Equal ($requestFn.Contains('Get-SelfXPageRequestAction') -and -not $requestFn.Contains("Show-SelfXPage 'SystemInfo'")) $true 'Send logs of the status icon: no detour over the system information (a page change closed the open confirmation)'
@@ -231,6 +235,14 @@ try {
     Assert-Equal ($firstStart.IndexOf("Remove-SelfXUserSetting 'ShowPage'") -gt 0 -and $firstStart.IndexOf("Remove-SelfXUserSetting 'ShowPage'") -lt $firstStart.IndexOf('$Global:SelfX_AppId = ')) $true 'First start: an old request is removed'
     $trayText = [IO.File]::ReadAllText("$sources\SelfX_Tray.ps1")
     Assert-Equal ($trayText.Contains('[SelfX.SelfXNative]::AllowForeground(') -and $trayText.Contains('Get-SelfXForegroundTarget')) $true 'Status icon: the window may come to the front (AllowSetForegroundWindow for one process)'
+    . ([scriptblock]::Create((Get-FunctionText (Get-ScriptAst "$sources\SelfX_Tray.ps1") 'Get-SelfXForegroundTarget')))
+    $window1 = [pscustomobject]@{ Id = 4242; ProcessName = 'pwsh'; SessionId = 3 }
+    Assert-Equal (Get-SelfXForegroundTarget -WindowProcess $window1 -ChildProcessId 77 -SessionId 3) 4242 'Status icon: the open window of the user comes to the front'
+    Assert-Equal (Get-SelfXForegroundTarget -WindowProcess ([pscustomobject]@{ Id = 4242; ProcessName = 'notepad'; SessionId = 3 }) -ChildProcessId 77 -SessionId 3) 77 'Status icon: a process ID of another program is not used'
+    Assert-Equal (Get-SelfXForegroundTarget -WindowProcess ([pscustomobject]@{ Id = 4242; ProcessName = 'pwsh'; SessionId = 5 }) -ChildProcessId 77 -SessionId 3) 77 'Status icon: a process of another session is not used'
+    Assert-Equal (Get-SelfXForegroundTarget -WindowProcess $null -ChildProcessId 77 -SessionId 3) 77 'Status icon: no window open, the new start comes to the front'
+    Assert-Equal (Get-SelfXForegroundTarget -WindowProcess $null -ChildProcessId 0 -SessionId 3) 0 'Status icon: nothing started, nobody gets the right'
+    Assert-Equal (Get-SelfXForegroundTarget -WindowProcess ([pscustomobject]@{ Id = -1; ProcessName = 'pwsh'; SessionId = 3 }) -ChildProcessId 0 -SessionId 3) 0 'Status icon: never ASFW_ANY'
     $runspaceFn = Get-FunctionText $gui 'New-SelfXActionRunspace'
     Assert-Equal ($runspaceFn -match 'Catch\s*\{[^}]*\$Runspace\.Dispose\(\)[^}]*throw') $true 'A runspace that cannot be opened is freed'
     # S6: the line above the pages is a live region (a result on another page is announced).

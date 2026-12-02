@@ -31,7 +31,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -56,6 +56,8 @@
     3.1.0    2026-11-30  fubu2k               Review: the error state draws the dot free in a gap of the ring; a change of the theme of the taskbar
                                               draws the icon again within 10 seconds (Update-TrayTaskbarTheme, also without the device status); a
                                               failed drawing is logged once per message
+    3.1.1    2026-12-02  fubu2k               B33: after a click the open SelfX window may come to the front (AllowForeground of SelfXNative.dll for
+                                              exactly one process of this session: the window of WindowProcessId, else the started process)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -305,6 +307,17 @@ Function Set-TrayText
 #******************************************************************************
 # Opening SelfX (one window per user; a running window is brought to the front)
 #******************************************************************************
+# Process that may bring its window to the front after a click (B33): the open SelfX window of this user (process ID in the user setting
+# WindowProcessId, written by Self_X.ps1) when it is a running pwsh of this session, else the process that was just started. 0 = none.
+# The value of the user setting only picks among the processes of the user himself; Windows grants the right only until the next input.
+Function Get-SelfXForegroundTarget
+	{
+		param($WindowProcess, [int]$ChildProcessId, [int]$SessionId)
+		If($WindowProcess -and ([int]$WindowProcess.Id -gt 0) -and ("$($WindowProcess.ProcessName)" -ieq 'pwsh') -and ([int]$WindowProcess.SessionId -eq $SessionId)) { return [int]$WindowProcess.Id }
+		If($ChildProcessId -gt 0) { return $ChildProcessId }
+		return 0
+	}
+
 Function Open-SelfX
 	{
 		param([string]$Page = '')
@@ -313,7 +326,27 @@ Function Open-SelfX
 		If($Page) { $Arguments = "-Page $Page" }
 		# Working directory outside the install folder (see above); no console window is created.
 		Write-SelfXLog "Open SelfX (page '$Page')."
-		Try { Start-SelfXHiddenPowerShell -Path $Gui -Arguments $Arguments } Catch { Write-SelfXLog "SelfX not started: $($_.Exception.Message)" Error }
+		$Process = $null
+		Try { $Process = Start-SelfXHiddenPowerShell -Path $Gui -Arguments $Arguments -PassThru }
+		Catch { Write-SelfXLog "SelfX not started: $($_.Exception.Message)" Error; return }
+		Try
+			{
+				# The click of the user lets the icon set the foreground window; it passes that right on to exactly one process. Without it
+				# Windows keeps an open SelfX window behind the others.
+				If(-not $Global:Tray_Native) { return }
+				$Window = $null
+				$WindowId = 0
+				If([int]::TryParse("$(Get-TrayUserSetting 'WindowProcessId' '')", [ref]$WindowId) -and ($WindowId -gt 0)) { $Window = Get-Process -Id $WindowId -ErrorAction SilentlyContinue }
+				$Own = Get-Process -Id $PID
+				$Target = Get-SelfXForegroundTarget -WindowProcess $Window -ChildProcessId $(If($Process) { $Process.Id } Else { 0 }) -SessionId $Own.SessionId
+				If($Target -gt 0)
+					{
+						$Allowed = [SelfX.SelfXNative]::AllowForeground($Target)
+						Write-SelfXLog "SelfX may come to the front: $Allowed ($(If($Window -and ($Target -eq $Window.Id)) { 'open window' } Else { 'new start' }))."
+					}
+			}
+		Catch { Write-SelfXLog "SelfX may not come to the front ($($_.Exception.GetType().Name))." Warning }
+		Finally { If($Process) { $Process.Dispose() } }
 	}
 
 Function Stop-Tray

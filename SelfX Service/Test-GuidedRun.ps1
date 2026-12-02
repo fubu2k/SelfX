@@ -35,6 +35,9 @@
                                               stale confirmation, start functions end their flow, window functions with mocks
     3.1.1    2026-12-01  fubu2k               Get-SelfXUserActionStatus: exit code 3 is NotNeeded only with a NotNeeded text; the window uses it
                                               WPF assemblies loaded explicitly (CI: TextBlock was not found in Update-SelfXRunBar)
+    3.1.1    2026-12-02  fubu2k               B33: Get-SelfXRevealOffset with the values of the device test, Get-SelfXFlowFocusStep,
+                                              Get-SelfXPageRequestAction; Receive-SelfXPageRequest removes ShowPage; a second "Send logs"
+                                              keeps the open confirmation
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
