@@ -28,6 +28,7 @@
     3.1.1    2026-12-02  fubu2k               Freed space counts all deleted files below TEMP (not only the first level) minus what
                                               remains; result line SELFX_FREED_BYTES for the window; locked items no longer stop the
                                               removal of the rest of a folder
+    3.1.1    2026-12-03  fubu2k               B45 review: progress output off, one output line
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -35,6 +36,8 @@ $SelfXLogScript = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXLog.ps1'
 if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 else { function Write-SelfXLog { param($Message, $Level) } }
 trap { Write-SelfXLog "Failed: $($_.Exception.Message)" Error; break }
+# The window reads stdout only after the end of the process: no progress or other output may fill the pipe.
+$ProgressPreference = 'SilentlyContinue'
 
 # Recycle-bin removal is permanent and intentionally skips interactive confirmation. Windows PowerShell
 # reports an error for an empty recycle bin, which is not a failure of this action.
