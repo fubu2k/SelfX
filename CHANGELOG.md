@@ -73,7 +73,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   und Domäne.
 - Statussymbol neben der Uhr: ein Schraubenschlüssel mit einem Ring, der den Status in Farbe und Form zeigt.
 - Die Protokollzeile „Status not available“ des Statussymbols nennt immer einen Grund. Direkt nach der Anmeldung,
-  vor der ersten Statusprüfung, steht dort ein Infoeintrag („no data yet“) statt einer Warnung ohne Grund.
+  vor der ersten Statusprüfung, steht dort ein Infoeintrag („no data yet“) statt einer Warnung ohne Grund. Schlägt
+  die Statusprüfung fehl, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert sie
+  nichts, sagt der Grund das. Wechselt der Zustand von „no data yet“ zu einem echten Problem, steht der Grund
+  einmal als Warnung im Protokoll. Derselbe Zustand wird nur einmal protokolliert.
 
 ### Paket-Assistent
 

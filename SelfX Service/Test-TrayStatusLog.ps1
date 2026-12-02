@@ -10,7 +10,14 @@
 .NOTES
     Name    : Test-TrayStatusLog.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.0.0
+    Version : 1.1.0
+
+    History:
+    Version  Date        Author  Change
+    -------  ----------  ------  ------------------------------------------------------------
+    1.0.0    2026-12-02  fubu2k  First version
+    1.1.0    2026-12-02  fubu2k  Level stub like the real one (ValidateSet); status job without result, exception type as reason, change
+                                 from information to warning, change from Unknown to a valid status
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -31,15 +38,23 @@ function Get-FunctionText($Path, $Name) {
 
 # Stubs: nothing is drawn, nothing is written to the user log.
 $script:logged = New-Object System.Collections.Generic.List[object]
-function Write-SelfXLog { param([string]$Message = '', [string]$Level = 'Info') $script:logged.Add([pscustomobject]@{ Message = $Message; Level = $Level }) }
+function Write-SelfXLog {
+	param(
+		[Parameter(Position = 0)][AllowEmptyString()][string]$Message = '',
+		[Parameter(Position = 1)][ValidateSet('Info', 'Warning', 'Error')][string]$Level = 'Info'
+	)
+	$script:logged.Add([pscustomobject]@{ Message = $Message; Level = $Level })
+}
 function New-TrayIcon { param([string]$State) return $null }
 function Set-TrayText { param([string]$Text) }
-function Get-SelfXString { param([string]$Key) return $Key }
+function Get-SelfXString { param([string]$Key, [Parameter(ValueFromRemainingArguments)]$Arguments) return $Key }
 $Global:Tray = [pscustomobject]@{ Icon = $null }
 $Global:Tray_Status_Item = [pscustomobject]@{ Text = '' }
+$Global:Tray_Show_Result = $false
+$Global:Tray_Notify = $false
 
-# Dot-sourced here (script scope), so the function stays visible.
-. ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1') 'Update-TrayStatus')))
+# Dot-sourced here (script scope), so the functions stay visible.
+foreach ($name in 'Update-TrayStatus', 'Get-TrayStatusFailure') { . ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1') $name))) }
 
 # Calls Update-TrayStatus with a new state and returns the "Status not available" lines it wrote.
 function Get-NotAvailableLines($Data) {
@@ -78,6 +93,61 @@ $script:logged.Clear()
 Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = '' })
 Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = '' })
 Assert-Equal @($script:logged | Where-Object { $_.Message -like 'Status not available*' }).Count 1 'an unchanged unavailable state is logged once'
+
+# 6. No data yet (information), then a real error: the reason is logged once more, as a warning.
+$Global:Tray_LastState = ''
+$script:logged.Clear()
+Update-TrayStatus ([pscustomobject]@{ Ok = $true; Items = @(); Message = '' })
+Update-TrayStatus ([pscustomobject]@{ Ok = $true; Items = @(); Message = '' })
+Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = 'ServiceDown' })
+Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = 'ServiceDown' })
+$lines = @($script:logged | Where-Object { $_.Message -like 'Status not available*' })
+Assert-Equal $lines.Count 2 'information, then error: two lines (the repeated states are not logged again)'
+Assert-Equal $lines[0].Level 'Info' 'the first line (no data yet) is information'
+Assert-Equal $lines[1].Message 'Status not available: ServiceDown' 'the second line names the real reason'
+Assert-Equal $lines[1].Level 'Warning' 'the second line is a warning'
+
+# 7. Warning first, then "no data yet": no extra line, so the two states cannot flap in the log.
+$Global:Tray_LastState = ''
+$script:logged.Clear()
+Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = 'ServiceDown' })
+Update-TrayStatus ([pscustomobject]@{ Ok = $true; Items = @(); Message = '' })
+Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = 'ServiceDown' })
+Assert-Equal @($script:logged | Where-Object { $_.Message -like 'Status not available*' }).Count 1 'a warning is followed by no further line for the same unavailable period'
+
+# 8. No result at all ($null from EndInvoke): the reason says so, not "unknown error".
+$lines = @(Get-NotAvailableLines (Get-TrayStatusFailure $null))
+Assert-Equal $lines.Count 1 'no result writes one line'
+Assert-Equal $lines[0].Message 'Status not available: no result from the status job' 'no result names the status job'
+Assert-Equal $lines[0].Level 'Warning' 'no result is logged as a warning'
+$lines = @(Get-NotAvailableLines $null)
+Assert-Equal $lines.Count 1 'a $null status writes one line'
+Assert-Equal $lines[0].Message 'Status not available: unknown error' 'a $null status passed to Update-TrayStatus is an unknown error'
+
+# 9. Catch path: a real exception gives its type as the reason, never its text (the text can contain a path).
+try { throw [System.IO.FileNotFoundException]::new('Could not find C:\Users\secret\status.json') }
+catch { $failure = Get-TrayStatusFailure $_.Exception }
+Assert-Equal $failure.Ok $false 'the failure data is not Ok'
+Assert-Equal @($failure.Items).Count 0 'the failure data has no items'
+Assert-Equal $failure.Message 'FileNotFoundException' 'the reason is the exception type'
+$lines = @(Get-NotAvailableLines $failure)
+Assert-Equal $lines[0].Message 'Status not available: FileNotFoundException' 'the log line names the exception type'
+Assert-Equal (@($script:logged | Where-Object { $_.Message -match 'secret|status\.json' }).Count) 0 'the exception text and its path are not in the log'
+
+# 10. From Unknown to a valid status and back: the unavailable state is logged again.
+$ok = [pscustomobject]@{ Ok = $true; Message = ''; Items = @([pscustomobject]@{ Status = 'OK'; HealthId = 'Disk'; HealthName = 'Disk'; Property = 'Disk' }) }
+$Global:Tray_LastState = ''
+$script:logged.Clear()
+Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = 'ServiceDown' })
+Update-TrayStatus $ok
+Assert-Equal ($Global:Tray_LastState -like 'OK|*') $true 'a valid status replaces the Unknown state'
+Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = 'ServiceDown' })
+Assert-Equal @($script:logged | Where-Object { $_.Message -like 'Status not available*' }).Count 2 'Unknown after a valid status is logged again'
+Update-TrayStatus ([pscustomobject]@{ Ok = $true; Items = @(); Message = '' })
+$Global:Tray_LastState = ''
+Update-TrayStatus ([pscustomobject]@{ Ok = $true; Items = @(); Message = '' })
+Update-TrayStatus $ok
+Assert-Equal ($Global:Tray_LastState -like 'OK|*') $true 'a valid status replaces the Unknown-Info state'
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
