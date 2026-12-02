@@ -72,6 +72,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Erklärung sagen, was ersetzt wird: E-Mail-Adressen, Netzwerkadressen, Benutzerordner, Freigaben, Gerätename, Konto
   und Domäne.
 - Statussymbol neben der Uhr: ein Schraubenschlüssel mit einem Ring, der den Status in Farbe und Form zeigt.
+- Die Protokollzeile „Status not available“ des Statussymbols nennt immer einen Grund. Direkt nach der Anmeldung,
+  vor der ersten Statusprüfung, steht dort ein Infoeintrag („no data yet“) statt einer Warnung ohne Grund.
 
 ### Paket-Assistent
 

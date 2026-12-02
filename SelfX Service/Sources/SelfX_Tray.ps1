@@ -58,6 +58,8 @@
                                               failed drawing is logged once per message
     3.1.1    2026-12-02  fubu2k               B33: after a click the open SelfX window may come to the front (AllowForeground of SelfXNative.dll for
                                               exactly one process of this session: the window of WindowProcessId, else the started process)
+    3.1.1    2026-12-02  fubu2k               B30: "Status not available" always names a reason (no data yet, unknown error, exception text);
+                                              directly after the start it is logged as information, not as a warning with an empty reason
     3.1.1    2026-12-02  fubu2k               B33, review: an open window gets the request directly (value ShowPage and its event, no second start
                                               of PowerShell, so the right to come to the front is still valid); WindowProcessId counts only
                                               with the start time of that process (WindowProcessStart), never for the icon itself
@@ -442,7 +444,19 @@ Function Update-TrayStatus
 		$Items = @($Data.Items)
 		If(-not $Data.Ok -or -not $Items.Count)
 			{
-				If($Global:Tray_LastState -ne 'Unknown') { Write-SelfXLog "Status not available: $($Data.Message)" Warning; $Global:Tray_LastState = 'Unknown' }
+				# The log line always names a reason. Right after the start the status cache is still empty: that is no
+				# error, so it is logged as information with "no data yet" (a warning with an empty reason was misleading).
+				If($Global:Tray_LastState -ne 'Unknown')
+					{
+						$Reason = "$($Data.Message)".Trim()
+						$Level = 'Warning'
+						If(-not $Reason)
+							{
+								If($Data.Ok) { $Reason = 'no data yet'; $Level = 'Info' } Else { $Reason = 'unknown error' }
+							}
+						Write-SelfXLog "Status not available: $Reason" $Level
+						$Global:Tray_LastState = 'Unknown'
+					}
 				$Global:Tray.Icon = New-TrayIcon Unknown
 				Set-TrayText (Get-SelfXString 'Tray_Tooltip_Unknown')
 				$Global:Tray_Status_Item.Text = Get-SelfXString 'Tray_Tooltip_Unknown'

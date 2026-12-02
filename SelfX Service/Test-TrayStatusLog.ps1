@@ -1,0 +1,88 @@
+<#
+.SYNOPSIS
+    Test of the log line "Status not available" of Update-TrayStatus (SelfX_Tray.ps1): the line always names a reason.
+
+.DESCRIPTION
+    Calls Update-TrayStatus with the status data it can receive: an empty message, an exception text, no items
+    (for example directly after the start, before the first status cache exists). Write-SelfXLog, the icon and the
+    tooltip are replaced by stubs, so the test changes nothing on the device. Context: user (development PC).
+
+.NOTES
+    Name    : Test-TrayStatusLog.ps1
+    Package : SelfX Service (build and test only; not shipped)
+    Version : 1.0.0
+#>
+$ErrorActionPreference = 'Stop'
+$script:errors = New-Object System.Collections.Generic.List[string]
+$script:checks = 0
+function Assert-Equal($Actual, $Expected, $Message) {
+	$script:checks++
+	if ($Actual -ne $Expected) { $script:errors.Add("$Message (expected '$Expected', got '$Actual')") }
+}
+function Get-FunctionText($Path, $Name) {
+	$parseErrors = $null
+	$ast = [Management.Automation.Language.Parser]::ParseFile($Path, [ref]$null, [ref]$parseErrors)
+	Assert-Equal @($parseErrors).Count 0 'SelfX_Tray.ps1 parses'
+	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $Name }.GetNewClosure(), $true)
+	Assert-Equal ($null -ne $definition) $true "SelfX_Tray.ps1 defines $Name"
+	if (-not $definition) { $script:errors | ForEach-Object { Write-Output "FAIL: $_" }; exit 1 }
+	return $definition.Extent.Text
+}
+
+# Stubs: nothing is drawn, nothing is written to the user log.
+$script:logged = New-Object System.Collections.Generic.List[object]
+function Write-SelfXLog { param([string]$Message = '', [string]$Level = 'Info') $script:logged.Add([pscustomobject]@{ Message = $Message; Level = $Level }) }
+function New-TrayIcon { param([string]$State) return $null }
+function Set-TrayText { param([string]$Text) }
+function Get-SelfXString { param([string]$Key) return $Key }
+$Global:Tray = [pscustomobject]@{ Icon = $null }
+$Global:Tray_Status_Item = [pscustomobject]@{ Text = '' }
+
+# Dot-sourced here (script scope), so the function stays visible.
+. ([scriptblock]::Create((Get-FunctionText (Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1') 'Update-TrayStatus')))
+
+# Calls Update-TrayStatus with a new state and returns the "Status not available" lines it wrote.
+function Get-NotAvailableLines($Data) {
+	$Global:Tray_LastState = ''
+	$script:logged.Clear()
+	Update-TrayStatus $Data
+	return @($script:logged | Where-Object { $_.Message -like 'Status not available*' })
+}
+
+# 1. Error without a message: a reason is still logged, as a warning.
+$lines = @(Get-NotAvailableLines ([pscustomobject]@{ Ok = $false; Items = @(); Message = '' }))
+Assert-Equal $lines.Count 1 'an unavailable status without a message writes one line'
+Assert-Equal ($lines[0].Message -match '^Status not available: \S') $true 'the line without a message names a reason (not an empty one)'
+Assert-Equal $lines[0].Level 'Warning' 'an error without a message is logged as a warning'
+
+# 2. Right after the start: no error, no items yet. Not a warning, and the reason says why.
+$lines = @(Get-NotAvailableLines ([pscustomobject]@{ Ok = $true; Items = @(); Message = '' }))
+Assert-Equal $lines.Count 1 'no items after the start writes one line'
+Assert-Equal $lines[0].Message 'Status not available: no data yet' 'no items after the start name the reason "no data yet"'
+Assert-Equal $lines[0].Level 'Info' 'no items after the start are logged as information, not as a warning'
+
+# 3. Exception text from the status request is used as the reason.
+$lines = @(Get-NotAvailableLines ([pscustomobject]@{ Ok = $false; Items = @(); Message = 'Access denied to the status cache' }))
+Assert-Equal $lines.Count 1 'an exception writes one line'
+Assert-Equal $lines[0].Message 'Status not available: Access denied to the status cache' 'the exception text is the reason'
+Assert-Equal $lines[0].Level 'Warning' 'an exception is logged as a warning'
+
+# 4. Whitespace only is no reason.
+$lines = @(Get-NotAvailableLines ([pscustomobject]@{ Ok = $false; Items = @(); Message = '   ' }))
+Assert-Equal $lines.Count 1 'a whitespace message writes one line'
+Assert-Equal $lines[0].Message 'Status not available: unknown error' 'a whitespace message is replaced by "unknown error"'
+
+# 5. The same state is logged only once.
+$Global:Tray_LastState = ''
+$script:logged.Clear()
+Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = '' })
+Update-TrayStatus ([pscustomobject]@{ Ok = $false; Items = @(); Message = '' })
+Assert-Equal @($script:logged | Where-Object { $_.Message -like 'Status not available*' }).Count 1 'an unchanged unavailable state is logged once'
+
+if ($script:errors.Count -gt 0) {
+	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
+	Write-Output "$($script:errors.Count) of $($script:checks) checks failed."
+	exit 1
+}
+Write-Output "All $($script:checks) checks passed."
+exit 0

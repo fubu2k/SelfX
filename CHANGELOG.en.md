@@ -68,6 +68,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   what is replaced: e-mail addresses, network addresses, user folders, shares, the device name, the account and the
   domain.
 - Status icon next to the clock: a wrench with a ring that shows the status in color and shape.
+- The status icon's log line "Status not available" always gives a reason. Right after sign-in, before the first
+  status check, it is an information entry ("no data yet") instead of a warning with an empty reason.
 
 ### Package wizard
 
