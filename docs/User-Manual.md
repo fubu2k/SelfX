@@ -247,7 +247,8 @@ Check the text before sending. Do not write passwords or customer data into it. 
 SelfX is set up that way, it clears the clipboard after a few minutes.
 
 **Send device logs to support:** Click **Send logs to support** at the bottom left, in the system information
-or in the menu of the SelfX icon.
+or in the menu of the SelfX icon. The confirmation opens in the list of solutions (*Troubleshooting*); from the icon
+SelfX comes to the front first.
 
 1. Confirm. SelfX collects the logs through its service. This takes a few minutes. Nothing on your device
    is changed.

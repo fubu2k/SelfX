@@ -35,6 +35,10 @@
                                               stale confirmation, start functions end their flow, window functions with mocks
     3.1.1    2026-12-01  fubu2k               Get-SelfXUserActionStatus: exit code 3 is NotNeeded only with a NotNeeded text; the window uses it
                                               WPF assemblies loaded explicitly (CI: TextBlock was not found in Update-SelfXRunBar)
+    3.1.1    2026-12-02  fubu2k               B33: Get-SelfXRevealOffset with the values of the device test, Get-SelfXFlowFocusStep,
+                                              Get-SelfXPageRequestAction; Receive-SelfXPageRequest removes ShowPage; a second "Send logs"
+                                              keeps the open confirmation
+    3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep Skip; Remove-SelfXUserSetting against a test key below HKCU
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -294,6 +298,47 @@ try {
     Assert-Equal (Get-SelfXFlowRunIdText 'K7M2Q9XP') 'K7M2Q9XP' 'Run ID of protocol 1.3.0'
     foreach ($bad in '', $null, 'k7m2q9xp', 'K7M2Q9X', 'K7M2Q9XPA', 'K7M2Q9X0', 'K7M2Q9XI', 'K7M2 Q9X', 'C:\Pfad', "K7M2Q9XP`n", "K7M2Q9XP`r`n", ' K7M2Q9XP', "`nK7M2Q9XP") {
         Assert-Equal (Get-SelfXFlowRunIdText $bad) '' "Invalid run ID '$("$bad" -replace "`r", '<CR>' -replace "`n", '<LF>')' is not shown"
+    }
+
+    # --- B33: an open confirmation is brought into view whole (Get-SelfXRevealOffset) ----------------------------------------------
+    # Values of the device test (third solution, small window): the question stood on the lower edge, the buttons below it.
+    $reveal = { param($o, $v, $r, $t, $b) Get-SelfXRevealOffset -Offset $o -Viewport $v -RowTop $r -Top $t -Bottom $b }
+    $device = & $reveal 144 566 382 527 875
+    Assert-Equal $device 465 'Device test: scrolled so far that the whole confirmation and the head of its row are in view'
+    Assert-True ((382 - ($device - 144)) -ge 12 -and (875 - ($device - 144)) -le (566 - 12)) 'Device test: head of the row and end of the confirmation inside the margins'
+    Assert-Equal (& $reveal 100 600 50 150 400) 100 'Confirmation in view already: nothing moves'
+    Assert-Equal (& $reveal 1000 300 400 545 1045) 1533 'Confirmation higher than the view: the question stands at the top'
+    Assert-Equal (& $reveal 1000 600 -200 -55 300) 788 'Row above the view: scrolled up to the head of the row'
+    Assert-Equal (& $reveal 50 600 -200 -55 300) 0 'Never below 0'
+    Assert-Equal (& $reveal 0 600 0 145 650) 62 'Head of the row and confirmation do not fit together: scrolled only as far as the end of the confirmation needs'
+    foreach ($case in @(@(10, 0, 0, 10, 20), @(10, 500, 0, 30, 20), @(10, [double]::NaN, 0, 10, 20), @(10, 500, 0, [double]::PositiveInfinity, 20), @(10, -1, 0, 10, 20))) {
+        Assert-Equal (& $reveal $case[0] $case[1] $case[2] $case[3] $case[4]) 10 "Invalid measure ($($case -join ', ')): the offset stays"
+    }
+    # --- B33: focus of a confirmation that is not drawn yet: try again a few times, then one log line (Get-SelfXFlowFocusStep) --------
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 0 -Ready $true) 'Set' 'Drawn at once: set'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 0 -Ready $false) 'Retry' 'Not drawn yet: try again after the next render'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 4 -Ready $true) 'Set' 'Drawn at the last try: set'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 4 -Ready $false) 'Fail' 'Not drawn after the last try: give up (log line)'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 99 -Ready $false) 'Fail' 'Never more tries than the limit'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 0 -Ready $false -Expected $false) 'Skip' 'Element that need not be there (card without its repair button): no retry'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 4 -Ready $false -Expected $false) 'Skip' 'Element that need not be there: no log line at the last try either'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 0 -Ready $true -Expected $false) 'Set' 'Element that need not be there but is: set'
+
+    # --- B33: request of a second start (shortcut, status icon) as a pure decision (Get-SelfXPageRequestAction) --------------------
+    $pageCases = @(
+        @('', '', '', '', 'None/'), @('Activate', '', '', '', 'None/'), @('Bogus', '', '', '', 'None/'), @('SendLogs;x', 'A:Logs', '', '', 'None/'),
+        @('Troubleshooting', '', '', '', 'Page/Troubleshooting'), @('Status', '', '', '', 'Page/Status'), @('SystemInfo', '', '', '', 'Page/SystemInfo'),
+        @('SendLogs', '', '', '', 'Page/SystemInfo'),
+        @('SendLogs', 'A:Logs', '', 'Idle', 'OpenSendLogs/'),
+        @('SendLogs', 'A:Logs', 'A:Teams', 'Idle', 'OpenSendLogs/'),
+        @('SendLogs', 'A:Logs', 'A:Logs', 'Confirm', 'RevealConfirm/'),
+        @('SendLogs', 'A:Logs', '', 'Running', 'ShowRow/'),
+        @('SendLogs', 'A:Logs', '', 'Checking', 'ShowRow/'),
+        @('SendLogs', 'A:Logs', '', 'Result', 'OpenSendLogs/')
+    )
+    foreach ($case in $pageCases) {
+        $plan = Get-SelfXPageRequestAction -Name $case[0] -SendLogsKey $case[1] -ConfirmKey $case[2] -SendLogsPhase $case[3]
+        Assert-Equal "$($plan.Action)/$($plan.Page)" $case[4] "Page request '$($case[0])' (send logs '$($case[1])', open '$($case[2])', phase '$($case[3])')"
     }
 
     # --- Static checks of the window -----------------------------------------------------------------------------------------------
@@ -612,6 +657,73 @@ try {
         Assert-True (@($script:log | Where-Object { $_ -like '*secret*' }).Count -eq 1) 'Report e-mail not prepared: the message only in the log'
         Assert-Equal (Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Manual'; Path = 'C:\R.zip' })) 'Report_Mail_Manual_Text|C:\R.zip|Report_Support_Fallback|' 'Report e-mail manual: path and address'
         $Global:SelfX_Flows = @{}
+
+        # B33: Remove-SelfXUserSetting against a test key of this run below HKCU (never the key of SelfX), in a scope of its own.
+        & {
+            foreach ($name in 'Set-SelfXUserSetting', 'Remove-SelfXUserSetting') { . ([scriptblock]::Create((& $fn $name))) }
+            $keepKey = Get-Variable -Name SelfX_UserKey -Scope Global -ValueOnly -ErrorAction SilentlyContinue
+            $Global:SelfX_UserKey = 'HKCU:\Software\SelfX.Test.' + [guid]::NewGuid().ToString('N')
+            try {
+                $script:log.Clear()
+                Remove-SelfXUserSetting 'ShowPage'
+                Assert-Equal "$(Test-Path -LiteralPath $Global:SelfX_UserKey)/$($script:log.Count)" 'False/0' 'Remove a setting without the key of the user: no key is made, no log line'
+                Set-SelfXUserSetting 'ShowPage' 'SendLogs'
+                Set-SelfXUserSetting 'WindowProcessId' 4242
+                Remove-SelfXUserSetting 'ShowPage'
+                $left = Get-ItemProperty -LiteralPath $Global:SelfX_UserKey
+                Assert-Equal "$([bool]$left.PSObject.Properties['ShowPage'])/$($left.WindowProcessId)" 'False/4242' 'Remove a setting: only the named value is removed'
+                Remove-SelfXUserSetting 'ShowPage'
+                Assert-Equal $script:log.Count 0 'Remove a setting that is not there: no error and no log line'
+            }
+            finally {
+                if (Test-Path -LiteralPath $Global:SelfX_UserKey) { Remove-Item -LiteralPath $Global:SelfX_UserKey -Force }
+                if ($null -ne $keepKey) { $Global:SelfX_UserKey = $keepKey } else { Remove-Variable -Name SelfX_UserKey -Scope Global -ErrorAction SilentlyContinue }
+            }
+        }
+
+        # B33: the request of a second start is read once and removed (ShowPage never stays in HKCU).
+        foreach ($name in 'Receive-SelfXPageRequest', 'Invoke-SelfXPageRequest') { . ([scriptblock]::Create((& $fn $name))) }
+        $script:settings = @{ ShowPage = 'SendLogs' }
+        $script:removed = New-Object System.Collections.Generic.List[string]
+        function Get-SelfXUserSetting { param($Name, $Default) if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default } }
+        function Remove-SelfXUserSetting { param($Name) $script:removed.Add($Name); $script:settings.Remove($Name) }
+        Assert-Equal (Receive-SelfXPageRequest) 'SendLogs' 'Request read'
+        Assert-Equal "$($script:removed -join ',')/$($script:settings.ContainsKey('ShowPage'))" 'ShowPage/False' 'Request removed after reading'
+        Assert-Equal (Receive-SelfXPageRequest) 'Activate' 'No request left: only bring the window to the front'
+        Assert-Equal $script:removed.Count 1 'Nothing to remove when there is no request'
+
+        # B33: "Send logs" of the status icon twice: the second request keeps the open confirmation (no closing and opening again).
+        $script:calls = New-Object System.Collections.Generic.List[string]
+        function Show-SelfXPage { param($Name) $script:calls.Add("Page:$Name") }
+        function Run_Remediation { param($rowObj) $script:calls.Add("Run:$($rowObj.Id)") }
+        function Set-SelfXFlowFocus { param($Key, $Target, $Announce) $script:calls.Add("Focus:$Key/$Target") }
+        function Show-SelfXFlowRow { param($Key) $script:calls.Add("Row:$Key") }
+        $Global:SysInfo_SendLogs_Action = [pscustomobject]@{ Id = 'D_Device_SendLogs'; Name = 'Logs' }
+        $logsKey = Get-SelfXActionKey $Global:SysInfo_SendLogs_Action
+        $Global:SelfX_ConfirmKey = ''
+        Invoke-SelfXPageRequest 'SendLogs'
+        Assert-Equal ($script:calls -join ',') 'Run:D_Device_SendLogs' 'First request: the confirmation opens (no detour over the system information)'
+        $script:calls.Clear()
+        $Global:SelfX_ConfirmKey = $logsKey
+        $Global:SelfX_Flows = @{ $logsKey = [pscustomobject]@{ Key = $logsKey; State = (New-SelfXFlowState -Phase Confirm) } }
+        Invoke-SelfXPageRequest 'SendLogs'
+        Assert-Equal ($script:calls -join ',') "Focus:$logsKey/ConfirmText" 'Second request: the open confirmation stays and is shown again'
+        $script:calls.Clear()
+        $Global:SelfX_ConfirmKey = ''
+        $Global:SelfX_Flows[$logsKey].State = New-SelfXFlowState -Phase Running
+        Invoke-SelfXPageRequest 'SendLogs'
+        Assert-Equal ($script:calls -join ',') "Row:$logsKey" 'Request while the logs are collected: the row is shown, nothing starts again'
+        $script:calls.Clear()
+        foreach ($case in @(@('Status', 'Page:Status'), @('Activate', ''), @('C:\x', ''))) {
+            Invoke-SelfXPageRequest $case[0]
+            Assert-Equal ($script:calls -join ',') $case[1] "Request '$($case[0])'"
+            $script:calls.Clear()
+        }
+        $Global:SysInfo_SendLogs_Action = $null
+        Invoke-SelfXPageRequest 'SendLogs'
+        Assert-Equal ($script:calls -join ',') 'Page:SystemInfo' 'Without the action "Send logs": only the system information'
+        $Global:SelfX_Flows = @{}
+        $Global:SelfX_ConfirmKey = ''
     }
 
     Write-Host "Test-GuidedRun: $script:assertions assertions passed." -ForegroundColor Green

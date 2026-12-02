@@ -41,6 +41,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   without *Yes*.
 - The result stays in the row with the next step: *Create a ticket*, *Try again* or *Ask Copilot*. Failed runs show
   a run ID for the support.
+- An open confirmation is always in view as a whole, with the name of its solution when it fits, also in a small
+  window and on the device status. The keyboard is on its question, a frame marks it. Esc gives the keyboard back to
+  *Start*.
+- *Send logs to support* from the menu of the status icon brings the SelfX window to the front and opens the
+  confirmation in the list of solutions. A second click keeps an open confirmation instead of opening it again.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
 - Keyboard, screen readers, text size, contrast themes and animation settings of Windows are followed. The window
   frame of Windows 11 stays sharp on every monitor.
@@ -144,6 +149,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   IPv4 address and is replaced as a whole. The device status rows in this text are English, also when the window shows another language.
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help
   window, the ticket and the device logs e-mail with and without an address of the device in the registry.
+- Whether Windows lets the SelfX window come to the front after a click on the status icon depends on Windows
+  (for example a click or a key somewhere else right after it, a full-screen app, an open menu). If it may not, the
+  taskbar button of SelfX flashes. An open window is asked directly and answers within half a second.
+- Not tried on a device with the installed package: the SelfX window coming to the front from the status icon, the
+  frame around an open confirmation, the confirmation of a repair on the device status in a small window, and the
+  confirmation with a screen reader.
 
 ### Origin
 

@@ -391,7 +391,7 @@ jobs:
           [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'SelfXNative.dll'))
           $type = [SelfX.SelfXNative]
           $methods = @($type.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
-          if (($methods -join ',') -ne 'DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity') { throw "Unexpected public methods: $($methods -join ', ')" }
+          if (($methods -join ',') -ne 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity') { throw "Unexpected public methods: $($methods -join ', ')" }
           # Window methods: a zero handle is refused without an exception and without a change.
           if ([SelfX.SelfXNative]::SetBackdrop([IntPtr]::Zero, $true)) { throw 'SetBackdrop accepted a zero window handle.' }
           if ([SelfX.SelfXNative]::SetDarkFrame([IntPtr]::Zero, $true)) { throw 'SetDarkFrame accepted a zero window handle.' }
@@ -410,6 +410,7 @@ jobs:
           if ([SelfX.SelfXNative]::SetProcessAppId('a' * 129)) { throw 'An AppUserModelID of 129 characters was accepted.' }
           if ([SelfX.SelfXNative]::SetWindowIdentity([IntPtr]::Zero, 'SelfX.SelfService', '', '', '')) { throw 'A zero window handle was accepted.' }
           if ([SelfX.SelfXNative]::DestroyIcon([IntPtr]::Zero)) { throw 'A zero icon handle was accepted.' }
+          if ([SelfX.SelfXNative]::AllowForeground(-1) -or [SelfX.SelfXNative]::AllowForeground($PID)) { throw 'ASFW_ANY or the own process was accepted.' }
           if ([SelfX.SelfXNative]::GetPipeServerState($null, 'SelfXService') -ne -1) { throw 'A missing pipe handle did not give -1.' }
           # A real pipe of this job: the server is this process, not the service, so the result is 0 (another process) or -1.
           $name = 'SelfX.CI.Native.' + [guid]::NewGuid().ToString('N')
