@@ -151,6 +151,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Benutzerhandbuch auf Englisch und Deutsch, mit neuen Bildern.
 - Neuer Abschnitt *Mehrere Organisationen* in der Konfigurationsanleitung; neues `CONTRIBUTING`.
 - Tests prüfen, dass jedes Bild und jeder Verweis zwischen den Dokumenten stimmt.
+- Die Überwachungsanleitung zeigt die Ausgabe der Erkennung mit allen Prüfungsarten in der Reihenfolge des Skripts und nennt,
+  wann `FailedApps` erscheint. Die deutsche Konfigurationsanleitung zitiert den Hinweis vor störenden Aktionen so, wie ihn das
+  Fenster zeigt.
 
 ### Bekannte Grenzen
 
