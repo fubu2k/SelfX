@@ -24,9 +24,10 @@
     setting every 2 seconds). A valid company color is shown at once.
 
     Title bar (B14): in the dark mode the title bar of Windows is dark as well (DWMWA_USE_IMMERSIVE_DARK_MODE). The call is SetDarkFrame of
-    SelfXNative.dll, the library the SelfX window uses, loaded after a check of its SHA256 against Bin\SelfX.Binaries.json (repository) or
-    App\SelfX.Code.json (payload). The library is built for .NET 10, so it loads only in PowerShell 7; in Windows PowerShell 5.1, without a built
-    Bin or after a failed check the title bar keeps the colors of Windows, the window works as before and one line says why (console).
+    SelfXNative.dll, the library the SelfX window uses, loaded with the check of the window (Import-SelfXNative of Sources\SelfXNative.ps1,
+    dot-sourced from the same folder as Branding.ps1) against Bin\SelfX.Binaries.json (repository) or App\SelfX.Code.json (payload). The library
+    is built for .NET 10, so it loads only in PowerShell 7; in Windows PowerShell 5.1, without a built Bin or after a failed check the title bar
+    keeps the colors of Windows, the window works as before and one line says why (console).
 
     The file only defines functions when it is dot-sourced (tools\Test-SelfXWizardGui.ps1 does this); run as a script it opens the window.
 
@@ -34,7 +35,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.23.3
+    Version : 1.24.1
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -99,6 +100,9 @@
     1.24.0   2026-12-02  fubu2k               B14: dark title bar (SetDarkFrame of SelfXNative.dll after a check against the list of the programs, PowerShell 7 only)
                                               and a change of the app mode or the high contrast setting of Windows is taken over while the window is open
                                               (Get-WizardGuiThemeFromValue, Initialize-WizardGuiNative, Set-WizardGuiTitleBar, Update-WizardGuiTheme)
+    1.24.1   2026-12-02  fubu2k               B-8 review: Initialize-WizardGuiNative uses the check of the window (Import-SelfXNative of SelfXNative.ps1,
+                                              -List Binaries or Code) instead of an own check and refuses a linked folder Bin or App; a plain console
+                                              line in Windows PowerShell 5.1
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -156,6 +160,10 @@ function Get-WizardGuiToolCultures {
 $script:GuiCodeFolder = Get-WizardGuiCodeFolder -ToolsFolder $script:GuiToolsFolder
 # Colors of the themes (New-SelfXThemeColors, Set-SelfXThemeResources). The file only defines functions and two tables.
 . (Join-Path $script:GuiCodeFolder 'Branding.ps1')
+# The check of SelfXNative.dll of the SelfX window (Import-SelfXNative), from the same folder. The file only defines functions and a table; it
+# reads nothing when it is loaded. Without it the title bar keeps the colors of Windows (Initialize-WizardGuiNative says why).
+$script:GuiNativeScript = Join-Path $script:GuiCodeFolder 'SelfXNative.ps1'
+if (Test-Path -LiteralPath $script:GuiNativeScript -PathType Leaf) { . $script:GuiNativeScript }
 
 # ---------------------------------------------------------------- pages and questions
 
@@ -659,7 +667,6 @@ function Write-WizardGuiLog {
 
 # $true when [SelfX.SelfXNative] is loaded (Initialize-WizardGuiNative); without it the title bar keeps the colors of Windows.
 $script:GuiNative = $false
-$script:GuiNativeHandle = $null
 
 # The text of an exception the code threw itself (throw 'text'), otherwise only its type: no path or system text goes to the console.
 function Get-WizardGuiReason {
@@ -669,54 +676,41 @@ function Get-WizardGuiReason {
     return $exception.GetType().Name
 }
 
-# Loads SelfXNative.dll for the calls of the window. It is the library of the SelfX window (built for .NET 10, so PowerShell 7 only). Taken from Bin of
-# the repository ("SelfX Service\Bin", or Bin next to tools) or from App of the payload, only when the list of the programs names it with its SHA256 and
-# the file matches. The file stays open for reading (no swap between check and load) until the process ends. A list, folder or file that is a link is
-# refused. Any problem gives $false and one log line, never an error: the window works without the library.
+# Loads SelfXNative.dll for the calls of the window. It is the library of the SelfX window (built for .NET 10, so PowerShell 7 only). The check is
+# the one of the window (Import-SelfXNative of SelfXNative.ps1): the list must name the file with its SHA256, the folder Native holds only
+# SelfXNative.dll, no list, folder or file is a link, and the file stays open for reading until the process ends. Candidates in this order: Bin of the
+# repository ("SelfX Service\Bin", SelfX.Binaries.json), Bin next to tools (SelfX.Binaries.json), App of the payload (SelfX.Code.json); the first
+# folder whose list exists is used. That folder itself must not be a link either. Any problem gives $false and one log line, never an error: the
+# window works without the library.
 function Initialize-WizardGuiNative {
     param([Parameter(Mandatory = $true)][string]$ToolsFolder, [string]$Edition = $PSVersionTable.PSEdition)
     $script:GuiNative = $false
     if ($Edition -ne 'Core') {
-        Write-WizardGuiLog 'Title bar: the native library needs PowerShell 7 (start the wizard with pwsh); the title bar keeps the colors of Windows.'
+        Write-WizardGuiLog 'Title bar: Windows PowerShell 5.1 cannot load SelfXNative.dll (.NET 10). Install PowerShell 7 for a dark title bar; the wizard works as before.'
         return $false
     }
     if ('SelfX.SelfXNative' -as [type]) { $script:GuiNative = $true; return $true }
-    $stream = $null
     try {
+        if (-not (Get-Command -Name 'Import-SelfXNative' -CommandType Function -ErrorAction SilentlyContinue)) { throw 'SelfXNative.ps1 is missing next to Self_X.ps1' }
         $root = Split-Path -Parent $ToolsFolder
         $found = $null
         foreach ($candidate in @(
-                @{ Manifest = (Join-Path $root 'SelfX Service\Bin\SelfX.Binaries.json'); Section = 'Binaries'; Folder = (Join-Path $root 'SelfX Service\Bin') },
-                @{ Manifest = (Join-Path $root 'Bin\SelfX.Binaries.json'); Section = 'Binaries'; Folder = (Join-Path $root 'Bin') },
-                @{ Manifest = (Join-Path $root 'App\SelfX.Code.json'); Section = 'Files'; Folder = (Join-Path $root 'App') })) {
-            if (Test-Path -LiteralPath $candidate.Manifest -PathType Leaf) { $found = $candidate; break }
+                @{ Folder = (Join-Path $root 'SelfX Service\Bin'); Name = 'Bin'; List = 'Binaries'; File = 'SelfX.Binaries.json' },
+                @{ Folder = (Join-Path $root 'Bin'); Name = 'Bin'; List = 'Binaries'; File = 'SelfX.Binaries.json' },
+                @{ Folder = (Join-Path $root 'App'); Name = 'App'; List = 'Code'; File = 'SelfX.Code.json' })) {
+            if (Test-Path -LiteralPath (Join-Path $candidate.Folder $candidate.File) -PathType Leaf) { $found = $candidate; break }
         }
         if ($null -eq $found) { throw 'no list of the programs next to the folder tools (Bin\SelfX.Binaries.json or App\SelfX.Code.json; the programs are not built)' }
-        $list = Get-Item -LiteralPath $found.Manifest -Force
-        if ($list.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'the list of the programs is a link' }
-        if ($list.Length -gt 1048576) { throw 'the list of the programs is too large' }
-        try { $manifest = [IO.File]::ReadAllText($found.Manifest) | ConvertFrom-Json -ErrorAction Stop } catch { throw 'the list of the programs is not valid JSON' }
-        $section = $(if ($null -ne $manifest) { $manifest.PSObject.Properties[$found.Section] })
-        $entry = $(if ($null -ne $section -and $null -ne $section.Value) { $section.Value.PSObject.Properties['Native/SelfXNative.dll'] })
-        if ($null -eq $entry -or "$($entry.Value)" -notmatch '^[0-9A-Fa-f]{64}$') { throw 'Native/SelfXNative.dll is not listed with a valid hash' }
-        $folder = Join-Path $found.Folder 'Native'
-        $file = Join-Path $folder 'SelfXNative.dll'
-        $folderItem = Get-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
-        $item = Get-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
-        if ($null -eq $folderItem -or $null -eq $item -or $item.PSIsContainer) { throw 'Native\SelfXNative.dll is missing' }
-        if (($folderItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Native\SelfXNative.dll or its folder is a link' }
-        $stream = New-Object IO.FileStream($file, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
-        $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($stream)).Replace('-', '')
-        if ($actual -ne "$($entry.Value)".ToUpperInvariant()) { throw 'Native\SelfXNative.dll does not match the list of the programs' }
-        [void][Reflection.Assembly]::LoadFrom($file)
+        $folder = Get-Item -LiteralPath $found.Folder -Force
+        if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "the folder $($found.Name) is a link" }
+        Import-SelfXNative -InstallFolder $found.Folder -List $found.List
         if (-not ('SelfX.SelfXNative' -as [type])) { throw 'the library has no type SelfX.SelfXNative' }
-        if ($null -ne $script:GuiNativeHandle) { $script:GuiNativeHandle.Dispose() }
-        $script:GuiNativeHandle = $stream
         $script:GuiNative = $true
         return $true
     }
     catch {
-        if ($null -ne $stream) { $stream.Dispose() }
+        # A file that passed the check but did not load: its handle is closed again, so nothing stays open after a refusal.
+        if ($null -ne $script:SelfXNativeHandle) { $script:SelfXNativeHandle.Dispose(); $script:SelfXNativeHandle = $null }
         Write-WizardGuiLog "Title bar: the native library is not used ($(Get-WizardGuiReason -ErrorRecord $_)); the title bar keeps the colors of Windows."
         return $false
     }

@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.22.0
+    Version : 1.23.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -51,12 +51,15 @@
                                          an entry without Kind, Value or Mail refused, kind in small letters normalized, collision and support hours with
                                          a direction mark at the field, MultiOrg off with rows builds without assignments, 34 entries with the same verdict
                                          in the answer file and the window
+              1.19.0 (2026-12-02, fubu2k) B7: the start file clears PSModulePath for its own process; run with the module path of PowerShell 7, without
+                                         a PSModulePath (double click) and with the one of Windows PowerShell
               1.20.0 (2026-12-02, fubu2k) B-7: page hint, focus frame room, copy button names, network targets after repeated Back and Next
               1.21.0 (2026-12-02, fubu2k) B-7 review: page hint after a change of the language, copy button texts, network targets after a blocked Next, a switch and a language change
               1.22.0 (2026-12-02, fubu2k) B14: dark title bar and live change of the theme (theme value, frame, change while the window is open,
                                          fallback with a log line, loader of SelfXNative.dll, start file prefers PowerShell 7)
-              1.19.0 (2026-12-02, fubu2k) B7: the start file clears PSModulePath for its own process; run with the module path of PowerShell 7, without
-                                         a PSModulePath (double click) and with the one of Windows PowerShell
+              1.23.0 (2026-12-02, fubu2k) B-8 review: loader negatives with the check of the window (foreign file and sub folder in Native, Native,
+                                         Bin and App as junctions, list and DLL as symbolic links or a visible "skipped:" line, list too large, wrong
+                                         ManifestVersion, no section), payload layout with a stand-in and with the built library (own process)
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -1358,7 +1361,12 @@ exit 0
         $standIn = Join-Path $loaderBin 'Native\SelfXNative.dll'
         [IO.File]::WriteAllBytes($standIn, [byte[]](1..64))
         $standInHash = (Get-FileHash -LiteralPath $standIn -Algorithm SHA256).Hash
-        function Write-LoaderList { param([hashtable]$Binaries) [IO.File]::WriteAllText((Join-Path $loaderBin 'SelfX.Binaries.json'), (@{ Binaries = $Binaries } | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false))) }
+        function Write-LoaderList {
+            param([hashtable]$Binaries, $Version = 3, [string]$Section = 'Binaries', [string]$Folder = $loaderBin, [string]$Name = 'SelfX.Binaries.json')
+            $data = [ordered]@{ ManifestVersion = $Version }
+            if ($Section) { $data[$Section] = $Binaries }
+            [IO.File]::WriteAllText((Join-Path $Folder $Name), ($data | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
+        }
         $script:GuiNative = $false
         $script:LogLines.Clear()
         Assert ((Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder (Join-Path $work 'no-such-package\tools') -Edition 'Core' }) -eq $false -and $script:LogLines.Count -ge 1) 'loader: no Bin folder next to tools is refused with a log line'
@@ -1381,6 +1389,93 @@ exit 0
             $removed = $true
             try { Remove-Item -LiteralPath $standIn -Force -ErrorAction Stop } catch { $removed = $false }
             Assert $removed 'loader: after a refusal no handle stays open on the file'
+
+            # B-8 review: the wizard uses the check of the window (SelfXNative.ps1). Every refusal: false, exactly one log line with the reason, no
+            # type SelfX.SelfXNative, no open handle on the file.
+            function Assert-LoaderRefused {
+                param([string]$Tools, [string]$Pattern, [string]$Message)
+                $script:LogLines.Clear()
+                $result = Invoke-Soft { Initialize-WizardGuiNative -ToolsFolder $Tools }
+                $line = $(if ($script:LogLines.Count -eq 1) { $script:LogLines[0] } else { '' })
+                Assert ($result -eq $false -and $script:LogLines.Count -eq 1 -and $line -match $Pattern -and $script:GuiNative -eq $false -and $null -eq ('SelfX.SelfXNative' -as [type]) -and $null -eq $script:SelfXNativeHandle) "loader: $Message (false, one log line with '$Pattern', no type, no handle; log: $($script:LogLines -join ' | '))"
+            }
+            function Remove-LoaderItem {
+                param([string]$Path)
+                $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+                if ($null -eq $item) { return }
+                if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { $item.Delete() } else { Remove-Item -LiteralPath $Path -Recurse -Force }
+            }
+            function Reset-LoaderBin {
+                Remove-LoaderItem $loaderBin
+                New-Item -ItemType Directory -Path (Join-Path $loaderBin 'Native') -Force | Out-Null
+                [IO.File]::WriteAllBytes($standIn, [byte[]](1..64))
+                Write-LoaderList @{ 'Native/SelfXNative.dll' = $standInHash }
+            }
+            # a) only SelfXNative.dll in the folder Native
+            Reset-LoaderBin; [IO.File]::WriteAllBytes((Join-Path $loaderBin 'Native\other.dll'), [byte[]](1))
+            Assert-LoaderRefused $loaderTools 'other\.dll is not expected' 'a foreign file in Native is refused'
+            Reset-LoaderBin; New-Item -ItemType Directory -Path (Join-Path $loaderBin 'Native\sub') | Out-Null
+            Assert-LoaderRefused $loaderTools 'sub is a folder' 'a sub folder in Native is refused'
+            # d) the list itself
+            Reset-LoaderBin; [IO.File]::WriteAllText((Join-Path $loaderBin 'SelfX.Binaries.json'), ('{"ManifestVersion":3,"Binaries":{"x":"' + ('A' * 1100000) + '"}}'))
+            Assert-LoaderRefused $loaderTools 'too large' 'a list larger than 1 MB is refused'
+            Reset-LoaderBin; Write-LoaderList @{ 'Native/SelfXNative.dll' = $standInHash } 1
+            Assert-LoaderRefused $loaderTools 'unknown format' 'a list with the wrong ManifestVersion is refused'
+            Reset-LoaderBin; Write-LoaderList @{} 3 ''
+            Assert-LoaderRefused $loaderTools 'unknown format' 'a list without the section Binaries is refused'
+            # b) junctions (no administrator rights needed)
+            Reset-LoaderBin
+            $nativeReal = Join-Path $loader 'native-real'
+            Remove-LoaderItem $nativeReal; New-Item -ItemType Directory -Path $nativeReal | Out-Null
+            Copy-Item -LiteralPath $standIn -Destination $nativeReal
+            Remove-Item -LiteralPath (Join-Path $loaderBin 'Native') -Recurse -Force
+            New-Item -ItemType Junction -Path (Join-Path $loaderBin 'Native') -Target $nativeReal | Out-Null
+            Assert-LoaderRefused $loaderTools 'folder Native is a link' 'the folder Native as a junction is refused'
+            Reset-LoaderBin
+            $binReal = Join-Path $loader 'bin-real'
+            Remove-LoaderItem $binReal
+            Copy-Item -LiteralPath $loaderBin -Destination $binReal -Recurse
+            Remove-LoaderItem $loaderBin
+            New-Item -ItemType Junction -Path $loaderBin -Target $binReal | Out-Null
+            Assert-LoaderRefused $loaderTools 'Bin is a link' 'the folder Bin as a junction is refused'
+            # c) symbolic links of the list and the DLL: only where this account may create them (developer mode or administrator)
+            Reset-LoaderBin
+            $linkTarget = Join-Path $loader 'link-target'
+            Remove-LoaderItem $linkTarget; New-Item -ItemType Directory -Path $linkTarget | Out-Null
+            $symlinkOk = $true
+            try { New-Item -ItemType SymbolicLink -Path (Join-Path $linkTarget 'probe.txt') -Target $standIn -ErrorAction Stop | Out-Null } catch { $symlinkOk = $false }
+            if ($symlinkOk) {
+                Move-Item -LiteralPath (Join-Path $loaderBin 'SelfX.Binaries.json') -Destination (Join-Path $linkTarget 'SelfX.Binaries.json')
+                New-Item -ItemType SymbolicLink -Path (Join-Path $loaderBin 'SelfX.Binaries.json') -Target (Join-Path $linkTarget 'SelfX.Binaries.json') | Out-Null
+                Assert-LoaderRefused $loaderTools 'SelfX\.Binaries\.json is a link' 'the list as a symbolic link is refused'
+                Reset-LoaderBin
+                Move-Item -LiteralPath $standIn -Destination (Join-Path $linkTarget 'SelfXNative.dll')
+                New-Item -ItemType SymbolicLink -Path $standIn -Target (Join-Path $linkTarget 'SelfXNative.dll') | Out-Null
+                Assert-LoaderRefused $loaderTools 'SelfXNative\.dll is a link' 'the DLL as a symbolic link is refused'
+            }
+            else { Write-Host '  skipped: list and DLL as symbolic links (this account may not create symbolic links: developer mode is off and the test is not elevated)' }
+            Reset-LoaderBin
+            # e) payload archive: tools next to App with SelfX.Code.json (ManifestVersion 1, section Files)
+            $payload = Join-Path $work 'payload'
+            $payloadTools = Join-Path $payload 'tools'
+            $payloadApp = Join-Path $payload 'App'
+            New-Item -ItemType Directory -Path $payloadTools, (Join-Path $payloadApp 'Native') -Force | Out-Null
+            $payloadDll = Join-Path $payloadApp 'Native\SelfXNative.dll'
+            [IO.File]::WriteAllBytes($payloadDll, [byte[]](1..64))
+            $payloadHash = (Get-FileHash -LiteralPath $payloadDll -Algorithm SHA256).Hash
+            Write-LoaderList @{ 'Native/SelfXNative.dll' = ('0' * 64) } 1 'Files' $payloadApp 'SelfX.Code.json'
+            Assert-LoaderRefused $payloadTools 'does not match' 'payload: a file that does not match SelfX.Code.json is refused'
+            Write-LoaderList @{ 'Native/SelfXNative.dll' = $payloadHash } 3 'Binaries' $payloadApp 'SelfX.Code.json'
+            Assert-LoaderRefused $payloadTools 'unknown format' 'payload: SelfX.Code.json in the format of SelfX.Binaries.json is refused'
+            Write-LoaderList @{ 'Native/SelfXNative.dll' = $payloadHash } 1 'Files' $payloadApp 'SelfX.Code.json'
+            Assert-LoaderRefused $payloadTools 'Exception' 'payload: a matching file that is no assembly is refused'
+            $appReal = Join-Path $work 'app-real'
+            Copy-Item -LiteralPath $payloadApp -Destination $appReal -Recurse
+            Remove-Item -LiteralPath $payloadApp -Recurse -Force
+            New-Item -ItemType Junction -Path $payloadApp -Target $appReal | Out-Null
+            Assert-LoaderRefused $payloadTools 'App is a link' 'payload: the folder App as a junction is refused'
+            Remove-LoaderItem $payloadApp
+
             $built = Join-Path $RepositoryRoot 'SelfX Service\Bin\Native\SelfXNative.dll'
             if ((Test-Path -LiteralPath $built -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $RepositoryRoot 'SelfX Service\Bin\SelfX.Binaries.json') -PathType Leaf)) {
                 $script:LogLines.Clear()
@@ -1390,8 +1485,28 @@ exit 0
                 $real = Invoke-Soft { Invoke-WizardGuiSetDarkFrame -Handle $probeHandle -Dark $true }
                 Assert ($real -is [bool]) 'the real library answers true or false for a window of this process'
                 $probe.Window.Close()
+                # e) payload with the built library, in its own process (a loaded library cannot be unloaded from this one)
+                $payloadBuilt = Join-Path $work 'payload-built'
+                New-Item -ItemType Directory -Path (Join-Path $payloadBuilt 'tools'), (Join-Path $payloadBuilt 'App\Native') -Force | Out-Null
+                Copy-Item -LiteralPath $built -Destination (Join-Path $payloadBuilt 'App\Native\SelfXNative.dll')
+                Write-LoaderList @{ 'Native/SelfXNative.dll' = (Get-FileHash -LiteralPath (Join-Path $payloadBuilt 'App\Native\SelfXNative.dll') -Algorithm SHA256).Hash } 1 'Files' (Join-Path $payloadBuilt 'App') 'SelfX.Code.json'
+                $child = Join-Path $work 'payload-child.ps1'
+                [IO.File]::WriteAllText($child, @(
+                        'param([string]$Wizard, [string]$Tools)'
+                        '. $Wizard'
+                        '$loaded = Initialize-WizardGuiNative -ToolsFolder $Tools'
+                        '$window = New-Object System.Windows.Window'
+                        '$handle = (New-Object System.Windows.Interop.WindowInteropHelper($window)).EnsureHandle()'
+                        '$answer = [SelfX.SelfXNative]::SetDarkFrame($handle, $true)'
+                        '$window.Close()'
+                        '"RESULT=$loaded;$($answer -is [bool])"') -join "`n")
+                $childOut = @(& $hostExe -NoProfile -STA -ExecutionPolicy Bypass -File $child -Wizard (Join-Path $WizardFolder 'SelfXWizardGui.ps1') -Tools (Join-Path $payloadBuilt 'tools') 2>&1 | ForEach-Object { "$_" })
+                Assert ($childOut -contains 'RESULT=True;True') "loader: payload with the built library: App\SelfX.Code.json is used, the library is loaded and SetDarkFrame answers with a bool (output: $($childOut -join ' | '))"
             }
-            else { Write-Host '  skipped: loader with the built library (SelfX Service\Bin is not built on this machine)' }
+            else {
+                Write-Host '  skipped: loader with the built library (SelfX Service\Bin is not built on this machine)'
+                Write-Host '  skipped: payload with the built library (SelfX Service\Bin is not built on this machine)'
+            }
         }
         else { Write-Host '  skipped: loader negative cases for PowerShell 7 (this is Windows PowerShell)' }
     }
