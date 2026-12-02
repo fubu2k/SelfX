@@ -820,8 +820,8 @@ Signaturkonzept gibt es nicht.
 
 Der Dienst läuft als LocalSystem. `Install.ps1` begrenzt sein Token mit `sc.exe privs` auf die
 nötigen Rechte (`Service_Privileges` = `Restricted`, Standard). Gefährliche Rechte wie
-`SeTcbPrivilege`, `SeDebugPrivilege`, `SeCreateTokenPrivilege`, `SeLoadDriverPrivilege` und
-`SeSecurityPrivilege` hat der Dienst dann nicht.
+`SeTcbPrivilege`, `SeDebugPrivilege`, `SeCreateTokenPrivilege` und `SeSecurityPrivilege` hat der
+Dienst dann nicht.
 
 | Recht | Wofür |
 |---|---|
@@ -832,6 +832,11 @@ nötigen Rechte (`Service_Privileges` = `Restricted`, Standard). Gefährliche Re
 | `SeSystemtimePrivilege` | Zeit synchronisieren |
 | `SeBackupPrivilege`, `SeRestorePrivilege`, `SeTakeOwnershipPrivilege` | Dateireparaturen (zum Beispiel Spooler) |
 | `SeManageVolumePrivilege` | Datenträgerprüfung |
+| `SeLoadDriverPrivilege` | Netzwerkadapter neu starten (ohne dieses Recht verweigert Windows den Neustart eines Netzwerkadapters); nur `SelfX_Device_AirePlaneMode.ps1` behält es |
+
+Der Dienst entfernt `SeLoadDriverPrivilege` direkt nach dem Start dauerhaft aus jedem anderen
+Skript, das er startet. Klappt das nicht, beendet er das Skript, und die Aktion scheitert
+(Ereignis 4012).
 
 Prüfen: `sc.exe qprivs SelfXService`. Schlägt das Setzen fehl, meldet `Install.ps1` nur eine
 Warnung (Autopilot scheitert nie daran). `Service_Privileges` = `Default` lässt alle Rechte

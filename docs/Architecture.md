@@ -438,6 +438,14 @@ repair), from `App\Scripts_to_run` or, for an own script listed in `SelfX.Config
 accepts `Audit` only when the file list is intact, `Tool_Config.xml` is not among the differences
 and the check was not cut off at its limit of 20 problems.
 
+With `Service_Privileges` = `Restricted` the service keeps ten privileges (list in
+[Installation](Installation.md#service-privileges)). One of them, `SeLoadDriverPrivilege`, is needed only to
+restart the network adapters (`MSFT_NetAdapter.Restart` goes through Plug and Play). Right after
+every start the service removes it for good from the token of the new PowerShell process
+(`AdjustTokenPrivileges` with `SE_PRIVILEGE_REMOVED`, then read back), except for an action run of
+`SelfX_Device_AirePlaneMode.ps1`. A process that still has it is ended before it joins the job
+object, and the run fails (event 4012). Health runs never keep it.
+
 ## Pipe protocol
 
 The window and the status icon talk to the service through the local named pipe `\\.\pipe\SelfX.Service` (network

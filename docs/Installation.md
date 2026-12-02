@@ -780,8 +780,8 @@ trusted code signing certificate. There is no signing concept of its own.
 
 The service runs as LocalSystem. `Install.ps1` limits its token with `sc.exe privs` to the
 required rights (`Service_Privileges` = `Restricted`, default). Dangerous rights such as
-`SeTcbPrivilege`, `SeDebugPrivilege`, `SeCreateTokenPrivilege`, `SeLoadDriverPrivilege` and
-`SeSecurityPrivilege` are then not held by the service.
+`SeTcbPrivilege`, `SeDebugPrivilege`, `SeCreateTokenPrivilege` and `SeSecurityPrivilege` are then
+not held by the service.
 
 | Right | Purpose |
 |---|---|
@@ -792,6 +792,10 @@ required rights (`Service_Privileges` = `Restricted`, default). Dangerous rights
 | `SeSystemtimePrivilege` | synchronize the time |
 | `SeBackupPrivilege`, `SeRestorePrivilege`, `SeTakeOwnershipPrivilege` | file repairs (for example spooler) |
 | `SeManageVolumePrivilege` | disk check |
+| `SeLoadDriverPrivilege` | restart the network adapters (Windows refuses the restart of a network adapter without it); only `SelfX_Device_AirePlaneMode.ps1` keeps it |
+
+The service removes `SeLoadDriverPrivilege` for good from every other script it starts, right after
+the start. If that fails, the script is ended and the action fails (event 4012).
 
 Check: `sc.exe qprivs SelfXService`. If setting fails, `Install.ps1` only reports a warning
 (Autopilot never fails because of it). `Service_Privileges` = `Default` keeps all rights and is
