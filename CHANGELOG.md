@@ -147,8 +147,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Ein Wert, den ein Zuordnungsskript gesetzt hat, bleibt in der Registry, wenn ein Gerät seinen Group Tag oder
   seine Kategorie verliert.
 - Der Text für Copilot Chat ersetzt keine Namen, die der Nutzer in die Beschreibung schreibt (der Hinweis, keine Namen
-  zu schreiben, bleibt). Eine Versionsnummer mit vier Teilen bis 255 (zum Beispiel 4.18.2.1) sieht wie eine
-  IPv4-Adresse aus und wird ersetzt. Die Zeilen zum Gerätestatus in diesem Text sind englisch, auch wenn das Fenster
+  zu schreiben, bleibt). Eine Versionsnummer mit vier Teilen bis 255 hintereinander (zum Beispiel 4.18.2.1 oder
+  1.2.3.4.5) sieht wie eine IPv4-Adresse aus und wird ganz ersetzt. Die Zeilen zum Gerätestatus in diesem Text sind englisch, auch wenn das Fenster
   eine andere Sprache zeigt.
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC.
 

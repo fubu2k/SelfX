@@ -135,8 +135,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The OU for ticket assignments is only as current as the last Group Policy run with contact to a domain controller.
 - A value set by an assignment script stays in the registry when a device loses its group tag or category.
 - The text for Copilot Chat does not replace names that the user types into the description (the notice not to write
-  names stays). A version number with four parts up to 255 (for example 4.18.2.1) looks like an IPv4 address and is
-  replaced. The device status rows in this text are English, also when the window shows another language.
+  names stays). A version number with four parts up to 255 in a row (for example 4.18.2.1 or 1.2.3.4.5) looks like an
+  IPv4 address and is replaced as a whole. The device status rows in this text are English, also when the window shows another language.
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC.
 
 ### Origin

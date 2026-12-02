@@ -1161,8 +1161,8 @@ Grenzen der Platzhalter:
 
 - Namen, die der Nutzer selbst in die Beschreibung schreibt (zum Beispiel eines Kollegen), werden nicht
   ersetzt. Schritt 1 bittet darum, keine Namen zu schreiben.
-- Eine Versionsnummer mit vier Teilen bis 255 (zum Beispiel 4.18.2.1) sieht wie eine IPv4-Adresse aus und
-  wird durch `<ip>` ersetzt.
+- Eine Versionsnummer mit vier Teilen bis 255 hintereinander (zum Beispiel 4.18.2.1 oder 1.2.3.4.5) sieht wie
+  eine IPv4-Adresse aus und wird ganz durch `<ip>` ersetzt. Versionsnummern wie 1.463.553.0 bleiben.
 - Auf einem PC ohne Domäne (Arbeitsgruppe) wird der Rechnername durch `<device>` ersetzt, nicht durch
   `<domain>`.
 - Die Zeilen zum Gerätestatus sind englisch, auch wenn das Fenster eine andere Sprache zeigt, damit Copilot sie
