@@ -44,8 +44,9 @@ if (Test-SelfXOfficeAppMissing -Application Word) {
 }
 $result = Stop-SelfXOfficeApp -Application Word -TimeoutSeconds 15
 if (-not $result.WasRunning) {
-	$started = Start-SelfXOfficeApp -Application Word
-	Write-SelfXLog "Word is not running; started it ($started)."
+	$startPath = Get-SelfXOfficeStartPath -Application Word
+	Start-Process -FilePath $startPath
+	Write-SelfXLog "Word is not running; started it ($startPath)."
 	exit 0
 }
 Write-SelfXLog "Closed $($result.ProcessCount) Word process(es) ($($result.Path))."

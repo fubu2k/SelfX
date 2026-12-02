@@ -60,8 +60,9 @@ Write-SelfXLog 'Teams meeting add-in: LoadBehavior = 3, DoNotDisableAddinList = 
 # Outlook must be restarted so that the setting is loaded; if it is not running it is started (checked path, no argument).
 $result = Stop-SelfXOfficeApp -Application Outlook -TimeoutSeconds 30
 if (-not $result.WasRunning) {
-	$started = Start-SelfXOfficeApp -Application Outlook
-	Write-SelfXLog "Outlook is not running; started it so that the add-in loads ($started)."
+	$startPath = Get-SelfXOfficeStartPath -Application Outlook
+	Start-Process -FilePath $startPath
+	Write-SelfXLog "Outlook is not running; started it so that the add-in loads ($startPath)."
 	exit 0
 }
 Write-SelfXLog "Closed $($result.ProcessCount) Outlook process(es) ($($result.Path))."

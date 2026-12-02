@@ -48,9 +48,10 @@ if (-not $result.WasRunning) {
 	# Classic Outlook is installed but does not run. It is started, also when only the new Outlook (olk.exe) runs: the user said Yes
 	# to starting Outlook, and "not installed" or a success without a start would both be wrong. The new Outlook is not touched.
 	$onlyNewOutlook = @(Get-SelfXOwnSessionProcess -Name 'olk').Count -gt 0
-	$started = Start-SelfXOfficeApp -Application Outlook
-	if ($onlyNewOutlook) { Write-SelfXLog "Classic Outlook is not running (only the new Outlook is); started classic Outlook ($started). The new Outlook was not touched." }
-	else { Write-SelfXLog "Outlook is not running; started it ($started)." }
+	$startPath = Get-SelfXOfficeStartPath -Application Outlook
+	Start-Process -FilePath $startPath
+	if ($onlyNewOutlook) { Write-SelfXLog "Classic Outlook is not running (only the new Outlook is); started classic Outlook ($startPath). The new Outlook was not touched." }
+	else { Write-SelfXLog "Outlook is not running; started it ($startPath)." }
 	exit 0
 }
 Write-SelfXLog "Closed $($result.ProcessCount) Outlook process(es) ($($result.Path))."

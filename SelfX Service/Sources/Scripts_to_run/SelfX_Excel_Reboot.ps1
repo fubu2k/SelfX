@@ -46,8 +46,9 @@ if (Test-SelfXOfficeAppMissing -Application Excel) {
 }
 $result = Stop-SelfXOfficeApp -Application Excel -TimeoutSeconds 15
 if (-not $result.WasRunning) {
-	$started = Start-SelfXOfficeApp -Application Excel
-	Write-SelfXLog "Excel is not running; started it ($started)."
+	$startPath = Get-SelfXOfficeStartPath -Application Excel
+	Start-Process -FilePath $startPath
+	Write-SelfXLog "Excel is not running; started it ($startPath)."
 	exit 0
 }
 Write-SelfXLog "Closed $($result.ProcessCount) Excel process(es) ($($result.Path))."
