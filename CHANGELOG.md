@@ -125,9 +125,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   ging beim Stoppen verloren. Grenzen und Ereignis-IDs bleiben gleich. Noch nicht auf einem Gerät geprüft: der
   Zeitgeber, der Neustart des Dienstes und das Herunterfahren von Windows.
 - `SelfXService.log` ist lesbar: Der Dienst startet jede PowerShell mit `NO_COLOR=1` und ohne geerbtes `TERM`, `COLORTERM`,
-  `FORCE_COLOR` oder `CLICOLOR_FORCE`; Fehler stehen als Klartext im Protokoll und nicht mehr als `?[31;1m` und `?[0m`.
-  Ein Escape-Zeichen in der Ausgabe eines Skripts wird weiterhin durch `?` ersetzt. Noch nicht auf einem Gerät geprüft:
-  eine fehlschlagende Aktion (zum Beispiel Neustart des Intune-Dienstes) im Protokoll eines installierten Dienstes.
+  `FORCE_COLOR` oder `CLICOLOR_FORCE`; Fehler und Ausgabe von PowerShell stehen als Klartext im Protokoll und nicht mehr als
+  `?[31;1m` und `?[0m`. Ein Programm, das ein Skript startet, erbt `NO_COLOR` ebenfalls; eines, das es ignoriert, kann weiter
+  Farbcodes schreiben, die als `?[...` erscheinen. Ein Escape-Zeichen in der Ausgabe eines Skripts wird weiterhin durch `?` ersetzt. Noch nicht auf einem Gerät geprüft: eine fehlschlagende Aktion (zum Beispiel Neustart des Intune-Dienstes) im
+  Protokoll eines installierten Dienstes.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
   unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer

@@ -672,10 +672,11 @@ Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceP
 `SelfXService.log` hat einen Eintrag pro Zeile, vorne Datum und Uhrzeit. Unter der Endzeile einer
 Aktion steht die Ausgabe des Skripts (Standardausgabe und Fehler, höchstens 20.000 Zeichen), eine
 eingerückte Zeile pro Ausgabezeile. Der Dienst startet jeden PowerShell-7-Kindprozess mit `NO_COLOR=1` und ohne
-geerbtes `TERM`, `COLORTERM`, `FORCE_COLOR` oder `CLICOLOR_FORCE`; der Kindprozess schreibt damit Klartext, und Fehler
-enthalten keine Farbcodes. Jede Zeile wird weiterhin gesäubert (Steuerzeichen und Unicode-
-Zeilentrenner werden zu `?`) und bei 1.000 Zeichen gekürzt, damit keine Ausgabe wie ein eigener
-Eintrag aussieht. Gekürzte Ausgabe endet mit `[output cut at 20000 characters]`. Text aus einer
+geerbtes `TERM`, `COLORTERM`, `FORCE_COLOR` oder `CLICOLOR_FORCE`; die eigene Ausgabe von PowerShell (Fehler,
+Warnungen, Formatierung) ist damit Klartext. Ein Programm, das ein Skript startet, erbt `NO_COLOR` ebenfalls, aber nur eines,
+das es beachtet, schreibt ohne Farbe; die Farbcodes jedes anderen erscheinen als `?[...`. Jede Zeile wird weiterhin
+gesäubert (Steuerzeichen und Unicode-Zeilentrenner werden zu `?`) und bei 1.000 Zeichen gekürzt, damit keine Ausgabe wie ein
+eigener Eintrag aussieht. Gekürzte Ausgabe endet mit `[output cut at 20000 characters]`. Text aus einer
 Anfrage bleibt eine Zeile mit höchstens 600 Zeichen. Die Statusdaten eines erfolgreichen
 Gerätestatus-Laufs werden nicht ins Protokoll kopiert. Hält ein vom Skript gestarteter Prozess die
 Ausgabe nach dem Ende von PowerShell offen, wartet der Dienst höchstens 10 Sekunden, protokolliert
