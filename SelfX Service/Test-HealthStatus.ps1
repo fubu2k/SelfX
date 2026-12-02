@@ -39,6 +39,8 @@
         3.1.0    2026-11-30  fubu2k               Review 26c-3: a missing user script ends the flow with NotStarted; after the part of the user BUSY and
                                               "not needed" are Partial (real Complete-SelfXFlow), never "I changed nothing"
         3.1.1    2026-12-01  fubu2k               Empty catch blocks of HealthStatus.ps1 log one fixed line: a failing Windows Update Agent leaves the exception type, never its text
+        3.1.1    2026-12-02  fubu2k               Error text of the status job: ConvertTo-SelfXStatusMessage (paths, control characters, length) and the
+                                              message of Get-SelfXStatusData
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
