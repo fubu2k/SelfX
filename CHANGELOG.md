@@ -124,7 +124,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Antwortdatei mit den englischen Werten lädt wie bisher. Die Empfehlung zu den Hostnamen der Messung passt jetzt zum
   Standard (Ja). Die Zusammenfassung vor dem Bau zeigt Ja und Nein in Worten, die Zeile der Netzwerkziele in der Sprache
   des Assistenten und vor jedem Wert die Beschriftung mit dem Namen der Antwort in Klammern (*Netzwerkmessung
-  (NetworkEnabled)*), in der Konsole und im Fenster gleich. Fehler aus einer Antwortdatei (falscher Wert, unbekannte Antwort, falsches Netzwerkziel oder falsche
+  (NetworkEnabled)*), in der Konsole und im Fenster gleich; die Zeilen sind nach der Beschriftung sortiert, nicht nach dem Namen der Antwort. Fehler aus einer Antwortdatei (falscher Wert, unbekannte Antwort, falsches Netzwerkziel oder falsche
   Zuordnung, unbekannte Antwort, fehlende oder ungültige Datei) stehen in der Sprache des Assistenten. Die drei Knöpfe, die den Ausgabeordner in der Intune-Anleitung
   kopieren, heißen *Pfad des Ordners mit den … kopieren* (Regeldateien, Überwachungsdateien, Plattformskripten). Der Hinweis unter einem Schalter liegt nicht mehr unter dessen Fokusrahmen, und der rote
   Hinweis einer Seite verschwindet, sobald die Ursache behoben ist; nach einem Wechsel der Sprache steht er in der neuen Sprache. Die Erklärung zum Defender-Ausschluss nennt fünf Dateien

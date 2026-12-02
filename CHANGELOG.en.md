@@ -118,7 +118,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   with the English values loads as before. The recommendation for the host names of the measurement now fits the default
   (yes). The summary before the build shows yes and no in words, the network target line in the wizard language and, before each
   value, the label with the name of the answer in brackets (*Network measurement (NetworkEnabled)*), the same in the
-  console and in the window.
+  console and in the window. The lines are sorted by the label of the language, not by the name of the answer.
   Errors of an answer file (wrong value, unknown answer, wrong network target or assignment, unknown answer, missing or invalid file) are shown in the language of
   the wizard. The three buttons that copy the output folder in the Intune guide are named *Copy path of the folder with the … files* (rule files, monitoring files, platform scripts). The hint under a
   switch no longer sits under its focus frame, and the red hint of a page disappears as soon as the cause is corrected; after a change of the language it is shown in the new language.

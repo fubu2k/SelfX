@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.32.0
+    Version : 1.33.0
+    History : 1.33.0 (2026-12-02, fubu2k) The summary is sorted by the label of the language
     History : 1.32.0 (2026-12-02, fubu2k) B-7 review: choice texts of all choice questions, answer file errors in both languages (also through New-SelfXPackage.ps1), summary labels
     History : 1.31.0 (2026-12-02, fubu2k) B-7: tests for choice texts, summary, answer file errors in both languages, copy button names, ASR count in the docs
     History : 1.30.0 (2026-12-02, fubu2k) B11: fourth background (5.1 blue with the legacy palette; the 5.1 shortcut redefines slots 5 and 6), every color of
@@ -1653,6 +1654,8 @@ Assert (@($summary | Where-Object { $_ -match '\s(j|n)$' }).Count -eq 0) 'de sum
 Assert (@($summary | Where-Object { $_ -match '^  Name der Organisation \(OrgName\)\s+Contoso$' }).Count -eq 1) 'B8 (de): the label comes first, the name of the answer in brackets, then the value'
 $ends = @($summary | Where-Object { $_ -match '^  \S.* \((OrgName|NetworkEnabled|NetworkHostNames|UiAccent)\)' } | ForEach-Object { $_.IndexOf(')') + 1 + ($_.Substring($_.IndexOf(')') + 1).Length - $_.Substring($_.IndexOf(')') + 1).TrimStart().Length) })
 Assert (@($ends | Sort-Object -Unique).Count -eq 1) 'B8: the values start in the same column'
+$labels = @($summary | Where-Object { $_ -match '^  \S.* \(\w+\)\s' } | ForEach-Object { ($_ -replace '^  (.*?) \(\w+\)\s.*$', '$1') })
+Assert ($labels.Count -ge 4 -and (($labels -join '|') -ceq ((@($labels | Sort-Object)) -join '|'))) "de summary: the lines are sorted by the label ($($labels -join ' | '))"
 Assert (@($summary | Where-Object { $_ -match '^\s+Farbvariante \(UiAccent\)\s+Blau$' }).Count -eq 1) 'de summary: the color variant shows Blau'
 Assert (@($summary | Where-Object { $_ -ceq '  Netzwerkziel Gateway: vpn.contoso.example:443; Gruppe Firma (VPN)' }).Count -eq 1) "de summary: the network target line is German ($($summary -join ' | '))"
 Assert (@($summary | Where-Object { $_ -match 'Network target|group Company' }).Count -eq 0) 'de summary: no English network target line'
