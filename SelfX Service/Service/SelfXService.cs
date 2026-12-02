@@ -184,7 +184,8 @@ Notes:
                                               PrivilegeError when the privilege cannot be removed, StartError and an own log line when
                                               PowerShell had already ended
     3.1.1    2026-12-02  fubu2k               B47: after a failed removal EndChild ends the child (Kill of the process tree, wait, taskkill only
-                                              as a fallback) and checks its end; a child that does not end is logged
+                                              as a fallback) and checks its end; a child that does not end is logged; AggregateException of Kill(true)
+                                              leads to the wait and the fallback
 */
 
 using System;
@@ -3606,7 +3607,9 @@ namespace SelfX
         /// </summary>
         static bool EndChild(Process process)
         {
+            // Kill(true) throws AggregateException when not every process of the tree could be ended; the wait below decides.
             try { process.Kill(true); }
+            catch (AggregateException) { }
             catch (InvalidOperationException) { }
             catch (System.ComponentModel.Win32Exception) { }
             catch (NotSupportedException) { }
