@@ -1516,7 +1516,9 @@ Assert-True ($null -ne $removeVariables) 'B48: the service has RemoveServiceVari
 if ($null -ne $removeVariables) {
 	$dictionary = (New-Object Diagnostics.ProcessStartInfo).EnvironmentVariables
 	foreach ($name in @('SELFX_RUN_ID', 'selfx_caller_sid', 'SelfX_App_Id', 'SELFX_', 'SELFX_OTHER', 'SELFXNOPREFIX', 'PATH_SELFX_X', 'MY_VALUE')) { $dictionary[$name] = 'x' }
-	[void]$removeVariables.Invoke($null, [object[]]@($dictionary))
+	$removeArguments = [object[]]::new(1)
+	$removeArguments[0] = $dictionary
+	[void]$removeVariables.Invoke($null, $removeArguments)
 	$left = @(@($dictionary.Keys) | ForEach-Object { [string]$_ } | Where-Object { $_ -in @('SELFX_RUN_ID', 'selfx_caller_sid', 'SelfX_App_Id', 'SELFX_', 'SELFX_OTHER', 'SELFXNOPREFIX', 'PATH_SELFX_X', 'MY_VALUE') })
 	Assert-True ((@($left | Where-Object { $_ -like 'SELFX_*' }).Count -eq 0) -and ($left -contains 'SELFXNOPREFIX') -and ($left -contains 'PATH_SELFX_X') -and ($left -contains 'MY_VALUE')) "B48: RemoveServiceVariables removes every SELFX_* name in any case and nothing else (left: $($left -join ', '))"
 }
