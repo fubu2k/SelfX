@@ -966,7 +966,8 @@ try {
     . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXActionRunning')))
     $script:refreshes = 0
     $ActionsList = [pscustomobject]@{ Items = (New-Object PSObject) }
-    $ActionsList.Items | Add-Member ScriptMethod Refresh { $script:refreshes++ }
+    # The rows are drawn again through Update-SelfXActionRows (B41); here only counted.
+    function Update-SelfXActionRows { param([object[]]$Items, [switch]$Keep) if ($Keep) { $script:refreshes++ } }
     $script:alerts = New-Object System.Collections.Generic.List[string]
     $msgbar = New-Object PSObject
     foreach ($method in 'Clear', 'SetSuccessAlert', 'SetDangerAlert', 'SetInformationAlert', 'SetWarningAlert') {
