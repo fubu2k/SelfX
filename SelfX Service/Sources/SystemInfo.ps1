@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -41,6 +41,8 @@
                                               retry of one app (Apps: ID, name, problem) are passed on to the window
     3.1.0    2026-11-29  fubu2k               Row SearchIndex (Windows search): text in the language of the user from Reason (Health_SearchIndex_*);
                                               FixBlocked and FixBlockedUntil are passed on to the window
+    3.1.1    2026-12-02  fubu2k               Windows name from Win32_OperatingSystem.Caption through ConvertTo-SelfXWindowsName (pure function, also used
+                                              for the text for Copilot Chat): "Microsoft " removed, only a plain name that starts with Windows, else empty
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -414,6 +416,20 @@ function Read-SelfXSystemInfoCache {
 function Invoke-SelfXSafe {
 	param([scriptblock]$ScriptBlock)
 	try { & $ScriptBlock } catch { $null }
+}
+
+# Display name of Windows from Win32_OperatingSystem.Caption (pure function), shared by the row "Windows version" and the text for
+# Copilot Chat. The registry value ProductName is never used: Windows 11 keeps "Windows 10" in it. "Microsoft " at the start is
+# removed and spaces are joined. A caption with a control character, other characters than letters, digits, spaces and ( ) . _ + -,
+# more than 80 characters or without "Windows" at the start gives an empty name (the caller then leaves the name out).
+function ConvertTo-SelfXWindowsName {
+	param([AllowNull()][AllowEmptyString()][string]$Caption)
+	if ([string]::IsNullOrWhiteSpace($Caption)) { return '' }
+	if ($Caption -match '\p{C}') { return '' }
+	$name = ($Caption.Trim() -replace '\s+', ' ') -replace '^(?i:Microsoft )', ''
+	if ($name.Length -gt 80) { return '' }
+	if ($name -cnotmatch '^Windows(?: [\p{L}\p{N}()._+-]+)+$') { return '' }
+	return $name
 }
 
 function Format-SelfXBytes {
@@ -951,7 +967,7 @@ function Get-SelfXSystemInfo {
 
 	# Windows
 	if ($ServerRows) {
-		$osName = "$($os.Caption)".Replace('Microsoft ', '')
+		$osName = ConvertTo-SelfXWindowsName -Caption $os.Caption
 		$items.Add((New-SelfXInfoItem $catWindows (& $L 'Windows_Version') ("$osName $($cv.DisplayVersion)".Trim())))
 		if ($cv.CurrentBuild) {
 			$build = $cv.CurrentBuild
