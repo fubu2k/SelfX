@@ -26,7 +26,7 @@
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -37,6 +37,7 @@
                                               screen readers, focus ring while scrolling, further lines of the explanation, search words and chips
                                               in all 24 language files
     3.1.0    2026-11-30  fubu2k               Guided run (26c-3): a chip closes an open confirmation (Close-SelfXConfirm mocked)
+    3.1.1    2026-12-02  fubu2k               A7 review: loads Get-SelfXActionAutomationNames (Initialize-SelfXActionDetails names the buttons of a row)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -77,7 +78,7 @@ function Get-AssignedText([string]$Variable) {
     if (-not $node) { throw "Assignment $Variable not found" }
     return $node.Right.Expression.Value
 }
-foreach ($name in 'Get-SelfXActionInfo', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
+foreach ($name in 'Get-SelfXActionInfo', 'Get-SelfXActionAutomationNames', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
     'Set-SelfXSearchText', 'New-SelfXProblemChip', 'Update-SelfXChipState', 'Get-SelfXStatusHead', 'Get-SelfXFixSearchRows', 'Get-SelfXSearchHint',
     'Get-SelfXStatusHeadLayout', 'Get-SelfXFocusViewRect') {
     . ([scriptblock]::Create((Get-FunctionText $name)))
