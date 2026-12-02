@@ -1160,7 +1160,7 @@ try {
         Add-Type -TypeDefinition 'namespace SelfX { public static class SelfXNative { public static int Destroyed; public static bool DestroyIcon(System.IntPtr handle) { if (handle == System.IntPtr.Zero) return false; Destroyed++; return true; } } }'
     }
     $Global:Tray_Native = $true
-    foreach ($name in 'Get-TrayAccentName', 'New-TrayIcon', 'Set-TrayText', 'Update-TrayStatus', 'Test-TrayNotificationsOn') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
+    foreach ($name in 'Get-TrayAccentName', 'New-TrayIcon', 'Set-TrayText', 'Show-TrayIcon', 'Update-TrayStatus', 'Test-TrayNotificationsOn') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
     $Global:Tray_Config_Accent = 'Pink'
     $script:settings = @{}
     function Get-TrayUserSetting { param($Name, $Default) if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default } }
@@ -1228,34 +1228,35 @@ try {
     Assert-Equal $Global:Tray_Show_Result $false 'Result notification is shown once'
     Set-TrayText ('x' * 100)
     Assert-Equal $Global:Tray.Text.Length 63 'Long tooltip is shortened'
-    # B31: Windows keeps the first tooltip of a status icon and adds each new one after it (the name of the icon for screen readers was "old new").
-    # A new text is set while the icon is hidden, then the icon is shown again; the same text again changes nothing.
+    # B31 (measured on Windows 11 26H2, build 26300): the name of a status icon for screen readers is the tooltip it was shown with,
+    # followed by the current one ("old new"). Hiding and showing the icon for each new text gave the right name but moved the keyboard
+    # focus to the next icon. The icon is shown once with an empty tooltip (Show-TrayIcon); later texts are only set, never hidden.
     $savedTray = $Global:Tray
     $script:trayOps = New-Object System.Collections.Generic.List[string]
-    $trayStub = New-Object PSObject -Property @{ Icon = $null; TextValue = ''; VisibleValue = $true }
+    $trayStub = New-Object PSObject -Property @{ Icon = $null; TextValue = ''; VisibleValue = $false }
     $trayStub | Add-Member ScriptProperty Text { $this.TextValue } { param($Value) $script:trayOps.Add("Text=$Value"); $this.TextValue = $Value }
     $trayStub | Add-Member ScriptProperty Visible { $this.VisibleValue } { param($Value) $script:trayOps.Add("Visible=$Value"); $this.VisibleValue = $Value }
     $trayStub | Add-Member ScriptMethod ShowBalloonTip { param($Timeout, $Title, $Text, $Kind) }
     $Global:Tray = $trayStub
     Set-TrayText 'SelfX: state one'
-    Assert-Equal ($script:trayOps -join '|') 'Visible=False|Text=SelfX: state one|Visible=True' 'B31: a new tooltip is set while the icon is hidden, then the icon is shown again'
+    Assert-Equal ($script:trayOps -join '|') 'Text=SelfX: state one' 'B31: before the icon is shown the text is only set'
+    $script:trayOps.Clear()
+    Show-TrayIcon
+    Assert-Equal ($script:trayOps -join '|') 'Text=|Visible=True|Text=SelfX: state one' 'B31: the icon is shown with an empty tooltip, then gets its text (the name is only the current text)'
     $script:trayOps.Clear()
     Set-TrayText 'SelfX: state two'
-    Assert-Equal ($script:trayOps -join '|') 'Visible=False|Text=SelfX: state two|Visible=True' 'B31: a second new tooltip does the same (Windows would keep the first text)'
+    Assert-Equal ($script:trayOps -join '|') 'Text=SelfX: state two' 'B31: a new text on a shown icon is only set: the icon is not hidden, the keyboard focus stays on it'
     $script:trayOps.Clear()
     Set-TrayText 'SelfX: state two'
-    Assert-Equal $script:trayOps.Count 0 'B31: the same tooltip again changes nothing (no flicker every minute)'
-    $trayStub.VisibleValue = $false
-    Set-TrayText 'SelfX: state three'
-    Assert-Equal ($script:trayOps -join '|') 'Text=SelfX: state three' 'B31: with the icon not shown yet the text is only set (the icon stays hidden)'
-    $trayStub.VisibleValue = $true
-    $script:trayOps.Clear()
+    Assert-Equal $script:trayOps.Count 0 'B31: the same tooltip again changes nothing'
     Set-TrayText ('y' * 100)
-    Assert-Equal "$($trayStub.Text.Length)|$($script:trayOps -join '|' -replace 'y+', 'y')" '63|Visible=False|Text=y...|Visible=True' 'B31: a long text is shortened first, then compared and set'
+    Assert-Equal "$($trayStub.Text.Length)|$($script:trayOps -join '|' -replace 'y+', 'y')" '63|Text=y...' 'B31: a long text is shortened first, then compared and set'
     $script:trayOps.Clear()
     Set-TrayText ('y' * 100)
     Assert-Equal $script:trayOps.Count 0 'B31: the same long text again changes nothing (compared after shortening)'
-    # Two status changes through Update-TrayStatus: the tooltip is the text of the last state only.
+    Assert-Equal ([regex]::Matches($trayText, '(?m)^\s*\$Global:Tray\.Visible\s*=\s*\$true').Count) 0 'B31: the icon is shown only through Show-TrayIcon (never with its text already set)'
+    Assert-Equal ([regex]::Matches($trayText, '(?m)^Show-TrayIcon\s*$').Count) 1 'B31: the tray script shows the icon once through Show-TrayIcon'
+    # Two status changes through Update-TrayStatus: the tooltip is the text of the last state only, the icon stays shown.
     $Global:Tray_Show_Result = $false
     $Global:Tray_Notify = $false
     $Global:Tray_LastState = ''
@@ -1265,7 +1266,7 @@ try {
     Update-TrayStatus (New-TestData OK)   # one pending item is left: state Warning
     Assert-Equal "$($trayStub.Text)|$($trayStub.Visible)" "$(Get-SelfXString 'Tray_Tooltip_Soon' 1)|True" 'B31: after two status changes the tooltip is the text of the last state and the icon is shown'
     Assert-Equal @($script:trayOps | Where-Object { $_ -like 'Text=*' }).Count 2 'B31: each of the two status changes set the text once'
-    Assert-Equal ((@($script:trayOps | Where-Object { $_ -like 'Visible=*' }) -join '|')) 'Visible=False|Visible=True|Visible=False|Visible=True' 'B31: the icon was hidden and shown around each of the two changes'
+    Assert-Equal @($script:trayOps | Where-Object { $_ -like 'Visible=*' }).Count 0 'B31: the icon was not hidden for a status change'
     $Global:Tray = $savedTray
     Assert-Equal ([SelfX.SelfXNative]::Destroyed -gt 0) $true 'Tray icon: the previous icon handle is released through SelfXNative.dll'
     $destroyedBefore = [SelfX.SelfXNative]::Destroyed
