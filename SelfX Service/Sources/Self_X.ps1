@@ -4478,6 +4478,8 @@ Function Update-SelfXStatusView
 		} | Sort-Object Rank, Index)
 		foreach($Card in $Cards) { Set-SelfXRowFlowView -Row $Card -Flow $Global:SelfX_Flows[(Get-SelfXCardKey $Card)] }
 		# The cards are built again (also every minute from the cache): the keyboard focus goes back to the same element of the same card.
+		# Always new card objects (B41): WPF would give the old automation peer to the same object, and UI Automation would see no
+		# confirmation, no phases and no buttons in the card (see Update-SelfXActionRows). Set here only.
 		$Keep = Get-SelfXListFocus -List $StatusCards -Kind Card
 		$StatusCards.ItemsSource = $Cards
 		Restore-SelfXListFocus $Keep
@@ -4854,6 +4856,7 @@ Function Show-SelfXTicketDialog
 '@
 		$Dialog.FindName('TicketIntro').Text = Get-SelfXString 'Ticket_Intro_Text'
 		$Dialog.FindName('TicketLabel').Text = Get-SelfXString 'Ticket_Description_Label'
+		Set-SelfXFieldHelp $Dialog.FindName('TicketText') 'Ticket_Intro_Text'
 		$Dialog.FindName('TicketInfo').Text = Get-SelfXString 'Ticket_Info_Text'
 		# Keyboard focus in the description when the dialog opens: screen readers read the dialog and the label of the box (B41).
 		$Dialog.Add_ContentRendered({ [void]$this.FindName('TicketText').Focus() })
@@ -4926,6 +4929,36 @@ Function Show-SelfXTicketDialog
 # addresses replaced by placeholders), can change it, copies it and opens the configured address. Nothing is sent by SelfX; the user pastes and sends it.
 # SelfX does not read the clipboard, does not check whether Copilot can be reached and does not take over the answer of Copilot.
 # With -Description the dialog starts at step 2; the description is cleaned like a typed one.
+# Element of each step of Copilot Chat that gets the keyboard focus when the step is shown (B41): the first element of the step, never a
+# button, so Enter starts nothing. 1 = description, 2 = check of the text, 3 = what to do in Copilot (a text that can take the focus).
+Function Get-SelfXCopilotStepFocus
+	{
+		param([int]$Step)
+		Switch($Step)
+			{
+				1 { 'CopilotText' }
+				2 { 'CopilotPreview' }
+				3 { 'CopilotDoIntro' }
+				Default { '' }
+			}
+	}
+# Puts the keyboard focus on the first element of the step the dialog shows (Tag), after the layout of the step that was just made visible.
+# Without it "Next" and "Back" hide the button that has the focus, and a screen reader hears nothing of the new step.
+Function Set-SelfXCopilotStepFocus
+	{
+		param($Dlg)
+		$Name = Get-SelfXCopilotStepFocus ([int]$Dlg.Tag)
+		If(-not $Name) { return }
+		$Dlg.UpdateLayout()
+		$Element = $Dlg.FindName($Name)
+		If(-not ($Element -and $Element.Focus())) { Write-SelfXLog "Copilot Chat: the keyboard focus did not go to step $($Dlg.Tag)." }
+	}
+# Help text of a text box for screen readers, read after its label: the introduction that stands above the box (no new text, B41).
+Function Set-SelfXFieldHelp
+	{
+		param($Box, [string]$Key)
+		[System.Windows.Automation.AutomationProperties]::SetHelpText($Box, [string](Get-SelfXString $Key))
+	}
 Function Set-SelfXCopilotStep
 	{
 		param($Dlg, [int]$Step)
@@ -5045,7 +5078,7 @@ Function Show-SelfXCopilotDialog
         <TextBlock Name="CopilotTarget" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
       </StackPanel>
       <StackPanel Name="CopilotPage3" Visibility="Collapsed">
-        <TextBlock Name="CopilotDoIntro" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <TextBlock Name="CopilotDoIntro" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"/>
         <TextBlock Name="CopilotDo1" TextWrapping="Wrap" Margin="0,2,0,0"/>
         <TextBlock Name="CopilotDo2" TextWrapping="Wrap" Margin="0,2,0,0"/>
         <TextBlock Name="CopilotDo3" TextWrapping="Wrap" Margin="0,2,0,0"/>
@@ -5080,6 +5113,7 @@ Function Show-SelfXCopilotDialog
 		# All texts only through .Text and .Content, never put into the XAML.
 		$Dialog.FindName('CopilotIntro').Text = Get-SelfXString 'Copilot_Intro_Text'
 		$Dialog.FindName('CopilotLabel').Text = Get-SelfXString 'Copilot_Description_Label'
+		Set-SelfXFieldHelp $Dialog.FindName('CopilotText') 'Copilot_Intro_Text'
 		$Dialog.FindName('CopilotWarning').Text = Get-SelfXString 'Copilot_Warning_Text'
 		$Dialog.FindName('CopilotPreviewLabel').Text = Get-SelfXString 'Copilot_Preview_Label'
 		$Dialog.FindName('CopilotReview').Text = Get-SelfXString 'Copilot_Guide_Review_Text'
@@ -5102,6 +5136,7 @@ Function Show-SelfXCopilotDialog
 		$Dialog.FindName('CopilotBack').Add_Click({
 			$Dlg = [System.Windows.Window]::GetWindow($this)
 			Set-SelfXCopilotStep $Dlg 1
+			Set-SelfXCopilotStepFocus $Dlg
 		})
 		# Foldable explanations: they only show or hide texts that are already there.
 		$Dialog.FindName('CopilotWhatToggle').Add_Click({
@@ -5119,13 +5154,15 @@ Function Show-SelfXCopilotDialog
 			$Dlg = [System.Windows.Window]::GetWindow($this)
 			If([int]$Dlg.Tag -eq 1)
 				{
-					If(Update-SelfXCopilotPreview $Dlg) { Set-SelfXCopilotStep $Dlg 2 }
+					# A text that could not be built keeps step 1 and the focus where it is; CopilotResult says why.
+					If(Update-SelfXCopilotPreview $Dlg) { Set-SelfXCopilotStep $Dlg 2; Set-SelfXCopilotStepFocus $Dlg }
 					return
 				}
 			$Copied = Copy-SelfXCopilotText $Dlg
 			If($null -eq $Copied) { return }
 			If(-not (Open-SelfXCopilot $Dlg)) { return }
 			Set-SelfXCopilotStep $Dlg 3
+			Set-SelfXCopilotStepFocus $Dlg
 			If($Copied)
 				{
 					$Dlg.FindName('CopilotResult').Text = $Copied
@@ -5183,8 +5220,8 @@ Function Show-SelfXCopilotDialog
 				If(Update-SelfXCopilotPreview $Dialog) { Set-SelfXCopilotStep $Dialog 2 } Else { Set-SelfXCopilotStep $Dialog 1; $Dialog.FindName('CopilotResult').Visibility = 'Visible' }
 			}
 		Else { Set-SelfXCopilotStep $Dialog 1 }
-		# Keyboard focus in the text box of the step the dialog opens with (description, or the check of the text), not on the window (B41).
-		$Dialog.Add_ContentRendered({ [void]$this.FindName($(If($this.FindName('CopilotPage2').Visibility -eq 'Visible') { 'CopilotPreview' } Else { 'CopilotText' })).Focus() })
+		# Keyboard focus in the first element of the step the dialog opens with (description, or the check of the text), not on the window (B41).
+		$Dialog.Add_ContentRendered({ Set-SelfXCopilotStepFocus $this })
 		[void]$Dialog.ShowDialog()
 		# The follow-up opens after this dialog is closed (not inside one of its event handlers). The description is only taken over
 		# into the ticket with the check mark there; the answer of Copilot is never taken over.

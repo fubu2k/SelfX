@@ -1585,12 +1585,16 @@ try {
 $Global:SelfX_StylesXaml
 $Global:SelfX_TemplatesXaml
   </Window.Resources>
-  <ScrollViewer><ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" Focusable="False"/></ScrollViewer>
+  <ScrollViewer><StackPanel>
+    <ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" Focusable="False"/>
+    <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}"/>
+  </StackPanel></ScrollViewer>
 </Window>
 "@
     $probeWindow = [Windows.Markup.XamlReader]::Parse($probeXaml)
     $probeWindow.Resources.MergedDictionaries.Add($dictionary)
     $ActionsList = $probeWindow.FindName('ActionsList')
+    $statusCards = $probeWindow.FindName('StatusCards')
     . ([scriptblock]::Create($rowsFn))
     function New-UiaTestRow([string]$Name) {
         [pscustomobject]@{ Id = $Name; Name = $Name; Glyph = 'x'; ShortExplanation = "Short $Name"; Category = 'Test'; Context = 'User'; StartLocked = $false; ServiceDown = $false
@@ -1602,16 +1606,18 @@ $Global:SelfX_TemplatesXaml
     $uiaRows = @('Alpha', 'Bravo', 'Charlie', 'Delta' | ForEach-Object { New-UiaTestRow $_ })
     Update-SelfXActionRows -Items $uiaRows
     $uiaClicks = [System.Collections.Generic.List[string]]::new()
-    $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
+    $uiaClickHandler = [System.Windows.RoutedEventHandler]{
         param($ClickSender, $ClickArgs)
         $uiaClicks.Add("$($ClickArgs.OriginalSource.Tag):$($ClickArgs.OriginalSource.DataContext.Name)")
-    }.GetNewClosure())
+    }.GetNewClosure()
+    $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, $uiaClickHandler)
+    $statusCards.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, $uiaClickHandler)
     # Client: one entry per row of the list (name of the data item, AutomationIds below it); presses one button of one row when asked.
     $uiaClient = {
-        param([IntPtr]$Handle, [string]$PressRow, [string]$PressId)
+        param([IntPtr]$Handle, [string]$PressRow, [string]$PressId, [string]$ListId = 'ActionsList')
         $element = [System.Windows.Automation.AutomationElement]
         $byId = { param($Id) [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, $Id) }
-        $list = $element::FromHandle($Handle).FindFirst('Descendants', (& $byId 'ActionsList'))
+        $list = $element::FromHandle($Handle).FindFirst('Descendants', (& $byId $ListId))
         foreach ($item in $list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
             $row = if ($item.Current.Name -match 'Name=(\w+);') { $Matches[1] } else { '' }
             $ids = @($item.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.AutomationId } | Where-Object { $_ } | Sort-Object -Unique)
@@ -1627,11 +1633,11 @@ $Global:SelfX_TemplatesXaml
         $timer.Add_Tick({ if ((& $Done) -or [DateTime]::UtcNow -gt $deadline) { $frame.Continue = $false } }.GetNewClosure())
         $timer.Start(); [System.Windows.Threading.Dispatcher]::PushFrame($frame); $timer.Stop()
     }
-    function Get-UiaRows([string]$PressRow = '', [string]$PressId = '') {
+    function Get-UiaRows([string]$PressRow = '', [string]$PressId = '', [string]$ListId = 'ActionsList') {
         $probeWindow.UpdateLayout()
         $handle = (New-Object System.Windows.Interop.WindowInteropHelper $probeWindow).Handle
         $client = [powershell]::Create()
-        [void]$client.AddScript($uiaClient).AddArgument($handle).AddArgument($PressRow).AddArgument($PressId)
+        [void]$client.AddScript($uiaClient).AddArgument($handle).AddArgument($PressRow).AddArgument($PressId).AddArgument($ListId)
         $async = $client.BeginInvoke()
         # The window thread keeps working while the client asks (UI Automation calls arrive as window messages).
         Wait-UiaDispatcher -Done { $async.IsCompleted }.GetNewClosure() -Seconds 30
@@ -1763,36 +1769,82 @@ $Global:SelfX_TemplatesXaml
         Assert-Equal (@($uiaClicks | Where-Object { $_ -ne 'Run:Bravo' }).Count) 0 "B41, held client: the old start button presses no other row after the search ($($pressed -join ''); $($uiaClicks -join '|'))"
         $heldRunspace.Dispose()
 
-        # Ticket dialog: a window of New-SelfXDialog below the window it belongs to, a dialog for UI Automation, the description box named by
-        # its label. (Copilot Chat uses the same New-SelfXDialog.)
+        # Status cards (B41): Update-SelfXStatusView builds new card objects each time, so every card gets a new peer. Two cards with the
+        # real StatusTemplate, built twice with new objects of the same content, one with an open confirmation.
+        function New-UiaTestCard([string]$Name, [string]$Phase) {
+            [pscustomobject]@{ Name = $Name; Property = "Card $Name"; Detail = "Detail $Name"; Glyph = 'x'; Status = 'Error'; HasFix = $true; FixText = "Fix $Name"; FixGlyph = 'x'
+                FixEnabled = $true; FixHelp = ''; FixBlocked = $false; FixBlockedText = ''; HasBlock = $false; FixLocked = $false; IsSettings = $false; Running = $false
+                FlowPhase = $Phase; ConfirmYes = "Yes, $Name"; ConfirmText = 'Shall I do this now?'; ConfirmKeeps = ''; ConfirmLoses = ''; ConfirmDuration = ''; ConfirmWarning = ''
+                ConfirmSystem = $true; RunText = ''; ResultTitle = ''; ResultSpeech = ''; ResultKind = 'Success'; ResultExitCode = ''; ResultRunId = ''
+                P1Mark = 'Hidden'; P2Mark = 'Hidden'; P3Mark = 'Hidden'; P4Mark = 'Hidden'; ExpectedText = ''; RunNote = '' }
+        }
+        $statusCards.ItemsSource = @((New-UiaTestCard 'CardA' ''), (New-UiaTestCard 'CardB' ''))
+        $tree = Get-UiaRows -ListId 'StatusCards'
+        foreach ($name in 'CardA', 'CardB') { Assert-UiaRow $tree $name @('Fix', 'CheckButton') 'B41, status cards' }
+        foreach ($round in 1, 2) {
+            $statusCards.ItemsSource = @((New-UiaTestCard 'CardA' ''), (New-UiaTestCard 'CardB' 'Confirm'))
+            $uiaClicks.Clear()
+            $tree = Get-UiaRows -ListId 'StatusCards' -PressRow 'CardB' -PressId 'ConfirmNo'
+            Assert-UiaRow $tree 'CardB' @('ConfirmText', 'ConfirmYes', 'ConfirmNo', 'Fix') "B41, status cards (new cards $round): confirmation open"
+            Assert-UiaRow $tree 'CardA' @('Fix', 'CheckButton') "B41, status cards (new cards $round): the other card"
+            Assert-Equal ($uiaClicks -join '|') 'FlowNo:CardB' "B41, status cards (new cards $round): ""Cancel"" reaches its own card"
+        }
+
+        # Dialogs of New-SelfXDialog: below the window they belong to, a dialog for UI Automation, the text boxes named by their labels and
+        # with the introduction as help text. Copilot Chat is shown without opening Copilot, without the clipboard and without a process.
         $Form = $probeWindow
         $Global:SelfX_Theme = $dictionary
         $Global:SelfX_DialogOpeners = New-Object 'System.Collections.Generic.Dictionary[System.Windows.Window,object]'
         function Restore-SelfXFocus { param($Element) }
-        . ([scriptblock]::Create((Get-FunctionText $gui 'New-SelfXDialog')))
-        $ticketFn = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Show-SelfXTicketDialog' }, $true)
-        $ticketXaml = $ticketFn.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="TicketText"') }, $true).Value
-        $ticketDialog = New-SelfXDialog -Title 'UIA ticket test' -ContentXaml $ticketXaml
-        $ticketDialog.FindName('TicketLabel').Text = 'Describe the problem'
-        $ticketDialog.Left = -20000; $ticketDialog.Top = -20000; $ticketDialog.WindowStartupLocation = 'Manual'; $ticketDialog.ShowActivated = $false
-        $ticketDialog.Show()
-        $dialogClient = [powershell]::Create()
-        [void]$dialogClient.AddScript({
-            param([IntPtr]$Handle)
+        foreach ($name in 'New-SelfXDialog', 'Set-SelfXFieldHelp', 'Set-SelfXCopilotStep', 'Get-SelfXCopilotStepFocus', 'Set-SelfXCopilotStepFocus') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
+        function Get-UiaDialogXaml([string]$Function, [string]$Marker) {
+            $fn = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $Function }.GetNewClosure(), $true)
+            $fn.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains($Marker) }.GetNewClosure(), $true).Value
+        }
+        function Show-UiaDialog($Dialog) {
+            $Dialog.Left = -20000; $Dialog.Top = -20000; $Dialog.WindowStartupLocation = 'Manual'; $Dialog.ShowActivated = $false
+            $Dialog.Show()
+        }
+        # Client: the dialog with this title below the window; its type, IsDialog, and name and help text of one text box.
+        $dialogProbe = {
+            param([IntPtr]$Handle, [string]$Title, [string]$BoxId)
             $element = [System.Windows.Automation.AutomationElement]
-            $window = $element::FromHandle($Handle)
-            $dialog = $window.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::NameProperty, 'UIA ticket test'))
+            $dialog = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::NameProperty, $Title))
             if (-not $dialog) { return 'not found' }
             $isDialog = [System.Windows.Automation.AutomationProperty]::LookupById(30174)
-            $box = $dialog.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, 'TicketText'))
-            "$($dialog.Current.ControlType.ProgrammaticName)|$($dialog.GetCurrentPropertyValue($isDialog))|$($box.Current.Name)"
-        }).AddArgument((New-Object System.Windows.Interop.WindowInteropHelper $probeWindow).Handle)
-        $dialogAsync = $dialogClient.BeginInvoke()
-        Wait-UiaDispatcher -Done { $dialogAsync.IsCompleted }.GetNewClosure() -Seconds 30
-        if (-not $dialogAsync.IsCompleted) { $dialogClient.Stop(); throw 'B41: the UI Automation client did not answer within 30 seconds (dialog)' }
-        $dialogResult = "$(@($dialogClient.EndInvoke($dialogAsync)) -join ';')"; $dialogClient.Dispose()
-        Assert-Equal $dialogResult 'ControlType.Window|True|Describe the problem' 'B41: the ticket dialog is a dialog below its window for UI Automation, the description box has the name of its label'
+            $box = $dialog.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, $BoxId))
+            "$($dialog.Current.ControlType.ProgrammaticName)|$($dialog.GetCurrentPropertyValue($isDialog))|$($box.Current.Name)|$($box.Current.HelpText)"
+        }
+        function Get-UiaDialog([string]$Title, [string]$BoxId) {
+            $client = [powershell]::Create()
+            [void]$client.AddScript($dialogProbe).AddArgument((New-Object System.Windows.Interop.WindowInteropHelper $probeWindow).Handle).AddArgument($Title).AddArgument($BoxId)
+            $async = $client.BeginInvoke()
+            Wait-UiaDispatcher -Done { $async.IsCompleted }.GetNewClosure() -Seconds 30
+            if (-not $async.IsCompleted) { $client.Stop(); throw "B41: the UI Automation client did not answer within 30 seconds ($Title)" }
+            $result = "$(@($client.EndInvoke($async)) -join ';')"; $client.Dispose()
+            return $result
+        }
+        $ticketDialog = New-SelfXDialog -Title 'UIA ticket test' -ContentXaml (Get-UiaDialogXaml 'Show-SelfXTicketDialog' 'Name="TicketText"')
+        $ticketDialog.FindName('TicketLabel').Text = 'Describe the problem'
+        Set-SelfXFieldHelp $ticketDialog.FindName('TicketText') 'Ticket_Intro_Text'
+        Show-UiaDialog $ticketDialog
+        Assert-Equal (Get-UiaDialog 'UIA ticket test' 'TicketText') "ControlType.Window|True|Describe the problem|$(Get-SelfXString 'Ticket_Intro_Text')" 'B41: the ticket dialog is a dialog below its window, the description box has the name of its label and the introduction as help text'
         $ticketDialog.Close()
+        $copilotDialog = New-SelfXDialog -Title 'UIA Copilot test' -ContentXaml (Get-UiaDialogXaml 'Show-SelfXCopilotDialog' 'Name="CopilotText"')
+        $copilotDialog.FindName('CopilotLabel').Text = 'Describe it for Copilot'
+        $copilotDialog.FindName('CopilotPreviewLabel').Text = 'Check the text'
+        Set-SelfXFieldHelp $copilotDialog.FindName('CopilotText') 'Copilot_Intro_Text'
+        Set-SelfXCopilotStep $copilotDialog 1
+        Show-UiaDialog $copilotDialog
+        Assert-Equal (Get-UiaDialog 'UIA Copilot test' 'CopilotText') "ControlType.Window|True|Describe it for Copilot|$(Get-SelfXString 'Copilot_Intro_Text')" 'B41: Copilot Chat is a dialog below its window, the description box has the name of its label and the introduction as help text'
+        # Focus of each step (logical focus of the dialog: the dialog is never activated in the test).
+        foreach ($step in 1, 2, 3) {
+            Set-SelfXCopilotStep $copilotDialog $step
+            Set-SelfXCopilotStepFocus $copilotDialog
+            Assert-Equal "$([System.Windows.Input.FocusManager]::GetFocusedElement($copilotDialog).Name)" (Get-SelfXCopilotStepFocus $step) "B41: Copilot Chat, step $step`: the focus is on the first element of the step"
+            if ($step -eq 2) { Assert-Equal ((Get-UiaDialog 'UIA Copilot test' 'CopilotPreview').Split('|')[2]) 'Check the text' 'B41: Copilot Chat, step 2: the box of the text has the name of its label' }
+        }
+        $copilotDialog.Close()
     } finally {
         $probeWindow.Close()
     }
@@ -1805,8 +1857,30 @@ $Global:SelfX_TemplatesXaml
     # Focus when the dialog opens, names of the boxes, Escape: Ticket and Copilot Chat.
     $ticketFnText = Get-FunctionText $gui 'Show-SelfXTicketDialog'
     $copilotFnText = Get-FunctionText $gui 'Show-SelfXCopilotDialog'
-    Assert-Equal ($ticketFnText.Contains("`$Dialog.Add_ContentRendered({ [void]`$this.FindName('TicketText').Focus() })")) $true 'B41: the ticket dialog opens with the keyboard focus in the description'
-    Assert-Equal ($copilotFnText -match "\`$Dialog\.Add_ContentRendered\(\{ \[void\]\`$this\.FindName\(.*'CopilotPreview' \} Else \{ 'CopilotText' \}\)\)\.Focus\(\) \}\)") $true 'B41: Copilot Chat opens with the keyboard focus in the text box of its step'
+    # Handlers found through the syntax tree (survives a new formatting): the handler of a dialog button or of ContentRendered and its text.
+    function Get-HandlerText([string]$Function, [string]$Member, [string]$Target = '') {
+        $fn = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $Function }.GetNewClosure(), $true)
+        @($fn.FindAll({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $n.Member.Extent.Text -eq $Member -and
+            ((-not $Target) -or $n.Expression.Extent.Text -match [regex]::Escape("FindName('$Target')")) }.GetNewClosure(), $true) | ForEach-Object { $_.Arguments[0].Extent.Text })
+    }
+    $ticketRendered = @(Get-HandlerText 'Show-SelfXTicketDialog' 'Add_ContentRendered')
+    Assert-Equal ($ticketRendered.Count -eq 1 -and $ticketRendered[0] -match "FindName\(\s*'TicketText'\s*\)\.Focus\(\)") $true 'B41: the ticket dialog opens with the keyboard focus in the description (ContentRendered)'
+    $copilotRendered = @(Get-HandlerText 'Show-SelfXCopilotDialog' 'Add_ContentRendered')
+    Assert-Equal ($copilotRendered.Count -eq 1 -and $copilotRendered[0] -match 'Set-SelfXCopilotStepFocus\s+\$this') $true 'B41: Copilot Chat opens with the keyboard focus on the first element of its step (ContentRendered)'
+    foreach ($button in 'CopilotNext', 'CopilotBack') {
+        $handler = @(Get-HandlerText 'Show-SelfXCopilotDialog' 'Add_Click' $button)
+        Assert-Equal ($handler.Count -eq 1 -and ([regex]::Matches($handler[0], 'Set-SelfXCopilotStep\s+\$Dlg\s+\d').Count -eq [regex]::Matches($handler[0], 'Set-SelfXCopilotStepFocus\s+\$Dlg').Count) -and $handler[0].Contains('Set-SelfXCopilotStepFocus')) $true "B41: $button puts the focus on the first element of every step it shows"
+    }
+    Assert-Equal ((@(Get-HandlerText 'Show-SelfXCopilotDialog' 'Add_Click' 'CopilotNext'))[0] -match 'If\(Update-SelfXCopilotPreview \$Dlg\) \{ Set-SelfXCopilotStep \$Dlg 2; Set-SelfXCopilotStepFocus \$Dlg \}') $true 'B41: a text that could not be built keeps step 1 and the focus'
+    Assert-Equal ((@(1, 2, 3, 0, 4) | ForEach-Object { Get-SelfXCopilotStepFocus $_ }) -join ',') 'CopilotText,CopilotPreview,CopilotDoIntro,,' 'B41: first element of each step of Copilot Chat'
+    Assert-Equal ($copilotFnText -match '<TextBlock Name="CopilotDoIntro"[^>]*Focusable="True"[^>]*FocusVisualStyle="\{StaticResource SelfXFocus\}"') $true 'B41: the text of step 3 can take the focus and shows the focus ring (no button: Enter starts nothing)'
+    Assert-Equal ($ticketFnText -match "Set-SelfXFieldHelp\s+\`$Dialog\.FindName\('TicketText'\)\s+'Ticket_Intro_Text'" -and $copilotFnText -match "Set-SelfXFieldHelp\s+\`$Dialog\.FindName\('CopilotText'\)\s+'Copilot_Intro_Text'") $true 'B41: the description boxes get the introduction of their dialog as help text (no new text)'
+    # Status cards: built new each time and set in one place.
+    $statusFn = Get-FunctionText $gui 'Update-SelfXStatusView'
+    Assert-Equal ([regex]::Matches($guiCodeOnly, '\$StatusCards\.ItemsSource\s*=').Count) 1 'B41: the status cards are set in one place'
+    $cardsBuilt = $statusFn.IndexOf('$Cards = @($Global:Health_Items | ForEach-Object {')
+    $cardsSet = $statusFn.IndexOf('$StatusCards.ItemsSource = $Cards')
+    Assert-Equal ($cardsBuilt -gt 0 -and $cardsSet -gt $cardsBuilt -and $statusFn.Substring($cardsBuilt, $cardsSet - $cardsBuilt).Contains('[pscustomobject]@{')) $true 'B41: Update-SelfXStatusView builds new card objects ([pscustomobject]) before it sets them'
     foreach ($pair in @(@($ticketFnText, 'TicketText', 'TicketLabel'), @($copilotFnText, 'CopilotText', 'CopilotLabel'), @($copilotFnText, 'CopilotPreview', 'CopilotPreviewLabel'))) {
         Assert-Equal ($pair[0] -match "<TextBox Name=`"$($pair[1])`" AutomationProperties\.LabeledBy=`"\{Binding ElementName=$($pair[2])\}`"") $true "B41: $($pair[1]) is named by $($pair[2])"
     }
