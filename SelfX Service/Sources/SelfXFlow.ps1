@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Guided run of a solution in the window: confirmation in the row, honest phases, result with the next step.
 
