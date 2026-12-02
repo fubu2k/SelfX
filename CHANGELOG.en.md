@@ -71,7 +71,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The status icon's log line "Status not available" always gives a reason. Right after sign-in, before the first
   status check, it is an information entry ("no data yet") instead of a warning with an empty reason. When the
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when
-  it returns nothing, the reason says so. An error text that the status check reports itself is logged as before. If the state changes from "no data yet" to a real problem, the reason is logged once
+  it returns nothing, the reason says so. An error text that the status check reports itself is logged without paths (drive and network paths become "<path>", at most 200 characters), and the banner in the window shows the same text. If the state changes from "no data yet" to a real problem, the reason is logged once
   as a warning. The same state is logged only once.
 
 ### Package wizard

@@ -1373,6 +1373,18 @@ try {
         $script:statusResponse = "STATUS 2026-11-04T10:15:00Z 30 Active $b64"
         $data = Get-SelfXStatusData -Mode Cached -Text @{}
         Assert-Equal "$($data.Ok)/$(@($data.Items).Count)/$($data.IntervalMinutes)/$($data.Items[1].HealthName)" 'True/4/30/C:' 'Status data for GUI and tray from the cache'
+        # Error text of the status job: readable, but without paths, control characters and excess length.
+        Assert-Equal (ConvertTo-SelfXStatusMessage 'Status request failed: ERROR Status cache not readable') 'Status request failed: ERROR Status cache not readable' 'Status message: a plain text stays as it is'
+        Assert-Equal (ConvertTo-SelfXStatusMessage 'PowerShell 7 is not installed (expected: %ProgramFiles%\PowerShell\7\pwsh.exe).') 'PowerShell 7 is not installed (expected: %ProgramFiles%\PowerShell\7\pwsh.exe).' 'Status message: an environment variable form is not a real path and stays'
+        Assert-Equal (ConvertTo-SelfXStatusMessage 'Cannot read C:\Users\Max Mustermann\AppData\Local\x.json') 'Cannot read <path>' 'Status message: drive path with a space is replaced'
+        Assert-Equal (ConvertTo-SelfXStatusMessage "Access to '\\server\share\dir\file.txt' denied") "Access to '<path>' denied" 'Status message: UNC path is replaced'
+        Assert-Equal (ConvertTo-SelfXStatusMessage "a`r`nb`e[31mc`u{2028}d") 'a b [31mc d' 'Status message: control characters and line breaks become a space'
+        Assert-Equal (ConvertTo-SelfXStatusMessage $null) '' 'Status message: null gives an empty text'
+        Assert-Equal (ConvertTo-SelfXStatusMessage ('x' * 500)).Length 200 'Status message: shortened to 200 characters'
+        Assert-Equal (ConvertTo-SelfXStatusMessage 'Version 1.2:3 and a:b') 'Version 1.2:3 and a:b' 'Status message: colons that are no drive path stay'
+        $script:statusResponse = 'ERROR Cannot read C:\Users\Max Mustermann\AppData\Local\x.json'
+        $data = Get-SelfXStatusData -Mode Cached -Text @{}
+        Assert-Equal "$($data.Ok)/$($data.Message.Contains('Max'))/$($data.Message.Contains('<path>'))" 'False/False/True' 'Status job: the error text keeps its sentence and loses the path'
     }
     & {
         # Background settings and STATUS answer of the service: reflection only, the service is never started.
