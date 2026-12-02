@@ -126,7 +126,7 @@ Zuordnung die Geräteprotokolle stattdessen an das Support-Postfach dieser Zuord
 leerer Wert wird nicht angezeigt:
 
 1. *Problem melden* mit *Ticket erstellen* (nur mit `Ticket_Enabled`), hervorgehoben. Darunter klein die
-   zuständige E-Mail-Adresse.
+   zuständige E-Mail-Adresse. Es ist die Adresse, an die das Ticket geht (siehe unten).
 2. Fernhilfe als dezente Zeile: *Der Support kann sich mit deiner Zustimmung auf deinen Bildschirm schalten.* mit
    *Remote Help öffnen* bzw. *Remotehilfe (Quick Assist) öffnen*. Nur wenn die Kachel *Remote Help* bzw. *Remotehilfe (Quick Assist)* sichtbar ist (siehe
    [Fernwartung](#fernwartung-remote-help-oder-quick-assist)).
@@ -144,10 +144,13 @@ Kategorie). Findet sie eine, zeigt das Hilfe-Fenster diese Adresse und `Phone` u
 Hand in der Registry gesetzte Adresse hat kein Telefon und keine Zeiten. Ein leeres `Phone` oder `Hours` wird nicht
 angezeigt; die globalen `Support_Phone_number` und `Support_Hours` treten dann
 nicht an ihre Stelle. `Support_Mail` steht dann nur noch klein unter *Probleme mit SelfX selbst* (nicht, wenn
-es dieselbe Adresse ist). Die E-Mail mit den Geräteprotokollen geht an die Adresse der Zuordnung. Passt keine
-Regel, ist das Ticket aus oder ist das Gerät ein Terminalserver, bleibt alles wie bisher: `Support_Mail` und
-die globalen Angaben zu Telefon und Zeiten (auf einem Terminalserver `TerminalServer_Support_Mail`). Genutzt
-werden nur Werte aus der Konfiguration und aus HKLM, nichts, was der Nutzer eingibt.
+es dieselbe Adresse ist). Die E-Mail mit den Geräteprotokollen geht an die Adresse der Zuordnung. Hilfe-Fenster und
+Ticket nennen immer dieselbe Adresse; eine Funktion bestimmt sie in dieser Reihenfolge: die für das Gerät in der
+Registry gesetzte Adresse, die passende Zuordnung, `Ticket_Mail` (leer = `Support_Mail`). Passt keine Regel (oder
+ist das Gerät ein Terminalserver), zeigt das Hilfe-Fenster `Ticket_Mail` mit den globalen Angaben zu Telefon und
+Zeiten (auf einem Terminalserver `TerminalServer_Support_Mail`) und keine zweite Adresse. Nur bei ausgeschaltetem
+Ticket zeigt das Hilfe-Fenster `Support_Mail`. Genutzt werden nur Werte aus der Konfiguration und aus HKLM,
+nichts, was der Nutzer eingibt.
 
 **Herausgeber.** Mit `Provider_Name` zeigen das Hilfe- und das Info-Fenster *Bereitgestellt von Contoso IT*.
 Der Name erscheint nur als Text. Mit einer gültigen `Provider_Url` öffnet eine Schaltfläche die Webseite im

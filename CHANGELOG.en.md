@@ -50,7 +50,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Device status with *Free up space* (before and after), *Rebuild search* for Windows search, retry of a single
   company app, plain text for app error codes. The row *Updates* opens *Check for updates* in Settings.
 - Help window with the support contacts, *Report a problem* (ticket by e-mail; the user sees the e-mail and sends it),
-  Copilot Chat in three guided steps, and Remote Help or Quick Assist.
+  Copilot Chat in three guided steps, and Remote Help or Quick Assist. The help window and the ticket name the same
+  responsible address: without a matching assignment that is `Ticket_Mail` (empty = `Support_Mail`), with the ticket
+  off `Support_Mail`. The help window shows only this one address.
 - The text for Copilot Chat names Windows from the product type and the build (Windows 11, also where the registry
   still says "Windows 10"), keeps version numbers and drive letters, and replaces only real IPv4 and IPv6 addresses.
   On a PC without a domain the computer name is shown as the device, not as the domain. Step 1 and the explanation say

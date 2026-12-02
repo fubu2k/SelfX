@@ -53,7 +53,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Versuch für eine einzelne Firmen-App, Klartext zu App-Fehlercodes. Die Zeile *Updates* öffnet *Nach Updates
   suchen* in den Einstellungen.
 - Hilfe-Fenster mit den Support-Kontakten, *Problem melden* (Ticket per E-Mail; der Nutzer sieht die E-Mail und
-  sendet sie selbst), Copilot Chat in drei geführten Schritten und Remote Help oder Quick Assist.
+  sendet sie selbst), Copilot Chat in drei geführten Schritten und Remote Help oder Quick Assist. Hilfe-Fenster
+  und Ticket nennen dieselbe zuständige Adresse: ohne passende Zuordnung ist das `Ticket_Mail` (leer =
+  `Support_Mail`), bei ausgeschaltetem Ticket `Support_Mail`. Das Hilfe-Fenster zeigt nur diese eine Adresse.
 - Der Text für Copilot Chat nennt Windows nach Produkttyp und Build (Windows 11, auch dort, wo die Registry noch
   „Windows 10“ sagt), lässt Versionsnummern und Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und
   IPv6-Adressen. Auf einem PC ohne Domäne steht der Rechnername als Gerät, nicht als Domäne. Schritt 1 und die
