@@ -136,6 +136,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   manual in English and German, with new screenshots.
 - New section *Multiple organizations* in the configuration guide; new `CONTRIBUTING`.
 - Tests check that every picture and every link between the documents is valid.
+- The monitoring guide shows the detection output with all check types in the order of the script and says when
+  `FailedApps` appears. The German configuration guide quotes the hint before disruptive actions as the window shows it.
 
 ### Known limits
 
