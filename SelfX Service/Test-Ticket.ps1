@@ -475,7 +475,7 @@ try {
 <Unit Id="ITC" Mail="category@example.com" />
 </Units><Rules>
 <Rule Source="GroupTag" Match="TAG1" Unit="ITG" />
-<Rule Source="OU" Match="Berlin" Unit="ITO" />
+<Rule Source="OU" Match="OU=Berlin" Unit="ITO" />
 <Rule Source="GroupTag" Match="TAG2" Category="CAT1" Unit="ITC" />
 </Rules></Ticket_Config>
 '@
@@ -487,7 +487,7 @@ try {
 	$b24Cases = @(
 		@{ Name = 'default (no match)'; Dv = (& $dv2 '' '' '' ''); Expect = 'desk@example.com' }
 		@{ Name = 'group tag'; Dv = (& $dv2 'TAG1' '' '' ''); Expect = 'group@example.com' }
-		@{ Name = 'OU'; Dv = (& $dv2 '' '' 'Berlin' ''); Expect = 'ou@example.com' }
+		@{ Name = 'OU'; Dv = (& $dv2 '' '' 'OU=Berlin' ''); Expect = 'ou@example.com' }
 		@{ Name = 'category with group tag'; Dv = (& $dv2 'TAG2' 'CAT1' '' ''); Expect = 'category@example.com' }
 		@{ Name = 'address of the device in the registry'; Dv = (& $dv2 'TAG1' '' '' 'device@example.com'); Expect = 'device@example.com' }
 	)
