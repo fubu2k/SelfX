@@ -34,6 +34,9 @@
                                        with mocked service and registry, static checks (no deletion, no process start, no sc.exe, net.exe).
     3.1.1  2026-12-01  fubu2k          No empty catch block in Self_X.ps1, SelfX_Tray.ps1 and the helper files of the window (fixed log line instead)
     3.1.1  2026-12-01  fubu2k          Citrix Workspace restart: not installed ends with exit code 3 (not needed)
+    3.1.1  2026-12-02  fubu2k          B42: the user actions for Teams, Word, Excel, Outlook, Chrome, Firefox, the Office license and OneDrive end with exit
+                                       code 3 when the app is missing (app present, missing, not running; nothing closed, started or written); Outlook add-in
+                                       writes no registry value without Outlook; the IME restart ends with exit code 3 without the service.
     3.1.1  2026-12-02  fubu2k          B47: network restart of physical adapters that are up or disconnected, the wait for the adapters that
                                        were up, information lines, access denied per adapter, no IP or MAC in the log.
 #>
@@ -99,7 +102,7 @@ function global:Start-Process {
 }
 function global:Start-Sleep { param([int]$Seconds, [int]$Milliseconds) }
 function global:Restart-Service { param($Name, [switch]$Force, $ErrorAction) $global:SelfXTestCalls.Add("Restart-Service $Name") }
-function global:Get-Service { param($Name, $ErrorAction) [pscustomobject]@{ Name = $Name; Status = 'Running' } }
+function global:Get-Service { param($Name, $ErrorAction) if ($global:FakeServiceMissing) { return $null }; [pscustomobject]@{ Name = $Name; Status = 'Running' } }
 # The network cmdlets (compatibility layer in PowerShell 7) are not used any more: calling them fails the test. SelfXNetwork.ps1 reads CIM.
 function global:Restart-NetAdapter { throw 'Restart-NetAdapter is not allowed (use SelfXNetwork.ps1)' }
 function global:Get-NetAdapter { throw 'Get-NetAdapter is not allowed (use SelfXNetwork.ps1)' }
@@ -192,6 +195,13 @@ function Invoke-TestScript([string]$Name, [hashtable]$Arguments = @{}) {
 	try { $result.Output = @(& (Join-Path $scripts $Name) @Arguments 2>&1); $result.ExitCode = $global:LASTEXITCODE }
 	catch { $result.Error = "$($_.Exception.Message) @ $($_.ScriptStackTrace -replace '\r?\n', ' <- ')"; $result.ExitCode = 1 }
 	return $result
+}
+# Runs the script with the Program Files folders pointing to an empty folder (the developer PC may have Chrome, Firefox or OneDrive installed).
+function Invoke-TestScriptNoProgramFiles([string]$Name) {
+	$savedPf = @{ PF = $env:ProgramFiles; PF6432 = $env:ProgramW6432; PF86 = ${env:ProgramFiles(x86)} }
+	$env:ProgramFiles = Join-Path $sandbox 'NoPf'; $env:ProgramW6432 = $env:ProgramFiles; ${env:ProgramFiles(x86)} = $env:ProgramFiles
+	try { return (Invoke-TestScript $Name) }
+	finally { $env:ProgramFiles = $savedPf.PF; $env:ProgramW6432 = $savedPf.PF6432; ${env:ProgramFiles(x86)} = $savedPf.PF86 }
 }
 
 try {
@@ -299,7 +309,21 @@ try {
 		@{ Group = 'Defender_QuickScan'; Script = 'SelfX_Defender_QuickScan.ps1'; Needs = @('Finding'); Code = @('exit 2') },
 		@{ Group = 'Device_GpUpdate'; Script = 'SelfX_Device_GpUpdate.ps1'; Needs = @('NotNeeded', 'What_TerminalServer'); Code = @('exit 3', '/target:user') },
 		@{ Group = 'Fix_SearchIndex'; Script = 'SelfX_Search_ResetIndex.ps1'; Needs = @('NotNeeded'); Code = @("'ok' { return 14 }") },
-		@{ Group = 'Citrix_Restart'; Script = 'SelfX_Citrix_RestartWorkspace.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') }
+		@{ Group = 'Citrix_Restart'; Script = 'SelfX_Citrix_RestartWorkspace.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Teams_ResetCache'; Script = 'SelfX_Teams_ResetCache.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Word_Reboot'; Script = 'SelfX_Word_Reboot.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Excel_Reboot'; Script = 'SelfX_Excel_Reboot.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Excel_NewInstance'; Script = 'SelfX_Excel_NewInstance.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Outlook_Reboot'; Script = 'SelfX_Outlook_Reboot.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Outlook_TeamsAddIn'; Script = 'SelfX_Outlook_TeamsAddIn.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Outlook_AutoComplete'; Script = 'SelfX_Outlook_CleanAutoComplete.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Chrome_Cache'; Script = 'SelfX_Browser_ClearChromeCache.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Firefox_Cache'; Script = 'SelfX_Browser_ClearFirefoxCache.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Office_ResetLicence'; Script = 'SelfX_Office_ResetLicence.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'OneDrive_Restart'; Script = 'SelfX_OneDrive_Reboot.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'OneDrive_Start'; Script = 'SelfX_OneDrive_Run.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'OneDrive_Reset'; Script = 'SelfX_OneDrive_Reset.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Intune_Restart'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') }
 	)
 	foreach ($culture in 'en', 'de') {
 		foreach ($group in $plainDocs[$culture].SelectNodes('/SelfX_Language/Catalog/Plain/Group')) {
@@ -319,6 +343,10 @@ try {
 	#------------------------------------------------------------------------------------------------
 	# User actions
 	#------------------------------------------------------------------------------------------------
+	# B42: app missing (no program, no data folder, not running) = exit 3, nothing closed, nothing removed.
+	$run = Invoke-TestScriptNoProgramFiles 'SelfX_Browser_ClearChromeCache.ps1'
+	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' "Chrome cache: Chrome not installed = exit 3 and nothing done ($($run.Error))"
+	Assert-Equal ((Get-SandboxLog 'SelfX_Browser_ClearChromeCache') -match 'not installed') $true 'Chrome cache: not installed is logged'
 	$chrome = Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\Default'
 	foreach ($item in 'Cache\data_0', 'Code Cache\js\a', 'Cookies', 'Network\Cookies', 'History', 'Bookmarks') { New-SandboxFile (Join-Path $chrome $item) }
 	New-FakeProcess 'chrome' 'C:\Program Files\Google\Chrome\Application\chrome.exe'
@@ -340,6 +368,9 @@ try {
 	$run = Invoke-TestScript 'SelfX_Browser_ClearEdgeCache.ps1'
 	Assert-Equal $run.ExitCode 0 'Edge cache: second run without cache folders is fine'
 
+	$run = Invoke-TestScriptNoProgramFiles 'SelfX_Browser_ClearFirefoxCache.ps1'
+	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' "Firefox cache: Firefox not installed = exit 3 and nothing done ($($run.Error))"
+	Assert-Equal ((Get-SandboxLog 'SelfX_Browser_ClearFirefoxCache') -match 'not installed') $true 'Firefox cache: not installed is logged'
 	foreach ($root in $env:LOCALAPPDATA, $env:APPDATA) { New-SandboxFile (Join-Path $root 'Mozilla\Firefox\Profiles\abc.default\cache2\entries\x'); New-SandboxFile (Join-Path $root 'Mozilla\Firefox\Profiles\abc.default\cookies.sqlite'); New-SandboxFile (Join-Path $root 'Mozilla\Firefox\Profiles\abc.default\places.sqlite') }
 	$run = Invoke-TestScript 'SelfX_Browser_ClearFirefoxCache.ps1'
 	Assert-Equal $run.ExitCode 0 'Firefox cache: exit code'
@@ -425,8 +456,9 @@ try {
 		# No classic Outlook found: nothing is started.
 		New-FakeProcess 'olk' 'C:\Program Files\WindowsApps\Microsoft.OutlookForWindows_1_x64__8wekyb3d8bbwe\olk.exe'
 		$run = Invoke-TestScript $actionScript
-		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '1|0' 'Auto-complete: only the new Outlook, nothing closed and nothing started'
-		Assert-Equal ((Get-SandboxLog 'SelfX_Outlook_CleanAutoComplete') -match 'Error.*Classic Outlook \(OUTLOOK\.EXE\) was not found') $true 'Auto-complete: missing classic Outlook is logged'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Auto-complete: only the new Outlook, classic Outlook not installed = exit 3, nothing closed and nothing started'
+		Assert-Equal ((Get-SandboxLog 'SelfX_Outlook_CleanAutoComplete') -match 'not installed') $true 'Auto-complete: missing classic Outlook is logged as not installed'
+		Assert-Equal ((Get-SandboxLog 'SelfX_Outlook_CleanAutoComplete') -match 'Error.*was not found') $false 'Auto-complete: a missing Outlook is no error line any more'
 		$global:FakeProcesses.Clear()
 
 		# Outlook runs from a folder outside Program Files and no valid path is registered: nothing is closed, nothing is started.
@@ -453,7 +485,11 @@ try {
 		$run = Invoke-TestScript 'SelfX_Excel_Reboot.ps1'
 		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Stop-Process EXCEL;Start-Process $excel86" 'Excel: closed and started again (32-bit path accepted)'
 		$run = Invoke-TestScript 'SelfX_Excel_Reboot.ps1'
-		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '0|0' 'Excel: nothing to do when not running'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Excel: not running and no program registered = not installed, exit 3'
+		$global:FakeRegValues['HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\EXCEL.EXE'] = [pscustomobject]@{ '(default)' = $excel86 }
+		$run = Invoke-TestScript 'SelfX_Excel_Reboot.ps1'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '0|0' 'Excel: installed (App Paths) but not running, nothing to do'
+		$global:FakeRegValues.Clear()
 		$global:FakeProcesses.Clear()
 
 		New-FakeProcess 'WINWORD' $word64
@@ -470,8 +506,12 @@ try {
 		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Stop-Process OUTLOOK;Start-Process $out64" 'Outlook: only classic Outlook is closed and started again'
 		Assert-Equal @($global:FakeProcesses | Where-Object ProcessName -eq 'olk').Count 1 'Outlook: new Outlook keeps running'
 		$run = Invoke-TestScript 'SelfX_Outlook_Reboot.ps1'
-		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '0|0' 'Outlook: nothing to do when not running'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Outlook: only the new Outlook runs and classic Outlook is not registered = not installed, exit 3'
 		$global:FakeProcesses.Clear()
+		$global:FakeRegValues['HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\OUTLOOK.EXE'] = [pscustomobject]@{ '(default)' = $out64 }
+		$run = Invoke-TestScript 'SelfX_Outlook_Reboot.ps1'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '0|0' 'Outlook: installed (App Paths) but not running, nothing to do'
+		$global:FakeRegValues.Clear()
 
 		# Process path without a usable value: the path comes from App Paths (any bitness).
 		New-FakeProcess 'WINWORD' ''
@@ -479,6 +519,9 @@ try {
 		$run = Invoke-TestScript 'SelfX_Word_Reboot.ps1'
 		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" "0|Stop-Process WINWORD;Start-Process $word64" 'Word: path from App Paths when the process has none'
 		$global:FakeRegValues.Clear(); $global:FakeProcesses.Clear()
+		$run = Invoke-TestScript 'SelfX_Word_Reboot.ps1'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Word: not running and no program registered = not installed, exit 3'
+		Assert-Equal ((Get-SandboxLog 'SelfX_Word_Reboot') -match 'not installed') $true 'Word: not installed is logged'
 
 		# Program path unknown or untrusted (outside Program Files, no registration): nothing is closed and nothing is started.
 		foreach ($case in @(@('Outlook_Reboot', 'OUTLOOK', ''), @('Outlook_Reboot', 'OUTLOOK', 'C:\Users\Public\OUTLOOK.EXE'), @('Word_Reboot', 'WINWORD', 'C:\Office\WINWORD.EXE'), @('Excel_Reboot', 'EXCEL', 'C:\Office\EXCEL.EXE'))) {
@@ -506,6 +549,11 @@ try {
 		Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')|$(@($global:FakeProcesses | Where-Object ProcessName -eq 'EXCEL').Count)" "0|Start-Process $excel86 /x|1" 'Excel new instance: running Excel is not closed, a second instance is started'
 		Assert-Equal ((Get-SandboxLog 'SelfX_Excel_NewInstance') -match 'New Excel instance started') $true 'Excel new instance: logged'
 		$global:FakeProcesses.Clear()
+
+		# Excel missing: no process, no registration = exit 3, nothing started.
+		$global:FakeRegValues.Clear(); $global:FakeProcesses.Clear()
+		$run = Invoke-TestScript 'SelfX_Excel_NewInstance.ps1'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Excel new instance: Excel not installed = exit 3, nothing started'
 
 		# Process path outside Program Files and no registration: nothing is started, error.
 		New-FakeProcess 'EXCEL' 'C:\Office\EXCEL.EXE'
@@ -560,7 +608,14 @@ try {
 		Assert-Equal "$($script:calls[-2])|$($script:calls[-1])" "Stop-Process OUTLOOK|Start-Process $out64" 'Outlook add-in: Outlook restarted'
 		$global:FakeProcesses.Clear()
 		$run = Invoke-TestScript 'SelfX_Outlook_TeamsAddIn.ps1'
-		Assert-Equal "$($run.ExitCode)|$(@($script:calls | Where-Object { $_ -like 'Set-ItemProperty*' }).Count)|$(@($script:calls | Where-Object { $_ -like 'Stop-Process*' -or $_ -like 'Start-Process*' }).Count)" '0|2|0' 'Outlook add-in: Outlook not running, values set, no restart'
+		# B42: without classic Outlook (not running, nothing registered) nothing is written to the registry and nothing is closed or started.
+		$run = Invoke-TestScript 'SelfX_Outlook_TeamsAddIn.ps1'
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Outlook add-in: classic Outlook not installed = exit 3, no registry value or key written, nothing closed or started'
+		Assert-Equal ((Get-SandboxLog 'SelfX_Outlook_TeamsAddIn') -match 'not installed') $true 'Outlook add-in: not installed is logged'
+		$global:FakeRegValues['HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\OUTLOOK.EXE'] = [pscustomobject]@{ '(default)' = $out64 }
+		$run = Invoke-TestScript 'SelfX_Outlook_TeamsAddIn.ps1'
+		Assert-Equal "$($run.ExitCode)|$(@($script:calls | Where-Object { $_ -like 'Set-ItemProperty*' }).Count)|$(@($script:calls | Where-Object { $_ -like 'Stop-Process*' -or $_ -like 'Start-Process*' }).Count)" '0|2|0' 'Outlook add-in: Outlook installed but not running, values set, no restart'
+		$global:FakeRegValues.Clear()
 	} finally {
 		$env:ProgramFiles = $savedProgramFiles.PF; $env:ProgramW6432 = $savedProgramFiles.PF6432; ${env:ProgramFiles(x86)} = $savedProgramFiles.PF86
 		Remove-Item -LiteralPath Function:\Get-ItemProperty, Function:\Get-ChildItem -ErrorAction SilentlyContinue
@@ -586,10 +641,15 @@ try {
 	Assert-Equal ((Get-SandboxLog 'SelfX_Office_ResetLicence') -match 'Finished: 4 item\(s\) removed, 0 item\(s\) not removed') $true 'Licence reset: logged'
 	$global:FakeProcesses.Clear()
 
-	# No token folder at all: nothing to do, exit 0.
+	# No token folder at all: nothing to remove, exit 3 (not needed); a running Office app is NOT closed for nothing.
 	Remove-Item -LiteralPath $officeBase -Recurse -Force
 	$run = Invoke-TestScript $licenceScript
-	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '0|0' 'Licence reset: no token folder, exit 0 and nothing done'
+	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' 'Licence reset: no token folder = exit 3 and nothing done'
+	New-FakeProcess 'WINWORD' 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'
+	$run = Invoke-TestScript $licenceScript
+	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)|$(@($global:FakeProcesses | Where-Object ProcessName -eq 'WINWORD').Count)" '3|0|1' 'Licence reset: no token folder, a running Word is not closed'
+	Assert-Equal ((Get-SandboxLog 'SelfX_Office_ResetLicence') -match 'No license token folder') $true 'Licence reset: missing folders are logged'
+	$global:FakeProcesses.Clear()
 
 	# A link inside a token folder is not followed and not deleted; the rest is removed; exit 1.
 	New-SandboxFile (Join-Path $officeBase 'Licenses\token.json')
@@ -629,6 +689,18 @@ try {
 	Assert-Equal ($script:calls[-1] -like '*explorer.exe shell:AppsFolder\MSTeams_8wekyb3d8bbwe!MSTeams') $true 'Teams restart: new Teams started through its app ID'
 	Assert-Equal @($global:FakeProcesses | Where-Object ProcessName -eq 'TeamViewer').Count 1 'Teams restart: TeamViewer keeps running'
 
+	# B42: Teams missing (no process, no data folder of the classic or the new Teams) = exit 3, nothing closed, nothing removed or started.
+	$global:FakeProcesses.Clear()
+	foreach ($teamsRoot in (Join-Path $env:APPDATA 'Microsoft\Teams'), (Join-Path $env:LOCALAPPDATA 'Packages'), (Join-Path $env:LOCALAPPDATA 'Microsoft\Teams')) { if (Test-Path -LiteralPath $teamsRoot) { Remove-Item -LiteralPath $teamsRoot -Recurse -Force } }
+	New-FakeProcess 'TeamViewer' 'C:\Apps\TeamViewer.exe'
+	$run = Invoke-TestScript 'SelfX_Teams_ResetCache.ps1'
+	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' "Teams cache: Teams not installed = exit 3, nothing closed, removed or started ($($run.Error))"
+	Assert-Equal ((Get-SandboxLog 'SelfX_Teams_ResetCache') -match 'not installed') $true 'Teams cache: not installed is logged'
+	# Teams runs but has no data folder yet: it counts as installed.
+	New-FakeProcess 'ms-teams' 'C:\Program Files\WindowsApps\MSTeams_1_x64__8wekyb3d8bbwe\ms-teams.exe'
+	$run = Invoke-TestScript 'SelfX_Teams_ResetCache.ps1'
+	Assert-Equal "$($run.ExitCode)|$($script:calls[0])|$($script:calls[-1] -like '*shell:AppsFolder\MSTeams_8wekyb3d8bbwe!MSTeams')" '0|Stop-Process ms-teams|True' 'Teams cache: Teams running (no data folder yet) counts as installed'
+	$global:FakeProcesses.Clear()
 	$newTeamsCache = Join-Path $env:LOCALAPPDATA 'Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams'
 	New-SandboxFile (Join-Path $newTeamsCache 'EBWebView\a'); New-SandboxFile (Join-Path $newTeamsCache 'settings.json')
 	New-SandboxFile (Join-Path $env:APPDATA 'Microsoft\Teams\IndexedDB\x'); New-SandboxFile (Join-Path $env:APPDATA 'Microsoft\Teams\desktop-config.json')
@@ -639,6 +711,14 @@ try {
 	$global:FakeProcesses.Clear()
 
 	$oneDrive = Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.exe'
+	# B42: OneDrive missing (not running, no OneDrive.exe in the profile or below Program Files) = exit 3 for all three scripts, nothing started.
+	foreach ($oneDriveScript in 'SelfX_OneDrive_Reboot.ps1', 'SelfX_OneDrive_Reset.ps1', 'SelfX_OneDrive_Run.ps1') {
+		$run = Invoke-TestScriptNoProgramFiles $oneDriveScript
+		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' "$oneDriveScript : OneDrive not installed = exit 3, nothing started ($($run.Error))"
+		$logName = [IO.Path]::GetFileNameWithoutExtension($oneDriveScript)
+		Assert-Equal ((Get-SandboxLog $logName) -match 'not installed') $true "$oneDriveScript : not installed is logged"
+		Assert-Equal ((Get-SandboxLog $logName) -match 'Error.*not found') $false "$oneDriveScript : a missing OneDrive is no error line"
+	}
 	New-SandboxFile $oneDrive
 	New-FakeProcess 'OneDrive' $oneDrive
 	$run = Invoke-TestScript 'SelfX_OneDrive_Reboot.ps1'
@@ -779,6 +859,12 @@ try {
 	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)|$($script:calls[0] -like '*\System32\w32tm.exe /resync /force')" '0|1|True' "Time sync: w32tm called once with fixed arguments ($($run.Error))"
 	$run = Invoke-TestScript 'SelfX_Intune_RestartService.ps1'
 	Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" '0|Restart-Service IntuneManagementExtension' 'IME restart'
+	# B42: without the Intune service (device not enrolled yet) exit 3 (not needed), no restart, no advice to restart the device.
+	$global:FakeServiceMissing = $true
+	$run = Invoke-TestScript 'SelfX_Intune_RestartService.ps1'
+	$global:FakeServiceMissing = $false
+	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' "IME restart: service not installed = exit 3 and no restart ($($run.Error))"
+	Assert-Equal ((Get-SandboxLog 'SelfX_Intune_RestartService') -match 'not installed') $true 'IME restart: not installed is logged'
 
 	# Free up space, SYSTEM part. Static: no parameter, DISM only with the three fixed arguments (never /ResetBase), the delete
 	# helper only with the fixed folder names, nothing from the caller or the environment.
