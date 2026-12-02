@@ -1311,7 +1311,8 @@ try {
     Assert-Equal ($guiText.Contains('Get-SelfXString "Health_FixBlocked_$Blocked" $Blocked_Until')) $true 'FixBlocked: the text comes from the language files by the reason'
     Assert-Equal ($guiText.Contains('If($Remediation -and "$($_.FixBlocked)")')) $true 'FixBlocked: only a card with an assigned repair can be blocked'
     Assert-Equal ($guiText.Contains('If($Blocked -cnotin @(''IndexBusy'', ''OnBattery'', ''Cooldown'', ''LowDisk'', ''Unavailable'')) { $Blocked = ''Unavailable'' }')) $true 'FixBlocked: an unknown reason counts as Unavailable'
-    Assert-Equal ($guiText.Contains('-and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript }')) $true 'FixBlocked: a blocked repair and the repair of the Windows search (by row and by script) are never part of Fix all'
+    $flowText = [IO.File]::ReadAllText("$sources\SelfXFlow.ps1")
+    Assert-Equal ($flowText.Contains("`$_.HealthId -ne 'SearchIndex' -and `$_.Remediation -ne `$SearchIndexScript") -and $flowText.Contains('Where-Object { -not $_.FixBlocked }') -and $guiText.Contains('-SearchIndexScript $Global:SelfX_SearchIndexScript')) $true 'FixBlocked: a blocked repair and the repair of the Windows search (by row and by script) are never part of Fix all'
     # Rebuild of the Windows search (SelfX_Search_ResetIndex.ps1): own button, own confirmation without a default button, texts per exit code.
     Assert-Equal ($guiText.Contains("`$Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'")) $true 'Search rebuild: the script name is a fixed value of the window'
     Assert-Equal ($guiText.Contains("ElseIf(`"`$(`$_.Remediation)`" -and (`"`$(`$_.Remediation)`" -eq `$Global:SelfX_SearchIndexScript)) { `$Fix_Text = Get-SelfXString 'Health_SearchIndex_Button'")) $true 'Search rebuild: the button has its own text'
