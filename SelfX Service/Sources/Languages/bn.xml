@@ -33,6 +33,7 @@
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
+	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -618,7 +619,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 			<Action Id="Q_Network_Restart">
 				<Name>নেটওয়ার্ক অ্যাডাপ্টারগুলি পুনরায় চালু করুন</Name>
 				<Explanation>আপনার নেটওয়ার্ক সমস্যা আছে এবং নেটওয়ার্ক অ্যাডাপ্টার পুনরায় চালু করতে চান। এই ক্রিয়াটি স্থানীয় SelfX পরিষেবার মাধ্যমে প্রশাসকের অধিকারের সাথে চলে৷</Explanation>
-				<Alerte_MSG>সমস্ত নেটওয়ার্ক অ্যাডাপ্টার পুনরায় চালু করা হবে। নেটওয়ার্ক অ্যাক্সেস অল্প সময়ের জন্য ব্যাহত হবে।
+				<Alerte_MSG>আপনার ডিভাইসের নেটওয়ার্ক অ্যাডাপ্টার (তারযুক্ত ও Wi-Fi) পুনরায় চালু করা হবে। নেটওয়ার্ক অ্যাক্সেস অল্প সময়ের জন্য ব্যাহত হবে।
 
 আপনি কি চালিয়ে যেতে চান?</Alerte_MSG>
 			</Action>

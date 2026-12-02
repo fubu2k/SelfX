@@ -77,9 +77,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   disconnected session); the device logs report contains only the own data of the requesting user.
 - The delete helper never follows junctions, also not when a folder is swapped while it is open.
 - The service keeps `SeLoadDriverPrivilege` only for restarting the network adapters: right after every start it
-  removes the right from every other script it runs; a script that still has it is ended.
-- *Restart the network adapters* restarts only the physical adapters that are connected (cable and Wi-Fi, not VPN
-  or Hyper-V adapters), waits up to 60 seconds until they are connected again and reports success only then.
+  removes the right from every other script it runs; a script that still has it is ended (event 4012 with the result
+  `PrivilegeError`).
+- *Restart the network adapters* restarts the physical adapters that are connected or disconnected (cable and Wi-Fi,
+  not disabled, VPN or Hyper-V adapters), waits up to 60 seconds until those that were connected are connected again
+  and reports success only when at least one adapter is connected again. The confirmation names the adapters of the
+  device (cable and Wi-Fi) instead of all adapters.
 - Own Windows event log *SelfX* with run ID, reason codes and times for actions as SYSTEM, for Defender for Endpoint
   or a SIEM.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft

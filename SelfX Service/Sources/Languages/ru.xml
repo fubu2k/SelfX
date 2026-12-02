@@ -33,6 +33,7 @@
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed, Support_Remote_Button corrected (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
+	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -618,7 +619,7 @@
 			<Action Id="Q_Network_Restart">
 				<Name>Перезапустить сетевые адаптеры</Name>
 				<Explanation>Возникли проблемы с сетью, и вы хотите перезапустить сетевые адаптеры. Это действие выполняется с правами администратора через локальную службу SelfX.</Explanation>
-				<Alerte_MSG>Все сетевые адаптеры будут перезапущены. Доступ к сети будет ненадолго прерван.
+				<Alerte_MSG>Сетевые адаптеры устройства (проводной и Wi-Fi) будут перезапущены. Доступ к сети будет ненадолго прерван.
 
 Продолжить?</Alerte_MSG>
 			</Action>

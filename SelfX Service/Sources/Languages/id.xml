@@ -33,6 +33,7 @@
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
+	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -618,7 +619,7 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 			<Action Id="Q_Network_Restart">
 				<Name>Mulai ulang adaptor jaringan</Name>
 				<Explanation>Anda mengalami masalah jaringan dan ingin memulai ulang adaptor jaringan. Tindakan ini berjalan dengan hak administrator melalui layanan SelfX lokal.</Explanation>
-				<Alerte_MSG>Semua adaptor jaringan akan dimulai ulang. Akses jaringan akan terputus sebentar.
+				<Alerte_MSG>Adaptor jaringan perangkat Anda (kabel dan Wi-Fi) akan dimulai ulang. Akses jaringan akan terputus sebentar.
 
 Apakah Anda ingin melanjutkan?</Alerte_MSG>
 			</Action>

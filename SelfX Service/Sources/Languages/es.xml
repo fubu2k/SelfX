@@ -33,6 +33,7 @@
 	  3.1.0    2026-11-30  fubu2k               Help window: new UI keys Support_Intro_Ticket_Text, Support_Remote_Text, Support_Remote_Button, Support_Contacts_Title (machine translation)
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
+	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -618,7 +619,7 @@ Si el problema persiste, póngase en contacto con el equipo de soporte.
 			<Action Id="Q_Network_Restart">
 				<Name>Reiniciar los adaptadores de red</Name>
 				<Explanation>Tiene problemas de red y quiere reiniciar los adaptadores de red. Esta acción se ejecuta con derechos de administrador mediante el servicio local de SelfX.</Explanation>
-				<Alerte_MSG>Se reiniciarán todos los adaptadores de red. El acceso a la red se interrumpirá brevemente.
+				<Alerte_MSG>Se reiniciarán los adaptadores de red de su equipo (cable y Wi-Fi). El acceso a la red se interrumpirá brevemente.
 
 ¿Quiere continuar?</Alerte_MSG>
 			</Action>
