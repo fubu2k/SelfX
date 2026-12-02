@@ -17,7 +17,6 @@
                                        ticket.
     3.1.0  2026-11-28  fubu2k          The window and the status icon take the mode from Windows, not from Environment_Mode.
     3.1.0  2026-11-28  fubu2k          Terminal server: fixed support address (Get-SelfXSupportContact), no ticket routing.
-    3.1.1  2026-12-02  fubu2k          B24: the ticket dialog takes its recipient from Get-SelfXResponsibleTarget (same function as the help window).
     3.1.0    2026-11-28  fubu2k               Answer NotNeeded of the service (When="NotOK") has its own message
     3.1.0  2026-11-28  fubu2k          Greeting: names with markup, braces, control and direction characters, empty name, 40 characters,
                                        hours of the day, Greeting_Name, Off, time limit, right to left, texts in all language files.
@@ -75,6 +74,9 @@
                                        animation system are handled (Test-SelfXDisplayError, Invoke-SelfXDisplayErrorGuard), the dispatcher goes on,
                                        other errors are not hidden. Greeting_Name: nothing reads it any more. Hint below the confirmation:
                                        key and answer bold ([b]...[/b], Split-SelfXBoldText, five runs, all 24 language files, own texts).
+    3.1.1  2026-12-02  fubu2k          B24: the ticket dialog takes its recipient from Get-SelfXResponsibleTarget (same function as the help window).
+    3.1.1  2026-12-02  fubu2k          Follow-up to B24: help window, ticket, Copilot Chat ("No") and device logs e-mail ask Update-SelfXHelpContact
+                                       each time; behaviour test of Update-SelfXHelpContact (determined again, fallback to the default recipient).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1202,7 +1204,8 @@ try {
     Assert-Equal ($guiText -notmatch "Get-SelfXText 'Environment_Mode'" -and $trayText -notmatch "Get-TrayConfig 'Environment_Mode'") $true 'Mode: no setting Environment_Mode is read'
     # Terminal server (19e): TerminalServer_Support_Mail replaces Support_Mail and Ticket_Mail, and the ticket routing is not used.
     Assert-Equal ($guiText.Contains('$Global:SelfX_Support = Get-SelfXSupportContact -Mode $Global:SelfX_Environment.Mode') -and $guiText.Contains('$Support_Mail = $Global:SelfX_Support.SupportMail') -and $guiText.Contains('$Ticket_Mail = $Global:SelfX_Support.TicketMail')) $true 'Terminal server: support e-mail and ticket recipient come from Get-SelfXSupportContact'
-    Assert-Equal ($guiText -notmatch 'Get-SelfXTicketTarget -DefaultMail' -and $guiText.Contains('Get-SelfXResponsibleTarget -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing')) $true 'Terminal server: the ticket recipient comes from Get-SelfXResponsibleTarget (no routing there, tested in Test-Ticket.ps1)'
+    $updateHelpText = Get-FunctionText $gui 'Update-SelfXHelpContact'
+    Assert-Equal ($guiText -notmatch 'Get-SelfXTicketTarget -DefaultMail' -and (Get-FunctionText $gui 'Show-SelfXTicketDialog').Contains('$Target = (Update-SelfXHelpContact).Target') -and $updateHelpText.Contains('$Contact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing')) $true 'Terminal server: the ticket recipient comes from Update-SelfXHelpContact (Get-SelfXResponsibleTarget; no routing there, tested in Test-Ticket.ps1)'
     Assert-Equal ([regex]::Matches($guiText, 'Get-SelfXText "(Support_Mail|Ticket_Mail)"').Count) 2 'Terminal server: Support_Mail and Ticket_Mail are read only once, for Get-SelfXSupportContact'
     # --- Help window (step 27): ticket first and highlighted, address of the own unit, publisher, no Copilot on a terminal server --------
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXRemoteHelpName')))
@@ -1289,10 +1292,57 @@ try {
     Assert-Equal ((Get-SelfXString 'Support_Remote_Button' 'X').Contains('X')) $true 'Help: Support_Remote_Button has the place for the name of the tool'
     Assert-Equal ((Get-SelfXString 'Support_Remote_Failed' 'X').Contains('X')) $true 'Help: Support_Remote_Failed has the place for the name of the tool'
     $helpText = Get-FunctionText $gui 'Show-SelfXHelpDialog'
-    Assert-Equal ($helpText.Contains('$Contact = $Global:SelfX_HelpContact') -and $helpText.Contains("Get-SelfXString 'Support_SelfX_Label' `$Tool_Name") -and $helpText.Contains('.Text = $Contact.SelfXMail')) $true 'Help: the contact comes from Get-SelfXHelpContact, Support_Mail of SelfX only as text'
+    Assert-Equal ($helpText.Contains('$Contact = Update-SelfXHelpContact') -and $helpText.Contains("Get-SelfXString 'Support_SelfX_Label' `$Tool_Name") -and $helpText.Contains('.Text = $Contact.SelfXMail')) $true 'Help: the contact comes from Get-SelfXHelpContact, Support_Mail of SelfX only as text'
     Assert-Equal ($helpText -match '\.Replace\(|ExpandString|XamlReader\]::(Parse|Load)\(\s*"') $false 'Help: no value of the configuration is put into the XAML (only literal XAML, values through .Text)'
     Assert-Equal (@([regex]::Matches($helpText, "XamlReader\]::Parse\(@'")).Count -eq 1 -and $helpText.Contains("-ContentXaml @'")) $true 'Help: the dialog and its rows are literal here-strings'
-    Assert-Equal ($guiText.Contains('$Global:SelfX_HelpContact = Get-SelfXHelpContact -Contact $Global:SelfX_Support -TicketAvailable $Ticket_Available -Routing $Ticket_Routing') -and $guiText.Contains('$Report_Mail = $Global:SelfX_HelpContact.ReportMail')) $true 'Help: the same routing as the ticket; the device logs e-mail goes to its address'
+    Assert-Equal ($updateHelpText.Contains('$Script:Report_Mail = $Contact.ReportMail') -and $guiText.Contains('$null = Update-SelfXHelpContact') -and $guiText -notmatch '\$Contact = \$Global:SelfX_HelpContact') $true 'Help: the same routing as the ticket; the device logs e-mail goes to its address; nothing reads an old contact'
+    Assert-Equal ($guiText -match "If\(\`$PostAction -eq 'MailReport'\)\s*\{[^{}]*?\`$null = Update-SelfXHelpContact") $true 'Help: the device logs e-mail determines its recipient again before it opens'
+    # Follow-up to B24: Update-SelfXHelpContact determines the contact again each time (a group tag set later applies) and, when the values
+    # of the device cannot be read, uses the default recipient of the ticket (not the ticket off).
+    $savedHelpContact = $Global:SelfX_HelpContact
+    $savedSupport = $Global:SelfX_Support
+    $savedReportMail = $script:Report_Mail
+    try {
+        & {
+            $Ticket_Available = $true
+            $Ticket_Routing = 'ROUTING'
+            $Support_Phone_number = ''
+            $Global:SelfX_Support = [pscustomobject]@{ SupportMail = 'support@example.com'; TicketMail = 'desk@example.com'; UseRouting = $true }
+            $Global:SelfX_HelpContact = $null
+            $script:helpUpdateLog = [System.Collections.Generic.List[string]]::new()
+            $script:helpUpdateCalls = [System.Collections.Generic.List[string]]::new()
+            $script:helpUpdateAnswer = 'Default'
+            function Get-SelfXText { param($Name, $Default) return $Default }
+            function Write-SelfXLog { param($Message, $Level = 'Info') $script:helpUpdateLog.Add("$Level|$Message") }
+            function ConvertTo-SelfXTicketAssignmentText { param($Unit, $Source) return "$Unit ($Source)" }
+            function Get-SelfXHelpContact {
+                param($Contact, [bool]$TicketAvailable, $Routing, $DeviceValues, $Phone, $Hours)
+                $script:helpUpdateCalls.Add("$TicketAvailable|$Routing|$($null -eq $DeviceValues)")
+                if ($null -eq $DeviceValues -and $script:helpUpdateAnswer -ceq 'Throw') { throw 'values of the device not readable' }
+                if ($null -eq $DeviceValues -and $script:helpUpdateAnswer -ceq 'Unit') {
+                    return [pscustomobject]@{ Organization = $true; Unit = 'IT1'; Source = 'Rule 1 (GroupTag)'; Mail = 'it1@example.com'; ReportMail = 'it1@example.com'; Target = [pscustomobject]@{ To = 'it1@example.com' } }
+                }
+                return [pscustomobject]@{ Organization = $false; Unit = ''; Source = 'Default'; Mail = 'desk@example.com'; ReportMail = 'desk@example.com'; Target = [pscustomobject]@{ To = 'desk@example.com' } }
+            }
+            . ([scriptblock]::Create($updateHelpText))
+            $first = Update-SelfXHelpContact
+            Assert-Equal "$($first.Mail)|$($first.Target.To)|$($script:Report_Mail)|$($Global:SelfX_HelpContact.Mail)" 'desk@example.com|desk@example.com|desk@example.com|desk@example.com' 'Help update: default recipient for help, ticket and logs e-mail'
+            $script:helpUpdateAnswer = 'Unit'
+            $second = Update-SelfXHelpContact
+            Assert-Equal "$($second.Mail)|$($second.Target.To)|$($script:Report_Mail)|$($Global:SelfX_HelpContact.Mail)" 'it1@example.com|it1@example.com|it1@example.com|it1@example.com' 'Help update: an assignment that appears later applies without a restart'
+            Assert-Equal (@($script:helpUpdateLog | Where-Object { $_ -like '*assignment of the device: IT1*' }).Count) 1 'Help update: the new assignment is logged once'
+            $null = Update-SelfXHelpContact
+            Assert-Equal (@($script:helpUpdateLog | Where-Object { $_ -like '*assignment of the device: IT1*' }).Count) 1 'Help update: the same assignment is not logged again'
+            $script:helpUpdateAnswer = 'Throw'
+            $third = Update-SelfXHelpContact
+            Assert-Equal "$($third.Mail)|$($script:Report_Mail)|$($script:helpUpdateCalls[-1])" 'desk@example.com|desk@example.com|True||False' 'Help update: values of the device not readable = default recipient of the ticket (ticket stays on, no routing, no device values)'
+            Assert-Equal (@($script:helpUpdateLog | Where-Object { $_ -like 'Warning|The assignment of the device could not be determined*' }).Count) 1 'Help update: the failure is logged as a warning'
+        }
+    } finally {
+        $Global:SelfX_HelpContact = $savedHelpContact
+        $Global:SelfX_Support = $savedSupport
+        $script:Report_Mail = $savedReportMail
+    }
     Assert-Equal ($guiText.Contains('Get-SelfXCopilotAvailability -Mode $Global:SelfX_Environment.Mode') -and ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\CopilotPrompt.ps1')).Contains('if ($Mode -cne ''Client'') { $reason = ''TerminalServer'' }'))) $true 'Copilot: only in the mode Client (never on a terminal server, also not with an unknown mode; decided in CopilotPrompt.ps1)'
     $helpXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="HelpRows"') }, $true).Value
     $rowXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="Note"') -and $n.Value.Contains('<Border') }, $true).Value
