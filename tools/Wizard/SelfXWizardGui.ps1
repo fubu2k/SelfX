@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.23.3
+    Version : 1.23.4
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -90,6 +90,7 @@
     1.23.2   2026-12-02  fubu2k               B-7: the package kind and the target list show the texts of the choices; the hint under a switch keeps room for the
                                               focus frame; the red page hint disappears when the cause is corrected; three copy buttons with their own names
     1.23.3   2026-12-02  fubu2k               B-7 review: the red page hint keeps its kind (PageMessageKind) and follows a change of the language
+    1.23.4   2026-12-02  fubu2k               B4: the sample button of the accent color has a name (preview)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -1189,6 +1190,8 @@ function Set-WizardGuiTexts {
     [System.Windows.Automation.AutomationProperties]::SetHelpText($ui.WizardLanguageBox, $ui.WizardLanguageHint.Text)
     $ui.PreviewTitle.Text = (Get-WText 'gui.preview')
     $ui.AccentSample.Content = (Get-WText 'gui.accent.sample')
+    # The sample button only shows the accent color; its text is just "Button". The name says that it is a preview (B4).
+    [System.Windows.Automation.AutomationProperties]::SetName($ui.AccentSample, (Get-WText 'gui.accent.sample.name'))
     $ui.AccentSampleLink.Text = (Get-WText 'gui.accent.link')
     $ui.AccentIconLabel.Text = (Get-WText 'gui.accent.icon')
     Set-WizardGuiAccentPreview
