@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.30.0
+    Version : 1.31.0
+    History : 1.31.0 (2026-12-02, fubu2k) B-7: tests for choice texts, summary, answer file errors in both languages, copy button names, ASR count in the docs
     History : 1.30.0 (2026-12-02, fubu2k) B11: fourth background (5.1 blue with the legacy palette; the 5.1 shortcut redefines slots 5 and 6), every color of
                                          WizardConsoleColors checked directly, the written colors must come from the table, static check: no fixed color in
                                          Write-WizardHelp and Get-WizardAnswer
@@ -428,7 +429,7 @@ Assert-Throws { Test-WizardNetworkTargets -Targets @([pscustomobject]@{ Label = 
 Assert (@((Get-WizardQuestions) | Where-Object { $_.Id -eq 'GreetingName' }).Count -eq 0) 'GreetingName: no question'
 Assert (-not (Get-WizardToolConfigValues -A @{ GreetingName = 'Off' }).Contains('Greeting_Name')) 'GreetingName: Greeting_Name is not written'
 $greetingError = ''; try { [void](Test-WizardAnswerSet -Answers @{ OrgName = 'Contoso'; GreetingName = 'Off' }) } catch { $greetingError = $_.Exception.Message }
-Assert ($greetingError.Contains("Unknown answer 'GreetingName'")) 'GreetingName: an unknown answer'
+Assert ($greetingError.Contains((Get-WText 'err.answer.unknown' @('GreetingName')))) 'GreetingName: an unknown answer'
 Assert ($null -eq (Get-Command Remove-WizardRetiredAnswers -ErrorAction SilentlyContinue)) 'No retired answers any more'
 # Console colors of the hint, explanation and question lines (B11). Every color of $script:WizardConsoleColors must reach 4.5:1 (WCAG AA, sRGB
 # formula) on the blue of Windows PowerShell 5.1 (with the Campbell and with the legacy palette), on the classic console blue and on the black of
@@ -825,7 +826,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     $bad = [ordered]@{} ; foreach ($key in $answers.Keys) { $bad[$key] = $answers[$key] }
     $bad.MultiOrg = $false
     $offRun = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-off')
-    Assert ($offRun.Exit -eq 1 -and $offRun.Output -match "needs 'TicketEnabled' and 'MultiOrg'") 'MultiOrg no with assignments in the answer file fails (not ignored)'
+    Assert ($offRun.Exit -eq 1 -and $offRun.Output.Contains((Get-WText 'err.assignments.needs'))) 'MultiOrg no with assignments in the answer file fails (not ignored)'
     $bad.TicketEnabled = $false
     Assert ((Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-ticketoff')).Exit -eq 1) 'the ticket off with assignments in the answer file fails'
     $bad.Assignments = @()
@@ -834,7 +835,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     $bad.MultiOrg = $true
     $bad.Assignments = @(1..201 | ForEach-Object { [ordered]@{ Kind = 'GroupTag'; Value = "TAG-$_"; Mail = 'it1@contoso.example' } })
     $limitRun = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-201')
-    Assert ($limitRun.Exit -eq 1 -and $limitRun.Output -match 'At most 200 assignments') '201 assignments fail at the limit'
+    Assert ($limitRun.Exit -eq 1 -and $limitRun.Output.Contains((Get-WText 'err.assignments.max' @(200)))) '201 assignments fail at the limit'
     $bad.Assignments = @([ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk 1'; Mail = 'a@contoso.example' }, [ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk_1'; Mail = 'b@contoso.example' })
     $collision = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-collision')
     Assert ($collision.Exit -eq 1 -and $collision.Output -match 'Assignment 2: its group tag gives the same script name as assignment 1' -and $collision.Output -notmatch 'Kiosk[ _]1') 'two group tags that give the same script name stop the run before the build (rows, no values)'
@@ -848,7 +849,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
         $oldAnswers[$oldKey] = $(if ($oldKey -eq 'AssistEnabled') { $true } else { 'Auto' })
         $message = ''
         try { $null = Test-WizardAnswerSet -Answers $oldAnswers } catch { $message = "$($_.Exception.Message)" }
-        Assert ($message -match "Unknown answer '$oldKey'") "an answer file with $oldKey is refused as an unknown answer ($message)"
+        Assert ($message.Contains((Get-WText 'err.answer.unknown' @($oldKey)))) "an answer file with $oldKey is refused as an unknown answer ($message)"
     }
     Assert (-not (Get-WizardToolConfigValues -A @{ TargetOS = 'Windows11'; CopilotEnabled = $true }).Contains('Ai_EntryMode')) 'Tool_Config.xml values: no Ai_EntryMode'
     Assert (-not (Test-Path -LiteralPath (Join-Path $work 'out\package\Config\Assist_Config.xml'))) 'the package has no Assist_Config.xml'
@@ -876,7 +877,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ((Get-WizardAnswerFileTimestamp -Source @{ OrgName = 'C' }) -eq '' -and (Get-WizardAnswerFileTimestamp -Source @{ TimestampServer = '' }) -eq '') 'no or an empty address: no time stamp service'
     foreach ($bad in @('https://user:secret@ts.example/', 'ftp://ts.example', 42, @('https://a.example', 'https://b.example'))) {
         $thrown = $null; try { $null = Get-WizardAnswerFileTimestamp -Source @{ TimestampServer = $bad } } catch { $thrown = $_.Exception.Message }
-        Assert ($thrown -like "Answer 'TimestampServer' is not valid*" -and $thrown -notmatch 'secret') "an invalid address in the answer file is refused without repeating it ($thrown)"
+        Assert ($thrown -like "*'TimestampServer'*" -and $thrown -notmatch 'secret') "an invalid address in the answer file is refused without repeating it ($thrown)"
     }
     $savedFile = Join-Path $work 'saved-stamp.json'
     Save-WizardAnswers -Path $savedFile -Answers @{ OrgName = 'C'; Assignments = @(); NetworkTargets = @() } -TimestampServer $stampUrl
@@ -885,7 +886,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ($null -eq (Get-Content -LiteralPath $savedFile -Raw | ConvertFrom-Json).PSObject.Properties['TimestampServer']) 'without an address the answer file has no TimestampServer'
     Assert-Throws { Save-WizardAnswers -Path $savedFile -Answers @{ OrgName = 'C'; Assignments = @(); NetworkTargets = @() } -TimestampServer 'http://u:p@ts.example/' } 'Save-WizardAnswers refuses an address with user information'
     $thrown = $null; try { $null = Test-WizardAnswerSet -Answers @{ OrgName = 'C'; ToolName = 'SelfX'; TimestampServer = $stampUrl } } catch { $thrown = $_.Exception.Message }
-    Assert ($thrown -like "Unknown answer 'TimestampServer'*") 'the answers of the build do not carry the address (it is the parameter -TimestampServer)'
+    Assert ($thrown -ceq (Get-WText 'err.answer.unknown' @('TimestampServer'))) 'the answers of the build do not carry the address (it is the parameter -TimestampServer)'
     $withStamp = [ordered]@{} ; foreach ($key in $answers.Keys) { $withStamp[$key] = $answers[$key] }
     $withStamp.TimestampServer = $stampUrl
     $stampOut = Join-Path $work 'stamp-console'
@@ -1535,6 +1536,133 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# ---------------------------------------------------------------- B-7: texts of choices, summary, error texts, documentation
+Write-Host 'Choice texts, summary, error texts and documentation (B-7)'
+$choiceSets = [ordered]@{
+    TargetGroup = @('Local', 'Internet', 'Microsoft', 'Company')
+    TargetKind  = @('None', 'Vpn', 'Intranet')
+    PackageKind = @('Full', 'FullSeparateConfig', 'ConfigOnly')
+}
+foreach ($culture in 'de', 'en') {
+    Initialize-WizardTexts -Folder $WizardFolder -Culture $culture
+    $missing = @(foreach ($id in $choiceSets.Keys) { foreach ($value in $choiceSets[$id]) { if (-not (Test-WizardTextExists "$id.choice.$value")) { "$id.choice.$value" } } })
+    Assert ($missing.Count -eq 0) "$culture`: every value of the network target groups and kinds and of the package kind has a text ($($missing -join ', '))"
+}
+Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+$expectedDe = [ordered]@{
+    'TargetGroup.choice.Local' = 'Lokal'; 'TargetGroup.choice.Internet' = 'Internet'; 'TargetGroup.choice.Microsoft' = 'Microsoft'; 'TargetGroup.choice.Company' = 'Firma'
+    'TargetKind.choice.None' = 'Keine'; 'TargetKind.choice.Vpn' = 'VPN'; 'TargetKind.choice.Intranet' = 'Intranet'
+    'PackageKind.choice.Full' = 'Vollständig'; 'PackageKind.choice.FullSeparateConfig' = 'Vollständig, Konfiguration getrennt'; 'PackageKind.choice.ConfigOnly' = 'Nur Konfiguration'
+}
+foreach ($id in $expectedDe.Keys) { Assert ((Get-WText $id) -ceq $expectedDe[$id]) "de: $id shows '$($expectedDe[$id])'" }
+$targetQuestions = @(foreach ($group in @(Get-WizardTargetQuestions)) { foreach ($item in $group) { $item } })
+foreach ($id in 'TargetGroup', 'TargetKind') {
+    $question = @($targetQuestions | Where-Object { $_.Id -eq $id })[0]
+    Assert ($question.ChoiceTexts -eq $true) "the question $id shows the texts of the choices (the stored values stay English)"
+}
+$guiSource = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.ps1'))
+Assert ($guiSource -match 'Id = ''PackageKind''; Kind = ''choice''; Choices = @\(''Full'', ''FullSeparateConfig'', ''ConfigOnly''\); ChoiceTexts = \$true') 'the window shows texts for the package kind'
+# The stored values do not change: an answer file with the English values loads, the German text is no value.
+$networkAnswers = Test-WizardAnswerSet -Answers @{ OrgName = 'Contoso'; NetworkEnabled = $true; NetworkTargets = @(@{ Label = 'Gateway'; Host = 'vpn.contoso.example'; Port = 443; Group = 'Company'; Kind = 'Vpn' }) }
+Assert (@($networkAnswers.NetworkTargets)[0].Group -ceq 'Company' -and @($networkAnswers.NetworkTargets)[0].Kind -ceq 'Vpn') 'an answer file with the English values still loads (Company, Vpn)'
+$germanGroup = $null; try { $null = Test-WizardAnswerSet -Answers @{ OrgName = 'Contoso'; NetworkEnabled = $true; NetworkTargets = @(@{ Label = 'Gateway'; Host = 'vpn.contoso.example'; Port = 443; Group = 'Firma'; Kind = '' }) } } catch { $germanGroup = $_.Exception.Message }
+Assert ($null -ne $germanGroup) 'the German text of a group is no stored value'
+
+# B5: the explanation says Blau like the list.
+foreach ($id in 'UiAccent.help.for', 'UiAccent.help.example', 'AccentColor.help.where') { Assert ((Get-WText $id) -notmatch '\bBlue\b') "de: $id has no 'Blue' (the list shows Blau)" }
+Assert ((Get-WText 'UiAccent.help.for') -match 'Pink oder Blau') 'de: the help of UiAccent names Pink oder Blau'
+
+# B10: the recommendation fits the default of NetworkHostNames (yes).
+$hostNames = @((Get-WizardQuestions) | Where-Object { $_.Id -eq 'NetworkHostNames' })[0]
+Assert ($hostNames.Default -eq $true) 'NetworkHostNames: the default is yes'
+Assert ((Get-WText 'NetworkHostNames.rec') -match '^Ja ist der Standard') 'de: the recommendation of NetworkHostNames starts with the default Ja'
+Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+Assert ((Get-WText 'NetworkHostNames.rec') -match '^Yes is the default') 'en: the recommendation of NetworkHostNames starts with the default yes'
+
+# B8: the summary shows Ja/Nein, the texts of the choices and German lines.
+$summaryAnswers = @{
+    OrgName = 'Contoso'; NetworkEnabled = $true; NetworkHostNames = $false; UiAccent = 'Blue'
+    NetworkTargets = @([pscustomobject]@{ Label = 'Gateway'; Host = 'vpn.contoso.example'; Port = 443; Group = 'Company'; Kind = 'Vpn' })
+    Assignments = @([pscustomobject]@{ Kind = 'GroupTag'; Value = 'Berlin'; Category = ''; Mail = 'it@contoso.example'; Cc = ''; Phone = ''; Hours = '' })
+}
+Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+$summary = @(Get-WizardSummary -A $summaryAnswers)
+Assert (@($summary | Where-Object { $_ -match '^\s+NetworkEnabled\s+Ja$' }).Count -eq 1 -and @($summary | Where-Object { $_ -match '^\s+NetworkHostNames\s+Nein$' }).Count -eq 1) 'de summary: yes and no are Ja and Nein'
+Assert (@($summary | Where-Object { $_ -match '\s(j|n)$' }).Count -eq 0) 'de summary: no line ends with the letter j or n'
+Assert (@($summary | Where-Object { $_ -match '^\s+UiAccent\s+Blau$' }).Count -eq 1) 'de summary: the color variant shows Blau'
+Assert (@($summary | Where-Object { $_ -ceq '  Netzwerkziel Gateway: vpn.contoso.example:443; Gruppe Firma (VPN)' }).Count -eq 1) "de summary: the network target line is German ($($summary -join ' | '))"
+Assert (@($summary | Where-Object { $_ -match 'Network target|group Company' }).Count -eq 0) 'de summary: no English network target line'
+Assert (@($summary | Where-Object { $_ -match 'Group Tag\s+Berlin' }).Count -eq 1 -and @($summary | Where-Object { $_ -match '\bGroupTag\b' }).Count -eq 0) 'de summary: the table shows Group Tag, not GroupTag'
+Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+$summary = @(Get-WizardSummary -A $summaryAnswers)
+Assert (@($summary | Where-Object { $_ -match '^\s+NetworkEnabled\s+yes$' }).Count -eq 1 -and @($summary | Where-Object { $_ -match '^\s+NetworkHostNames\s+no$' }).Count -eq 1) 'en summary: yes and no'
+Assert (@($summary | Where-Object { $_ -ceq '  Network target Gateway: vpn.contoso.example:443; group Company (VPN)' }).Count -eq 1) 'en summary: the network target line'
+# The prompt keeps the short letters.
+Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+Assert ((Format-WizardValue $true) -eq 'j' -and (Format-WizardValue $false) -eq 'n' -and (Format-WizardValue $true -Long) -eq 'Ja') 'de: the prompt shows j/n, the summary Ja/Nein'
+
+# B12: errors of an answer file in the language of the wizard (and English unchanged).
+$answerError = {
+    param($Answers)
+    try { $null = Test-WizardAnswerSet -Answers $Answers } catch { return "$($_.Exception.Message)" }
+    return ''
+}
+$badTarget = @{ OrgName = 'Contoso'; NetworkEnabled = $true; NetworkTargets = @(@{ Label = 'Gateway'; Host = 'https://vpn.contoso.example'; Port = 443; Group = 'Company'; Kind = '' }) }
+$cases = @(
+    @{ Name = 'a wrong yes/no answer'; Answers = @{ OrgName = 'Contoso'; NetworkEnabled = 'vielleicht' }
+       De = "Die Antwort 'NetworkEnabled' ist nicht gültig: Ja oder Nein"; En = "Answer 'NetworkEnabled' is not valid: yes or no" },
+    @{ Name = 'a wrong choice'; Answers = @{ OrgName = 'Contoso'; UiAccent = 'Gruen' }
+       De = "Die Antwort 'UiAccent' ist nicht gültig: einer von: Pink, Blue"; En = "Answer 'UiAccent' is not valid: one of: Pink, Blue" },
+    @{ Name = 'a missing required answer'; Answers = @{ ToolName = 'SelfX' }
+       De = "Die Antwort 'OrgName' ist nötig."; En = "Answer 'OrgName' is required." },
+    @{ Name = 'an unknown answer'; Answers = @{ OrgName = 'Contoso'; Bogus = 1 }
+       De = "Unbekannte Antwort 'Bogus'. Die Antworten enthalten kein Passwort und keinen Schlüssel."; En = "Unknown answer 'Bogus'. The answers contain no password and no key." },
+    @{ Name = 'a wrong network target'; Answers = $badTarget
+       De = "Antwort 'NetworkTargets', Eintrag 1 ist nicht gültig: Host: ein DNS-Name oder eine IPv4-Adresse, ohne https:// und ohne Port"; En = "Answer 'NetworkTargets' entry 1 is not valid: host: a DNS name or an IPv4 address, without https:// and without a port" },
+    @{ Name = 'a network target without the measurement'; Answers = @{ OrgName = 'Contoso'; NetworkTargets = @(@{ Label = 'Gateway'; Host = 'vpn.contoso.example'; Port = 443; Group = 'Company'; Kind = '' }) }
+       De = "Die Antwort 'NetworkTargets' braucht 'NetworkEnabled' = true."; En = "Answer 'NetworkTargets' needs 'NetworkEnabled' = true." },
+    @{ Name = 'an assignment with a wrong mail'; Answers = @{ OrgName = 'Contoso'; TicketEnabled = $true; TicketMail = 'support@contoso.example'; MultiOrg = $true; Assignments = @(@{ Kind = 'GroupTag'; Value = 'Berlin'; Mail = 'kein-mail' }) }
+       De = "Antwort 'Assignments', Eintrag 1: Die Antwort 'AssignmentMail' ist nicht gültig: eine einfache E-Mail-Adresse"; En = "Answer 'Assignments' entry 1: Answer 'AssignmentMail' is not valid: one plain e-mail address" }
+)
+foreach ($case in $cases) {
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+    $messageDe = & $answerError $case.Answers
+    Assert ($messageDe -ceq $case.De) "de: $($case.Name) - $messageDe"
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+    $messageEn = & $answerError $case.Answers
+    Assert ($messageEn -ceq $case.En) "en: $($case.Name) - $messageEn"
+}
+# Nothing initialized (a script that loads only the functions): English, never a bare text id.
+$script:WizardTexts = @{}
+$noTexts = & $answerError @{ OrgName = 'Contoso'; NetworkEnabled = 'vielleicht' }
+Assert ($noTexts -ceq "Answer 'NetworkEnabled' is not valid: yes or no") "without initialized texts the messages are English ($noTexts)"
+Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+# Every text id of the error messages exists in both language files.
+$scriptText = [IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizard.ps1'))
+$errorIds = @([regex]::Matches($scriptText, "Get-WText '(err\.[A-Za-z0-9.]+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+foreach ($culture in 'de', 'en') {
+    $xmlText = [IO.File]::ReadAllText((Join-Path $WizardFolder "Wizard.$culture.xml"))
+    $absent = @($errorIds | Where-Object { $xmlText -notmatch ('Id="' + [regex]::Escape($_) + '"') })
+    Assert ($errorIds.Count -ge 45 -and $absent.Count -eq 0) "Wizard.$culture.xml has the $($errorIds.Count) error texts of the script ($($absent -join ', '))"
+}
+Assert ($scriptText -notmatch "throw ['""](Answer|yes or no|one of|a whole number)") 'the script has no English error text of an answer in a throw'
+
+# B13: the buttons that copy the output folder have three different names.
+Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+$guide = Get-SelfXIntuneGuideSteps -Answers @{ OrgName = 'C'; TargetOS = 'Windows11'; Assignments = @([pscustomobject]@{ Kind = 'GroupTag'; Value = 'T'; Category = ''; Mail = 'u@contoso.example' }) } -Version '3.1.0' -PackageFile 'p.intunewin' -DetectionFile 'd.ps1' -ScriptFiles @('Set-SelfXGroupTag-T.ps1') -RuleFiles @('SelfX-AppLocker.xml') -MonitoringFiles @('Detect-SelfXHealth.ps1') -OutputFolder 'C:\Out'
+$copyNames = @(foreach ($step in $guide.Steps) { foreach ($copy in @($step.Copies)) { $(if ($null -ne $copy.PSObject.Properties['Arguments'] -and @($copy.Arguments).Count) { Get-WText $copy.Label @($copy.Arguments) } else { Get-WText $copy.Label }) } })
+$folderCopies = @(foreach ($step in $guide.Steps) { foreach ($copy in @($step.Copies)) { if ("$($copy.Value)" -eq 'C:\Out') { $copy.Label } } })
+Assert ($folderCopies.Count -eq 3 -and @($folderCopies | Sort-Object -Unique).Count -eq 3) "three buttons copy the output folder, each with its own text ($($folderCopies -join ', '))"
+Assert (@($copyNames | Group-Object | Where-Object { $_.Count -gt 1 }).Count -eq 0) "no two copy buttons of the guide have the same name ($($copyNames -join ' | '))"
+
+# B9: the documentation names the number of the ASR exclusions that the code has.
+$asrCount = @($script:SelfXAsrExclusionFiles).Count
+$asrWords = @{ en = @{ 4 = 'four'; 5 = 'five'; 6 = 'six'; 7 = 'seven' }; de = @{ 4 = 'vier'; 5 = 'fünf'; 6 = 'sechs'; 7 = 'sieben' } }
+$guidedSetup = [IO.File]::ReadAllText((Join-Path $RepositoryRoot 'docs\Guided-Setup.md'))
+$assistentDe = [IO.File]::ReadAllText((Join-Path $RepositoryRoot 'docs\de\Assistent.md'))
+Assert ($guidedSetup -match "which files to exclude, at most $($asrWords.en[$asrCount])\)") "docs\Guided-Setup.md names $asrCount ASR exclusions like the code"
+Assert ($assistentDe -match "höchstens $($asrWords.de[$asrCount]) Dateien ausschließen") "docs\de\Assistent.md names $asrCount ASR exclusions like the code"
 
 Write-Host ''
 if ($script:Failed) { Write-Host "$($script:Failed) test(s) failed." -ForegroundColor Red; exit 1 }

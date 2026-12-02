@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.19.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.20.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -75,7 +75,7 @@
     <T Id="NetworkMicrosoft.ask">Sollen auch die Microsoft-Dienste für Intune und Entra ID geprüft werden?</T>
     <T Id="NetworkMicrosoft.rec">Ja nutzt die vier Endpunkte, die in Network_Test_Config.xml mitgeliefert werden (Intune-Dienst, Entra-ID-Anmeldung und -Verzeichnis, Geräteregistrierung). Antworte Nein, wenn deine Firewall sie bewusst sperrt.</T>
     <T Id="NetworkHostNames.ask">Sollen die Hostnamen der Ziele im Support-Bericht und im Ticket stehen?</T>
-    <T Id="NetworkHostNames.rec">Nein blendet interne Hostnamen dort aus: Der Bericht zeigt dann nur die Bezeichnung eines Ziels. Im Fenster des Benutzers stehen immer die Bezeichnungen.</T>
+    <T Id="NetworkHostNames.rec">Ja ist der Standard: Bericht und Ticket zeigen Name und Port jedes Ziels. Nein blendet interne Hostnamen dort aus, dann steht nur die Bezeichnung des Ziels da. Im Fenster des Benutzers stehen immer die Bezeichnungen.</T>
     <T Id="TargetAdd.ask">Möchtest du eigene Netzwerkziele hinzufügen (zum Beispiel das VPN-Gateway oder einen Intranet-Server)?</T>
     <T Id="TargetAdd.rec">Benutzer können Ziele weder ändern noch hinzufügen. Insgesamt sind höchstens 12 Ziele möglich, die vier mitgelieferten Microsoft-Ziele eingeschlossen (also 8 eigene).</T>
     <T Id="Target.header">Netzwerkziel {0}</T>
@@ -377,7 +377,6 @@
 	<T Id="gui.copy.uninstall">Deinstallationsbefehl kopieren</T>
 	<T Id="gui.copy.requirement">Anforderungsskript kopieren</T>
 	<T Id="gui.copy.detection">Pfad des Erkennungsskripts kopieren</T>
-	<T Id="gui.copy.folder">Ausgabeordner kopieren</T>
 	<T Id="gui.copy.thumbprints">Fingerabdrücke kopieren</T>
 	<T Id="gui.copy.asr">Dateiliste kopieren</T>
 	<T Id="gui.copy.packagefolder">Pfad des Paketordners kopieren</T>
@@ -476,12 +475,12 @@
 	<T Id="LogoPath.help.where">In der Navigationsleiste des SelfX-Fensters. Jeder Nutzer sieht es.</T>
 	<T Id="LogoPath.help.example">Eine PNG-Datei mit deinem Logo, höchstens 2 MB. PNG, JPG und ICO werden angenommen, wenn der Inhalt zur Endung passt.</T>
 	<T Id="LogoPath.help.empty">Es erscheint kein Logo. Das Beispiel-Logo aus dem Paket wird aus der Kopie entfernt.</T>
-	<T Id="UiAccent.help.for">Wählt die Farbvariante von SelfX: Pink oder Blue.</T>
+	<T Id="UiAccent.help.for">Wählt die Farbvariante von SelfX: Pink oder Blau.</T>
 	<T Id="UiAccent.help.where">Sie färbt das Fenster, wenn keine Firmenfarbe gesetzt ist, und immer das Statussymbol. Eine Firmenfarbe aus dem nächsten Feld ersetzt die Fensterfarbe, nie aber das Symbol. Nutzer können in den Einstellungen ihre eigene Variante wählen. Diese Wahl gilt nur, solange die Einstellungen die Farbauswahl zeigen (Show_Theme_Button, Standard ist Ja).</T>
-	<T Id="UiAccent.help.example">Blue, wenn Pink nicht zu deinem Auftritt passt und du keine Firmenfarbe einträgst.</T>
+	<T Id="UiAccent.help.example">Blau, wenn Pink nicht zu deinem Auftritt passt und du keine Firmenfarbe einträgst.</T>
 	<T Id="UiAccent.help.empty">Standard ist Pink.</T>
 	<T Id="AccentColor.help.for">Deine Firmenfarbe als #RRGGBB. SelfX nimmt sie für Schaltflächen, Auswahl, Links und Symbole und für die Titelleiste. Ist sie zu dunkel oder zu hell zum Lesen, passt SelfX sie an.</T>
-	<T Id="AccentColor.help.where">Jeder Nutzer sieht sie im SelfX-Fenster. Das Statussymbol behält immer die Variante Pink oder Blue. Bei einem Kontrastdesign gelten die Farben von Windows.</T>
+	<T Id="AccentColor.help.where">Jeder Nutzer sieht sie im SelfX-Fenster. Das Statussymbol behält immer die Variante Pink oder Blau. Bei einem Kontrastdesign gelten die Farben von Windows.</T>
 	<T Id="AccentColor.help.example">#1F3A5F</T>
 	<T Id="AccentColor.help.empty">Keine Firmenfarbe: Die Variante oben färbt das Fenster, und die Titelleiste behält ihr Standard-Aussehen.</T>
 	<T Id="TicketEnabled.help.for">Schaltet die Ticket-Schaltfläche ein. Der Nutzer beschreibt das Problem, SelfX ergänzt die Geräteinformationen und öffnet eine vorbereitete E-Mail. Der Nutzer prüft sie und sendet sie selbst. SelfX sendet nichts von allein.</T>
@@ -703,4 +702,74 @@
 	<T Id="gui.units.max">Höchstens {0} Zuordnungen sind möglich.</T>
 	<T Id="modules.foreign">Windows PowerShell 5.1 hat Module von PowerShell 7 geladen: {0}. Das passiert, wenn der Assistent aus einer PowerShell-7-Sitzung gestartet wird und deren Modulpfad weitergegeben wird. Schließe dieses Fenster und starte den Assistenten neu mit tools\Start-SelfXPackageWizard.cmd oder aus einer normalen Windows PowerShell (powershell.exe). Es wurde nichts gebaut.</T>
 	<T Id="gui.units.collision">Dieser Wert ergibt denselben Skriptnamen wie Zeile {0}. Ändere einen der beiden.</T>
+	<!-- B12: messages about a wrong answer (answer file, window fields) -->
+	<T Id="err.yesno">Ja oder Nein</T>
+	<T Id="err.text">Text mit höchstens {0} Zeichen ohne Steuerzeichen</T>
+	<T Id="err.mail">eine einfache E-Mail-Adresse</T>
+	<T Id="err.url">eine https://-Adresse ohne Benutzernamen</T>
+	<T Id="err.timestamp">eine http://- oder https://-Adresse ohne Benutzernamen, höchstens {0} Zeichen</T>
+	<T Id="err.guid">eine GUID wie 12345678-1234-1234-1234-123456789abc</T>
+	<T Id="err.phone">nur Ziffern und + ( ) . / -</T>
+	<T Id="err.culture">eine Sprache wie de, en, fr-CH oder Auto</T>
+	<T Id="err.tag">Buchstaben, Ziffern und . _ - , höchstens 20 Zeichen</T>
+	<T Id="err.category">Buchstaben, Ziffern, Leerzeichen und . _ - , höchstens 64 Zeichen</T>
+	<T Id="err.int">eine ganze Zahl von {0} bis {1}</T>
+	<T Id="err.choice">einer von: {0}</T>
+	<T Id="err.target">ein Ziel mit Label, Host, Port, Group und Kind</T>
+	<T Id="err.target.label">Bezeichnung: Buchstaben, Ziffern, . _ - und Leerzeichen, höchstens 40 Zeichen</T>
+	<T Id="err.target.host">Host: ein DNS-Name oder eine IPv4-Adresse, ohne https:// und ohne Port</T>
+	<T Id="err.target.port">Port: eine ganze Zahl von 1 bis 65535 (0 oder leer = nur Namensauflösung)</T>
+	<T Id="err.target.ipv4">Host: keine gültige IPv4-Adresse</T>
+	<T Id="err.target.ipv4port">Eine IPv4-Adresse braucht einen Port (für sie wird keine Namensauflösung gemessen)</T>
+	<T Id="err.target.group">Gruppe: eine von {0}</T>
+	<T Id="err.target.kind">Art: eine von {0} (oder keine)</T>
+	<T Id="err.target.kindgroup">Art: nur für die Gruppe Company</T>
+	<T Id="err.ou.empty">eine OU wie OU=Berlin oder OU=Berlin,OU=Standorte</T>
+	<T Id="err.ou.length">höchstens {0} Zeichen ohne Steuerzeichen</T>
+	<T Id="err.ou.part">jeder Teil als OU=Name oder CN=Name, durch Kommas getrennt</T>
+	<T Id="err.ou.type">jeder Teil OU=... oder CN=... (ein DC=-Teil ist nicht nötig)</T>
+	<T Id="err.ou.name">hinter = braucht jeder Teil einen Namen</T>
+	<T Id="err.ou.backslash">ein Name darf nicht mit einem Backslash enden</T>
+	<T Id="err.assign.kind">Art: GroupTag oder OU</T>
+	<T Id="err.assign.tag">Group Tag: genau einer, Buchstaben, Ziffern, Leerzeichen und . _ - , höchstens 64 Zeichen</T>
+	<T Id="err.assign.ou">OU: {0}</T>
+	<T Id="err.assign.category">Kategorie: Buchstaben, Ziffern, Leerzeichen und . _ - , höchstens 64 Zeichen</T>
+	<T Id="err.assign.mail">Support-Adresse: eine einfache E-Mail-Adresse (Pflicht)</T>
+	<T Id="err.assign.cc">Kopie: eine einfache E-Mail-Adresse</T>
+	<T Id="err.assign.phone">Telefon: nur Ziffern und + ( ) . / - , 3 bis 30 Zeichen</T>
+	<T Id="err.assign.hours">Erreichbarkeit: höchstens 60 Zeichen ohne Steuerzeichen, Richtungsmarken und Zeilentrenner</T>
+	<T Id="err.answer.questionmark">Die Antwort '{0}' ist nicht gültig: Ein Fragezeichen ist kein Wert (es zeigt nur in der interaktiven Konsole eine Erklärung).</T>
+	<T Id="err.answer.invalid">Die Antwort '{0}' ist nicht gültig: {1}</T>
+	<T Id="err.answer.required">Die Antwort '{0}' ist nötig.</T>
+	<T Id="err.answer.mustbeyes">Die Antwort '{0}' muss Ja sein: Sie bestätigt eine Aussage, die zu dieser Auswahl gehört.</T>
+	<T Id="err.assignments.max">Antwort 'Assignments': Es sind höchstens {0} Zuordnungen möglich.</T>
+	<T Id="err.assignments.object">Antwort 'Assignments', Eintrag {0}: ein Objekt mit Kind, Value, Category, Mail, Cc, Phone und Hours.</T>
+	<T Id="err.assignments.key">Antwort 'Assignments', Eintrag {0}: unbekannter Schlüssel '{1}'.</T>
+	<T Id="err.assignments.required">Antwort 'Assignments', Eintrag {0}: Der Schlüssel '{1}' ist nötig.</T>
+	<T Id="err.assignments.entry">Antwort 'Assignments', Eintrag {0}: {1}</T>
+	<T Id="err.targets.entry">Antwort 'NetworkTargets', Eintrag {0} ist nicht gültig: {1}</T>
+	<T Id="err.targets.needs">Die Antwort 'NetworkTargets' braucht 'NetworkEnabled' = true.</T>
+	<T Id="err.assignments.needs">Die Antwort 'Assignments' braucht 'TicketEnabled' und 'MultiOrg' = true.</T>
+	<T Id="err.assignments.atleast">Antwort 'Assignments': Bei 'MultiOrg' = Ja ist mindestens eine Zuordnung nötig.</T>
+	<T Id="err.timestamp.text">Die Antwort 'TimestampServer' ist nicht gültig: eine Adresse als Text.</T>
+	<T Id="err.answer.unknown">Unbekannte Antwort '{0}'. Die Antworten enthalten kein Passwort und keinen Schlüssel.</T>
+	<!-- B7: texts of choices, summary and copy buttons -->
+	<T Id="TargetGroup.choice.Local">Lokal</T>
+	<T Id="TargetGroup.choice.Internet">Internet</T>
+	<T Id="TargetGroup.choice.Microsoft">Microsoft</T>
+	<T Id="TargetGroup.choice.Company">Firma</T>
+	<T Id="TargetKind.choice.None">Keine</T>
+	<T Id="TargetKind.choice.Vpn">VPN</T>
+	<T Id="TargetKind.choice.Intranet">Intranet</T>
+	<T Id="PackageKind.choice.Full">Vollständig</T>
+	<T Id="PackageKind.choice.FullSeparateConfig">Vollständig, Konfiguration getrennt</T>
+	<T Id="PackageKind.choice.ConfigOnly">Nur Konfiguration</T>
+	<T Id="value.yes">Ja</T>
+	<T Id="value.no">Nein</T>
+	<T Id="summary.target">  Netzwerkziel {0}: {1}{2}; Gruppe {3}{4}</T>
+	<T Id="guide.kind.GroupTag">Group Tag</T>
+	<T Id="guide.kind.OU">OU</T>
+	<T Id="gui.copy.folder.rules">Ordner mit den Regeldateien kopieren</T>
+	<T Id="gui.copy.folder.monitoring">Ordner mit den Überwachungsdateien kopieren</T>
+	<T Id="gui.copy.folder.routing">Ordner mit den Plattformskripten kopieren</T>
 </Wizard_Language>

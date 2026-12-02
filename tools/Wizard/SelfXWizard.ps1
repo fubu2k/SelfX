@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.31
+    Version : 3.1.32
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -103,6 +103,9 @@
     3.1.31   2026-12-02  fubu2k               B11: explanation lines in Green instead of Gray (Gray is too close to the body text); the warning lines of
                                               Get-WizardAnswer take their color from the table too (key Warning), no fixed color left in Write-WizardHelp
                                               and Get-WizardAnswer
+    3.1.32   2026-12-02  fubu2k               B-7: choice texts for the network target groups and kinds (ChoiceTexts); the summary shows Ja/Nein, the texts of the
+                                              choices and a translated network target line; the errors of an answer file come from the language files (err.*);
+                                              Get-WText loads English when no texts are initialized; one copy button text per folder (gui.copy.folder.*)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -171,6 +174,8 @@ function Initialize-WizardTexts {
 
 function Get-WText {
     param([Parameter(Mandatory = $true)][string]$Id, [object[]]$Arguments = @())
+    # Nothing initialized (a test or a script that loads only the functions): the English texts, so that no message is shown as [Id].
+    if ($script:WizardTexts.Count -eq 0) { Initialize-WizardTexts -Folder $PSScriptRoot -Culture 'en' }
     $text = $script:WizardTexts[$Id]
     if ($null -eq $text) { return "[$Id]" }
     if ($Arguments.Count -gt 0) { return ($text -f $Arguments) }
@@ -270,18 +275,18 @@ function ConvertTo-WizardValue {
             if ($Value -is [bool]) { return $Value }
             if ($text -match '^(j|ja|y|yes|true|1)$') { return $true }
             if ($text -match '^(n|nein|no|false|0)$') { return $false }
-            throw 'yes or no'
+            throw (Get-WText 'err.yesno')
         }
-        'text' { if (-not (Test-WizardText $text $Max)) { throw "text up to $Max characters without control characters" }; return $text }
+        'text' { if (-not (Test-WizardText $text $Max)) { throw (Get-WText 'err.text' @($Max)) }; return $text }
         'mail' {
             if ($text -eq '') { return '' }
-            if ($text -notmatch $script:MailPattern) { throw 'one plain e-mail address' }
+            if ($text -notmatch $script:MailPattern) { throw (Get-WText 'err.mail') }
             return $text
         }
         'url' {
             if ($text -eq '') { return '' }
             $uri = $null
-            if ($text.Length -gt 490 -or $text -notmatch '^https://[^\s<>"'']+\z' -or -not [Uri]::TryCreate($text, [UriKind]::Absolute, [ref]$uri) -or $uri.UserInfo) { throw 'an https:// address without user name' }
+            if ($text.Length -gt 490 -or $text -notmatch '^https://[^\s<>"'']+\z' -or -not [Uri]::TryCreate($text, [UriKind]::Absolute, [ref]$uri) -or $uri.UserInfo) { throw (Get-WText 'err.url') }
             return $text
         }
         'teams' {
@@ -292,51 +297,51 @@ function ConvertTo-WizardValue {
         'timestamp' {
             # Address of a time stamp service (build setting only): empty, or what Test-SelfXTimestampUrl accepts.
             if ($text -eq '') { return '' }
-            if (-not (Test-SelfXTimestampUrl $text)) { throw "an http:// or https:// address without user name, up to $($script:SelfXTimestampUrlMaxLength) characters" }
+            if (-not (Test-SelfXTimestampUrl $text)) { throw (Get-WText 'err.timestamp' @($script:SelfXTimestampUrlMaxLength)) }
             return $text
         }
         'guid' {
             if ($text -eq '') { return '' }
             $guid = [guid]::Empty
-            if (-not [guid]::TryParse($text, [ref]$guid) -or $guid -eq [guid]::Empty) { throw 'a GUID such as 12345678-1234-1234-1234-123456789abc' }
+            if (-not [guid]::TryParse($text, [ref]$guid) -or $guid -eq [guid]::Empty) { throw (Get-WText 'err.guid') }
             return $guid.ToString('D')
         }
-        'phone' { if ($text -ne '' -and $text -notmatch '^[0-9+()./ -]{3,30}\z') { throw 'digits and + ( ) . / - only'}; return $text }
+        'phone' { if ($text -ne '' -and $text -notmatch '^[0-9+()./ -]{3,30}\z') { throw (Get-WText 'err.phone')}; return $text }
         'color' { if ($text -ne '' -and $text -notmatch '^#[0-9A-Fa-f]{6}\z') { throw '#RRGGBB' }; return $text.ToUpperInvariant() }
-        'culture' { if ($text -notmatch '^(Auto|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2})\z') { throw 'a culture such as de, en, fr-CH or Auto' }; return $text }
-        'tag' { if ($text -notmatch '^[A-Za-z0-9._-]{1,20}\z') { throw 'letters, digits . _ - up to 20 characters' }; return $text }
-        'category' { if ($text -ne '' -and $text -notmatch $script:TagPattern) { throw 'letters, digits, space . _ - up to 64 characters' }; return $text }
+        'culture' { if ($text -notmatch '^(Auto|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2})\z') { throw (Get-WText 'err.culture') }; return $text }
+        'tag' { if ($text -notmatch '^[A-Za-z0-9._-]{1,20}\z') { throw (Get-WText 'err.tag') }; return $text }
+        'category' { if ($text -ne '' -and $text -notmatch $script:TagPattern) { throw (Get-WText 'err.category') }; return $text }
         'int' {
             $number = 0
-            if (-not [int]::TryParse($text, [ref]$number) -or $number -lt $Min -or $number -gt $Max) { throw "a whole number from $Min to $Max" }
+            if (-not [int]::TryParse($text, [ref]$number) -or $number -lt $Min -or $number -gt $Max) { throw (Get-WText 'err.int' @($Min, $Max)) }
             return $number
         }
         'choice' {
             foreach ($choice in $Choices) { if ($choice -ieq $text) { return $choice } }
-            throw ('one of: ' + ($Choices -join ', '))
+            throw (Get-WText 'err.choice' @(($Choices -join ', ')))
         }
         'netTarget' {
             # One network target (object or hashtable with Label, Host, Port, Group, Kind). Port 0 or empty = name lookup only.
-            if ($null -eq $Value -or $Value -is [string]) { throw 'a target with Label, Host, Port, Group and Kind' }
+            if ($null -eq $Value -or $Value -is [string]) { throw (Get-WText 'err.target') }
             $field = { param([string]$n) if ($Value -is [System.Collections.IDictionary]) { if ($Value.Contains($n)) { return "$($Value[$n])".Trim() } } elseif ($null -ne $Value.PSObject.Properties[$n]) { return "$($Value.$n)".Trim() }; return '' }
             $label = & $field 'Label'; $hostName = & $field 'Host'; $portText = & $field 'Port'; $groupText = & $field 'Group'; $kindText = & $field 'Kind'
-            if ($label -notmatch $script:NetLabelPattern) { throw 'label: letters, digits . _ - and space, up to 40 characters' }
-            if ($hostName.Length -gt 253 -or $hostName -notmatch $script:NetHostPattern) { throw 'host: a DNS name or an IPv4 address, without https:// and without a port' }
+            if ($label -notmatch $script:NetLabelPattern) { throw (Get-WText 'err.target.label') }
+            if ($hostName.Length -gt 253 -or $hostName -notmatch $script:NetHostPattern) { throw (Get-WText 'err.target.host') }
             $port = 0
-            if ($portText -ne '' -and -not ([int]::TryParse($portText, [ref]$port) -and $port -ge 0 -and $port -le 65535)) { throw 'port: a whole number from 1 to 65535 (0 or empty = name lookup only)' }
+            if ($portText -ne '' -and -not ([int]::TryParse($portText, [ref]$port) -and $port -ge 0 -and $port -le 65535)) { throw (Get-WText 'err.target.port') }
             if ($hostName -match '^\d{1,3}(\.\d{1,3}){3}\z') {
                 $address = $null
-                if (-not [Net.IPAddress]::TryParse($hostName, [ref]$address)) { throw 'host: not a valid IPv4 address' }
-                if ($port -eq 0) { throw 'an IPv4 address needs a port (no name lookup is measured for it)' }
+                if (-not [Net.IPAddress]::TryParse($hostName, [ref]$address)) { throw (Get-WText 'err.target.ipv4') }
+                if ($port -eq 0) { throw (Get-WText 'err.target.ipv4port') }
             }
             $group = $null
             foreach ($candidate in $script:NetGroups) { if ($candidate -ieq $groupText) { $group = $candidate } }
-            if (-not $group) { throw ('group: one of ' + ($script:NetGroups -join ', ')) }
+            if (-not $group) { throw (Get-WText 'err.target.group' @(($script:NetGroups -join ', '))) }
             $kind = ''
             if ($kindText -ne '' -and $kindText -ine 'None') {
                 foreach ($candidate in $script:NetKinds) { if ($candidate -ieq $kindText) { $kind = $candidate } }
-                if (-not $kind) { throw ('kind: one of ' + ($script:NetKinds -join ', ') + ' (or none)') }
-                if ($group -ne 'Company') { throw 'kind: only for the group Company' }
+                if (-not $kind) { throw (Get-WText 'err.target.kind' @(($script:NetKinds -join ', '))) }
+                if ($group -ne 'Company') { throw (Get-WText 'err.target.kindgroup') }
             }
             return [pscustomobject]@{ Label = $label; Host = $hostName; Port = $port; Group = $group; Kind = $kind }
         }
@@ -350,8 +355,8 @@ function ConvertTo-WizardValue {
 function ConvertTo-WizardOuValue {
     param([AllowNull()][AllowEmptyString()][string]$Value)
     $text = "$Value".Trim()
-    if (-not $text) { throw 'an OU such as OU=Berlin or OU=Berlin,OU=Sites' }
-    if ($text.Length -gt $script:WizardOuMaxLength -or $text -match '[\x00-\x1F\x7F]') { throw "up to $($script:WizardOuMaxLength) characters without control characters" }
+    if (-not $text) { throw (Get-WText 'err.ou.empty') }
+    if ($text.Length -gt $script:WizardOuMaxLength -or $text -match '[\x00-\x1F\x7F]') { throw (Get-WText 'err.ou.length' @($script:WizardOuMaxLength)) }
     $parts = New-Object System.Collections.Generic.List[string]
     $current = New-Object System.Text.StringBuilder
     for ($i = 0; $i -lt $text.Length; $i++) {
@@ -368,13 +373,13 @@ function ConvertTo-WizardOuValue {
     $parts.Add($current.ToString())
     $components = New-Object System.Collections.Generic.List[string]
     foreach ($part in $parts) {
-        if ($part -notmatch '^\s*(?<type>[A-Za-z]+)\s*=\s*(?<name>.*?)\s*\z') { throw 'each part as OU=name or CN=name, separated by commas' }
+        if ($part -notmatch '^\s*(?<type>[A-Za-z]+)\s*=\s*(?<name>.*?)\s*\z') { throw (Get-WText 'err.ou.part') }
         $type = $Matches['type'].ToUpperInvariant()
         $name = $Matches['name']
-        if ($type -ne 'OU' -and $type -ne 'CN') { throw 'each part OU=... or CN=... (no DC= part is needed)' }
-        if (-not $name) { throw 'each part needs a name after =' }
+        if ($type -ne 'OU' -and $type -ne 'CN') { throw (Get-WText 'err.ou.type') }
+        if (-not $name) { throw (Get-WText 'err.ou.name') }
         # A backslash at the end would escape the comma or the end of the text.
-        if ((($name.Length - $name.TrimEnd('\').Length) % 2) -eq 1) { throw 'a name must not end with a backslash' }
+        if ((($name.Length - $name.TrimEnd('\').Length) % 2) -eq 1) { throw (Get-WText 'err.ou.backslash') }
         $components.Add("$type=$name")
     }
     return ($components -join ',')
@@ -386,21 +391,21 @@ function Get-WizardAssignmentProblems {
     $problems = [ordered]@{}
     $kind = "$($Assignment.Kind)"
     $value = "$($Assignment.Value)".Trim()
-    if ($script:WizardAssignmentKinds -cnotcontains $kind) { $problems['AssignmentKind'] = 'kind: GroupTag or OU' }
+    if ($script:WizardAssignmentKinds -cnotcontains $kind) { $problems['AssignmentKind'] = (Get-WText 'err.assign.kind') }
     elseif ($kind -eq 'GroupTag') {
-        if ($value -notmatch $script:TagPattern) { $problems['AssignmentValue'] = 'group tag: exactly one, letters, digits, space . _ - up to 64 characters' }
+        if ($value -notmatch $script:TagPattern) { $problems['AssignmentValue'] = (Get-WText 'err.assign.tag') }
     } else {
-        try { $null = ConvertTo-WizardOuValue $value } catch { $problems['AssignmentValue'] = "OU: $($_.Exception.Message)" }
+        try { $null = ConvertTo-WizardOuValue $value } catch { $problems['AssignmentValue'] = (Get-WText 'err.assign.ou' @($_.Exception.Message)) }
     }
     $category = "$($Assignment.Category)".Trim()
-    if ($category -and $category -notmatch $script:TagPattern) { $problems['AssignmentCategory'] = 'category: letters, digits, space . _ - up to 64 characters' }
-    if ("$($Assignment.Mail)".Trim() -notmatch $script:MailPattern) { $problems['AssignmentMail'] = 'support mail: one plain e-mail address (required)' }
+    if ($category -and $category -notmatch $script:TagPattern) { $problems['AssignmentCategory'] = (Get-WText 'err.assign.category') }
+    if ("$($Assignment.Mail)".Trim() -notmatch $script:MailPattern) { $problems['AssignmentMail'] = (Get-WText 'err.assign.mail') }
     $cc = "$($Assignment.Cc)".Trim()
-    if ($cc -and $cc -notmatch $script:MailPattern) { $problems['AssignmentCc'] = 'Cc: one plain e-mail address' }
+    if ($cc -and $cc -notmatch $script:MailPattern) { $problems['AssignmentCc'] = (Get-WText 'err.assign.cc') }
     $phone = "$($Assignment.Phone)".Trim()
-    if ($phone -and $phone -notmatch '^[0-9+()./ -]{3,30}\z') { $problems['AssignmentPhone'] = 'phone: digits and + ( ) . / - only, 3 to 30 characters' }
+    if ($phone -and $phone -notmatch '^[0-9+()./ -]{3,30}\z') { $problems['AssignmentPhone'] = (Get-WText 'err.assign.phone') }
     $hours = "$($Assignment.Hours)".Trim()
-    if ($hours.Length -gt 60 -or $hours -match $script:WizardDisplayTextForbidden) { $problems['AssignmentHours'] = 'support hours: up to 60 characters without control characters, direction marks or line separators' }
+    if ($hours.Length -gt 60 -or $hours -match $script:WizardDisplayTextForbidden) { $problems['AssignmentHours'] = (Get-WText 'err.assign.hours') }
     return $problems
 }
 
@@ -792,7 +797,7 @@ function Format-WizardAssignmentTable {
     $cells = New-Object System.Collections.Generic.List[object]
     $cells.Add($head)
     foreach ($row in $rows) {
-        $cells.Add(@("$($row.Order)", $row.Kind, $row.Value, $(if ($row.Category) { $row.Category } else { '-' }), $row.Mail, $(if ($row.WinsOver) { "#$($row.WinsOver)" } else { '' })))
+        $cells.Add(@("$($row.Order)", $(if (Test-WizardTextExists "guide.kind.$($row.Kind)") { Get-WText "guide.kind.$($row.Kind)" } else { $row.Kind }), $row.Value, $(if ($row.Category) { $row.Category } else { '-' }), $row.Mail, $(if ($row.WinsOver) { "#$($row.WinsOver)" } else { '' })))
     }
     $widths = @(0, 0, 0, 0, 0, 0)
     foreach ($cell in $cells) { for ($c = 0; $c -lt 6; $c++) { if ("$($cell[$c])".Length -gt $widths[$c]) { $widths[$c] = "$($cell[$c])".Length } } }
@@ -853,7 +858,7 @@ function Get-SelfXIntuneGuideSteps {
         }
         if ($RuleFiles.Count -gt 0) {
             $ruleLines = @((Get-WText $(if ($signers.Count) { 'guide.rules.signed' } else { 'guide.rules' }) @($Step))) + @($RuleFiles | ForEach-Object { "   - $_" })
-            & $add 'rules' $ruleLines @((& $copy 'gui.copy.folder' $OutputFolder))
+            & $add 'rules' $ruleLines @((& $copy 'gui.copy.folder.rules' $OutputFolder))
             $Step++
         }
         $asrLines = @((Get-WText 'guide.asr' @($Step)), (Get-WText 'guide.asr1'), (Get-WText 'guide.asr2')) + @($script:SelfXAsrExclusionFiles | ForEach-Object { "   - $_" }) + @((Get-WText 'guide.asr3'))
@@ -871,7 +876,7 @@ function Get-SelfXIntuneGuideSteps {
         if ($monitoring -contains 'Detect-SelfXHealth.ps1') { foreach ($id in 'guide.mon.rem', 'guide.mon.rem1', 'guide.mon.rem2') { $lines.Add((Get-WText $id @('Detect-SelfXHealth.ps1'))) } }
         if ($monitoring -contains 'SelfX-Inventory-DCR.json') { foreach ($id in 'guide.mon.inv', 'guide.mon.inv1') { $lines.Add((Get-WText $id @('SelfX-Inventory-DCR.json'))) } }
         foreach ($file in $monitoring) { $lines.Add("   - $file") }
-        & $add 'monitoring' $lines.ToArray() @((& $copy 'gui.copy.folder' $OutputFolder))
+        & $add 'monitoring' $lines.ToArray() @((& $copy 'gui.copy.folder.monitoring' $OutputFolder))
         return ($Step + 1)
     }
 
@@ -938,7 +943,7 @@ function Get-SelfXIntuneGuideSteps {
     if ($assignments.Count -gt 0) {
         $lines = New-Object System.Collections.Generic.List[string]
         $copies = New-Object System.Collections.Generic.List[object]
-        $copies.Add((& $copy 'gui.copy.folder' $OutputFolder))
+        $copies.Add((& $copy 'gui.copy.folder.routing' $OutputFolder))
         $lines.Add((Get-WText 'guide.s7'))
         $routingScripts = Get-SelfXRoutingScriptList -Assignments $assignments
         if ($routingScripts.Count -gt 0) {
@@ -1073,14 +1078,15 @@ function Get-WizardTargetQuestions {
     $q.Add(@{ Id = 'TargetLabel'; Kind = 'text'; Max = 40; Required = $true; Default = ''; File = 'Network_Test_Config.xml'; Settings = @('Targets (Label)'); Doc = 'network-measurements' })
     $q.Add(@{ Id = 'TargetHost'; Kind = 'text'; Max = 253; Required = $true; Default = ''; File = 'Network_Test_Config.xml'; Settings = @('Targets (Host)'); Doc = 'network-measurements' })
     $q.Add(@{ Id = 'TargetPort'; Kind = 'int'; Min = 0; Max = 65535; Default = 443; File = 'Network_Test_Config.xml'; Settings = @('Targets (Port)'); Doc = 'network-measurements' })
-    $q.Add(@{ Id = 'TargetGroup'; Kind = 'choice'; Choices = @('Local', 'Internet', 'Microsoft', 'Company'); Default = 'Company'; File = 'Network_Test_Config.xml'; Settings = @('Targets (Group)'); Doc = 'network-measurements' })
-    $q.Add(@{ Id = 'TargetKind'; Kind = 'choice'; Choices = @('None', 'Vpn', 'Intranet'); When = { param($a) $a.TargetGroup -eq 'Company' }; Default = 'Vpn'; File = 'Network_Test_Config.xml'; Settings = @('Targets (Kind)'); Doc = 'network-measurements' })
+    $q.Add(@{ Id = 'TargetGroup'; Kind = 'choice'; Choices = @('Local', 'Internet', 'Microsoft', 'Company'); ChoiceTexts = $true; Default = 'Company'; File = 'Network_Test_Config.xml'; Settings = @('Targets (Group)'); Doc = 'network-measurements' })
+    $q.Add(@{ Id = 'TargetKind'; Kind = 'choice'; Choices = @('None', 'Vpn', 'Intranet'); ChoiceTexts = $true; When = { param($a) $a.TargetGroup -eq 'Company' }; Default = 'Vpn'; File = 'Network_Test_Config.xml'; Settings = @('Targets (Kind)'); Doc = 'network-measurements' })
     return , $q.ToArray()
 }
 
+# The text of an answer. -Long: yes/no as words (the summary); the short letter is the one of the prompt (j/n, y/n).
 function Format-WizardValue {
-    param($Value)
-    if ($Value -is [bool]) { return $(if ($Value) { (Get-WText 'yes') } else { (Get-WText 'no') }) }
+    param($Value, [switch]$Long)
+    if ($Value -is [bool]) { return $(if ($Value) { (Get-WText $(if ($Long) { 'value.yes' } else { 'yes' })) } else { (Get-WText $(if ($Long) { 'value.no' } else { 'no' })) }) }
     if ($Value -is [System.Collections.IEnumerable] -and $Value -isnot [string]) { return (@($Value) -join ', ') }
     return "$Value"
 }
@@ -1247,11 +1253,11 @@ function Get-WizardAnswer {
         else { $raw = $default }
         # A question mark asks for help in the interactive console only. In an answer file it is no value of a choice, number or yes/no question
         # (the message does not repeat the value); text fields keep it as typed.
-        if ($Question.Kind -in @('bool', 'int', 'choice', 'culture') -and "$raw".Trim() -eq '?') { throw "Answer '$($Question.Id)' is not valid: a question mark is no value (it asks for an explanation in the interactive console only)." }
+        if ($Question.Kind -in @('bool', 'int', 'choice', 'culture') -and "$raw".Trim() -eq '?') { throw (Get-WText 'err.answer.questionmark' @($Question.Id)) }
         try { $value = ConvertTo-WizardValue -Kind $Question.Kind -Value $raw -Choices $choices -Min $min -Max $max }
-        catch { throw "Answer '$($Question.Id)' is not valid: $($_.Exception.Message)" }
-        if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { throw "Answer '$($Question.Id)' is required." }
-        if ($Question.MustBeTrue -and $value -ne $true) { throw "Answer '$($Question.Id)' must be yes: it confirms a statement that is part of this choice." }
+        catch { throw (Get-WText 'err.answer.invalid' @($Question.Id, $_.Exception.Message)) }
+        if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { throw (Get-WText 'err.answer.required' @($Question.Id)) }
+        if ($Question.MustBeTrue -and $value -ne $true) { throw (Get-WText 'err.answer.mustbeyes' @($Question.Id)) }
         return , $value
     }
     Write-Host ''
@@ -1284,27 +1290,27 @@ function Read-WizardAssignments {
     $questions = Get-WizardAssignmentQuestions
     if (-not $script:WizardInteractive) {
         $entries = @(@($Source.Assignments) | Where-Object { $null -ne $_ })
-        if ($entries.Count -gt $script:WizardAssignmentMax) { throw "Answer 'Assignments': at most $($script:WizardAssignmentMax) assignments are possible." }
+        if ($entries.Count -gt $script:WizardAssignmentMax) { throw (Get-WText 'err.assignments.max' @($script:WizardAssignmentMax)) }
         $keys = @($questions | ForEach-Object { $_.Key })
         $index = 0
         foreach ($entry in $entries) {
             $index++
             $table = @{}
             if ($entry -is [System.Collections.IDictionary]) { foreach ($name in $entry.Keys) { $table["$name"] = $entry[$name] } }
-            elseif ($entry -is [string]) { throw "Answer 'Assignments' entry ${index}: an object with Kind, Value, Category, Mail, Cc, Phone and Hours." }
+            elseif ($entry -is [string]) { throw (Get-WText 'err.assignments.object' @($index)) }
             else { foreach ($property in $entry.PSObject.Properties) { $table[$property.Name] = $property.Value } }
-            foreach ($name in @($table.Keys)) { if ($keys -notcontains $name) { throw "Answer 'Assignments' entry ${index}: unknown key '$name'." } }
+            foreach ($name in @($table.Keys)) { if ($keys -notcontains $name) { throw (Get-WText 'err.assignments.key' @($index, $name)) } }
             # The kind, the value and the mailbox are never taken from a default: each entry names them.
-            foreach ($name in 'Kind', 'Value', 'Mail') { if (-not $table.ContainsKey($name)) { throw "Answer 'Assignments' entry ${index}: the key '$name' is required." } }
+            foreach ($name in 'Kind', 'Value', 'Mail') { if (-not $table.ContainsKey($name)) { throw (Get-WText 'err.assignments.required' @($index, $name)) } }
             $values = @{}
             foreach ($question in $questions) {
                 $item = @{}
                 if ($table.ContainsKey($question.Key)) { $item[$question.Id] = $table[$question.Key] }
                 try { $values[$question.Id] = (Get-WizardAnswer -Question $question -Answers $values -Source $item) }
-                catch { throw "Answer 'Assignments' entry ${index}: $($_.Exception.Message)" }
+                catch { throw (Get-WText 'err.assignments.entry' @($index, $_.Exception.Message)) }
             }
             $assignment = New-WizardAssignment $values
-            try { Test-WizardAssignmentValues -Assignment $assignment } catch { throw "Answer 'Assignments' entry ${index}: $($_.Exception.Message)" }
+            try { Test-WizardAssignmentValues -Assignment $assignment } catch { throw (Get-WText 'err.assignments.entry' @($index, $_.Exception.Message)) }
             $assignments.Add($assignment)
         }
     } else {
@@ -1361,7 +1367,7 @@ function Read-WizardNetworkTargets {
             if ($null -eq $entry) { continue }
             $index++
             try { $targets.Add((ConvertTo-WizardValue -Kind 'netTarget' -Value $entry)) }
-            catch { throw "Answer 'NetworkTargets' entry $index is not valid: $($_.Exception.Message)" }
+            catch { throw (Get-WText 'err.targets.entry' @($index, $_.Exception.Message)) }
         }
     } else {
         $more = Get-WizardAnswer -Question @{ Id = 'TargetAdd'; Kind = 'bool'; Default = $false } -Answers $Answers -Source @{}
@@ -1407,16 +1413,16 @@ function Read-WizardAnswers {
     }
     if (-not $answers.ContainsKey('NetworkTargets')) {
         # Targets without the measurement switched on would be ignored silently: refuse them.
-        if ($Source -and @(@($Source.NetworkTargets) | Where-Object { $null -ne $_ }).Count) { throw "Answer 'NetworkTargets' needs 'NetworkEnabled' = true." }
+        if ($Source -and @(@($Source.NetworkTargets) | Where-Object { $null -ne $_ }).Count) { throw (Get-WText 'err.targets.needs') }
         $answers.NetworkTargets = @()
     }
     if (-not ($answers.TicketEnabled -and $answers.MultiOrg)) {
         # Assignments without the list switched on would be ignored silently: refuse them (as NetworkTargets without NetworkEnabled).
-        if ($Source -and @(@($Source.Assignments) | Where-Object { $null -ne $_ }).Count) { throw "Answer 'Assignments' needs 'TicketEnabled' and 'MultiOrg' = true." }
+        if ($Source -and @(@($Source.Assignments) | Where-Object { $null -ne $_ }).Count) { throw (Get-WText 'err.assignments.needs') }
         $answers.Assignments = @()
     }
     # Other mailboxes switched on without one assignment: nothing would be routed (the window asks for at least one as well).
-    if ($answers.TicketEnabled -and $answers.MultiOrg -and @($answers.Assignments).Count -eq 0) { throw "Answer 'Assignments': at least one assignment is needed when 'MultiOrg' is yes." }
+    if ($answers.TicketEnabled -and $answers.MultiOrg -and @($answers.Assignments).Count -eq 0) { throw (Get-WText 'err.assignments.atleast') }
     return $answers
 }
 
@@ -1550,9 +1556,18 @@ function Set-WizardPackageConfiguration {
 function Get-WizardSummary {
     param([hashtable]$A)
     $lines = New-Object System.Collections.Generic.List[string]
-    foreach ($key in ($A.Keys | Where-Object { $_ -ne 'Assignments' -and $_ -ne 'NetworkTargets' } | Sort-Object)) { $lines.Add(('  {0,-22} {1}' -f $key, (Format-WizardValue $A[$key]))) }
+    $choiceTexts = @{}
+    foreach ($group in @((Get-WizardQuestions), (Get-WizardTargetQuestions))) { foreach ($question in $group) { if ($question.ChoiceTexts) { $choiceTexts[$question.Id] = $true } } }
+    # A choice with texts shows the text of the wizard language; the stored value stays English.
+    $choiceText = { param([string]$Id, $Value) if ($choiceTexts.ContainsKey($Id) -and (Test-WizardTextExists "$Id.choice.$Value")) { return (Get-WText "$Id.choice.$Value") }; return "$Value" }
+    foreach ($key in ($A.Keys | Where-Object { $_ -ne 'Assignments' -and $_ -ne 'NetworkTargets' } | Sort-Object)) {
+        $shown = $(if ($A[$key] -is [string]) { & $choiceText $key $A[$key] } else { Format-WizardValue $A[$key] -Long })
+        $lines.Add(('  {0,-22} {1}' -f $key, $shown))
+    }
     foreach ($target in @($A.NetworkTargets)) {
-        $lines.Add(('  Network target {0}: {1}{2}; group {3}{4}' -f $target.Label, $target.Host, $(if ($target.Port) { ':' + $target.Port } else { '' }), $target.Group, $(if ($target.Kind) { ' (' + $target.Kind + ')' } else { '' })))
+        $port = $(if ($target.Port) { ':' + $target.Port } else { '' })
+        $kind = $(if ($target.Kind) { ' (' + (& $choiceText 'TargetKind' $target.Kind) + ')' } else { '' })
+        $lines.Add((Get-WText 'summary.target' @($target.Label, $target.Host, $port, (& $choiceText 'TargetGroup' $target.Group), $kind)))
     }
     # The assignments in the order SelfX checks them: an assignment with a category wins over the same one without (column of the winner).
     $assignments = @($A.Assignments | Where-Object { $null -ne $_ })
@@ -1586,7 +1601,7 @@ function Test-WizardAnswerSet {
     Assert-WizardNoRetiredAnswers -Source $source
     # TimestampServer is not an answer here: the build gets the address as the parameter -TimestampServer.
     $known = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('Assignments', 'NetworkTargets', 'WizardLanguage')
-    foreach ($key in $source.Keys) { if ($known -notcontains $key) { throw "Unknown answer '$key'. The answers contain no password and no key." } }
+    foreach ($key in $source.Keys) { if ($known -notcontains $key) { throw (Get-WText 'err.answer.unknown' @($key)) } }
     $previous = $script:WizardInteractive
     $script:WizardInteractive = $false
     try { return (Read-WizardAnswers -Source $source) }
@@ -1616,9 +1631,9 @@ function Get-WizardAnswerFileTimestamp {
     if (-not $Source.ContainsKey('TimestampServer')) { return '' }
     $raw = $Source['TimestampServer']
     $Source.Remove('TimestampServer')
-    if ($null -ne $raw -and $raw -isnot [string]) { throw "Answer 'TimestampServer' is not valid: one address as text." }
+    if ($null -ne $raw -and $raw -isnot [string]) { throw (Get-WText 'err.timestamp.text') }
     try { return (ConvertTo-WizardValue -Kind 'timestamp' -Value $raw) }
-    catch { throw "Answer 'TimestampServer' is not valid: $($_.Exception.Message)" }
+    catch { throw (Get-WText 'err.answer.invalid' @('TimestampServer', $_.Exception.Message)) }
 }
 
 # Writes the answers (without any secret) as selfx-answers.json. -TimestampServer (optional) is saved as the build setting TimestampServer.

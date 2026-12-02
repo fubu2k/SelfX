@@ -95,6 +95,18 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   und Empfehlungen hellcyan statt dunkelcyan. Die Farben stehen an einer Stelle; ein Test prüft jeden Wert der Tabelle
   und dass Hilfe- und Fragezeilen keine eigene Farbe setzen. Rote Fehlzeilen sind nicht Teil dieser Änderung. Auf
   einem Gerät noch nicht geprüft: die Konsole in Windows PowerShell 5.1 und in Windows Terminal (Foto für die Doku).
+- Der Assistent zeigt für Auswahlwerte lesbare Texte: die Gruppen (Lokal, Internet, Microsoft, Firma) und Arten (Keine,
+  VPN, Intranet) der Netzwerkziele und die Paketart (Vollständig, Vollständig mit getrennter Konfiguration, Nur
+  Konfiguration). Die Erklärung der Farbe sagt jetzt wie die Liste *Blau*. Die gespeicherten Werte bleiben englisch; eine
+  Antwortdatei mit den englischen Werten lädt wie bisher. Die Empfehlung zu den Hostnamen der Messung passt jetzt zum
+  Standard (Ja). Die Zusammenfassung vor dem Bau zeigt Ja und Nein in Worten und die Zeile der Netzwerkziele in der Sprache
+  des Assistenten. Fehler aus einer Antwortdatei (falscher Wert, unbekannte Antwort, falsches Netzwerkziel oder falsche
+  Zuordnung) stehen in der Sprache des Assistenten. Die drei Knöpfe, die den Ausgabeordner in der Intune-Anleitung
+  kopieren, haben eigene Namen. Der Hinweis unter einem Schalter liegt nicht mehr unter dessen Fokusrahmen, und der rote
+  Hinweis einer Seite verschwindet, sobald die Ursache behoben ist. Die Erklärung zum Defender-Ausschluss nennt fünf Dateien
+  wie der Assistent. Ein Test mit mehrfachem *Weiter* und *Zurück* auf der Seite der Netzwerkziele behält alle Ziele; der
+  gemeldete Verlust ließ sich nicht nachstellen. Auf einem Gerät noch nicht geprüft: der komplette Durchlauf des Fensters
+  mit diesen Änderungen.
 
 ### Dienst und Sicherheit
 

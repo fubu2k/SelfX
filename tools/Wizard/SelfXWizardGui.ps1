@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.23.1
+    Version : 1.23.2
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -87,6 +87,8 @@
                                               direction marks are errors at the field; the rows go into the answers only with TicketEnabled and MultiOrg
     1.23.1   2026-12-02  fubu2k               B7: the window stops with a plain message when Windows PowerShell took its core modules from a PowerShell 7 module
                                               path (Assert-WizardCoreModules, before the window is built)
+    1.23.2   2026-12-02  fubu2k               B-7: the package kind and the target list show the texts of the choices; the hint under a switch keeps room for the
+                                              focus frame; the red page hint disappears when the cause is corrected; three copy buttons with their own names
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -169,7 +171,7 @@ $script:WizardGuiBuildQuestions = @(
     @{ Id = 'Payload'; Kind = 'text'; Max = 260; Required = $true; Browse = 'folder'; File = 'BuildOnly'; Settings = @() },
     @{ Id = 'Output'; Kind = 'text'; Max = 260; Required = $true; Browse = 'folder'; File = 'BuildOnly'; Settings = @() },
     @{ Id = 'ConfigureOnly'; Kind = 'bool'; File = 'BuildOnly'; Settings = @() },
-    @{ Id = 'PackageKind'; Kind = 'choice'; Choices = @('Full', 'FullSeparateConfig', 'ConfigOnly'); File = 'BuildOnly'; Settings = @() },
+    @{ Id = 'PackageKind'; Kind = 'choice'; Choices = @('Full', 'FullSeparateConfig', 'ConfigOnly'); ChoiceTexts = $true; File = 'BuildOnly'; Settings = @() },
     # No tool for a package for Windows Server (it has no .intunewin file); $a are the answers so far.
     @{ Id = 'Tool'; Kind = 'text'; Max = 260; Required = $true; Browse = 'tool'; File = 'BuildOnly'; Settings = @(); When = { param($b, $a) -not $b.ConfigureOnly -and -not ($a -and $a.TargetOS -eq 'WindowsServer') } }
 )
@@ -226,7 +228,7 @@ function Get-WizardGuiTextIds {
         'gui.sign.file.loaded', 'gui.sign.pfx.filter', 'gui.sign.details', 'gui.sign.subject', 'gui.sign.issuer', 'gui.sign.valid', 'gui.sign.thumbprint', 'gui.sign.crl',
         'gui.crl.none', 'gui.crl.nohttp', 'gui.crl.internal', 'gui.kind.timestamp', 'gui.sign.additional.invalid', 'gui.sign.configureonly', 'gui.summary.sign.none',
         'gui.summary.sign', 'gui.summary.sign.notimestamp', 'gui.copy.name', 'gui.copy.package', 'gui.copy.install', 'gui.copy.uninstall', 'gui.copy.requirement',
-        'gui.copy.detection', 'gui.copy.folder', 'gui.copy.thumbprints', 'gui.copy.asr', 'gui.copy.packagefolder', 'gui.copy.rule', 'gui.result.copied.value') {
+        'gui.copy.detection', 'gui.copy.folder.rules', 'gui.copy.folder.monitoring', 'gui.copy.folder.routing', 'gui.copy.thumbprints', 'gui.copy.asr', 'gui.copy.packagefolder', 'gui.copy.rule', 'gui.result.copied.value') {
         $ids.Add($id)
     }
     foreach ($page in $script:WizardGuiPages) { $ids.Add("gui.page.$($page.Id)"); $ids.Add("gui.page.$($page.Id).intro") }
@@ -812,7 +814,8 @@ function New-WizardGuiFieldRow {
         $label.Visibility = 'Collapsed'
         $null = $row.Children.Add($control)
         $null = $row.Children.Add($hint)
-        $hint.Margin = [System.Windows.Thickness]::new(50, 0, 0, 0)
+        # Space below the hint for the focus ring of the explanation toggle below it (the ring is drawn 4 pixels outside the toggle).
+        $hint.Margin = [System.Windows.Thickness]::new(50, 0, 0, 6)
     }
     else {
         $null = $row.Children.Add($label)
@@ -1030,7 +1033,7 @@ function Update-WizardGuiView {
             $target = $state.Targets[$i]
             $name = $(if ("$($target.TargetLabel)".Trim()) { "$($target.TargetLabel)".Trim() } else { Get-WText 'gui.target.new' })
             $mark = $(if ($i -lt $evaluation.TargetErrors.Count -and $evaluation.TargetErrors[$i].Count -gt 0) { '  !' } else { '' })
-            $text = "$name  -  $("$($target.TargetHost)".Trim()):$("$($target.TargetPort)".Trim())  ($("$($target.TargetGroup)"))$mark"
+            $text = "$name  -  $("$($target.TargetHost)".Trim()):$("$($target.TargetPort)".Trim())  ($(if (Test-WizardTextExists "TargetGroup.choice.$($target.TargetGroup)") { Get-WText "TargetGroup.choice.$($target.TargetGroup)" } else { "$($target.TargetGroup)" }))$mark"
             $item = New-Object System.Windows.Controls.ListBoxItem
             $item.Content = $text
             [System.Windows.Automation.AutomationProperties]::SetName($item, $text)
@@ -1065,6 +1068,11 @@ function Update-WizardGuiView {
     }
     Update-WizardGuiSigningView -Evaluation $evaluation
     $ui.SaveButton.IsEnabled = ($script:Gui.Page -lt (Get-WizardGuiPageIndex 'build'))
+    # The red message of the page ("correct the marked fields") goes as soon as the page has no error any more.
+    if ($ui.PageMessage.Visibility -eq 'Visible' -and $ui.PageMessageText.Text -eq (Get-WText 'gui.page.errors')) {
+        $pageErrors = Get-WizardGuiPageErrors -State $state -PageId $script:WizardGuiPages[$script:Gui.Page].Id -Evaluation $evaluation -ExtraErrors $script:Gui.Extra
+        if ($pageErrors.Count -eq 0) { $ui.PageMessage.Visibility = 'Collapsed' }
+    }
 }
 
 # Page signing: the panel of the mode, the list of the store, the state of the PFX file and the details of the chosen certificate.

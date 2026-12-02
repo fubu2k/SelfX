@@ -90,6 +90,17 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   recommendations light cyan instead of dark cyan. The colors are set in one place; a test checks every value of the
   table and that the help and question lines set no color of their own. Red error lines are not part of this change.
   Not tried on a device yet: the console in Windows PowerShell 5.1 and in Windows Terminal (photo for the documentation).
+- The wizard shows readable texts for choices: the network target groups (Local, Internet, Microsoft, Company) and
+  kinds (None, VPN, Intranet) and the package kind (Full, Full with separate configuration, Configuration only). In
+  the German wizard the explanation also says *Blue* like the list. The stored values stay English, so an answer file
+  with the English values loads as before. The recommendation for the host names of the measurement now fits the default
+  (yes). The summary before the build shows yes and no in words and the network target line in the wizard language.
+  Errors of an answer file (wrong value, unknown answer, wrong network target or assignment) are shown in the language of
+  the wizard. The three buttons that copy the output folder in the Intune guide have their own names. The hint under a
+  switch no longer sits under its focus frame, and the red hint of a page disappears as soon as the cause is corrected.
+  The explanation of the Defender exclusion names five files, like the wizard. A test with repeated *Next* and *Back* on
+  the page of the network targets keeps all targets; the loss that was reported could not be reproduced.
+  Not tried on a device yet: the complete walk through the window with these changes.
 
 ### Service and security
 
