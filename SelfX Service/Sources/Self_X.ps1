@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -211,7 +211,9 @@
                                               (Set-SelfXHelpRowNames)
     3.1.4    2026-12-03  fubu2k               Help window: the sentence of the remote help row is named by the remote help tool for screen readers
                                               (Set-SelfXHelpRemoteRow -Name), no longer as the general "Contact detail"
-    3.1.5    2026-12-03  fubu2k               B32: switching the status icon on in Settings starts it through SelfX.exe /tray (the icon belongs to
+    3.1.5    2026-12-02  fubu2k               B45: "Your device is running slow" names the freed space in the result (the script reports it in one output
+                                              line, read after the run; text Device_Slow_Freed)
+    3.1.6    2026-12-03  fubu2k               B32: switching the status icon on in Settings starts it through SelfX.exe /tray (the icon belongs to
                                               SelfX.exe and shows as "SelfX Service" in the settings of the taskbar); without SelfX.exe as before
 #>
 param(
@@ -2876,6 +2878,13 @@ $UserRun_Timer.Add_Tick({
 		{
 			If(-not $Run.Process.HasExited) { continue }
 			$Code = $Run.Process.ExitCode
+			# The one script whose output is read: the freed space (digits only, Get-SelfXFreedBytes); nothing else of the output is used.
+			$Freed = $null
+			If($Run.Capture)
+				{
+					Try { $Freed = Get-SelfXFreedBytes -Output ($Run.Process.StandardOutput.ReadToEnd()) }
+					Catch { Write-SelfXLog "The output of $($Run.Script) was not read ($($_.Exception.GetType().Name))." Warning }
+				}
 			$Run.Process.Dispose()
 			[void]$Global:SelfX_UserRuns.Remove($Run)
 			Write-SelfXLog "User action finished: $($Run.Script), exit code $Code." $(If($Code) { 'Warning' } Else { 'Info' })
@@ -2884,6 +2893,7 @@ $UserRun_Timer.Add_Tick({
 			# why (Get-SelfXUserActionStatus); anything else = failure.
 			$RunFlow = $Global:SelfX_Flows[$Run.FlowKey]
 			$HasNotNeeded = [bool]($RunFlow -and $RunFlow.Plain -and $RunFlow.Plain['NotNeeded'])
+			If($RunFlow -and ($null -ne $Freed)) { $RunFlow.FreedBytes = $Freed; Write-SelfXLog "User action $($Run.Script): $Freed byte(s) freed." }
 			Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code
 		}
 	If(-not $Global:SelfX_UserRuns.Count) { $UserRun_Timer.Stop() }
@@ -2970,7 +2980,7 @@ Function New-SelfXFlowRecord
 			Key = $Key; Page = $Page; Name = $Name; Group = $Group; Start = $Start; Row = $Row; Card = $Card
 			State = $(If($Old) { $Old.State } Else { New-SelfXFlowState }); Plain = @{}; Confirm = $null; System = $False; Checks = $False; Special = ''
 			Started = $null; CheckStarted = $null; RunText = ''; Expected = ''; Result = $null; ResultText = ''; RunIdText = ''; ExitCodeText = ''
-			FreeBefore = $null; FreeAfter = $null; FreeTotal = $null; AppId = ''; AppName = ''
+			FreeBefore = $null; FreeAfter = $null; FreeTotal = $null; AppId = ''; AppName = ''; FreedBytes = $null
 			# "Free up space": its part of the user has run (it deleted files); "I changed nothing" is not true any more then.
 			UserPartRan = $False
 		}
@@ -3075,9 +3085,11 @@ Function Start-SelfXFlowRun
 						Try
 							{
 								# User actions run in their own process and log their result themselves (Logs\Users\<SID>).
-								$Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru
+								$Capture = ($Script_Name -ceq $Global:SelfX_DeviceSlowScript)
+								If($Capture) { $Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru -CaptureOutput }
+								Else { $Process = Start-SelfXHiddenPowerShell -Path $Script_Path -WorkingDirectory $Current_Folder -PassThru }
 								Write-SelfXLog "User action started: $Script_Name (process $($Process.Id))"
-								$Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $Row; Process = $Process; Name = "$($Row.Name)"; Script = $Script_Name; FlowKey = $Flow.Key })
+								$Global:SelfX_UserRuns.Add([pscustomobject]@{ Row = $Row; Process = $Process; Name = "$($Row.Name)"; Script = $Script_Name; FlowKey = $Flow.Key; Capture = $Capture })
 								Set-SelfXActionRunning $Row $True
 								$UserRun_Timer.Start()
 							}
@@ -3119,7 +3131,14 @@ Function Get-SelfXFlowText
 		param($Flow, [string]$TextKey)
 		Switch -CaseSensitive ($TextKey)
 			{
-				'Plain:Success'   { If($Flow.Plain['Success']) { return [string]$Flow.Plain['Success'] }; return [string](Get-SelfXString 'Action_Success_Text' $Flow.Name) }
+				'Plain:Success'
+					{
+						$Text = $(If($Flow.Plain['Success']) { [string]$Flow.Plain['Success'] } Else { [string](Get-SelfXString 'Action_Success_Text' $Flow.Name) })
+						# "Your device is running slow": the freed space follows (from 1 MB; below that the plain text stands alone).
+						$Size = Format-SelfXFreedSize $Flow.FreedBytes
+						If($Size) { $Text += ' ' + [string](Get-SelfXString 'Device_Slow_Freed' $Size) }
+						return $Text
+					}
 				'Plain:Failure'   { If($Flow.Plain['Failure']) { return [string]$Flow.Plain['Failure'] }; return [string](Get-SelfXString 'Action_Failed_Text' $Flow.Name) }
 				'Plain:NotNeeded' { If($Flow.Plain['NotNeeded']) { return [string]$Flow.Plain['NotNeeded'] }; return [string](Get-SelfXString 'Service_NotNeeded_Text') }
 				'Action_Timeout_Text' { return [string](Get-SelfXString 'Action_Timeout_Text' $Flow.Name) }
@@ -3736,6 +3755,8 @@ $Global:SelfX_LastRunId = ''
 $Global:SelfX_RestartScript = 'SelfX_Device_Restart.ps1'
 $Global:SelfX_AppsScript = 'SelfX_Apps_RetryInstall.ps1'
 $Global:SelfX_FreeSpaceScript = 'SelfX_Device_FreeSpace.ps1'
+# "Your device is running slow": the only user script whose output the window reads (one line with the freed bytes, Get-SelfXFreedBytes).
+$Global:SelfX_DeviceSlowScript = 'SelfX_Device_DeviceSlow.ps1'
 # Rebuild of the Windows search (row SearchIndex): own button, own confirmation, own texts per exit code; never in "Fix all problems".
 $Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'
 # Text groups of the repairs (Catalog/Plain Fix_<Id>) with the script they describe (Health_Config.xml of the project). Fix_Updates opens
