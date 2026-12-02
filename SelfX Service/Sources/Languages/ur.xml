@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
@@ -903,27 +904,34 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Teams اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Teams کا کیش صاف کریں</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Word اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Word دوبارہ شروع کریں</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Excel اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Excel دوبارہ شروع کریں</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>کلاسک Outlook اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Outlook دوبارہ شروع کریں</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>ہاں، Store کا کیش ری سیٹ کریں</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>OneDrive اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، OneDrive دوبارہ شروع کریں</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>OneDrive اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، OneDrive ری سیٹ کریں</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>کلاسک Outlook اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Teams ایڈ اِن آن کریں</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -936,6 +944,7 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Yes>ہاں، گھڑی سنک کریں</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>Intune سروس اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Intune سروس دوبارہ شروع کریں</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -948,18 +957,22 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Yes>ہاں، لاگز جمع کریں</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Chrome اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Chrome کا ڈیٹا حذف کریں</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>ہاں، Edge کا کیش صاف کریں</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Firefox اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Firefox کا ڈیٹا حذف کریں</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>کلاسک Outlook اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، پتے کی تجاویز صاف کریں</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Excel اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Excel کی دوسری ونڈو کھولیں</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -969,9 +982,11 @@ SelfX کوئی فائل حذف یا تبدیل نہیں کرتا۔ اگر Defend
 				<Yes>ہاں، Citrix ایپ دوبارہ شروع کریں</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>اس ڈیوائس پر Office لائسنس ڈیٹا محفوظ نہیں ہے۔ ہٹانے کے لیے کچھ نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، Office لائسنس ڈیٹا ہٹائیں</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>OneDrive اس ڈیوائس پر انسٹال نہیں ہے۔</NotNeeded>
 				<Yes>ہاں، OneDrive شروع کریں</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

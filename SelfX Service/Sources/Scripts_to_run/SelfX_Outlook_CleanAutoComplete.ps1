@@ -13,18 +13,20 @@
     nothing is searched in PATH. When no valid path is found, nothing is closed. The new Outlook (olk.exe) has no such
     switch and is not affected. Does not restart Windows.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = Outlook started with the switch; exit 1 = classic Outlook not found or could not be closed.
+    Exit 0 = Outlook started with the switch; exit 1 = Outlook runs from a path that is not valid or could not be closed; exit 3 =
+    classic Outlook is not installed (no valid program path, not running): nothing was done (the window shows "Not needed any more").
 
 .NOTES
     Name    : SelfX_Outlook_CleanAutoComplete.ps1
     Package : SelfX Service
     Context : User
-    Version : 2.8.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
+    3.1.1    2026-12-02  fubu2k               Not installed (no classic Outlook found, not running): exit 3 instead of the error "could not close Outlook"
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -41,8 +43,12 @@ $outlook = @(Get-SelfXOwnSessionProcess -Name 'OUTLOOK')
 $processPath = $outlook | Where-Object { $_.Path } | Select-Object -First 1 -ExpandProperty Path
 $outlookPath = Get-SelfXOfficeAppPath -Application Outlook -ProcessPath $processPath
 if (-not $outlookPath) {
+	if (-not $outlook.Count) {
+		Write-SelfXLog 'Classic Outlook is not installed (no program found, not running; the new Outlook has no auto-complete switch); nothing to do.'
+		exit 3
+	}
 	# Nothing is closed: without a valid program path Outlook could not be started again.
-	throw 'Classic Outlook (OUTLOOK.EXE) was not found in a program folder (the new Outlook has no auto-complete switch). Nothing was closed.'
+	throw 'The program path of the running classic Outlook is not below Program Files. Nothing was closed.'
 }
 
 if ($outlook.Count) {

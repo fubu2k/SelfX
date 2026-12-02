@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.19.0">
+<Wizard_Language Culture="en" Name="English" Version="1.21.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -77,7 +77,7 @@
     <T Id="NetworkMicrosoft.ask">Test the Microsoft services for Intune and Entra ID too?</T>
     <T Id="NetworkMicrosoft.rec">Yes uses the four endpoints that are delivered in Network_Test_Config.xml (Intune service, Entra ID sign-in and directory, device registration). Answer no if your firewall blocks them on purpose.</T>
     <T Id="NetworkHostNames.ask">Show the host names of the targets in the support report and in the ticket?</T>
-    <T Id="NetworkHostNames.rec">No hides internal host names there: the report then shows only the label of a target. The window of the user always shows the labels.</T>
+    <T Id="NetworkHostNames.rec">Yes is the default: the report and the ticket show name and port of each target. No hides internal host names there, then only the label of the target is shown. The window of the user always shows the labels.</T>
     <T Id="TargetAdd.ask">Do you want to add your own network targets (for example the VPN gateway or an intranet server)?</T>
     <T Id="TargetAdd.rec">The users cannot change or add targets. At most 12 targets are possible in total, the four delivered Microsoft targets included (so 8 own ones).</T>
     <T Id="Target.header">Network target {0}</T>
@@ -90,7 +90,7 @@
     <T Id="TargetGroup.ask">What does the target show?</T>
     <T Id="TargetGroup.rec">Local = your own router or printer, Internet = a public site, Microsoft = a Microsoft service, Company = the company network (VPN or intranet).</T>
     <T Id="TargetKind.ask">Kind of the company target</T>
-    <T Id="TargetKind.rec">Vpn = reachable only after the VPN is connected: SelfX then says "check the VPN". Intranet = reachable in the office network: SelfX then says "check the network connection at the location". None = no kind (the hint is the same as for Vpn).</T>
+    <T Id="TargetKind.rec">VPN (Vpn) = reachable only after the VPN is connected: SelfX then says "check the VPN". Intranet = reachable in the office network: SelfX then says "check the network connection at the location". None = no kind (the hint is the same as for VPN).</T>
     <T Id="TargetMore.ask">Add another target?</T>
     <T Id="TargetMore.rec">Yes until every target is defined.</T>
 	<T Id="CopilotEnabled.ask">Do you have Microsoft 365 Copilot Chat licensed and want to offer it in the help dialog?</T>
@@ -288,7 +288,7 @@
 	<T Id="ConfigureOnly.ask">Only write the configuration (no Intune package)</T>
 	<T Id="ConfigureOnly.rec">No. Choose it only to check the settings without IntuneWinAppUtil.exe.</T>
 	<T Id="PackageKind.ask">Which package do you build?</T>
-	<T Id="PackageKind.rec">Full: the first package and every update of the programs (Full). FullSeparateConfig: the full package of a setup with a second, small package for the settings. ConfigOnly: the small package that replaces only the settings of an installed SelfX.</T>
+	<T Id="PackageKind.rec">Full: the first package and every update of the programs. Full, configuration separate: the full package of a setup with a second, small package for the settings. Configuration only: the small package that replaces only the settings of an installed SelfX.</T>
 	<T Id="gui.build.start">Build _Intune package</T>
 	<T Id="gui.build.cancel">_Cancel</T>
 	<T Id="gui.build.running">The package is being built. You can keep using this window.</T>
@@ -380,7 +380,6 @@
 	<T Id="gui.copy.uninstall">Copy uninstall command</T>
 	<T Id="gui.copy.requirement">Copy requirement script</T>
 	<T Id="gui.copy.detection">Copy path of the detection script</T>
-	<T Id="gui.copy.folder">Copy output folder</T>
 	<T Id="gui.copy.thumbprints">Copy thumbprints</T>
 	<T Id="gui.copy.asr">Copy file list</T>
 	<T Id="gui.copy.packagefolder">Copy path of the package folder</T>
@@ -605,9 +604,9 @@
 	<T Id="TargetGroup.help.example">Company for your VPN gateway or your file server.</T>
 	<T Id="TargetGroup.help.empty">The default is Company. The wizard always writes a group. A target without a group would be measured but would not count for the result.</T>
 	<T Id="TargetKind.help.for">For a company target: tells SelfX whether it is reachable only through VPN or also at the location. It chooses the hint that is shown when the company network cannot be reached.</T>
-	<T Id="TargetKind.help.where">Vpn: the hint says to check the VPN. Intranet: the hint says to check the network connection at the location. The location hint is shown only when every failing company target is Intranet; otherwise the VPN hint is shown. Only asked for the group Company.</T>
-	<T Id="TargetKind.help.example">Vpn for a VPN gateway. Intranet for a file server in the office.</T>
-	<T Id="TargetKind.help.empty">The default is Vpn. None writes no kind: the hint is then the same as for Vpn.</T>
+	<T Id="TargetKind.help.where">VPN (Vpn): the hint says to check the VPN. Intranet: the hint says to check the network connection at the location. The location hint is shown only when every failing company target is Intranet; otherwise the VPN hint is shown. Only asked for the group Company.</T>
+	<T Id="TargetKind.help.example">VPN (Vpn) for a VPN gateway. Intranet for a file server in the office.</T>
+	<T Id="TargetKind.help.empty">The default is VPN (Vpn). None writes no kind: the hint is then the same as for VPN.</T>
 	<T Id="Payload.help.for">The folder with the package that the wizard configures: the unpacked payload archive of a release, or the folder SelfX Service of the repository.</T>
 	<T Id="Payload.help.where">Only while building. The wizard copies it and changes only the copy. Before anything is changed the copy is checked against App\SelfX.Code.json. A payload that is already signed or has the old layout (folder Sources) is refused.</T>
 	<T Id="Payload.help.example">Keep the proposed folder: it is the package next to the wizard.</T>
@@ -621,7 +620,7 @@
 	<T Id="ConfigureOnly.help.example">Yes, to look at the written settings before you build the package.</T>
 	<T Id="ConfigureOnly.help.empty">The default is no: the full package is built.</T>
 	<T Id="PackageKind.help.for">Chooses which package the wizard builds.</T>
-	<T Id="PackageKind.help.where">Full: programs and settings, for the first installation and for every update of the programs. FullSeparateConfig: the full package of a setup with a second, small package for the settings; its detection script does not compare the settings. ConfigOnly: the small package that only replaces the settings of an installed SelfX; it has no programs and no AppLocker or App Control files.</T>
+	<T Id="PackageKind.help.where">Full: programs and settings, for the first installation and for every update of the programs. Full, configuration separate: the full package of a setup with a second, small package for the settings; its detection script does not compare the settings. Configuration only: the small package that only replaces the settings of an installed SelfX; it has no programs and no AppLocker or App Control files.</T>
 	<T Id="PackageKind.help.example">Full for the first rollout.</T>
 	<T Id="PackageKind.help.empty">The default is Full.</T>
 	<T Id="Tool.help.for">The path of IntuneWinAppUtil.exe, the Microsoft tool that packs the folder into an .intunewin file for Intune.</T>
@@ -702,8 +701,133 @@
 	<T Id="guide.col.wins">Wins over</T>
 	<T Id="guide.script.grouptag">Set-SelfXGroupTag script for the group tag {0}. Assign it to the Entra device group of this group tag.</T>
 	<T Id="guide.script.category">Set-SelfXCategory script for the category {0}. Assign it to the Entra device group of this category.</T>
+	<T Id="ToolLanguage.label">Default language of the app</T>
+	<T Id="ShowLanguageSetting.label">Language setting for users</T>
+	<T Id="OrgName.label">Organisation name</T>
+	<T Id="ToolName.label">App name</T>
+	<T Id="TargetOS.label">Target system</T>
+	<T Id="TerminalServerHealth.label">Terminal server: device status</T>
+	<T Id="TerminalServerRemoteHelp.label">Terminal server: remote help</T>
+	<T Id="ProviderName.label">Provider name</T>
+	<T Id="ProviderUrl.label">Provider address</T>
+	<T Id="SupportMail.label">Support e-mail</T>
+	<T Id="TerminalServerSupportMail.label">Terminal server: support mail</T>
+	<T Id="SupportPhone.label">Support phone</T>
+	<T Id="SupportHours.label">Support hours</T>
+	<T Id="SupportWebsite.label">Support website</T>
+	<T Id="SupportTeams.label">Support in Teams</T>
+	<T Id="LogoPath.label">Company logo</T>
+	<T Id="UiAccent.label">Color variant</T>
+	<T Id="AccentColor.label">Company color</T>
+	<T Id="TicketEnabled.label">Ticket function</T>
+	<T Id="TicketMail.label">Ticket mailbox</T>
+	<T Id="TicketSubjectTag.label">Subject tag</T>
+	<T Id="MultiOrg.label">Several organisations</T>
+	<T Id="NetworkEnabled.label">Network measurement</T>
+	<T Id="NetworkMicrosoft.label">Check Microsoft services</T>
+	<T Id="NetworkHostNames.label">Show host names</T>
+	<T Id="CopilotEnabled.label">Copilot hand-off</T>
+	<T Id="CopilotAudience.label">Copilot audience</T>
+	<T Id="CopilotClearClipboard.label">Clear clipboard</T>
+	<T Id="WikiEnabled.label">Wiki button</T>
+	<T Id="WikiUrl.label">Wiki address</T>
+	<T Id="WikiName.label">Wiki name</T>
+	<T Id="TrayIcon.label">Status icon</T>
+	<T Id="DisturbWarning.label">Warning before disturbance</T>
+	<T Id="HealthRemediation.label">Intune remediation</T>
+	<T Id="HealthInventory.label">Inventory file</T>
+	<T Id="ShortcutDesktop.label">Desktop shortcut</T>
+	<T Id="ShortcutStartMenu.label">Start menu entry</T>
+	<T Id="Expert.label">Expert mode</T>
+	<T Id="LogRetention.label">Log retention</T>
+	<T Id="FileCheck.label">File check</T>
+	<T Id="Privileges.label">Service rights</T>
+	<T Id="AppLockerRules.label">AppLocker rules</T>
+	<T Id="WdacBasePolicyId.label">WDAC base policy</T>
+	<T Id="WizardLanguage.label">Wizard language</T>
 	<T Id="summary.assignments">  Assignments (in the order SelfX checks them):</T>
 	<T Id="gui.units.max">At most {0} assignments are possible.</T>
 	<T Id="modules.foreign">Windows PowerShell 5.1 loaded modules from PowerShell 7: {0}. This happens when the wizard is started from a PowerShell 7 session and the module path of that session is handed on. Close this window and start the wizard again with tools\Start-SelfXPackageWizard.cmd, or from a normal Windows PowerShell (powershell.exe). Nothing was built.</T>
 	<T Id="gui.units.collision">This value gives the same script name as row {0}. Change one of them.</T>
+	<!-- B12: messages about a wrong answer (answer file, window fields) -->
+	<T Id="err.yesno">yes or no</T>
+	<T Id="err.text">text up to {0} characters without control characters</T>
+	<T Id="err.mail">one plain e-mail address</T>
+	<T Id="err.url">an https:// address without user name</T>
+	<T Id="err.timestamp">an http:// or https:// address without user name, up to {0} characters</T>
+	<T Id="err.guid">a GUID such as 12345678-1234-1234-1234-123456789abc</T>
+	<T Id="err.phone">digits and + ( ) . / - only</T>
+	<T Id="err.culture">a culture such as de, en, fr-CH or Auto</T>
+	<T Id="err.tag">letters, digits . _ - up to 20 characters</T>
+	<T Id="err.category">letters, digits, space . _ - up to 64 characters</T>
+	<T Id="err.int">a whole number from {0} to {1}</T>
+	<T Id="err.choice">one of: {0}</T>
+	<T Id="err.target">a target with Label, Host, Port, Group and Kind</T>
+	<T Id="err.target.label">label: letters, digits . _ - and space, up to 40 characters</T>
+	<T Id="err.target.host">host: a DNS name or an IPv4 address, without https:// and without a port</T>
+	<T Id="err.target.port">port: a whole number from 1 to 65535 (0 or empty = name lookup only)</T>
+	<T Id="err.target.ipv4">host: not a valid IPv4 address</T>
+	<T Id="err.target.ipv4port">an IPv4 address needs a port (no name lookup is measured for it)</T>
+	<T Id="err.target.group">group: one of {0}</T>
+	<T Id="err.target.kind">kind: one of {0} (or none)</T>
+	<T Id="err.target.kindgroup">kind: only for the group Company</T>
+	<T Id="err.ou.empty">an OU such as OU=Berlin or OU=Berlin,OU=Sites</T>
+	<T Id="err.ou.length">up to {0} characters without control characters</T>
+	<T Id="err.ou.part">each part as OU=name or CN=name, separated by commas</T>
+	<T Id="err.ou.type">each part OU=... or CN=... (no DC= part is needed)</T>
+	<T Id="err.ou.name">each part needs a name after =</T>
+	<T Id="err.ou.backslash">a name must not end with a backslash</T>
+	<T Id="err.assign.kind">kind: GroupTag or OU</T>
+	<T Id="err.assign.tag">group tag: exactly one, letters, digits, space . _ - up to 64 characters</T>
+	<T Id="err.assign.ou">OU: {0}</T>
+	<T Id="err.assign.category">category: letters, digits, space . _ - up to 64 characters</T>
+	<T Id="err.assign.mail">support mail: one plain e-mail address (required)</T>
+	<T Id="err.assign.cc">Cc: one plain e-mail address</T>
+	<T Id="err.assign.phone">phone: digits and + ( ) . / - only, 3 to 30 characters</T>
+	<T Id="err.assign.hours">support hours: up to 60 characters without control characters, direction marks or line separators</T>
+	<T Id="err.answer.questionmark">Answer '{0}' is not valid: a question mark is no value (it asks for an explanation in the interactive console only).</T>
+	<T Id="err.answer.invalid">Answer '{0}' is not valid: {1}</T>
+	<T Id="err.answer.required">Answer '{0}' is required.</T>
+	<T Id="err.answer.mustbeyes">Answer '{0}' must be yes: it confirms a statement that is part of this choice.</T>
+	<T Id="err.assignments.max">Answer 'Assignments': at most {0} assignments are possible.</T>
+	<T Id="err.assignments.object">Answer 'Assignments' entry {0}: an object with Kind, Value, Category, Mail, Cc, Phone and Hours.</T>
+	<T Id="err.assignments.key">Answer 'Assignments' entry {0}: unknown key '{1}'.</T>
+	<T Id="err.assignments.required">Answer 'Assignments' entry {0}: the key '{1}' is required.</T>
+	<T Id="err.assignments.entry">Answer 'Assignments' entry {0}: {1}</T>
+	<T Id="err.targets.entry">Answer 'NetworkTargets' entry {0} is not valid: {1}</T>
+	<T Id="err.targets.needs">Answer 'NetworkTargets' needs 'NetworkEnabled' = true.</T>
+	<T Id="err.assignlist.max">At most {0} assignments are possible.</T>
+	<T Id="err.assignlist.entry">Assignment {0}: {1}</T>
+	<T Id="err.assignlist.same">Assignment {0} is the same as assignment {1} (kind, value and category).</T>
+	<T Id="err.assignlist.script">Assignment {0}: {1} gives the same script name as assignment {2}. Change one of them.</T>
+	<T Id="err.assignlist.what.GroupTag">its group tag</T>
+	<T Id="err.assignlist.what.Category">its category</T>
+	<T Id="err.targets.max">At most {0} network targets are possible in total: {1} own targets plus the delivered Microsoft targets.</T>
+	<T Id="err.targets.duplicate">The label '{0}' is used twice.</T>
+	<T Id="err.retired">The answer file uses the support units of an earlier wizard ({0}). Write the mailboxes as 'Assignments' instead: one entry per group tag or OU with Kind (GroupTag or OU), Value, optional Category, Mail (required) and optional Cc, Phone, Hours. A category alone is no assignment.</T>
+	<T Id="err.answerfile.missing">Answer file not found: {0}</T>
+	<T Id="err.answerfile.json">The answer file is not valid JSON: {0}</T>
+	<T Id="err.assignments.needs">Answer 'Assignments' needs 'TicketEnabled' and 'MultiOrg' = true.</T>
+	<T Id="err.assignments.atleast">Answer 'Assignments': at least one assignment is needed when 'MultiOrg' is yes.</T>
+	<T Id="err.timestamp.text">Answer 'TimestampServer' is not valid: one address as text.</T>
+	<T Id="err.answer.unknown">Unknown answer '{0}'. The answers contain no password and no key.</T>
+	<!-- B7: texts of choices, summary and copy buttons -->
+	<T Id="TargetGroup.choice.Local">Local</T>
+	<T Id="TargetGroup.choice.Internet">Internet</T>
+	<T Id="TargetGroup.choice.Microsoft">Microsoft</T>
+	<T Id="TargetGroup.choice.Company">Company</T>
+	<T Id="TargetKind.choice.None">None</T>
+	<T Id="TargetKind.choice.Vpn">VPN</T>
+	<T Id="TargetKind.choice.Intranet">Intranet</T>
+	<T Id="PackageKind.choice.Full">Full</T>
+	<T Id="PackageKind.choice.FullSeparateConfig">Full, configuration separate</T>
+	<T Id="PackageKind.choice.ConfigOnly">Configuration only</T>
+	<T Id="value.yes">yes</T>
+	<T Id="value.no">no</T>
+	<T Id="summary.target">  Network target {0}: {1}{2}; group {3}{4}</T>
+	<T Id="guide.kind.GroupTag">GroupTag</T>
+	<T Id="guide.kind.OU">OU</T>
+	<T Id="gui.copy.folder.rules">Copy path of the folder with the rule files</T>
+	<T Id="gui.copy.folder.monitoring">Copy path of the folder with the monitoring files</T>
+	<T Id="gui.copy.folder.routing">Copy path of the folder with the platform scripts</T>
 </Wizard_Language>

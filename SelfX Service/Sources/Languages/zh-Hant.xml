@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
@@ -917,27 +918,34 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>此裝置上未安裝 Teams。</NotNeeded>
 				<Yes>是，清除 Teams 快取</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>此裝置上未安裝 Word。</NotNeeded>
 				<Yes>是，重新啟動 Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>此裝置上未安裝 Excel。</NotNeeded>
 				<Yes>是，重新啟動 Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>此裝置上未安裝 傳統版 Outlook。</NotNeeded>
 				<Yes>是，重新啟動 Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>是，重設 Store 快取</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>此裝置上未安裝 OneDrive。</NotNeeded>
 				<Yes>是，重新啟動 OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>此裝置上未安裝 OneDrive。</NotNeeded>
 				<Yes>是，重設 OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>此裝置上未安裝 傳統版 Outlook。</NotNeeded>
 				<Yes>是，啟用 Teams 增益集</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -950,6 +958,7 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Yes>是，同步時鐘</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>此裝置上未安裝 Intune 服務。</NotNeeded>
 				<Yes>是，重新啟動 Intune 服務</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -962,18 +971,22 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Yes>是，收集記錄檔</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>此裝置上未安裝 Chrome。</NotNeeded>
 				<Yes>是，刪除 Chrome 資料</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>是，清除 Edge 快取</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>此裝置上未安裝 Firefox。</NotNeeded>
 				<Yes>是，刪除 Firefox 資料</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>此裝置上未安裝 傳統版 Outlook。</NotNeeded>
 				<Yes>是，清除地址建議</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>此裝置上未安裝 Excel。</NotNeeded>
 				<Yes>是，開啟第二個 Excel 視窗</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -983,9 +996,11 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 				<Yes>是，重新啟動 Citrix 應用程式</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>此裝置上沒有儲存的 Office 授權資料。沒有需要移除的內容。</NotNeeded>
 				<Yes>是，刪除 Office 授權資料</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>此裝置上未安裝 OneDrive。</NotNeeded>
 				<Yes>是，啟動 OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

@@ -46,6 +46,16 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   *Start*.
 - *Send logs to support* from the menu of the status icon brings the SelfX window to the front and opens the
   confirmation in the list of solutions. A second click keeps an open confirmation instead of opening it again.
+- An action for an app that is not on the device (Teams, Word, Excel, classic Outlook, Chrome, Firefox, OneDrive, the
+  Office license data, the Intune service) no longer says "That worked". The window shows *Not needed any more* with
+  the reason, for example "Word is not installed on this device", in all 24 languages. Nothing is closed, started
+  or written then: the add-in action for Outlook no longer creates registry keys without Outlook, and the license
+  reset no longer closes Office when there is nothing to remove. A missing OneDrive or Intune service no longer
+  advises to restart the device. This holds for the solutions in the list; the *Fix* button of the Intune service row in
+  the device status still reports a failure when the service is missing (see *Known limits*).
+- The restart actions for Word, Excel and classic Outlook, and the Outlook add-in action, no longer say "restarted" when the app
+  was not running: they start it (checked program path, no argument), so the text is true. When only the new Outlook runs,
+  classic Outlook is started and the new Outlook is not touched.
 - Screen readers find every part of a solution in the list after each change: the confirmation with *Yes* and
   *Cancel*, the steps of a running solution, the result and the start button, also after a search. Before, they lost
   them as soon as the list was drawn again, and a screen reader could press the start button of another solution.
@@ -108,6 +118,20 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   recommendations light cyan instead of dark cyan. The colors are set in one place; a test checks every value of the
   table and that the help and question lines set no color of their own. Red error lines are not part of this change.
   Not tried on a device yet: the console in Windows PowerShell 5.1 and in Windows Terminal (photo for the documentation).
+- The wizard shows readable texts for choices: the network target groups (Local, Internet, Microsoft, Company) and
+  kinds (None, VPN, Intranet) and the package kind (Full, Full, configuration separate, Configuration only). The explanations of group, kind and package kind name the text
+  the list shows; where a value is typed, the English value follows in brackets (for example *Firma (Company)* in the
+  German wizard). In the German wizard the explanation also says *Blue* like the list. The stored values stay English, so an answer file
+  with the English values loads as before. The recommendation for the host names of the measurement now fits the default
+  (yes). The summary before the build shows yes and no in words, the network target line in the wizard language and, before each
+  value, the label with the name of the answer in brackets (*Network measurement (NetworkEnabled)*), the same in the
+  console and in the window.
+  Errors of an answer file (wrong value, unknown answer, wrong network target or assignment, unknown answer, missing or invalid file) are shown in the language of
+  the wizard. The three buttons that copy the output folder in the Intune guide are named *Copy path of the folder with the … files* (rule files, monitoring files, platform scripts). The hint under a
+  switch no longer sits under its focus frame, and the red hint of a page disappears as soon as the cause is corrected; after a change of the language it is shown in the new language.
+  The explanation of the Defender exclusion names five files, like the wizard. A test with repeated *Next* and *Back* on
+  the page of the network targets keeps all targets; the loss that was reported could not be reproduced.
+  Not tried on a device yet: the complete walk through the window with these changes.
 
 ### Service and security
 
@@ -187,6 +211,15 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The text for Copilot Chat does not replace names that the user types into the description (the notice not to write
   names stays). A version number with four parts up to 255 in a row (for example 4.18.2.1 or 1.2.3.4.5) looks like an
   IPv4 address and is replaced as a whole. The device status rows in this text are English, also when the window shows another language.
+- An app counts as installed when its program or its data folder exists or it is running in the own session (Office:
+  program registration; no query on the network). A Teams that is installed but was never started on the device is
+  shown as not installed. Firefox from the Microsoft Store keeps its profiles below `%LOCALAPPDATA%\Packages`: when it does not
+  run, the action reports "not installed" (it would have removed nothing there).
+- The *Fix* button of the Intune service row in the device status has no text group for "not needed": without the
+  service it reports a failure, and the event 4012 of the service has exit code 3. Exit code 3 of a System action means
+  "nothing to do" (see [Monitoring](docs/Monitoring.md)).
+- Not tried on a device: the way "the app is missing" (*Not needed any more*, B3-1 to B3-4 of the device test) and the
+  recognition of the apps that are installed (new Teams, Chrome, Firefox, OneDrive, restart of an app that does not run).
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help
   window, the ticket and the device logs e-mail with and without an address of the device in the registry.
 - Whether Windows lets the SelfX window come to the front after a click on the status icon depends on Windows

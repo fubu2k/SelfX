@@ -62,7 +62,7 @@ die die Module nennt, und baut nichts. Schließe ihn und starte `Start-SelfXPack
 - **Erklärungen zu den Feldern:** Unter der Empfehlung jedes Feldes öffnet **Was trage ich hier ein?** eine Erklärung (**Erklärung ausblenden** schließt sie). F1 im Feld öffnet und schließt sie, und der Schalter **Alle Erklärungen einblenden** im Seitenkopf öffnet oder schließt alle. Der Schalter wird nicht gespeichert: Er gilt nur für diese Sitzung des Fensters. Auf jeder Seite, auch bei den Build- und Signatur-Einstellungen, hat die Erklärung vier Teile (wofür, wo es erscheint, ein Beispiel, was passiert, wenn du es leer lässt). Jedes Feld zeigt außerdem, in welche Datei und in welche Einstellungen die Antwort geschrieben wird (oder dass sie nur beim Bauen zählt), den Standard und den Abschnitt in [Konfiguration](Configuration.md) mit mehr Einzelheiten. Die Texte sind feste Texte des Assistenten; nichts wird geöffnet, gestartet oder aus einer Datei gelesen.
 - Das Kennwort einer PFX-Datei wird einmal zum Öffnen verwendet, danach wird das Feld geleert; es wird nie angezeigt, gespeichert oder
   in `selfx-answers.json` geschrieben. Das Zertifikat wird nicht in einen Speicher importiert.
-- Netzwerkziele: Die Liste funktioniert wie die Organisationen auf der Seite *Ticket*: **Ziel hinzufügen**, **Entfernen**, der Fehler steht am Feld. Ein Host mit `https://`, Pfad oder Port, ein Port außerhalb von 1 bis 65535, eine unbekannte Gruppe, eine Art außerhalb der Gruppe *Company* und ein doppelter Name werden abgelehnt. Höchstens 12 Ziele sind in der Datei möglich; vier werden mitgeliefert, du kannst also 8 hinzufügen.
+- Netzwerkziele: Die Liste funktioniert wie die Organisationen auf der Seite *Ticket*: **Ziel hinzufügen**, **Entfernen**, der Fehler steht am Feld. Ein Host mit `https://`, Pfad oder Port, ein Port außerhalb von 1 bis 65535, eine unbekannte Gruppe, eine Art außerhalb der Gruppe *Firma* (`Company`) und ein doppelter Name werden abgelehnt. Höchstens 12 Ziele sind in der Datei möglich; vier werden mitgeliefert, du kannst also 8 hinzufügen. Gruppe und Art stehen als lesbare Texte da (zum Beispiel *Firma* und *VPN*); die Antwortdatei und die Konfiguration behalten die englischen Werte (`Company`, `Vpn`). Die Paketart wird ebenso angezeigt.
 
 ![Fenster des Paketassistenten: Seite Signatur mit PFX-Datei (Beispielzertifikat)](../images/selfx-wizard-signing-de.png)
 
@@ -204,7 +204,7 @@ Baue beide Pakete aus demselben Release mit denselben Antworten. Warum und wie d
 
 Die Kurzanleitung steht am Ende des Laufs und in `SelfX-Intune-Guide.<Sprache>.txt`. Die Einzelheiten
 stehen in der [Installationsanleitung](Installation.md#schritt-3-in-intune-einrichten). Der Schritt vor dem Test behandelt auch die
-Defender-ASR-Regel für ausführbare Dateien (blockierte SelfX-Datei finden, höchstens vier Dateien ausschließen):
+Defender-ASR-Regel für ausführbare Dateien (blockierte SelfX-Datei finden, höchstens fünf Dateien ausschließen):
 [Defender ASR: Regel für ausführbare Dateien](Installation.md#defender-asr-regel-für-ausführbare-dateien).
 
 ## Weitere Sprache für den Assistenten

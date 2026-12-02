@@ -11,18 +11,20 @@
     The reset can cause a full resynchronization; it does not delete cloud files. Files that
     were not yet uploaded stay in the OneDrive folder.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = reset done and OneDrive started; exit 1 = OneDrive not found.
+    Exit 0 = reset done and OneDrive started; exit 3 = OneDrive is not installed (no OneDrive.exe in the profile or below Program
+    Files, not running): nothing was done (the window shows "Not needed any more").
 
 .NOTES
     Name    : SelfX_OneDrive_Reset.ps1
     Package : SelfX Service
     Context : User
-    Version : 2.6.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2022-10-04  Damien Van Robaeys   Initial version (SelfX Standard / SelfX Admin)
+    3.1.1    2026-12-02  fubu2k               Not installed (no OneDrive.exe): exit 3 instead of the error exit 1
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -31,16 +33,17 @@ if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-Self
 else { function Write-SelfXLog { param($Message, $Level) } }
 trap { Write-SelfXLog "Failed: $($_.Exception.Message)" Error; break }
 
+# The helper finds OneDrive.exe (no network query) and has the process functions of the own session (SelfXOffice.ps1).
+$officeHelper = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXOffice.ps1'
+if (-not (Test-Path -LiteralPath $officeHelper -PathType Leaf)) { throw 'SelfXOffice.ps1 is missing in the installation folder.' }
+. $officeHelper
+
 $session = (Get-Process -Id $PID).SessionId
 $running = @(Get-Process -Name OneDrive -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
-$candidates = @($running | ForEach-Object { $_.Path }) + @(
-	(Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.exe'),
-	(Join-Path $env:ProgramFiles 'Microsoft OneDrive\OneDrive.exe'),
-	(Join-Path ${env:ProgramFiles(x86)} 'Microsoft OneDrive\OneDrive.exe'))
-$oneDrive = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+$oneDrive = Get-SelfXOneDrivePath -ProcessPath @($running | ForEach-Object { $_.Path })
 if (-not $oneDrive) {
-	Write-SelfXLog 'OneDrive.exe was not found; nothing was reset.' Error
-	exit 1
+	Write-SelfXLog 'OneDrive is not installed (no OneDrive.exe in the profile or below Program Files); nothing was reset.'
+	exit 3
 }
 Write-SelfXLog "OneDrive: $oneDrive; $($running.Count) running process(es)."
 if ($running.Count) { $running | Stop-Process -Force -ErrorAction SilentlyContinue }

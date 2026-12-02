@@ -60,7 +60,7 @@ builds nothing. Close it and start `Start-SelfXPackageWizard.cmd` again.
 - **Explanations of the fields:** under the recommendation of every field, the button **What do I enter here?** opens an explanation (**Hide explanation** closes it). F1 in the field opens and closes it, and the switch **Show all explanations** in the page header opens or closes all of them. The switch is not saved: it applies to this session of the window only. On every page, including the build and signature settings, the explanation has four parts (what it does, where it appears, an example, what happens if you leave it empty). Every field also shows which file and which settings the answer is written to (or that it is only used while building), the default and the section of [Configuration](Configuration.md) with more details. The texts are fixed texts of the wizard; nothing is opened, started or read from a file.
 - The password of a PFX file is used once to open the file and the field is emptied; it is never shown, saved or written to
   `selfx-answers.json`. The certificate is not imported into a store.
-- Network targets: the list works like the organisations on the page *Ticket*: **Add target**, **Remove**, the error is shown at the field. A host with `https://`, a path or a port, a port outside 1 to 65535, an unknown group, a kind outside the group *Company* and a name used twice are refused. At most 12 targets are possible in the file; four are delivered, so you can add 8.
+- Network targets: the list works like the organisations on the page *Ticket*: **Add target**, **Remove**, the error is shown at the field. A host with `https://`, a path or a port, a port outside 1 to 65535, an unknown group, a kind outside the group *Company* and a name used twice are refused. At most 12 targets are possible in the file; four are delivered, so you can add 8. The group and the kind are shown as readable texts (for example *Company* and *VPN*); the answer file and the configuration keep the English values (`Company`, `Vpn`). The package kind is shown the same way.
 
 ![Package wizard window: page Signature with a PFX file (sample certificate)](images/selfx-wizard-signing-en.png)
 
@@ -191,7 +191,7 @@ Build both packages from the same release and the same answers. Why and how to r
 
 The short instructions appear at the end of the run and in `SelfX-Intune-Guide.<language>.txt`. Details:
 [installation guide](Installation.md#step-3-set-up-in-intune). The last step before the test also covers the Defender ASR rule for
-executable files (how to find a blocked SelfX file and which files to exclude, at most four):
+executable files (how to find a blocked SelfX file and which files to exclude, at most five):
 [Defender ASR: rule for executable files](Installation.md#defender-asr-rule-for-executable-files).
 
 ## Add a language to the wizard

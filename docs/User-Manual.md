@@ -116,6 +116,7 @@ SelfX writes in short sentences. In German it addresses you as "du".
 
 **More examples:**
 
+- **An app is not on your device:** SelfX does not pretend. For Teams, Word, Excel, classic Outlook, Chrome, Firefox, OneDrive and the Office license the window shows *Not needed any more* and says that the app is not installed. Nothing was changed.
 - **Citrix Workspace does not respond or does not show your apps:** restarts the Citrix Workspace app of your user account. Application and desktop sessions that are already open are not ended.
 - **A program window is outside the screen:** moves windows of your user account that you can no longer see (for example after a monitor was disconnected) to the main screen. Nothing is closed.
 - **Excel opens every file in the same window:** starts a second, independent Excel instance, so that you can compare two workbooks on two screens. Nothing is closed or changed.

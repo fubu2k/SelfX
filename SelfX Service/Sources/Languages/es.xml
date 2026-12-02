@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
@@ -917,27 +918,34 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Teams no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, borrar caché de Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Word no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Excel no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Outlook clásico no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>Sí, restablecer caché de Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>OneDrive no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>OneDrive no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, restablecer OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Outlook clásico no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, activar complemento de Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -950,6 +958,7 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Yes>Sí, sincronizar la hora</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>El servicio de Intune no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar servicio Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -962,18 +971,22 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Yes>Sí, recopilar registros</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Chrome no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, borrar datos de Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>Sí, borrar caché de Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Firefox no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, borrar datos de Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Outlook clásico no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, borrar sugerencias de direcciones</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Excel no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, abrir segunda ventana de Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -983,9 +996,11 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 				<Yes>Sí, reiniciar la app Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>No hay datos de licencia de Office guardados en este dispositivo. No hay nada que quitar.</NotNeeded>
 				<Yes>Sí, borrar datos de licencia de Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>OneDrive no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, iniciar OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

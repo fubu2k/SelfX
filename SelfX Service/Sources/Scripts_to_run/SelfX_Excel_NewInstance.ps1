@@ -12,17 +12,19 @@
     checked (SelfXOffice.ps1, Get-SelfXOfficeAppPath): below Program Files, no link, never searched in PATH or in the
     current directory. The only argument is the fixed switch /x; no path, file name or text from the user is passed.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = Excel was started; exit 1 = classic Excel was not found or could not be started.
+    Exit 0 = Excel was started; exit 1 = Excel runs from a path that is not valid or could not be started; exit 3 = classic Excel is
+    not installed (no valid program path, not running): nothing was started (the window shows "Not needed any more").
 
 .NOTES
     Name    : SelfX_Excel_NewInstance.ps1
     Package : SelfX Service
     Context : User
-    Version : 2.8.23
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.1    2026-12-02  fubu2k               Not installed (no program found, Excel not running): exit 3 instead of an error
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -40,7 +42,13 @@ if (-not (Test-Path -LiteralPath $officeHelper -PathType Leaf)) { throw 'SelfXOf
 $running = @(Get-SelfXOwnSessionProcess -Name 'EXCEL')
 $processPath = $running | Where-Object { $_.Path } | Select-Object -First 1 -ExpandProperty Path
 $path = Get-SelfXOfficeAppPath -Application Excel -ProcessPath $processPath
-if (-not $path) { throw 'Classic Excel was not found on this device (or its path is not below Program Files); no new Excel window was started.' }
+if (-not $path) {
+	if (-not $running.Count) {
+		Write-SelfXLog 'Classic Excel is not installed (no program found, not running); no new Excel window was started.'
+		exit 3
+	}
+	throw 'The program path of the running Excel is not below Program Files; no new Excel window was started.'
+}
 
 Write-SelfXLog "Starting a new Excel instance ($($running.Count) Excel process(es) of this session already running)."
 Start-Process -FilePath $path -ArgumentList '/x'

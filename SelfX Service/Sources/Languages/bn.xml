@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
@@ -917,27 +918,34 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>এই ডিভাইসে Teams ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Teams-এর ক্যাশে মুছুন</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>এই ডিভাইসে Word ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Word পুনরায় চালু করুন</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>এই ডিভাইসে Excel ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Excel পুনরায় চালু করুন</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>এই ডিভাইসে ক্লাসিক Outlook ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Outlook পুনরায় চালু করুন</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>হ্যাঁ, Store-এর ক্যাশে রিসেট করুন</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>এই ডিভাইসে OneDrive ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, OneDrive পুনরায় চালু করুন</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>এই ডিভাইসে OneDrive ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, OneDrive রিসেট করুন</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>এই ডিভাইসে ক্লাসিক Outlook ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Teams অ্যাড-ইন চালু করুন</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -950,6 +958,7 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Yes>হ্যাঁ, ঘড়ি মিলিয়ে নিন</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>এই ডিভাইসে Intune পরিষেবা ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Intune সার্ভিস পুনরায় চালু করুন</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -962,18 +971,22 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Yes>হ্যাঁ, লগ সংগ্রহ করুন</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>এই ডিভাইসে Chrome ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Chrome-এর ডেটা মুছুন</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>হ্যাঁ, Edge-এর ক্যাশে মুছুন</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>এই ডিভাইসে Firefox ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Firefox-এর ডেটা মুছুন</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>এই ডিভাইসে ক্লাসিক Outlook ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, ঠিকানার পরামর্শ মুছুন</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>এই ডিভাইসে Excel ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, দ্বিতীয় Excel উইন্ডো খুলুন</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -983,9 +996,11 @@ SelfX কোনো ফাইল মোছে বা পরিবর্তন ক
 				<Yes>হ্যাঁ, Citrix অ্যাপ পুনরায় চালু করুন</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>এই ডিভাইসে কোনো Office লাইসেন্স ডেটা সংরক্ষিত নেই। মুছে ফেলার কিছু নেই।</NotNeeded>
 				<Yes>হ্যাঁ, Office লাইসেন্স ডেটা সরান</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>এই ডিভাইসে OneDrive ইনস্টল করা নেই।</NotNeeded>
 				<Yes>হ্যাঁ, OneDrive চালু করুন</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

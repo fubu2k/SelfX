@@ -1325,8 +1325,36 @@ also nie leer.
 | `SystemInfo` | Beschriftungen der Systeminformationen. |
 | `Catalog/Categories` | Namen der Kategorien. |
 | `Catalog/Actions` | `Name`, `Explanation` und `Alerte_MSG` je Aktions-`Id`. |
-| `Catalog/Plain` | Eine `Group` je Skript (und `Fix_<Id>` je Reparatur-Schaltfläche aus `Health_Config.xml`) mit den Feldern `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"`, wenn nichts verloren gehen kann), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. Endet eine Nutzeraktion mit Exit-Code 3, zeigt das Fenster ihren `NotNeeded`-Text als *Nicht mehr nötig* (nichts geändert, kein Ticket); ohne `NotNeeded`-Text ist Exit-Code 3 ein Fehlschlag. Ich-Form für SelfX, Du-Form für den Nutzer; ein Satz hat höchstens 14 Wörter. |
+| `Catalog/Plain` | Eine `Group` je Skript (und `Fix_<Id>` je Reparatur-Schaltfläche aus `Health_Config.xml`) mit den Feldern `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"`, wenn nichts verloren gehen kann), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. Endet eine Nutzeraktion oder eine Systemaktion der Lösungsliste mit Exit-Code 3, zeigt das Fenster ihren `NotNeeded`-Text als *Nicht mehr nötig* (nichts geändert, kein Ticket); ohne `NotNeeded`-Text ist Exit-Code 3 ein Fehlschlag (eine Systemaktion mit Sonderreparatur behält ihre eigenen Codes). Der Knopf *Beheben* an einer Zeile des Gerätestatus hat für den Intune-Dienst keine solche Textgruppe: dort bleibt Exit-Code 3 ein Fehlschlag. So enden die Aktionen für eine fehlende App: siehe [Apps, die nicht installiert sind](#apps-die-nicht-installiert-sind). Ich-Form für SelfX, Du-Form für den Nutzer; ein Satz hat höchstens 14 Wörter. |
 | `Catalog/Search` | Ein `Entry` je Aktions-`Id` (und `Fix_<Id>`) mit 6 bis 40 `Keyword`-Elementen: so beschreibt ein Laie das Problem, zum Beispiel *Teams startet nicht* oder *kein Ton*. Je Sprache eigens geschrieben, nicht Wort für Wort übersetzt. Ein Suchwort ist Text mit 2 bis 60 Zeichen, ohne Steuerzeichen, Formatzeichen (außer U+200C und U+200D), Markup (`<`, `>`) und Doppelte. Es füllt nur die Suche und startet nie etwas. |
+
+**Apps, die nicht installiert sind:**
+
+<a id="apps-die-nicht-installiert-sind"></a>
+
+Die Aktionen für eine App enden mit Exit-Code 3, und das Fenster zeigt *Nicht mehr nötig* mit dem `NotNeeded`-Text der
+Gruppe, wenn die App fehlt. Dann wird nichts geschlossen, gestartet, entfernt oder geschrieben. SelfX fragt dafür nicht
+das Netzwerk ab und startet kein Programm; es liest das Dateisystem, die Registry (nur Office) und die Prozessliste der
+eigenen Sitzung.
+
+| Aktion (Skript) | Die App gilt als installiert, wenn |
+|---|---|
+| Teams (`SelfX_Teams_ResetCache.ps1`) | in der eigenen Sitzung ein Teams-Prozess läuft oder `%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe`, `%APPDATA%\Microsoft\Teams` oder `%LOCALAPPDATA%\Microsoft\Teams\current\Teams.exe` existiert |
+| Word, Excel, klassisches Outlook (`SelfX_Word_Reboot.ps1`, `SelfX_Excel_Reboot.ps1`, `SelfX_Excel_NewInstance.ps1`, `SelfX_Outlook_Reboot.ps1`, `SelfX_Outlook_TeamsAddIn.ps1`, `SelfX_Outlook_CleanAutoComplete.ps1`) | die App in der eigenen Sitzung läuft oder ein gültiger Programmpfad gefunden wird (App Paths oder `InstallRoot` der Office-Version, unter Program Files; siehe `SelfXOffice.ps1`). Das neue Outlook ist nicht das klassische Outlook. |
+| Chrome (`SelfX_Browser_ClearChromeCache.ps1`) | ein `chrome`-Prozess läuft, `chrome.exe` unter Program Files oder in `%LOCALAPPDATA%\Google\Chrome\Application` existiert oder `%LOCALAPPDATA%\Google\Chrome\User Data` existiert |
+| Firefox (`SelfX_Browser_ClearFirefoxCache.ps1`) | ein `firefox`-Prozess läuft, `firefox.exe` unter Program Files oder in `%LOCALAPPDATA%\Mozilla Firefox` existiert oder ein Ordner `Mozilla\Firefox\Profiles` unter `%LOCALAPPDATA%` oder `%APPDATA%` existiert |
+| OneDrive (`SelfX_OneDrive_Reboot.ps1`, `_Reset.ps1`, `_Run.ps1`) | `OneDrive.exe` im Pfad des laufenden Prozesses, in `%LOCALAPPDATA%\Microsoft\OneDrive` oder unter Program Files (`Microsoft OneDrive`) existiert |
+| Office-Lizenzdaten (`SelfX_Office_ResetLicence.ps1`) | ein Lizenzordner existiert (`%LOCALAPPDATA%\Microsoft\Office\Licenses` oder `<Version>\Licensing`); sonst wird nichts geschlossen |
+| Intune-Dienst (`SelfX_Intune_RestartService.ps1`, System; *Intune-Dienst neu starten* und *Intune synchronisieren* in der Lösungsliste) | der Dienst `IntuneManagementExtension` existiert |
+
+Die Neustart-Aktionen für Word, Excel und das klassische Outlook sowie die Add-in-Aktion für Outlook starten die App, wenn sie
+installiert ist, aber nicht läuft (geprüfter Programmpfad, kein Argument), damit der Text der Gruppe stimmt: Nach der
+Add-in-Aktion ist das Add-in eingeschaltet und Outlook läuft. Läuft nur das neue Outlook, wird das klassische Outlook gestartet;
+das neue Outlook bleibt unberührt.
+Die Add-in-Aktion für Outlook schreibt ohne klassisches Outlook keinen Registry-Schlüssel und keinen Wert. Ein Teams, das
+installiert, aber auf dem Gerät nie gestartet wurde, hat keinen Datenordner und erscheint als nicht installiert. Firefox aus dem
+Microsoft Store hat seine Profile unter `%LOCALAPPDATA%\Packages\Mozilla.Firefox_...`: Läuft es nicht, meldet die Aktion „nicht
+installiert“ (sie hätte dort nichts gelöscht). Für Edge gibt es diese Prüfung nicht (Edge gehört zu Windows).
 
 **Neue Sprache hinzufügen:**
 

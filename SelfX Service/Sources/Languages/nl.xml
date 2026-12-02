@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
@@ -917,27 +918,34 @@ Wilt u doorgaan?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Teams is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, cache van Teams wissen</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Word is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Word opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Excel is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Excel opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Klassieke Outlook is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Outlook opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>Ja, cache van Store resetten</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>OneDrive is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, OneDrive opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>OneDrive is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, OneDrive resetten</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Klassieke Outlook is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Teams-invoegtoepassing inschakelen</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -950,6 +958,7 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Yes>Ja, klok synchroniseren</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>De Intune-service is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Intune-service opnieuw starten</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -962,18 +971,22 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Yes>Ja, logboeken verzamelen</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Chrome is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Chrome-gegevens wissen</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>Ja, cache van Edge wissen</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Firefox is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Firefox-gegevens wissen</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Klassieke Outlook is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, adressuggesties wissen</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Excel is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, tweede Excel-venster openen</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -983,9 +996,11 @@ Wilt u doorgaan?</Alerte_MSG>
 				<Yes>Ja, Citrix-app opnieuw starten</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>Op dit apparaat zijn geen Office-licentiegegevens opgeslagen. Er valt niets te verwijderen.</NotNeeded>
 				<Yes>Ja, Office-licentiegegevens verwijderen</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>OneDrive is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, OneDrive starten</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

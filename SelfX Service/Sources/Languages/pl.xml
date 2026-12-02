@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed, Support_Remote_Button, Support_Intro_Ticket_Text and Support_Remote_Text corrected (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
@@ -917,27 +918,34 @@ Czy chcesz kontynuować?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Aplikacja Teams nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, wyczyść pamięć podręczną Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Aplikacja Word nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, uruchom ponownie Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Aplikacja Excel nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, uruchom ponownie Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Aplikacja Outlook (klasyczna) nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, uruchom ponownie Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>Tak, zresetuj pamięć podręczną Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>Aplikacja OneDrive nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, uruchom ponownie OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>Aplikacja OneDrive nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, zresetuj OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Aplikacja Outlook (klasyczna) nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, włącz dodatek Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -950,6 +958,7 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Yes>Tak, zsynchronizuj zegar</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>Usługa Intune nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, uruchom ponownie usługę Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -962,18 +971,22 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Yes>Tak, zbierz dzienniki</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Aplikacja Chrome nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, usuń dane Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>Tak, wyczyść pamięć podręczną Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Aplikacja Firefox nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, usuń dane Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Aplikacja Outlook (klasyczna) nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, wyczyść sugestie adresów</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Aplikacja Excel nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, otwórz drugie okno Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -983,9 +996,11 @@ Czy chcesz kontynuować?</Alerte_MSG>
 				<Yes>Tak, uruchom ponownie Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>Na tym urządzeniu nie zapisano danych licencji pakietu Office. Nie ma nic do usunięcia.</NotNeeded>
 				<Yes>Tak, usuń dane licencji Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>Aplikacja OneDrive nie jest zainstalowana na tym urządzeniu.</NotNeeded>
 				<Yes>Tak, uruchom OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
