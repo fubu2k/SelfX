@@ -92,7 +92,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Die Protokollzeile „Status not available“ des Statussymbols nennt immer einen Grund. Direkt nach der Anmeldung,
   vor der ersten Statusprüfung, steht dort ein Infoeintrag („no data yet“) statt einer Warnung ohne Grund. Bricht
   die Statusprüfung selbst ab, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert
-  sie nichts, sagt der Grund das. Einen Fehlertext, den die Statusprüfung selbst meldet, protokolliert SelfX ohne Pfade (Laufwerks- und Netzwerkpfade werden zu „<path>“, höchstens 200 Zeichen); das Banner im Fenster zeigt denselben Text. Wechselt der Zustand von „no data yet“ zu einem echten Problem, steht der Grund
+  sie nichts, sagt der Grund das. Einen Fehlertext, den die Statusprüfung selbst meldet, protokolliert SelfX ohne Pfade (Laufwerks- und Netzwerkpfade werden zu „<path>“, höchstens 200 Zeichen); das Banner im Fenster zeigt denselben Text, auch wenn der Statusjob im Fenster selbst abbricht. Wechselt der Zustand von „no data yet“ zu einem echten Problem, steht der Grund
   einmal als Warnung im Protokoll. Derselbe Zustand wird nur einmal protokolliert.
 
 ### Paket-Assistent
@@ -117,6 +117,20 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   und Empfehlungen hellcyan statt dunkelcyan. Die Farben stehen an einer Stelle; ein Test prüft jeden Wert der Tabelle
   und dass Hilfe- und Fragezeilen keine eigene Farbe setzen. Rote Fehlzeilen sind nicht Teil dieser Änderung. Auf
   einem Gerät noch nicht geprüft: die Konsole in Windows PowerShell 5.1 und in Windows Terminal (Foto für die Doku).
+- Der Assistent zeigt für Auswahlwerte lesbare Texte: die Gruppen (Lokal, Internet, Microsoft, Firma) und Arten (Keine,
+  VPN, Intranet) der Netzwerkziele und die Paketart (Vollständig, Vollständig, Konfiguration getrennt, Nur
+  Konfiguration). Die Erklärungen zu Gruppe, Art und Paketart nennen den Text, den die Liste zeigt; wo ein Wert getippt
+  wird, folgt der englische Wert in Klammern (zum Beispiel *Firma (Company)*). Die Erklärung der Farbe sagt jetzt wie die Liste *Blau*. Die gespeicherten Werte bleiben englisch; eine
+  Antwortdatei mit den englischen Werten lädt wie bisher. Die Empfehlung zu den Hostnamen der Messung passt jetzt zum
+  Standard (Ja). Die Zusammenfassung vor dem Bau zeigt Ja und Nein in Worten, die Zeile der Netzwerkziele in der Sprache
+  des Assistenten und vor jedem Wert die Beschriftung mit dem Namen der Antwort in Klammern (*Netzwerkmessung
+  (NetworkEnabled)*), in der Konsole und im Fenster gleich. Fehler aus einer Antwortdatei (falscher Wert, unbekannte Antwort, falsches Netzwerkziel oder falsche
+  Zuordnung, unbekannte Antwort, fehlende oder ungültige Datei) stehen in der Sprache des Assistenten. Die drei Knöpfe, die den Ausgabeordner in der Intune-Anleitung
+  kopieren, heißen *Pfad des Ordners mit den … kopieren* (Regeldateien, Überwachungsdateien, Plattformskripten). Der Hinweis unter einem Schalter liegt nicht mehr unter dessen Fokusrahmen, und der rote
+  Hinweis einer Seite verschwindet, sobald die Ursache behoben ist; nach einem Wechsel der Sprache steht er in der neuen Sprache. Die Erklärung zum Defender-Ausschluss nennt fünf Dateien
+  wie der Assistent. Ein Test mit mehrfachem *Weiter* und *Zurück* auf der Seite der Netzwerkziele behält alle Ziele; der
+  gemeldete Verlust ließ sich nicht nachstellen. Auf einem Gerät noch nicht geprüft: der komplette Durchlauf des Fensters
+  mit diesen Änderungen.
 
 ### Dienst und Sicherheit
 

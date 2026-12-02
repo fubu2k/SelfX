@@ -201,6 +201,8 @@
                                               (Get-SelfXCopilotStepFocus, Set-SelfXCopilotStepFocus; step 3 text can take the focus); the description
                                               boxes of the ticket and Copilot Chat get the introduction as help text (Set-SelfXFieldHelp); comment why
                                               the status cards are new objects; comment of Update-SelfXActionRows says what WPF does with held peers
+    3.1.2    2026-12-02  fubu2k               B30, follow-up: the error text of a status job that breaks off (EndInvoke) goes through
+                                              ConvertTo-SelfXStatusMessage as well (log line and banner: no paths, at most 200 characters)
     3.1.2    2026-12-02  fubu2k               Text group Fix_IME for the repair button of the Intune service row (SelfX_Intune_RestartService.ps1):
                                               its texts in the confirmation, and exit code 3 (service not installed) shows "Not needed any more"
 #>
@@ -4247,7 +4249,7 @@ $Health_Timer.Add_Tick({
 	If(-not $Global:Health_Handle.IsCompleted) { return }
 	$Health_Timer.Stop()
 	Try { $Data = @($Global:Health_PS.EndInvoke($Global:Health_Handle)) | Select-Object -Last 1 }
-	Catch { $Data = [pscustomobject]@{ Mode = $Global:Health_Job; Ok = $False; Message = $_.Exception.Message; Items = @() } }
+	Catch { $Data = [pscustomobject]@{ Mode = $Global:Health_Job; Ok = $False; Message = (ConvertTo-SelfXStatusMessage $_.Exception.Message); Items = @() } }
 	$Global:Health_PS.Dispose()
 	$Global:Health_Busy = $False
 	$Start_Full = $False
