@@ -520,7 +520,8 @@ try {
     & {
         foreach ($name in 'Complete-SelfXFlow', 'Get-SelfXFlowText', 'New-SelfXFlowRecord', 'Start-SelfXSystemAction', 'Get-SelfXRepairTextGroup', 'Test-SelfXCardCanStart',
             'Set-SelfXRowFlowView', 'Get-SelfXFlowElapsedText', 'Close-SelfXStaleConfirm', 'Test-SelfXCardKeyPresent', 'Close-SelfXConfirm', 'Test-SelfXRunActive',
-            'Confirm-SelfXFlow', 'Get-SelfXFlowPlain', 'Get-SelfXReportMailText', 'Update-SelfXRunBar', 'Invoke-SelfXFlowButton', 'Get-SelfXCardKey', 'Get-SelfXActionKey') {
+            'Confirm-SelfXFlow', 'Get-SelfXFlowPlain', 'Get-SelfXReportMailText', 'Update-SelfXRunBar', 'Invoke-SelfXFlowButton', 'Get-SelfXCardKey', 'Get-SelfXActionKey',
+            'Open-SelfXFixAllConfirm', 'Close-SelfXFixAllConfirm', 'Close-SelfXStaleFixAllConfirm', 'Confirm-SelfXFixAll') {
             . ([scriptblock]::Create((& $fn $name)))
         }
         foreach ($variable in '$Global:SelfX_RestartScript', '$Global:SelfX_AppsScript', '$Global:SelfX_FreeSpaceScript', '$Global:SelfX_SearchIndexScript', '$Global:SelfX_RepairTextGroups',
@@ -684,6 +685,76 @@ try {
         Assert-Equal (Close-SelfXStaleConfirm -Items @()) $false 'A confirmation in the list is not touched by the device status'
         $Global:SelfX_ConfirmKey = ''
         Assert-Equal ((& $fn 'Update-SelfXStatusView').Contains('$Stale_Confirm = Close-SelfXStaleConfirm -Items @($Global:Health_Items)')) $true 'The device status closes a confirmation of a card that went away'
+
+        # B44: the question of "Fix all problems" (inline): open, open again, locks, repairs changed, cancel, confirm, busy, nothing to confirm.
+        function Get-SelfXPlainText { param($Group, $Field) if ($Field -eq 'What') { "What of $Group" } elseif ($Field -eq 'Loses' -and $Group -eq 'Fix_Applications') { 'Some downloads start again.' } else { '' } }
+        $FixAllConfirm = [pscustomobject]@{ Visibility = 'Collapsed' }
+        $FixAll_Items = [pscustomobject]@{ ItemsSource = $null }
+        $FixAll_Cons = [pscustomobject]@{ ItemsSource = $null }
+        $FixAll_Blocked = [pscustomobject]@{ ItemsSource = $null }
+        $FixAll_ConsPanel = [pscustomobject]@{ Visibility = 'Collapsed' }
+        $FixAll_BlockedPanel = [pscustomobject]@{ Visibility = 'Collapsed' }
+        $FixAll_Intro = [pscustomobject]@{ Text = '' }
+        $FixAll_Yes_Text = [pscustomobject]@{ Text = '' }
+        $Btn_FixAll = [pscustomobject]@{ IsVisible = $true; IsEnabled = $true }
+        $Btn_FixAll | Add-Member ScriptMethod Focus { $true }
+        $script:dispatched = 0; $script:focused = 0; $script:nextFix = 0; $script:warned = 0
+        $Form = [pscustomobject]@{ Dispatcher = [pscustomobject]@{} }
+        $Form.Dispatcher | Add-Member ScriptMethod BeginInvoke { param($Action, $Priority) $script:dispatched++ }
+        $msgbar = [pscustomobject]@{}
+        $msgbar | Add-Member ScriptMethod SetWarningAlert { param($Text) $script:warned++ }
+        $Service_Busy_Text = 'busy'
+        function Test-SelfXCheckRunning { $false }
+        function Set-SelfXFixAllFocus { $script:focused++ }
+        function Update-SelfXFixAllButton {}
+        function Start-SelfXNextFixAll { $script:nextFix++ }
+        $Global:FixAll_Queue = New-Object System.Collections.Queue
+        $Global:FixAll_Active = $false; $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false
+        $Global:SelfX_FixAllConfirm = $null
+        $Global:Health_StatusCards = @(
+            (& $fixCard 'Defender' 'SelfX_Defender_UpdateSignature.ps1'),
+            (& $fixCard 'Company apps' 'SelfX_Apps_RetryInstall.ps1' 'Pending' '' '' '' 'Applications'),
+            (& $fixCard 'Disk C:' 'SelfX_Device_FreeSpace.ps1' 'Error' 'LowDisk' '' '' 'Disk'))
+        $script:log.Clear(); $script:views.Clear()
+        Open-SelfXFixAllConfirm
+        Assert-Equal "$($FixAllConfirm.Visibility)/$($null -ne $Global:SelfX_FixAllConfirm)/$($FixAll_Intro.Text)/$($FixAll_Yes_Text.Text)" 'Visible/True/Flow_FixAll_Intro_Other|2/Flow_FixAll_Yes_Other|2' 'Fix all: the question opens with the number of repairs'
+        Assert-Equal ((@($FixAll_Items.ItemsSource) | ForEach-Object { "$($_.Name):$($_.What)" }) -join ';') 'Defender:What of Fix_Defender;Company apps:What of Fix_Applications' 'Fix all: every repair with what it does'
+        Assert-Equal "$($FixAll_ConsPanel.Visibility)/$(@($FixAll_Cons.ItemsSource).Count)/$($FixAll_BlockedPanel.Visibility)/$(@($FixAll_Blocked.ItemsSource).Count)" 'Visible/1/Visible/1' 'Fix all: consequences only of the repair that has one, the blocked repair is named'
+        Assert-Equal (@($script:log | Where-Object { $_ -like "*Confirmation of 'Fix all problems' opened (2 repair(s), 1 not possible right now).*" }).Count) 1 'Fix all: opening is in the user log'
+        $locked = [pscustomobject]@{ Context = 'User' }
+        Set-SelfXRowFlowView -Row $locked -Flow $null
+        Assert-Equal $locked.StartLocked $true 'Fix all: the start buttons of the list are locked while the question is open'
+        $script:log.Clear()
+        Open-SelfXFixAllConfirm
+        Assert-Equal "$($script:log.Count)/$script:focused" '0/2' 'Fix all: a second request shows the question again (focus), nothing is logged twice'
+        Assert-Equal (Close-SelfXStaleFixAllConfirm -Keys @('H:Defender|', 'H:Applications|')) $false 'Fix all: the same repairs keep the question open'
+        Assert-Equal (Close-SelfXStaleFixAllConfirm -Keys @('H:Defender|')) $true 'Fix all: other repairs close the question'
+        Assert-Equal "$($FixAllConfirm.Visibility)/$($null -eq $Global:SelfX_FixAllConfirm)/$($null -eq $FixAll_Items.ItemsSource)" 'Collapsed/True/True' 'Fix all: closed, nothing kept'
+        Assert-Equal (@($script:log | Where-Object { $_ -like "*Confirmation of 'Fix all problems' closed (Lose); nothing was started.*" }).Count) 1 'Fix all: closing because of other repairs is in the user log'
+        Assert-Equal (Close-SelfXFixAllConfirm -Reason Cancel) $false 'Fix all: nothing open, nothing to close'
+        Open-SelfXFixAllConfirm
+        $script:log.Clear(); $script:dispatched = 0
+        Assert-Equal (Close-SelfXFixAllConfirm -Reason Cancel) $true 'Fix all: Cancel closes the question'
+        Assert-Equal "$($FixAllConfirm.Visibility)/$($Global:FixAll_Queue.Count)/$($Global:FixAll_Active)/$script:nextFix/$script:dispatched" 'Collapsed/0/False/0/1' 'Fix all: Cancel starts nothing and gives the focus back to the button'
+        Assert-Equal (@($script:log | Where-Object { $_ -like "*Confirmation of 'Fix all problems' closed (Cancel); nothing was started.*" }).Count) 1 'Fix all: Cancel is in the user log'
+        Open-SelfXFixAllConfirm
+        $script:log.Clear()
+        Confirm-SelfXFixAll
+        Assert-Equal "$($FixAllConfirm.Visibility)/$($null -eq $Global:SelfX_FixAllConfirm)/$($Global:FixAll_Queue.Count)/$($Global:FixAll_Total)/$($Global:FixAll_Active)/$script:nextFix" 'Collapsed/True/2/2/True/1' 'Fix all: Yes queues the repairs of the question and starts the first'
+        Assert-Equal (@($script:log | Where-Object { $_ -like '*Fix all problems: confirmed by the user, 2 repair(s) start one after another.*' }).Count) 1 'Fix all: the start is in the user log'
+        $Global:FixAll_Active = $false; $Global:FixAll_Queue.Clear()
+        Open-SelfXFixAllConfirm
+        $Global:SvcAction_Running = $true; $script:nextFix = 0
+        Confirm-SelfXFixAll
+        Assert-Equal "$($null -eq $Global:SelfX_FixAllConfirm)/$script:nextFix/$($Global:FixAll_Active)/$script:warned" 'True/0/False/1' 'Fix all: another action started meanwhile - the question closes, nothing starts, the user is told'
+        $script:log.Clear()
+        Open-SelfXFixAllConfirm
+        Assert-Equal "$($null -eq $Global:SelfX_FixAllConfirm)/$script:warned" 'True/2' 'Fix all: not while another action runs'
+        $Global:SvcAction_Running = $false
+        $Global:Health_StatusCards = @((& $fixCard 'Disk C:' 'SelfX_Device_FreeSpace.ps1' 'Error' 'LowDisk' '' '' 'Disk'))
+        Open-SelfXFixAllConfirm
+        Assert-Equal "$($null -eq $Global:SelfX_FixAllConfirm)/$(@($script:log | Where-Object { $_ -like '*Fix all problems: no repair to confirm*' }).Count)" 'True/1' 'Fix all: only blocked repairs - nothing opens, a log line'
+        $Global:SelfX_FixAllConfirm = $null; $Global:Health_StatusCards = @()
 
         # H5: no language change while something runs.
         $Global:FixAll_Active = $false; $Global:FreeSpace_Active = $false; $Global:SvcAction_Running = $false
