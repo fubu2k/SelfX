@@ -95,6 +95,11 @@
     3.1.1    2026-12-02  fubu2k               B50 review: stop from start to end on a test pipe (4099 before the wait for the run slot, a second
                                               stop writes nothing), early and late report, timer while stopping, mixed windows, events off;
                                               order of the two stop reports and CanShutdown (source text).
+    3.1.1    2026-12-02  fubu2k               B51: the output of a failing child (Get-Service, Write-Error) has no ANSI sequence in the log; the
+                                              child gets NO_COLOR=1, no inherited TERM or COLORTERM, and renders as PlainText.
+    3.1.1    2026-12-02  fubu2k               B51 review: the test sets all five colour variables before the call (FORCE_COLOR, CLICOLOR_FORCE and
+                                              a foreign NO_COLOR too) and reads them back in the child; the escape checks are marked as
+                                              guards (CleanLogLine, regression), the COLORENV line is the proof of the fix
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1621,6 +1626,44 @@ for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match ($stampPattern +
 Assert-True ($endIndex -ge 0) 'D1: the end line of the run is in the log'
 Assert-True ($endIndex -ge 0 -and @($lines[($endIndex + 1)..($lines.Count - 1)] | Where-Object { $_ -notmatch '^    ' }).Count -eq 0) 'D1: every line after the end line is indented (part of the entry)'
 Assert-True (-not ($part -match '\?Output line')) 'D1: line breaks of the output do not become ? any more'
+
+# B51: the child writes plain text. PowerShell 7 colours its error output with ANSI sequences; the service shows a lone ESC as ?
+# ("?[31;1mGet-Service: ?[0m"), which makes the log hard to read. The service sets NO_COLOR (PowerShell then uses
+# $PSStyle.OutputRendering = PlainText) and removes the colour variables it inherited. The test sets the inherited ones before the
+# call so that a missing removal shows: all five are set, NO_COLOR to a foreign value (not removed or not overwritten = the child
+# reads 'inherited').
+$colorBackup = @{ TERM = $env:TERM; COLORTERM = $env:COLORTERM; FORCE_COLOR = $env:FORCE_COLOR; CLICOLOR_FORCE = $env:CLICOLOR_FORCE; NO_COLOR = $env:NO_COLOR }
+$env:TERM = 'xterm-256color'
+$env:COLORTERM = 'truecolor'
+$env:FORCE_COLOR = '1'
+$env:CLICOLOR_FORCE = '1'
+$env:NO_COLOR = 'inherited'
+try {
+	$plain = @(
+		"Get-Service -Name 'SelfX-B51-No-Such-Service'",
+		"Write-Error 'B51 explicit error of the test script'",
+		'Write-Output ("COLORENV NO_COLOR=[{0}] TERM=[{1}] COLORTERM=[{2}] FORCE_COLOR=[{3}] CLICOLOR_FORCE=[{4}] RENDERING=[{5}]" -f $env:NO_COLOR, $env:TERM, $env:COLORTERM, $env:FORCE_COLOR, $env:CLICOLOR_FORCE, $PSStyle.OutputRendering)',
+		'exit 3')
+	Set-Content -LiteralPath (Join-Path $evScripts 'Out_Plain.ps1') -Value $plain
+	$offset = Get-LogLength
+	$answer = Invoke-EventScript 'Out_Plain.ps1'
+	$part = Get-LogSince $offset
+	$lines = Get-EntryLines $part
+} finally {
+	$env:TERM = $colorBackup.TERM
+	$env:COLORTERM = $colorBackup.COLORTERM
+	$env:FORCE_COLOR = $colorBackup.FORCE_COLOR
+	$env:CLICOLOR_FORCE = $colorBackup.CLICOLOR_FORCE
+	$env:NO_COLOR = $colorBackup.NO_COLOR
+}
+Assert-True (Test-Done $answer '3') "B51: the test script with error output ends with DONE 3 (got '$answer')"
+Assert-True (@($lines | Where-Object { $_ -match 'SelfX-B51-No-Such-Service' }).Count -ge 1 -and @($lines | Where-Object { $_ -match 'B51 explicit error of the test script' }).Count -ge 1) 'B51: both errors of the test script are in the log'
+Assert-True (-not ($part -match '\?\[[0-9;]*[A-Za-z]')) 'B51: the log has no ANSI sequence of the child (no ?[31;1m, no ?[0m)'
+Assert-True (@($lines | Where-Object { $_ -ceq '    COLORENV NO_COLOR=[1] TERM=[] COLORTERM=[] FORCE_COLOR=[] CLICOLOR_FORCE=[] RENDERING=[PlainText]' }).Count -eq 1) 'B51: the child gets NO_COLOR=1, none of the inherited TERM, COLORTERM, FORCE_COLOR, CLICOLOR_FORCE, and renders as PlainText'
+# Defence in depth: CleanLogLine replaces every escape character, so this check was green before the fix too. It protects
+# CleanLogLine. Also the check on '?[...m' above stayed green without the fix when it was tried (test instance, console mode):
+# it guards against a regression, but only the COLORENV line shows the fix.
+Assert-True (-not ($part -match "[\u001b]")) 'B51: no escape character reaches the log (CleanLogLine, defence in depth)'
 
 # Injection: output with an embedded line break, a time stamp of the log, Unicode separators and control characters makes no
 # line that looks like an own entry; the characters become ?.
