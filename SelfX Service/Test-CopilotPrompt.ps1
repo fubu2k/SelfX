@@ -16,6 +16,7 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.1    2026-12-02  fubu2k               Masking of real addresses only, workgroup PC (computer name = domain name) (B28, B49)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -171,12 +172,12 @@ Assert-Equal (Clean 'at 13:29:56 and 9:15 it failed') 'at 13:29:56 and 9:15 it f
 Assert-Equal (Clean 'mail a.b@contoso.com, share \\fs01\docs and C:\Users\jdoe\x') 'mail <email>, share <share> and C:\Users\<user>\x' 'addresses: mail, UNC path and user folder'
 
 # --- device, account and domain; a workgroup PC (B49) -----------------------------------------------------------
-$domainContext = @{ ComputerName = 'PC-ANNA-01'; UserName = 'anna.beispiel'; DomainName = @('CORP', 'corp.example.com') }
-Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC-ANNA-01 and pc-anna-01.corp.example.com of CORP\anna.beispiel in corp.example.com' -Context $domainContext) '<device> and <device> of <domain>\<user> in <domain>' 'domain device: device, full device name, domain and account'
+$domainContext = @{ ComputerName = 'PC-ANNA-01'; UserName = 'abeispiel'; DomainName = @('CORP', 'corp.example.com') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC-ANNA-01 and pc-anna-01.corp.example.com of CORP\abeispiel in corp.example.com' -Context $domainContext) '<device> and <device> of <domain>\<user> in <domain>' 'domain device: device, full device name, domain and account'
 # A workgroup PC has no domain: the variable USERDOMAIN holds the computer name, USERDNSDOMAIN is empty.
 $workgroupContext = @{ ComputerName = 'HP'; UserName = 'hp-user'; DomainName = @('HP', '') }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'The PC HP restarted, HP\hp-user is signed in' -Context $workgroupContext) 'The PC <device> restarted, <device>\<user> is signed in' 'workgroup: the computer name is <device>, never <domain>'
-Assert-Equal (ConvertTo-SelfXCopilotText -Value 'hp.example.net and hp.workgroup' -Context $workgroupContext) '<server 1> and <server 2>' 'workgroup: other host names are unchanged by the rule'
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'srv.example.net and hp.workgroup' -Context $workgroupContext) '<server 1> and <device>' 'workgroup: a host name is still a server, the full name of this device is <device>'
 $workgroupCase = @{ ComputerName = 'Hp'; UserName = 'x1'; DomainName = @('hp') }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP' -Context $workgroupCase) '<device>' 'workgroup: the comparison ignores case'
 $noDomain = @{ ComputerName = 'PC12345'; UserName = 'mmustermann' }

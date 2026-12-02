@@ -245,7 +245,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Wiki_Row_Text>조직의 팁과 요령이 담긴 위키를 웹 브라우저에서 엽니다.</Wiki_Row_Text>
 		<Copilot_Button>텍스트 준비</Copilot_Button>
 		<Copilot_Window_Title>Copilot Chat에 문의</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX가 Copilot Chat용 짧은 텍스트를 준비합니다. 텍스트에는 사용자의 설명과 기본 장치 정보가 포함됩니다. 이름, 이메일 주소, 네트워크 주소는 자리 표시자로 바뀝니다.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX가 Copilot Chat용 짧은 텍스트를 준비합니다. 텍스트에는 사용자의 설명과 기본 장치 정보가 포함됩니다. 이메일 주소, 네트워크 주소, 사용자 폴더, 공유, 장치 이름, 사용자의 계정과 도메인은 자리 표시자로 바뀝니다. 직접 입력한 이름은 바뀌지 않습니다.</Copilot_Intro_Text>
 		<Copilot_Description_Label>무엇이 작동하지 않나요? (선택 사항)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Copilot Chat용 텍스트 (수정할 수 있음)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>텍스트 만들기</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Copilot_Guide_NoSupport_Button>아니요, 지원팀에 문의</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>지원팀에 문의하세요: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>여기서 무슨 일이 일어나나요?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX는 사용자의 설명과 몇 가지 장치 정보를 전달합니다. 이름과 주소는 자리 표시자로 바뀝니다. Copilot은 틀릴 수 있습니다.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX는 사용자의 설명과 몇 가지 장치 정보를 전달합니다. 주소와 장치·계정·도메인의 이름은 자리 표시자로 바뀝니다. 직접 입력한 이름은 바뀌지 않습니다. Copilot은 틀릴 수 있습니다.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>문제가 있을 때 도움말</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot이 열리지 않음: 기본 브라우저를 확인하세요. 텍스트는 아직 클립보드에 있습니다.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot이 로그인을 요구하거나 사용할 수 없음: 회사 계정을 사용하세요. 접근할 수 없으면 티켓을 만드세요.</Copilot_Guide_Trouble_2>

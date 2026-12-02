@@ -245,7 +245,7 @@ Descripción del problema:</Report_Mail_Body>
 		<Wiki_Row_Text>Abre en el navegador web el wiki de su organización con consejos y trucos.</Wiki_Row_Text>
 		<Copilot_Button>Preparar texto</Copilot_Button>
 		<Copilot_Window_Title>Preguntar a Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX prepara un texto breve para Copilot Chat. Contiene su descripción y datos básicos del dispositivo. Los nombres, las direcciones de correo y las direcciones de red se sustituyen por marcadores.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX prepara un texto breve para Copilot Chat. Contiene su descripción y datos básicos del dispositivo. Las direcciones de correo, las direcciones de red, las carpetas de usuario, los recursos compartidos, el nombre del dispositivo, su cuenta y el dominio se sustituyen por marcadores. Los nombres que escriba usted mismo no se sustituyen.</Copilot_Intro_Text>
 		<Copilot_Description_Label>¿Qué no funciona? (opcional)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Texto para Copilot Chat (puede modificarlo)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Crear texto</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ Descripción del problema:</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>No, contactar con soporte</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Póngase en contacto con su soporte: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>¿Qué ocurre aquí?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX entrega su descripción y algunos datos del equipo. Los nombres y las direcciones se sustituyen por marcadores. Copilot puede equivocarse.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX entrega su descripción y algunos datos del equipo. Las direcciones y los nombres del equipo, de la cuenta y del dominio se sustituyen por marcadores. Los nombres que escriba usted mismo, no. Copilot puede equivocarse.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Ayuda con problemas</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot no se abre: compruebe su navegador predeterminado. El texto sigue en el portapapeles.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot pide iniciar sesión o no está disponible: use su cuenta de empresa. Sin acceso, cree un ticket.</Copilot_Guide_Trouble_2>

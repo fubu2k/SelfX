@@ -241,8 +241,9 @@ Then SelfX asks **Did that help?** With **Yes, problem solved** the dialog close
 ticket opens, with the note "Copilot Chat was tried" and your description (both can be switched off). Without a
 ticket, SelfX shows the address of your support. SelfX sends nothing and does not take over the answer of Copilot.
 
-The text contains no names, e-mail addresses or IP addresses. Still check it before sending. Do not write
-passwords or customer data into it. After copying, the text stays in the clipboard for a short time. If
+SelfX replaces e-mail addresses, network addresses, user folders, shares, the device name, your account and the
+domain with placeholders. Names that you type yourself stay as they are, so do not write names into the description.
+Check the text before sending. Do not write passwords or customer data into it. After copying, the text stays in the clipboard for a short time. If
 SelfX is set up that way, it clears the clipboard after a few minutes.
 
 **Send device logs to support:** Click **Send logs to support** at the bottom left, in the system information

@@ -54,6 +54,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   suchen* in den Einstellungen.
 - Hilfe-Fenster mit den Support-Kontakten, *Problem melden* (Ticket per E-Mail; der Nutzer sieht die E-Mail und
   sendet sie selbst), Copilot Chat in drei geführten Schritten und Remote Help oder Quick Assist.
+- Der Text für Copilot Chat nennt Windows nach Produkttyp und Build (Windows 11, auch dort, wo die Registry noch
+  „Windows 10“ sagt), lässt Versionsnummern und Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und
+  IPv6-Adressen. Auf einem PC ohne Domäne steht der Rechnername als Gerät, nicht als Domäne. Schritt 1 und die
+  Erklärung sagen, was ersetzt wird: E-Mail-Adressen, Netzwerkadressen, Benutzerordner, Freigaben, Gerätename, Konto
+  und Domäne.
 - Statussymbol neben der Uhr: ein Schraubenschlüssel mit einem Ring, der den Status in Farbe und Form zeigt.
 
 ### Paket-Assistent
@@ -138,6 +143,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   einem Domänencontroller.
 - Ein Wert, den ein Zuordnungsskript gesetzt hat, bleibt in der Registry, wenn ein Gerät seinen Group Tag oder
   seine Kategorie verliert.
+- Der Text für Copilot Chat ersetzt keine Namen, die der Nutzer in die Beschreibung schreibt (der Hinweis, keine Namen
+  zu schreiben, bleibt). Eine Versionsnummer mit vier Teilen bis 255 (zum Beispiel 4.18.2.1) sieht wie eine
+  IPv4-Adresse aus und wird ersetzt.
+- Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC.
 
 ### Herkunft
 

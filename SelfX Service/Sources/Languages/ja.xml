@@ -245,7 +245,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Wiki_Row_Text>組織の Wiki（ヒントとコツ）を Web ブラウザーで開きます。</Wiki_Row_Text>
 		<Copilot_Button>テキストを準備</Copilot_Button>
 		<Copilot_Window_Title>Copilot Chat に質問</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX は Copilot Chat 用の短いテキストを準備します。テキストには、あなたの説明とデバイスの基本情報が含まれます。名前、メールアドレス、ネットワークアドレスはプレースホルダーに置き換えられます。</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX は Copilot Chat 用の短いテキストを準備します。テキストには、あなたの説明とデバイスの基本情報が含まれます。メールアドレス、ネットワークアドレス、ユーザーフォルダー、共有、デバイス名、あなたのアカウント、ドメインはプレースホルダーに置き換えられます。ご自身で入力した名前は置き換えられません。</Copilot_Intro_Text>
 		<Copilot_Description_Label>何が動作しませんか？（任意）</Copilot_Description_Label>
 		<Copilot_Preview_Label>Copilot Chat 用のテキスト（変更できます）</Copilot_Preview_Label>
 		<Copilot_Preview_Button>テキストを作成</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Copilot_Guide_NoSupport_Button>いいえ、サポートに連絡</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>サポートにご連絡ください: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>ここで何が起きますか?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX は、あなたの説明と少数のデバイス情報を渡します。名前とアドレスはプレースホルダーに置き換えられます。Copilot は間違えることがあります。</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX は、あなたの説明と少数のデバイス情報を渡します。アドレスと、デバイス・アカウント・ドメインの名前はプレースホルダーに置き換えられます。ご自身で入力した名前は置き換えられません。Copilot は間違えることがあります。</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>問題が起きたとき</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot が開かない: 既定のブラウザーを確認してください。テキストはまだクリップボードにあります。</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot がサインインを求める、または利用できない: 会社のアカウントを使ってください。使えない場合はチケットを作成してください。</Copilot_Guide_Trouble_2>

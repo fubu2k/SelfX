@@ -11,7 +11,7 @@
     Name    : Test-CopilotFacts.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -20,6 +20,7 @@
     3.1.0    2026-11-28  fubu2k               The source checks of the dialog start at Set-SelfXCopilotStep (the dialog now has helper functions; step 27a)
     3.1.0    2026-11-29  fubu2k               Availability of Copilot Chat (Get-SelfXCopilotAvailability, from Test-AssistConfig.ps1, which was removed with the
                                               on-premises AI interface); Tool_Config.xml without Ai_EntryMode and Assist settings
+    3.1.1    2026-12-02  fubu2k               Windows name from product type and build, status rows without "C::", texts of step 1 and the explanation (B29, B28, B49)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -86,7 +87,6 @@ Assert-Equal (Get-SelfXCopilotWindowsName -ProductType 'WinNT' -BuildNumber $nul
 
 # Windows 11 whose ProductName still says "Windows 10 Pro" (Windows keeps the old value): the facts say Windows 11.
 function Get-ItemProperty {
-	[CmdletBinding()]
 	param([string]$Path, [string]$LiteralPath, [string]$Name, $ErrorAction)
 	$where = "$Path$LiteralPath"
 	if ($where -like '*ProductOptions*') { return [pscustomobject]@{ ProductType = $script:fakeProductType } }

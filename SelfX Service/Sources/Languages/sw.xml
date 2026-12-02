@@ -245,7 +245,7 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Wiki_Row_Text>Hufungua wiki ya shirika lako yenye vidokezo na mbinu kwenye kivinjari cha wavuti.</Wiki_Row_Text>
 		<Copilot_Button>Andaa maandishi</Copilot_Button>
 		<Copilot_Window_Title>Uliza Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX huandaa maandishi mafupi kwa ajili ya Copilot Chat. Yana maelezo yako na taarifa za msingi za kifaa. Majina, anwani za barua pepe na anwani za mtandao hubadilishwa na vishikilia nafasi.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX huandaa maandishi mafupi kwa ajili ya Copilot Chat. Yana maelezo yako na taarifa za msingi za kifaa. Anwani za barua pepe, anwani za mtandao, folda za mtumiaji, folda zilizoshirikiwa, jina la kifaa, akaunti yako na kikoa hubadilishwa na vishikilia nafasi. Majina unayoandika mwenyewe hayabadilishwi.</Copilot_Intro_Text>
 		<Copilot_Description_Label>Nini hakifanyi kazi? (si lazima)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Maandishi ya Copilot Chat (unaweza kuyabadilisha)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Unda maandishi</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>Hapana, wasiliana na usaidizi</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Tafadhali wasiliana na usaidizi wako: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>Nini kinatokea hapa?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX hukabidhi maelezo yako na taarifa chache za kifaa. Majina na anwani hubadilishwa na vishikilia nafasi. Copilot inaweza kukosea.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX hukabidhi maelezo yako na taarifa chache za kifaa. Anwani na majina ya kifaa, akaunti na kikoa hubadilishwa na vishikilia nafasi. Majina unayoandika mwenyewe hayabadilishwi. Copilot inaweza kukosea.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Msaada wakati wa matatizo</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot haifunguki: angalia kivinjari chako chaguomsingi. Maandishi bado yako kwenye ubao wa kunakili.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot inaomba kuingia au haipatikani: tumia akaunti ya kampuni yako. Bila ufikiaji, fungua tiketi.</Copilot_Guide_Trouble_2>

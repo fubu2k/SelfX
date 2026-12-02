@@ -245,7 +245,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Wiki_Row_Text>Kuruluşunuzun ipuçları ve püf noktaları içeren wikisini web tarayıcısında açar.</Wiki_Row_Text>
 		<Copilot_Button>Metni hazırla</Copilot_Button>
 		<Copilot_Window_Title>Copilot Chat’e sor</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX, Copilot Chat için kısa bir metin hazırlar. Metin açıklamanızı ve temel cihaz bilgilerini içerir. Adlar, e-posta adresleri ve ağ adresleri yer tutucularla değiştirilir.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX, Copilot Chat için kısa bir metin hazırlar. Metin açıklamanızı ve temel cihaz bilgilerini içerir. E-posta adresleri, ağ adresleri, kullanıcı klasörleri, paylaşımlar, cihaz adı, hesabınız ve etki alanı yer tutucularla değiştirilir. Kendinizin yazdığı adlar değiştirilmez.</Copilot_Intro_Text>
 		<Copilot_Description_Label>Ne çalışmıyor? (isteğe bağlı)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Copilot Chat için metin (değiştirebilirsiniz)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Metin oluştur</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>Hayır, destekle iletişime geç</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Lütfen desteğinizle iletişime geçin: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>Burada ne oluyor?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX açıklamanızı ve birkaç cihaz bilgisini iletir. Adlar ve adresler yer tutucularla değiştirilir. Copilot yanılabilir.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX açıklamanızı ve birkaç cihaz bilgisini iletir. Adresler ile cihazın, hesabın ve etki alanının adları yer tutucularla değiştirilir. Kendinizin yazdığı adlar değiştirilmez. Copilot yanılabilir.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Sorunlarda yardım</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot açılmıyor: varsayılan tarayıcınızı kontrol edin. Metin hâlâ panoda.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot oturum açmanızı istiyor ya da kullanılamıyor: şirket hesabınızı kullanın. Erişim yoksa bilet oluşturun.</Copilot_Guide_Trouble_2>

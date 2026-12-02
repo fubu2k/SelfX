@@ -245,7 +245,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Wiki_Row_Text>آپ کے ادارے کی تجاویز اور ترکیبوں والی وکی ویب براؤزر میں کھولتا ہے۔</Wiki_Row_Text>
 		<Copilot_Button>متن تیار کریں</Copilot_Button>
 		<Copilot_Window_Title>Copilot Chat سے پوچھیں</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX، Copilot Chat کے لیے ایک مختصر متن تیار کرتا ہے۔ اس میں آپ کی وضاحت اور ڈیوائس کی بنیادی معلومات شامل ہوتی ہیں۔ نام، ای میل پتے اور نیٹ ورک پتے پلیس ہولڈرز سے بدل دیے جاتے ہیں۔</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX، Copilot Chat کے لیے ایک مختصر متن تیار کرتا ہے۔ اس میں آپ کی وضاحت اور ڈیوائس کی بنیادی معلومات شامل ہوتی ہیں۔ ای میل پتے، نیٹ ورک پتے، صارف فولڈرز، شیئرز، ڈیوائس کا نام، آپ کا اکاؤنٹ اور ڈومین پلیس ہولڈرز سے بدل دیے جاتے ہیں۔ جو نام آپ خود لکھتے ہیں وہ نہیں بدلے جاتے۔</Copilot_Intro_Text>
 		<Copilot_Description_Label>کیا کام نہیں کر رہا؟ (اختیاری)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Copilot Chat کے لیے متن (آپ اسے تبدیل کر سکتے ہیں)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>متن بنائیں</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Copilot_Guide_NoSupport_Button>نہیں، سپورٹ سے رابطہ کریں</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>براہِ کرم اپنی سپورٹ سے رابطہ کریں: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>یہاں کیا ہوتا ہے؟</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX آپ کی تفصیل اور ڈیوائس کی کچھ معلومات دیتا ہے۔ نام اور پتے پلیس ہولڈرز سے بدل دیے جاتے ہیں۔ Copilot غلط ہو سکتا ہے۔</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX آپ کی تفصیل اور ڈیوائس کی کچھ معلومات دیتا ہے۔ پتے اور ڈیوائس، اکاؤنٹ اور ڈومین کے نام پلیس ہولڈرز سے بدل دیے جاتے ہیں۔ جو نام آپ خود لکھتے ہیں وہ نہیں بدلے جاتے۔ Copilot غلط ہو سکتا ہے۔</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>مسائل میں مدد</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot نہیں کھلتا: اپنا ڈیفالٹ براؤزر جانچیں۔ متن اب بھی کلپ بورڈ میں ہے۔</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot سائن اِن مانگتا ہے یا دستیاب نہیں: کمپنی اکاؤنٹ استعمال کریں۔ رسائی نہ ہو تو ٹکٹ بنائیں۔</Copilot_Guide_Trouble_2>

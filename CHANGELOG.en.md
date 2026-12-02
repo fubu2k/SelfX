@@ -51,6 +51,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   company app, plain text for app error codes. The row *Updates* opens *Check for updates* in Settings.
 - Help window with the support contacts, *Report a problem* (ticket by e-mail; the user sees the e-mail and sends it),
   Copilot Chat in three guided steps, and Remote Help or Quick Assist.
+- The text for Copilot Chat names Windows from the product type and the build (Windows 11, also where the registry
+  still says "Windows 10"), keeps version numbers and drive letters, and replaces only real IPv4 and IPv6 addresses.
+  On a PC without a domain the computer name is shown as the device, not as the domain. Step 1 and the explanation say
+  what is replaced: e-mail addresses, network addresses, user folders, shares, the device name, the account and the
+  domain.
 - Status icon next to the clock: a wrench with a ring that shows the status in color and shape.
 
 ### Package wizard
@@ -126,6 +131,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   next change of a field; a change from one high contrast theme to another needs the wizard to be opened again.
 - The OU for ticket assignments is only as current as the last Group Policy run with contact to a domain controller.
 - A value set by an assignment script stays in the registry when a device loses its group tag or category.
+- The text for Copilot Chat does not replace names that the user types into the description (the notice not to write
+  names stays). A version number with four parts up to 255 (for example 4.18.2.1) looks like an IPv4 address and is
+  replaced.
+- Not tried on a device: the Windows name on Windows Server and on a domain-joined PC.
 
 ### Origin
 

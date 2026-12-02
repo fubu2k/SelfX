@@ -262,8 +262,9 @@ erstellen** öffnet sich das Ticket, mit dem Vermerk „Copilot Chat wurde versu
 lässt sich abwählen). Ohne Ticket zeigt SelfX die Adresse deines Supports. SelfX sendet nichts und übernimmt die
 Antwort von Copilot nicht.
 
-Der Text enthält keine Namen, E-Mail-Adressen oder IP-Adressen. Prüfe ihn trotzdem vor dem
-Senden. Schreibe keine Passwörter oder Kundendaten hinein. Der Text bleibt nach dem Kopieren
+SelfX ersetzt E-Mail-Adressen, Netzwerkadressen, Benutzerordner, Freigaben, den Gerätenamen, dein Konto und die
+Domäne durch Platzhalter. Namen, die du selbst schreibst, bleiben stehen: Schreibe deshalb keine Namen in die
+Beschreibung. Prüfe den Text vor dem Senden. Schreibe keine Passwörter oder Kundendaten hinein. Der Text bleibt nach dem Kopieren
 kurz in der Zwischenablage. Ist die Funktion so eingestellt, leert SelfX sie nach einigen Minuten.
 
 **Geräteprotokolle an den Support senden:** Klicke unten links, in den Systeminformationen oder im
