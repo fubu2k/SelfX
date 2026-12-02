@@ -64,6 +64,15 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   anderen Lösung auslösen. Die Textfelder im Ticket und in Copilot Chat werden mit ihrer Beschriftung und der
   Einleitung vorgelesen, die Tastatur steht beim Öffnen im ersten Feld. In Copilot Chat geht die Tastatur nach
   *Weiter* und *Zurück* auf das erste Element des Schritts, damit eine Sprachausgabe den neuen Schritt vorliest.
+- Eine Sprachausgabe liest jeden Knopf und jeden Listeneintrag mit dem Namen dessen, wozu er gehört: *Teams:
+  starten* und *Teams: Was macht diese Lösung?* statt in jeder Zeile desselben Knopfnamens, *BitLocker (C:): Fehler*
+  mit dem Detail als Hilfetext statt des Texts des Datenobjekts, benannte Felder im Hilfe-Fenster und ein benannter
+  Vorschau-Knopf im Paket-Assistenten. Das Statussymbol zeigt als Namen nur noch den aktuellen Text, nicht mehr den
+  alten und den neuen nacheinander. Gemessen auf Windows 11 26H2 (Build 26300): Der Name ist der Tooltip, mit dem das
+  Symbol eingeblendet wurde, gefolgt vom aktuellen; SelfX blendet das Symbol jetzt mit leerem Tooltip ein und setzt
+  den Text danach, das Symbol wird nie ausgeblendet und die Tastatur bleibt darauf. Nach einem Neustart der
+  Taskleiste (explorer.exe) können wieder alter und neuer Text zu hören sein, bis SelfX neu startet. Nicht auf einem
+  Gerät ausprobiert: Sprachausgabe auf der Startseite, im Gerätestatus, im Hilfe-Fenster und am Statussymbol.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.

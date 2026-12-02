@@ -61,7 +61,7 @@ frame shows where you are.
 In a confirmation **Enter** alone does not start anything. Press the button with **Tab** first.
 
 SelfX follows these Windows settings: **Text size** (Settings > Accessibility > Text size), the **contrast themes** and
-**Animation effects**. Screen readers such as Narrator read the buttons and the results.
+**Animation effects**. Screen readers such as Narrator read the buttons and the results. Every button names its solution (for example *Teams: start*), and list items of the device status are read with their state (for example *BitLocker (C:): Error*).
 
 ## Solve a problem
 

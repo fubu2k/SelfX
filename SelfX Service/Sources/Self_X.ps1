@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -205,6 +205,10 @@
                                               ConvertTo-SelfXStatusMessage as well (log line and banner: no paths, at most 200 characters)
     3.1.2    2026-12-02  fubu2k               Text group Fix_IME for the repair button of the Intune service row (SelfX_Intune_RestartService.ps1):
                                               its texts in the confirmation, and exit code 3 (service not installed) shows "Not needed any more"
+    3.1.3    2026-12-02  fubu2k               B17, B21, B25: the start, info, repair and check buttons name their solution or card (Get-SelfXActionAutomationNames,
+                                              Get-SelfXCardAutomationNames); list items of solutions, device status, system information and connection chain get a readable
+                                              name through an ItemContainerStyle instead of the text of the data object; the read-only boxes of the help window have names
+                                              (Set-SelfXHelpRowNames)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -946,6 +950,28 @@ $Global:SelfX_StylesXaml = @'
 
 # Item templates of the main window: action row, status card and information card.
 $Global:SelfX_TemplatesXaml = @'
+    <!-- Names of the list items for screen readers (B21). Without a name an item is read as the text of its data object ("@{Property=...}").
+         ContentPresenter is the container that an ItemsControl makes for every item; the name and the help text come from the item. -->
+    <Style x:Key="ActionItemContainer" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding ShortExplanation}"/>
+    </Style>
+    <Style x:Key="CardItemContainer" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding ItemName}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding ItemHelp}"/>
+    </Style>
+    <Style x:Key="InfoCardItemContainer" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+    </Style>
+    <Style x:Key="InfoRowItemContainer" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Property}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding Value}"/>
+    </Style>
+    <Style x:Key="StageItemContainer" TargetType="ContentPresenter">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding StateText}"/>
+    </Style>
+
     <DataTemplate x:Key="ActionTemplate">
       <Border Name="Row" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10">
         <Grid>
@@ -964,7 +990,7 @@ $Global:SelfX_TemplatesXaml = @'
               <TextBlock Text="{Binding ServiceDownText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"/>
             </DockPanel>
             <!-- "What does this solution do?": opens the plain explanation in the row (no dialog). Texts only from the language files. -->
-            <Button Name="InfoButton" Tag="Info" Style="{StaticResource LinkButton}" Margin="-8,4,0,0" AutomationProperties.Name="{DynamicResource Str_Info_Show}">
+            <Button Name="InfoButton" Tag="Info" Style="{StaticResource LinkButton}" Margin="-8,4,0,0" AutomationProperties.Name="{Binding InfoShowName}">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="14" Foreground="{DynamicResource InfoIcon}"/>
                 <TextBlock Name="InfoButtonText" Text="{DynamicResource Str_Info_Show}" Margin="8,0,0,0" TextWrapping="Wrap"/>
@@ -986,7 +1012,7 @@ $Global:SelfX_TemplatesXaml = @'
               <TextBlock Style="{StaticResource Glyph}" Text="&#xEA18;" FontSize="15" Foreground="{DynamicResource AccentText}"/>
             </Border>
             <!-- While the action runs: running symbol instead of the play icon (turning, or a clock without animations), button locked. -->
-            <Button Name="RunButton" Tag="Run" Style="{StaticResource AccentIconButton}" ToolTip="{DynamicResource Str_Tooltip_Run}" AutomationProperties.Name="{DynamicResource Str_Tooltip_Run}" ToolTipService.ShowOnDisabled="True">
+            <Button Name="RunButton" Tag="Run" Style="{StaticResource AccentIconButton}" ToolTip="{DynamicResource Str_Tooltip_Run}" AutomationProperties.Name="{Binding RunName}" ToolTipService.ShowOnDisabled="True">
               <Grid>
                 <TextBlock Name="RunGlyph" Style="{StaticResource Glyph}" Text="&#xE768;" FontSize="14" Margin="2,0,0,0" Foreground="{DynamicResource RunButtonFg}"/>
                 <TextBlock Name="RunSpin" Style="{StaticResource BusyGlyph}" FontSize="15" Foreground="{DynamicResource RunButtonFg}" Visibility="Collapsed"/>
@@ -1012,7 +1038,7 @@ $Global:SelfX_TemplatesXaml = @'
         <DataTrigger Binding="{Binding InfoOpen}" Value="True">
           <Setter TargetName="InfoPanel" Property="Visibility" Value="Visible"/>
           <Setter TargetName="InfoButtonText" Property="Text" Value="{DynamicResource Str_Info_Hide}"/>
-          <Setter TargetName="InfoButton" Property="AutomationProperties.Name" Value="{DynamicResource Str_Info_Hide}"/>
+          <Setter TargetName="InfoButton" Property="AutomationProperties.Name" Value="{Binding InfoHideName}"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding InfoWhy}" Value=""><Setter TargetName="InfoWhyLabel" Property="Visibility" Value="Collapsed"/><Setter TargetName="InfoWhyText" Property="Visibility" Value="Collapsed"/></DataTrigger>
         <DataTrigger Binding="{Binding InfoMore}" Value=""><Setter TargetName="InfoMoreText" Property="Visibility" Value="Collapsed"/></DataTrigger>
@@ -1054,7 +1080,7 @@ $Global:SelfX_TemplatesXaml = @'
           <StackPanel Orientation="Horizontal">
             <!-- A repair that opens the Settings app (SettingsPage) shows the symbol E8A7 and the second line "opens the Settings". -->
             <Button Name="Fix" Tag="Fix" Style="{StaticResource PrimaryButton}" Visibility="Collapsed" Margin="0,0,8,0" ToolTip="{DynamicResource Str_Tooltip_Fix}" ToolTipService.ShowOnDisabled="True"
-                    IsEnabled="{Binding FixEnabled}" AutomationProperties.Name="{Binding FixText}" AutomationProperties.HelpText="{Binding FixHelp}">
+                    IsEnabled="{Binding FixEnabled}" AutomationProperties.Name="{Binding FixName}" AutomationProperties.HelpText="{Binding FixHelp}">
               <StackPanel Orientation="Horizontal">
                 <Grid VerticalAlignment="Top" Margin="0,2,0,0">
                   <TextBlock Name="FixIcon" Style="{StaticResource Glyph}" Text="{Binding FixGlyph}" FontSize="13" Foreground="{DynamicResource RunButtonFg}"/>
@@ -1066,7 +1092,7 @@ $Global:SelfX_TemplatesXaml = @'
                 </StackPanel>
               </StackPanel>
             </Button>
-            <Button Name="CheckButton" Tag="Check" Style="{StaticResource OutlineIconButton}" ToolTip="{DynamicResource Str_Check_Tooltip}" AutomationProperties.Name="{DynamicResource Str_Check_Tooltip}">
+            <Button Name="CheckButton" Tag="Check" Style="{StaticResource OutlineIconButton}" ToolTip="{DynamicResource Str_Check_Tooltip}" AutomationProperties.Name="{Binding CheckName}">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" FontSize="14"/>
             </Button>
           </StackPanel>
@@ -1121,7 +1147,7 @@ $Global:SelfX_TemplatesXaml = @'
             <TextBlock Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="16" Foreground="{DynamicResource AccentText}"/>
             <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="10,0,0,0"/>
           </StackPanel>
-          <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl ItemsSource="{Binding Rows}" ItemContainerStyle="{StaticResource InfoRowItemContainer}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Grid Margin="0,3" Background="Transparent" Cursor="Hand" ToolTip="{DynamicResource Str_Copy_Hint}">
@@ -1622,7 +1648,7 @@ __TEMPLATES__
                   </DockPanel>
                 </StackPanel>
               </Border>
-              <ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" Focusable="False"/>
+              <ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" ItemContainerStyle="{StaticResource ActionItemContainer}" Focusable="False"/>
               <!-- "Show more solutions (n)": opens the more specific solutions of the catalogue below the list; the search always finds all. -->
               <StackPanel Name="MoreSolutions" Margin="0,2,0,12">
                 <Button Name="Btn_MoreSolutions" Style="{StaticResource LinkButton}" AutomationProperties.Name="{Binding Text, ElementName=Btn_MoreSolutions_Text}">
@@ -1671,7 +1697,7 @@ __SPIN_STATUS__
               </DockPanel>
             </Border>
             <ScrollViewer Name="Page_Status_Scroll" Grid.Row="2" VerticalScrollBarVisibility="Auto">
-              <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}" ItemsPanel="{StaticResource Wrap}"/>
+              <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}" ItemContainerStyle="{StaticResource CardItemContainer}" ItemsPanel="{StaticResource Wrap}"/>
             </ScrollViewer>
           </Grid>
 
@@ -1707,7 +1733,7 @@ __SPIN_INFO__
                       <TextBlock Name="Chain_VerdictGlyph" Style="{StaticResource Glyph}" FontSize="16" VerticalAlignment="Top" Margin="0,2,10,0"/>
                       <TextBlock Name="Chain_Verdict" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                     </DockPanel>
-                    <ItemsControl Name="Chain_Stages" Focusable="False">
+                    <ItemsControl Name="Chain_Stages" ItemContainerStyle="{StaticResource StageItemContainer}" Focusable="False">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
                           <Grid>
@@ -1733,7 +1759,7 @@ __SPIN_INFO__
                     </ItemsControl>
                   </StackPanel>
                 </Border>
-                <ItemsControl Name="InfoCards" ItemTemplate="{StaticResource InfoTemplate}" ItemsPanel="{StaticResource Wrap}"/>
+                <ItemsControl Name="InfoCards" ItemTemplate="{StaticResource InfoTemplate}" ItemContainerStyle="{StaticResource InfoCardItemContainer}" ItemsPanel="{StaticResource Wrap}"/>
                 <StackPanel Name="SysInfo_Actions" Margin="0,8,12,0">
               <TextBlock Name="Tools_Title" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
               <WrapPanel>
@@ -2501,6 +2527,32 @@ Function Get-SelfXActionInfo
 		return [pscustomobject]@{ What = $What; Why = $Why; More = $More }
 	}
 
+# Names for screen readers of the buttons of one solution (B17). Every row has the same buttons, so each name says which solution it is
+# about: "Teams does not work properly: start". Only texts of the language file; the name of the solution is the localized catalogue name.
+Function Get-SelfXActionAutomationNames
+	{
+		param([string]$Name)
+		return [pscustomobject]@{
+			Run = [string](Get-SelfXString 'Action_Run_Named' $Name)
+			InfoShow = [string](Get-SelfXString 'Action_Info_Show_Named' $Name)
+			InfoHide = [string](Get-SelfXString 'Action_Info_Hide_Named' $Name)
+		}
+	}
+
+# Names for screen readers of one card of the device status (B21, B17): the item reads "title: state" in words with the detail as help
+# text, and the repair and check buttons name their card. The state is a word of the language file, never only a color or a symbol.
+Function Get-SelfXCardAutomationNames
+	{
+		param([string]$Property, [string]$Status, [string]$Detail, [string]$FixText)
+		$State = $(Switch -CaseSensitive ($Status) { 'OK' { Get-SelfXInfoText 'Health_OK' } 'Pending' { Get-SelfXInfoText 'Health_Pending' } 'Error' { Get-SelfXInfoText 'Health_Error' } Default { Get-SelfXInfoText 'Health_Unknown' } })
+		return [pscustomobject]@{
+			ItemName = [string](Get-SelfXString 'Card_Item_Named' $Property $State)
+			ItemHelp = [string]$Detail
+			FixName = [string](Get-SelfXString 'Card_Fix_Named' $Property $FixText)
+			CheckName = [string](Get-SelfXString 'Card_Check_Named' $Property)
+		}
+	}
+
 # Adds the icon, a one-line explanation, the search words and the plain explanation to the localized catalogue actions.
 Function Initialize-SelfXActionDetails
 	{
@@ -2520,6 +2572,11 @@ Function Initialize-SelfXActionDetails
 				$Action | Add-Member -NotePropertyName InfoWhat -NotePropertyValue $Info.What -Force
 				$Action | Add-Member -NotePropertyName InfoWhy -NotePropertyValue $Info.Why -Force
 				$Action | Add-Member -NotePropertyName InfoMore -NotePropertyValue $Info.More -Force
+				# Names of the start and info button for screen readers (B17).
+				$Automation = Get-SelfXActionAutomationNames -Name "$($Action.Name)"
+				$Action | Add-Member -NotePropertyName RunName -NotePropertyValue $Automation.Run -Force
+				$Action | Add-Member -NotePropertyName InfoShowName -NotePropertyValue $Automation.InfoShow -Force
+				$Action | Add-Member -NotePropertyName InfoHideName -NotePropertyValue $Automation.InfoHide -Force
 				# True while the explanation is open in the row ("What does this solution do?").
 				$Action | Add-Member -NotePropertyName InfoOpen -NotePropertyValue $False -Force
 				# True while the action runs (start button shows a rotating icon, see ActionTemplate).
@@ -4470,10 +4527,13 @@ Function Update-SelfXStatusView
 					$Blocked_Text = Get-SelfXString 'Health_FixBlocked_Line' (Get-SelfXString 'Service_Short_Unavailable')
 				}
 			$Card_Key = "H:$($_.HealthId)|$($_.HealthName)"
+			$Card_Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" })
+			$Card_Automation = Get-SelfXCardAutomationNames -Property "$($_.Property)" -Status "$($_.Status)" -Detail $Card_Detail -FixText $Fix_Text
 			$Card_Flow = $Global:SelfX_Flows[$Card_Key]
 			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))
 			[pscustomobject]@{
-				Property = $_.Property; Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" }); Status = "$($_.Status)"
+				Property = $_.Property; Detail = $Card_Detail; Status = "$($_.Status)"
+				ItemName = $Card_Automation.ItemName; ItemHelp = $Card_Automation.ItemHelp; FixName = $Card_Automation.FixName; CheckName = $Card_Automation.CheckName
 				Remediation = $Remediation; UserRemediation = $UserRemediation; SettingsPage = $SettingsPage; HasFix = [bool]($Remediation -or $SettingsPage); HealthId = "$($_.HealthId)"; HealthName = "$($_.HealthName)"
 				# Card "Company apps": failed apps and apps with a stalled download, for the retry of one app.
 				Apps = @($(If("$($_.HealthId)" -eq 'Applications' -and $_.PSObject.Properties['Apps']) { @($_.Apps) }))
@@ -5248,7 +5308,7 @@ Function Show-SelfXHelpDialog
       <StackPanel Name="HelpRows"/>
       <StackPanel Name="HelpSelfX" Margin="0,8,0,0" Visibility="Collapsed">
         <TextBlock Name="HelpSelfXLabel" Style="{StaticResource SubText}"/>
-        <TextBox Name="HelpSelfXValue" IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Padding="0" Margin="0,2,0,0"/>
+        <TextBox Name="HelpSelfXValue" AutomationProperties.LabeledBy="{Binding ElementName=HelpSelfXLabel}" IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Padding="0" Margin="0,2,0,0"/>
       </StackPanel>
       <DockPanel Name="HelpProvider" Margin="0,14,0,0" Visibility="Collapsed">
         <Button Name="HelpProviderLink" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="Collapsed"/>
@@ -5338,6 +5398,7 @@ Function Show-SelfXHelpDialog
 				$Row.FindName('Label').Text = $Label
 				If(-not $Label) { $Row.FindName('Label').Visibility = 'Collapsed' }
 				$Row.FindName('Value').Text = $Entry.Value
+				Set-SelfXHelpRowNames -Row $Row -Label $Label
 				# The first possibility (ticket) is highlighted: accent border and the primary button; all others have the normal button.
 				If($Entry.Primary) { $Row.BorderThickness = [System.Windows.Thickness]::new(2) }
 				# Remote help and the contacts are quiet: no card, less space; the ticket and Copilot Chat keep their card.
@@ -5383,6 +5444,17 @@ Function Show-SelfXHelpDialog
 			}
 		Set-SelfXProviderView -Dialog $Dialog -TextName 'HelpProviderText' -LinkName 'HelpProviderLink' -PanelName 'HelpProvider'
 		[void]$Dialog.ShowDialog()
+	}
+
+# Names for screen readers of the two read-only boxes of a row of the help window (B25). A read-only TextBox is an edit field for UI Automation
+# and was read as "edit" without a name. The value takes the label of its row; a row without a label gets the general name of a contact
+# detail; the note says "Note". The boxes stay boxes, so the text can still be selected and copied.
+Function Set-SelfXHelpRowNames
+	{
+		param($Row, [string]$Label)
+		$ValueName = $(If("$Label".Trim()) { "$Label".Trim() } Else { [string](Get-SelfXString 'Help_Value_Name') })
+		[System.Windows.Automation.AutomationProperties]::SetName($Row.FindName('Value'), $ValueName)
+		[System.Windows.Automation.AutomationProperties]::SetName($Row.FindName('Note'), [string](Get-SelfXString 'Help_Note_Name'))
 	}
 
 # Layout of the remote help row (the row template stays the same for every row). The name of the tool makes the button wide, so it

@@ -36,6 +36,8 @@
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed (texts of Intune_Restart)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -324,6 +326,14 @@ Description du problème :</Report_Mail_Body>
 		<More_Solutions_Hide>Afficher moins de solutions</More_Solutions_Hide>
 		<More_Solutions_Hint>Solutions plus précises pour des problèmes particuliers. La recherche les trouve toujours.</More_Solutions_Hint>
 		<Solution_Info_Hide>Masquer l’explication</Solution_Info_Hide>
+		<Action_Run_Named>{0} : démarrer</Action_Run_Named>
+		<Action_Info_Show_Named>{0} : que fait cette solution ?</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0} : masquer l'explication</Action_Info_Hide_Named>
+		<Card_Item_Named>{0} : {1}</Card_Item_Named>
+		<Card_Fix_Named>{0} : {1}</Card_Fix_Named>
+		<Card_Check_Named>{0} : vérifier à nouveau</Card_Check_Named>
+		<Help_Value_Name>Coordonnée de contact</Help_Value_Name>
+		<Help_Note_Name>Remarque</Help_Note_Name>
 		<Health_FixBlocked_Line>Impossible pour le moment : {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>ouvre Paramètres</Health_Settings_Hint>
 		<StatusHead_Partial_One>Votre appareil fonctionne. Je n’ai pas pu vérifier {0} élément.</StatusHead_Partial_One>

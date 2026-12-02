@@ -26,7 +26,7 @@
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -37,6 +37,8 @@
                                               screen readers, focus ring while scrolling, further lines of the explanation, search words and chips
                                               in all 24 language files
     3.1.0    2026-11-30  fubu2k               Guided run (26c-3): a chip closes an open confirmation (Close-SelfXConfirm mocked)
+    3.1.1    2026-12-02  fubu2k               A7 review: loads Get-SelfXActionAutomationNames (Initialize-SelfXActionDetails names the buttons of a row);
+                                              the info button is named by its solution (InfoShowName, InfoHideName)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -77,7 +79,7 @@ function Get-AssignedText([string]$Variable) {
     if (-not $node) { throw "Assignment $Variable not found" }
     return $node.Right.Expression.Value
 }
-foreach ($name in 'Get-SelfXActionInfo', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
+foreach ($name in 'Get-SelfXActionInfo', 'Get-SelfXActionAutomationNames', 'Initialize-SelfXActionDetails', 'Get-SelfXSearchWords', 'Test-SelfXActionMatch', 'Get-SelfXActionView', 'Get-SelfXProblemChips',
     'Set-SelfXSearchText', 'New-SelfXProblemChip', 'Update-SelfXChipState', 'Get-SelfXStatusHead', 'Get-SelfXFixSearchRows', 'Get-SelfXSearchHint',
     'Get-SelfXStatusHeadLayout', 'Get-SelfXFocusViewRect') {
     . ([scriptblock]::Create((Get-FunctionText $name)))
@@ -301,9 +303,9 @@ try {
     }
     Assert-True ($guiText.Contains("'Info' { Switch-SelfXActionInfo -Row `$Row }") -and $guiText -notmatch 'See_Details|Run_Explanation_Text') 'Info opens the explanation in the row, no dialog'
     $templates = Get-AssignedText '$Global:SelfX_TemplatesXaml'
-    Assert-True ($templates -match '<Button Name="InfoButton" Tag="Info" Style="\{StaticResource LinkButton\}"[^>]*AutomationProperties\.Name="\{DynamicResource Str_Info_Show\}"') 'Info button with text and a name for screen readers'
+    Assert-True ($templates -match '<Button Name="InfoButton" Tag="Info" Style="\{StaticResource LinkButton\}"[^>]*AutomationProperties\.Name="\{Binding InfoShowName\}"') 'Info button with text and a name for screen readers (the name of its solution, A7)'
     Assert-True ($templates -match '(?s)Text="&#xE946;" FontSize="14" Foreground="\{DynamicResource InfoIcon\}"') 'Info glyph in InfoIcon'
-    Assert-True ($templates -match '(?s)Binding="\{Binding InfoOpen\}" Value="True">\s*<Setter TargetName="InfoPanel" Property="Visibility" Value="Visible"/>\s*<Setter TargetName="InfoButtonText" Property="Text" Value="\{DynamicResource Str_Info_Hide\}"/>\s*<Setter TargetName="InfoButton" Property="AutomationProperties\.Name" Value="\{DynamicResource Str_Info_Hide\}"/>') 'Open explanation: panel visible, button says "Hide the explanation" (also for screen readers)'
+    Assert-True ($templates -match '(?s)Binding="\{Binding InfoOpen\}" Value="True">\s*<Setter TargetName="InfoPanel" Property="Visibility" Value="Visible"/>\s*<Setter TargetName="InfoButtonText" Property="Text" Value="\{DynamicResource Str_Info_Hide\}"/>\s*<Setter TargetName="InfoButton" Property="AutomationProperties\.Name" Value="\{Binding InfoHideName\}"/>') 'Open explanation: panel visible, button says "Hide the explanation" (for screen readers with the name of its solution, A7)'
     $switch = Get-FunctionText 'Switch-SelfXActionInfo'
     Assert-True ($switch.Contains("FindName('InfoButton', `$Container)") -and $switch.Contains('.Focus()')) 'After opening or closing the keyboard focus goes back to the button of the row'
     Assert-True ($switch.IndexOf('[void]$Container.ApplyTemplate()') -gt 0 -and $switch.IndexOf('[void]$Container.ApplyTemplate()') -lt $switch.IndexOf("FindName('InfoButton'") -and $switch -match '(?s)Try\s*\{.*ApplyTemplate.*\}\s*Catch \{ Write-SelfXLog') 'Focus back: template applied first, errors logged (no exception in the dispatcher)'

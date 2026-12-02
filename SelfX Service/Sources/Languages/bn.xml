@@ -36,6 +36,8 @@
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
 	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed (texts of Intune_Restart)
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -324,6 +326,14 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<More_Solutions_Hide>কম সমাধান দেখান</More_Solutions_Hide>
 		<More_Solutions_Hint>একক সমস্যার জন্য আরও নির্দিষ্ট সমাধান। অনুসন্ধানে সব সময় এগুলো পাওয়া যায়।</More_Solutions_Hint>
 		<Solution_Info_Hide>ব্যাখ্যা লুকান</Solution_Info_Hide>
+		<Action_Run_Named>{0}: শুরু করুন</Action_Run_Named>
+		<Action_Info_Show_Named>{0}: এই সমাধান কী করে?</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}: ব্যাখ্যা লুকান</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}: {1}</Card_Item_Named>
+		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
+		<Card_Check_Named>{0}: আবার পরীক্ষা করুন</Card_Check_Named>
+		<Help_Value_Name>যোগাযোগের তথ্য</Help_Value_Name>
+		<Help_Note_Name>নোট</Help_Note_Name>
 		<Health_FixBlocked_Line>এখন সম্ভব নয়: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>সেটিংস খোলে</Health_Settings_Hint>
 		<StatusHead_Partial_One>আপনার ডিভাইস চলছে। আমি {0}টি বিষয় পরীক্ষা করতে পারিনি।</StatusHead_Partial_One>

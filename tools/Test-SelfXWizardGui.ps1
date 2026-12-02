@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.23.0
+    Version : 1.24.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -55,9 +55,11 @@
                                          a PSModulePath (double click) and with the one of Windows PowerShell
               1.20.0 (2026-12-02, fubu2k) B-7: page hint, focus frame room, copy button names, network targets after repeated Back and Next
               1.21.0 (2026-12-02, fubu2k) B-7 review: page hint after a change of the language, copy button texts, network targets after a blocked Next, a switch and a language change
-              1.22.0 (2026-12-02, fubu2k) B14: dark title bar and live change of the theme (theme value, frame, change while the window is open,
+              1.22.0 (2026-12-02, fubu2k) B4: every button of the window has an automation name; the preview button is named;
+                                         A7 review: history line in this block, comment in plain ASCII
+              1.23.0 (2026-12-02, fubu2k) B14: dark title bar and live change of the theme (theme value, frame, change while the window is open,
                                          fallback with a log line, loader of SelfXNative.dll, start file prefers PowerShell 7)
-              1.23.0 (2026-12-02, fubu2k) B-8 review: loader negatives with the check of the window (foreign file and sub folder in Native, Native,
+              1.24.0 (2026-12-02, fubu2k) B-8 review: loader negatives with the check of the window (foreign file and sub folder in Native, Native,
                                          Bin and App as junctions, list and DLL as symbolic links or a visible "skipped:" line, list too large, wrong
                                          ManifestVersion, no section), payload layout with a stand-in and with the built library (own process)
     Exit code: 0 = all tests passed, 1 = at least one failed
@@ -295,6 +297,14 @@ try {
             $buttons = @('BackButton', 'NextButton', 'LoadButton', 'SaveButton', 'AddUnitButton', 'RemoveUnitButton', 'AddTargetButton', 'RemoveTargetButton', 'BuildButton', 'CancelBuildButton', 'OpenFolderButton', 'CopyGuideButton',
                 'SignNone', 'SignStore', 'SignFile', 'RefreshCertsButton', 'PfxBrowseButton', 'PfxOpenButton', 'CertList', 'PfxPathBox', 'PfxPasswordBox')
             Assert (@($buttons | Where-Object { -not [System.Windows.Automation.AutomationProperties]::GetName($context.Ui[$_]) }).Count -eq 0) 'every button has a name for screen readers'
+            # B4: every button of the XAML has a name for screen readers, and the sample button of the preview says that it is a preview
+            # (its text is only "Button" in English or its German word; a screen reader read that as the name of a button that does nothing).
+            $xamlButtons = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.xaml')), '<Button\s+Name="(\w+)"') | ForEach-Object { $_.Groups[1].Value })
+            Assert ($xamlButtons.Count -ge 15 -and $xamlButtons -contains 'AccentSample') "B4: the check finds the buttons of the XAML ($($xamlButtons.Count))"
+            $unnamedButtons = @($xamlButtons | Where-Object { -not [System.Windows.Automation.AutomationProperties]::GetName($context.Window.FindName($_)) })
+            Assert ($unnamedButtons.Count -eq 0) "B4: no button of the XAML is without a name for screen readers ($($unnamedButtons -join ', '))"
+            $sampleName = [string][System.Windows.Automation.AutomationProperties]::GetName($context.Ui.AccentSample)
+            Assert ($sampleName -eq (Get-WText 'gui.accent.sample.name') -and $sampleName -ne [string]$context.Ui.AccentSample.Content -and $sampleName -notmatch '^\[') 'B4: the sample button of the preview is named as a preview, not only "Button"'
             Assert ($context.Ui.NextButton.Content -is [System.Windows.Controls.AccessText] -and $context.Ui.NextButton.Content.Text.Contains('_')) 'buttons have an access key'
             $missingText = @($context.Fields.Values | Where-Object { $_.Label.Text -match '^\[' -or $_.Hint.Text -match '\[' })
             Assert ($missingText.Count -eq 0) 'no field shows a missing text'
