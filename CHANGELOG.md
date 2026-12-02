@@ -72,7 +72,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Symbol eingeblendet wurde, gefolgt vom aktuellen; SelfX blendet das Symbol jetzt mit leerem Tooltip ein und setzt
   den Text danach, das Symbol wird nie ausgeblendet und die Tastatur bleibt darauf. Nach einem Neustart der
   Taskleiste (explorer.exe) können wieder alter und neuer Text zu hören sein, bis SelfX neu startet. Nicht auf einem
-  Gerät ausprobiert: Sprachausgabe auf der Startseite, im Gerätestatus, im Hilfe-Fenster und am Statussymbol.
+  Gerät ausprobiert: Sprachausgabe auf der Startseite, im Gerätestatus, im Hilfe-Fenster und am Statussymbol. Im
+  Hilfe-Fenster liest eine Sprachausgabe den Satz der Fernhilfe-Zeile mit dem Namen des Werkzeugs (zum Beispiel
+  *Remotehilfe (Quick Assist)*) statt mit dem allgemeinen *Kontaktangabe*.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.

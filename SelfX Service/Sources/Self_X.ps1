@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -209,6 +209,8 @@
                                               Get-SelfXCardAutomationNames); list items of solutions, device status, system information and connection chain get a readable
                                               name through an ItemContainerStyle instead of the text of the data object; the read-only boxes of the help window have names
                                               (Set-SelfXHelpRowNames)
+    3.1.4    2026-12-03  fubu2k               Help window: the sentence of the remote help row is named by the remote help tool for screen readers
+                                              (Set-SelfXHelpRemoteRow -Name), no longer as the general "Contact detail"
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -5432,7 +5434,7 @@ Function Show-SelfXHelpDialog
 							'selfx:remotehelp' { Invoke-SelfXHelpRemoteHelp -Note $this.Parent.FindName('Note') }
 							Default { Open-SelfXUri ([string]$this.Tag) } } })
 					}
-				If($Entry.Kind -ceq 'Remote') { Set-SelfXHelpRemoteRow -Row $Row -ButtonText "$($Entry.Button)" }
+				If($Entry.Kind -ceq 'Remote') { Set-SelfXHelpRemoteRow -Row $Row -ButtonText "$($Entry.Button)" -Name (Get-SelfXRemoteHelpName $Global:SelfX_RemoteHelp.Tool) }
 				[void]$Rows.Children.Add($Row)
 			}
 		# Support_Mail in the background when the own unit has another address ("Problems with SelfX itself").
@@ -5460,10 +5462,11 @@ Function Set-SelfXHelpRowNames
 # Layout of the remote help row (the row template stays the same for every row). The name of the tool makes the button wide, so it
 # stands below the sentence, indented by the symbol and its gap, with wrapping text: at 200 % text size the sentence keeps the full
 # width and the button is not cut off. The sentence is no value to copy and is the help text of the button: no tab stop of its own.
+# The row has no label, so the sentence is named by the remote help tool (-Name) instead of the general "Contact detail".
 # Texts only through TextBlock.Text.
 Function Set-SelfXHelpRemoteRow
 	{
-		param($Row, [string]$ButtonText)
+		param($Row, [string]$ButtonText, [string]$Name = '')
 		$Go = $Row.FindName('Go')
 		[System.Windows.Controls.DockPanel]::SetDock($Go, [System.Windows.Controls.Dock]::Bottom)
 		$Go.HorizontalAlignment = 'Left'
@@ -5475,6 +5478,7 @@ Function Set-SelfXHelpRemoteRow
 		$Value = $Row.FindName('Value')
 		$Value.Focusable = $False
 		$Value.IsTabStop = $False
+		If("$Name".Trim()) { [System.Windows.Automation.AutomationProperties]::SetName($Value, "$Name".Trim()) }
 	}
 
 # Rows of the help window in a fixed order: 1. ticket (highlighted, the responsible address as a note below), 2. remote help (quiet line,
