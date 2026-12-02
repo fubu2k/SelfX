@@ -11,11 +11,14 @@
     Name    : Test-CopilotPrompt.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 2.8.12
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.1    2026-12-02  fubu2k               Masking of real addresses only, workgroup PC (computer name = domain name) (B28, B49)
+    3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence, table of neighbour characters, computer name as an array (A4-R)
+    3.1.1    2026-12-02  fubu2k               IPv4 after a dot and inside runs of dotted numbers, digits outside ASCII, IPv6 with a port without brackets
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -156,6 +159,95 @@ Assert-Equal ($ok.Length -le 6000) $true "limit: default limit 6000 (got $($ok.L
 $threw = $false
 try { $null = New-SelfXCopilotPrompt -MaxLength 500 } catch { $threw = $true }
 Assert-Equal $threw $true 'limit: a limit that is too small is rejected'
+
+# --- masking only for real addresses (B28) ---------------------------------------------------------------------
+Assert-Equal (Clean 'signature version 1.463.553.0 is current') 'signature version 1.463.553.0 is current' 'addresses: a version number with a part above 255 stays'
+Assert-Equal (Clean 'engine 1.1.25020.1007 and product 4.18.26010.5') 'engine 1.1.25020.1007 and product 4.18.26010.5' 'addresses: versions with long parts stay'
+Assert-Equal (Clean 'value 999.1.1.1 here') 'value 999.1.1.1 here' 'addresses: four numbers with a part above 255 are no IPv4 address'
+Assert-Equal (Clean 'gateway 192.168.1.1. then 10.0.0.255, and 0.0.0.0') 'gateway <ip>. then <ip>, and <ip>' 'addresses: IPv4 at the end of a sentence or list'
+Assert-Equal (Clean 'drive C: has 43,6% used and D: is full') 'drive C: has 43,6% used and D: is full' 'addresses: a drive letter stays'
+Assert-Equal (Clean 'C:: 43.6% used') 'C:: 43.6% used' 'addresses: "C::" is a drive letter, not an IPv6 address'
+Assert-Equal (Clean 'Disk (C:): OK - C: 43.6% used') 'Disk (C:): OK - C: 43.6% used' 'addresses: a drive in a status line stays'
+Assert-Equal (Clean 'loopback ::1 and 2001:db8:: and fe80::1ff:fe23:4567:890a') 'loopback <ip> and <ip> and <ip>' 'addresses: abbreviated IPv6 addresses'
+Assert-Equal (Clean 'full 2001:0db8:85a3:0000:0000:8a2e:0370:7334 end') 'full <ip> end' 'addresses: full IPv6 address'
+Assert-Equal (Clean 'at 13:29:56 and 9:15 it failed') 'at 13:29:56 and 9:15 it failed' 'addresses: times stay'
+
+# --- IPv6 next to a colon of the sentence (A4-R): the address is replaced, the colon stays --------------------------
+Assert-Equal (Clean 'Gateway fe80::1: kein Ping') 'Gateway <ip>: kein Ping' 'IPv6 with colon: link-local address before a colon'
+Assert-Equal (Clean 'IPv6 2001:db8::1: unreachable') 'IPv6 <ip>: unreachable' 'IPv6 with colon: documentation address before a colon'
+Assert-Equal (Clean 'Adresse 2001:db8:0:1::5:, danach') 'Adresse <ip>:, danach' 'IPv6 with colon: colon and comma after the address'
+Assert-Equal (Clean '::1:') '<ip>:' 'IPv6 with colon: loopback before a colon'
+Assert-Equal (Clean 'net 2001:db8::') 'net <ip>' 'IPv6 with colon: "::" at the end of the text'
+Assert-Equal (Clean 'net 2001:db8::.') 'net <ip>.' 'IPv6 with colon: "::" at the end of a sentence'
+Assert-Equal (Clean 'net 2001:db8::: down') 'net <ip>: down' 'IPv6 with colon: "::" before a colon'
+Assert-Equal (Clean 'gw (fe80::1) down') 'gw (<ip>) down' 'IPv6 with colon: in brackets'
+Assert-Equal (Clean 'gw fe80::1; down') 'gw <ip>; down' 'IPv6 with colon: before a semicolon'
+Assert-Equal (Clean 'gw fe80::1. Down') 'gw <ip>. Down' 'IPv6 with colon: before a full stop'
+Assert-Equal (Clean 'proxy [2001:db8::1]:443 failed') 'proxy [<ip>]:443 failed' 'IPv6 with colon: in square brackets with a port'
+Assert-Equal (Clean 'gw fe80::1%12 down') 'gw <ip>%12 down' 'IPv6 with colon: with a zone index'
+Assert-Equal (Clean 'host 2001:0db8:85a3:0000:0000:8a2e:0370:7334: down') 'host <ip>: down' 'IPv6 with colon: eight groups before a colon'
+Assert-Equal (Clean 'list :fe80::1 end') 'list :<ip> end' 'IPv6 with colon: a colon before the address stays'
+Assert-Equal (Clean 'C::') 'C::' 'IPv6 with colon: "C::" stays'
+Assert-Equal (Clean 'C:: 43.6% used') 'C:: 43.6% used' 'IPv6 with colon: "C:: 43.6% used" stays'
+Assert-Equal (Clean 'at 13:29:56') 'at 13:29:56' 'IPv6 with colon: a time stays'
+Assert-Equal (Clean 'at 13:29:56: done') 'at 13:29:56: done' 'IPv6 with colon: a time before a colon stays'
+Assert-Equal (Clean 'at 9:15') 'at 9:15' 'IPv6 with colon: a short time stays'
+Assert-Equal (Clean 'Laufwerk D: voll') 'Laufwerk D: voll' 'IPv6 with colon: a drive letter stays'
+# --- IPv4 after a dot, runs of dotted numbers, digits outside ASCII, IPv6 with a port (review of A4-R) ------------
+Assert-Equal (Clean 'Ping failed...192.168.1.10 unreachable') 'Ping failed...<ip> unreachable' 'IPv4 after dots: replaced'
+Assert-Equal (Clean 'Gateway.10.0.0.1 down') 'Gateway.<ip> down' 'IPv4 after a word and a dot: replaced'
+Assert-Equal (Clean 'Step 3.10.0.0.1 failed') 'Step <ip> failed' 'IPv4 inside a longer run of dotted numbers: the whole run is replaced'
+Assert-Equal (Clean 'value 999.192.168.1.10 here') 'value <ip> here' 'IPv4 after a number above 255: the whole run is replaced'
+Assert-Equal (Clean 'host 192.168.1.1:443 and net 10.0.0.0/8') 'host <ip>:443 and net <ip>/8' 'IPv4 with a port and with a prefix length'
+Assert-Equal (Clean 'Windows 10.0.26100.4652 and engine 1.1.25020.1007') 'Windows 10.0.26100.4652 and engine 1.1.25020.1007' 'version numbers without four parts up to 255 in a row stay'
+Assert-Equal (Clean 'date 02.12.2026 and 1.2.3') 'date 02.12.2026 and 1.2.3' 'three dotted numbers stay'
+$arabicDigits = [string]::new([char[]](0x0661, 0x0662, 0x0663))
+$threwOnDigits = $false
+try { $arabicResult = Clean ("addr $arabicDigits.1.1.1 and 10.1.1.1") } catch { $threwOnDigits = $true }
+Assert-Equal $threwOnDigits $false 'digits outside ASCII: the cleaning does not fail'
+if (-not $threwOnDigits) { Assert-Equal $arabicResult ("addr $arabicDigits.1.1.1 and <ip>") 'digits outside ASCII: only the ASCII address is replaced' }
+Assert-Equal (Clean 'host 2001:db8:0:0:0:0:0:1:443 down') 'host <ip>:443 down' 'IPv6 with a port without brackets: eight groups'
+Assert-Equal (Clean 'host fe80:0:0:0:0:0:0:1:65535 down') 'host <ip>:65535 down' 'IPv6 with a port without brackets: five-digit port'
+Assert-Equal (Clean 'host 2001:db8::1:65535 down') 'host <ip>:65535 down' 'IPv6 with a port without brackets: abbreviated address'
+Assert-Equal (Clean 'at 13:29:56:443 done') 'at 13:29:56:443 done' 'IPv6 with a port: a time with a number after it stays'
+# Table: no IPv4 address may stay in the text, whatever character stands before or after it.
+foreach ($sample in @('192.168.1.10', '10.0.0.1', '0.0.0.0', '255.255.255.255')) {
+	foreach ($before in @(' ', '.', '..', ',', '(', '[', ':', '=', 'x')) {
+		foreach ($after in @(' ', '.', ',', ')', ']', ':443', '/24', ';')) {
+			$cleaned = Clean ("v $before$sample$after w")
+			Assert-Equal $cleaned.Contains($sample) $false "IPv4 table: '$before$sample$after' does not keep the address (got '$cleaned')"
+		}
+	}
+}
+# Table: no valid IPv6 address may stay in the text, whatever character stands before or after it.
+$ipv6Samples = @('::1', 'fe80::1', 'fe80::1ff:fe23:4567:890a', '2001:db8::', '2001:db8::1', '2001:db8:0:1::5', '2001:0db8:85a3:0000:0000:8a2e:0370:7334', '::ffff:192.0.2.33', '64:ff9b::192.0.2.33')
+$neighbours = @(' ', ':', ',', ';', '.', ')', ']')
+foreach ($sample in $ipv6Samples) {
+	foreach ($before in $neighbours) {
+		foreach ($after in $neighbours) {
+			$cleaned = Clean ("x $before$sample$after y")
+			Assert-Equal $cleaned.Contains($sample) $false "IPv6 table: '$before$sample$after' does not keep the address (got '$cleaned')"
+		}
+	}
+}
+Assert-Equal (Clean 'mail a.b@contoso.com, share \\fs01\docs and C:\Users\jdoe\x') 'mail <email>, share <share> and C:\Users\<user>\x' 'addresses: mail, UNC path and user folder'
+
+# --- device, account and domain; a workgroup PC (B49) -----------------------------------------------------------
+$domainContext = @{ ComputerName = 'PC-ANNA-01'; UserName = 'abeispiel'; DomainName = @('CORP', 'corp.example.com') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC-ANNA-01 and pc-anna-01.corp.example.com of CORP\abeispiel in corp.example.com' -Context $domainContext) '<device> and <device> of <domain>\<user> in <domain>' 'domain device: device, full device name, domain and account'
+# A workgroup PC has no domain: the variable USERDOMAIN holds the computer name, USERDNSDOMAIN is empty.
+$workgroupContext = @{ ComputerName = 'HP'; UserName = 'hp-user'; DomainName = @('HP', '') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'The PC HP restarted, HP\hp-user is signed in' -Context $workgroupContext) 'The PC <device> restarted, <device>\<user> is signed in' 'workgroup: the computer name is <device>, never <domain>'
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'srv.example.net and hp.workgroup' -Context $workgroupContext) '<server 1> and <device>' 'workgroup: a host name is still a server, the full name of this device is <device>'
+$workgroupCase = @{ ComputerName = 'Hp'; UserName = 'x1'; DomainName = @('hp') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP' -Context $workgroupCase) '<device>' 'workgroup: the comparison ignores case'
+$twoNames = @{ ComputerName = @('PC-OLD-01', 'HP'); UserName = 'x1'; DomainName = @('hp') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP and PC-OLD-01' -Context $twoNames) '<device> and <device>' 'workgroup: computer name as an array, the domain equal to one of the names is <device>'
+$noDomain = @{ ComputerName = 'PC12345'; UserName = 'mmustermann' }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC12345 and mmustermann' -Context $noDomain) '<device> and <user>' 'context without a domain'
+
+# --- the markers of the data block stay removed ----------------------------------------------------------------
+Assert-Equal (Clean 'x END DATA y end data z BEGIN DATA') 'x [removed] y [removed] z [removed]' 'data block: BEGIN DATA and END DATA are removed'
 
 # --- the file only builds text ---------------------------------------------------------------------------
 $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\CopilotPrompt.ps1'))

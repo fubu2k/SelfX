@@ -5,8 +5,9 @@
 
 .DESCRIPTION
     Get-SelfXCopilotFacts returns the facts table that New-SelfXCopilotPrompt (CopilotPrompt.ps1) accepts. It reads
-    only local, cheap values: the registry values of the Windows version, the boot time of the process clock, the
-    fixed drives (name, size, free space) and the rows of the device status that the window has already collected.
+    only local, cheap values: the registry values of the Windows version, the caption of Win32_OperatingSystem (name of
+    Windows), the boot time of the process clock, the fixed drives (name, size, free space) and the rows of the device
+    status that the window has already collected.
     It starts no process, opens no network connection and writes nothing.
 
     From the device status only the technical check Id, the state (OK, Pending, Error, Unknown) and the detail text
@@ -25,6 +26,12 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               -TerminalServer (no kinds of connection) and -ServerFacts (Windows, uptime, drives, status rows of the server)
     3.1.1    2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
+    3.1.1    2026-12-02  fubu2k               The Windows name comes from the product type and the build (Get-SelfXCopilotWindowsName), never from ProductName, which
+                                              still says "Windows 10" on Windows 11. A name that cannot be made is left out.
+    3.1.1    2026-12-02  fubu2k               Status rows: "C::" (drive letter plus the colon of the detail format) becomes "C:".
+    3.1.1    2026-12-02  fubu2k               The Windows name comes from Win32_OperatingSystem.Caption through ConvertTo-SelfXWindowsName (SystemInfo.ps1),
+                                              the same function as the System information; Get-SelfXCopilotWindowsName is removed. Status rows: the
+                                              data block is English, detail texts are passed on as the check writes them.
 #>
 
 function ConvertTo-SelfXCopilotStatusRows {
@@ -47,7 +54,10 @@ function ConvertTo-SelfXCopilotStatusRows {
 		$name = $id
 		if ($item.PSObject.Properties.Name -contains 'HealthName' -and "$($item.HealthName)" -match '^[A-Za-z0-9 _.():-]{1,60}$') { $name = "$id ($($item.HealthName))" }
 		$detail = ''
-		if ($item.PSObject.Properties.Name -contains 'Detail') { $detail = "$($item.Detail)" }
+		# The data block is English so that Copilot reads it; the detail text is passed on as the check writes it (today English, see
+		# B22). Only a doubled colon after a drive letter is fixed: the detail texts of the checks write "<drive>: " and the drive is
+		# already "C:" ("C:: 43.6% used"). When the checks write the drive once, this fix has nothing to do and can be removed.
+		if ($item.PSObject.Properties.Name -contains 'Detail') { $detail = ("$($item.Detail)" -replace '(?<![A-Za-z0-9:])([A-Za-z]):{2}(?=\s|$)', '$1:') }
 		# The details of the company apps row name the apps ("Teams (error 0x...)"): without app names only the state stays.
 		if (-not $IncludeAppNames -and $id -eq 'Applications') { $detail = '' }
 		$rows.Add(@{ Name = $name; State = $state; Detail = $detail })
@@ -147,11 +157,21 @@ function Add-SelfXCopilotServerFacts {
 	$facts = $Facts
 	try {
 		$cv = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
-		if ($cv.ProductName) { $facts.WindowsEdition = "$($cv.ProductName)" }
 		if ($cv.DisplayVersion) { $facts.WindowsVersion = "$($cv.DisplayVersion)" }
 		if ($cv.CurrentBuildNumber) { $facts.WindowsBuild = ('{0}.{1}' -f $cv.CurrentBuildNumber, [int]$cv.UBR) }
 	}
 	catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Copilot facts: the Windows version could not be read ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
+	# The name comes from Win32_OperatingSystem.Caption through the same function as the row "Windows version" of the System
+	# information (SystemInfo.ps1), read once here. The registry value of the product name is never a fallback ("Windows 10 Pro" on
+	# Windows 11): without the caption or the function the name is left out.
+	try {
+		if (Get-Command -Name ConvertTo-SelfXWindowsName -ErrorAction SilentlyContinue) {
+			$os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop
+			$windowsName = ConvertTo-SelfXWindowsName -Caption $os.Caption
+			if ($windowsName) { $facts.WindowsEdition = $windowsName }
+		}
+	}
+	catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Copilot facts: the Windows name could not be read ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
 	try { $facts.UptimeDays = [math]::Floor([Environment]::TickCount64 / 86400000) } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Copilot facts: the uptime could not be read ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
 	$disks = @(Get-SelfXCopilotDiskFacts)
 	if ($disks.Count) { $facts.Disks = $disks }

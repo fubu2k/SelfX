@@ -245,7 +245,7 @@
 		<Wiki_Row_Text>يفتح ويكي مؤسستك التي تحتوي على نصائح وحيل في مستعرض الويب.</Wiki_Row_Text>
 		<Copilot_Button>إعداد النص</Copilot_Button>
 		<Copilot_Window_Title>اسأل Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>يُعدّ SelfX نصًا قصيرًا لـ Copilot Chat. يحتوي على وصفك وبيانات أساسية عن الجهاز. تُستبدل الأسماء وعناوين البريد الإلكتروني وعناوين الشبكة بعناصر نائبة.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>يُعدّ SelfX نصًا قصيرًا لـ Copilot Chat. يحتوي على وصفك وبيانات أساسية عن الجهاز. تُستبدل عناوين البريد الإلكتروني وعناوين الشبكة ومجلدات المستخدم والمجلدات المشتركة واسم الجهاز وحسابك والنطاق بعناصر نائبة. لا تُستبدل الأسماء التي تكتبها بنفسك.</Copilot_Intro_Text>
 		<Copilot_Description_Label>ما الذي لا يعمل؟ (اختياري)</Copilot_Description_Label>
 		<Copilot_Preview_Label>نص Copilot Chat (يمكنك تعديله)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>إنشاء النص</Copilot_Preview_Button>
@@ -274,7 +274,7 @@
 		<Copilot_Guide_NoSupport_Button>لا، الاتصال بالدعم</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>يُرجى الاتصال بالدعم: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>ماذا يحدث هنا؟</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>يسلّم SelfX وصفك وبعض بيانات الجهاز. تُستبدل الأسماء والعناوين بعناصر نائبة. قد يخطئ Copilot.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>يسلّم SelfX وصفك وبعض بيانات الجهاز. تُستبدل العناوين وأسماء الجهاز والحساب والنطاق بعناصر نائبة. أما الأسماء التي تكتبها بنفسك فلا تُستبدل. قد يخطئ Copilot.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>مساعدة عند حدوث مشكلات</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>لا يفتح Copilot: تحقق من المتصفح الافتراضي. النص ما زال في الحافظة.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>يطلب Copilot تسجيل الدخول أو غير متاح: استخدم حساب الشركة. بدون وصول، أنشئ تذكرة.</Copilot_Guide_Trouble_2>

@@ -245,7 +245,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Wiki_Row_Text>আপনার প্রতিষ্ঠানের টিপস ও ট্রিকস সহ উইকি ওয়েব ব্রাউজারে খোলে।</Wiki_Row_Text>
 		<Copilot_Button>লেখা প্রস্তুত করুন</Copilot_Button>
 		<Copilot_Window_Title>Copilot Chat-কে জিজ্ঞাসা করুন</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX Copilot Chat-এর জন্য একটি ছোট লেখা তৈরি করে। এতে আপনার বিবরণ ও ডিভাইসের মৌলিক তথ্য থাকে। নাম, ইমেল ঠিকানা ও নেটওয়ার্ক ঠিকানা প্লেসহোল্ডার দিয়ে বদলে দেওয়া হয়।</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX Copilot Chat-এর জন্য একটি ছোট লেখা তৈরি করে। এতে আপনার বিবরণ ও ডিভাইসের মৌলিক তথ্য থাকে। ইমেল ঠিকানা, নেটওয়ার্ক ঠিকানা, ব্যবহারকারীর ফোল্ডার, শেয়ার, ডিভাইসের নাম, আপনার অ্যাকাউন্ট ও ডোমেইন প্লেসহোল্ডার দিয়ে বদলে দেওয়া হয়। আপনি নিজে যে নাম লেখেন তা বদলানো হয় না।</Copilot_Intro_Text>
 		<Copilot_Description_Label>কী কাজ করছে না? (ঐচ্ছিক)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Copilot Chat-এর জন্য লেখা (আপনি এটি বদলাতে পারেন)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>লেখা তৈরি করুন</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Copilot_Guide_NoSupport_Button>না, সহায়তায় যোগাযোগ করুন</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>অনুগ্রহ করে আপনার সহায়তা দলের সঙ্গে যোগাযোগ করুন: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>এখানে কী ঘটে?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX আপনার বিবরণ ও ডিভাইসের কিছু তথ্য হস্তান্তর করে। নাম ও ঠিকানা প্লেসহোল্ডার দিয়ে বদলানো হয়। Copilot ভুল করতে পারে।</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX আপনার বিবরণ ও ডিভাইসের কিছু তথ্য হস্তান্তর করে। ঠিকানা এবং ডিভাইস, অ্যাকাউন্ট ও ডোমেইনের নাম প্লেসহোল্ডার দিয়ে বদলানো হয়। আপনি নিজে যে নাম লেখেন তা বদলানো হয় না। Copilot ভুল করতে পারে।</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>সমস্যায় সাহায্য</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot খুলছে না: আপনার ডিফল্ট ব্রাউজার দেখুন। লেখাটি এখনও ক্লিপবোর্ডে আছে।</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot সাইন ইন চায় বা পাওয়া যাচ্ছে না: কোম্পানির অ্যাকাউন্ট ব্যবহার করুন। প্রবেশাধিকার না থাকলে টিকিট তৈরি করুন।</Copilot_Guide_Trouble_2>

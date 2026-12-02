@@ -248,7 +248,7 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Wiki_Row_Text>Öffnet das Wiki deiner Organisation mit Tipps und Tricks im Webbrowser.</Wiki_Row_Text>
 		<Copilot_Button>Text vorbereiten</Copilot_Button>
 		<Copilot_Window_Title>Copilot Chat fragen</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX bereitet einen kurzen Text für Copilot Chat vor. Er enthält deine Beschreibung und grundlegende Gerätedaten. Namen, E-Mail-Adressen und Netzwerkadressen werden durch Platzhalter ersetzt.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX bereitet einen kurzen Text für Copilot Chat vor. Er enthält deine Beschreibung und grundlegende Gerätedaten. E-Mail-Adressen, Netzwerkadressen, Benutzerordner, Freigaben, der Gerätename, dein Konto und die Domäne werden durch Platzhalter ersetzt. Namen, die du selbst schreibst, werden nicht ersetzt.</Copilot_Intro_Text>
 		<Copilot_Description_Label>Was funktioniert nicht? (optional)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Text für Copilot Chat (du kannst ihn ändern)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Text erstellen</Copilot_Preview_Button>
@@ -277,7 +277,7 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>Nein, Support kontaktieren</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Bitte wende dich an deinen Support: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>Was passiert hier?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX übergibt deine Beschreibung und einige Gerätedaten. Namen und Adressen werden durch Platzhalter ersetzt. Copilot kann sich irren.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX übergibt deine Beschreibung und einige Gerätedaten. Adressen sowie die Namen von Gerät, Konto und Domäne werden durch Platzhalter ersetzt. Namen, die du selbst schreibst, nicht. Copilot kann sich irren.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Hilfe bei Problemen</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot öffnet sich nicht: Prüfe deinen Standardbrowser. Der Text liegt noch in der Zwischenablage.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot verlangt eine Anmeldung oder ist nicht verfügbar: Nutze dein Firmenkonto. Ohne Zugang erstellst du ein Ticket.</Copilot_Guide_Trouble_2>

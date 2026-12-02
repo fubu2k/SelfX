@@ -15,7 +15,7 @@
         description of the user) are cleaned by ConvertTo-SelfXCopilotText: e-mail addresses, URLs, UNC paths,
         IP and MAC addresses, GUIDs, SIDs, user profile folders, known device, user and domain names and host
         names are replaced by neutral placeholders (<email>, <ip>, <device>, <server 1>, ...). The same host name
-        gets the same placeholder inside one prompt. No mapping is stored.
+        gets the same placeholder inside one prompt. No mapping is stored. Free names of persons are not recognised.
       - Secrets are always removed (Remove-SelfXSecretValues, Remove-SelfXLongTokens): JSON Web Tokens, values of
         password=, pwd=, secret=, token=, apikey= and similar keys (also in connection strings), Authorization
         headers, PEM blocks and runs of 40 or more Base64 or hex characters become <secret>.
@@ -39,13 +39,14 @@
       Targets          array of @{ DnsMs=12; ConnectMs=30; Lost=0; Samples=3 }   (shown as "Target 1", "Target 2", ...)
       Actions          array of @{ Id='D_Teams_SoundCuts'; Result='Success|Failed'; ExitCode=0 }   (last 5)
     Context (hashtable, optional): ComputerName, UserName, DomainName (text or array of texts) of this device;
-    they are replaced wherever they appear in a text.
+    they are replaced wherever they appear in a text. A domain name equal to the computer name (a workgroup PC: USERDOMAIN is the
+    computer name) is no domain: it is replaced as the device.
 
 .NOTES
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -55,6 +56,12 @@
     3.1.0    2026-11-29  fubu2k               Get-SelfXCopilotAvailability (from AssistPolicy.ps1, which was removed with the on-premises AI interface):
                                               Copilot Chat only in the mode Client, TerminalServer_Copilot only Off
     3.1.0    2026-11-29  fubu2k               Fallback prompt in the du form (same wording as de.xml)
+    3.1.1    2026-12-02  fubu2k               Addresses: IPv4 only with four parts up to 255 (version numbers like 1.463.553.0 stay), IPv6 only when .NET
+                                              parses it and it is no drive letter ("C::"); on a workgroup PC the computer name is <device>, not <domain>
+    3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence ("fe80::1:", ":fe80::1", eight groups and a colon) is replaced, the colon
+                                              stays; every computer name of an array is compared with the domain name and with host names
+    3.1.1    2026-12-02  fubu2k               IPv4: every run of four or more dotted numbers with four parts up to 255 in a row becomes <ip>, also after a dot;
+                                              only ASCII digits (other digits made the cleaning fail). IPv6 with a port without brackets becomes <ip>:<port>
 #>
 
 # File extensions that are not host names ("setup.exe", "report.txt").
@@ -124,6 +131,14 @@ function ConvertTo-SelfXCopilotText {
 	if ($null -eq $Map) { $Map = @{} }
 	$Script:SelfXCopilotMap = $Map
 	$options = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+	# A workgroup PC has no domain: USERDOMAIN holds the computer name and USERDNSDOMAIN is empty. A domain name that is empty or equal
+	# to the computer name is dropped, so the computer name is <device> and never <domain>.
+	$effective = @{}
+	foreach ($key in @($Context.Keys)) { $effective[$key] = $Context[$key] }
+	# ComputerName may be one text or an array; every name that is not empty counts (comparison without case).
+	$computerNames = @(@($Context.ComputerName) | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+	$effective.ComputerName = $computerNames
+	$effective.DomainName = @(@($Context.DomainName) | Where-Object { "$_".Trim() -and ($computerNames -notcontains "$_".Trim()) })
 
 	# Limit the work for very long input, then make it one line.
 	$text = "$Value"
@@ -143,24 +158,61 @@ function ConvertTo-SelfXCopilotText {
 	$text = [regex]::Replace($text, '\bS-1-\d+(?:-\d+)+\b', '<id>', $options)
 	$text = [regex]::Replace($text, '\b[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\b', '<id>')
 	$text = [regex]::Replace($text, '\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b', '<mac>')
-	$text = [regex]::Replace($text, '\b(?:\d{1,3}\.){3}\d{1,3}\b', '<ip>')
-	# IPv6: only groups that cannot be a time (a "::", a hex letter or eight groups).
-	$text = [regex]::Replace($text, '(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])', [System.Text.RegularExpressions.MatchEvaluator] {
+	# IPv4: every run of four or more dotted numbers is checked as a whole, whatever stands before it ("...192.168.1.10",
+	# "Gateway.10.0.0.1"). When any four parts in a row are an address (one to three digits, each up to 255), the whole run becomes
+	# <ip> (fail closed: "3.10.0.0.1" holds 10.0.0.1). A version number such as 1.463.553.0 or 10.0.26100.4652 has no such four parts
+	# and stays. Only ASCII digits: \d would also take other digits, which the conversion to a number does not accept.
+	$text = [regex]::Replace($text, '(?<![0-9])[0-9]+(?:\.[0-9]+){3,}(?![0-9]|\.[0-9])', [System.Text.RegularExpressions.MatchEvaluator] {
 		param($m)
-		if ($m.Value.Contains('::') -or $m.Value -match '[A-Fa-f]' -or ($m.Value -split ':').Count -eq 8) { return '<ip>' }
+		$parts = $m.Value.Split('.')
+		for ($i = 0; $i -le ($parts.Count - 4); $i++) {
+			$window = $parts[$i..($i + 3)]
+			if (@($window | Where-Object { $_.Length -le 3 -and [int]$_ -le 255 }).Count -eq 4) { return '<ip>' }
+		}
 		return $m.Value
+	})
+	# IPv6: only groups that cannot be a time (a "::", a hex letter or eight groups), only when .NET reads it as an IPv6 address, and
+	# never a drive letter with a doubled colon ("C::"). The pattern also takes a colon of the sentence before or after the address
+	# ("fe80::1: no ping", " :fe80::1"), up to nine parts for eight groups with such colons. These colons are cut off one by one and
+	# kept in the text, so the address is replaced and the punctuation stays; a time with a colon after it ("13:29:56:") stays. An
+	# address with a port and without brackets ("2001:db8:0:0:0:0:0:1:443") is read without the last part (a decimal port of up to
+	# five digits, so the last part of the pattern takes five characters) and becomes "<ip>:443".
+	$text = [regex]::Replace($text, '(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,9}[0-9A-Fa-f]{0,5}(?![\w:])', [System.Text.RegularExpressions.MatchEvaluator] {
+		param($m)
+		$v = $m.Value
+		if ($v -match '^[A-Za-z]::?$') { return $v }
+		$isIPv6 = {
+			param([string]$Candidate)
+			if (-not ($Candidate.Contains('::') -or $Candidate -match '[A-Fa-f]' -or ($Candidate -split ':').Count -eq 8)) { return $false }
+			$address = $null
+			return ([System.Net.IPAddress]::TryParse($Candidate, [ref]$address) -and $address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6)
+		}
+		$leads = @('')
+		if ($v.StartsWith(':')) { $leads += ':' }
+		foreach ($lead in $leads) {
+			$core = $v.Substring($lead.Length)
+			$trail = ''
+			while ($core.Length -gt 0) {
+				if (& $isIPv6 $core) { return $lead + '<ip>' + $trail }
+				if (-not $core.EndsWith(':')) { break }
+				$core = $core.Substring(0, $core.Length - 1)
+				$trail = ':' + $trail
+			}
+			if ($v.Substring($lead.Length) -match '^(.+):([0-9]{1,5})$' -and (& $isIPv6 $Matches[1])) { return $lead + '<ip>:' + $Matches[2] }
+		}
+		return $v
 	})
 	$text = [regex]::Replace($text, '(?<=\b[A-Za-z]:\\Users\\)[^\\\s]+', '<user>', $options)
 
 	# Host names (at least one dot, letters-only last label). Versions, file names and Microsoft names stay.
 	# The domain of this device and the full name of this device get their own placeholders.
-	$Script:SelfXCopilotContext = $Context
+	$Script:SelfXCopilotContext = $effective
 	$text = [regex]::Replace($text, '(?<![A-Za-z0-9-])(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}(?![A-Za-z0-9-])', [System.Text.RegularExpressions.MatchEvaluator] {
 		param($m)
 		$v = $m.Value
 		$ctx = $Script:SelfXCopilotContext
 		if (@($ctx.DomainName) -contains $v) { return '<domain>' }
-		if ($ctx.ComputerName -and $v.Split('.')[0] -eq "$($ctx.ComputerName)") { return '<device>' }
+		if (@($ctx.ComputerName) -contains $v.Split('.')[0]) { return '<device>' }
 		if ($v -match '^(?:microsoft|windows)\.') { return $v }
 		if ($Script:SelfXCopilotFileExtensions -contains ($v.Substring($v.LastIndexOf('.') + 1).ToLowerInvariant())) { return $v }
 		return (Get-SelfXCopilotHostPlaceholder $v)
@@ -169,7 +221,7 @@ function ConvertTo-SelfXCopilotText {
 	# Names of this device, the signed-in user and the domain (longest first).
 	$names = New-Object System.Collections.Generic.List[object]
 	foreach ($entry in @(@('DomainName', '<domain>'), @('ComputerName', '<device>'), @('UserName', '<user>'))) {
-		foreach ($name in @($Context[$entry[0]])) {
+		foreach ($name in @($effective[$entry[0]])) {
 			if ($name -and "$name".Trim().Length -ge 2) { $names.Add([pscustomobject]@{ Name = "$name".Trim(); Token = $entry[1] }) }
 		}
 	}

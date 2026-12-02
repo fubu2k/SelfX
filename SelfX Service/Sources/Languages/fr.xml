@@ -245,7 +245,7 @@ Description du problème :</Report_Mail_Body>
 		<Wiki_Row_Text>Ouvre dans le navigateur web le wiki de votre organisation avec des trucs et astuces.</Wiki_Row_Text>
 		<Copilot_Button>Préparer le texte</Copilot_Button>
 		<Copilot_Window_Title>Demander à Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX prépare un court texte pour Copilot Chat. Il contient votre description et des informations de base sur l’appareil. Les noms, adresses e-mail et adresses réseau sont remplacés par des espaces réservés.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX prépare un court texte pour Copilot Chat. Il contient votre description et des informations de base sur l’appareil. Les adresses e-mail, les adresses réseau, les dossiers utilisateur, les partages, le nom de l’appareil, votre compte et le domaine sont remplacés par des espaces réservés. Les noms que vous saisissez vous-même ne sont pas remplacés.</Copilot_Intro_Text>
 		<Copilot_Description_Label>Qu’est-ce qui ne fonctionne pas ? (facultatif)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Texte pour Copilot Chat (vous pouvez le modifier)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Créer le texte</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ Description du problème :</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>Non, contacter le support</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Veuillez contacter votre support : {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>Que se passe-t-il ici ?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX transmet votre description et quelques données de l’appareil. Les noms et adresses sont remplacés par des espaces réservés. Copilot peut se tromper.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX transmet votre description et quelques données de l’appareil. Les adresses ainsi que les noms de l’appareil, du compte et du domaine sont remplacés par des espaces réservés. Les noms que vous saisissez vous-même ne le sont pas. Copilot peut se tromper.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Aide en cas de problème</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot ne s’ouvre pas : vérifiez votre navigateur par défaut. Le texte est toujours dans le presse-papiers.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot demande une connexion ou n’est pas disponible : utilisez votre compte professionnel. Sans accès, créez un ticket.</Copilot_Guide_Trouble_2>

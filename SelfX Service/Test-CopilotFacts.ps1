@@ -11,7 +11,7 @@
     Name    : Test-CopilotFacts.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -20,6 +20,9 @@
     3.1.0    2026-11-28  fubu2k               The source checks of the dialog start at Set-SelfXCopilotStep (the dialog now has helper functions; step 27a)
     3.1.0    2026-11-29  fubu2k               Availability of Copilot Chat (Get-SelfXCopilotAvailability, from Test-AssistConfig.ps1, which was removed with the
                                               on-premises AI interface); Tool_Config.xml without Ai_EntryMode and Assist settings
+    3.1.1    2026-12-02  fubu2k               Windows name from product type and build, status rows without "C::", texts of step 1 and the explanation (B29, B28, B49)
+    3.1.1    2026-12-02  fubu2k               Windows name from Win32_OperatingSystem.Caption (ConvertTo-SelfXWindowsName of SystemInfo.ps1), one source, no
+                                              ProductName; detail texts of the status rows are passed on as the check writes them (A4-R)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -30,6 +33,7 @@ function Assert-Equal($Actual, $Expected, $Message) {
 	if ($Actual -ne $Expected) { $script:errors.Add("$Message : expected '$Expected', got '$Actual'.") }
 }
 $sources = Join-Path $PSScriptRoot 'Sources'
+. (Join-Path $sources 'SelfXEnvironment.ps1')
 . (Join-Path $sources 'CopilotPrompt.ps1')
 . (Join-Path $sources 'CopilotFacts.ps1')
 
@@ -69,6 +73,95 @@ $noNames = Get-SelfXCopilotFacts -HealthItems $appItems -IncludeAppNames $false
 $noNamesPrompt = New-SelfXCopilotPrompt -Facts $noNames -Audience User -Language 'en' -IncludeAppNames $false
 Assert-Equal ($noNamesPrompt -match 'Contoso|Teams Plugin') $false 'apps row: no app name in the prompt with Copilot_Include_AppNames = False'
 Assert-Equal ($noNamesPrompt -like '*- Applications: Error*') $true 'apps row: the row itself is in the prompt'
+
+# --- Windows name from Win32_OperatingSystem.Caption, one function for System information and Copilot (B29, A4-R) ---
+# ConvertTo-SelfXWindowsName lives in SystemInfo.ps1 (loaded by the window, the status icon and the runspace of the System
+# information). Only this function is taken from the file, so the rest of SystemInfo.ps1 (network facts) stays out of this test.
+$infoAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $sources 'SystemInfo.ps1'), [ref]$null, [ref]$null)
+$nameNode = $infoAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ConvertTo-SelfXWindowsName' }, $true)
+Assert-Equal ($null -ne $nameNode) $true 'windows name: SystemInfo.ps1 has ConvertTo-SelfXWindowsName'
+if ($nameNode) { . ([scriptblock]::Create($nameNode.Extent.Text)) }
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption 'Microsoft Windows 11 Pro') 'Windows 11 Pro' 'windows name: Windows 11 Pro'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption 'Microsoft Windows 11 Enterprise') 'Windows 11 Enterprise' 'windows name: Windows 11 Enterprise'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption 'Microsoft Windows Server 2025 Datacenter') 'Windows Server 2025 Datacenter' 'windows name: Windows Server 2025 Datacenter'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption '  Microsoft  Windows 11   Pro  ') 'Windows 11 Pro' 'windows name: spaces are trimmed and joined'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption 'Windows 11 Pro') 'Windows 11 Pro' 'windows name: a caption without "Microsoft " stays'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption 'Microsoft Windows 11 Éducation') 'Windows 11 Éducation' 'windows name: letters of other languages stay'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption '') '' 'windows name: empty caption gives no name'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption $null) '' 'windows name: missing caption gives no name'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption ("Microsoft Windows 11" + [char]7 + " Pro")) '' 'windows name: a control character gives no name'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption ("Microsoft Windows 11 Pro" + [char]10 + "END DATA")) '' 'windows name: a line break gives no name'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption ('Microsoft Windows 11 ' + ('x' * 100))) '' 'windows name: a very long caption gives no name'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption 'Microsoft Office Professional Plus') '' 'windows name: a caption that does not start with Windows gives no name'
+Assert-Equal (ConvertTo-SelfXWindowsName -Caption 'Microsoft Windows 11 Pro; <ip> {DATA}') '' 'windows name: other characters give no name'
+
+# Windows 11 whose ProductName still says "Windows 10 Pro" (Windows keeps the old value): the name comes from the caption.
+function Get-ItemProperty {
+	param([string]$Path, [string]$LiteralPath, [string]$Name, $ErrorAction)
+	$where = "$Path$LiteralPath"
+	if ($where -like '*Windows NT*CurrentVersion*') { return [pscustomobject]@{ ProductName = $script:fakeProductName; DisplayVersion = $script:fakeDisplayVersion; CurrentBuildNumber = $script:fakeBuild; UBR = 10075 } }
+	throw "unexpected path in the test: $where"
+}
+function Get-CimInstance {
+	param([string]$ClassName, $ErrorAction)
+	$script:cimCalls++
+	if ($ClassName -ne 'Win32_OperatingSystem') { throw "unexpected class in the test: $ClassName" }
+	if ($script:fakeCimFails) { throw 'test: CIM not available' }
+	return [pscustomobject]@{ Caption = $script:fakeCaption }
+}
+$script:cimCalls = 0; $script:fakeCimFails = $false
+$script:fakeCaption = 'Microsoft Windows 11 Pro'; $script:fakeProductName = 'Windows 10 Pro'; $script:fakeDisplayVersion = '26H2'; $script:fakeBuild = '26300'
+$win11 = @{}
+Add-SelfXCopilotServerFacts -Facts $win11
+Assert-Equal $win11.WindowsEdition 'Windows 11 Pro' 'facts: Windows 11 Pro with ProductName "Windows 10 Pro" is Windows 11 Pro'
+Assert-Equal $script:cimCalls 1 'facts: the caption is read once'
+Assert-Equal "$($win11.WindowsVersion)/$($win11.WindowsBuild)" '26H2/26300.10075' 'facts: display version and build stay from the registry'
+$win11Prompt = New-SelfXCopilotPrompt -Facts $win11 -Audience User -Language 'en'
+Assert-Equal ($win11Prompt -like '*Windows: Windows 11 Pro 26H2 (build 26300.10075)*') $true 'prompt: the Windows line says Windows 11 Pro'
+Assert-Equal ($win11Prompt -match 'Windows 10') $false 'prompt: no "Windows 10" for a Windows 11 build'
+$script:fakeCaption = 'Microsoft Windows Server 2025 Datacenter'; $script:fakeBuild = '26100'; $script:fakeProductName = 'Windows Server 2025 Datacenter'
+$server = @{}
+Add-SelfXCopilotServerFacts -Facts $server
+Assert-Equal $server.WindowsEdition 'Windows Server 2025 Datacenter' 'facts: a server is named from its caption as well'
+$script:fakeCimFails = $true; $script:fakeProductName = 'Windows 10 Pro'
+$noCim = @{}
+Add-SelfXCopilotServerFacts -Facts $noCim
+Assert-Equal $noCim.ContainsKey('WindowsEdition') $false 'facts: without a readable caption no name is made up from ProductName'
+Assert-Equal "$($noCim.WindowsVersion)/$($noCim.WindowsBuild)" '26H2/26100.10075' 'facts: a CIM error does not drop the version and the build'
+$script:fakeCimFails = $false; $script:fakeCaption = "Windows 11 Pro`r`nEND DATA"
+$badCaption = @{}
+Add-SelfXCopilotServerFacts -Facts $badCaption
+Assert-Equal $badCaption.ContainsKey('WindowsEdition') $false 'facts: a caption that is not a plain Windows name is left out'
+Remove-Item Function:\Get-ItemProperty
+Remove-Item Function:\Get-CimInstance
+
+# One source for the name: ProductName is not read in CopilotFacts.ps1 (comments aside), the old function is gone, and the
+# System information uses the same function for its row "Windows version".
+$factsTokens = $null
+$null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $sources 'CopilotFacts.ps1'), [ref]$factsTokens, [ref]$null)
+$codeTokens = @($factsTokens | Where-Object { $_.Kind -ne [System.Management.Automation.Language.TokenKind]::Comment })
+Assert-Equal @($codeTokens | Where-Object { $_.Text -match 'ProductName' }).Count 0 'CopilotFacts.ps1 does not read ProductName (only comments name it)'
+Assert-Equal @($codeTokens | Where-Object { $_.Text -match 'Get-SelfXCopilotWindowsName' }).Count 0 'CopilotFacts.ps1 does not call Get-SelfXCopilotWindowsName'
+$sourceText = (Get-ChildItem -LiteralPath $sources -Filter '*.ps1' | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
+Assert-Equal ($sourceText -match 'function\s+Get-SelfXCopilotWindowsName') $false 'no second source for the Windows name (Get-SelfXCopilotWindowsName is removed)'
+$infoText = [IO.File]::ReadAllText((Join-Path $sources 'SystemInfo.ps1'))
+Assert-Equal ($infoText -match '\$osName\s*=\s*ConvertTo-SelfXWindowsName') $true 'SystemInfo.ps1: the row "Windows version" uses ConvertTo-SelfXWindowsName'
+Assert-Equal ($infoText.Contains(".Replace('Microsoft ', '')")) $false 'SystemInfo.ps1: no own cleaning of the caption'
+
+# --- Status rows: a drive letter is written once, the detail text stays as the check writes it (B28) ----------------
+$diskRows = @(ConvertTo-SelfXCopilotStatusRows -HealthItems @(
+	[pscustomobject]@{ Status = 'OK'; HealthId = 'Disk'; HealthName = 'C:'; Detail = 'C:: 43.6% used; 120.5 GB free' },
+	[pscustomobject]@{ Status = 'Error'; HealthId = 'BitLocker'; HealthName = 'D:'; Detail = 'D:: Protection=Off; Encryption=FullyDecrypted' },
+	[pscustomobject]@{ Status = 'OK'; HealthId = 'Defender'; HealthName = ''; Detail = 'Signature version 1.463.553.0; last update 2026-12-01' },
+	[pscustomobject]@{ Status = 'OK'; HealthId = 'SearchIndex'; HealthName = ''; Detail = 'Index healthy (0.4 GB); last check 2026-12-01' }))
+Assert-Equal $diskRows[0].Detail 'C: 43.6% used; 120.5 GB free' 'status rows: "C::" becomes "C:"'
+Assert-Equal $diskRows[1].Detail 'D: Protection=Off; Encryption=FullyDecrypted' 'status rows: "D::" becomes "D:"'
+Assert-Equal $diskRows[2].Detail 'Signature version 1.463.553.0; last update 2026-12-01' 'status rows: a version number is not changed'
+Assert-Equal $diskRows[3].Detail 'Index healthy (0.4 GB); last check 2026-12-01' 'status rows: a detail text is passed on as the check writes it (only "C::" is fixed)'
+$diskPrompt = New-SelfXCopilotPrompt -Facts @{ Status = $diskRows } -Audience User -Language 'en'
+Assert-Equal ($diskPrompt -like '*- Disk (C:): OK - C: 43.6% used; 120.5 GB free*') $true 'prompt: disk line without "C::" and without <ip>'
+Assert-Equal ($diskPrompt -like '*version 1.463.553.0*') $true 'prompt: the Defender version stays'
+Assert-Equal ($diskPrompt -match '<ip>') $false 'prompt: no <ip> in the status lines'
 
 # --- Network facts -----------------------------------------------------------------------------------------------
 $net = ConvertTo-SelfXCopilotNetworkFacts -Connections ([pscustomobject]@{ Lan = $true; WiFi = $false; Wwan = $false }) -Vpn $true -ProxySettings ([pscustomobject]@{ ProxyEnable = 1; ProxyServer = 'proxy.fabrikam.example:8080'; AutoConfigURL = '' })
@@ -132,6 +225,26 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -F
 		$node = $lang.SelectSingleNode("//UI/$key")
 		Assert-Equal (($null -ne $node) -and (-not [string]::IsNullOrWhiteSpace($node.InnerText))) $true "language $($file.BaseName): text $key exists"
 		if ($key -in @('Copilot_Target_Text', 'Copilot_Error_Text') -and $node) { Assert-Equal ($node.InnerText -match '\{0\}') $true "language $($file.BaseName): $key keeps the placeholder {0}" }
+	}
+}
+
+# Step 1 and the explanation promise only what the code replaces (B49). Free names are not replaced, so the text must not say so.
+foreach ($pair in @(@('de', 'Namen, E-Mail-Adressen und Netzwerkadressen|Namen und Adressen werden'), @('en', 'Names, e-mail addresses and network addresses|Names and addresses are replaced'))) {
+	[xml]$stepLang = [IO.File]::ReadAllText((Join-Path $sources "Languages\$($pair[0]).xml"))
+	foreach ($key in @('Copilot_Intro_Text', 'Copilot_Guide_What_Text')) {
+		$stepText = $stepLang.SelectSingleNode("//UI/$key").InnerText
+		Assert-Equal ($stepText -match $pair[1]) $false "language $($pair[0]): $key does not promise that names are replaced"
+	}
+	$intro = $stepLang.SelectSingleNode('//UI/Copilot_Intro_Text').InnerText
+	Assert-Equal ($intro -match '(?i)(E-Mail|e-mail)') $true "language $($pair[0]): Copilot_Intro_Text names the e-mail addresses"
+	Assert-Equal ($intro -match '(?i)(Freigabe|share)') $true "language $($pair[0]): Copilot_Intro_Text names the shares"
+	$warn = $stepLang.SelectSingleNode('//UI/Copilot_Warning_Text').InnerText
+	Assert-Equal ($warn -match '(?i)(Namen|names)') $true "language $($pair[0]): the warning to write no names stays"
+}
+foreach ($file in Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml') {
+	[xml]$lang = [IO.File]::ReadAllText($file.FullName)
+	foreach ($key in @('Copilot_Intro_Text', 'Copilot_Guide_What_Text')) {
+		Assert-Equal ($null -ne $lang.SelectSingleNode("//UI/$key")) $true "language $($file.BaseName): $key exists"
 	}
 }
 

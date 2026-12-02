@@ -245,7 +245,7 @@
 		<Wiki_Row_Text>在網頁瀏覽器中開啟貴組織包含技巧與訣竅的 Wiki。</Wiki_Row_Text>
 		<Copilot_Button>準備文字</Copilot_Button>
 		<Copilot_Window_Title>詢問 Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX 會為 Copilot Chat 準備一段簡短文字，其中包含您的描述和裝置的基本資訊。姓名、電子郵件地址和網路位址會以預留位置取代。</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX 會為 Copilot Chat 準備一段簡短文字，其中包含您的描述和裝置的基本資訊。電子郵件地址、網路位址、使用者資料夾、共用資源、裝置名稱、您的帳戶和網域會以預留位置取代。您自行輸入的姓名不會被取代。</Copilot_Intro_Text>
 		<Copilot_Description_Label>哪裡有問題？（選填）</Copilot_Description_Label>
 		<Copilot_Preview_Label>給 Copilot Chat 的文字（可以修改）</Copilot_Preview_Label>
 		<Copilot_Preview_Button>產生文字</Copilot_Preview_Button>
@@ -274,7 +274,7 @@
 		<Copilot_Guide_NoSupport_Button>否，聯絡支援人員</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>請聯絡您的支援人員：{0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>這裡會發生什麼？</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX 會傳遞您的說明和少量裝置資訊。名稱和位址會被預留位置取代。Copilot 可能出錯。</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX 會傳遞您的說明和少量裝置資訊。位址以及裝置、帳戶和網域的名稱會被預留位置取代。您自行輸入的姓名不會被取代。Copilot 可能出錯。</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>遇到問題時的說明</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot 無法開啟：請檢查預設瀏覽器。文字仍在剪貼簿中。</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot 要求登入或無法使用：請使用公司帳戶。無法存取時，請建立工單。</Copilot_Guide_Trouble_2>

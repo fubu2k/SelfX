@@ -1107,6 +1107,16 @@ serial numbers, logs. If such data appears in the description, SelfX replaces it
 example `<email>`). Detection is not complete. Therefore the user sees the text before copying. The text is
 limited to 6000 characters.
 
+Limits of the placeholders:
+
+- Names that the user types into the description (for example of a colleague) are not replaced. Step 1 asks the
+  user not to write names.
+- A version number with four parts up to 255 in a row (for example 4.18.2.1 or 1.2.3.4.5) looks like an IPv4
+  address and is replaced by `<ip>` as a whole. Version numbers such as 1.463.553.0 stay.
+- On a PC without a domain (workgroup) the computer name is replaced by `<device>`, not by `<domain>`.
+- The rows of the device status are English, also when the window shows another language, so that Copilot
+  reads them the same way on every device.
+
 | Setting | Meaning |
 |---|---|
 | `Copilot_Enabled` | `False` (default) or `True`. |

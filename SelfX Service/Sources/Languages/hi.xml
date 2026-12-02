@@ -245,7 +245,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Wiki_Row_Text>आपके संगठन का सुझावों और ट्रिक्स वाला विकी वेब ब्राउज़र में खोलता है।</Wiki_Row_Text>
 		<Copilot_Button>पाठ तैयार करें</Copilot_Button>
 		<Copilot_Window_Title>Copilot Chat से पूछें</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX, Copilot Chat के लिए एक छोटा पाठ तैयार करता है। इसमें आपका विवरण और डिवाइस की बुनियादी जानकारी होती है। नाम, ईमेल पते और नेटवर्क पते प्लेसहोल्डर से बदल दिए जाते हैं।</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX, Copilot Chat के लिए एक छोटा पाठ तैयार करता है। इसमें आपका विवरण और डिवाइस की बुनियादी जानकारी होती है। ईमेल पते, नेटवर्क पते, उपयोगकर्ता फ़ोल्डर, शेयर, डिवाइस का नाम, आपका खाता और डोमेन प्लेसहोल्डर से बदल दिए जाते हैं। आप स्वयं जो नाम लिखते हैं, वे नहीं बदले जाते।</Copilot_Intro_Text>
 		<Copilot_Description_Label>क्या काम नहीं कर रहा? (वैकल्पिक)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Copilot Chat के लिए पाठ (आप इसे बदल सकते हैं)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>पाठ बनाएँ</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Copilot_Guide_NoSupport_Button>नहीं, सहायता से संपर्क करें</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>कृपया अपनी सहायता टीम से संपर्क करें: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>यहाँ क्या होता है?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX आपका विवरण और डिवाइस की कुछ जानकारी सौंपता है। नाम और पते प्लेसहोल्डर से बदल दिए जाते हैं। Copilot गलत हो सकता है।</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX आपका विवरण और डिवाइस की कुछ जानकारी सौंपता है। पते तथा डिवाइस, खाते और डोमेन के नाम प्लेसहोल्डर से बदल दिए जाते हैं। आप स्वयं जो नाम लिखते हैं, वे नहीं बदले जाते। Copilot गलत हो सकता है।</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>समस्या होने पर मदद</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot नहीं खुलता: अपना डिफ़ॉल्ट ब्राउज़र जाँचें। टेक्स्ट अब भी क्लिपबोर्ड में है।</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot साइन इन माँगता है या उपलब्ध नहीं है: कंपनी खाते का उपयोग करें। पहुँच न हो तो टिकट बनाएँ।</Copilot_Guide_Trouble_2>

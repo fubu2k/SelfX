@@ -245,7 +245,7 @@ Descrição do problema:</Report_Mail_Body>
 		<Wiki_Row_Text>Abre no navegador web o wiki da sua organização com dicas e truques.</Wiki_Row_Text>
 		<Copilot_Button>Preparar texto</Copilot_Button>
 		<Copilot_Window_Title>Perguntar ao Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>O SelfX prepara um texto curto para o Copilot Chat. Ele contém a sua descrição e dados básicos do dispositivo. Nomes, endereços de e-mail e endereços de rede são substituídos por marcadores.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>O SelfX prepara um texto curto para o Copilot Chat. Ele contém a sua descrição e dados básicos do dispositivo. Endereços de e-mail, endereços de rede, pastas de usuário, compartilhamentos, o nome do dispositivo, a sua conta e o domínio são substituídos por marcadores. Nomes que você mesmo digita não são substituídos.</Copilot_Intro_Text>
 		<Copilot_Description_Label>O que não funciona? (opcional)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Texto para o Copilot Chat (você pode alterá-lo)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Criar texto</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ Descrição do problema:</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>Não, contactar o suporte</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Contacte o seu suporte: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>O que acontece aqui?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>O SelfX entrega a sua descrição e alguns dados do dispositivo. Nomes e endereços são substituídos por marcadores. O Copilot pode errar.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>O SelfX entrega a sua descrição e alguns dados do dispositivo. Endereços e os nomes do dispositivo, da conta e do domínio são substituídos por marcadores. Nomes que você mesmo digita, não. O Copilot pode errar.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Ajuda com problemas</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>O Copilot não abre: verifique o navegador predefinido. O texto continua na área de transferência.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>O Copilot pede início de sessão ou não está disponível: use a sua conta da empresa. Sem acesso, crie um ticket.</Copilot_Guide_Trouble_2>

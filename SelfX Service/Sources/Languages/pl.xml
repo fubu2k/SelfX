@@ -245,7 +245,7 @@ Opis problemu:</Report_Mail_Body>
 		<Wiki_Row_Text>Otwiera w przeglądarce wiki Twojej organizacji z poradami i wskazówkami.</Wiki_Row_Text>
 		<Copilot_Button>Przygotuj tekst</Copilot_Button>
 		<Copilot_Window_Title>Zapytaj Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX przygotowuje krótki tekst dla Copilot Chat. Zawiera on Twój opis i podstawowe dane urządzenia. Nazwy, adresy e-mail i adresy sieciowe są zastępowane symbolami zastępczymi.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX przygotowuje krótki tekst dla Copilot Chat. Zawiera on Twój opis i podstawowe dane urządzenia. Adresy e-mail, adresy sieciowe, foldery użytkownika, udziały sieciowe, nazwa urządzenia, Twoje konto i domena są zastępowane symbolami zastępczymi. Imiona i nazwiska wpisane przez Ciebie nie są zastępowane.</Copilot_Intro_Text>
 		<Copilot_Description_Label>Co nie działa? (opcjonalnie)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Tekst dla Copilot Chat (możesz go zmienić)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Utwórz tekst</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ Opis problemu:</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>Nie, skontaktuj się z pomocą techniczną</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Skontaktuj się z pomocą techniczną: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>Co się tu dzieje?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX przekazuje Twój opis i kilka danych urządzenia. Nazwy i adresy są zastępowane symbolami zastępczymi. Copilot może się mylić.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX przekazuje Twój opis i kilka danych urządzenia. Adresy oraz nazwy urządzenia, konta i domeny są zastępowane symbolami zastępczymi. Imiona i nazwiska wpisane przez Ciebie nie są. Copilot może się mylić.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Pomoc w razie problemów</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot się nie otwiera: sprawdź domyślną przeglądarkę. Tekst nadal jest w schowku.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot wymaga zalogowania lub jest niedostępny: użyj konta firmowego. Bez dostępu utwórz zgłoszenie.</Copilot_Guide_Trouble_2>

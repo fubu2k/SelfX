@@ -245,7 +245,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Wiki_Row_Text>Apre nel browser web il wiki della tua organizzazione con consigli e trucchi.</Wiki_Row_Text>
 		<Copilot_Button>Prepara il testo</Copilot_Button>
 		<Copilot_Window_Title>Chiedi a Copilot Chat</Copilot_Window_Title>
-		<Copilot_Intro_Text>SelfX prepara un breve testo per Copilot Chat. Contiene la tua descrizione e i dati di base del dispositivo. Nomi, indirizzi e-mail e indirizzi di rete vengono sostituiti da segnaposto.</Copilot_Intro_Text>
+		<Copilot_Intro_Text>SelfX prepara un breve testo per Copilot Chat. Contiene la tua descrizione e i dati di base del dispositivo. Indirizzi e-mail, indirizzi di rete, cartelle utente, condivisioni, nome del dispositivo, il tuo account e il dominio vengono sostituiti da segnaposto. I nomi che scrivi tu stesso non vengono sostituiti.</Copilot_Intro_Text>
 		<Copilot_Description_Label>Cosa non funziona? (facoltativo)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Testo per Copilot Chat (puoi modificarlo)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>Crea testo</Copilot_Preview_Button>
@@ -274,7 +274,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Copilot_Guide_NoSupport_Button>No, contatta il supporto</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Contatti il suo supporto: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>Che cosa succede qui?</Copilot_Guide_What_Button>
-		<Copilot_Guide_What_Text>SelfX trasmette la sua descrizione e alcuni dati del dispositivo. Nomi e indirizzi vengono sostituiti da segnaposto. Copilot può sbagliare.</Copilot_Guide_What_Text>
+		<Copilot_Guide_What_Text>SelfX trasmette la sua descrizione e alcuni dati del dispositivo. Gli indirizzi e i nomi di dispositivo, account e dominio vengono sostituiti da segnaposto. I nomi che scrivi tu stesso no. Copilot può sbagliare.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Aiuto in caso di problemi</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot non si apre: controlli il browser predefinito. Il testo è ancora negli appunti.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot chiede l’accesso o non è disponibile: usi il suo account aziendale. Senza accesso, crei un ticket.</Copilot_Guide_Trouble_2>
