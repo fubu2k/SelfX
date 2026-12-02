@@ -144,6 +144,9 @@ function global:Invoke-CimMethod {
 	}
 	if ($MethodName -ne 'Restart' -or -not $InputObject.InterfaceIndex) { throw 'Invoke-CimMethod is not allowed in tests' }
 	$global:SelfXTestCalls.Add("Restart-NetAdapter $($InputObject.Name)")
+	# Adapter restart: a refused call throws as CIM does without the right (access denied); an adapter that stays down keeps status 2.
+	if (@($global:FakeRestartDenied) -contains $InputObject.Name) { throw [UnauthorizedAccessException]::new('Access denied') }
+	if (@($global:FakeStayDown) -contains $InputObject.Name) { $InputObject.InterfaceOperationalStatus = 2 }
 }
 function global:Register-ScheduledTask { throw 'Forbidden in tests' }
 function global:New-ScheduledTask { throw 'Forbidden in tests' }
@@ -1045,30 +1048,84 @@ try {
 	Assert-Equal ($run.ExitCode -eq 1 -and "$($run.Output)" -like '*Repair returned 5*') $true 'Disk check: a return value other than 0 is an error (exit 1)'
 	$global:RepairReturn = $null
 
-	# Network adapters: host with cable, Wi-Fi, hidden cellular profiles and a Hyper-V switch; then a virtual machine.
+	# Network adapters (B47): only physical adapters with status Up are restarted; the result counts adapters that came back Up.
 	function New-FakeCimAdapter($Name, $Description, $Index, $Operational, $Admin, [bool]$Disconnected, $Ndis, $NdisMedium, [bool]$Hardware, [bool]$Virtual, [bool]$Hidden = $false) {
 		[pscustomobject]@{ Name = $Name; InterfaceDescription = $Description; InterfaceIndex = $Index; InterfaceOperationalStatus = $Operational; InterfaceAdminStatus = $Admin
 			OperationalStatusDownMediaDisconnected = $Disconnected; NdisPhysicalMedium = $Ndis; NdisMedium = $NdisMedium; HardwareInterface = $Hardware; ConnectorPresent = $Hardware; Virtual = $Virtual; Hidden = $Hidden }
 	}
 	function New-FakeCimRoute($Prefix, $Index, $NextHop) { [pscustomobject]@{ DestinationPrefix = $Prefix; InterfaceIndex = $Index; NextHop = $NextHop } }
+	function New-HostAdapters {
+		@(
+			(New-FakeCimAdapter 'Ethernet' 'Realtek USB GbE' 11 1 1 $false 14 0 $true $false)
+			(New-FakeCimAdapter 'Wi-Fi' 'Intel Wi-Fi 6E' 5 1 1 $false 9 16 $true $false)
+			(New-FakeCimAdapter 'Wi-Fi 2' 'Intel Wi-Fi 7' 6 2 1 $true 9 16 $true $false)
+			(New-FakeCimAdapter 'Cellular 7' 'Fibocom L860' 41 1 1 $false 8 0 $true $false -Hidden $true)
+			(New-FakeCimAdapter 'vEthernet (Default Switch)' 'Hyper-V Virtual Ethernet Adapter' 60 1 1 $false 0 0 $false $true)
+			(New-FakeCimAdapter 'VPN' 'WireGuard Tunnel' 70 1 1 $false 0 19 $false $false)
+			(New-FakeCimAdapter 'Ethernet 2' 'Disabled NIC' 12 2 2 $false 14 0 $true $false))
+	}
+	function Invoke-NetworkRestart {
+		Get-ChildItem -LiteralPath $sandbox -Recurse -File -Filter 'SelfX_Device_AirePlaneMode_*.log' -ErrorAction SilentlyContinue | Remove-Item -Force
+		$run = Invoke-TestScript 'SelfX_Device_AirePlaneMode.ps1'
+		$run | Add-Member -NotePropertyName Log -NotePropertyValue (Get-SandboxLog 'SelfX_Device_AirePlaneMode')
+		return $run
+	}
 	$global:FakeCimFails = $false
+	$global:FakeRestartDenied = @()
+	$global:FakeStayDown = @()
+	$global:FakeAdapters = New-HostAdapters
+	$global:FakeRoutes = @((New-FakeCimRoute '0.0.0.0/0' 11 '192.168.10.1'), (New-FakeCimRoute '0.0.0.0/0' 70 '10.8.0.1'), (New-FakeCimRoute '192.168.10.0/24' 5 '0.0.0.0'))
+	$run = Invoke-NetworkRestart
+	Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" '0|Restart-NetAdapter Ethernet;Restart-NetAdapter Wi-Fi' 'Network restart: physical adapters with status Up only (disconnected, hidden, disabled, Hyper-V and VPN adapters are kept)'
+	Assert-Equal ($run.Log -match 'Finished: 2 of 2 adapter\(s\) restarted and up again') $true 'Network restart: the log counts the adapters that came back'
+	Assert-Equal ($run.Log -match '\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}|([0-9A-F]{2}[-:]){5}[0-9A-F]{2}') $false 'Network restart: no IP or MAC address in the log'
+
+	$global:FakeAdapters = New-HostAdapters
+	$global:FakeRestartDenied = @('Ethernet')
+	$run = Invoke-NetworkRestart
+	Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" '0|Restart-NetAdapter Ethernet;Restart-NetAdapter Wi-Fi' 'Network restart: one adapter fails, one is restarted: exit 0'
+	Assert-Equal ($run.Log -match "Could not restart 'Ethernet': access denied") $true 'Network restart: the failed adapter has its own log line (access denied)'
+	Assert-Equal ($run.Log -match 'Finished: 1 of 2 adapter\(s\) restarted and up again') $true 'Network restart: partial result counted'
+
+	$global:FakeAdapters = New-HostAdapters
+	$global:FakeRestartDenied = @('Ethernet', 'Wi-Fi')
+	$run = Invoke-NetworkRestart
+	Assert-Equal $run.ExitCode 1 'Network restart: a rights error on every adapter is exit 1'
+	Assert-Equal (@([regex]::Matches($run.Log, "Could not restart '[^']+': access denied")).Count) 2 'Network restart: one log line per refused adapter'
+	Assert-Equal ($run.Log -match 'Finished: 0 of 2 adapter\(s\) restarted') $true 'Network restart: nothing restarted is logged'
+	$global:FakeRestartDenied = @()
+
+	$global:FakeAdapters = New-HostAdapters
+	$global:FakeStayDown = @('Ethernet', 'Wi-Fi')
+	$run = Invoke-NetworkRestart
+	Assert-Equal $run.ExitCode 1 'Network restart: adapters that do not come back are exit 1'
+	Assert-Equal ($run.Log -match "'Ethernet' was restarted but is not up again after \d+ s") $true 'Network restart: an adapter that stays down has its own log line'
+	$global:FakeAdapters = New-HostAdapters
+	$global:FakeStayDown = @('Wi-Fi')
+	$run = Invoke-NetworkRestart
+	Assert-Equal $run.ExitCode 0 'Network restart: one adapter back up is enough for exit 0'
+	Assert-Equal ($run.Log -match "'Wi-Fi' was restarted but is not up again") $true 'Network restart: the adapter that stays down is logged'
+	$global:FakeStayDown = @()
+
 	$global:FakeAdapters = @(
-		(New-FakeCimAdapter 'Ethernet' 'Realtek USB GbE' 11 1 1 $false 14 0 $true $false)
 		(New-FakeCimAdapter 'Wi-Fi' 'Intel Wi-Fi 6E' 5 2 1 $true 9 16 $true $false)
-		(New-FakeCimAdapter 'Cellular 7' 'Fibocom L860' 41 2 1 $false 8 0 $true $false -Hidden $true)
-		(New-FakeCimAdapter 'vEthernet (Default Switch)' 'Hyper-V Virtual Ethernet Adapter' 60 1 1 $false 0 0 $false $true)
-		(New-FakeCimAdapter 'Ethernet 2' 'Disabled NIC' 12 2 2 $false 14 0 $true $false))
-	$global:FakeRoutes = @((New-FakeCimRoute '0.0.0.0/0' 11 '192.168.10.1'), (New-FakeCimRoute '192.168.10.0/24' 5 '0.0.0.0'))
-	$run = Invoke-TestScript 'SelfX_Device_AirePlaneMode.ps1'
-	Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" '0|Restart-NetAdapter Ethernet;Restart-NetAdapter Wi-Fi' 'Network restart: physical present adapters only (hidden and disabled adapters are kept)'
+		(New-FakeCimAdapter 'vEthernet (Default Switch)' 'Hyper-V Virtual Ethernet Adapter' 60 1 1 $false 0 0 $false $true))
+	$global:FakeRoutes = @((New-FakeCimRoute '0.0.0.0/0' 60 '172.20.0.1'))
+	$run = Invoke-NetworkRestart
+	Assert-Equal "$($run.ExitCode)|$(@($script:calls).Count)" '1|0' 'Network restart: no adapter Up (only a disconnected Wi-Fi and a Hyper-V switch) is exit 1, nothing restarted'
+
 	$global:FakeAdapters = @((New-FakeCimAdapter 'Ethernet' 'Microsoft Hyper-V Network Adapter' 4 1 1 $false 0 0 $false $false))
 	$global:FakeRoutes = @((New-FakeCimRoute '0.0.0.0/0' 4 '192.168.250.1'))
-	$run = Invoke-TestScript 'SelfX_Device_AirePlaneMode.ps1'
+	$run = Invoke-NetworkRestart
 	Assert-Equal "$($run.ExitCode)|$($script:calls -join ';')" '0|Restart-NetAdapter Ethernet' 'Network restart: virtual machine adapter with default route'
+	$global:FakeAdapters = @((New-FakeCimAdapter 'Ethernet' 'Microsoft Hyper-V Network Adapter' 4 2 1 $true 0 0 $false $false))
+	$run = Invoke-NetworkRestart
+	Assert-Equal "$($run.ExitCode)|$(@($script:calls).Count)" '1|0' 'Network restart: virtual machine adapter that is not Up is kept'
 	$global:FakeRoutes = @()
-	Assert-Equal (Invoke-TestScript 'SelfX_Device_AirePlaneMode.ps1').ExitCode 1 'Network restart: no adapter is exit 1'
+	$global:FakeAdapters = @((New-FakeCimAdapter 'Ethernet' 'Microsoft Hyper-V Network Adapter' 4 1 1 $false 0 0 $false $false))
+	Assert-Equal (Invoke-NetworkRestart).ExitCode 1 'Network restart: no adapter is exit 1'
 	$global:FakeCimFails = $true
-	$run = Invoke-TestScript 'SelfX_Device_AirePlaneMode.ps1'
+	$run = Invoke-NetworkRestart
 	Assert-Equal ($run.ExitCode -ne 0 -and @($script:calls).Count -eq 0) $true 'Network restart: unreadable adapters are an error and nothing is restarted'
 	$global:FakeCimFails = $false
 

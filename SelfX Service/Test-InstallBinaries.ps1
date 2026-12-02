@@ -83,7 +83,11 @@ Assert-Equal ($privileges.Count -ge 5) $true 'N5: the privilege list is not empt
 Assert-Equal (@($privileges | Where-Object { $_ -notmatch '^Se[A-Za-z]+Privilege$' }).Count) 0 'N5: all entries are privilege names'
 Assert-Equal (@($privileges | Select-Object -Unique).Count) $privileges.Count 'N5: no duplicate privilege'
 foreach ($required in 'SeChangeNotifyPrivilege', 'SeImpersonatePrivilege', 'SeCreateGlobalPrivilege') { Assert-Equal ($privileges -contains $required) $true "N5: $required is kept (the service needs it)" }
-foreach ($forbidden in 'SeTcbPrivilege', 'SeDebugPrivilege', 'SeCreateTokenPrivilege', 'SeLoadDriverPrivilege', 'SeSecurityPrivilege', 'SeAuditPrivilege', 'SeSystemEnvironmentPrivilege', 'SeCreatePermanentPrivilege', 'SeLockMemoryPrivilege') {
+# B47: the restart of the network adapters (MSFT_NetAdapter.Restart, Plug and Play) needs SeLoadDriverPrivilege. The service keeps it,
+# but removes it from every child except the network script (ChildPrivileges in SelfXService.cs, checked in Test-ServicePipe.ps1).
+Assert-Equal ($privileges -contains 'SeLoadDriverPrivilege') $true 'B47: SeLoadDriverPrivilege is kept for the restart of the network adapters'
+Assert-Equal @($privileges | Where-Object { $_ -notin @('SeChangeNotifyPrivilege', 'SeImpersonatePrivilege', 'SeCreateGlobalPrivilege', 'SeShutdownPrivilege', 'SeSystemtimePrivilege', 'SeBackupPrivilege', 'SeRestorePrivilege', 'SeTakeOwnershipPrivilege', 'SeManageVolumePrivilege', 'SeLoadDriverPrivilege') }).Count 0 'B47: no privilege besides the ten of the list'
+foreach ($forbidden in 'SeTcbPrivilege', 'SeDebugPrivilege', 'SeCreateTokenPrivilege', 'SeSecurityPrivilege', 'SeAuditPrivilege', 'SeSystemEnvironmentPrivilege', 'SeCreatePermanentPrivilege', 'SeLockMemoryPrivilege') {
 	Assert-Equal ($privileges -contains $forbidden) $false "N5: $forbidden is removed from the service"
 }
 Assert-Equal ("$(Set-SelfXServicePrivileges -Name 'SelfXTestNoSuchService' -Mode 'Default')" -like 'Default*') $true 'N5: Service_Privileges = Default leaves the privileges unchanged (no sc.exe call)'

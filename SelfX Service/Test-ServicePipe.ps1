@@ -2200,6 +2200,47 @@ if ($null -ne $jobType) {
 	}
 }
 
+# --- B47: SeLoadDriverPrivilege only for the restart of the network adapters (ChildPrivileges) ---
+# The service keeps SeLoadDriverPrivilege (Install.ps1) and removes it for good from the token of every PowerShell it starts, except
+# for the network script. A child whose privilege cannot be removed is ended before it is added to the job (fail closed).
+$keepType = [SelfX.SelfXService].GetMethod('KeepsDriverPrivilege', [Reflection.BindingFlags]'NonPublic,Static')
+Assert-True ($null -ne $keepType) 'B47: the service has KeepsDriverPrivilege'
+if ($null -ne $keepType) {
+	Assert-True ($keepType.Invoke($null, @('SelfX_Device_AirePlaneMode.ps1', $false)) -eq $true) 'B47: the network script keeps SeLoadDriverPrivilege'
+	Assert-True ($keepType.Invoke($null, @('selfx_device_aireplanemode.PS1', $false)) -eq $true) 'B47: the script name is compared without case (as the whitelist)'
+	Assert-True ($keepType.Invoke($null, @('SelfX_Device_AirePlaneMode.ps1', $true)) -eq $false) 'B47: a health run never keeps SeLoadDriverPrivilege'
+	foreach ($other in 'SelfX_Device_Restart.ps1', 'SelfX_Apps_RetryInstall.ps1', 'HealthStatus.ps1', 'SelfX_Device_AirePlaneMode.ps1.ps1', 'xSelfX_Device_AirePlaneMode.ps1', '', $null) {
+		Assert-True ($keepType.Invoke($null, @($other, $false)) -eq $false) "B47: '$other' does not keep SeLoadDriverPrivilege"
+	}
+}
+Assert-True ($sourceText -match 'if \(!KeepsDriverPrivilege\(scriptName, health\) && !ChildPrivileges\.Remove\(process, LoadDriverPrivilege\)\)') 'B47: StartScript removes SeLoadDriverPrivilege from every other child'
+Assert-True ($sourceText -match '(?s)ChildPrivileges\.Remove\(process, LoadDriverPrivilege\)\)\s*\{\s*KillProcessTree\(process\.Id\);.*?throw new InvalidOperationException') 'B47: a child that keeps the privilege by mistake is ended and the run fails (fail closed)'
+Assert-True ($sourceText.IndexOf('ChildPrivileges.Remove(process, LoadDriverPrivilege)') -lt $sourceText.IndexOf('AttachToJob(process, scriptName);') -and $sourceText.IndexOf('ChildPrivileges.Remove(process, LoadDriverPrivilege)') -gt 0) 'B47: the privilege is removed right after the start, before the child joins the job'
+$privType = [SelfX.SelfXService].GetNestedType('ChildPrivileges', [Reflection.BindingFlags]'NonPublic,Public')
+Assert-True ($null -ne $privType) 'B47: the service has the class ChildPrivileges'
+if ($null -ne $privType) {
+	$hasMethod = $privType.GetMethod('Has')
+	$removeMethod = $privType.GetMethod('Remove')
+	$pwshPath = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+	$probe = [Diagnostics.Process]::Start((New-Object Diagnostics.ProcessStartInfo($pwshPath, '-NoLogo -NoProfile -NonInteractive -Command Start-Sleep -Seconds 60')))
+	try {
+		# SeTimeZonePrivilege is in the token of every interactive user (standard user and administrator, also on the CI runner);
+		# the test removes it from its own child only.
+		Assert-True ($hasMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $true) 'B47: Has finds a privilege of the child token'
+		Assert-True ($removeMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $true) 'B47: Remove takes the privilege out of the child token'
+		Assert-True ($hasMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $false) 'B47: the privilege is gone from the child token for good'
+		Assert-True ($removeMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $true) 'B47: Remove of a privilege the token does not have is success (the wanted state)'
+		Assert-True ($hasMethod.Invoke($null, @($probe, 'SeChangeNotifyPrivilege')) -eq $true) 'B47: other privileges of the child stay'
+		Assert-True ($removeMethod.Invoke($null, @($probe, 'SeNoSuchPrivilege')) -eq $false) 'B47: an unknown privilege name fails closed'
+	}
+	finally {
+		try { if (-not $probe.HasExited) { $probe.Kill() } } catch { }
+	}
+	[void]$probe.WaitForExit(5000)
+	Assert-True ($removeMethod.Invoke($null, @($probe, 'SeTimeZonePrivilege')) -eq $false) 'B47: an ended process fails closed'
+	$probe.Dispose()
+}
+
 $service = New-Object SelfX.SelfXService($pipeName, $logDirectory)
 $silent = New-Object System.Collections.Generic.List[object]
 try {
