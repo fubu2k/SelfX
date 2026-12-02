@@ -1903,7 +1903,7 @@ $Global:SelfX_TemplatesXaml
         # B17 for the cards: the repair and the check button name their card.
         foreach ($name in 'CardA', 'CardB') {
             $entry = @($tree | Where-Object { $_.Row -eq $name })[0]
-            Assert-Equal "$($entry.ItemName)|$($entry.ItemHelp)" "$(Get-SelfXString 'Card_Item_Named' "Card $name" (Get-SelfXString 'Health_Error'))|Detail $name" "B21: the item of the card $name has title and state in words and the detail as help text"
+            Assert-Equal "$($entry.ItemName)|$($entry.ItemHelp)" "$(Get-SelfXString 'Card_Item_Named' "Card $name" (Get-SelfXInfoText 'Health_Error'))|Detail $name" "B21: the item of the card $name has title and state in words and the detail as help text"
             Assert-Equal "$($entry.Names['Fix'])|$($entry.Names['CheckButton'])" "$(Get-SelfXString 'Card_Fix_Named' "Card $name" "Fix $name")|$(Get-SelfXString 'Card_Check_Named' "Card $name")" "B17: the repair and the check button of the card $name name the card"
         }
         foreach ($round in 1, 2) {
