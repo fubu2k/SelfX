@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -85,6 +85,9 @@
                                               without doubles, every refusal of ProcessRequest and ProcessAppRetry goes through Refuse with a code,
                                               the answers to the client are unchanged, the code is in the log line. Times of the checks, the
                                               process start and the run time are in the log.
+    3.1.1    2026-12-02  fubu2k               B47: KeepsDriverPrivilege, ChildPrivileges and ApplyChildPrivilegeRule on real child processes;
+                                              order and fail-closed path of StartScript (result PrivilegeError of 4012); EndChild ends a
+                                              child and waits for its end.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2242,6 +2245,19 @@ if ($null -ne $ruleMethod) {
 	[void]$endedChild.WaitForExit(30000)
 	Assert-True ($ruleMethod.Invoke($null, @($endedChild, 'SelfX_Device_SyncTime.ps1', $false, 'SeTimeZonePrivilege')) -eq $false) 'B47: ApplyChildPrivilegeRule on an ended process is false (fail closed)'
 	$endedChild.Dispose()
+}
+Assert-True ($sourceText -match '(?s)ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)\s*\{\s*bool ended = HasEnded\(process\);\s*if \(!EndChild\(process\)\)') 'B47: after a failed removal the child is ended through EndChild and the end is checked'
+Assert-True ($sourceText -match 'PowerShell could not be ended after the failed removal of') 'B47: a child that does not end has its own log line'
+Assert-True ($sourceText -match '(?s)static bool EndChild\(Process process\).*?process\.Kill\(true\);.*?WaitForExit\(ChildEndWaitMs\).*?KillProcessTree\(process\.Id\);') 'B47: EndChild ends the process tree directly, waits and uses taskkill only as a fallback'
+$endMethod = [SelfX.SelfXService].GetMethod('EndChild', [Reflection.BindingFlags]'NonPublic,Static')
+Assert-True ($null -ne $endMethod) 'B47: the service has EndChild'
+if ($null -ne $endMethod) {
+	$endProbe = [Diagnostics.Process]::Start((New-Object Diagnostics.ProcessStartInfo([Diagnostics.Process]::GetCurrentProcess().MainModule.FileName, '-NoLogo -NoProfile -NonInteractive -Command Start-Sleep -Seconds 120')))
+	try {
+		Assert-True ($endMethod.Invoke($null, @($endProbe)) -eq $true -and $endProbe.HasExited) 'B47: EndChild ends a running child and reports its end'
+		Assert-True ($endMethod.Invoke($null, @($endProbe)) -eq $true) 'B47: EndChild on a process that has already ended is true'
+	}
+	finally { try { if (-not $endProbe.HasExited) { $endProbe.Kill() } } catch { }; $endProbe.Dispose() }
 }
 $privType = [SelfX.SelfXService].GetNestedType('ChildPrivileges', [Reflection.BindingFlags]'NonPublic,Public')
 Assert-True ($null -ne $privType) 'B47: the service has the class ChildPrivileges'

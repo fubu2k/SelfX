@@ -56,6 +56,7 @@
                                               (no /T: a junction below App is not followed), a failed reset stops; its place after the copy step.
                                               S4: a failed icacls for Logs\Users stops the installation; every icacls.exe and sc.exe checks its exit code.
     3.1.1    2026-12-01  fubu2k               App\Licenses holds THIRD-PARTY-NOTICES.txt.
+    3.1.1    2026-12-02  fubu2k               B47: the privilege list of the service holds exactly ten privileges, SeLoadDriverPrivilege among them.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

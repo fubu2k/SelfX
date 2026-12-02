@@ -32,6 +32,8 @@
                                        with mocked service and registry, static checks (no deletion, no process start, no sc.exe, net.exe).
     3.1.1  2026-12-01  fubu2k          No empty catch block in Self_X.ps1, SelfX_Tray.ps1 and the helper files of the window (fixed log line instead)
     3.1.1  2026-12-01  fubu2k          Citrix Workspace restart: not installed ends with exit code 3 (not needed)
+    3.1.1  2026-12-02  fubu2k          B47: network restart of physical adapters that are up or disconnected, the wait for the adapters that
+                                       were up, information lines, access denied per adapter, no IP or MAC in the log.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
