@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.33
+    Version : 3.1.34
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -108,6 +108,7 @@
                                               Get-WText loads English when no texts are initialized; one copy button text per folder (gui.copy.folder.*)
     3.1.33   2026-12-02  fubu2k               B-7 review: texts of the answer file errors in the language file (assignments, targets, old answers, unknown answer, missing
                                               or invalid file); the summary shows the label and the answer name in brackets (Get-WizardSummary)
+    3.1.34   2026-12-02  fubu2k               The summary is sorted by the label of the language, not by the name of the answer (Get-WizardSummary)
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1567,7 +1568,8 @@ function Get-WizardSummary {
     foreach ($key in $A.Keys) { $names["$key"] = $(if (Test-WizardTextExists "$key.label") { '{0} ({1})' -f (Get-WText "$key.label"), $key } else { "$key" }) }
     $width = 0
     foreach ($name in $names.Values) { if ($name.Length -gt $width) { $width = $name.Length } }
-    foreach ($key in ($A.Keys | Where-Object { $_ -ne 'Assignments' -and $_ -ne 'NetworkTargets' } | Sort-Object)) {
+    # Sorted by what the user reads (the label of the language), not by the name of the answer.
+    foreach ($key in ($A.Keys | Where-Object { $_ -ne 'Assignments' -and $_ -ne 'NetworkTargets' } | Sort-Object -Property @{ Expression = { $names["$_"] } })) {
         $shown = $(if ($A[$key] -is [string]) { & $choiceText $key $A[$key] } else { Format-WizardValue $A[$key] -Long })
         $lines.Add(('  {0} {1}' -f $names["$key"].PadRight($width), $shown))
     }
