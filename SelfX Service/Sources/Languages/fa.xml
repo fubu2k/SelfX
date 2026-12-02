@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -907,27 +908,34 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>Teams روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، کش Teams را پاک کن</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>Word روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، راه‌اندازی مجدد Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>Excel روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، راه‌اندازی مجدد Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>Outlook کلاسیک روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، راه‌اندازی مجدد Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>بله، کش Store را بازنشانی کن</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>OneDrive روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، راه‌اندازی مجدد OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>OneDrive روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، بازنشانی OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>Outlook کلاسیک روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، افزونهٔ Teams را روشن کن</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -940,6 +948,7 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Yes>بله، ساعت را همگام کن</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>سرویس Intune روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، راه‌اندازی مجدد سرویس Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -952,18 +961,22 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Yes>بله، جمع‌آوری گزارش‌ها</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>Chrome روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، پاک کردن داده‌های Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>بله، پاک کردن کش Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>Firefox روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، پاک کردن داده‌های Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>Outlook کلاسیک روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، پاک کردن پیشنهاد نشانی‌ها</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>Excel روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، باز کردن پنجرهٔ دوم Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -973,9 +986,11 @@ SelfX هیچ فایلی را حذف یا تغییر نمی‌دهد. اگر Defe
 				<Yes>بله، راه‌اندازی مجدد برنامهٔ Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>هیچ داده مجوز Office روی این دستگاه ذخیره نشده است. چیزی برای حذف وجود ندارد.</NotNeeded>
 				<Yes>بله، حذف داده‌های لایسنس Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>OneDrive روی این دستگاه نصب نشده است.</NotNeeded>
 				<Yes>بله، شروع OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

@@ -52,6 +52,7 @@
                                               has a NotNeeded text (for example Citrix Workspace not installed), not a failure.
     3.1.1    2026-12-02  fubu2k               B33: Get-SelfXRevealOffset (whole confirmation in view), Get-SelfXFlowFocusStep (row not drawn
                                               yet), Get-SelfXPageRequestAction (second request keeps the open confirmation).
+    3.1.1    2026-12-02  fubu2k               B42: Get-SelfXFlowResult: exit code 3 of a System action with a NotNeeded text is NotNeeded (IME restart without the service).
     3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep gives Skip for an element that need not be there (no
                                               retry and no log line for a card without its repair button).
 #>
@@ -220,6 +221,12 @@ function Get-SelfXFlowResult {
 			}
 			elseif ($Special -ceq 'AppRetry' -and $code -eq 4) {
 				$result.Kind = 'NotNeeded'; $result.NoChange = $true; $result.TextKey = 'Health_Apps_Gone'; $result.Ticket = $false
+				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
+			}
+			elseif (-not $Special -and $PlainNotNeeded -and $code -eq $Script:SelfXUserNotNeededExitCode) {
+				# A System action whose script says "nothing to do" (exit code 3, for example the IME restart without the service) and whose
+				# text group says why: not a failure. Without the text, or with a special repair, a 3 stays a failure.
+				$result.Kind = 'NotNeeded'; $result.NoChange = $true; $result.TextKey = 'Plain:NotNeeded'; $result.Ticket = $false
 				$result.Copilot = $false; $result.Retry = $false; $result.ShowRunId = $false; $result.ShowExitCode = $false
 			}
 		}

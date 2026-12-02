@@ -563,7 +563,7 @@ try {
 		$run = Invoke-TestScript 'SelfX_Excel_NewInstance.ps1'
 		$env:ProgramFiles = $savedPf.PF; $env:ProgramW6432 = $savedPf.PF6432; ${env:ProgramFiles(x86)} = $savedPf.PF86
 		Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '1|0' 'Excel new instance: no valid program path, nothing started'
-		Assert-Equal ((Get-SandboxLog 'SelfX_Excel_NewInstance') -match 'Error.*Classic Excel was not found') $true 'Excel new instance: failure logged'
+		Assert-Equal ((Get-SandboxLog 'SelfX_Excel_NewInstance') -match 'Error.*running Excel is not below Program Files') $true 'Excel new instance: failure logged'
 		$global:FakeProcesses.Clear()
 
 		# Citrix Workspace restart (SelfX_Citrix_RestartWorkspace.ps1): only the Workspace app processes of the own session are closed,

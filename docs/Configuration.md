@@ -1266,8 +1266,29 @@ If a text is missing in the chosen language, it appears in English. A label ther
 | `SystemInfo` | Labels of the system information. |
 | `Catalog/Categories` | Names of the categories. |
 | `Catalog/Actions` | `Name`, `Explanation` and `Alerte_MSG` for each action `Id`. |
-| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. A user action that ends with exit code 3 shows its `NotNeeded` text as *Not needed any more* (nothing changed, no ticket); without a `NotNeeded` text exit code 3 is a failure. Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
+| `Catalog/Plain` | One `Group` per script (and `Fix_<Id>` per repair button of `Health_Config.xml`) with the fields `What`, `Why`, `Keeps`, `Loses` (`Nothing="true"` when nothing can be lost), `Duration`, `Running`, `Success`, `Failure`; optional `What_TerminalServer`, `Finding`, `NotNeeded`. A user action or a System action that ends with exit code 3 shows its `NotNeeded` text as *Not needed any more* (nothing changed, no ticket); without a `NotNeeded` text exit code 3 is a failure (a System action with a special repair keeps its own codes). The actions for a missing app end this way: see [Apps that are not installed](#apps-that-are-not-installed). Voice: "I" is SelfX, "you" is the user; one sentence has at most 14 words. |
 | `Catalog/Search` | One `Entry` per action `Id` (and `Fix_<Id>`) with 6 to 40 `Keyword` elements: how a person without IT knowledge describes the problem, for example *Teams will not start* or *no sound*. Written per language, not translated word by word. A search word is plain text of 2 to 60 characters without control characters, format characters (except U+200C and U+200D), markup (`<`, `>`) and duplicates. It only fills the search; it never starts anything. |
+
+**Apps that are not installed:**
+
+<a id="apps-that-are-not-installed"></a>
+
+The actions for an app end with exit code 3 and the window shows *Not needed any more* with the `NotNeeded` text of the
+group, when the app is missing. Nothing is closed, started, removed or written then. SelfX asks no network and starts no
+program to find out; it reads the file system, the registry (Office only) and the process list of the own session.
+
+| Action (script) | The app counts as installed when |
+|---|---|
+| Teams (`SelfX_Teams_ResetCache.ps1`) | a Teams process runs in the own session, or `%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe`, `%APPDATA%\Microsoft\Teams` or `%LOCALAPPDATA%\Microsoft\Teams\current\Teams.exe` exists |
+| Word, Excel, classic Outlook (`SelfX_Word_Reboot.ps1`, `SelfX_Excel_Reboot.ps1`, `SelfX_Excel_NewInstance.ps1`, `SelfX_Outlook_Reboot.ps1`, `SelfX_Outlook_TeamsAddIn.ps1`, `SelfX_Outlook_CleanAutoComplete.ps1`) | the app runs in the own session, or a valid program path is found (App Paths, or `InstallRoot` of the Office version, below Program Files; see `SelfXOffice.ps1`). The new Outlook is not classic Outlook. |
+| Chrome (`SelfX_Browser_ClearChromeCache.ps1`) | a `chrome` process runs, or `chrome.exe` exists below Program Files or in `%LOCALAPPDATA%\Google\Chrome\Application`, or `%LOCALAPPDATA%\Google\Chrome\User Data` exists |
+| Firefox (`SelfX_Browser_ClearFirefoxCache.ps1`) | a `firefox` process runs, or `firefox.exe` exists below Program Files or in `%LOCALAPPDATA%\Mozilla Firefox`, or a `Mozilla\Firefox\Profiles` folder exists below `%LOCALAPPDATA%` or `%APPDATA%` |
+| OneDrive (`SelfX_OneDrive_Reboot.ps1`, `_Reset.ps1`, `_Run.ps1`) | `OneDrive.exe` exists in the path of the running process, in `%LOCALAPPDATA%\Microsoft\OneDrive` or below Program Files (`Microsoft OneDrive`) |
+| Office license data (`SelfX_Office_ResetLicence.ps1`) | a license token folder exists (`%LOCALAPPDATA%\Microsoft\Office\Licenses` or `<version>\Licensing`); otherwise nothing is closed |
+| Intune service (`SelfX_Intune_RestartService.ps1`, System) | the service `IntuneManagementExtension` exists |
+
+The Outlook add-in action writes no registry key or value without classic Outlook. A Teams that is installed but was never
+started on the device has no data folder and is shown as not installed. Edge has no such check (Edge is part of Windows).
 
 **Add a new language:**
 

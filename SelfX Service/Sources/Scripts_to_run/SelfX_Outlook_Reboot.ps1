@@ -12,17 +12,19 @@
     The program path is independent of the Office version, the bitness and the installation type and is checked (SelfXOffice.ps1,
     Stop-SelfXOfficeApp): below Program Files, no link; if no valid path is known, nothing is closed.
     Logs to ProgramData\SelfX\Logs\Users\<SID> (SelfXLog.ps1).
-    Exit 0 = Outlook restarted or not running; exit 1 = Outlook could not be closed.
+    Exit 0 = Outlook restarted or not running; exit 1 = Outlook could not be closed; exit 3 = classic Outlook is not installed (no
+    valid program path, not running): nothing was done (the window shows "Not needed any more" with the NotNeeded text of the group).
 
 .NOTES
     Name    : SelfX_Outlook_Reboot.ps1
     Package : SelfX Service
     Context : User
-    Version : 2.8.19
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.1    2026-12-02  fubu2k               Not installed (no program found, not running): exit 3 instead of 0 (the window said Outlook had restarted)
 #>
 
 # Logging to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder); the action also works without it.
@@ -36,6 +38,10 @@ $officeHelper = Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXOffice.ps1'
 if (-not (Test-Path -LiteralPath $officeHelper -PathType Leaf)) { throw 'SelfXOffice.ps1 is missing in the installation folder.' }
 . $officeHelper
 
+if (Test-SelfXOfficeAppMissing -Application Outlook) {
+	Write-SelfXLog 'Classic Outlook is not installed (no program found, not running); nothing to restart.'
+	exit 3
+}
 $result = Stop-SelfXOfficeApp -Application Outlook -TimeoutSeconds 30
 if (-not $result.WasRunning) {
 	Write-SelfXLog 'Outlook is not running; nothing to restart.'

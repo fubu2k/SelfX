@@ -34,6 +34,7 @@
 	  3.1.0    2026-11-30  fubu2k               Review of the help window: new UI key Support_Remote_Failed (machine translation)
 	  3.1.1    2026-12-01  fubu2k               Flow_Confirm_EscHint: [b]...[/b] marks the key and the answer of the confirmation (shown bold)
 	  3.1.1    2026-12-02  fubu2k               Q_Network_Restart: Alerte_MSG names the network adapters of the device (cable and Wi-Fi) instead of all adapters (machine translation)
+	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -907,27 +908,34 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<NotNeeded>ไม่ได้ติดตั้ง Teams บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ ล้างแคชของ Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<NotNeeded>ไม่ได้ติดตั้ง Word บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ รีสตาร์ต Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<NotNeeded>ไม่ได้ติดตั้ง Excel บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ รีสตาร์ต Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<NotNeeded>ไม่ได้ติดตั้ง Outlook แบบคลาสสิก บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ รีสตาร์ต Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
 				<Yes>ใช่ รีเซ็ตแคชของ Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<NotNeeded>ไม่ได้ติดตั้ง OneDrive บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ รีสตาร์ต OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<NotNeeded>ไม่ได้ติดตั้ง OneDrive บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ รีเซ็ต OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<NotNeeded>ไม่ได้ติดตั้ง Outlook แบบคลาสสิก บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ เปิดใช้ส่วนเสริม Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
@@ -940,6 +948,7 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Yes>ใช่ ซิงค์นาฬิกา</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<NotNeeded>ไม่ได้ติดตั้งบริการ Intune บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ รีสตาร์ตบริการ Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
@@ -952,18 +961,22 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Yes>ใช่ รวบรวมบันทึก</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<NotNeeded>ไม่ได้ติดตั้ง Chrome บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ ลบข้อมูล Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
 				<Yes>ใช่ ล้างแคช Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<NotNeeded>ไม่ได้ติดตั้ง Firefox บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ ลบข้อมูล Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<NotNeeded>ไม่ได้ติดตั้ง Outlook แบบคลาสสิก บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ ล้างคำแนะนำที่อยู่</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<NotNeeded>ไม่ได้ติดตั้ง Excel บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ เปิดหน้าต่าง Excel ที่สอง</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
@@ -973,9 +986,11 @@ SelfX ไม่ลบหรือเปลี่ยนแปลงไฟล์�
 				<Yes>ใช่ รีสตาร์ตแอป Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<NotNeeded>ไม่มีข้อมูลสิทธิ์การใช้งาน Office ที่บันทึกไว้บนอุปกรณ์นี้ ไม่มีอะไรให้ลบ</NotNeeded>
 				<Yes>ใช่ ลบข้อมูลไลเซนส์ Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<NotNeeded>ไม่ได้ติดตั้ง OneDrive บนอุปกรณ์นี้</NotNeeded>
 				<Yes>ใช่ เริ่ม OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">

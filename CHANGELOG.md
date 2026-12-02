@@ -47,6 +47,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Tastatur an *Starten* zurück.
 - *Protokolle an Support senden* aus dem Menü des Statussymbols holt das SelfX-Fenster nach vorn und öffnet die
   Bestätigung in der Lösungsliste. Ein zweiter Klick lässt eine offene Bestätigung offen, statt sie neu zu öffnen.
+- Eine Aktion für eine App, die nicht auf dem Gerät ist (Teams, Word, Excel, klassisches Outlook, Chrome, Firefox,
+  OneDrive, die Office-Lizenzdaten, der Intune-Dienst), meldet nicht mehr „Das hat geklappt“. Das Fenster zeigt
+  *Nicht mehr nötig* mit dem Grund, zum Beispiel „Word ist auf diesem Gerät nicht installiert“, in allen 24 Sprachen.
+  Dann wird nichts geschlossen, gestartet oder geschrieben: Die Add-in-Aktion für Outlook legt ohne Outlook keine
+  Registry-Schlüssel mehr an, und das Zurücksetzen der Lizenz schließt Office nicht mehr, wenn es nichts zu entfernen
+  gibt. Bei fehlendem OneDrive oder fehlendem Intune-Dienst rät SelfX nicht mehr zum Neustart des Geräts.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.
@@ -179,6 +185,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   zu schreiben, bleibt). Eine Versionsnummer mit vier Teilen bis 255 hintereinander (zum Beispiel 4.18.2.1 oder
   1.2.3.4.5) sieht wie eine IPv4-Adresse aus und wird ganz ersetzt. Die Zeilen zum Gerätestatus in diesem Text sind englisch, auch wenn das Fenster
   eine andere Sprache zeigt.
+- Eine App gilt als installiert, wenn ihr Programm oder ihr Datenordner vorhanden ist oder sie in der eigenen Sitzung
+  läuft (Office: Programmregistrierung; keine Abfrage im Netzwerk). Ein Teams, das installiert, aber auf dem Gerät nie
+  gestartet wurde, erscheint als nicht installiert. Nicht auf einem Gerät mit installierten Apps geprüft: die Erkennung
+  des neuen Teams, von Chrome, Firefox und OneDrive.
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in
   Hilfe-Fenster, Ticket und E-Mail mit den Geräteprotokollen mit und ohne Adresse des Geräts in der Registry.
 - Ob Windows das SelfX-Fenster nach einem Klick auf das Statussymbol nach vorn holen lässt, entscheidet Windows

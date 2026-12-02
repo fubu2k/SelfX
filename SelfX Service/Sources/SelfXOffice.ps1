@@ -28,15 +28,29 @@
     Get-SelfXOwnSessionProcess and Close-SelfXOwnSessionProcess only touch processes of the Windows session of the
     caller, so other users on a multi-user device are not affected.
 
+    "Is the app installed?" for the actions that must end with exit code 3 (not needed) when the app is missing. Nothing is
+    queried on the network; the functions read only the file system, the registry (Office only) and the process list:
+      - Test-SelfXOfficeAppMissing: classic Outlook, Word or Excel. Missing = no running process in the own session AND no
+        valid program path (Get-SelfXOfficeAppPath). A running process whose path is not valid is NOT missing: the action
+        reports that as an error, as before.
+      - Test-SelfXTeamsInstalled: a Teams process of the own session, or the data folder of the new Teams
+        (%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe), of the classic Teams (%APPDATA%\Microsoft\Teams) or its program
+        (%LOCALAPPDATA%\Microsoft\Teams\current\Teams.exe).
+      - Test-SelfXChromeInstalled / Test-SelfXFirefoxInstalled: a process of the own session, the program file below
+        Program Files or in the profile, or the data folder of the user (Chrome: Google\Chrome\User Data; Firefox: the
+        Profiles folder below LOCALAPPDATA or APPDATA).
+      - Get-SelfXOneDrivePath: OneDrive.exe of the running process, of the profile or below Program Files; $null if none.
+
 .NOTES
     Name    : SelfXOffice.ps1
     Package : SelfX Service
     Context : Dot-sourced by scripts in Scripts_to_run (user context); also loaded by tests
-    Version : 2.8.20
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    3.1.1    2026-12-02  fubu2k               B42: functions that tell whether an app is installed (Office app, Teams, Chrome, Firefox, OneDrive); no network query
     2.8.20   2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
 #>
 
@@ -141,6 +155,75 @@ function Get-SelfXOfficeLicenseFolder {
 		if ($directory.Name -match '^\d{1,3}\.\d{1,3}$') { $folders.Add((Join-Path $directory.FullName 'Licensing')) }
 	}
 	@($folders | Where-Object { Test-Path -LiteralPath $_ -PathType Container })
+}
+
+function Join-SelfXRoot {
+	# Path below a root folder, or '' when the root (an environment variable) is empty.
+	param([string]$Root, [Parameter(Mandatory = $true)][string]$Child)
+	if (-not $Root) { return '' }
+	return (Join-Path $Root $Child)
+}
+
+function Test-SelfXAnyPathExists {
+	# $true when at least one of the rooted paths exists (file or folder). Empty and relative values are ignored.
+	param([string[]]$Path)
+	foreach ($candidate in @($Path)) {
+		if ($candidate -and [IO.Path]::IsPathRooted($candidate) -and (Test-Path -LiteralPath $candidate)) { return $true }
+	}
+	return $false
+}
+
+function Test-SelfXOfficeAppMissing {
+	# $true when classic Outlook, Word or Excel is not installed: no process of the own session and no valid program path.
+	# A running process with a path that is not valid is not "missing" (the action reports that as an error).
+	param([Parameter(Mandatory = $true)][ValidateSet('Outlook', 'Word', 'Excel')][string]$Application)
+	$app = $Script:SelfXOfficeApps[$Application]
+	if (@(Get-SelfXOwnSessionProcess -Name ([IO.Path]::GetFileNameWithoutExtension($app.Exe))).Count) { return $false }
+	return (-not (Get-SelfXOfficeAppPath -Application $Application))
+}
+
+function Test-SelfXTeamsInstalled {
+	# New or classic Teams: a process of the own session, the data folder or the program of the signed-in user.
+	if (@(Get-SelfXOwnSessionProcess -Name 'ms-teams', 'msteams', 'Teams').Count) { return $true }
+	return (Test-SelfXAnyPathExists -Path @(
+		(Join-SelfXRoot $env:LOCALAPPDATA 'Packages\MSTeams_8wekyb3d8bbwe'),
+		(Join-SelfXRoot $env:APPDATA 'Microsoft\Teams'),
+		(Join-SelfXRoot $env:LOCALAPPDATA 'Microsoft\Teams\current\Teams.exe')))
+}
+
+function Test-SelfXChromeInstalled {
+	# Google Chrome: a process of the own session, the program (below Program Files or in the profile) or the data folder.
+	if (@(Get-SelfXOwnSessionProcess -Name 'chrome').Count) { return $true }
+	$paths = New-Object System.Collections.Generic.List[string]
+	$paths.Add((Join-SelfXRoot $env:LOCALAPPDATA 'Google\Chrome\User Data'))
+	$paths.Add((Join-SelfXRoot $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe'))
+	foreach ($folder in (Get-SelfXTrustedProgramFolder)) { $paths.Add((Join-SelfXRoot $folder 'Google\Chrome\Application\chrome.exe')) }
+	return (Test-SelfXAnyPathExists -Path $paths.ToArray())
+}
+
+function Test-SelfXFirefoxInstalled {
+	# Mozilla Firefox: a process of the own session, the program (below Program Files or in the profile) or a profile folder root.
+	if (@(Get-SelfXOwnSessionProcess -Name 'firefox').Count) { return $true }
+	$paths = New-Object System.Collections.Generic.List[string]
+	$paths.Add((Join-SelfXRoot $env:LOCALAPPDATA 'Mozilla\Firefox\Profiles'))
+	$paths.Add((Join-SelfXRoot $env:APPDATA 'Mozilla\Firefox\Profiles'))
+	$paths.Add((Join-SelfXRoot $env:LOCALAPPDATA 'Mozilla Firefox\firefox.exe'))
+	foreach ($folder in (Get-SelfXTrustedProgramFolder)) { $paths.Add((Join-SelfXRoot $folder 'Mozilla Firefox\firefox.exe')) }
+	return (Test-SelfXAnyPathExists -Path $paths.ToArray())
+}
+
+function Get-SelfXOneDrivePath {
+	# OneDrive.exe: first the path of a running process (given by the caller), then the profile, then Program Files (64 bit, 32 bit).
+	# Returns the first path that is an existing file, or $null when OneDrive is not installed.
+	param([string[]]$ProcessPath = @())
+	$candidates = New-Object System.Collections.Generic.List[string]
+	foreach ($value in @($ProcessPath)) { if ($value) { $candidates.Add($value) } }
+	$candidates.Add((Join-SelfXRoot $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.exe'))
+	foreach ($folder in (Get-SelfXTrustedProgramFolder)) { $candidates.Add((Join-SelfXRoot $folder 'Microsoft OneDrive\OneDrive.exe')) }
+	foreach ($candidate in $candidates) {
+		if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $candidate }
+	}
+	return $null
 }
 
 function Stop-SelfXOfficeApp {

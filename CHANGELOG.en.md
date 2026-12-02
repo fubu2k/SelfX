@@ -46,6 +46,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   *Start*.
 - *Send logs to support* from the menu of the status icon brings the SelfX window to the front and opens the
   confirmation in the list of solutions. A second click keeps an open confirmation instead of opening it again.
+- An action for an app that is not on the device (Teams, Word, Excel, classic Outlook, Chrome, Firefox, OneDrive, the
+  Office license data, the Intune service) no longer says "That worked". The window shows *Not needed any more* with
+  the reason, for example "Word is not installed on this device", in all 24 languages. Nothing is closed, started
+  or written then: the add-in action for Outlook no longer creates registry keys without Outlook, and the license
+  reset no longer closes Office when there is nothing to remove. A missing OneDrive or Intune service no longer
+  advises to restart the device.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
 - Keyboard, screen readers, text size, contrast themes and animation settings of Windows are followed. The window
   frame of Windows 11 stays sharp on every monitor.
@@ -164,6 +170,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The text for Copilot Chat does not replace names that the user types into the description (the notice not to write
   names stays). A version number with four parts up to 255 in a row (for example 4.18.2.1 or 1.2.3.4.5) looks like an
   IPv4 address and is replaced as a whole. The device status rows in this text are English, also when the window shows another language.
+- An app counts as installed when its program or its data folder exists or it is running in the own session (Office:
+  program registration; no query on the network). A Teams that is installed but was never started on the device is
+  shown as not installed. Not tried on a device with the apps installed: the recognition of the new Teams, Chrome, Firefox and OneDrive.
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help
   window, the ticket and the device logs e-mail with and without an address of the device in the registry.
 - Whether Windows lets the SelfX window come to the front after a click on the status icon depends on Windows
