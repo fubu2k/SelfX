@@ -268,7 +268,8 @@ Beschreibung. Prüfe den Text vor dem Senden. Schreibe keine Passwörter oder Ku
 kurz in der Zwischenablage. Ist die Funktion so eingestellt, leert SelfX sie nach einigen Minuten.
 
 **Geräteprotokolle an den Support senden:** Klicke unten links, in den Systeminformationen oder im
-Menü des SelfX-Symbols auf **Protokolle an Support senden**.
+Menü des SelfX-Symbols auf **Protokolle an Support senden**. Die Bestätigung öffnet sich in der Lösungsliste
+(*Probleme lösen*); vom Symbol aus holt SelfX sein Fenster vorher nach vorn.
 
 1. Bestätige. SelfX sammelt die Protokolle über seinen Dienst. Das dauert einige Minuten.
    Auf deinem Gerät wird nichts verändert.

@@ -27,6 +27,10 @@
     Get-SelfXFlowRunIdText     the run ID of the service for the error text, only when it has the format of protocol 1.3.0.
     Get-SelfXUserActionStatus  status of a finished user action from its exit code: 0 = Success; 3 = NotNeeded, but only when the
                                text group of the action has a NotNeeded text; everything else = Failed.
+    Get-SelfXRevealOffset      offset of a scroll area that shows an open confirmation whole (with the head of its row when it fits).
+    Get-SelfXFlowFocusStep     focus of a row that is not drawn yet: set, try again after the next render, give up (log line), or
+                               skip an element that need not be there.
+    Get-SelfXPageRequestAction request of a second start (shortcut, status icon) as a decision; an open confirmation stays open.
 
     There is no way to stop a running system action: the service has no request for it, and the window never shows one.
     The service stays the only check of what may run; these functions only decide what the window shows.
@@ -46,6 +50,10 @@
                                               pages, first flow whose row is not in view; run ID with \A and \z; no Announce field.
     3.1.1    2026-12-01  fubu2k               Get-SelfXUserActionStatus: exit code 3 of a user action is NotNeeded when its text group
                                               has a NotNeeded text (for example Citrix Workspace not installed), not a failure.
+    3.1.1    2026-12-02  fubu2k               B33: Get-SelfXRevealOffset (whole confirmation in view), Get-SelfXFlowFocusStep (row not drawn
+                                              yet), Get-SelfXPageRequestAction (second request keeps the open confirmation).
+    3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep gives Skip for an element that need not be there (no
+                                              retry and no log line for a card without its repair button).
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -408,4 +416,53 @@ function Get-SelfXFlowRunIdText {
 	param([AllowNull()][AllowEmptyString()][string]$RunId)
 	if ("$RunId" -cmatch $Script:SelfXFlowRunIdPattern) { return "$RunId" }
 	return ''
+}
+
+# Vertical offset of a scroll area that shows an open confirmation whole (B33). Top and Bottom are the edges of the panel of the
+# confirmation, RowTop the top of its row, all relative to the top of the visible part (Viewport high) at the offset Offset. When the
+# head of the row fits together with the panel, both come into view (the user sees which solution asks); otherwise only the panel,
+# with its question at the top when the panel is higher than the view. Margin stays free above and below. The scroll area is moved
+# only as far as needed and never above its start; the scroll area itself limits the end. An invalid measure keeps the offset.
+function Get-SelfXRevealOffset {
+	param([double]$Offset, [double]$Viewport, [double]$RowTop, [double]$Top, [double]$Bottom, [double]$Margin = 12)
+	foreach ($value in $Offset, $Viewport, $RowTop, $Top, $Bottom, $Margin) {
+		if ([double]::IsNaN($value) -or [double]::IsInfinity($value)) { return $Offset }
+	}
+	if ($Viewport -le 0 -or $Bottom -lt $Top -or $Margin -lt 0) { return $Offset }
+	$start = [Math]::Min($RowTop, $Top)
+	$want = $(if (($Bottom - $start + 2 * $Margin) -le $Viewport) { $start } else { $Top })
+	$new = $Offset
+	if (($want - $Margin) -lt 0) { $new = $Offset + $want - $Margin }
+	elseif (($Bottom + $Margin) -gt $Viewport) { $new = $Offset + [Math]::Min($Bottom + $Margin - $Viewport, $want - $Margin) }
+	return [Math]::Max([double]0, $new)
+}
+
+# Focus of a flow whose row may not be drawn yet (after Items.Refresh the containers are made during the next layout): Set when the
+# row is ready, Retry (after the next render) up to $Script:SelfXFlowFocusTries tries, then Fail (the window writes one log line).
+# Expected = the element must be there (the question of an open confirmation, the start button of a row of the list). A card of the
+# device status can lose its repair button or leave the page after a repair: not expected, so Skip (no retry, no log line).
+$Script:SelfXFlowFocusTries = 5
+function Get-SelfXFlowFocusStep {
+	param([int]$Attempt, [bool]$Ready, [bool]$Expected = $true)
+	if ($Ready) { return 'Set' }
+	if (-not $Expected) { return 'Skip' }
+	if ($Attempt -lt ($Script:SelfXFlowFocusTries - 1)) { return 'Retry' }
+	return 'Fail'
+}
+
+# Request of a second start (shortcut, status icon; value ShowPage of the user) as a decision. Only the fixed page names count; any
+# other value does nothing but bring the window to the front. SendLogs opens the confirmation of "Send logs" in its row (the list of
+# solutions, so the confirmation is where the user sees it); a confirmation of it that is open already stays open and is shown again,
+# a run of it that is going on is shown, nothing starts twice. Without the action only the system information is shown.
+# Returns Action (None, Page, OpenSendLogs, RevealConfirm, ShowRow) and Page.
+function Get-SelfXPageRequestAction {
+	param([string]$Name, [string]$SendLogsKey = '', [string]$ConfirmKey = '', [string]$SendLogsPhase = '')
+	$pages = @('Troubleshooting', 'Status', 'SystemInfo')
+	$page = @($pages | Where-Object { $_ -eq $Name })
+	if ($page.Count) { return [pscustomobject]@{ Action = 'Page'; Page = $page[0] } }
+	if ($Name -ne 'SendLogs') { return [pscustomobject]@{ Action = 'None'; Page = '' } }
+	if (-not $SendLogsKey) { return [pscustomobject]@{ Action = 'Page'; Page = 'SystemInfo' } }
+	if ($ConfirmKey -and ($ConfirmKey -ceq $SendLogsKey)) { return [pscustomobject]@{ Action = 'RevealConfirm'; Page = '' } }
+	if ($SendLogsPhase -cin @('Running', 'Checking')) { return [pscustomobject]@{ Action = 'ShowRow'; Page = '' } }
+	return [pscustomobject]@{ Action = 'OpenSendLogs'; Page = '' }
 }

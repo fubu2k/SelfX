@@ -28,6 +28,10 @@
                                          buttons only where the window is transparent and picks their glyph color from the caption color.
     GetCaptionButtonBounds               Position of the caption buttons that Windows draws (DWMWA_CAPTION_BUTTON_BOUNDS, window
                                          relative, physical pixels), so the title bar of the window can be exactly as high as they are.
+    AllowForeground                      lets one process of the same session bring its window to the front (AllowSetForegroundWindow,
+                                         user32.dll; ProcessIdToSessionId, kernel32.dll). The status icon calls it right after a click of
+                                         the user, for the SelfX window of that user; Windows grants it only to a caller that may set the
+                                         foreground window itself and only until the next input of the user. ASFW_ANY is never used.
     GetCaptionFrameMetrics               Caption height, sizing border and padded border of a standard window at the DPI of the window
                                          (GetDpiForWindow, GetSystemMetricsForDpi, user32.dll) and the visible frame border
                                          (DWMWA_VISIBLE_FRAME_BORDER_THICKNESS, build 22000): Windows paints the caption color in this
@@ -36,7 +40,7 @@
     The library takes no path, starts no process, reads no file and no registry value, writes nothing to disk and needs no
     administrator rights. It only acts on the calling process, on the calling thread, on a window of that process (the window
     methods refuse a window of another process), on an icon handle of that process and on a pipe handle that the caller already
-    opened. Every input is checked; an invalid one is refused (false or -1), the
+    opened; AllowForeground passes the right of the caller to set the foreground window to one process of the same session. Every input is checked; an invalid one is refused (false or -1), the
     methods never throw for a failing Windows call. The system DLLs are loaded from the system folder only
     (DefaultDllImportSearchPaths). The library is listed with its SHA256 in Bin\SelfX.Binaries.json and SelfX.Code.json and
     installed by Install.ps1 into the folder Native of the install folder (writable only by administrators); SelfXNative.ps1
@@ -57,6 +61,7 @@
                                               this process.
     3.1.0    2026-11-30  fubu2k               GetCaptionFrameMetrics (height of the caption band of Windows); the check of the own window is
                                               inside the try block of every window method; constants of the DWM attributes in one group.
+    3.1.1    2026-12-02  fubu2k               AllowForeground (B33): the status icon lets the open SelfX window come to the front.
 */
 using System;
 using System.Runtime.InteropServices;
@@ -170,6 +175,16 @@ namespace SelfX
         [DllImport("shell32.dll", ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+
+        [DllImport("user32.dll", EntryPoint = "AllowSetForegroundWindow", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool AllowSetForegroundWindowNative(uint processId);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ProcessIdToSessionId(uint processId, out uint sessionId);
 
         [DllImport("user32.dll", EntryPoint = "DestroyIcon", ExactSpelling = true, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -318,6 +333,23 @@ namespace SelfX
         {
             if (handle == IntPtr.Zero) return false;
             try { return DestroyIconNative(handle); }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Lets one other process of the same session set the foreground window (AllowSetForegroundWindow): the status icon
+        /// calls it right after a click of the user, for the SelfX window of that user. False for an ID of 0 or below (ASFW_ANY, which
+        /// would allow every process, cannot be passed), the own process, a process of another session or one whose session cannot be
+        /// read, and when Windows refuses (the caller may not set the foreground window itself).</summary>
+        public static bool AllowForeground(int processId)
+        {
+            if (processId <= 0 || processId == Environment.ProcessId) return false;
+            try
+            {
+                if (!ProcessIdToSessionId((uint)Environment.ProcessId, out uint ownSession)) return false;
+                if (!ProcessIdToSessionId((uint)processId, out uint otherSession) || otherSession != ownSession) return false;
+                return AllowSetForegroundWindowNative((uint)processId);
+            }
             catch (DllNotFoundException) { return false; }
             catch (EntryPointNotFoundException) { return false; }
         }

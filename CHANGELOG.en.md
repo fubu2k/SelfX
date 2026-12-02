@@ -41,6 +41,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   without *Yes*.
 - The result stays in the row with the next step: *Create a ticket*, *Try again* or *Ask Copilot*. Failed runs show
   a run ID for the support.
+- An open confirmation is always in view as a whole, with the name of its solution when it fits, also in a small
+  window and on the device status. The keyboard is on its question, a frame marks it. Esc gives the keyboard back to
+  *Start*.
+- *Send logs to support* from the menu of the status icon brings the SelfX window to the front and opens the
+  confirmation in the list of solutions. A second click keeps an open confirmation instead of opening it again.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
 - Keyboard, screen readers, text size, contrast themes and animation settings of Windows are followed. The window
   frame of Windows 11 stays sharp on every monitor.
@@ -107,6 +112,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   device (cable and Wi-Fi) instead of all adapters.
 - Own Windows event log *SelfX* with run ID, reason codes and times for actions as SYSTEM, for Defender for Endpoint
   or a SIEM.
+- Rate limited events: 4099 with the number of entries left out is written about 15 seconds after the window has
+  ended, also when no further event of that ID follows, and for every open count at once when the service stops or
+  Windows shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop.
+  Limits and event IDs are unchanged. Not yet tried on a device: the timer, the restart of the service and the
+  shutdown of Windows.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,
@@ -142,6 +152,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 ### Known limits
 
 - Terminal server mode is a preview until it has been tested on a server.
+- Rate limited events (4099): when the service ends hard (crash, power loss, end of a Windows shutdown before the
+  service has stopped) and for entries limited in the last moments of a stop, the number left out can be missing.
+  `SelfXService.log` keeps rejected requests with its own limit.
 - Package wizard: when Windows changes the high contrast mode while the wizard is open, the colors follow with the
   next change of a field; a change from one high contrast theme to another needs the wizard to be opened again.
 - The OU for ticket assignments is only as current as the last Group Policy run with contact to a domain controller.
@@ -151,6 +164,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   IPv4 address and is replaced as a whole. The device status rows in this text are English, also when the window shows another language.
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help
   window, the ticket and the device logs e-mail with and without an address of the device in the registry.
+- Whether Windows lets the SelfX window come to the front after a click on the status icon depends on Windows
+  (for example a click or a key somewhere else right after it, a full-screen app, an open menu). If it may not, the
+  taskbar button of SelfX flashes. An open window is asked directly and answers within half a second.
+- Not tried on a device with the installed package: the SelfX window coming to the front from the status icon, the
+  frame around an open confirmation, the confirmation of a repair on the device status in a small window, and the
+  confirmation with a screen reader.
 
 ### Origin
 

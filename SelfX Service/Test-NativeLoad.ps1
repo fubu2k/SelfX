@@ -26,7 +26,7 @@
     Name    : Test-NativeLoad.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -39,6 +39,9 @@
                                               process from an own child process (a visible "skipped:" line otherwise); Mica refused gives Solid;
                                               tables of Get-SelfXCaptionColor, Get-SelfXTitleBarHeight and Get-SelfXMaximizedOverhang;
                                               Set-SelfXWindowMaterial returns Mode, CaptionApplied and DarkFrameApplied.
+    3.1.1    2026-12-02  fubu2k               B33: fourteen methods (AllowForeground) and the same list as the CI; AllowForeground refuses 0,
+                                              ASFW_ANY, the own process, a missing process and a process of another session.
+    3.1.1    2026-12-02  fubu2k               B33, review: a visible "skipped:" line when the check with another session cannot run.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -311,7 +314,15 @@ try {
 		Assert-Equal (Initialize-SelfXNative -InstallFolder (Join-Path $root 'does-not-exist')) $true 'built library: a second call uses the loaded library'
 		$methods = @([SelfX.SelfXNative].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
 		# Same list as the step "SelfXNative.dll loads in PowerShell 7" of .github\workflows\service-ci.yml.
-		Assert-Equal ($methods -join ',') 'DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the thirteen public methods'
+		Assert-Equal ($methods -join ',') 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the fourteen public methods'
+		# AllowForeground (B33): only one other process of the same session; never ASFW_ANY, never the own process.
+		foreach ($bad in 0, -1, -2, $PID) { Assert-Equal ([SelfX.SelfXNative]::AllowForeground($bad)) $false "built library: AllowForeground refuses the process ID $bad" }
+		$noProcess = 4
+		while (Get-Process -Id $noProcess -ErrorAction SilentlyContinue) { $noProcess += 4 }
+		Assert-Equal ([SelfX.SelfXNative]::AllowForeground($noProcess)) $false 'built library: AllowForeground refuses a process that does not exist'
+		$systemProcess = Get-Process -Id 4 -ErrorAction SilentlyContinue
+		if ($systemProcess -and $systemProcess.SessionId -ne (Get-Process -Id $PID).SessionId) { Assert-Equal ([SelfX.SelfXNative]::AllowForeground(4)) $false 'built library: AllowForeground refuses a process of another session' }
+		else { Write-Output 'skipped: AllowForeground with a process of another session (this test runs in session 0, or the process 4 cannot be read)' }
 		$ciText = [IO.File]::ReadAllText((Join-Path (Split-Path $PSScriptRoot -Parent) '.github\workflows\service-ci.yml'))
 		Assert-Equal ($ciText.Contains("-ne '$($methods -join ',')'")) $true 'built library: the CI expects the same public methods'
 		# Invalid input is refused without a Windows call (nothing is changed on this computer).

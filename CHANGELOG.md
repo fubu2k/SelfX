@@ -42,6 +42,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   es dauert. Ohne *Ja* läuft nichts.
 - Das Ergebnis bleibt in der Zeile, mit dem nächsten Schritt: *Ticket erstellen*, *Noch einmal versuchen* oder
   *Copilot fragen*. Bei Fehlern steht eine Vorgangsnummer für den Support dabei.
+- Eine offene Bestätigung ist immer ganz zu sehen, mit dem Namen ihrer Lösung, wenn er Platz hat, auch in einem
+  kleinen Fenster und im Gerätestatus. Die Tastatur steht auf ihrer Frage, ein Rahmen zeigt das. Esc gibt die
+  Tastatur an *Starten* zurück.
+- *Protokolle an Support senden* aus dem Menü des Statussymbols holt das SelfX-Fenster nach vorn und öffnet die
+  Bestätigung in der Lösungsliste. Ein zweiter Klick lässt eine offene Bestätigung offen, statt sie neu zu öffnen.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.
@@ -114,6 +119,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   nennt die Adapter des Geräts (Kabel und WLAN) statt aller Adapter.
 - Eigenes Windows-Ereignisprotokoll *SelfX* mit Vorgangsnummer, Gründen und Zeiten für Aktionen als SYSTEM, für
   Defender for Endpoint oder ein SIEM.
+- Begrenzte Ereignisse: 4099 mit der Zahl der ausgelassenen Einträge wird etwa 15 Sekunden nach dem Ende des
+  Zeitfensters geschrieben, auch wenn kein weiteres Ereignis dieser ID folgt, und für jede offene Zahl sofort, wenn
+  der Dienst stoppt oder Windows herunterfährt. Vorher kam die Zahl erst mit dem nächsten Ereignis derselben ID und
+  ging beim Stoppen verloren. Grenzen und Ereignis-IDs bleiben gleich. Noch nicht auf einem Gerät geprüft: der
+  Zeitgeber, der Neustart des Dienstes und das Herunterfahren von Windows.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
   unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer
@@ -152,6 +162,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 ### Bekannte Grenzen
 
 - Der Terminalserver-Modus ist eine Vorschau, bis er auf einem Server getestet ist.
+- Begrenzte Ereignisse (4099): Endet der Dienst hart (Absturz, Stromausfall, Ende des Herunterfahrens, bevor der
+  Dienst gestoppt ist), und für Einträge, die in den letzten Augenblicken des Stoppens begrenzt werden, kann die Zahl
+  der ausgelassenen fehlen. `SelfXService.log` hält abgelehnte Anfragen mit eigener Grenze fest.
 - Paket-Assistent: Wechselt Windows den Kontrastmodus, während der Assistent offen ist, folgen die Farben erst mit
   der nächsten Änderung eines Feldes; nach einem Wechsel von einem Kontrastdesign zu einem anderen musst du den
   Assistenten neu öffnen.
@@ -165,6 +178,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   eine andere Sprache zeigt.
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in
   Hilfe-Fenster, Ticket und E-Mail mit den Geräteprotokollen mit und ohne Adresse des Geräts in der Registry.
+- Ob Windows das SelfX-Fenster nach einem Klick auf das Statussymbol nach vorn holen lässt, entscheidet Windows
+  (zum Beispiel ein Klick oder eine Taste woanders direkt danach, eine Vollbild-App, ein offenes Menü). Darf es
+  nicht, blinkt der Taskleisten-Knopf von SelfX. Ein offenes Fenster wird direkt gefragt und antwortet innerhalb
+  einer halben Sekunde.
+- Nicht auf einem Gerät mit dem installierten Paket geprüft: das SelfX-Fenster kommt vom Statussymbol aus nach vorn,
+  der Rahmen um eine offene Bestätigung, die Bestätigung einer Reparatur im Gerätestatus in einem kleinen Fenster und
+  die Bestätigung mit einer Sprachausgabe.
 
 ### Herkunft
 
