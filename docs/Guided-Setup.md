@@ -27,12 +27,16 @@ It is built for .NET 10, so it loads in PowerShell 7 only, and only when the pro
 `tools\Build-SelfXBinaries.ps1`, in the payload archive they are included. The wizard checks the file against the list of the programs
 (`SelfX.Binaries.json` or `SelfX.Code.json`) before it loads it. In Windows PowerShell 5.1, without the built programs or after a failed
 check the title bar keeps the colors of Windows; the window works as before and the console of the start file says why in one line.
+In Windows PowerShell 5.1 the title bar therefore stays light in the dark mode. If the start file runs in a 32-bit command prompt,
+`%ProgramFiles%` points to `Program Files (x86)` and the file starts Windows PowerShell 5.1 without a notice; start it from the
+Explorer or a 64-bit command prompt.
 
 You can start the file from a PowerShell 7 session as well. A PowerShell 7 session hands its module folders on to every program it
 starts, and Windows PowerShell 5.1 cannot use the modules in them (the build stopped with *Get-FileHash was not recognized*). The file
-therefore clears `PSModulePath` for its own process before it starts PowerShell; Windows PowerShell then builds its default
-module path ([about_PSModulePath](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-5.1):
-the folders of the current user, of all users and of Windows PowerShell itself). The settings of the machine and of your account are
+therefore clears `PSModulePath` for its own process before it starts PowerShell. Without `PSModulePath`, PowerShell 7 or Windows
+PowerShell builds its own default module path: the folders of the current user, of all users and of that PowerShell itself
+(about_PSModulePath for [PowerShell 7](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-7.6) and
+[Windows PowerShell 5.1](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-5.1)). The settings of the machine and of your account are
 not changed. The same holds for every program the wizard and the tools start in Windows PowerShell (the AppLocker and App Control rule
 scripts). If Windows PowerShell still takes a core module from a PowerShell 7 folder (for example when you start the window script
 directly with `powershell.exe` from a changed environment), the wizard stops at the start with a message that names the modules and

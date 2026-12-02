@@ -112,9 +112,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   klaren Meldung ab und baut nichts.
 - Das Fenster hat im Dunkelmodus von Windows eine dunkle Titelleiste und folgt einem Wechsel von Windows bei offenem Fenster:
   hell oder dunkel und Kontrastmodus an oder aus werden innerhalb von etwa zwei Sekunden übernommen (Fläche, Vorschau und
-  Titelleiste). Die Titelleiste nutzt `SelfXNative.dll`, die Bibliothek des SelfX-Fensters, geladen nach einer Prüfung ihres SHA256 gegen
-  die Liste der Programme; sie braucht PowerShell 7, deshalb startet `Start-SelfXPackageWizard.cmd` jetzt PowerShell 7 aus seinem Ordner
-  unter `%ProgramFiles%`, wenn es dort installiert ist (nie über den Suchpfad), sonst Windows PowerShell 5.1. Ohne PowerShell 7, ohne
+  Titelleiste). Die Titelleiste nutzt `SelfXNative.dll`, die Bibliothek des SelfX-Fensters, geladen mit derselben Prüfung wie im
+  SelfX-Fenster (`SelfXNative.ps1`, gegen die Liste der Programme); sie braucht PowerShell 7, deshalb startet
+  `Start-SelfXPackageWizard.cmd` jetzt PowerShell 7 aus seinem Ordner unter `%ProgramFiles%`, wenn es dort installiert ist (nie über
+  den Suchpfad), sonst Windows PowerShell 5.1. Ohne PowerShell 7, ohne
   gebaute Programme oder nach einer fehlgeschlagenen Prüfung behält die Titelleiste die Farben von Windows, das Fenster arbeitet wie bisher,
   und die Konsole zeigt eine Zeile.
   Noch nicht auf einem Gerät geprüft: der Wechsel der Windows-Einstellung bei offenem Fenster (Gerätetest) und das Fenster aus dem
@@ -220,6 +221,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   der ausgelassenen fehlen. `SelfXService.log` hält abgelehnte Anfragen mit eigener Grenze fest.
 - Paket-Assistent: Schaltest du den Kontrastmodus bei offenem Assistenten an oder aus, wird das innerhalb von etwa zwei
   Sekunden übernommen; nach einem Wechsel von einem Kontrastdesign zu einem anderen musst du den Assistenten neu öffnen.
+- Paket-Assistent in Windows PowerShell 5.1: Die Titelleiste bleibt im Dunkelmodus hell (`SelfXNative.dll` braucht PowerShell 7).
 - Die OU für Ticket-Zuordnungen ist nur so aktuell wie die letzte Anwendung der Gruppenrichtlinien mit Kontakt zu
   einem Domänencontroller.
 - Ein Wert, den ein Zuordnungsskript gesetzt hat, bleibt in der Registry, wenn ein Gerät seinen Group Tag oder
