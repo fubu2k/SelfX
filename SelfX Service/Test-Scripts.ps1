@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Run the SelfX Service action, repair and check scripts in a sandbox and verify their result and log.
 .DESCRIPTION
@@ -12,8 +12,10 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.1
+    Version: 3.1.2
     History:
+    3.1.2  2026-12-02  fubu2k          B1: with SelfX installed the detection check is reported as skipped instead of ending the run; the
+                                       other checks run. Parameter -SelfXInstallFolder simulates the installed state (not used by CI).
     3.1.0  2026-11-27  fubu2k          Free up space: part of the user (recycle bin, TEMP, Teams cache only while Teams is closed) and SYSTEM
                                        part (fixed DISM arguments, Delivery Optimization cache, fixed folders of the delete helper,
                                        Intune check, thresholds); header versions 2.x.y or 3.x.y; UserScript of Health_Config.xml.
@@ -35,6 +37,7 @@
     3.1.1  2026-12-02  fubu2k          B47: network restart of physical adapters that are up or disconnected, the wait for the adapters that
                                        were up, information lines, access denied per adapter, no IP or MAC in the log.
 #>
+param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
 Import-Module Microsoft.PowerShell.Management
@@ -1309,10 +1312,16 @@ try {
 	Assert-Equal ("$($output[-1])" -match '^(Not met|Local compliance criteria met):') $true 'Check-Compliance: result is the last output line'
 	Assert-Equal ((Get-SandboxLog 'Check-Compliance') -match '(Not met|criteria met)') $true 'Check-Compliance: result logged'
 
-	$output = @(& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Detection.ps1') 2>&1)
-	# "Not detected" is exit code 0 without output (Intune and Configuration Manager read that as "not installed").
-	Assert-Equal "$LASTEXITCODE|$(@($output).Count)" '0|0' 'Detection: not installed here, exit 0 without output'
-	Assert-Equal ((Get-SandboxLog 'Detection') -match 'SelfX \d+\.\d+\.\d+: not detected') $true 'Detection: result logged'
+	# With SelfX installed, Detection.ps1 reports "installed" and reads ProgramFiles itself (no parameter): the check is skipped
+	# and shown as such, the other checks run. Not installed (CI): the check stays active.
+	if (Test-Path -LiteralPath (Join-Path $SelfXInstallFolder 'App\SelfXService.exe')) {
+		Write-Output 'Detection: übersprungen (installiert)'
+	} else {
+		$output = @(& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Detection.ps1') 2>&1)
+		# "Not detected" is exit code 0 without output (Intune and Configuration Manager read that as "not installed").
+		Assert-Equal "$LASTEXITCODE|$(@($output).Count)" '0|0' 'Detection: not installed here, exit 0 without output'
+		Assert-Equal ((Get-SandboxLog 'Detection') -match 'SelfX \d+\.\d+\.\d+: not detected') $true 'Detection: result logged'
+	}
 
 	$cache = Join-Path $sandbox 'Health.json'
 	$json = (& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sources 'HealthStatus.ps1') -Collect -OnlyId Disk -CacheFile $cache 2>&1) -join ''

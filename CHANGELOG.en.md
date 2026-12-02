@@ -113,6 +113,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Installation and operation
 
+- The detection check of the package test suite is reported as skipped on a device with SelfX installed; the other checks run. Without installation the check stays active.
+
 - The service and the starter are .NET 10 programs (self-contained). They are built once with
   `tools\Build-SelfXBinaries.ps1` and checked by hash during installation.
 - **Several organizations:** tickets go to the right team by Autopilot group tag or OU, optionally narrowed by an
