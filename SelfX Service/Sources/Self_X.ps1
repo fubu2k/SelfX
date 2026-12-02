@@ -192,6 +192,15 @@
     3.1.2    2026-12-02  fubu2k               Follow-up to B24: Update-SelfXHelpContact determines the contact again when the help window, the ticket,
                                               Copilot Chat ("No") or the device logs e-mail opens; the ticket takes its recipient from the same result
                                               (Target); when the values of the device cannot be read, all of them use the default recipient of the ticket
+    3.1.2    2026-12-02  fubu2k               B41: the list of solutions is filled again through Update-SelfXActionRows (no Items.Refresh): the kept row
+                                              peers are dropped (a peer a client still holds comes back with its state reset), so UI Automation sees the
+                                              confirmation, the phases, the result and the start button of every row after each change and search;
+                                              the text boxes of the ticket and Copilot Chat dialogs are named by their labels, and the keyboard focus
+                                              starts in the first text box
+    3.1.2    2026-12-02  fubu2k               B41, review: Copilot Chat puts the keyboard focus on the first element of every step it shows
+                                              (Get-SelfXCopilotStepFocus, Set-SelfXCopilotStepFocus; step 3 text can take the focus); the description
+                                              boxes of the ticket and Copilot Chat get the introduction as help text (Set-SelfXFieldHelp); comment why
+                                              the status cards are new objects; comment of Update-SelfXActionRows says what WPF does with held peers
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -2677,11 +2686,33 @@ $ChipsLabel.Visibility = $(If($Global:SelfX_ProblemChips.Count) { 'Visible' } El
 # "Show more solutions": open at the start only with Default_Solution_Mode Detailed (the former start view of the detailed list).
 $Global:SelfX_MoreOpen = ((Get-SelfXText "Default_Solution_Mode" "Simplified") -eq "Detailed")
 
+# Draws the rows of the list of solutions again (PowerShell objects do not notify WPF of a change) or shows other rows (search).
+# B41: the automation peer of the list keeps the peers of its rows and gives the old peer to the same row object when the rows are built
+# again (Items.Refresh or a new ItemsSource). UI Automation then saw no children of such a row: the confirmation, the phases, the result
+# and the start button were gone for screen readers, and a client could press the button of another row. The empty pass in between
+# drops the kept peers (ResetChildrenCache reads the empty list), so a row gets a new peer. A peer that a client still holds (a screen
+# reader on "Start") comes back from the weak store of WPF with its state reset and shows the new row; Test-UI.ps1 checks both cases.
+# Without a UI Automation client there is no peer and nothing to drop.
+Function Update-SelfXActionRows
+	{
+		param([object[]]$Items, [switch]$Keep)
+		If($Keep) { $Items = @($ActionsList.ItemsSource) }
+		$Rows = [object[]]@($Items | Where-Object { $null -ne $_ })
+		$ActionsList.ItemsSource = $null
+		Try
+			{
+				$Peer = [System.Windows.Automation.Peers.UIElementAutomationPeer]::FromElement($ActionsList)
+				If($Peer) { $Peer.ResetChildrenCache() }
+			}
+		Catch { Write-SelfXLog "The rows of the solutions were not handed to screen readers again ($($_.Exception.GetType().Name))." Warning }
+		Finally { $ActionsList.ItemsSource = $Rows }
+	}
+
 # Shows the solutions that match the search and the state of "Show more solutions".
 Function Update-SelfXActionList
 	{
 		$View = Get-SelfXActionView -Quick $Global:SelfX_Quick_Actions -Detailed $Global:SelfX_Detailed_Actions -Search "$($FilterTextBox.Text)" -Expanded $Global:SelfX_MoreOpen
-		$ActionsList.ItemsSource = @($View.Shown)
+		Update-SelfXActionRows -Items @($View.Shown)
 		$Actions_Count.Text = Get-SelfXString 'Available_Actions_Count' (@($View.Shown).Count)
 		$MoreSolutions.Visibility = $(If($View.ShowMore) { 'Visible' } Else { 'Collapsed' })
 		$Btn_MoreSolutions_Text.Text = $(If($View.Expanded) { Get-SelfXString 'More_Solutions_Hide' } Else { Get-SelfXString 'More_Solutions_Show' $View.MoreCount })
@@ -2752,14 +2783,14 @@ $Page_Actions_Content.AddHandler([System.Windows.FrameworkElement]::RequestBring
 })
 
 # Running state of the actions: the start button of a running action shows a rotating icon (ActionTemplate).
-# PowerShell objects do not notify WPF, so the list is refreshed after every change.
+# PowerShell objects do not notify WPF, so the list is drawn again after every change (Update-SelfXActionRows).
 $Global:SelfX_UserRuns = New-Object System.Collections.Generic.List[object]
 Function Set-SelfXActionRunning
 	{
 		param($Row, [bool]$Running)
 		If(-not $Row) { return }
 		$Row.Running = $Running
-		Try { $ActionsList.Items.Refresh() }
+		Try { Update-SelfXActionRows -Keep }
 		Catch { Write-SelfXLog "The list of solutions was not drawn again ($($_.Exception.GetType().Name))." Warning }
 		# "Running ..." of the row is read out by screen readers, after WPF has built the row again.
 		If($Running -and ($ActionsList -is [System.Windows.Controls.ItemsControl]))
@@ -2800,7 +2831,7 @@ Function Switch-SelfXActionInfo
 		param($Row)
 		If(-not $Row) { return }
 		$Row.InfoOpen = -not $Row.InfoOpen
-		Try { $ActionsList.Items.Refresh() }
+		Try { Update-SelfXActionRows -Keep }
 		Catch { Write-SelfXLog "The list of solutions was not drawn again: $($_.Exception.Message)" 'Warning' }
 		$Global:SelfX_FocusRow = $Row
 		$ActionsList.Dispatcher.BeginInvoke([Action]{
@@ -3257,7 +3288,7 @@ Function Set-SelfXFlowFocus
 	{
 		param([string]$Key, [string]$Target, [bool]$Announce, [int]$Attempt = 0)
 		$Global:SelfX_FocusFlow = @{ Key = $Key; Target = $Target; Announce = $Announce; Attempt = $Attempt }
-		# First try after the layout of Items.Refresh (Loaded); a further try after the next render (ContextIdle).
+		# First try after the layout of the rows drawn again (Update-SelfXActionRows, Loaded); a further try after the next render (ContextIdle).
 		$Priority = $(If($Attempt -gt 0) { [System.Windows.Threading.DispatcherPriority]::ContextIdle } Else { [System.Windows.Threading.DispatcherPriority]::Loaded })
 		$Form.Dispatcher.BeginInvoke([Action]{
 			Try
@@ -3382,7 +3413,7 @@ Function Update-SelfXFlowView
 		param([string]$Key = '', [string]$Focus = '', [switch]$Announce)
 		foreach($Action in @($Global:SelfX_AllActions)) { If($Action) { Set-SelfXRowFlowView -Row $Action -Flow $Global:SelfX_Flows[(Get-SelfXActionKey $Action)] } }
 		$Keep = Get-SelfXListFocus -List $ActionsList -Kind Action
-		Try { $ActionsList.Items.Refresh() }
+		Try { Update-SelfXActionRows -Keep }
 		Catch { Write-SelfXLog "The list of solutions was not drawn again ($($_.Exception.GetType().Name))." Warning }
 		Restore-SelfXListFocus $Keep
 		Update-SelfXStatusView
@@ -4451,6 +4482,8 @@ Function Update-SelfXStatusView
 		} | Sort-Object Rank, Index)
 		foreach($Card in $Cards) { Set-SelfXRowFlowView -Row $Card -Flow $Global:SelfX_Flows[(Get-SelfXCardKey $Card)] }
 		# The cards are built again (also every minute from the cache): the keyboard focus goes back to the same element of the same card.
+		# Always new card objects (B41): WPF would give the old automation peer to the same object, and UI Automation would see no
+		# confirmation, no phases and no buttons in the card (see Update-SelfXActionRows). Set here only.
 		$Keep = Get-SelfXListFocus -List $StatusCards -Kind Card
 		$StatusCards.ItemsSource = $Cards
 		Restore-SelfXListFocus $Keep
@@ -4477,7 +4510,7 @@ Function Update-SelfXStatusView
 		If($Stale_Confirm)
 			{
 				foreach($Action in @($Global:SelfX_AllActions)) { If($Action) { Set-SelfXRowFlowView -Row $Action -Flow $Global:SelfX_Flows[(Get-SelfXActionKey $Action)] } }
-				Try { $ActionsList.Items.Refresh() }
+				Try { Update-SelfXActionRows -Keep }
 				Catch { Write-SelfXLog "The list of solutions was not drawn again ($($_.Exception.GetType().Name))." Warning }
 			}
 
@@ -4814,7 +4847,7 @@ Function Show-SelfXTicketDialog
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Ticket_Window_Title') -Width 560 -ContentXaml @'
       <TextBlock Name="TicketIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
       <TextBlock Name="TicketLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
-      <TextBox Name="TicketText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="140" MaxLength="3000" Padding="6"/>
+      <TextBox Name="TicketText" AutomationProperties.LabeledBy="{Binding ElementName=TicketLabel}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="140" MaxLength="3000" Padding="6"/>
       <CheckBox Name="TicketUseDescription" Style="{StaticResource Switch}" Margin="0,10,0,0" Visibility="Collapsed" AutomationProperties.Name="{Binding Text, ElementName=TicketUseDescriptionLabel}"><TextBlock Name="TicketUseDescriptionLabel" TextWrapping="Wrap"/></CheckBox>
       <CheckBox Name="TicketCopilotTried" Style="{StaticResource Switch}" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.Name="{Binding Text, ElementName=TicketCopilotTriedLabel}"><TextBlock Name="TicketCopilotTriedLabel" TextWrapping="Wrap"/></CheckBox>
       <TextBlock Name="TicketInfo" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,10,0,0"/>
@@ -4827,7 +4860,10 @@ Function Show-SelfXTicketDialog
 '@
 		$Dialog.FindName('TicketIntro').Text = Get-SelfXString 'Ticket_Intro_Text'
 		$Dialog.FindName('TicketLabel').Text = Get-SelfXString 'Ticket_Description_Label'
+		Set-SelfXFieldHelp $Dialog.FindName('TicketText') 'Ticket_Intro_Text'
 		$Dialog.FindName('TicketInfo').Text = Get-SelfXString 'Ticket_Info_Text'
+		# Keyboard focus in the description when the dialog opens: screen readers read the dialog and the label of the box (B41).
+		$Dialog.Add_ContentRendered({ [void]$this.FindName('TicketText').Focus() })
 		If($FromCopilot)
 			{
 				$Dialog.FindName('TicketCopilotTriedLabel').Text = Get-SelfXString 'Copilot_Guide_Ticket_Tried'
@@ -4897,6 +4933,36 @@ Function Show-SelfXTicketDialog
 # addresses replaced by placeholders), can change it, copies it and opens the configured address. Nothing is sent by SelfX; the user pastes and sends it.
 # SelfX does not read the clipboard, does not check whether Copilot can be reached and does not take over the answer of Copilot.
 # With -Description the dialog starts at step 2; the description is cleaned like a typed one.
+# Element of each step of Copilot Chat that gets the keyboard focus when the step is shown (B41): the first element of the step, never a
+# button, so Enter starts nothing. 1 = description, 2 = check of the text, 3 = what to do in Copilot (a text that can take the focus).
+Function Get-SelfXCopilotStepFocus
+	{
+		param([int]$Step)
+		Switch($Step)
+			{
+				1 { 'CopilotText' }
+				2 { 'CopilotPreview' }
+				3 { 'CopilotDoIntro' }
+				Default { '' }
+			}
+	}
+# Puts the keyboard focus on the first element of the step the dialog shows (Tag), after the layout of the step that was just made visible.
+# Without it "Next" and "Back" hide the button that has the focus, and a screen reader hears nothing of the new step.
+Function Set-SelfXCopilotStepFocus
+	{
+		param($Dlg)
+		$Name = Get-SelfXCopilotStepFocus ([int]$Dlg.Tag)
+		If(-not $Name) { return }
+		$Dlg.UpdateLayout()
+		$Element = $Dlg.FindName($Name)
+		If(-not ($Element -and $Element.Focus())) { Write-SelfXLog "Copilot Chat: the keyboard focus did not go to step $($Dlg.Tag)." }
+	}
+# Help text of a text box for screen readers, read after its label: the introduction that stands above the box (no new text, B41).
+Function Set-SelfXFieldHelp
+	{
+		param($Box, [string]$Key)
+		[System.Windows.Automation.AutomationProperties]::SetHelpText($Box, [string](Get-SelfXString $Key))
+	}
 Function Set-SelfXCopilotStep
 	{
 		param($Dlg, [int]$Step)
@@ -5006,17 +5072,17 @@ Function Show-SelfXCopilotDialog
       <StackPanel Name="CopilotPage1">
         <TextBlock Name="CopilotIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
         <TextBlock Name="CopilotLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <TextBox Name="CopilotText" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="110" MaxLength="1000" Padding="6"/>
+        <TextBox Name="CopilotText" AutomationProperties.LabeledBy="{Binding ElementName=CopilotLabel}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="110" MaxLength="1000" Padding="6"/>
         <TextBlock Name="CopilotWarning" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
       </StackPanel>
       <StackPanel Name="CopilotPage2" Visibility="Collapsed">
         <TextBlock Name="CopilotPreviewLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <TextBox Name="CopilotPreview" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="200" MaxLength="8000" Padding="6" FontFamily="Consolas"/>
+        <TextBox Name="CopilotPreview" AutomationProperties.LabeledBy="{Binding ElementName=CopilotPreviewLabel}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="200" MaxLength="8000" Padding="6" FontFamily="Consolas"/>
         <TextBlock Name="CopilotReview" TextWrapping="Wrap" Margin="0,10,0,0"/>
         <TextBlock Name="CopilotTarget" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
       </StackPanel>
       <StackPanel Name="CopilotPage3" Visibility="Collapsed">
-        <TextBlock Name="CopilotDoIntro" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6"/>
+        <TextBlock Name="CopilotDoIntro" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" Focusable="True" FocusVisualStyle="{StaticResource SelfXFocus}"/>
         <TextBlock Name="CopilotDo1" TextWrapping="Wrap" Margin="0,2,0,0"/>
         <TextBlock Name="CopilotDo2" TextWrapping="Wrap" Margin="0,2,0,0"/>
         <TextBlock Name="CopilotDo3" TextWrapping="Wrap" Margin="0,2,0,0"/>
@@ -5051,6 +5117,7 @@ Function Show-SelfXCopilotDialog
 		# All texts only through .Text and .Content, never put into the XAML.
 		$Dialog.FindName('CopilotIntro').Text = Get-SelfXString 'Copilot_Intro_Text'
 		$Dialog.FindName('CopilotLabel').Text = Get-SelfXString 'Copilot_Description_Label'
+		Set-SelfXFieldHelp $Dialog.FindName('CopilotText') 'Copilot_Intro_Text'
 		$Dialog.FindName('CopilotWarning').Text = Get-SelfXString 'Copilot_Warning_Text'
 		$Dialog.FindName('CopilotPreviewLabel').Text = Get-SelfXString 'Copilot_Preview_Label'
 		$Dialog.FindName('CopilotReview').Text = Get-SelfXString 'Copilot_Guide_Review_Text'
@@ -5073,6 +5140,7 @@ Function Show-SelfXCopilotDialog
 		$Dialog.FindName('CopilotBack').Add_Click({
 			$Dlg = [System.Windows.Window]::GetWindow($this)
 			Set-SelfXCopilotStep $Dlg 1
+			Set-SelfXCopilotStepFocus $Dlg
 		})
 		# Foldable explanations: they only show or hide texts that are already there.
 		$Dialog.FindName('CopilotWhatToggle').Add_Click({
@@ -5090,13 +5158,15 @@ Function Show-SelfXCopilotDialog
 			$Dlg = [System.Windows.Window]::GetWindow($this)
 			If([int]$Dlg.Tag -eq 1)
 				{
-					If(Update-SelfXCopilotPreview $Dlg) { Set-SelfXCopilotStep $Dlg 2 }
+					# A text that could not be built keeps step 1 and the focus where it is; CopilotResult says why.
+					If(Update-SelfXCopilotPreview $Dlg) { Set-SelfXCopilotStep $Dlg 2; Set-SelfXCopilotStepFocus $Dlg }
 					return
 				}
 			$Copied = Copy-SelfXCopilotText $Dlg
 			If($null -eq $Copied) { return }
 			If(-not (Open-SelfXCopilot $Dlg)) { return }
 			Set-SelfXCopilotStep $Dlg 3
+			Set-SelfXCopilotStepFocus $Dlg
 			If($Copied)
 				{
 					$Dlg.FindName('CopilotResult').Text = $Copied
@@ -5154,6 +5224,8 @@ Function Show-SelfXCopilotDialog
 				If(Update-SelfXCopilotPreview $Dialog) { Set-SelfXCopilotStep $Dialog 2 } Else { Set-SelfXCopilotStep $Dialog 1; $Dialog.FindName('CopilotResult').Visibility = 'Visible' }
 			}
 		Else { Set-SelfXCopilotStep $Dialog 1 }
+		# Keyboard focus in the first element of the step the dialog opens with (description, or the check of the text), not on the window (B41).
+		$Dialog.Add_ContentRendered({ Set-SelfXCopilotStepFocus $this })
 		[void]$Dialog.ShowDialog()
 		# The follow-up opens after this dialog is closed (not inside one of its event handlers). The description is only taken over
 		# into the ticket with the check mark there; the answer of Copilot is never taken over.

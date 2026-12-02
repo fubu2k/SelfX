@@ -46,6 +46,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   *Start*.
 - *Send logs to support* from the menu of the status icon brings the SelfX window to the front and opens the
   confirmation in the list of solutions. A second click keeps an open confirmation instead of opening it again.
+- Screen readers find every part of a solution in the list after each change: the confirmation with *Yes* and
+  *Cancel*, the steps of a running solution, the result and the start button, also after a search. Before, they lost
+  them as soon as the list was drawn again, and a screen reader could press the start button of another solution.
+  The text boxes of the ticket and of Copilot Chat are read with their label and the introduction, and the keyboard
+  starts in the first box. In Copilot Chat the keyboard moves to the first element of each step after *Next* and
+  *Back*, so a screen reader reads the new step.
 - Plain-language texts in German (with "du") and English; 24 languages in total.
 - Keyboard, screen readers, text size, contrast themes and animation settings of Windows are followed. The window
   frame of Windows 11 stays sharp on every monitor.
@@ -182,6 +188,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Not tried on a device with the installed package: the SelfX window coming to the front from the status icon, the
   frame around an open confirmation, the confirmation of a repair on the device status in a small window, and the
   confirmation with a screen reader.
+- Not tried on a device with the installed package: the list of solutions, the ticket and Copilot Chat with Narrator
+  (the test checks the list and the ticket dialog with a UI Automation client).
 
 ### Origin
 
