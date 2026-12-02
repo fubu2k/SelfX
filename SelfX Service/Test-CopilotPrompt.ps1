@@ -11,12 +11,13 @@
     Name    : Test-CopilotPrompt.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 2.8.12
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-02  fubu2k               Masking of real addresses only, workgroup PC (computer name = domain name) (B28, B49)
+    3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence, table of neighbour characters, computer name as an array (A4-R)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -169,6 +170,39 @@ Assert-Equal (Clean 'Disk (C:): OK - C: 43.6% used') 'Disk (C:): OK - C: 43.6% u
 Assert-Equal (Clean 'loopback ::1 and 2001:db8:: and fe80::1ff:fe23:4567:890a') 'loopback <ip> and <ip> and <ip>' 'addresses: abbreviated IPv6 addresses'
 Assert-Equal (Clean 'full 2001:0db8:85a3:0000:0000:8a2e:0370:7334 end') 'full <ip> end' 'addresses: full IPv6 address'
 Assert-Equal (Clean 'at 13:29:56 and 9:15 it failed') 'at 13:29:56 and 9:15 it failed' 'addresses: times stay'
+
+# --- IPv6 next to a colon of the sentence (A4-R): the address is replaced, the colon stays --------------------------
+Assert-Equal (Clean 'Gateway fe80::1: kein Ping') 'Gateway <ip>: kein Ping' 'IPv6 with colon: link-local address before a colon'
+Assert-Equal (Clean 'IPv6 2001:db8::1: unreachable') 'IPv6 <ip>: unreachable' 'IPv6 with colon: documentation address before a colon'
+Assert-Equal (Clean 'Adresse 2001:db8:0:1::5:, danach') 'Adresse <ip>:, danach' 'IPv6 with colon: colon and comma after the address'
+Assert-Equal (Clean '::1:') '<ip>:' 'IPv6 with colon: loopback before a colon'
+Assert-Equal (Clean 'net 2001:db8::') 'net <ip>' 'IPv6 with colon: "::" at the end of the text'
+Assert-Equal (Clean 'net 2001:db8::.') 'net <ip>.' 'IPv6 with colon: "::" at the end of a sentence'
+Assert-Equal (Clean 'net 2001:db8::: down') 'net <ip>: down' 'IPv6 with colon: "::" before a colon'
+Assert-Equal (Clean 'gw (fe80::1) down') 'gw (<ip>) down' 'IPv6 with colon: in brackets'
+Assert-Equal (Clean 'gw fe80::1; down') 'gw <ip>; down' 'IPv6 with colon: before a semicolon'
+Assert-Equal (Clean 'gw fe80::1. Down') 'gw <ip>. Down' 'IPv6 with colon: before a full stop'
+Assert-Equal (Clean 'proxy [2001:db8::1]:443 failed') 'proxy [<ip>]:443 failed' 'IPv6 with colon: in square brackets with a port'
+Assert-Equal (Clean 'gw fe80::1%12 down') 'gw <ip>%12 down' 'IPv6 with colon: with a zone index'
+Assert-Equal (Clean 'host 2001:0db8:85a3:0000:0000:8a2e:0370:7334: down') 'host <ip>: down' 'IPv6 with colon: eight groups before a colon'
+Assert-Equal (Clean 'list :fe80::1 end') 'list :<ip> end' 'IPv6 with colon: a colon before the address stays'
+Assert-Equal (Clean 'C::') 'C::' 'IPv6 with colon: "C::" stays'
+Assert-Equal (Clean 'C:: 43.6% used') 'C:: 43.6% used' 'IPv6 with colon: "C:: 43.6% used" stays'
+Assert-Equal (Clean 'at 13:29:56') 'at 13:29:56' 'IPv6 with colon: a time stays'
+Assert-Equal (Clean 'at 13:29:56: done') 'at 13:29:56: done' 'IPv6 with colon: a time before a colon stays'
+Assert-Equal (Clean 'at 9:15') 'at 9:15' 'IPv6 with colon: a short time stays'
+Assert-Equal (Clean 'Laufwerk D: voll') 'Laufwerk D: voll' 'IPv6 with colon: a drive letter stays'
+# Table: no valid IPv6 address may stay in the text, whatever character stands before or after it.
+$ipv6Samples = @('::1', 'fe80::1', 'fe80::1ff:fe23:4567:890a', '2001:db8::', '2001:db8::1', '2001:db8:0:1::5', '2001:0db8:85a3:0000:0000:8a2e:0370:7334', '::ffff:192.0.2.33', '64:ff9b::192.0.2.33')
+$neighbours = @(' ', ':', ',', ';', '.', ')', ']')
+foreach ($sample in $ipv6Samples) {
+	foreach ($before in $neighbours) {
+		foreach ($after in $neighbours) {
+			$cleaned = Clean ("x $before$sample$after y")
+			Assert-Equal $cleaned.Contains($sample) $false "IPv6 table: '$before$sample$after' does not keep the address (got '$cleaned')"
+		}
+	}
+}
 Assert-Equal (Clean 'mail a.b@contoso.com, share \\fs01\docs and C:\Users\jdoe\x') 'mail <email>, share <share> and C:\Users\<user>\x' 'addresses: mail, UNC path and user folder'
 
 # --- device, account and domain; a workgroup PC (B49) -----------------------------------------------------------
@@ -180,6 +214,8 @@ Assert-Equal (ConvertTo-SelfXCopilotText -Value 'The PC HP restarted, HP\hp-user
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'srv.example.net and hp.workgroup' -Context $workgroupContext) '<server 1> and <device>' 'workgroup: a host name is still a server, the full name of this device is <device>'
 $workgroupCase = @{ ComputerName = 'Hp'; UserName = 'x1'; DomainName = @('hp') }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP' -Context $workgroupCase) '<device>' 'workgroup: the comparison ignores case'
+$twoNames = @{ ComputerName = @('PC-OLD-01', 'HP'); UserName = 'x1'; DomainName = @('hp') }
+Assert-Equal (ConvertTo-SelfXCopilotText -Value 'HP and PC-OLD-01' -Context $twoNames) '<device> and <device>' 'workgroup: computer name as an array, the domain equal to one of the names is <device>'
 $noDomain = @{ ComputerName = 'PC12345'; UserName = 'mmustermann' }
 Assert-Equal (ConvertTo-SelfXCopilotText -Value 'PC12345 and mmustermann' -Context $noDomain) '<device> and <user>' 'context without a domain'
 
