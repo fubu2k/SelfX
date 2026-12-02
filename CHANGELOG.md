@@ -110,6 +110,15 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   wurde nicht erkannt* ab). Die Programme, die der Assistent und die Bau-Werkzeuge in Windows PowerShell starten, tun dasselbe.
   Nimmt Windows PowerShell trotzdem ein Kernmodul aus einem PowerShell-7-Ordner, bricht der Assistent am Anfang mit einer
   klaren Meldung ab und baut nichts.
+- Das Fenster hat im Dunkelmodus von Windows eine dunkle Titelleiste und folgt einem Wechsel von Windows bei offenem Fenster:
+  hell oder dunkel und Kontrastmodus an oder aus werden innerhalb von etwa zwei Sekunden übernommen (Fläche, Vorschau und
+  Titelleiste). Die Titelleiste nutzt `SelfXNative.dll`, die Bibliothek des SelfX-Fensters, geladen nach einer Prüfung ihres SHA256 gegen
+  die Liste der Programme; sie braucht PowerShell 7, deshalb startet `Start-SelfXPackageWizard.cmd` jetzt PowerShell 7 aus seinem Ordner
+  unter `%ProgramFiles%`, wenn es dort installiert ist (nie über den Suchpfad), sonst Windows PowerShell 5.1. Ohne PowerShell 7, ohne
+  gebaute Programme oder nach einer fehlgeschlagenen Prüfung behält die Titelleiste die Farben von Windows, das Fenster arbeitet wie bisher,
+  und die Konsole zeigt eine Zeile.
+  Noch nicht auf einem Gerät geprüft: der Wechsel der Windows-Einstellung bei offenem Fenster (Gerätetest) und das Fenster aus dem
+  Nutzlast-Archiv.
 
 - Die Konsolenfassung des Assistenten zeigt Hinweis-, Erklär- und Fragezeilen in Farben, die auf vier Hintergründen
   mindestens 4,5:1 erreichen: Blau von Windows PowerShell 5.1 (mit der aktuellen und mit der alten Farbpalette),
@@ -209,9 +218,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Begrenzte Ereignisse (4099): Endet der Dienst hart (Absturz, Stromausfall, Ende des Herunterfahrens, bevor der
   Dienst gestoppt ist), und für Einträge, die in den letzten Augenblicken des Stoppens begrenzt werden, kann die Zahl
   der ausgelassenen fehlen. `SelfXService.log` hält abgelehnte Anfragen mit eigener Grenze fest.
-- Paket-Assistent: Wechselt Windows den Kontrastmodus, während der Assistent offen ist, folgen die Farben erst mit
-  der nächsten Änderung eines Feldes; nach einem Wechsel von einem Kontrastdesign zu einem anderen musst du den
-  Assistenten neu öffnen.
+- Paket-Assistent: Schaltest du den Kontrastmodus bei offenem Assistenten an oder aus, wird das innerhalb von etwa zwei
+  Sekunden übernommen; nach einem Wechsel von einem Kontrastdesign zu einem anderen musst du den Assistenten neu öffnen.
 - Die OU für Ticket-Zuordnungen ist nur so aktuell wie die letzte Anwendung der Gruppenrichtlinien mit Kontakt zu
   einem Domänencontroller.
 - Ein Wert, den ein Zuordnungsskript gesetzt hat, bleibt in der Registry, wenn ein Gerät seinen Group Tag oder

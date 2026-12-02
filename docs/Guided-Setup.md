@@ -17,12 +17,20 @@ and an earlier result stays as it was. The same run is available to other progra
 ## The window (recommended)
 
 `tools\Start-SelfXPackageWizard.cmd` opens the wizard as a window in the style of SelfX. Double-click it in the unpacked payload
-archive (or in the repository). It starts Windows PowerShell 5.1 with `-NoProfile -STA`; PowerShell 7 works as well
+archive (or in the repository). It starts PowerShell 7 from its folder under `%ProgramFiles%` when it is installed there, otherwise
+Windows PowerShell 5.1, always with `-NoProfile -STA`. You can also start the window script yourself
 (`pwsh -NoProfile -STA -File .\tools\Wizard\SelfXWizardGui.ps1`). No administrator rights are needed.
+
+**Dark mode.** In the dark mode of Windows the window has a dark title bar as well, and it follows a change of Windows while it is open
+(light or dark, high contrast on or off) within about two seconds. The title bar uses `SelfXNative.dll`, the library of the SelfX window.
+It is built for .NET 10, so it loads in PowerShell 7 only, and only when the programs are built: in the repository after
+`tools\Build-SelfXBinaries.ps1`, in the payload archive they are included. The wizard checks the file against the list of the programs
+(`SelfX.Binaries.json` or `SelfX.Code.json`) before it loads it. In Windows PowerShell 5.1, without the built programs or after a failed
+check the title bar keeps the colors of Windows; the window works as before and the console of the start file says why in one line.
 
 You can start the file from a PowerShell 7 session as well. A PowerShell 7 session hands its module folders on to every program it
 starts, and Windows PowerShell 5.1 cannot use the modules in them (the build stopped with *Get-FileHash was not recognized*). The file
-therefore clears `PSModulePath` for its own process before it starts Windows PowerShell; Windows PowerShell then builds its default
+therefore clears `PSModulePath` for its own process before it starts PowerShell; Windows PowerShell then builds its default
 module path ([about_PSModulePath](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-5.1):
 the folders of the current user, of all users and of Windows PowerShell itself). The settings of the machine and of your account are
 not changed. The same holds for every program the wizard and the tools start in Windows PowerShell (the AppLocker and App Control rule
