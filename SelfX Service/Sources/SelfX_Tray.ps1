@@ -62,7 +62,7 @@
                                               of PowerShell, so the right to come to the front is still valid); WindowProcessId counts only
                                               with the start time of that process (WindowProcessStart), never for the icon itself
     3.1.1    2026-12-02  fubu2k               B30: "Status not available" always names a reason: "no data yet" (information, right after the start),
-                                              the type of the exception (never its text) when the status job fails, "no result from the status job",
+                                              the type of the exception (never its text) when the status job breaks off, "no result from the status job",
                                               or "unknown error". A change from "no data yet" to a real reason logs a warning once
 #>
 
@@ -439,10 +439,12 @@ Function Start-TrayStatusJob
 	}
 
 # Status data for a status job that failed or returned nothing. The reason is the type of the exception, never its text
-# (the text can contain paths); without an exception it says that the job returned no result.
+# (the text can contain paths); without an exception it says that the job returned no result. PowerShell wraps an error of
+# a .NET method call (EndInvoke) in a MethodInvocationException: the type of the real error inside is used.
 Function Get-TrayStatusFailure
 	{
 		param($Exception)
+		If($Exception -is [System.Management.Automation.MethodInvocationException] -and $Exception.InnerException) { $Exception = $Exception.InnerException }
 		If($Exception) { $Reason = "$($Exception.GetType().Name)" } Else { $Reason = 'no result from the status job' }
 		return [pscustomobject]@{ Ok = $false; Items = @(); Message = $Reason }
 	}

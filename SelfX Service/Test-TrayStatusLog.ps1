@@ -134,6 +134,18 @@ $lines = @(Get-NotAvailableLines $failure)
 Assert-Equal $lines[0].Message 'Status not available: FileNotFoundException' 'the log line names the exception type'
 Assert-Equal (@($script:logged | Where-Object { $_.Message -match 'secret|status\.json' }).Count) 0 'the exception text and its path are not in the log'
 
+# 9b. Like EndInvoke: an error of a .NET method call arrives wrapped in a MethodInvocationException (the folder does not exist).
+$missing = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + '\secret-status.json')
+try { [void][System.IO.File]::ReadAllText($missing) }
+catch { $wrapped = $_.Exception }
+Assert-Equal ($wrapped -is [System.Management.Automation.MethodInvocationException]) $true 'a failing .NET method call is wrapped in a MethodInvocationException'
+$failure = Get-TrayStatusFailure $wrapped
+Assert-Equal $failure.Message 'DirectoryNotFoundException' 'the reason is the type of the error inside the wrapper'
+$lines = @(Get-NotAvailableLines $failure)
+Assert-Equal $lines[0].Message 'Status not available: DirectoryNotFoundException' 'the log line names the inner type'
+Assert-Equal (@($script:logged | Where-Object { $_.Message -match 'secret-status|MethodInvocation' }).Count) 0 'neither the path nor the wrapper type is in the log'
+Assert-Equal (Get-TrayStatusFailure ([System.MethodAccessException]::new('x'))).Message 'MethodAccessException' 'another exception keeps its own type'
+
 # 10. From Unknown to a valid status and back: the unavailable state is logged again.
 $ok = [pscustomobject]@{ Ok = $true; Message = ''; Items = @([pscustomobject]@{ Status = 'OK'; HealthId = 'Disk'; HealthName = 'Disk'; Property = 'Disk' }) }
 $Global:Tray_LastState = ''
