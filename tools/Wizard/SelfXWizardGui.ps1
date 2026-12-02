@@ -3,7 +3,7 @@
     Window of the SelfX package wizard: the same questions as tools\New-SelfXPackage.ps1 on pages, then one click builds the Intune package.
 
 .DESCRIPTION
-    Start: tools\Start-SelfXPackageWizard.cmd (Windows PowerShell 5.1, -STA). PowerShell 7 works as well (pwsh -STA -File ...).
+    Start: tools\Start-SelfXPackageWizard.cmd (PowerShell 7 from its folder under %ProgramFiles% when it is installed, else Windows PowerShell 5.1; -STA).
     Pages: language, basics, support, branding, ticket, network targets, further settings, signature, summary (with the build settings), build (progress
     list) and result (files and the instructions for Intune as steps with copy buttons).
 
@@ -20,7 +20,13 @@
 
     Look: the shared styles are read from Sources\Self_X.ps1 (the here-string $Global:SelfX_StylesXaml, parsed, not run) and the colors
     from Sources\Branding.ps1 (New-SelfXThemeColors), both from the package around this folder tools (payload: App, repository:
-    "SelfX Service\Sources"). Light or dark follows Windows. A valid company color is shown at once.
+    "SelfX Service\Sources"). Light or dark follows Windows, also while the window is open (a timer reads the app mode and the high contrast
+    setting every 2 seconds). A valid company color is shown at once.
+
+    Title bar (B14): in the dark mode the title bar of Windows is dark as well (DWMWA_USE_IMMERSIVE_DARK_MODE). The call is SetDarkFrame of
+    SelfXNative.dll, the library the SelfX window uses, loaded after a check of its SHA256 against Bin\SelfX.Binaries.json (repository) or
+    App\SelfX.Code.json (payload). The library is built for .NET 10, so it loads only in PowerShell 7; in Windows PowerShell 5.1, without a built
+    Bin or after a failed check the title bar keeps the colors of Windows, the window works as before and one line says why (console).
 
     The file only defines functions when it is dot-sourced (tools\Test-SelfXWizardGui.ps1 does this); run as a script it opens the window.
 
@@ -90,6 +96,9 @@
     1.23.2   2026-12-02  fubu2k               B-7: the package kind and the target list show the texts of the choices; the hint under a switch keeps room for the
                                               focus frame; the red page hint disappears when the cause is corrected; three copy buttons with their own names
     1.23.3   2026-12-02  fubu2k               B-7 review: the red page hint keeps its kind (PageMessageKind) and follows a change of the language
+    1.24.0   2026-12-02  fubu2k               B14: dark title bar (SetDarkFrame of SelfXNative.dll after a check against the list of the programs, PowerShell 7 only)
+                                              and a change of the app mode or the high contrast setting of Windows is taken over while the window is open
+                                              (Get-WizardGuiThemeFromValue, Initialize-WizardGuiNative, Set-WizardGuiTitleBar, Update-WizardGuiTheme)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -626,12 +635,138 @@ function Get-WizardGuiXaml {
     return $xaml.Replace($marker, $styles)
 }
 
+# The value AppsUseLightTheme as a theme: 0 = dark; no value, 1 or anything else = light (what Windows does without the value).
+function Get-WizardGuiThemeFromValue {
+    param([AllowNull()]$Value)
+    if ("$Value" -eq '0') { return 'Dark' }
+    return 'Light'
+}
+
 # Light or dark as the app mode of Windows (Settings > Personalization > Colors); without the value Windows uses light.
 function Get-WizardGuiTheme {
     $value = $null
     try { $value = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'AppsUseLightTheme' -ErrorAction Stop).AppsUseLightTheme } catch { $value = $null }
-    if ("$value" -eq '0') { return 'Dark' }
-    return 'Light'
+    return (Get-WizardGuiThemeFromValue -Value $value)
+}
+
+# One line for the console of the start file (the window has no log file). Tests replace it. Only reasons the code wrote itself or the type of an exception.
+function Write-WizardGuiLog {
+    param([string]$Message)
+    Write-Host "SelfX package wizard: $Message"
+}
+
+# ---------------------------------------------------------------- title bar of the window (B14)
+
+# $true when [SelfX.SelfXNative] is loaded (Initialize-WizardGuiNative); without it the title bar keeps the colors of Windows.
+$script:GuiNative = $false
+$script:GuiNativeHandle = $null
+
+# The text of an exception the code threw itself (throw 'text'), otherwise only its type: no path or system text goes to the console.
+function Get-WizardGuiReason {
+    param([Parameter(Mandatory = $true)]$ErrorRecord)
+    $exception = $ErrorRecord.Exception
+    if ($exception.GetType().FullName -eq 'System.Management.Automation.RuntimeException') { return $exception.Message }
+    return $exception.GetType().Name
+}
+
+# Loads SelfXNative.dll for the calls of the window. It is the library of the SelfX window (built for .NET 10, so PowerShell 7 only). Taken from Bin of
+# the repository ("SelfX Service\Bin", or Bin next to tools) or from App of the payload, only when the list of the programs names it with its SHA256 and
+# the file matches. The file stays open for reading (no swap between check and load) until the process ends. A list, folder or file that is a link is
+# refused. Any problem gives $false and one log line, never an error: the window works without the library.
+function Initialize-WizardGuiNative {
+    param([Parameter(Mandatory = $true)][string]$ToolsFolder, [string]$Edition = $PSVersionTable.PSEdition)
+    $script:GuiNative = $false
+    if ($Edition -ne 'Core') {
+        Write-WizardGuiLog 'Title bar: the native library needs PowerShell 7 (start the wizard with pwsh); the title bar keeps the colors of Windows.'
+        return $false
+    }
+    if ('SelfX.SelfXNative' -as [type]) { $script:GuiNative = $true; return $true }
+    $stream = $null
+    try {
+        $root = Split-Path -Parent $ToolsFolder
+        $found = $null
+        foreach ($candidate in @(
+                @{ Manifest = (Join-Path $root 'SelfX Service\Bin\SelfX.Binaries.json'); Section = 'Binaries'; Folder = (Join-Path $root 'SelfX Service\Bin') },
+                @{ Manifest = (Join-Path $root 'Bin\SelfX.Binaries.json'); Section = 'Binaries'; Folder = (Join-Path $root 'Bin') },
+                @{ Manifest = (Join-Path $root 'App\SelfX.Code.json'); Section = 'Files'; Folder = (Join-Path $root 'App') })) {
+            if (Test-Path -LiteralPath $candidate.Manifest -PathType Leaf) { $found = $candidate; break }
+        }
+        if ($null -eq $found) { throw 'no list of the programs next to the folder tools (Bin\SelfX.Binaries.json or App\SelfX.Code.json; the programs are not built)' }
+        $list = Get-Item -LiteralPath $found.Manifest -Force
+        if ($list.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'the list of the programs is a link' }
+        if ($list.Length -gt 1048576) { throw 'the list of the programs is too large' }
+        try { $manifest = [IO.File]::ReadAllText($found.Manifest) | ConvertFrom-Json -ErrorAction Stop } catch { throw 'the list of the programs is not valid JSON' }
+        $section = $(if ($null -ne $manifest) { $manifest.PSObject.Properties[$found.Section] })
+        $entry = $(if ($null -ne $section -and $null -ne $section.Value) { $section.Value.PSObject.Properties['Native/SelfXNative.dll'] })
+        if ($null -eq $entry -or "$($entry.Value)" -notmatch '^[0-9A-Fa-f]{64}$') { throw 'Native/SelfXNative.dll is not listed with a valid hash' }
+        $folder = Join-Path $found.Folder 'Native'
+        $file = Join-Path $folder 'SelfXNative.dll'
+        $folderItem = Get-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
+        $item = Get-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+        if ($null -eq $folderItem -or $null -eq $item -or $item.PSIsContainer) { throw 'Native\SelfXNative.dll is missing' }
+        if (($folderItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Native\SelfXNative.dll or its folder is a link' }
+        $stream = New-Object IO.FileStream($file, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+        $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($stream)).Replace('-', '')
+        if ($actual -ne "$($entry.Value)".ToUpperInvariant()) { throw 'Native\SelfXNative.dll does not match the list of the programs' }
+        [void][Reflection.Assembly]::LoadFrom($file)
+        if (-not ('SelfX.SelfXNative' -as [type])) { throw 'the library has no type SelfX.SelfXNative' }
+        if ($null -ne $script:GuiNativeHandle) { $script:GuiNativeHandle.Dispose() }
+        $script:GuiNativeHandle = $stream
+        $script:GuiNative = $true
+        return $true
+    }
+    catch {
+        if ($null -ne $stream) { $stream.Dispose() }
+        Write-WizardGuiLog "Title bar: the native library is not used ($(Get-WizardGuiReason -ErrorRecord $_)); the title bar keeps the colors of Windows."
+        return $false
+    }
+}
+
+# Dark frame only in the dark mode and never with a high contrast theme (Windows draws the system colors then).
+function Get-WizardGuiFrameDark {
+    param([string]$Theme, [bool]$HighContrast)
+    return ($Theme -eq 'Dark' -and -not $HighContrast)
+}
+
+# The one call of the library (SetDarkFrame touches only a window of this process); tests replace it.
+function Invoke-WizardGuiSetDarkFrame {
+    param([Parameter(Mandatory = $true)][IntPtr]$Handle, [Parameter(Mandatory = $true)][bool]$Dark)
+    return [bool][SelfX.SelfXNative]::SetDarkFrame($Handle, $Dark)
+}
+
+# Puts the frame of the title bar (dark or light caption and caption buttons) in line with the theme. Never throws: without the library, without a handle
+# (the event SourceInitialized applies it later), with a refusal of Windows or an error the title bar stays as it is and one log line says why.
+function Set-WizardGuiTitleBar {
+    param([Parameter(Mandatory = $true)]$Window, [string]$Theme, [bool]$HighContrast)
+    $dark = Get-WizardGuiFrameDark -Theme $Theme -HighContrast $HighContrast
+    $result = [pscustomobject]@{ Applied = $false; Dark = $dark; Reason = '' }
+    if (-not $script:GuiNative) { $result.Reason = 'native library not loaded'; return $result }
+    try {
+        $handle = (New-Object System.Windows.Interop.WindowInteropHelper($Window)).Handle
+        if ($handle -eq [IntPtr]::Zero) { $result.Reason = 'no window handle yet'; return $result }
+        if (Invoke-WizardGuiSetDarkFrame -Handle $handle -Dark $dark) { $result.Applied = $true }
+        else { $result.Reason = 'Windows did not accept the value' }
+    }
+    catch { $result.Reason = "the call failed ($($_.Exception.GetType().Name))" }
+    if (-not $result.Applied -and $result.Reason -ne 'no window handle yet') { Write-WizardGuiLog "Title bar: $($result.Reason); the title bar keeps its colors." }
+    return $result
+}
+
+# Takes over a change of Windows (app mode or high contrast) while the window is open: surface, preview and title bar. $true when something changed.
+# A timer calls it every 2 seconds, as the SelfX window does; without a change it reads two values and does nothing else.
+function Update-WizardGuiTheme {
+    $gui = $script:Gui
+    if ($null -eq $gui) { return $false }
+    $theme = Get-WizardGuiTheme
+    $contrast = Get-WizardGuiHighContrast
+    $applied = $gui.AppliedAccent
+    if ($theme -ceq $gui.Theme -and $applied.HighContrast -eq $contrast) { return $false }
+    $gui.Theme = $theme
+    Set-WizardGuiColors -Window $gui.Window -AccentColor $applied.Company -AccentName $applied.Variant -Theme $theme -HighContrast $contrast
+    $gui.AppliedAccent = [pscustomobject]@{ Company = $applied.Company; Variant = $applied.Variant; HighContrast = $contrast }
+    Set-WizardGuiAccentPreview
+    $null = Set-WizardGuiTitleBar -Window $gui.Window -Theme $theme -HighContrast $contrast
+    return $true
 }
 
 # Is Windows showing a high contrast theme? The only place that reads the setting, so a test can replace it.
@@ -1066,6 +1201,7 @@ function Update-WizardGuiView {
         Set-WizardGuiColors -Window $script:Gui.Window -AccentColor $company -AccentName $variant -Theme $script:Gui.Theme -HighContrast $contrast
         $script:Gui.AppliedAccent = [pscustomobject]@{ Company = $company; Variant = $variant; HighContrast = $contrast }
         Set-WizardGuiAccentPreview
+        if ($applied.HighContrast -ne $contrast) { $null = Set-WizardGuiTitleBar -Window $script:Gui.Window -Theme $script:Gui.Theme -HighContrast $contrast }
     }
     Update-WizardGuiSigningView -Evaluation $evaluation
     $ui.SaveButton.IsEnabled = ($script:Gui.Page -lt (Get-WizardGuiPageIndex 'build'))
@@ -1622,7 +1758,7 @@ function New-WizardGuiWindow {
         Evaluation = $null; Extra = @{}; ShowAll = (New-Object System.Collections.Generic.HashSet[string]); Build = $null; Result = $null; ProgressRows = @{}
         Timer = $null; Theme = $Theme; AppliedAccent = $null; LogoChecked = $null; ToolCultures = (Get-WizardGuiToolCultures -CodeFolder $script:GuiCodeFolder)
         CertInfo = $null; PfxMessage = $false; Foldouts = (New-Object System.Collections.Generic.List[object]); HelpFoldouts = (New-Object System.Collections.Generic.List[object])
-        FocusTarget = $null; PageMessageKind = ''
+        FocusTarget = $null; PageMessageKind = ''; ThemeTimer = $null
     }
     $contrast = Get-WizardGuiHighContrast
     Set-WizardGuiColors -Window $window -AccentColor '' -AccentName 'Pink' -Theme $Theme -HighContrast $contrast
@@ -1689,6 +1825,16 @@ function New-WizardGuiWindow {
     $timer.Interval = [TimeSpan]::FromMilliseconds(150)
     $timer.Add_Tick({ Update-WizardGuiBuild })
     $script:Gui.Timer = $timer
+    # B14: the title bar as soon as the window has a handle (before it is shown), and a change of Windows while the window is open.
+    $window.Add_SourceInitialized({ $null = Set-WizardGuiTitleBar -Window $script:Gui.Window -Theme $script:Gui.Theme -HighContrast ([bool]$script:Gui.AppliedAccent.HighContrast) })
+    $themeTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $themeTimer.Interval = [TimeSpan]::FromSeconds(2)
+    $themeTimer.Add_Tick({
+            try { $null = Update-WizardGuiTheme }
+            catch { Write-WizardGuiLog "The change of the theme of Windows was not taken over ($($_.Exception.GetType().Name))." }
+        })
+    $script:Gui.ThemeTimer = $themeTimer
+    $window.Add_Loaded({ if ($null -ne $script:Gui.ThemeTimer) { $script:Gui.ThemeTimer.Start() } })
     return $script:Gui
 }
 
@@ -1890,6 +2036,7 @@ function Register-WizardGuiEvents {
                 if ($answer -ne 'Yes') { $closing.Cancel = $true; return }
                 Stop-WizardGuiBuild -Build $script:Gui.Build
             }
+            if ($null -ne $script:Gui.ThemeTimer) { $script:Gui.ThemeTimer.Stop() }
             $script:Gui.Ui.PfxPasswordBox.Clear()
         })
 }
@@ -1968,6 +2115,7 @@ function Show-SelfXWizardGui {
     # B7: stop with a plain message when Windows PowerShell 5.1 took its core modules from a PowerShell 7 module path.
     Initialize-WizardTexts -Folder $script:GuiFolder -Culture $Culture
     Assert-WizardCoreModules
+    $null = Initialize-WizardGuiNative -ToolsFolder $script:GuiToolsFolder
     $context = New-WizardGuiWindow -Culture $Culture
     Set-WizardGuiPage -Index 0
     try { $null = $context.Window.ShowDialog() }
