@@ -18,6 +18,7 @@
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-02  fubu2k               Masking of real addresses only, workgroup PC (computer name = domain name) (B28, B49)
     3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence, table of neighbour characters, computer name as an array (A4-R)
+    3.1.1    2026-12-02  fubu2k               IPv4 after a dot and inside runs of dotted numbers, digits outside ASCII, IPv6 with a port without brackets
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -192,6 +193,32 @@ Assert-Equal (Clean 'at 13:29:56') 'at 13:29:56' 'IPv6 with colon: a time stays'
 Assert-Equal (Clean 'at 13:29:56: done') 'at 13:29:56: done' 'IPv6 with colon: a time before a colon stays'
 Assert-Equal (Clean 'at 9:15') 'at 9:15' 'IPv6 with colon: a short time stays'
 Assert-Equal (Clean 'Laufwerk D: voll') 'Laufwerk D: voll' 'IPv6 with colon: a drive letter stays'
+# --- IPv4 after a dot, runs of dotted numbers, digits outside ASCII, IPv6 with a port (review of A4-R) ------------
+Assert-Equal (Clean 'Ping failed...192.168.1.10 unreachable') 'Ping failed...<ip> unreachable' 'IPv4 after dots: replaced'
+Assert-Equal (Clean 'Gateway.10.0.0.1 down') 'Gateway.<ip> down' 'IPv4 after a word and a dot: replaced'
+Assert-Equal (Clean 'Step 3.10.0.0.1 failed') 'Step <ip> failed' 'IPv4 inside a longer run of dotted numbers: the whole run is replaced'
+Assert-Equal (Clean 'value 999.192.168.1.10 here') 'value <ip> here' 'IPv4 after a number above 255: the whole run is replaced'
+Assert-Equal (Clean 'host 192.168.1.1:443 and net 10.0.0.0/8') 'host <ip>:443 and net <ip>/8' 'IPv4 with a port and with a prefix length'
+Assert-Equal (Clean 'Windows 10.0.26100.4652 and engine 1.1.25020.1007') 'Windows 10.0.26100.4652 and engine 1.1.25020.1007' 'version numbers without four parts up to 255 in a row stay'
+Assert-Equal (Clean 'date 02.12.2026 and 1.2.3') 'date 02.12.2026 and 1.2.3' 'three dotted numbers stay'
+$arabicDigits = [string]::new([char[]](0x0661, 0x0662, 0x0663))
+$threwOnDigits = $false
+try { $arabicResult = Clean ("addr $arabicDigits.1.1.1 and 10.1.1.1") } catch { $threwOnDigits = $true }
+Assert-Equal $threwOnDigits $false 'digits outside ASCII: the cleaning does not fail'
+if (-not $threwOnDigits) { Assert-Equal $arabicResult ("addr $arabicDigits.1.1.1 and <ip>") 'digits outside ASCII: only the ASCII address is replaced' }
+Assert-Equal (Clean 'host 2001:db8:0:0:0:0:0:1:443 down') 'host <ip>:443 down' 'IPv6 with a port without brackets: eight groups'
+Assert-Equal (Clean 'host fe80:0:0:0:0:0:0:1:65535 down') 'host <ip>:65535 down' 'IPv6 with a port without brackets: five-digit port'
+Assert-Equal (Clean 'host 2001:db8::1:65535 down') 'host <ip>:65535 down' 'IPv6 with a port without brackets: abbreviated address'
+Assert-Equal (Clean 'at 13:29:56:443 done') 'at 13:29:56:443 done' 'IPv6 with a port: a time with a number after it stays'
+# Table: no IPv4 address may stay in the text, whatever character stands before or after it.
+foreach ($sample in @('192.168.1.10', '10.0.0.1', '0.0.0.0', '255.255.255.255')) {
+	foreach ($before in @(' ', '.', '..', ',', '(', '[', ':', '=', 'x')) {
+		foreach ($after in @(' ', '.', ',', ')', ']', ':443', '/24', ';')) {
+			$cleaned = Clean ("v $before$sample$after w")
+			Assert-Equal $cleaned.Contains($sample) $false "IPv4 table: '$before$sample$after' does not keep the address (got '$cleaned')"
+		}
+	}
+}
 # Table: no valid IPv6 address may stay in the text, whatever character stands before or after it.
 $ipv6Samples = @('::1', 'fe80::1', 'fe80::1ff:fe23:4567:890a', '2001:db8::', '2001:db8::1', '2001:db8:0:1::5', '2001:0db8:85a3:0000:0000:8a2e:0370:7334', '::ffff:192.0.2.33', '64:ff9b::192.0.2.33')
 $neighbours = @(' ', ':', ',', ';', '.', ')', ']')
