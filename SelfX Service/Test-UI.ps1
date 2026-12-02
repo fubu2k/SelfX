@@ -1713,6 +1713,14 @@ $Global:SelfX_TemplatesXaml
             "$([bool]$global:HeldRow)|$([bool]$global:HeldRun)"
         }
         Assert-Equal ($holdNames -join '') 'True|True' 'B41, held client: row Bravo and its start button found and kept'
+        # The held row comes back as the same element (same runtime ID): the test covers the peer that WPF gives back from its weak store.
+        $sameRow = {
+            param([IntPtr]$Handle)
+            $element = [System.Windows.Automation.AutomationElement]
+            $list = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, 'ActionsList'))
+            $bravo = @($list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match 'Name=Bravo;' })[0]
+            [System.Windows.Automation.Automation]::Compare($global:HeldRow, $bravo)
+        }
         $pressHeld = {
             try { $global:HeldRun.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); 'invoked' } catch { $_.Exception.GetType().Name }
         }
@@ -1724,6 +1732,7 @@ $Global:SelfX_TemplatesXaml
         Assert-UiaRow $tree 'Bravo' @('ConfirmText', 'ConfirmYes', 'ConfirmNo', 'RunButton', 'InfoButton') 'B41, held client, confirmation open'
         foreach ($name in 'Alpha', 'Charlie', 'Delta') { Assert-UiaRow $tree $name @('RunButton', 'InfoButton') 'B41, held client, confirmation open in another row' }
         Assert-Equal ($uiaClicks -join '|') 'FlowNo:Bravo' 'B41, held client: "Cancel" reaches the row of the confirmation'
+        Assert-Equal "$(Invoke-UiaHeld -Script $sameRow -Arguments @($heldHandle))" 'True' 'B41, held client: the held row is given back as the same element after the drawing (weak store of WPF)'
         # Running and result in the held row.
         $heldRows[1].FlowPhase = 'Running'; $heldRows[1].Running = $true; foreach ($r in $heldRows) { $r.StartLocked = $false }
         Update-SelfXActionRows -Keep
@@ -1748,6 +1757,7 @@ $Global:SelfX_TemplatesXaml
         Assert-UiaRow $tree 'Charlie' @('RunButton', 'InfoButton') 'B41, held client, search'
         Assert-UiaRow $tree 'Bravo' @('ResultTitle', 'RunButton', 'InfoButton') 'B41, held client, search'
         Assert-Equal ($uiaClicks -join '|') 'Run:Charlie' 'B41, held client: a press after the search hits its own row'
+        Assert-Equal "$(Invoke-UiaHeld -Script $sameRow -Arguments @($heldHandle))" 'True' 'B41, held client: the held row is the same element after the search'
         $uiaClicks.Clear()
         $pressed = Invoke-UiaHeld -Script $pressHeld -WaitForClick
         Assert-Equal (@($uiaClicks | Where-Object { $_ -ne 'Run:Bravo' }).Count) 0 "B41, held client: the old start button presses no other row after the search ($($pressed -join ''); $($uiaClicks -join '|'))"

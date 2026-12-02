@@ -192,10 +192,11 @@
     3.1.2    2026-12-02  fubu2k               Follow-up to B24: Update-SelfXHelpContact determines the contact again when the help window, the ticket,
                                               Copilot Chat ("No") or the device logs e-mail opens; the ticket takes its recipient from the same result
                                               (Target); when the values of the device cannot be read, all of them use the default recipient of the ticket
-    3.1.2    2026-12-02  fubu2k               B41: the list of solutions is filled again through Update-SelfXActionRows (no Items.Refresh), so UI
-                                              Automation gets new row peers and sees the confirmation, the phases, the result and the start button of
-                                              every row after each change and search; the text boxes of the ticket and Copilot Chat dialogs are named by
-                                              their labels, and the keyboard focus starts in the first text box
+    3.1.2    2026-12-02  fubu2k               B41: the list of solutions is filled again through Update-SelfXActionRows (no Items.Refresh): the kept row
+                                              peers are dropped (a peer a client still holds comes back with its state reset), so UI Automation sees the
+                                              confirmation, the phases, the result and the start button of every row after each change and search;
+                                              the text boxes of the ticket and Copilot Chat dialogs are named by their labels, and the keyboard focus
+                                              starts in the first text box
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -2682,10 +2683,12 @@ $ChipsLabel.Visibility = $(If($Global:SelfX_ProblemChips.Count) { 'Visible' } El
 $Global:SelfX_MoreOpen = ((Get-SelfXText "Default_Solution_Mode" "Simplified") -eq "Detailed")
 
 # Draws the rows of the list of solutions again (PowerShell objects do not notify WPF of a change) or shows other rows (search).
-# B41: the automation peer of the list keeps one peer per row object and gives it to the same object again when the rows are built again
-# (Items.Refresh or a new ItemsSource). UI Automation then sees no children of such a row: the confirmation, the phases, the result and
-# the start button are gone for screen readers, and a client can press the button of another row. An empty pass in between lets the peer
-# of the list drop the old row peers, so every row gets a new one. Without a UI Automation client there is no peer and nothing to drop.
+# B41: the automation peer of the list keeps the peers of its rows and gives the old peer to the same row object when the rows are built
+# again (Items.Refresh or a new ItemsSource). UI Automation then saw no children of such a row: the confirmation, the phases, the result
+# and the start button were gone for screen readers, and a client could press the button of another row. The empty pass in between
+# drops the kept peers (ResetChildrenCache reads the empty list), so a row gets a new peer. A peer that a client still holds (a screen
+# reader on "Start") comes back from the weak store of WPF with its state reset and shows the new row; Test-UI.ps1 checks both cases.
+# Without a UI Automation client there is no peer and nothing to drop.
 Function Update-SelfXActionRows
 	{
 		param([object[]]$Items, [switch]$Keep)
