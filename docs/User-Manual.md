@@ -306,7 +306,8 @@ Under **i** you find the version of SelfX.
 - **Disk check (chkdsk):** the check is scheduled for the next restart. It can take a long time. Restart the
   computer afterwards.
 - **Network restart:** while the network adapters restart, the connection is briefly interrupted.
-- **Free up disk space:** deletes temporary files and empties the recycle bin of your user.
+- **Free up disk space:** deletes temporary files and empties the recycle bin of your user. The result tells you how much
+  space the temporary files took (the recycle bin is not counted).
 - **Correct the time:** synchronizes the clock of your device with the time source.
 - **Privacy:** SelfX sends nothing by itself. Logs, reports and texts go only to your support team, and only when
   you confirm it. Logs do not contain passwords. They are deleted automatically after 90 days.

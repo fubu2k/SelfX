@@ -363,6 +363,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Flow_FreeSpace_Before>実行前の空き容量: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>現在の空き容量: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>{0} GB の空き容量を確保</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>{0} の空き容量を確保しました。</Device_Slow_Freed>
 		<Flow_Chain_Title>すべてに接続できますか？</Flow_Chain_Title>
 		<Flow_Chain_Recheck>接続をもう一度確認する</Flow_Chain_Recheck>
 		<Flow_Chain_Local>ローカル</Flow_Chain_Local>

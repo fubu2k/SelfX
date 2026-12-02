@@ -89,6 +89,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when
   it returns nothing, the reason says so. An error text that the status check reports itself is logged without paths (drive and network paths become "<path>", at most 200 characters), and the banner in the window shows the same text, also when the status job breaks off in the window itself. If the state changes from "no data yet" to a real problem, the reason is logged once
   as a warning. The same state is logged only once.
+- "Your device is running slow" names the freed space in the result ("I have freed 25.7 GB."). The size counts every
+  file that was deleted below the temporary folder, in all subfolders; what stayed (files in use) is subtracted. The
+  recycle bin is emptied as before but not counted, because Windows reports no size for it. Below 1 MB the result
+  has no size. The log line gives the size of all deleted files instead of the first level only. A file in use no
+  longer stops the removal of the other files in the same folder. The new text exists in all 24 language files.
 
 ### Package wizard
 

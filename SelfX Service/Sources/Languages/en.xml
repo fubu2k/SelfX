@@ -423,6 +423,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Flow_FreeSpace_Before>Free before: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Free now: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB free</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>I have freed {0}.</Device_Slow_Freed>
 		<Flow_Chain_Title>Can I reach everything?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Check the connection again</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Local</Flow_Chain_Local>

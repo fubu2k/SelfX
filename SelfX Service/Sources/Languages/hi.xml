@@ -363,6 +363,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Flow_FreeSpace_Before>पहले खाली जगह: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>अभी खाली जगह: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB खाली जगह</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>मैंने {0} जगह खाली की है।</Device_Slow_Freed>
 		<Flow_Chain_Title>क्या मैं हर जगह पहुँच सकता हूँ?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>कनेक्शन दोबारा जाँचें</Flow_Chain_Recheck>
 		<Flow_Chain_Local>लोकल</Flow_Chain_Local>

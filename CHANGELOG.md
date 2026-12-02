@@ -94,6 +94,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   die Statusprüfung selbst ab, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert
   sie nichts, sagt der Grund das. Einen Fehlertext, den die Statusprüfung selbst meldet, protokolliert SelfX ohne Pfade (Laufwerks- und Netzwerkpfade werden zu „<path>“, höchstens 200 Zeichen); das Banner im Fenster zeigt denselben Text, auch wenn der Statusjob im Fenster selbst abbricht. Wechselt der Zustand von „no data yet“ zu einem echten Problem, steht der Grund
   einmal als Warnung im Protokoll. Derselbe Zustand wird nur einmal protokolliert.
+- „Dein Gerät ist langsam“ nennt den frei gewordenen Platz im Ergebnis („Ich habe 25,7 GB freigegeben.“). Die Größe zählt
+  jede gelöschte Datei unter dem temporären Ordner, in allen Unterordnern; was geblieben ist (Dateien in Benutzung), wird
+  abgezogen. Der Papierkorb wird wie bisher geleert, aber nicht mitgezählt, weil Windows dafür keine Größe meldet. Unter
+  1 MB nennt das Ergebnis keine Größe. Die Protokollzeile nennt die Größe aller gelöschten Dateien statt nur der ersten
+  Ebene. Eine Datei in Benutzung hält die Löschung der übrigen Dateien im selben Ordner nicht mehr auf. Der neue Text
+  liegt in allen 24 Sprachdateien.
 
 ### Paket-Assistent
 

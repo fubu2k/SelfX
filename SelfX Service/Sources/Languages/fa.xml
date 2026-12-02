@@ -363,6 +363,7 @@
 		<Flow_FreeSpace_Before>فضای آزاد قبل: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>فضای آزاد الان: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB فضای آزاد</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>من {0} فضا آزاد کردم.</Device_Slow_Freed>
 		<Flow_Chain_Title>آیا همه‌چیز در دسترس است؟</Flow_Chain_Title>
 		<Flow_Chain_Recheck>اتصال را دوباره بررسی کنید</Flow_Chain_Recheck>
 		<Flow_Chain_Local>محلی</Flow_Chain_Local>

@@ -363,6 +363,7 @@
 		<Flow_FreeSpace_Before>執行前可用空間：{0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>目前可用空間：{0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB 可用空間</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>我已釋放 {0} 空間。</Device_Slow_Freed>
 		<Flow_Chain_Title>所有地方都連得上嗎？</Flow_Chain_Title>
 		<Flow_Chain_Recheck>重新檢查連線</Flow_Chain_Recheck>
 		<Flow_Chain_Local>本機</Flow_Chain_Local>

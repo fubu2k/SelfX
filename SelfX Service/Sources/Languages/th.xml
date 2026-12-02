@@ -363,6 +363,7 @@
 		<Flow_FreeSpace_Before>พื้นที่ว่างก่อนหน้า: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>พื้นที่ว่างตอนนี้: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB พื้นที่ว่าง</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>ฉันเพิ่มพื้นที่ว่างให้ {0} แล้ว</Device_Slow_Freed>
 		<Flow_Chain_Title>เข้าถึงได้ทั้งหมดไหม?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>ตรวจสอบการเชื่อมต่ออีกครั้ง</Flow_Chain_Recheck>
 		<Flow_Chain_Local>ภายในเครื่อง</Flow_Chain_Local>

@@ -363,6 +363,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Flow_FreeSpace_Before>Libero prima: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Libero ora: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB liberi</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>Ho liberato {0}.</Device_Slow_Freed>
 		<Flow_Chain_Title>Riesco a raggiungere tutto?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Controlla di nuovo la connessione</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Locale</Flow_Chain_Local>

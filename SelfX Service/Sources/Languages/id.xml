@@ -363,6 +363,7 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Flow_FreeSpace_Before>Kosong sebelumnya: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Kosong sekarang: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB kosong</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>Saya telah membebaskan {0}.</Device_Slow_Freed>
 		<Flow_Chain_Title>Apakah semuanya bisa dijangkau?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Periksa koneksi lagi</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Lokal</Flow_Chain_Local>

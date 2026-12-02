@@ -363,6 +363,7 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Flow_FreeSpace_Before>Vrij voor: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Nu vrij: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB vrij</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>Ik heb {0} vrijgemaakt.</Device_Slow_Freed>
 		<Flow_Chain_Title>Kan ik overal bij?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Controleer de verbinding opnieuw</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Lokaal</Flow_Chain_Local>

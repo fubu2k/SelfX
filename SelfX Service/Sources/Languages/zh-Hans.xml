@@ -363,6 +363,7 @@
 		<Flow_FreeSpace_Before>执行前可用空间：{0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>当前可用空间：{0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB 可用空间</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>我已释放 {0} 空间。</Device_Slow_Freed>
 		<Flow_Chain_Title>所有位置都能连接吗？</Flow_Chain_Title>
 		<Flow_Chain_Recheck>重新检查连接</Flow_Chain_Recheck>
 		<Flow_Chain_Local>本地</Flow_Chain_Local>

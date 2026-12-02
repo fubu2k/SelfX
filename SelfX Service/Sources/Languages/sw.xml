@@ -363,6 +363,7 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Flow_FreeSpace_Before>Nafasi iliyokuwa huru awali: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Nafasi huru sasa: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB ya nafasi huru</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>Nimeachilia {0} ya nafasi.</Device_Slow_Freed>
 		<Flow_Chain_Title>Je, naweza kufika kila mahali?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Angalia muunganisho tena</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Ndani</Flow_Chain_Local>

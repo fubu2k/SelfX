@@ -363,6 +363,7 @@
 		<Flow_FreeSpace_Before>Вільно до: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Вільно зараз: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB вільно</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>Я звільнив {0}.</Device_Slow_Freed>
 		<Flow_Chain_Title>Чи все доступно?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Перевірити з’єднання ще раз</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Локально</Flow_Chain_Local>

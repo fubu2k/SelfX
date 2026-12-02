@@ -363,6 +363,7 @@
 		<Flow_FreeSpace_Before>المساحة الحرة قبلًا: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>المساحة الحرة الآن: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB مساحة حرة</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>لقد حرّرتُ {0} من المساحة.</Device_Slow_Freed>
 		<Flow_Chain_Title>هل يمكنني الوصول إلى كل شيء؟</Flow_Chain_Title>
 		<Flow_Chain_Recheck>تحقّق من الاتصال مرة أخرى</Flow_Chain_Recheck>
 		<Flow_Chain_Local>محلي</Flow_Chain_Local>

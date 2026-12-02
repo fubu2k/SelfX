@@ -363,6 +363,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Flow_FreeSpace_Before>Önce boş: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Şimdi boş: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB boş alan</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>{0} yer açtım.</Device_Slow_Freed>
 		<Flow_Chain_Title>Her yere ulaşabiliyor muyum?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Bağlantıyı yeniden kontrol edin</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Yerel</Flow_Chain_Local>

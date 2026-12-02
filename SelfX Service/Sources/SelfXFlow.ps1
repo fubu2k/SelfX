@@ -27,6 +27,8 @@
     Get-SelfXFlowRunIdText     the run ID of the service for the error text, only when it has the format of protocol 1.3.0.
     Get-SelfXUserActionStatus  status of a finished user action from its exit code: 0 = Success; 3 = NotNeeded, but only when the
                                text group of the action has a NotNeeded text; everything else = Failed.
+    Get-SelfXFreedBytes        the freed space of "Your device is running slow" from the output of its script (one strict line).
+    Format-SelfXFreedSize      that size as text with unit (GB or MB), or an empty text when it is below 1 MB or not valid.
     Get-SelfXRevealOffset      offset of a scroll area that shows an open confirmation whole (with the head of its row when it fits).
     Get-SelfXFlowFocusStep     focus of a row that is not drawn yet: set, try again after the next render, give up (log line), or
                                skip an element that need not be there.
@@ -56,6 +58,7 @@
     3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep gives Skip for an element that need not be there (no
                                               retry and no log line for a card without its repair button).
     3.1.1    2026-12-02  fubu2k               B41: comment of Get-SelfXFlowFocusStep names Update-SelfXActionRows (no Items.Refresh)
+    3.1.1    2026-12-02  fubu2k               B45: Get-SelfXFreedBytes and Format-SelfXFreedSize (freed space in the result of "Your device is running slow").
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -473,4 +476,27 @@ function Get-SelfXPageRequestAction {
 	if ($ConfirmKey -and ($ConfirmKey -ceq $SendLogsKey)) { return [pscustomobject]@{ Action = 'RevealConfirm'; Page = '' } }
 	if ($SendLogsPhase -cin @('Running', 'Checking')) { return [pscustomobject]@{ Action = 'ShowRow'; Page = '' } }
 	return [pscustomobject]@{ Action = 'OpenSendLogs'; Page = '' }
+}
+
+# Freed space of "Your device is running slow": the script writes one line SELFX_FREED_BYTES=<digits> to its output. Only that exact line
+# counts (digits only, up to 15, no sign, no unit); any other text, a second value that does not fit, or a missing line = $null. The last
+# valid line wins. Nothing else of the output is ever shown or used. Returns [long] or $null.
+function Get-SelfXFreedBytes {
+	param($Output = $null)
+	$found = $null
+	foreach ($line in @("$($Output -join "`n")" -split "\r?\n")) {
+		if ($line -match '\A\s*SELFX_FREED_BYTES=(\d{1,15})\s*\z') { $found = [long]$Matches[1] }
+	}
+	return $found
+}
+
+# The size as text: GB with one decimal from 1 GB (and 0.95 GB, which would round to 1.0), whole MB from 1 MB. Below 1 MB, no number or an invalid
+# one (null, negative, text): an empty text, so the window uses the plain result without a size. Culture of the window (decimal comma or point).
+function Format-SelfXFreedSize {
+	param($Bytes = $null)
+	if ($null -eq $Bytes -or "$Bytes" -notmatch '\A\d{1,15}\z') { return '' }
+	$value = [double][long]"$Bytes"
+	if ($value -ge (0.95 * 1GB)) { return ('{0:N1} GB' -f ($value / 1GB)) }
+	if ($value -ge 1MB) { return ('{0:N0} MB' -f ($value / 1MB)) }
+	return ''
 }

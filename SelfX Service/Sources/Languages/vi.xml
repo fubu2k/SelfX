@@ -363,6 +363,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Flow_FreeSpace_Before>Trống trước đó: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Trống hiện tại: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB trống</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>Tôi đã giải phóng {0}.</Device_Slow_Freed>
 		<Flow_Chain_Title>Tôi có kết nối được tất cả không?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>Kiểm tra lại kết nối</Flow_Chain_Recheck>
 		<Flow_Chain_Local>Nội bộ</Flow_Chain_Local>

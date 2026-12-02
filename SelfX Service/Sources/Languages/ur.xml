@@ -363,6 +363,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Flow_FreeSpace_Before>پہلے خالی جگہ: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>ابھی خالی جگہ: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB خالی جگہ</Flow_FreeSpace_Gained>
+		<Device_Slow_Freed>میں نے {0} جگہ خالی کی ہے۔</Device_Slow_Freed>
 		<Flow_Chain_Title>کیا سب کچھ قابلِ رسائی ہے؟</Flow_Chain_Title>
 		<Flow_Chain_Recheck>کنکشن دوبارہ چیک کریں</Flow_Chain_Recheck>
 		<Flow_Chain_Local>لوکل</Flow_Chain_Local>
