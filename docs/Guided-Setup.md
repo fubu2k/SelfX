@@ -20,6 +20,16 @@ and an earlier result stays as it was. The same run is available to other progra
 archive (or in the repository). It starts Windows PowerShell 5.1 with `-NoProfile -STA`; PowerShell 7 works as well
 (`pwsh -NoProfile -STA -File .\tools\Wizard\SelfXWizardGui.ps1`). No administrator rights are needed.
 
+You can start the file from a PowerShell 7 session as well. A PowerShell 7 session hands its module folders on to every program it
+starts, and Windows PowerShell 5.1 cannot use the modules in them (the build stopped with *Get-FileHash was not recognized*). The file
+therefore clears `PSModulePath` for its own process before it starts Windows PowerShell; Windows PowerShell then builds its default
+module path ([about_PSModulePath](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-5.1):
+the folders of the current user, of all users and of Windows PowerShell itself). The settings of the machine and of your account are
+not changed. The same holds for every program the wizard and the tools start in Windows PowerShell (the AppLocker and App Control rule
+scripts). If Windows PowerShell still takes a core module from a PowerShell 7 folder (for example when you start the window script
+directly with `powershell.exe` from a changed environment), the wizard stops at the start with a message that names the modules and
+builds nothing. Close it and start `Start-SelfXPackageWizard.cmd` again.
+
 | Page | What you set |
 |---|---|
 | Language | Language of the wizard (de, en) and the default language of SelfX on the devices |

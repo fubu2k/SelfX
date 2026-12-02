@@ -66,6 +66,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Hinweis vor störenden Aktionen, Terminalserver und Signatur (Zertifikat und Zeitstempeldienst).
 - Ein zweites Paket nur mit der Konfiguration (`Install.ps1 -ConfigOnly`), damit eine geänderte Einstellung nicht
   das volle Paket braucht.
+- Das Fenster startet auch aus einer PowerShell-7-Sitzung: `Start-SelfXPackageWizard.cmd` leert den geerbten `PSModulePath`
+  für den eigenen Prozess, damit Windows PowerShell 5.1 seine eigenen Module nimmt (vorher brach der Bau mit *Get-FileHash
+  wurde nicht erkannt* ab). Die Programme, die der Assistent und die Bau-Werkzeuge in Windows PowerShell starten, tun dasselbe.
+  Nimmt Windows PowerShell trotzdem ein Kernmodul aus einem PowerShell-7-Ordner, bricht der Assistent am Anfang mit einer
+  klaren Meldung ab und baut nichts.
 
 ### Dienst und Sicherheit
 

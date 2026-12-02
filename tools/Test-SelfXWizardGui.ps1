@@ -1128,7 +1128,7 @@ exit 0
         $info.RedirectStandardOutput = $true
         $info.RedirectStandardError = $true
         $info.EnvironmentVariables.Remove('PSModulePath')
-        if ($null -ne $ModulePath) { $info.EnvironmentVariables['PSModulePath'] = $ModulePath }
+        if (-not [string]::IsNullOrEmpty($ModulePath)) { $info.EnvironmentVariables['PSModulePath'] = $ModulePath }
         $process = [System.Diagnostics.Process]::Start($info)
         $null = $process.StandardOutput.ReadToEnd(); $null = $process.StandardError.ReadToEnd()
         if (-not $process.WaitForExit(120000)) { $process.Kill(); throw 'The start file did not end within 120 seconds.' }
