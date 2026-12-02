@@ -1682,6 +1682,77 @@ $Global:SelfX_TemplatesXaml
         Update-SelfXActionRows -Items @()
         Assert-Equal (@($ActionsList.ItemsSource).Count) 0 'B41: no rows (search without a hit)'
 
+        # A client that keeps what it found (a screen reader on "Start"): WPF gives the peer of a row back from its store of weak
+        # references while a client holds it, with its state reset (ItemsControlAutomationPeer.ReusePeerForItem). The same client then
+        # reads the tree again: every row has its parts, a press hits its own row, and the old held button never presses another row.
+        $heldRows = @('Alpha', 'Bravo', 'Charlie', 'Delta' | ForEach-Object { New-UiaTestRow $_ })
+        Update-SelfXActionRows -Items $heldRows
+        $heldRunspace = [runspacefactory]::CreateRunspace()
+        $heldRunspace.Open()
+        function Invoke-UiaHeld([scriptblock]$Script, [object[]]$Arguments, [switch]$WaitForClick) {
+            $probeWindow.UpdateLayout()
+            $client = [powershell]::Create()
+            $client.Runspace = $heldRunspace
+            [void]$client.AddScript($Script)
+            foreach ($argument in $Arguments) { [void]$client.AddArgument($argument) }
+            $async = $client.BeginInvoke()
+            Wait-UiaDispatcher -Done { $async.IsCompleted }.GetNewClosure() -Seconds 30
+            if (-not $async.IsCompleted) { $client.Stop(); throw 'B41: the UI Automation client that holds a row did not answer within 30 seconds' }
+            $result = @($client.EndInvoke($async)); $client.Dispose()
+            if ($WaitForClick) { $clicks = $uiaClicks; Wait-UiaDispatcher -Done { $clicks.Count -gt 0 }.GetNewClosure() -Seconds 2 }
+            return $result
+        }
+        $heldHandle = (New-Object System.Windows.Interop.WindowInteropHelper $probeWindow).Handle
+        # The client takes the row Bravo and its start button and keeps both (global scope of its own runspace).
+        $holdNames = Invoke-UiaHeld -Arguments @($heldHandle) -Script {
+            param([IntPtr]$Handle)
+            $element = [System.Windows.Automation.AutomationElement]
+            $list = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, 'ActionsList'))
+            $global:HeldRow = @($list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match 'Name=Bravo;' })[0]
+            $global:HeldRun = $global:HeldRow.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, 'RunButton'))
+            "$([bool]$global:HeldRow)|$([bool]$global:HeldRun)"
+        }
+        Assert-Equal ($holdNames -join '') 'True|True' 'B41, held client: row Bravo and its start button found and kept'
+        $pressHeld = {
+            try { $global:HeldRun.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); 'invoked' } catch { $_.Exception.GetType().Name }
+        }
+        # Confirmation in the held row.
+        $heldRows[1].FlowPhase = 'Confirm'; foreach ($r in $heldRows) { $r.StartLocked = $true }
+        Update-SelfXActionRows -Keep
+        $uiaClicks.Clear()
+        $tree = Invoke-UiaHeld -Script $uiaClient -Arguments @($heldHandle, 'Bravo', 'ConfirmNo') -WaitForClick
+        Assert-UiaRow $tree 'Bravo' @('ConfirmText', 'ConfirmYes', 'ConfirmNo', 'RunButton', 'InfoButton') 'B41, held client, confirmation open'
+        foreach ($name in 'Alpha', 'Charlie', 'Delta') { Assert-UiaRow $tree $name @('RunButton', 'InfoButton') 'B41, held client, confirmation open in another row' }
+        Assert-Equal ($uiaClicks -join '|') 'FlowNo:Bravo' 'B41, held client: "Cancel" reaches the row of the confirmation'
+        # Running and result in the held row.
+        $heldRows[1].FlowPhase = 'Running'; $heldRows[1].Running = $true; foreach ($r in $heldRows) { $r.StartLocked = $false }
+        Update-SelfXActionRows -Keep
+        $tree = Invoke-UiaHeld -Script $uiaClient -Arguments @($heldHandle, '', '')
+        Assert-UiaRow $tree 'Bravo' @('RunText', 'Phase1Text', 'Phase2Text', 'RunButton') 'B41, held client, running'
+        foreach ($name in 'Alpha', 'Charlie', 'Delta') { Assert-UiaRow $tree $name @('RunButton', 'InfoButton') 'B41, held client, running in another row' }
+        $heldRows[1].FlowPhase = 'Result'; $heldRows[1].Running = $false
+        Update-SelfXActionRows -Keep
+        $uiaClicks.Clear()
+        $tree = Invoke-UiaHeld -Script $uiaClient -Arguments @($heldHandle, 'Delta', 'RunButton') -WaitForClick
+        Assert-UiaRow $tree 'Bravo' @('ResultTitle', 'FlowClose', 'RunButton', 'InfoButton') 'B41, held client, result'
+        Assert-Equal ($uiaClicks -join '|') 'Run:Delta' 'B41, held client: the start button of another row hits that row'
+        # The old held start button: no press of another row (nothing, or its own row).
+        $uiaClicks.Clear()
+        $pressed = Invoke-UiaHeld -Script $pressHeld -WaitForClick
+        Assert-Equal (@($uiaClicks | Where-Object { $_ -ne 'Run:Bravo' }).Count) 0 "B41, held client: the old start button presses no other row ($($pressed -join ''); $($uiaClicks -join '|'))"
+        # Search with the same row objects.
+        Update-SelfXActionRows -Items @($heldRows[2], $heldRows[1])
+        $uiaClicks.Clear()
+        $tree = Invoke-UiaHeld -Script $uiaClient -Arguments @($heldHandle, 'Charlie', 'RunButton') -WaitForClick
+        Assert-Equal ((@($tree) | ForEach-Object { $_.Row }) -join ',') 'Charlie,Bravo' 'B41, held client, search: the rows of the search in their order'
+        Assert-UiaRow $tree 'Charlie' @('RunButton', 'InfoButton') 'B41, held client, search'
+        Assert-UiaRow $tree 'Bravo' @('ResultTitle', 'RunButton', 'InfoButton') 'B41, held client, search'
+        Assert-Equal ($uiaClicks -join '|') 'Run:Charlie' 'B41, held client: a press after the search hits its own row'
+        $uiaClicks.Clear()
+        $pressed = Invoke-UiaHeld -Script $pressHeld -WaitForClick
+        Assert-Equal (@($uiaClicks | Where-Object { $_ -ne 'Run:Bravo' }).Count) 0 "B41, held client: the old start button presses no other row after the search ($($pressed -join ''); $($uiaClicks -join '|'))"
+        $heldRunspace.Dispose()
+
         # Ticket dialog: a window of New-SelfXDialog below the window it belongs to, a dialog for UI Automation, the description box named by
         # its label. (Copilot Chat uses the same New-SelfXDialog.)
         $Form = $probeWindow
