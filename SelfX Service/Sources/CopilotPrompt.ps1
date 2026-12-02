@@ -58,6 +58,8 @@
     3.1.0    2026-11-29  fubu2k               Fallback prompt in the du form (same wording as de.xml)
     3.1.1    2026-12-02  fubu2k               Addresses: IPv4 only with four parts up to 255 (version numbers like 1.463.553.0 stay), IPv6 only when .NET
                                               parses it and it is no drive letter ("C::"); on a workgroup PC the computer name is <device>, not <domain>
+    3.1.1    2026-12-02  fubu2k               IPv6 next to a colon of the sentence ("fe80::1:", ":fe80::1", eight groups and a colon) is replaced, the colon
+                                              stays; every computer name of an array is compared with the domain name and with host names
 #>
 
 # File extensions that are not host names ("setup.exe", "report.txt").
@@ -131,8 +133,10 @@ function ConvertTo-SelfXCopilotText {
 	# to the computer name is dropped, so the computer name is <device> and never <domain>.
 	$effective = @{}
 	foreach ($key in @($Context.Keys)) { $effective[$key] = $Context[$key] }
-	$computerName = "$($Context.ComputerName)".Trim()
-	$effective.DomainName = @(@($Context.DomainName) | Where-Object { "$_".Trim() -and ("$_".Trim() -ine $computerName) })
+	# ComputerName may be one text or an array; every name that is not empty counts (comparison without case).
+	$computerNames = @(@($Context.ComputerName) | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+	$effective.ComputerName = $computerNames
+	$effective.DomainName = @(@($Context.DomainName) | Where-Object { "$_".Trim() -and ($computerNames -notcontains "$_".Trim()) })
 
 	# Limit the work for very long input, then make it one line.
 	$text = "$Value"
@@ -159,14 +163,28 @@ function ConvertTo-SelfXCopilotText {
 		return '<ip>'
 	})
 	# IPv6: only groups that cannot be a time (a "::", a hex letter or eight groups), only when .NET reads it as an IPv6 address, and
-	# never a drive letter with a doubled colon ("C::").
-	$text = [regex]::Replace($text, '(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])', [System.Text.RegularExpressions.MatchEvaluator] {
+	# never a drive letter with a doubled colon ("C::"). The pattern also takes a colon of the sentence before or after the address
+	# ("fe80::1: no ping", " :fe80::1"), up to nine parts for eight groups with such colons. These colons are cut off one by one and
+	# kept in the text, so the address is replaced and the punctuation stays; a time with a colon after it ("13:29:56:") stays.
+	$text = [regex]::Replace($text, '(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,9}[0-9A-Fa-f]{0,4}(?![\w:])', [System.Text.RegularExpressions.MatchEvaluator] {
 		param($m)
 		$v = $m.Value
 		if ($v -match '^[A-Za-z]::?$') { return $v }
-		if (-not ($v.Contains('::') -or $v -match '[A-Fa-f]' -or ($v -split ':').Count -eq 8)) { return $v }
-		$address = $null
-		if ([System.Net.IPAddress]::TryParse($v, [ref]$address) -and $address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) { return '<ip>' }
+		$leads = @('')
+		if ($v.StartsWith(':')) { $leads += ':' }
+		foreach ($lead in $leads) {
+			$core = $v.Substring($lead.Length)
+			$trail = ''
+			while ($core.Length -gt 0) {
+				if ($core.Contains('::') -or $core -match '[A-Fa-f]' -or ($core -split ':').Count -eq 8) {
+					$address = $null
+					if ([System.Net.IPAddress]::TryParse($core, [ref]$address) -and $address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) { return $lead + '<ip>' + $trail }
+				}
+				if (-not $core.EndsWith(':')) { break }
+				$core = $core.Substring(0, $core.Length - 1)
+				$trail = ':' + $trail
+			}
+		}
 		return $v
 	})
 	$text = [regex]::Replace($text, '(?<=\b[A-Za-z]:\\Users\\)[^\\\s]+', '<user>', $options)
@@ -179,7 +197,7 @@ function ConvertTo-SelfXCopilotText {
 		$v = $m.Value
 		$ctx = $Script:SelfXCopilotContext
 		if (@($ctx.DomainName) -contains $v) { return '<domain>' }
-		if ($ctx.ComputerName -and $v.Split('.')[0] -eq "$($ctx.ComputerName)") { return '<device>' }
+		if (@($ctx.ComputerName) -contains $v.Split('.')[0]) { return '<device>' }
 		if ($v -match '^(?:microsoft|windows)\.') { return $v }
 		if ($Script:SelfXCopilotFileExtensions -contains ($v.Substring($v.LastIndexOf('.') + 1).ToLowerInvariant())) { return $v }
 		return (Get-SelfXCopilotHostPlaceholder $v)
