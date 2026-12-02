@@ -1260,8 +1260,8 @@ try {
     $Global:Tray_Status_Item = New-Object PSObject -Property @{ Text = '' }
     $script:trayOps.Clear()
     Update-TrayStatus (New-TestData Error)
-    Update-TrayStatus (New-TestData OK)
-    Assert-Equal "$($trayStub.Text)|$($trayStub.Visible)" "$(Get-SelfXString 'Tray_Tooltip_OK')|True" 'B31: after two status changes the tooltip is the text of the last state and the icon is shown'
+    Update-TrayStatus (New-TestData OK  # only the pending update is left: state Warning)
+    Assert-Equal "$($trayStub.Text)|$($trayStub.Visible)" "$(Get-SelfXString 'Tray_Tooltip_Soon' 1)|True" 'B31: after two status changes the tooltip is the text of the last state and the icon is shown'
     Assert-Equal @($script:trayOps | Where-Object { $_ -like 'Text=*' }).Count 2 'B31: each of the two status changes set the text once'
     Assert-Equal ((@($script:trayOps | Where-Object { $_ -like 'Visible=*' }) -join '|')) 'Visible=False|Visible=True|Visible=False|Visible=True' 'B31: the icon was hidden and shown around each of the two changes'
     $Global:Tray = $savedTray
