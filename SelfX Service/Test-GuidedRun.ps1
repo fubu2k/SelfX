@@ -38,6 +38,7 @@
     3.1.1    2026-12-02  fubu2k               B33: Get-SelfXRevealOffset with the values of the device test, Get-SelfXFlowFocusStep,
                                               Get-SelfXPageRequestAction; Receive-SelfXPageRequest removes ShowPage; a second "Send logs"
                                               keeps the open confirmation
+    3.1.1    2026-12-02  fubu2k               B45: Get-SelfXFreedBytes, Format-SelfXFreedSize and the use in the window (output of one script, freed size in the result)
     3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep Skip; Remove-SelfXUserSetting against a test key below HKCU
     3.1.1    2026-12-02  fubu2k               B42: exit code 3 of a System action with a NotNeeded text is NotNeeded; without the text, with another code or
                                               with a special repair (Scan, AppRetry) it stays a failure
@@ -353,6 +354,28 @@ try {
         Assert-Equal "$($plan.Action)/$($plan.Page)" $case[4] "Page request '$($case[0])' (send logs '$($case[1])', open '$($case[2])', phase '$($case[3])')"
     }
 
+    # Freed space of "Your device is running slow" (B45): one strict output line, size as text from 1 MB.
+    foreach ($case in @(
+        @('SELFX_FREED_BYTES=6700', 6700), @("SELFX_FREED_BYTES=27598254080`r`n", 27598254080), @(@('noise', 'SELFX_FREED_BYTES=12', 'more'), 12), @(@('SELFX_FREED_BYTES=1', 'SELFX_FREED_BYTES=2'), 2),
+        @('SELFX_FREED_BYTES=0', 0), @('SELFX_FREED_BYTES=999999999999999', 999999999999999),
+        @('', $null), @($null, $null), @('SELFX_FREED_BYTES=', $null), @('SELFX_FREED_BYTES=-5', $null), @('SELFX_FREED_BYTES=1.5', $null), @('SELFX_FREED_BYTES=12 GB', $null),
+        @('SELFX_FREED_BYTES=1000000000000000', $null), @('xSELFX_FREED_BYTES=5', $null), @('selfx_freed_bytes=5', $null), @('SELFX_FREED_BYTES=0x10', $null)
+    )) {
+        Assert-Equal (Get-SelfXFreedBytes -Output $case[0]) $case[1] "Freed bytes: output '$($case[0] -join '|')'"
+    }
+    $savedCulture = [Threading.Thread]::CurrentThread.CurrentCulture
+    try {
+        [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
+        foreach ($case in @(
+            @(27598254080, '25.7 GB'), @(1073741824, '1.0 GB'), @(1020054733, '1.0 GB'), @(536870912, '512 MB'), @(1048576, '1 MB'), @(6700, ''), @(0, ''), @(1048575, ''),
+            @($null, ''), @(-1, ''), @('abc', ''), @('12.5', ''), @(1000000000000000, '')
+        )) {
+            Assert-Equal (Format-SelfXFreedSize -Bytes $case[0]) $case[1] "Freed size text: $($case[0])"
+        }
+        [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo('de-DE')
+        Assert-Equal (Format-SelfXFreedSize -Bytes 27598254080) '25,7 GB' 'Freed size text: decimal comma with the culture of the window'
+    } finally { [Threading.Thread]::CurrentThread.CurrentCulture = $savedCulture }
+
     # --- Static checks of the window -----------------------------------------------------------------------------------------------
     $guiPath = Join-Path $sources 'Self_X.ps1'
     $gui = [System.Management.Automation.Language.Parser]::ParseFile($guiPath, [ref]$null, [ref]$null)
@@ -361,6 +384,13 @@ try {
     Assert-True ($guiText.Contains('. "$Current_Folder\SelfXFlow.ps1"')) 'The window loads SelfXFlow.ps1'
     Assert-True ($guiText.Contains('Complete-SelfXFlow -Key $Run.FlowKey -Status (Get-SelfXUserActionStatus -ExitCode $Code -PlainNotNeeded $HasNotNeeded) -ExitCode $Code')) 'A finished user action takes its status from Get-SelfXUserActionStatus'
     Assert-True (-not $guiText.Contains('-Status $(If($Code -eq 0) { ''Success'' } Else { ''Failed'' })')) 'No second mapping of the exit code of a user action'
+    # B45: only the script of "Your device is running slow" is started with captured output; its size is read before the process is disposed.
+    Assert-True ($guiText.Contains("`$Global:SelfX_DeviceSlowScript = 'SelfX_Device_DeviceSlow.ps1'")) 'The script whose output is read is fixed in the code'
+    Assert-True ($guiText.Contains('$Capture = ($Script_Name -ceq $Global:SelfX_DeviceSlowScript)')) 'Output is captured for that script only (case-sensitive name)'
+    Assert-True ($guiText.IndexOf('StandardOutput.ReadToEnd()') -gt 0 -and $guiText.IndexOf('StandardOutput.ReadToEnd()') -lt $guiText.IndexOf('$Run.Process.Dispose()')) 'The output is read before the process is disposed'
+    Assert-True ($guiText.Contains('Get-SelfXFreedBytes -Output')) 'The freed size is parsed by Get-SelfXFreedBytes (strict line)'
+    $slowText = (& $fn 'Get-SelfXFlowText')
+    Assert-True ($slowText.Contains("Format-SelfXFreedSize `$Flow.FreedBytes") -and $slowText.Contains("Get-SelfXString 'Device_Slow_Freed' `$Size")) 'The success text names the freed size with Device_Slow_Freed'
     Assert-True (-not ((& $fn 'Run_Remediation') -match 'Show-SelfXDialog')) 'Start of a solution: no modal dialog'
     Assert-True ((& $fn 'Run_Remediation').Contains('Open-SelfXFlow')) 'Start of a solution opens the confirmation in the row'
     Assert-True (-not ((& $fn 'Open-SelfXRepairFlow') -match 'Show-SelfXDialog')) 'Repair: no modal dialog'
