@@ -113,6 +113,15 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   for its own process, so Windows PowerShell 5.1 uses its own modules (before, the build stopped with *Get-FileHash was
   not recognized*). The programs the wizard and the build tools start in Windows PowerShell do the same. If Windows PowerShell
   still takes a core module from a PowerShell 7 folder, the wizard stops at the start with a plain message and builds nothing.
+- The window has a dark title bar in the dark mode of Windows and follows a change of Windows while it is open: light or dark and
+  high contrast on or off are taken over within about two seconds (surface, preview and title bar). The title bar uses
+  `SelfXNative.dll`, the library of the SelfX window, loaded with the same check as the SelfX window (`SelfXNative.ps1`, against the
+  list of the programs); it needs PowerShell 7, so `Start-SelfXPackageWizard.cmd` now starts PowerShell 7 from its folder under
+  `%ProgramFiles%` when it is
+  installed there (never from the search path) and Windows PowerShell 5.1 otherwise. Without PowerShell 7, without built programs
+  or after a failed check the title bar keeps the colors of Windows, the window works as before and the console shows one line.
+  Not tried on a device yet: the title bar with the installed Windows setting changed while the window is open (device test) and the window from the
+  payload archive.
 
 - The console version of the wizard shows its hint, explanation and question lines in colors that reach at least 4.5:1
   on four backgrounds: the blue of Windows PowerShell 5.1 (with the current and with the legacy palette), the classic
@@ -206,8 +215,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Rate limited events (4099): when the service ends hard (crash, power loss, end of a Windows shutdown before the
   service has stopped) and for entries limited in the last moments of a stop, the number left out can be missing.
   `SelfXService.log` keeps rejected requests with its own limit.
-- Package wizard: when Windows changes the high contrast mode while the wizard is open, the colors follow with the
-  next change of a field; a change from one high contrast theme to another needs the wizard to be opened again.
+- Package wizard: turning the high contrast mode on or off while the wizard is open is taken over within about two
+  seconds; a change from one high contrast theme to another needs the wizard to be opened again.
+- Package wizard in Windows PowerShell 5.1: the title bar stays light in the dark mode (`SelfXNative.dll` needs PowerShell 7).
 - The OU for ticket assignments is only as current as the last Group Policy run with contact to a domain controller.
 - A value set by an assignment script stays in the registry when a device loses its group tag or category.
 - The text for Copilot Chat does not replace names that the user types into the description (the notice not to write

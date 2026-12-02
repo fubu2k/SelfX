@@ -4,7 +4,8 @@
 
 .DESCRIPTION
     Dot-sourced by Self_X.ps1 and SelfX_Tray.ps1 (user context, own session). Nothing is read from or changed on the device when the
-    file is loaded.
+    file is loaded. The package wizard of the repository (tools\Wizard\SelfXWizardGui.ps1, build machine) dot-sources it too and checks
+    the library of Bin against SelfX.Binaries.json (-List Binaries); the window and the status icon always use SelfX.Code.json.
 
     SelfXNative.dll (Service\SelfXNative.cs) is built once with tools\Build-SelfXBinaries.ps1 and installed into the folder Native
     of the install folder. Nothing is compiled on the device. Before the library is loaded, its SHA256 is compared with
@@ -44,8 +45,8 @@
 .NOTES
     Name    : SelfXNative.ps1
     Package : SelfX Service
-    Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1; also loaded by Test-NativeLoad.ps1)
-    Version : 3.1.0
+    Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1; also by the package wizard and Test-NativeLoad.ps1)
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -57,34 +58,45 @@
     3.1.0    2026-11-30  fubu2k               Set-SelfXWindowMaterial returns Mode, CaptionApplied and DarkFrameApplied; Get-SelfXCaptionColor,
                                               Get-SelfXCaptionFrameMetrics, Get-SelfXTitleBarHeight, Get-SelfXMaximizedOverhang,
                                               Get-SelfXCaptionButtonFallbackWidth.
+    3.1.1    2026-12-02  fubu2k               B14: -List Binaries checks the library against SelfX.Binaries.json (ManifestVersion 3, section
+                                              Binaries) for the package wizard; the default (SelfX.Code.json) and its messages are unchanged.
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
 if ($null -eq $Script:SelfXNativeHandle) { $Script:SelfXNativeHandle = $null }
 
-# SHA256 of Native/SelfXNative.dll from SelfX.Code.json of the install folder. Throws when the list is missing, too large, a link,
-# invalid or does not list the library.
+# The two lists that name the SHA256 of the library: Code = SelfX.Code.json of the install folder (window and status icon, the default);
+# Binaries = SelfX.Binaries.json of Bin, written by tools\Build-SelfXBinaries.ps1 (only the package wizard of the repository uses it).
+$Script:SelfXNativeLists = @{
+	Code     = @{ Name = 'SelfX.Code.json'; Version = '1'; Section = 'Files' }
+	Binaries = @{ Name = 'SelfX.Binaries.json'; Version = '3'; Section = 'Binaries' }
+}
+
+# SHA256 of Native/SelfXNative.dll from the list in the folder (SelfX.Code.json unless -List Binaries). Throws when the list is missing,
+# too large, a link, invalid or does not list the library.
 function Get-SelfXNativeExpectedHash {
-	param([Parameter(Mandatory = $true)][string]$InstallFolder)
-	$listPath = Join-Path $InstallFolder 'SelfX.Code.json'
-	$list = Get-Item -LiteralPath $listPath -Force -ErrorAction SilentlyContinue
-	if (-not $list -or $list.PSIsContainer) { throw 'SelfX.Code.json is missing.' }
-	if ($list.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'SelfX.Code.json is a link.' }
-	if ($list.Length -gt 1048576) { throw 'SelfX.Code.json is too large.' }
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [ValidateSet('Code', 'Binaries')][string]$List = 'Code')
+	$kind = $Script:SelfXNativeLists[$List]
+	$name = $kind.Name
+	$listPath = Join-Path $InstallFolder $name
+	$item = Get-Item -LiteralPath $listPath -Force -ErrorAction SilentlyContinue
+	if (-not $item -or $item.PSIsContainer) { throw "$name is missing." }
+	if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$name is a link." }
+	if ($item.Length -gt 1048576) { throw "$name is too large." }
 	try { $manifest = [IO.File]::ReadAllText($listPath) | ConvertFrom-Json -ErrorAction Stop }
-	catch { throw 'SelfX.Code.json is not valid JSON.' }
-	if (-not $manifest -or "$($manifest.ManifestVersion)" -ne '1' -or -not $manifest.Files) { throw 'SelfX.Code.json has an unknown format.' }
-	$property = $manifest.Files.PSObject.Properties['Native/SelfXNative.dll']
-	if (-not $property) { throw 'SelfXNative.dll is not listed in SelfX.Code.json.' }
+	catch { throw "$name is not valid JSON." }
+	if (-not $manifest -or "$($manifest.ManifestVersion)" -ne $kind.Version -or -not $manifest.($kind.Section)) { throw "$name has an unknown format." }
+	$property = $manifest.($kind.Section).PSObject.Properties['Native/SelfXNative.dll']
+	if (-not $property) { throw "SelfXNative.dll is not listed in $name." }
 	$hash = "$($property.Value)"
-	if ($hash -notmatch '^[0-9A-Fa-f]{64}$') { throw 'SelfX.Code.json has an invalid hash for Native/SelfXNative.dll.' }
+	if ($hash -notmatch '^[0-9A-Fa-f]{64}$') { throw "$name has an invalid hash for Native/SelfXNative.dll." }
 	return $hash.ToUpperInvariant()
 }
 
 # Checks the folder Native and the DLL and keeps the DLL open (read sharing only). Throws when anything differs.
 function Test-SelfXNativeFiles {
-	param([Parameter(Mandatory = $true)][string]$InstallFolder)
-	$expected = Get-SelfXNativeExpectedHash -InstallFolder $InstallFolder
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [ValidateSet('Code', 'Binaries')][string]$List = 'Code')
+	$expected = Get-SelfXNativeExpectedHash -InstallFolder $InstallFolder -List $List
 	$folderPath = Join-Path $InstallFolder 'Native'
 	$folder = Get-Item -LiteralPath $folderPath -Force -ErrorAction SilentlyContinue
 	if (-not $folder -or -not $folder.PSIsContainer) { throw 'The folder Native is missing.' }
@@ -100,7 +112,7 @@ function Test-SelfXNativeFiles {
 	try {
 		$stream = New-Object IO.FileStream($entries[0].FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
 		$actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($stream)).Replace('-', '')
-		if ($actual -ne $expected) { throw 'Native\SelfXNative.dll does not match SelfX.Code.json.' }
+		if ($actual -ne $expected) { throw "Native\SelfXNative.dll does not match $($Script:SelfXNativeLists[$List].Name)." }
 	}
 	catch {
 		if ($stream) { $stream.Dispose() }
@@ -116,18 +128,18 @@ function Test-SelfXNativeFiles {
 # Checks the file and then loads SelfXNative.dll. Afterwards the methods of [SelfX.SelfXNative] are available.
 # Throws (nothing is loaded) when the check fails.
 function Import-SelfXNative {
-	param([Parameter(Mandatory = $true)][string]$InstallFolder)
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [ValidateSet('Code', 'Binaries')][string]$List = 'Code')
 	$InstallFolder = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')
-	Test-SelfXNativeFiles -InstallFolder $InstallFolder
+	Test-SelfXNativeFiles -InstallFolder $InstallFolder -List $List
 	[void][Reflection.Assembly]::LoadFrom((Join-Path (Join-Path $InstallFolder 'Native') 'SelfXNative.dll'))
 }
 
 function Initialize-SelfXNative {
 	# $true when [SelfX.SelfXNative] is available (loaded now or before in this process), $false when the check or the load failed.
-	param([Parameter(Mandatory = $true)][string]$InstallFolder)
+	param([Parameter(Mandatory = $true)][string]$InstallFolder, [ValidateSet('Code', 'Binaries')][string]$List = 'Code')
 	if ('SelfX.SelfXNative' -as [type]) { return $true }
 	try {
-		Import-SelfXNative -InstallFolder $InstallFolder
+		Import-SelfXNative -InstallFolder $InstallFolder -List $List
 		return [bool]('SelfX.SelfXNative' -as [type])
 	}
 	catch { return $false }
