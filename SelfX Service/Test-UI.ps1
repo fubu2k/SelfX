@@ -668,7 +668,7 @@ try {
         Assert-Equal (Get-SelfXKeyAction -Key $case[0] -Control $false -Alt $false -SearchFocused $case[1] -SearchHasText $case[2] -MessageVisible $true -HelpAvailable $true -ConfirmOpen $true) $case[3] "Key $($case[0]) with an open confirmation"
     }
     Assert-Equal (Get-SelfXKeyAction -Key 'Escape' -Control $true -Alt $false -SearchFocused $false -SearchHasText $false -MessageVisible $false -HelpAvailable $true -ConfirmOpen $true) '' 'Ctrl+Escape does not cancel'
-    Assert-Equal ($guiText.Contains("'CancelConfirm' { Close-SelfXConfirm -Reason Cancel }")) $true 'Escape with an open confirmation calls Close-SelfXConfirm -Reason Cancel'
+    Assert-Equal ($guiText.Contains("'CancelConfirm' { If(`$Global:SelfX_FixAllConfirm) { [void](Close-SelfXFixAllConfirm -Reason Cancel) } Else { Close-SelfXConfirm -Reason Cancel } }")) $true 'Escape with an open confirmation calls Close-SelfXConfirm -Reason Cancel (the question of Fix all problems: Close-SelfXFixAllConfirm)'
     Assert-Equal ($guiText.Contains('$Form.Add_PreviewKeyDown({') -and $guiText.Contains("'FocusSearch'  { If(`$Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]`$FilterTextBox.Focus(); `$FilterTextBox.SelectAll(); `$SearchBox.BringIntoView() }")) $true 'Ctrl+F goes to the search, selects its text and scrolls it into view'
     # Width of the navigation grows with the text size (texts wrap inside it).
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
