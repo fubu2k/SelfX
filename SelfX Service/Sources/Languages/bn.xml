@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -244,6 +245,21 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Ticket_Manual_Text>আপনার মেল প্রোগ্রাম খোলা হয়েছে। ফাইল {0} (ফাইল এক্সপ্লোরারে নির্বাচিত) ইমেলে সংযুক্ত করুন, যাচাই করুন এবং পাঠান।</Ticket_Manual_Text>
 		<Ticket_Error_Text>ইমেল প্রস্তুত করা যায়নি: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ইমেল পাঠানো হবে: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>সময়</Ticket_Label_Time>
+		<Ticket_Label_Computer>কম্পিউটার</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>অ্যাসাইনমেন্ট</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>গ্রুপ ট্যাগ</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>ডিভাইস বিভাগ</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Windows বিল্ড</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>SelfX সংস্করণ</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>কাজ</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>কাজের ফলাফল</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>রান আইডি</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>ডিভাইসের অবস্থা</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>ব্যবহারকারীর বিবরণ</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>ডিভাইসের তথ্য</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>চেষ্টা করা হয়েছে</Ticket_Value_CopilotTried>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Copilot Chat-কে জিজ্ঞাসা করুন</Copilot_Row_Label>
 		<Copilot_Row_Text>এই পিসি সম্পর্কে Microsoft 365 Copilot Chat-এর জন্য একটি ছোট লেখা তৈরি করে, যাতে সে সমস্যাটি সহজ ভাষায় ব্যাখ্যা করতে পারে।</Copilot_Row_Text>
 		<Wiki_Row_Label>প্রতিষ্ঠানের উইকি</Wiki_Row_Label>

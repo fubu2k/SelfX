@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -244,6 +245,21 @@ Description du problème :</Report_Mail_Body>
 		<Ticket_Manual_Text>Votre programme de messagerie a été ouvert. Joignez le fichier {0} (sélectionné dans l’Explorateur) à l’e-mail, vérifiez-le et envoyez-le.</Ticket_Manual_Text>
 		<Ticket_Error_Text>L’e-mail n’a pas pu être préparé : {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>L’e-mail est envoyé à : {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>Date et heure</Ticket_Label_Time>
+		<Ticket_Label_Computer>Ordinateur</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>Affectation</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>Étiquette de groupe</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>Catégorie de l’appareil</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Build de Windows</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>Version de SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>Action</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>Résultat de l’action</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>Numéro d’opération</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>État de l’appareil</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>Description de l’utilisateur</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>Informations sur l’appareil</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>essayé</Ticket_Value_CopilotTried>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Demander à Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Prépare un court texte sur ce PC pour Microsoft 365 Copilot Chat, afin qu’il puisse expliquer le problème en langage simple.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki de l’entreprise</Wiki_Row_Label>

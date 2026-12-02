@@ -93,6 +93,15 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Hilfe-Fenster, Ticket oder die E-Mail mit den Geräteprotokollen öffnen; ein Group Tag, den Intune später setzt,
   gilt so ohne Neustart. Geändert gegenüber 3.1.0: Ohne passende Zuordnung nutzten Hilfe-Fenster und die E-Mail mit
   den Geräteprotokollen dort `Support_Mail`, jetzt `Ticket_Mail`.
+- Die Ticket-E-Mail ist in der Sprache des Fensters geschrieben: die Bezeichnungen der Felder (zum Beispiel
+  *Zeitpunkt*, *Computer*, *Windows-Build*, *SelfX-Version*, *Vorgangsnummer*), die Überschriften *Nutzerbeschreibung*
+  und *Geräteinformation* und die Art im Betreff gibt es in allen 24 Sprachen. Der Zeitpunkt ist die Ortszeit des PCs mit
+  dem Versatz zu UTC im Datumsformat der Fenstersprache, im Deutschen zum Beispiel `01.12.2026 19:52 Uhr (UTC+01:00)`;
+  eine Einstellung dafür gibt es nicht. Der Betreff lautet `[<Ticket_Subject_Tag> <Art>] <Gerät>` (zum Beispiel
+  `[SelfX Störung] PC-0815`) statt `[SelfX][Störung] PC-0815`. Beschreibung des Nutzers und Geräteinformationen stehen
+  nicht mehr in Markdown-Zäunen: Jeder Block steht zwischen zwei Zeilen mit demselben zufälligen Code, den ein
+  getippter Text nicht nachbauen kann. Geändert gegenüber 3.1.0: Filter oder Regeln eines Ticketsystems, die die
+  englischen Bezeichnungen, den Betreff `[<Kennzeichen>][<Art>]` oder die Zeit in UTC lesen, müssen angepasst werden.
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
   „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
   Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt
@@ -268,6 +277,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Sprachausgabe (Narrator); der Test prüft Liste und Ticket-Dialog mit einem UI-Automation-Client.
 - Nicht auf einem Gerät geprüft: der frei gewordene Platz bei *Dein Gerät ist langsam* mit einem großen temporären
   Ordner, einer gesperrten Datei und in Englisch.
+- Nicht auf einem Gerät geprüft: die Ticket-E-Mail in den 23 Sprachen außer Deutsch in einem Mailprogramm und das
+  Aussehen der Trennzeilen in einem Ticketsystem, das die E-Mail als Markdown darstellt.
 
 ### Herkunft
 

@@ -827,7 +827,19 @@ the row *Report a problem* with the button *Create ticket*.
 - *New Outlook or another mail program:* recipient, subject and text. The text is length-limited and
   shortened if needed. SelfX marks the complete file in Explorer. The user attaches it themselves.
 
-**Subject structure:** `[<Ticket_Subject_Tag>][<type>] <device>`. This helps with filters.
+**Subject structure:** `[<Ticket_Subject_Tag> <type>] <device>`, for example `[SelfX Incident] PC-0815`. With a device
+category it is `[<Ticket_Subject_Tag> <type>] <category> - <device>`. The type is one word in the language of the window
+(*Incident*, *Störung*, *Incidencia* ...). This helps with filters.
+
+**Text of the e-mail:** The labels (*Time*, *Computer*, *Windows build*, *SelfX version*, *Run ID* and the others), the
+headings *Description of the user* and *Device information* are in the language of the window, in German for example
+*Zeitpunkt*, *Computer*, *Windows-Build*, *SelfX-Version*, *Vorgangsnummer*, *Nutzerbeschreibung* and
+*Geräteinformation*. The time is the local time of the PC with the offset from UTC, in the date format of the window
+language, for example `01.12.2026 19:52 Uhr (UTC+01:00)`; there is no setting for it. The description of the user and the
+device information stand each between two lines with the same random code, for example
+`────────── 4F7K2M9Q ──────────`. The code is chosen after the text is known and never occurs in it, so a typed text cannot
+rebuild the closing line and cannot add fields of its own. There are no Markdown fences. Filters of a ticket system that
+read the English labels must be adapted for the other languages.
 
 **Who receives the e-mail.** The order, from highest priority:
 

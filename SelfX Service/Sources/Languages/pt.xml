@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -244,6 +245,21 @@ Descrição do problema:</Report_Mail_Body>
 		<Ticket_Manual_Text>O seu programa de e-mail foi aberto. Anexe ao e-mail o ficheiro {0} (selecionado no Explorador), verifique-o e envie-o.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Não foi possível preparar o e-mail: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>O e-mail é enviado para: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>Data e hora</Ticket_Label_Time>
+		<Ticket_Label_Computer>Computador</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>Atribuição</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>Etiqueta de grupo</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>Categoria do dispositivo</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Compilação do Windows</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>Versão do SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>Ação</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>Resultado da ação</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>Número da operação</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>Estado do dispositivo</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>Descrição do utilizador</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>Informações do dispositivo</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>tentado</Ticket_Value_CopilotTried>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Perguntar ao Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Prepara um texto curto sobre este computador para o Microsoft 365 Copilot Chat, para que ele possa explicar o problema em linguagem simples.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki da empresa</Wiki_Row_Label>

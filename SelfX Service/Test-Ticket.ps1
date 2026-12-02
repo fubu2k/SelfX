@@ -9,7 +9,7 @@
     Name    : Test-Ticket.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -31,6 +31,9 @@
                                               names Ticket_Mail and no second address
     3.1.1    2026-12-02  fubu2k               Follow-up to B24: the device logs e-mail goes to the address of the ticket (ReportMail), Target of the help
                                               contact; a bad address of the device gives the default recipient for help window and ticket alike
+    3.1.2    2026-12-03  fubu2k               B26: labels in all 24 languages, local time with offset (zones with positive, negative and half-hour offset, summer time,
+                                              cultures with another calendar), subject [<tag> <type>] <device>, place for the assignment, delimiter lines with a token
+                                              that the text cannot rebuild, mailto encoding
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0

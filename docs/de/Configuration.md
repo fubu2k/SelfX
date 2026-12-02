@@ -862,7 +862,18 @@ Hilfe-Dialog die Zeile *Problem melden* mit der Schaltfläche *Ticket erstellen*
   und wird bei Bedarf gekürzt. Die vollständige Datei markiert SelfX im Explorer. Der Nutzer
   hängt sie selbst an.
 
-**Aufbau des Betreffs:** `[<Ticket_Subject_Tag>][<Art>] <Gerät>`. Das hilft bei Filtern.
+**Aufbau des Betreffs:** `[<Ticket_Subject_Tag> <Art>] <Gerät>`, zum Beispiel `[SelfX Störung] PC-0815`. Mit einer
+Gerätekategorie ist es `[<Ticket_Subject_Tag> <Art>] <Kategorie> - <Gerät>`. Die Art ist ein Wort in der Sprache des
+Fensters (*Störung*, *Incident*, *Incidencia* ...). Das hilft bei Filtern.
+
+**Text der E-Mail:** Die Bezeichnungen (*Zeitpunkt*, *Computer*, *Windows-Build*, *SelfX-Version*, *Vorgangsnummer* und
+die übrigen) und die Überschriften *Nutzerbeschreibung* und *Geräteinformation* stehen in der Sprache des Fensters.
+Der Zeitpunkt ist die Ortszeit des PCs mit dem Versatz zu UTC, im Datumsformat der Fenstersprache, zum Beispiel
+`01.12.2026 19:52 Uhr (UTC+01:00)`; eine Einstellung dafür gibt es nicht. Beschreibung des Nutzers und
+Geräteinformationen stehen je zwischen zwei Zeilen mit demselben zufälligen Code, zum Beispiel
+`────────── 4F7K2M9Q ──────────`. Der Code wird gewählt, nachdem der Text feststeht, und kommt in ihm nie vor. Ein getippter Text
+kann die Schlusszeile deshalb nicht nachbauen und keine eigenen Felder anfügen. Es gibt keine Markdown-Zäune. Filter eines
+Ticketsystems, die die englischen Bezeichnungen lesen, müssen für die anderen Sprachen angepasst werden.
 
 **Wer die E-Mail erhält.** Die Reihenfolge, von der höchsten Priorität:
 
