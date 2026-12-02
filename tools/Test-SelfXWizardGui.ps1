@@ -1140,7 +1140,8 @@ exit 0
     $inherited = Invoke-StarterProbe -ModulePath ($sevenPath + ';' + $defaultPath)
     Assert ($inherited.ExitCode -eq 0 -and $inherited.edition -eq 'Desktop') 'started with the module path of PowerShell 7: Windows PowerShell 5.1 runs the window script'
     Assert ($inherited.command -eq 'True' -and $inherited.hash -eq 'True') 'started with the module path of PowerShell 7: Get-FileHash is found and works'
-    Assert ($inherited.modulepath -notlike "*$fakeSeven*" -and $inherited.modulepath -notmatch '(?i)\\PowerShell\\(7\\)?Modules') 'started with the module path of PowerShell 7: no folder of PowerShell 7 is in the module path of the child'
+    # Only the folder handed over by the test must be gone. The default path of Windows PowerShell can hold a machine-wide PowerShell 7 folder (%ProgramFiles%\PowerShell\Modules, as on the CI runners); that is not inherited.
+    Assert ($inherited.modulepath -notlike "*$fakeSeven*") 'started with the module path of PowerShell 7: no folder of PowerShell 7 is in the module path of the child'
     $doubleClick = Invoke-StarterProbe -ModulePath $null
     Assert ($doubleClick.ExitCode -eq 0 -and $doubleClick.edition -eq 'Desktop' -and $doubleClick.command -eq 'True' -and $doubleClick.hash -eq 'True') 'double click (no PSModulePath): the window script runs as before'
     $machinePath = Invoke-StarterProbe -ModulePath $defaultPath
