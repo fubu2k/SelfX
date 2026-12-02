@@ -55,8 +55,9 @@
               1.21.0 (2026-12-02, fubu2k) B-7 review: page hint after a change of the language, copy button texts, network targets after a blocked Next, a switch and a language change
               1.19.0 (2026-12-02, fubu2k) B7: the start file clears PSModulePath for its own process; run with the module path of PowerShell 7, without
                                          a PSModulePath (double click) and with the one of Windows PowerShell
+              1.22.0 (2026-12-02, fubu2k) B4: every button of the window has an automation name; the preview button is named;
+                                         A7 review: history line in this block, comment in plain ASCII
     Exit code: 0 = all tests passed, 1 = at least one failed
-    1.20.0   2026-12-02  fubu2k               B4: every button of the window has an automation name; the preview button is named
 #>
 $ErrorActionPreference = 'Stop'
 $hostExe = (Get-Process -Id $PID).Path
@@ -292,7 +293,7 @@ try {
                 'SignNone', 'SignStore', 'SignFile', 'RefreshCertsButton', 'PfxBrowseButton', 'PfxOpenButton', 'CertList', 'PfxPathBox', 'PfxPasswordBox')
             Assert (@($buttons | Where-Object { -not [System.Windows.Automation.AutomationProperties]::GetName($context.Ui[$_]) }).Count -eq 0) 'every button has a name for screen readers'
             # B4: every button of the XAML has a name for screen readers, and the sample button of the preview says that it is a preview
-            # (its text is only "Button" / "Schaltfläche"; a screen reader read that as the name of a button that does nothing).
+            # (its text is only "Button" in English or its German word; a screen reader read that as the name of a button that does nothing).
             $xamlButtons = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $WizardFolder 'SelfXWizardGui.xaml')), '<Button\s+Name="(\w+)"') | ForEach-Object { $_.Groups[1].Value })
             Assert ($xamlButtons.Count -ge 15 -and $xamlButtons -contains 'AccentSample') "B4: the check finds the buttons of the XAML ($($xamlButtons.Count))"
             $unnamedButtons = @($xamlButtons | Where-Object { -not [System.Windows.Automation.AutomationProperties]::GetName($context.Window.FindName($_)) })
