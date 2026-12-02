@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -54,6 +54,7 @@
     3.1.0    2026-11-29  fubu2k               Removes the shortcuts of SelfX under the configured name, SelfX Service and the old default name, but only a plain
                                               file that points to SelfX.exe of the install folder (before: only the configured name, without a check of the target)
     3.1.0    2026-11-30  fubu2k               An empty name in the list of shortcut names does not stop the uninstall (empty string allowed)
+    3.1.1    2026-12-03  fubu2k               Also ends SelfX.exe of the install folder: with the status icon it keeps running as the host of the icon (B32)
 #>
 
 [CmdletBinding()]
@@ -250,9 +251,10 @@ Try
 Catch { Write-Output "HKLM\SOFTWARE\SelfX\SearchIndex could not be removed: $($_.Exception.GetType().Name)" }
 
 # Close open SelfX windows and status icons of all signed-in users: they use the install folder (working
-# directory, scripts) and would otherwise make the uninstallation fail.
-$SelfXPattern = [regex]::Escape($InstallFolder.TrimEnd('\')) + '\\(App\\)?(Self_X|SelfX_Tray)\.ps1'
-$SelfXProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue |
+# directory, scripts) and would otherwise make the uninstallation fail. SelfX.exe /tray runs as long as the status icon runs
+# (host of the icon, B32) and keeps App\SelfX.exe open.
+$SelfXPattern = [regex]::Escape($InstallFolder.TrimEnd('\')) + '\\(App\\)?((Self_X|SelfX_Tray)\.ps1|SelfX\.exe)'
+$SelfXProcesses = @(Get-CimInstance -ClassName Win32_Process -Filter "Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'" -ErrorAction SilentlyContinue |
 	Where-Object { ($_.ProcessId -ne $PID) -and ("$($_.CommandLine)" -match $SelfXPattern) })
 ForEach($Process in $SelfXProcesses)
 {

@@ -16,7 +16,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -30,6 +30,8 @@
                                               paths, look-alike paths and an empty path are not), before the install folder is removed.
     3.1.0    2026-11-29  fubu2k               AI help removed: Uninstall.ps1 waits only after closing windows and status icons and names no SelfX.Assist.exe.
     3.1.0    2026-11-29  fubu2k               HKLM\SOFTWARE\SelfX\SearchIndex (LastResetUtc) is removed in the 64-bit view; Support stays (static check).
+    3.1.1    2026-12-03  fubu2k               B32: SelfX.exe of the install folder (host of the status icon) is ended too; SelfX.exe of another folder
+                                              or of Config is not.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -90,6 +92,7 @@ Assert-Equal ($uninstallText -match '\[xml\]\(Get-Content') $false 'Tool_Config.
 Assert-Equal $uninstallText.Contains('DtdProcessing]::Prohibit') $true 'Tool_Config.xml is read without DTD'
 $patternAssignment = $ast.Find({ param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$SelfXPattern' }, $true)
 Assert-Equal ($null -ne $patternAssignment) $true 'Uninstall.ps1 builds the pattern of the open SelfX windows'
+Assert-Equal $uninstallText.Contains("Name = 'powershell.exe' OR Name = 'pwsh.exe' OR Name = 'SelfX.exe'") $true 'SelfX.exe (host of the status icon, B32) is looked for too'
 if ($patternAssignment) {
 	$InstallFolder = 'C:\Program Files\SelfX'
 	$pattern = & ([scriptblock]::Create($patternAssignment.Right.Extent.Text))
@@ -99,7 +102,11 @@ if ($patternAssignment) {
 		@('pwsh.exe -File "C:\Program Files\SelfX\App\Self_X.ps1"', $true),
 		@('pwsh.exe -File "C:\Program Files\SelfX\App\SelfX_Tray.ps1"', $true),
 		@('pwsh.exe -File "C:\Program Files\SelfX\Config\Self_X.ps1"', $false),
-		@('pwsh.exe -File "C:\Other\Self_X.ps1"', $false))) {
+		@('pwsh.exe -File "C:\Other\Self_X.ps1"', $false),
+		@('"C:\Program Files\SelfX\App\SelfX.exe" /tray', $true),
+		@('"C:\Program Files\SelfX\SelfX.exe"', $true),
+		@('"C:\Program Files\SelfX\Config\SelfX.exe" /tray', $false),
+		@('"C:\Other\SelfX.exe" /tray', $false))) {
 		Assert-Equal ($case[0] -match $pattern) $case[1] "Window pattern: $($case[0])"
 	}
 }

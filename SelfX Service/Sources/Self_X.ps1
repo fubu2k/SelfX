@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -211,6 +211,8 @@
                                               (Set-SelfXHelpRowNames)
     3.1.4    2026-12-03  fubu2k               Help window: the sentence of the remote help row is named by the remote help tool for screen readers
                                               (Set-SelfXHelpRemoteRow -Name), no longer as the general "Contact detail"
+    3.1.5    2026-12-03  fubu2k               B32: switching the status icon on in Settings starts it through SelfX.exe /tray (the icon belongs to
+                                              SelfX.exe and shows as "SelfX Service" in the settings of the taskbar); without SelfX.exe as before
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -5554,8 +5556,15 @@ Function Set-SelfXTrayEnabled
 				$Tray_Script = Join-Path $Current_Folder 'SelfX_Tray.ps1'
 				If((Test-Path -LiteralPath $Tray_Script) -and -not (Test-SelfXTrayRunning))
 					{
-						# Not in the install folder: the long-running icon would lock it against updates and uninstallation.
-						Try { Start-SelfXHiddenPowerShell -Path $Tray_Script } Catch { Write-SelfXLog "Status icon not started ($($_.Exception.GetType().Name))." Warning }
+						# Not in the install folder: the long-running icon would lock it against updates and uninstallation. Through SelfX.exe /tray
+						# when it is next to the script (B32: the icon belongs to SelfX.exe), otherwise PowerShell directly.
+						$Tray_Launcher = Join-Path $Current_Folder 'SelfX.exe'
+						Try
+							{
+								If(Test-Path -LiteralPath $Tray_Launcher -PathType Leaf) { Start-Process -FilePath $Tray_Launcher -ArgumentList '/tray' -WorkingDirectory $env:SystemRoot }
+								Else { Start-SelfXHiddenPowerShell -Path $Tray_Script }
+							}
+						Catch { Write-SelfXLog "Status icon not started ($($_.Exception.GetType().Name))." Warning }
 					}
 			}
 		Else

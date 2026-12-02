@@ -16,22 +16,35 @@ Description:
     arguments are ignored. Runs with the rights of the signed-in user; nothing is elevated.
     The status icon gets the Windows folder as working directory so that it does not lock
     the install folder during updates. Exit code 0 when PowerShell was started, otherwise 1.
+    /tray: SelfX.exe stays running as long as the status icon runs (B32). Windows names a notification area icon in
+    Settings > Personalization > Taskbar after the program that owns the window of the icon; with PowerShell as the
+    owner every PowerShell icon shared the name "PowerShell 7" and one setting. SelfX.exe keeps a hidden window, gives its
+    handle to PowerShell in the environment variable SELFX_TRAY_HOST, and SelfX_Tray.ps1 adds the icon on that window
+    (SelfXNative.dll, class SelfXTrayIcon). The window accepts exactly one kind of registration: a window of the started
+    PowerShell process (process ID compared), and passes only the callback message of the icon on to it, after it let that
+    process set the foreground window (Windows gave that right to SelfX.exe for the click). When PowerShell ends, SelfX.exe
+    ends. Without the window (CreateWindowEx failed) PowerShell is started as before and SelfX.exe exits.
     Built with the .NET 10 SDK (Projects\SelfXLauncher\SelfXLauncher.csproj); no remote API is used.
 
 Notes:
     Name    : SelfXLauncher.cs
     Package : SelfX Service
     Context : User (shortcut, HKLM Run entry)
-    Version : 2.5.3
+    Version : 2.6.0
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.6.0    2026-12-03  fubu2k               B32: /tray keeps a hidden window for the status icon (host) until PowerShell ends;
+                                              the icon belongs to SelfX.exe ("SelfX Service" in Settings)
     */
 
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace SelfX
 {
@@ -83,6 +96,9 @@ namespace SelfX
                 start.UseShellExecute = false;
                 start.CreateNoWindow = true;
                 start.WindowStyle = ProcessWindowStyle.Hidden;
+                // Never passed on from the caller: only the host below sets it.
+                start.Environment.Remove(TrayHost.EnvironmentName);
+                if (tray) { return TrayHost.Run(start); }
                 using (Process process = Process.Start(start)) { }
                 return 0;
             }
@@ -90,6 +106,197 @@ namespace SelfX
             {
                 return 1;
             }
+        }
+    }
+
+    /// <summary>
+    /// Hidden window of SelfX.exe /tray that owns the status icon (B32), see the description at the top.
+    /// </summary>
+    internal static class TrayHost
+    {
+        internal const string EnvironmentName = "SELFX_TRAY_HOST";
+        // Same values as SelfXTrayIcon in SelfXNative.cs: WM_APP + 0x101 (registration, wParam = window, answer 1 = accepted) and
+        // WM_APP + 0x102 (callback of the icon, passed on unchanged).
+        const uint RegisterMessage = 0x8101;
+        const uint CallbackMessage = 0x8102;
+        const uint WmClose = 0x0010;
+        const uint WmDestroy = 0x0002;
+        const uint WsPopup = 0x80000000;
+        const string WindowClassName = "SelfX.TrayHostWindow";
+
+        delegate IntPtr WindowProcedure(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct WindowClassEx
+        {
+            public int Size;
+            public uint Style;
+            public WindowProcedure Procedure;
+            public int ClassExtra;
+            public int WindowExtra;
+            public IntPtr Instance;
+            public IntPtr Icon;
+            public IntPtr Cursor;
+            public IntPtr Background;
+            public string MenuName;
+            public string ClassName;
+            public IntPtr SmallIcon;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct Msg
+        {
+            public IntPtr Window;
+            public uint Message;
+            public IntPtr WParam;
+            public IntPtr LParam;
+            public uint Time;
+            public int X;
+            public int Y;
+            public uint Private;
+        }
+
+        [DllImport("user32.dll", EntryPoint = "RegisterClassExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern ushort RegisterClassEx(ref WindowClassEx windowClass);
+
+        [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern IntPtr CreateWindowEx(uint exStyle, string className, string windowName, uint style, int x, int y, int width,
+            int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool DestroyWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll", EntryPoint = "DefWindowProcW", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern IntPtr DefWindowProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll", EntryPoint = "GetMessageW", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern int GetMessage(out Msg message, IntPtr hwnd, uint first, uint last);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool TranslateMessage(ref Msg message);
+
+        [DllImport("user32.dll", EntryPoint = "DispatchMessageW", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern IntPtr DispatchMessage(ref Msg message);
+
+        [DllImport("user32.dll", EntryPoint = "PostMessageW", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern void PostQuitMessage(int exitCode);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool IsWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+        [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool AllowSetForegroundWindow(uint processId);
+
+        [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        static extern IntPtr GetModuleHandle(string name);
+
+        // Referenced for the life of the process: Windows calls it as long as the window exists.
+        static readonly WindowProcedure Procedure = WndProc;
+        static uint childProcessId;
+        static IntPtr target = IntPtr.Zero;
+
+        /// <summary>Starts PowerShell with the handle of the host window and keeps the window until PowerShell ends. 0 = PowerShell was
+        /// started, 1 = not started.</summary>
+        internal static int Run(ProcessStartInfo start)
+        {
+            IntPtr window = IntPtr.Zero;
+            try
+            {
+                IntPtr instance = GetModuleHandle(null);
+                WindowClassEx windowClass = new WindowClassEx { Size = Marshal.SizeOf<WindowClassEx>(), Procedure = Procedure, Instance = instance, ClassName = WindowClassName };
+                if (RegisterClassEx(ref windowClass) != 0)
+                {
+                    // Top-level and never shown: the Shell sends the messages of the icon here.
+                    window = CreateWindowEx(0, WindowClassName, "", WsPopup, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+                }
+            }
+            catch (DllNotFoundException) { window = IntPtr.Zero; }
+            catch (EntryPointNotFoundException) { window = IntPtr.Zero; }
+            if (window == IntPtr.Zero)
+            {
+                // No host: the status icon falls back to its own icon (named after PowerShell).
+                using (Process process = Process.Start(start)) { }
+                return 0;
+            }
+            start.Environment[EnvironmentName] = window.ToInt64().ToString(CultureInfo.InvariantCulture);
+            Process child;
+            try { child = Process.Start(start); }
+            catch (Exception)
+            {
+                DestroyWindow(window);
+                return 1;
+            }
+            if (child == null) { DestroyWindow(window); return 1; }
+            childProcessId = (uint)child.Id;
+            // Ends the message loop when PowerShell ends (also when it is ended from outside, for example by an update).
+            Thread watcher = new Thread(() =>
+            {
+                try { child.WaitForExit(); } catch (Exception) { }
+                PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
+            });
+            watcher.IsBackground = true;
+            watcher.Start();
+            Msg message;
+            while (GetMessage(out message, IntPtr.Zero, 0, 0) > 0)
+            {
+                TranslateMessage(ref message);
+                DispatchMessage(ref message);
+            }
+            child.Dispose();
+            return 0;
+        }
+
+        static IntPtr WndProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam)
+        {
+            if (message == RegisterMessage)
+            {
+                // Only a window of the PowerShell process that this host started.
+                uint owner;
+                if (childProcessId != 0 && IsWindow(wParam) && GetWindowThreadProcessId(wParam, out owner) != 0 && owner == childProcessId)
+                {
+                    target = wParam;
+                    return new IntPtr(1);
+                }
+                return IntPtr.Zero;
+            }
+            if (message == CallbackMessage)
+            {
+                if (target != IntPtr.Zero && IsWindow(target))
+                {
+                    // The Shell lets the owner of the icon set the foreground window for the click; pass that to the status icon,
+                    // which needs it for its menu and passes it on to the SelfX window (B33). Never ASFW_ANY.
+                    AllowSetForegroundWindow(childProcessId);
+                    PostMessage(target, CallbackMessage, wParam, lParam);
+                }
+                return IntPtr.Zero;
+            }
+            if (message == WmClose) { DestroyWindow(hwnd); return IntPtr.Zero; }
+            if (message == WmDestroy) { PostQuitMessage(0); return IntPtr.Zero; }
+            return DefWindowProc(hwnd, message, wParam, lParam);
         }
     }
 }
