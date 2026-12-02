@@ -41,6 +41,7 @@
         3.1.1    2026-12-01  fubu2k               Empty catch blocks of HealthStatus.ps1 log one fixed line: a failing Windows Update Agent leaves the exception type, never its text
         3.1.1    2026-12-02  fubu2k               Error text of the status job: ConvertTo-SelfXStatusMessage (paths, control characters, length) and the
                                               message of Get-SelfXStatusData
+        3.1.1    2026-12-02  fubu2k               Window: the catch of the status timer (EndInvoke) uses ConvertTo-SelfXStatusMessage (static check)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1387,6 +1388,10 @@ try {
         $script:statusResponse = 'ERROR Cannot read C:\Users\Max Mustermann\AppData\Local\x.json'
         $data = Get-SelfXStatusData -Mode Cached -Text @{}
         Assert-Equal "$($data.Ok)/$($data.Message.Contains('Max'))/$($data.Message.Contains('<path>'))" 'False/False/True' 'Status job: the error text keeps its sentence and loses the path'
+        # The window's own catch (status job breaks off) must not put the raw exception text into log and banner.
+        $windowText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+        Assert-Equal $windowText.Contains('Message = (ConvertTo-SelfXStatusMessage $_.Exception.Message); Items = @() }') $true 'Window: the EndInvoke catch of the status job cleans the error text'
+        Assert-Equal $windowText.Contains('Ok = $False; Message = $_.Exception.Message') $false 'Window: no raw exception text in the status data'
     }
     & {
         # Background settings and STATUS answer of the service: reflection only, the service is never started.
