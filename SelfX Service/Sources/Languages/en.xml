@@ -38,6 +38,8 @@
 	  3.1.1    2026-12-01  fubu2k               Catalog/Plain Citrix_Restart: NotNeeded (the app is not installed); Device_GpUpdate and Fix_SearchIndex NotNeeded without the sentence the window adds itself
 	  3.1.1    2026-12-02  fubu2k               B42: NotNeeded texts (app not installed) for 14 plain-language groups (Teams, Word, Excel, Outlook, Chrome, Firefox, Office license, OneDrive, Intune); OneDrive failure texts no longer say the app was not found
 	  3.1.1    2026-12-02  fubu2k               Catalog/Plain Fix_IME: texts of the repair button of the Intune service row; NotNeeded when the service is not installed
+	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
+	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -384,6 +386,14 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<More_Solutions_Hide>Show fewer solutions</More_Solutions_Hide>
 		<More_Solutions_Hint>More specific solutions for single problems. The search always finds them.</More_Solutions_Hint>
 		<Solution_Info_Hide>Hide the explanation</Solution_Info_Hide>
+		<Action_Run_Named>{0}: start</Action_Run_Named>
+		<Action_Info_Show_Named>{0}: what does this solution do?</Action_Info_Show_Named>
+		<Action_Info_Hide_Named>{0}: hide the explanation</Action_Info_Hide_Named>
+		<Card_Item_Named>{0}: {1}</Card_Item_Named>
+		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
+		<Card_Check_Named>{0}: check again</Card_Check_Named>
+		<Help_Value_Name>Contact detail</Help_Value_Name>
+		<Help_Note_Name>Note</Help_Note_Name>
 		<Health_FixBlocked_Line>Not possible right now: {0}</Health_FixBlocked_Line>
 		<Health_Settings_Hint>opens the Settings</Health_Settings_Hint>
 		<StatusHead_Partial_One>Your device works. I could not check {0} item.</StatusHead_Partial_One>

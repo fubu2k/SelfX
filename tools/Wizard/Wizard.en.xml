@@ -254,6 +254,7 @@
 	<T Id="gui.tool.filter">IntuneWinAppUtil.exe|IntuneWinAppUtil.exe|Programs (*.exe)|*.exe</T>
 	<T Id="gui.answers.filter">Answer file (*.json)|*.json</T>
 	<T Id="gui.accent.sample">Button</T>
+	<T Id="gui.accent.sample.name">Preview of the accent color: example of a button</T>
 	<T Id="gui.accent.link">Link and symbol</T>
 	<T Id="gui.accent.icon">Status icon</T>
 	<T Id="gui.accent.note.variant">The window and the status icon use the color variant {0}. Users can switch the variant under Settings as long as Show_Theme_Button is on (the default).</T>

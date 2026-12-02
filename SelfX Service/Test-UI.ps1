@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.1
+    Version: 3.1.3
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -88,6 +88,9 @@
     3.1.1  2026-12-02  fubu2k          B41, review: a client that holds a row across drawings (same element back, parts there, no press of
                                        another row); status cards built twice with new objects; Copilot Chat as a dialog with named boxes,
                                        help texts and the focus of each step; handler checks through the syntax tree; runs in PowerShell 7.
+    3.1.2  2026-12-02  fubu2k          B17, B21, B25, B31: static test for templated buttons without a name, UI Automation test of the list and status names, help dialog names,
+                                       tray text after two status changes
+    3.1.3  2026-12-02  fubu2k          A7 review: B31 tray tests for Show-TrayIcon (empty first tooltip, no hiding for a new text)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -966,6 +969,39 @@ try {
     Assert-Equal ($guiSource -match '(?im)^[^#\r\n]*-MemberDefinition') $false 'Taskbar identity without Add-Type'
     Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('<DataTrigger Binding="{Binding Running}" Value="True">')) $true 'Templates react on Running'
     Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('Name="RunSpin"') -and $Global:SelfX_TemplatesXaml.Contains('Name="FixSpin"')) $true 'Start and Fix buttons have a rotating icon'
+
+    # --- B17, B21: names for screen readers of the buttons in the templates and of the items of the lists --------------------------
+    # A button in a template is drawn once per row or card: without a name of its own, a screen reader reads "Start" or "Info" for every
+    # row. A list item without a name is read as the text of its data object ("@{Property=...}"). Static check of the XAML and a check of
+    # the loaded window; UI Automation itself reads the names in the UI Automation test below.
+    $templateButtons = @($mainXml.SelectNodes("//*[local-name()='DataTemplate']//*[local-name()='Button']"))
+    Assert-Equal ($templateButtons.Count -ge 10) $true "B17: the check finds the buttons of the templates ($($templateButtons.Count))"
+    foreach ($button in $templateButtons) {
+        $buttonName = "$($button.GetAttribute('Name'))"
+        $buttonAutomation = "$($button.GetAttribute('AutomationProperties.Name'))"
+        Assert-Equal ($buttonAutomation.Length -gt 0) $true "B17: the templated button '$buttonName' has AutomationProperties.Name"
+        # Every button that stands once per solution or per card names its solution or card (a binding), never one text for all rows.
+        if ($buttonName -in 'RunButton', 'InfoButton', 'Fix', 'CheckButton') {
+            Assert-Equal ($buttonAutomation -cmatch '^\{Binding \w+\}$') $true "B17: the templated button '$buttonName' takes its name from the row or card (got '$buttonAutomation')"
+        }
+    }
+    $infoNameSetters = @($mainXml.SelectNodes("//*[local-name()='Setter'][@TargetName='InfoButton'][@Property='AutomationProperties.Name']"))
+    Assert-Equal $infoNameSetters.Count 1 'B17: one trigger changes the name of the info button (explanation open)'
+    Assert-Equal "$($infoNameSetters[0].GetAttribute('Value'))" '{Binding InfoHideName}' 'B17: with the explanation open the name of the info button names the solution again'
+    Assert-Equal ($Global:SelfX_TemplatesXaml.Contains('AutomationProperties.Name="{DynamicResource Str_Info_Show}"')) $false 'B17: the info button has no name that is the same for every row'
+    Assert-Equal ($Global:SelfX_TemplatesXaml -match 'Name="RunButton"[^>]*AutomationProperties\.Name="\{DynamicResource') $false 'B17: the start button has no name that is the same for every row (the tooltip is its help text)'
+    foreach ($list in @($mainXml.SelectNodes("//*[local-name()='ItemsControl']"))) {
+        $hasTemplate = [bool]($list.HasAttribute('ItemTemplate') -or $list.SelectSingleNode("*[local-name()='ItemsControl.ItemTemplate']"))
+        if (-not $hasTemplate) { continue }
+        $listName = $(if ($list.HasAttribute('Name')) { $list.GetAttribute('Name') } else { 'inner list of a template' })
+        Assert-Equal ("$($list.GetAttribute('ItemContainerStyle'))" -cmatch '^\{StaticResource \w+ItemContainer\}$') $true "B21: the list '$listName' gives its items a name (ItemContainerStyle with AutomationProperties.Name)"
+    }
+    foreach ($pair in @(@('ActionsList', 'ActionItemContainer'), @('StatusCards', 'CardItemContainer'), @('InfoCards', 'InfoCardItemContainer'))) {
+        $itemStyle = $window.FindName($pair[0]).ItemContainerStyle
+        Assert-Equal ($itemStyle -ne $null -and $itemStyle -eq $window.TryFindResource($pair[1])) $true "B21: $($pair[0]) uses the style $($pair[1])"
+        $nameSetter = @($itemStyle.Setters | Where-Object { $_.Property -eq [System.Windows.Automation.AutomationProperties]::NameProperty })
+        Assert-Equal $nameSetter.Count 1 "B21: the style $($pair[1]) sets the name for screen readers of the item"
+    }
     . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXActionRunning')))
     $script:refreshes = 0
     $ActionsList = [pscustomobject]@{ Items = (New-Object PSObject) }
@@ -1125,7 +1161,7 @@ try {
         Add-Type -TypeDefinition 'namespace SelfX { public static class SelfXNative { public static int Destroyed; public static bool DestroyIcon(System.IntPtr handle) { if (handle == System.IntPtr.Zero) return false; Destroyed++; return true; } } }'
     }
     $Global:Tray_Native = $true
-    foreach ($name in 'Get-TrayAccentName', 'New-TrayIcon', 'Set-TrayText', 'Update-TrayStatus', 'Test-TrayNotificationsOn') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
+    foreach ($name in 'Get-TrayAccentName', 'New-TrayIcon', 'Set-TrayText', 'Show-TrayIcon', 'Update-TrayStatus', 'Test-TrayNotificationsOn') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
     $Global:Tray_Config_Accent = 'Pink'
     $script:settings = @{}
     function Get-TrayUserSetting { param($Name, $Default) if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default } }
@@ -1193,6 +1229,47 @@ try {
     Assert-Equal $Global:Tray_Show_Result $false 'Result notification is shown once'
     Set-TrayText ('x' * 100)
     Assert-Equal $Global:Tray.Text.Length 63 'Long tooltip is shortened'
+    # B31 (measured on Windows 11 26H2, build 26300): the name of a status icon for screen readers is the tooltip it was shown with,
+    # followed by the current one ("old new"). Hiding and showing the icon for each new text gave the right name but moved the keyboard
+    # focus to the next icon. The icon is shown once with an empty tooltip (Show-TrayIcon); later texts are only set, never hidden.
+    $savedTray = $Global:Tray
+    $script:trayOps = New-Object System.Collections.Generic.List[string]
+    $trayStub = New-Object PSObject -Property @{ Icon = $null; TextValue = ''; VisibleValue = $false }
+    $trayStub | Add-Member ScriptProperty Text { $this.TextValue } { param($Value) $script:trayOps.Add("Text=$Value"); $this.TextValue = $Value }
+    $trayStub | Add-Member ScriptProperty Visible { $this.VisibleValue } { param($Value) $script:trayOps.Add("Visible=$Value"); $this.VisibleValue = $Value }
+    $trayStub | Add-Member ScriptMethod ShowBalloonTip { param($Timeout, $Title, $Text, $Kind) }
+    $Global:Tray = $trayStub
+    Set-TrayText 'SelfX: state one'
+    Assert-Equal ($script:trayOps -join '|') 'Text=SelfX: state one' 'B31: before the icon is shown the text is only set'
+    $script:trayOps.Clear()
+    Show-TrayIcon
+    Assert-Equal ($script:trayOps -join '|') 'Text=|Visible=True|Text=SelfX: state one' 'B31: the icon is shown with an empty tooltip, then gets its text (the name is only the current text)'
+    $script:trayOps.Clear()
+    Set-TrayText 'SelfX: state two'
+    Assert-Equal ($script:trayOps -join '|') 'Text=SelfX: state two' 'B31: a new text on a shown icon is only set: the icon is not hidden, the keyboard focus stays on it'
+    $script:trayOps.Clear()
+    Set-TrayText 'SelfX: state two'
+    Assert-Equal $script:trayOps.Count 0 'B31: the same tooltip again changes nothing'
+    Set-TrayText ('y' * 100)
+    Assert-Equal "$($trayStub.Text.Length)|$($script:trayOps -join '|' -replace 'y+', 'y')" '63|Text=y...' 'B31: a long text is shortened first, then compared and set'
+    $script:trayOps.Clear()
+    Set-TrayText ('y' * 100)
+    Assert-Equal $script:trayOps.Count 0 'B31: the same long text again changes nothing (compared after shortening)'
+    Assert-Equal ([regex]::Matches($trayText, '(?m)^\s*\$Global:Tray\.Visible\s*=\s*\$true').Count) 1 'B31: the icon is shown in one place only'
+    Assert-Equal ($trayText -match '(?s)Function Show-TrayIcon\s*\{[^}]*\$Global:Tray\.Text = ''''\s*\$Global:Tray\.Visible\s*=\s*\$true') $true 'B31: that place is Show-TrayIcon (never with the text already set)'
+    Assert-Equal ([regex]::Matches($trayText, '(?m)^Show-TrayIcon\s*$').Count) 1 'B31: the tray script shows the icon once through Show-TrayIcon'
+    # Two status changes through Update-TrayStatus: the tooltip is the text of the last state only, the icon stays shown.
+    $Global:Tray_Show_Result = $false
+    $Global:Tray_Notify = $false
+    $Global:Tray_LastState = ''
+    $Global:Tray_Status_Item = New-Object PSObject -Property @{ Text = '' }
+    $script:trayOps.Clear()
+    Update-TrayStatus (New-TestData Error)
+    Update-TrayStatus (New-TestData OK)   # one pending item is left: state Warning
+    Assert-Equal "$($trayStub.Text)|$($trayStub.Visible)" "$(Get-SelfXString 'Tray_Tooltip_Soon' 1)|True" 'B31: after two status changes the tooltip is the text of the last state and the icon is shown'
+    Assert-Equal @($script:trayOps | Where-Object { $_ -like 'Text=*' }).Count 2 'B31: each of the two status changes set the text once'
+    Assert-Equal @($script:trayOps | Where-Object { $_ -like 'Visible=*' }).Count 0 'B31: the icon was not hidden for a status change'
+    $Global:Tray = $savedTray
     Assert-Equal ([SelfX.SelfXNative]::Destroyed -gt 0) $true 'Tray icon: the previous icon handle is released through SelfXNative.dll'
     $destroyedBefore = [SelfX.SelfXNative]::Destroyed
     $Global:Tray_Native = $false
@@ -1347,6 +1424,17 @@ try {
     Assert-Equal "$($remoteLayout.FindName('Value').Focusable)|$($remoteLayout.FindName('Value').IsTabStop)" 'False|False' 'Help: the sentence of remote help is no tab stop'
     $contactLayout = [Windows.Markup.XamlReader]::Parse($helpRowXaml)
     Assert-Equal "$([System.Windows.Controls.DockPanel]::GetDock($contactLayout.FindName('Go')))|$($contactLayout.FindName('Value').Focusable)" 'Right|True' 'Help: other rows keep the button on the right and a focusable value'
+    # B25: the two read-only boxes of a row (the value, the note) are edit fields for UI Automation; without a name a screen reader says only "edit".
+    # The value takes the label of its row, the note says "Note"; a row without a label gets the general name of a contact detail.
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXHelpRowNames')))
+    $namedRow = [Windows.Markup.XamlReader]::Parse($helpRowXaml)
+    Set-SelfXHelpRowNames -Row $namedRow -Label 'Email'
+    Assert-Equal "$([System.Windows.Automation.AutomationProperties]::GetName($namedRow.FindName('Value')))|$([System.Windows.Automation.AutomationProperties]::GetName($namedRow.FindName('Note')))" "Email|$(Get-SelfXString 'Help_Note_Name')" 'B25: the value of a row has the name of its label, the note is named "Note"'
+    $unlabeledRow = [Windows.Markup.XamlReader]::Parse($helpRowXaml)
+    Set-SelfXHelpRowNames -Row $unlabeledRow -Label ''
+    Assert-Equal "$([System.Windows.Automation.AutomationProperties]::GetName($unlabeledRow.FindName('Value')))" "$(Get-SelfXString 'Help_Value_Name')" 'B25: a row without a label gets the general name of a contact detail'
+    Assert-Equal ($helpDialogText.Contains('Set-SelfXHelpRowNames -Row $Row -Label $Label')) $true 'B25: the help window names the boxes of every row'
+    foreach ($key in 'Help_Note_Name', 'Help_Value_Name') { Assert-Equal ((Get-SelfXString $key).Length -gt 0 -and (Get-SelfXString $key) -ne $key) $true "B25: $key is a text of en.xml" }
     # Behaviour: Start-SelfXRemoteHelp throws (mock) -> the sentence in the row; a later start that works hides it again.
     & {
         $script:remoteLog = New-Object System.Collections.Generic.List[string]
@@ -1427,6 +1515,7 @@ try {
     Assert-Equal ($guiText.Contains('Get-SelfXCopilotAvailability -Mode $Global:SelfX_Environment.Mode') -and ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\CopilotPrompt.ps1')).Contains('if ($Mode -cne ''Client'') { $reason = ''TerminalServer'' }'))) $true 'Copilot: only in the mode Client (never on a terminal server, also not with an unknown mode; decided in CopilotPrompt.ps1)'
     $helpXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="HelpRows"') }, $true).Value
     $rowXaml = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="Note"') -and $n.Value.Contains('<Border') }, $true).Value
+    Assert-Equal ($helpXaml -match '<TextBox Name="HelpSelfXValue"[^>]*AutomationProperties\.LabeledBy="\{Binding ElementName=HelpSelfXLabel\}"') $true 'B25: the address for problems with SelfX itself is named by its label'
     . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXProviderView')))
     foreach ($providerCase in @(
             @{ P = [pscustomobject]@{ Available = $false; Name = ''; Uri = $null }; Panel = 'Collapsed'; Link = 'Collapsed'; Text = '' },
@@ -1589,8 +1678,8 @@ $Global:SelfX_StylesXaml
 $Global:SelfX_TemplatesXaml
   </Window.Resources>
   <ScrollViewer><StackPanel>
-    <ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" Focusable="False"/>
-    <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}"/>
+    <ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" ItemContainerStyle="{StaticResource ActionItemContainer}" Focusable="False"/>
+    <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}" ItemContainerStyle="{StaticResource CardItemContainer}"/>
   </StackPanel></ScrollViewer>
 </Window>
 "@
@@ -1599,8 +1688,12 @@ $Global:SelfX_TemplatesXaml
     $ActionsList = $probeWindow.FindName('ActionsList')
     $statusCards = $probeWindow.FindName('StatusCards')
     . ([scriptblock]::Create($rowsFn))
+    # B17, B21: the names for screen readers of a row and of a card come from these two functions of the window (the test uses the real ones).
+    foreach ($name in 'Get-SelfXActionAutomationNames', 'Get-SelfXCardAutomationNames') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
     function New-UiaTestRow([string]$Name) {
-        [pscustomobject]@{ Id = $Name; Name = $Name; Glyph = 'x'; ShortExplanation = "Short $Name"; Category = 'Test'; Context = 'User'; StartLocked = $false; ServiceDown = $false
+        $automation = Get-SelfXActionAutomationNames -Name $Name
+        [pscustomobject]@{ Id = $Name; Name = $Name; RunName = $automation.Run; InfoShowName = $automation.InfoShow; InfoHideName = $automation.InfoHide
+            Glyph = 'x'; ShortExplanation = "Short $Name"; Category = 'Test'; Context = 'User'; StartLocked = $false; ServiceDown = $false
             ServiceDownText = ''; InfoOpen = $false; InfoWhat = ''; InfoWhy = ''; InfoMore = ''; Running = $false; FlowPhase = ''; ConfirmYes = "Yes, $Name"
             ConfirmText = 'Shall I do this now?'; ConfirmKeeps = ''; ConfirmLoses = ''; ConfirmDuration = ''; ConfirmWarning = ''; ConfirmSystem = $false
             RunText = "Running $Name"; ResultTitle = "Done $Name"; ResultSpeech = "Done $Name"; ResultKind = 'Success'; ResultExitCode = ''; ResultRunId = ''
@@ -1622,10 +1715,13 @@ $Global:SelfX_TemplatesXaml
         $byId = { param($Id) [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, $Id) }
         $list = $element::FromHandle($Handle).FindFirst('Descendants', (& $byId $ListId))
         foreach ($item in $list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
-            $row = if ($item.Current.Name -match 'Name=(\w+);') { $Matches[1] } else { '' }
+            # B21: the item has a readable name ("Alpha", "Card CardA: Error"), no longer the text of the data object ("@{Id=Alpha; ...}").
+            $row = if ($item.Current.Name -match '^(?:Card )?(\w+)(?::|$)') { $Matches[1] } else { '' }
             $ids = @($item.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.AutomationId } | Where-Object { $_ } | Sort-Object -Unique)
+            $names = @{}
+            foreach ($id in 'RunButton', 'InfoButton', 'Fix', 'CheckButton') { $found = $item.FindFirst('Descendants', (& $byId $id)); if ($found) { $names[$id] = $found.Current.Name } }
             if ($PressRow -and $row -eq $PressRow) { $item.FindFirst('Descendants', (& $byId $PressId)).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
-            [pscustomobject]@{ Row = $row; Type = $item.Current.ControlType.ProgrammaticName; Ids = $ids }
+            [pscustomobject]@{ Row = $row; Type = $item.Current.ControlType.ProgrammaticName; Ids = $ids; ItemName = $item.Current.Name; ItemHelp = $item.Current.HelpText; Names = $names }
         }
     }
     function Wait-UiaDispatcher([scriptblock]$Done, [int]$Seconds) {
@@ -1660,6 +1756,28 @@ $Global:SelfX_TemplatesXaml
         $tree = Get-UiaRows
         Assert-Equal (@($tree).Count) 4 'B41: four rows for UI Automation'
         foreach ($name in 'Alpha', 'Bravo', 'Charlie', 'Delta') { Assert-UiaRow $tree $name @('RunButton', 'InfoButton') 'B41, first drawing' }
+        # B21: every row is an item with the name of the solution (the short sentence as help text), not "@{Property=...}".
+        foreach ($name in 'Alpha', 'Bravo', 'Charlie', 'Delta') {
+            $entry = @($tree | Where-Object { $_.Row -eq $name })[0]
+            Assert-Equal "$($entry.ItemName)|$($entry.ItemHelp)" "$name|Short $name" "B21: the item of the row $name has the name of the solution and the short sentence as help text"
+            Assert-Equal ($entry.ItemName.Contains('@{') -or $entry.ItemName.Contains('Property=')) $false "B21: the item of the row $name shows no object text to a screen reader"
+        }
+        # B17: the start and the info button name their solution; no two rows have the same name for the same button.
+        foreach ($name in 'Alpha', 'Bravo', 'Charlie', 'Delta') {
+            $entry = @($tree | Where-Object { $_.Row -eq $name })[0]
+            Assert-Equal "$($entry.Names['RunButton'])|$($entry.Names['InfoButton'])" "$(Get-SelfXString 'Action_Run_Named' $name)|$(Get-SelfXString 'Action_Info_Show_Named' $name)" "B17: start and info button of the row $name name the solution"
+        }
+        foreach ($id in 'RunButton', 'InfoButton') {
+            Assert-Equal (@($tree | ForEach-Object { $_.Names[$id] } | Sort-Object -Unique).Count) 4 "B17: the four $id names are different"
+        }
+        # The info button says "hide" with the explanation open, again with the name of the solution (the same row object, drawn again).
+        $uiaRows[2].InfoOpen = $true
+        Update-SelfXActionRows -Keep
+        $tree = Get-UiaRows
+        Assert-Equal "$((@($tree | Where-Object { $_.Row -eq 'Charlie' })[0]).Names['InfoButton'])" "$(Get-SelfXString 'Action_Info_Hide_Named' 'Charlie')" 'B17: with the explanation open the info button of the row says "hide" and names the solution'
+        Assert-Equal "$((@($tree | Where-Object { $_.Row -eq 'Alpha' })[0]).Names['InfoButton'])" "$(Get-SelfXString 'Action_Info_Show_Named' 'Alpha')" 'B17: the other rows keep "what does this solution do"'
+        $uiaRows[2].InfoOpen = $false
+        Update-SelfXActionRows -Keep
         # Confirmation (all start buttons locked), then cancel through UI Automation.
         $uiaRows[1].FlowPhase = 'Confirm'; foreach ($r in $uiaRows) { $r.StartLocked = $true }
         Update-SelfXActionRows -Keep
@@ -1717,7 +1835,7 @@ $Global:SelfX_TemplatesXaml
             param([IntPtr]$Handle)
             $element = [System.Windows.Automation.AutomationElement]
             $list = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, 'ActionsList'))
-            $global:HeldRow = @($list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match 'Name=Bravo;' })[0]
+            $global:HeldRow = @($list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -eq 'Bravo' })[0]
             $global:HeldRun = $global:HeldRow.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, 'RunButton'))
             "$([bool]$global:HeldRow)|$([bool]$global:HeldRun)"
         }
@@ -1727,7 +1845,7 @@ $Global:SelfX_TemplatesXaml
             param([IntPtr]$Handle)
             $element = [System.Windows.Automation.AutomationElement]
             $list = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, 'ActionsList'))
-            $bravo = @($list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match 'Name=Bravo;' })[0]
+            $bravo = @($list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -eq 'Bravo' })[0]
             [System.Windows.Automation.Automation]::Compare($global:HeldRow, $bravo)
         }
         $pressHeld = {
@@ -1775,7 +1893,9 @@ $Global:SelfX_TemplatesXaml
         # Status cards (B41): Update-SelfXStatusView builds new card objects each time, so every card gets a new peer. Two cards with the
         # real StatusTemplate, built twice with new objects of the same content, one with an open confirmation.
         function New-UiaTestCard([string]$Name, [string]$Phase) {
+            $automation = Get-SelfXCardAutomationNames -Property "Card $Name" -Status 'Error' -Detail "Detail $Name" -FixText "Fix $Name"
             [pscustomobject]@{ Name = $Name; Property = "Card $Name"; Detail = "Detail $Name"; Glyph = 'x'; Status = 'Error'; HasFix = $true; FixText = "Fix $Name"; FixGlyph = 'x'
+                ItemName = $automation.ItemName; ItemHelp = $automation.ItemHelp; FixName = $automation.FixName; CheckName = $automation.CheckName
                 FixEnabled = $true; FixHelp = ''; FixBlocked = $false; FixBlockedText = ''; HasBlock = $false; FixLocked = $false; IsSettings = $false; Running = $false
                 FlowPhase = $Phase; ConfirmYes = "Yes, $Name"; ConfirmText = 'Shall I do this now?'; ConfirmKeeps = ''; ConfirmLoses = ''; ConfirmDuration = ''; ConfirmWarning = ''
                 ConfirmSystem = $true; RunText = ''; ResultTitle = ''; ResultSpeech = ''; ResultKind = 'Success'; ResultExitCode = ''; ResultRunId = ''
@@ -1784,6 +1904,13 @@ $Global:SelfX_TemplatesXaml
         $statusCards.ItemsSource = @((New-UiaTestCard 'CardA' ''), (New-UiaTestCard 'CardB' ''))
         $tree = Get-UiaRows -ListId 'StatusCards'
         foreach ($name in 'CardA', 'CardB') { Assert-UiaRow $tree $name @('Fix', 'CheckButton') 'B41, status cards' }
+        # B21: a card is an item with the title and the state in words ("Card CardA: Error") and the detail as help text, not "@{Property=...}".
+        # B17 for the cards: the repair and the check button name their card.
+        foreach ($name in 'CardA', 'CardB') {
+            $entry = @($tree | Where-Object { $_.Row -eq $name })[0]
+            Assert-Equal "$($entry.ItemName)|$($entry.ItemHelp)" "$(Get-SelfXString 'Card_Item_Named' "Card $name" (Get-SelfXInfoText 'Health_Error'))|Detail $name" "B21: the item of the card $name has title and state in words and the detail as help text"
+            Assert-Equal "$($entry.Names['Fix'])|$($entry.Names['CheckButton'])" "$(Get-SelfXString 'Card_Fix_Named' "Card $name" "Fix $name")|$(Get-SelfXString 'Card_Check_Named' "Card $name")" "B17: the repair and the check button of the card $name name the card"
+        }
         foreach ($round in 1, 2) {
             $statusCards.ItemsSource = @((New-UiaTestCard 'CardA' ''), (New-UiaTestCard 'CardB' 'Confirm'))
             $uiaClicks.Clear()
@@ -1791,6 +1918,61 @@ $Global:SelfX_TemplatesXaml
             Assert-UiaRow $tree 'CardB' @('ConfirmText', 'ConfirmYes', 'ConfirmNo', 'Fix') "B41, status cards (new cards $round): confirmation open"
             Assert-UiaRow $tree 'CardA' @('Fix', 'CheckButton') "B41, status cards (new cards $round): the other card"
             Assert-Equal ($uiaClicks -join '|') 'FlowNo:CardB' "B41, status cards (new cards $round): ""Cancel"" reaches its own card"
+        }
+
+        # B21 (A7 review): the system information (cards and their rows) and the connection chain through UI Automation, with the
+        # real InfoTemplate and the stage template of the window. A card is named by its title, a row by its property with the value as
+        # help text, a stage by its label with its state as help text; no name is the text of a data object.
+        $infoCardsXaml = [regex]::Match($guiText, '<ItemsControl Name="InfoCards"[^>]*/>').Value
+        $stagesXaml = [regex]::Match($guiText, '(?s)<ItemsControl Name="Chain_Stages".*?</ItemsControl>').Value
+        Assert-Equal ($infoCardsXaml.Contains('InfoTemplate') -and $stagesXaml.Contains('<DataTemplate>')) $true 'B21: the system information list and the stages are taken from the window'
+        $infoWindow = [Windows.Markup.XamlReader]::Parse(@"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SelfX UI Automation info test" Width="900" Height="900" Left="-20000" Top="-20000" ShowActivated="False" ShowInTaskbar="False">
+  <Window.Resources>
+$Global:SelfX_StylesXaml
+$Global:SelfX_TemplatesXaml
+  </Window.Resources>
+  <StackPanel>
+    $infoCardsXaml
+    $stagesXaml
+  </StackPanel>
+</Window>
+"@)
+        $infoWindow.Resources.MergedDictionaries.Add($dictionary)
+        $infoWindow.FindName('InfoCards').ItemsSource = @(foreach ($card in 'One', 'Two') {
+            [pscustomobject]@{ Title = "Info $card"; Glyph = 'x'; Rows = @(foreach ($row in 1, 2) { [pscustomobject]@{ Property = "Row $card$row"; Value = "Value $card$row"; Status = 'OK' } }) } })
+        $infoWindow.FindName('Chain_Stages').ItemsSource = @(foreach ($stage in 1, 2) {
+            [pscustomobject]@{ Glyph = 'x'; State = 'OK'; Label = "Stage $stage"; StateText = "State $stage"; Explain = "Explain $stage"; Value = "Value $stage"; Last = ($stage -eq 2) } })
+        $infoProbe = {
+            param([IntPtr]$Handle, [string]$ListId)
+            $element = [System.Windows.Automation.AutomationElement]
+            $list = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, $ListId))
+            foreach ($item in $list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
+                $type = [System.Windows.Automation.PropertyCondition]::new($element::ControlTypeProperty, $item.Current.ControlType)
+                $inner = @($item.FindAll('Descendants', $type) | ForEach-Object { "$($_.Current.Name)/$($_.Current.HelpText)" })
+                "$($item.Current.Name)/$($item.Current.HelpText)" + $(if ($inner.Count) { ' > ' + ($inner -join ', ') } else { '' })
+            }
+        }
+        function Get-UiaInfo([string]$ListId) {
+            $infoWindow.UpdateLayout()
+            $client = [powershell]::Create()
+            [void]$client.AddScript($infoProbe).AddArgument((New-Object System.Windows.Interop.WindowInteropHelper $infoWindow).Handle).AddArgument($ListId)
+            $async = $client.BeginInvoke()
+            Wait-UiaDispatcher -Done { $async.IsCompleted }.GetNewClosure() -Seconds 30
+            if (-not $async.IsCompleted) { $client.Stop(); throw "B21: the UI Automation client did not answer within 30 seconds ($ListId)" }
+            $result = @($client.EndInvoke($async)); $client.Dispose()
+            return $result
+        }
+        try {
+            $infoWindow.Show()
+            $infoTree = @(Get-UiaInfo 'InfoCards')
+            Assert-Equal ($infoTree -join ' | ') 'Info One/ > Row One1/Value One1, Row One2/Value One2 | Info Two/ > Row Two1/Value Two1, Row Two2/Value Two2' 'B21: system information cards are named by their title, their rows by property with the value as help text'
+            $stageTree = @(Get-UiaInfo 'Chain_Stages')
+            Assert-Equal ($stageTree -join ' | ') 'Stage 1/State 1 | Stage 2/State 2' 'B21: the stages of the connection chain are named by their label with the state as help text'
+            Assert-Equal ((@($infoTree) + @($stageTree) | Where-Object { $_.Contains('@{') -or $_.Contains('Property=') }).Count) 0 'B21: no system information or stage name is the text of a data object'
+        } finally {
+            $infoWindow.Close()
         }
 
         # Dialogs of New-SelfXDialog: below the window they belong to, a dialog for UI Automation, the text boxes named by their labels and
@@ -1848,6 +2030,41 @@ $Global:SelfX_TemplatesXaml
             if ($step -eq 2) { Assert-Equal ((Get-UiaDialog 'UIA Copilot test' 'CopilotPreview').Split('|')[2]) 'Check the text' 'B41: Copilot Chat, step 2: the box of the text has the name of its label' }
         }
         $copilotDialog.Close()
+        # B25 (A7 review): the boxes of the help window in the UI Automation tree. A row with a label and one without (the general name),
+        # the note box of each row, and the box of the SelfX version named by its label.
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXHelpRowNames')))
+        $helpDialog = New-SelfXDialog -Title 'UIA help test' -ContentXaml (Get-UiaDialogXaml 'Show-SelfXHelpDialog' 'Name="HelpSelfXValue"')
+        $helpRowXaml = Get-UiaDialogXaml 'Show-SelfXHelpDialog' 'Name="Note"'
+        foreach ($entry in @(@('Support address', 'help@example.com', 'Weekdays'), @('', '+1 555 0100', 'Office hours'))) {
+            $helpRow = [Windows.Markup.XamlReader]::Parse($helpRowXaml)
+            $helpRow.FindName('Label').Text = $entry[0]
+            if (-not $entry[0]) { $helpRow.FindName('Label').Visibility = 'Collapsed' }
+            $helpRow.FindName('Value').Text = $entry[1]
+            Set-SelfXHelpRowNames -Row $helpRow -Label $entry[0]
+            $helpRow.FindName('Note').Text = $entry[2]; $helpRow.FindName('Note').Visibility = 'Visible'
+            [void]$helpDialog.FindName('HelpRows').Children.Add($helpRow)
+        }
+        $helpDialog.FindName('HelpSelfXLabel').Text = 'SelfX version'
+        $helpDialog.FindName('HelpSelfXValue').Text = '3.1.1'
+        $helpDialog.FindName('HelpSelfX').Visibility = 'Visible'
+        Show-UiaDialog $helpDialog
+        $helpProbe = {
+            param([IntPtr]$Handle, [string]$Title)
+            $element = [System.Windows.Automation.AutomationElement]
+            $dialog = $element::FromHandle($Handle).FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::NameProperty, $Title))
+            if (-not $dialog) { return 'not found' }
+            $edit = [System.Windows.Automation.PropertyCondition]::new($element::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+            @($dialog.FindAll('Descendants', $edit) | ForEach-Object { "$($_.Current.AutomationId)=$($_.Current.Name)" }) -join ';'
+        }
+        $client = [powershell]::Create()
+        [void]$client.AddScript($helpProbe).AddArgument((New-Object System.Windows.Interop.WindowInteropHelper $probeWindow).Handle).AddArgument('UIA help test')
+        $async = $client.BeginInvoke()
+        Wait-UiaDispatcher -Done { $async.IsCompleted }.GetNewClosure() -Seconds 30
+        if (-not $async.IsCompleted) { $client.Stop(); throw 'B25: the UI Automation client did not answer within 30 seconds (help window)' }
+        $helpTree = "$(@($client.EndInvoke($async)) -join ';')"; $client.Dispose()
+        $noteName = Get-SelfXString 'Help_Note_Name'
+        Assert-Equal $helpTree "Value=Support address;Note=$noteName;Value=$(Get-SelfXString 'Help_Value_Name');Note=$noteName;HelpSelfXValue=SelfX version" 'B25: the boxes of the help window have names in the UI Automation tree (label, general name, note, SelfX version)'
+        $helpDialog.Close()
     } finally {
         $probeWindow.Close()
     }
