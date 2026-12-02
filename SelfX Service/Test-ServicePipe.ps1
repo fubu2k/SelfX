@@ -100,6 +100,10 @@
     3.1.1    2026-12-02  fubu2k               B51 review: the test sets all five colour variables before the call (FORCE_COLOR, CLICOLOR_FORCE and
                                               a foreign NO_COLOR too) and reads them back in the child; the escape checks are marked as
                                               guards (CleanLogLine, regression), the COLORENV line is the proof of the fix
+    3.1.1    2026-12-03  fubu2k               B48: SELFX_RUN_ID for every start, set after every inherited SELFX_* variable is removed
+                                              (RemoveServiceVariables, any case); Write-SelfXLog writes [Run <id>] into every line of a
+                                              log in the machine folder; a value in another form and every value in a user log are
+                                              ignored; end to end with an inherited ID and a foreign SELFX_* variable
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1583,8 +1587,11 @@ $runLogScript = $runLogScript.Replace('__LIB__', ((Join-Path $PSScriptRoot 'Sour
 Set-Content -LiteralPath (Join-Path $evScripts 'Ev_RunLog.ps1') -Value $runLogScript -Encoding UTF8
 $env:SELFX_RUN_ID = 'ZZZZZZZZ'
 $env:SELFX_FOREIGN_TEST = 'inherited'
+# Events 4010/4011 of this run go into a window of their own (30 minutes later), so the rate limits checked below stay as they were.
+$evClock.SetValue($evService, [Nullable[datetime]]$evNow.AddMinutes(30))
 try { $runAnswer = Invoke-EventScript 'Ev_RunLog.ps1' }
 finally {
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow)
 	Remove-Item Env:\SELFX_RUN_ID -ErrorAction SilentlyContinue
 	Remove-Item Env:\SELFX_FOREIGN_TEST -ErrorAction SilentlyContinue
 }
@@ -2295,7 +2302,7 @@ $retryStart = $sourceText.IndexOf('string ProcessAppRetry(')
 $retryBody = $sourceText.Substring($retryStart, $sourceText.IndexOf('static bool IsRetryableAppState(') - $retryStart)
 Assert-True ($retryBody.IndexOf('return "ERROR TerminalServer"') -lt $retryBody.IndexOf('ResolveScriptPath(') -and $retryBody.IndexOf('ResolveScriptPath(') -lt $retryBody.IndexOf('FindRetryableApp(requestedId)')) 'APPRETRY: TerminalServer is checked first, the IME cache last, right before the start'
 Assert-True ($retryBody.Contains('RunScript(scriptPath, AppRetryScript, timeoutSeconds, user, false, "", callerSid, false, callerIsAdmin, appId)') -and $retryBody -notmatch 'RunScript\([^;]*requestedId') 'APPRETRY: the script gets the ID of the own reading, never the text of the request'
-Assert-True ($sourceText.Contains('startInfo.EnvironmentVariables.Remove(AppIdVariable);') -and $sourceText.IndexOf('startInfo.EnvironmentVariables.Remove(AppIdVariable);') -lt $sourceText.IndexOf('startInfo.EnvironmentVariables[AppIdVariable] = appId;')) 'APPRETRY: an inherited SELFX_APP_ID is removed before the own value is set'
+Assert-True ($sourceText.Contains('RemoveServiceVariables(startInfo.EnvironmentVariables);') -and $sourceText.IndexOf('RemoveServiceVariables(startInfo.EnvironmentVariables);') -lt $sourceText.IndexOf('startInfo.EnvironmentVariables[AppIdVariable] = appId;')) 'APPRETRY: an inherited SELFX_APP_ID is removed (with every SELFX_* variable, B48) before the own value is set'
 Assert-True ($sourceText -match 'RegistryKey\.OpenBaseKey\(RegistryHive\.LocalMachine, RegistryView\.Registry64\)' -and $sourceText -match 'OpenSubKey\(Win32AppsKeyPath, false\)' -and $sourceText -notmatch 'OpenSubKey\([^)]*, true\)') 'APPRETRY: the IME cache is opened only for reading (64-bit view)'
 
 $appRoot = Join-Path $dataRoot 'AppRetry'

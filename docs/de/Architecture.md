@@ -496,6 +496,20 @@ keinen Zähler. Sie steht in der Start- und der Endzeile von `SelfXService.log`,
 Keine Anfrage enthält eine, der Dienst liest nie eine, und sie berechtigt zu nichts. Das Fenster schreibt sie in seine
 eigene Logzeile und ins Ticket (Feld `Run ID`), damit der Support den Lauf in `SelfXService.log` findet.
 
+Jede PowerShell, die der Dienst startet (auch für `HEALTH` und die Hintergrundprüfung), bekommt die Vorgangsnummer in der
+Umgebungsvariablen `SELFX_RUN_ID`. Vorher entfernt der Dienst jede `SELFX_*`-Variable aus seiner eigenen Umgebung, damit nur
+die Werte ein Skript erreichen, die er selbst setzt (`SELFX_CALLER_SID`, `SELFX_CALLER_ADMIN`, `SELFX_APP_ID`,
+`SELFX_RUN_ID`). `Write-SelfXLog` (`SelfXLog.ps1`) beginnt dann jede Meldung im Skriptlog mit `[Run <Vorgangsnummer>]`:
+
+```text
+2026-12-03 10:15:02.481 | Info    |   5120 | [Run 7F3AK2QM] Start SelfX_Device_SyncTime as NT AUTHORITY\SYSTEM for S-1-5-21-… (PowerShell 7.6.0).
+```
+
+Der Logger übernimmt den Wert nur in der festen Form und nur für ein Log im Maschinenordner (`%ProgramData%\SelfX\Logs`,
+SYSTEM und Administratoren). Ein Wert in anderer Form wird mit einer Warnzeile ignoriert; der Wert selbst wird nicht
+geschrieben. Nutzerlogs tragen nie eine Vorgangsnummer, weil ein Nutzer seine eigene Umgebung bestimmt. Die Variable
+beschriftet nur Logzeilen: Kein Skript entscheidet damit etwas.
+
 Die Logzeilen eines Laufs nennen außerdem die Zeiten in Millisekunden: die Rechte- und Dateiprüfung (Vertrauensmodus
 Hash) oder die Rechte- und Signaturprüfung (Vertrauensmodus Signatur) in der Startzeile, dann Prozessstart und Laufzeit in
 der Endzeile:

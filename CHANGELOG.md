@@ -186,6 +186,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   `?[31;1m` und `?[0m`. Ein Programm, das ein Skript startet, erbt `NO_COLOR` ebenfalls; eines, das es ignoriert, kann weiter
   Farbcodes schreiben, die als `?[...` erscheinen. Ein Escape-Zeichen in der Ausgabe eines Skripts wird weiterhin durch `?` ersetzt. Noch nicht auf einem Gerät geprüft: eine fehlschlagende Aktion (zum Beispiel Neustart des Intune-Dienstes) im
   Protokoll eines installierten Dienstes.
+- Die Vorgangsnummer steht auch in den Skriptlogs: Jedes Skript, das der Dienst startet, bekommt sie in `SELFX_RUN_ID`,
+  und jede Zeile seines Logs in `%ProgramData%\SelfX\Logs` beginnt die Meldung mit `[Run <Vorgangsnummer>]`. Ein
+  Skriptlog gehört damit ohne Uhrzeitvergleich zu seinem Lauf. Der Dienst entfernt vorher jede `SELFX_*`-Variable aus
+  seiner eigenen Umgebung, damit nur seine eigenen Werte ein Skript erreichen; ein Wert in anderer Form wird mit einer
+  Warnzeile ignoriert. Nutzerlogs bleiben, wie sie sind. Noch nicht auf einem Gerät geprüft: eine Aktion und die
+  Hintergrundprüfung mit installiertem Dienst.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
   unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer

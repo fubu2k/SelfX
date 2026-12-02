@@ -208,6 +208,8 @@ Do you want to continue?</Alerte_MSG>
   bedeutet Erfolg. Ausgaben werden protokolliert.
 - Der Dienst übergibt die Kennung des anfragenden Nutzers in `SELFX_CALLER_SID`. Nutze sie
   nur, um einem Nutzer ein Ergebnis zu schicken, nie um über eine Erlaubnis zu entscheiden.
+- Der Dienst übergibt die Vorgangsnummer des Starts in `SELFX_RUN_ID`; `Write-SelfXLog` schreibt sie von selbst in
+  jede Zeile des Skriptlogs. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes erreichen das Skript nicht.
 
 **Neue Aktion anlegen:** Gib ihr eine neue `Id` und ergänze die Texte in den
 Sprachdateien. Ohne Übersetzung erscheint der englische Text. Stufe sie mit `TerminalServer`
