@@ -2249,7 +2249,7 @@ if ($null -ne $ruleMethod) {
 Assert-True ($sourceText -match '(?s)ApplyChildPrivilegeRule\(process, scriptName, health, LoadDriverPrivilege\)\)\s*\{\s*bool ended = HasEnded\(process\);\s*if \(!EndChild\(process\)\)') 'B47: after a failed removal the child is ended through EndChild and the end is checked'
 Assert-True ($sourceText -match 'PowerShell could not be ended after the failed removal of') 'B47: a child that does not end has its own log line'
 Assert-True ($sourceText -match '(?s)static bool EndChild\(Process process\).*?process\.Kill\(true\);.*?WaitForExit\(ChildEndWaitMs\).*?KillProcessTree\(process\.Id\);') 'B47: EndChild ends the process tree directly, waits and uses taskkill only as a fallback'
-Assert-True ($sourceText -match '(?s)static bool EndChild\(Process process\)\s*\{\s*try \{ process\.Kill\(true\); \}.*?catch \(AggregateException\) \{ \}') 'B47: EndChild goes on to the wait and the fallback when Kill(true) could not end every process of the tree (AggregateException)'
+Assert-True ($sourceText -match '(?s)static bool EndChild\(Process process\)\s*\{.*?try \{ process\.Kill\(true\); \}\s*catch \(AggregateException\) \{ \}') 'B47: EndChild goes on to the wait and the fallback when Kill(true) could not end every process of the tree (AggregateException)'
 $endMethod = [SelfX.SelfXService].GetMethod('EndChild', [Reflection.BindingFlags]'NonPublic,Static')
 Assert-True ($null -ne $endMethod) 'B47: the service has EndChild'
 if ($null -ne $endMethod) {
