@@ -28,7 +28,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.23.2
+    Version : 1.23.3
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -89,6 +89,7 @@
                                               path (Assert-WizardCoreModules, before the window is built)
     1.23.2   2026-12-02  fubu2k               B-7: the package kind and the target list show the texts of the choices; the hint under a switch keeps room for the
                                               focus frame; the red page hint disappears when the cause is corrected; three copy buttons with their own names
+    1.23.3   2026-12-02  fubu2k               B-7 review: the red page hint keeps its kind (PageMessageKind) and follows a change of the language
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -1069,9 +1070,9 @@ function Update-WizardGuiView {
     Update-WizardGuiSigningView -Evaluation $evaluation
     $ui.SaveButton.IsEnabled = ($script:Gui.Page -lt (Get-WizardGuiPageIndex 'build'))
     # The red message of the page ("correct the marked fields") goes as soon as the page has no error any more.
-    if ($ui.PageMessage.Visibility -eq 'Visible' -and $ui.PageMessageText.Text -eq (Get-WText 'gui.page.errors')) {
+    if ($ui.PageMessage.Visibility -eq 'Visible' -and $script:Gui.PageMessageKind -eq 'Errors') {
         $pageErrors = Get-WizardGuiPageErrors -State $state -PageId $script:WizardGuiPages[$script:Gui.Page].Id -Evaluation $evaluation -ExtraErrors $script:Gui.Extra
-        if ($pageErrors.Count -eq 0) { $ui.PageMessage.Visibility = 'Collapsed' }
+        if ($pageErrors.Count -eq 0) { $ui.PageMessage.Visibility = 'Collapsed'; $script:Gui.PageMessageKind = '' }
     }
 }
 
@@ -1253,7 +1254,14 @@ function Set-WizardGuiTexts {
         }
     }
     Set-WizardGuiStepList
+    # Building the page again hides the page hint: a hint "correct the marked fields" stays, now in the new language.
+    $keepErrors = ($script:Gui.PageMessageKind -eq 'Errors' -and $ui.PageMessage.Visibility -eq 'Visible')
     Set-WizardGuiPage -Index $script:Gui.Page -NoFocus
+    if ($keepErrors) {
+        $ui.PageMessageText.Text = (Get-WText 'gui.page.errors')
+        $script:Gui.PageMessageKind = 'Errors'
+        $ui.PageMessage.Visibility = 'Visible'
+    }
 }
 
 function Set-WizardGuiStepList {
@@ -1305,6 +1313,7 @@ function Set-WizardGuiPage {
     $ui.PageTitle.Text = (Get-WText "gui.page.$($page.Id)")
     $ui.PageIntro.Text = (Get-WText "gui.page.$($page.Id).intro")
     $ui.PageMessage.Visibility = 'Collapsed'
+    $script:Gui.PageMessageKind = ''
     $ui.ShowAllHelp.Visibility = $(if ($page.Questions.Count -gt 0 -or $page.Id -in @('signing', 'summary')) { 'Visible' } else { 'Collapsed' })
     $building = ($null -ne $script:Gui.Build)
     $ui.BackButton.IsEnabled = ($Index -gt 0 -and -not $building -and $page.Id -ne 'result')
@@ -1613,7 +1622,7 @@ function New-WizardGuiWindow {
         Evaluation = $null; Extra = @{}; ShowAll = (New-Object System.Collections.Generic.HashSet[string]); Build = $null; Result = $null; ProgressRows = @{}
         Timer = $null; Theme = $Theme; AppliedAccent = $null; LogoChecked = $null; ToolCultures = (Get-WizardGuiToolCultures -CodeFolder $script:GuiCodeFolder)
         CertInfo = $null; PfxMessage = $false; Foldouts = (New-Object System.Collections.Generic.List[object]); HelpFoldouts = (New-Object System.Collections.Generic.List[object])
-        FocusTarget = $null
+        FocusTarget = $null; PageMessageKind = ''
     }
     $contrast = Get-WizardGuiHighContrast
     Set-WizardGuiColors -Window $window -AccentColor '' -AccentName 'Pink' -Theme $Theme -HighContrast $contrast
@@ -1901,6 +1910,7 @@ function Invoke-WizardGuiNext {
         if ($errors -match '^Target\d+$') { $first = [int](($errors -match '^Target\d+$')[0].Substring(6)); $ui.TargetList.SelectedIndex = $first }
         Update-WizardGuiView
         $ui.PageMessageText.Text = (Get-WText 'gui.page.errors')
+        $script:Gui.PageMessageKind = 'Errors'
         $ui.PageMessage.Visibility = 'Visible'
         foreach ($id in $errors) {
             $field = $script:Gui.Fields[$id]
@@ -1916,7 +1926,7 @@ function Invoke-WizardGuiNext {
     }
     if ($page.Id -eq 'summary') {
         try { $null = Get-WizardGuiAnswers -State $script:Gui.State }
-        catch { $ui.PageMessageText.Text = $_.Exception.Message; $ui.PageMessage.Visibility = 'Visible'; return }
+        catch { $ui.PageMessageText.Text = $_.Exception.Message; $script:Gui.PageMessageKind = 'Text'; $ui.PageMessage.Visibility = 'Visible'; return }
     }
     Set-WizardGuiPage -Index ($script:Gui.Page + 1)
 }

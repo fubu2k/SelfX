@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Tests the window of the package wizard (tools\Wizard\SelfXWizardGui.ps1) without showing it.
 
@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.20.0
+    Version : 1.21.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -52,6 +52,7 @@
                                          a direction mark at the field, MultiOrg off with rows builds without assignments, 34 entries with the same verdict
                                          in the answer file and the window
               1.20.0 (2026-12-02, fubu2k) B-7: page hint, focus frame room, copy button names, network targets after repeated Back and Next
+              1.21.0 (2026-12-02, fubu2k) B-7 review: page hint after a change of the language, copy button texts, network targets after a blocked Next, a switch and a language change
               1.19.0 (2026-12-02, fubu2k) B7: the start file clears PSModulePath for its own process; run with the module path of PowerShell 7, without
                                          a PSModulePath (double click) and with the one of Windows PowerShell
     Exit code: 0 = all tests passed, 1 = at least one failed
@@ -663,6 +664,15 @@ try {
     Assert ($context.Ui.PageMessage.Visibility -eq 'Collapsed') 'B3: a new empty value alone does not bring the page hint back before the next click'
     Click $context.Ui.NextButton
     Assert ($context.Ui.PageMessage.Visibility -eq 'Visible') 'B3: the next click shows the page hint again'
+    # B3 (review): the hint follows a change of the language and still goes when the cause is corrected.
+    $germanHint = $context.Ui.PageMessageText.Text
+    foreach ($item in $context.Ui.WizardLanguageBox.Items) { if ($item.Tag -eq 'en') { $context.Ui.WizardLanguageBox.SelectedItem = $item } }
+    $englishHint = Get-WText 'gui.page.errors'
+    Assert ($englishHint -ne $germanHint -and $context.Ui.PageMessage.Visibility -eq 'Visible' -and $context.Ui.PageMessageText.Text -ceq $englishHint) ("B3: after a change of the language the hint is shown in the new language (de '$germanHint', en '$englishHint', now '$($context.Ui.PageMessageText.Text)', visible $($context.Ui.PageMessage.Visibility), kind '$($script:Gui.PageMessageKind)', culture '$($context.State.Culture)')")
+    Set-Field 'OrgName' 'Contoso'
+    Assert ($context.Ui.PageMessage.Visibility -eq 'Collapsed') 'B3: after a change of the language the hint still goes when the field is corrected'
+    foreach ($item in $context.Ui.WizardLanguageBox.Items) { if ($item.Tag -eq 'de') { $context.Ui.WizardLanguageBox.SelectedItem = $item } }
+    Assert ($context.Ui.PageMessage.Visibility -eq 'Collapsed') 'B3: a change of the language does not bring a gone hint back'
     $context.Window.Close()
 
     # B2: the focus frame of a switch (4 px outside) does not cover the hint under it.
@@ -676,6 +686,8 @@ try {
     foreach ($culture in 'de', 'en') {
         $context = New-WizardGuiWindow -Culture $culture -Theme 'Light'
         $labels = @('gui.copy.folder.rules', 'gui.copy.folder.monitoring', 'gui.copy.folder.routing' | ForEach-Object { Get-WText $_ })
+        $expected = $(if ($culture -eq 'de') { @('Pfad des Ordners mit den Regeldateien kopieren', 'Pfad des Ordners mit den Überwachungsdateien kopieren', 'Pfad des Ordners mit den Plattformskripten kopieren') } else { @('Copy path of the folder with the rule files', 'Copy path of the folder with the monitoring files', 'Copy path of the folder with the platform scripts') })
+        Assert (($labels -join '|') -ceq ($expected -join '|')) "B13 ($culture): the copy buttons say that they copy the path of the folder"
         Assert (@($labels | Where-Object { $_ -match '^\[' }).Count -eq 0 -and @($labels | Sort-Object -Unique).Count -eq 3) "B13 ($culture): three different texts for the three copy buttons ($($labels -join ' | '))"
         $context.Window.Close()
     }
@@ -706,6 +718,29 @@ try {
         $context.Ui.TargetList.SelectedIndex = 1
         Assert ($context.Fields['TargetLabel'].Control.Text -ceq 'Intranet' -and $context.Fields['TargetGroup'].Control.SelectedItem.Tag -ceq 'Company' -and $context.Fields['TargetKind'].Control.SelectedItem.Tag -ceq 'Intranet') "B6 round ${round}: the editor shows the selected target"
     }
+    # B6 (review), case a: Next is blocked by an invalid target; after the correction Next and Back keep the list.
+    $context.Ui.TargetList.SelectedIndex = 0
+    Set-Field 'TargetHost' ''
+    Click $context.Ui.NextButton
+    Assert ($context.Page -eq $networkPage -and $context.Ui.PageMessage.Visibility -eq 'Visible') 'B6a: an invalid target blocks Next and shows the page hint'
+    Set-Field 'TargetHost' 'vpn.contoso.example'
+    Click $context.Ui.NextButton
+    Assert ($context.Page -eq ($networkPage + 1)) 'B6a: after the correction Next leaves the page'
+    Click $context.Ui.BackButton
+    $after = @($context.State.Targets | ForEach-Object { "$($_.TargetLabel)|$($_.TargetHost)|$($_.TargetPort)|$($_.TargetGroup)|$($_.TargetKind)" })
+    Assert (($after -join ';') -ceq ($before -join ';') -and $context.Ui.TargetList.Items.Count -eq 3) "B6a: the targets are unchanged after the blocked Next, the correction, Next and Back ($($after -join ';'))"
+    # Case b: the measurement off and on again.
+    Set-Field 'NetworkEnabled' $false
+    Set-Field 'NetworkEnabled' $true
+    $after = @($context.State.Targets | ForEach-Object { "$($_.TargetLabel)|$($_.TargetHost)|$($_.TargetPort)|$($_.TargetGroup)|$($_.TargetKind)" })
+    Assert (($after -join ';') -ceq ($before -join ';') -and $context.Ui.TargetList.Items.Count -eq 3 -and $context.Ui.TargetsPanel.Visibility -eq 'Visible') "B6b: the targets stay when the measurement is switched off and on again ($($after -join ';'))"
+    # Case c: change of the language with a filled list; the values stay English.
+    foreach ($item in $context.Ui.WizardLanguageBox.Items) { if ($item.Tag -eq 'en') { $context.Ui.WizardLanguageBox.SelectedItem = $item } }
+    $after = @($context.State.Targets | ForEach-Object { "$($_.TargetLabel)|$($_.TargetHost)|$($_.TargetPort)|$($_.TargetGroup)|$($_.TargetKind)" })
+    Assert (($after -join ';') -ceq ($before -join ';') -and $context.Ui.TargetList.Items.Count -eq 3) "B6c: the targets are unchanged after a change of the language ($($after -join ';'))"
+    $context.Ui.TargetList.SelectedIndex = 1
+    Assert ($context.Fields['TargetGroup'].Control.SelectedItem.Tag -ceq 'Company' -and $context.Fields['TargetKind'].Control.SelectedItem.Tag -ceq 'Intranet' -and $context.Fields['TargetGroup'].Control.SelectedItem.Content -ceq (Get-WText 'TargetGroup.choice.Company')) 'B6c: the editor shows the texts of the new language, the tags are English values'
+    foreach ($item in $context.Ui.WizardLanguageBox.Items) { if ($item.Tag -eq 'de') { $context.Ui.WizardLanguageBox.SelectedItem = $item } }
     $answers = Get-WizardGuiSource -State $context.State
     Assert (@($answers.NetworkTargets).Count -eq 3 -and @($answers.NetworkTargets)[0].Group -ceq 'Company') 'B6: the answers carry the three targets with the English values'
     $context.Window.Close()
@@ -956,7 +991,7 @@ try {
     foreach ($oldJson in '{ "OrgName": "x", "Units": [ { "UnitId": "IT1", "UnitMail": "it1@contoso.example" } ] }', '{ "OrgName": "x", "UseGroupTags": true }') {
         [IO.File]::WriteAllText($bad, $oldJson)
         $thrown = ''; try { $null = Import-WizardGuiAnswers -State (New-WizardGuiState -ToolsFolder $ScriptFolder) -Path $bad } catch { $thrown = $_.Exception.Message }
-        Assert ($thrown -match 'earlier wizard') 'an answer file of the unit model is refused with a plain message'
+        Assert ($thrown -match 'früheren Assistenten|earlier wizard') 'an answer file of the unit model is refused with a plain message'
     }
     [IO.File]::WriteAllText($bad, '{ "OrgName": "x", "Assignments": [ { "Kind": "GroupTag", "Value": "T", "Mail": "a@contoso.example", "Unit": "U1" } ] }')
     Assert-Throws { Import-WizardGuiAnswers -State (New-WizardGuiState -ToolsFolder $ScriptFolder) -Path $bad } 'an assignment with an unknown key is refused'
