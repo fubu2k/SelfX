@@ -87,7 +87,7 @@ Assert-Equal ($ticket.Body -match '(?m)^Time: .*14:30') $false 'ticket: the time
 Assert-Equal ($ticket.Body -match '(?m)^Computer: PC-0815\r?$') $true 'ticket: computer name field'
 Assert-Equal ($ticket.Body -match '(?m)^Assignment: IT1\r?$') $true 'ticket: assignment field (Id only without a routing source)'
 Assert-Equal ($ticket.Body -match '(?m)^Action: Q_Outlook\r?$') $true 'ticket: action field'
-Assert-Equal ($ticket.Body -match '(?s)Description of the user:\r\n\u2500{10} ([0-9A-F]{8}) \u2500{10}\nOutlook hangs\n\u2500{10} \1 \u2500{10}$') $true 'ticket: free text comes last between two delimiter lines with the same token'
+Assert-Equal ($ticket.Body -match '(?s)Description of the user:\r\n\u2500{10} ([0-9A-F]{8}) \u2500{10}\r\nOutlook hangs\r\n\u2500{10} \1 \u2500{10}$') $true 'ticket: free text comes last between two delimiter lines with the same token'
 $minimal = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time
 Assert-Equal $minimal.Subject '[SelfX Incident] PC-1' 'ticket: defaults and no category'
 Assert-Equal ($minimal.Body -match 'Description') $false 'ticket: no free text, no description block'
@@ -127,7 +127,7 @@ Assert-Equal $long.EndsWith([uri]::EscapeDataString("`r`n[...]")) $true 'mailto:
 
 # --- device information block ---------------------------------------------------------------------
 $withInfo = New-SelfXTicket -DeviceName 'PC-1' -UserText 'Problem' -DeviceInfoText "[System]`r`nName : PC-1`r`n/close" -Timestamp $time
-Assert-Equal ($withInfo.Body -match '(?s)Device information:\r\n\u2500{10} ([0-9A-F]{8}) \u2500{10}\n\[System\]\nName : PC-1\n /close\n\u2500{10} \1 \u2500{10}$') $true 'ticket: device information comes last between delimiter lines, quick action neutralised'
+Assert-Equal ($withInfo.Body -match '(?s)Device information:\r\n\u2500{10} ([0-9A-F]{8}) \u2500{10}\r\n\[System\]\r\nName : PC-1\r\n /close\r\n\u2500{10} \1 \u2500{10}$') $true 'ticket: device information comes last between delimiter lines, quick action neutralised'
 Assert-Equal ($withInfo.Body.IndexOf('Description of the user:') -lt $withInfo.Body.IndexOf('Device information:')) $true 'ticket: description comes before the device information'
 $noInfo = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time
 # --- ticket after the Copilot Chat dialog (step 27a) -----------------------------------------------

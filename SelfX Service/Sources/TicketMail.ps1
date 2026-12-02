@@ -227,7 +227,7 @@ function New-SelfXTicket {
     if ($categoryText) { $subject += "$categoryText - " }
     $subject += $computer
     # Place for the assignment of the device (feature V7): one plain name or nothing.
-    $place = ConvertTo-SelfXTicketField $SubjectAssignment 64
+    $place = ConvertTo-SelfXTicketField $SubjectAssignment 200
     if ($place -cmatch '^[A-Za-z0-9._ -]{1,64}\z') { $subject += ' ' + [char]0x2013 + ' ' + $place }
 
     $rows = @(
@@ -261,9 +261,10 @@ function New-SelfXTicket {
         $lines.Add("$($t['DeviceInformation']):")
         $lines.Add($deviceBlock)
     }
+    # One kind of line break in the whole body: the blocks are joined with LF inside, the mail wants CR LF.
     return [pscustomobject]@{
         Subject = $subject
-        Body    = ($lines -join "`r`n")
+        Body    = [regex]::Replace(($lines -join "`r`n"), '(?<!\r)\n', "`r`n")
     }
 }
 
