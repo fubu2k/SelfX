@@ -92,6 +92,9 @@
                                               (the test failed on a fast runner when it read the empty file).
     3.1.1    2026-12-02  fubu2k               B50: 4099 by the timer after the window without a further event, at the stop for open windows,
                                               no double 4099; the timer and the stop report in StartListening and StopListening (source text).
+    3.1.1    2026-12-02  fubu2k               B50 review: stop from start to end on a test pipe (4099 before the wait for the run slot, a second
+                                              stop writes nothing), early and late report, timer while stopping, mixed windows, events off;
+                                              order of the two stop reports and CanShutdown (source text).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1864,14 +1867,105 @@ if ($null -ne $reportSuppressed) {
 	$n = $reportSuppressed.Invoke($evService, [object[]]@($false))
 	Assert-True ($n -eq 0 -and @(Get-TestEvents 4099).Count -eq 2) 'B50: no double 4099 after the stop report (next events and the timer)'
 }
-# B50: where the service calls the report (source text): a timer started with the listener and stopped before the final report,
-# and the final report in StopListening after the listener and the background thread have ended (OnStop and OnShutdown).
+# B50 (C9-R): behaviour of the timer and of the stop. Fresh windows one hour later each.
+if ($null -ne $reportSuppressed) {
+	$onTimer = [SelfX.SelfXService].GetMethod('OnSuppressedEventTimer', $instanceFlags)
+	$stoppingField = [SelfX.SelfXService].GetField('stopping', $instanceFlags)
+	Assert-True ($null -ne $onTimer -and $null -ne $stoppingField) 'B50: the service has OnSuppressedEventTimer and the field stopping'
+
+	# Early and late report of one stop: a count that is rate limited after the first report gets a second 4099; the sum is right.
+	$evNow = $evNow.AddHours(1)
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow)
+	Clear-TestEvents
+	for ($i = 0; $i -lt 25; $i++) { [void]$securityEvent.Invoke($evService, [object[]]@(4002, [Diagnostics.EventLogEntryType]::Warning, 'Request rejected.')) }
+	$n1 = $reportSuppressed.Invoke($evService, [object[]]@($true))
+	[void]$securityEvent.Invoke($evService, [object[]]@(4002, [Diagnostics.EventLogEntryType]::Warning, 'Request rejected.'))
+	$n2 = $reportSuppressed.Invoke($evService, [object[]]@($true))
+	$counts = @(@(Get-TestEvents 4099) | ForEach-Object { [string]$_[2][1] + ':' + [string]$_[2][2] })
+	Assert-True ($n1 -eq 1 -and $n2 -eq 1 -and ($counts -join ',') -ceq '4002:15,4002:1') "B50: early report 15, an entry limited after it is reported once more with 1 (sum 16; got $($counts -join ','))"
+
+	# Timer callback: while the service stops it writes nothing and the count stays for the stop report; otherwise it reports.
+	$evNow = $evNow.AddHours(1)
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow)
+	Clear-TestEvents
+	for ($i = 0; $i -lt 12; $i++) { [void]$securityEvent.Invoke($evService, [object[]]@(4005, [Diagnostics.EventLogEntryType]::Error, 'Files changed.')) }
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow.AddMinutes(11))
+	$stoppingField.SetValue($evService, $true)
+	[void]$onTimer.Invoke($evService, [object[]]@($null))
+	Assert-True (@(Get-TestEvents 4099).Count -eq 0) 'B50: the timer writes nothing while the service stops'
+	$stoppingField.SetValue($evService, $false)
+	[void]$onTimer.Invoke($evService, [object[]]@($null))
+	$suppressed = @(Get-TestEvents 4099)
+	Assert-True ($suppressed.Count -eq 1 -and [string]$suppressed[0][2][1] -ceq '4005' -and [string]$suppressed[0][2][2] -ceq '2') 'B50: the count kept during the stop is reported by the next timer run (4005, 2)'
+
+	# Timer with mixed windows: 4011 (one minute) is over, 4005 (10 minutes) is still open.
+	$evNow = $evNow.AddHours(1)
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow)
+	Clear-TestEvents
+	for ($i = 0; $i -lt 25; $i++) { [void]$writeRecord.Invoke($evService, [object[]]@(4011, [Diagnostics.EventLogEntryType]::Information, $fields)) }
+	for ($i = 0; $i -lt 12; $i++) { [void]$securityEvent.Invoke($evService, [object[]]@(4005, [Diagnostics.EventLogEntryType]::Error, 'Files changed.')) }
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow.AddSeconds(61))
+	$n = $reportSuppressed.Invoke($evService, [object[]]@($false))
+	$counts = @(@(Get-TestEvents 4099) | ForEach-Object { [string]$_[2][1] + ':' + [string]$_[2][2] })
+	Assert-True ($n -eq 1 -and ($counts -join ',') -ceq '4011:5') "B50: the timer reports only the window that is over (4011: 5; got $($counts -join ','))"
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow.AddMinutes(10))
+	$n = $reportSuppressed.Invoke($evService, [object[]]@($false))
+	$counts = @(@(Get-TestEvents 4099) | ForEach-Object { [string]$_[2][1] + ':' + [string]$_[2][2] })
+	Assert-True ($n -eq 1 -and ($counts -join ',') -ceq '4011:5,4005:2') "B50: 4005 follows when its window is over (got $($counts -join ','))"
+
+	# Events off (console mode: no event list, event log not enabled): nothing is written, no exception.
+	$offService = New-Object SelfX.SelfXService(('SelfX.EventOff.' + [guid]::NewGuid().ToString('N')), $logDirectory)
+	$offResult = $null
+	try { $offResult = $reportSuppressed.Invoke($offService, [object[]]@($true)) } catch { $offResult = 'exception' }
+	Assert-True ($offResult -eq 0) "B50: with events off the report returns 0 without an exception (got $offResult)"
+	try { $offResult = $reportSuppressed.Invoke($offService, [object[]]@($false)) } catch { $offResult = 'exception' }
+	Assert-True ($offResult -eq 0) 'B50: with events off the timer report returns 0 without an exception'
+
+	# Stop from start to end on an own test pipe (nothing on the device: event list instead of the event log, no service). The run
+	# slot is held, so StopListening waits about 3 s for it; the open count must be written before that wait.
+	$stopService = New-Object SelfX.SelfXService(('SelfX.StopTest.' + [guid]::NewGuid().ToString('N')), $logDirectory)
+	[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($stopService, $evConfig)
+	$stopEvents = [System.Collections.Generic.List[object[]]]::new()
+	[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($stopService, $stopEvents)
+	[SelfX.SelfXService].GetField('eventClockForTest', $instanceFlags).SetValue($stopService, [Nullable[datetime]]$evNow.AddHours(1))
+	$stopRunLock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($stopService)
+	$stopTask = $null
+	$stopHeld = $false
+	try {
+		$stopService.StartListening()
+		for ($i = 0; $i -lt 25; $i++) { [void]$securityEvent.Invoke($stopService, [object[]]@(4002, [Diagnostics.EventLogEntryType]::Warning, 'Request rejected.')) }
+		Assert-True ($stopEvents.Count -eq 10) "B50 stop: 10 of 25 entries of 4002 are written before the stop (got $($stopEvents.Count))"
+		$stopHeld = $stopRunLock.Wait(0)
+		$stopTask = [System.Threading.Tasks.Task]::Run([Action][Delegate]::CreateDelegate([Action], $stopService, 'StopListening'))
+		$watch = [Diagnostics.Stopwatch]::StartNew()
+		while ($watch.ElapsedMilliseconds -lt 2000 -and $stopEvents.Count -le 10) { Start-Sleep -Milliseconds 50 }
+		Assert-True ($stopHeld -and $stopEvents.Count -gt 10 -and -not $stopTask.IsCompleted) "B50 stop: 4099 is written at once, before StopListening waits for the run slot (after $($watch.ElapsedMilliseconds) ms)"
+		Assert-True ($stopTask.Wait(20000)) 'B50 stop: StopListening ends'
+		$stopCounts = @(@($stopEvents.ToArray()) | Where-Object { [int]$_[0] -eq 4099 } | ForEach-Object { [string]$_[2][1] + ':' + [string]$_[2][2] })
+		Assert-True (($stopCounts -join ',') -ceq '4002:15') "B50 stop: exactly one 4099 with 4002 and 15 (got $($stopCounts -join ','))"
+		$stopService.StopListening()
+		Assert-True (@(@($stopEvents.ToArray()) | Where-Object { [int]$_[0] -eq 4099 }).Count -eq 1) 'B50 stop: a second StopListening writes no further 4099'
+	}
+	finally {
+		if ($null -ne $stopTask) { try { [void]$stopTask.Wait(20000) } catch { } }
+		if ($stopHeld) { [void]$stopRunLock.Release() }
+		try { $stopService.StopListening() } catch { }
+	}
+}
+# B50: where the service calls the report (source text): the timer starts with the listener; StopListening stops it and reports at
+# once (first call before job.Terminate() and every wait) and once more after the threads (what was limited during the stop).
 $startListeningBody = $sourceText.Substring($sourceText.IndexOf('public void StartListening()'), $sourceText.IndexOf('public void StopListening()') - $sourceText.IndexOf('public void StartListening()'))
 $stopListeningStart = $sourceText.IndexOf('public void StopListening()')
 $stopListeningBody = $sourceText.Substring($stopListeningStart, $sourceText.IndexOf('Log("Service stopped.");', $stopListeningStart) - $stopListeningStart)
 Assert-True ($startListeningBody.Contains('new Timer(OnSuppressedEventTimer') -and $sourceText.Contains('ReportSuppressedEvents(false)')) 'B50: StartListening starts the timer that reports finished windows'
-Assert-True ($stopListeningBody.Contains('ReportSuppressedEvents(true)') -and $stopListeningBody.IndexOf('StopSuppressedEventTimer()') -ge 0 -and $stopListeningBody.IndexOf('StopSuppressedEventTimer()') -lt $stopListeningBody.IndexOf('ReportSuppressedEvents(true)') -and $stopListeningBody.IndexOf('background.Join(') -lt $stopListeningBody.IndexOf('ReportSuppressedEvents(true)')) 'B50: StopListening stops the timer, waits for the threads and then reports every open count'
+$firstReport = $stopListeningBody.IndexOf('ReportSuppressedEvents(true)')
+$lastReport = $stopListeningBody.LastIndexOf('ReportSuppressedEvents(true)')
+Assert-True ($firstReport -gt 0 -and $stopListeningBody.IndexOf('StopSuppressedEventTimer()') -ge 0 -and $stopListeningBody.IndexOf('StopSuppressedEventTimer()') -lt $firstReport -and $firstReport -lt $stopListeningBody.IndexOf('job.Terminate()') -and $firstReport -lt $stopListeningBody.IndexOf('runLock.Wait(')) 'B50: StopListening stops the timer and reports the open counts before job.Terminate() and every wait'
+Assert-True ($lastReport -gt $firstReport -and $lastReport -gt $stopListeningBody.IndexOf('background.Join(')) 'B50: StopListening reports once more after the listener and the background thread (entries limited during the stop)'
 Assert-True (([regex]::Matches($sourceText, 'protected override void On(Stop|Shutdown)\(\)\s*\{\s*StopListening\(\);')).Count -eq 2) 'B50: OnStop and OnShutdown both end in StopListening'
+$ctorStart = $sourceText.IndexOf('public SelfXService(string pipeName')
+$ctorBody = $sourceText.Substring($ctorStart, $sourceText.IndexOf('protected override void OnStart(', $ctorStart) - $ctorStart)
+Assert-True ($ctorBody.Contains('CanShutdown = true;')) 'B50: the constructor sets CanShutdown = true (OnShutdown is called when Windows shuts down)'
 
 # --- S1: only SYSTEM, Administrators and TrustedInstaller may change the installation (checked before every start) -------------
 # Test layout <S1>\Parent\SelfX\App and Config with the rights that Install.ps1 sets (inheritance off, SYSTEM and Administrators
