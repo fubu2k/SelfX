@@ -409,12 +409,15 @@ try {
 	Assert-Equal $run.ExitCode 0 'Device slow: a file in use is no failure'
 	$freed = @($run.Output | Where-Object { "$_" -match '^SELFX_FREED_BYTES=\d+$' })
 	Assert-Equal ($freed -join '|') 'SELFX_FREED_BYTES=6700' 'Device slow: freed bytes = all deleted files of the tree (1000 + 2000 + 3000 + 700), the file in use is not counted'
+	# The window reads the output only after the end of the process: one line and nothing else (no progress, no other output).
+	Assert-Equal (@($run.Output | ForEach-Object { "$_" }) -join '|') 'SELFX_FREED_BYTES=6700' 'Device slow: the output of the tree run is exactly one line'
 	Assert-Equal "$(Test-Path (Join-Path $env:TEMP 'locked\keep.bin'))/$(Test-Path (Join-Path $env:TEMP 'locked\other.bin'))/$(Test-Path (Join-Path $env:TEMP 'sub'))/$(Test-Path (Join-Path $env:TEMP 'emptydir'))" 'True/False/False/False' 'Device slow: the file in use stays, everything else around it is deleted'
 	Assert-Equal ((Get-SandboxLog 'SelfX_Device_DeviceSlow') -match '3 item\(s\) removed, [\d.,]+ MB freed .*1 item\(s\) in use or not accessible') $true 'Device slow: log names removed items, freed size and items in use'
 	Remove-Item -LiteralPath (Join-Path $env:TEMP 'locked') -Recurse -Force
 	# An empty TEMP folder: nothing freed, result line with 0.
 	$run = Invoke-TestScript 'SelfX_Device_DeviceSlow.ps1'
 	Assert-Equal (@($run.Output | Where-Object { "$_" -match '^SELFX_FREED_BYTES=' }) -join '|') 'SELFX_FREED_BYTES=0' 'Device slow: empty TEMP = 0 bytes freed'
+	Assert-Equal (@($run.Output | ForEach-Object { "$_" }) -join '|') 'SELFX_FREED_BYTES=0' 'Device slow: the output with an empty TEMP is exactly one line'
 	Assert-Equal $run.ExitCode 0 'Device slow: empty TEMP is no failure'
 
 	# Free up space, part of the user: recycle bin, TEMP; the Teams cache only while no Teams process of the session runs.
