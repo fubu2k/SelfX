@@ -177,7 +177,7 @@ function Test-SelfXAnyPathExists {
 
 function Get-SelfXOfficeStartPath {
 	# Checked program path (Get-SelfXOfficeAppPath) that a restart action starts when the app was not running, so that the action
-	# ends the way its text says. The helper starts nothing; the script calls Start-Process with this path and no argument.
+	# ends the way its text says. The helper starts nothing; the script starts the program itself with this path and no argument.
 	# Throws when no valid program path is known (nothing is started then).
 	param([Parameter(Mandatory = $true)][ValidateSet('Outlook', 'Word', 'Excel')][string]$Application)
 	$path = Get-SelfXOfficeAppPath -Application $Application
