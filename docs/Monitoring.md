@@ -38,12 +38,18 @@ Windows PowerShell 5.1, reads the status cache of the service and changes nothin
 **Output.** Exactly one line of at most 2000 characters (Intune keeps at most 2048):
 
 ```text
-SelfX Error | IME=OK; Defender=OK; Compliance=Pending; Applications=Error; Disk=OK; Updates=Pending | FailedApps=0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C
+SelfX Error | IME=OK; Defender=OK; Compliance=Pending; Applications=Error; Disk=OK; BitLocker=OK; PendingReboot=OK; Updates=Pending; SearchIndex=OK | FailedApps=0a1b2c3d-0000-4000-8000-00000000000a:0x87D1041C
 ```
 
 Per check type the worst status of its rows (`Error`, `Pending`, `Unknown`, `OK`), then at most 20 failed apps
 with their error code (`Stalled` for a download without progress). The line has no names, no detail texts, no user
 names and no paths. It also has no time, so it only changes when the status changes.
+
+The check types stand in the order of the check script: `IME`, `Defender`, `Compliance`, `Applications`, `Disk`,
+`BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (own services) and `Custom` (own checks) follow, but only
+when `Health_Config.xml` lists any; the example above has none. A type without a row is not in the line, for example
+`SearchIndex` when the row is switched off with `Enabled="false"`. `FailedApps` appears only when at least one app failed
+or stalled; without such an app the line ends after the last check type.
 
 | Exit code | Meaning | Intune shows |
 |---|---|---|

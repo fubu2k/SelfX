@@ -76,7 +76,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. |
 | `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Der Paketassistent setzt ihn auf der Seite *Branding*. Siehe [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Nutzer können das Design und die Farbe (*Pink* oder *Blau*) selbst wählen. `False` blendet beide Auswahlen aus; eine vorher gespeicherte Wahl gilt weiter. |
-| `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Sie sind anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
+| `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Du bist anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
 | `Default_Solution_Mode` | `Simplified` | Startseite der Fehlerbehebung: `Simplified` zeigt die einfachen Lösungen, `Detailed` klappt *Mehr Lösungen anzeigen* beim Start auf. Die Suche findet immer alle Lösungen. |
 | `Show_Status_Page` | `True` | Seite *Gerätestatus* anzeigen. |
 | `Show_SystemInfo_Tab` | `True` | Seite *Systeminformationen* anzeigen. |
@@ -332,7 +332,7 @@ die Netzwerkadapter neu oder (als Reparatur im Gerätestatus) das Gerät. Diese 
 
 Vor der Bestätigung liest SelfX den Zustand der eigenen Windows-Sitzung des Nutzers
 (`SHQueryUserNotificationState`). Meldet Windows einen dieser Zustände, ergänzt SelfX die Bestätigung um den Satz
-*Sie sind anscheinend in einer Besprechung oder Präsentation. Diese Aktion kann sie unterbrechen.*:
+*Du bist anscheinend in einer Besprechung oder Präsentation. Diese Aktion kann sie unterbrechen.*:
 
 - Präsentationseinstellungen sind aktiv (zum Beispiel nach `presentationsettings.exe`),
 - ein Programm läuft im Vollbild,
