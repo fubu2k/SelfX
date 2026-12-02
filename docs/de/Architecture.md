@@ -582,8 +582,12 @@ nach deren Hash-Prüfung (`SelfXNative.ps1`); ohne sie arbeitet das Fenster mit 
 Die Fenstermethoden von `SelfXNative.dll` wirken nur auf ein Fenster des aufrufenden Prozesses (`GetWindowThreadProcessId`) und werfen nie.
 `AllowForeground` gibt das Recht des Statussymbols, das Vordergrundfenster zu setzen (Windows gibt es ihm für einen Klick des Nutzers),
 an genau einen anderen Prozess derselben Sitzung weiter (`AllowSetForegroundWindow`, `ProcessIdToSessionId`): das offene SelfX-Fenster
-(seine Prozess-ID steht in `HKCU\Software\SelfX`, Wert `WindowProcessId`, und muss ein `pwsh` der Sitzung sein) oder den gerade
-gestarteten Prozess. `ASFW_ANY` wird nie übergeben; Windows nimmt das Recht mit der nächsten Eingabe des Nutzers zurück.
+oder den gerade gestarteten Prozess. `ASFW_ANY` wird nie übergeben; Windows nimmt das Recht mit der nächsten Eingabe des Nutzers
+zurück. Das Fenster schreibt seine Prozess-ID und seine Startzeit nach `HKCU\Software\SelfX` (`WindowProcessId`, `WindowProcessStart`)
+und löscht beide beim Schließen. Das Statussymbol nutzt sie nur für einen laufenden `pwsh` seiner Sitzung, der nicht das Symbol selbst
+ist und genau zu dieser Zeit gestartet wurde; ein Wert, der nach einem Update oder Absturz stehen bleibt, zeigt so nie auf einen
+anderen Prozess. Ein offenes Fenster bekommt die Anfrage direkt (Wert `ShowPage`, dann das Ereignis `Local\SelfX.Gui.Show`, derselbe
+Weg wie bei einem zweiten Start) und antwortet innerhalb einer halben Sekunde; PowerShell startet nur, wenn kein Fenster offen ist.
 
 ## Dateien mit offener Klasse
 

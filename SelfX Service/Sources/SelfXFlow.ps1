@@ -28,7 +28,8 @@
     Get-SelfXUserActionStatus  status of a finished user action from its exit code: 0 = Success; 3 = NotNeeded, but only when the
                                text group of the action has a NotNeeded text; everything else = Failed.
     Get-SelfXRevealOffset      offset of a scroll area that shows an open confirmation whole (with the head of its row when it fits).
-    Get-SelfXFlowFocusStep     focus of a row that is not drawn yet: set, try again after the next render, or give up (log line).
+    Get-SelfXFlowFocusStep     focus of a row that is not drawn yet: set, try again after the next render, give up (log line), or
+                               skip an element that need not be there.
     Get-SelfXPageRequestAction request of a second start (shortcut, status icon) as a decision; an open confirmation stays open.
 
     There is no way to stop a running system action: the service has no request for it, and the window never shows one.
@@ -51,6 +52,8 @@
                                               has a NotNeeded text (for example Citrix Workspace not installed), not a failure.
     3.1.1    2026-12-02  fubu2k               B33: Get-SelfXRevealOffset (whole confirmation in view), Get-SelfXFlowFocusStep (row not drawn
                                               yet), Get-SelfXPageRequestAction (second request keeps the open confirmation).
+    3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep gives Skip for an element that need not be there (no
+                                              retry and no log line for a card without its repair button).
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -436,10 +439,13 @@ function Get-SelfXRevealOffset {
 
 # Focus of a flow whose row may not be drawn yet (after Items.Refresh the containers are made during the next layout): Set when the
 # row is ready, Retry (after the next render) up to $Script:SelfXFlowFocusTries tries, then Fail (the window writes one log line).
+# Expected = the element must be there (the question of an open confirmation, the start button of a row of the list). A card of the
+# device status can lose its repair button or leave the page after a repair: not expected, so Skip (no retry, no log line).
 $Script:SelfXFlowFocusTries = 5
 function Get-SelfXFlowFocusStep {
-	param([int]$Attempt, [bool]$Ready)
+	param([int]$Attempt, [bool]$Ready, [bool]$Expected = $true)
 	if ($Ready) { return 'Set' }
+	if (-not $Expected) { return 'Skip' }
 	if ($Attempt -lt ($Script:SelfXFlowFocusTries - 1)) { return 'Retry' }
 	return 'Fail'
 }

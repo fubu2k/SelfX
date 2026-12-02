@@ -556,9 +556,13 @@ after its hash check (`SelfXNative.ps1`); without it the window works with the f
 
 The window methods of `SelfXNative.dll` act only on a window of the calling process (`GetWindowThreadProcessId`) and never throw.
 `AllowForeground` passes the right of the status icon to set the foreground window, which Windows gives it for a click of the user,
-to exactly one other process of the same session (`AllowSetForegroundWindow`, `ProcessIdToSessionId`): the open SelfX window (its
-process ID is in `HKCU\Software\SelfX`, value `WindowProcessId`, and must be a `pwsh` of the session) or the process that was just
-started. It never passes `ASFW_ANY`; Windows takes the right back with the next input of the user.
+to exactly one other process of the same session (`AllowSetForegroundWindow`, `ProcessIdToSessionId`): the open SelfX window or the
+process that was just started. It never passes `ASFW_ANY`; Windows takes the right back with the next input of the user. The window
+writes its process ID and its start time into `HKCU\Software\SelfX` (`WindowProcessId`, `WindowProcessStart`) and removes them when it
+closes. The status icon uses them only for a running `pwsh` of its session that is not the icon itself and started at exactly that
+time, so a value left over after an update or a crash never points to another process. An open window gets the request directly
+(value `ShowPage`, then the event `Local\SelfX.Gui.Show`, the same way as a second start) and answers within half a second; PowerShell
+starts only when no window is open.
 
 ## Files whose class is open
 

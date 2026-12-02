@@ -162,7 +162,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in
   Hilfe-Fenster, Ticket und E-Mail mit den Geräteprotokollen mit und ohne Adresse des Geräts in der Registry.
 - Ob Windows das SelfX-Fenster nach einem Klick auf das Statussymbol nach vorn holen lässt, entscheidet Windows
-  (Benachrichtigungen aus, eine Vollbild-App, ein offenes Menü). Darf es nicht, blinkt der Taskleisten-Knopf von SelfX.
+  (zum Beispiel ein Klick oder eine Taste woanders direkt danach, eine Vollbild-App, ein offenes Menü). Darf es
+  nicht, blinkt der Taskleisten-Knopf von SelfX. Ein offenes Fenster wird direkt gefragt und antwortet innerhalb
+  einer halben Sekunde.
+- Nicht auf einem Gerät mit dem installierten Paket geprüft: das SelfX-Fenster kommt vom Statussymbol aus nach vorn,
+  der Rahmen um eine offene Bestätigung, die Bestätigung einer Reparatur im Gerätestatus in einem kleinen Fenster und
+  die Bestätigung mit einer Sprachausgabe.
 
 ### Herkunft
 

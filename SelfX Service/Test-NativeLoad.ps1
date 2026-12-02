@@ -41,6 +41,7 @@
                                               Set-SelfXWindowMaterial returns Mode, CaptionApplied and DarkFrameApplied.
     3.1.1    2026-12-02  fubu2k               B33: fourteen methods (AllowForeground) and the same list as the CI; AllowForeground refuses 0,
                                               ASFW_ANY, the own process, a missing process and a process of another session.
+    3.1.1    2026-12-02  fubu2k               B33, review: a visible "skipped:" line when the check with another session cannot run.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -321,6 +322,7 @@ try {
 		Assert-Equal ([SelfX.SelfXNative]::AllowForeground($noProcess)) $false 'built library: AllowForeground refuses a process that does not exist'
 		$systemProcess = Get-Process -Id 4 -ErrorAction SilentlyContinue
 		if ($systemProcess -and $systemProcess.SessionId -ne (Get-Process -Id $PID).SessionId) { Assert-Equal ([SelfX.SelfXNative]::AllowForeground(4)) $false 'built library: AllowForeground refuses a process of another session' }
+		else { Write-Output 'skipped: AllowForeground with a process of another session (this test runs in session 0, or the process 4 cannot be read)' }
 		$ciText = [IO.File]::ReadAllText((Join-Path (Split-Path $PSScriptRoot -Parent) '.github\workflows\service-ci.yml'))
 		Assert-Equal ($ciText.Contains("-ne '$($methods -join ',')'")) $true 'built library: the CI expects the same public methods'
 		# Invalid input is refused without a Windows call (nothing is changed on this computer).

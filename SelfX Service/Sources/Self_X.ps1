@@ -184,6 +184,9 @@
                                               a row that is not drawn yet is tried again, a failure is logged; "Send logs" of the status
                                               icon keeps an open confirmation (no detour over the system information); ShowPage is
                                               removed after reading and at the first start; WindowProcessId for the status icon
+    3.1.2    2026-12-02  fubu2k               B33, review: WindowProcessStart next to WindowProcessId; the frame of the confirmation is twice as thick
+                                              while the keyboard is in it; no retry and no log line for the repair button of a card that is not
+                                              there; "focus not taken" is logged only for the active window
     3.1.2    2026-12-02  fubu2k               B24: the ticket dialog takes its recipient from Get-SelfXResponsibleTarget, the same function the help
                                               window uses for the responsible address
     3.1.2    2026-12-02  fubu2k               Follow-up to B24: Update-SelfXHelpContact determines the contact again when the help window, the ticket,
@@ -261,9 +264,12 @@ If(-not $IsFirstInstance)
 		exit
 	}
 # The first window: a request left over from an earlier window never acts (the page of this start is the parameter -Page). The status
-# icon reads the process ID to let this window come to the front (AllowSetForegroundWindow); it is removed when the window closes.
+# icon reads the process ID to let this window come to the front (AllowSetForegroundWindow) and to send it a request; it is removed when
+# the window closes. The start time goes with it: a process ID that is left over (update, crash) may belong to another process later.
 Remove-SelfXUserSetting 'ShowPage'
 Set-SelfXUserSetting 'WindowProcessId' $PID
+Try { Set-SelfXUserSetting 'WindowProcessStart' ([string][System.Diagnostics.Process]::GetCurrentProcess().StartTime.ToFileTimeUtc()) }
+Catch { Write-SelfXLog "Start time of the window not saved ($($_.Exception.GetType().Name)); the status icon starts SelfX instead of asking this window." Warning }
 
 #******************************************************************************
 # Own taskbar identity: without it Windows groups the window with powershell.exe and shows the PowerShell
@@ -1149,16 +1155,20 @@ $Global:SelfX_FlowXaml = @'
             <!-- Guided run (SelfXFlow.ps1): confirmation, phases and result in the row. Texts only from the language files and the catalogue.
                  No stop button: a started action runs until it ends or the service ends it after its time limit. -->
             <StackPanel Name="FlowPanel" Visibility="Collapsed" Margin="0,12,0,0">
-              <Border Name="ConfirmPanel" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}"
-                      BorderThickness="{StaticResource StrokeThickness}" Padding="14,12" Visibility="Collapsed">
+              <Border Name="ConfirmPanel" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Visibility="Collapsed">
                 <!-- Frame in the color of the focus ring while the keyboard is in the confirmation: also visible when the window set the focus
-                     (the focus ring of the question shows only after a key; B33). -->
+                     (the focus ring of the question shows only after a key; B33). Twice as thick, like the frame of the search box, so it
+                     does not rest on the color alone; the padding gives the pixel back, so nothing moves. -->
                 <Border.Style>
                   <Style TargetType="Border">
                     <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                    <Setter Property="Padding" Value="14,12"/>
                     <Style.Triggers>
                       <Trigger Property="IsKeyboardFocusWithin" Value="True">
                         <Setter Property="BorderBrush" Value="{DynamicResource FocusOuter}"/>
+                        <Setter Property="BorderThickness" Value="2"/>
+                        <Setter Property="Padding" Value="13,11"/>
                       </Trigger>
                     </Style.Triggers>
                   </Style>
@@ -3241,7 +3251,8 @@ Function Test-SelfXFlowRowVisible
 # row is in view, else by the line above the pages ("Running: ..." / "Done: ...", a live region of its own).
 # An open confirmation comes into view whole, with the head of its row when it fits (Get-SelfXRevealOffset; B33: only its question was
 # brought into view, so it stood on the lower edge and its buttons below). A row of a confirmation or a cancel that is not drawn yet is
-# tried again after the next render, at most $Script:SelfXFlowFocusTries times (Get-SelfXFlowFocusStep); then one log line.
+# tried again after the next render, at most $Script:SelfXFlowFocusTries times (Get-SelfXFlowFocusStep); then one log line. The repair
+# button of a card of the device status that is not there (any more) is skipped without a retry and without a log line.
 Function Set-SelfXFlowFocus
 	{
 		param([string]$Key, [string]$Target, [bool]$Announce, [int]$Attempt = 0)
@@ -3264,7 +3275,9 @@ Function Set-SelfXFlowFocus
 					If($Request.Target -in @('ConfirmText', 'Start'))
 						{
 							$Ready = $Element -and $Element.IsVisible -and (($Request.Target -ne 'ConfirmText') -or ($Panel -and $Panel.IsVisible -and ($Panel.ActualHeight -gt 0)))
-							Switch(Get-SelfXFlowFocusStep -Attempt $Request.Attempt -Ready ([bool]$Ready))
+							# The repair button of a card need not be there: after a repair the card can be without it or gone from the page.
+							$Expected = ($Request.Target -eq 'ConfirmText') -or ($Flow.Page -ne 'Status') -or ($Container -and $Container.Content -and [bool]$Container.Content.HasFix)
+							Switch(Get-SelfXFlowFocusStep -Attempt $Request.Attempt -Ready ([bool]$Ready) -Expected ([bool]$Expected))
 								{
 									'Retry' { Set-SelfXFlowFocus -Key $Request.Key -Target $Request.Target -Announce $Request.Announce -Attempt ($Request.Attempt + 1); return }
 									'Fail'
@@ -3283,7 +3296,8 @@ Function Set-SelfXFlowFocus
 					If($Element -and $Element.IsVisible -and ($Inside -or $Request.Target -in @('ConfirmText', 'Start')))
 						{
 							$Focused_Now = [bool]$Element.Focus()
-							If(-not $Focused_Now) { Write-SelfXLog "Guided run of '$($Flow.Name)': keyboard focus not taken by $($Request.Target)." Warning }
+							# A window in the background cannot take the keyboard (Windows did not let it come to the front): no failure of the row.
+							If(-not $Focused_Now -and $Form.IsActive -and $Element.IsEnabled) { Write-SelfXLog "Guided run of '$($Flow.Name)': keyboard focus not taken by $($Request.Target)." Warning }
 							If($Panel) { Show-SelfXConfirmWhole -Flow $Flow -Container $Container -Panel $Panel }
 							Else { $Element.BringIntoView() }
 						}
@@ -5827,6 +5841,7 @@ $Form.Add_Closing({
 		}
 	Set-SelfXUserSetting 'WindowMaximized' ([int]($Form.WindowState -eq 'Maximized'))
 	Remove-SelfXUserSetting 'WindowProcessId'
+	Remove-SelfXUserSetting 'WindowProcessStart'
 	$Status_Refresh_Timer.Stop()
 	$Show_Request_Timer.Stop()
 	$Theme_Timer.Stop()

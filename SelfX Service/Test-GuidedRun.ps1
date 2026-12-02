@@ -38,6 +38,7 @@
     3.1.1    2026-12-02  fubu2k               B33: Get-SelfXRevealOffset with the values of the device test, Get-SelfXFlowFocusStep,
                                               Get-SelfXPageRequestAction; Receive-SelfXPageRequest removes ShowPage; a second "Send logs"
                                               keeps the open confirmation
+    3.1.1    2026-12-02  fubu2k               B33, review: Get-SelfXFlowFocusStep Skip; Remove-SelfXUserSetting against a test key below HKCU
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -319,6 +320,9 @@ try {
     Assert-Equal (Get-SelfXFlowFocusStep -Attempt 4 -Ready $true) 'Set' 'Drawn at the last try: set'
     Assert-Equal (Get-SelfXFlowFocusStep -Attempt 4 -Ready $false) 'Fail' 'Not drawn after the last try: give up (log line)'
     Assert-Equal (Get-SelfXFlowFocusStep -Attempt 99 -Ready $false) 'Fail' 'Never more tries than the limit'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 0 -Ready $false -Expected $false) 'Skip' 'Element that need not be there (card without its repair button): no retry'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 4 -Ready $false -Expected $false) 'Skip' 'Element that need not be there: no log line at the last try either'
+    Assert-Equal (Get-SelfXFlowFocusStep -Attempt 0 -Ready $true -Expected $false) 'Set' 'Element that need not be there but is: set'
 
     # --- B33: request of a second start (shortcut, status icon) as a pure decision (Get-SelfXPageRequestAction) --------------------
     $pageCases = @(
@@ -653,6 +657,29 @@ try {
         Assert-True (@($script:log | Where-Object { $_ -like '*secret*' }).Count -eq 1) 'Report e-mail not prepared: the message only in the log'
         Assert-Equal (Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Manual'; Path = 'C:\R.zip' })) 'Report_Mail_Manual_Text|C:\R.zip|Report_Support_Fallback|' 'Report e-mail manual: path and address'
         $Global:SelfX_Flows = @{}
+
+        # B33: Remove-SelfXUserSetting against a test key of this run below HKCU (never the key of SelfX), in a scope of its own.
+        & {
+            foreach ($name in 'Set-SelfXUserSetting', 'Remove-SelfXUserSetting') { . ([scriptblock]::Create((& $fn $name))) }
+            $keepKey = Get-Variable -Name SelfX_UserKey -Scope Global -ValueOnly -ErrorAction SilentlyContinue
+            $Global:SelfX_UserKey = 'HKCU:\Software\SelfX.Test.' + [guid]::NewGuid().ToString('N')
+            try {
+                $script:log.Clear()
+                Remove-SelfXUserSetting 'ShowPage'
+                Assert-Equal "$(Test-Path -LiteralPath $Global:SelfX_UserKey)/$($script:log.Count)" 'False/0' 'Remove a setting without the key of the user: no key is made, no log line'
+                Set-SelfXUserSetting 'ShowPage' 'SendLogs'
+                Set-SelfXUserSetting 'WindowProcessId' 4242
+                Remove-SelfXUserSetting 'ShowPage'
+                $left = Get-ItemProperty -LiteralPath $Global:SelfX_UserKey
+                Assert-Equal "$([bool]$left.PSObject.Properties['ShowPage'])/$($left.WindowProcessId)" 'False/4242' 'Remove a setting: only the named value is removed'
+                Remove-SelfXUserSetting 'ShowPage'
+                Assert-Equal $script:log.Count 0 'Remove a setting that is not there: no error and no log line'
+            }
+            finally {
+                if (Test-Path -LiteralPath $Global:SelfX_UserKey) { Remove-Item -LiteralPath $Global:SelfX_UserKey -Force }
+                if ($null -ne $keepKey) { $Global:SelfX_UserKey = $keepKey } else { Remove-Variable -Name SelfX_UserKey -Scope Global -ErrorAction SilentlyContinue }
+            }
+        }
 
         # B33: the request of a second start is read once and removed (ShowPage never stays in HKCU).
         foreach ($name in 'Receive-SelfXPageRequest', 'Invoke-SelfXPageRequest') { . ([scriptblock]::Create((& $fn $name))) }
