@@ -671,7 +671,9 @@ Drittanbieter-Hinweisen und der Microsoft .NET Library License, `System.ServiceP
 
 `SelfXService.log` hat einen Eintrag pro Zeile, vorne Datum und Uhrzeit. Unter der Endzeile einer
 Aktion steht die Ausgabe des Skripts (Standardausgabe und Fehler, höchstens 20.000 Zeichen), eine
-eingerückte Zeile pro Ausgabezeile. Jede Zeile wird gesäubert (Steuerzeichen und Unicode-
+eingerückte Zeile pro Ausgabezeile. Der Dienst startet jeden PowerShell-7-Kindprozess mit `NO_COLOR=1` und ohne
+geerbtes `TERM`, `COLORTERM`, `FORCE_COLOR` oder `CLICOLOR_FORCE`; der Kindprozess schreibt damit Klartext, und Fehler
+enthalten keine Farbcodes. Jede Zeile wird weiterhin gesäubert (Steuerzeichen und Unicode-
 Zeilentrenner werden zu `?`) und bei 1.000 Zeichen gekürzt, damit keine Ausgabe wie ein eigener
 Eintrag aussieht. Gekürzte Ausgabe endet mit `[output cut at 20000 characters]`. Text aus einer
 Anfrage bleibt eine Zeile mit höchstens 600 Zeichen. Die Statusdaten eines erfolgreichen

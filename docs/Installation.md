@@ -640,7 +640,9 @@ folders `App` and `Config` instead of `Sources`; build it with `tools\New-SelfXI
 
 `SelfXService.log` has one entry per line, starting with date and time. Below the end line of an
 action follows the output of the script (standard output and errors, at most 20,000 characters),
-one indented line per output line. Every line is cleaned (control characters and Unicode line
+one indented line per output line. The service starts every PowerShell 7 child with `NO_COLOR=1` and without an
+inherited `TERM`, `COLORTERM`, `FORCE_COLOR` or `CLICOLOR_FORCE`, so the child writes plain text and errors carry no
+colour codes. Every line is still cleaned (control characters and Unicode line
 separators become `?`) and cut at 1,000 characters, so output cannot look like an entry of its own.
 Cut output ends with `[output cut at 20000 characters]`. Text from a request stays one line of at
 most 600 characters. The status data of a successful health run is not copied into the log. When a

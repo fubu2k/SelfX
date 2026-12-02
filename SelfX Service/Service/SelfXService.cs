@@ -193,6 +193,9 @@ Notes:
                                               Limits and event IDs unchanged
     3.1.1    2026-12-02  fubu2k               B50 review: StopListening reports the open counts at once (before ending the children and every
                                               wait) and once more after the threads for entries limited during the stop; limits named in comments
+    3.1.1    2026-12-02  fubu2k               B51: the PowerShell of a start writes plain text: NO_COLOR=1 (PowerShell then renders as PlainText),
+                                              the inherited TERM, COLORTERM, FORCE_COLOR and CLICOLOR_FORCE are removed. No ANSI sequence in
+                                              SelfXService.log; an escape character from a script is still replaced by CleanLogText
 */
 
 using System;
@@ -3057,6 +3060,12 @@ namespace SelfX
         }
 
         /// <summary>
+        /// B51: variables of the service environment that change how PowerShell colours or draws its output. They are removed from
+        /// every child; NO_COLOR is then set to 1.
+        /// </summary>
+        static readonly string[] ChildColorVariables = { "TERM", "COLORTERM", "FORCE_COLOR", "CLICOLOR_FORCE", "NO_COLOR" };
+
+        /// <summary>
         /// The second half of RunScript: starts PowerShell with the checked script, waits for the end or the timeout and
         /// returns the protocol answer. Every run gets a new run ID (NewRunId); it is in the start and end line of the log, in the
         /// events 4010-4012 and, for an action (not HEALTH, not the background check), in the answer: "DONE <code> <run id>" or
@@ -3085,6 +3094,14 @@ namespace SelfX
                 Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\Modules");
             startInfo.EnvironmentVariables["POWERSHELL_TELEMETRY_OPTOUT"] = "1";
             startInfo.EnvironmentVariables["POWERSHELL_UPDATECHECK"] = "Off";
+            // B51: plain text in the log. PowerShell 7 colours errors with ANSI sequences; NO_COLOR makes it render as PlainText
+            // (about_ANSI_Terminals). Colour variables of the service environment are not trusted and removed first. The escape
+            // character is still replaced in the log (CleanLogLine): this only makes the text readable, it is not the protection.
+            foreach (string colorVariable in ChildColorVariables)
+            {
+                startInfo.EnvironmentVariables.Remove(colorVariable);
+            }
+            startInfo.EnvironmentVariables["NO_COLOR"] = "1";
             startInfo.EnvironmentVariables.Remove("SELFX_CALLER_SID");
             startInfo.EnvironmentVariables.Remove("SELFX_CALLER_ADMIN");
             // The app of APPRETRY: only the ID that the service read itself from the IME cache, and only for an action; every other start
