@@ -1,11 +1,12 @@
 ﻿<#
 .SYNOPSIS
-    Run isolated tests of the SelfX user interface, the tray icon and the theme without showing a window.
+    Run isolated tests of the SelfX user interface, the tray icon and the theme; one small window out of view for UI Automation.
 .DESCRIPTION
     Loads the XAML of the main window and the dialogs (without showing them), checks the theme colors of the
     branding, the notification logic of the tray icon, the per-user cache of the system information and that
     every text used by Self_X.ps1 and SelfX_Tray.ps1 exists in Languages\en.xml.
-    No window is shown, no service is contacted, no process is started and no setting of the user is changed;
+    One small window is shown out of view (no taskbar button, never activated) for the UI Automation test of the list of solutions
+    and the ticket dialog (B41); no other window is shown, no service is contacted, no process is started and no setting of the user is changed;
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in Windows PowerShell 5.1 (STA): powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
@@ -81,6 +82,9 @@
                                        confirmation, page request read once, Get-SelfXForegroundTarget of the status icon.
     3.1.1  2026-12-02  fubu2k          B33, review: request to the open window (Send-SelfXWindowRequest with a test event), start time of the window
                                        (Get-SelfXOpenWindowId), frame twice as thick, no retry for a card without its repair button.
+    3.1.1  2026-12-02  fubu2k          B41: UI Automation test with a window out of view and a client on a second thread: every row keeps its
+                                       buttons, confirmation, phases and result after each change and a search, a press hits its own row;
+                                       the ticket dialog is a dialog below its window with a named description box; no Items.Refresh.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1558,7 +1562,175 @@ try {
     Assert-Equal "$((ConvertFrom-SelfXActionResponse -Response 'DONE 0').RunId)" '' 'Run ID: an answer of an older service has no run ID'
     Assert-Equal "$((ConvertFrom-SelfXActionResponse -Response 'DONE 0 K7M2QX4P').RunId)" 'K7M2QX4P' 'Run ID: an answer of protocol 1.3.0 has the run ID'
     Assert-Equal "$((ConvertFrom-SelfXActionResponse -Response 'DONE 0 K7M2QX4P').Status)/$((ConvertFrom-SelfXActionResponse -Response 'DONE 0 k7m2qx4p').Status)" 'Success/Error' 'Run ID: a wrong run ID makes the answer an error'
+
+    # --- B41: UI Automation of the list of solutions and of the dialogs ---------------------------------
+    # The rows are drawn again after every change (PowerShell objects do not notify WPF). WPF hands the same peer to the same row object
+    # again, and UI Automation then saw no children of any row: no confirmation, no phases, no result, no start button, and a client could
+    # press the button of another row. Update-SelfXActionRows fills the list with an empty pass in between. This part shows one small window
+    # out of view (no taskbar button, never activated) with the row template of the window, changes the rows as the window does and reads
+    # the tree with a UI Automation client on a second thread of this process (a client must not run on the thread of the window).
+    $guiText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    $rowsFn = Get-FunctionText $gui 'Update-SelfXActionRows'
+    # Code of the window without its comments (positions of the comment tokens), so a comment never counts as a call.
+    $guiCodeOnly = $guiText
+    foreach ($comment in @($guiTokens | Where-Object { $_.Kind -eq 'Comment' } | Sort-Object { $_.Extent.StartOffset } -Descending)) {
+        $guiCodeOnly = $guiCodeOnly.Remove($comment.Extent.StartOffset, $comment.Extent.EndOffset - $comment.Extent.StartOffset)
+    }
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $probeXaml = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SelfX UI Automation test" Width="700" Height="900" Left="-20000" Top="-20000" ShowActivated="False" ShowInTaskbar="False">
+  <Window.Resources>
+$Global:SelfX_StylesXaml
+$Global:SelfX_TemplatesXaml
+  </Window.Resources>
+  <ScrollViewer><ItemsControl Name="ActionsList" ItemTemplate="{StaticResource ActionTemplate}" Focusable="False"/></ScrollViewer>
+</Window>
+"@
+    $probeWindow = [Windows.Markup.XamlReader]::Parse($probeXaml)
+    $probeWindow.Resources.MergedDictionaries.Add($dictionary)
+    $ActionsList = $probeWindow.FindName('ActionsList')
+    . ([scriptblock]::Create($rowsFn))
+    function New-UiaTestRow([string]$Name) {
+        [pscustomobject]@{ Id = $Name; Name = $Name; Glyph = 'x'; ShortExplanation = "Short $Name"; Category = 'Test'; Context = 'User'; StartLocked = $false; ServiceDown = $false
+            ServiceDownText = ''; InfoOpen = $false; InfoWhat = ''; InfoWhy = ''; InfoMore = ''; Running = $false; FlowPhase = ''; ConfirmYes = "Yes, $Name"
+            ConfirmText = 'Shall I do this now?'; ConfirmKeeps = ''; ConfirmLoses = ''; ConfirmDuration = ''; ConfirmWarning = ''; ConfirmSystem = $false
+            RunText = "Running $Name"; ResultTitle = "Done $Name"; ResultSpeech = "Done $Name"; ResultKind = 'Success'; ResultExitCode = ''; ResultRunId = ''
+            P1Mark = 'Done'; P2Mark = 'Active'; P3Mark = 'Hidden'; P4Mark = 'Hidden'; ExpectedText = ''; RunNote = '' }
+    }
+    $uiaRows = @('Alpha', 'Bravo', 'Charlie', 'Delta' | ForEach-Object { New-UiaTestRow $_ })
+    Update-SelfXActionRows -Items $uiaRows
+    $uiaClicks = [System.Collections.Generic.List[string]]::new()
+    $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
+        param($ClickSender, $ClickArgs)
+        $uiaClicks.Add("$($ClickArgs.OriginalSource.Tag):$($ClickArgs.OriginalSource.DataContext.Name)")
+    }.GetNewClosure())
+    # Client: one entry per row of the list (name of the data item, AutomationIds below it); presses one button of one row when asked.
+    $uiaClient = {
+        param([IntPtr]$Handle, [string]$PressRow, [string]$PressId)
+        $element = [System.Windows.Automation.AutomationElement]
+        $byId = { param($Id) [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, $Id) }
+        $list = $element::FromHandle($Handle).FindFirst('Descendants', (& $byId 'ActionsList'))
+        foreach ($item in $list.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
+            $row = if ($item.Current.Name -match 'Name=(\w+);') { $Matches[1] } else { '' }
+            $ids = @($item.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.AutomationId } | Where-Object { $_ } | Sort-Object -Unique)
+            if ($PressRow -and $row -eq $PressRow) { $item.FindFirst('Descendants', (& $byId $PressId)).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+            [pscustomobject]@{ Row = $row; Type = $item.Current.ControlType.ProgrammaticName; Ids = $ids }
+        }
+    }
+    function Wait-UiaDispatcher([scriptblock]$Done, [int]$Seconds) {
+        $deadline = [DateTime]::UtcNow.AddSeconds($Seconds)
+        $frame = New-Object System.Windows.Threading.DispatcherFrame
+        $timer = New-Object System.Windows.Threading.DispatcherTimer
+        $timer.Interval = [TimeSpan]::FromMilliseconds(30)
+        $timer.Add_Tick({ if ((& $Done) -or [DateTime]::UtcNow -gt $deadline) { $frame.Continue = $false } }.GetNewClosure())
+        $timer.Start(); [System.Windows.Threading.Dispatcher]::PushFrame($frame); $timer.Stop()
+    }
+    function Get-UiaRows([string]$PressRow = '', [string]$PressId = '') {
+        $probeWindow.UpdateLayout()
+        $handle = (New-Object System.Windows.Interop.WindowInteropHelper $probeWindow).Handle
+        $client = [powershell]::Create()
+        [void]$client.AddScript($uiaClient).AddArgument($handle).AddArgument($PressRow).AddArgument($PressId)
+        $async = $client.BeginInvoke()
+        # The window thread keeps working while the client asks (UI Automation calls arrive as window messages).
+        Wait-UiaDispatcher -Done { $async.IsCompleted }.GetNewClosure() -Seconds 30
+        if (-not $async.IsCompleted) { $client.Stop(); throw 'B41: the UI Automation client did not answer within 30 seconds' }
+        $result = @($client.EndInvoke($async)); $client.Dispose()
+        # A press of the client arrives in the window a moment later.
+        if ($PressRow) { $clicks = $uiaClicks; Wait-UiaDispatcher -Done { $clicks.Count -gt 0 }.GetNewClosure() -Seconds 5 }
+        return $result
+    }
+    function Assert-UiaRow($Rows, [string]$Row, [string[]]$Ids, [string]$Message) {
+        $entry = @($Rows | Where-Object { $_.Row -eq $Row })
+        Assert-Equal $entry.Count 1 "$Message`: row $Row is one data item"
+        foreach ($id in $Ids) { Assert-Equal ($entry[0].Ids -contains $id) $true "$Message`: row $Row has $id for UI Automation" }
+    }
+    try {
+        $probeWindow.Show()
+        $tree = Get-UiaRows
+        Assert-Equal (@($tree).Count) 4 'B41: four rows for UI Automation'
+        foreach ($name in 'Alpha', 'Bravo', 'Charlie', 'Delta') { Assert-UiaRow $tree $name @('RunButton', 'InfoButton') 'B41, first drawing' }
+        # Confirmation (all start buttons locked), then cancel through UI Automation.
+        $uiaRows[1].FlowPhase = 'Confirm'; foreach ($r in $uiaRows) { $r.StartLocked = $true }
+        Update-SelfXActionRows -Keep
+        $uiaClicks.Clear()
+        $tree = Get-UiaRows -PressRow 'Bravo' -PressId 'ConfirmNo'
+        Assert-UiaRow $tree 'Bravo' @('ConfirmText', 'ConfirmYes', 'ConfirmNo', 'RunButton', 'InfoButton') 'B41, confirmation open'
+        foreach ($name in 'Alpha', 'Charlie', 'Delta') { Assert-UiaRow $tree $name @('RunButton', 'InfoButton') 'B41, confirmation open in another row' }
+        Assert-Equal ($uiaClicks -join '|') 'FlowNo:Bravo' 'B41: "Cancel" pressed through UI Automation reaches the row of the confirmation'
+        # Running: the phases.
+        $uiaRows[1].FlowPhase = 'Running'; foreach ($r in $uiaRows) { $r.StartLocked = $false }; $uiaRows[1].Running = $true
+        Update-SelfXActionRows -Keep
+        $tree = Get-UiaRows
+        Assert-UiaRow $tree 'Bravo' @('RunText', 'Phase1Text', 'Phase2Text', 'RunButton') 'B41, running'
+        # Result: title and close button; the start button of another row hits that row.
+        $uiaRows[1].FlowPhase = 'Result'; $uiaRows[1].Running = $false
+        Update-SelfXActionRows -Keep
+        $uiaClicks.Clear()
+        $tree = Get-UiaRows -PressRow 'Delta' -PressId 'RunButton'
+        Assert-UiaRow $tree 'Bravo' @('ResultTitle', 'FlowClose', 'RunButton', 'InfoButton') 'B41, result'
+        Assert-Equal ($uiaClicks -join '|') 'Run:Delta' 'B41: the start button pressed through UI Automation is the one of its own row (after a result)'
+        # Search: other rows in another order, the same row objects.
+        Update-SelfXActionRows -Items @($uiaRows[2], $uiaRows[1])
+        $uiaClicks.Clear()
+        $tree = Get-UiaRows -PressRow 'Charlie' -PressId 'RunButton'
+        Assert-Equal ((@($tree) | ForEach-Object { $_.Row }) -join ',') 'Charlie,Bravo' 'B41, search: the rows of the search in their order'
+        Assert-UiaRow $tree 'Charlie' @('RunButton', 'InfoButton') 'B41, search'
+        Assert-UiaRow $tree 'Bravo' @('ResultTitle', 'RunButton') 'B41, search'
+        Assert-Equal ($uiaClicks -join '|') 'Run:Charlie' 'B41: the start button pressed through UI Automation is the one of its own row (after a search)'
+        Update-SelfXActionRows -Items @()
+        Assert-Equal (@($ActionsList.ItemsSource).Count) 0 'B41: no rows (search without a hit)'
+
+        # Ticket dialog: a window of New-SelfXDialog below the window it belongs to, a dialog for UI Automation, the description box named by
+        # its label. (Copilot Chat uses the same New-SelfXDialog.)
+        $Form = $probeWindow
+        $Global:SelfX_Theme = $dictionary
+        $Global:SelfX_DialogOpeners = New-Object 'System.Collections.Generic.Dictionary[System.Windows.Window,object]'
+        function Restore-SelfXFocus { param($Element) }
+        . ([scriptblock]::Create((Get-FunctionText $gui 'New-SelfXDialog')))
+        $ticketFn = $gui.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Show-SelfXTicketDialog' }, $true)
+        $ticketXaml = $ticketFn.Find({ param($n) $n -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $n.Value.Contains('Name="TicketText"') }, $true).Value
+        $ticketDialog = New-SelfXDialog -Title 'UIA ticket test' -ContentXaml $ticketXaml
+        $ticketDialog.FindName('TicketLabel').Text = 'Describe the problem'
+        $ticketDialog.Left = -20000; $ticketDialog.Top = -20000; $ticketDialog.WindowStartupLocation = 'Manual'; $ticketDialog.ShowActivated = $false
+        $ticketDialog.Show()
+        $dialogClient = [powershell]::Create()
+        [void]$dialogClient.AddScript({
+            param([IntPtr]$Handle)
+            $element = [System.Windows.Automation.AutomationElement]
+            $window = $element::FromHandle($Handle)
+            $dialog = $window.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::NameProperty, 'UIA ticket test'))
+            if (-not $dialog) { return 'not found' }
+            $isDialog = [System.Windows.Automation.AutomationProperty]::LookupById(30174)
+            $box = $dialog.FindFirst('Descendants', [System.Windows.Automation.PropertyCondition]::new($element::AutomationIdProperty, 'TicketText'))
+            "$($dialog.Current.ControlType.ProgrammaticName)|$($dialog.GetCurrentPropertyValue($isDialog))|$($box.Current.Name)"
+        }).AddArgument((New-Object System.Windows.Interop.WindowInteropHelper $probeWindow).Handle)
+        $dialogAsync = $dialogClient.BeginInvoke()
+        Wait-UiaDispatcher -Done { $dialogAsync.IsCompleted }.GetNewClosure() -Seconds 30
+        if (-not $dialogAsync.IsCompleted) { $dialogClient.Stop(); throw 'B41: the UI Automation client did not answer within 30 seconds (dialog)' }
+        $dialogResult = "$(@($dialogClient.EndInvoke($dialogAsync)) -join ';')"; $dialogClient.Dispose()
+        Assert-Equal $dialogResult 'ControlType.Window|True|Describe the problem' 'B41: the ticket dialog is a dialog below its window for UI Automation, the description box has the name of its label'
+        $ticketDialog.Close()
+    } finally {
+        $probeWindow.Close()
+    }
+    # The rows are set in one place, never with Items.Refresh.
+    Assert-Equal ($guiCodeOnly -match '\.Items\.Refresh\(\)') $false 'B41: the window never calls Items.Refresh (it keeps the old row peers)'
+    Assert-Equal ([regex]::Matches($guiCodeOnly, '\$ActionsList\.ItemsSource\s*=').Count) 2 'B41: the rows are set only by Update-SelfXActionRows (empty pass, then the rows)'
+    Assert-Equal ([regex]::Matches($rowsFn, '\$ActionsList\.ItemsSource\s*=').Count) 2 'B41: both settings of the rows are in Update-SelfXActionRows'
+    Assert-Equal ($rowsFn.Contains('[System.Windows.Automation.Peers.UIElementAutomationPeer]::FromElement($ActionsList)') -and $rowsFn.Contains('.ResetChildrenCache()')) $true 'B41: the peer of the list drops its row peers only when a UI Automation client made one'
+    Assert-Equal ($guiText.IndexOf('Function Update-SelfXActionRows') -lt $guiText.IndexOf('Function Update-SelfXActionList')) $true 'B41: Update-SelfXActionRows is defined before the first list of solutions is shown'
+    # Focus when the dialog opens, names of the boxes, Escape: Ticket and Copilot Chat.
+    $ticketFnText = Get-FunctionText $gui 'Show-SelfXTicketDialog'
+    $copilotFnText = Get-FunctionText $gui 'Show-SelfXCopilotDialog'
+    Assert-Equal ($ticketFnText.Contains("`$Dialog.Add_ContentRendered({ [void]`$this.FindName('TicketText').Focus() })")) $true 'B41: the ticket dialog opens with the keyboard focus in the description'
+    Assert-Equal ($copilotFnText -match "\`$Dialog\.Add_ContentRendered\(\{ \[void\]\`$this\.FindName\(.*'CopilotPreview' \} Else \{ 'CopilotText' \}\)\)\.Focus\(\) \}\)") $true 'B41: Copilot Chat opens with the keyboard focus in the text box of its step'
+    foreach ($pair in @(@($ticketFnText, 'TicketText', 'TicketLabel'), @($copilotFnText, 'CopilotText', 'CopilotLabel'), @($copilotFnText, 'CopilotPreview', 'CopilotPreviewLabel'))) {
+        Assert-Equal ($pair[0] -match "<TextBox Name=`"$($pair[1])`" AutomationProperties\.LabeledBy=`"\{Binding ElementName=$($pair[2])\}`"") $true "B41: $($pair[1]) is named by $($pair[2])"
+    }
+    Assert-Equal ($ticketFnText -match '<Button Name="TicketClose"[^>]*IsCancel="True"' -and $copilotFnText -match '<Button Name="CopilotClose"[^>]*IsCancel="True"') $true 'B41: Escape closes the ticket dialog and Copilot Chat'
+    Assert-Equal ((Get-FunctionText $gui 'New-SelfXDialog').Contains('AutomationProperties.IsDialog="True"')) $true 'B41: every dialog of New-SelfXDialog is a dialog for UI Automation'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
-Write-Output "PASS: $script:assertions assertions. No window shown; no process started."
+Write-Output "PASS: $script:assertions assertions. One small test window out of view (UI Automation); no process started."
