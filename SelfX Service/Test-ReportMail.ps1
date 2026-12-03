@@ -21,6 +21,8 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-03  fubu2k               Initial version (B27, B43)
+    3.1.1    2026-12-03  fubu2k               B-2-R: passes in an elevated run too (Set-TestOwner, Test-ElevatedRun by the owner SID of a new file;
+                                              the folder created by an elevated window gives NotOwner and the fallback, checked)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -38,6 +40,34 @@ $sources = Join-Path $PSScriptRoot 'Sources'
 . (Join-Path $sources 'TicketSend.ps1')
 . (Join-Path $sources 'SelfXFlow.ps1')
 $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+# An elevated administrator (for example a CI runner) creates files owned by the Administrators group (S-1-5-32-544), not by
+# the own SID. SelfX accepts only files and folders of the own SID, so the test gives its files that owner (PowerShell 7 and 5.1).
+function Set-TestOwner([string]$Path) {
+	$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+	if ([IO.Directory]::Exists($Path)) { $item = New-Object IO.DirectoryInfo($Path) } else { $item = New-Object IO.FileInfo($Path) }
+	if ($PSVersionTable.PSEdition -eq 'Core') {
+		$acl = [IO.FileSystemAclExtensions]::GetAccessControl($item)
+		$acl.SetOwner($sid)
+		[IO.FileSystemAclExtensions]::SetAccessControl($item, $acl)
+	} elseif ($item -is [IO.DirectoryInfo]) {
+		$acl = [IO.Directory]::GetAccessControl($Path); $acl.SetOwner($sid); [IO.Directory]::SetAccessControl($Path, $acl)
+	} else {
+		$acl = [IO.File]::GetAccessControl($Path); $acl.SetOwner($sid); [IO.File]::SetAccessControl($Path, $acl)
+	}
+}
+# Elevated or not is read from the owner of a new file (a SID, never a group name).
+function Test-ElevatedRun {
+	$probe = Join-Path ([IO.Path]::GetTempPath()) ('SelfXOwnerProbe-' + [guid]::NewGuid().ToString('N'))
+	[IO.File]::WriteAllText($probe, 'x')
+	try {
+		$item = New-Object IO.FileInfo($probe)
+		$sections = [Security.AccessControl.AccessControlSections]::Owner
+		if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [IO.FileSystemAclExtensions]::GetAccessControl($item, $sections) } else { $acl = [IO.File]::GetAccessControl($probe, $sections) }
+		return ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+	} finally { [IO.File]::Delete($probe) }
+}
+$script:elevated = Test-ElevatedRun
+Write-Output "Run: $(if ($script:elevated) { 'elevated (new files belong to the Administrators group)' } else { 'not elevated' })"
 $u = { param($s) [regex]::Unescape($s) }
 $time = [datetime]::new(2026, 12, 3, 9, 15, 0, [DateTimeKind]::Utc)
 
@@ -124,6 +154,13 @@ try {
 	}
 
 	$folder = Resolve-SelfXUserReportFolder -Name 'SelfX-Berichte' -KnownFolder $downloads -Fallback $fallback -Sid $me -CloudRoots @()
+	if ($script:elevated) {
+		# The documented behaviour of an elevated window: the folder it creates belongs to the Administrators group, so SelfX takes the
+		# fallback. Then the test gives the folder the own SID and goes on with it.
+		Assert-Equal "$($folder.Fallback)|$($folder.Reason)|$($folder.Path)" "True|NotOwner|$fallback" 'folder (elevated run): a new folder of the Administrators group gives the fallback'
+		Set-TestOwner (Join-Path $downloads 'SelfX-Berichte')
+		$folder = Resolve-SelfXUserReportFolder -Name 'SelfX-Berichte' -KnownFolder $downloads -Fallback $fallback -Sid $me -CloudRoots @()
+	}
 	Assert-Equal $folder.Path (Join-Path $downloads 'SelfX-Berichte') 'folder: Downloads\<name>'
 	Assert-Equal $folder.Fallback $false 'folder: no fallback for a plain local folder'
 	Assert-Equal $folder.Display ('Downloads ' + [char]0x203A + ' SelfX-Berichte') 'folder: shown as Downloads > name, without the profile path'
@@ -176,6 +213,7 @@ try {
 	(Get-Item -LiteralPath $young).LastWriteTime = (Get-Date).AddDays(-3)
 	$sub = Join-Path $folder.Path 'TicketInfo-PC-1-20261001-111111.txt'; [void][IO.Directory]::CreateDirectory($sub)
 	(Get-Item -LiteralPath $sub).LastWriteTime = (Get-Date).AddDays(-20)
+	foreach ($ownFile in $keep, $old, $oldLogs, $young) { Set-TestOwner $ownFile }
 	Assert-Equal (Remove-SelfXOldReportFiles -Folder $folder.Path -Sid $me -Days 14) 2 'cleanup: two old SelfX files'
 	Assert-Equal "$(Test-Path -LiteralPath $old)|$(Test-Path -LiteralPath $oldLogs)" 'False|False' 'cleanup: old ticket file and old report copy deleted'
 	Assert-Equal "$(Test-Path -LiteralPath $young)|$(Test-Path -LiteralPath $keep)|$(Test-Path -LiteralPath $sub)" 'True|True|True' 'cleanup: younger files, other files and folders stay'

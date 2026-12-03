@@ -22,6 +22,8 @@
                                        the calls; Report_Mail is set by the test).
     3.1.2  2026-12-03  fubu2k          B43: old copies are deleted after 14 days only; the MailReport step passes the folder of the user, the text for
                                        mailto and the note; the result names the file and the folder, not the whole path, and the run ID.
+    3.1.2  2026-12-03  fubu2k          B-2-R: the copies whose age is checked get the own SID as owner (Set-TestOwner), so the test passes
+                                       in an elevated run too.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -42,6 +44,22 @@ function Assert-Throws([scriptblock]$Action, $Message) {
     $threw = $false
     try { & $Action | Out-Null } catch { $threw = $true }
     Assert-Equal $threw $true $Message
+}
+
+# An elevated administrator (for example a CI runner) creates files owned by the Administrators group (S-1-5-32-544), not by
+# the own SID. SelfX accepts only files and folders of the own SID, so the test gives its files that owner (PowerShell 7 and 5.1).
+function Set-TestOwner([string]$Path) {
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    if ([IO.Directory]::Exists($Path)) { $item = New-Object IO.DirectoryInfo($Path) } else { $item = New-Object IO.FileInfo($Path) }
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        $acl = [IO.FileSystemAclExtensions]::GetAccessControl($item)
+        $acl.SetOwner($sid)
+        [IO.FileSystemAclExtensions]::SetAccessControl($item, $acl)
+    } elseif ($item -is [IO.DirectoryInfo]) {
+        $acl = [IO.Directory]::GetAccessControl($Path); $acl.SetOwner($sid); [IO.Directory]::SetAccessControl($Path, $acl)
+    } else {
+        $acl = [IO.File]::GetAccessControl($Path); $acl.SetOwner($sid); [IO.File]::SetAccessControl($Path, $acl)
+    }
 }
 
 # Function definitions of the code under test (dot-sourcing the wrapper only defines functions).
@@ -347,6 +365,8 @@ try {
     Set-Content -LiteralPath (Join-Path $dest 'DeviceLogs-PC-9-20261001-101010.zip') -Value 'old copy'
     (Get-Item -LiteralPath (Join-Path $dest 'DeviceLogs-PC-9-20261001-101010.zip')).LastWriteTime = (Get-Date).AddDays(-20)
     Set-Content -LiteralPath (Join-Path $dest 'DeviceLogs-PC-8-20261201-101010.zip') -Value 'younger copy'
+    # Only copies of the own SID are deleted; in an elevated run the test files belong to the Administrators group otherwise.
+    foreach ($ownCopy in 'DeviceLogs-PC-9-20261001-101010.zip', 'DeviceLogs-PC-8-20261201-101010.zip') { Set-TestOwner (Join-Path $dest $ownCopy) }
     Set-Content -LiteralPath (Join-Path $dest 'notes.txt') -Value 'user file'
 
     # --- Classic Outlook through COM -------------------------------------------------------------
