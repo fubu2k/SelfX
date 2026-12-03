@@ -539,6 +539,51 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<AppError_80070070>Er is niet genoeg ruimte op de schijf. Maak schijfruimte vrij en probeer het opnieuw.</AppError_80070070>
 		<AppError_80070005>Toegang is geweigerd tijdens de installatie. Neem contact op met de support.</AppError_80070005>
 		<AppStalled_Note>Een download gaat al lange tijd niet verder. ‘Opnieuw proberen’ start hem voor deze app opnieuw.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>In orde.</HealthText_OK>
+		<HealthText_Pending>Nog niet voltooid.</HealthText_Pending>
+		<HealthText_Error>Er is een probleem. De technische details staan in de systeeminformatie.</HealthText_Error>
+		<HealthText_Unknown>Dit kon nu niet worden gecontroleerd.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Station {0} is voor {1} % vol, {2} GB is vrij.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Station {0} is bijna vol ({1} % gebruikt, {2} GB vrij). Er moet ruimte worden vrijgemaakt.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>De grootte van station {0} kon niet worden gelezen.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Station {0} is versleuteld.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Station {0} is niet versleuteld.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>De versleuteling van station {0} is gepauzeerd.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Station {0} wordt nu versleuteld of ontsleuteld.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Een herstart is niet nodig.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Updates vereisen een herstart.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>De nieuwe computernaam vereist een herstart.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Een wijziging in Windows vereist een herstart.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Laatste herstart: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Updates die nog moeten worden geïnstalleerd: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Updates die zijn geïnstalleerd en op een herstart wachten: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Er staan geen updates open (laatste controle: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Het is niet bekend of er updates openstaan: de laatste controle ligt te lang geleden.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender staat aan en is up-to-date (laatste update: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Realtimebeveiliging staat uit.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>De virusdefinities zijn verouderd.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender staat uit.</HealthText_Defender_Off>
+		<HealthText_Service_Running>De service is actief.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>De service is gestopt.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>De service is niet geïnstalleerd.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Het apparaat voldoet aan de bedrijfsregels.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>De bedrijfsregels zijn nog niet nageleefd. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Het apparaat is niet geregistreerd in Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Het station is niet versleuteld.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot staat uit.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>De beveiligingschip (TPM) is niet gereed.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>De firewall staat uit.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender staat uit of is verouderd.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows is ouder dan vereist.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Sommige bedrijfsregels konden niet worden gecontroleerd.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>De regels worden in de cloud gecontroleerd. De Bedrijfsportal toont de status.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Er zijn nog geen Intune-apps op dit apparaat.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Geïnstalleerde apps: {0}. Alles is in orde.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Apps die niet konden worden geïnstalleerd: {0} van {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Betreft: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Vastgelopen downloads: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Apps die nog niet zijn geïnstalleerd: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

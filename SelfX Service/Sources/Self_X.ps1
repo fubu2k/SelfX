@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.11
+    Version : 3.1.12
 
     History:
     Version  Date        Author               Change
@@ -250,6 +250,8 @@
                                               skipped (Request-SelfXDpiResync, Invoke-SelfXDpiResyncStep); a maximized window is only checked
                                               (Windows sizes it itself); after such a change the size saved on closing comes from the real
                                               pixels (Get-SelfXClosingBounds), the size of a maximized window is then not saved
+    3.1.12   2026-12-03  fubu2k               B22: the status cards (and their names for screen readers) show DetailText, the sentence in the language of the user
+                                              (SystemInfo.ps1); Detail stays the technical text for the log
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4826,7 +4828,7 @@ Function Update-SelfXStatusView
 					$Blocked_Text = Get-SelfXString 'Health_FixBlocked_Line' (Get-SelfXString 'Service_Short_Unavailable')
 				}
 			$Card_Key = "H:$($_.HealthId)|$($_.HealthName)"
-			$Card_Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" })
+			$Card_Detail = Get-SelfXStatusCardDetail $_
 			$Card_Automation = Get-SelfXCardAutomationNames -Property "$($_.Property)" -Status "$($_.Status)" -Detail $Card_Detail -FixText $Fix_Text
 			$Card_Flow = $Global:SelfX_Flows[$Card_Key]
 			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))

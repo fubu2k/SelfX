@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -87,6 +87,7 @@
                                               HKCU LastSeenVersion (Get-TrayToolVersion, Get-TrayUpdateNotice, Invoke-TrayUpdateNotice, tick 25); none on a
                                               new installation or with notifications switched off; the window is not opened
     3.1.6    2026-12-03  fubu2k               B55 review: the version reader keeps the rules of Get-SelfXToolVersion (comment, test)
+    3.1.7    2026-12-03  fubu2k               B22: the notice about a changed status shows DetailText (sentence in the language of the user), not the technical detail
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -793,8 +794,7 @@ Function Update-TrayStatus
 			}
 		If($New.Count)
 			{
-				$Detail = "$($New[0].Detail)"
-				If($Detail.Length -gt 180) { $Detail = $Detail.Substring(0, 177) + '...' }
+				$Detail = Get-SelfXTrayNoticeDetail $New[0]
 				$Title = $(If($New.Count -gt 1) { Get-SelfXString 'Tray_Tooltip_Issues' $Errors.Count $Warnings.Count } Else { "$($New[0].Property)" })
 				Show-TrayBalloon 10000 $Title ($Detail + "`r`n" + (Get-SelfXString 'Tray_Notify_Click')) -Warning
 				Write-SelfXLog "Notification shown: $Title - $Detail"

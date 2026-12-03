@@ -1,11 +1,11 @@
-<#
+﻿<#
 .SYNOPSIS
     Run isolated health-check regression tests without querying or changing this computer.
 .DESCRIPTION
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.1
+    Version: 3.1.2
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -44,6 +44,8 @@
         3.1.1    2026-12-02  fubu2k               Window: the catch of the status timer (EndInvoke) uses ConvertTo-SelfXStatusMessage (static check)
     3.1.1    2026-12-03  fubu2k               B44: "Fix all problems" takes its list from Get-SelfXFixAllConfirm (SelfXFlow.ps1); the static check reads
                                               the exclusions there
+    3.1.2    2026-12-03  fubu2k               B22: plain texts of the device status (ConvertTo-SelfXHealthPlainText), the drive named once, the cache schema; B22-R: company text and own
+                                              messages, one app, the old detail of the cache, number formats of other cultures, texts, the choice of the text on the card and in the tray
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1681,6 +1683,378 @@ try {
         $shippedRepair[0].GetAttribute('OtherSessions'), $shippedRepair[0].GetAttribute('TerminalServer'), $shippedRepair[0].HasAttribute('Settings'), $shippedRepair[0].HasAttribute('UserScript')) `
         'SelfX_Search_ResetIndex.ps1|NotOK|240|Block|Hide|False|False' 'Shipped Health_Config.xml: SearchIndex repair as SYSTEM script, 240 s, OtherSessions Block, TerminalServer Hide, no Settings'
     Assert-Equal @($shippedSearch.SelectNodes('/HealthConfig/SearchIndex')).Count 1 'Shipped Health_Config.xml: SearchIndex element present'
+    # ---- B22: plain texts of the device status (window) and "C::" --------------------------------------------------------------------
+    # The service keeps writing the technical English detail (cache, log, support page). The window shows a sentence in the language of the
+    # user (DetailText) built from it. The rows come from the real check functions with mocked sources, so a change of a check text breaks here.
+    Copy-Item -LiteralPath "$sources\Health_Config.xml" -Destination "$temp\Health_Config.xml" -Force
+    $b22Culture = [Threading.Thread]::CurrentThread.CurrentCulture
+    function Use-PlainLanguage([string]$Name, [string]$Culture) {
+        [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::GetCultureInfo($Culture)
+        if ($Name -eq 'en') { $script:SelfXInfoText = $Script:SelfXInfoDefaultText.Clone() }
+        else { $null = Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language $Name; $script:SelfXInfoText = Get-SelfXSystemInfoTexts }
+    }
+    function Get-PlainText($Result) { return "$(@(ConvertTo-SelfXHealthInfo @($Result))[0].DetailText)" }
+    $plainTechnical = 'Protection=|Encryption=|Product=|Engine=|SignatureAgeDays|0x[0-9A-Fa-f]{8}|\{utc:|expected Running|app\(s\)|update\(s\)|::|Mode='
+    function Assert-PlainText([string]$Text, [string]$Message) {
+        Assert-Equal ($Text.Length -gt 5) $true "$Message (text is not empty)"
+        Assert-Equal ($Text -match $plainTechnical) $false "$Message (no technical raw value in the text: $Text)"
+    }
+    function T([string]$Key) { return (Get-SelfXInfoText $Key @args) }
+
+    # b) The drive is named once: the colon belongs to the drive letter (DeviceID, MountPoint), not to the detail format.
+    $script:disks = @([pscustomobject]@{ DeviceID='C:'; Size=500GB; FreeSpace=100GB })
+    $script:volumes = @([pscustomobject]@{ VolumeType='OperatingSystem'; MountPoint='C:'; ProtectionStatus='Off'; VolumeStatus='FullyDecrypted' })
+    [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
+    $diskResult = Get-SelfXDiskHealth 90 20
+    Assert-Equal $diskResult.Detail 'C: 80.0% used; 100.0 GB free' 'B22: the disk detail names the drive once (no "C::")'
+    Assert-Equal (Get-SelfXBitLockerHealth).Detail 'C: Protection=Off; Encryption=FullyDecrypted' 'B22: the BitLocker detail names the drive once (no "C::")'
+    Assert-Equal (Get-SelfXDiskHealth 90 20).Name 'C:' 'B22: the name of the row is still the drive'
+
+    # The cache schema does not change: the service delivers no sentence of the window and no new field.
+    $cacheRows = @(Get-SelfXHealth -Root $temp)
+    Assert-Equal @($cacheRows | Where-Object { $_.PSObject.Properties['DetailText'] }).Count 0 'B22: the service rows (cache, STATUS, HEALTH) carry no DetailText'
+    Assert-Equal ((ConvertTo-Json -InputObject $cacheRows -Depth 4 -Compress) -match 'DetailText|HealthText_') $false 'B22: the JSON of the service rows carries no plain text'
+    Assert-Equal (@($cacheRows | Where-Object Id -eq Disk)[0].Detail -match '^[A-Z]: \d') $true 'B22: the disk detail in the cache is still the technical English text'
+
+    foreach ($language in @(@('en', 'en-US'), @('de', 'de-DE'))) {
+        Use-PlainLanguage $language[0] $language[1]
+        $tag = "B22 $($language[0])"
+        $isGerman = ($language[0] -eq 'de')
+        $gb = $(if ($isGerman) { '100,0' } else { '100.0' })
+
+        # Disk
+        $script:disks = @([pscustomobject]@{ DeviceID='C:'; Size=500GB; FreeSpace=100GB })
+        $text = Get-PlainText (Get-SelfXDiskHealth 90 20)
+        Assert-Equal $text (T 'HealthText_Disk_Ok' 'C:' '80' $gb) "$tag disk OK"
+        Assert-PlainText $text "$tag disk OK"
+        if (-not $isGerman) { Assert-Equal $text 'Drive C: is 80 % full, 100.0 GB are free.' "$tag disk OK: wording" }
+        $script:disks = @([pscustomobject]@{ DeviceID='C:'; Size=2000GB; FreeSpace=1234.5GB })
+        $text = Get-PlainText (Get-SelfXDiskHealth 90 20)
+        Assert-Equal $text (T 'HealthText_Disk_Ok' 'C:' '38' $(if ($isGerman) { '1.234,5' } else { '1,234.5' })) "$tag disk OK with a thousands separator"
+        $script:disks = @([pscustomobject]@{ DeviceID='D:'; Size=500GB; FreeSpace=5GB })
+        $text = Get-PlainText (Get-SelfXDiskHealth 90 20)
+        Assert-Equal $text (T 'HealthText_Disk_Full' 'D:' '99' $(if ($isGerman) { '5,0' } else { '5.0' })) "$tag disk full"
+        $script:disks = @([pscustomobject]@{ DeviceID='C:'; Size=0; FreeSpace=0 })
+        $text = Get-PlainText (Get-SelfXDiskHealth 90 20)
+        Assert-Equal $text (T 'HealthText_Disk_Unreadable' 'C:') "$tag disk unreadable"
+        Assert-PlainText $text "$tag disk unreadable"
+        $script:disks = @([pscustomobject]@{ DeviceID='C:'; Size=500GB; FreeSpace=100GB })
+
+        # BitLocker
+        foreach ($case in @(@('On','FullyEncrypted','HealthText_BitLocker_On'), @('Off','FullyDecrypted','HealthText_BitLocker_Off'),
+            @('Off','FullyEncrypted','HealthText_BitLocker_Suspended'), @('On','EncryptionInProgress','HealthText_BitLocker_Busy'),
+            @('Off','DecryptionInProgress','HealthText_BitLocker_Busy'))) {
+            $script:volumes = @([pscustomobject]@{ VolumeType='OperatingSystem'; MountPoint='C:'; ProtectionStatus=$case[0]; VolumeStatus=$case[1] })
+            $text = Get-PlainText (Get-SelfXBitLockerHealth)
+            Assert-Equal $text (T $case[2] 'C:') "$tag BitLocker $($case[0])/$($case[1])"
+            Assert-PlainText $text "$tag BitLocker $($case[0])/$($case[1])"
+        }
+        $script:volumes = @([pscustomobject]@{ VolumeType='OperatingSystem'; MountPoint='C:'; ProtectionStatus='Off'; VolumeStatus='FullyDecrypted' })
+        if (-not $isGerman) { Assert-Equal (Get-PlainText (Get-SelfXBitLockerHealth)) 'Drive C: is not encrypted.' "$tag BitLocker: wording" }
+        $script:volumes = @()
+        Assert-Equal (Get-PlainText (Get-SelfXBitLockerHealth)) (T 'HealthText_Unknown') "$tag BitLocker unavailable: neutral text"
+
+        # Pending restart
+        $script:restartBoot = [datetime]::SpecifyKind([datetime]'2026-11-20T08:00:00', [DateTimeKind]::Utc)
+        $script:restartInstall = [datetime]'2026-11-19T07:38:45'
+        $bootText = (ConvertTo-SelfXUserTime $script:restartBoot).ToString('g')
+        $script:rebootMarkers = @()
+        $text = Get-PlainText (Get-SelfXPendingRebootHealth)
+        Assert-Equal $text (T 'HealthText_Reboot_None') "$tag restart: none pending"
+        if (-not $isGerman) { Assert-Equal $text 'No restart needed.' "$tag restart: none, wording" }
+        $script:rebootMarkers = @('Windows Update')
+        $text = Get-PlainText (Get-SelfXPendingRebootHealth)
+        Assert-Equal $text ((T 'HealthText_Reboot_Updates') + ' ' + (T 'HealthText_Reboot_LastRestart' $bootText)) "$tag restart: updates and last restart"
+        Assert-PlainText $text "$tag restart: updates"
+        $script:rebootMarkers = @('Windows Update (Audio driver, Chipset)', 'Computer rename', 'Component Based Servicing')
+        $text = Get-PlainText (Get-SelfXPendingRebootHealth)
+        Assert-Equal $text ((T 'HealthText_Reboot_Updates') + ' ' + (T 'HealthText_Reboot_Rename') + ' ' + (T 'HealthText_Reboot_Servicing') + ' ' + (T 'HealthText_Reboot_LastRestart' $bootText)) "$tag restart: three reasons, no update titles"
+        $script:restartTimesFail = $true
+        $script:rebootMarkers = @('Computer rename')
+        Assert-Equal (Get-PlainText (Get-SelfXPendingRebootHealth)) (T 'HealthText_Reboot_Rename') "$tag restart: without times only the reason"
+        $script:restartTimesFail = $false
+        $script:rebootMarkers = @()
+
+        # Updates
+        $last = [datetime]::UtcNow.AddHours(-2)
+        $last = [datetime]::new($last.Year, $last.Month, $last.Day, $last.Hour, $last.Minute, $last.Second, [DateTimeKind]::Utc)
+        $lastText = (ConvertTo-SelfXUserTime $last).ToString('g')
+        $script:wuaRebootTitles = @()
+        $script:updateSearch = [pscustomobject]@{ Titles = @('Update A', 'Update B'); LastSearch = $last }
+        $text = Get-PlainText (Get-SelfXUpdateHealth)
+        Assert-Equal $text (T 'HealthText_Updates_Pending' '2') "$tag updates: two to install"
+        Assert-PlainText $text "$tag updates: two to install"
+        $script:wuaRebootTitles = @('Driver X')
+        $text = Get-PlainText (Get-SelfXUpdateHealth)
+        Assert-Equal $text ((T 'HealthText_Updates_Pending' '2') + ' ' + (T 'HealthText_Updates_WaitRestart' '1')) "$tag updates: two to install, one waits for the restart"
+        $script:wuaRebootTitles = @()
+        $script:updateSearch = [pscustomobject]@{ Titles = @(); LastSearch = $last }
+        $text = Get-PlainText (Get-SelfXUpdateHealth)
+        Assert-Equal $text (T 'HealthText_Updates_None' $lastText) "$tag updates: none"
+        $script:updateSearch = [pscustomobject]@{ Titles = @(); LastSearch = [datetime]::UtcNow.AddDays(-40) }
+        Assert-Equal (Get-PlainText (Get-SelfXUpdateHealth)) (T 'HealthText_Updates_Unknown') "$tag updates: last search too old"
+        $script:updateFails = $true
+        Assert-Equal (Get-PlainText (Get-SelfXUpdateHealth)) (T 'HealthText_Unknown') "$tag updates: source not readable gives the neutral text"
+        $script:updateFails = $false
+
+        # Defender
+        $script:defender = [pscustomobject]@{ AMServiceEnabled=$true; AntivirusEnabled=$true; RealTimeProtectionEnabled=$true; DefenderSignaturesOutOfDate=$false; AntivirusSignatureAge=1; AMRunningMode='Normal'
+            AntivirusSignatureVersion='1.419.123.0'; AntivirusSignatureLastUpdated=[datetime]::SpecifyKind([datetime]'2026-10-28 07:15', 'Utc').ToLocalTime(); AMProductVersion='4.18.25090.1'; AMEngineVersion='1.1.25090.3' }
+        $updatedText = (ConvertTo-SelfXUserTime ([datetime]::SpecifyKind([datetime]'2026-10-28 07:15', 'Utc'))).ToString('g')
+        $text = Get-PlainText (Get-SelfXDefenderHealth)
+        Assert-Equal $text (T 'HealthText_Defender_OK' $updatedText) "$tag Defender OK"
+        Assert-PlainText $text "$tag Defender OK"
+        $script:defender.RealTimeProtectionEnabled = $false
+        Assert-Equal (Get-PlainText (Get-SelfXDefenderHealth)) (T 'HealthText_Defender_NoRealTime') "$tag Defender: real-time protection off"
+        $script:defender.RealTimeProtectionEnabled = $true
+        $script:defender.AntivirusSignatureAge = 8
+        Assert-Equal (Get-PlainText (Get-SelfXDefenderHealth)) (T 'HealthText_Defender_Stale') "$tag Defender: old signatures"
+        $script:defender.AntivirusSignatureAge = 1
+        $script:defender.AntivirusEnabled = $false
+        $script:defender.RealTimeProtectionEnabled = $false
+        Assert-Equal (Get-PlainText (Get-SelfXDefenderHealth)) ((T 'HealthText_Defender_Off') + ' ' + (T 'HealthText_Defender_NoRealTime')) "$tag Defender: two problems"
+        $script:defender.AntivirusEnabled = $true
+        $script:defender.RealTimeProtectionEnabled = $true
+        $script:defenderMissing = $true
+        Assert-Equal (Get-PlainText (Get-SelfXDefenderHealth)) (T 'HealthText_Unknown') "$tag Defender not readable: neutral text"
+        $script:defenderMissing = $false
+
+        # Services (IME and own services)
+        $script:serviceState = 'Running'; $script:serviceMissing = $false
+        Assert-Equal (Get-PlainText (Get-SelfXServiceHealth -Name IntuneManagementExtension -Id IME)) (T 'HealthText_Service_Running') "$tag IME service running"
+        $script:serviceState = 'Stopped'
+        Assert-Equal (Get-PlainText (Get-SelfXServiceHealth -Name IntuneManagementExtension -Id IME)) (T 'HealthText_Service_Stopped') "$tag IME service stopped"
+        Assert-Equal (Get-PlainText (Get-SelfXServiceHealth -Name Spooler)) (T 'HealthText_Service_Stopped') "$tag own service stopped"
+        Assert-Equal (Get-PlainText (Get-SelfXServiceHealth -Name Spooler -Expected Stopped)) (T 'HealthText_OK') "$tag stopped as expected: neutral OK text (no sentence for this case)"
+        Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='IME'; Name='IntuneManagementExtension'; Status='Error'; Detail="Cannot find any service with service name 'IntuneManagementExtension'."; Remediation='' })) (T 'HealthText_Service_NotFound') "$tag IME service missing"
+        $script:serviceState = 'Running'
+
+        # Company rules (output of Check-Compliance.ps1)
+        $row = { param($Status, $Detail) [pscustomobject]@{ Id='Compliance'; Name=''; Status=$Status; Detail=$Detail; Remediation='' } }
+        Assert-Equal (Get-PlainText (& $row OK 'Local compliance criteria met: Intune enrollment, BitLocker. Authoritative status: Company Portal.')) (T 'HealthText_Compliance_Met') "$tag compliance met"
+        $notMet = Get-PlainText (& $row Pending 'Not met: Intune enrollment (not enrolled); BitLocker (C: protection Off); Secure Boot (off); TPM (not ready); Firewall (off: Domain, Private); Defender (off: service); Defender signatures (out of date, 9 day(s) old); OS version (10.0.19045 is lower than 10.0.22631). Status in Intune: see Company Portal.')
+        $parts = (T 'HealthText_Compliance_Enrollment'), (T 'HealthText_Compliance_BitLocker'), (T 'HealthText_Compliance_SecureBoot'), (T 'HealthText_Compliance_Tpm'), (T 'HealthText_Compliance_Firewall'), (T 'HealthText_Compliance_Defender'), (T 'HealthText_Compliance_Defender'), (T 'HealthText_Compliance_OsVersion')
+        Assert-Equal $notMet (T 'HealthText_Compliance_NotMet' (($parts | Select-Object -Unique) -join ' ')) "$tag compliance not met: every known criterion in plain words"
+        Assert-PlainText $notMet "$tag compliance not met"
+        Assert-Equal (Get-PlainText (& $row Pending 'Not met: BitLocker (not readable: Access denied). Status in Intune: see Company Portal.')) (T 'HealthText_Compliance_Unreadable') "$tag compliance: a criterion that could not be read"
+        Assert-Equal (Get-PlainText (& $row Unknown 'Intune evaluates compliance in the cloud; Windows stores no local compliance state. See the Company Portal, or configure the Compliance check in Health_Config.xml.')) (T 'HealthText_Compliance_NoCheck') "$tag compliance: no local check"
+        Assert-Equal (Get-PlainText (& $row Pending 'Not met: Own rule (x). Status in Intune: see Company Portal.')) (T 'HealthText_Compliance_Unreadable') "$tag compliance: only unknown criteria give the sentence without a list"
+        Assert-Equal (Get-PlainText (& $row Error 'Exit code: 3')) (T 'HealthText_Error') "$tag compliance: exit code only gives the neutral text"
+        Assert-Equal (Get-PlainText (& $row Error 'Health script not found or not listed in SelfX.Config.json: Check-Own.ps1')) (T 'HealthText_Error') "$tag compliance: own error message gives the neutral text"
+        Assert-Equal (Get-PlainText (& $row OK 'Own text of the company script')) 'Own text of the company script' "$tag compliance: the text of a script of the company is shown as written"
+
+        # Company apps
+        $script:reports = @()
+        $script:downloads = @{}
+        $appRow = Get-SelfXApplicationHealth -Configuration ([xml]'<Applications/>').DocumentElement
+        Assert-Equal (Get-PlainText $appRow) (T 'HealthText_Apps_None') "$tag apps: no results yet"
+        if (-not $isGerman) { Assert-Equal (Get-PlainText $appRow) 'No Intune apps on this device yet.' "$tag apps: no results, wording" }
+        else { Assert-Equal (Get-PlainText $appRow) ('Noch keine Intune-Apps auf diesem Ger' + [char]0xE4 + 't.') "$tag apps: no results, wording" }
+        $appOk = [pscustomobject]@{ Id='046f98d8-667e-4463-b776-d69d48a632d3'; Name='Teams'; State=1000; ErrorCode=0 }
+        $appBad = [pscustomobject]@{ Id='146f98d8-667e-4463-b776-d69d48a632d3'; Name='Word'; State=5000; ErrorCode=-2147023293 }
+        $script:reports = @($appOk, [pscustomobject]@{ Id='246f98d8-667e-4463-b776-d69d48a632d3'; Name='Excel'; State=1000; ErrorCode=0 })
+        Assert-Equal (Get-PlainText (Get-SelfXApplicationHealth -Configuration ([xml]'<Applications/>').DocumentElement)) (T 'HealthText_Apps_AllOk' '2') "$tag apps: all installed"
+        $script:reports = @($appOk, $appBad)
+        $text = Get-PlainText (Get-SelfXApplicationHealth -Configuration ([xml]'<Applications/>').DocumentElement)
+        Assert-Equal $text ((T 'HealthText_Apps_Failed' '1' '2') + ' ' + (T 'HealthText_Apps_Names' 'Word') + ' ' + (T 'AppError_80070643')) "$tag apps: one failed, the name and the explanation without the code"
+        Assert-PlainText $text "$tag apps: one failed"
+        $text = Get-PlainText ([pscustomobject]@{ Id='Applications'; Name=''; Status='Error'; Remediation=''
+            Detail = '1 app(s) stalled in the download: Slow app (download stalled since {utc:2026-12-01T08:00:00Z}). 2 app(s) not installed yet or status unknown: A (state 2000); B (state 0).'
+            Apps = @([pscustomobject]@{ Id='046f98d8-667e-4463-b776-d69d48a632d3'; Name='Slow app'; Problem='Stalled'; Code='' }) })
+        Assert-Equal $text ((T 'HealthText_Apps_Stalled' '1') + ' ' + (T 'HealthText_Apps_Waiting' '2') + ' ' + (T 'HealthText_Apps_Names' 'Slow app') + ' ' + (T 'AppStalled_Note')) "$tag apps: stalled and waiting"
+        $script:reports = @()
+
+        # Windows search keeps its own sentence (Reason)
+        $search = [pscustomobject]@{ Id='SearchIndex'; Name=''; Status='Pending'; Detail='x'; Reason='Busy'; MemoryGB=0.5; Remediation='' }
+        Assert-Equal (Get-PlainText $search) (T 'Health_SearchIndex_Busy') "$tag Windows search: the sentence of the Reason"
+
+        # Unknown values: a neutral sentence for the status, never the raw text
+        foreach ($id in @('IME', 'Defender', 'Applications', 'Disk', 'BitLocker', 'PendingReboot', 'Updates', 'SearchIndex', 'Service', 'Collection')) {
+            foreach ($status in @('OK', 'Pending', 'Error', 'Unknown')) {
+                $unknown = [pscustomobject]@{ Id=$id; Name=''; Status=$status; Detail='Something unexpected happened 0x80041234 (code 7)'; Remediation='' }
+                $text = Get-PlainText $unknown
+                Assert-Equal $text (T "HealthText_$status") "$tag ${id}/${status}: unknown value gives the neutral text"
+                Assert-Equal $text.Contains('unexpected') $false "$tag ${id}/${status}: the raw text is not shown"
+            }
+        }
+        # A check of the company: its own text is shown (it is written for the user), the messages of SelfX are not.
+        Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='Custom'; Name='VPN'; Status='Error'; Detail='VPN is not connected'; Remediation='' })) 'VPN is not connected' "$tag custom check: the text of the company"
+        Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='Custom'; Name='VPN'; Status='Error'; Detail='Exit code: 2'; Remediation='' })) (T 'HealthText_Error') "$tag custom check: exit code only gives the neutral text"
+        Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='Custom'; Name='VPN'; Status='Error'; Detail='Health check exceeded 30 seconds.'; Remediation='' })) (T 'HealthText_Error') "$tag custom check: timeout message gives the neutral text"
+        # A status that is not in the fixed list is Unknown; no status property, an empty detail, nothing breaks.
+        Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='Disk'; Name='C:'; Status='Weird'; Detail=''; Remediation='' })) (T 'HealthText_Unknown') "$tag unknown status gives the neutral Unknown text"
+        # The technical detail and the support page stay as they were (Value, Detail); only DetailText is new.
+        $rawRow = @(ConvertTo-SelfXHealthInfo @([pscustomobject]@{ Id='Disk'; Name='C:'; Status='OK'; Detail='C: 80.0% used; 100.0 GB free'; Remediation='' }))[0]
+        Assert-Equal $rawRow.Detail 'C: 80.0% used; 100.0 GB free' "$tag Detail keeps the technical text"
+        Assert-Equal $rawRow.Value ((Get-SelfXInfoText 'Health_OK') + ' - C: 80.0% used; 100.0 GB free') "$tag Value (support page, export) keeps the technical text"
+    }
+    [Threading.Thread]::CurrentThread.CurrentCulture = $b22Culture
+
+    # ---- B22-R: review fixes (company text, one app, old detail format, number formats, texts, wiring) -------------------------------
+    $rowOf = { param($Id, $Status, $Detail) [pscustomobject]@{ Id=$Id; Name=''; Status=$Status; Detail=$Detail; Remediation='' } }
+    $ellipsis = [string][char]0x2026
+
+    # 5) ConvertTo-SelfXHealthNumber reads exactly one decimal digit after the last separator and takes every other separator as a group separator.
+    foreach ($case in @(
+            @('0.5', 0.5), @('12.3', 12.3), @('1,234.5', 1234.5), @('1.234,5', 1234.5), @("1'234.5", 1234.5), @(("1{0}234.5" -f [char]0x2019), 1234.5),
+            @(("1{0}234{1}5" -f [char]0x066C, [char]0x066B), 1234.5), @(("1{0}234,5" -f [char]0x00A0), 1234.5), @(("1{0}234,5" -f [char]0x202F), 1234.5), @('1 234,5', 1234.5))) {
+        Assert-Equal (ConvertTo-SelfXHealthNumber $case[0]) $case[1] "B22-R number: '$($case[0])' is read"
+    }
+    foreach ($text in @('', ' ', 'abc', '1.23', '.', ',', '1234', ([string][char]0x066B), '1x2.3', "'1.5", '1.5.', '1,,5', '-', '1.5e3')) {
+        Assert-Equal ($null -eq (ConvertTo-SelfXHealthNumber $text)) $true "B22-R number: '$text' is not a number"
+    }
+
+    foreach ($language in @(@('en', 'en-US'), @('de', 'de-DE'))) {
+        Use-PlainLanguage $language[0] $language[1]
+        $tag = "B22-R $($language[0])"
+        $isGerman = ($language[0] -eq 'de')
+
+        # 2) Company rules and company checks: never the raw text of SelfX, never a path.
+        $criteria = 'Intune enrollment (not enrolled); BitLocker (C: protection Off); Secure Boot (off); TPM (not ready); Firewall (off: Domain, Private); Defender (not readable: ' + ('x' * 260) + '); OS version (10.0.19045 is lower than 10.0.22631)'
+        $cut = Get-SelfXHealthScriptText ('Not met: ' + $criteria + '. Status in Intune: see Company Portal.')
+        Assert-Equal $cut.Length 400 "$tag compliance: the service keeps 400 characters of the output of the script"
+        Assert-Equal $cut.Contains('Status in Intune') $false "$tag compliance: the cut output has lost its end"
+        $text = Get-PlainText (& $rowOf 'Compliance' 'Pending' $cut)
+        $known = ((T 'HealthText_Compliance_Enrollment'), (T 'HealthText_Compliance_BitLocker'), (T 'HealthText_Compliance_SecureBoot'), (T 'HealthText_Compliance_Tpm'), (T 'HealthText_Compliance_Firewall')) -join ' '
+        Assert-Equal $text ((T 'HealthText_Compliance_NotMet' $known) + ' ' + (T 'HealthText_Compliance_Unreadable')) "$tag compliance: output cut by the service names the readable criteria"
+        Assert-Equal ($text -cmatch 'Not met:|x{4}|Company Portal\.$') $false "$tag compliance: the cut output is not shown as written"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'OK' 'Local compliance criteria met: Intune enrollment, BitLocker, Secure Bo')) (T 'HealthText_Compliance_Met') "$tag compliance: met, cut"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' 'Not met: Own rule (x). Status in Intune: see Company Portal.')) (T 'HealthText_Compliance_Unreadable') "$tag compliance: only unknown criteria give the sentence without a list"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' 'Not met: TPM (not ready); Own rule (x). Status in Intune: see Company Portal.')) (T 'HealthText_Compliance_NotMet' (T 'HealthText_Compliance_Tpm')) "$tag compliance: known criteria are named, unknown ones are left out"
+
+        $own = @('Invalid health script filename.', 'Health script not found or not listed in SelfX.Config.json: Check-Own.ps1', 'Health script reparse points are not allowed.',
+            'TimeoutSeconds must be between 1 and 30.', 'PowerShell 7 is not installed (expected: %ProgramFiles%\PowerShell\7\pwsh.exe).',
+            'Health check timeout; failed to terminate process 4711.', 'Health check exceeded 30 seconds.', 'Exit code: 3', 'The code folder of SelfX is not known.',
+            "'x.xml' is outside the configuration folder.", "'x.ps1' is not a configuration file of SelfX.")
+        foreach ($id in @('Custom', 'Compliance')) {
+            foreach ($message in $own) {
+                Assert-Equal (Get-PlainText (& $rowOf $id 'Error' $message)) (T 'HealthText_Error') "$tag ${id}: own message gives the neutral sentence ($message)"
+            }
+            foreach ($message in @("Access to the path 'C:\ProgramData\SelfX\Config\HealthChecks\x.ps1' is denied.", '\\fileserver\share\log.txt could not be read', "Cannot find path 'D:\Tools\check.ps1' because it does not exist.")) {
+                Assert-Equal (Get-PlainText (& $rowOf $id 'Error' $message)) (T 'HealthText_Error') "$tag ${id}: a text with a path gives the neutral sentence ($message)"
+            }
+            Assert-Equal (Get-PlainText (& $rowOf $id 'OK' 'Last backup: D:\Backup\2026-12-01')) (T 'HealthText_OK') "$tag ${id}: a text with a path gives the neutral sentence also when OK"
+            Assert-Equal (Get-PlainText (& $rowOf $id 'Error' 'Cannot reach the file server')) 'Cannot reach the file server' "$tag ${id}: a text of the company that starts with Cannot is shown"
+            Assert-Equal (Get-PlainText (& $rowOf $id 'Error' 'Health check of the company failed: VPN is down')) 'Health check of the company failed: VPN is down' "$tag ${id}: a text of the company that starts like a message of SelfX is shown"
+        }
+
+        # 7a) Company text: the time markers are replaced before the text is shortened; the cut ends with an ellipsis.
+        $long = ('x' * 285) + ' {utc:2026-11-20T08:00:00Z} ' + ('y' * 220)
+        $text = Get-PlainText (& $rowOf 'Custom' 'Error' $long)
+        $timeText = (ConvertTo-SelfXUserTime ([datetime]::SpecifyKind([datetime]'2026-11-20T08:00:00', [DateTimeKind]::Utc))).ToString('g')
+        Assert-Equal $text.Contains('{utc') $false "$tag company text: no cut time marker"
+        Assert-Equal $text.Contains($timeText) $true "$tag company text: the time is in the language of the user"
+        Assert-Equal $text.EndsWith($ellipsis) $true "$tag company text: a shortened text ends with an ellipsis"
+        Assert-Equal $text.Length ($Script:SelfXCompanyTextLimit + 1) "$tag company text: the limit is the named constant"
+        Assert-Equal $Script:SelfXCompanyTextLimit 400 "$tag company text: the limit is the one of the service"
+        Assert-Equal (Get-PlainText (& $rowOf 'Custom' 'OK' ('z' * 400))).Length 400 "$tag company text: 400 characters are shown whole"
+
+        # 3) One app: the text has no singular/plural problem.
+        $one = Get-SelfXInfoText 'HealthText_Apps_AllOk' '1'
+        $two = Get-SelfXInfoText 'HealthText_Apps_AllOk' '2'
+        if ($isGerman) { Assert-Equal $one 'Installierte Apps: 1. Alle sind in Ordnung.' "$tag apps: one app"; Assert-Equal $two 'Installierte Apps: 2. Alle sind in Ordnung.' "$tag apps: two apps" }
+        else { Assert-Equal $one 'Installed apps: 1. All are in order.' "$tag apps: one app"; Assert-Equal $two 'Installed apps: 2. All are in order.' "$tag apps: two apps" }
+        $script:reports = @([pscustomobject]@{ Id='046f98d8-667e-4463-b776-d69d48a632d3'; Name='Teams'; State=1000; ErrorCode=0 })
+        Assert-Equal (Get-PlainText (Get-SelfXApplicationHealth -Configuration ([xml]'<Applications/>').DocumentElement)) $one "$tag apps: the row with one installed app"
+        $script:reports = @()
+
+        # 7b) The list of names ends with an ellipsis when apps are missing in it (apps of a script have no ID and are not in Apps).
+        $text = Get-PlainText ([pscustomobject]@{ Id='Applications'; Name=''; Status='Error'; Remediation=''
+            Detail = '2 of 3 app(s) could not be installed: Word (error 0x80070643); Own app (Exit code: 1).'
+            Apps = @([pscustomobject]@{ Id='146f98d8-667e-4463-b776-d69d48a632d3'; Name='Word'; Problem='Failed'; Code='0x80070643' }) })
+        Assert-Equal $text ((T 'HealthText_Apps_Failed' '2' '3') + ' ' + (T 'HealthText_Apps_Names' ('Word, ' + $ellipsis)) + ' ' + (T 'AppError_80070643')) "$tag apps: a name that is missing in the list ends the list with an ellipsis"
+
+        # 4) The old detail of the cache ("C::") gives the same sentence as the new one.
+        foreach ($status in @('OK', 'Error')) {
+            $old = Get-PlainText (& $rowOf 'Disk' $status 'C:: 43.6% used; 100.0 GB free')
+            Assert-Equal $old (Get-PlainText (& $rowOf 'Disk' $status 'C: 43.6% used; 100.0 GB free')) "$tag old detail: disk $status"
+            Assert-Equal $old.Contains('::') $false "$tag old detail: disk $status names the drive once"
+        }
+        foreach ($state in @(@('On', 'FullyEncrypted'), @('Off', 'FullyDecrypted'), @('Off', 'FullyEncrypted'), @('On', 'EncryptionInProgress'))) {
+            $old = Get-PlainText (& $rowOf 'BitLocker' 'Error' "C:: Protection=$($state[0]); Encryption=$($state[1])")
+            Assert-Equal $old (Get-PlainText (& $rowOf 'BitLocker' 'Error' "C: Protection=$($state[0]); Encryption=$($state[1])")) "$tag old detail: BitLocker $($state -join '/')"
+            Assert-Equal $old.Contains('::') $false "$tag old detail: BitLocker $($state -join '/') names the drive once"
+        }
+        Assert-Equal (Get-PlainText (& $rowOf 'Disk' 'Unknown' 'Cannot read capacity: C:')) (T 'HealthText_Disk_Unreadable' 'C:') "$tag disk unreadable keeps its drive"
+
+        # 5) The detail of the service in the culture of its system (SYSTEM): the same sentence in every culture.
+        foreach ($name in @('en-US', 'de-DE', 'de-CH', 'de-LI', 'fa-IR', 'fr-FR', 'fr-CH', 'it-CH', 'ru-RU', 'hi-IN', 'ar-SA', 'pt-BR', 'sv-SE')) {
+            try { $service = [Globalization.CultureInfo]::GetCultureInfo($name) } catch { continue }
+            $detail = [string]::Format($service, '{0} {1:N1}% used; {2:N1} GB free', 'C:', 43.6, 1234.5)
+            Assert-Equal (Get-PlainText (& $rowOf 'Disk' 'OK' $detail)) (T 'HealthText_Disk_Ok' 'C:' '44' (1234.5).ToString('N1')) "$tag service culture ${name}: disk '$detail'"
+        }
+
+        # 6) Texts.
+        if ($isGerman) { Assert-Equal (T 'HealthText_Service_Stopped') ('Der Dienst l' + [char]0xE4 + 'uft nicht.') "$tag service stopped: wording" }
+        else { Assert-Equal (T 'HealthText_Service_Stopped') 'The service is not running.' "$tag service stopped: wording" }
+        foreach ($key in @('HealthText_Defender_OK', 'HealthText_Defender_Off', 'HealthText_Compliance_Defender')) {
+            Assert-Equal ((T $key 'x') -like '*Microsoft Defender*') $true "$tag $key names Microsoft Defender"
+            Assert-Equal ((T $key 'x') -like '*Windows Defender*') $false "$tag $key does not name Windows Defender"
+        }
+
+        # 8) The choice of the text on the card and in the tray notice (functions of SystemInfo.ps1).
+        Assert-Equal (Get-SelfXStatusCardDetail ([pscustomobject]@{ DetailText='A'; Detail='B'; Value='C' })) 'A' "$tag card: DetailText first"
+        Assert-Equal (Get-SelfXStatusCardDetail ([pscustomobject]@{ DetailText=''; Detail='B'; Value='C' })) 'B' "$tag card: Detail when there is no DetailText"
+        Assert-Equal (Get-SelfXStatusCardDetail ([pscustomobject]@{ Detail='B'; Value='C' })) 'B' "$tag card: Detail when the property DetailText is missing"
+        Assert-Equal (Get-SelfXStatusCardDetail ([pscustomobject]@{ DetailText=''; Detail=''; Value='C' })) 'C' "$tag card: Value last"
+        Assert-Equal (Get-SelfXStatusCardDetail ([pscustomobject]@{ Status='OK' })) '' "$tag card: nothing gives an empty text"
+        Assert-Equal (Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText='A'; Detail='B' })) 'A' "$tag tray: DetailText first"
+        Assert-Equal (Get-SelfXTrayNoticeDetail ([pscustomobject]@{ Detail='B' })) 'B' "$tag tray: Detail when there is no DetailText"
+        $trayLong = Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText = ('a' * 200); Detail='B' })
+        Assert-Equal $trayLong (('a' * 177) + '...') "$tag tray: 180 characters at most"
+        Assert-Equal (Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText = ('a' * 180) })).Length 180 "$tag tray: 180 characters stay whole"
+        # Review B22-R: more paths, a cut inside "(not readable", a cap on every card text, no split of a surrogate pair.
+        foreach ($message in @('//fileserver/share/x.log', '%ProgramData%\SelfX\x.log', 'Backup copied to \\nas\backup')) {
+            Assert-Equal (Get-PlainText (& $rowOf 'Custom' 'OK' $message)) (T 'HealthText_OK') "$tag path-like text gives the neutral sentence ($message)"
+        }
+        Assert-Equal (Get-PlainText (& $rowOf 'Custom' 'OK' 'Report: https://intranet.example/status')) 'Report: https://intranet.example/status' "$tag a web address is no path"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' 'Not met: BitLocker (not rea')) (T 'HealthText_Compliance_Unreadable') "$tag compliance: cut inside (not readable is unreadable, not not met"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' 'Not met: TPM (not ready); BitLocker (')) ((T 'HealthText_Compliance_NotMet' (T 'HealthText_Compliance_Tpm')) + ' ' + (T 'HealthText_Compliance_Unreadable')) "$tag compliance: cut right after the bracket is unreadable"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' ('Not met: ' + ('Firewall (; ' * 30000)))).Length ((T 'HealthText_Compliance_NotMet' (T 'HealthText_Compliance_Firewall')).Length) "$tag compliance: a very long text is read only up to its first 1000 characters"
+        Assert-Equal (Get-SelfXStatusCardDetail ([pscustomobject]@{ Detail = ('a' * 2000) })).Length 1000 "$tag card: the fallback to the raw detail is capped"
+        Assert-Equal (Get-SelfXStatusCardDetail $null) '' "$tag card: no row gives an empty text"
+        Assert-Equal (Get-SelfXTrayNoticeDetail $null) '' "$tag tray: no row gives an empty text"
+        Assert-Equal (Get-SelfXTrayNoticeDetail ([pscustomobject]@{ Detail = 'abcdefgh' }) 2) 'a...' "$tag tray: a tiny limit does not throw"
+        $emoji = [char]::ConvertFromUtf32(0x1F600)
+        $pairText = Get-PlainText (& $rowOf 'Custom' 'Error' (('x' * 399) + $emoji + ('y' * 10)))
+        Assert-Equal $pairText (('x' * 399) + $ellipsis) "$tag company text: a surrogate pair is not split"
+        $trayPair = Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText = (('x' * 176) + $emoji + ('y' * 10)) })
+        Assert-Equal $trayPair (('x' * 176) + '...') "$tag tray: a surrogate pair is not split"
+    }
+    [Threading.Thread]::CurrentThread.CurrentCulture = $b22Culture
+    $windowSourceR = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    Assert-Equal $windowSourceR.Contains('$Card_Detail = Get-SelfXStatusCardDetail $_') $true 'B22-R: the status cards take their text from Get-SelfXStatusCardDetail'
+    Assert-Equal ([IO.File]::ReadAllText("$sources\SelfX_Tray.ps1")).Contains('$Detail = Get-SelfXTrayNoticeDetail $New[0]') $true 'B22-R: the tray notice takes its text from Get-SelfXTrayNoticeDetail'
+    # The names of the products in the 24 language files: Microsoft Defender, as in the other texts.
+    foreach ($file in (Get-ChildItem "$sources\Languages" -Filter '*.xml')) {
+        $languageFile = [xml][IO.File]::ReadAllText($file.FullName)
+        foreach ($key in @('HealthText_Defender_OK', 'HealthText_Defender_Off', 'HealthText_Compliance_Defender')) {
+            Assert-Equal ("$($languageFile.SelfX_Language.SystemInfo.$key)" -like '*Windows Defender*') $false "B22-R $($file.BaseName): $key names Microsoft Defender"
+        }
+    }
+
+    # The shipped check script and the texts of the service are the contract of the window: a change of a text there must fail here.
+    $complianceSource = [IO.File]::ReadAllText("$sources\HealthChecks\Check-Compliance.ps1")
+    foreach ($fragment in @("'Not met: '", "'. Status in Intune: see Company Portal.'", "'Local compliance criteria met: '", "'Intune enrollment'", "'BitLocker'", "'Secure Boot'", "'TPM'", "'Firewall'", "'Defender'", "'Defender signatures'", "'OS version'", "(not readable: ")) {
+        Assert-Equal $complianceSource.Contains($fragment) $true "B22: Check-Compliance.ps1 still writes $fragment (the window reads it)"
+    }
+    $planSource = [IO.File]::ReadAllText("$sources\SystemInfo.ps1")
+    Assert-Equal ($planSource -match 'function ConvertTo-SelfXHealthPlainText') $true 'B22: the window has one function for the plain texts'
+    $plainBody = $planSource.Substring($planSource.IndexOf('function ConvertTo-SelfXHealthPlainText'))
+    $plainBody = $plainBody.Substring(0, $plainBody.IndexOf("`nfunction ConvertTo-SelfXHealthInfo"))
+    Assert-Equal ($plainBody -notmatch 'Start-Process|Invoke-|Get-Item|Set-|Remove-|New-Item|Write-SelfXLog|Out-File|Get-Service|Get-Cim|Get-Wmi|Invoke-Expression') $true 'B22: the plain text reads nothing, starts nothing and writes nothing'
+    $windowSource = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+    Assert-Equal $windowSource.Contains('Get-SelfXStatusCardDetail') $true 'B22: the status cards show DetailText (Get-SelfXStatusCardDetail)'
+    $traySource = [IO.File]::ReadAllText("$sources\SelfX_Tray.ps1")
+    Assert-Equal $traySource.Contains('Get-SelfXTrayNoticeDetail') $true 'B22: the notice of the tray shows DetailText (Get-SelfXTrayNoticeDetail)'
+
+    # Every key of the plain texts is in the English defaults and in en.xml with the same text and the same placeholders.
+    $plainKeys = @($Script:SelfXInfoDefaultText.Keys | Where-Object { $_ -like 'HealthText_*' })
+    Assert-Equal $plainKeys.Count 44 'B22: 44 texts for the plain sentences'
+    $englishFile = [xml][IO.File]::ReadAllText("$sources\Languages\en.xml")
+    foreach ($key in $plainKeys) {
+        Assert-Equal ($englishFile.SelfX_Language.SystemInfo.$key -ceq $Script:SelfXInfoDefaultText[$key]) $true "B22: en.xml has $key like the default"
+    }
     Write-Output "PASS: $script:assertions assertions. System probes and script execution mocked; service whitelist tested without starting the service."
 } finally {
     $env:SystemRoot = $originalRoot

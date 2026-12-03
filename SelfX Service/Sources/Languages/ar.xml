@@ -539,6 +539,51 @@
 		<AppError_80070070>لا توجد مساحة كافية على القرص. حرّر مساحة على القرص وحاول مرة أخرى.</AppError_80070070>
 		<AppError_80070005>تم رفض الوصول أثناء التثبيت. اتصل بالدعم.</AppError_80070005>
 		<AppStalled_Note>لم يتقدّم أحد التنزيلات منذ وقت طويل. يؤدي "إعادة المحاولة" إلى بدئه من جديد لهذا التطبيق.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>على ما يرام.</HealthText_OK>
+		<HealthText_Pending>لم يكتمل بعد.</HealthText_Pending>
+		<HealthText_Error>توجد مشكلة. التفاصيل الفنية موجودة في معلومات النظام.</HealthText_Error>
+		<HealthText_Unknown>تعذر الفحص في الوقت الحالي.</HealthText_Unknown>
+		<HealthText_Disk_Ok>القرص {0} ممتلئ بنسبة {1} %، والمساحة الحرة {2} GB.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>القرص {0} ممتلئ تقريبا ({1} % مستخدمة، {2} GB حرة). يُنصح بتحرير مساحة.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>تعذرت قراءة حجم القرص {0}.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>القرص {0} مشفر.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>القرص {0} غير مشفر.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>تشفير القرص {0} متوقف مؤقتا.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>القرص {0} قيد التشفير أو فك التشفير الآن.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>لا حاجة لإعادة التشغيل.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>التحديثات تحتاج إلى إعادة تشغيل.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>اسم الجهاز الجديد يحتاج إلى إعادة تشغيل.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>تغيير في Windows يحتاج إلى إعادة تشغيل.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>آخر إعادة تشغيل: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>تحديثات بانتظار التثبيت: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>تحديثات مثبتة بانتظار إعادة التشغيل: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>لا توجد تحديثات بانتظار التثبيت (آخر فحص: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>غير معروف ما إذا كانت هناك تحديثات بانتظار التثبيت، لأن آخر فحص قديم جدا.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender يعمل وهو محدث (آخر تحديث: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>الحماية في الوقت الفعلي متوقفة.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>تواقيع الفيروسات قديمة.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender متوقف.</HealthText_Defender_Off>
+		<HealthText_Service_Running>الخدمة تعمل.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>الخدمة متوقفة.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>الخدمة غير مثبتة.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>الجهاز يستوفي قواعد الشركة.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>لم تُستوفَ قواعد الشركة بعد. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>الجهاز غير مسجل في Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>القرص غير مشفر.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot متوقف.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>شريحة الأمان (TPM) غير جاهزة.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>جدار الحماية متوقف.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender متوقف أو قديم.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>إصدار Windows أقدم مما هو مطلوب.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>تعذر فحص بعض قواعد الشركة.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>تُفحص القواعد في السحابة. تعرض بوابة الشركة الحالة.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>لا توجد تطبيقات Intune على هذا الجهاز حتى الآن.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>التطبيقات المثبتة: {0}. جميعها بحالة جيدة.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>التطبيقات التي تعذر تثبيتها: {0} من {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>المتأثرة: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>التنزيلات المتوقفة: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>تطبيقات لم تُثبت بعد: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->
