@@ -518,8 +518,11 @@ Sprache des Nutzers (Texte `HealthText_*` in den Sprachdateien, Abschnitt `Syste
 Beispiel der BitLocker-Zustand) bleiben in den *Systeminformationen*, auf der Supportseite und im Protokoll. Ein Wert,
 den SelfX nicht kennt, ergibt einen neutralen Satz zum Status. Der Text einer eigenen Skriptprüfung (`Script`,
 `Compliance`) erscheint so, wie das Skript ihn schreibt (höchstens 400 Zeichen); er sollte also für Nutzer
-geschrieben sein. Ein Text mit einem absoluten Pfad (ein Laufwerk wie `D:\` oder ein UNC-Pfad) und die
-Fehlermeldungen von SelfX selbst erscheinen nicht; die Karte zeigt stattdessen den neutralen Satz.
+geschrieben sein. Der Dienst kennzeichnet die letzte Ausgabezeile eines solchen Skripts im Status-Cache (Feld
+`DetailSource` = `Script`); nur ein gekennzeichneter Text erscheint. Ein Text mit einem absoluten Pfad (ein Laufwerk
+wie `D:\` oder ein UNC-Pfad), die Fehlermeldungen von SelfX selbst und von .NET und der Exitcode erscheinen nicht; die
+Karte zeigt stattdessen den neutralen Satz. Ein Status-Cache, der vor diesem Feld geschrieben wurde, hat keine
+Kennzeichnung; bis zur nächsten Prüfung steht auf der Karte der neutrale Satz.
 
 **Beispiel `Health_Config.xml`:**
 

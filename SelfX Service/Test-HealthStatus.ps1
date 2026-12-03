@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.2
+    Version: 3.1.3
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -46,6 +46,7 @@
                                               the exclusions there
     3.1.2    2026-12-03  fubu2k               B22: plain texts of the device status (ConvertTo-SelfXHealthPlainText), the drive named once, the cache schema; B22-R: company text and own
                                               messages, one app, the old detail of the cache, number formats of other cultures, texts, the choice of the text on the card and in the tray
+    3.1.3    2026-12-03  fubu2k               B22-S: the service marks the text of a health script (DetailSource); the client checks the mark; the window shows company text only with it
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1830,7 +1831,9 @@ try {
         $script:serviceState = 'Running'
 
         # Company rules (output of Check-Compliance.ps1)
-        $row = { param($Status, $Detail) [pscustomobject]@{ Id='Compliance'; Name=''; Status=$Status; Detail=$Detail; Remediation='' } }
+        $row = { param($Status, $Detail) [pscustomobject]@{ Id='Compliance'; Name=''; Status=$Status; Detail=$Detail; Remediation=''; DetailSource='Script' } }
+        # A message of SelfX (exit code, error text) has no mark (B22-S).
+        $rowOwn = { param($Status, $Detail) [pscustomobject]@{ Id='Compliance'; Name=''; Status=$Status; Detail=$Detail; Remediation='' } }
         Assert-Equal (Get-PlainText (& $row OK 'Local compliance criteria met: Intune enrollment, BitLocker. Authoritative status: Company Portal.')) (T 'HealthText_Compliance_Met') "$tag compliance met"
         $notMet = Get-PlainText (& $row Pending 'Not met: Intune enrollment (not enrolled); BitLocker (C: protection Off); Secure Boot (off); TPM (not ready); Firewall (off: Domain, Private); Defender (off: service); Defender signatures (out of date, 9 day(s) old); OS version (10.0.19045 is lower than 10.0.22631). Status in Intune: see Company Portal.')
         $parts = (T 'HealthText_Compliance_Enrollment'), (T 'HealthText_Compliance_BitLocker'), (T 'HealthText_Compliance_SecureBoot'), (T 'HealthText_Compliance_Tpm'), (T 'HealthText_Compliance_Firewall'), (T 'HealthText_Compliance_Defender'), (T 'HealthText_Compliance_Defender'), (T 'HealthText_Compliance_OsVersion')
@@ -1839,8 +1842,8 @@ try {
         Assert-Equal (Get-PlainText (& $row Pending 'Not met: BitLocker (not readable: Access denied). Status in Intune: see Company Portal.')) (T 'HealthText_Compliance_Unreadable') "$tag compliance: a criterion that could not be read"
         Assert-Equal (Get-PlainText (& $row Unknown 'Intune evaluates compliance in the cloud; Windows stores no local compliance state. See the Company Portal, or configure the Compliance check in Health_Config.xml.')) (T 'HealthText_Compliance_NoCheck') "$tag compliance: no local check"
         Assert-Equal (Get-PlainText (& $row Pending 'Not met: Own rule (x). Status in Intune: see Company Portal.')) (T 'HealthText_Compliance_Unreadable') "$tag compliance: only unknown criteria give the sentence without a list"
-        Assert-Equal (Get-PlainText (& $row Error 'Exit code: 3')) (T 'HealthText_Error') "$tag compliance: exit code only gives the neutral text"
-        Assert-Equal (Get-PlainText (& $row Error 'Health script not found or not listed in SelfX.Config.json: Check-Own.ps1')) (T 'HealthText_Error') "$tag compliance: own error message gives the neutral text"
+        Assert-Equal (Get-PlainText (& $rowOwn Error 'Exit code: 3')) (T 'HealthText_Error') "$tag compliance: exit code only gives the neutral text"
+        Assert-Equal (Get-PlainText (& $rowOwn Error 'Health script not found or not listed in SelfX.Config.json: Check-Own.ps1')) (T 'HealthText_Error') "$tag compliance: own error message gives the neutral text"
         Assert-Equal (Get-PlainText (& $row OK 'Own text of the company script')) 'Own text of the company script' "$tag compliance: the text of a script of the company is shown as written"
 
         # Company apps
@@ -1878,7 +1881,7 @@ try {
             }
         }
         # A check of the company: its own text is shown (it is written for the user), the messages of SelfX are not.
-        Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='Custom'; Name='VPN'; Status='Error'; Detail='VPN is not connected'; Remediation='' })) 'VPN is not connected' "$tag custom check: the text of the company"
+        Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='Custom'; Name='VPN'; Status='Error'; Detail='VPN is not connected'; Remediation=''; DetailSource='Script' })) 'VPN is not connected' "$tag custom check: the text of the company"
         Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='Custom'; Name='VPN'; Status='Error'; Detail='Exit code: 2'; Remediation='' })) (T 'HealthText_Error') "$tag custom check: exit code only gives the neutral text"
         Assert-Equal (Get-PlainText ([pscustomobject]@{ Id='Custom'; Name='VPN'; Status='Error'; Detail='Health check exceeded 30 seconds.'; Remediation='' })) (T 'HealthText_Error') "$tag custom check: timeout message gives the neutral text"
         # A status that is not in the fixed list is Unknown; no status property, an empty detail, nothing breaks.
@@ -1891,7 +1894,11 @@ try {
     [Threading.Thread]::CurrentThread.CurrentCulture = $b22Culture
 
     # ---- B22-R: review fixes (company text, one app, old detail format, number formats, texts, wiring) -------------------------------
-    $rowOf = { param($Id, $Status, $Detail) [pscustomobject]@{ Id=$Id; Name=''; Status=$Status; Detail=$Detail; Remediation='' } }
+    # A row of a company check carries the mark of the service (DetailSource = 'Script') unless -Marked is $false (a message of SelfX).
+    $rowOf = { param($Id, $Status, $Detail, [bool]$Marked = $true)
+        $made = [pscustomobject]@{ Id=$Id; Name=''; Status=$Status; Detail=$Detail; Remediation='' }
+        if ($Marked -and $Id -in @('Custom', 'Compliance')) { $made | Add-Member -NotePropertyName DetailSource -NotePropertyValue 'Script' }
+        $made }
     $ellipsis = [string][char]0x2026
 
     # 5) ConvertTo-SelfXHealthNumber reads exactly one decimal digit after the last separator and takes every other separator as a group separator.
@@ -1928,7 +1935,7 @@ try {
             "'x.xml' is outside the configuration folder.", "'x.ps1' is not a configuration file of SelfX.")
         foreach ($id in @('Custom', 'Compliance')) {
             foreach ($message in $own) {
-                Assert-Equal (Get-PlainText (& $rowOf $id 'Error' $message)) (T 'HealthText_Error') "$tag ${id}: own message gives the neutral sentence ($message)"
+                Assert-Equal (Get-PlainText (& $rowOf $id 'Error' $message $false)) (T 'HealthText_Error') "$tag ${id}: own message gives the neutral sentence ($message)"
             }
             foreach ($message in @("Access to the path 'C:\ProgramData\SelfX\Config\HealthChecks\x.ps1' is denied.", '\\fileserver\share\log.txt could not be read', "Cannot find path 'D:\Tools\check.ps1' because it does not exist.")) {
                 Assert-Equal (Get-PlainText (& $rowOf $id 'Error' $message)) (T 'HealthText_Error') "$tag ${id}: a text with a path gives the neutral sentence ($message)"
@@ -2020,6 +2027,22 @@ try {
         Assert-Equal $pairText (('x' * 399) + $ellipsis) "$tag company text: a surrogate pair is not split"
         $trayPair = Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText = (('x' * 176) + $emoji + ('y' * 10)) })
         Assert-Equal $trayPair (('x' * 176) + '...') "$tag tray: a surrogate pair is not split"
+
+        # B22-S: company text is shown only with the mark DetailSource = 'Script'; without it, or with another value, the sentence is neutral.
+        foreach ($id in @('Custom', 'Compliance')) {
+            Assert-Equal (Get-PlainText (& $rowOf $id 'Error' 'VPN is not connected' $false)) (T 'HealthText_Error') "$tag ${id}: a text without the mark is not shown"
+            Assert-Equal (Get-PlainText (& $rowOf $id 'OK' 'All fine' $false)) (T 'HealthText_OK') "$tag ${id}: a text without the mark gives the neutral sentence also when OK"
+            foreach ($value in @('script', 'SCRIPT', 'Script ', '', 'Selfx', $null, 1)) {
+                $other = & $rowOf $id 'Error' 'VPN is not connected' $false
+                $other | Add-Member -NotePropertyName DetailSource -NotePropertyValue $value
+                Assert-Equal (Get-PlainText $other) (T 'HealthText_Error') "$tag ${id}: the value '$value' is not the mark"
+            }
+            Assert-Equal (Get-PlainText (& $rowOf $id 'Error' 'VPN is not connected')) 'VPN is not connected' "$tag ${id}: a text with the mark is shown"
+        }
+        # The mark on another row changes nothing: the detail of SelfX is read by its patterns and never shown as written.
+        $markedDisk = & $rowOf 'Disk' 'Error' 'unexpected text'
+        $markedDisk | Add-Member -NotePropertyName DetailSource -NotePropertyValue 'Script'
+        Assert-Equal (Get-PlainText $markedDisk) (T 'HealthText_Error') "$tag a mark on another row shows no text as written"
     }
     [Threading.Thread]::CurrentThread.CurrentCulture = $b22Culture
     $windowSourceR = [IO.File]::ReadAllText("$sources\Self_X.ps1")
@@ -2032,6 +2055,63 @@ try {
             Assert-Equal ("$($languageFile.SelfX_Language.SystemInfo.$key)" -like '*Windows Defender*') $false "B22-R $($file.BaseName): $key names Microsoft Defender"
         }
     }
+
+    # B22-S: the service marks the text of a health script; the client checks the mark; the cache keeps it.
+    $script:timeout = $false
+    $script:exitCode = 0
+    $script:checkOutput = 'Own text of the script'
+    $marked = Get-SelfXCustomHealth $custom.DocumentElement $temp
+    Assert-Equal $marked.DetailSource 'Script' 'B22-S: the line of a script is marked'
+    Assert-Equal $marked.Detail 'Own text of the script' 'B22-S: the marked row keeps the text'
+    $script:exitCode = 1
+    Assert-Equal (Get-SelfXCustomHealth $custom.DocumentElement $temp Compliance -FailStatus Pending).DetailSource 'Script' 'B22-S: the line of a compliance script is marked'
+    $script:checkOutput = ''
+    foreach ($code in @(0, 1, 3)) {
+        $script:exitCode = $code
+        $plainRow = Get-SelfXCustomHealth $custom.DocumentElement $temp
+        Assert-Equal $plainRow.Detail "Exit code: $code" "B22-S: without output the detail is the exit code ($code)"
+        Assert-Equal ($null -eq $plainRow.PSObject.Properties['DetailSource']) $true "B22-S: the exit code text is not marked ($code)"
+    }
+    $script:exitCode = 0
+    [xml]$badCheck = '<Check Name="Bad" Script="..\x.ps1" TimeoutSeconds="1"/>'
+    $errorRow = Get-SelfXCustomHealth $badCheck.DocumentElement $temp
+    Assert-Equal $errorRow.Status 'Error' 'B22-S: an invalid script name is an error'
+    Assert-Equal ($null -eq $errorRow.PSObject.Properties['DetailSource']) $true 'B22-S: an error text of SelfX is not marked'
+    $script:timeout = $true
+    Assert-Equal ($null -eq (Get-SelfXCustomHealth $custom.DocumentElement $temp).PSObject.Properties['DetailSource']) $true 'B22-S: the text of a failed run is not marked'
+    $script:timeout = $false
+    foreach ($made in @((New-SelfXHealthResult Disk OK 'C: 10.0% used; 90.0 GB free' 'C:'), (New-SelfXHealthResult Custom OK 'x' 'n'))) {
+        Assert-Equal ($null -eq $made.PSObject.Properties['DetailSource']) $true "B22-S: New-SelfXHealthResult marks nothing by itself ($($made.Id))"
+    }
+    $roundMarked = @(ConvertFrom-SelfXHealthJson -Json (ConvertTo-Json -InputObject @($marked) -Depth 4 -Compress))
+    Assert-Equal $roundMarked[0].DetailSource 'Script' 'B22-S: the client accepts the mark on Custom'
+    Assert-Equal @(ConvertFrom-SelfXHealthJson -Json '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"Not met: TPM (not ready)","DetailSource":"Script"}]')[0].DetailSource 'Script' 'B22-S: the client accepts the mark on Compliance'
+    foreach ($bad in @(
+            '[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"x","DetailSource":"Script"}]',
+            '[{"Id":"Defender","Name":"","Status":"OK","Detail":"x","DetailSource":"Script"}]',
+            '[{"Id":"Custom","Name":"","Status":"OK","Detail":"x","DetailSource":"script"}]',
+            '[{"Id":"Custom","Name":"","Status":"OK","Detail":"x","DetailSource":"SCRIPT"}]',
+            '[{"Id":"Custom","Name":"","Status":"OK","Detail":"x","DetailSource":""}]',
+            '[{"Id":"Custom","Name":"","Status":"OK","Detail":"x","DetailSource":null}]',
+            '[{"Id":"Custom","Name":"","Status":"OK","Detail":"x","DetailSource":"Selfx"}]',
+            '[{"Id":"Compliance","Name":"","Status":"OK","Detail":"x","DetailSource":1}]',
+            '[{"Id":"Custom","Name":"","Status":"OK","Detail":"x","DetailSource":["Script"]}]')) {
+        Assert-Throws { ConvertFrom-SelfXHealthJson -Json $bad } "B22-S: the client rejects $bad"
+    }
+    # A single check that is stored later does not remove the mark of the other rows.
+    $cachePath = Join-Path $temp 'b22s-cache.json'
+    Update-SelfXHealthCache -Path $cachePath -Results @($marked, (New-SelfXHealthResult Disk OK 'C: 10.0% used; 90.0 GB free' 'C:'))
+    Update-SelfXHealthCache -Path $cachePath -Results @(New-SelfXHealthResult Disk OK 'C: 11.0% used; 89.0 GB free' 'C:') -OnlyId Disk -OnlyName 'C:'
+    $cachedRows = @(ConvertFrom-SelfXHealthJson -Json ([IO.File]::ReadAllText($cachePath)))
+    Assert-Equal $cachedRows.Count 2 'B22-S: the cache keeps both rows'
+    Assert-Equal $cachedRows[0].DetailSource 'Script' 'B22-S: the cache keeps the mark of the other row'
+    Assert-Equal ($null -eq $cachedRows[1].PSObject.Properties['DetailSource']) $true 'B22-S: the row of SelfX stays without a mark'
+    [IO.File]::Delete($cachePath)
+    # Source contract: one place sets the mark, the window no longer guesses by a list of messages.
+    $healthSourceS = [IO.File]::ReadAllText("$sources\HealthStatus.ps1")
+    Assert-Equal ([regex]::Matches($healthSourceS, '-FromScript:\$fromScript').Count) 1 'B22-S: only Get-SelfXCustomHealth passes -FromScript'
+    Assert-Equal ([regex]::Matches($healthSourceS, "-NotePropertyValue 'Script'").Count) 1 'B22-S: one place writes the value Script'
+    Assert-Equal ([IO.File]::ReadAllText("$sources\SystemInfo.ps1")).Contains('SelfXOwnHealthMessage') $false 'B22-S: the list of SelfX messages is gone from the window'
 
     # The shipped check script and the texts of the service are the contract of the window: a change of a text there must fail here.
     $complianceSource = [IO.File]::ReadAllText("$sources\HealthChecks\Check-Compliance.ps1")
