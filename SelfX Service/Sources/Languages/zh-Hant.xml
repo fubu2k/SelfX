@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
@@ -251,6 +252,22 @@
 		<Ticket_Manual_Text>已開啟您的郵件程式。請將檔案 {0}（已在檔案總管中選取）附加到電子郵件，檢查後傳送。</Ticket_Manual_Text>
 		<Ticket_Error_Text>無法準備電子郵件：{0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>電子郵件將傳送至：{0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>時間</Ticket_Label_Time>
+		<Ticket_Label_Computer>電腦</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>指派</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>群組標記</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>裝置類別</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Windows 組建</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>SelfX 版本</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>動作</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>動作結果</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>執行編號</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>裝置狀態</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>使用者說明</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>裝置資訊</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>已嘗試</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>此裝置上設定的位址</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>詢問 Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>為 Microsoft 365 Copilot Chat 準備一段關於這台電腦的簡短文字，讓它以淺顯的語言說明問題。</Copilot_Row_Text>
 		<Wiki_Row_Label>公司 Wiki</Wiki_Row_Label>

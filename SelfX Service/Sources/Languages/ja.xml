@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
@@ -251,6 +252,22 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Ticket_Manual_Text>メール プログラムを開きました。ファイル {0} (エクスプローラーで選択済み) をメールに添付し、内容を確認して送信してください。</Ticket_Manual_Text>
 		<Ticket_Error_Text>メールを準備できませんでした: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>メールの宛先: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>日時</Ticket_Label_Time>
+		<Ticket_Label_Computer>コンピューター</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>割り当て</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>グループタグ</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>デバイスカテゴリ</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Windows ビルド</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>SelfX バージョン</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>操作</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>操作の結果</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>実行番号</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>デバイスの状態</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>ユーザーの説明</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>デバイス情報</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>試行済み</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>このデバイスに設定されたアドレス</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Copilot Chat に質問</Copilot_Row_Label>
 		<Copilot_Row_Text>この PC についての短いテキストを Microsoft 365 Copilot Chat 用に準備し、問題をわかりやすい言葉で説明してもらえるようにします。</Copilot_Row_Text>
 		<Wiki_Row_Label>社内 Wiki</Wiki_Row_Label>

@@ -100,6 +100,13 @@
     3.1.1    2026-12-02  fubu2k               B51 review: the test sets all five colour variables before the call (FORCE_COLOR, CLICOLOR_FORCE and
                                               a foreign NO_COLOR too) and reads them back in the child; the escape checks are marked as
                                               guards (CleanLogLine, regression), the COLORENV line is the proof of the fix
+    3.1.1    2026-12-03  fubu2k               B48: SELFX_RUN_ID for every start, set after every inherited SELFX_* variable is removed
+                                              (RemoveServiceVariables, any case); Write-SelfXLog writes [Run <id>] into every line of a
+                                              log in the machine folder; a value in another form and every value in a user log are
+                                              ignored; end to end with an inherited ID and a foreign SELFX_* variable
+    3.1.1    2026-12-03  fubu2k               B48 review: number of warning lines per case, start with health, environment restored
+    3.1.1    2026-12-03  fubu2k               B48 CI: the logger cases read the file the logger chose (an elevated runner writes the user log
+                                              to the LOCALAPPDATA fallback); LOCALAPPDATA points into the test folder during these cases
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1498,6 +1505,165 @@ $processText = $sourceText.Substring($sourceText.IndexOf('string ProcessRequest(
 Assert-True ($processText -notmatch 'RunIdPattern|runId') 'Run ID: ProcessRequest and ProcessAppRetry read no run ID from a request'
 Assert-True (([regex]::Matches($sourceText, '= NewRunId\(\);')).Count -eq 1 -and $sourceText.Contains('string runId = NewRunId();')) 'Run ID: created at one place only (StartScript)'
 
+# --- B48: run ID in the script logs ------------------------------------------------------------------------------------------------
+# The service hands the run ID of each start to the script in SELFX_RUN_ID: a fixed value of NewRunId, set after every inherited
+# SELFX_* variable is removed. Write-SelfXLog (SelfXLog.ps1) writes it at the start of every message of a log in the machine
+# folder (SYSTEM, elevated administrator); a value in another form and every value in a user log are ignored.
+$startText = $sourceText.Substring($sourceText.IndexOf('string StartScript('), $sourceText.IndexOf('StringBuilder output = new StringBuilder();') - $sourceText.IndexOf('string StartScript('))
+Assert-True ($sourceText.Contains('const string RunIdVariable = "SELFX_RUN_ID";') -and $sourceText.Contains('const string ServiceVariablePrefix = "SELFX_";')) 'B48: the run ID variable and the prefix of the service variables are named constants'
+Assert-True ($startText.Contains('RemoveServiceVariables(startInfo.EnvironmentVariables);') -and $startText.IndexOf('RemoveServiceVariables(startInfo.EnvironmentVariables);') -lt $startText.IndexOf('startInfo.EnvironmentVariables[RunIdVariable] = runId;')) 'B48: inherited SELFX_* variables are removed before the run ID is set'
+Assert-True ($startText -match 'if \(RunIdPattern\.IsMatch\(runId\)\)\s*\{\s*startInfo\.EnvironmentVariables\[RunIdVariable\] = runId;\s*\}\s*else\s*\{') 'B48: only a run ID in the fixed form is passed (if with an else branch)'
+# B48 review: the else branch leaves a trace in SelfXService.log with a fixed text, without the value.
+$runIdElse = [regex]::Match($startText, 'startInfo\.EnvironmentVariables\[RunIdVariable\] = runId;\s*\}\s*else\s*\{(?<body>[^}]*)\}')
+Assert-True ($runIdElse.Success -and $runIdElse.Groups['body'].Value.Contains('Log("Warning: the run ID does not have the fixed form; the script log gets none.");') -and $runIdElse.Groups['body'].Value -notmatch 'runId') 'B48: a run ID in another form writes one warning line without the value, and the start goes on'
+Assert-True (([regex]::Matches($sourceText, 'EnvironmentVariables\[RunIdVariable\]')).Count -eq 1) 'B48: the run ID variable is set at one place only'
+$removeVariables = [SelfX.SelfXService].GetMethod('RemoveServiceVariables', $staticFlags)
+Assert-True ($null -ne $removeVariables) 'B48: the service has RemoveServiceVariables'
+if ($null -ne $removeVariables) {
+	$dictionary = (New-Object Diagnostics.ProcessStartInfo).EnvironmentVariables
+	foreach ($name in @('SELFX_RUN_ID', 'selfx_caller_sid', 'SelfX_App_Id', 'SELFX_', 'SELFX_OTHER', 'SELFXNOPREFIX', 'PATH_SELFX_X', 'MY_VALUE')) { $dictionary[$name] = 'x' }
+	$removeArguments = [object[]]::new(1)
+	$removeArguments[0] = $dictionary
+	[void]$removeVariables.Invoke($null, $removeArguments)
+	$left = @(@($dictionary.Keys) | ForEach-Object { [string]$_ } | Where-Object { $_ -in @('SELFX_RUN_ID', 'selfx_caller_sid', 'SelfX_App_Id', 'SELFX_', 'SELFX_OTHER', 'SELFXNOPREFIX', 'PATH_SELFX_X', 'MY_VALUE') })
+	Assert-True ((@($left | Where-Object { $_ -like 'SELFX_*' }).Count -eq 0) -and ($left -contains 'SELFXNOPREFIX') -and ($left -contains 'PATH_SELFX_X') -and ($left -contains 'MY_VALUE')) "B48: RemoveServiceVariables removes every SELFX_* name in any case and nothing else (left: $($left -join ', '))"
+}
+
+# The logger in this process: machine folder (Mode System) and user folder (Mode User) in a temporary data folder.
+. (Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1')
+$logTestRoot = Join-Path $dataRoot 'LogRunId'
+New-Item -ItemType Directory -Path (Join-Path $logTestRoot 'Logs\Users') -Force | Out-Null
+$noConfig = Join-Path $logTestRoot 'none.xml'
+$savedRunId = $env:SELFX_RUN_ID
+# A user log falls back to %LOCALAPPDATA%\SelfX\Logs when Logs\Users\<SID> cannot be used (for example when an elevated
+# runner creates the folder and the owner is then the Administrators group). The test points LOCALAPPDATA into its own
+# folder, so even that fallback stays inside the test data.
+$savedLocalAppData = $env:LOCALAPPDATA
+function Get-LogLines([string]$Folder, [string]$Component) {
+	$file = @(Get-ChildItem -LiteralPath $Folder -Filter ($Component + '_*.log') -File -ErrorAction SilentlyContinue)
+	if ($file.Count -eq 0) { return @() }
+	return @([IO.File]::ReadAllLines($file[0].FullName, [Text.Encoding]::UTF8))
+}
+try {
+	$env:LOCALAPPDATA = Join-Path $logTestRoot 'LocalAppData'
+	$caseNumber = 0
+	# Fields: value of SELFX_RUN_ID, log folder, expected run ID, name, expected warning lines of the logger. An empty value removes
+	# the variable (SetEnvironmentVariable), so that case is the same as "no variable". A user log never reads the variable.
+	foreach ($case in @(
+		@($null, 'System', '', 'no variable', 0),
+		@('ABCDEFG2', 'System', 'ABCDEFG2', 'a valid run ID', 0),
+		@('abcdefg2', 'System', '', 'lower case', 1),
+		@('ABCDEFG0', 'System', '', 'a character outside the alphabet', 1),
+		@('ABCDEFG', 'System', '', 'seven characters', 1),
+		@('ABCDEFG23', 'System', '', 'nine characters', 1),
+		@('ABCDEFG2 ', 'System', '', 'a trailing space', 1),
+		@("ABCDEFG2`nX", 'System', '', 'a line break', 1),
+		@('ABCD|FG2', 'System', '', 'a separator', 1),
+		@('', 'System', '', 'an empty value', 0),
+		@('ABCDEFG2', 'User', '', 'a valid run ID in a user log', 0),
+		@('abcdefg2', 'User', '', 'a value in another form in a user log', 0))) {
+		$caseNumber++
+		$component = 'RunIdCase' + $caseNumber
+		if ($null -eq $case[0]) { Remove-Item Env:\SELFX_RUN_ID -ErrorAction SilentlyContinue } else { [Environment]::SetEnvironmentVariable('SELFX_RUN_ID', [string]$case[0], 'Process') }
+		Initialize-SelfXLog -Component $component -DataRoot $logTestRoot -ConfigPath $noConfig -Mode $case[1]
+		Write-SelfXLog "first message`nsecond line of it"
+		Write-SelfXLog 'a warning' 'Warning'
+		# The file the logger chose: machine folder, Logs\Users\<SID> or the LOCALAPPDATA fallback, always below the test folder.
+		$logFile = Get-SelfXLogPath
+		$insideTest = $logFile -and $logFile.StartsWith($logTestRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+		$expectedFolder = if ($case[1] -eq 'System') { Join-Path $logTestRoot 'Logs' } else { $null }
+		Assert-True ($insideTest -and ($null -eq $expectedFolder -or (Split-Path -Parent $logFile) -eq $expectedFolder)) "B48 logger ($($case[3])): the log file is in the test folder (got '$logFile')"
+		$lines = if ($insideTest -and (Test-Path -LiteralPath $logFile -PathType Leaf)) { @([IO.File]::ReadAllLines($logFile, [Text.Encoding]::UTF8)) } else { @() }
+		$entries = @($lines | Where-Object { $_ -match '^\uFEFF?\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} \| ' })
+		$continuation = @($lines | Where-Object { $_ -notmatch '^\uFEFF?\d{4}-' })
+		Assert-True ($entries.Count -ge 3 -and $continuation.Count -eq 1 -and $continuation[0] -ceq ((' ' * 49) + 'second line of it')) "B48 logger ($($case[3])): one line per entry, the continuation line keeps its indent (got $($lines.Count) lines)"
+		$formWarnings = @($entries | Where-Object { $_ -cmatch '\| Warning \|\s+\d+ \| The run ID in SELFX_RUN_ID does not have the form of the SelfX service and is ignored\.$' })
+		Assert-True ($formWarnings.Count -eq [int]$case[4]) "B48 logger ($($case[3])): $($case[4]) warning line(s) about the form of the run ID (got $($formWarnings.Count))"
+		if ($case[2]) {
+			$tagged = @($entries | Where-Object { $_ -cmatch ('^\uFEFF?\S+ \S+ \| \w+\s* \|\s+\d+ \| \[Run ' + $case[2] + '\] ') })
+			Assert-True ($tagged.Count -eq $entries.Count) "B48 logger ($($case[3])): every entry starts its message with [Run $($case[2])] ($($tagged.Count) of $($entries.Count))"
+			Assert-True (@($entries | Where-Object { $_ -cmatch ('\| \[Run ' + $case[2] + '\] Start ' + $component + ' as ') }).Count -eq 1) "B48 logger ($($case[3])): the start line carries the run ID"
+		}
+		else {
+			Assert-True (@($lines | Where-Object { $_ -match '\[Run ' }).Count -eq 0) "B48 logger ($($case[3])): no run ID in the log"
+			Assert-True (@($entries | Where-Object { $_ -cmatch ('^\uFEFF?\S+ \S+ \| Info    \|\s+\d+ \| Start ' + $component + ' as ') }).Count -eq 1) "B48 logger ($($case[3])): the start line is unchanged"
+			Assert-True (-not (($lines -join "`n").Contains([string]$case[0]) -and [string]$case[0] -ne '')) "B48 logger ($($case[3])): the value of the variable is not written"
+		}
+	}
+}
+finally {
+	if ($null -eq $savedRunId) { Remove-Item Env:\SELFX_RUN_ID -ErrorAction SilentlyContinue } else { $env:SELFX_RUN_ID = $savedRunId }
+	$env:LOCALAPPDATA = $savedLocalAppData
+	$Script:SelfXLogState = $null
+}
+
+# End to end: a script started by the service writes the run ID of the answer into its own log; an inherited SELFX_RUN_ID (in the
+# right form) and a foreign SELFX_* variable of the service environment do not reach it.
+$runLogRoot = Join-Path $dataRoot 'RunLogData'
+$runLogScript = @'
+. '__LIB__'
+Initialize-SelfXLog -Component 'Ev_RunLog' -DataRoot '__ROOT__' -ConfigPath '__CONFIG__' -Mode System
+Write-SelfXLog ('foreign=' + "$env:SELFX_FOREIGN_TEST" + ';')
+exit 0
+'@
+$runLogScript = $runLogScript.Replace('__LIB__', ((Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1') -replace "'", "''")).Replace('__ROOT__', ($runLogRoot -replace "'", "''")).Replace('__CONFIG__', ((Join-Path $runLogRoot 'none.xml') -replace "'", "''"))
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_RunLog.ps1') -Value $runLogScript -Encoding UTF8
+$env:SELFX_RUN_ID = 'ZZZZZZZZ'
+$env:SELFX_FOREIGN_TEST = 'inherited'
+# Events 4010/4011 of this run go into a window of their own (30 minutes later), so the rate limits checked below stay as they were.
+$evClock.SetValue($evService, [Nullable[datetime]]$evNow.AddMinutes(30))
+try { $runAnswer = Invoke-EventScript 'Ev_RunLog.ps1' }
+finally {
+	$evClock.SetValue($evService, [Nullable[datetime]]$evNow)
+	if ($null -eq $savedRunId) { Remove-Item Env:\SELFX_RUN_ID -ErrorAction SilentlyContinue } else { $env:SELFX_RUN_ID = $savedRunId }
+	Remove-Item Env:\SELFX_FOREIGN_TEST -ErrorAction SilentlyContinue
+}
+$runAnswerId = Get-RunId $runAnswer
+Assert-True ((Test-Done $runAnswer '0') -and $runAnswerId -ne '') "B48: the test script ends with DONE 0 and a run ID (got '$runAnswer')"
+$scriptLines = @(Get-LogLines (Join-Path $runLogRoot 'Logs') 'Ev_RunLog')
+$scriptEntries = @($scriptLines | Where-Object { $_ -match '^\uFEFF?\d{4}-' })
+Assert-True ($scriptEntries.Count -eq 2 -and @($scriptEntries | Where-Object { $_ -cmatch ('\| \[Run ' + $runAnswerId + '\] ') }).Count -eq 2) "B48: every line of the script log carries the run ID of the answer ($runAnswerId; got: $($scriptLines -join ' / '))"
+Assert-True (-not (($scriptLines -join "`n").Contains('ZZZZZZZZ'))) 'B48: an inherited SELFX_RUN_ID does not reach the script'
+Assert-True (@($scriptLines | Where-Object { $_ -cmatch 'foreign=;' }).Count -eq 1) 'B48: a foreign SELFX_* variable of the service environment does not reach the script'
+
+# B48 review: a start with health = true (the path of HEALTH and the background check) through the same start path. The test
+# script takes the parameters of HealthStatus.ps1 (-Collect -OnlyId -CacheFile), writes only into its log and answers with
+# one row. A HEALTH answer has no run ID: it is read from the end line of SelfXService.log.
+$healthLogRoot = Join-Path $dataRoot 'HealthRunLogData'
+$healthLogScript = @'
+param([switch]$Collect, [string]$OnlyId, [string]$CacheFile)
+. '__LIB__'
+Initialize-SelfXLog -Component 'Ev_HealthRunLog' -DataRoot '__ROOT__' -ConfigPath '__CONFIG__' -Mode System
+Write-SelfXLog ('caller=' + "$env:SELFX_CALLER_SID" + ';app=' + "$env:SELFX_APP_ID" + ';')
+Write-Output '[{"Id":"Disk","Name":"C:","Status":"OK","Detail":""}]'
+exit 0
+'@
+$healthLogScript = $healthLogScript.Replace('__LIB__', ((Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1') -replace "'", "''")).Replace('__ROOT__', ($healthLogRoot -replace "'", "''")).Replace('__CONFIG__', ((Join-Path $healthLogRoot 'none.xml') -replace "'", "''"))
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_HealthRunLog.ps1') -Value $healthLogScript -Encoding UTF8
+$healthOffset = if (Test-Path -LiteralPath (Join-Path $logDirectory 'SelfXService.log')) { (Get-Item -LiteralPath (Join-Path $logDirectory 'SelfXService.log')).Length } else { 0 }
+$env:SELFX_RUN_ID = 'ZZZZZZZZ'
+$env:SELFX_CALLER_SID = 'S-1-5-21-9-9-9-9'
+$env:SELFX_APP_ID = '00000000-0000-0000-0000-000000000000'
+try {
+	# Caller SID and app ID are passed to the start too: a start with health = true must not hand them to the script.
+	$healthAnswer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Ev_HealthRunLog.ps1'), 'Ev_HealthRunLog.ps1', 60, 'TEST\user', $true, ' -OnlyId Disk', 'S-1-5-21-1-2-3-1001', $false, $false, '11111111-1111-1111-1111-111111111111', $null))
+}
+finally {
+	if ($null -eq $savedRunId) { Remove-Item Env:\SELFX_RUN_ID -ErrorAction SilentlyContinue } else { $env:SELFX_RUN_ID = $savedRunId }
+	Remove-Item Env:\SELFX_CALLER_SID -ErrorAction SilentlyContinue
+	Remove-Item Env:\SELFX_APP_ID -ErrorAction SilentlyContinue
+}
+$healthServiceLog = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $logDirectory 'SelfXService.log')))
+$healthServiceLog = $healthServiceLog.Substring([Math]::Min([int]$healthOffset, $healthServiceLog.Length))
+$healthRunId = ''
+if ($healthServiceLog -cmatch ("End 'Ev_HealthRunLog\.ps1' requested by TEST\\user: DONE 0 after \d+ s \(run (" + $runIdRx + ")")) { $healthRunId = $Matches[1] }
+Assert-True ($healthAnswer -cmatch '^HEALTH [A-Za-z0-9+/]+={0,2}\z' -and $healthRunId -cmatch ('^' + $runIdRx + '\z') -and $healthRunId -cne 'ZZZZZZZZ') "B48: a start with health = true answers HEALTH without a run ID; the end line of the service log has one in the fixed form (got '$healthRunId')"
+$healthLines = @(Get-LogLines (Join-Path $healthLogRoot 'Logs') 'Ev_HealthRunLog')
+$healthEntries = @($healthLines | Where-Object { $_ -match '^\uFEFF?\d{4}-' })
+Assert-True ($healthRunId -ne '' -and $healthEntries.Count -eq 2 -and @($healthEntries | Where-Object { $_ -cmatch ('\| \[Run ' + $healthRunId + '\] ') }).Count -eq 2) "B48: every line of the script log of a start with health = true carries the run ID of the service log (got: $($healthLines -join ' / '))"
+Assert-True (-not (($healthLines -join "`n").Contains('ZZZZZZZZ'))) 'B48: an inherited SELFX_RUN_ID does not reach a start with health = true'
+Assert-True (@($healthLines | Where-Object { $_ -cmatch 'caller=;app=;' }).Count -eq 1) 'B48: a start with health = true sees no SELFX_CALLER_SID and no SELFX_APP_ID (neither passed nor inherited)'
+
 # Reason codes: one list of constants, no code twice, every refusal of ProcessRequest and ProcessAppRetry has one.
 $reasonFields = @([SelfX.SelfXService].GetFields($staticFlags) | Where-Object { $_.IsLiteral -and $_.FieldType -eq [string] -and $_.Name -like 'Reason*' })
 $reasonCodes = @($reasonFields | ForEach-Object { [string]$_.GetRawConstantValue() })
@@ -2197,7 +2363,7 @@ $retryStart = $sourceText.IndexOf('string ProcessAppRetry(')
 $retryBody = $sourceText.Substring($retryStart, $sourceText.IndexOf('static bool IsRetryableAppState(') - $retryStart)
 Assert-True ($retryBody.IndexOf('return "ERROR TerminalServer"') -lt $retryBody.IndexOf('ResolveScriptPath(') -and $retryBody.IndexOf('ResolveScriptPath(') -lt $retryBody.IndexOf('FindRetryableApp(requestedId)')) 'APPRETRY: TerminalServer is checked first, the IME cache last, right before the start'
 Assert-True ($retryBody.Contains('RunScript(scriptPath, AppRetryScript, timeoutSeconds, user, false, "", callerSid, false, callerIsAdmin, appId)') -and $retryBody -notmatch 'RunScript\([^;]*requestedId') 'APPRETRY: the script gets the ID of the own reading, never the text of the request'
-Assert-True ($sourceText.Contains('startInfo.EnvironmentVariables.Remove(AppIdVariable);') -and $sourceText.IndexOf('startInfo.EnvironmentVariables.Remove(AppIdVariable);') -lt $sourceText.IndexOf('startInfo.EnvironmentVariables[AppIdVariable] = appId;')) 'APPRETRY: an inherited SELFX_APP_ID is removed before the own value is set'
+Assert-True ($sourceText.Contains('RemoveServiceVariables(startInfo.EnvironmentVariables);') -and $sourceText.IndexOf('RemoveServiceVariables(startInfo.EnvironmentVariables);') -lt $sourceText.IndexOf('startInfo.EnvironmentVariables[AppIdVariable] = appId;')) 'APPRETRY: an inherited SELFX_APP_ID is removed (with every SELFX_* variable, B48) before the own value is set'
 Assert-True ($sourceText -match 'RegistryKey\.OpenBaseKey\(RegistryHive\.LocalMachine, RegistryView\.Registry64\)' -and $sourceText -match 'OpenSubKey\(Win32AppsKeyPath, false\)' -and $sourceText -notmatch 'OpenSubKey\([^)]*, true\)') 'APPRETRY: the IME cache is opened only for reading (64-bit view)'
 
 $appRoot = Join-Path $dataRoot 'AppRetry'

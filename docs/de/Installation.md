@@ -752,7 +752,7 @@ ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanz
 | 4099 | fester Text | begrenzte Ereignis-ID (zum Beispiel `4002`) | Zahl der ausgelassenen Einträge in diesem Zeitfenster | - | - | - | - |
 
 Die Vorgangsnummer (8 Zeichen wie `K7M2QX4P`) ist derselbe Wert wie in der Start- und Endzeile von `SelfXService.log`,
-in der Antwort an das Fenster und im Ticket (siehe [Architektur](Architecture.md#pipe-protokoll)). 4010 und das
+in jeder Zeile des Skriptlogs (`[Run <Vorgangsnummer>]`), in der Antwort an das Fenster und im Ticket (siehe [Architektur](Architecture.md#pipe-protokoll)). 4010 und das
 zugehörige 4011 oder 4012 tragen dieselbe Nummer; `-`, wenn es keine gibt. Eine Abfrage auf 4012, die Feld 7 liest,
 findet den Lauf im Log.
 

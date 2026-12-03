@@ -79,7 +79,8 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   zum Beispiel Ereignis 4005, wenn normale Nutzer die Installation ändern dürfen, 4006 oder 4007.
 - Eine Aktion als SYSTEM schreibt 4010 und danach 4011 oder 4012. Seit Protokoll 1.3.0 ist das letzte Feld dieser drei
   Ereignisse die Vorgangsnummer des Laufs (Feld 5 von 4010, Feld 7 von 4011 und 4012; die älteren Felder behalten ihren
-  Platz). Dieselbe Nummer steht in `SelfXService.log` und im Ticket des Nutzers, so führt eine fehlgeschlagene Aktion im
+  Platz). Dieselbe Nummer steht in `SelfXService.log`, in jeder Zeile des Skriptlogs (`[Run <Vorgangsnummer>]`, siehe
+  [Architektur](Architecture.md)) und im Ticket des Nutzers, so führt eine fehlgeschlagene Aktion im
   Ereignisprotokoll zu ihren Logzeilen. Feldliste: [Felder für ein SIEM](Installation.md#felder-für-ein-siem).
   Exit-Code 3 einer System-Aktion bedeutet „nichts zu tun“ (zum Beispiel fehlt der Intune-Dienst): Das Fenster zeigt bei einer
   Lösung aus der Liste und beim Knopf *Beheben* an der Zeile Intune-Dienst *Nicht mehr nötig*, das Ereignis bleibt 4012 mit Exit-Code 3.

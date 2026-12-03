@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.6
+    Version : 3.1.7
 
     History:
     Version  Date        Author               Change
@@ -213,7 +213,9 @@
                                               (Set-SelfXHelpRemoteRow -Name), no longer as the general "Contact detail"
     3.1.5    2026-12-02  fubu2k               B45: "Your device is running slow" names the freed space in the result (the script reports it in one output
                                               line, read after the run; text Device_Slow_Freed)
-    3.1.6    2026-12-03  fubu2k               B44: "Fix all problems" asks inline under the banner (like every solution) instead of a modal Yes/No
+    3.1.6    2026-12-03  fubu2k               B26: the ticket gets the texts of the window language and its culture (Get-SelfXTicketTexts, -Texts, -Culture);
+                                              labels, time and subject of the ticket e-mail are no longer fixed English
+    3.1.7    2026-12-03  fubu2k               B44: "Fix all problems" asks inline under the banner (like every solution) instead of a modal Yes/No
                                               dialog: the repairs with what each one does, consequences only where a repair has them, repairs
                                               that are not possible right now with their reason, "Yes, n problems: fix them" (singular and
                                               plural), Escape and "Cancel"; open, cancel and start are in the user log; the start buttons are
@@ -5249,7 +5251,7 @@ Function Show-SelfXTicketDialog
 				{
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
-					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_LastRunId -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
+					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_LastRunId -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -DeviceInfoText $Info_Text
 					# The log names the result only, never the text of the user or the device information.
 					Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $($Items.Count)"

@@ -93,7 +93,8 @@ installed catalogue and the files -> `pwsh.exe -File <script>.ps1` as SYSTEM. Pi
 (protocol 1.3.0, `PING` answers `PONG 1.3.0`): `RUN` and `APPRETRY` end with `DONE <exit code> <run id>` or
 `TIMEOUT <run id>`, otherwise `BUSY` or `ERROR <reason>`; `HEALTH` answers `HEALTH <base64 JSON>`, `STATUS` answers
 `STATUS ...`, both `UNAVAILABLE TerminalServer` when the device status is off. The run ID (8 characters of a fixed alphabet,
-`RunIdAlphabet`) is a value from the service to the client only: no request carries one and the service never reads one;
+`RunIdAlphabet`) is made by the service only and goes only outwards: to the client (answer) and to the started script
+(`SELFX_RUN_ID`, for its log only); no request carries one and the service never reads one; it grants nothing;
 the client accepts answers with and without it and refuses any other text after the code. Every refusal has a fixed reason
 code (`R01` ...) in its log line only; the answer texts do not change (older windows rely on them). List of codes and
 protocol: `docs\Architecture.md`, section "Pipe protocol".
@@ -129,10 +130,15 @@ file a user can write and every environment variable as hostile.
   scripts have no mandatory parameters; the service starts them without parameters.
 - `APPRETRY <app id>` is the one request with a value: a GUID that the service accepts only when its own read-only
   reading of the IME cache (`Win32Apps`) lists the app as not installed. The service passes the ID it read itself to
-  the fixed `SelfX_Apps_RetryInstall.ps1` in `SELFX_APP_ID` (removed for every other start); it is never a path, an
-  argument or a registry path built from the request.
+  the fixed `SelfX_Apps_RetryInstall.ps1` in `SELFX_APP_ID` (every other start has no value, also no inherited one); it is
+  never a path, an argument or a registry path built from the request.
 - `SELFX_CALLER_SID` and `SELFX_CALLER_ADMIN` are set by the service from the pipe client token. A script may use
   the SID to hand a result to that user, never to decide whether something is allowed.
+- Before every start the service removes every inherited `SELFX_*` variable (`RemoveServiceVariables`, any case) and then
+  sets only its own values. A new variable for scripts gets the prefix `SELFX_`, a fixed name as a constant, a value that
+  the service makes or reads itself, and a test in `Test-ServicePipe.ps1`.
+- `SELFX_RUN_ID` is the run ID of the start for the script log (`Write-SelfXLog`, machine folder only, fixed form only).
+  It labels log lines; no script decides anything with it.
 - Every System action can be started by every user. Add one only when it is safe for everyone and on devices
   with several users. One script has one context: never list a script as `User` and as `System`.
 - Configuration never contains executable code; it only selects which listed script runs. A file without a class

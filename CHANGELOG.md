@@ -93,6 +93,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Hilfe-Fenster, Ticket oder die E-Mail mit den Geräteprotokollen öffnen; ein Group Tag, den Intune später setzt,
   gilt so ohne Neustart. Geändert gegenüber 3.1.0: Ohne passende Zuordnung nutzten Hilfe-Fenster und die E-Mail mit
   den Geräteprotokollen dort `Support_Mail`, jetzt `Ticket_Mail`.
+- Die Ticket-E-Mail ist in der Sprache des Fensters geschrieben: die Bezeichnungen der Felder (zum Beispiel
+  *Zeitpunkt*, *Computer*, *Windows-Build*, *SelfX-Version*, *Vorgangsnummer*), die Überschriften *Nutzerbeschreibung*
+  und *Geräteinformation*, der Satz für eine auf dem Gerät festgelegte Adresse (Feld *Zuordnung*) und die Art im Betreff gibt es in allen 24 Sprachen. Der Zeitpunkt ist die Ortszeit des PCs mit
+  dem Versatz zu UTC im Datumsformat der Fenstersprache, im Deutschen zum Beispiel `01.12.2026 19:52 Uhr (UTC+01:00)`;
+  eine Einstellung dafür gibt es nicht. Der Betreff lautet `[<Ticket_Subject_Tag> <Art>] <Gerät>` (zum Beispiel
+  `[SelfX Störung] PC-0815`) statt `[SelfX][Störung] PC-0815`. Beschreibung des Nutzers und Geräteinformationen stehen
+  nicht mehr in Markdown-Zäunen: Jeder Block steht zwischen zwei Zeilen mit demselben zufälligen Code, den ein
+  getippter Text nicht nachbauen kann, und jede Zeile des Textes ist nach einer Leerzeile um vier Leerzeichen
+  eingerückt; ein Ticketsystem, das Markdown darstellt, zeigt den Block deshalb wörtlich (kein Link, Bild oder HTML aus
+  dem Text oder aus dem Namen eines WLANs). Geändert gegenüber 3.1.0: Filter oder Regeln eines Ticketsystems, die die
+  englischen Bezeichnungen, den Betreff `[<Kennzeichen>][<Art>]` oder die Zeit in UTC lesen, müssen angepasst werden.
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
   „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
   Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt
@@ -163,6 +174,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   gemeldete Verlust ließ sich nicht nachstellen. Auf einem Gerät noch nicht geprüft: der komplette Durchlauf des Fensters
   mit diesen Änderungen.
 
+- Konsolen-Assistent: Fehlerzeilen beginnen mit „Fehler:“ (englisch `Error:`) und sind gelb, auch wenn die Sprachdateien nicht geladen werden können. Rot ist auf dem Blau von Windows PowerShell 5.1 kaum lesbar (3,8 bis 3,9:1), deshalb ist keine Fehlerzeile der Werkzeuge mehr rot; das gilt auch für die Fehlerzeile von `Get-SelfXAsrEvents.ps1`. Der Hinweis nach einer doppelten Zuordnung gehört zu ihrer Fehlerzeile, und die Zeile beginnt nicht mehr mit „Dieser Wert ist nicht gültig“. Eine kaputte Antwortdatei wird mit der Zeile des Fehlers und einem kurzen Hinweis gemeldet, ohne den technischen Text des JSON-Lesers (der war teils englisch und zeigte ein Stück der Datei). Geprüft in der Konsole von Windows PowerShell 5.1, in der Konsole von PowerShell 7 und im Windows Terminal mit beiden (Präfix sichtbar, Zeile gelb). Noch nicht geprüft: ein Screenreader.
+
 ### Dienst und Sicherheit
 
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
@@ -196,6 +209,14 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   `?[31;1m` und `?[0m`. Ein Programm, das ein Skript startet, erbt `NO_COLOR` ebenfalls; eines, das es ignoriert, kann weiter
   Farbcodes schreiben, die als `?[...` erscheinen. Ein Escape-Zeichen in der Ausgabe eines Skripts wird weiterhin durch `?` ersetzt. Noch nicht auf einem Gerät geprüft: eine fehlschlagende Aktion (zum Beispiel Neustart des Intune-Dienstes) im
   Protokoll eines installierten Dienstes.
+- Die Vorgangsnummer steht auch in den Skriptlogs: Jedes Skript, das der Dienst startet, bekommt sie in `SELFX_RUN_ID`,
+  und jede Zeile eines Skriptlogs, das `Write-SelfXLog` in `%ProgramData%\SelfX\Logs` schreibt, beginnt die Meldung mit
+  `[Run <Vorgangsnummer>]`, auch bei *Protokolle an den Support senden*. Nur der Sammler `Collect-DeviceLogs.ps1`, den diese
+  Aktion als Unterprozess startet, schreibt kein eigenes Log; sein Bericht trägt keine Nummer. Ein Skriptlog gehört damit
+  ohne Uhrzeitvergleich zu seinem Lauf. Der Dienst entfernt vorher jede `SELFX_*`-Variable aus
+  seiner eigenen Umgebung, damit nur seine eigenen Werte ein Skript erreichen; ein Wert in anderer Form wird mit einer
+  Warnzeile ignoriert. Nutzerlogs bleiben, wie sie sind. Noch nicht auf einem Gerät geprüft: eine Aktion und die
+  Hintergrundprüfung mit installiertem Dienst.
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
   unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer
@@ -272,6 +293,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Sprachausgabe (Narrator); der Test prüft Liste und Ticket-Dialog mit einem UI-Automation-Client.
 - Nicht auf einem Gerät geprüft: der frei gewordene Platz bei *Dein Gerät ist langsam* mit einem großen temporären
   Ordner, einer gesperrten Datei und in Englisch.
+- Nicht auf einem Gerät geprüft: die Ticket-E-Mail in den 22 Sprachen außer Deutsch und Englisch in einem Mailprogramm und das
+  Aussehen der eingerückten Blöcke in einem Ticketsystem, das die E-Mail als Markdown darstellt.
 - Nicht auf einem Gerät geprüft: die Frage von *Alle Probleme beheben* (Aussehen bei kleinem Fenster und großer Schrift, Fokus, Narrator).
 
 ### Herkunft

@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
@@ -251,6 +252,22 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Ticket_Manual_Text>آپ کا میل پروگرام کھل گیا ہے۔ فائل {0} (فائل ایکسپلورر میں منتخب) کو ای میل کے ساتھ منسلک کریں، جانچیں اور بھیجیں۔</Ticket_Manual_Text>
 		<Ticket_Error_Text>ای میل تیار نہیں ہو سکی: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ای میل اس پتے پر جاتی ہے: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>وقت</Ticket_Label_Time>
+		<Ticket_Label_Computer>کمپیوٹر</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>تفویض</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>گروپ ٹیگ</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>ڈیوائس کی قسم</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Windows بلڈ</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>SelfX ورژن</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>کارروائی</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>کارروائی کا نتیجہ</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>رن آئی ڈی</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>ڈیوائس کی حالت</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>صارف کی وضاحت</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>ڈیوائس کی معلومات</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>آزمایا گیا</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>اس ڈیوائس پر مقرر کردہ پتہ</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Copilot Chat سے پوچھیں</Copilot_Row_Label>
 		<Copilot_Row_Text>اس کمپیوٹر کے بارے میں Microsoft 365 Copilot Chat کے لیے ایک مختصر متن تیار کرتا ہے تاکہ وہ مسئلے کو آسان زبان میں سمجھا سکے۔</Copilot_Row_Text>
 		<Wiki_Row_Label>ادارے کی وکی</Wiki_Row_Label>

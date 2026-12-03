@@ -34,6 +34,8 @@ Description:
     RUN children receive the SID of the requesting pipe client in SELFX_CALLER_SID, read
     from the client token (identification level), so scripts can deliver results only to
     that user. The variable is absent when the caller cannot be identified.
+    Every child gets the run ID of its start in SELFX_RUN_ID (the script log writes it into its lines). Every SELFX_* variable of the
+    service environment is removed first; only the values that the service sets reach a script.
     APPRETRY <app id> retries one Intune app: the client sends only an ID in the form of a GUID. The service reads the
     IME cache (HKLM\SOFTWARE\Microsoft\IntuneManagementExtension\Win32Apps, 64-bit view, read only) itself and accepts the
     ID only when that reading lists the app as not installed; it then starts the fixed repair SelfX_Apps_RetryInstall.ps1
@@ -200,6 +202,10 @@ Notes:
                                               still replaced by CleanLogLine
     3.1.1    2026-12-02  fubu2k               B51 review: the claim is limited to the output of PowerShell (see above); the comment on
                                               SELFX_CALLER_SID is back above the line it belongs to
+    3.1.1    2026-12-03  fubu2k               B48: every PowerShell of StartScript gets its run ID in SELFX_RUN_ID (set after every inherited
+                                              SELFX_* variable is removed, RemoveServiceVariables), so the script log carries the run ID
+    3.1.1    2026-12-03  fubu2k               B48 review: a log line when the run ID does not have the fixed form; comment on the
+                                              run ID names the script as second receiver
 */
 
 using System;
@@ -235,12 +241,19 @@ namespace SelfX
 
         // Run ID: every run (RUN, APPRETRY, HEALTH, background check) gets an ID of RunIdLength characters from RunIdAlphabet, drawn
         // from the cryptographic random number generator (NewRunId). The alphabet has no characters that are easy to mix up (0/O,
-        // 1/I/L, U/V). The ID is a value from the service to the client only: it is in the start and end line of the log, in the
-        // events 4010-4012 and in the answers "DONE <code> <run id>" and "TIMEOUT <run id>" (not in HEALTH answers). No request
-        // carries a run ID and the service never reads one; it grants nothing. It holds no SID, no time and no counter.
+        // 1/I/L, U/V). The ID is made by the service only and goes only outwards: to the client (the answers "DONE <code> <run id>"
+        // and "TIMEOUT <run id>", not HEALTH answers) and to the started script (SELFX_RUN_ID, for its log only). It is in the start
+        // and end line of the log and in the events 4010-4012. No request carries a run ID and the service never reads one; it
+        // grants nothing. It holds no SID, no time and no counter.
         const string RunIdAlphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
         const int RunIdLength = 8;
         static readonly Regex RunIdPattern = new Regex(@"^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z", RegexOptions.CultureInvariant);
+        // B48: every PowerShell that StartScript starts gets its run ID in this variable, so the script log (Write-SelfXLog in
+        // SelfXLog.ps1) carries the same ID as SelfXService.log, the events and the answer. The script only writes it; it grants nothing.
+        const string RunIdVariable = "SELFX_RUN_ID";
+        // Variables with this prefix are set for a child by the service only (SELFX_CALLER_SID, SELFX_CALLER_ADMIN, SELFX_APP_ID,
+        // SELFX_RUN_ID). Every one inherited from the service environment is removed before the own values are set.
+        const string ServiceVariablePrefix = "SELFX_";
 
         // Reason codes: every refusal of a request (ProcessRequest, ProcessAppRetry) and every start that RunScript refuses has one
         // fixed code. The code is written at the start of the log line ("[R15] ..."). The answers to the client do not change
@@ -3070,6 +3083,24 @@ namespace SelfX
         static readonly string[] ChildColorVariables = { "TERM", "COLORTERM", "FORCE_COLOR", "CLICOLOR_FORCE", "NO_COLOR" };
 
         /// <summary>
+        /// B48: removes every variable whose name starts with ServiceVariablePrefix (any case; names of the environment are not case
+        /// sensitive on Windows) from the environment of a child. Names are collected first: the dictionary must not change while it
+        /// is read.
+        /// </summary>
+        static void RemoveServiceVariables(System.Collections.Specialized.StringDictionary variables)
+        {
+            List<string> names = new List<string>();
+            foreach (string name in variables.Keys)
+            {
+                if (name != null && name.StartsWith(ServiceVariablePrefix, StringComparison.OrdinalIgnoreCase)) names.Add(name);
+            }
+            foreach (string name in names)
+            {
+                variables.Remove(name);
+            }
+        }
+
+        /// <summary>
         /// The second half of RunScript: starts PowerShell with the checked script, waits for the end or the timeout and
         /// returns the protocol answer. Every run gets a new run ID (NewRunId); it is in the start and end line of the log, in the
         /// events 4010-4012 and, for an action (not HEALTH, not the background check), in the answer: "DONE <code> <run id>" or
@@ -3107,12 +3138,22 @@ namespace SelfX
                 startInfo.EnvironmentVariables.Remove(colorVariable);
             }
             startInfo.EnvironmentVariables["NO_COLOR"] = "1";
-            // Remove any inherited value so only a SID read from the client token reaches the script.
-            startInfo.EnvironmentVariables.Remove("SELFX_CALLER_SID");
-            startInfo.EnvironmentVariables.Remove("SELFX_CALLER_ADMIN");
+            // Remove every inherited SELFX_* value (B48), so only values set below reach the script: a SID read from the client token,
+            // the app ID of the own reading of the IME cache and the run ID of this start.
+            RemoveServiceVariables(startInfo.EnvironmentVariables);
+            // B48: the run ID of this start for the script log, for every start (RUN, APPRETRY, HEALTH, background check). It comes
+            // from NewRunId above; the check of its form only guards this place against a later change. Without the fixed form the
+            // script log gets no run ID; the start goes on (the ID grants nothing), and one line without the value says why.
+            if (RunIdPattern.IsMatch(runId))
+            {
+                startInfo.EnvironmentVariables[RunIdVariable] = runId;
+            }
+            else
+            {
+                Log("Warning: the run ID does not have the fixed form; the script log gets none.");
+            }
             // The app of APPRETRY: only the ID that the service read itself from the IME cache, and only for an action; every other start
             // (RUN, health, background) has no value, also not an inherited one.
-            startInfo.EnvironmentVariables.Remove(AppIdVariable);
             if (!health && appId != null && AppIdPattern.IsMatch(appId))
             {
                 startInfo.EnvironmentVariables[AppIdVariable] = appId;

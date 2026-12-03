@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
@@ -251,6 +252,22 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Ticket_Manual_Text>메일 프로그램이 열렸습니다. 파일 {0}(파일 탐색기에서 선택됨)을 메일에 첨부하고 확인한 후 보내세요.</Ticket_Manual_Text>
 		<Ticket_Error_Text>메일을 준비하지 못했습니다: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>메일 받는 사람: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>시각</Ticket_Label_Time>
+		<Ticket_Label_Computer>컴퓨터</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>할당</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>그룹 태그</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>장치 범주</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Windows 빌드</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>SelfX 버전</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>작업</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>작업 결과</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>실행 번호</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>장치 상태</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>사용자 설명</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>장치 정보</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>시도함</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>이 장치에 설정된 주소</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Copilot Chat에 문의</Copilot_Row_Label>
 		<Copilot_Row_Text>이 PC에 대한 짧은 텍스트를 Microsoft 365 Copilot Chat용으로 준비하여 문제를 쉬운 말로 설명할 수 있게 합니다.</Copilot_Row_Text>
 		<Wiki_Row_Label>사내 위키</Wiki_Row_Label>

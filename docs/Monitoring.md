@@ -78,7 +78,8 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   event 4005 when normal users may change the installation, 4006 or 4007.
 - An action as SYSTEM writes 4010 and then 4011 or 4012. Since protocol 1.3.0 the last field of these three events is
   the run ID of the run (field 5 of 4010, field 7 of 4011 and 4012; the older fields keep their place). The same run ID
-  is in `SelfXService.log` and in the ticket of the user, so a failed action in the event log leads to its log lines.
+  is in `SelfXService.log`, in every line of the script log (`[Run <run id>]`, see
+  [Architecture](Architecture.md)) and in the ticket of the user, so a failed action in the event log leads to its log lines.
   Exit code 3 of a System action means "nothing to do" (for example the Intune service is missing): the window of a solution
   from the list, and of the *Fix* button of the Intune service row, shows *Not needed any more*; the event stays 4012 with exit code 3.
   Field list: [Fields for a SIEM](Installation.md#fields-for-a-siem).

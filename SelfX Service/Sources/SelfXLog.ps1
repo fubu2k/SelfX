@@ -15,6 +15,11 @@
         of other users. A folder that is a reparse point or belongs to another account is never used;
         then, and on installations without the Users folder, %LOCALAPPDATA%\SelfX\Logs is used.
     Line format: yyyy-MM-dd HH:mm:ss.fff | Level | PID | Message (local time of the device).
+    Run ID: a script that the SelfX service starts gets the run ID of its start in SELFX_RUN_ID (the same ID as in
+    SelfXService.log, the events 4010-4012 and the answer to the window). In a log of the machine folder (SYSTEM, elevated
+    administrator) every message then starts with "[Run <run id>] ". The value is used only in the fixed form of the service
+    (8 characters of 23456789ABCDEFGHJKMNPQRSTVWXYZ); another value is ignored with one warning line. User logs never carry
+    a run ID: a user can set the variable in the own environment, so it would prove nothing there.
 
     Housekeeping: log files older than Log_Retention_Days of Tool_Config.xml (1-3650, default 90)
     are deleted. The SelfX service deletes old files in ProgramData\SelfX\Logs once a day. Each user
@@ -25,12 +30,14 @@
     Name    : SelfXLog.ps1
     Package : SelfX Service
     Context : User and System (dot-sourced)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               The default Tool_Config.xml is the one of the configuration folder (Config next to App, SelfXPaths.ps1)
+    3.1.1    2026-12-03  fubu2k               B48: the run ID of the service (SELFX_RUN_ID) at the start of every message of a log in the machine
+                                              folder; a value in another form is ignored, user logs are unchanged
 #>
 
 $Script:SelfXLogState = $null
@@ -61,6 +68,18 @@ function Test-SelfXLogElevated {
 	$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 	if ($identity.User.Value -eq 'S-1-5-18') { return $true }
 	return ([Security.Principal.WindowsPrincipal]$identity).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+# Fixed form of a run ID of the SelfX service (RunIdPattern in SelfXService.cs): 8 characters without 0, 1, I, L, O and U.
+$Script:SelfXRunIdLogPattern = '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z'
+
+# B48: the run ID that the service set for this process in SELFX_RUN_ID. Returns Value (empty when there is none or its form is
+# wrong) and Invalid (a value was set, but not in the fixed form). Case-sensitive; \z, so no line break after the ID passes.
+function Get-SelfXLogRunId {
+	$value = [Environment]::GetEnvironmentVariable('SELFX_RUN_ID', 'Process')
+	if ([string]::IsNullOrEmpty($value)) { return [pscustomobject]@{ Value = ''; Invalid = $false } }
+	if ($value -cmatch $Script:SelfXRunIdLogPattern) { return [pscustomobject]@{ Value = $value; Invalid = $false } }
+	return [pscustomobject]@{ Value = ''; Invalid = $true }
 }
 
 # Returns the user log folder Logs\Users\<SID> when it can be used safely, otherwise $null.
@@ -144,13 +163,19 @@ function Initialize-SelfXLog {
 			}
 			$userFolder = $true
 		}
-		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid }
+		# Only the machine folder takes the run ID: only SYSTEM and administrators can write there, and the service sets the
+		# variable for its own children only. In a user log the variable is ignored (the user controls the own environment).
+		$runId = [pscustomobject]@{ Value = ''; Invalid = $false }
+		if ($system) { $runId = Get-SelfXLogRunId }
+		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid; RunId = $runId.Value }
 		$retention = Get-SelfXLogRetentionDays -ConfigPath $ConfigPath
 		# The SYSTEM log folder is cleaned by the SelfX service; users clean only their own folder.
 		if ($userFolder) { [void](Invoke-SelfXLogHousekeeping -Folder $folder -RetentionDays $retention) }
 		$caller = ''
 		if ($env:SELFX_CALLER_SID) { $caller = " for $($env:SELFX_CALLER_SID)" }
 		Write-SelfXLog ("Start {0} as {1}{2} (PowerShell {3})." -f $name, $identity.Name, $caller, $PSVersionTable.PSVersion)
+		# The value itself is not written: its form is unknown.
+		if ($runId.Invalid) { Write-SelfXLog 'The run ID in SELFX_RUN_ID does not have the form of the SelfX service and is ignored.' 'Warning' }
 	} catch {
 		$Script:SelfXLogState = $null
 	}
@@ -177,8 +202,11 @@ function Write-SelfXLog {
 	try {
 		$now = [datetime]::Now
 		$path = Join-Path $state.Folder ('{0}_{1:yyyy-MM-dd}.log' -f $state.Component, $now)
+		# B48: the run ID of the service at the start of the message (set by Initialize-SelfXLog, machine folder only).
+		$prefix = ''
+		if ($state.PSObject.Properties['RunId'] -and $state.RunId) { $prefix = '[Run {0}] ' -f $state.RunId }
 		# Continuation lines of multi-line messages are indented, so every entry starts with its time.
-		$text = ("$Message" -replace "`r", '') -replace "`n", "`r`n                                                 "
+		$text = $prefix + (("$Message" -replace "`r", '') -replace "`n", "`r`n                                                 ")
 		$line = '{0} | {1,-7} | {2,6} | {3}' -f $now.ToString('yyyy-MM-dd HH:mm:ss.fff'), $Level, $PID, $text
 		$bytes = [Text.Encoding]::UTF8.GetBytes($line + "`r`n")
 		# Several SelfX processes can write at the same time: retry briefly while another one appends.
