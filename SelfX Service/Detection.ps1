@@ -51,6 +51,7 @@
                                               configuration digest) for the two Intune packages of a setup with a configuration package
     3.1.0    2026-11-28  fubu2k               "Not detected" ends with exit code 0 and no output (was 1), so the script also works as the detection
                                               method of Configuration Manager (Windows Server); for Intune the result is the same
+    3.1.0    2026-12-03  fubu2k               R3: not detected while ProgramFiles\SelfX.UpdateOld exists (an update that did not finish)
 #>
 
 $ExpectedVersion = '3.1.0'
@@ -205,6 +206,9 @@ function Exit-Detection {
 	exit 0
 }
 
+# R3: while the work folder of an update with the version of before exists, the update did not finish (Install.ps1 finishes or undoes it at
+# its next run): the device counts as not installed, whatever the install folder holds at this moment.
+If(Test-Path -LiteralPath ($InstallFolder + '.UpdateOld')) { Exit-Detection 1 'not detected (an update did not finish: SelfX.UpdateOld exists)' }
 If(-not (Test-Path -LiteralPath (Join-Path $AppFolder 'SelfXService.exe'))) { Exit-Detection 1 'not detected (App\SelfXService.exe missing)' }
 If(-not (Test-Path -LiteralPath (Join-Path $AppFolder 'SelfX.exe'))) { Exit-Detection 1 'not detected (App\SelfX.exe missing)' }
 If(-not (Test-Path -LiteralPath $ToolConfigFile)) { Exit-Detection 1 'not detected (Config\Tool_Config.xml missing)' }

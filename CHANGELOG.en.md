@@ -381,6 +381,16 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Installation and operation
 
+- **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the
+  service stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its
+  service and status icon, and the installation ends with exit code 1. A run that stopped in the middle (power loss) is undone
+  or finished by the next run; while it is unfinished, the detection reports "not installed". The path of `SelfX.exe` stays the
+  same, so the taskbar entry of the status icon and "always show" stay. A configuration package is refused while an update did
+  not finish. Uninstall removes the work folders.
+- The status icon shows no "updated" notice when the installed version is older than the one the user saw last (an older
+  package, or the version of before after a failed update).
+- The configuration package resets the rights of the folder `Config` only, no longer of everything below it.
+
 - The detection check of the package test suite is reported as skipped on a device with SelfX installed; the other checks run. Without installation the check stays active.
 
 - The service and the starter are .NET 10 programs (self-contained). They are built once with
@@ -435,6 +445,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Known limits
 
+- Update with a way back: tried with the automatic tests; not yet tried on a device (update with an open window and status icon,
+  a locked file, an update ended in the middle), not with Autopilot / ESP and not on Windows Server.
 - Terminal server mode is a preview until it has been tested on a server.
 - Rate limited events (4099): when the service ends hard (crash, power loss, end of a Windows shutdown before the
   service has stopped) and for entries limited in the last moments of a stop, the number left out can be missing.

@@ -27,6 +27,7 @@
                                               Tool_Config.xml.
     3.1.0    2026-11-27  fubu2k               Trust anchor: Test-SelfXTrustAnchor against a test key in HKCU (missing, Hash, Signature, other values).
     3.1.0    2026-11-28  fubu2k               "Not detected" ends with exit code 0 and no output (Intune and Configuration Manager).
+    3.1.0    2026-12-03  fubu2k               R3: not detected while SelfX.UpdateOld exists (static check of the order).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -285,6 +286,9 @@ try {
 	Assert-Equal ([regex]::Matches($repoText, "\`$ExpectedConfigHash\s*=\s*'__SELFX_CONFIG_HASH__'").Count) 1 'Detection.ps1: one configuration placeholder assignment'
 	Assert-Equal ($repoText -match 'GUI_Config\.Tool_Version|Tool_Config\.xml\s*-Raw') $false 'Detection.ps1: the version is not read from Tool_Config.xml'
 	Assert-Equal ($repoText.Contains("'^[0-9A-Za-z.\-]{1,30}\z'")) $true 'Detection.ps1: the version pattern is the one of the package tools'
+	# R3: while the work folder of an update with the version of before exists, the device is not detected (checked before the files).
+	$unfinishedAt = $repoText.IndexOf("If(Test-Path -LiteralPath (`$InstallFolder + '.UpdateOld')) { Exit-Detection 1")
+	Assert-Equal ($unfinishedAt -gt 0 -and $unfinishedAt -lt $repoText.IndexOf("If(-not (Test-Path -LiteralPath (Join-Path `$AppFolder 'SelfXService.exe')))")) $true 'R3: Detection.ps1 reports not installed while SelfX.UpdateOld exists, before any other check'
 	# Layout App/Config: programs in App, Tool_Config.xml in Config.
 	foreach ($expected in @("`$AppFolder = Join-Path `$InstallFolder 'App'", "(Join-Path `$AppFolder 'SelfXService.exe')", "(Join-Path `$AppFolder 'SelfX.exe')", "`$ToolConfigFile = Join-Path `$InstallFolder 'Config\Tool_Config.xml'")) {
 		Assert-Equal $repoText.Contains($expected) $true "Detection.ps1 contains: $expected"

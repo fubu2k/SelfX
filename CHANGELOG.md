@@ -407,6 +407,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Installation und Betrieb
 
+- **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
+  Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit
+  ihrem Dienst und Statussymbol zurück, und die Installation endet mit Exitcode 1. Ein Lauf, der mittendrin stoppte (Strom weg),
+  wird beim nächsten Lauf zurückgenommen oder fertiggestellt; solange er nicht fertig ist, meldet die Erkennung „nicht
+  installiert“. Der Pfad von `SelfX.exe` bleibt gleich, damit bleiben der Taskleisten-Eintrag des Statussymbols und „immer
+  anzeigen“. Ein Konfigurationspaket wird abgelehnt, solange ein Update nicht fertig ist. Die Deinstallation entfernt die
+  Arbeitsordner.
+- Das Statussymbol zeigt keinen Hinweis „aktualisiert“, wenn die installierte Version älter ist als die, die der Nutzer zuletzt
+  gesehen hat (ein älteres Paket oder die Version von vorher nach einem gescheiterten Update).
+- Das Konfigurationspaket setzt die Rechte nur noch für den Ordner `Config` zurück, nicht mehr für alles darunter.
+
 - Die Erkennungsprüfung der Paket-Testsuite wird auf einem Gerät mit installiertem SelfX als übersprungen gemeldet; die übrigen Prüfungen laufen weiter. Ohne Installation bleibt die Prüfung aktiv.
 
 - Dienst und Starter sind .NET-10-Programme (eigenständig). Sie werden einmal mit `tools\Build-SelfXBinaries.ps1`
@@ -467,6 +478,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Bekannte Grenzen
 
+- Update mit Rückweg: mit den automatischen Tests geprüft; auf einem Gerät noch nicht ausprobiert (Update bei offenem Fenster und
+  Statussymbol, gesperrte Datei, mittendrin beendetes Update), nicht mit Autopilot / ESP und nicht auf Windows Server.
 - Der Terminalserver-Modus ist eine Vorschau, bis er auf einem Server getestet ist.
 - Begrenzte Ereignisse (4099): Endet der Dienst hart (Absturz, Stromausfall, Ende des Herunterfahrens, bevor der
   Dienst gestoppt ist), und für Einträge, die in den letzten Augenblicken des Stoppens begrenzt werden, kann die Zahl

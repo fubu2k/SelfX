@@ -627,8 +627,9 @@ start**, before it changes anything: Windows version, folder rights of PowerShel
 in `Bin` (SHA256 manifest) and the file list. If something does not match, it ends with exit
 code 1 and the existing installation stays unchanged. Then:
 
-1. It stops and removes an existing `SelfXService`.
-2. It empties `%ProgramFiles%\SelfX` (the folder itself stays) and creates two folders in it:
+1. It copies the new version into the work folder `%ProgramFiles%\SelfX.UpdateStage` and checks it there against both
+   lists while the installed version keeps running (details in [Update with a way back](#update-with-a-way-back)).
+2. It stops the service, exchanges the content of `%ProgramFiles%\SelfX` (the folder itself stays) and so creates two folders in it:
    `App` (code: programs, libraries, scripts and language files of the project, `Uninstall.ps1`,
    the licence texts in `App\Licenses`, `SelfX.Code.json`) and `Config` (configuration: the settings files, `Branding`, your own
    scripts and language files, `SelfX.Config.json`). Users may only read and run there; SYSTEM
@@ -652,10 +653,43 @@ code 1 and the existing installation stays unchanged. Then:
    installer starts the status icon in every active user session with the normal rights of the
    user. With a manual installation it appears at the next sign-in.
 
-An update does not fail when a user has SelfX open: before it empties the folder, the installer ends every SelfX process (windows
-and status icons of all users, checks and actions that the service started; a running action is ended too), empties the folder
-instead of deleting it and retries locked files for 20 seconds. Delete code follows no junction: a junction in the folder is
-removed as a link, its target stays.
+### Update with a way back
+
+An update never leaves a device without SelfX. The order:
+
+1. **Check without a change.** Windows, PowerShell 7, the programs in `Bin`, both lists and, in the trust mode signature, the
+   signatures. A failure ends with exit code 1; nothing was changed.
+2. **Stage.** The new `App` and `Config` are copied into `%ProgramFiles%\SelfX.UpdateStage` (next to the install folder, same drive)
+   and checked there. The folder gets its rights when it is created: SYSTEM and administrators full control, users read and
+   execute. The installed version and its service keep running. A failure here changes nothing on the installed version.
+3. **Exchange.** Only now the service stops and every SelfX process ends (windows and status icons of all users, checks and actions
+   of the service; a running action is ended too). The content of `%ProgramFiles%\SelfX` is moved into
+   `%ProgramFiles%\SelfX.UpdateOld`, the new `App` and `Config` are moved in. These are renames on the same drive, so they take
+   moments. Locked entries are retried for 20 seconds. The folder `%ProgramFiles%\SelfX` itself stays, so
+   `App\SelfX.exe` keeps its path: the entry of the status icon in the taskbar settings and the choice "always show" stay.
+4. **Finish.** Rights, a second check of the installed files, event log, trust anchor, debug key, service (registered and started),
+   shortcuts, Apps & features, autostart of the status icon. Then `SelfX.UpdateOld` is renamed to `SelfX.UpdateDone` in one step and
+   deleted, and the status icon starts again in every active session.
+
+If a step of 3 or 4 fails, the version of before comes back: its files, its trust anchor, its version in Apps & features and its
+service; the status icon starts again. The installation ends with exit code 1, and the reason is in `Install.log`. The status icon
+shows no "updated" notice in this case.
+
+The time without a running service is the exchange and the finish (step 3 and 4), not the copy and the check of all files.
+
+**Power loss in the middle.** The next run of the package finds the work folders first and cleans up:
+
+| Found | Meaning | What the installer does |
+|---|---|---|
+| `SelfX.UpdateStage` only | the run stopped while copying | deletes it, installs |
+| `SelfX.UpdateOld` | the exchange did not finish | puts the version of before back, then installs |
+| `SelfX.UpdateDone` | the new version was complete | deletes it, installs (again) |
+| a work folder that is a junction, a link, a file or not protected | not made by the installer | never uses or follows it; removes it with the delete helper (link-safe) |
+
+While `SelfX.UpdateOld` exists, the detection script reports "not installed", so Intune runs the package again. A configuration
+package (`-ConfigOnly`) is refused while an update did not finish.
+
+Delete code follows no junction: a junction in the install folder is moved with the rest and removed as a link, its target stays.
 
 A SelfX window that was open is not opened again after the update. The status icon that the installer starts again (as SYSTEM
 in every active session) tells each user once, in a short notification, that SelfX Service was updated (details in the
@@ -867,7 +901,9 @@ deployment.
 
 | Message or situation | Meaning and solution |
 |---|---|
-| Installation ends with exit code 1 | The last line of `Install.log` names the reason. The existing installation stays unchanged. |
+| Installation ends with exit code 1 | The last line of `Install.log` names the reason. The existing installation stays unchanged or, when the update failed after the exchange, comes back (`The update failed, the version of before was put back and runs again: …`). |
+| `The update failed (…) and the version of before could not be put back (…)` | Rare: also the way back failed (for example a file locked by another program). The version of before is in `%ProgramFiles%\SelfX.UpdateOld`; run the package again (Intune does it by itself, the detection reports "not installed"). |
+| `Work folders of an interrupted update found: RolledBack` in `Install.log` | An earlier run stopped in the middle (power loss, ended task). The version of before was put back first; then the package was installed. Nothing to do. |
 | `Trust mode Signature: … have no valid signature of an allowed signer` | A program or script of the package is not signed, was changed after signing, is signed by a certificate that is not in `-TrustedSigner`, or its certificate chain is not trusted on the device (reason in brackets: `NotSigned`, `HashMismatch`, `SignerNotAllowed`, `NotTrusted`). This message is not in `Install.log`: run the install command in an elevated console to read it. |
 | `The package is signed … but -TrustedSigner was not given` | A signed package was installed without `-TrustedSigner`. Add the parameter to the install command. |
 | Intune does not detect an update | You did not upload the detection script of this version. Upload `build\SelfX-Service-<version>.Detection.ps1`, not a copy from the repository. |

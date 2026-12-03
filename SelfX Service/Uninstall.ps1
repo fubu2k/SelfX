@@ -32,7 +32,7 @@
     Name    : Uninstall.ps1
     Package : SelfX Service
     Context : Installer (SYSTEM via Intune/SCCM)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -58,6 +58,8 @@
     3.1.1    2026-12-03  fubu2k               B32 review: the processes are chosen by Select-SelfXUninstallProcess; SelfX.exe also by its program file
                                               (App\SelfX.exe or SelfX.exe of the old layout, whole path, without case)
     3.1.1    2026-12-03  fubu2k               R1-R: removes HKLM\SOFTWARE\SelfX\Diagnostics (key of the debug mode, created by Install.ps1)
+    3.1.2    2026-12-03  fubu2k               R3: also removes the work folders of an interrupted update (InstallFolder.UpdateStage, .UpdateOld, .UpdateDone,
+                                              .UpdateFailed) with the delete helper (no link is followed)
 #>
 
 [CmdletBinding()]
@@ -302,8 +304,8 @@ ForEach($Folder in $DataFolders)
 {
 	If(-not (Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $Folder)) { $DataFoldersSafe = $false }
 }
-# Work folders of an interrupted configuration update (Install.ps1 -ConfigOnly) lie next to the install folder.
-ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed'))
+# Work folders of an interrupted configuration update (Install.ps1 -ConfigOnly) and of an interrupted update (R3) lie next to the install folder.
+ForEach($Suffix in @('.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed'))
 {
 	$WorkFolder = $InstallFolder.TrimEnd('\') + $Suffix
 	If(Test-Path -LiteralPath $WorkFolder) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder }

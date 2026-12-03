@@ -16,7 +16,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -35,6 +35,7 @@
     3.1.1    2026-12-03  fubu2k               B32 review: Select-SelfXUninstallProcess with a process list (program file of SelfX.exe, Config, other
                                               folder, SelfX2, no path, own process).
     3.1.2    2026-12-03  fubu2k               R1-R: HKLM\SOFTWARE\SelfX\Diagnostics is removed in the 64-bit view (static check).
+    3.1.3    2026-12-03  fubu2k               R3: the work folders of an interrupted update are removed with the delete helper (static check).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -143,6 +144,10 @@ Assert-Equal ([regex]::IsMatch($uninstallText, '\$SelfXProcesses = @\(Select-Sel
 
 # The uninstallation removes the whole install folder (both layouts) in one step.
 Assert-Equal $uninstallText.Contains('Remove-Item -LiteralPath $InstallFolder -Recurse -Force') $true 'Both layouts: the whole install folder is removed'
+# R3: the work folders of an interrupted update are removed with the delete helper (no link is followed), before the install folder.
+foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal $uninstallText.Contains("'$suffix'") $true "R3: Uninstall.ps1 removes the work folder $suffix" }
+Assert-Equal ($uninstallText.IndexOf("'.UpdateOld'") -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true 'R3: the work folders are removed before the install folder'
+Assert-Equal ($uninstallText.Contains('If(Test-Path -LiteralPath $WorkFolder) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder }')) $true 'R3: the work folders are removed by the delete helper'
 
 # The AI help was removed: nothing of it is ended, and the wait after closing windows and status icons stays.
 Assert-Equal $uninstallText.Contains('If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }') $true 'the uninstall waits after closing windows and status icons'
