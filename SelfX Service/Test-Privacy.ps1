@@ -17,6 +17,9 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-03  fubu2k               New (R2): privacy filter, near misses (version numbers, drive letters, device name = user name), run time
+    3.1.1    2026-12-03  fubu2k               R2-R: User-n; neutral example names; key= ends at a space; Server, Host and Database only with another part of a
+                                              connection string; account names from three characters; local accounts, profile folders with spaces and '/',
+                                              UNC servers (hit and near miss each); the known gaps held by tests; time budget per report
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -34,8 +37,8 @@ $ownSid = 'S-1-5-21-1111111111-2222222222-3333333333-1001'
 $otherSid = 'S-1-5-21-1111111111-2222222222-3333333333-1002'
 $entraSid = 'S-1-12-1-1111111111-2222222222-3333333333-4444444444'
 function New-Context {
-	New-SelfXPrivacyContext -OwnSid $ownSid -AccountNames @('CONTOSO\mmuster', 'mmuster') -ComputerNames @('PC12345', 'pc12345.corp.contoso.com') `
-		-ProfileNames @('mmuster') -DomainNames @('CONTOSO') -DnsDomains @('corp.contoso.com')
+	New-SelfXPrivacyContext -OwnSid $ownSid -AccountNames @('CONTOSO\jsample', 'jsample') -ComputerNames @('PC12345', 'pc12345.corp.contoso.com') `
+		-ProfileNames @('jsample') -DomainNames @('CONTOSO') -DnsDomains @('corp.contoso.com')
 }
 $context = New-Context
 function Clean($text) { ConvertTo-SelfXPrivacyText -Text $text -Context $context }
@@ -43,7 +46,7 @@ function Clean($text) { ConvertTo-SelfXPrivacyText -Text $text -Context $context
 # --- the list of patterns ---------------------------------------------------------------------------------------
 $names = @($Script:SelfXPrivacyPatterns | ForEach-Object { $_.Name })
 Assert-Equal (@($names | Sort-Object -Unique).Count) $names.Count 'patterns: every name once'
-Assert-Equal (@($Script:SelfXPrivacyPatterns | Where-Object { $_.Kind -notin 'Regex', 'Function', 'Sid', 'Profile', 'Account', 'DnsHost' }).Count) 0 'patterns: only known kinds'
+Assert-Equal (@($Script:SelfXPrivacyPatterns | Where-Object { $_.Kind -notin 'Regex', 'Function', 'Connection', 'Sid', 'Profile', 'Account', 'UncServer', 'DnsHost' }).Count) 0 'patterns: only known kinds'
 foreach ($entry in @($Script:SelfXPrivacyPatterns | Where-Object { $_.Kind -eq 'Function' })) {
 	Assert-Equal ($null -ne (Get-Command $entry.Target -ErrorAction SilentlyContinue)) $true "patterns: the function $($entry.Target) exists"
 }
@@ -60,12 +63,17 @@ Assert-Equal (Clean 'Authorization: Bearer abc.def.ghi') 'Authorization: <secret
 Assert-Equal ((Clean 'jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVP end') -like 'jwt <secret>*') $true 'secret: JSON Web Token form'
 Assert-Equal (Clean 'text eyJ.x not a token') 'text eyJ.x not a token' 'secret near miss: eyJ without the three parts'
 Assert-Equal (Clean 'apikey=ABC123') 'apikey=<secret>' 'secret: apikey='
-Assert-Equal (Clean 'set key=abcdef now') 'set key=<secret>' 'secret: key= (the value runs to the next ;)'
+Assert-Equal (Clean 'set key=abcdef now') 'set key=<secret> now' 'secret: key= (an unquoted value ends at a space)'
+Assert-Equal (Clean 'set key="ab cd" now') 'set key=<secret> now' 'secret: key= with a quoted value'
 Assert-Equal (Clean 'registrykey=1') 'registrykey=<secret>' 'secret: a name that ends in key'
 Assert-Equal (Clean 'keyboard=de-DE layout') 'keyboard=de-DE layout' 'secret near miss: keyboard= does not end in key'
 Assert-Equal (Clean 'press the key to go on') 'press the key to go on' 'secret near miss: the word key'
 Assert-Equal (Clean 'Server=sql01;Database=db1;User Id=sa;Password=pw') 'Server=<conn>;Database=<conn>;User Id=<conn>;Password=<secret>' 'secret: connection string'
 Assert-Equal (Clean 'The server is down; Hostname=abc') 'The server is down; Hostname=abc' 'secret near miss: Server without = and Hostname='
+Assert-Equal (Clean 'Server=web01 answered; status ok') 'Server=web01 answered; status ok' 'connection near miss: Server= alone is no connection string'
+Assert-Equal (Clean 'Database=Inventory loaded') 'Database=Inventory loaded' 'connection near miss: Database= alone is no connection string'
+Assert-Equal (Clean 'Host=db01;Database=sales') 'Host=<conn>;Database=<conn>' 'connection: Host and Database together'
+Assert-Equal (Clean 'Data Source=sql01\inst') 'Data Source=<conn>' 'connection: Data Source alone'
 $pem = '-----BEGIN PRIVATE KEY----- MIIB -----END PRIVATE KEY-----'
 Assert-Equal (Clean "key $pem done") 'key <secret> done' 'secret: PEM block'
 $longToken = 'A1' * 25
@@ -73,7 +81,7 @@ Assert-Equal (Clean "value $longToken end") 'value <secret> end' 'secret: 40 or 
 Assert-Equal (Clean ('value ' + ('a' * 45) + ' end')) ('value ' + ('a' * 45) + ' end') 'secret near miss: a long word without a digit'
 
 # --- addresses -----------------------------------------------------------------------------------------------------
-Assert-Equal (Clean 'mail max.muster@corp.contoso.com failed') 'mail <upn> failed' 'UPN / e-mail'
+Assert-Equal (Clean 'mail sam.sample@corp.contoso.com failed') 'mail <upn> failed' 'UPN / e-mail'
 Assert-Equal (Clean 'a @ b and @{Name=1}') 'a @ b and @{Name=1}' 'UPN near miss: an @ without an address'
 Assert-Equal (Clean 'mac 00:1A:2B:3C:4D:5E ok') 'mac <mac> ok' 'MAC address'
 Assert-Equal (Clean 'mac 00-1A-2B-3C-4D-5E ok') 'mac <mac> ok' 'MAC address with hyphens'
@@ -88,27 +96,46 @@ Assert-Equal (Clean 'drive C: has 43% free') 'drive C: has 43% free' 'IPv6 near 
 Assert-Equal (Clean 'at 13:29:56 it failed') 'at 13:29:56 it failed' 'IPv6 near miss: a time'
 
 # --- SIDs ---------------------------------------------------------------------------------------------------------
-Assert-Equal (Clean "own $ownSid, other $otherSid, own again $ownSid, other again $otherSid") 'own Nutzer-1, other Nutzer-2, own again Nutzer-1, other again Nutzer-2' 'SID: the own SID is Nutzer-1, the same SID gets the same number'
+Assert-Equal (Clean "own $ownSid, other $otherSid, own again $ownSid, other again $otherSid") 'own User-1, other User-2, own again User-1, other again User-2' 'SID: the own SID is User-1, the same SID gets the same number'
 $late = New-SelfXPrivacyContext -OwnSid $ownSid
-Assert-Equal (ConvertTo-SelfXPrivacyText -Text "first $otherSid then $ownSid" -Context $late) 'first Nutzer-2 then Nutzer-1' 'SID: the own SID is Nutzer-1 although it appears later'
+Assert-Equal (ConvertTo-SelfXPrivacyText -Text "first $otherSid then $ownSid" -Context $late) 'first User-2 then User-1' 'SID: the own SID is User-1 although it appears later'
 $lines = ConvertTo-SelfXPrivacyLines -Text "a $otherSid`nb $entraSid`nc $otherSid" -Context (New-SelfXPrivacyContext -OwnSid $ownSid)
-Assert-Equal ($lines -join '|') 'a Nutzer-2|b Nutzer-3|c Nutzer-2' 'SID: consistent over several lines, Entra ID SID is an account'
+Assert-Equal ($lines -join '|') 'a User-2|b User-3|c User-2' 'SID: consistent over several lines, Entra ID SID is an account'
 Assert-Equal (Clean 'SYSTEM S-1-5-18, admins S-1-5-32-544, everyone S-1-1-0') 'SYSTEM S-1-5-18, admins S-1-5-32-544, everyone S-1-1-0' 'SID near miss: well-known SIDs stay'
 Assert-Equal (Clean 'group S-1-5-21-1111111111-2222222222-3333333333-512') 'group S-1-5-21-<domain>-512' 'SID: a domain group keeps only its relative id'
 Assert-Equal (Clean 'text S-10-5-21 and S-1 alone') 'text S-10-5-21 and S-1 alone' 'SID near miss: not a SID'
 
 # --- profile folders and names -----------------------------------------------------------------------------------
-Assert-Equal (Clean 'file C:\Users\mmuster\AppData\Local\x.log') 'file %USERPROFILE%\AppData\Local\x.log' 'profile: own folder'
-Assert-Equal (Clean 'file D:\Users\mmuster\Documents') 'file %USERPROFILE%\Documents' 'profile: another drive'
+Assert-Equal (Clean 'file C:\Users\jsample\AppData\Local\x.log') 'file %USERPROFILE%\AppData\Local\x.log' 'profile: own folder'
+Assert-Equal (Clean 'file D:\Users\jsample\Documents') 'file %USERPROFILE%\Documents' 'profile: another drive'
 Assert-Equal (Clean 'file C:\Users\jdoe\Documents') 'file C:\Users\<user>\Documents' 'profile: folder of another person'
 Assert-Equal (Clean 'file C:\Users\Public\Desktop') 'file C:\Users\Public\Desktop' 'profile near miss: Public stays'
 Assert-Equal (Clean 'file C:\Usersx\a and C:\Users alone') 'file C:\Usersx\a and C:\Users alone' 'profile near miss: not the folder Users'
-$spaceContext = New-SelfXPrivacyContext -OwnSid $ownSid -ProfileNames @('Marc Muster')
-Assert-Equal (ConvertTo-SelfXPrivacyText -Text 'in C:\Users\Marc Muster\Docs here' -Context $spaceContext) 'in %USERPROFILE%\Docs here' 'profile: a folder name with a space'
-Assert-Equal (Clean 'CONTOSO\mmuster logged on, user mmuster') '<account> logged on, user <account>' 'account: DOMAIN\name and name'
+$spaceContext = New-SelfXPrivacyContext -OwnSid $ownSid -ProfileNames @('Sample User')
+Assert-Equal (ConvertTo-SelfXPrivacyText -Text 'in C:\Users\Sample User\Docs here' -Context $spaceContext) 'in %USERPROFILE%\Docs here' 'profile: a folder name with a space'
+Assert-Equal (Clean 'CONTOSO\jsample logged on, user jsample') '<account> logged on, user <account>' 'account: DOMAIN\name and name'
 Assert-Equal (Clean 'CONTOSO\jdoe logged on') '<account> logged on' 'account: DOMAIN\name of another person'
-Assert-Equal (Clean 'mmusterxyz and xmmuster stay') 'mmusterxyz and xmmuster stay' 'account near miss: a name inside a longer word'
-Assert-Equal (Clean 'other\mmuster is no domain of the context') 'other\<account> is no domain of the context' 'account: the name alone is replaced (only the domain stays)'
+Assert-Equal (Clean 'jsamplexyz and xjsample stay') 'jsamplexyz and xjsample stay' 'account near miss: a name inside a longer word'
+Assert-Equal (Clean 'other\jsample is no domain of the context') 'other\<account> is no domain of the context' 'account: the name alone is replaced (only the domain stays)'
+$short = New-SelfXPrivacyContext -OwnSid $ownSid -AccountNames @('CONTOSO\de', 'de', 'it')
+Assert-Equal (ConvertTo-SelfXPrivacyText -Text 'language de-DE, it works' -Context $short) 'language de-DE, it works' 'account near miss: names shorter than three characters are not replaced'
+Assert-Equal (Clean 'PC12345\localadmin signed in') 'PC12345\<account> signed in' 'account: a local account of this device'
+Assert-Equal (Clean 'share \\PC12345\c$ and PC12345 itself') 'share \\PC12345\c$ and PC12345 itself' 'account near miss: a UNC path of this device is no account'
+Assert-Equal (Clean 'file C:\Users\Jane Doe\Desktop\a.txt') 'file C:\Users\<user>\Desktop\a.txt' 'profile: a folder of another person with a space'
+Assert-Equal (Clean 'folder C:\Users\jdoe is here') 'folder C:\Users\<user> is here' 'profile near miss: without a separator the name ends at the space'
+Assert-Equal (Clean 'file C:/Users/jsample/x.log and C:/Users/jdoe/y') 'file %USERPROFILE%/x.log and C:/Users/<user>/y' 'profile: paths with /'
+Assert-Equal (Clean 'file C:/Usersx/a') 'file C:/Usersx/a' 'profile near miss: C:/Usersx'
+Assert-Equal (Clean 'copy \\fs01\share\x and \\fs02.example.com\y') 'copy \\<server>\share\x and \\<server>\y' 'UNC: the server of a share'
+Assert-Equal (Clean 'copy \\PC12345\c$ \\localhost\c$ \\?\C:\x \\.\pipe\x') 'copy \\PC12345\c$ \\localhost\c$ \\?\C:\x \\.\pipe\x' 'UNC near miss: this device, localhost, \\?\ and \\.\'
+
+# --- known gaps (the filter is a list of patterns): these stay, the documentation says so -----------------------------------
+Assert-Equal (Clean 'call John Smith about it') 'call John Smith about it' 'known gap: the name of a person in free text stays'
+Assert-Equal (Clean 'server fs01 is down') 'server fs01 is down' 'known gap: a server name without a domain outside a UNC path stays'
+$noDns = New-SelfXPrivacyContext -OwnSid $ownSid -ComputerNames @('PC12345')
+Assert-Equal (ConvertTo-SelfXPrivacyText -Text 'to srv01.corp.contoso.com' -Context $noDns) 'to srv01.corp.contoso.com' 'known gap: host names stay on a device without a primary DNS suffix'
+Assert-Equal (Clean 'to host.fabrikam.com and contoso.onmicrosoft.com') 'to host.fabrikam.com and contoso.onmicrosoft.com' 'known gap: host names of other domains and tenant addresses without @ stay'
+Assert-Equal (Clean 'tenant 0f8fad5b-d9cb-469f-a165-70867728950e') 'tenant 0f8fad5b-d9cb-469f-a165-70867728950e' 'known gap: a GUID stays'
+Assert-Equal (Clean 'the code is Xy7pq2') 'the code is Xy7pq2' 'known gap: a short secret without a key name stays'
 
 # --- the device name stays -----------------------------------------------------------------------------------------
 $same = New-SelfXPrivacyContext -OwnSid $ownSid -AccountNames @('PC12345', 'CONTOSO\PC12345') -ComputerNames @('PC12345') -ProfileNames @('PC12345') -DomainNames @('CONTOSO')
@@ -156,6 +183,21 @@ $one = $watch.Elapsed.TotalMilliseconds
 $watch.Restart()
 $null = Clean ($big + $big)
 Assert-Equal ($watch.Elapsed.TotalMilliseconds -lt ([Math]::Max(2000, 8 * $one + 200))) $true 'run time: twice the input (cut at 4000) does not take much longer'
+
+# --- the time budget of one report (all lines together) ---------------------------------------------------------------
+$none = New-SelfXPrivacyContext -OwnSid $ownSid -BudgetSeconds 0
+Assert-Equal ((ConvertTo-SelfXPrivacyLines -Text "password=a`nb" -Context $none) -join '|') $Script:SelfXPrivacyBudgetLine 'budget: a used budget gives only the fixed line'
+Assert-Equal ((ConvertTo-SelfXPrivacyLines -Text 'password=a' -Context $none) -join '|') $Script:SelfXPrivacyBudgetLine 'budget: a later call with the same context gives only the fixed line'
+$hostile = New-Object System.Collections.Generic.List[string]
+while ($hostile.Count -lt 3000) { foreach ($line in $bad) { if ($hostile.Count -lt 3000) { $hostile.Add($line + ' password=hunter2') } } }
+$budget = New-SelfXPrivacyContext -OwnSid $ownSid -BudgetSeconds 2
+$watch = [Diagnostics.Stopwatch]::StartNew()
+$result = @(ConvertTo-SelfXPrivacyLines -Text ($hostile -join "`n") -Context $budget)
+$watch.Stop()
+Assert-Equal ($watch.Elapsed.TotalSeconds -lt 15) $true "budget: 3000 hostile lines stop in $([int]$watch.Elapsed.TotalMilliseconds) ms (budget 2 s, limit 15 s)"
+Assert-Equal ($result.Count -lt 3000 -and $result[-1] -ceq $Script:SelfXPrivacyBudgetLine) $true "budget: the lines end with the fixed line ($($result.Count) lines)"
+Assert-Equal (@($result | Where-Object { $_.Contains('hunter2') }).Count) 0 'budget: no line before the fixed line is unfiltered'
+Assert-Equal ($Script:SelfXPrivacyReportBudgetSeconds) 30 'budget: 30 s per report by default'
 
 # --- the Copilot text uses the same rules -------------------------------------------------------------------------------
 $plain = New-SelfXPrivacyContext
