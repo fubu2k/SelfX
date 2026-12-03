@@ -2022,6 +2022,8 @@ Function Set-SelfXTheme
 			}
 		Set-SelfXThemeResources -Dictionary $Global:SelfX_Theme -Colors $Colors -TextScale $Global:SelfX_TextScale
 		Update-SelfXWindowMaterial -Force
+		# The title bar color changes with the design: the tone of the icon in the title bar follows (not defined yet during the first call).
+		If(Get-Command Update-SelfXWindowIcon -ErrorAction SilentlyContinue) { Update-SelfXWindowIcon }
 	}
 
 #******************************************************************************
@@ -2195,13 +2197,17 @@ If(Test-Path -LiteralPath $Global:SelfX_Icon_Path -PathType Leaf)
 # pixels) and follows the choice of the accent while the window is open and the tone of the taskbar. Only the delivered Brand_Icon
 # (Repair.ico) is replaced; another icon of the company stays. Shortcuts, SelfX.exe and a pinned taskbar button cannot change while
 # SelfX runs: they keep the file icon (SetWindowIdentity below). Without SelfX_Styles.xaml the file icon stays as well.
-$Global:SelfX_IconFollowsAccent = ("$(Get-SelfXText 'Brand_Icon' 'Repair.ico')".Trim() -ieq 'Repair.ico')
+$Global:SelfX_IconFollowsAccent = Test-SelfXIconFollowsAccent -IconPath $Global:SelfX_Icon_Path -DefaultPath (Join-Path $Current_Folder 'Repair.ico')
 $Global:SelfX_WindowIconKey = ''
 Function Update-SelfXWindowIcon
 	{
 		If(-not $Global:SelfX_IconFollowsAccent) { return }
 		$Taskbar = Get-SelfXTaskbarTheme
-		$Key = "$($Global:SelfX_AccentChoice.Name)|$Taskbar"
+		# The title bar has its own background (TitleBarBg of the theme: Brand_TitleBar_Color, else the window color; with Mica the window color
+		# is the best known value): its tone is chosen by contrast, the icon of the window (taskbar, Alt+Tab) keeps the tone of the taskbar.
+		$TitleTone = $Taskbar
+		If($Global:SelfX_Theme['TitleBarBg'] -is [System.Windows.Media.SolidColorBrush]) { $TitleTone = Get-SelfXWindowIconTone -AccentName $Global:SelfX_AccentChoice.Name -TitleBarBg $Global:SelfX_Theme['TitleBarBg'].Color -Fallback $Taskbar }
+		$Key = "$($Global:SelfX_AccentChoice.Name)|$Taskbar|$TitleTone"
 		If($Key -eq $Global:SelfX_WindowIconKey) { return }
 		# The key is remembered also after a failure, so a broken drawing is logged once and not every 2 seconds.
 		$Global:SelfX_WindowIconKey = $Key
@@ -2210,10 +2216,15 @@ Function Update-SelfXWindowIcon
 				$Frame = New-SelfXWindowIconFrame -AccentName $Global:SelfX_AccentChoice.Name -Taskbar $Taskbar
 				If($null -eq $Frame) { return }
 				$Form.Icon = $Frame
-				# Title bar of the window: the picture at 64 pixels, scaled down by WPF to 18 device independent pixels.
-				$Title = @($Frame.Decoder.Frames | Where-Object { $_.PixelWidth -eq 64 })[0]
-				If($null -ne $Title) { $AppIcon.Source = $Title }
-				Write-SelfXLog "Window icon drawn: accent $($Global:SelfX_AccentChoice.Name), taskbar $Taskbar."
+				# Title bar of the window: the picture at 64 pixels, scaled down by WPF to 18 device independent pixels, in the tone of the title bar.
+				$TitleFrame = $Frame
+				If($TitleTone -ne $Taskbar) { $TitleFrame = New-SelfXWindowIconFrame -AccentName $Global:SelfX_AccentChoice.Name -Taskbar $TitleTone }
+				If($null -ne $TitleFrame)
+					{
+						$Title = @($TitleFrame.Decoder.Frames | Where-Object { $_.PixelWidth -eq 64 })[0]
+						If($null -ne $Title) { $AppIcon.Source = $Title }
+					}
+				Write-SelfXLog "Window icon drawn: accent $($Global:SelfX_AccentChoice.Name), taskbar $Taskbar, title bar $TitleTone."
 			}
 		Catch { Write-SelfXLog "Window icon not drawn in the accent ($($_.Exception.GetType().Name)): the file icon stays." Warning }
 	}

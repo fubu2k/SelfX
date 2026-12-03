@@ -458,7 +458,7 @@ try {
     $themeIconText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
     Assert-True ($themeIconText -match '(?s)Function Update-SelfXWindowIcon.*?Get-SelfXWindowIconTone.*?TitleBarBg') 'B14-R: the title bar icon takes its tone from the title bar background (TitleBarBg of the theme)'
     Assert-True ($themeIconText -match '(?s)Function Update-SelfXWindowIcon.*?\$Key = "[^"]*\$Taskbar[^"]*\$TitleTone|(?s)Function Update-SelfXWindowIcon.*?\$Key = "[^"]*\$TitleTone[^"]*\$Taskbar') 'B14-R: the key of the redraw holds both tones (taskbar and title bar)'
-    Assert-True ($themeIconText -match '(?s)Function Set-SelfXTheme\b.*?Update-SelfXWindowIcon') 'B14-R: a change of the design redraws the window icon (title bar color changes)'
+    Assert-True ($themeIconText -match '(?s)Function Set-SelfXTheme\b(?:(?!\n#\*{10}).)*?Update-SelfXWindowIcon') 'B14-R: a change of the design redraws the window icon (title bar color changes)'
     Assert-True ($themeIconText -match '(?s)\$Form\.Icon = \$Frame') 'B14-R: the icon of the window (taskbar, Alt+Tab) keeps the tone of the taskbar'
 
     # --- B14-R: the icon follows the accent only when Brand_Icon is the delivered Repair.ico (decided by the resolved path) -----------

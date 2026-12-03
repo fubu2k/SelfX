@@ -556,6 +556,33 @@ Function New-SelfXWindowIconFrame
 		}
 	Finally { $Stream.Dispose() }
 }
+
+# B14-R: the tone of the wrench in the title bar. The icon of the taskbar has the tone of the taskbar; the title bar has its own background
+# (Brand_TitleBar_Color, else the window color of the theme), so the tone with the higher contrast against that background is chosen.
+# Fallback (a missing drawing source): the given tone.
+Function Get-SelfXWindowIconTone
+{
+	param(
+		[ValidateSet('Pink', 'Blue')][string]$AccentName = 'Pink',
+		[Parameter(Mandatory = $True)][System.Windows.Media.Color]$TitleBarBg,
+		[ValidateSet('Light', 'Dark')][string]$Fallback = 'Light'
+	)
+	$LightSpec = Get-SelfXTrayIconSpec -AccentName $AccentName -State 'None' -Taskbar 'Light'
+	$DarkSpec = Get-SelfXTrayIconSpec -AccentName $AccentName -State 'None' -Taskbar 'Dark'
+	If(($null -eq $LightSpec) -or ($null -eq $DarkSpec)) { return $Fallback }
+	If((Get-SelfXContrastRatio $DarkSpec.Key $TitleBarBg) -gt (Get-SelfXContrastRatio $LightSpec.Key $TitleBarBg)) { return 'Dark' }
+	return 'Light'
+}
+
+# B14-R: does the window icon follow the accent? Only when the icon that is really used (the resolved path after the checks for a missing
+# file or another type) is the delivered Repair.ico of the program folder; any other icon is an icon of the company and stays.
+Function Test-SelfXIconFollowsAccent
+{
+	param([string]$IconPath, [string]$DefaultPath)
+	If([string]::IsNullOrWhiteSpace($IconPath) -or [string]::IsNullOrWhiteSpace($DefaultPath)) { return $false }
+	Try { return ([System.IO.Path]::GetFullPath($IconPath) -ieq [System.IO.Path]::GetFullPath($DefaultPath)) }
+	Catch { return $false }
+}
 # Builds all theme colors (name -> Color) from the theme and the branding colors.
 Function New-SelfXThemeColors
 {
