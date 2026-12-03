@@ -233,6 +233,7 @@
                                               on the status page with their time. Data older than a few intervals carries its time in the status
                                               head and in the tooltip of the counter. When the service is back, the real state counts again
                                               (Get-SelfXStatusFreshness, Get-SelfXStatusBadge)
+    3.1.8    2026-12-03  fubu2k               B52 review: the banner title of the device status page carries the time of old rows (Get-SelfXStatusBannerTitle);
     3.1.8    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
 #>
@@ -4552,6 +4553,15 @@ Function Get-SelfXStatusBadge
 		return [pscustomobject]@{ Errors = $Errors; Warnings = $Warnings; Issues = $Issues; Visible = [bool]$Issues; Stale = [bool]($Issues -and $Freshness -ceq 'Stale') }
 	}
 
+# Title of the banner on the device status page: old rows (Freshness Down or Stale) never come without their time, the same
+# "As of <time>: ..." as the status head. Current data and data without a readable time keep the plain title (pure function).
+Function Get-SelfXStatusBannerTitle
+	{
+		param([string]$Title, [string]$Freshness, [string]$Time = '')
+		If((($Freshness -ceq 'Down') -or ($Freshness -ceq 'Stale')) -and $Time) { return [string](Get-SelfXString 'StatusHead_AsOf' $Time $Title) }
+		return $Title
+	}
+
 # Status head of the start page: one sentence about the device and at most one recommendation ("Have a look now" opens the device
 # status). Data only from the status cards of the cache (STATUS, the same as the device status page): no request of its own to the
 # service. Without a device status (terminal server, Show_Status_Page False) a neutral sentence without a symbol and without a color.
@@ -4751,6 +4761,8 @@ Function Update-SelfXStatusView
 		# state: no counter (B52). Data older than a few intervals is counted with its time in the tooltip and for screen readers.
 		$Freshness = Get-SelfXStatusFreshness -Unavailable ([bool]$Global:Health_Unavailable) -ServiceUp ([bool]$Global:SelfX_ServiceUp) -CollectedAt $Global:Health_CollectedAt -IntervalMinutes $Global:Health_Interval -State $Global:Health_State
 		$AsOf = $(If($Freshness -ceq 'Stale') { Format-SelfXTime $Global:Health_CollectedAt } Else { '' })
+		# The banner of the page names the time of old rows as well, also when the service does not answer (the head has its own sentence then).
+		$BannerTime = $(If((($Freshness -ceq 'Down') -or ($Freshness -ceq 'Stale')) -and ($Global:Health_CollectedAt -is [datetime])) { Format-SelfXTime $Global:Health_CollectedAt } Else { '' })
 		$Badge = Get-SelfXStatusBadge -Cards $Cards -Freshness $Freshness
 		$NavBadge.Visibility = $(If($Badge.Visible) { 'Visible' } Else { 'Collapsed' })
 		$NavBadgeText.Text = "$($Badge.Issues)"
@@ -4803,8 +4815,8 @@ Function Update-SelfXStatusView
 		$Banner = $null
 		If($Global:Health_Unavailable -and -not $Cards.Count) { $Banner = @('ErrBg', 'ErrFg', 0xEA39, $Service_Unavailable_Text, $Global:Health_Message) }
 		ElseIf(-not $Cards.Count) { $Banner = @('InfoBg', 'AccentText', 0xE946, (Get-SelfXString 'Status_Checking_Text'), '') }
-		ElseIf($Issues) { $Banner = @($(If($Errors) { 'ErrBg' } Else { 'WarnBg' }), $(If($Errors) { 'ErrFg' } Else { 'WarnFg' }), 0xE7BA, (Get-SelfXString 'Status_Issues_Title' $Issues), (Get-SelfXString 'Status_Issues_Text')) }
-		Else { $Banner = @('OkBg', 'OkFg', 0xE930, (Get-SelfXString 'Status_AllOk_Title'), (Get-SelfXString 'Status_AllOk_Text')) }
+		ElseIf($Issues) { $Banner = @($(If($Errors) { 'ErrBg' } Else { 'WarnBg' }), $(If($Errors) { 'ErrFg' } Else { 'WarnFg' }), 0xE7BA, (Get-SelfXStatusBannerTitle -Title (Get-SelfXString 'Status_Issues_Title' $Issues) -Freshness $Freshness -Time $BannerTime), (Get-SelfXString 'Status_Issues_Text')) }
+		Else { $Banner = @('OkBg', 'OkFg', 0xE930, (Get-SelfXStatusBannerTitle -Title (Get-SelfXString 'Status_AllOk_Title') -Freshness $Freshness -Time $BannerTime), (Get-SelfXString 'Status_AllOk_Text')) }
 		$Status_Banner.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $Banner[0])
 		$Status_BannerGlyph.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $Banner[1])
 		$Status_BannerGlyph.Text = [string][char]$Banner[2]

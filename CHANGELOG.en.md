@@ -125,7 +125,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   rows stay on the device status page with their *Last checked* time. When the service answers again, the real
   state counts again. Data that is older than three intervals of the background check (at least 30 minutes; 60
   minutes when the background check is paused) is shown with its time (*As of 10:15: …*), also in the tooltip of the
-  counter. A check that fails while the service answers (for example a refused *Check all*) only changes the
+  counter. The banner of the *Device status* page names the time of old rows in the same way. A check that fails while the service answers (for example a refused *Check all*) only changes the
   recommendation, as before. The two new texts exist in all 24 language files; the Spanish, Italian and French
   *As of* texts no longer contain a preposition that only fits a time of day. Not tried on a device: stopping and starting the
   service with a window open (manual test in the pull request).

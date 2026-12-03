@@ -80,7 +80,7 @@ At the top of the page one sentence tells you how your device is doing, for exam
 *I found 2 things that I can fix*. When there is something to do, **Have a look now** opens the device status.
 If SelfX cannot reach its service, the sentence says *I cannot get the device status right now* and the number next to
 *Device status* disappears; as soon as the service answers again, the real state is shown. A result that is older
-than a few check intervals starts with its time, for example *As of 10:15: …*.
+than a few check intervals starts with its time, for example *As of 10:15: …*; the banner on the *Device status* page does the same.
 On a terminal server this sentence is neutral, because there is no device status.
 
 The list shows the simple solutions first. **Show more solutions** below the list shows more specific
