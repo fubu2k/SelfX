@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.7
+    Version : 3.1.8
 
     History:
     Version  Date        Author               Change
@@ -88,6 +88,11 @@
                                               new installation or with notifications switched off; the window is not opened
     3.1.6    2026-12-03  fubu2k               B55 review: the version reader keeps the rules of Get-SelfXToolVersion (comment, test)
     3.1.7    2026-12-03  fubu2k               B22: the notice about a changed status shows DetailText (sentence in the language of the user), not the technical detail
+    3.1.8    2026-12-03  fubu2k               B57: the right to come to the front goes to a new window process as soon as it is ready (Invoke-SelfXForegroundGrant,
+                                              at most 10 tries 100 ms apart, the same process only); the log line names the error code when it was not passed on.
+                                              B58: a move of the icon by the user between the overflow and the place next to the clock (IsPromoted of the own
+                                              entry, read every 10 ticks) adds the icon again once (Update-TrayPromotedWatch). B59: after the fallback to the icon
+                                              of PowerShell Tray_Pin_Icon tries again for 20 ticks from the fallback
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -329,6 +334,10 @@ Function Set-TrayIconPromoted
 # Tray_Pin_Icon of Tool_Config.xml (administrator) and HKCU\Software\SelfX\TrayPin = 0 (user) can switch this off.
 $Global:Tray_Pin = ((Get-TrayConfig 'Tray_Pin_Icon' 'True') -eq 'True') -and ([int](Get-TrayUserSetting 'TrayPin' 1) -ne 0)
 $Global:Tray_Pinned = $false
+# Tick from which Tray_Pin_Icon tries (0 = start of the icon; the tick of a fallback to the icon of PowerShell, B59) and the last state of
+# IsPromoted of the own entry (-1 = not read yet, B58).
+$Global:Tray_Pin_Start = 0
+$Global:Tray_Promoted_Last = -1
 $Global:Tray_Process_Path = ''
 Try { $Global:Tray_Process_Path = (Get-Process -Id $PID).Path } Catch {}
 $Global:Tray_Poll_Seconds = 60
@@ -536,7 +545,9 @@ Function Close-TrayIcon
 	}
 
 # The window of SelfX.exe ended while the status icon runs (SelfX.exe was ended from outside): the icon is shown again as the icon
-# of PowerShell, so it does not disappear.
+# of PowerShell, so it does not disappear. B59: the icon of PowerShell is a new entry of the notification area, so Tray_Pin_Icon gets a
+# new window of tries from this tick (as at the start, with the adding again of Reset-TrayIcon), and the watch of IsPromoted (B58)
+# starts again for that entry.
 Function Test-TrayHost
 	{
 		If(-not $Global:Tray_Shell -or $Global:Tray_Shell.HostAlive) { return }
@@ -544,37 +555,87 @@ Function Test-TrayHost
 		$Global:Tray_Shell.Dispose()
 		$Global:Tray_Shell = $null
 		Show-TrayIcon
+		$Global:Tray_Pinned = $false
+		$Global:Tray_Pin_Start = $Global:Tray_Ticks
+		$Global:Tray_Promoted_Last = -1
 	}
 
 # One try of Tray_Pin_Icon per tick of the timer: Windows creates the entry of the icon shortly after it appears, so it is tried on the
-# ticks 2 to 20. Without a matching entry after the last try one information line is written (the icon may then stay in the overflow).
+# ticks 2 to 20 after the start of the icon (Tray_Pin_Start: 0, or the tick of the fallback to the icon of PowerShell, B59). Without a
+# matching entry after the last try one information line is written (the icon may then stay in the overflow).
 Function Update-TrayPin
 	{
 		param([string]$SettingsKey = 'HKCU:\Control Panel\NotifyIconSettings')
-		If(-not $Global:Tray_Pin -or $Global:Tray_Pinned -or ($Global:Tray_Ticks -lt 2) -or ($Global:Tray_Ticks -gt 20)) { return }
+		$Since = $Global:Tray_Ticks - [int]$Global:Tray_Pin_Start
+		If(-not $Global:Tray_Pin -or $Global:Tray_Pinned -or ($Since -lt 2) -or ($Since -gt 20)) { return }
 		If($Global:Tray_Shell -and ($Global:Tray_Shell.Identity -eq 'Guid')) { $Pin = Set-TrayIconPromoted -IconGuid $Global:Tray_Icon_Guid -SettingsKey $SettingsKey }
 		ElseIf($Global:Tray_Shell) { $Pin = Set-TrayIconPromoted -ExecutablePath (Join-Path $Global:Tray_Folder 'SelfX.exe') -SettingsKey $SettingsKey }
 		Else { $Pin = Set-TrayIconPromoted -ExecutablePath $Global:Tray_Process_Path -SettingsKey $SettingsKey }
 		If($Pin -gt 0)
 			{
 				$Global:Tray_Pinned = $true
+				# The entry is shown next to the clock now; this is no move by the user (B58).
+				$Global:Tray_Promoted_Last = 1
 				Write-SelfXLog 'Status icon is shown permanently in the notification area (IsPromoted).'
 				# Windows moves the icon after the change: add it again on the second tick after that (Reset-TrayIcon).
 				If($Global:Tray_Promoted_Changed -gt 0) { $Global:Tray_Reset_Tick = $Global:Tray_Ticks + 2 }
 			}
-		ElseIf($Global:Tray_Ticks -eq 20) { Write-SelfXLog 'Status icon: no entry of it found in the settings of the notification area (Tray_Pin_Icon); it may stay in the overflow.' }
+		ElseIf($Since -eq 20) { Write-SelfXLog 'Status icon: no entry of it found in the settings of the notification area (Tray_Pin_Icon); it may stay in the overflow.' }
+	}
+
+# B58: IsPromoted of the own entry of the notification area (by its GUID, or by the program file for the icon without a GUID): 1 = shown
+# next to the clock, 0 = in the overflow (also when Windows has not written the value yet), -1 = no own entry or not readable. Read only.
+Function Get-TrayIconPromoted
+	{
+		param([string]$ExecutablePath, [string]$IconGuid, [string]$SettingsKey = 'HKCU:\Control Panel\NotifyIconSettings')
+		$Guid = [guid]::Empty
+		If($IconGuid -and -not [guid]::TryParse($IconGuid, [ref]$Guid)) { return -1 }
+		If((-not $ExecutablePath -and ($Guid -eq [guid]::Empty)) -or -not (Test-Path -LiteralPath $SettingsKey)) { return -1 }
+		ForEach($Entry in @(Get-ChildItem -LiteralPath $SettingsKey -ErrorAction SilentlyContinue))
+			{
+				Try
+					{
+						$EntryGuid = [guid]::Empty
+						$ByGuid = ($Guid -ne [guid]::Empty) -and [guid]::TryParse([string]$Entry.GetValue('IconGuid'), [ref]$EntryGuid) -and ($EntryGuid -eq $Guid)
+						$Path = [string]$Entry.GetValue('ExecutablePath')
+						$ByPath = ($Guid -eq [guid]::Empty) -and $ExecutablePath -and $Path -and ((ConvertTo-TrayEntryPath $Path) -ieq $ExecutablePath)
+						If($ByGuid -or $ByPath) { If([int]$Entry.GetValue('IsPromoted', 0) -eq 1) { return 1 } Else { return 0 } }
+					}
+				Catch { return -1 }
+			}
+		return -1
+	}
+
+# B58, measured on Windows 11 26H2 (build 26300): when the user moves the icon between the overflow and the place next to the clock
+# (Settings > Taskbar > Other system tray icons), Windows adds a new button with the tooltip of that moment and names it after that
+# tooltip followed by the current one ("old text new text"), as in B31. Checked every 10 ticks: when IsPromoted of the own entry changed,
+# the icon is added again once (Reset-TrayIcon), so a screen reader reads only the current text. The choice of the user is never written.
+Function Update-TrayPromotedWatch
+	{
+		param([string]$SettingsKey = 'HKCU:\Control Panel\NotifyIconSettings')
+		If($Global:Tray_Shell -and ($Global:Tray_Shell.Identity -eq 'Guid')) { $State = Get-TrayIconPromoted -IconGuid $Global:Tray_Icon_Guid -SettingsKey $SettingsKey }
+		ElseIf($Global:Tray_Shell) { $State = Get-TrayIconPromoted -ExecutablePath (Join-Path $Global:Tray_Folder 'SelfX.exe') -SettingsKey $SettingsKey }
+		Else { $State = Get-TrayIconPromoted -ExecutablePath $Global:Tray_Process_Path -SettingsKey $SettingsKey }
+		If($State -lt 0) { return }
+		$Last = [int]$Global:Tray_Promoted_Last
+		$Global:Tray_Promoted_Last = $State
+		If(($Last -lt 0) -or ($Last -eq $State)) { return }
+		Write-SelfXLog "Status icon moved by the user (shown next to the clock: $($State -eq 1)): added again (name for screen readers)."
+		Reset-TrayIcon -Reason 'user'
 	}
 
 # B31/B32: when Set-TrayIconPromoted just set the entry to "shown", Windows moves the icon from the overflow next to the clock and names
 # the new button after the tooltip of that moment, followed by the current one (measured on Windows 11 26H2, build 26300: first start
 # with a new entry, which every user gets once after the update that moved the icon to SelfX.exe). The icon is added again once, with an
-# empty tooltip first, so its name is only the current text. A brand new icon has no keyboard focus that could move.
+# empty tooltip first, so its name is only the current text. A brand new icon has no keyboard focus that could move. Reason 'user': the
+# user moved the icon (B58, logged by Update-TrayPromotedWatch).
 Function Reset-TrayIcon
 	{
+		param([ValidateSet('pin', 'user')][string]$Reason = 'pin')
 		If($Global:Tray_Shell) { [void]$Global:Tray_Shell.Hide() }
 		ElseIf($Global:Tray) { $Global:Tray.Visible = $false }
 		Show-TrayIcon
-		Write-SelfXLog 'Status icon added again after it was moved next to the clock (name for screen readers).'
+		If($Reason -eq 'pin') { Write-SelfXLog 'Status icon added again after it was moved next to the clock (name for screen readers).' }
 	}
 
 # Starts the status icon again (update, new language): through SelfX.exe /tray when it is next to this script, so the icon keeps its
@@ -623,12 +684,47 @@ Function Get-SelfXForegroundTarget
 		return 0
 	}
 
-# Passes the right of the icon to set the foreground window (Windows gives it for the click of the user) to exactly one process.
+# B57, measured on Windows 11 26H2 (build 26300): 1 to 10 ms after its start the new PowerShell process is not ready for the right yet,
+# and AllowSetForegroundWindow fails with ERROR_INVALID_PARAMETER (87); 100 ms later it succeeds. The right of the icon lasts until the
+# next input of the user (AllowSetForegroundWindow, Microsoft Learn), so the same process is asked again, at most MaxTries times. Any
+# other error (for example: the icon has no right itself) ends at once. $Allow returns Ok and Error; $Wait waits between two tries.
+$Global:Tray_Foreground_Tries = 10
+$Global:Tray_Foreground_WaitMs = 100
+Function Invoke-SelfXForegroundGrant
+	{
+		param([int]$ProcessId, [scriptblock]$Allow, [scriptblock]$Wait, [int]$MaxTries = 10, [int]$NotReadyError = 87)
+		$Result = [pscustomobject]@{ Granted = $false; Tries = 0; Error = 0 }
+		If($ProcessId -le 0) { return $Result }
+		While($Result.Tries -lt $MaxTries)
+			{
+				If($Result.Tries -gt 0) { & $Wait }
+				$Result.Tries++
+				$Answer = & $Allow $ProcessId
+				$Result.Granted = [bool]$Answer.Ok
+				$Result.Error = [int]$Answer.Error
+				If($Result.Granted -or ($Result.Error -ne $NotReadyError)) { break }
+			}
+		return $Result
+	}
+
+# Passes the right of the icon to set the foreground window (Windows gives it for the click of the user) to exactly one process. The
+# log line says True only when Windows accepted it; otherwise False with the error code of Windows (0: refused by SelfXNative.dll itself,
+# for example a process of another session).
 Function Set-SelfXForegroundRight
 	{
 		param([int]$ProcessId, [string]$Kind)
 		If(($ProcessId -le 0) -or -not $Global:Tray_Native) { return }
-		Try { Write-SelfXLog "SelfX may come to the front: $([SelfX.SelfXNative]::AllowForeground($ProcessId)) ($Kind)." }
+		Try
+			{
+				$Grant = Invoke-SelfXForegroundGrant -ProcessId $ProcessId -MaxTries $Global:Tray_Foreground_Tries -Wait { Start-Sleep -Milliseconds $Global:Tray_Foreground_WaitMs } -Allow {
+					param($Id)
+					[System.Runtime.InteropServices.Marshal]::SetLastPInvokeError(0)
+					$Ok = [SelfX.SelfXNative]::AllowForeground($Id)
+					[pscustomobject]@{ Ok = $Ok; Error = $(If($Ok) { 0 } Else { [System.Runtime.InteropServices.Marshal]::GetLastPInvokeError() }) }
+				}
+				If($Grant.Granted) { Write-SelfXLog "SelfX may come to the front: True ($Kind)." }
+				Else { Write-SelfXLog "SelfX may come to the front: False ($Kind, error $($Grant.Error))." }
+			}
 		Catch { Write-SelfXLog "SelfX may not come to the front ($($_.Exception.GetType().Name))." Warning }
 	}
 
@@ -913,7 +1009,7 @@ $Global:Tray_Timer.Add_Tick({
 			If($Global:Tray_State) { Set-TrayIconImage (New-TrayIcon $Global:Tray_State) }
 		}
 
-	If(($Global:Tray_Ticks % 10) -eq 0) { Update-TrayTaskbarTheme; Test-TrayHost }
+	If(($Global:Tray_Ticks % 10) -eq 0) { Update-TrayTaskbarTheme; Test-TrayHost; Update-TrayPromotedWatch }
 	If(($Global:Tray_Ticks % 10) -eq 0)
 		{
 			$Config_File = $Global:Tray_Config_File

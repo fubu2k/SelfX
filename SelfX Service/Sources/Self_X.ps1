@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.20
+    Version : 3.1.21
 
     History:
     Version  Date        Author               Change
@@ -280,6 +280,8 @@
                                               what to do (field Advice, Get-SelfXComplianceAdvice) under its text, without a button
     3.1.20   2026-12-03  fubu2k               B56: every language of the language list in the settings is named by its visible text for screen readers
                                               (AutomationProperties.Name from Text), not by the text of its data object
+    3.1.21   2026-12-03  fubu2k               B57: a window that is not active at its first rendering activates itself once (a hidden start left it inactive
+                                              and without a taskbar button)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -6808,6 +6810,10 @@ Update-SelfXFlowView
 Show-SelfXPage $(If($Page -in @('Status', 'SystemInfo')) { $Page } Else { 'Troubleshooting' })
 
 $Form.Add_ContentRendered({
+	# B57, measured on Windows 11 26H2 (build 26300): started hidden (by the status icon or SelfX.exe), WPF shows the window without activating
+	# it, also when the process may set the foreground window; it then has no taskbar button and no keyboard focus. It activates itself once
+	# here. Without the right to come to the front Windows only flashes its taskbar button (SetForegroundWindow, Microsoft Learn).
+	If(-not $Form.IsActive) { Write-SelfXLog "Window brought to the front at the start: $($Form.Activate())." }
 	Update-SelfXLayout
 	# Status and information are loaded in the background; the cached values are already shown.
 	[void](Start-SelfXHealthJob -Mode Cached)
