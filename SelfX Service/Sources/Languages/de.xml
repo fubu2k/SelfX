@@ -618,12 +618,12 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<HealthText_Updates_WaitRestart>Updates, die installiert sind und auf einen Neustart warten: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Keine Updates offen (letzte Prüfung: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Ob Updates offen sind, ist nicht bekannt: Die letzte Prüfung liegt zu lange zurück.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender ist aktiv und aktuell (letzte Aktualisierung: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender ist aktiv und aktuell (letzte Aktualisierung: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>Der Echtzeitschutz ist aus.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>Die Virensignaturen sind veraltet.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender ist aus.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender ist aus.</HealthText_Defender_Off>
 		<HealthText_Service_Running>Der Dienst läuft.</HealthText_Service_Running>
-		<HealthText_Service_Stopped>Der Dienst ist angehalten.</HealthText_Service_Stopped>
+		<HealthText_Service_Stopped>Der Dienst läuft nicht.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>Der Dienst ist nicht installiert.</HealthText_Service_NotFound>
 		<HealthText_Compliance_Met>Das Gerät erfüllt die Firmenregeln.</HealthText_Compliance_Met>
 		<HealthText_Compliance_NotMet>Die Firmenregeln sind noch nicht erfüllt. {0}</HealthText_Compliance_NotMet>
@@ -632,12 +632,12 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<HealthText_Compliance_SecureBoot>Secure Boot ist aus.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>Der Sicherheitschip (TPM) ist nicht bereit.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>Die Firewall ist aus.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender ist aus oder veraltet.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender ist aus oder veraltet.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows ist älter als gefordert.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Einige Firmenregeln konnten nicht geprüft werden.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Die Regeln werden in der Cloud geprüft. Den Stand zeigt das Unternehmensportal.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>Noch keine Intune-Apps auf diesem Gerät.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Alle {0} Apps sind installiert.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Installierte Apps: {0}. Alle sind in Ordnung.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Apps, die nicht installiert werden konnten: {0} von {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Betroffen: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Hängende Downloads: {0}.</HealthText_Apps_Stalled>

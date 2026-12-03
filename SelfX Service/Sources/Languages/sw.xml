@@ -559,12 +559,12 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<HealthText_Updates_WaitRestart>Masasisho yaliyosakinishwa yanayosubiri kuwashwa upya: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Hakuna masasisho yanayosubiri (ukaguzi wa mwisho: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Haijulikani kama masasisho yanasubiri: ukaguzi wa mwisho ulikuwa zamani mno.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender imewashwa na ni ya kisasa (sasisho la mwisho: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender imewashwa na ni ya kisasa (sasisho la mwisho: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>Ulinzi wa wakati halisi umezimwa.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>Sahihi za virusi zimepitwa na wakati.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender imezimwa.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender imezimwa.</HealthText_Defender_Off>
 		<HealthText_Service_Running>Huduma inafanya kazi.</HealthText_Service_Running>
-		<HealthText_Service_Stopped>Huduma imesimamishwa.</HealthText_Service_Stopped>
+		<HealthText_Service_Stopped>Huduma haifanyi kazi.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>Huduma haijasakinishwa.</HealthText_Service_NotFound>
 		<HealthText_Compliance_Met>Kifaa kinakidhi sheria za kampuni.</HealthText_Compliance_Met>
 		<HealthText_Compliance_NotMet>Sheria za kampuni bado hazijatimizwa. {0}</HealthText_Compliance_NotMet>
@@ -573,12 +573,12 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<HealthText_Compliance_SecureBoot>Secure Boot imezimwa.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>Chip ya usalama (TPM) haijawa tayari.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>Firewall imezimwa.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender imezimwa au imepitwa na wakati.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender imezimwa au imepitwa na wakati.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows ni ya zamani kuliko inavyotakiwa.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Baadhi ya sheria za kampuni hazikuweza kukaguliwa.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Sheria zinakaguliwa kwenye wingu. Company Portal inaonyesha hali.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>Bado hakuna programu za Intune kwenye kifaa hiki.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Programu zote {0} zimesakinishwa.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Programu zilizosakinishwa: {0}. Zote ziko sawa.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Programu ambazo hazikuweza kusakinishwa: {0} kati ya {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Zilizoathiriwa: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Upakuaji uliokwama: {0}.</HealthText_Apps_Stalled>

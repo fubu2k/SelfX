@@ -559,10 +559,10 @@
 		<HealthText_Updates_WaitRestart>การอัปเดตที่ติดตั้งแล้วและรอการรีสตาร์ท: {0}</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>ไม่มีการอัปเดตที่รออยู่ (ตรวจสอบครั้งล่าสุด: {0})</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>ยังไม่ทราบว่ามีการอัปเดตรออยู่หรือไม่ เพราะการตรวจสอบครั้งล่าสุดผ่านมานานแล้ว</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender เปิดใช้งานและเป็นปัจจุบัน (อัปเดตล่าสุด: {0})</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender เปิดใช้งานและเป็นปัจจุบัน (อัปเดตล่าสุด: {0})</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>การป้องกันแบบเรียลไทม์ถูกปิดอยู่</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>ฐานข้อมูลไวรัสล้าสมัยแล้ว</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender ถูกปิดอยู่</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender ถูกปิดอยู่</HealthText_Defender_Off>
 		<HealthText_Service_Running>บริการกำลังทำงาน</HealthText_Service_Running>
 		<HealthText_Service_Stopped>บริการหยุดทำงานแล้ว</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>ยังไม่ได้ติดตั้งบริการ</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@
 		<HealthText_Compliance_SecureBoot>Secure Boot ถูกปิดอยู่</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>ชิปรักษาความปลอดภัย (TPM) ยังไม่พร้อมใช้งาน</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>ไฟร์วอลล์ถูกปิดอยู่</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender ถูกปิดอยู่หรือล้าสมัย</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender ถูกปิดอยู่หรือล้าสมัย</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows เก่ากว่าที่กำหนด</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>ไม่สามารถตรวจสอบกฎของบริษัทบางข้อได้</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>กฎจะถูกตรวจสอบบนคลาวด์ Company Portal จะแสดงสถานะ</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>ยังไม่มีแอป Intune บนอุปกรณ์นี้</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>ติดตั้งแอปครบทั้ง {0} แอปแล้ว</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>แอปที่ติดตั้งแล้ว: {0} แอป ทุกแอปเป็นปกติ</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>แอปที่ติดตั้งไม่สำเร็จ: {0} จาก {1}</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>ได้รับผลกระทบ: {0}</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>การดาวน์โหลดที่ค้างอยู่: {0}</HealthText_Apps_Stalled>

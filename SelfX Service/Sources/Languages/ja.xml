@@ -559,10 +559,10 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<HealthText_Updates_WaitRestart>インストール済みで再起動を待っている更新プログラム: {0} 件。</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>保留中の更新プログラムはありません（最終確認: {0}）。</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>保留中の更新プログラムがあるかはわかりません。最終確認から時間が経ちすぎています。</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender は有効で最新です（最終更新: {0}）。</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender は有効で最新です（最終更新: {0}）。</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>リアルタイム保護は無効です。</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>ウイルス定義ファイルが古くなっています。</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender は無効です。</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender は無効です。</HealthText_Defender_Off>
 		<HealthText_Service_Running>サービスは実行中です。</HealthText_Service_Running>
 		<HealthText_Service_Stopped>サービスは停止しています。</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>サービスはインストールされていません。</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<HealthText_Compliance_SecureBoot>Secure Boot は無効です。</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>セキュリティチップ（TPM）の準備ができていません。</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>ファイアウォールは無効です。</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender が無効か、古くなっています。</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender が無効か、古くなっています。</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows が必要なバージョンより古くなっています。</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>一部の会社のルールを確認できませんでした。</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>ルールはクラウドで確認されます。状態は会社のポータルに表示されます。</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>このデバイスにはまだ Intune のアプリがありません。</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>{0} 個のアプリがすべてインストールされています。</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>インストール済みのアプリ: {0}。すべて問題ありません。</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>インストールできなかったアプリ: {1} 件中 {0} 件。</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>対象: {0}。</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>止まっているダウンロード: {0}。</HealthText_Apps_Stalled>

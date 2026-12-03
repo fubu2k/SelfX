@@ -559,10 +559,10 @@
 		<HealthText_Updates_WaitRestart>به‌روزرسانی‌های نصب‌شده که منتظر راه‌اندازی مجدد هستند: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>هیچ به‌روزرسانی‌ای در انتظار نیست (آخرین بررسی: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>معلوم نیست به‌روزرسانی‌ای در انتظار است یا نه، زیرا آخرین بررسی خیلی قدیمی است.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender روشن و به‌روز است (آخرین به‌روزرسانی: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender روشن و به‌روز است (آخرین به‌روزرسانی: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>حفاظت بی‌درنگ خاموش است.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>امضاهای ویروس قدیمی هستند.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender خاموش است.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender خاموش است.</HealthText_Defender_Off>
 		<HealthText_Service_Running>سرویس در حال اجراست.</HealthText_Service_Running>
 		<HealthText_Service_Stopped>سرویس متوقف شده است.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>سرویس نصب نشده است.</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@
 		<HealthText_Compliance_SecureBoot>Secure Boot خاموش است.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>تراشه امنیتی (TPM) آماده نیست.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>فایروال خاموش است.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender خاموش یا قدیمی است.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender خاموش یا قدیمی است.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>نسخه Windows قدیمی‌تر از حد لازم است.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>برخی از قوانین شرکت بررسی نشدند.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>قوانین در ابر بررسی می‌شوند. وضعیت را پرتال شرکت نشان می‌دهد.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>هنوز برنامه Intune روی این دستگاه نیست.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>همه {0} برنامه نصب شده‌اند.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>برنامه‌های نصب‌شده: {0}. همه سالم‌اند.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>برنامه‌هایی که نصب نشدند: {0} از {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>تحت تأثیر: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>دانلودهای متوقف‌شده: {0}.</HealthText_Apps_Stalled>

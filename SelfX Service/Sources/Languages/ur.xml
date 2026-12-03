@@ -559,10 +559,10 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<HealthText_Updates_WaitRestart>انسٹال شدہ اپڈیٹس جو ری اسٹارٹ کے منتظر ہیں: {0}۔</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>کوئی اپڈیٹ منتظر نہیں ہے (آخری جانچ: {0})۔</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>معلوم نہیں کہ اپڈیٹس منتظر ہیں یا نہیں، کیونکہ آخری جانچ کو بہت عرصہ ہو گیا ہے۔</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender فعال اور تازہ ہے (آخری اپڈیٹ: {0})۔</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender فعال اور تازہ ہے (آخری اپڈیٹ: {0})۔</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>ریئل ٹائم تحفظ بند ہے۔</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>وائرس سگنیچر پرانے ہو چکے ہیں۔</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender بند ہے۔</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender بند ہے۔</HealthText_Defender_Off>
 		<HealthText_Service_Running>سروس چل رہی ہے۔</HealthText_Service_Running>
 		<HealthText_Service_Stopped>سروس رکی ہوئی ہے۔</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>سروس انسٹال نہیں ہے۔</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<HealthText_Compliance_SecureBoot>Secure Boot بند ہے۔</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>سکیورٹی چپ (TPM) تیار نہیں ہے۔</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>فائروال بند ہے۔</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender بند ہے یا پرانا ہے۔</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender بند ہے یا پرانا ہے۔</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows مطلوبہ ورژن سے پرانا ہے۔</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>کمپنی کے کچھ قواعد کی جانچ نہیں ہو سکی۔</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>قواعد کلاؤڈ میں جانچے جاتے ہیں۔ حالت Company Portal میں دکھائی جاتی ہے۔</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>اس آلے پر ابھی تک کوئی Intune ایپ نہیں ہے۔</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>تمام {0} ایپس انسٹال ہو چکی ہیں۔</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>انسٹال شدہ ایپس: {0}۔ سب ٹھیک ہیں۔</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>انسٹال نہیں ہو سکیں: {0} از {1}۔</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>متاثرہ: {0}۔</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>رکے ہوئے ڈاؤن لوڈ: {0}۔</HealthText_Apps_Stalled>

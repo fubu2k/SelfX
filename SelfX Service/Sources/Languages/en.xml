@@ -619,12 +619,12 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<HealthText_Updates_WaitRestart>Updates that are installed and wait for a restart: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>No updates are waiting (last check: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>It is not known whether updates are waiting: the last check is too long ago.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender is on and up to date (last update: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender is on and up to date (last update: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>Real-time protection is off.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>The virus signatures are out of date.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender is off.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender is off.</HealthText_Defender_Off>
 		<HealthText_Service_Running>The service is running.</HealthText_Service_Running>
-		<HealthText_Service_Stopped>The service is stopped.</HealthText_Service_Stopped>
+		<HealthText_Service_Stopped>The service is not running.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>The service is not installed.</HealthText_Service_NotFound>
 		<HealthText_Compliance_Met>The device meets the company rules.</HealthText_Compliance_Met>
 		<HealthText_Compliance_NotMet>The company rules are not met yet. {0}</HealthText_Compliance_NotMet>
@@ -633,12 +633,12 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<HealthText_Compliance_SecureBoot>Secure Boot is off.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>The security chip (TPM) is not ready.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>The firewall is off.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender is off or out of date.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender is off or out of date.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows is older than required.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Some company rules could not be checked.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>The rules are checked in the cloud. The Company Portal shows the status.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>No Intune apps on this device yet.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>All {0} apps are installed.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Installed apps: {0}. All are in order.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Apps that could not be installed: {0} of {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Affected: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Downloads that are stuck: {0}.</HealthText_Apps_Stalled>

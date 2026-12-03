@@ -559,10 +559,10 @@ Descrizione del problema:</Report_Mail_Body>
 		<HealthText_Updates_WaitRestart>Aggiornamenti installati in attesa di riavvio: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Nessun aggiornamento in attesa (ultimo controllo: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Non si sa se ci sono aggiornamenti in attesa: l&apos;ultimo controllo risale a troppo tempo fa.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender è attivo e aggiornato (ultimo aggiornamento: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender è attivo e aggiornato (ultimo aggiornamento: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>La protezione in tempo reale è disattivata.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>Le firme antivirus non sono aggiornate.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender è disattivato.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender è disattivato.</HealthText_Defender_Off>
 		<HealthText_Service_Running>Il servizio è in esecuzione.</HealthText_Service_Running>
 		<HealthText_Service_Stopped>Il servizio è arrestato.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>Il servizio non è installato.</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ Descrizione del problema:</Report_Mail_Body>
 		<HealthText_Compliance_SecureBoot>Secure Boot è disattivato.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>Il chip di sicurezza (TPM) non è pronto.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>Il firewall è disattivato.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender è disattivato o non aggiornato.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender è disattivato o non aggiornato.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows è più vecchio di quanto richiesto.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Alcune regole aziendali non sono state verificate.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Le regole vengono verificate nel cloud. Il Portale aziendale mostra lo stato.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>Non ci sono ancora app Intune su questo dispositivo.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Tutte le {0} app sono installate.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>App installate: {0}. Tutte sono a posto.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>App che non è stato possibile installare: {0} su {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Interessate: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Download bloccati: {0}.</HealthText_Apps_Stalled>

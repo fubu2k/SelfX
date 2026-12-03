@@ -559,10 +559,10 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<HealthText_Updates_WaitRestart>इंस्टॉल हो चुके अपडेट जो रीस्टार्ट का इंतज़ार कर रहे हैं: {0}।</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>कोई अपडेट बाकी नहीं है (आखिरी जाँच: {0})।</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>अपडेट बाकी हैं या नहीं, यह पता नहीं है: आखिरी जाँच बहुत पुरानी है।</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender चालू और अद्यतन है (आखिरी अपडेट: {0})।</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender चालू और अद्यतन है (आखिरी अपडेट: {0})।</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>रियल-टाइम सुरक्षा बंद है।</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>वायरस सिग्नेचर पुराने हैं।</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender बंद है।</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender बंद है।</HealthText_Defender_Off>
 		<HealthText_Service_Running>सर्विस चल रही है।</HealthText_Service_Running>
 		<HealthText_Service_Stopped>सर्विस रुक गई है।</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>सर्विस इंस्टॉल नहीं है।</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<HealthText_Compliance_SecureBoot>Secure Boot बंद है।</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>सुरक्षा चिप (TPM) तैयार नहीं है।</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>फ़ायरवॉल बंद है।</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender बंद है या पुराना है।</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender बंद है या पुराना है।</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows आवश्यकता से पुराना है।</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>कुछ कंपनी नियमों की जाँच नहीं हो सकी।</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>नियमों की जाँच क्लाउड में होती है। कंपनी पोर्टल स्थिति दिखाता है।</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>इस डिवाइस पर अभी कोई Intune ऐप नहीं है।</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>सभी {0} ऐप इंस्टॉल हैं।</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>इंस्टॉल किए गए ऐप: {0}। सभी ठीक हैं।</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>जो ऐप इंस्टॉल नहीं हो सके: {1} में से {0}।</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>प्रभावित: {0}।</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>अटके हुए डाउनलोड: {0}।</HealthText_Apps_Stalled>

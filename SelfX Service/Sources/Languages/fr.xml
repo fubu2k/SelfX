@@ -559,10 +559,10 @@ Description du problème :</Report_Mail_Body>
 		<HealthText_Updates_WaitRestart>Mises à jour installées qui attendent un redémarrage : {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Aucune mise à jour en attente (dernière vérification : {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>On ne sait pas si des mises à jour sont en attente, car la dernière vérification remonte à trop longtemps.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender est actif et à jour (dernière mise à jour : {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender est actif et à jour (dernière mise à jour : {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>La protection en temps réel est désactivée.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>Les signatures antivirus sont périmées.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender est désactivé.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender est désactivé.</HealthText_Defender_Off>
 		<HealthText_Service_Running>Le service fonctionne.</HealthText_Service_Running>
 		<HealthText_Service_Stopped>Le service est arrêté.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>Le service est absent.</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ Description du problème :</Report_Mail_Body>
 		<HealthText_Compliance_SecureBoot>Secure Boot est désactivé.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>La puce de sécurité (TPM) est indisponible.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>Le pare-feu est désactivé.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender est désactivé ou périmé.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender est désactivé ou périmé.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows est plus ancien que la version exigée.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Impossible de vérifier certaines règles de la société.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Les règles sont vérifiées dans le cloud. Company Portal affiche le statut.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>Aucune application Intune sur ce poste pour le moment.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Les {0} applications sont installées.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Applications installées : {0}. Toutes sont en ordre.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Applications non installées : {0} sur {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Concernées : {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Téléchargements bloqués : {0}.</HealthText_Apps_Stalled>

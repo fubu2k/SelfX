@@ -559,10 +559,10 @@ Mô tả sự cố:</Report_Mail_Body>
 		<HealthText_Updates_WaitRestart>Bản cập nhật đã cài và đang chờ khởi động lại: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Không có bản cập nhật nào đang chờ (lần kiểm tra gần nhất: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Chưa rõ có bản cập nhật đang chờ hay không vì lần kiểm tra gần nhất đã quá lâu.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender đang bật và được cập nhật (lần cập nhật gần nhất: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender đang bật và được cập nhật (lần cập nhật gần nhất: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>Bảo vệ theo thời gian thực đang tắt.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>Bộ dữ liệu nhận diện virus đã cũ.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender đang tắt.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender đang tắt.</HealthText_Defender_Off>
 		<HealthText_Service_Running>Dịch vụ đang chạy.</HealthText_Service_Running>
 		<HealthText_Service_Stopped>Dịch vụ đã dừng.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>Dịch vụ chưa được cài đặt.</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ Mô tả sự cố:</Report_Mail_Body>
 		<HealthText_Compliance_SecureBoot>Secure Boot đang tắt.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>Chip bảo mật (TPM) chưa sẵn sàng.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>Tường lửa đang tắt.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender đang tắt hoặc đã cũ.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender đang tắt hoặc đã cũ.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Phiên bản Windows cũ hơn yêu cầu.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Không thể kiểm tra một số quy định của công ty.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Các quy định được kiểm tra trên đám mây. Company Portal hiển thị trạng thái.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>Thiết bị này chưa có ứng dụng Intune nào.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Tất cả {0} ứng dụng đã được cài đặt.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Ứng dụng đã cài đặt: {0}. Tất cả đều ổn.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Ứng dụng không cài đặt được: {0} trên {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Bị ảnh hưởng: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Các tệp tải xuống bị treo: {0}.</HealthText_Apps_Stalled>

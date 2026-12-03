@@ -559,10 +559,10 @@
 		<HealthText_Updates_WaitRestart>已安裝並等待重新啟動的更新：{0}。</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>沒有等待中的更新（上次檢查：{0}）。</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>無法確定是否有等待中的更新：上次檢查時間太久以前。</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender 已開啟且為最新版本（上次更新：{0}）。</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender 已開啟且為最新版本（上次更新：{0}）。</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>即時防護已關閉。</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>病毒特徵碼已過期。</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender 已關閉。</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender 已關閉。</HealthText_Defender_Off>
 		<HealthText_Service_Running>服務正在執行。</HealthText_Service_Running>
 		<HealthText_Service_Stopped>服務已停止。</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>服務未安裝。</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@
 		<HealthText_Compliance_SecureBoot>Secure Boot 已關閉。</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>安全晶片（TPM）尚未就緒。</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>防火牆已關閉。</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender 已關閉或已過期。</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender 已關閉或已過期。</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows 版本低於要求。</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>部分公司規定無法檢查。</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>規定在雲端檢查。狀態會在公司入口網站中顯示。</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>此裝置上暫無 Intune 應用程式。</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>全部 {0} 個應用程式已安裝。</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>已安裝的應用程式：{0} 個。全部正常。</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>無法安裝的應用程式：{1} 個中的 {0} 個。</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>受影響：{0}。</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>停滯的下載：{0}。</HealthText_Apps_Stalled>

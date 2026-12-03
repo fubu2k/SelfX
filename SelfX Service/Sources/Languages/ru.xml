@@ -559,10 +559,10 @@
 		<HealthText_Updates_WaitRestart>Установленные обновления, ожидающие перезагрузки: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Обновления не ожидают установки (последняя проверка: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Неизвестно, есть ли ожидающие обновления: последняя проверка была слишком давно.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender включен и актуален (последнее обновление: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender включен и актуален (последнее обновление: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>Защита в реальном времени отключена.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>Вирусные сигнатуры устарели.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender отключен.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender отключен.</HealthText_Defender_Off>
 		<HealthText_Service_Running>Служба работает.</HealthText_Service_Running>
 		<HealthText_Service_Stopped>Служба остановлена.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>Служба не установлена.</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@
 		<HealthText_Compliance_SecureBoot>Secure Boot отключен.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>Чип безопасности (TPM) не готов.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>Брандмауэр отключен.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender отключен или устарел.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender отключен или устарел.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Версия Windows старее требуемой.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Некоторые правила компании не удалось проверить.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Правила проверяются в облаке. Состояние показывает Портал компании.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>На этом устройстве пока нет приложений Intune.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Все приложения ({0}) установлены.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Установленные приложения: {0}. Все в порядке.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Приложения, которые не удалось установить: {0} из {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Затронуты: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Зависшие загрузки: {0}.</HealthText_Apps_Stalled>

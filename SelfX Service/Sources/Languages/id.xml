@@ -559,10 +559,10 @@ Deskripsi masalah:</Report_Mail_Body>
 		<HealthText_Updates_WaitRestart>Pembaruan yang sudah terpasang dan menunggu restart: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Tidak ada pembaruan yang menunggu (pemeriksaan terakhir: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Belum diketahui apakah ada pembaruan yang menunggu: pemeriksaan terakhir sudah terlalu lama.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender aktif dan mutakhir (pembaruan terakhir: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender aktif dan mutakhir (pembaruan terakhir: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>Perlindungan real-time nonaktif.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>Signature virus sudah usang.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender nonaktif.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender nonaktif.</HealthText_Defender_Off>
 		<HealthText_Service_Running>Layanan sedang berjalan.</HealthText_Service_Running>
 		<HealthText_Service_Stopped>Layanan dihentikan.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>Layanan belum terpasang.</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ Deskripsi masalah:</Report_Mail_Body>
 		<HealthText_Compliance_SecureBoot>Secure Boot nonaktif.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>Chip keamanan (TPM) belum siap.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>Firewall nonaktif.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender nonaktif atau sudah usang.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender nonaktif atau sudah usang.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Versi Windows lebih lama dari yang disyaratkan.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Beberapa aturan perusahaan tidak dapat diperiksa.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Aturan diperiksa di cloud. Portal Perusahaan menampilkan statusnya.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>Belum ada aplikasi Intune di perangkat ini.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Semua {0} aplikasi sudah terpasang.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Aplikasi terpasang: {0}. Semuanya baik-baik saja.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Aplikasi yang tidak dapat dipasang: {0} dari {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Terdampak: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Unduhan yang macet: {0}.</HealthText_Apps_Stalled>

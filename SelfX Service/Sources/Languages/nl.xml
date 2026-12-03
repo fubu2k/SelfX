@@ -559,10 +559,10 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<HealthText_Updates_WaitRestart>Updates die zijn geïnstalleerd en op een herstart wachten: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Er staan geen updates open (laatste controle: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Het is niet bekend of er updates openstaan: de laatste controle ligt te lang geleden.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender staat aan en is up-to-date (laatste update: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender staat aan en is up-to-date (laatste update: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>Realtimebeveiliging staat uit.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>De virusdefinities zijn verouderd.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender staat uit.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender staat uit.</HealthText_Defender_Off>
 		<HealthText_Service_Running>De service is actief.</HealthText_Service_Running>
 		<HealthText_Service_Stopped>De service is gestopt.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>De service is niet geïnstalleerd.</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<HealthText_Compliance_SecureBoot>Secure Boot staat uit.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>De beveiligingschip (TPM) is niet gereed.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>De firewall staat uit.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender staat uit of is verouderd.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender staat uit of is verouderd.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows is ouder dan vereist.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Sommige bedrijfsregels konden niet worden gecontroleerd.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>De regels worden in de cloud gecontroleerd. De Bedrijfsportal toont de status.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>Er zijn nog geen Intune-apps op dit apparaat.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Alle {0} apps zijn geïnstalleerd.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Geïnstalleerde apps: {0}. Alles is in orde.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Apps die niet konden worden geïnstalleerd: {0} van {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Betreft: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Vastgelopen downloads: {0}.</HealthText_Apps_Stalled>

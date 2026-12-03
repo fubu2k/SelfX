@@ -559,10 +559,10 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<HealthText_Updates_WaitRestart>Yüklenmiş ve yeniden başlatma bekleyen güncellemeler: {0}.</HealthText_Updates_WaitRestart>
 		<HealthText_Updates_None>Bekleyen güncelleme yok (son kontrol: {0}).</HealthText_Updates_None>
 		<HealthText_Updates_Unknown>Bekleyen güncelleme olup olmadığı bilinmiyor: son kontrol çok eski.</HealthText_Updates_Unknown>
-		<HealthText_Defender_OK>Windows Defender açık ve güncel (son güncelleme: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_OK>Microsoft Defender açık ve güncel (son güncelleme: {0}).</HealthText_Defender_OK>
 		<HealthText_Defender_NoRealTime>Gerçek zamanlı koruma kapalı.</HealthText_Defender_NoRealTime>
 		<HealthText_Defender_Stale>Virüs imza dosyaları eski.</HealthText_Defender_Stale>
-		<HealthText_Defender_Off>Windows Defender kapalı.</HealthText_Defender_Off>
+		<HealthText_Defender_Off>Microsoft Defender kapalı.</HealthText_Defender_Off>
 		<HealthText_Service_Running>Hizmet çalışıyor.</HealthText_Service_Running>
 		<HealthText_Service_Stopped>Hizmet durduruldu.</HealthText_Service_Stopped>
 		<HealthText_Service_NotFound>Hizmet yüklü değil.</HealthText_Service_NotFound>
@@ -573,12 +573,12 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<HealthText_Compliance_SecureBoot>Secure Boot kapalı.</HealthText_Compliance_SecureBoot>
 		<HealthText_Compliance_Tpm>Güvenlik çipi (TPM) hazır değil.</HealthText_Compliance_Tpm>
 		<HealthText_Compliance_Firewall>Güvenlik duvarı kapalı.</HealthText_Compliance_Firewall>
-		<HealthText_Compliance_Defender>Windows Defender kapalı veya güncel değil.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_Defender>Microsoft Defender kapalı veya güncel değil.</HealthText_Compliance_Defender>
 		<HealthText_Compliance_OsVersion>Windows gereken sürümden daha eski.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Bazı şirket kuralları kontrol edilemedi.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Kurallar bulutta kontrol edilir. Durum Şirket Portalında gösterilir.</HealthText_Compliance_NoCheck>
 		<HealthText_Apps_None>Bu cihazda henüz Intune uygulaması yok.</HealthText_Apps_None>
-		<HealthText_Apps_AllOk>Tüm {0} uygulama yüklü.</HealthText_Apps_AllOk>
+		<HealthText_Apps_AllOk>Yüklü uygulamalar: {0}. Hepsi yolunda.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Yüklenemeyen uygulamalar: {0} / {1}.</HealthText_Apps_Failed>
 		<HealthText_Apps_Names>Etkilenenler: {0}.</HealthText_Apps_Names>
 		<HealthText_Apps_Stalled>Takılı kalan indirmeler: {0}.</HealthText_Apps_Stalled>
