@@ -804,7 +804,8 @@
 	<T Id="err.targets.duplicate">Die Bezeichnung '{0}' wird zweimal verwendet.</T>
 	<T Id="err.retired">Die Antwortdatei enthält die Support-Einheiten eines früheren Assistenten ({0}). Trage die Postfächer stattdessen als 'Assignments' ein: je ein Eintrag pro Group Tag oder OU mit Kind (GroupTag oder OU), Value, optional Category, Mail (Pflicht) und optional Cc, Phone, Hours. Eine Kategorie allein ist keine Zuordnung.</T>
 	<T Id="err.answerfile.missing">Die Antwortdatei wurde nicht gefunden: {0}</T>
-	<T Id="err.answerfile.json">Die Antwortdatei ist kein gültiges JSON: {0}</T>
+	<T Id="err.answerfile.json">Die Antwortdatei ist kein gültiges JSON (Zeile {0}). Prüfe dort Klammern, Kommas und Anführungszeichen.</T>
+	<T Id="err.answerfile.json.noline">Die Antwortdatei ist kein gültiges JSON. Prüfe Klammern, Kommas und Anführungszeichen.</T>
 	<T Id="err.assignments.needs">Die Antwort 'Assignments' braucht 'TicketEnabled' und 'MultiOrg' = true.</T>
 	<T Id="err.assignments.atleast">Antwort 'Assignments': Bei 'MultiOrg' = Ja ist mindestens eine Zuordnung nötig.</T>
 	<T Id="err.timestamp.text">Die Antwort 'TimestampServer' ist nicht gültig: eine Adresse als Text.</T>
@@ -828,4 +829,5 @@
 	<T Id="gui.copy.folder.rules">Pfad des Ordners mit den Regeldateien kopieren</T>
 	<T Id="gui.copy.folder.monitoring">Pfad des Ordners mit den Überwachungsdateien kopieren</T>
 	<T Id="gui.copy.folder.routing">Pfad des Ordners mit den Plattformskripten kopieren</T>
+	<T Id="error.prefix">Fehler:</T>
 </Wizard_Language>
