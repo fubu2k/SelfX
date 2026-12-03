@@ -70,8 +70,11 @@ function Set-TestOwner([string]$Path) {
 # so the check of the log folders (SelfXOwnRuns.ps1) does not depend on who owns a new folder (an elevated CI runner).
 function Set-TestLogRights([string]$Path) {
     $self = [Security.Principal.WindowsIdentity]::GetCurrent().User
-    $acl = New-Object System.Security.AccessControl.DirectorySecurity
+    # The ACL of the folder itself (Get-Acl reads owner and rules only); a new, empty ACL object would also write the audit part,
+    # which needs SeSecurityPrivilege.
+    $acl = Get-Acl -LiteralPath $Path
     $acl.SetAccessRuleProtection($true, $false)
+    foreach ($old in @($acl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier]))) { [void]$acl.RemoveAccessRuleSpecific($old) }
     $acl.SetOwner($self)
     foreach ($ruleSid in @('S-1-5-18', 'S-1-5-32-544', $self.Value)) {
         $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier($ruleSid)), 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')))

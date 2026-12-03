@@ -865,7 +865,9 @@ erhöhten Rechten erhalten den vollständigen Bericht. Normale Nutzer sehen:
 | E-Mail-Adressen und Namen anderer Nutzer | unverändert | ersetzt |
 | SelfX-Geräteprotokolle | ja | nein |
 | Eigene SelfX-Nutzerprotokolle | ja | ja |
-| Eigene Aktionen (`Own-Actions.txt`) und Problembericht (`SelfX-Problembericht.md`) | nein (der Administrator-Bericht enthält die vollständigen Protokolle) | ja, nur die eigenen Aktionen, gefiltert |
+| Eigene Aktionen (`Own-Actions.txt`) | nein (der Administrator-Bericht enthält die vollständigen Protokolle) | ja, nur die eigenen Aktionen, gefiltert |
+| Problembericht (`SelfX-Problembericht.md`) | ja, für das eigene Konto, gefiltert | ja, gefiltert |
+| `SelfXService.log.2.old`, `.3.old` und Lauf-Dateien aus `Logs\Runs` (Debug-Modus) | ja, ungefiltert (Lauf-Dateien: letzte `DeviceLogs_Days` Tage, je 1 MB, innerhalb der 30 MB) | nein |
 
 Im Nutzermodus werden E-Mail-Adressen und fremde SIDs vor dem Schreiben ersetzt, auch an
 Stellen, die nicht ausdrücklich gekürzt werden. Die ausgelassenen Bereiche sind im Bericht
@@ -884,27 +886,39 @@ gelesen. Ein Nutzer könnte sie sonst über Verknüpfungen auf geschützte Datei
 Der Nutzer ist der, den der Dienst am Pipe-Client gelesen hat (`SELFX_CALLER_SID`); eine Anfrage kann keinen anderen nennen.
 
 - *Eigene Aktionen* (`SelfX-Logs\Own-Actions.txt` in der `.zip`, ein Abschnitt in der `.txt`): Bei eingeschaltetem Debug-Modus die
-  Laufdateien aus `Logs\Runs`, deren Kopfzeile `Caller SID` der SID des Nutzers entspricht (höchstens 20 Aktionen der letzten 7 Tage,
+  Lauf-Dateien aus `Logs\Runs`, deren Kopfzeile `Caller SID` der SID des Nutzers entspricht (höchstens 20 Aktionen der letzten 7 Tage,
   je 200 Ausgabezeilen, 1 MB je Datei). Die Zuordnung kommt aus dem Inhalt, den der Dienst geschrieben hat, nie aus einem Dateinamen;
-  eine Datei, deren Name und Inhalt nicht zusammenpassen, ein Link oder eine Datei eines anderen Nutzers oder eines Hintergrundlaufs
-  wird übersprungen. Ohne Debug-Modus gibt es keine Laufdateien: Der Abschnitt enthält dann die Endzeilen der eigenen Aktionen aus
-  `SelfXService.log` (Zeit, Skript, Ergebnis, Vorgangsnummer, Grundcode einer Ablehnung; höchstens 30) und die Zeilen der Skriptprotokolle mit
-  einer dieser Vorgangsnummern. Das Dienstprotokoll nennt das Konto, nicht die SID. Deshalb fragt das Sammelskript Windows nach dem Namen
-  der SID und liest nur Zeilen in der festen Form des Dienstes; lässt sich der Name nicht auflösen, bleibt der Abschnitt leer. Eine
-  Vorgangsnummer wird nur verwendet, wenn der Dienst sie diesem Nutzer zugewiesen hat.
-- *Problembericht* (`SelfX-Problembericht.md`): feste Felder (SelfX-Version, Windows-Build, Modus, Vertrauensmodus, Aktions-ID, Skript,
-  Exitcode, Vorgangsnummer, Grundcode, Zeiten) und die letzten 80 gefilterten Protokollzeilen der neuesten fehlgeschlagenen Aktion,
-  sonst der neuesten. Felder werden maskiert und geprüft; die Protokollzeilen stehen in einem eingerückten Codeblock, so dass keine Zeile zu
-  einer Überschrift, einem Link oder HTML werden kann.
+  eine Datei, deren Name und Inhalt nicht zusammenpassen, ein Link oder eine Datei eines anderen Nutzers, eines Hintergrundlaufs oder einer
+  Statusprüfung wird übersprungen. Ohne Debug-Modus gibt es keine Lauf-Dateien: Der Abschnitt enthält dann die End- und Ablehnungszeilen der
+  eigenen Aktionen aus `SelfXService.log` (Zeit, Skript, Ergebnis, Vorgangsnummer, Grundcode einer Ablehnung; höchstens 30) und die Zeilen der
+  Skriptprotokolle mit einer dieser Vorgangsnummern. Der Dienst schreibt die SID des Aufrufers vor dem Kontonamen in diese Zeilen (`for <SID>`,
+  `from <SID>`); das Sammelskript vergleicht nur diese SID. Zeilen ohne SID, geschrieben von einem Dienst vor dieser Version, werden nie
+  zugeordnet; eine feste Zeile im Abschnitt sagt das. Eine Vorgangsnummer wird nur verwendet, wenn der Dienst sie diesem Nutzer zugewiesen hat.
+  `Logs` und `Logs\Runs` werden nur gelesen, wenn sie Ordner (kein Link) sind, die nur SYSTEM und Administratoren besitzen und ändern dürfen;
+  sonst sagt eine feste Zeile, dass nichts gelesen wurde.
+- *Problembericht* (`SelfX-Problembericht.md`): feste Felder (SelfX-Version aus `SelfX.Code.json`, Windows-Build, Modus, Vertrauensmodus,
+  Aktions-IDs aller Katalogeinträge, die das Skript starten, Skript, Exitcode, Vorgangsnummer, Grundcode, Zeiten) und die letzten 80 gefilterten
+  Protokollzeilen der gewählten Aktion. Die Regel, für beide Quellen: die neueste fehlgeschlagene Aktion (Exitcode ungleich 0, Zeitlimit,
+  Ablehnung), sonst die neueste; Statusprüfungen nie. Eine feste Zeile im Bericht sagt das, und dass die Vorgangsnummer von der im Ticket
+  abweichen kann. Felder werden maskiert und geprüft; die Protokollzeilen stehen in einem eingerückten Codeblock, so dass keine Zeile zu
+  einer Überschrift, einem Link oder HTML werden kann. Ein erhöhter Administrator bekommt den Problembericht für die Aktionen des eigenen
+  Kontos auch (gefiltert), aber kein `Own-Actions.txt`.
 
-Beide Teile laufen durch den Datenschutzfilter (`Sources\SelfXPrivacy.ps1`), dieselbe Grundlage wie der Text für Copilot Chat: Profilpfade
-werden `%USERPROFILE%`, Kontonamen und UPNs Platzhalter, SIDs *Nutzer-1*, *Nutzer-2* (dieselbe SID bekommt im Bericht immer denselben Namen),
-IPv4-, IPv6- und MAC-Adressen, Hostnamen der eigenen DNS-Domäne, Bearer-Token, JWT-Form, `password=`, `secret=`, `key=` und
-Verbindungszeichenfolgen. Der Gerätename bleibt. Jede Zeile ist auf 4000 Zeichen und 2 Sekunden je Muster begrenzt; eine Zeile, die der
-Filter nicht verarbeiten kann, wird ersetzt und nie geschrieben. **Der Filter ist nicht vollständig.** Ein kurzes Geheimnis ohne Namen
-davor, ein Personenname im Freitext und ein Wert, der wie ein Hash aussieht, können durchrutschen oder fälschlich entfernt werden.
-Administratoren bekommen keinen der beiden Teile; sie erhalten wie bisher den vollständigen Bericht. Ordnerrechte und Ablageort des Berichts ändern sich nicht. `0` Bericht erstellt, `1` Fehler, `2` anfragender Nutzer
-unbekannt.
+Beide Teile laufen durch den Datenschutzfilter (`Sources\SelfXPrivacy.ps1`), dieselbe Grundlage wie der Text für Copilot Chat: Profilpfade (auch
+mit `/` und mit Leerzeichen) werden `%USERPROFILE%` oder `C:\Users\<user>`, Kontonamen ab drei Zeichen, `DOMÄNE\Name`, `<Gerät>\Name` und UPNs
+Platzhalter, SIDs *User-1*, *User-2* (dieselbe SID bekommt im Bericht immer denselben Namen), IPv4-, IPv6- und MAC-Adressen, der Server eines
+UNC-Pfads, Hostnamen der eigenen DNS-Domäne, Bearer-Token, JWT-Form, `password=`, `secret=`, `...key=` (bis zum Leerzeichen) und
+Verbindungszeichenfolgen (`Server`, `Host` und `Database` nur zusammen mit einem weiteren Teil). Der Gerätename bleibt. Jede Zeile ist auf 4000
+Zeichen und 2 Sekunden je Muster begrenzt, alle Zeilen eines Berichts auf 30 Sekunden; eine Zeile, die der Filter nicht verarbeiten kann, wird
+ersetzt, und nach den 30 Sekunden beendet eine feste Zeile den Teil; eine ungefilterte Zeile wird nie geschrieben.
+**Der Filter ist nicht vollständig.** Er ist eine Liste von Mustern, keine Liste erlaubter Wörter. Stehen bleiben: der Name einer Person
+im Freitext, ein Servername ohne Domäne außerhalb eines UNC-Pfads, Hostnamen auf einem Gerät ohne primäres DNS-Suffix, Hostnamen anderer
+Domänen und Mandanten-Adressen ohne `@`, GUIDs (Mandant, Gerät), ein kurzes Geheimnis ohne Schlüsselnamen davor. Ein Wert, der wie ein Hash
+aussieht, kann fälschlich entfernt werden.
+
+Ordnerrechte und Ablageort des Berichts ändern sich nicht.
+
+**Exitcodes des Sammelskripts:** `0` Bericht erstellt, `1` Fehler, `2` anfragender Nutzer unbekannt.
 
 <a id="network-measurements"></a>
 ## Netzwerk-Messungen
@@ -1522,8 +1536,9 @@ Ordner eine Verknüpfung oder hat ein anderes Konto ein Recht darauf, entsteht k
 Die Grenze von 200 Lauf-Dateien gilt für alle Läufe aller Nutzer: Viele Läufe verdrängen ältere Dateien. Start und Ende jedes
 Laufs bleiben in `SelfXService.log`.
 
-*Protokolle an den Support senden* nimmt je Protokolldatei nur die letzten 2 MB und weder `.2.old`, `.3.old` noch `Logs\Runs`
-auf. Die Daten des Debug-Modus liest ein Administrator direkt in `%ProgramData%\SelfX\Logs`.
+*Protokolle an den Support senden* nimmt je Protokolldatei nur die letzten 2 MB auf. Für einen erhöhten Administrator nimmt es auch
+`.2.old`, `.3.old` und die Lauf-Dateien aus `Logs\Runs` auf (ungefiltert, siehe [Geräteprotokolle für den Support](#geräteprotokolle-für-den-support)).
+Ein normaler Nutzer bekommt beides nicht; sein Bericht enthält nur die eigenen Aktionen, gefiltert.
 
 Größe: Ein Lauf belegt im Dienstprotokoll etwa 1,5 KB, also passen etwa 650 Läufe in 1 MB. Der Trace fügt höchstens 2,6 KB
 pro Minute hinzu, 11,2 MB in 72 Stunden. 16 MB je Datei und drei ältere Dateien fassen das und das Protokoll von vor dem

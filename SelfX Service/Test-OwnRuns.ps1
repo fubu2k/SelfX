@@ -49,8 +49,11 @@ $utf8 = New-Object System.Text.UTF8Encoding($true)
 
 # Explicit rights: SYSTEM, administrators and this account full control, nothing inherited, owner this account (Extra: SID -> rights).
 function Set-TestLogRights([string]$Path, [hashtable]$Extra = @{}) {
-	$acl = New-Object System.Security.AccessControl.DirectorySecurity
+	# The ACL of the folder itself (Get-Acl reads owner and rules only); a new, empty ACL object would also write the audit part,
+	# which needs SeSecurityPrivilege.
+	$acl = Get-Acl -LiteralPath $Path
 	$acl.SetAccessRuleProtection($true, $false)
+	foreach ($old in @($acl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier]))) { [void]$acl.RemoveAccessRuleSpecific($old) }
 	$acl.SetOwner($me)
 	foreach ($sid in @('S-1-5-18', 'S-1-5-32-544', $me.Value)) {
 		$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')))

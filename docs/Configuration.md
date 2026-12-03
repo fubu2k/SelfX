@@ -830,7 +830,9 @@ complete report. Normal users see:
 | E-mail addresses and names of other users | unchanged | replaced |
 | SelfX device logs | yes | no |
 | Own SelfX user logs | yes | yes |
-| Own actions (`Own-Actions.txt`) and problem report (`SelfX-Problembericht.md`) | no (the administrator report holds the full logs) | yes, only the own actions, filtered |
+| Own actions (`Own-Actions.txt`) | no (the administrator report holds the full logs) | yes, only the own actions, filtered |
+| Problem report (`SelfX-Problembericht.md`) | yes, for the own account, filtered | yes, filtered |
+| `SelfXService.log.2.old`, `.3.old` and run files of `Logs\Runs` (debug mode) | yes, unfiltered (run files: last `DeviceLogs_Days` days, 1 MB each, within 30 MB) | no |
 
 In user mode, e-mail addresses and foreign SIDs are replaced before writing, also in places that are not
 explicitly shortened. The omitted areas are noted in the report.
@@ -848,25 +850,35 @@ links.
 that the service read from the pipe client (`SELFX_CALLER_SID`); a request cannot name another one.
 
 - *Own actions* (`SelfX-Logs\Own-Actions.txt` in the `.zip`, a section in the `.txt`): with the debug mode on, the run files
-  from `Logs\Runs` whose header line `Caller SID` equals the SID of the user (at most 20 actions of the last 7 days, 200 output lines
+  from `Logs\Runs` whose head line `Caller SID` equals the SID of the user (at most 20 actions of the last 7 days, 200 output lines
   each, 1 MB per file). The assignment comes from the content that the service wrote, never from a file name; a file
-  whose name and content disagree, a link or a file of another user or of a background run is skipped. Without the debug
-  mode there are no run files: the section then holds the end lines of the own actions from `SelfXService.log` (time, script, result,
-  run ID, reason code of a refusal; at most 30) and the lines of the script logs that carry one of these run IDs. The service
-  log names the account, not the SID, so the collector asks Windows for the name of the SID and reads only lines in
-  the fixed form of the service; when the name cannot be resolved, the section stays empty. A run ID is used only when the
-  service assigned it to this user.
-- *Problem report* (`SelfX-Problembericht.md`): fixed fields (SelfX version, Windows build, mode, trust mode, action ID, script,
-  exit code, run ID, reason code, times) and the last 80 filtered log lines of the newest failed action, otherwise of the newest one.
-  Fields are escaped and checked; the log lines stand in an indented code block, so no line can become a heading, a link or HTML.
+  whose name and content disagree, a link or a file of another user, of a background run or of a status check is skipped. Without the debug
+  mode there are no run files: the section then holds the end lines and refusals of the own actions from `SelfXService.log` (time, script,
+  result, run ID, reason code of a refusal; at most 30) and the lines of the script logs that carry one of these run IDs. The service writes
+  the SID of the caller into these lines, before the account name (`for <SID>`, `from <SID>`); the collector compares only this SID. Lines
+  without a SID, written by a service before this version, are never assigned; a fixed line in the section says so. A run ID is used only when
+  the service assigned it to this user. `Logs` and `Logs\Runs` are read only when they are folders (no link) that only SYSTEM and
+  administrators own and may change; otherwise a fixed line says that nothing was read.
+- *Problem report* (`SelfX-Problembericht.md`): fixed fields (SelfX version from `SelfX.Code.json`, Windows build, mode, trust mode, action IDs
+  of all catalogue entries that start the script, script, exit code, run ID, reason code, times) and the last 80 filtered log lines of the
+  chosen action. The rule, for both sources: the newest action that failed (exit code not 0, time-out, refused), otherwise the newest one;
+  status checks never. A fixed line in the report says so and that the run ID can differ from the one in a ticket. Fields are escaped and
+  checked; the log lines stand in an indented code block, so no line can become a heading, a link or HTML. An elevated administrator gets
+  the problem report for the actions of the own account too (filtered), but no `Own-Actions.txt`.
 
-Both parts pass the privacy filter (`Sources\SelfXPrivacy.ps1`), the same basis that the text for Copilot Chat uses: profile paths
-become `%USERPROFILE%`, account names and UPNs placeholders, SIDs *User-1*, *User-2* (the same SID always gets the same name
-within a report), IPv4, IPv6 and MAC addresses, host names of the own DNS domain, Bearer tokens, JWT form, `password=`, `secret=`,
-`key=` and connection strings. The device name stays. Each line is limited to 4000 characters and 2 seconds per pattern; a line
-that the filter cannot process is replaced, never written. **The filter is not complete.** A short secret without a name
-in front of it, a name of a person in free text and a value that looks like a hash can pass or be removed by mistake.
-Administrators get neither part; they get the full report as before. Folder rights and the place of the report do not change.
+Both parts pass the privacy filter (`Sources\SelfXPrivacy.ps1`), the same basis that the text for Copilot Chat uses: profile paths (also with
+`/` and with spaces) become `%USERPROFILE%` or `C:\Users\<user>`, account names of three or more characters, `DOMAIN\name`,
+`<device>\name` and UPNs placeholders, SIDs *User-1*, *User-2* (the same SID always gets the same name within a report), IPv4, IPv6 and MAC
+addresses, the server of a UNC path, host names of the own DNS domain, Bearer tokens, JWT form, `password=`, `secret=`, `...key=` (up to a
+space) and connection strings (`Server`, `Host` and `Database` only together with another part). The device name stays. Each line is limited
+to 4000 characters and 2 seconds per pattern, all lines of one report to 30 seconds; a line that the filter cannot process is replaced, and
+after the 30 seconds a fixed line ends the part; an unfiltered line is never written.
+**The filter is not complete.** It is a list of patterns, not of allowed words. These stay in the text: the name of a person in free
+text, a server name without a domain outside a UNC path, host names on a device without a primary DNS suffix, host names of other domains
+and tenant addresses without `@`, GUIDs (tenant, device), a short secret without a key name in front of it. A value that looks like a hash can
+be removed by mistake.
+
+Folder rights and the place of the report do not change.
 
 **Exit codes of the collection script:** `0` report created, `1` error, `2` requesting user unknown.
 
@@ -1459,8 +1471,9 @@ a right on it, no run file is written (one line in `SelfXService.log`).
 The limit of 200 run files counts all runs, from every user: many runs push older files out. The start and the end of every
 run stay in `SelfXService.log`.
 
-*Send logs to support* takes only the last 2 MB of each log file and neither `.2.old`, `.3.old` nor `Logs\Runs`. Read the
-data of the debug mode as administrator directly in `%ProgramData%\SelfX\Logs`.
+*Send logs to support* takes only the last 2 MB of each log file. For an elevated administrator it also takes `.2.old`, `.3.old`
+and the run files of `Logs\Runs` (unfiltered, see [Device logs for support](#device-logs-for-support)). A normal user gets neither; the
+report of a normal user holds only the own actions, filtered.
 
 Size: a run takes about 1.5 KB in the service log, so about 650 runs fit into 1 MB. The trace adds at most 2.6 KB per
 minute, 11.2 MB in 72 hours. 16 MB per file and three older files hold that and the log from before the debug mode. On

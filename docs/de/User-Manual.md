@@ -304,9 +304,10 @@ dem Gerät lesen. Sende ihn nur an dein Support-Team.
 Aktionen* und eine Datei `SelfX-Problembericht.md` (Problembericht). Sie zeigen nur, was du selbst auf diesem Gerät
 gestartet hast: Zeit, Aktion, Ergebnis und die letzten Zeilen des Protokolls. Aktionen anderer Nutzer und
 Hintergrundprüfungen kommen darin nie vor. Bevor etwas geschrieben wird, ersetzt SelfX Benutzerordner, Kontonamen,
-E-Mail-Adressen, Netzwerkadressen (IPv4, IPv6, MAC), Namen der Domäne, SIDs (als *Nutzer-1*, *Nutzer-2*) und alles, was nach
-Kennwort oder Token aussieht. Der Gerätename bleibt. Der Filter ist nicht vollständig: Ein kurzes Geheimnis ohne Namen davor
-oder der Name einer Person kann stehen bleiben. Lies den Bericht, bevor du ihn sendest.
+E-Mail-Adressen, Netzwerkadressen (IPv4, IPv6, MAC), Namen der Domäne, den Server einer Netzwerkfreigabe, SIDs (als *User-1*, *User-2*) und alles, was nach
+Kennwort oder Token aussieht. Der Gerätename bleibt. Der Filter ist nicht vollständig. Stehen bleiben können: der Name einer
+Person, ein Servername ohne Domäne, die Namen anderer Computer, wenn dein Gerät keine Firmendomäne hat, Adressen anderer Firmen,
+lange Nummern in der Form einer GUID und ein kurzes Kennwort ohne Namen davor. Lies den Bericht, bevor du ihn sendest.
 
 ## Das SelfX-Symbol neben der Uhr
 
