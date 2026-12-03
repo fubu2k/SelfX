@@ -740,7 +740,7 @@ try {
         $Form = [pscustomobject]@{ Dispatcher = [pscustomobject]@{} }
         $script:queue = New-Object System.Collections.Generic.List[object]
         $Form.Dispatcher | Add-Member ScriptMethod BeginInvoke { param($Action, $Priority) $script:dispatched++; $script:queue.Add($Action) }
-        $runQueue = { $items = @($script:queue); $script:queue.Clear(); foreach ($item in $items) { $item.Invoke() } }
+        $runQueue = { $items = $script:queue.ToArray(); $script:queue.Clear(); foreach ($item in $items) { $item.Invoke() } }
         $msgbar = [pscustomobject]@{}
         $msgbar | Add-Member ScriptMethod SetWarningAlert { param($Text) $script:warned++ }
         $Service_Busy_Text = 'busy'
