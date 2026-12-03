@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.4
+    Version : 3.1.5
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -114,6 +114,8 @@
     3.1.4    2026-12-03  fubu2k               B60: every rejected request counts for 4002 and 4099 also above the limit of SelfXService.log (25 give
                                               4099 with 15, 60 give 10 x 4002 and 50); the summary line of the log comes through the timer and at the
                                               stop without a further rejection, once; Quiet refusals and rejected connections unchanged
+    3.1.5    2026-12-03  fubu2k               B62: When="NotOK" of the row Applications counts only Error or Pending (Unknown is refused with
+                                              ERROR NotNeeded), the same rule as the window; other rows keep "not OK"
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1200,7 +1202,14 @@ if ($rowRule) {
 		@('{"Id":"Disk","Status":"Error"}', @('Disk'), @($null), $false, 'a cache that is no array does not count'),
 		@('[{"Id":"Disk","Status":', @('Disk'), @($null), $false, 'broken JSON does not count'),
 		@('[{"Id":"Disk","Status":""}]', @('Disk'), @($null), $false, 'an empty status does not count'),
-		@('', @('Disk'), @($null), $false, 'an empty cache does not count'))) {
+		@('', @('Disk'), @($null), $false, 'an empty cache does not count'),
+		# B62: the row Applications counts only while an app failed or its download stalled (Error) or with a warning (Pending).
+		@('[{"Id":"Applications","Status":"Unknown"}]', @('Applications'), @($null), $false, 'Applications Unknown (no IME cache, installation running) does not count'),
+		@('[{"Id":"Applications","Status":"Error"}]', @('Applications'), @($null), $true, 'Applications Error (failed or stalled app) counts'),
+		@('[{"Id":"Applications","Status":"Pending"}]', @('Applications'), @($null), $true, 'Applications Pending counts'),
+		@('[{"Id":"Applications","Status":"Whatever"}]', @('Applications'), @($null), $false, 'Applications with another status does not count'),
+		@('[{"Id":"applications","Status":"Unknown"}]', @('applications'), @($null), $true, 'the rule is only for the exact Id Applications'),
+		@('[{"Id":"IME","Status":"Unknown"}]', @('IME'), @($null), $true, 'another row with Unknown still counts'))) {
 		# A cast to [string[]] turns $null into '': the names are copied one by one so that "no name" stays null.
 		$names = [string[]]::new(@($case[2]).Count)
 		for ($i = 0; $i -lt $names.Length; $i++) { if ($null -ne @($case[2])[$i]) { $names[$i] = [string]@($case[2])[$i] } }
@@ -1214,7 +1223,7 @@ $whenConfig = Join-Path $whenRoot 'Config'
 $whenLogs = Join-Path $whenRoot 'Data\Logs'
 $whenCache = Join-Path $whenRoot 'Data\Cache\Health.json'
 New-Item -ItemType Directory -Path (Join-Path $whenApp 'Scripts_to_run'), $whenConfig, $whenLogs, (Split-Path -Parent $whenCache) -Force | Out-Null
-foreach ($name in 'W_Disk.ps1', 'W_Always.ps1', 'W_Cat.ps1', 'W_Two.ps1') { Set-Content -LiteralPath (Join-Path $whenApp "Scripts_to_run\$name") -Value 'exit 0' }
+foreach ($name in 'W_Disk.ps1', 'W_Always.ps1', 'W_Cat.ps1', 'W_Two.ps1', 'W_Apps.ps1') { Set-Content -LiteralPath (Join-Path $whenApp "Scripts_to_run\$name") -Value 'exit 0' }
 Set-Content -LiteralPath (Join-Path $whenApp 'HealthStatus.ps1') -Value 'exit 0'
 Set-Content -LiteralPath (Join-Path $whenConfig 'Issues_List.xml') -Value '<Actions><Quick_Solution><Action Id="S_Cat"><Script>W_Cat.ps1</Script><Context>System</Context><TerminalServer>Show</TerminalServer></Action></Quick_Solution></Actions>'
 Set-Content -LiteralPath (Join-Path $whenConfig 'Health_Config.xml') -Value @'
@@ -1224,6 +1233,7 @@ Set-Content -LiteralPath (Join-Path $whenConfig 'Health_Config.xml') -Value @'
 <Remediation Id="Defender" Script="W_Two.ps1" When="NotOK" TerminalServer="Show" />
 <Remediation Id="Compliance" Script="W_Two.ps1" When="NotOK" TerminalServer="Show" />
 <Remediation Id="IME" Script="W_Cat.ps1" When="NotOK" TerminalServer="Show" />
+<Remediation Id="Applications" Script="W_Apps.ps1" When="NotOK" TerminalServer="Show" />
 </Remediations></HealthConfig>
 '@
 $whenService = New-Object SelfX.SelfXService(('SelfX.WhenTest.' + [guid]::NewGuid().ToString('N')), $whenLogs)
@@ -1256,6 +1266,12 @@ Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"}]' 90
 Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: a cache older than 60 minutes does not count'
 Set-WhenCache '[{"Id":"Disk","Name":"C:","Status":"Error"}' 0
 Assert-True ((Invoke-WhenRequest 'RUN W_Disk.ps1') -ceq 'ERROR NotNeeded') 'When: a broken cache does not count'
+# B62: the app retry through the pipe follows the rule of the window: Unknown is refused, Error is allowed, an administrator is free.
+Set-WhenCache '[{"Id":"Applications","Name":"","Status":"Unknown"}]'
+Assert-True ((Invoke-WhenRequest 'RUN W_Apps.ps1') -ceq 'ERROR NotNeeded') 'When: Applications Unknown (no IME cache): a normal user cannot start the app retry'
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Apps.ps1' $true)) 'When: Applications Unknown: an elevated administrator is not restricted'
+Set-WhenCache '[{"Id":"Applications","Name":"","Status":"Error"}]'
+Assert-True (Test-WhenAllowed (Invoke-WhenRequest 'RUN W_Apps.ps1')) 'When: Applications Error (failed or stalled app): allowed'
 $whenSource = [IO.File]::ReadAllText($source)
 Assert-True ($whenSource -match '!callerIsAdmin && !IsRemediationNeeded\(scriptName\)') 'When: the check applies to normal users only'
 # HEALTH without a filter: a cache of the last minute is the answer; an older one is not used.
