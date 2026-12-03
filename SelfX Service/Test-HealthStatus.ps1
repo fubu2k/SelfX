@@ -518,7 +518,9 @@ try {
                 Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: invalid Enabled '$bad' = check runs ($id)"
                 Assert-Equal (@($switchLog | Where-Object { $_ -like "Warning|*$id*" }).Count) 1 "B54: invalid Enabled '$bad' = one warning ($id)"
             }
-            if ($bad) { Assert-Equal (@($switchLog | Where-Object { $_.Contains($bad) }).Count) 0 "B54: the invalid value '$bad' is not written to the log" }
+            # The warning is a fixed text: the value of the file is never part of it.
+            $fixed = @('IME', 'Defender', 'BitLocker' | ForEach-Object { "Warning|Health_Config.xml: Enabled of the element $_ is not valid (only true or false); the check runs." })
+            Assert-Equal (@($switchLog | Where-Object { $_ -like 'Warning|*' -and $fixed -cnotcontains $_ }).Count) 0 "B54: the warning for '$bad' is the fixed text, without the value"
         }
         # A single recheck of a check that is switched on is not affected by the others being off.
         Save-SwitchConfig '<IME Enabled="false" /><Defender Enabled="true" /><BitLocker Enabled="false" />'
