@@ -53,6 +53,9 @@
     3.1.1    2026-12-03  fubu2k               B32 review: the host refuses this test process (not its PowerShell child) while the stand-in waits
                                               for a release file; constants of the callbacks (NIN_SELECT, WM_LBUTTONDBLCLK, lock time) and the
                                               events of SelfXTrayIcon.
+    3.1.1    2026-12-03  fubu2k               B34: sixteen methods (ResyncWindowSize, GetClientSize) and the same list as the CI; both refuse zero,
+                                              invalid and foreign windows (the foreign window keeps its size) and a window of another thread;
+                                              tables of ConvertTo-SelfXDevicePixel and Test-SelfXLayoutFit with the values measured for B34.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -241,6 +244,13 @@ try {
 	Assert-Equal "$($none.Mode)/$($none.CaptionApplied)/$($none.DarkFrameApplied)" 'Solid/False/False' 'Set-SelfXWindowMaterial: without the library the window stays opaque and nothing is applied (the window paints its title bar)'
 	Assert-Equal ($null -eq (Get-SelfXCaptionButtonBounds -Handle ([IntPtr]::new(1)))) $true 'Get-SelfXCaptionButtonBounds: without the library no bounds'
 	Assert-Equal ($null -eq (Get-SelfXCaptionFrameMetrics -Handle ([IntPtr]::new(1)))) $true 'Get-SelfXCaptionFrameMetrics: without the library no metrics'
+	# B34: re-sync of the window size after a change of the display scaling and the client size (no library: nothing happens).
+	$hasResync = [bool](Get-Command Invoke-SelfXWindowResync -ErrorAction SilentlyContinue)
+	$hasClient = [bool](Get-Command Get-SelfXClientSize -ErrorAction SilentlyContinue)
+	Assert-Equal $hasResync $true 'B34: Invoke-SelfXWindowResync exists'
+	Assert-Equal $hasClient $true 'B34: Get-SelfXClientSize exists'
+	if ($hasResync) { Assert-Equal (Invoke-SelfXWindowResync -Handle ([IntPtr]::new(1))) $false 'Invoke-SelfXWindowResync: without the library nothing happens (false)' }
+	if ($hasClient) { Assert-Equal ($null -eq (Get-SelfXClientSize -Handle ([IntPtr]::new(1)))) $true 'Get-SelfXClientSize: without the library no size' }
 
 	# --- Get-SelfXCaptionColor: company color, else the window color in Solid, else -1; only checked color values ---
 	$captionCases = @(
@@ -313,6 +323,49 @@ try {
 		Assert-Equal "$(Get-SelfXMaximizedOverhang -WindowLeft $case.L -WindowTop $case.T -WorkLeft $case.WL -WorkTop $case.WT)" "$($case.E)" "Get-SelfXMaximizedOverhang: $($case.X)"
 	}
 
+	# --- B34: pixels of a size in device independent units and the check "the layout fits the window" ---
+	# Windows scales with MulDiv(value, dpi, 96): the result is rounded to the nearest pixel, a half away from zero. Values measured on
+	# Windows 11 build 26300 (window 1106 x 747 device independent units).
+	$hasPixel = [bool](Get-Command ConvertTo-SelfXDevicePixel -ErrorAction SilentlyContinue)
+	$hasFit = [bool](Get-Command Test-SelfXLayoutFit -ErrorAction SilentlyContinue)
+	Assert-Equal $hasPixel $true 'B34: ConvertTo-SelfXDevicePixel exists'
+	Assert-Equal $hasFit $true 'B34: Test-SelfXLayoutFit exists'
+	if ($hasPixel) {
+		$pixelCases = @(
+			@{ V = 1106; D = 96; E = 1106; X = '100 %' },
+			@{ V = 1106; D = 120; E = 1383; X = '125 %: 1382.5 is rounded up' },
+			@{ V = 1106; D = 144; E = 1659; X = '150 % (measured)' },
+			@{ V = 1106; D = 168; E = 1936; X = '175 %: 1935.5 is rounded up' },
+			@{ V = 1106; D = 192; E = 2212; X = '200 % (measured)' },
+			@{ V = 747.3333333333334; D = 144; E = 1121; X = '150 %, height of WPF (measured 1121)' },
+			@{ V = 747.5; D = 192; E = 1495; X = '200 %, height of WPF (measured 1495)' },
+			@{ V = 1105; D = 144; E = 1658; X = '150 %: 1657.5 is rounded up' },
+			@{ V = 0; D = 192; E = 0; X = 'zero stays zero' },
+			@{ V = 1106; D = 0; E = $null; X = 'DPI 0 is not a DPI' },
+			@{ V = 1106; D = 2000; E = $null; X = 'DPI above 960 is not used' },
+			@{ V = -1; D = 96; E = $null; X = 'a negative size is not used' },
+			@{ V = [double]::NaN; D = 96; E = $null; X = 'NaN is not used' },
+			@{ V = [double]::PositiveInfinity; D = 96; E = $null; X = 'infinity is not used' }
+		)
+		foreach ($case in $pixelCases) { Assert-Equal "$(ConvertTo-SelfXDevicePixel -Value $case.V -Dpi $case.D)" "$($case.E)" "ConvertTo-SelfXDevicePixel: $($case.X)" }
+	}
+	if ($hasFit) {
+		$fitCases = @(
+			@{ W = 829.5; H = 560.5; D = 192; CW = 2212; CH = 1495; E = $false; X = '150 -> 200 %: layout of the old pixel size (measured, B34)' },
+			@{ W = 1106; H = 747.5; D = 192; CW = 2212; CH = 1495; E = $true; X = '150 -> 200 % after the re-sync (measured)' },
+			@{ W = 1474.6666666666667; H = 996.6666666666666; D = 144; CW = 1659; CH = 1121; E = $false; X = '200 -> 150 %: layout too large (measured, B34)' },
+			@{ W = 1106; H = 747.3333333333334; D = 144; CW = 1659; CH = 1121; E = $true; X = '200 -> 150 % after the re-sync' },
+			@{ W = 1106; H = 747; D = 96; CW = 1106; CH = 747; E = $true; X = '100 %: equal' },
+			@{ W = 1108; H = 747; D = 96; CW = 1106; CH = 747; E = $true; X = '2 pixels off: within the tolerance' },
+			@{ W = 1109; H = 747; D = 96; CW = 1106; CH = 747; E = $false; X = '3 pixels off: does not fit' },
+			@{ W = 1106; H = 744; D = 96; CW = 1106; CH = 747; E = $false; X = 'height 3 pixels off: does not fit' },
+			@{ W = 1106; H = 747; D = 96; CW = 0; CH = 747; E = $false; X = 'no client width: not judged as fitting' },
+			@{ W = 1106; H = 747; D = 0; CW = 1106; CH = 747; E = $false; X = 'no DPI: not judged as fitting' },
+			@{ W = [double]::NaN; H = 747; D = 96; CW = 1106; CH = 747; E = $false; X = 'NaN layout: not judged as fitting' }
+		)
+		foreach ($case in $fitCases) { Assert-Equal (Test-SelfXLayoutFit -LayoutWidth $case.W -LayoutHeight $case.H -Dpi $case.D -ClientWidth $case.CW -ClientHeight $case.CH) $case.E "Test-SelfXLayoutFit: $($case.X)" }
+	}
+
 	# --- Get-SelfXCaptionButtonFallbackWidth: never narrower than the buttons of Windows 11 (measured 153 pixels at 100 %) ---
 	$widthCases = @(
 		@{ B = 36; C = 23; F = 4; R = 4; E = 154; X = '100 %: wider than the measured 153' },
@@ -372,7 +425,7 @@ try {
 		Assert-Equal (Initialize-SelfXNative -InstallFolder (Join-Path $root 'does-not-exist')) $true 'built library: a second call uses the loaded library'
 		$methods = @([SelfX.SelfXNative].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
 		# Same list as the step "SelfXNative.dll loads in PowerShell 7" of .github\workflows\service-ci.yml.
-		Assert-Equal ($methods -join ',') 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the fourteen public methods'
+		Assert-Equal ($methods -join ',') 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the sixteen public methods'
 		# B32: SelfXTrayIcon (status icon on the window of SelfX.exe /tray). Only refusals here; nothing is shown in the notification area.
 		$trayType = [SelfX.SelfXTrayIcon]
 		Assert-Equal ($trayType.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique) 'Create' 'built library: SelfXTrayIcon has one public static method (Create)'
@@ -532,15 +585,20 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			$c = 1; $f = 1; $p = 1; $v = 1
 			Assert-Equal ([SelfX.SelfXNative]::GetCaptionFrameMetrics($bad, [ref]$c, [ref]$f, [ref]$p, [ref]$v)) $false "built library: GetCaptionFrameMetrics refuses the handle $bad"
 			Assert-Equal "$c,$f,$p,$v" '0,0,0,0' "built library: GetCaptionFrameMetrics gives zero metrics for the handle $bad"
+			Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($bad)) $false "built library: ResyncWindowSize refuses the handle $bad"
+			$cw = 1; $ch = 1
+			Assert-Equal ([SelfX.SelfXNative]::GetClientSize($bad, [ref]$cw, [ref]$ch)) $false "built library: GetClientSize refuses the handle $bad"
+			Assert-Equal "$cw,$ch" '0,0' "built library: GetClientSize gives zero for the handle $bad"
 		}
 		# A window of another process: this test starts its own child process with a hidden window (exists on the CI as well), reads the
 		# handle and ends the process afterwards. The window is never shown and nothing else on the computer is touched.
-		$childCode = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.ShowInTaskbar = $false; [Console]::Out.WriteLine($f.Handle.ToInt64()); [Console]::Out.Flush(); [void][Console]::In.ReadLine(); $f.Dispose()'
+		# B34: after the line of the test the child writes its window size, so a refused re-sync can be shown to change nothing.
+		$childCode = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.ShowInTaskbar = $false; [Console]::Out.WriteLine($f.Handle.ToInt64()); [Console]::Out.Flush(); [void][Console]::In.ReadLine(); [Console]::Out.WriteLine("$($f.Width)x$($f.Height)"); [Console]::Out.Flush(); $f.Dispose()'
 		$start = New-Object System.Diagnostics.ProcessStartInfo
 		$start.FileName = (Get-Process -Id $PID).Path
 		foreach ($argument in '-NoProfile', '-NonInteractive', '-EncodedCommand', [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childCode))) { $start.ArgumentList.Add($argument) }
 		$start.UseShellExecute = $false; $start.RedirectStandardInput = $true; $start.RedirectStandardOutput = $true; $start.CreateNoWindow = $true
-		$child = $null; $handle = [IntPtr]::Zero; $skipReason = ''
+		$child = $null; $handle = [IntPtr]::Zero; $skipReason = ''; $foreignChecked = $false
 		try {
 			$child = [Diagnostics.Process]::Start($start)
 			$line = $child.StandardOutput.ReadLineAsync()
@@ -559,12 +617,21 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 				Assert-Equal ([SelfX.SelfXNative]::GetWindowDpiLevel($handle)) 'Unknown' 'built library: GetWindowDpiLevel refuses a window of another process'
 				Assert-Equal (Get-SelfXCaptionButtonBounds -Handle $handle) $null 'built library: no bounds of a window of another process'
 				Assert-Equal (Get-SelfXCaptionFrameMetrics -Handle $handle) $null 'built library: no metrics of a window of another process'
+				Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($handle)) $false 'built library: ResyncWindowSize refuses a window of another process'
+				Assert-Equal (Get-SelfXClientSize -Handle $handle) $null 'built library: no client size of a window of another process'
+				$foreignChecked = $true
 			}
 			else { Write-Output "skipped: window of another process ($skipReason)" }
 		}
 		finally {
 			if ($child) {
-				try { $child.StandardInput.WriteLine(''); if (-not $child.WaitForExit(10000)) { $child.Kill() } } catch { }
+				try {
+					$child.StandardInput.WriteLine('')
+					$sizeLine = $child.StandardOutput.ReadLineAsync()
+					if ($foreignChecked) { Assert-Equal ($(if ($sizeLine.Wait(10000)) { $sizeLine.Result } else { 'no answer' })) '300x300' 'built library: the window of another process keeps its size (300 x 300 of a new form)' }
+					if (-not $child.WaitForExit(10000)) { $child.Kill() }
+				}
+				catch { }
 				$child.Dispose()
 			}
 		}
@@ -575,6 +642,28 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			$probe.ShowInTaskbar = $false
 			$own = $probe.Handle
 			Assert-Equal ([SelfX.SelfXNative]::GetWindowDpiLevel($own)) 'PerMonitorV2' 'built library: a window of a Per Monitor v2 thread is Per Monitor v2'
+			# B34: the re-sync changes the size by one pixel and back; the window ends with its size. The client size is the one of WinForms.
+			$sizeBefore = "$($probe.Width)x$($probe.Height)"
+			Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($own)) $true 'built library: ResyncWindowSize accepts a window of this thread'
+			Assert-Equal "$($probe.Width)x$($probe.Height)" $sizeBefore 'built library: ResyncWindowSize leaves the window at its size'
+			Assert-Equal (Invoke-SelfXWindowResync -Handle $own) $true 'Invoke-SelfXWindowResync: true with the library and a window of this thread'
+			$clientSize = Get-SelfXClientSize -Handle $own
+			Assert-Equal "$($clientSize.Width)x$($clientSize.Height)" "$($probe.ClientSize.Width)x$($probe.ClientSize.Height)" 'built library: GetClientSize gives the client size of a window of this process'
+			# A window of another thread of this process (a runspace on its own thread): refused, it keeps its size.
+			# ReuseThread: the runspace keeps one thread of its own, so the window lives on while the test calls the library.
+			$otherSpace = [runspacefactory]::CreateRunspace()
+			$otherSpace.ThreadOptions = [System.Management.Automation.Runspaces.PSThreadOptions]::ReuseThread
+			$otherSpace.Open()
+			$other = [powershell]::Create()
+			$other.Runspace = $otherSpace
+			try {
+				[void]$other.AddScript('Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.ShowInTaskbar = $false; $f.Handle.ToInt64(); $f')
+				$result = $other.Invoke()
+				$otherHandle = [IntPtr]::new([long]$result[0])
+				Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($otherHandle)) $false 'built library: ResyncWindowSize refuses a window of another thread'
+				Assert-Equal "$($result[1].Width)x$($result[1].Height)" '300x300' 'built library: the window of another thread keeps its size'
+			}
+			finally { $other.Dispose(); $otherSpace.Dispose() }
 			foreach ($rgb in -2, 0x1000000, [int]::MinValue, [int]::MaxValue) { Assert-Equal ([SelfX.SelfXNative]::SetCaptionColor($own, $rgb)) $false "built library: SetCaptionColor refuses the value $rgb" }
 			# The frame attributes exist from build 22000 (Windows 11); the CI may run on an older Windows Server.
 			if ([Environment]::OSVersion.Version.Build -ge 22000) {
