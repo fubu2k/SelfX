@@ -693,7 +693,9 @@ that ID follows. When the service stops (also on a restart or when Windows shuts
 every window that still holds a count; an entry that is limited while the service stops gets a second 4099 of that
 ID (the sum is the number left out). Each count is reported once. At a shutdown of Windows the report is not
 guaranteed: Windows gives services only a short time to stop and may already have stopped the event log. The same events are written on Windows 11 and on a terminal
-server.
+server. Every rejected request counts for 4002 and 4099, also when `SelfXService.log` leaves its line out: that log
+keeps at most 20 rejected requests per minute and names the rest in one line (`Rate limit: n further rejected
+request(s) ...`) about 15 seconds after that minute at the latest and when the service stops.
 
 | ID | Level | Meaning |
 |---|---|---|

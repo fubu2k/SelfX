@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -111,6 +111,9 @@
                                               with R05 and event 4002, also a full request with an old cache; after the pause it runs again
     3.1.3    2026-12-03  fubu2k               W1: the minimum version of PowerShell 7 is the pair of constants (7, 6) and the only one in the
                                               check; answer "ERROR Your PowerShell 7 is too old"; the log line names the minimum from the constants
+    3.1.4    2026-12-03  fubu2k               B60: every rejected request counts for 4002 and 4099 also above the limit of SelfXService.log (25 give
+                                              4099 with 15, 60 give 10 x 4002 and 50); the summary line of the log comes through the timer and at the
+                                              stop without a further rejection, once; Quiet refusals and rejected connections unchanged
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2207,6 +2210,112 @@ Assert-True (([regex]::Matches($sourceText, 'protected override void On(Stop|Shu
 $ctorStart = $sourceText.IndexOf('public SelfXService(string pipeName')
 $ctorBody = $sourceText.Substring($ctorStart, $sourceText.IndexOf('protected override void OnStart(', $ctorStart) - $ctorStart)
 Assert-True ($ctorBody.Contains('CanShutdown = true;')) 'B50: the constructor sets CanShutdown = true (OnShutdown is called when Windows shuts down)'
+
+# --- B60: every rejected request reaches the rate limit of the event log; the summary line of SelfXService.log comes on time -----
+# LogRejected writes at most 20 lines per minute to SelfXService.log. B60: the requests above that limit must still count for 4002
+# and 4099 (the event limit of 10 per ID and window stays the only limit of the log SelfX), and the line "Rate limit: n further
+# rejected request(s) ..." must come through the timer once the minute is over and when the service stops, without a further
+# rejection. Fresh test instances with an own log folder each; eventClockForTest is the clock of both limits.
+$c16Root = Join-Path $dataRoot 'C16'
+$c16Index = 0
+function New-C16Service {
+	$script:c16Index++
+	$folder = Join-Path $c16Root ('Logs' + $script:c16Index)
+	New-Item -ItemType Directory -Path $folder -Force | Out-Null
+	$svc = New-Object SelfX.SelfXService(('SelfX.C16Test.' + [guid]::NewGuid().ToString('N')), $folder)
+	[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($svc, $envApp)
+	[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($svc, $envConfig)
+	[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($svc, (Join-Path $envConfig 'Issues_List.xml'))
+	$terminalField.SetValue($svc, [Nullable[bool]]$false)
+	$events = [System.Collections.Generic.List[object[]]]::new()
+	[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($svc, $events)
+	return [pscustomobject]@{ Service = $svc; Events = $events; Log = (Join-Path $folder 'SelfXService.log') }
+}
+function Send-C16Rejected($Test, [int]$Count, [string]$Request = 'RUN Unknown.ps1') {
+	for ($i = 0; $i -lt $Count; $i++) { [void]$processMethod.Invoke($Test.Service, [object[]]@($Request, 'TEST\user', 'S-1-5-21-1-2-3-1060', $false, [long]-1)) }
+}
+function Get-C16Log($Test) { if (Test-Path -LiteralPath $Test.Log) { return , @([IO.File]::ReadAllLines($Test.Log)) } return , @() }
+function Get-C16Summaries($Test) { return , @((Get-C16Log $Test) | Where-Object { $_ -match 'Rate limit: \d+ further rejected request\(s\) in the last minute were not logged\.' } | ForEach-Object { [int]([regex]::Match($_, 'Rate limit: (\d+) further').Groups[1].Value) }) }
+function Get-C16Counts($Test) { return , @(@($Test.Events.ToArray()) | Where-Object { [int]$_[0] -eq 4099 } | ForEach-Object { [string]$_[2][1] + ':' + [string]$_[2][2] }) }
+function Get-C16EventCount($Test, [int]$Id) { return @(@($Test.Events.ToArray()) | Where-Object { [int]$_[0] -eq $Id }).Count }
+$c16Clock = [datetime]::new(2026, 12, 3, 16, 10, 31, [DateTimeKind]::Utc)
+$onTimerC16 = [SelfX.SelfXService].GetMethod('OnSuppressedEventTimer', $instanceFlags)
+$logRejectedC16 = [SelfX.SelfXService].GetMethod('LogRejected', $instanceFlags)
+Assert-True ($null -ne $onTimerC16 -and $null -ne $logRejectedC16 -and $null -ne $reportSuppressed) 'B60: the service has LogRejected, the timer callback and ReportSuppressedEvents'
+
+# a) 25 rejected RUN in one burst, then the timer after the event window (10 min): 10 x 4002 and one 4099 with 4002 and 15.
+$c16a = New-C16Service
+$evClock.SetValue($c16a.Service, [Nullable[datetime]]$c16Clock)
+Send-C16Rejected $c16a 25
+$rejectedLines = @((Get-C16Log $c16a) | Where-Object { $_ -match '\[R12\] ' })
+Assert-True ($rejectedLines.Count -eq 20) "B60 a: SelfXService.log keeps 20 of 25 rejected requests (got $($rejectedLines.Count))"
+Assert-True ((Get-C16EventCount $c16a 4002) -eq 10) "B60 a: 10 x 4002 for 25 rejected requests (got $(Get-C16EventCount $c16a 4002))"
+$evClock.SetValue($c16a.Service, [Nullable[datetime]]$c16Clock.AddMinutes(10).AddSeconds(8))
+[void]$reportSuppressed.Invoke($c16a.Service, [object[]]@($false))
+Assert-True (((Get-C16Counts $c16a) -join ',') -ceq '4002:15') "B60 a: the timer writes one 4099 with 4002 and 15 (every rejection counts; got $((Get-C16Counts $c16a) -join ','))"
+Assert-True ((Get-C16EventCount $c16a 4002) -eq 10) 'B60 a: still 10 x 4002 (no further event in the window)'
+
+# b) 25 rejected RUN, then the stop (own test pipe): 4099 with 4002 and 15, and the summary line before "Service stopped.".
+$c16b = New-C16Service
+$evClock.SetValue($c16b.Service, [Nullable[datetime]]$c16Clock.AddHours(1))
+try {
+	$c16b.Service.StartListening()
+	Send-C16Rejected $c16b 25
+	$c16b.Service.StopListening()
+}
+finally { try { $c16b.Service.StopListening() } catch { } }
+Assert-True (((Get-C16Counts $c16b) -join ',') -ceq '4002:15') "B60 b: the stop writes one 4099 with 4002 and 15 (got $((Get-C16Counts $c16b) -join ','))"
+$stopLog = Get-C16Log $c16b
+$summaryAt = -1; $stoppedAt = -1
+for ($i = 0; $i -lt $stopLog.Count; $i++) {
+	if ($summaryAt -lt 0 -and $stopLog[$i] -match 'Rate limit: 5 further rejected request\(s\) in the last minute were not logged\.') { $summaryAt = $i }
+	if ($stopLog[$i] -match 'Service stopped\.') { $stoppedAt = $i }
+}
+Assert-True ($summaryAt -ge 0 -and $stoppedAt -gt $summaryAt) "B60 b: SelfXService.log has 'Rate limit: 5 further rejected request(s) ...' before 'Service stopped.' (lines $summaryAt and $stoppedAt)"
+Assert-True ((Get-C16Summaries $c16b).Count -eq 1) "B60 b: one summary line at the stop, the second stop writes none (got $((Get-C16Summaries $c16b) -join ','))"
+
+# c) 25 rejected RUN, the minute of the log is over, nothing more is sent: the timer writes the summary line, once.
+$c16c = New-C16Service
+$evClock.SetValue($c16c.Service, [Nullable[datetime]]$c16Clock.AddHours(2))
+Send-C16Rejected $c16c 25
+$evClock.SetValue($c16c.Service, [Nullable[datetime]]$c16Clock.AddHours(2).AddSeconds(59))
+[void]$onTimerC16.Invoke($c16c.Service, [object[]]@($null))
+Assert-True ((Get-C16Summaries $c16c).Count -eq 0) 'B60 c: no summary line while the minute of the log is open'
+$evClock.SetValue($c16c.Service, [Nullable[datetime]]$c16Clock.AddHours(2).AddSeconds(61))
+[void]$onTimerC16.Invoke($c16c.Service, [object[]]@($null))
+Assert-True (((Get-C16Summaries $c16c) -join ',') -ceq '5') "B60 c: the timer writes the summary of 5 once the minute is over, without a further rejection (got $((Get-C16Summaries $c16c) -join ','))"
+[void]$onTimerC16.Invoke($c16c.Service, [object[]]@($null))
+$evClock.SetValue($c16c.Service, [Nullable[datetime]]$c16Clock.AddHours(2).AddSeconds(70))
+Send-C16Rejected $c16c 1
+Assert-True (((Get-C16Summaries $c16c) -join ',') -ceq '5') "B60 c: a second timer run and the next rejection do not write the count again (got $((Get-C16Summaries $c16c) -join ','))"
+Assert-True ((Get-C16Counts $c16c).Count -eq 0) 'B60 c: no 4099 while the window of 4002 (10 min) is open'
+
+# e) 60 rejected RUN in one burst: at most 10 x 4002 and one 4099 with 50 (no flooding of the log SelfX).
+$c16e = New-C16Service
+$evClock.SetValue($c16e.Service, [Nullable[datetime]]$c16Clock.AddHours(3))
+Send-C16Rejected $c16e 60
+Assert-True ((Get-C16EventCount $c16e 4002) -eq 10) "B60 e: 60 rejected requests write 10 x 4002 (got $(Get-C16EventCount $c16e 4002))"
+$evClock.SetValue($c16e.Service, [Nullable[datetime]]$c16Clock.AddHours(3).AddMinutes(10))
+[void]$reportSuppressed.Invoke($c16e.Service, [object[]]@($false))
+Assert-True (((Get-C16Counts $c16e) -join ',') -ceq '4002:50') "B60 e: one 4099 with 4002 and 50 (got $((Get-C16Counts $c16e) -join ','))"
+Assert-True ($c16e.Events.Count -eq 11) "B60 e: 11 entries in the log SelfX for 60 rejected requests (got $($c16e.Events.Count))"
+
+# d) unchanged before and after the fix: refusals logged Quiet (an empty request, R01) write no event, also above the limit of the
+# log; a rejected connection (MaxConnections, MaxConnectionsPerUser, read deadline) goes through LogRejected with the default event.
+$c16d = New-C16Service
+$evClock.SetValue($c16d.Service, [Nullable[datetime]]$c16Clock.AddHours(4))
+Send-C16Rejected $c16d 25 ''
+$quietLines = @((Get-C16Log $c16d) | Where-Object { $_ -match '\[R01\] ' })
+Assert-True ($quietLines.Count -eq 20 -and $c16d.Events.Count -eq 0) "B60 d: 25 Quiet refusals: 20 log lines and no event (got $($quietLines.Count) lines, $($c16d.Events.Count) events)"
+$evClock.SetValue($c16d.Service, [Nullable[datetime]]$c16Clock.AddHours(4).AddMinutes(10))
+[void]$reportSuppressed.Invoke($c16d.Service, [object[]]@($true))
+Assert-True ($c16d.Events.Count -eq 0) 'B60 d: no 4099 for Quiet refusals'
+$c16f = New-C16Service
+$evClock.SetValue($c16f.Service, [Nullable[datetime]]$c16Clock.AddHours(5))
+for ($i = 0; $i -lt 5; $i++) { [void]$logRejectedC16.Invoke($c16f.Service, [object[]]@('Connection limit (32) reached; a connection was refused.', 4002, $null)) }
+$connLines = @((Get-C16Log $c16f) | Where-Object { $_ -match 'Connection limit \(32\) reached' })
+Assert-True ($connLines.Count -eq 5 -and (Get-C16EventCount $c16f 4002) -eq 5) "B60 d: a rejected connection writes its log line and 4002 as before (got $($connLines.Count) lines, $(Get-C16EventCount $c16f 4002) events)"
+Assert-True ($sourceText.Contains('LogRejected("Connection limit (" + MaxConnections + ") reached; a connection was refused.");') -and $sourceText.Contains('LogRejected("Rate limit: more than " + MaxConnectionsPerUser + " open connections from " + clientKey + "; a connection was refused.");') -and $sourceText.Contains('LogRejected("No complete request within " + (RequestReadTimeoutMs / 1000) + " s from " + clientKey + "; the connection was closed.");')) 'B60 d: the connection limits still go through LogRejected with the default event (4002)'
 
 # --- S1: only SYSTEM, Administrators and TrustedInstaller may change the installation (checked before every start) -------------
 # Test layout <S1>\Parent\SelfX\App and Config with the rights that Install.ps1 sets (inheritance off, SYSTEM and Administrators

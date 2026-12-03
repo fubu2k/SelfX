@@ -88,7 +88,10 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   Field list: [Fields for a SIEM](Installation.md#fields-for-a-siem).
 - Many rejected requests in a short time (4002) are rate limited: after 10 entries in 10 minutes the service writes
   4099 with the event ID and the number left out, about 15 seconds after the window has ended and also when the
-  service stops. A SIEM rule on 4002 should therefore also count field 3 of 4099 with field 2 = `4002`.
+  service stops. Every rejected request counts, also one whose line `SelfXService.log` leaves out (that log keeps
+  at most 20 rejected requests per minute and names the rest in one line `Rate limit: n further rejected request(s) ...`,
+  at the latest about 15 seconds after that minute and when the service stops). A SIEM rule on 4002 should therefore
+  also count field 3 of 4099 with field 2 = `4002`.
 - The file is plain ASCII, so Intune reads it as UTF-8 also with an enforced signature check.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (licenses, settings, the limit of 2048 characters).
