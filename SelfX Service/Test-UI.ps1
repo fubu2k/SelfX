@@ -1262,7 +1262,8 @@ try {
     Set-TrayText ('y' * 100)
     Assert-Equal $script:trayOps.Count 0 'B31: the same long text again changes nothing (compared after shortening)'
     Assert-Equal ([regex]::Matches($trayText, '(?m)^\s*\$Global:Tray\.Visible\s*=\s*\$true').Count) 1 'B31: the icon is shown in one place only'
-    $showText = Get-FunctionText $tray 'Show-TrayIcon'
+    # A fresh syntax tree: $Global:Tray holds the stub here, and $tray resolves to it in this scope.
+    $showText = Get-FunctionText (Get-ScriptAst "$sources\SelfX_Tray.ps1") 'Show-TrayIcon'
     Assert-Equal ($showText -match '(?s)\$Global:Tray\.Text = ''''\s*\$Global:Tray\.Visible\s*=\s*\$true\s*\$Global:Tray\.Text = \$Global:Tray_Text') $true 'B31: that place is Show-TrayIcon (never with the text already set)'
     # B32: the icon on the window of SelfX.exe is added with an empty tooltip too, and the text follows (SelfXTrayIcon.Add, also after a
     # restart of the taskbar).
