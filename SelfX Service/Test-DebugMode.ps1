@@ -1,34 +1,31 @@
 ﻿<#
 .SYNOPSIS
-    Test of the debug mode on the side of the scripts and the window (R1): level Debug of Write-SelfXLog, the user switch
-    "Detailed logging (24 hours)", Set-SelfXVerbosePreference and the static rules.
+    Test of the debug mode on the side of the scripts (R1): level Debug of Write-SelfXLog, Set-SelfXVerbosePreference and the static
+    rules.
 
 .DESCRIPTION
-    Checks with SelfXLog.ps1 in a temporary folder (LOCALAPPDATA points there too, the user switch is read from a test key below
-    HKCU\Software that the test removes again; nothing on the device is changed):
+    Checks with SelfXLog.ps1 in a temporary folder (LOCALAPPDATA points there too; nothing on the device is changed):
       - The level Debug is written only while debug logging is on; Info, Warning and Error are unchanged.
-      - Machine folder: on only with SELFX_DEBUG = 1 exactly (the value of the service); another value is off. The value is kept for
-        the whole run.
-      - User log: SELFX_DEBUG has no effect (set from outside, like SELFX_RUN_ID in C1); on only with the user switch: a text
-        (REG_SZ) in the form yyyy-MM-ddTHH:mm:ssZ, in the future and at most 24 hours ahead. In the past, too far ahead, no date,
-        another type: off. The end during an open window is noticed (read again at most every 60 seconds).
+      - Machine folder: on only with SELFX_DEBUG = 1 exactly (the value of the service); another value is off. The value of the
+        start is kept for the whole run.
+      - User log: the level Debug is always off; SELFX_DEBUG has no effect there (set from outside, like SELFX_RUN_ID in C1).
       - A Debug message is cleaned like every message (ConvertTo-SelfXLogText, C7).
       - Set-SelfXVerbosePreference sets $VerbosePreference of the caller: Continue while on, SilentlyContinue while off.
-      - Static: no installed script uses Start-Transcript; no installed script sets $VerbosePreference itself; the window writes the
-        switch only to HKCU (no HKLM, no Diagnostics, no Logs\Runs, no pipe command); the switch has a name for screen readers; the
-        three texts are in all 24 language files.
+      - Static (PowerShell parser): no installed script uses Start-Transcript; no installed script sets $VerbosePreference itself;
+        nothing in the repository writes or reads a user switch for detailed logging (it is not part of this change).
     The logger tests read the file through Get-SelfXLogPath (lesson of C1: on an elevated CI runner the log goes to the machine
     folder of the test root, not to a fixed path). Context: user (development PC, CI).
 
 .NOTES
     Name    : Test-DebugMode.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.0.0
+    Version : 1.1.0
 
     History:
     Version  Date        Author  Change
     -------  ----------  ------  ------------------------------------------------------------
     1.0.0    2026-12-03  fubu2k  First version (R1)
+    1.1.0    2026-12-03  fubu2k  R1-R: without the user switch (window, texts, HKCU); the user log never writes the level Debug
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -39,21 +36,9 @@ function Assert-True([bool]$Condition, [string]$Message) {
 }
 
 $sources = Join-Path $PSScriptRoot 'Sources'
+$repository = Split-Path -Parent $PSScriptRoot
 $root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXDebugMode-' + [guid]::NewGuid().ToString('N'))
-$testKeyName = 'Software\SelfXDebugModeTest_' + [guid]::NewGuid().ToString('N')
-$testKey = 'HKCU:\' + $testKeyName
 $saved = @{ LOCALAPPDATA = $env:LOCALAPPDATA; SELFX_DEBUG = $env:SELFX_DEBUG; SELFX_RUN_ID = $env:SELFX_RUN_ID }
-$format = "yyyy-MM-dd'T'HH:mm:ss'Z'"
-function Set-UserSwitch($Value, [Microsoft.Win32.RegistryValueKind]$Kind = [Microsoft.Win32.RegistryValueKind]::String) {
-	$hkcu = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Default)
-	try {
-		$key = $hkcu.CreateSubKey($testKeyName)
-		try {
-			if ($key.GetValueNames() -contains 'VerboseLogUntilUtc') { $key.DeleteValue('VerboseLogUntilUtc') }
-			if ($null -ne $Value) { $key.SetValue('VerboseLogUntilUtc', $Value, $Kind) }
-		} finally { $key.Dispose() }
-	} finally { $hkcu.Dispose() }
-}
 function Get-LogText { $path = Get-SelfXLogPath; if (-not $path -or -not (Test-Path -LiteralPath $path)) { return '' }; return [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) }
 # Writes one Debug and one Info message with a fresh marker and tells which of them reached the log.
 function Test-DebugWritten {
@@ -70,97 +55,59 @@ try {
 	Remove-Item Env:\SELFX_DEBUG -ErrorAction SilentlyContinue
 	Remove-Item Env:\SELFX_RUN_ID -ErrorAction SilentlyContinue
 	. (Join-Path $sources 'SelfXLog.ps1')
-	# The user switch is read from the test key (the default HKCU\Software\SelfX of the user is never touched).
-	$Script:SelfXUserVerboseKey = $testKey
 	$noConfig = Join-Path $root 'none.xml'
 	$logBytes = [IO.File]::ReadAllBytes((Join-Path $sources 'SelfXLog.ps1'))
 	Assert-True (@($logBytes | Where-Object { $_ -gt 127 }).Count -eq 0) 'SelfXLog.ps1 stays plain ASCII'
 	Assert-True ((Get-Command Write-SelfXLog).Parameters['Level'].Attributes.ValidValues -contains 'Debug') 'Write-SelfXLog has the level Debug'
 
-	# 1. User log without the switch: no Debug; SELFX_DEBUG from outside has no effect.
-	$env:SELFX_DEBUG = '1'
-	Initialize-SelfXLog -Component 'DebugUser' -DataRoot $root -ConfigPath $noConfig -Mode User
-	$path = Get-SelfXLogPath
-	Assert-True ($path -and $path.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) "the user log is in the test folder ($path)"
-	$written = Test-DebugWritten
-	Assert-True ((-not $written.Debug) -and $written.Info) 'user log: SELFX_DEBUG=1 set from outside does not switch on the level Debug'
+	# 1. User log: never the level Debug, also with SELFX_DEBUG=1 set from outside.
+	foreach ($value in @($null, '1')) {
+		if ($null -eq $value) { Remove-Item Env:\SELFX_DEBUG -ErrorAction SilentlyContinue } else { $env:SELFX_DEBUG = $value }
+		Initialize-SelfXLog -Component 'DebugUser' -DataRoot $root -ConfigPath $noConfig -Mode User
+		$path = Get-SelfXLogPath
+		Assert-True ($path -and $path.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) "the user log is in the test folder ($path)"
+		$written = Test-DebugWritten
+		Assert-True ((-not $written.Debug) -and $written.Info) "user log $(if ($value) { 'with SELFX_DEBUG=1 set from outside' } else { 'without SELFX_DEBUG' }): no level Debug, Info as before"
+		$VerbosePreference = 'Inquire'
+		Set-SelfXVerbosePreference
+		Assert-True ($VerbosePreference -eq 'SilentlyContinue') "user log: Set-SelfXVerbosePreference gives SilentlyContinue (got $VerbosePreference)"
+		$VerbosePreference = 'SilentlyContinue'
+	}
 	Remove-Item Env:\SELFX_DEBUG -ErrorAction SilentlyContinue
 
-	# 2. The user switch: valid values switch on, invalid ones are off.
-	$now = [datetime]::UtcNow
-	$cases = [ordered]@{
-		'in 23 hours'              = @($now.AddHours(23).ToString($format, [Globalization.CultureInfo]::InvariantCulture), 'String', $true)
-		'in 24 hours'              = @($now.AddHours(24).ToString($format, [Globalization.CultureInfo]::InvariantCulture), 'String', $true)
-		'in the past'              = @($now.AddMinutes(-5).ToString($format, [Globalization.CultureInfo]::InvariantCulture), 'String', $false)
-		'more than 24 hours ahead' = @($now.AddHours(30).ToString($format, [Globalization.CultureInfo]::InvariantCulture), 'String', $false)
-		'no date'                  = @('tomorrow', 'String', $false)
-		'local time without Z'     = @($now.AddHours(2).ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture), 'String', $false)
-		'a number (DWORD)'         = @(1, 'DWord', $false)
-		'an expandable text'       = @($now.AddHours(2).ToString($format, [Globalization.CultureInfo]::InvariantCulture), 'ExpandString', $false)
-	}
-	foreach ($case in $cases.Keys) {
-		Set-UserSwitch $cases[$case][0] ([Microsoft.Win32.RegistryValueKind]$cases[$case][1])
-		$until = Get-SelfXUserVerboseUntil
-		Assert-True (($null -ne $until) -eq $cases[$case][2]) "user switch $case is $(if ($cases[$case][2]) { 'on' } else { 'off' })"
-	}
-	Set-UserSwitch $null
-	Assert-True ($null -eq (Get-SelfXUserVerboseUntil)) 'user switch: no value is off'
-
-	# 3. Switched on and off while the log is open: the change counts after the next reading (forced here as after 60 seconds).
-	Set-UserSwitch ($now.AddHours(24).ToString($format, [Globalization.CultureInfo]::InvariantCulture))
-	Initialize-SelfXLog -Component 'DebugUser' -DataRoot $root -ConfigPath $noConfig -Mode User
-	$written = Test-DebugWritten
-	Assert-True ($written.Debug -and $written.Info) 'user log with the switch on: the level Debug is written'
-	$marker = [guid]::NewGuid().ToString('N')
-	Write-SelfXLog ("dbg $marker`r`nsecond line" + [char]0x2028 + ([char]0x1B) + '[31m') 'Debug'
-	$text = Get-LogText
-	Assert-True ($text -match ('\| Debug   \|\s+\d+ \| dbg ' + $marker + '\r\n {49}second line\?\?\[31m')) 'a Debug message is cleaned like every message (C7) and marked Debug'
-	Set-UserSwitch $null
-	$written = Test-DebugWritten
-	Assert-True $written.Debug 'user log: the state is kept until it is read again (at most 60 seconds)'
-	$Script:SelfXLogState.DebugChecked = [datetime]::UtcNow.AddSeconds(-61)
-	$written = Test-DebugWritten
-	Assert-True ((-not $written.Debug) -and $written.Info) 'user log: the end of the switch is noticed after 60 seconds (also in a window that stays open)'
-
-	# 4. Set-SelfXVerbosePreference: the only way for a script to set $VerbosePreference.
-	$VerbosePreference = 'Inquire'
-	Set-SelfXVerbosePreference
-	Assert-True ($VerbosePreference -eq 'SilentlyContinue') "Set-SelfXVerbosePreference: SilentlyContinue while off (got $VerbosePreference)"
-	Set-UserSwitch ($now.AddHours(1).ToString($format, [Globalization.CultureInfo]::InvariantCulture))
-	$Script:SelfXLogState.DebugChecked = [datetime]::MinValue
-	Set-SelfXVerbosePreference
-	Assert-True ($VerbosePreference -eq 'Continue') "Set-SelfXVerbosePreference: Continue while on (got $VerbosePreference)"
-	$VerbosePreference = 'SilentlyContinue'
-	Set-UserSwitch $null
-
-	# 5. Machine folder: only SELFX_DEBUG = 1 of the service; the user switch does not count there; the value stays for the run.
+	# 2. Machine folder: only SELFX_DEBUG = 1 of the service.
 	foreach ($case in @(@($null, $false, 'without SELFX_DEBUG'), @('0', $false, 'SELFX_DEBUG=0'), @('true', $false, 'SELFX_DEBUG=true'), @(' 1', $false, 'SELFX_DEBUG with a space'), @('1', $true, 'SELFX_DEBUG=1'))) {
 		if ($null -eq $case[0]) { Remove-Item Env:\SELFX_DEBUG -ErrorAction SilentlyContinue } else { $env:SELFX_DEBUG = $case[0] }
-		Set-UserSwitch ($now.AddHours(1).ToString($format, [Globalization.CultureInfo]::InvariantCulture))
 		Initialize-SelfXLog -Component 'DebugSystem' -DataRoot $root -ConfigPath $noConfig -Mode System
 		$path = Get-SelfXLogPath
 		Assert-True ($path -and $path.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) "the machine log is in the test folder ($path)"
 		$written = Test-DebugWritten
-		Assert-True (($written.Debug -eq $case[1]) -and $written.Info) "machine folder, $($case[2]): the level Debug is $(if ($case[1]) { 'written' } else { 'not written (the user switch does not count)' })"
+		Assert-True (($written.Debug -eq $case[1]) -and $written.Info) "machine folder, $($case[2]): the level Debug is $(if ($case[1]) { 'written' } else { 'not written' })"
+		$VerbosePreference = 'Inquire'
+		Set-SelfXVerbosePreference
+		$expected = $(if ($case[1]) { 'Continue' } else { 'SilentlyContinue' })
+		Assert-True ($VerbosePreference -eq $expected) "machine folder, $($case[2]): Set-SelfXVerbosePreference gives $expected (got $VerbosePreference)"
+		$VerbosePreference = 'SilentlyContinue'
 	}
+
+	# 3. The value of the start counts for the whole run; a Debug message is cleaned like every message.
 	$env:SELFX_DEBUG = '1'
 	Initialize-SelfXLog -Component 'DebugSystem' -DataRoot $root -ConfigPath $noConfig -Mode System
 	Remove-Item Env:\SELFX_DEBUG -ErrorAction SilentlyContinue
-	$Script:SelfXLogState.DebugChecked = [datetime]::UtcNow.AddHours(-1)
-	Assert-True (Test-DebugWritten).Debug 'machine folder: the value of the start is kept for the whole run (the service decides per run)'
-	Set-UserSwitch $null
+	Assert-True (Test-DebugWritten).Debug 'machine folder: the value of the start is kept for the whole run (the service decides it per run)'
+	$marker = [guid]::NewGuid().ToString('N')
+	Write-SelfXLog ("dbg $marker`r`nsecond line" + [char]0x2028 + ([char]0x1B) + '[31m') 'Debug'
+	Assert-True ((Get-LogText) -match ('\| Debug   \|\s+\d+ \| dbg ' + $marker + '\r\n {49}second line\?\?\[31m')) 'a Debug message is cleaned like every message (C7) and marked Debug'
 
-	# 6. Static rules over the installed scripts.
+	# 4. Static rules through the parser of PowerShell: only real commands and assignments count, not a word in a comment or a text.
 	$installed = @(Get-ChildItem -LiteralPath $sources -Recurse -File -Include '*.ps1', '*.psm1')
 	Assert-True ($installed.Count -gt 30) "the installed scripts are found ($($installed.Count))"
-	# Through the parser of PowerShell: only real commands and assignments count, not a word in a comment or a text.
 	$transcript = New-Object System.Collections.Generic.List[string]
 	$verbose = New-Object System.Collections.Generic.List[string]
 	foreach ($file in $installed) {
 		$tokens = $null; $parseErrors = $null
 		$ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
-		$commands = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-Transcript' }, $true))
-		if ($commands.Count -gt 0) { $transcript.Add($file.Name) }
+		if (@($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-Transcript' }, $true)).Count -gt 0) { $transcript.Add($file.Name) }
 		if ($file.Name -eq 'SelfXLog.ps1') { continue }
 		$assignments = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left -is [System.Management.Automation.Language.VariableExpressionAst] -and $node.Left.VariablePath.UserPath -match '^(global:|script:|local:)?VerbosePreference$' }, $true))
 		$setVariable = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -in 'Set-Variable', 'New-Variable' -and $node.Extent.Text -match 'VerbosePreference' }, $true))
@@ -168,48 +115,23 @@ try {
 	}
 	Assert-True ($transcript.Count -eq 0) "no installed script uses Start-Transcript ($($transcript -join ', '))"
 	Assert-True ($verbose.Count -eq 0) "no installed script sets `$VerbosePreference itself, only through Set-SelfXVerbosePreference ($($verbose -join ', '))"
-	# The check itself finds both forms (a test of the test).
 	$probe = [System.Management.Automation.Language.Parser]::ParseInput("Start-Transcript -Path x`n`$VerbosePreference = 'Continue'", [ref]$null, [ref]$null)
 	Assert-True (@($probe.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-Transcript' }, $true)).Count -eq 1 -and @($probe.FindAll({ param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left.VariablePath.UserPath -eq 'VerbosePreference' }, $true)).Count -eq 1) 'the static check finds Start-Transcript and an assignment of $VerbosePreference'
 	$logText = [IO.File]::ReadAllText((Join-Path $sources 'SelfXLog.ps1'))
 	Assert-True ($logText -match "if \(\`$system\) \{ \`$debug = \(\[Environment\]::GetEnvironmentVariable\('SELFX_DEBUG', 'Process'\) -ceq '1'\) \}") 'SelfXLog.ps1 reads SELFX_DEBUG only for the machine folder and only the exact value 1'
-
-	# 7. The window: the switch writes only HKCU, has a name for screen readers and its texts.
-	$gui = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
-	$guiStart = $gui.IndexOf('Function Set-SelfXUserVerbose')
-	$guiEnd = $gui.IndexOf('Function Show-SelfXSettingsDialog')
-	$guiPart = if ($guiStart -ge 0 -and $guiEnd -gt $guiStart) { $gui.Substring($guiStart, $guiEnd - $guiStart) } else { '' }
-	Assert-True ($guiPart.Length -gt 0) 'the window has Set-SelfXUserVerbose and Update-SelfXVerboseHint'
-	Assert-True ($guiPart -notmatch '(?i)HKLM|LocalMachine|Diagnostics|Logs\\Runs|Invoke-SelfXService|Send-SelfX|pipe') 'the user switch never writes HKLM, the diagnostics key, Logs\Runs or a pipe request'
-	Assert-True ($guiPart.Contains('Set-SelfXUserSetting $Script:SelfXUserVerboseValue $Until') -and $guiPart.Contains('Remove-SelfXUserSetting $Script:SelfXUserVerboseValue')) 'the user switch writes and removes only VerboseLogUntilUtc in HKCU\Software\SelfX'
-	Assert-True ($gui.Contains('<CheckBox Name="VerboseSwitch" Style="{StaticResource Switch}" AutomationProperties.Name="{Binding Text, ElementName=VerboseLabel}">')) 'the switch has a name for screen readers (its visible text, A7)'
-	Assert-True ($gui -notmatch 'Show_Verbose_Setting|TerminalServer[^\r\n]*VerbosePanel') 'the switch is offered on clients and terminal servers alike'
-	$languages = @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml')
-	Assert-True ($languages.Count -eq 24) "24 language files ($($languages.Count))"
-	foreach ($file in $languages) {
-		[xml]$xml = [IO.File]::ReadAllText($file.FullName)
-		foreach ($key in 'Settings_Verbose_Text', 'Settings_Verbose_Hint', 'Settings_Verbose_Until') {
-			$node = $xml.SelectSingleNode("//$key")
-			Assert-True ($null -ne $node -and $node.InnerText.Trim().Length -gt 0) "$($file.Name) has the text $key"
-		}
-		$until = $xml.SelectSingleNode('//Settings_Verbose_Until')
-		Assert-True ($null -ne $until -and $until.InnerText.Contains('{0}')) "$($file.Name): Settings_Verbose_Until keeps the placeholder {0}"
-		$hint = $xml.SelectSingleNode('//Settings_Verbose_Hint')
-		Assert-True ($null -ne $hint -and $hint.InnerText -match '24|۲۴|২৪') "$($file.Name): the hint names the 24 hours"
+	# The user switch is not part of this change: no file of the package, the docs or the tests names it.
+	$switchHits = New-Object System.Collections.Generic.List[string]
+	foreach ($file in @(Get-ChildItem -LiteralPath $repository -Recurse -File -Include '*.ps1', '*.xml', '*.md', '*.cs' | Where-Object { $_.FullName -notmatch '[\\/](\.git|build|Bin)[\\/]' -and $_.Name -ne 'Test-DebugMode.ps1' })) {
+		$text = [IO.File]::ReadAllText($file.FullName)
+		if ($text -match 'VerboseLogUntilUtc|Settings_Verbose|VerboseSwitch|Get-SelfXUserVerboseUntil') { $switchHits.Add($file.Name) }
 	}
-	# Form of address (C6): German informal, Polish informal, French, Spanish, Italian, Russian and Turkish polite.
-	$address = @{ 'de.xml' = '\b(deine|dein|dich)\b'; 'fr.xml' = '\bvos?\b'; 'es.xml' = '\bsu(s)?\b'; 'it.xml' = '\bSuo|\bSuoi\b|\bLe\b'; 'ru.xml' = 'ваш'; 'tr.xml' = 'nız|niz'; 'pl.xml' = 'Twoich|Twój|Cię' }
-	foreach ($name in $address.Keys) {
-		[xml]$xml = [IO.File]::ReadAllText((Join-Path $sources "Languages\$name"))
-		Assert-True ($xml.SelectSingleNode('//Settings_Verbose_Hint').InnerText -cmatch $address[$name]) "$name uses the form of address of C6 in the hint"
-	}
+	Assert-True ($switchHits.Count -eq 0) "no file names the user switch for detailed logging ($($switchHits -join ', '))"
 }
 finally {
 	foreach ($name in $saved.Keys) {
 		if ($null -eq $saved[$name]) { Remove-Item "Env:\$name" -ErrorAction SilentlyContinue } else { Set-Item "Env:\$name" -Value $saved[$name] }
 	}
 	$Script:SelfXLogState = $null
-	try { Remove-Item -LiteralPath $testKey -Recurse -Force -ErrorAction SilentlyContinue } catch { }
 	if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
