@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 Tafadhali pata kumbukumbu za kifaa {0} zilizoambatishwa, zilizokusanywa na SelfX Service tarehe {1}.
 
 Maelezo ya tatizo:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Habari,
+
+Naambatisha kumbukumbu za kifaa {0} kama faili, zilizokusanywa na SelfX Service tarehe {1}.
+
+Maelezo ya tatizo:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Barua pepe yenye kumbukumbu za kifaa zilizoambatishwa imefunguliwa. Eleza tatizo lako na utume barua pepe.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Barua pepe yenye kumbukumbu za kifaa zilizoambatishwa imefunguliwa. Weka mpokeaji ({0}), eleza tatizo lako na utume barua pepe.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Kumbukumbu za kifaa zimehifadhiwa kwenye {0}. Ambatisha faili hii kwenye barua pepe (mpokeaji: {1}) na ueleze tatizo lako.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Nimekusanya kumbukumbu na kufungua programu yako ya barua pepe. Barua pepe bado haina kiambatisho: ambatisha faili "{0}". Iko kwenye {1}, folda tayari imefunguliwa na faili imechaguliwa. Eleza tatizo lako kisha utume barua pepe kwa {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Kumbukumbu za kifaa zimekusanywa, lakini barua pepe haikuweza kutayarishwa: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Nimekusanya kumbukumbu za kifaa, lakini sikuweza kuandaa barua pepe.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>timu yako ya usaidizi</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Ripoti</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>folda ya SelfX kwenye wasifu wako wa mtumiaji</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Kumbuka: maandishi haya yalikuwa marefu mno kwa programu yako ya barua pepe, kwa hiyo yamefupishwa. Ambatisha faili "{0}"; lina maelezo yote.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Sikuweza kuunda folda ya faili. Wasiliana na usaidizi.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Hali ya kifaa</Nav_Status_Text>
 		<Status_LastChecked_Text>Ilikaguliwa mwisho: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Hali ya kifaa bado haijakaguliwa.</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Hufungua Usaidizi wa Haraka ili mtu wa usaidizi aone skrini yako na akusaidie – kwa idhini yako tu.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Hufungua Remote Help ili mtu wa usaidizi aone skrini yako na akusaidie – kwa idhini yako tu.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Hukusanya kumbukumbu za usimamizi wa kifaa kwenye folda kwa ajili ya timu ya usaidizi.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Hukusanya kumbukumbu zote za kifaa chako na kufungua barua pepe kwa timu ya usaidizi ikiwa na ripoti iliyoambatishwa.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Hukusanya kumbukumbu za kifaa chako kwenye ripoti na kufungua barua pepe kwa timu ya usaidizi. Kwa Outlook ya kawaida ripoti huambatishwa kiotomatiki; vinginevyo, wewe ambatisha faili mwenyewe. Hakuna kinachotumwa hadi ubofye "Tuma".</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Mipangilio (lugha, mwonekano na ikoni ya hali)</Settings_Button_ToolTip>
 		<Settings_Title>Mipangilio</Settings_Title>
 		<Settings_Language_Text>Lugha</Settings_Language_Text>
@@ -239,19 +250,19 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Service_Short_Running>Huduma ya SelfX inaendeshwa</Service_Short_Running>
 		<Service_Short_Unavailable>Huduma ya SelfX haipatikani</Service_Short_Unavailable>
 		<Ticket_Row_Label>Ripoti tatizo</Ticket_Row_Label>
-		<Ticket_Row_Text>Hufungua barua pepe kwa usaidizi wa TEHAMA yenye maelezo yako na taarifa za kompyuta hii.</Ticket_Row_Text>
+		<Ticket_Row_Text>Hufungua barua pepe kwa usaidizi wa TEHAMA. Maelezo yako na taarifa za kifaa cha kompyuta hii daima huambatishwa, kwenye barua pepe au kama faili.</Ticket_Row_Text>
 		<Ticket_Button>Unda tiketi</Ticket_Button>
 		<Help_Ticket_Text>Fungua tiketi kwa msaada wa TEHAMA</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Hufungua barua pepe kwa msaada wa TEHAMA yenye maelezo na taarifa za kifaa tayari. Hakuna kinachotumwa hadi ubofye "Tuma".</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Unda tiketi</Ticket_Window_Title>
 		<Ticket_Intro_Text>Eleza kinachoshindwa kufanya kazi. SelfX huandaa barua pepe kwa usaidizi wa TEHAMA.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Maelezo yako</Ticket_Description_Label>
-		<Ticket_Info_Text>Barua pepe daima ina taarifa za kompyuta hii (taarifa za mfumo na hali ya kifaa), ndani ya maandishi na kama faili iliyoambatishwa. Unaweza kukagua kila kitu kabla ya kutuma. Hakuna chochote kinachotumwa kiotomatiki.</Ticket_Info_Text>
+		<Ticket_Info_Text>Tiketi daima ina taarifa za kifaa cha kompyuta hii (taarifa za mfumo na hali ya kifaa). Ninahifadhi maandishi yote kama faili pia. Kwa Outlook ya kawaida, taarifa ziko kwenye barua pepe na faili huambatishwa kiotomatiki. Kwa programu nyingine ya barua pepe, taarifa ziko kwenye faili pekee, ambalo wewe mwenyewe unaliambatisha. Unaweza kukagua kila kitu kabla ya kutuma barua pepe. Hakuna chochote kinachotumwa kiotomatiki.</Ticket_Info_Text>
 		<Ticket_Open_Button>Fungua barua pepe</Ticket_Open_Button>
 		<Ticket_Kind_Text>Tukio</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Taarifa za kifaa bado hazijakusanywa.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Barua pepe imefunguliwa ikiwa na taarifa za kifaa zilizoambatishwa. Ikague kisha uitume.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Programu yako ya barua pepe imefunguliwa. Ambatisha faili {0} (iliyochaguliwa kwenye File Explorer) kwenye barua pepe, ikague kisha uitume.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Programu yako ya barua pepe imefunguliwa. Barua pepe bado haina kiambatisho: ambatisha faili "{0}". Iko kwenye {1}, folda tayari imefunguliwa na faili imechaguliwa. Ikague barua pepe kisha uitume.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Barua pepe haikuweza kuandaliwa: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>Barua pepe inatumwa kwa: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Wakati</Ticket_Label_Time>
@@ -629,10 +640,10 @@ Ungependa kuendelea?</Message>
 			<Message Id="Msg_Chkdsk">Ukaguzi wa diski utaratibiwa kifaa chako kitakapowashwa upya tena. Baada ya hapo, washa upya kifaa. Ukaguzi unaweza kuchukua dakika kadhaa.
 
 Ungependa kuendelea?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Timu ya usaidizi inahitaji kumbukumbu za kifaa chako ili kuchanganua tatizo, kwa mfano usakinishaji wa programu ulioshindikana, usanidi ulioshindikana au ujumbe wa hitilafu. Kitendo hiki hukusanya kumbukumbu zote muhimu na taarifa za mfumo kwa haki za msimamizi kupitia huduma ya ndani ya SelfX na kufungua barua pepe mpya kwa timu ya usaidizi ikiwa na ripoti iliyoambatishwa. Hakuna kinachotumwa kiotomatiki.</Message>
-			<Message Id="Msg_SendLogs">SelfX sasa inakusanya kumbukumbu za kifaa chako. Hii inaweza kuchukua dakika kadhaa. Hakuna kinachobadilishwa kwenye kifaa chako.
+			<Message Id="Msg_SendLogs_Explanation">Timu ya usaidizi wakati mwingine inahitaji kumbukumbu za kifaa chako ili kupata tatizo, kwa mfano usakinishaji wa programu ulioshindikana, usanidi ulioshindikana au ujumbe wa hitilafu. Kitendo hiki hukusanya kumbukumbu kwenye ripoti na kufungua barua pepe mpya kwa timu ya usaidizi. Kwa Outlook ya kawaida ripoti huambatishwa kiotomatiki. Kwa programu nyingine ya barua pepe, folda yenye ripoti hufunguka na wewe ndiye unaambatisha faili. Hakuna kinachotumwa hadi wewe mwenyewe ubofye "Tuma". Ukusanyaji hufanyika kupitia huduma ya SelfX ya ndani kwa haki za msimamizi.</Message>
+			<Message Id="Msg_SendLogs">SelfX sasa inakusanya kumbukumbu za kifaa chako. Hii inaweza kuchukua dakika kadhaa. Isipokuwa ripoti mpya, hakuna kinachobadilishwa kwenye kifaa chako.
 
-Ripoti ina jina la kifaa chako na jina lako la mtumiaji. Ikiwa tayari, barua pepe mpya yenye ripoti iliyoambatishwa itafunguka. Eleza tatizo lako na utume barua pepe kwa timu ya usaidizi.
+Ripoti ina jina la kifaa chako na jina lako la mtumiaji. Barua pepe mpya kwa timu ya usaidizi itafunguka. Kwa Outlook ya kawaida ripoti huambatishwa kiotomatiki. Kwa programu nyingine ya barua pepe, folda yenye ripoti pia itafunguka: ambatisha faili mwenyewe. Eleza tatizo lako kisha utume barua pepe.
 
 Ungependa kuendelea?</Message>
 		</Messages>

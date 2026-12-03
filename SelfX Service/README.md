@@ -43,6 +43,7 @@ Die wichtigsten Tests:
 | `Test-Detection.ps1` | Die Prüfsummen der Dateilisten in der Erkennung: `Detection.ps1` und `tools\SelfXPackage.Common.ps1` berechnen denselben Wert; eine geänderte, fehlende oder beschädigte Liste wird gemeldet. |
 | `Test-UserView.ps1`, `Test-CollectorOutput.ps1` | Den Nutzermodus von `Collect-DeviceLogs.ps1` (Daten anderer Nutzer werden entfernt) und das sichere Anlegen der Berichtsdatei. |
 | `Test-DeviceLogs.ps1`, `Test-HealthStatus.ps1`, `Test-UI.ps1`, `Test-Scripts.ps1` | Geräteprotokolle, Gesundheitsprüfungen, Oberfläche und jedes Aktions- und Reparaturskript in einer Sandbox mit Attrappen. |
+| `Test-ReportMail.ps1` | Ticket-Datei und Kopie der Geräteprotokolle ohne klassisches Outlook: Ordner des Nutzers in Downloads (Links, Netzwerkpfade, OneDrive, Eigentümer, Rückfall, Aufräumen nach 14 Tagen), Explorer mit markierter Datei, mailto um ganze Zeilen gekürzt mit Hinweis, Texte der 24 Sprachdateien. |
 | `Test-LanguageFiles.ps1`, `Test-TextOverrides.ps1` | Die Sprachdateien gegen `en.xml` und den Katalog und die Textanpassungen `Texts\<Kultur>.xml`. |
 | `Test-OfficeHelper.ps1`, `Test-SupportLinks.ps1` | Den Office-Helfer (Programmpfade, nur die eigene Sitzung) und die Links des Hilfe-Dialogs (nur https, mailto mit einer Adresse, Teams-Chat). |
 
@@ -124,7 +125,9 @@ sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes e
   lesen; Nutzer und das Statussymbol bekommen das geprüfte Ergebnis über die Anfrage `STATUS` der Pipe.
 - Berichte mit Geräteprotokollen liegen in `%ProgramData%\SelfX\Reports\<Nutzer-SID>`. Nur SYSTEM, Administratoren
   und dieser Nutzer können sie lesen; sie werden beim nächsten Lauf ersetzt und nach 7 Tagen gelöscht. Der Bericht
-  enthält Geräte-, Nutzer- und Tenant-Namen; gesendet wird er nur, wenn der Nutzer die E-Mail sendet.
+  enthält Geräte-, Nutzer- und Tenant-Namen; gesendet wird er nur, wenn der Nutzer die E-Mail sendet. Das Fenster
+  kopiert ihn mit den Rechten des Nutzers nach *Downloads\SelfX-Berichte* dieses Nutzers (geprüft: lokal, kein Link,
+  nicht in OneDrive; eigene SelfX-Dateien dort löscht es nach 14 Tagen).
 
 ## Schnellstart
 

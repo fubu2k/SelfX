@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 Adjunto encontrará los registros del dispositivo {0}, recopilados por SelfX Service el {1}.
 
 Descripción del problema:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Hola:
+
+Adjunto como archivo los registros del dispositivo {0}, recopilados por SelfX Service el {1}.
+
+Descripción del problema:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Se ha abierto un correo electrónico con los registros del dispositivo adjuntos. Describa el problema y envíe el correo.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Se ha abierto un correo electrónico con los registros del dispositivo adjuntos. Indique el destinatario ({0}), describa el problema y envíe el correo.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Los registros del dispositivo se han guardado en {0}. Adjunte este archivo a un correo electrónico (destinatario: {1}) y describa el problema.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>He recopilado los registros y he abierto su programa de correo. El correo todavía no tiene adjunto: adjunte el archivo «{0}». Está en {1}, la carpeta ya está abierta y el archivo seleccionado. Describa el problema y envíe el correo a {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Los registros del dispositivo se han recopilado, pero no se pudo preparar el correo electrónico: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>He recopilado los registros del dispositivo, pero no he podido preparar el correo electrónico.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>su soporte</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Informes</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>una carpeta de SelfX en su perfil de usuario</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Nota: el texto era demasiado largo para su programa de correo y se ha acortado. Adjunte el archivo «{0}», que contiene todos los datos.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>No pude crear una carpeta para el archivo. Póngase en contacto con el soporte.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Estado del dispositivo</Nav_Status_Text>
 		<Status_LastChecked_Text>Última comprobación: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>El estado del dispositivo aún no se ha comprobado.</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ Descripción del problema:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Abra Asistencia rápida para que una persona de soporte pueda ver su pantalla y ayudarle, solo con su consentimiento.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Abra Remote Help para que una persona de soporte pueda ver su pantalla y ayudarle, solo con su consentimiento.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Recopile los registros de administración del dispositivo en una carpeta para el soporte.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Recopile todos los registros de su dispositivo y abra un correo al soporte con el informe adjunto.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Recopila los registros de su dispositivo en un informe y abre un correo al soporte. Con el Outlook clásico, el informe se adjunta automáticamente; si no, usted mismo debe adjuntar el archivo. No se envía nada hasta que haga clic en «Enviar».</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Configuración (idioma, apariencia e icono de estado)</Settings_Button_ToolTip>
 		<Settings_Title>Configuración</Settings_Title>
 		<Settings_Language_Text>Idioma</Settings_Language_Text>
@@ -239,19 +250,19 @@ Descripción del problema:</Report_Mail_Body>
 		<Service_Short_Running>Servicio SelfX activo</Service_Short_Running>
 		<Service_Short_Unavailable>Servicio SelfX no disponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Notificar un problema</Ticket_Row_Label>
-		<Ticket_Row_Text>Abra un correo al soporte de TI con su descripción y la información de este equipo.</Ticket_Row_Text>
+		<Ticket_Row_Text>Abre un correo para el soporte informático. La descripción que usted escriba y la información de este equipo siempre van incluidas, en el correo o como archivo.</Ticket_Row_Text>
 		<Ticket_Button>Crear ticket</Ticket_Button>
 		<Help_Ticket_Text>Abrir un ticket con el soporte de TI</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Abra un correo al soporte de TI con la descripción y la información del equipo ya preparadas. No se envía nada hasta que haga clic en «Enviar».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Crear un ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Describa lo que no funciona. SelfX prepara un correo para el soporte de TI.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Su descripción</Ticket_Description_Label>
-		<Ticket_Info_Text>El correo siempre incluye la información de este equipo (información del sistema y estado del dispositivo), en el texto y como archivo adjunto. Puede revisarlo todo antes de enviarlo. No se envía nada automáticamente.</Ticket_Info_Text>
+		<Ticket_Info_Text>El ticket incluye siempre la información de este equipo (información del sistema y estado del dispositivo). Guardo todo el texto como archivo. Con el Outlook clásico, la información va en el correo y el archivo se adjunta automáticamente. Con otro programa de correo, la información solo está en el archivo, que usted adjunta. Puede revisar todo antes de enviar el correo. No se envía nada automáticamente.</Ticket_Info_Text>
 		<Ticket_Open_Button>Abrir correo</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incidencia</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>La información del dispositivo aún no se ha recopilado.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Se ha abierto el correo con la información del dispositivo adjunta. Revíselo y envíelo.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Se ha abierto su programa de correo. Adjunte al correo el archivo {0} (seleccionado en el Explorador), revíselo y envíelo.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Se ha abierto su programa de correo. El correo todavía no tiene adjunto: adjunte el archivo «{0}». Está en {1}, la carpeta ya está abierta y el archivo seleccionado. Revise el correo y envíelo.</Ticket_Manual_Text>
 		<Ticket_Error_Text>No se pudo preparar el correo: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>El correo se envía a: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Fecha y hora</Ticket_Label_Time>
@@ -629,10 +640,10 @@ Si el problema persiste, póngase en contacto con el equipo de soporte.
 			<Message Id="Msg_Chkdsk">Se programará una comprobación del disco para el próximo reinicio del dispositivo. Reinícielo después. La comprobación puede tardar varios minutos.
 
 ¿Quiere continuar?</Message>
-			<Message Id="Msg_SendLogs_Explanation">El soporte necesita los registros de su dispositivo para analizar un problema, por ejemplo, una instalación de aplicación fallida, una configuración fallida o un mensaje de error. Esta acción recopila todos los registros y la información del sistema relevantes con derechos de administrador mediante el servicio local de SelfX y abre un nuevo correo electrónico al soporte con el informe adjunto. No se envía nada automáticamente.</Message>
-			<Message Id="Msg_SendLogs">SelfX recopila ahora los registros de su dispositivo. Esto puede tardar varios minutos. No se modifica nada en su dispositivo.
+			<Message Id="Msg_SendLogs_Explanation">El soporte a veces necesita los registros de su dispositivo para encontrar un problema, por ejemplo, una aplicación que no se instala, una configuración fallida o un mensaje de error. Esta acción recopila los registros en un informe y abre un correo nuevo al soporte. Con el Outlook clásico, el informe se adjunta automáticamente. Con otro programa de correo se abre la carpeta con el informe y usted debe adjuntar el archivo. No se envía nada hasta que haga clic en «Enviar». La recopilación se realiza a través del servicio SelfX con derechos de administrador.</Message>
+			<Message Id="Msg_SendLogs">SelfX está recopilando ahora los registros de su dispositivo. Puede tardar varios minutos. Aparte del nuevo informe, no se modifica nada en su dispositivo.
 
-El informe contiene el nombre de su dispositivo y su nombre de usuario. Cuando esté listo, se abrirá un nuevo correo electrónico con el informe adjunto. Describa el problema y envíe el correo al soporte.
+El informe contiene el nombre de su dispositivo y su nombre de usuario. Después se abrirá un correo nuevo al soporte. Con el Outlook clásico, el informe se adjunta automáticamente. Con otro programa de correo, además se abre la carpeta con el informe: adjunte usted el archivo. Describa el problema y envíe el correo.
 
 ¿Quiere continuar?</Message>
 		</Messages>

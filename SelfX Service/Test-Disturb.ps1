@@ -32,6 +32,7 @@
     3.1.0    2026-11-29  fubu2k               XML_Version of the catalogue is 2.4.16.
     3.1.0    2026-11-29  fubu2k               XML_Version of the catalogue is 2.4.17.
     3.1.1    2026-12-02  fubu2k               XML_Version of the catalogue is 2.4.18.
+    3.1.1    2026-12-03  fubu2k               XML_Version of the catalogue is 2.4.19 (B43: texts of Send logs).
 #>
 $ErrorActionPreference = 'Stop'
 $sources = Join-Path $PSScriptRoot 'Sources'
@@ -97,7 +98,7 @@ foreach ($action in @($catalog.SelectNodes('//Action'))) {
 }
 foreach ($scriptName in $expectedScripts) { Assert-True (@($marked | Where-Object { "$($_.Script)".Trim() -ceq $scriptName }).Count -gt 0) "The script $scriptName is used by a marked action" }
 Assert-True (@($marked | Where-Object { "$($_.Context)".Trim() -eq 'Link' }).Count -eq 0) 'No link action is marked'
-Assert-Equal "$($catalog.Actions.XML_Version)".Trim() '2.4.18' 'XML_Version of the catalogue'
+Assert-Equal "$($catalog.Actions.XML_Version)".Trim() '2.4.19' 'XML_Version of the catalogue'
 
 . (Join-Path $sources 'Localization.ps1')
 [void](Initialize-SelfXLanguage -LanguageFolder (Join-Path $sources 'Languages') -Language 'en')

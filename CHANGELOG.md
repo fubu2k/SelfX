@@ -114,6 +114,29 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Fenster vergisst die Nummer, wenn das Ergebnis geschlossen oder die Lösung neu gestartet wird. Nicht auf einem Gerät
   ausprobiert: ein Ticket mit dem Mailprogramm (Entwurf) nach einer Aktion als SYSTEM und nach einer Nutzeraktion sowie das
   Ticket nach *Copilot fragen*.
+- Ohne klassisches Outlook versprechen das Ticket und *Protokolle an Support senden* keinen Anhang mehr, den das
+  Mailprogramm nicht anfügen kann: Ein `mailto:`-Link kann keine Datei mitnehmen. Die Texte der Lösung, ihrer
+  Bestätigung, des Tooltips, des Ticket-Dialogs und der E-Mail sagen jetzt, dass das klassische Outlook die Datei
+  anhängt und der Nutzer sie bei einem anderen Mailprogramm selbst anhängt; das Ergebnis nennt die Datei und öffnet
+  den Ordner mit markierter Datei. Die E-Mail mit den Geräteprotokollen beginnt mit „Hallo,“ und behauptet bei mailto
+  keinen Anhang. In allen 24 Sprachen.
+- Die Ticket-Datei und die Kopie des Berichts liegen in einem Ordner im eigenen *Downloads*-Ordner des Nutzers,
+  *Downloads › SelfX-Berichte* (*SelfX Reports* auf Englisch), statt in `%LOCALAPPDATA%\SelfX\Reports`; das Ergebnis
+  zeigt diesen Namen, nicht den Pfad des Profils. SelfX nutzt den Ordner nur, wenn er lokal ist, kein Link, nicht in
+  OneDrive liegt und dem Nutzer gehört; sonst bleibt es bei `%LOCALAPPDATA%\SelfX\Reports`. Beim nächsten Ticket oder
+  Bericht löscht SelfX eigene Dateien dort, die älter als 14 Tage sind, und dieselben Dateien im früheren Ordner
+  `%LOCALAPPDATA%\SelfX\Reports` (vorher wurde jede ältere Datei sofort gelöscht); einen Zeitgeber gibt es nicht, und ein
+  Ordner mit dem Namen einer früher gewählten Sprache bleibt stehen. Die Ticket-Datei enthält jetzt den ganzen Text des
+  Tickets mit der Beschreibung.
+- Ein Ticket-Text, der für das Mailprogramm zu lang ist, wird nicht mehr mitten in der Zeile mit `[...]` abgeschnitten:
+  SelfX lässt die Geräteinformation als Ganzes weg, kürzt danach die Beschreibung von hinten um ganze Zeilen (eine
+  einzelne lange Zeile an einer Wortgrenze) und beendet den Text mit einem Hinweis, der die Datei nennt; die festen
+  Felder bleiben immer. Das Ergebnis von *Protokolle an Support senden* zeigt bei jedem Ausgang die Vorgangsnummer. Ohne
+  nutzbaren Ordner öffnet sich kein Mailprogramm und das Ergebnis sagt das; Fehlermeldungen zeigen den Pfad des Profils
+  nicht mehr. Geändert gegenüber 3.1.0: Dateien in `%LOCALAPPDATA%\SelfX\Reports` werden nicht mehr genutzt, wenn der
+  Downloads-Ordner nutzbar ist. Der Ticket-Dialog sagt nicht mehr, dass die E-Mail immer die Geräteinformationen
+  enthält: Mit einem anderen Mailprogramm stehen sie nur in der Datei. Nicht auf einem Gerät geprüft: Thunderbird und das neue Outlook als Mailprogramm, ein
+  Downloads-Ordner in OneDrive oder auf einer Netzwerkfreigabe.
 - Neuer Abschnitt *Vorgangsnummer* in der Konfigurationsanleitung: was die Nummer ist und wie sie vom Ticket zum Lauf im
   Dienstlog, im Skriptlog, in den Ereignissen 4010 bis 4012 und im Log des Fensters führt (mit PowerShell-Beispielen).
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel

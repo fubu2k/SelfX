@@ -61,9 +61,10 @@
 	  2.4.17   2026-11-29  fubu2k               New required field Plain (text group of the language file) on every action; wording of Q_Teams, Q_Device_Slow and
 	                                            Msg_Intune_Restart matches the script (Teams always starts again; recycle bin cannot be restored; running installations)
 	  2.4.18   2026-12-02  fubu2k               Q_Network_Restart: the confirmation names the network adapters of the device (cable and Wi-Fi) instead of all adapters
+	  2.4.19   2026-12-03  fubu2k               Msg_SendLogs and Msg_SendLogs_Explanation: the report is attached only by classic Outlook; with another mail program the folder with the report opens and the user attaches the file
 -->
 <Actions>
-	<XML_Version>2.4.18</XML_Version>
+	<XML_Version>2.4.19</XML_Version>
 
 	<!-- Shared texts. Actions reference them with Ref="<Id>" so that a text is written and translated only once. -->
 	<Messages>
@@ -101,10 +102,10 @@ Do you want to continue?</Message>
 		<Message Id="Msg_Chkdsk">A disk check will be scheduled for the next restart of your device. Restart your device afterwards. The check can take several minutes.
 
 Do you want to continue?</Message>
-		<Message Id="Msg_SendLogs_Explanation">The support needs the logs of your device to analyze an issue, for example a failed app installation, a failed setup or an error message. This action collects all relevant logs and system information with administrator rights through the local SelfX service and opens a new e-mail to the support with the report attached. Nothing is sent automatically.</Message>
+		<Message Id="Msg_SendLogs_Explanation">The support needs the logs of your device to analyze an issue, for example a failed app installation, a failed setup or an error message. This action collects all relevant logs and system information with administrator rights through the local SelfX service and opens a new e-mail to the support. With classic Outlook the report is attached. With another mail program the folder with the report opens and you attach the file yourself. Nothing is sent automatically.</Message>
 		<Message Id="Msg_SendLogs">SelfX now collects the logs of your device. This can take several minutes. Apart from the new report, nothing on your device is changed.
 
-The report contains the name of your device and your user name. When it is ready, a new e-mail with the report attached opens. Describe your issue and send the e-mail to the support.
+The report contains the name of your device and your user name. When it is ready, a new e-mail to the support opens. With classic Outlook the report is attached. With another mail program the folder with the report opens as well: attach the file yourself. Describe your issue and send the e-mail.
 
 Do you want to continue?</Message>
 	</Messages>

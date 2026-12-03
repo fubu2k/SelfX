@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 SelfX Service tarafından {1} tarihinde toplanan {0} cihaz günlüklerini ekte bulabilirsiniz.
 
 Sorunun açıklaması:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Merhaba,
+
+{1} tarihinde SelfX Service tarafından toplanan {0} cihaz günlüklerini bir dosya olarak ekliyorum.
+
+Sorunun açıklaması:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Cihaz günlüklerinin eklendiği bir e-posta açıldı. Sorununuzu açıklayın ve e-postayı gönderin.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Cihaz günlüklerinin eklendiği bir e-posta açıldı. Alıcıyı girin ({0}), sorununuzu açıklayın ve e-postayı gönderin.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Cihaz günlükleri {0} konumuna kaydedildi. Bu dosyayı bir e-postaya ekleyin (alıcı: {1}) ve sorununuzu açıklayın.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Günlükleri topladım ve e-posta programınızı açtım. E-postada henüz ek yok: "{0}" dosyasını ekleyin. Dosya {1} konumunda; klasör zaten açık ve dosya seçili. Sorununuzu açıklayın ve e-postayı {2} adresine gönderin.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Cihaz günlükleri toplandı ancak e-posta hazırlanamadı: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Cihaz günlüklerini topladım, ancak e-postayı hazırlayamadım.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>destek ekibiniz</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Raporlar</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>kullanıcı profilinizdeki bir SelfX klasörü</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Not: Bu metin e-posta programınız için çok uzundu ve kısaltıldı. "{0}" dosyasını ekleyin; tüm ayrıntılar bu dosyada.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Dosya için bir klasör oluşturamadım. Destek ile iletişime geçin.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Cihaz durumu</Nav_Status_Text>
 		<Status_LastChecked_Text>Son denetim: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Cihaz durumu henüz denetlenmedi.</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Bir destek personelinin ekranınızı görüp size yardım edebilmesi için Hızlı Yardım’ı açar – yalnızca onayınızla.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Bir destek personelinin ekranınızı görüp size yardım edebilmesi için Remote Help’ı açar – yalnızca onayınızla.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Cihaz yönetimi günlüklerini destek ekibi için bir klasörde toplar.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Cihazınızın tüm günlüklerini toplar ve raporun eklendiği bir e-postayı destek ekibine açar.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Cihazınızın günlüklerini bir rapor halinde toplar ve destek ekibine bir e-posta açar. Klasik Outlook'ta rapor otomatik eklenir; aksi halde dosyayı siz eklersiniz. "Gönder"e tıklayana kadar hiçbir şey gönderilmez.</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Ayarlar (dil, görünüm ve durum simgesi)</Settings_Button_ToolTip>
 		<Settings_Title>Ayarlar</Settings_Title>
 		<Settings_Language_Text>Dil</Settings_Language_Text>
@@ -239,19 +250,19 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Service_Short_Running>SelfX hizmeti çalışıyor</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX hizmeti kullanılamıyor</Service_Short_Unavailable>
 		<Ticket_Row_Label>Sorun bildir</Ticket_Row_Label>
-		<Ticket_Row_Text>Açıklamanız ve bu bilgisayarın bilgileriyle BT desteğine bir e-posta açar.</Ticket_Row_Text>
+		<Ticket_Row_Text>BT desteğine bir e-posta açar. Açıklamanız ve bu bilgisayarın cihaz bilgileri her zaman birlikte gider; e-postada ya da dosya olarak.</Ticket_Row_Text>
 		<Ticket_Button>Talep oluşturun</Ticket_Button>
 		<Help_Ticket_Text>BT desteğiyle talep açın</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>BT desteğine, açıklamanız ve cihaz bilgileri hazır bir e-posta açar. "Gönder"e tıklamadan hiçbir şey gönderilmez.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Talep oluşturun</Ticket_Window_Title>
 		<Ticket_Intro_Text>Neyin çalışmadığını açıklayın. SelfX, BT desteği için bir e-posta hazırlar.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Açıklamanız</Ticket_Description_Label>
-		<Ticket_Info_Text>E-posta her zaman bu bilgisayarın bilgilerini (sistem bilgileri ve cihaz durumu) metinde ve ek dosya olarak içerir. Göndermeden önce her şeyi kontrol edebilirsiniz. Hiçbir şey otomatik olarak gönderilmez.</Ticket_Info_Text>
+		<Ticket_Info_Text>Bilet her zaman bu bilgisayarın cihaz bilgilerini (sistem bilgileri ve cihaz durumu) içerir. Tüm metni bir dosya olarak da kaydediyorum. Klasik Outlook'ta bilgiler e-postada yer alır ve dosya otomatik olarak eklenir. Başka bir e-posta programında bilgiler yalnızca dosyada bulunur; bu dosyayı siz kendiniz eklersiniz. E-postayı göndermeden önce her şeyi kontrol edebilirsiniz. Hiçbir şey otomatik olarak gönderilmez.</Ticket_Info_Text>
 		<Ticket_Open_Button>E-postayı açın</Ticket_Open_Button>
 		<Ticket_Kind_Text>Olay</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Cihaz bilgileri henüz toplanmadı.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>E-posta, cihaz bilgileri ekli olarak açıldı. Kontrol edip gönderin.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>E-posta programınız açıldı. {0} dosyasını (Dosya Gezgini’nde seçili) e-postaya ekleyin, kontrol edin ve gönderin.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>E-posta programınız açıldı. E-postada henüz ek yok: "{0}" dosyasını ekleyin. Dosya {1} konumunda; klasör zaten açık ve dosya seçili. E-postayı kontrol edip gönderin.</Ticket_Manual_Text>
 		<Ticket_Error_Text>E-posta hazırlanamadı: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>E-posta şu adrese gider: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Zaman</Ticket_Label_Time>
@@ -629,10 +640,10 @@ Devam etmek istiyor musunuz?</Message>
 			<Message Id="Msg_Chkdsk">Disk denetimi cihazınızın bir sonraki yeniden başlatılmasında zamanlanacak. Ardından cihazınızı yeniden başlatın. Denetim birkaç dakika sürebilir.
 
 Devam etmek istiyor musunuz?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Destek ekibinin bir sorunu analiz etmek için cihazınızın günlüklerine ihtiyacı var; örneğin başarısız bir uygulama yüklemesi, başarısız bir kurulum veya bir hata mesajı. Bu eylem, yerel SelfX hizmeti aracılığıyla yönetici haklarıyla ilgili tüm günlükleri ve sistem bilgilerini toplar ve raporun eklendiği yeni bir e-postayı destek ekibine açar. Hiçbir şey otomatik olarak gönderilmez.</Message>
-			<Message Id="Msg_SendLogs">SelfX şimdi cihazınızın günlüklerini topluyor. Bu işlem birkaç dakika sürebilir. Cihazınızda hiçbir şey değiştirilmez.
+			<Message Id="Msg_SendLogs_Explanation">Destek ekibinin bir sorunu bulabilmesi için bazen cihazınızın günlüklerine ihtiyacı olur; örneğin bir uygulamanın kurulamaması, kurulumun başarısız olması ya da bir hata mesajı. Bu işlem günlükleri bir rapor halinde toplar ve destek ekibine yeni bir e-posta açar. Klasik Outlook'ta rapor otomatik eklenir. Başka bir e-posta programında raporun bulunduğu klasör açılır ve dosyayı siz eklersiniz. Siz kendiniz "Gönder"e tıklamadan hiçbir şey gönderilmez. Toplama işlemi yönetici haklarıyla yerel SelfX hizmeti üzerinden yapılır.</Message>
+			<Message Id="Msg_SendLogs">SelfX şimdi cihazınızın günlüklerini topluyor. Bu işlem birkaç dakika sürebilir. Yeni rapor dışında cihazınızda hiçbir şey değiştirilmez.
 
-Rapor, cihazınızın adını ve kullanıcı adınızı içerir. Hazır olduğunda raporun eklendiği yeni bir e-posta açılır. Sorununuzu açıklayın ve e-postayı destek ekibine gönderin.
+Rapor cihazınızın adını ve kullanıcı adınızı içerir. Ardından destek ekibine yeni bir e-posta açılır. Klasik Outlook'ta rapor otomatik eklenir. Başka bir e-posta programında rapor klasörü de açılır: dosyayı siz ekleyin. Sorununuzu açıklayın ve e-postayı gönderin.
 
 Devam etmek istiyor musunuz?</Message>
 		</Messages>

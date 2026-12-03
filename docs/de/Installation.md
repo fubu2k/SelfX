@@ -274,8 +274,8 @@ Programm eine Datei offen, versucht der Deinstaller es bis zu 90 Sekunden lang e
 
 - Die Protokolle bleiben erhalten. Mit `-RemoveLogs` wird auch `%ProgramData%\SelfX`
   gelöscht.
-- Einstellungen einzelner Nutzer (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) werden
-  nicht entfernt.
+- Einstellungen einzelner Nutzer (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) und der Ordner des Nutzers in
+  *Downloads* (`SelfX-Berichte`, `SelfX Reports` ...) werden nicht entfernt.
 - Das Ergebnis steht in `%ProgramData%\SelfX\Logs\Uninstall.log`.
 
 ## Optionale Bausteine

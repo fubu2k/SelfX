@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 گزارش‌های دستگاه {0} که توسط SelfX Service در {1} جمع‌آوری شده‌اند، پیوست شده است.
 
 شرح مشکل:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>سلام،
+
+گزارش‌های دستگاه {0} را که توسط SelfX Service در {1} جمع‌آوری شده‌اند، به‌صورت فایل پیوست می‌کنم.
+
+شرح مشکل:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>یک ایمیل با گزارش‌های دستگاه به‌صورت پیوست باز شد. مشکل خود را شرح دهید و ایمیل را ارسال کنید.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>یک ایمیل با گزارش‌های دستگاه به‌صورت پیوست باز شد. گیرنده ({0}) را وارد کنید، مشکل خود را شرح دهید و ایمیل را ارسال کنید.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>گزارش‌های دستگاه در {0} ذخیره شد. این فایل را به یک ایمیل (گیرنده: {1}) پیوست کنید و مشکل خود را شرح دهید.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>گزارش‌ها را جمع‌آوری کردم و برنامه ایمیل شما را باز کردم. ایمیل هنوز پیوستی ندارد: فایل «{0}» را پیوست کنید. این فایل در {1} است؛ پوشه از قبل باز و فایل انتخاب شده است. مشکل خود را شرح دهید و ایمیل را به {2} ارسال کنید.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>گزارش‌های دستگاه جمع‌آوری شد، اما ایمیل آماده نشد: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>گزارش‌های دستگاه را جمع‌آوری کردم، اما نتوانستم ایمیل را آماده کنم.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>پشتیبانی شما</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX گزارش‌ها</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>یک پوشه SelfX در پروفایل کاربری شما</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>توجه: این متن برای برنامه ایمیل شما بیش از حد طولانی بود و کوتاه شد. فایل «{0}» را پیوست کنید؛ همه جزئیات در آن است.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>نتوانستم پوشه‌ای برای فایل ایجاد کنم. با پشتیبانی تماس بگیرید.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>وضعیت دستگاه</Nav_Status_Text>
 		<Status_LastChecked_Text>آخرین بررسی: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>وضعیت دستگاه هنوز بررسی نشده است.</Status_NotChecked_Text>
@@ -198,7 +209,7 @@
 		<Tooltip_QuickAssist>دستیار سریع را باز می‌کند تا کارشناس پشتیبانی صفحه شما را ببیند و کمک کند – فقط با رضایت شما.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Remote Help را باز می‌کند تا کارشناس پشتیبانی صفحه شما را ببیند و کمک کند – فقط با رضایت شما.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>گزارش‌های مدیریت دستگاه را برای پشتیبانی در یک پوشه جمع‌آوری می‌کند.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>همه گزارش‌های دستگاه را جمع‌آوری می‌کند و ایمیلی به پشتیبانی با گزارش پیوست‌شده باز می‌کند.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>گزارش‌های دستگاه شما را در یک گزارش جمع‌آوری می‌کند و ایمیلی به پشتیبانی باز می‌کند. در Outlook کلاسیک گزارش به‌طور خودکار پیوست می‌شود؛ در غیر این صورت خودتان فایل را پیوست کنید. تا وقتی روی «ارسال» کلیک نکنید، چیزی ارسال نمی‌شود.</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>تنظیمات (زبان، ظاهر و نماد وضعیت)</Settings_Button_ToolTip>
 		<Settings_Title>تنظیمات</Settings_Title>
 		<Settings_Language_Text>زبان</Settings_Language_Text>
@@ -239,19 +250,19 @@
 		<Service_Short_Running>سرویس SelfX در حال اجرا</Service_Short_Running>
 		<Service_Short_Unavailable>سرویس SelfX در دسترس نیست</Service_Short_Unavailable>
 		<Ticket_Row_Label>گزارش مشکل</Ticket_Row_Label>
-		<Ticket_Row_Text>یک ایمیل برای پشتیبانی فناوری اطلاعات باز می‌کند که شامل توضیح شما و اطلاعات این رایانه است.</Ticket_Row_Text>
+		<Ticket_Row_Text>یک ایمیل برای پشتیبانی فناوری اطلاعات باز می‌کند. توضیح شما و اطلاعات دستگاه این رایانه همیشه همراه آن است، در ایمیل یا به‌صورت فایل.</Ticket_Row_Text>
 		<Ticket_Button>ایجاد تیکت</Ticket_Button>
 		<Help_Ticket_Text>ثبت درخواست در پشتیبانی فناوری اطلاعات</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>یک ایمیل به پشتیبانی فناوری اطلاعات باز می‌کند که توضیح و اطلاعات دستگاه از قبل در آن آماده است. تا زمانی که روی «ارسال» نزنید، چیزی ارسال نمی‌شود.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>ایجاد تیکت</Ticket_Window_Title>
 		<Ticket_Intro_Text>توضیح دهید چه چیزی کار نمی‌کند. SelfX یک ایمیل برای پشتیبانی فناوری اطلاعات آماده می‌کند.</Ticket_Intro_Text>
 		<Ticket_Description_Label>توضیح شما</Ticket_Description_Label>
-		<Ticket_Info_Text>ایمیل همیشه شامل اطلاعات این رایانه (اطلاعات سیستم و وضعیت دستگاه) در متن و به‌صورت فایل پیوست است. می‌توانید پیش از ارسال همه‌چیز را بررسی کنید. هیچ چیزی به‌طور خودکار ارسال نمی‌شود.</Ticket_Info_Text>
+		<Ticket_Info_Text>تیکت همیشه شامل اطلاعات دستگاه این رایانه (اطلاعات سیستم و وضعیت دستگاه) است. کل متن را به‌صورت فایل ذخیره می‌کنم. در Outlook کلاسیک، اطلاعات در ایمیل قرار دارد و فایل خودکار پیوست می‌شود. با برنامه ایمیل دیگر، اطلاعات فقط در فایل است که شما خودتان پیوست می‌کنید. پیش از ارسال می‌توانید همه‌چیز را بررسی کنید. هیچ چیزی به‌طور خودکار ارسال نمی‌شود.</Ticket_Info_Text>
 		<Ticket_Open_Button>باز کردن ایمیل</Ticket_Open_Button>
 		<Ticket_Kind_Text>رویداد</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>اطلاعات دستگاه هنوز جمع‌آوری نشده است.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>ایمیل همراه با اطلاعات دستگاه باز شد. آن را بررسی و ارسال کنید.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>برنامه ایمیل شما باز شد. فایل {0} (انتخاب‌شده در File Explorer) را به ایمیل پیوست کنید، بررسی کنید و ارسال کنید.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>برنامه ایمیل شما باز شد. ایمیل هنوز پیوستی ندارد: فایل «{0}» را پیوست کنید. این فایل در {1} است؛ پوشه از قبل باز و فایل انتخاب شده است. ایمیل را بررسی و ارسال کنید.</Ticket_Manual_Text>
 		<Ticket_Error_Text>آماده‌سازی ایمیل ممکن نشد: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ایمیل به این نشانی ارسال می‌شود: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>زمان</Ticket_Label_Time>
@@ -629,10 +640,10 @@
 			<Message Id="Msg_Chkdsk">یک بررسی دیسک برای راه اندازی مجدد بعدی دستگاه شما برنامه ریزی می شود. پس از آن دستگاه خود را مجددا راه اندازی کنید. بررسی می‌تواند چند دقیقه طول بکشد.
 
 آیا می‌خواهید ادامه دهید؟</Message>
-			<Message Id="Msg_SendLogs_Explanation">پشتیبانی برای تحلیل یک مشکل، مثلاً نصب ناموفق یک برنامه، راه‌اندازی ناموفق یا یک پیام خطا، به گزارش‌های دستگاه شما نیاز دارد. این اقدام همه گزارش‌ها و اطلاعات سیستمی مرتبط را با حقوق سرپرست از طریق سرویس محلی SelfX جمع‌آوری می‌کند و یک ایمیل جدید به پشتیبانی با گزارش پیوست‌شده باز می‌کند. هیچ چیز به‌طور خودکار ارسال نمی‌شود.</Message>
-			<Message Id="Msg_SendLogs">SelfX اکنون گزارش‌های دستگاه شما را جمع‌آوری می‌کند. این کار ممکن است چند دقیقه طول بکشد. هیچ چیز در دستگاه شما تغییر نمی‌کند.
+			<Message Id="Msg_SendLogs_Explanation">پشتیبانی گاهی برای تحلیل یک مشکل به گزارش‌های دستگاه شما نیاز دارد، مثلاً نصب ناموفق یک برنامه، راه‌اندازی ناموفق یا یک پیام خطا. این اقدام گزارش‌ها را در یک گزارش جمع‌آوری می‌کند و یک ایمیل جدید به پشتیبانی باز می‌کند. در Outlook کلاسیک گزارش به‌طور خودکار پیوست می‌شود. با برنامه ایمیل دیگری، پوشه گزارش باز می‌شود و فایل را خودتان پیوست می‌کنید. تا وقتی خودتان روی «ارسال» کلیک نکنید، چیزی ارسال نمی‌شود. جمع‌آوری از طریق سرویس محلی SelfX با حقوق سرپرست انجام می‌شود.</Message>
+			<Message Id="Msg_SendLogs">SelfX اکنون گزارش‌های دستگاه شما را جمع‌آوری می‌کند. این کار ممکن است چند دقیقه طول بکشد. به‌جز گزارش جدید، چیزی در دستگاه شما تغییر نمی‌کند.
 
-گزارش شامل نام دستگاه و نام کاربری شما است. وقتی آماده شد، یک ایمیل جدید با گزارش پیوست‌شده باز می‌شود. مشکل خود را شرح دهید و ایمیل را به پشتیبانی ارسال کنید.
+گزارش شامل نام دستگاه و نام کاربری شماست. سپس یک ایمیل جدید به پشتیبانی باز می‌شود. در Outlook کلاسیک گزارش به‌طور خودکار پیوست می‌شود. با برنامه ایمیل دیگری، علاوه بر این پوشه گزارش هم باز می‌شود: فایل را خودتان پیوست کنید. مشکل خود را شرح دهید و ایمیل را ارسال کنید.
 
 آیا می‌خواهید ادامه دهید؟</Message>
 		</Messages>
