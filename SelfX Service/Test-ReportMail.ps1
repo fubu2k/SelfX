@@ -275,7 +275,7 @@ foreach ($file in $files) {
 		Assert-Equal ([regex]::IsMatch($text, "\{$max\}")) $false "$($file.Name): $key has no placeholder beyond {$($max - 1)}"
 	}
 	$folderName = "$($doc.SelectSingleNode('/SelfX_Language/UI/Report_Folder_Name').InnerText)"
-	Assert-Equal (Get-SelfXReportFolderName $folderName) $folderName.Trim() "$($file.Name): Report_Folder_Name is a valid folder name"
+	Assert-Equal $(if (Test-Defined 'Get-SelfXReportFolderName') { Get-SelfXReportFolderName $folderName } else { '<no function>' }) $folderName.Trim() "$($file.Name): Report_Folder_Name is a valid folder name"
 	if ($file.BaseName -ne 'en') {
 		foreach ($id in 'Msg_SendLogs', 'Msg_SendLogs_Explanation') {
 			Assert-Equal ([bool]"$($doc.SelectSingleNode("//Messages/Message[@Id='$id']").InnerText)".Trim()) $true "$($file.Name): message $id is there"
