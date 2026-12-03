@@ -55,6 +55,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   gibt. Bei fehlendem OneDrive oder fehlendem Intune-Dienst rät SelfX nicht mehr zum Neustart des Geräts. Das gilt für die
   Lösungen aus der Liste und für den Knopf *Beheben* an der Zeile Intune-Dienst im Gerätestatus (die Beispiel-Reparatur
   `IME` aus `Health_Config.xml`, die dazu eigene Texte in der Bestätigung bekommt).
+- Die Karte *Firmen-Apps* bietet *Erneut versuchen* nur noch bei einer fehlgeschlagenen App oder einem hängenden Download an.
+  Solange die Zeile *Unbekannt* ist (noch keine Intune-Apps, Installationen laufen noch), gibt es keinen Knopf, und auch der
+  Dienst lehnt die App-Wiederholung über die Pipe für einen normalen Nutzer ab (`ERROR NotNeeded`). Ohne Intune Management
+  Extension ändert die App-Wiederholung nichts und zeigt *Nicht mehr nötig* mit „Der Intune-Dienst ist auf diesem Gerät nicht
+  installiert.“ (Exit-Code 3, kein Ticket-Angebot) statt „Das hat nicht geklappt … Starte dein Gerät neu“, in allen 24 Sprachen.
+  Noch nicht auf einem Gerät mit installiertem Paket geprüft.
 - Die Neustart-Aktionen für Word, Excel und das klassische Outlook sowie die Add-in-Aktion für Outlook melden nicht mehr
   „neu gestartet“, wenn die App nicht lief: Sie starten sie (geprüfter Programmpfad, kein Argument), damit der Text stimmt.
   Läuft nur das neue Outlook, wird das klassische Outlook gestartet; das neue Outlook bleibt unberührt.

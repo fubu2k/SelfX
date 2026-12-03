@@ -53,6 +53,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   reset no longer closes Office when there is nothing to remove. A missing OneDrive or Intune service no longer
   advises to restart the device. This holds for the solutions in the list and for the *Fix* button of the Intune service row in
   the device status (the example repair `IME` of `Health_Config.xml`, which also gets its own texts in the confirmation).
+- The card *Company apps* offers *Try again* only for a failed app or a stalled download. While the row is *Unknown*
+  (no Intune apps yet, installations still running) there is no button, and the service refuses the app retry through the
+  pipe for a normal user too (`ERROR NotNeeded`). Without the Intune Management Extension the app retry changes nothing and
+  shows *Not needed any more* with "The Intune service is not installed on this device." (exit code 3, no ticket offer),
+  instead of "That did not work ... Restart your device", in all 24 languages. Not tried on a device with the installed package.
 - The restart actions for Word, Excel and classic Outlook, and the Outlook add-in action, no longer say "restarted" when the app
   was not running: they start it (checked program path, no argument), so the text is true. When only the new Outlook runs,
   classic Outlook is started and the new Outlook is not touched.

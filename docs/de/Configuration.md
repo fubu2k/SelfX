@@ -721,7 +721,7 @@ es in `Health_Config.xml` ein:
 | `Name` | Optional. Der genaue technische Name der Zeile. Ohne `Name` gilt die Reparatur für alle Zeilen dieser Art. |
 | `Script` | Skript in `Scripts_to_run`. Pflicht, außer `Settings` ist gesetzt. |
 | `Settings` | Statt `Script`: Der Button öffnet nur eine Seite der Einstellungen-App **als angemeldeter Nutzer**. Nichts läuft als SYSTEM, der Dienst wird nicht gefragt. Der Wert ist eine Seite aus einer festen Liste im Code von SelfX (heute nur `windowsupdate-action`, die Seite *Nach Updates suchen*); die Adresse `ms-settings:<Seite>` baut SelfX selbst. Jeder andere Wert lässt die Statusprüfung mit einem Fehler enden. Nie zusammen mit `Script`, `UserScript`, `TimeoutSeconds` oder `OtherSessions`; nie Teil von *Alle Probleme beheben*. |
-| `When` | `NotOK`: nur anbieten, solange die Zeile nicht in Ordnung ist. `Always` (Standard): immer anbieten. Bei `NotOK` lehnt auch der Dienst die Reparatur für einen normalen Nutzer ab (Antwort `ERROR NotNeeded`, Hinweis im Fenster), außer der Status-Cache der letzten 60 Minuten führt die Zeile als nicht in Ordnung; Administratoren mit erhöhten Rechten und ein Skript, das zugleich `System`-Aktion des Katalogs ist, sind nicht eingeschränkt. |
+| `When` | `NotOK`: nur anbieten, solange die Zeile nicht in Ordnung ist. `Always` (Standard): immer anbieten. Bei `NotOK` lehnt auch der Dienst die Reparatur für einen normalen Nutzer ab (Antwort `ERROR NotNeeded`, Hinweis im Fenster), außer der Status-Cache der letzten 60 Minuten führt die Zeile als nicht in Ordnung; Administratoren mit erhöhten Rechten und ein Skript, das zugleich `System`-Aktion des Katalogs ist, sind nicht eingeschränkt. Bei der Zeile `Applications` heißt „nicht in Ordnung“ nur `Error` (eine fehlgeschlagene App oder ein hängender Download) oder `Pending`: Bei `Unknown` (noch kein IME-Cache, Installationen laufen noch) bieten weder das Fenster noch der Dienst die App-Wiederholung an. |
 | `Causes` | Optional, nur für `Id="Compliance"`, nur mit `Script`, nie mit `Settings`. Die Reparatur wird nur angeboten, wenn `Check-Compliance.ps1` mindestens eine dieser Ursachen meldet (Zeile `SELFX-CAUSES`). Werte: `Enrollment`, `BitLocker`, `SecureBoot`, `Tpm`, `Firewall`, `Defender`, `Signatures`, `OsVersion`, mit Komma ohne Leerzeichen, keine Doppelten. Mitgeliefert: `Signatures`. Ein ungültiger Wert stoppt die Statussammlung wie bei den anderen Attributen. Ohne das Attribut wird die Reparatur bei jeder Ursache angeboten. |
 | `TimeoutSeconds` | Zeitlimit, 1 bis 7200 Sekunden. Standard 900. |
 | `OtherSessions` | `Block` wie bei Aktionen. Die mitgelieferte Konfiguration setzt es für `PendingReboot`, `Applications` und `SearchIndex`. |
@@ -757,7 +757,11 @@ erneut. Das Ergebnis dieser Prüfung zählt, nicht der Exitcode des Skripts.
   an, wenn seine eigene Lesung des lokalen IME-Caches die App als nicht installiert führt, und das Skript
   setzt nur die Einträge dieser App zurück, solange sie noch fehlgeschlagen ist oder hängt (sonst ändert
   es nichts und startet die Intune Management Extension nicht neu). *Alle Probleme beheben* versucht
-  weiterhin alle fehlgeschlagenen Apps. `TerminalServer="Hide"`: Intune installiert auf Windows Server
+  weiterhin alle fehlgeschlagenen Apps. Mit dem mitgelieferten `When="NotOK"` erscheint der Knopf nur bei
+  einer fehlgeschlagenen App oder einem hängenden Download, nicht solange die Zeile *Unbekannt* ist. Fehlt der
+  Dienst Intune Management Extension (Gerät noch nicht registriert), ändert das Skript nichts und endet mit
+  Exit-Code 3: Das Fenster zeigt *Nicht mehr nötig* mit „Der Intune-Dienst ist auf diesem Gerät nicht
+  installiert.“, ohne Ticket-Angebot. `TerminalServer="Hide"`: Intune installiert auf Windows Server
   keine Apps.
 - **Speicherplatz freigeben** (`SelfX_Device_FreeSpaceUser.ps1`, danach `SelfX_Device_FreeSpace.ps1`): in der
   Zeile von Laufwerk `C:`, solange sie nicht in Ordnung ist. Der Nutzer sieht eine Bestätigung, die

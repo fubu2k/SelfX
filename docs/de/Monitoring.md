@@ -86,7 +86,9 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   [Architektur](Architecture.md)) und im Ticket des Nutzers, so führt eine fehlgeschlagene Aktion im
   Ereignisprotokoll zu ihren Logzeilen (siehe [Vorgangsnummer](Configuration.md#vorgangsnummer)). Feldliste: [Felder für ein SIEM](Installation.md#felder-für-ein-siem).
   Exit-Code 3 einer System-Aktion bedeutet „nichts zu tun“ (zum Beispiel fehlt der Intune-Dienst): Das Fenster zeigt bei einer
-  Lösung aus der Liste und beim Knopf *Beheben* an der Zeile Intune-Dienst *Nicht mehr nötig*, das Ereignis bleibt 4012 mit Exit-Code 3.
+  Lösung aus der Liste, beim Knopf *Beheben* an der Zeile Intune-Dienst und bei *Erneut versuchen* an der Karte Firmen-Apps
+  (`SelfX_Apps_RetryInstall.ps1` ohne Intune Management Extension) *Nicht mehr nötig*, das Ereignis bleibt 4012 mit Exit-Code 3
+  und der Vorgangsnummer.
 - Viele abgelehnte Anfragen in kurzer Zeit (4002) werden begrenzt: Nach 10 Einträgen in 10 Minuten schreibt der Dienst
   4099 mit der Ereignis-ID und der Zahl der ausgelassenen, etwa 15 Sekunden nach dem Ende des Zeitfensters und
   auch beim Stoppen des Dienstes. Jede abgelehnte Anfrage zählt, auch eine, deren Zeile `SelfXService.log` auslässt
