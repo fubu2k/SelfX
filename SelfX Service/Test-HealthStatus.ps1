@@ -458,6 +458,75 @@ try {
     $script:disks = @([pscustomobject]@{ DeviceID='C:'; Size=500GB; FreeSpace=100GB })
     Assert-Equal @(Get-SelfXHealth -Root $temp -OnlyId Service -OnlyName 'NotConfigured').Count 0 'Unconfigured service is never probed'
     Assert-Equal @(Get-SelfXHealth -Root $temp -OnlyId Custom -OnlyName 'NotConfigured').Count 0 'Unconfigured custom check is never run'
+
+    # B54: the checks IME, Defender and BitLocker can be switched off in Health_Config.xml (<IME Enabled="false" /> and so on).
+    # Off = no row (like SearchIndex): not in the device status, not counted by the tray, no repair, "" in the inventory.
+    # A missing element or attribute = on; an invalid value = on with a warning in the log (check rather than hide).
+    $script:serviceMissing = $true
+    $script:volumes = @([pscustomobject]@{ MountPoint='C:'; VolumeType='OperatingSystem'; ProtectionStatus='Off'; VolumeStatus='FullyDecrypted' })
+    $script:defender = [pscustomobject]@{ AMServiceEnabled=$true; AntivirusEnabled=$false; RealTimeProtectionEnabled=$false; AntivirusSignatureAge=1; DefenderSignaturesOutOfDate=$false; AMRunningMode='Passive' }
+    $switchLog = New-Object System.Collections.Generic.List[string]
+    $realLogger = (Get-Command Write-SelfXLog).ScriptBlock
+    function Write-SelfXLog { param($Message, $Level = 'Info') $switchLog.Add("$Level|$Message") }
+    function Save-SwitchConfig([string]$Elements) {
+        [xml]$cfg = [IO.File]::ReadAllText("$sources\Health_Config.xml")
+        foreach ($id in 'IME', 'Defender', 'BitLocker') { $node = $cfg.HealthConfig.SelectSingleNode($id); if ($node) { [void]$cfg.HealthConfig.RemoveChild($node) } }
+        if ($Elements) {
+            [xml]$add = "<x>$Elements</x>"
+            foreach ($node in @($add.x.ChildNodes)) { [void]$cfg.HealthConfig.AppendChild($cfg.ImportNode($node, $true)) }
+        }
+        $cfg.Save("$temp\Health_Config.xml")
+    }
+    try {
+        # Before: the shipped rows are Error on a device without IME, BitLocker and active Defender (the finding B54).
+        Save-SwitchConfig ''
+        $rows = @(Get-SelfXHealth -Root $temp)
+        foreach ($id in 'IME', 'Defender', 'BitLocker') {
+            Assert-Equal "$(@($rows | Where-Object Id -eq $id)[0].Status)" 'Error' "B54: missing element = check runs ($id)"
+        }
+        # Off: no row, no repair, also not for a single recheck of the window.
+        Save-SwitchConfig '<IME Enabled="false" /><Defender Enabled="false" /><BitLocker Enabled="false" />'
+        $switchLog.Clear()
+        $rows = @(Get-SelfXHealth -Root $temp)
+        Assert-Equal (@($rows | Where-Object Id -eq Collection).Count) 0 'B54: Enabled="false" is a valid configuration'
+        foreach ($id in 'IME', 'Defender', 'BitLocker') {
+            Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 0 "B54: Enabled=false = no row ($id)"
+            Assert-Equal @(Get-SelfXHealth -Root $temp -OnlyId $id).Count 0 "B54: Enabled=false = no row in a single recheck ($id)"
+        }
+        Assert-Equal (@($rows | Where-Object { $_.Remediation -eq 'SelfX_Defender_UpdateSignature.ps1' -and $_.Id -eq 'Defender' }).Count) 0 'B54: no repair for a check that is off'
+        Assert-Equal (@($rows | Where-Object Id -eq Disk).Count) 1 'B54: the other checks stay'
+        Assert-Equal (@($switchLog | Where-Object { $_ -like 'Warning|*' }).Count) 0 'B54: a valid switch writes no warning'
+        # Explicitly on: the check runs.
+        Save-SwitchConfig '<IME Enabled="true" /><Defender Enabled="true" /><BitLocker Enabled="true" />'
+        $rows = @(Get-SelfXHealth -Root $temp)
+        foreach ($id in 'IME', 'Defender', 'BitLocker') { Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: Enabled=true = row ($id)" }
+        # Element without the attribute: on.
+        Save-SwitchConfig '<IME /><Defender /><BitLocker />'
+        $rows = @(Get-SelfXHealth -Root $temp)
+        foreach ($id in 'IME', 'Defender', 'BitLocker') { Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: element without Enabled = row ($id)" }
+        # Invalid values: on, one warning per check, the value itself is not written to the log.
+        foreach ($bad in 'False', 'FALSE', '0', 'no', '', ' true', 'off<x>') {
+            $escaped = [Security.SecurityElement]::Escape($bad)
+            Save-SwitchConfig "<IME Enabled=`"$escaped`" /><Defender Enabled=`"$escaped`" /><BitLocker Enabled=`"$escaped`" />"
+            $switchLog.Clear()
+            $rows = @(Get-SelfXHealth -Root $temp)
+            Assert-Equal (@($rows | Where-Object Id -eq Collection).Count) 0 "B54: invalid Enabled '$bad' does not stop the collection"
+            foreach ($id in 'IME', 'Defender', 'BitLocker') {
+                Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: invalid Enabled '$bad' = check runs ($id)"
+                Assert-Equal (@($switchLog | Where-Object { $_ -like "Warning|*$id*" }).Count) 1 "B54: invalid Enabled '$bad' = one warning ($id)"
+            }
+            if ($bad) { Assert-Equal (@($switchLog | Where-Object { $_.Contains($bad) }).Count) 0 "B54: the invalid value '$bad' is not written to the log" }
+        }
+        # A single recheck of a check that is switched on is not affected by the others being off.
+        Save-SwitchConfig '<IME Enabled="false" /><Defender Enabled="true" /><BitLocker Enabled="false" />'
+        $only = @(Get-SelfXHealth -Root $temp -OnlyId Defender)
+        Assert-Equal "$($only.Count)/$($only[0].Id)" '1/Defender' 'B54: single recheck of a check that is on'
+    } finally {
+        Set-Item -Path Function:\Write-SelfXLog -Value $realLogger
+        $script:serviceMissing = $false
+        $shippedAgain = [IO.File]::ReadAllText("$sources\Health_Config.xml")
+        [IO.File]::WriteAllText("$temp\Health_Config.xml", $shippedAgain)
+    }
     [xml]$remConfig = [IO.File]::ReadAllText("$sources\Health_Config.xml")
     $repair = $remConfig.CreateElement('Remediation')
     $repair.SetAttribute('Id','IME')
