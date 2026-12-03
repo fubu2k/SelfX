@@ -492,7 +492,8 @@ aus dem Alphabet `23456789ABCDEFGHJKMNPQRSTVWXYZ` (ohne 0, 1, I, L, O, U, die ma
 kryptografischen Zufallsgenerator von .NET (`RandomNumberGenerator.GetString`). Sie enthält keine SID, keine Zeit und
 keinen Zähler. Sie steht in der Start- und der Endzeile von `SelfXService.log`, im letzten Feld der Ereignisse 4010 bis
 4012 (siehe [Installation](Installation.md#felder-für-ein-siem)) und in der Antwort auf `RUN` und `APPRETRY`.
-`HEALTH`-Antworten und die Hintergrundprüfung tragen sie nicht (nur im Log). Die Nummer geht nur vom Dienst zum Client:
+`HEALTH`-Antworten und die Hintergrundprüfung tragen sie nicht (nur im Log). Die Nummer entsteht nur im Dienst und geht
+nur nach außen: an den Client (Antwort) und an das gestartete Skript (`SELFX_RUN_ID`, nur für dessen Log, siehe unten).
 Keine Anfrage enthält eine, der Dienst liest nie eine, und sie berechtigt zu nichts. Das Fenster schreibt sie in seine
 eigene Logzeile und ins Ticket (Feld `Run ID`), damit der Support den Lauf in `SelfXService.log` findet.
 

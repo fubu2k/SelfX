@@ -717,8 +717,8 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4015 | fixed text | exit code (`20` or `22`) | HRESULT as `0x` and eight hex digits (`0x00000000` for 22) | step: `Reset`, `Stop` or `Start` | - | - | - |
 | 4099 | fixed text | event ID that was limited (for example `4002`) | number of entries left out in that window | - | - | - | - |
 
-The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in the
-answer to the window and in the ticket (see [Architecture](Architecture.md#pipe-protocol)). 4010 and its 4011 or 4012
+The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in
+every line of the script log (`[Run <run id>]`), in the answer to the window and in the ticket (see [Architecture](Architecture.md#pipe-protocol)). 4010 and its 4011 or 4012
 carry the same run ID; `-` when there is none. A query on 4012 that reads field 7 finds the run in the log.
 
 Example (PowerShell, as administrator or user):

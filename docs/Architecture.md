@@ -468,8 +468,9 @@ access denied). One request is one line of at most 512 characters; the service a
 number generator of .NET (`RandomNumberGenerator.GetString`). It holds no SID, no time and no counter. It is in the start
 and the end line of `SelfXService.log`, in the last field of the events 4010 to 4012 (see
 [Installation](Installation.md#fields-for-a-siem)) and in the answer to `RUN` and `APPRETRY`. `HEALTH` answers and the
-background check do not carry it (log only). The run ID goes from the service to the client only: no request carries one,
-the service never reads one, and it grants nothing. The window writes it into its own log line and into the ticket
+background check do not carry it (log only). The run ID is made by the service only and goes only outwards: to the client
+(answer) and to the started script (`SELFX_RUN_ID`, for its log only, see below). No request carries one, the service
+never reads one, and it grants nothing. The window writes it into its own log line and into the ticket
 (field `Run ID`), so the support finds the run in `SelfXService.log`.
 
 Every PowerShell that the service starts (also for `HEALTH` and the background check) gets the run ID in the environment
