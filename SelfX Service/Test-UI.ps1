@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.13
+    Version: 3.1.14
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -112,6 +112,8 @@
     3.1.12 2026-12-03  fubu2k          B57: the status icon passes the right to come to the front on as soon as a new window process is ready
                                        (Invoke-SelfXForegroundGrant, bounded); the window activates itself once at its first rendering.
     3.1.13 2026-12-03  fubu2k          R1: the settings show the switch "Detailed logging (24 hours)" with its hint (helpers of the window loaded).
+    3.1.14 2026-12-03  fubu2k          B69: the symbols of the status head, the hint bar and the button "Help and support" follow the text size
+                                       (IconStatusHead 18, IconBar 15, IconSmall 14) at 100, 150, 200 and 225 %.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1161,6 +1163,17 @@ try {
             Assert-Equal "$($searchGlyph.FontSize)" "$([Math]::Round(13 * $scale / 100, 1))" "Symbol of the search at $scale %"
         }
         Assert-Equal ($main -match 'Text="&#xE946;" FontSize="14" Foreground="\{DynamicResource InfoIcon\}"') $false 'Symbol of the information button has no fixed size'
+        # B69: the symbols of the status head, the hint bar and the button "Help and support" (no results) grow with the text as well.
+        Assert-Equal "$($Script:SelfXTypeRamp['IconStatusHead'])/$($Script:SelfXTypeRamp['IconBar'])" '18/15' 'B69: the type ramp has IconStatusHead 18 and IconBar 15'
+        foreach ($scale in 100, 150, 200, 225) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $headGlyph = $win.FindName('StatusHead_Glyph')
+            Assert-Equal "$($headGlyph.FontSize)" "$([Math]::Round(18 * $scale / 100, 1))" "B69: symbol of the status head at $scale %"
+            $barGlyph = $win.FindName('InfoBar_Glyph')
+            Assert-Equal "$($barGlyph.FontSize)" "$([Math]::Round(15 * $scale / 100, 1))" "B69: symbol of the hint bar at $scale %"
+            $helpGlyph = $win.FindName('Btn_SearchHelp').Content.Children[0]
+            Assert-Equal "$($helpGlyph.FontSize)" "$([Math]::Round(14 * $scale / 100, 1))" "B69: symbol of the button Help and support at $scale %"
+        }
         Set-SelfXTypeResources -Dictionary $dictionary -TextScale 100
         $Global:SelfX_TextScale = 100
         $win.Close()

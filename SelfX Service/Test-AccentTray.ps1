@@ -23,7 +23,7 @@
     Name    : Test-AccentTray.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -37,6 +37,8 @@
     3.1.1    2026-12-03  fubu2k               B32: the redrawn icon goes through Set-TrayIconImage of SelfX_Tray.ps1 (no host: the icon of PowerShell)
     3.1.2    2026-12-03  fubu2k               B40: window icon per accent and taskbar tone (ICO, sizes, pixels like the status icon); tone of the title bar icon by contrast
                                               against the title bar background; decision by the resolved icon path; redraw on a change of the design
+    3.1.3    2026-12-03  fubu2k               B68: high contrast mode: icon and text of the title bar in the caption text color of Windows (active and inactive),
+                                              at least 3:1 (icon) and 4.5:1 (text) for the colors of the four contrast themes; redraw on activation
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Windows.Forms
@@ -462,6 +464,49 @@ try {
     Assert-True ($themeIconText -match '(?s)Function Update-SelfXWindowIcon.*?\$Key = "[^"]*\$Taskbar[^"]*\$TitleTone|(?s)Function Update-SelfXWindowIcon.*?\$Key = "[^"]*\$TitleTone[^"]*\$Taskbar') 'B14-R: the key of the redraw holds both tones (taskbar and title bar)'
     Assert-True ($themeIconText -match '(?s)Function Set-SelfXTheme\b(?:(?!\n#\*{10}).)*?Update-SelfXWindowIcon') 'B14-R: a change of the design redraws the window icon (title bar color changes)'
     Assert-True ($themeIconText -match '(?s)\$Form\.Icon = \$Frame') 'B14-R: the icon of the window (taskbar, Alt+Tab) keeps the tone of the taskbar'
+
+    # --- B68: high contrast mode. Windows draws the title bar in the caption color of the contrast theme (ActiveTitle / InactiveTitle of the
+    # .theme files in %WINDIR%\Resources\Ease of Access Themes), not in the window color: icon and title text take the caption text color.
+    $hcThemes = [ordered]@{
+        'hc1'     = @{ Window = '#2D3236'; ActiveCaption = '#DAFDFF'; ActiveCaptionText = '#000000'; InactiveCaption = '#A6A6A6'; InactiveCaptionText = '#000000'; WindowText = '#FFFFFF' }
+        'hc2'     = @{ Window = '#000000'; ActiveCaption = '#868CFF'; ActiveCaptionText = '#000000'; InactiveCaption = '#A6A6A6'; InactiveCaptionText = '#000000'; WindowText = '#FFFFFF' }
+        'hcblack' = @{ Window = '#202020'; ActiveCaption = '#F5C52A'; ActiveCaptionText = '#000000'; InactiveCaption = '#A6A6A6'; InactiveCaptionText = '#000000'; WindowText = '#FFFFFF' }
+        'hcwhite' = @{ Window = '#FFFAEF'; ActiveCaption = '#365879'; ActiveCaptionText = '#FFFFFF'; InactiveCaption = '#A6A6A6'; InactiveCaptionText = '#000000'; WindowText = '#3D3D3D' }
+    }
+    Assert-True ($null -ne (Get-Command Get-SelfXHighContrastCaption -ErrorAction SilentlyContinue)) 'B68: Get-SelfXHighContrastCaption gives the caption colors of the contrast theme (active and inactive)'
+    Assert-True ($null -ne (Get-Command New-SelfXKeyIconBytes -ErrorAction SilentlyContinue)) 'B68: New-SelfXKeyIconBytes draws the wrench in a given color'
+    foreach ($theme in $hcThemes.Keys) {
+        $system = @{}
+        foreach ($k in $hcThemes[$theme].Keys) { $system[$k] = ConvertTo-SelfXColor $hcThemes[$theme][$k] }
+        foreach ($active in $true, $false) {
+            $state = $(if ($active) { 'active' } else { 'inactive' })
+            $caption = Get-SelfXHighContrastCaption -System $system -Active $active
+            $want = $(if ($active) { $system['ActiveCaption'] } else { $system['InactiveCaption'] })
+            Assert-True ($caption.Background -eq $want) "B68 $theme $state`: the background is the caption color of Windows"
+            $ratio = Get-SelfXContrastRatio $caption.Foreground $caption.Background
+            Assert-True ($ratio -ge 3.0) "B68 $theme $state`: the title bar icon reaches 3:1 ($([math]::Round($ratio, 2)):1)"
+            Assert-True ($ratio -ge 4.5) "B68 $theme $state`: the title text reaches 4.5:1 ($([math]::Round($ratio, 2)):1)"
+        }
+        $hc = New-SelfXHighContrastColors -System $system
+        Assert-True ($hc['TitleBarBg'] -eq $system['ActiveCaption'] -and $hc['TitleBarFg'] -eq $system['ActiveCaptionText']) "B68 $theme`: TitleBarBg and TitleBarFg of the contrast mode are the caption colors (title text readable)"
+        $icon = New-SelfXKeyIconBytes -KeyColor $system['ActiveCaptionText'] -Sizes @(64)
+        $iconStream = New-Object IO.MemoryStream(, $icon)
+        $frame = [System.Windows.Media.Imaging.BitmapFrame]::Create($iconStream, 'None', 'OnLoad')
+        $iconStream.Dispose()
+        $pixels = New-Object byte[] (64 * 64 * 4)
+        (New-Object System.Windows.Media.Imaging.FormatConvertedBitmap($frame, [System.Windows.Media.PixelFormats]::Bgra32, $null, 0)).CopyPixels($pixels, 256, 0)
+        $opaque = 0; $other = 0
+        for ($i = 0; $i -lt $pixels.Length; $i += 4) {
+            if ($pixels[$i + 3] -ge 250) {
+                $opaque++
+                $c = $system['ActiveCaptionText']
+                if ([math]::Abs($pixels[$i + 2] - $c.R) -gt 3 -or [math]::Abs($pixels[$i + 1] - $c.G) -gt 3 -or [math]::Abs($pixels[$i] - $c.B) -gt 3) { $other++ }
+            }
+        }
+        Assert-True ($opaque -gt 200 -and $other -eq 0) "B68 $theme`: the wrench of the title bar is drawn in the caption text color only ($opaque opaque pixels, $other in another color)"
+    }
+    Assert-True ($themeIconText -match '(?s)Function Update-SelfXWindowIcon.*?Get-SelfXHighContrastCaption') 'B68: Update-SelfXWindowIcon uses the caption text color in the contrast mode'
+    Assert-True ($themeIconText -match '(?s)\$Form\.Add_Activated\(.*?Update-SelfXWindowIcon' -and $themeIconText -match '(?s)\$Form\.Add_Deactivated\(.*?Update-SelfXWindowIcon') 'B68: activating and deactivating the window redraws the title bar icon (active and inactive caption)'
 
     # --- B14-R: the icon follows the accent only when Brand_Icon is the delivered Repair.ico (decided by the resolved path) -----------
     Assert-True ($null -ne (Get-Command Test-SelfXIconFollowsAccent -ErrorAction SilentlyContinue)) 'B14-R: Test-SelfXIconFollowsAccent decides by the resolved path'
