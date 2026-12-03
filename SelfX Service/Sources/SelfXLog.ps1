@@ -15,6 +15,8 @@
         of other users. A folder that is a reparse point or belongs to another account is never used;
         then, and on installations without the Users folder, %LOCALAPPDATA%\SelfX\Logs is used.
     Line format: yyyy-MM-dd HH:mm:ss.fff | Level | PID | Message (local time of the device).
+    One message is one entry: a line break in it continues on an indented line; control characters, ESC and the line and paragraph
+    separators U+0085, U+2028 and U+2029 become '?' (ConvertTo-SelfXLogText), as in SelfXService.log. So no message can fake an entry.
     Run ID: a script that the SelfX service starts gets the run ID of its start in SELFX_RUN_ID (the same ID as in
     SelfXService.log, the events 4010-4012 and the answer to the window). In a log of the machine folder (SYSTEM, elevated
     administrator) every message then starts with "[Run <run id>] ". The value is used only in the fixed form of the service
@@ -38,9 +40,27 @@
     3.1.0    2026-11-27  fubu2k               The default Tool_Config.xml is the one of the configuration folder (Config next to App, SelfXPaths.ps1)
     3.1.1    2026-12-03  fubu2k               B48: the run ID of the service (SELFX_RUN_ID) at the start of every message of a log in the machine
                                               folder; a value in another form is ignored, user logs are unchanged
+    3.1.1    2026-12-03  fubu2k               B39: one entry per message: ConvertTo-SelfXLogText replaces control characters, ESC, U+0085, U+2028 and
+                                              U+2029 with '?' like the service log; a line break (also CR alone) keeps its indented continuation line
+    3.1.1    2026-12-03  fubu2k               B39 review: comment why the log text and the status text are cleaned apart
 #>
 
 $Script:SelfXLogState = $null
+
+# B39: makes the text of one message safe for one log entry. A line break (CRLF, CR alone or LF) stays one break and the line after it is
+# indented, so a message can never start a line with its own time. Every other control character becomes '?', like in SelfXService.log
+# (CleanLogText): ESC (a terminal reads it as a command), DEL, the C1 characters including U+0085 and the separators U+2028 and U+2029
+# (viewers show them as line breaks). The tab stays. The length is not cut. Used only by Write-SelfXLog, so the window, the status icon
+# and every script share it. Pattern and indent are literals here, not script variables, so a copy of the function alone works too.
+# It is kept apart from ConvertTo-SelfXStatusMessage (SystemInfo.ps1) on purpose: that one cuts a status text to one short line for the
+# banner, this one keeps every message whole, and a status text passes through this function anyway when it is logged.
+function ConvertTo-SelfXLogText {
+	param([Parameter(Position = 0)][AllowEmptyString()][AllowNull()][string]$Text = '')
+	if ([string]::IsNullOrEmpty($Text)) { return '' }
+	$clean = [regex]::Replace($Text, '\r\n?', "`n")
+	$clean = [regex]::Replace($clean, '[\x00-\x08\x0B-\x1F\x7F-\x9F\u2028\u2029]', '?')
+	return $clean.Replace("`n", "`r`n" + (' ' * 49))
+}
 
 # Days to keep log files: Log_Retention_Days of Tool_Config.xml (1-3650), default 90.
 function Get-SelfXLogRetentionDays {
@@ -205,8 +225,9 @@ function Write-SelfXLog {
 		# B48: the run ID of the service at the start of the message (set by Initialize-SelfXLog, machine folder only).
 		$prefix = ''
 		if ($state.PSObject.Properties['RunId'] -and $state.RunId) { $prefix = '[Run {0}] ' -f $state.RunId }
-		# Continuation lines of multi-line messages are indented, so every entry starts with its time.
-		$text = $prefix + (("$Message" -replace "`r", '') -replace "`n", "`r`n                                                 ")
+		# B39: control characters and separators become '?'; continuation lines of multi-line messages are indented, so every entry
+		# starts with its time and no message can fake an entry.
+		$text = $prefix + (ConvertTo-SelfXLogText $Message)
 		$line = '{0} | {1,-7} | {2,6} | {3}' -f $now.ToString('yyyy-MM-dd HH:mm:ss.fff'), $Level, $PID, $text
 		$bytes = [Text.Encoding]::UTF8.GetBytes($line + "`r`n")
 		# Several SelfX processes can write at the same time: retry briefly while another one appends.

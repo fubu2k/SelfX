@@ -231,6 +231,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   writes no log of its own; its report has no run ID. A script log now belongs to its run without comparing times. The service first removes every `SELFX_*` variable of its own environment, so only its
   own values reach a script; a value in another form is ignored with a warning line. User logs stay as they were. Not
   yet tried on a device: an action and the background check with an installed service.
+- One message is one entry in the logs of the window, the status icon and the scripts (`Write-SelfXLog`). Like in
+  `SelfXService.log`, ESC, every other control character, U+0085, U+2028 and U+2029 are replaced by `?`, so a text with
+  one of them can no longer break an entry or fake one of its own (before, a viewer could show it as a new line with its
+  own time). A line break (also a CR alone, which was dropped before) still continues on an indented line. The tab stays
+  and the length is not cut. One function does this for all of them. Not yet tried on a device: the window and an
+  installed service with a message that holds such characters (for example the French restart hint).
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,
