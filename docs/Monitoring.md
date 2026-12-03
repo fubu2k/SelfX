@@ -88,6 +88,10 @@ The result is in the package under *Device status*, column *Pre-remediation dete
   (`SelfX_Apps_RetryInstall.ps1` without the Intune Management Extension) shows *Not needed any more*; the event stays
   4012 with exit code 3 and the run ID.
   Field list: [Fields for a SIEM](Installation.md#fields-for-a-siem).
+- Debug mode of the service (see [Debug mode](Configuration.md#debug-mode)): 4016 when it is switched on (field 2 the end
+  time in UTC), 4017 when it ends (field 2 `Expired`, `Removed`, `Invalid` or `Unsafe`), 4018 when the key
+  `HKLM\SOFTWARE\SelfX\Diagnostics` can be changed by a normal account. A SIEM rule on 4018 finds a manipulated key;
+  4016 on many devices at once means a debug script was assigned too widely.
 - Many rejected requests in a short time (4002) are rate limited: after 10 entries in 10 minutes the service writes
   4099 with the event ID and the number left out, about 15 seconds after the window has ended and also when the
   service stops. Every rejected request counts, also one whose line `SelfXService.log` leaves out (that log keeps

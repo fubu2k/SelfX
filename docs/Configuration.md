@@ -27,9 +27,10 @@ administrators. You do not need programming skills. The installation itself is d
 13. [Company wiki](#company-wiki)
 14. [Copilot Chat](#copilot-chat)
 15. [Logs and retention](#logs-and-retention)
-16. [Branding (company logo and colors)](#branding)
-17. [Languages](#languages)
-18. [Delivering changes safely](#delivering-changes-safely)
+16. [Debug mode](#debug-mode)
+17. [Branding (company logo and colors)](#branding)
+18. [Languages](#languages)
+19. [Delivering changes safely](#delivering-changes-safely)
 
 ## Where the settings are
 
@@ -1312,6 +1313,7 @@ Each line has the local time of the device:
 |---|---|---|
 | `Logs` | Scripts as SYSTEM, `SelfXService.log`, `Install.log`, `Uninstall.log` | SYSTEM and administrators |
 | `Logs\Users\<SID>` | Scripts of the user: window, status icon, user actions | the user, SYSTEM and administrators |
+| `Logs\Runs` | Run files of the [debug mode](#debug-mode) (only while an administrator switched it on) | SYSTEM and administrators |
 
 The window logs its start, every action and every message shown. The result of every action and language
 changes are logged too. The logs contain no passwords and no secrets.
@@ -1387,6 +1389,52 @@ Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4010, 4011, 4012 } |
 
 **What it is not.** It is not the number of your ticket system. The background check and `HEALTH` have run IDs too,
 but only in the logs, never in a ticket. It does not replace the device logs that *Send logs to support* collects.
+
+<a id="debug-mode"></a>
+## Debug mode
+
+When an error cannot be found with the normal logs, an administrator can switch on a debug mode for a limited time.
+Each user can also switch on more detailed logs of their own.
+
+**For administrators: the debug mode of the service.** Set the value `DebugUntilUtc` (text, `REG_SZ`) in
+`HKLM\SOFTWARE\SelfX\Diagnostics` to a time in UTC in the form `yyyy-MM-ddTHH:mm:ssZ`, for example
+`2026-12-05T16:00:00Z`. Example script for Intune: [Debug mode with Intune](Installation.md#debug-mode-with-intune).
+
+- The service uses the key only when SYSTEM and Administrators are the only accounts that own it or may change it (the same
+  check as for the trust anchor). Otherwise debug mode stays off and the service writes event 4018.
+- It lasts at most 72 hours after the last change of the key; a later time is cut. After the time it ends by itself.
+  To end it earlier, delete the value.
+- On and off are the events 4016 and 4017 in the log *SelfX* ([Windows event log](Installation.md#windows-event-log)).
+- No request to the service and no file of the package can switch it. It is not a setting of `Tool_Config.xml`.
+
+While it is on:
+
+| What | Where | Limit |
+|---|---|---|
+| One run file per action as SYSTEM: standard and error output, exit code, SID of the caller, times | `Logs\Runs\<time>-<run id>-<script>.log` | 1 MB per file, 200 files, 14 days |
+| One trace line per request to the service: kind of request, length, answer, reason code, time | `SelfXService.log` | 20 lines per minute, the rest in one summary line |
+| The level `Debug` in the script logs of actions as SYSTEM (the service sets `SELFX_DEBUG` = `1`) | `Logs\<script>_<date>.log` | as every log |
+| A larger service log | `SelfXService.log` with `.old`, `.2.old`, `.3.old` | 16 MB per file instead of 5 MB |
+
+The background check gets no debug mode. A run that started in debug mode keeps it until it ends. Old run files are
+deleted once a day, also after the debug mode has ended. Only SYSTEM and Administrators can read `Logs\Runs`; when the
+folder is a link or another account has a right on it, no run file is written (one line in `SelfXService.log`).
+
+Size: a run takes about 1.5 KB in the service log, so about 650 runs fit into 1 MB. The trace adds at most 2.6 KB per
+minute, 11.2 MB in 72 hours. 16 MB per file and three older files hold that and the log from before the debug mode. On
+the disk that is at most 64 MB for the service log and 200 MB for run files.
+
+**For users: detailed logging.** In *Settings* every user can switch on *Detailed logging (24 hours)*. Then the window,
+the status icon and the user actions of this user also write the level `Debug` into the user's own logs in
+`Logs\Users\<SID>`, which the user can read anyway. The switch is stored in `HKCU\Software\SelfX` (`VerboseLogUntilUtc`)
+and ends by itself after 24 hours. It never switches the service, writes nothing to `HKLM` and changes nothing in
+`Logs\Runs`. On a terminal server it works the same way.
+
+**Never in a log, also not in debug mode:** contents of user files, the clipboard, tokens, passwords and the text of a
+rejected request. New fields: a run file holds the run ID, the script, the SID of the caller, elevated or not, start and
+end time (UTC), the result, the time of the checks, the process start, the run time and the output (`out` and `err`,
+every line cleaned like the service log). A trace line holds the kind of request (`PING`, `STATUS`, `HEALTH`, `RUN`,
+`APPRETRY` or `other`), its length, the kind of answer, the reason code and the time.
 
 <a id="branding"></a>
 ## Branding

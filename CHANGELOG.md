@@ -382,6 +382,18 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Hersteller mit ihren Texten. Sie wird nach `App\Licenses` installiert und liegt im Nutzlast-Archiv. Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt, erkennt sie an.
 - Keine fremde DLL und keine Windows-SDK-Projektion auf dem Gerät. Die NuGet-Pakete des Builds kommen nur von
   nuget.org mit Pflicht-Signatur des Repositorys.
+- Debug-Modus auf Zeit. Ein Administrator schaltet ihn mit `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics`
+  ein (ein Zeitpunkt in UTC, zum Beispiel per Intune-Skript). Der Dienst nutzt den Schlüssel nur, wenn ausschließlich
+  SYSTEM und Administratoren ihn ändern dürfen, und höchstens 72 Stunden nach seiner letzten Änderung; danach endet er von
+  selbst. Solange er an ist, bekommt jede Aktion als SYSTEM eine Lauf-Datei in `Logs\Runs` (Ausgabe, Exitcode,
+  Aufrufer, Zeiten; 1 MB, 200 Dateien, 14 Tage; nur SYSTEM und Administratoren können sie lesen), jede Anfrage an den
+  Dienst eine Trace-Zeile ohne ihren Text (20 pro Minute), die Skripte schreiben die Stufe `Debug`, und
+  `SelfXService.log` hält 16 MB mit drei älteren Dateien. Ereignisse 4016 (ein), 4017 (aus) und 4018 (Schlüssel nicht
+  geschützt). Keine Anfrage an den Dienst kann ihn schalten, und an dem, was erlaubt ist, ändert sich nichts. Nutzer
+  können in den Einstellungen *Ausführlich protokollieren (24 Stunden)* einschalten: Nur ihre eigenen Protokolle bekommen
+  mehr Details, in allen 24 Sprachen; der Dienst wird nie geschaltet. Noch nicht auf einem Gerät geprüft: das Einschalten
+  per Intune-Skript, eine fehlschlagende Aktion mit ihrer Lauf-Datei, das Ende nach Ablauf der Zeit, der Nutzer-Schalter
+  als normaler Nutzer und auf einem Terminalserver.
 
 ### Installation und Betrieb
 

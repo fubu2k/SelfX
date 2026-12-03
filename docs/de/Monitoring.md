@@ -89,6 +89,10 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   Lösung aus der Liste, beim Knopf *Beheben* an der Zeile Intune-Dienst und bei *Erneut versuchen* an der Karte Firmen-Apps
   (`SelfX_Apps_RetryInstall.ps1` ohne Intune Management Extension) *Nicht mehr nötig*, das Ereignis bleibt 4012 mit Exit-Code 3
   und der Vorgangsnummer.
+- Debug-Modus des Dienstes (siehe [Debug-Modus](Configuration.md#debug-mode)): 4016, wenn er eingeschaltet wird (Feld 2 die
+  Endzeit in UTC), 4017, wenn er endet (Feld 2 `Expired`, `Removed`, `Invalid` oder `Unsafe`), 4018, wenn ein normales Konto
+  den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` ändern darf. Eine SIEM-Regel auf 4018 findet einen manipulierten Schlüssel;
+  4016 auf vielen Geräten zugleich heißt, dass ein Debug-Skript zu breit zugewiesen wurde.
 - Viele abgelehnte Anfragen in kurzer Zeit (4002) werden begrenzt: Nach 10 Einträgen in 10 Minuten schreibt der Dienst
   4099 mit der Ereignis-ID und der Zahl der ausgelassenen, etwa 15 Sekunden nach dem Ende des Zeitfensters und
   auch beim Stoppen des Dienstes. Jede abgelehnte Anfrage zählt, auch eine, deren Zeile `SelfXService.log` auslässt
