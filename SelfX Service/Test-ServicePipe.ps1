@@ -1483,8 +1483,8 @@ Assert-True ($okRunId -ne '' -and $failRunId -ne '' -and $okRunId -cne $failRunI
 # The same run ID in the start and the end line of SelfXService.log, with the times of the process start and the run time.
 $runLogText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $logDirectory 'SelfXService.log')))
 $runLogText = $runLogText.Substring([Math]::Min([int]$runOffset, $runLogText.Length))
-Assert-True ($runLogText -match ("Start 'Ev_Fail\.ps1' requested by TEST\\user \(timeout 60 s, run " + $failRunId + "\)\.")) 'Run ID: the start line of the log has the run ID of the answer'
-Assert-True ($runLogText -match ("End 'Ev_Fail\.ps1' requested by TEST\\user: DONE 3 after \d+ s \(run " + $failRunId + ", process start \d+ ms, run time \d+ ms\)\.")) 'Run ID: the end line of the log has the run ID, the process start and the run time in milliseconds'
+Assert-True ($runLogText -match ("Start 'Ev_Fail\.ps1' for S-1-5-21-1-2-3-1001 requested by TEST\\user \(timeout 60 s, run " + $failRunId + "\)\.")) 'Run ID: the start line of the log has the run ID of the answer'
+Assert-True ($runLogText -match ("End 'Ev_Fail\.ps1' for S-1-5-21-1-2-3-1001 requested by TEST\\user: DONE 3 after \d+ s \(run " + $failRunId + ", process start \d+ ms, run time \d+ ms\)\.")) 'Run ID: the end line of the log has the run ID, the process start and the run time in milliseconds'
 # The ticket of the window gets the same run ID through the client (ConvertFrom-SelfXActionResponse, New-SelfXTicket).
 . (Join-Path $PSScriptRoot 'Sources\SelfXServiceClient.ps1')
 . (Join-Path $PSScriptRoot 'Sources\TicketMail.ps1')
@@ -1501,7 +1501,7 @@ $runOffset = (Get-Item -LiteralPath (Join-Path $logDirectory 'SelfXService.log')
 $answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Ev_Ok.ps1'), 'Ev_Ok.ps1', 60, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, 'file check 7 ms'))
 $runLogText = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $logDirectory 'SelfXService.log')))
 $runLogText = $runLogText.Substring([Math]::Min([int]$runOffset, $runLogText.Length))
-Assert-True ($runLogText -match ("Start 'Ev_Ok\.ps1' requested by TEST\\user \(timeout 60 s, run " + (Get-RunId $answer) + ", file check 7 ms\)\.") -and $runLogText -match ("run " + (Get-RunId $answer) + ", file check 7 ms, process start \d+ ms, run time \d+ ms\)")) 'Run ID: the time of the file or signature check is in the start and the end line'
+Assert-True ($runLogText -match ("Start 'Ev_Ok\.ps1' for S-1-5-21-1-2-3-1001 requested by TEST\\user \(timeout 60 s, run " + (Get-RunId $answer) + ", file check 7 ms\)\.") -and $runLogText -match ("run " + (Get-RunId $answer) + ", file check 7 ms, process start \d+ ms, run time \d+ ms\)")) 'Run ID: the time of the file or signature check is in the start and the end line'
 $runScriptText = $sourceText.Substring($sourceText.IndexOf('string RunScript('), $sourceText.IndexOf('string StartScript(') - $sourceText.IndexOf('string RunScript('))
 Assert-True ($runScriptText.Contains('(pinned != null ? "signature check " : "file check ")') -and $runScriptText.Contains('Stopwatch checkWatch = Stopwatch.StartNew();')) 'Run ID: RunScript measures the rights and file check (Hash) or signature check (Signature)'
 Clear-TestEvents
@@ -1712,7 +1712,7 @@ finally {
 $healthServiceLog = [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes((Join-Path $logDirectory 'SelfXService.log')))
 $healthServiceLog = $healthServiceLog.Substring([Math]::Min([int]$healthOffset, $healthServiceLog.Length))
 $healthRunId = ''
-if ($healthServiceLog -cmatch ("End 'Ev_HealthRunLog\.ps1' requested by TEST\\user: DONE 0 after \d+ s \(run (" + $runIdRx + ")")) { $healthRunId = $Matches[1] }
+if ($healthServiceLog -cmatch ("End 'Ev_HealthRunLog\.ps1' for S-1-5-21-1-2-3-1001 requested by TEST\\user: DONE 0 after \d+ s \(run (" + $runIdRx + ")")) { $healthRunId = $Matches[1] }
 Assert-True ($healthAnswer -cmatch '^HEALTH [A-Za-z0-9+/]+={0,2}\z' -and $healthRunId -cmatch ('^' + $runIdRx + '\z') -and $healthRunId -cne 'ZZZZZZZZ') "B48: a start with health = true answers HEALTH without a run ID; the end line of the service log has one in the fixed form (got '$healthRunId')"
 $healthLines = @(Get-LogLines (Join-Path $healthLogRoot 'Logs') 'Ev_HealthRunLog')
 $healthEntries = @($healthLines | Where-Object { $_ -match '^\uFEFF?\d{4}-' })
@@ -1911,13 +1911,91 @@ $part = Get-LogSince $offset
 $lines = Get-EntryLines $part
 # Entry lines of the service itself: start, end and (test instances have no job object) the job warning.
 $stamped = @($lines | Where-Object { $_ -match $stampPattern })
-$foreign = @($stamped | Where-Object { $_ -notmatch "  (Start|End) 'Out_Inject\.ps1' requested by TEST\\user|  Warning: 'Out_Inject\.ps1' is not in the job object" })
+$foreign = @($stamped | Where-Object { $_ -notmatch "  (Start|End) 'Out_Inject\.ps1' for (S-1-5-21-1-2-3-1001|-) requested by TEST\\user|  Warning: 'Out_Inject\.ps1' is not in the job object" })
 Assert-True (Test-Done $answer '0') "D1: the injection test script ends with DONE 0 (got '$answer')"
 Assert-True ($foreign.Count -eq 0 -and @($stamped | Where-Object { $_ -match "  End 'Out_Inject\.ps1'" }).Count -eq 1) "D1: output with line breaks and a time stamp makes no line of its own ($($foreign -join ' | '))"
 Assert-True (@($lines | Where-Object { $_ -match "^    2026-11-29 10:00:00  Start 'SelfX_Device_Restart" }).Count -ge 1) 'D1: a time stamp from the output stays an indented line of the entry'
 Assert-True (@($lines | Where-Object { $_ -match "^    third\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fourth\?2026-11-29" }).Count -eq 1 -and @($lines | Where-Object { $_ -match "^    fifth\?2026-11-29" }).Count -eq 1) 'D1: U+2028, U+2029 and U+0085 in the output become ? (no new line)'
 Assert-True (@($lines | Where-Object { $_ -ceq '    esc?[31mred?Tab?nul' }).Count -eq 1) 'D1: escape, tab and NUL in the output become ?'
 Assert-True (-not ($part -match "[\u2028\u2029\u0085\u001b\t\u0000]")) 'D1: no control character or Unicode separator of the output reaches the log'
+
+# --- R2-R2: the SID of the caller stands in the start line, the end line and the three refusals of a checked script name, BEFORE the
+# account name, so no name and no text of a request can stand in front of it. "-" when the token gave no SID in the fixed form. The
+# report of "Send device logs" (SelfXOwnRuns.ps1) assigns own actions only by this SID.
+. (Join-Path $PSScriptRoot 'Sources\SelfXPrivacy.ps1')
+. (Join-Path $PSScriptRoot 'Sources\SelfXOwnRuns.ps1')
+$sidPattern = '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  '
+$offset = Get-LogLength
+$answer = Invoke-EventScript 'Ev_Ok.ps1'
+$part = Get-LogSince $offset
+Assert-True ($part -cmatch "(?m)$($sidPattern)Start 'Ev_Ok\.ps1' for S-1-5-21-1-2-3-1001 requested by TEST\\user \(timeout" -and $part -cmatch "(?m)$($sidPattern)End 'Ev_Ok\.ps1' for S-1-5-21-1-2-3-1001 requested by TEST\\user: DONE 0 after") 'R2-R2: start and end line name the SID of the caller before the account name'
+$offset = Get-LogLength
+$answer = Invoke-EventScript 'Ev_Ok.ps1' -Sid $null
+$part = Get-LogSince $offset
+Assert-True ($part -cmatch "(?m)$($sidPattern)Start 'Ev_Ok\.ps1' for - requested by TEST\\user \(timeout" -and $part -cmatch "(?m)$($sidPattern)End 'Ev_Ok\.ps1' for - requested by TEST\\user: DONE 0") 'R2-R2: a caller without a readable SID gives "-"'
+foreach ($badSid in @('s-1-5-21-1-2-3-1001', 'S-1-5-21-1-2-3-1001 x', 'TEST\user')) {
+	$offset = Get-LogLength
+	[void](Invoke-EventScript 'Ev_Ok.ps1' -Sid $badSid)
+	Assert-True ((Get-LogSince $offset) -cmatch "(?m)$($sidPattern)Start 'Ev_Ok\.ps1' for - requested by") "R2-R2: a SID that is not in the fixed form is written as - ('$badSid')"
+}
+# A name that carries a SID and a whole forged end line stays behind the real SID.
+$forgedName = "TEST\x for S-1-5-21-9-9-9-9 requested by y: DONE 0 after 1 s (run ABCDEFGH)"
+$offset = Get-LogLength
+$answer = [string]$startScript.Invoke($evService, [object[]]@($pwshPath, [string](Join-Path $evScripts 'Ev_Ok.ps1'), 'Ev_Ok.ps1', 60, $forgedName, $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, $null))
+$part = Get-LogSince $offset
+Assert-True ($part -cmatch "(?m)$($sidPattern)End 'Ev_Ok\.ps1' for S-1-5-21-1-2-3-1001 requested by TEST\\x for S-1-5-21-9-9-9-9") 'R2-R2: a name with "for S-1-5-21-..." stands behind the real SID'
+Assert-True (@(Get-SelfXOwnServiceEvents -LogRoot $logDirectory -Sid 'S-1-5-21-9-9-9-9').Count -eq 0) 'R2-R2: the report never assigns a line to the SID inside the name'
+Assert-True (@(Get-SelfXOwnServiceEvents -LogRoot $logDirectory -Sid 'S-1-5-21-1-2-3-1001' -MaxEvents 500 | Where-Object { $_.RunId -ceq (Get-RunId $answer) }).Count -eq 1) 'R2-R2: the report assigns the line to the real SID, with the run ID of the service (not the one in the name)'
+
+# Refusals of a checked script name (terminal server, other sessions, NotNeeded, rate limit, busy), in an instance of its own (the log of
+# rejected requests keeps 20 lines per minute and instance).
+$sidLogs = Join-Path $dataRoot ('SidLogs' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Path $sidLogs -Force | Out-Null
+# A catalogue of its own (an earlier block put the shipped catalogue into the environment test folder).
+$sidApp = Join-Path $sidLogs 'App'
+$sidConfig = Join-Path $sidLogs 'Config'
+New-Item -ItemType Directory -Path (Join-Path $sidApp 'Scripts_to_run'), $sidConfig -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $sidApp 'Scripts_to_run\Ts_Block.ps1') -Value 'exit 0'
+Set-Content -LiteralPath (Join-Path $sidConfig 'Issues_List.xml') -Value @'
+<Actions><Quick_Solution>
+<Action Id="S_Hide"><Script>Ts_Hide.ps1</Script><Context>System</Context><TerminalServer>Hide</TerminalServer></Action>
+<Action Id="S_Block"><Script>Ts_Block.ps1</Script><Context>System</Context><OtherSessions>Block</OtherSessions><TerminalServer>Show</TerminalServer></Action>
+</Quick_Solution></Actions>
+'@
+$sidService = New-Object SelfX.SelfXService(('SelfX.SidTest.' + [guid]::NewGuid().ToString('N')), $sidLogs)
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($sidService, $sidApp)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($sidService, $sidConfig)
+[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($sidService, (Join-Path $sidConfig 'Issues_List.xml'))
+function Invoke-SidRequest([string]$Request, [string]$User = 'TEST\user', [string]$Sid = 'S-1-5-21-1-2-3-1001') {
+	return [string]$processMethod.Invoke($sidService, [object[]]@($Request, $User, $Sid, $false, [long]-1))
+}
+$tsHide = Join-Path $sidApp 'Scripts_to_run\Ts_Hide.ps1'
+Set-Content -LiteralPath $tsHide -Value 'exit 0'
+$terminalField.SetValue($sidService, [Nullable[bool]]$true)
+[void](Invoke-SidRequest 'RUN Ts_Hide.ps1')
+$terminalField.SetValue($sidService, [Nullable[bool]]$false)
+[void](Invoke-SidRequest 'RUN Ts_Block.ps1')
+$limitKey = [SelfX.SelfXService].GetMethod('LimitKey', [Reflection.BindingFlags]'NonPublic,Static')
+$startCooldown = [SelfX.SelfXService].GetMethod('StartCooldown', $instanceFlags)
+[void]$startCooldown.Invoke($sidService, [object[]]@(('RUN|' + [string]$limitKey.Invoke($null, [object[]]@('TEST\user', 'S-1-5-21-1-2-3-1001')) + '|ts_hide.ps1'), 60))
+Assert-True ((Invoke-SidRequest 'RUN Ts_Hide.ps1') -ceq 'BUSY') 'R2-R2: the pause after the same action answers BUSY'
+$sidLock = [SelfX.SelfXService].GetField('runLock', $instanceFlags).GetValue($sidService)
+[void]$sidLock.Wait(0)
+try { $busy = Invoke-SidRequest 'RUN Ts_Hide.ps1' 'TEST\other' $null } finally { [void]$sidLock.Release() }
+Assert-True ($busy -ceq 'BUSY') "R2-R2: a running action answers BUSY ($busy)"
+$forgedRequest = Invoke-SidRequest 'RUN Ts_Hide.ps1 for S-1-5-21-9-9-9-9 requested by x'
+Remove-Item -LiteralPath $tsHide -Force
+$sidText = [IO.File]::ReadAllText((Join-Path $sidLogs 'SelfXService.log'))
+Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R\d\d\] Request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1001 \(TEST\\user\) refused: the action is not available on a terminal server") 'R2-R2: the terminal server refusal names the SID before the name'
+Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R\d\d\] Request for 'Ts_Block\.ps1' from S-1-5-21-1-2-3-1001 \(TEST\\user\) refused: sessions could not be checked") 'R2-R2: the refusal for other sessions names the SID before the name'
+Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R\d\d\] Rate limit: request for 'Ts_Hide\.ps1' from S-1-5-21-1-2-3-1001 \(TEST\\user\) refused\.") 'R2-R2: the rate limit refusal names the SID before the name'
+Assert-True ($sidText -cmatch "(?m)$($sidPattern)\[R\d\d\] Busy: request for 'Ts_Hide\.ps1' from - \(TEST\\other\) refused\.") 'R2-R2: the busy refusal names "-" for a caller without SID'
+$whenText = [IO.File]::ReadAllText((Join-Path $whenLogs 'SelfXService.log'))
+Assert-True ($whenText -cmatch "(?m)$($sidPattern)\[R\d\d\] Request for 'W_Disk\.ps1' from S-1-5-21-1-2-3-\d+ \(TEST\\w\d+\) refused: the status cache") 'R2-R2: the refusal NotNeeded names the SID before the name'
+Assert-True ($forgedRequest -like 'ERROR*' -and @(Get-SelfXOwnServiceEvents -LogRoot $sidLogs -Sid 'S-1-5-21-9-9-9-9').Count -eq 0) "R2-R2: a request text with a SID is refused as an invalid name and assigned to nobody ($forgedRequest)"
+$sidEvents = @(Get-SelfXOwnServiceEvents -LogRoot $sidLogs -Sid 'S-1-5-21-1-2-3-1001' -MaxEvents 500)
+Assert-True (@($sidEvents | Where-Object { $_.Kind -eq 'Refused' -and $_.Script -ceq 'Ts_Hide.ps1' -and $_.ReasonCode -cmatch '^R\d\d$' }).Count -eq 2 -and @($sidEvents | Where-Object { $_.Script -ceq 'Ts_Block.ps1' }).Count -eq 1) "R2-R2: the report reads the refusals of the real service log by the SID ($($sidEvents.Count))"
+Assert-True (@(Get-SelfXOwnServiceEvents -LogRoot $sidLogs -Sid 'S-1-5-21-1-2-3-1002' -MaxEvents 500).Count -eq 0 -and @(Get-SelfXOwnServiceEvents -LogRoot $logDirectory -Sid 'S-1-5-21-1-2-3-1002' -MaxEvents 500).Count -eq 0) 'R2-R2: another SID gets nothing of the real service logs'
 
 # Output above the limits: the collected output stays at MaxOutputLength and is marked as cut; a long line is cut at
 # MaxOutputLineLength and marked.
@@ -2538,6 +2616,14 @@ try {
 		Assert-True ($runText.Contains("    out | ctl:?[31mred?x?y`r`n")) 'R1 run file: ESC, U+2028 and U+0085 of the output are replaced by ? (log injection, C7)'
 		Assert-True ($runText.Contains("    out | 2099-01-01 00:00:00  forged line`r`n") -and -not [regex]::IsMatch($runText, '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u2028\u2029]') -and -not [regex]::IsMatch($runText, '\r(?!\n)|(?<!\r)\n')) 'R1 run file: a forged line is indented, no control character, only CRLF'
 		Assert-True ((Get-Acl -LiteralPath $r1b.Runs).AreAccessRulesProtected -eq $false) 'R1 run file: Logs\Runs inherits the rights of the log folder'
+		# R2-R: the report of "Send device logs" reads exactly this file of the service (SelfXOwnRuns.ps1, WriteRunFile format "    out | ").
+		. (Join-Path $PSScriptRoot 'Sources\SelfXPrivacy.ps1')
+		. (Join-Path $PSScriptRoot 'Sources\SelfXOwnRuns.ps1')
+		$ownRuns = @(Get-SelfXOwnRunFiles -RunsRoot $r1b.Runs -Sid 'S-1-5-21-1-2-3-1001')
+		Assert-True ($ownRuns.Count -eq 1 -and $ownRuns[0].RunId -ceq $runId -and $ownRuns[0].Script -ceq 'Ev_Debug.ps1' -and $ownRuns[0].ExitCode -eq 3 -and $ownRuns[0].Result -ceq 'DONE 3') "R2-R: the report reads the header of the real run file ($(@($ownRuns).Count))"
+		$ownOutput = @(@($ownRuns | Select-Object -First 1).Output)
+		Assert-True (($ownOutput -contains 'debug=1;') -and ($ownOutput -contains 'err-line') -and ($ownOutput -contains '2099-01-01 00:00:00  forged line')) "R2-R: the report reads the out and err lines of the real run file ($($ownOutput.Count) lines)"
+		Assert-True (@(Get-SelfXOwnRunFiles -RunsRoot $r1b.Runs -Sid 'S-1-5-21-1-2-3-1002').Count -eq 0) 'R2-R: another SID gets nothing of the real run file'
 	}
 	Assert-True ((Get-R1Log $r1b) -match ('Debug mode: run file of run ' + $runId + ' written \(\d+ bytes\)\.')) 'R1 log: the run file is named in SelfXService.log'
 

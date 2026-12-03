@@ -228,6 +228,9 @@ Notes:
                                               sliding cut); lock order of RefreshDebugMode named; comment on its callers; pause for the tests
     3.1.1    2026-12-03  fubu2k               R1-R review: the end of the debug mode comes from the last change of the key only (no end that
                                               moves with the clock within the 5 minutes of F3)
+    3.1.1    2026-12-03  fubu2k               R2-R: the start line, the end line and the refusals of a checked script name (Request, Rate limit, Busy)
+                                              name the SID of the caller ("for <SID>", "from <SID>") before the account name; "-" when the token gave
+                                              no SID in the fixed form. The report of "Send device logs" assigns own actions only by this SID.
 */
 
 using System;
@@ -1339,7 +1342,7 @@ namespace SelfX
             if (hideOnTerminalServer && IsTerminalServer())
             {
                 return Refuse(ReasonTerminalServer, "ERROR TerminalServer",
-                    "Request from " + user + " for '" + scriptName + "' refused: the action is not available on a terminal server (mode TerminalServer).",
+                    "Request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused: the action is not available on a terminal server (mode TerminalServer).",
                     RefusalLog.Rejected, EventTerminalServerRefused, "A SelfX action that is not available on a terminal server or session host (mode TerminalServer) was requested and refused. Details are in SelfXService.log in the protected log folder.");
             }
 
@@ -1360,7 +1363,7 @@ namespace SelfX
                 if (others != 0)
                 {
                     return Refuse(others < 0 ? ReasonSessionsUnreadable : ReasonOtherUserSignedIn, "ERROR OtherSessions",
-                        "Request from " + user + " for '" + scriptName + "' refused: " + (others < 0 ? "sessions could not be checked" : "another user is signed in") + ".", RefusalLog.Rejected);
+                        "Request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused: " + (others < 0 ? "sessions could not be checked" : "another user is signed in") + ".", RefusalLog.Rejected);
                 }
             }
 
@@ -1368,19 +1371,19 @@ namespace SelfX
             // while the status cache says so. The window hides the button otherwise, but the window is no security boundary.
             if (!callerIsAdmin && !IsRemediationNeeded(scriptName))
             {
-                return Refuse(ReasonNotNeeded, "ERROR NotNeeded", "Request from " + user + " for '" + scriptName + "' refused: the status cache does not list its check as not OK (When=NotOK).", RefusalLog.Rejected);
+                return Refuse(ReasonNotNeeded, "ERROR NotNeeded", "Request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused: the status cache does not list its check as not OK (When=NotOK).", RefusalLog.Rejected);
             }
 
             // The same user cannot start the same action again right after it ended (the run slot is shared by all users).
             string runKey = "RUN|" + LimitKey(user, callerSid) + "|" + scriptName.ToLowerInvariant();
             if (InCooldown(runKey))
             {
-                return Refuse(ReasonRunRateLimit, "BUSY", "Rate limit: request from " + user + " for '" + scriptName + "' refused.", RefusalLog.Rejected);
+                return Refuse(ReasonRunRateLimit, "BUSY", "Rate limit: request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused.", RefusalLog.Rejected);
             }
             // Refuse concurrent repairs rather than queueing potentially conflicting changes.
             if (!runLock.Wait(0))
             {
-                return Refuse(ReasonRunSlotBusy, "BUSY", "Busy: request from " + user + " for '" + scriptName + "' refused.", RefusalLog.Busy);
+                return Refuse(ReasonRunSlotBusy, "BUSY", "Busy: request for '" + scriptName + "' from " + LogSid(callerSid) + " (" + user + ") refused.", RefusalLog.Busy);
             }
             try
             {
@@ -3550,7 +3553,7 @@ namespace SelfX
 
             if (!background)
             {
-                Log("Start '" + scriptName + "' requested by " + user + " (timeout " + timeoutSeconds + " s, run " + runId +
+                Log("Start '" + scriptName + "' for " + LogSid(callerSid) + " requested by " + user + " (timeout " + timeoutSeconds + " s, run " + runId +
                     (string.IsNullOrEmpty(checkNote) ? "" : ", " + checkNote) + ").");
             }
             // Events 4010-4012 for System actions (RUN, also a remediation); health runs only report rows that changed to Error (4013).
@@ -3704,7 +3707,7 @@ namespace SelfX
             }
             // D1: the output follows the end line, one cleaned and indented line per output line. The JSON of a successful health run is
             // the answer and the status cache; it is not copied into the log.
-            string endLine = "End '" + scriptName + "' requested by " + user + ": " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s (" + times + ").";
+            string endLine = "End '" + scriptName + "' for " + LogSid(callerSid) + " requested by " + user + ": " + result + " after " + (int)watch.Elapsed.TotalSeconds + " s (" + times + ").";
             if (health && result == "DONE 0" && !outputOverflow)
             {
                 Log(endLine + (text.Length > 0 ? " Status data: " + text.Length + " characters." : ""));
@@ -3938,6 +3941,16 @@ namespace SelfX
         // R1: the identities that may hold rights on Logs\Runs (the rights of Logs: SYSTEM and Administrators only, inherited).
         static readonly string[] RunFolderSids = { "S-1-5-18", "S-1-5-32-544" };
         static readonly Regex RunFileNamePattern = new Regex(@"^[0-9]{8}T[0-9]{6}Z-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}-[A-Za-z0-9_\-\.]{1,100}\.log\z", RegexOptions.CultureInvariant);
+        /// <summary>
+        /// R2-R: the SID of the caller for a log line of an action, written BEFORE the account name so that no name and no text of a
+        /// request can stand in front of it; "-" when the token gave no SID in the fixed form. The report of "Send device logs" assigns
+        /// the own actions of a user only by this SID (never by the name, which another account can carry later).
+        /// </summary>
+        static string LogSid(string callerSid)
+        {
+            return callerSid != null && SidFormPattern.IsMatch(callerSid) ? callerSid : EventNoValue;
+        }
+
         static readonly Regex SidFormPattern = new Regex(@"^S-1-[0-9]+(-[0-9]+){1,14}\z", RegexOptions.CultureInvariant);
         // The last problem of Logs\Runs that was logged, so a lasting problem is logged once.
         string runFolderProblemLogged;

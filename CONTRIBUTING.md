@@ -9,6 +9,10 @@ zuerst aus Sicht der Sicherheit betrachtet.
 
 - Du hast eine Schwachstelle gefunden? Öffne kein Issue. Folge der [Sicherheitsrichtlinie](SECURITY.md).
 - Öffne vor einer größeren Änderung ein Issue und beschreibe, was du ändern willst und warum.
+- Einen Fehler meldest du mit dem Issue-Formular *Bug report* (auf Englisch). SelfX erstellt nie selbst ein Issue und öffnet keine
+  GitHub-Adresse. Ein Nutzer sendet den Bericht aus SelfX (Datei `SelfX-Problembericht.md`) per E-Mail oder Ticket an den internen
+  Support; der Support oder ein Administrator übernimmt die Felder in das Formular. Der Datenschutzfilter von SelfX ist nicht
+  vollständig: Lies den Text vor dem Einfügen und entferne alles, was nicht in ein öffentliches Issue gehört.
 
 ## Branch und Pull Request
 

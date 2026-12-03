@@ -22,6 +22,10 @@
                                        the calls; Report_Mail is set by the test).
     3.1.2  2026-12-03  fubu2k          B43: old copies are deleted after 14 days only; the MailReport step passes the folder of the user, the text for
                                        mailto and the note; the result names the file and the folder, not the whole path, and the run ID.
+    3.1.2  2026-12-03  fubu2k          R2: the zip of a normal user holds the own actions and the problem report (3 entries); the administrator zip stays at 5.
+    3.1.2  2026-12-03  fubu2k          R2-R: version of the problem report from ToolVersion; administrator zip with the problem report of the own account,
+                                       the run files of Logs\Runs and SelfXService.log.2.old/.3.old (link, unsafe rights, 30 MB); the collector as a
+                                       whole for a normal user with the logs of two users (zip and text).
     3.1.2  2026-12-03  fubu2k          B-2-R: the copies whose age is checked get the own SID as owner (Set-TestOwner), so the test passes
                                        in an elevated run too; Send logs without a folder (NoFolder); the message bar shows <path> instead of a path.
 #>
@@ -60,6 +64,29 @@ function Set-TestOwner([string]$Path) {
     } else {
         $acl = [IO.File]::GetAccessControl($Path); $acl.SetOwner($sid); [IO.File]::SetAccessControl($Path, $acl)
     }
+}
+
+# Explicit rights of a test log folder: SYSTEM, administrators and this account full control, nothing inherited, owner this account,
+# so the check of the log folders (SelfXOwnRuns.ps1) does not depend on who owns a new folder (an elevated CI runner).
+function Set-TestLogRights([string]$Path) {
+    $self = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    $info = New-Object System.IO.DirectoryInfo($Path)
+    # .NET directly (owner and rules only): Set-Acl may also write the audit part, which needs SeSecurityPrivilege.
+    if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($info) } else { $acl = [System.IO.Directory]::GetAccessControl($Path) }
+    $acl.SetAccessRuleProtection($true, $false)
+    foreach ($old in @($acl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier]))) { [void]$acl.RemoveAccessRuleSpecific($old) }
+    $acl.SetOwner($self)
+    foreach ($ruleSid in @('S-1-5-18', 'S-1-5-32-544', $self.Value)) {
+        $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier($ruleSid)), 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')))
+    }
+    if ($PSVersionTable.PSEdition -eq 'Core') { [System.IO.FileSystemAclExtensions]::SetAccessControl($info, $acl) } else { [System.IO.Directory]::SetAccessControl($Path, $acl) }
+}
+function Add-TestRule([string]$Path, [string]$Sid, [string]$Rights) {
+    $info = New-Object System.IO.DirectoryInfo($Path)
+    # .NET directly (owner and rules only): Set-Acl may also write the audit part, which needs SeSecurityPrivilege.
+    if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($info) } else { $acl = [System.IO.Directory]::GetAccessControl($Path) }
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier($Sid)), $Rights, 'Allow')))
+    if ($PSVersionTable.PSEdition -eq 'Core') { [System.IO.FileSystemAclExtensions]::SetAccessControl($info, $acl) } else { [System.IO.Directory]::SetAccessControl($Path, $acl) }
 }
 
 # Function definitions of the code under test (dot-sourcing the wrapper only defines functions).
@@ -137,6 +164,24 @@ try {
     $sid = 'S-1-12-1-1111111111-2222222222-333333333-444444444'
     $root = Join-Path $temp 'Reports'
     $collector = Join-Path $temp 'Collect-DeviceLogs.ps1'
+
+    # --- R2-R3: the version of the problem report is ToolVersion of SelfX.Code.json (rules of Get-SelfXToolVersion) ---------
+    # ConvertFrom-Json of Windows PowerShell 5.1 needs the real Windows folder; the collector itself runs in PowerShell 7 as SYSTEM.
+    $env:SystemRoot = $originalRoot
+    $codeRoot = Join-Path $temp 'App'
+    [void][IO.Directory]::CreateDirectory($codeRoot)
+    $codeList = Join-Path $codeRoot 'SelfX.Code.json'
+    [IO.File]::WriteAllText($codeList, '{ "ManifestVersion": 1, "ToolVersion": "3.1.1", "Files": [] }')
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version '3.1.1' 'Problem report: the version is ToolVersion of SelfX.Code.json'
+    [IO.File]::WriteAllText($codeList, '{ "ToolVersion": "3.1.1; <b>", "Files": [] }')
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a version outside the pattern is unknown'
+    [IO.File]::WriteAllText($codeList, '{ "ToolVersion": "3.1.1", ')
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a broken SelfX.Code.json gives unknown'
+    [IO.File]::WriteAllText($codeList, '{ "ToolVersion": "3.1.1", "Pad": "' + ('x' * 1048576) + '" }')
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a SelfX.Code.json over 1 MB gives unknown'
+    Remove-Item -LiteralPath $codeList -Force
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a missing SelfX.Code.json gives unknown'
+    $env:SystemRoot = 'Z:\SelfX-Nonexistent-Test-Windows'
     Set-Content -LiteralPath $collector -Value '# mock collector, never started'
     $config = Join-Path $temp 'Tool_Config.xml'
     function Set-TestConfig($Days, $Compress) {
@@ -282,7 +327,9 @@ try {
     $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
         $names = @($zip.Entries | ForEach-Object { $_.FullName })
-        Assert-Equal $names.Count 5 'Zip: report and 4 SelfX machine logs'
+        Assert-Equal $names.Count 6 'Zip: report, 4 SelfX machine logs and the problem report of the own account'
+        Assert-Equal (@($names | Where-Object { $_ -eq 'SelfX-Problembericht.md' }).Count) 1 'Zip: an administrator gets the problem report of the own account'
+        Assert-Equal (@($names | Where-Object { $_ -like '*Own-Actions*' }).Count) 0 'Zip: an administrator gets no Own-Actions.txt (the full logs are in the report)'
         Assert-Equal (@($names | Where-Object { $_ -like '*User*' }).Count) 0 'Zip: no user logs from the System action'
         $reader = New-Object System.IO.StreamReader($zip.GetEntry('SelfX-Logs\SelfXService.log').Open())
         Assert-Equal $reader.ReadToEnd() 'service log' 'Zip: content of the service log'
@@ -295,6 +342,127 @@ try {
     Assert-Equal ($text.Contains('my gui log') -or $text.Contains('other user') -or $text.Contains('not a log') -or $text.Contains('health old')) $false 'Text report: no user logs (not read as SYSTEM), no other files, no old logs'
     Assert-Equal $script:collectorUserView $false 'Administrator: the collector runs without -UserView (full report)'
     Remove-Item -LiteralPath $meFolder -Recurse -Force
+
+    # --- R2-R4: the administrator report with the run files of the debug mode and the debug generations --------------
+    Set-TestLogRights $logRoot
+    New-LogFile 'SelfXService.log.2.old' 1 'debug generation 2'
+    New-LogFile 'SelfXService.log.3.old' 1 'debug generation 3'
+    $runsDir = Join-Path $logRoot 'Runs'
+    [void][IO.Directory]::CreateDirectory($runsDir)
+    $stampNow = (Get-Date).ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'")
+    $runName = "$stampNow-ABCDEFGH-SelfX_Device_SyncTime.log"
+    $runBody = "SelfX run file (debug mode)`r`nRun ID: ABCDEFGH`r`nScript: SelfX_Device_SyncTime.ps1`r`nCaller SID: S-1-5-21-9-9-9-1001`r`nOutput (out = standard output, err = error output):`r`n    out | admin sees C:\Users\jdoe unfiltered`r`n"
+    [IO.File]::WriteAllText((Join-Path $runsDir $runName), $runBody)
+    [IO.File]::WriteAllText((Join-Path $runsDir "20200101T000000Z-JKMNPQRS-Old.log"), $runBody)
+    (Get-Item -LiteralPath (Join-Path $runsDir '20200101T000000Z-JKMNPQRS-Old.log')).LastWriteTime = (Get-Date).AddDays(-30)
+    [IO.File]::WriteAllText((Join-Path $runsDir 'notes.log'), 'not a run file')
+    [IO.File]::WriteAllText((Join-Path $runsDir "$stampNow-TVWXYZ23-Big.log"), ('x' * (1MB + 1)))
+    $runTarget = Join-Path $temp 'RunTarget'
+    [void][IO.Directory]::CreateDirectory($runTarget)
+    $runJunction = Join-Path $runsDir "$stampNow-HJKMNPQR-Link.log"
+    New-Item -ItemType Junction -Path $runJunction -Target $runTarget | Out-Null
+    $env:SELFX_CALLER_ADMIN = '1'
+    $env:SELFX_CALLER_SID = $me
+    Set-TestConfig 7 True
+    $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
+    Assert-Equal ($output | Select-Object -Last 1) 0 'Administrator with run files: report created'
+    Assert-Equal (@($output) -contains 'Run files of the debug mode added: 1 file(s)') $true "Administrator: one run file added (not the old one, not a wrong name, not over 1 MB, not a link) ($(@($output) -join ' | '))"
+    $zip = [IO.Compression.ZipFile]::OpenRead(@(Get-ChildItem -LiteralPath $meFolder -Filter '*.zip')[0].FullName)
+    try {
+        $names = @($zip.Entries | ForEach-Object { $_.FullName })
+        Assert-Equal (@($names | Where-Object { $_ -ceq "SelfX-Logs\Runs\$runName" }).Count) 1 'Administrator: the run file is in the zip as SelfX-Logs\Runs\<name>'
+        Assert-Equal (@($names | Where-Object { $_ -like 'SelfX-Logs\Runs\*' }).Count) 1 'Administrator: no other entry below SelfX-Logs\Runs'
+        Assert-Equal (@($names | Where-Object { $_ -ceq 'SelfX-Logs\SelfXService.log.2.old' -or $_ -ceq 'SelfX-Logs\SelfXService.log.3.old' }).Count) 2 'Administrator: SelfXService.log.2.old and .3.old are in the zip'
+        $reader = New-Object System.IO.StreamReader($zip.GetEntry("SelfX-Logs\Runs\$runName").Open())
+        Assert-Equal ($reader.ReadToEnd().Contains('C:\Users\jdoe unfiltered')) $true 'Administrator: the run file is not filtered'
+        $reader.Dispose()
+    } finally { $zip.Dispose() }
+    Set-TestConfig 7 False
+    $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
+    $text = [IO.File]::ReadAllText(@(Get-ChildItem -LiteralPath $meFolder -Filter '*.txt')[0].FullName)
+    Assert-Equal ($text.Contains("----- SelfX-Logs\Runs\$runName -----") -and $text.Contains("----- SelfX-Logs\SelfXService.log.2.old -----") -and $text.Contains('SelfX-Problembericht.md') -and -not $text.Contains('SelfX actions of the user')) $true 'Administrator text report: run files, debug generations and the problem report as sections, no own-actions section'
+    Set-TestConfig 7 True
+    # The limit of 30 MB (a constant): when it is reached, no further log and no run file is added.
+    $savedLimit = $Script:SelfXReportLogLimitBytes
+    $Script:SelfXReportLogLimitBytes = 10
+    $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
+    $Script:SelfXReportLogLimitBytes = $savedLimit
+    $zip = [IO.Compression.ZipFile]::OpenRead(@(Get-ChildItem -LiteralPath $meFolder -Filter '*.zip')[0].FullName)
+    try { Assert-Equal (@($zip.Entries | Where-Object { $_.FullName -like 'SelfX-Logs\*' }).Count) 1 'Administrator: after the limit no further log or run file' } finally { $zip.Dispose() }
+    Assert-Equal (@($output | Where-Object { "$_" -like 'SelfX logs: limit of * MB reached*' }).Count) 1 'Administrator: the limit is said in the output'
+    Assert-Equal ($Script:SelfXReportLogLimitBytes) 30MB 'Administrator: the limit of all SelfX logs is 30 MB'
+    # Logs\Runs as a junction, or with a write right for Users: nothing of it is read, a line says it.
+    [IO.Directory]::Delete($runJunction)
+    $runsMoved = Join-Path $temp 'RunsReal'
+    [IO.Directory]::Move($runsDir, $runsMoved)
+    New-Item -ItemType Junction -Path $runsDir -Target $runsMoved | Out-Null
+    $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
+    Assert-Equal (@($output) -contains 'Run files not added: Logs\Runs is a link or can be changed by an account other than SYSTEM and administrators.') $true 'Administrator: Logs\Runs as a junction is not read'
+    Assert-Equal (@($output | Where-Object { "$_" -like 'Run files of the debug mode added*' }).Count) 0 'Administrator: no run file through the junction'
+    [IO.Directory]::Delete($runsDir)
+    [IO.Directory]::Move($runsMoved, $runsDir)
+    Add-TestRule $runsDir 'S-1-5-32-545' 'Modify'
+    $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
+    Assert-Equal (@($output) -contains 'Run files not added: Logs\Runs is a link or can be changed by an account other than SYSTEM and administrators.') $true 'Administrator: Logs\Runs with a write right for Users (S-1-5-32-545) is not read'
+    Set-TestLogRights $runsDir
+    Remove-Item -LiteralPath $meFolder -Recurse -Force
+
+    # --- R2-R16 a: helper files that cannot be loaded give a fixed line in the output of the action, the report is still made ---
+    $savedAvailable = $Script:SelfXOwnRunsAvailable
+    $Script:SelfXOwnRunsAvailable = $false
+    $Script:SelfXOwnRunsLoadError = 'FileNotFoundException'
+    $env:SELFX_CALLER_SID = $me
+    $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
+    $Script:SelfXOwnRunsAvailable = $savedAvailable
+    Assert-Equal ($output | Select-Object -Last 1) 0 'Helpers missing: the report is still created'
+    Assert-Equal (@($output) -contains 'Own actions and problem report not added: SelfXPrivacy.ps1 or SelfXOwnRuns.ps1 could not be loaded (FileNotFoundException).') $true 'Helpers missing: a fixed line in the output of the action'
+    Remove-Item -LiteralPath $meFolder -Recurse -Force
+
+    # --- R2-R6 b: the collector as a whole for a normal user with the logs of two users --------------------------------
+    $ownLogRoot = Join-Path $temp 'OwnLogs'
+    [void][IO.Directory]::CreateDirectory($ownLogRoot)
+    Set-TestLogRights $ownLogRoot
+    $otherSid = 'S-1-5-21-9-9-9-1001'
+    $stamp = { param([int]$Minutes) (Get-Date).AddMinutes(-$Minutes).ToString('yyyy-MM-dd HH:mm:ss') }
+    $ownService = @(
+        "$(& $stamp 50)  Start 'SelfX_Device_SyncTime.ps1' for $me requested by TEST\me (timeout 900 s, run ABCDEFGH).",
+        "$(& $stamp 49)  End 'SelfX_Device_SyncTime.ps1' for $me requested by TEST\me: DONE 4 after 3 s (run ABCDEFGH, process start 5 ms).",
+        "    own output line",
+        "$(& $stamp 40)  End 'SelfX_Device_GpUpdate.ps1' for $otherSid requested by TEST\other: DONE 1 after 3 s (run TVWXYZ23, process start 5 ms).",
+        "    output of the other user",
+        "$(& $stamp 30)  Background health check: DONE 0 after 3 s (run 4567TVWX, process start 5 ms).",
+        "$(& $stamp 20)  End 'HealthStatus.ps1' for $me requested by TEST\me: DONE 1 after 3 s (run HJKMNPQR, process start 5 ms)."
+    ) -join "`r`n"
+    [IO.File]::WriteAllText((Join-Path $ownLogRoot 'SelfXService.log'), $ownService + "`r`n")
+    [void][IO.Directory]::CreateDirectory((Join-Path $ownLogRoot 'Runs'))
+    $ownRunStamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'")
+    [IO.File]::WriteAllText((Join-Path $ownLogRoot "Runs\$ownRunStamp-ABCDEFGH-SelfX_Device_SyncTime.log"), "SelfX run file (debug mode)`r`nRun ID: ABCDEFGH`r`nScript: SelfX_Device_SyncTime.ps1`r`nCaller SID: $me`r`nResult: DONE 4`r`nOutput (out = standard output, err = error output):`r`n    out | own run file line password=hunter2`r`n")
+    [IO.File]::WriteAllText((Join-Path $ownLogRoot "Runs\$ownRunStamp-TVWXYZ23-SelfX_Device_GpUpdate.log"), "SelfX run file (debug mode)`r`nRun ID: TVWXYZ23`r`nScript: SelfX_Device_GpUpdate.ps1`r`nCaller SID: $otherSid`r`nResult: DONE 1`r`nOutput (out = standard output, err = error output):`r`n    out | run file line of the other user`r`n")
+    Remove-Item Env:\SELFX_CALLER_ADMIN -ErrorAction SilentlyContinue
+    Remove-Item Env:\SELFX_RUN_ID -ErrorAction SilentlyContinue
+    $env:SELFX_CALLER_SID = $me
+    foreach ($compressed in @($true, $false)) {
+        Set-TestConfig 7 $(if ($compressed) { 'True' } else { 'False' })
+        $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $ownLogRoot)
+        Assert-Equal ($output | Select-Object -Last 1) 0 "Normal user ($(if ($compressed) { 'zip' } else { 'text' })): report created"
+        if ($compressed) {
+            $zip = [IO.Compression.ZipFile]::OpenRead(@(Get-ChildItem -LiteralPath $meFolder -Filter '*.zip')[0].FullName)
+            try {
+                $reader = New-Object System.IO.StreamReader($zip.GetEntry('SelfX-Logs\Own-Actions.txt').Open()); $own = $reader.ReadToEnd(); $reader.Dispose()
+                $reader = New-Object System.IO.StreamReader($zip.GetEntry('SelfX-Problembericht.md').Open()); $problem = $reader.ReadToEnd(); $reader.Dispose()
+                Assert-Equal (@($zip.Entries | Where-Object { $_.FullName -like 'SelfX-Logs\Runs\*' }).Count) 0 'Normal user: no entry below SelfX-Logs\Runs'
+            } finally { $zip.Dispose() }
+        } else {
+            $own = [IO.File]::ReadAllText(@(Get-ChildItem -LiteralPath $meFolder -Filter '*.txt')[0].FullName)
+            $problem = $own
+            Assert-Equal ($own.Contains('SelfX actions of the user (filtered)') -and $own.Contains('SelfX-Problembericht.md')) $true 'Normal user (text): both parts are sections of the text report'
+        }
+        $kind = $(if ($compressed) { 'zip' } else { 'text' })
+        Assert-Equal ($own.Contains('ABCDEFGH') -and $own.Contains('own output line') -and $own.Contains('own run file line password=<secret>')) $true "Normal user ($kind): the own lines (service log and run file, filtered)"
+        Assert-Equal ($own.Contains('TVWXYZ23') -or $own.Contains('output of the other user') -or $own.Contains('run file line of the other user') -or $own.Contains('4567TVWX') -or $own.Contains('HJKMNPQR') -or $own.Contains('hunter2')) $false "Normal user ($kind): nothing of the second user, no background run, no status check, no secret"
+        Assert-Equal ($problem.Contains('- Run ID: ABCDEFGH') -and $problem.Contains('- Exit code: 4') -and -not $problem.Contains('TVWXYZ23')) $true "Normal user ($kind): the problem report describes the own failed action"
+        Remove-Item -LiteralPath $meFolder -Recurse -Force
+    }
 
     # --- User view for normal users -----------------------------------------------------
     # Only SELFX_CALLER_ADMIN=1 (set by the service from the client token) gives the full report; everything else is a normal user.
@@ -317,7 +485,10 @@ try {
         $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
         try {
             $names = @($zip.Entries | ForEach-Object { $_.FullName })
-            Assert-Equal $names.Count 1 'User view: zip holds only the report, no machine logs (the GUI adds the own user logs)'
+            Assert-Equal $names.Count 3 'User view: zip holds the report, the own actions and the problem report, no machine logs (the GUI adds the own user logs)'
+            Assert-Equal (@($names | Where-Object { $_ -eq 'SelfX-Logs\Own-Actions.txt' -or $_ -eq 'SelfX-Logs/Own-Actions.txt' }).Count) 1 'User view: the own actions are in the zip'
+            Assert-Equal (@($names | Where-Object { $_ -eq 'SelfX-Logs\SelfX-Problembericht.md' -or $_ -eq 'SelfX-Logs/SelfX-Problembericht.md' -or $_ -eq 'SelfX-Problembericht.md' }).Count) 1 'User view: the problem report is in the zip'
+            Assert-Equal (@($names | Where-Object { $_ -like '*SelfXService*' -or $_ -like '*Runs*' }).Count) 0 'User view: no service log and no run file of the machine in the zip'
         } finally { $zip.Dispose() }
         Remove-Item -LiteralPath $meFolder -Recurse -Force
     }

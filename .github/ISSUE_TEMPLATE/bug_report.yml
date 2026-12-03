@@ -1,0 +1,100 @@
+name: Bug report
+description: Report a problem with SelfX Service. Copy the fields from SelfX-Problembericht.md of your report.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security problem here. Follow the [security policy](../blob/main/SECURITY.en.md).
+
+        SelfX never creates an issue and never opens this page. A user sends the report to the internal support
+        (e-mail or ticket). An administrator may copy the fields below from the file `SelfX-Problembericht.md` in the report.
+        The privacy filter of SelfX is not complete: read the text before you paste it, and remove names, addresses
+        and anything else that does not belong here.
+  - type: input
+    id: version
+    attributes:
+      label: SelfX version
+      description: "Field `SelfX version` of the problem report."
+      placeholder: "3.1.1"
+    validations:
+      required: true
+  - type: input
+    id: windows_build
+    attributes:
+      label: Windows build
+      description: "Field `Windows build` of the problem report."
+      placeholder: "26200.1234"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      description: "Field `Mode` of the problem report."
+      options:
+        - Client
+        - TerminalServer
+        - unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: trust_mode
+    attributes:
+      label: Trust mode
+      description: "Field `Trust mode` of the problem report."
+      options:
+        - Hash
+        - Signature
+        - unknown
+    validations:
+      required: true
+  - type: input
+    id: action_id
+    attributes:
+      label: Action IDs (all catalogue entries that start this script)
+      description: "Field `Action IDs (all catalogue entries that start this script)`; may be `unknown`."
+    validations:
+      required: true
+  - type: input
+    id: script
+    attributes:
+      label: Script
+      description: "Field `Script` (plain file name)."
+    validations:
+      required: true
+  - type: input
+    id: exit_code
+    attributes:
+      label: Exit code
+      description: "Field `Exit code`: a number, `timeout`, `refused` or `unknown`."
+    validations:
+      required: true
+  - type: input
+    id: run_id
+    attributes:
+      label: Run ID
+      description: "Field `Run ID` (8 characters)."
+  - type: input
+    id: reason_code
+    attributes:
+      label: Reason code
+      description: "Field `Reason code` (`R01` and so on), only for a refused request."
+  - type: input
+    id: times
+    attributes:
+      label: Started and ended
+      description: "Fields `Started` and `Ended`."
+  - type: textarea
+    id: log_lines
+    attributes:
+      label: Last log lines of this action
+      description: "The block of the problem report (at most 80 lines). Check it before you paste it."
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, what happened?
+    validations:
+      required: true

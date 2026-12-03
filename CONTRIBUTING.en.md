@@ -9,6 +9,10 @@ the security side first.
 
 - Found a vulnerability? Do not open an issue. Follow the [security policy](SECURITY.en.md).
 - For a larger change, open an issue first and describe what you want to change and why.
+- Reporting a bug: use the issue form *Bug report*. SelfX never creates an issue and never opens a GitHub address.
+  A user sends the report from SelfX (file `SelfX-Problembericht.md`) to the internal support by e-mail or ticket;
+  the support or an administrator copies the fields into the form. The privacy filter of SelfX is not complete: read
+  the text before you paste it and remove everything that does not belong in a public issue.
 
 ## Branch and pull request
 
