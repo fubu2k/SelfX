@@ -22,6 +22,7 @@
     3.1.0    2026-11-27  fubu2k               Also Sources\SelfXPaths.ps1
     3.1.0    2026-11-28  fubu2k               Also tools\Intune\Detect-SelfXHealth.ps1
     3.1.1    2026-12-03  fubu2k               Also Sources\SelfXPrivacy.ps1 and Sources\SelfXOwnRuns.ps1 (R2)
+    3.1.1    2026-12-03  fubu2k               R2-R: the last line names SelfXPrivacy.ps1 and SelfXOwnRuns.ps1
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -55,5 +56,5 @@ if ($script:errors.Count) {
 	Write-Output "FAILED: $($script:errors.Count) of $script:checks checks."
 	exit 1
 }
-Write-Output "PASS: $script:checks checks. The scripts of Intune and Autopilot, SelfXPaths.ps1 and Detect-SelfXHealth.ps1 stay compatible with Windows PowerShell 5.1."
+Write-Output "PASS: $script:checks checks. The scripts of Intune and Autopilot, SelfXPaths.ps1, SelfXPrivacy.ps1, SelfXOwnRuns.ps1 and Detect-SelfXHealth.ps1 parse in Windows PowerShell 5.1."
 exit 0

@@ -36,6 +36,7 @@ body:
       options:
         - Client
         - TerminalServer
+        - unknown
     validations:
       required: true
   - type: dropdown
@@ -46,14 +47,14 @@ body:
       options:
         - Hash
         - Signature
-        - Unknown
+        - unknown
     validations:
       required: true
   - type: input
     id: action_id
     attributes:
-      label: Action ID
-      description: "Field `Action ID` (the catalogue entry that was started)."
+      label: Action IDs (all catalogue entries that start this script)
+      description: "Field `Action IDs (all catalogue entries that start this script)`; may be `unknown`."
     validations:
       required: true
   - type: input
@@ -67,7 +68,7 @@ body:
     id: exit_code
     attributes:
       label: Exit code
-      description: "Field `Exit code`, or `TIMEOUT` / `refused`."
+      description: "Field `Exit code`: a number, `timeout`, `refused` or `unknown`."
     validations:
       required: true
   - type: input

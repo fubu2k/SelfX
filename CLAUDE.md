@@ -110,7 +110,7 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 | `tools\` | Build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
 | `NuGet.config` | Package source of the build: nuget.org only, `signatureValidationMode=require`, trusted repository nuget.org with the owner Microsoft (exactly this value). Checked by `tools\SelfXNuGet.Common.ps1` before every build. |
 | `docs\`, `docs\de\`, `docs\images\` | Installation, Configuration, Architecture, Guided-Setup, User-Manual (English; German in `docs\de`) |
-| `.github\` | `workflows\service-ci.yml`, `workflows\release.yml`, `CODEOWNERS`, `dependabot.yml`, `PSScriptAnalyzerSettings.psd1` |
+| `.github\` | `workflows\service-ci.yml`, `workflows\release.yml`, `ISSUE_TEMPLATE\bug_report.yml`, `CODEOWNERS`, `dependabot.yml`, `PSScriptAnalyzerSettings.psd1` |
 | `build\`, `.nuget-cache\` | Not in Git (build output) |
 
 The repository keeps `Sources`. The package build sorts its files by class into `App` (code, listed in
@@ -171,7 +171,9 @@ pull request. They are constants in `SelfXService.cs`:
   same script. A normal user is blocked while another user is signed in (an active **or disconnected** session: with fast
   user switching the other session is disconnected, its work stays open); elevated administrators are not;
   when the sessions cannot be read, the action is blocked. A new disturbing action gets `OtherSessions` = `Block`.
-- The device logs report contains only the data of the requesting user unless an elevated administrator asks.
+- The device logs report contains only the data of the requesting user unless an elevated administrator asks. Own actions
+  of a user are assigned only by the SID that the service wrote (run file head, start and end lines and refusals of
+  `SelfXService.log`), never by an account name.
 
 **3.3 File system and registry**
 - SYSTEM never reads from a folder a user can write (`%ProgramData%\SelfX\Logs\Users\<SID>`, `%TEMP%`,

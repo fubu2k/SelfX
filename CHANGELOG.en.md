@@ -334,11 +334,21 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 ### Service and security
 
 - The report of a normal user now holds the user's own actions (`Own-Actions.txt`) and a problem report
-  (`SelfX-Problembericht.md`). Run files of the debug mode count only when their content names the user; without the debug
-  mode the end lines of the own actions come from the service log. Other users and background runs never appear. One
-  privacy filter (`SelfXPrivacy.ps1`), also used by the text for Copilot Chat, replaces profile paths, accounts, SIDs, IP and
-  MAC addresses, host names of the own domain and secrets. The filter is not complete. The report of an administrator, the pipe and the
-  folder rights are unchanged. New issue form `bug_report.yml`; SelfX never creates an issue itself.
+  (`SelfX-Problembericht.md`). An action belongs to a user only by the SID that the service wrote: in the head of a run file of
+  the debug mode, or in the start line, the end line and the refusals of `SelfXService.log`. Other users, background runs and
+  status checks never appear. One privacy filter (`SelfXPrivacy.ps1`), also used by the text for Copilot Chat, replaces
+  profile paths, accounts, SIDs (*User-1*, *User-2*), IP and MAC addresses, the server of a UNC path, host names of the own domain
+  and secrets; it has a time limit of 30 seconds per report. The filter is not complete; the guides list what can stay.
+  New issue form `bug_report.yml`; SelfX never creates an issue itself.
+- Changed behaviour: the start line, the end line and the refusals of an action in `SelfXService.log` name the SID of the
+  caller before the account name (`for <SID>`, `from <SID>`). Tools that read these lines must take the new form. Lines of an
+  older service have no SID and are never assigned to a user.
+- Changed behaviour: *Send logs to support* gives an elevated administrator also `SelfXService.log.2.old`, `.3.old`, the run
+  files of `Logs\Runs` (unfiltered, within the 30 MB) and the problem report of the own account. `Logs` and `Logs\Runs` are read
+  only when only SYSTEM and administrators can change them. The problem report takes the SelfX version from `SelfX.Code.json`
+  and names the rule that chose the action.
+- Not tried on a device yet: two accounts on one device (also two accounts with the same name), the report with and without
+  the debug mode, the report as administrator, the new log lines of the service, a terminal server.
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
   a path, code or arguments.
 - Before every script start the service checks the rights of the installation and the installed files against the
