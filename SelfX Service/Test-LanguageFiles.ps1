@@ -161,7 +161,7 @@ $Address_Rules = @{
 	'en' = @{ Rule = 'no distinction'; Words = $null }
 	'es' = @{ Rule = 'polite (usted)'; Boundary = $true; Words = 'tú|tu|tus|ti|te|contigo|tuyo|tuya|vos' }
 	'fa' = @{ Rule = 'polite (شما)'; Boundary = $true; Words = 'تو|توست' }
-	'fr' = @{ Rule = 'polite (vous)'; Boundary = $true; Words = 'tu|toi|ton|ta|tes|te'; Extra = '(?<![\p{L}\p{M}])t[''’](?=\p{L})' }
+	'fr' = @{ Rule = 'polite (vous)'; Boundary = $true; Words = 'tu|toi|ton|ta|tes|te'; Extra = '(?<![\p{L}\p{M}])t[''\u2019](?=\p{L})' }
 	'hi' = @{ Rule = 'polite (आप)'; Boundary = $true; Words = 'तुम|तुम्हारा|तुम्हारे|तुम्हारी|तुम्हें|तू|तेरा|तेरे|तेरी|तुझे|तुझको' }
 	'id' = @{ Rule = 'polite (Anda, saya)'; Boundary = $true; Words = 'kamu|kau|engkau|aku'; Extra = '-mu(?![\p{L}\p{M}])' }
 	'it' = @{ Rule = 'polite (Lei)'; Boundary = $true; Words = 'tu|tuo|tua|tuoi|tue|ti' }
