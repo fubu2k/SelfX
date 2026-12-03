@@ -2419,7 +2419,8 @@ function Invoke-R1Script($Test, [string]$Name, [int]$Timeout = 60) {
 }
 Set-Content -LiteralPath (Join-Path $evScripts 'Ev_Debug.ps1') -Encoding UTF8 -Value @'
 Write-Output ('debug=' + "$env:SELFX_DEBUG" + ';')
-Write-Output ('ctl:' + [char]0x1B + '[31mred' + [char]0x2028 + 'x' + [char]0x85 + 'y')
+# Directly to the stream: Write-Output would lose the ESC sequence through NO_COLOR (PlainText), the run file must clean it itself.
+[Console]::Out.WriteLine('ctl:' + [char]0x1B + '[31mred' + [char]0x2028 + 'x' + [char]0x85 + 'y')
 Write-Output "2099-01-01 00:00:00  forged line"
 [Console]::Error.WriteLine('err-line')
 exit 3
