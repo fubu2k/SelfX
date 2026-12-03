@@ -203,6 +203,8 @@ Do you want to continue?</Alerte_MSG>
   means success. Output is logged.
 - The service passes the identifier of the requesting user in `SELFX_CALLER_SID`. Use it only to
   send a result to that user, never to decide whether something is allowed.
+- The service passes the run ID of the start in `SELFX_RUN_ID`; `Write-SelfXLog` puts it into every line of the
+  script log by itself. Other `SELFX_*` variables of the service environment do not reach the script.
 
 **Add a new action:** Give it a new `Id` and add the texts to the language files. Without a
 translation, the English text appears. Classify it with `TerminalServer`; `Test-Catalog.ps1` fails
