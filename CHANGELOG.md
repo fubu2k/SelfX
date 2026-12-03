@@ -76,6 +76,9 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Gerät ausprobiert: Sprachausgabe auf der Startseite, im Gerätestatus, im Hilfe-Fenster und am Statussymbol. Im
   Hilfe-Fenster liest eine Sprachausgabe den Satz der Fernhilfe-Zeile mit dem Namen des Werkzeugs (zum Beispiel
   *Remotehilfe (Quick Assist)*) statt mit dem allgemeinen *Kontaktangabe*.
+- In den *Einstellungen* liest eine Sprachausgabe jede Sprache der Liste mit ihrem sichtbaren Namen, zum Beispiel
+  *English* oder *Automatisch (Deutsch)*, statt des Texts des Datenobjekts (*@{Culture=en; Text=English}*). Nicht mit
+  einer Sprachausgabe auf einem Gerät ausprobiert.
 - Texte in einfacher Sprache auf Deutsch (mit „du“) und Englisch; insgesamt 24 Sprachen.
 - Tastatur, Sprachausgabe, Textgröße, Kontrastdesigns und Animationseinstellungen von Windows werden beachtet. Der
   Fensterrahmen von Windows 11 bleibt auf jedem Monitor scharf.

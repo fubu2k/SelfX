@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.10
+    Version: 3.1.11
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -107,6 +107,8 @@
                                        navigation with a needed width, narrow navigation grows with the symbol box.
                                        B35/B36 review: narrow navigation measured at 100, 150, 200 and 225 % (every symbol whole); Thai, Japanese and Chinese texts; counter of the
                                        device status (Italian at 225 %) and the call of the layout in the status view; Get-SelfXNavNarrowNeededWidth.
+    3.1.11 2026-12-03  fubu2k          B56: every language of the settings is named by its visible text (item, its peer and the peer of the list for
+                                       UI Automation), with entries like those of Get-SelfXLanguageChoices.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -695,9 +697,22 @@ try {
     $settingsContent = @($allXaml | Where-Object { $_.Contains('Name="LanguageList"') })[0]
     $settingsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $settingsContent
     $languageList = $settingsDialog.FindName('LanguageList')
-    $languageList.ItemsSource = @([pscustomobject]@{ Text = 'Deutsch' }, [pscustomobject]@{ Text = 'English' })
+    # Entries as Get-SelfXLanguageChoices makes them (Culture and Text).
+    $languageChoices = @([pscustomobject]@{ Culture = 'Auto'; Text = 'Automatisch (Deutsch)' }, [pscustomobject]@{ Culture = 'de'; Text = 'Deutsch' }, [pscustomobject]@{ Culture = 'en'; Text = 'English' })
+    $languageList.ItemsSource = $languageChoices
     $settingsDialog.Content.Measure([System.Windows.Size]::new(480, 1200)); $settingsDialog.Content.Arrange([System.Windows.Rect]::new(0, 0, 480, $settingsDialog.Content.DesiredSize.Height))
     Test-FocusRingInside ($languageList.ItemContainerGenerator.ContainerFromIndex(0)) 'Language in the settings'
+    # B56: a screen reader reads every language by its visible text, not by the text of its data object ("@{Culture=en; Text=English}").
+    # Checked on the item, on its own peer and on the peer that the list gives to UI Automation.
+    $languagePeers = @(([System.Windows.Automation.Peers.UIElementAutomationPeer]::CreatePeerForElement($languageList)).GetChildren())
+    Assert-Equal $languagePeers.Count $languageChoices.Count 'B56: the language list has one UI Automation item per language'
+    for ($languageIndex = 0; $languageIndex -lt $languageChoices.Count; $languageIndex++) {
+        $languageText = $languageChoices[$languageIndex].Text
+        $languageItem = $languageList.ItemContainerGenerator.ContainerFromIndex($languageIndex)
+        Assert-Equal ([System.Windows.Automation.AutomationProperties]::GetName($languageItem)) $languageText "B56: language $languageText named by its text"
+        Assert-Equal ([System.Windows.Automation.Peers.UIElementAutomationPeer]::CreatePeerForElement($languageItem).GetName()) $languageText "B56: peer of the language $languageText"
+        Assert-Equal $languagePeers[$languageIndex].GetName() $languageText "B56: UI Automation name of the language $languageText in the list"
+    }
     $settingsDialog.Close()
 
     # Keyboard shortcuts (Get-SelfXKeyAction): a table of keys, modifiers and states.
