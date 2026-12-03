@@ -453,8 +453,9 @@ actions always appear.
 **Notice after an update:** An update ends an open SelfX window and does not open it again. The icon stores the
 version it last saw per user (`HKCU\Software\SelfX\LastSeenVersion`, plain text, written by the icon). When the
 installed version is another one, it shows one notification, *SelfX Service was updated. Open it again if you need it.*,
-about 25 seconds after it started, and never opens the window by itself. It shows nothing on the first start (a new
-installation, or the first start of a version that knows this value) and nothing when `Tray_Notifications` is `False`
+about 25 seconds after it started, and never opens the window by itself. It shows nothing on the first start with nothing stored (a new
+installation for a user who never used SelfX, or the first start of a version that knows this value; the uninstaller keeps
+the settings of the users, so after an uninstall and a new installation of another version the notice comes) and nothing when `Tray_Notifications` is `False`
 or the user switched notifications off; the version is remembered in both cases. The value decides about this one
 notification only. The text is `Tray_Updated_Text` in the language files and can be changed with a text override.
 

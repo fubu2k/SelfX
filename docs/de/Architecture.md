@@ -645,7 +645,8 @@ vergleicht das Symbol `ToolVersion` aus `SelfX.Code.json` (`Get-TrayToolVersion`
 `0-9 A-Z a-z . -`; eine Datei über 1 MB oder ungültiges JSON ergibt nichts) mit `HKCU\Software\SelfX\LastSeenVersion`
 (`Get-TrayUpdateNotice`, eine reine Funktion). Andere Version: eine Benachrichtigung mit dem Text `Tray_Updated_Text`, sonst
 nichts; das Fenster wird nie geöffnet, es wird kein Prozess gestartet. Nichts gespeichert: kein Hinweis, die Version wird
-gespeichert (Neuinstallation). Version nicht lesbar: nichts ändert sich. Benachrichtigungen aus (`Tray_Notifications` oder
+gespeichert (Nutzer, der SelfX nie benutzt hat; `Uninstall.ps1` lässt `HKCU` stehen, nach einer Neuinstallation einer anderen
+Version kommt der Hinweis also). Version nicht lesbar: nichts ändert sich. Benachrichtigungen aus (`Tray_Notifications` oder
 der Nutzer): kein Hinweis, die Version wird gespeichert. Die Version wird vor der Benachrichtigung gespeichert, ein Neustart
 des Symbols kann den Hinweis also nicht zweimal zeigen. Den Wert schreibt und liest der Nutzer selbst; er entscheidet nur über
 diese eine Benachrichtigung. Tests: `Test-TrayUpdateNotice.ps1`.

@@ -615,7 +615,7 @@ come back. On tick 25 after its start (after the last possible new adding of the
 of `SelfX.Code.json` (`Get-TrayToolVersion`: plain text of at most 30 characters `0-9 A-Z a-z . -`, a file of more than 1 MB or
 invalid JSON gives nothing) with `HKCU\Software\SelfX\LastSeenVersion` (`Get-TrayUpdateNotice`, a pure function). Another
 version: one notification with the text `Tray_Updated_Text`, nothing else; the window is never opened, no process is started.
-Nothing stored: no notice, the version is stored (new installation). Unreadable version: nothing is changed. Notifications
+Nothing stored: no notice, the version is stored (a user who never used SelfX; `Uninstall.ps1` keeps `HKCU`, so a new installation of another version shows the notice). Unreadable version: nothing is changed. Notifications
 off (`Tray_Notifications` or the user): no notice, the version is stored. The version is stored before the notification, so a
 restart of the icon cannot show the notice twice. The value is written and read by the user himself and decides about this one
 notification only. Tests: `Test-TrayUpdateNotice.ps1`.

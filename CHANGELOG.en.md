@@ -246,7 +246,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - After an update the status icon shows each user one short notification, *SelfX Service was updated. Open it
   again if you need it.* (B55). An update ends an open window and does not open it again. The icon compares its version
   with the one the user saw last (`HKCU\Software\SelfX\LastSeenVersion`) and shows the notice about half a minute after
-  it started, once per update. There is none after a new installation or the first start of a version that knows the value,
+  it started, once per update. There is none when nothing is stored for the user (a user who never used SelfX, or the first start of a version that knows
+  the value; the uninstaller keeps the settings of the users),
   and none when notifications are switched off (the version is remembered anyway). The window is not opened. New text
   `Tray_Updated_Text` in all 24 language files. With a manual installation as administrator the icon starts at the next
   sign-in and shows the notice then. Not tried on a device: the update as SYSTEM with an open window (device test of the

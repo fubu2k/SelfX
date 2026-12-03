@@ -472,7 +472,9 @@ Probleme werden trotzdem gemerkt. Antworten auf eigene Aktionen erscheinen immer
 merkt sich je Nutzer die Version, die es zuletzt gesehen hat (`HKCU\Software\SelfX\LastSeenVersion`, Klartext,
 vom Symbol geschrieben). Ist die installierte Version eine andere, zeigt es einmal die Benachrichtigung *SelfX Service
 wurde aktualisiert. Öffne es bei Bedarf erneut.*, etwa 25 Sekunden nach dem Start, und öffnet das Fenster nie von
-selbst. Beim ersten Start (Neuinstallation oder erster Start einer Version, die diesen Wert kennt) zeigt es nichts,
+selbst. Beim ersten Start ohne gespeicherten Wert (Neuinstallation für einen Nutzer, der SelfX nie benutzt hat, oder erster Start einer
+Version, die diesen Wert kennt) zeigt es nichts; die Deinstallation lässt die Einstellungen der Nutzer stehen, nach einer
+Deinstallation und Neuinstallation einer anderen Version kommt der Hinweis also,
 ebenso nichts bei `Tray_Notifications` = `False` oder wenn der Nutzer Benachrichtigungen ausgeschaltet hat; die Version
 wird in beiden Fällen gemerkt. Der Wert entscheidet nur über diese eine Benachrichtigung. Der Text ist
 `Tray_Updated_Text` in den Sprachdateien und lässt sich mit einer Text-Überschreibung ändern.
