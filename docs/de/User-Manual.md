@@ -81,7 +81,10 @@ SelfX folgt diesen Windows-Einstellungen: **Textgröße** (Einstellungen > Barri
 
 Oben auf der Seite sagt dir ein Satz, wie es deinem Gerät geht, zum Beispiel *Dein Gerät ist in Ordnung* oder
 *Ich habe 2 Dinge gefunden, die ich beheben kann*. Gibt es etwas zu tun, öffnet **Jetzt ansehen** den
-Gerätestatus. Auf einem Terminalserver ist dieser Satz neutral, weil es dort keinen Gerätestatus gibt.
+Gerätestatus. Erreicht SelfX seinen Dienst nicht, sagt der Satz *Den Gerätestatus kann ich gerade nicht abrufen*, und die Zahl neben
+*Gerätestatus* verschwindet; sobald der Dienst wieder antwortet, gilt wieder der echte Stand. Ein Ergebnis, das älter ist
+als ein paar Prüfintervalle, beginnt mit seiner Zeit, zum Beispiel *Stand 10:15: …*.
+Auf einem Terminalserver ist dieser Satz neutral, weil es dort keinen Gerätestatus gibt.
 
 Die Liste zeigt zuerst die einfachen Lösungen. **Mehr Lösungen anzeigen** unter der Liste zeigt genauere
 Lösungen für einzelne Probleme; **Weniger Lösungen anzeigen** blendet sie wieder aus. Die Suche findet immer alle.
