@@ -482,6 +482,13 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 | Additional services | A service with the expected state (`Running` or `Stopped`). |
 | Script checks | Exit code `0` = OK, `1` = error. Anything else is also an error. |
 
+**Texts on the status cards:** the service writes a technical English detail for every row (status cache, log, support
+page, Intune detection). The window and the tray notice show a sentence in the language of the user instead (texts
+`HealthText_*` in the language files, section `SystemInfo`). Technical raw values (for example the BitLocker state)
+stay in *System information*, in the support page and in the log. A value that SelfX does not know gives a neutral
+sentence for the status. The text of a script check of your own (`Script`, `Compliance`) is shown as the script wrote
+it, so write it for the user.
+
 **Example `Health_Config.xml`:**
 
 ```xml

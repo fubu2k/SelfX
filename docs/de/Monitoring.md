@@ -46,6 +46,9 @@ fehlgeschlagene Apps mit Fehlercode (`Stalled` für einen Download ohne Fortschr
 keine Detailtexte, keine Benutzernamen und keine Pfade. Sie enthält auch keine Uhrzeit und ändert sich deshalb nur,
 wenn sich der Status ändert.
 
+Die Sätze, die das Fenster auf den Statuskarten zeigt, gehören nicht zu dieser Zeile, zum Status-Cache oder zum
+Protokoll: Das Fenster baut sie aus dem technischen Detail in der Sprache des Nutzers.
+
 Die Prüfungsarten stehen in der Reihenfolge des Prüfskripts: `IME`, `Defender`, `Compliance`, `Applications`, `Disk`,
 `BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (eigene Dienste) und `Custom` (eigene Prüfungen) folgen,
 aber nur, wenn `Health_Config.xml` welche aufführt; das Beispiel oben hat keine. Eine Art ohne Zeile steht nicht in der Zeile,

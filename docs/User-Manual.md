@@ -147,6 +147,10 @@ Defender, compliance, apps, disk space, BitLocker, a pending restart, updates an
 | Red (**Error**) | There is a problem. The text on the card says what. |
 | Grey (**Unknown**) | SelfX cannot tell. This does **not** mean that everything is fine. |
 
+The text on a card is a short sentence in your language, for example *Drive C: is not encrypted.* or *No restart
+needed.* If SelfX cannot read a value, the card says so in a neutral sentence. The technical values are in *System
+information*.
+
 SelfX checks the status in the background, usually every 15 minutes. On battery the check pauses. The line
 under the title shows when the last check ran.
 

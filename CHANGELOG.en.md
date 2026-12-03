@@ -146,6 +146,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   recommendation, as before. The two new texts exist in all 24 language files; the Spanish, Italian and French
   *As of* texts no longer contain a preposition that only fits a time of day. Not tried on a device: stopping and starting the
   service with a window open (manual test in the pull request).
+- **Device status in plain words.** The cards and the tray notice show a short sentence in the language of the user
+  (for example *Drive C: is not encrypted.*, *No restart needed.*, *No Intune apps on this device yet.*) instead of
+  the technical English detail. The detail stays as it was in the status cache, the log, the support page and the
+  Intune detection; a value that SelfX does not know gives a neutral sentence. The drive is named once (*C:* instead of
+  *C::*). The 44 new texts exist in all 24 language files. Not tried on a device: the cards on a test PC (manual test
+  in the pull request).
 
 ### Package wizard
 
