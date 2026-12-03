@@ -93,7 +93,7 @@
     3.1.3  2026-12-02  fubu2k          A7 review: B31 tray tests for Show-TrayIcon (empty first tooltip, no hiding for a new text)
     3.1.4  2026-12-03  fubu2k          Help: the remote help row is named by its tool (Set-SelfXHelpRemoteRow -Name)
     3.1.5  2026-12-03  fubu2k          B44: static checks of Escape, the Fix all filter and FixEnabled follow the inline question; names of its lists;
-                                       the question lies in the scroll area of the status cards; Fix all problems moves below the banner
+                                       the banner and the question lie in the scroll area of the status cards; Fix all problems moves below the banner
                                        text at 200 % text size in a narrow page
 #>
 $ErrorActionPreference = 'Stop'
@@ -204,6 +204,9 @@ try {
     while ($fixAllParent -and -not ($fixAllParent.LocalName -eq 'ScrollViewer')) { $fixAllParent = $fixAllParent.ParentNode }
     Assert-Equal ($fixAllParent -ne $null -and $fixAllParent.GetAttribute('Name') -eq 'Page_Status_Scroll') $true 'Fix all: the question lies in the scroll area of the status page'
     Assert-Equal ($fixAllNode.HasAttribute('Grid.Row')) $false 'Fix all: the question has no row of its own outside the scroll area'
+    $bannerNode = $mainXml.SelectSingleNode("//*[@Name='Status_Banner']")
+    Assert-Equal ($bannerNode.ParentNode -eq $fixAllNode.ParentNode -and -not $bannerNode.HasAttribute('Grid.Row')) $true 'Banner: scrolls with the question and the cards (only the page title stays fixed)'
+    Assert-Equal ([array]::IndexOf(@($bannerNode.ParentNode.ChildNodes | Where-Object { $_ -is [System.Xml.XmlElement] }), $bannerNode) -lt [array]::IndexOf(@($fixAllNode.ParentNode.ChildNodes | Where-Object { $_ -is [System.Xml.XmlElement] }), $fixAllNode)) $true 'Banner: stands above the question of Fix all problems'
     foreach ($name in 'FixAll_Yes', 'FixAll_No') { Assert-Equal ($fixAllNode.SelectSingleNode(".//*[@Name='$name']") -ne $null) $true "Fix all: $name is part of the question" }
     foreach ($key in 'ActionTemplate', 'StatusTemplate', 'InfoTemplate', 'PrimaryButton', 'IconButton', 'AccentIconButton', 'AccentButton', 'ChipButton', 'LinkButton', 'Switch', 'Pill', 'NavItem') {
         Assert-Equal ($window.TryFindResource($key) -ne $null) $true "Resource $key"

@@ -223,8 +223,9 @@
                                               changed (the rows are drawn again, not inside the status view); the focus goes to the page title
                                               after "Yes" and to the button after such a close; a repair of the company without a text group
                                               shows a neutral text (Flow_FixAll_What_Company); the question lies in the scroll area of the cards
-                                              and comes into view whole; "Fix all problems" moves below the text of the banner when it would take
-                                              more than half of its width (Update-SelfXBannerLayout)
+                                              and comes into view whole; the banner scrolls with them (only the page title stays fixed); "Fix all
+                                              problems" moves below the text of the banner when it would take more than half of its width
+                                              (Update-SelfXBannerLayout)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1693,7 +1694,7 @@ __TEMPLATES__
 
           <!-- Page: device status -->
           <Grid Name="Page_Status" Grid.Row="1" Visibility="Collapsed">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,12,0">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
 __SPIN_STATUS__
@@ -1706,26 +1707,28 @@ __SPIN_STATUS__
                 <TextBlock Name="Status_Subtitle" Style="{StaticResource SubText}" Margin="0,4,0,0"/>
               </StackPanel>
             </DockPanel>
-            <Border Name="Status_Banner" Grid.Row="1" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource InfoBg}" Padding="20,16" Margin="0,18,24,16">
-              <DockPanel>
-                <Button Name="Btn_FixAll" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed"
-                        AutomationProperties.Name="{Binding Text, ElementName=Btn_FixAll_Text}">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE90F;" FontSize="13" Foreground="{DynamicResource RunButtonFg}"/>
-                    <TextBlock Name="Btn_FixAll_Text" Margin="8,0,0,0" Foreground="{DynamicResource RunButtonFg}"/>
-                  </StackPanel>
-                </Button>
-                <TextBlock Name="Status_BannerGlyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Top"/>
-                <StackPanel>
-                  <!-- Result of the checks: read out by screen readers when it changes (Send-SelfXLiveRegion). -->
-                  <TextBlock Name="Status_BannerTitle" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                  <TextBlock Name="Status_BannerText" Style="{StaticResource SubText}" Margin="0,2,0,0"/>
-                  <Button Name="Btn_StatusCopilot" Style="{StaticResource BaseButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="12,5" Visibility="Collapsed"/>
-                </StackPanel>
-              </DockPanel>
-            </Border>
-            <ScrollViewer Name="Page_Status_Scroll" Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <!-- Banner, question of "Fix all problems" and cards scroll together: with a large text size in a small window only the
+                 title of the page stays fixed. -->
+            <ScrollViewer Name="Page_Status_Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
               <StackPanel>
+                <Border Name="Status_Banner" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource InfoBg}" Padding="20,16" Margin="0,18,24,16">
+                  <DockPanel>
+                    <Button Name="Btn_FixAll" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed"
+                            AutomationProperties.Name="{Binding Text, ElementName=Btn_FixAll_Text}">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE90F;" FontSize="13" Foreground="{DynamicResource RunButtonFg}"/>
+                        <TextBlock Name="Btn_FixAll_Text" Margin="8,0,0,0" Foreground="{DynamicResource RunButtonFg}"/>
+                      </StackPanel>
+                    </Button>
+                    <TextBlock Name="Status_BannerGlyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Top"/>
+                    <StackPanel>
+                      <!-- Result of the checks: read out by screen readers when it changes (Send-SelfXLiveRegion). -->
+                      <TextBlock Name="Status_BannerTitle" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                      <TextBlock Name="Status_BannerText" Style="{StaticResource SubText}" Margin="0,2,0,0"/>
+                      <Button Name="Btn_StatusCopilot" Style="{StaticResource BaseButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="12,5" Visibility="Collapsed"/>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
                 <!-- "Fix all problems": the question stands here, above the cards in their scroll area (a long question with large text can be scrolled, its buttons stay reachable), like the confirmation of every solution (B44): what each repair does, the consequences
                      only where a repair has them, the repairs that stay out with their reason. Texts only from the language files. No default button. -->
                 <Border Name="FixAllConfirm" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Margin="0,0,24,16" Visibility="Collapsed">
