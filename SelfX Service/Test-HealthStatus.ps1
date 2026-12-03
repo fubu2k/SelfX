@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.3
+    Version: 3.1.5
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -46,7 +46,12 @@
                                               the exclusions there
     3.1.2    2026-12-03  fubu2k               B22: plain texts of the device status (ConvertTo-SelfXHealthPlainText), the drive named once, the cache schema; B22-R: company text and own
                                               messages, one app, the old detail of the cache, number formats of other cultures, texts, the choice of the text on the card and in the tray
-    3.1.3    2026-12-03  fubu2k               B22-S: the service marks the text of a health script (DetailSource); the client checks the mark; the window shows company text only with it
+    3.1.3    2026-12-03  fubu2k               B54: switches IME, Defender and BitLocker (on, off, missing, invalid with a warning, single recheck), no
+                                              repair for a check that is off, status icon OK and Warning with test data, full check after a single
+                                              recheck without a row (static)
+    3.1.4    2026-12-03  fubu2k               B54 review: two elements of a switch (both orders) keep the check on; Get-SelfXSingleCheckFollowUp of the
+                                              window with data; the delay of the full check is longer than HealthCooldownSeconds; text check of the window code gone
+    3.1.5    2026-12-03  fubu2k               B22-S: the service marks the text of a health script (DetailSource); the client checks the mark; the window shows company text only with it
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -461,6 +466,154 @@ try {
     $script:disks = @([pscustomobject]@{ DeviceID='C:'; Size=500GB; FreeSpace=100GB })
     Assert-Equal @(Get-SelfXHealth -Root $temp -OnlyId Service -OnlyName 'NotConfigured').Count 0 'Unconfigured service is never probed'
     Assert-Equal @(Get-SelfXHealth -Root $temp -OnlyId Custom -OnlyName 'NotConfigured').Count 0 'Unconfigured custom check is never run'
+
+    # B54: the checks IME, Defender and BitLocker can be switched off in Health_Config.xml (<IME Enabled="false" /> and so on).
+    # Off = no row (like SearchIndex): not in the device status, not counted by the tray, no repair, "" in the inventory.
+    # A missing element or attribute = on; an invalid value = on with a warning in the log (check rather than hide).
+    $keptVolumes = $script:volumes
+    $keptDefender = $script:defender
+    $script:serviceMissing = $true
+    $script:volumes = @([pscustomobject]@{ MountPoint='C:'; VolumeType='OperatingSystem'; ProtectionStatus='Off'; VolumeStatus='FullyDecrypted' })
+    $script:defender = [pscustomobject]@{ AMServiceEnabled=$true; AntivirusEnabled=$false; RealTimeProtectionEnabled=$false; AntivirusSignatureAge=1; DefenderSignaturesOutOfDate=$false; AMRunningMode='Passive' }
+    $switchLog = New-Object System.Collections.Generic.List[string]
+    $realLogger = (Get-Command Write-SelfXLog).ScriptBlock
+    function Write-SelfXLog { param($Message, $Level = 'Info') $switchLog.Add("$Level|$Message") }
+    function Save-SwitchConfig([string]$Elements) {
+        [xml]$cfg = [IO.File]::ReadAllText("$sources\Health_Config.xml")
+        foreach ($id in 'IME', 'Defender', 'BitLocker') { $node = $cfg.HealthConfig.SelectSingleNode($id); if ($node) { [void]$cfg.HealthConfig.RemoveChild($node) } }
+        if ($Elements) {
+            [xml]$add = "<x>$Elements</x>"
+            foreach ($node in @($add.x.ChildNodes)) { [void]$cfg.HealthConfig.AppendChild($cfg.ImportNode($node, $true)) }
+        }
+        $cfg.Save("$temp\Health_Config.xml")
+    }
+    try {
+        # Before: the shipped rows are Error on a device without IME, BitLocker and active Defender (the finding B54).
+        Save-SwitchConfig ''
+        $rows = @(Get-SelfXHealth -Root $temp)
+        foreach ($id in 'IME', 'Defender', 'BitLocker') {
+            Assert-Equal "$(@($rows | Where-Object Id -eq $id)[0].Status)" 'Error' "B54: missing element = check runs ($id)"
+        }
+        # Off: no row, no repair, also not for a single recheck of the window.
+        Save-SwitchConfig '<IME Enabled="false" /><Defender Enabled="false" /><BitLocker Enabled="false" />'
+        $switchLog.Clear()
+        $rows = @(Get-SelfXHealth -Root $temp)
+        Assert-Equal (@($rows | Where-Object Id -eq Collection).Count) 0 'B54: Enabled="false" is a valid configuration'
+        foreach ($id in 'IME', 'Defender', 'BitLocker') {
+            Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 0 "B54: Enabled=false = no row ($id)"
+            Assert-Equal @(Get-SelfXHealth -Root $temp -OnlyId $id).Count 0 "B54: Enabled=false = no row in a single recheck ($id)"
+        }
+        Assert-Equal (@($rows | Where-Object { $_.Remediation -eq 'SelfX_Defender_UpdateSignature.ps1' -and $_.Id -eq 'Defender' }).Count) 0 'B54: no repair for a check that is off'
+        Assert-Equal (@($rows | Where-Object Id -eq Disk).Count) 1 'B54: the other checks stay'
+        Assert-Equal (@($switchLog | Where-Object { $_ -like 'Warning|*' }).Count) 0 'B54: a valid switch writes no warning'
+        # Explicitly on: the check runs.
+        Save-SwitchConfig '<IME Enabled="true" /><Defender Enabled="true" /><BitLocker Enabled="true" />'
+        $rows = @(Get-SelfXHealth -Root $temp)
+        foreach ($id in 'IME', 'Defender', 'BitLocker') { Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: Enabled=true = row ($id)" }
+        # Element without the attribute: on.
+        Save-SwitchConfig '<IME /><Defender /><BitLocker />'
+        $rows = @(Get-SelfXHealth -Root $temp)
+        foreach ($id in 'IME', 'Defender', 'BitLocker') { Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: element without Enabled = row ($id)" }
+        # Invalid values: on, one warning per check, the value itself is not written to the log.
+        foreach ($bad in 'False', 'FALSE', '0', 'no', '', ' true', 'off<x>') {
+            $escaped = [Security.SecurityElement]::Escape($bad)
+            Save-SwitchConfig "<IME Enabled=`"$escaped`" /><Defender Enabled=`"$escaped`" /><BitLocker Enabled=`"$escaped`" />"
+            $switchLog.Clear()
+            $rows = @(Get-SelfXHealth -Root $temp)
+            Assert-Equal (@($rows | Where-Object Id -eq Collection).Count) 0 "B54: invalid Enabled '$bad' does not stop the collection"
+            foreach ($id in 'IME', 'Defender', 'BitLocker') {
+                Assert-Equal (@($rows | Where-Object Id -eq $id).Count) 1 "B54: invalid Enabled '$bad' = check runs ($id)"
+                Assert-Equal (@($switchLog | Where-Object { $_ -like "Warning|*$id*" }).Count) 1 "B54: invalid Enabled '$bad' = one warning ($id)"
+            }
+            # The warning is a fixed text: the value of the file is never part of it.
+            $fixed = @('IME', 'Defender', 'BitLocker' | ForEach-Object { "Warning|Health_Config.xml: Enabled of the element $_ is not valid (only true or false); the check runs." })
+            Assert-Equal (@($switchLog | Where-Object { $_ -like 'Warning|*' -and $fixed -cnotcontains $_ }).Count) 0 "B54: the warning for '$bad' is the fixed text, without the value"
+        }
+        # A single recheck of a check that is switched on is not affected by the others being off.
+        Save-SwitchConfig '<IME Enabled="false" /><Defender Enabled="true" /><BitLocker Enabled="false" />'
+        $only = @(Get-SelfXHealth -Root $temp -OnlyId Defender)
+        Assert-Equal "$($only.Count)/$($only[0].Id)" '1/Defender' 'B54: single recheck of a check that is on'
+        # B54 review: more than one element of a switch keeps the check on, in both orders, with one fixed warning (no values).
+        foreach ($order in @('<{0} Enabled="false" /><{0} Enabled="true" />', '<{0} Enabled="true" /><{0} Enabled="false" />', '<{0} Enabled="false" /><{0} Enabled="false" />')) {
+            foreach ($id in 'IME', 'Defender', 'BitLocker') {
+                Save-SwitchConfig ($order -f $id)
+                $switchLog.Clear()
+                $rows = @(Get-SelfXHealth -Root $temp -OnlyId $id)
+                Assert-Equal "$(@($rows | Where-Object Id -eq $id).Count)" '1' "B54 review: two elements $id ($($order -f $id)) = the check runs"
+                Assert-Equal (@($switchLog | Where-Object { $_ -ceq "Warning|Health_Config.xml: the element $id is there more than once; the check runs." }).Count) 1 "B54 review: two elements $id = one fixed warning"
+            }
+        }
+    } finally {
+        Set-Item -Path Function:\Write-SelfXLog -Value $realLogger
+        $script:serviceMissing = $false
+        $script:volumes = $keptVolumes
+        $script:defender = $keptDefender
+        $shippedAgain = [IO.File]::ReadAllText("$sources\Health_Config.xml")
+        [IO.File]::WriteAllText("$temp\Health_Config.xml", $shippedAgain)
+    }
+
+    # B54: state of the status icon with test data as HealthStatus.ps1 delivers it when IME, Defender and BitLocker are off: the rows go
+    # through the check of the client (ConvertFrom-SelfXHealthJson), the conversion of the window and the tray (ConvertTo-SelfXHealthInfo)
+    # and the real Update-TrayStatus of SelfX_Tray.ps1. Nothing is drawn and no notification is shown.
+    $trayStates = New-Object System.Collections.Generic.List[string]
+    & {
+        $trayAst = [Management.Automation.Language.Parser]::ParseFile("$sources\SelfX_Tray.ps1", [ref]$null, [ref]$null)
+        $trayUpdate = $trayAst.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Update-TrayStatus' }, $true)
+        Assert-Equal ($null -ne $trayUpdate) $true 'B54: SelfX_Tray.ps1 defines Update-TrayStatus'
+        . ([scriptblock]::Create($trayUpdate.Extent.Text))
+        function New-TrayIcon { param([string]$State) $trayStates.Add($State); return $null }
+        function Set-TrayIconImage { param($Icon) }
+        function Set-TrayText { param([string]$Text) }
+        function Get-SelfXString { param([string]$Key, [Parameter(ValueFromRemainingArguments)]$Arguments) return $Key }
+        function Write-SelfXLog { param($Message, $Level = 'Info') }
+        $Global:Tray_Status_Item = [pscustomobject]@{ Text = '' }
+        $Global:Tray_Show_Result = $false
+        $Global:Tray_Notify = $false
+        $base = '{"Id":"Compliance","Name":"","Status":"OK","Detail":"x"},{"Id":"Applications","Name":"","Status":"OK","Detail":"x"},' +
+            '{"Id":"Disk","Name":"C:","Status":"OK","Detail":"x"},{"Id":"PendingReboot","Name":"","Status":"OK","Detail":"x"}'
+        $cases = @(
+            @('OK', "[$base,{`"Id`":`"Updates`",`"Name`":`"`",`"Status`":`"OK`",`"Detail`":`"x`"}]", 'B54: IME, Defender and BitLocker off, all other rows OK = status icon OK'),
+            @('Warning', "[$base,{`"Id`":`"Updates`",`"Name`":`"`",`"Status`":`"Pending`",`"Detail`":`"x`"}]", 'B54: off, one warning (updates to install) = status icon Warning'),
+            @('Error', "[$base,{`"Id`":`"Updates`",`"Name`":`"`",`"Status`":`"OK`",`"Detail`":`"x`"},{`"Id`":`"IME`",`"Name`":`"IntuneManagementExtension`",`"Status`":`"Error`",`"Detail`":`"x`"}]", 'B54: control: the IME row switched on and missing = status icon Error (the finding)')
+        )
+        foreach ($case in $cases) {
+            $Global:Tray_LastState = ''
+            $trayStates.Clear()
+            $items = @(ConvertTo-SelfXHealthInfo -Results @(ConvertFrom-SelfXHealthJson -Json $case[1]))
+            Update-TrayStatus ([pscustomobject]@{ Ok = $true; Message = ''; Items = $items })
+            Assert-Equal ($trayStates -join ',') $case[0] $case[2]
+        }
+    }
+
+    # B54 review: what the window does after a single recheck (Get-SelfXSingleCheckFollowUp of Self_X.ps1, a pure function): a row of the
+    # check is merged; only the placeholder Collection (the check is no longer configured, or the collection failed) or nothing means a
+    # full check later. A row Unknown with the Id of the check (service not reachable) is merged as before.
+    & {
+        $windowAst = [Management.Automation.Language.Parser]::ParseFile("$sources\Self_X.ps1", [ref]$null, [ref]$null)
+        $followUp = $windowAst.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-SelfXSingleCheckFollowUp' }, $true)
+        Assert-Equal ($null -ne $followUp) $true 'B54 review: Self_X.ps1 defines Get-SelfXSingleCheckFollowUp'
+        if ($followUp) {
+            . ([scriptblock]::Create($followUp.Extent.Text))
+            $cases = @(
+                @('Merge', @([pscustomobject]@{ HealthId = 'IME'; HealthName = 'IntuneManagementExtension'; Status = 'Error' }), 'a row of the check'),
+                @('FullLater', @([pscustomobject]@{ HealthId = 'Collection'; HealthName = ''; Status = 'Unknown' }), 'only the placeholder Unknown'),
+                @('FullLater', @([pscustomobject]@{ HealthId = 'Collection'; HealthName = ''; Status = 'Error' }), 'only the placeholder Error'),
+                @('FullLater', @(), 'an empty list'),
+                @('Merge', @([pscustomobject]@{ HealthId = 'IME'; HealthName = ''; Status = 'Unknown' }), 'a row Unknown with the Id of the check (service not reachable)'))
+            foreach ($case in $cases) { Assert-Equal (Get-SelfXSingleCheckFollowUp -Items $case[1]) $case[0] "B54 review: single recheck with $($case[2]) = $($case[0])" }
+        }
+        # The full check after a single check waits longer than the pause of the service per user (HealthCooldownSeconds).
+        $windowText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+        $serviceText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService.cs'))
+        $delayMatch = [regex]::Match($windowText, '(?m)^\$Global:SelfX_HealthRetryDelayMs = (\d+)\b')
+        $pauseMatch = [regex]::Match($serviceText, 'const int HealthCooldownSeconds = (\d+);')
+        Assert-Equal ($delayMatch.Success -and $pauseMatch.Success) $true 'B54 review: delay of the window and pause of the service are found'
+        if ($delayMatch.Success -and $pauseMatch.Success) {
+            Assert-Equal ([int]$delayMatch.Groups[1].Value -gt ([int]$pauseMatch.Groups[1].Value * 1000)) $true "B54 review: the delay ($($delayMatch.Groups[1].Value) ms) is longer than the pause of the service ($($pauseMatch.Groups[1].Value) s)"
+        }
+        Assert-Equal ($windowText.Contains('$Health_Full_Timer.Interval = [TimeSpan]::FromMilliseconds($Global:SelfX_HealthRetryDelayMs)')) $true 'B54 review: the timer of the full check uses the delay'
+        Assert-Equal ($windowText.Contains('$Health_Full_Timer.Stop()')) $true 'B54 review: closing the window stops the timer of the full check'
+    }
     [xml]$remConfig = [IO.File]::ReadAllText("$sources\Health_Config.xml")
     $repair = $remConfig.CreateElement('Remediation')
     $repair.SetAttribute('Id','IME')
@@ -1456,6 +1609,15 @@ try {
             Assert-Equal $line $expected 'Inventory: fixed schema, worst status per type, failed apps with code'
             Assert-Equal ($line -cmatch 'jdoe|contoso|Users|Tool|running') $false 'Inventory: no name, no detail text, no user name, no path'
             Assert-Equal ($line.Contains("`n")) $false 'Inventory: one line'
+            # B54: with IME, Defender and BitLocker switched off their rows are missing: the fields stay "" (= not checked), the schema
+            # and the order of the fields do not change, and the overall status comes from the other rows only.
+            $offRows = ConvertTo-Json -Depth 4 -Compress -InputObject @(
+                [ordered]@{ Id = 'Compliance'; Name = ''; Status = 'OK'; Detail = 'x' },
+                [ordered]@{ Id = 'Disk'; Name = 'C:'; Status = 'OK'; Detail = 'x' },
+                [ordered]@{ Id = 'Updates'; Name = ''; Status = 'Pending'; Detail = 'x' })
+            $offLine = $build.Invoke($null, @([string]$offRows, $false, $when))
+            Assert-Equal $offLine '{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Pending","IME":"","Defender":"","Compliance":"OK","Applications":"","Disk":"OK","BitLocker":"","PendingReboot":"","Updates":"Pending","SearchIndex":"","Service":"","Custom":"","FailedApps":""}' 'B54: inventory with IME, Defender and BitLocker off: empty fields, schema unchanged'
+            Assert-Equal ((@(($offLine | ConvertFrom-Json).PSObject.Properties.Name)) -join ',') ((@(($line | ConvertFrom-Json).PSObject.Properties.Name)) -join ',') 'B54: same fields in the same order with and without the switched-off checks'
             Assert-Equal (($build.Invoke($null, @('[{"Id":"IME","Status":"OK"}]', $true, $when)) | ConvertFrom-Json).Mode) 'TerminalServer' 'Inventory: mode TerminalServer'
             Assert-Equal (($build.Invoke($null, @('{"Id":"Collection","Status":"Unknown","Detail":"x"}', $false, $when)) | ConvertFrom-Json).Overall) 'Error' 'Inventory: a failed collection is Error (single row as object)'
             foreach ($bad in @('', 'not json', '[]', '"text"', '[1,2]')) {

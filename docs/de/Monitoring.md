@@ -52,7 +52,7 @@ Protokoll: Das Fenster baut sie aus dem technischen Detail in der Sprache des Nu
 Die Prüfungsarten stehen in der Reihenfolge des Prüfskripts: `IME`, `Defender`, `Compliance`, `Applications`, `Disk`,
 `BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (eigene Dienste) und `Custom` (eigene Prüfungen) folgen,
 aber nur, wenn `Health_Config.xml` welche aufführt; das Beispiel oben hat keine. Eine Art ohne Zeile steht nicht in der Zeile,
-zum Beispiel `SearchIndex`, wenn die Zeile mit `Enabled="false"` abgeschaltet ist. `FailedApps` erscheint nur, wenn
+zum Beispiel `SearchIndex`, `IME`, `Defender` oder `BitLocker`, wenn die Prüfung mit `Enabled="false"` abgeschaltet ist. `FailedApps` erscheint nur, wenn
 mindestens eine App fehlgeschlagen ist oder stockt; ohne eine solche App endet die Zeile nach der letzten Prüfungsart.
 
 | Exitcode | Bedeutung | Intune zeigt |
