@@ -81,7 +81,7 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   Ereignisse die Vorgangsnummer des Laufs (Feld 5 von 4010, Feld 7 von 4011 und 4012; die älteren Felder behalten ihren
   Platz). Dieselbe Nummer steht in `SelfXService.log`, in jeder Zeile des Skriptlogs (`[Run <Vorgangsnummer>]`, siehe
   [Architektur](Architecture.md)) und im Ticket des Nutzers, so führt eine fehlgeschlagene Aktion im
-  Ereignisprotokoll zu ihren Logzeilen. Feldliste: [Felder für ein SIEM](Installation.md#felder-für-ein-siem).
+  Ereignisprotokoll zu ihren Logzeilen (siehe [Vorgangsnummer](Configuration.md#vorgangsnummer)). Feldliste: [Felder für ein SIEM](Installation.md#felder-für-ein-siem).
   Exit-Code 3 einer System-Aktion bedeutet „nichts zu tun“ (zum Beispiel fehlt der Intune-Dienst): Das Fenster zeigt bei einer
   Lösung aus der Liste und beim Knopf *Beheben* an der Zeile Intune-Dienst *Nicht mehr nötig*, das Ereignis bleibt 4012 mit Exit-Code 3.
 - Viele abgelehnte Anfragen in kurzer Zeit (4002) werden begrenzt: Nach 10 Einträgen in 10 Minuten schreibt der Dienst
