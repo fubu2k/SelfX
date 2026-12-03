@@ -150,7 +150,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   the page of the network targets keeps all targets; the loss that was reported could not be reproduced.
   Not tried on a device yet: the complete walk through the window with these changes.
 
-- Console wizard: error lines are yellow and start with `Error:`. Red is hard to read on the blue of Windows PowerShell 5.1 (3.8 to 3.9:1), so it is not used for errors any more. Not tried on a device yet: the console wizard in Windows PowerShell 5.1 and Windows Terminal.
+- Console wizard: error lines start with `Error:` (German `Fehler:`) and are yellow, also when the language files cannot be loaded. Red is hard to read on the blue of Windows PowerShell 5.1 (3.8 to 3.9:1), so no error line in the tools is red any more; this includes the error line of `Get-SelfXAsrEvents.ps1`. The hint after a duplicate assignment is part of its error line. Checked in the Windows PowerShell 5.1 console (prefix visible). Not checked yet: Windows Terminal, the PowerShell 7 console, a screen reader.
 
 ### Service and security
 

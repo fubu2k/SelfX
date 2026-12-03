@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.35
+    Version : 3.1.36
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -110,6 +110,8 @@
                                               or invalid file); the summary shows the label and the answer name in brackets (Get-WizardSummary)
     3.1.34   2026-12-02  fubu2k               The summary is sorted by the label of the language, not by the name of the answer (Get-WizardSummary)
     3.1.35   2026-12-03  fubu2k               B-9b: error lines of the console use the color table (Error, Yellow; Red reaches only 3.8 to 3.9:1 on the 5.1 blue) and start with error.prefix
+    3.1.36   2026-12-03  fubu2k               B-9b review: Get-WizardErrorPrefix and Write-WizardError (an error line never fails itself: prefix Error: and Yellow as the
+                                              fallback); the hint after a duplicate assignment is part of its error line
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1105,6 +1107,28 @@ $script:WizardHelpParts = @('for', 'where', 'example', 'empty')
 # Terminal (Test-SelfXPackageWizard.ps1, console colors). DarkGray and DarkCyan do not; Gray is too close to the body text.
 # Errors are Yellow: Red reaches only 3.8 to 3.9:1 on the blue of Windows PowerShell 5.1, so no error line is red. Error lines start with error.prefix.
 $script:WizardConsoleColors = @{ Heading = 'Cyan'; Recommendation = 'Cyan'; Explanation = 'Green'; Ask = 'White'; Warning = 'Yellow'; Error = 'Yellow' }
+
+# The prefix of an error line (de "Fehler:", en "Error:"). An error line must never fail itself: when the texts cannot be loaded, have no
+# error.prefix or Get-WText fails, the English prefix is used. That is enough: the prefix only marks the line as an error, the message follows it.
+function Get-WizardErrorPrefix {
+    try {
+        $text = Get-WText 'error.prefix'
+        if ([string]::IsNullOrWhiteSpace($text) -or $text -eq '[error.prefix]') { return 'Error:' }
+        return $text
+    } catch {
+        # Language file missing or broken: the fixed English prefix; the caller still shows the error itself.
+        return 'Error:'
+    }
+}
+
+# Writes one error line: the prefix, then the message, in the error color of the table. Without the table (a caller that did not load it
+# completely) the line is Yellow, the same color as in the table.
+function Write-WizardError {
+    param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Message)
+    $color = 'Yellow'
+    if ($script:WizardConsoleColors -is [hashtable] -and $script:WizardConsoleColors.ContainsKey('Error')) { $color = $script:WizardConsoleColors.Error }
+    Write-Host ((Get-WizardErrorPrefix) + ' ' + $Message) -ForegroundColor $color
+}
 $script:WizardHelpMaxLength = 600
 # The files an answer can be written to. 'BuildOnly' = the answer only counts while the package is built (nothing is written to a device).
 $script:WizardHelpFiles = @('Tool_Config.xml', 'Ticket_Config.xml', 'Network_Test_Config.xml', 'Health_Config.xml', 'BuildOnly')
@@ -1282,7 +1306,7 @@ function Get-WizardAnswer {
             if ($Question.Required -and ($null -eq $value -or "$value" -eq '')) { Write-Host (Get-WText 'required') -ForegroundColor $script:WizardConsoleColors.Warning; continue }
             if ($Question.MustBeTrue -and $value -ne $true) { Write-Host (Get-WText "$($Question.Id).required") -ForegroundColor $script:WizardConsoleColors.Warning; continue }
             return , $value
-        } catch { Write-Host ((Get-WText 'error.prefix') + ' ' + (Get-WText 'invalid' @($_.Exception.Message))) -ForegroundColor $script:WizardConsoleColors.Error }
+        } catch { Write-WizardError (Get-WText 'invalid' @($_.Exception.Message)) }
     }
 }
 
@@ -1330,13 +1354,13 @@ function Read-WizardAssignments {
                     while ($true) {
                         $values[$question.Id] = (Get-WizardAnswer -Question $question -Answers $values -Source @{})
                         $problems = Get-WizardAssignmentProblems -Assignment (New-WizardAssignment $values)
-                        if ($problems.Contains($question.Id)) { Write-Host ((Get-WText 'error.prefix') + ' ' + (Get-WText 'invalid' @($problems[$question.Id]))) -ForegroundColor $script:WizardConsoleColors.Error; continue }
+                        if ($problems.Contains($question.Id)) { Write-WizardError (Get-WText 'invalid' @($problems[$question.Id])); continue }
                         break
                     }
                 }
                 $again = $false
                 try { Test-WizardAssignmentList -Assignments (@($assignments.ToArray()) + @(New-WizardAssignment $values)) }
-                catch { Write-Host ((Get-WText 'error.prefix') + ' ' + (Get-WText 'invalid' @($_.Exception.Message))) -ForegroundColor $script:WizardConsoleColors.Error; Write-Host (Get-WText 'Assignment.duplicate') -ForegroundColor $script:WizardConsoleColors.Error; $again = $true }
+                catch { Write-WizardError ((Get-WText 'invalid' @($_.Exception.Message)) + ' ' + (Get-WText 'Assignment.duplicate')); $again = $true }
             } while ($again)
             $assignments.Add((New-WizardAssignment $values))
             $index++
@@ -1390,7 +1414,7 @@ function Read-WizardNetworkTargets {
                     $candidate = ConvertTo-WizardValue -Kind 'netTarget' -Value ([pscustomobject]@{ Label = $target.TargetLabel; Host = $target.TargetHost; Port = $target.TargetPort; Group = $target.TargetGroup; Kind = $target.TargetKind })
                     Test-WizardNetworkTargets -Targets (@($targets.ToArray()) + @($candidate)) -Existing $script:NetDeliveredTargets
                     break
-                } catch { Write-Host ((Get-WText 'error.prefix') + ' ' + (Get-WText 'invalid' @($_.Exception.Message))) -ForegroundColor $script:WizardConsoleColors.Error }
+                } catch { Write-WizardError (Get-WText 'invalid' @($_.Exception.Message)) }
             }
             $targets.Add($candidate)
             $index++

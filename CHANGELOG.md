@@ -159,7 +159,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   gemeldete Verlust ließ sich nicht nachstellen. Auf einem Gerät noch nicht geprüft: der komplette Durchlauf des Fensters
   mit diesen Änderungen.
 
-- Konsolen-Assistent: Fehlerzeilen sind gelb und beginnen mit „Fehler:“. Rot ist auf dem Blau von Windows PowerShell 5.1 kaum lesbar (3,8 bis 3,9:1), deshalb wird Rot für Fehler nicht mehr benutzt. Noch nicht auf einem Gerät geprüft: der Konsolen-Assistent in Windows PowerShell 5.1 und im Windows Terminal.
+- Konsolen-Assistent: Fehlerzeilen beginnen mit „Fehler:“ (englisch `Error:`) und sind gelb, auch wenn die Sprachdateien nicht geladen werden können. Rot ist auf dem Blau von Windows PowerShell 5.1 kaum lesbar (3,8 bis 3,9:1), deshalb ist keine Fehlerzeile der Werkzeuge mehr rot; das gilt auch für die Fehlerzeile von `Get-SelfXAsrEvents.ps1`. Der Hinweis nach einer doppelten Zuordnung gehört zu ihrer Fehlerzeile. In der Konsole von Windows PowerShell 5.1 geprüft (Präfix sichtbar). Noch nicht geprüft: Windows Terminal, die Konsole von PowerShell 7, ein Screenreader.
 
 ### Dienst und Sicherheit
 

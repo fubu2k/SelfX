@@ -85,7 +85,7 @@
     Name    : New-SelfXPackage.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 1.6.3
+    Version : 1.6.4
     Exit code: 0 = done, 1 = error or aborted
     Works in Windows PowerShell 5.1 and PowerShell 7. The wizard sends nothing; only -PfxPath makes it ask for the password of the PFX file (hidden, not stored).
 
@@ -113,6 +113,8 @@
                                               (Assert-WizardCoreModules)
     1.6.2    2026-12-02  fubu2k               B-7 review: answer file errors (missing file, no JSON, unknown answer) in the language of the wizard
     1.6.3    2026-12-03  fubu2k               B-9b: error lines use the color table (Error, Yellow) and the prefix error.prefix; the first question keeps the English prefix, the language is not chosen yet
+    1.6.4    2026-12-03  fubu2k               B-9b review: error lines through Write-WizardError (also the language question); the last error line also works without
+                                              the functions of the wizard (plain line)
 #>
 [CmdletBinding()]
 param(
@@ -167,7 +169,7 @@ try {
                 if ([int]::TryParse($typed, [ref]$number) -and $number -ge 1 -and $number -le $ordered.Count) { $Language = $ordered[$number - 1].Culture; break }
                 $match = @($ordered | Where-Object { $_.Culture -ieq $typed })
                 if ($match.Count -eq 1) { $Language = $match[0].Culture; break }
-                Write-Host ((Get-WText 'error.prefix') + ' ' + 'This choice is not valid.') -ForegroundColor $script:WizardConsoleColors.Error
+                Write-WizardError 'This choice is not valid.'
             }
         }
     }
@@ -270,7 +272,9 @@ try {
     Write-Host $result.GuideText
     exit 0
 } catch {
-    Write-Host ((Get-WText 'error.prefix') + ' ' + $_.Exception.Message) -ForegroundColor $script:WizardConsoleColors.Error
+    # The last error line must not fail itself: Write-WizardError falls back to 'Error:' and Yellow; without the wizard functions a plain line.
+    if (Get-Command -Name Write-WizardError -CommandType Function -ErrorAction SilentlyContinue) { Write-WizardError $_.Exception.Message }
+    else { Write-Host ('Error: ' + $_.Exception.Message) }
     exit 1
 } finally {
     if ($null -ne $certificate) { $certificate.Dispose() }
