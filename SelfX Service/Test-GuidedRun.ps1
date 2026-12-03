@@ -457,6 +457,9 @@ try {
     Assert-True ((& $fn 'Close-SelfXFixAllConfirm').Contains('$Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXFlowView }, [System.Windows.Threading.DispatcherPriority]::Loaded)')) 'Fix all: the rows are drawn again through the queue of the window, not inside the status view'
     Assert-True ((& $fn 'Update-SelfXStatusView') -match '(?s)If\(Close-SelfXStaleFixAllConfirm[^\n]*\n\s*\{\s*Update-SelfXStatusView\s*return') 'Fix all: after the stale close the status view draws its cards again (repair buttons of the cards free)'
     Assert-True ($guiText -match 'Name="Status_Title"[^>]*Focusable="True"[^>]*KeyboardNavigation.IsTabStop="False"') 'Fix all: the title of the status page can take the focus (not a tab stop)'
+    $focusFn = & $fn 'Set-SelfXFixAllFocus'
+    $focusAction = $focusFn.Substring($focusFn.IndexOf('[Action]{'), $focusFn.IndexOf('}, $Priority)') - $focusFn.IndexOf('[Action]{'))
+    Assert-True ($focusAction.Contains('$Global:SelfX_FixAllFocus') -and ($focusAction -notmatch '\$(Target|Attempt)\b')) 'Fix all: the queued focus action reads its request from a global variable (it does not see the locals of the function)'
     Assert-True ($guiText -notmatch '(?i)\bCANCEL\b[^\r\n]*Invoke-SelfXService|Cancellable') 'No CANCEL request and no Cancellable'
     Assert-True ($guiText -notmatch 'Name="(FlowStop|FlowCancelRun|StopButton)"') 'No stop button'
     Assert-True ((& $fn 'Start-SelfXSystemAction').Contains("SetVariable('SelfXRunScript', `$Script)") -and (& $fn 'Start-SelfXSystemAction').Contains('Invoke-SelfXSystemAction -Script $SelfXRunScript')) 'The name of a System script goes into the runspace as a variable'
@@ -834,7 +837,7 @@ try {
         # B44-R: the real Set-SelfXFixAllFocus (targets, retry after the next render, one log line, nothing on another page).
         . ([scriptblock]::Create(((& $fn 'Set-SelfXFixAllFocus') -replace 'Function Set-SelfXFixAllFocus', 'function Invoke-RealFixAllFocus')))
         $script:focusedBy = New-Object System.Collections.Generic.List[string]
-        $mkElement = { param($name, $visible = $true, $enabled = $true) $e = [pscustomobject]@{ IsVisible = $visible; IsEnabled = $enabled; ActualHeight = 50 }; $focus = { $script:focusedBy.Add($name); $true }.GetNewClosure(); $e | Add-Member -MemberType ScriptMethod -Name Focus -Value $focus; $e }
+        $mkElement = { param($name, $visible = $true, $enabled = $true) $e = [pscustomobject]@{ IsVisible = $visible; IsEnabled = $enabled; ActualHeight = 50 }; $list = $script:focusedBy; $focus = { $list.Add($name); $true }.GetNewClosure(); $e | Add-Member -MemberType ScriptMethod -Name Focus -Value $focus; $e }
         $FixAll_Question = & $mkElement 'Question'
         $Status_Title = & $mkElement 'Title'
         $Btn_FixAll = & $mkElement 'Button'
