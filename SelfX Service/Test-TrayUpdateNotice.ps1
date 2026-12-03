@@ -13,12 +13,13 @@
 .NOTES
     Name    : Test-TrayUpdateNotice.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.0.0
+    Version : 1.0.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.0.0    2026-12-03  fubu2k               First version (B55, step C11)
+    1.0.1    2026-12-03  fubu2k               B55 review: new installation after an uninstall, same rules for both version readers
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -110,6 +111,12 @@ Assert-Equal $script:settings['LastSeenVersion'] '3.1.1' 'update: the new versio
 Assert-Equal (Invoke-TrayUpdateNotice) 'Unchanged' 'second start with the same version: nothing'
 Assert-Equal $script:balloons.Count 1 'second start: still one notification (once per update)'
 
+# Uninstall.ps1 keeps HKCU: a user who used SelfX before still has the old value after an uninstall and a new installation of another version.
+Reset-Run; $script:settings['LastSeenVersion'] = '3.1.0'; $script:version = '3.1.2'
+Assert-Equal (Invoke-TrayUpdateNotice) 'Shown' 'new installation after an uninstall keeps HKCU: the notice is shown (decided)'
+Assert-Equal $script:balloons.Count 1 'new installation after an uninstall: one notification'
+Assert-Equal $script:settings['LastSeenVersion'] '3.1.2' 'new installation after an uninstall: the new version is remembered'
+
 Reset-Run; $script:version = '3.1.1'
 Assert-Equal (Invoke-TrayUpdateNotice) 'First' 'new installation (nothing stored): no notice'
 Assert-Equal $script:balloons.Count 0 'new installation: no notification'
@@ -147,6 +154,19 @@ Assert-Equal ([regex]::Matches($trayText, 'Invoke-TrayUpdateNotice').Count -ge 2
 $tickMatch = [regex]::Match($trayText, '\$Global:Tray_UpdateNotice_Tick\s*=\s*(\d+)')
 Assert-Equal $tickMatch.Success $true 'the tick of the notice is a named value'
 if ($tickMatch.Success) { Assert-Equal ([int]$tickMatch.Groups[1].Value -gt 22) $true 'the notice comes after the last possible new adding of the icon (tick 22)' }
+
+# --- 4b. Both readers of the version (window and icon) keep the same rules: pattern, size limit, and the note that says so ---
+$windowPath = Join-Path $PSScriptRoot 'Sources\Self_X.ps1'
+$windowReader = Get-FunctionText $windowPath 'Get-SelfXToolVersion'
+$trayReader = Get-FunctionText $trayPath 'Get-TrayToolVersion'
+$versionPattern = [regex]::Escape('^[0-9A-Za-z.\-]{1,30}\z')
+Assert-Equal ($windowReader -match $versionPattern) $true 'Get-SelfXToolVersion (window) has the version pattern'
+Assert-Equal ($trayReader -match $versionPattern) $true 'Get-TrayToolVersion (icon) has the same version pattern'
+Assert-Equal ((Get-FunctionText $trayPath 'Get-TrayUpdateNotice') -match $versionPattern) $true 'Get-TrayUpdateNotice checks both values with the same version pattern'
+Assert-Equal ($windowReader -match '1048576') $true 'Get-SelfXToolVersion (window) has the limit of 1 MB'
+Assert-Equal ($trayReader -match '1048576') $true 'Get-TrayToolVersion (icon) has the same limit of 1 MB'
+Assert-Equal ($trayText -match 'same rules as Get-SelfXToolVersion') $true 'SelfX_Tray.ps1 says that the reader follows Get-SelfXToolVersion'
+Assert-Equal ((Get-Content -LiteralPath $windowPath -Raw) -match 'same rules as Get-TrayToolVersion') $true 'Self_X.ps1 says that the reader follows Get-TrayToolVersion'
 
 # --- 5. The text exists in all 24 language files, Du form in German ---
 $languageFolder = Join-Path $PSScriptRoot 'Sources\Languages'
