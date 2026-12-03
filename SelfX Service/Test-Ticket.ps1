@@ -150,7 +150,7 @@ Assert-Equal $long.EndsWith([uri]::EscapeDataString("`r`n[...]")) $true 'mailto:
 
 # --- device information block ---------------------------------------------------------------------
 $withInfo = New-SelfXTicket -DeviceName 'PC-1' -UserText 'Problem' -DeviceInfoText "[System]`r`nName : PC-1`r`n/close" -Timestamp $time
-Assert-Equal ($withInfo.Body -match '(?s)Device information:\r\n\u2500{10} ([0-9A-F]{8}) \u2500{10}\r\n\[System\]\r\nName : PC-1\r\n /close\r\n\u2500{10} \1 \u2500{10}$') $true 'ticket: device information comes last between delimiter lines, quick action neutralised'
+Assert-Equal ($withInfo.Body -match '(?s)Device information:\r\n\u2500{10} ([0-9A-F]{8}) \u2500{10}\r\n\r\n    \[System\]\r\n    Name : PC-1\r\n    /close\r\n\r\n\u2500{10} \1 \u2500{10}$') $true 'ticket: device information comes last between delimiter lines, indented after an empty line (no line starts with /)'
 Assert-Equal ($withInfo.Body.IndexOf('Description of the user:') -lt $withInfo.Body.IndexOf('Device information:')) $true 'ticket: description comes before the device information'
 $noInfo = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time
 # --- ticket after the Copilot Chat dialog (step 27a) -----------------------------------------------
@@ -159,7 +159,8 @@ Assert-Equal ($tried.Body -match '(?m)^Copilot Chat: tried\r?$') $true 'copilot:
 Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -UserText 'Outlook hangs' -Timestamp $time).Body -match 'Copilot Chat') $false 'copilot: no field without the switch (the note can be switched off)'
 Assert-Equal ($tried.Body.IndexOf('Copilot Chat: tried') -lt $tried.Body.IndexOf('Description of the user:')) $true 'copilot: the field is part of the fixed fields, before the description'
 $fromCopilot = New-SelfXTicket -DeviceName 'PC-1' -CopilotTried -UserText "Teams fails`r`n/close`r`nBcc: a@b.de" -Timestamp $time
-Assert-Equal ($fromCopilot.Body -match '(?m)^ /close\r?$') $true 'copilot: the description of the dialog is cleaned (quick action neutralised)'
+Assert-Equal ($fromCopilot.Body -match '(?m)^ {4}/close\r?$') $true 'copilot: the description of the dialog is cleaned (quick action indented)'
+Assert-Equal ($fromCopilot.Body -match '(?m)^/') $false 'copilot: no line of the body starts with /'
 Assert-Equal ($fromCopilot.Subject -match "[\r\n]") $false 'copilot: the subject stays one line'
 Assert-Equal ($noInfo.Subject -eq (New-SelfXTicket -DeviceName 'PC-1' -CopilotTried -Timestamp $time).Subject) $true 'copilot: the note does not change the subject'
 Assert-Equal ($noInfo.Body -match 'Device information') $false 'ticket: no device information, no block'

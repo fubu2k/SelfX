@@ -39,7 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
-	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -259,6 +259,7 @@
 		<Ticket_Label_UserDescription>使用者說明</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>裝置資訊</Ticket_Label_DeviceInformation>
 		<Ticket_Value_CopilotTried>已嘗試</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>此裝置上設定的位址</Ticket_Value_AssignmentDevice>
 		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>詢問 Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>為 Microsoft 365 Copilot Chat 準備一段關於這台電腦的簡短文字，讓它以淺顯的語言說明問題。</Copilot_Row_Text>

@@ -39,7 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
-	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -259,6 +259,7 @@ Description du problème :</Report_Mail_Body>
 		<Ticket_Label_UserDescription>Description de l’utilisateur</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Informations sur l’appareil</Ticket_Label_DeviceInformation>
 		<Ticket_Value_CopilotTried>essayé</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>adresse définie sur cet appareil</Ticket_Value_AssignmentDevice>
 		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Demander à Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Prépare un court texte sur ce PC pour Microsoft 365 Copilot Chat, afin qu’il puisse expliquer le problème en langage simple.</Copilot_Row_Text>

@@ -14,10 +14,13 @@
       - Every field is cleaned: control characters and line breaks are removed from single-line
         fields (no header or line injection), lengths are limited, the computer name must look
         like a NetBIOS name.
-      - The free text of the user is put between two delimiter lines that carry a random token chosen after the text is
-        known (a text that contains the token gets another one). The text cannot rebuild the closing line, so it cannot end
-        its block and add fields of its own. No Markdown fence is written. A line of the text that starts with / gets a
-        leading space (quick actions of a ticket system).
+      - The free text of the user and the device information are put between two delimiter lines that carry a random token
+        chosen after the text is known (a text that contains the token gets another one). The text cannot rebuild the closing
+        line, so it cannot end its block and add fields of its own. Every line of the text stands four spaces in, after an empty
+        line behind the opening delimiter and before the closing one: a ticket system that shows the e-mail as Markdown shows
+        such lines as code (CommonMark, indented code blocks), so a link, an image or HTML in the text, for example the name of a
+        Wi-Fi, is not run. A reader sees every line of the text inside the block; a forged delimiter line or a forged field
+        stands indented, too. No Markdown fence is written, and no line of the block starts with / (quick actions of a ticket system).
       - Field labels, the time format and the type in the subject come from the language of the window
         (Get-SelfXTicketTexts, UI keys Ticket_Label_*, Ticket_Value_CopilotTried, Ticket_Time_Format, Ticket_Kind_Text). Texts
         that are missing or invalid fall back to English; a label is cleaned like every other field (one line, limited length).
@@ -57,16 +60,24 @@
                                               (Get-SelfXTicketTimeText, -TimeZone, -Culture); subject [<tag> <type>] <category> - <device>;
                                               the place for the assignment after the device name stays empty (-SubjectAssignment); free
                                               text and device information between delimiter lines with a token instead of Markdown fences
+    3.1.2    2026-12-03  fubu2k               B26 review: blocks indented after an empty line (Markdown shows them as code), assignment text of the registry
+                                              address translated (-DeviceText, key AssignmentDevice), place for the assignment accepts letters of all scripts
 #>
 
 function ConvertTo-SelfXTicketAssignmentText {
     # Text of the ticket field "Assignment": why the e-mail goes to this support. Unit is the Id of the support contact, Source the
     # result of the routing (Get-SelfXTicketTarget: "Rule <n> (<kind>)", "Registry" or "Default"). Only these fixed shapes are
     # written; any other Source adds nothing, so the field holds at most the cleaned Id. '' = the field is left out.
-    param([AllowNull()][AllowEmptyString()][string]$Unit, [AllowNull()][AllowEmptyString()][string]$Source)
+    # DeviceText is the sentence for an address set on this device (language of the window, cleaned by the caller). The shapes
+    # "<Id>, Rule <n> (...)" are technical values that filters of a ticket system match: they stay English.
+    param(
+        [AllowNull()][AllowEmptyString()][string]$Unit,
+        [AllowNull()][AllowEmptyString()][string]$Source,
+        [string]$DeviceText = 'address set on this device'
+    )
     $unitText = ConvertTo-SelfXTicketField $Unit 40
     $sourceText = ConvertTo-SelfXTicketField $Source 40
-    if ($sourceText -ceq 'Registry') { return 'address set on this device' }
+    if ($sourceText -ceq 'Registry') { return $DeviceText }
     if ($sourceText -cmatch '^Rule [0-9]{1,4} \((GroupTag|OU)(\+Category)?\)\z') {
         if ($unitText) { return "$unitText, $sourceText" }
         return $sourceText
@@ -85,10 +96,14 @@ function ConvertTo-SelfXTicketField {
 }
 
 function ConvertTo-SelfXTicketFreeText {
-    # Free text of the user between two delimiter lines: "---------- <token> ----------" above and below the text. The token (8 characters
-    # 0-9 A-F) is made after the text is known and is never one that occurs in the text, so the text cannot write the closing line and
-    # cannot end its block. Token is only for tests (a token that is not valid or occurs in the text is replaced). A line that starts
-    # with / gets a leading space (quick actions). No Markdown fence is written.
+    # Free text between two delimiter lines: "---------- <token> ----------" above and below. The token (8 characters 0-9 A-F) is made
+    # after the text is known and is never one that occurs in the text, so the text cannot write the closing line and cannot end its
+    # block. Token is only for tests (a token that is not valid or occurs in the text is replaced).
+    # Shape: delimiter, empty line, every line of the text indented by four spaces, empty line, delimiter. Markdown shows such lines
+    # as code (an indented code block needs an empty line in front, it cannot interrupt a paragraph), so a link, an image or HTML in
+    # the text (a Wi-Fi name can bring one) is shown as it is and not run; for a reader every line of the text stands inside the block,
+    # also a forged delimiter line or a forged field. Empty lines (and lines of white space only) stay empty, a tab stays. The indentation also keeps a line from
+    # starting with / (quick actions of a ticket system). MaxLength counts the text before the indentation. No Markdown fence.
     param($Text, [int]$MaxLength = 3000, [string]$Token = '')
     if ($null -eq $Text) { return '' }
     $clean = ("$Text" -replace "`r`n?", "`n")
@@ -103,9 +118,9 @@ function ConvertTo-SelfXTicketFreeText {
     $bar = [string][char]0x2500 * 10
     $delimiter = "$bar $Token $bar"
     $lines = foreach ($line in ($clean -split "`n")) {
-        if ($line -match '^\s*/') { ' ' + $line } else { $line }
+        if ([string]::IsNullOrWhiteSpace($line)) { '' } else { '    ' + $line }
     }
-    return ($delimiter + "`n" + ($lines -join "`n") + "`n" + $delimiter)
+    return ($delimiter + "`n`n" + ($lines -join "`n") + "`n`n" + $delimiter)
 }
 
 function Get-SelfXTicketDefaultTexts {
@@ -115,6 +130,7 @@ function Get-SelfXTicketDefaultTexts {
         WindowsBuild = 'Windows build'; SelfXVersion = 'SelfX version'; Action = 'Action'; ActionResult = 'Action result'
         RunId = 'Run ID'; DeviceStatus = 'Device status'; UserDescription = 'Description of the user'
         DeviceInformation = 'Device information'; CopilotTried = 'tried'; TimeFormat = '{0} (UTC{1})'
+        AssignmentDevice = 'address set on this device'
     }
 }
 
@@ -126,6 +142,7 @@ function Get-SelfXTicketTexts {
         SelfXVersion = 'Ticket_Label_SelfXVersion'; Action = 'Ticket_Label_Action'; ActionResult = 'Ticket_Label_ActionResult'
         RunId = 'Ticket_Label_RunId'; DeviceStatus = 'Ticket_Label_DeviceStatus'; UserDescription = 'Ticket_Label_UserDescription'
         DeviceInformation = 'Ticket_Label_DeviceInformation'; CopilotTried = 'Ticket_Value_CopilotTried'; TimeFormat = 'Ticket_Time_Format'
+        AssignmentDevice = 'Ticket_Value_AssignmentDevice'
     }
     $texts = Get-SelfXTicketDefaultTexts
     foreach ($key in @($ids.Keys)) {
@@ -172,9 +189,11 @@ function New-SelfXTicket {
         Subject: [<Tag> <type>] <category> - <device> (the category only when there is one). Tag is the subject marker from the
         configuration (letters, digits . _ -, up to 20, otherwise SelfX). KindText is the short type in the language of the user.
         SubjectAssignment is the place after the device name for the assignment of the device (" - <value>"); the window does not
-        fill it yet, so it stays empty. A value that is not one plain name (letters, digits . _ - and space, up to 64) is left out.
-        Texts holds the labels, the value "tried" and the time format in the language of the window (Get-SelfXTicketTexts); a text that
-        is missing or empty is English, a label is cleaned to one line of at most 60 characters.
+        fill it yet, so it stays empty. A value that is not one plain name (letters, marks and digits of any script, . _ - and a plain
+        space, up to 64 characters) is left out. The feature that fills the place (F2) supplies the value; this check only keeps the
+        subject one clean line.
+        Texts holds the labels, the values "tried" and "address set on this device" and the time format in the language of the window
+        (Get-SelfXTicketTexts); a text that is missing or empty is English, a text is cleaned to one line of at most 60 characters.
         Timestamp is the moment in UTC; the ticket shows it as local time of TimeZone (default: the PC) with the offset from UTC,
         in the date and time format of Culture (culture name of the window language; empty or unknown: yyyy-MM-dd HH:mm).
         Unit and RoutingSource (Get-SelfXTicketTarget) give the field "Assignment" (ConvertTo-SelfXTicketAssignmentText).
@@ -227,13 +246,16 @@ function New-SelfXTicket {
     if ($categoryText) { $subject += "$categoryText - " }
     $subject += $computer
     # Place for the assignment of the device (feature V7): one plain name or nothing.
-    $place = ConvertTo-SelfXTicketField $SubjectAssignment 200
-    if ($place -cmatch '^[A-Za-z0-9._ -]{1,64}\z') { $subject += ' ' + [char]0x2013 + ' ' + $place }
+    # F2 supplies the value; this check only keeps the subject one clean line: letters, marks and digits of any script, . _ - and a
+    # plain space. Format and control characters, other white space (no-break space), separators and line breaks are refused as they
+    # are (not cleaned into something valid). The subject is encoded by EscapeDataString in the mailto link.
+    $place = "$SubjectAssignment".Trim()
+    if ($place -cmatch '^[\p{L}\p{M}\p{Nd}._ -]{1,64}\z') { $subject += ' ' + [char]0x2013 + ' ' + $place }
 
     $rows = @(
         , @($t['Time'], (Get-SelfXTicketTimeText -Utc $Timestamp -TimeZone $TimeZone -Culture $Culture -Format $t['TimeFormat']))
         , @($t['Computer'], $computer)
-        , @($t['Assignment'], (ConvertTo-SelfXTicketAssignmentText -Unit $Unit -Source $RoutingSource))
+        , @($t['Assignment'], (ConvertTo-SelfXTicketAssignmentText -Unit $Unit -Source $RoutingSource -DeviceText $t['AssignmentDevice']))
         , @($t['GroupTag'], (ConvertTo-SelfXTicketField $GroupTag 64))
         , @($t['Category'], $categoryText)
         , @($t['WindowsBuild'], (ConvertTo-SelfXTicketField $WindowsBuild 30))
@@ -241,6 +263,7 @@ function New-SelfXTicket {
         , @($t['Action'], (ConvertTo-SelfXTicketField $ActionId 60))
         , @($t['ActionResult'], (ConvertTo-SelfXTicketField $ActionResult 60))
         , @($t['RunId'], $runIdText)
+        # "Copilot Chat" is a product name and stays English in every language; only the value is translated.
         , @('Copilot Chat', $(if ($CopilotTried) { $t['CopilotTried'] } else { '' }))
         , @($t['DeviceStatus'], (ConvertTo-SelfXTicketField $DeviceStatus 200))
     )

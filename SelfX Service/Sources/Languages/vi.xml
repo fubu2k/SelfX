@@ -39,7 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
-	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -259,6 +259,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Ticket_Label_UserDescription>Mô tả của người dùng</Ticket_Label_UserDescription>
 		<Ticket_Label_DeviceInformation>Thông tin thiết bị</Ticket_Label_DeviceInformation>
 		<Ticket_Value_CopilotTried>đã thử</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>địa chỉ được đặt trên thiết bị này</Ticket_Value_AssignmentDevice>
 		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Hỏi Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Chuẩn bị một đoạn văn bản ngắn về máy tính này cho Microsoft 365 Copilot Chat để nó giải thích sự cố bằng ngôn ngữ đơn giản.</Copilot_Row_Text>
