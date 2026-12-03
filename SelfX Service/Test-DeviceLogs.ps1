@@ -166,6 +166,8 @@ try {
     $collector = Join-Path $temp 'Collect-DeviceLogs.ps1'
 
     # --- R2-R3: the version of the problem report is ToolVersion of SelfX.Code.json (rules of Get-SelfXToolVersion) ---------
+    # ConvertFrom-Json of Windows PowerShell 5.1 needs the real Windows folder; the collector itself runs in PowerShell 7 as SYSTEM.
+    $env:SystemRoot = $originalRoot
     $codeRoot = Join-Path $temp 'App'
     [void][IO.Directory]::CreateDirectory($codeRoot)
     $codeList = Join-Path $codeRoot 'SelfX.Code.json'
@@ -179,6 +181,7 @@ try {
     Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a SelfX.Code.json over 1 MB gives unknown'
     Remove-Item -LiteralPath $codeList -Force
     Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a missing SelfX.Code.json gives unknown'
+    $env:SystemRoot = 'Z:\SelfX-Nonexistent-Test-Windows'
     Set-Content -LiteralPath $collector -Value '# mock collector, never started'
     $config = Join-Path $temp 'Tool_Config.xml'
     function Set-TestConfig($Days, $Compress) {
