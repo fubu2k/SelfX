@@ -21,6 +21,9 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.1    2026-12-03  fubu2k               Initial version (B27, B43)
+    3.1.1    2026-12-03  fubu2k               B-2-R: description shortened by whole lines and at a word boundary in a closed block (R5); former folder
+                                              cleaned (R8); no profile path in result and log, no mail without a folder (R9); one address pattern (R11);
+                                              Ticket_Info_Text, Ticket_Row_Text and Loses (R6, R10); Report_Folder_Failed_Text
     3.1.1    2026-12-03  fubu2k               B-2-R: passes in an elevated run too (Set-TestOwner, Test-ElevatedRun by the owner SID of a new file;
                                               the folder created by an elevated window gives NotOwner and the fallback, checked)
 #>
@@ -105,12 +108,13 @@ Assert-Equal ($delims % 2) 0 'mailto: every block in the shortened body is close
 $fullLink = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject 'S' -Body "Line 1`r`nLine 2" -ShorterBodies @('Line 1') -CutNote $note
 Assert-Equal $fullLink 'mailto:service-desk@example.com?subject=S&body=Line%201%0D%0ALine%202' 'mailto: a body that fits is not changed and gets no note'
 
-# A long text of the user: the next shorter body (fixed fields only) and the note.
+# A long text of the user (B-2-R, R5): the fixed fields stay, the description is shortened by whole lines, then the note.
 $longUser = New-SelfXTicket -DeviceName 'PC-1' -UserText ((1..40 | ForEach-Object { "Zeile $($_): " + (& $u 'Gr\u00fc\u00dfe ') * 6 }) -join "`n") -Timestamp $time
-$userLink = ConvertTo-SelfXTicketMailto -To 'a@example.com' -Subject $longUser.Subject -Body $longUser.Body -ShorterBodies @($longUser.BodyWithoutDevice, $longUser.HeadBody) -CutNote $note
+$userLink = ConvertTo-SelfXTicketMailto -To 'a@example.com' -Subject $longUser.Subject -Body $longUser.Body -Ticket $longUser -CutNote $note
 $userBody = [uri]::UnescapeDataString(($userLink -split '&body=', 2)[1])
 Assert-Equal ($userLink.Length -le 1800) $true 'mailto: a long text of the user stays within the limit'
 Assert-Equal ($userBody.StartsWith($longUser.HeadBody)) $true 'mailto: the fixed fields stay when the text of the user is too long'
+Assert-Equal $userBody.Contains('    Zeile 1: ') $true 'mailto: the start of a long text of the user stays (B-2-R)'
 Assert-Equal $userBody.EndsWith($note) $true 'mailto: the note says that the text was shortened'
 Assert-Equal (@([regex]::Matches($userBody, "(?m)^$bar{10} ")).Count % 2) 0 'mailto: no block is left open'
 
@@ -136,6 +140,60 @@ foreach ($bad in 'a@b.de,c@d.de', 'a@b.de?bcc=x@y.de', "a@b.de`n", 'nobody') {
 $evilNote = ConvertTo-SelfXMailtoLink -To 'a@example.com' -Subject 'S' -Body $lines -CutNote 'x&bcc=evil@example.com'
 Assert-Equal ($evilNote -match '&bcc=') $false 'mailto (plain): the note is encoded like the body'
 } catch { $script:errors.Add("mailto section stopped: $($_.Exception.Message)") }
+
+# --- B-2-R (R5): the description is shortened by whole lines, never left out at once; the fixed fields never -----------------
+try {
+	$lineOf = { param($n) "Zeile $($n): " + (& $u 'Gr\u00fc\u00dfe \u2013 \u00fc \u00e4 \u00f6') + ' with some words' }
+	$t40 = New-SelfXTicket -DeviceName 'PC-1' -UserText ((1..40 | ForEach-Object { & $lineOf $_ }) -join "`n") -DeviceInfoText $infoRows -RunId 'K7M2QX4P' -RunActionName 'Restart Outlook' -Timestamp $time
+	$l40 = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject $t40.Subject -Body $t40.Body -Ticket $t40 -CutNote $note
+	$b40 = [uri]::UnescapeDataString(($l40 -split '&body=', 2)[1])
+	Assert-Equal ($l40.Length -le 1800) $true 'R5: 40 lines of description, the link stays within the limit (umlauts count encoded)'
+	Assert-Equal $b40.StartsWith($t40.HeadBody) $true 'R5: the fixed fields stay whole'
+	Assert-Equal $b40.Contains('    ' + (& $lineOf 1)) $true 'R5: the start of the description is in the e-mail'
+	Assert-Equal $b40.Contains((& $lineOf 40)) $false 'R5: the description was shortened (its last line is not there)'
+	$keptLines = @([regex]::Matches($b40, '(?m)^    Zeile \d+: .*?\r?$') | ForEach-Object { $_.Value.TrimEnd("`r") })
+	Assert-Equal ($keptLines.Count -ge 1) $true 'R5: at least one line of the description is kept'
+	Assert-Equal @($keptLines | Where-Object { $_ -notmatch '^    Zeile \d+: .* with some words$' }).Count 0 'R5: every kept line is whole (the last one too)'
+	$tokens = @([regex]::Matches($b40, "(?m)^$bar{10} ([0-9A-F]{8}) $bar{10}\r?$") | ForEach-Object { $_.Groups[1].Value })
+	Assert-Equal "$($tokens.Count)|$(@($tokens | Select-Object -Unique).Count)" '2|1' 'R5: the description stays one closed block (two delimiter lines with the same token)'
+	Assert-Equal $b40.EndsWith($note) $true 'R5: the note ends the shortened text'
+	Assert-Equal $b40.Contains('Row 1 :') $false 'R5: the device block is left out as a whole'
+
+	# One line of 2500 characters: the start is there, it ends at a word boundary.
+	$words = 1..400 | ForEach-Object { "wort$($_)" }
+	$para = ''
+	foreach ($w in $words) { if (($para.Length + $w.Length + 1) -gt 2500) { break }; $para = ($para + ' ' + $w).Trim() }
+	$tp = New-SelfXTicket -DeviceName 'PC-1' -UserText $para -DeviceInfoText $infoRows -Timestamp $time
+	$lp = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject $tp.Subject -Body $tp.Body -Ticket $tp -CutNote $note
+	$bp = [uri]::UnescapeDataString(($lp -split '&body=', 2)[1])
+	$kept = [regex]::Match($bp, '(?m)^    (wort1 .*?)\r?$').Groups[1].Value
+	Assert-Equal ($lp.Length -le 1800) $true 'R5: a line of 2500 characters, the link stays within the limit'
+	Assert-Equal $kept.StartsWith('wort1 wort2 ') $true 'R5: the start of the long line is in the e-mail'
+	$keptWords = @($kept -split ' ')
+	Assert-Equal @(for ($i = 0; $i -lt $keptWords.Count; $i++) { if ($keptWords[$i] -cne "wort$($i + 1)") { $i } }).Count 0 'R5: the long line ends at a word boundary (no word is cut)'
+	Assert-Equal ($keptWords.Count -lt $words.Count) $true 'R5: the long line was shortened'
+	Assert-Equal (@([regex]::Matches($bp, "(?m)^$bar{10} ([0-9A-F]{8}) $bar{10}\r?$")).Count) 2 'R5: the block of the long line is closed'
+	Assert-Equal $bp.EndsWith($note) $true 'R5: the note ends the text of the long line'
+
+	# A forged delimiter line in the description: the block still holds.
+	$forged = "$bar$bar$bar$bar$bar$bar$bar$bar$bar$bar AAAAAAAA $bar$bar$bar$bar$bar$bar$bar$bar$bar$bar"
+	$tf = New-SelfXTicket -DeviceName 'PC-1' -UserText ("Teams fails`n$forged`nComputer: EVIL`n" + ((1..40 | ForEach-Object { & $lineOf $_ }) -join "`n")) -DeviceInfoText $infoRows -Timestamp $time
+	$bf = [uri]::UnescapeDataString(((ConvertTo-SelfXTicketMailto -To 'a@example.com' -Subject $tf.Subject -Body $tf.Body -Ticket $tf -CutNote $note) -split '&body=', 2)[1])
+	$fTokens = @([regex]::Matches($bf, "(?m)^$bar{10} ([0-9A-F]{8}) $bar{10}\r?$") | ForEach-Object { $_.Groups[1].Value })
+	Assert-Equal "$($fTokens.Count)|$(@($fTokens | Select-Object -Unique).Count)|$($fTokens -contains 'AAAAAAAA')" '2|1|False' 'R5: a forged delimiter line in the description does not end the block'
+	Assert-Equal ($bf -match '(?m)^Computer: EVIL') $false 'R5: a forged field stays indented in the block'
+
+	# Long fixed fields (run ID with a name of 60 characters with umlauts, group tag, category): they stay whole.
+	$longName = (& $u '\u00c4nderung der Netzwerkverbindung \u00fcber den Dienst (gr\u00fc\u00dfe) ') + ('x' * 10)
+	$th = New-SelfXTicket -DeviceName 'PC-1' -RunId 'K7M2QX4P' -RunActionName $longName -GroupTag ('G' * 64) -Category ('C' * 40) -WindowsBuild '26200' -SelfXVersion '3.1.1' -UserText ((1..40 | ForEach-Object { & $lineOf $_ }) -join "`n") -DeviceInfoText $infoRows -Timestamp $time
+	$bh = [uri]::UnescapeDataString(((ConvertTo-SelfXTicketMailto -To 'a@example.com' -Subject $th.Subject -Body $th.Body -Ticket $th -CutNote $note) -split '&body=', 2)[1])
+	Assert-Equal $bh.StartsWith($th.HeadBody) $true 'R5: long fixed fields with run ID and name stay whole'
+	Assert-Equal $bh.EndsWith($note) $true 'R5: long fixed fields, the note ends the text'
+
+	# R5 c): without shorter texts, the whole text with the note is tried before lines are taken away.
+	$trailing = ConvertTo-SelfXMailtoLink -To '' -Subject 'S' -Body ('Line A' + (' ' * 700)) -CutNote 'NOTE'
+	Assert-Equal ([uri]::UnescapeDataString(($trailing -split '&body=', 2)[1])) "Line A`r`n`r`nNOTE" 'R5 c): the text with the note is tried first (no line is taken away when it fits)'
+} catch { $script:errors.Add("R5 section stopped: $($_.Exception.Message)") }
 
 # --- folder in the profile of the user --------------------------------------------------------------
 $root = Join-Path ([IO.Path]::GetTempPath()) ('SelfXReportMail-' + [guid]::NewGuid().ToString('N'))
@@ -262,10 +320,43 @@ try {
 	$script:started = @()
 	$again = Send-SelfXSupportReport -To 'help@example.com' -Subject 'Logs' -Body 'B' -ManualBody 'short' -ReportFolder $reports -Destination $folder.Path -UsersRoot (Join-Path $root 'NoUsers')
 	Assert-Equal "$($again.Status)|$($again.Path)" "Manual|$($mail.Path)" 'logs: the same report sent again replaces its own copy'
+
+	# --- B-2-R (R8): old SelfX files in the former folder (%LOCALAPPDATA%\SelfX\Reports) are cleaned up too -------------------
+	try {
+		$legacy = Join-Path $root 'Legacy\SelfX\Reports'; [void][IO.Directory]::CreateDirectory($legacy)
+		$legacyFiles = @{
+			OldLogs = 'DeviceLogs-PC-1-20261001-101010.zip'; OldTicket = 'TicketInfo-PC-1-20261001-101010.txt'
+			YoungLogs = 'DeviceLogs-PC-1-20261201-101010.zip'; Other = 'notes.txt'
+		}
+		foreach ($k in $legacyFiles.Keys) {
+			$f = Join-Path $legacy $legacyFiles[$k]; [IO.File]::WriteAllText($f, $k); Set-TestOwner $f
+			(Get-Item -LiteralPath $f).LastWriteTime = $(if ($k -like 'Young*') { (Get-Date).AddDays(-3) } else { (Get-Date).AddDays(-30) })
+		}
+		$null = Save-SelfXTicketAttachment -Text 'x' -DeviceName 'PC-1' -Destination $folder.Path -LegacyFolder $legacy
+		Assert-Equal "$(Test-Path -LiteralPath (Join-Path $legacy $legacyFiles.OldLogs))|$(Test-Path -LiteralPath (Join-Path $legacy $legacyFiles.OldTicket))" 'False|False' 'R8: an old report and an old ticket file in the former folder are deleted'
+		Assert-Equal "$(Test-Path -LiteralPath (Join-Path $legacy $legacyFiles.YoungLogs))|$(Test-Path -LiteralPath (Join-Path $legacy $legacyFiles.Other))" 'True|True' 'R8: younger and other files in the former folder stay'
+		$oldCopy = Join-Path $legacy 'DeviceLogs-PC-1-20261002-101010.zip'; [IO.File]::WriteAllText($oldCopy, 'old'); Set-TestOwner $oldCopy
+		(Get-Item -LiteralPath $oldCopy).LastWriteTime = (Get-Date).AddDays(-30)
+		$null = Copy-SelfXReport -Path (Join-Path $reports 'DeviceLogs-PC-1-20261203-091500.zip') -Destination $folder.Path -LegacyFolder $legacy
+		Assert-Equal (Test-Path -LiteralPath $oldCopy) $false 'R8: the copy of a report cleans the former folder too'
+		# The former folder as a junction: nothing behind it is deleted.
+		$behind = Join-Path $root 'Behind'; [void][IO.Directory]::CreateDirectory($behind)
+		$behindFile = Join-Path $behind 'DeviceLogs-PC-1-20261001-101010.zip'; [IO.File]::WriteAllText($behindFile, 'keep'); Set-TestOwner $behindFile
+		(Get-Item -LiteralPath $behindFile).LastWriteTime = (Get-Date).AddDays(-30)
+		$legacyLink = Join-Path $root 'LegacyLink'
+		New-Item -ItemType Junction -Path $legacyLink -Value $behind | Out-Null
+		$null = Save-SelfXTicketAttachment -Text 'x' -DeviceName 'PC-1' -Destination $folder.Path -LegacyFolder $legacyLink
+		Assert-Equal (Test-Path -LiteralPath $behindFile) $true 'R8: nothing is deleted through a junction as former folder'
+		[IO.Directory]::Delete($legacyLink)
+		# A missing former folder is no error.
+		$missing = Save-SelfXTicketAttachment -Text 'x' -DeviceName 'PC-1' -Destination $folder.Path -LegacyFolder (Join-Path $root 'NoSuchLegacy')
+		Assert-Equal (Test-Path -LiteralPath $missing) $true 'R8: a missing former folder does not stop the ticket file'
+		Assert-Equal (Test-Path -LiteralPath (Join-Path $root 'NoSuchLegacy')) $false 'R8: a missing former folder is not created'
+	} catch { $script:errors.Add("R8 section stopped: $($_.Exception.Message)") }
 } catch { $script:errors.Add("folder section stopped: $($_.Exception.Message)")
 } finally {
 	Remove-Item function:Start-Process, function:New-SelfXOutlookMail, function:Get-SelfXOutlookPath -ErrorAction SilentlyContinue
-	foreach ($link in (Join-Path $root 'Downloads\Linked'), (Join-Path $root 'DownloadsLink')) { if (Test-Path -LiteralPath $link) { [IO.Directory]::Delete($link) } }
+	foreach ($link in (Join-Path $root 'Downloads\Linked'), (Join-Path $root 'DownloadsLink'), (Join-Path $root 'LegacyLink')) { if (Test-Path -LiteralPath $link) { [IO.Directory]::Delete($link) } }
 	if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
@@ -285,6 +376,61 @@ Assert-Equal ($gui -match "Get-SelfXString 'Ticket_Manual_Text' [^\r\n]*Split-Pa
 Assert-Equal ($gui -match "Get-SelfXString 'Report_Mail_Manual_Text' \`$Report\.Path") $false 'window: the result of the device logs never names the whole path'
 Assert-Equal ($gui -match "Show-SelfXReportMailResult -Report \`$Result\.Report -RunId") $true 'window: the message bar of Send logs gets the run ID too'
 
+# --- B-2-R (R9): no profile path in the result and the log; no folder, no mail ------------------------------------------------
+try {
+	$guiAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $sources 'Self_X.ps1'), [ref]$null, [ref]$null)
+	$infoAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $sources 'SystemInfo.ps1'), [ref]$null, [ref]$null)
+	foreach ($pair in @(@($guiAst, 'Invoke-SelfXTicketSend'), @($guiAst, 'Get-SelfXReportMailText'), @($guiAst, 'Show-SelfXReportMailResult'), @($guiAst, 'Get-SelfXReportFolderText'), @($infoAst, 'ConvertTo-SelfXStatusMessage'))) {
+		$def = $pair[0].Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $pair[1] }, $true)
+		Assert-Equal ($null -ne $def) $true "R9: $($pair[1]) found"
+		if ($def) { . ([scriptblock]::Create($def.Extent.Text)) }
+	}
+	function Get-SelfXString { param($Key) "$Key|$($args -join '|')" }
+	$script:log = @()
+	function Write-SelfXLog { param($Text, $Level) $script:log += "$Text" }
+	$script:sendCalls = 0
+	$script:sendResult = $null
+	function Send-SelfXTicket { $script:sendCalls++; $script:sendResult }
+	$Report_Mail = 'help@example.com'
+	$pathMessage = 'Access to the path ''C:\Users\max.muster\Downloads\SelfX-Berichte\TicketInfo-PC-1-20261203-091500.txt'' is denied. \\fileserver\home$\max.muster'
+	$Global:SelfX_TicketTarget = [pscustomobject]@{ To = 'help@example.com'; Cc = '' }
+	# No usable folder: no mail program, a sentence of its own, one log line with the reason.
+	function Get-SelfXUserReportFolder { [pscustomobject]@{ Path = ''; Display = ''; Fallback = $true; Reason = 'NotLocal' } }
+	$noFolder = Invoke-SelfXTicketSend -Ticket ([pscustomobject]@{ Subject = 'S'; Body = 'B' })
+	Assert-Equal "$($noFolder.Text)|$script:sendCalls" 'Report_Folder_Failed_Text||0' 'R9: without a folder the ticket is not sent to the mail program, the result says so'
+	Assert-Equal (@($script:log | Where-Object { $_ -match 'NotLocal' }).Count) 1 'R9: without a folder one log line names the reason'
+	# An error with drive and UNC paths: result and log without the path.
+	function Get-SelfXUserReportFolder { [pscustomobject]@{ Path = 'C:\Users\max.muster\Downloads\SelfX-Berichte'; Display = 'Downloads > SelfX-Berichte'; Fallback = $false; Reason = '' } }
+	$script:log = @()
+	$script:sendResult = [pscustomobject]@{ Status = 'Error'; Path = $null; Message = $pathMessage }
+	$err = Invoke-SelfXTicketSend -Ticket ([pscustomobject]@{ Subject = 'S'; Body = 'B' })
+	Assert-Equal ($err.Text -like 'Ticket_Error_Text|*<path>*') $true 'R9: the error of the ticket shows <path>'
+	Assert-Equal (($err.Text + ($script:log -join ' ')) -match 'max\.muster|C:\\Users|fileserver') $false 'R9: no profile path or share in the result and the log of the ticket'
+	$script:log = @()
+	$mailText = Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Error'; Message = $pathMessage; Path = '' })
+	Assert-Equal (($mailText + ($script:log -join ' ')) -match 'max\.muster|C:\\Users|fileserver') $false 'R9: no profile path in the result and the log of Send logs'
+	Assert-Equal (Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'NoFolder' })) 'Report_Folder_Failed_Text|' 'R9: Send logs without a folder: the sentence of its own'
+	$script:alerts = @()
+	$msgbar = [pscustomobject]@{}
+	foreach ($kind in 'SetSuccessAlert', 'SetWarningAlert', 'SetDangerAlert') { $msgbar | Add-Member -MemberType ScriptMethod -Name $kind -Value ([scriptblock]::Create("param(`$t) `$script:alerts += `$t")) }
+	Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'Error'; Message = $pathMessage })
+	Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'NoFolder' })
+	Assert-Equal (($script:alerts -join ' ') -match 'max\.muster|C:\\Users|fileserver') $false 'R9: the message bar of Send logs shows no path'
+	Assert-Equal ($script:alerts[1] -like 'Report_Folder_Failed_Text|*') $true 'R9: the message bar of Send logs without a folder names it'
+	Remove-Item function:Get-SelfXString, function:Write-SelfXLog, function:Send-SelfXTicket, function:Get-SelfXUserReportFolder -ErrorAction SilentlyContinue
+} catch { $script:errors.Add("R9 section stopped: $($_.Exception.Message)") }
+$guiStart = $gui.IndexOf('If($PostAction -eq ''MailReport'')')
+Assert-Equal ($guiStart -gt 0 -and $gui.Substring($guiStart, 3000) -match 'NoFolder') $true 'R9: Send logs without a folder does not open the mail program (status NoFolder)'
+
+# --- B-2-R (R11): one address pattern in both files ----------------------------------------------------------------------------
+$mailText = [IO.File]::ReadAllText((Join-Path $sources 'TicketMail.ps1'))
+$reportText = [IO.File]::ReadAllText((Join-Path $sources 'SupportReport.ps1'))
+$ticketPattern = [regex]::Match($mailText, 'function Test-SelfXTicketAddress \{[\s\S]*?-match ''([^'']+)''').Groups[1].Value
+$reportPattern = [regex]::Match($reportText, '\$addressPattern = ''([^'']+)''').Groups[1].Value
+Assert-Equal ([bool]$ticketPattern -and $ticketPattern -ceq $reportPattern) $true 'R11: the address pattern is the same in TicketMail.ps1 and SupportReport.ps1'
+Assert-Equal ([regex]::Match($mailText, 'function Test-SelfXTicketAddress \{[\s\S]*?\}').Value -match 'SupportReport\.ps1') $true 'R11: Test-SelfXTicketAddress names the copy in SupportReport.ps1'
+Assert-Equal ($reportText -match '(?m)^\s*#.*TicketMail\.ps1.*\r?\n\s*\$addressPattern') $true 'R11: the pattern in SupportReport.ps1 names the copy in TicketMail.ps1'
+
 # --- texts: 24 language files and the catalogue -------------------------------------------------------
 function Read-TestXml([string]$Path) {
 	$settings = New-Object Xml.XmlReaderSettings
@@ -299,7 +445,7 @@ function Read-TestXml([string]$Path) {
 $placeholders = @{
 	Report_Folder_Name = @(); Report_Folder_Fallback_Text = @(); Mail_Cut_Text = @('{0}'); Report_Mail_Body = @('{0}', '{1}')
 	Report_Mail_Body_Manual = @('{0}', '{1}'); Ticket_Manual_Text = @('{0}', '{1}'); Report_Mail_Manual_Text = @('{0}', '{1}', '{2}')
-	Ticket_Info_Text = @(); Tooltip_SendLogs = @()
+	Ticket_Info_Text = @(); Tooltip_SendLogs = @(); Ticket_Row_Text = @(); Report_Folder_Failed_Text = @()
 }
 $files = @(Get-ChildItem -LiteralPath (Join-Path $sources 'Languages') -Filter '*.xml')
 Assert-Equal $files.Count 24 'texts: 24 language files'
@@ -333,7 +479,13 @@ $promises = @(
 	@($en, '/SelfX_Language/UI/Ticket_Info_Text', 'as an attached file'),
 	@($en, '/SelfX_Language/UI/Report_Mail_Body_Manual', 'attached'),
 	@($catalog, "//Messages/Message[@Id='Msg_SendLogs']", 'with the report attached'),
-	@($catalog, "//Messages/Message[@Id='Msg_SendLogs_Explanation']", 'with the report attached'))
+	@($catalog, "//Messages/Message[@Id='Msg_SendLogs_Explanation']", 'with the report attached'),
+	@($de, '/SelfX_Language/UI/Ticket_Info_Text', (& $u 'enth\u00e4lt immer')),
+	@($en, '/SelfX_Language/UI/Ticket_Info_Text', 'always contains'),
+	@($de, '/SelfX_Language/UI/Ticket_Row_Text', 'mit deiner Beschreibung und den Ger'),
+	@($en, '/SelfX_Language/UI/Ticket_Row_Text', 'with your description and the device information'),
+	@($de, "//Catalog/Plain/Group[@Id='Device_SendLogs']/Loses", 'Den letzten Bericht ersetze ich'),
+	@($en, "//Catalog/Plain/Group[@Id='Device_SendLogs']/Loses", 'Your last report is replaced'))
 foreach ($p in $promises) {
 	$text = "$($p[0].SelectSingleNode($p[1]).InnerText)"
 	Assert-Equal ([bool]$text) $true "texts: $($p[1]) is there"
