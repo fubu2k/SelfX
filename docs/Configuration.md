@@ -1438,7 +1438,7 @@ English is the reference and the fallback. The other languages were machine-tran
 **Have them checked by native speakers before a rollout.**
 
 **Form of address.** German addresses the user with *Du*, and SelfX speaks about itself in the first person
-("I"). Every other language keeps one form in all of its texts, so that a text never mixes two forms:
+("I"). One German text is the exception: the note at the end of a shortened ticket or report e-mail (`Mail_Cut_Text`) uses *Sie*, because it stands in the e-mail to the support. Every other language keeps one form in all of its texts, so that a text never mixes two forms:
 
 | Rule | Languages |
 |---|---|
