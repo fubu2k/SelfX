@@ -405,6 +405,8 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<StatusHead_Soon_Many>Your device works. You should take care of {0} things soon.</StatusHead_Soon_Many>
 		<StatusHead_Checking>I am checking your device.</StatusHead_Checking>
 		<StatusHead_Unavailable>I cannot read the state of your device right now.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>I cannot get the device status right now.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>As of {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Tell me what is not working. I will show you matching solutions.</StatusHead_Neutral>
 		<StatusHead_Action>Have a look now</StatusHead_Action>
 		<More_Solutions_Show>Show more solutions ({0})</More_Solutions_Show>

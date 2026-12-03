@@ -345,6 +345,8 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<StatusHead_Soon_Many>デバイスは動いています。近いうちに {0} 件の対処をおすすめします。</StatusHead_Soon_Many>
 		<StatusHead_Checking>デバイスを確認しています。</StatusHead_Checking>
 		<StatusHead_Unavailable>今はデバイスの状態を読み取れません。</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>今はデバイスの状態を取得できません。</StatusHead_ServiceDown>
+		<StatusHead_AsOf>{0} 時点: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>うまく動かないことを教えてください。合う解決策を表示します。</StatusHead_Neutral>
 		<StatusHead_Action>今すぐ確認</StatusHead_Action>
 		<More_Solutions_Show>解決策をさらに表示 ({0})</More_Solutions_Show>

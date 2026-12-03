@@ -345,6 +345,8 @@ Description du problème :</Report_Mail_Body>
 		<StatusHead_Soon_Many>Votre appareil fonctionne. Vous devriez vous occuper bientôt de {0} choses.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Je vérifie votre appareil.</StatusHead_Checking>
 		<StatusHead_Unavailable>Je ne peux pas lire l’état de votre appareil pour le moment.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Je ne peux pas récupérer l’état de l’appareil pour le moment.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>État de {0} : {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Dites-moi ce qui ne fonctionne pas. Je vous montrerai les solutions correspondantes.</StatusHead_Neutral>
 		<StatusHead_Action>Regarder maintenant</StatusHead_Action>
 		<More_Solutions_Show>Afficher plus de solutions ({0})</More_Solutions_Show>

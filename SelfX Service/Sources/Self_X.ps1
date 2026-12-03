@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.7
+    Version : 3.1.8
 
     History:
     Version  Date        Author               Change
@@ -228,6 +228,11 @@
                                               and comes into view whole; the banner scrolls with them (only the page title stays fixed); "Fix all
                                               problems" moves below the text of the banner when it would take more than half of its width
                                               (Update-SelfXBannerLayout)
+    3.1.8    2026-12-03  fubu2k               B52: when the service does not answer, the status head says "I cannot get the device status right now" (like
+                                              the tray), without "Have a look now", and the counter at the device status is gone; the old rows stay
+                                              on the status page with their time. Data older than a few intervals carries its time in the status
+                                              head and in the tooltip of the counter. When the service is back, the real state counts again
+                                              (Get-SelfXStatusFreshness, Get-SelfXStatusBadge)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4511,18 +4516,51 @@ Function Update-SelfXFixAllButton
 		$Btn_FixAll.IsEnabled = -not ((Test-SelfXCheckRunning) -or $Global:SvcAction_Running -or $Global:FixAll_Active -or $Global:FreeSpace_Active -or $Global:SelfX_FixAllConfirm)
 	}
 
+# How far the device status can be trusted (pure function; all times UTC). Down = the service does not answer: whatever rows are
+# left from earlier are not a state any more. Stale = the service answers but the data is older than three intervals of the
+# background check (at least 30 minutes; 60 minutes when the background check is paused or has no interval): the state is shown
+# only with its time. Current = everything else, also data without a readable time (the rows always come with a time).
+Function Get-SelfXStatusFreshness
+	{
+		param([bool]$Unavailable, [AllowNull()][object]$CollectedAt = $null, [int]$IntervalMinutes = 0, [string]$State = '', [datetime]$Now = [datetime]::UtcNow)
+		If($Unavailable) { return 'Down' }
+		If($CollectedAt -isnot [datetime]) { return 'Current' }
+		$Time = $CollectedAt
+		If($Time.Kind -eq [System.DateTimeKind]::Local) { $Time = $Time.ToUniversalTime() }
+		$Limit = 60
+		If($State -ceq 'Active' -and $IntervalMinutes -gt 0) { $Limit = [Math]::Max(3 * $IntervalMinutes, 30) }
+		If(($Now - $Time).TotalMinutes -gt $Limit) { return 'Stale' }
+		return 'Current'
+	}
+
+# Counter at the device status in the navigation (pure function): errors and warnings of the rows. No counter while the service does
+# not answer (Freshness Down); Stale is counted but marked, the tooltip then names the time of the data.
+Function Get-SelfXStatusBadge
+	{
+		param([object[]]$Cards, [string]$Freshness = 'Current')
+		$Cards = @($Cards | Where-Object { $null -ne $_ })
+		If($Freshness -ceq 'Down') { $Cards = @() }
+		$Errors = @($Cards | Where-Object { "$($_.Status)" -ceq 'Error' }).Count
+		$Warnings = @($Cards | Where-Object { "$($_.Status)" -ceq 'Pending' }).Count
+		$Issues = $Errors + $Warnings
+		return [pscustomobject]@{ Errors = $Errors; Warnings = $Warnings; Issues = $Issues; Visible = [bool]$Issues; Stale = [bool]($Issues -and $Freshness -ceq 'Stale') }
+	}
+
 # Status head of the start page: one sentence about the device and at most one recommendation ("Have a look now" opens the device
 # status). Data only from the status cards of the cache (STATUS, the same as the device status page): no request of its own to the
 # service. Without a device status (terminal server, Show_Status_Page False) a neutral sentence without a symbol and without a color.
 # Returns the kind, the text, the symbol (0 = none), the resource keys of area and symbol and whether the recommendation is shown.
+# Unavailable (the service does not answer): only "I cannot get the device status right now", whatever old rows exist. AsOf (the time of
+# old data, empty for current data) goes in front of the sentence about the rows.
 Function Get-SelfXStatusHead
 	{
-		param([bool]$Shown, [bool]$Unavailable, [object[]]$Cards)
+		param([bool]$Shown, [bool]$Unavailable, [object[]]$Cards, [string]$AsOf = '')
 		$Cards = @($Cards | Where-Object { $null -ne $_ })
+		$WithTime = { param([string]$Sentence) If($AsOf) { return [string](Get-SelfXString 'StatusHead_AsOf' $AsOf $Sentence) }; return $Sentence }
 		If(-not $Shown) { return [pscustomobject]@{ Kind = 'Neutral'; Text = [string](Get-SelfXString 'StatusHead_Neutral'); Glyph = 0; Background = 'SurfaceAlt'; Foreground = 'TextPrimary'; Action = $False } }
+		If($Unavailable) { return [pscustomobject]@{ Kind = 'Unavailable'; Text = [string](Get-SelfXString 'StatusHead_ServiceDown'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
 		If(-not $Cards.Count)
 			{
-				If($Unavailable) { return [pscustomobject]@{ Kind = 'Unavailable'; Text = [string](Get-SelfXString 'StatusHead_Unavailable'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
 				return [pscustomobject]@{ Kind = 'Checking'; Text = [string](Get-SelfXString 'StatusHead_Checking'); Glyph = 0xE916; Background = 'InfoBg'; Foreground = 'AccentText'; Action = $False }
 			}
 		$Issues = @($Cards | Where-Object { "$($_.Status)" -cin @('Error', 'Pending') })
@@ -4531,24 +4569,24 @@ Function Get-SelfXStatusHead
 		If($Errors)
 			{
 				# "... that I can fix" only when every problem has a repair that SelfX can start now (not blocked, not only a page of the
-				# Settings app) and the service answers; otherwise "... that you should look at".
+				# Settings app); otherwise "... that you should look at".
 				$Fixable = @($Issues | Where-Object { $_.HasFix -and -not $_.HasBlock -and -not $_.IsSettings }).Count
-				$Key = $(If(($Fixable -eq $Issues.Count) -and -not $Unavailable) { "StatusHead_Fix_$Number" } Else { "StatusHead_Look_$Number" })
-				return [pscustomobject]@{ Kind = 'Error'; Text = [string](Get-SelfXString $Key $Issues.Count); Glyph = 0xEA39; Background = 'ErrBg'; Foreground = 'ErrFg'; Action = $True }
+				$Key = $(If($Fixable -eq $Issues.Count) { "StatusHead_Fix_$Number" } Else { "StatusHead_Look_$Number" })
+				return [pscustomobject]@{ Kind = 'Error'; Text = (& $WithTime ([string](Get-SelfXString $Key $Issues.Count))); Glyph = 0xEA39; Background = 'ErrBg'; Foreground = 'ErrFg'; Action = $True }
 			}
-		If($Issues.Count) { return [pscustomobject]@{ Kind = 'Warning'; Text = [string](Get-SelfXString "StatusHead_Soon_$Number" $Issues.Count); Glyph = 0xE7BA; Background = 'WarnBg'; Foreground = 'WarnFg'; Action = $True } }
+		If($Issues.Count) { return [pscustomobject]@{ Kind = 'Warning'; Text = (& $WithTime ([string](Get-SelfXString "StatusHead_Soon_$Number" $Issues.Count))); Glyph = 0xE7BA; Background = 'WarnBg'; Foreground = 'WarnFg'; Action = $True } }
 		# No problem: "fine" only when every row is OK. Every row unknown (or another status): the state cannot be read; some rows
 		# unknown: "works, I could not check {0} items". Neutral, no recommendation.
 		$Unknown = @($Cards | Where-Object { "$($_.Status)" -cne 'OK' }).Count
-		If($Unknown -eq $Cards.Count) { return [pscustomobject]@{ Kind = 'Unknown'; Text = [string](Get-SelfXString 'StatusHead_Unavailable'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
-		If($Unknown) { return [pscustomobject]@{ Kind = 'Partial'; Text = [string](Get-SelfXString $(If($Unknown -eq 1) { 'StatusHead_Partial_One' } Else { 'StatusHead_Partial_Many' }) $Unknown); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
-		return [pscustomobject]@{ Kind = 'OK'; Text = [string](Get-SelfXString 'StatusHead_OK'); Glyph = 0xE73E; Background = 'OkBg'; Foreground = 'OkFg'; Action = $False }
+		If($Unknown -eq $Cards.Count) { return [pscustomobject]@{ Kind = 'Unknown'; Text = (& $WithTime ([string](Get-SelfXString 'StatusHead_Unavailable'))); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
+		If($Unknown) { return [pscustomobject]@{ Kind = 'Partial'; Text = (& $WithTime ([string](Get-SelfXString $(If($Unknown -eq 1) { 'StatusHead_Partial_One' } Else { 'StatusHead_Partial_Many' }) $Unknown))); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
+		return [pscustomobject]@{ Kind = 'OK'; Text = (& $WithTime ([string](Get-SelfXString 'StatusHead_OK'))); Glyph = 0xE73E; Background = 'OkBg'; Foreground = 'OkFg'; Action = $False }
 	}
 
 Function Update-SelfXStatusHead
 	{
-		param([object[]]$Cards)
-		$Head = Get-SelfXStatusHead -Shown ($Nav_Status.Visibility -eq 'Visible') -Unavailable ([bool]$Global:Health_Unavailable) -Cards $Cards
+		param([object[]]$Cards, [string]$AsOf = '')
+		$Head = Get-SelfXStatusHead -Shown ($Nav_Status.Visibility -eq 'Visible') -Unavailable ([bool]$Global:Health_Unavailable) -Cards $Cards -AsOf $AsOf
 		$StatusHead.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $Head.Background)
 		If($Head.Glyph)
 			{
@@ -4700,15 +4738,20 @@ Function Update-SelfXStatusView
 		$Warnings = @($Cards | Where-Object { $_.Status -eq 'Pending' }).Count
 		$Issues = $Errors + $Warnings
 
-		# Badge in the navigation: number of problems and warnings
-		$NavBadge.Visibility = $(If($Issues) { 'Visible' } Else { 'Collapsed' })
-		$NavBadgeText.Text = "$Issues"
-		$NavBadge.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $(If($Errors) { 'ErrSolid' } Else { 'WarnSolid' }))
-		$NavBadgeText.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(If($Errors) { 'ErrSolidFg' } Else { 'WarnSolidFg' }))
+		# Counter in the navigation: number of problems and warnings of the rows. While the service does not answer the old rows are not a
+		# state: no counter (B52). Data older than a few intervals is counted with its time in the tooltip and for screen readers.
+		$Freshness = Get-SelfXStatusFreshness -Unavailable ([bool]$Global:Health_Unavailable) -CollectedAt $Global:Health_CollectedAt -IntervalMinutes $Global:Health_Interval -State $Global:Health_State
+		$AsOf = $(If($Freshness -ceq 'Stale') { Format-SelfXTime $Global:Health_CollectedAt } Else { '' })
+		$Badge = Get-SelfXStatusBadge -Cards $Cards -Freshness $Freshness
+		$NavBadge.Visibility = $(If($Badge.Visible) { 'Visible' } Else { 'Collapsed' })
+		$NavBadgeText.Text = "$($Badge.Issues)"
+		$NavBadge.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $(If($Badge.Errors) { 'ErrSolid' } Else { 'WarnSolid' }))
+		$NavBadgeText.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(If($Badge.Errors) { 'ErrSolidFg' } Else { 'WarnSolidFg' }))
 		# The badge is a number and a color only: screen readers hear the sentence of the status page with the page name.
-		$Badge_Text = $(If($Issues) { [string](Get-SelfXString 'Status_Issues_Title' $Issues) } Else { '' })
+		$Badge_Text = $(If($Badge.Visible) { [string](Get-SelfXString 'Status_Issues_Title' $Badge.Issues) } Else { '' })
+		If($Badge.Stale) { $Badge_Text = [string](Get-SelfXString 'StatusHead_AsOf' $AsOf $Badge_Text) }
 		[System.Windows.Automation.AutomationProperties]::SetHelpText($Nav_Status, $Badge_Text)
-		$NavBadge.ToolTip = $(If($Issues) { $Badge_Text } Else { $null })
+		$NavBadge.ToolTip = $(If($Badge.Visible) { $Badge_Text } Else { $null })
 
 		$Status_Spinner.Visibility = $(If(Test-SelfXCheckRunning) { 'Visible' } Else { 'Collapsed' })
 		$Btn_CheckAll.IsEnabled = -not (Test-SelfXCheckRunning)
@@ -4759,7 +4802,7 @@ Function Update-SelfXStatusView
 		$Status_BannerTitle.Text = $Banner[3]
 		$Status_BannerText.Text = $Banner[4]
 		$Status_BannerText.Visibility = $(If($Banner[4]) { 'Visible' } Else { 'Collapsed' })
-		Update-SelfXStatusHead -Cards $Cards
+		Update-SelfXStatusHead -Cards $Cards -AsOf $AsOf
 	}
 
 $StatusCards.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{

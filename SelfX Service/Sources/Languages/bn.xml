@@ -345,6 +345,8 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<StatusHead_Soon_Many>আপনার ডিভাইস চলছে। শীঘ্রই {0}টি বিষয়ে নজর দেওয়া উচিত।</StatusHead_Soon_Many>
 		<StatusHead_Checking>আমি আপনার ডিভাইস পরীক্ষা করছি।</StatusHead_Checking>
 		<StatusHead_Unavailable>এখন আমি আপনার ডিভাইসের অবস্থা পড়তে পারছি না।</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>এখন আমি ডিভাইসের অবস্থা আনতে পারছি না।</StatusHead_ServiceDown>
+		<StatusHead_AsOf>{0} অনুযায়ী: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>বলুন কী কাজ করছে না। আমি মিল থাকা সমাধান দেখাব।</StatusHead_Neutral>
 		<StatusHead_Action>এখনই দেখুন</StatusHead_Action>
 		<More_Solutions_Show>আরও সমাধান দেখান ({0})</More_Solutions_Show>
