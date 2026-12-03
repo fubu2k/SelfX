@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.1
+    Version: 3.1.2
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -44,6 +44,9 @@
     3.1.0  2026-11-29  fubu2k          Row SearchIndex: while the catalog is rebuilt after a rebuild by SelfX (state 2 or 3, valid LastResetUtc
                                        inside the cooldown), the row is Pending (IndexBusy) also with low memory
     3.1.1  2026-12-01  fubu2k          Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
+    3.1.2  2026-12-03  fubu2k          The checks IME, Defender and BitLocker can be switched off (<IME Enabled="false" /> and so on in Health_Config.xml):
+                                       no row, so no repair, not counted by the tray, empty in the inventory; missing = on, an invalid value
+                                       = on with one warning in the log (Test-SelfXHealthSwitchOn)
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -734,6 +737,21 @@ function Read-SelfXHealthConfig {
     return , $config
 }
 
+function Test-SelfXHealthSwitchOn {
+    # Element <IME|Defender|BitLocker Enabled="true|false" /> of Health_Config.xml. A missing element or attribute = on. Any other value
+    # than exactly true or false = on with one warning in the log: a wrong value never hides a check (the value itself is not logged).
+    param([System.Xml.XmlDocument]$Config, [ValidateSet('IME', 'Defender', 'BitLocker')][string]$Id)
+    $node = $Config.SelectSingleNode("/HealthConfig/$Id")
+    if (-not $node -or -not $node.HasAttribute('Enabled')) { return $true }
+    $text = $node.GetAttribute('Enabled')
+    if ($text -ceq 'false') { return $false }
+    if ($text -ceq 'true') { return $true }
+    if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) {
+        Write-SelfXLog "Health_Config.xml: Enabled of the element $Id is not valid (only true or false); the check runs." 'Warning'
+    }
+    return $true
+}
+
 function Get-SelfXHealth {
     # OnlyId/OnlyName restrict collection to one check (used by the per-row OK/recheck button).
     param([string]$Root = $PSScriptRoot, [string]$OnlyId = '', [string]$OnlyName = '')
@@ -757,9 +775,12 @@ function Get-SelfXHealth {
         $services = @($config.SelectNodes('/HealthConfig/Services/Service'))
         $scriptChecks = @($config.SelectNodes('/HealthConfig/CustomChecks/Check | /HealthConfig/Applications/Application[@Script] | /HealthConfig/Compliance'))
         if ($scriptChecks.Count -gt 5 -or $services.Count -gt 16) { throw 'At most 5 script checks in total and 16 additional services are supported.' }
+        # Checks that are switched off return no row (B54): no repair, not counted, "" in the inventory.
+        $on = @{}
+        foreach ($id in 'IME', 'Defender', 'BitLocker') { if (& $want $id) { $on[$id] = Test-SelfXHealthSwitchOn -Config $config -Id $id } }
         $results = @(
-            if (& $want IME) { Get-SelfXServiceHealth -Name IntuneManagementExtension -Id IME }
-            if (& $want Defender) { Get-SelfXDefenderHealth }
+            if ((& $want IME) -and $on.IME) { Get-SelfXServiceHealth -Name IntuneManagementExtension -Id IME }
+            if ((& $want Defender) -and $on.Defender) { Get-SelfXDefenderHealth }
             if (& $want Compliance) {
                 $compliance = $config.SelectSingleNode('/HealthConfig/Compliance')
                 if ($compliance) { Get-SelfXCustomHealth $compliance $Root Compliance -FailStatus Pending }
@@ -767,7 +788,7 @@ function Get-SelfXHealth {
             }
             if (& $want Applications) { Get-SelfXApplicationHealth -Configuration $config.SelectSingleNode('/HealthConfig/Applications') -Root $Root }
             if (& $want Disk) { Get-SelfXDiskHealth $used $free }
-            if (& $want BitLocker) { Get-SelfXBitLockerHealth }
+            if ((& $want BitLocker) -and $on.BitLocker) { Get-SelfXBitLockerHealth }
             if (& $want PendingReboot) { Get-SelfXPendingRebootHealth }
             if (& $want Updates) { Get-SelfXUpdateHealth -MaxSearchAgeDays $updateAge }
             if (& $want SearchIndex) { Get-SelfXSearchIndexHealth -Configuration $config.SelectSingleNode('/HealthConfig/SearchIndex') -Root $Root }

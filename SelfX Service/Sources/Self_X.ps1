@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.9
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -238,6 +238,8 @@
     3.1.9    2026-12-03  fubu2k               B52 review: the banner title of the device status page carries the time of old rows (Get-SelfXStatusBannerTitle);
     3.1.9    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
+    3.1.10   2026-12-03  fubu2k               B54: a single recheck that returns no row of the check (only the placeholder Collection, for example the check was
+                                              switched off in Health_Config.xml since the last full check) starts a full check instead of merging
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4481,7 +4483,16 @@ $Health_Timer.Add_Tick({
 						$Global:Health_CollectedAt = $Data.CollectedAt
 					}
 					'Single' {
-						$Global:Health_Items = @(Merge-SysInfoHealthItems -Items $Global:Health_Items -Id $Data.Id -Name $Data.Name -Results @($Data.Items))
+						If(@(@($Data.Items) | Where-Object { $_ -and "$($_.Status)" -and "$($_.HealthId)" -ne 'Collection' }).Count)
+							{ $Global:Health_Items = @(Merge-SysInfoHealthItems -Items $Global:Health_Items -Id $Data.Id -Name $Data.Name -Results @($Data.Items)) }
+						Else
+							{
+								# Only the placeholder "Collection" came back (HealthStatus.ps1: the check is no longer configured, for example
+								# switched off in Health_Config.xml since the last full check, B54, or the collection failed). A full check replaces
+								# all rows, so neither the old row of this check nor the placeholder stays in its place.
+								Write-SelfXLog "Status check (Single $($Data.Id)) returned no row of this check; a full check follows."
+								$Start_Full = $True
+							}
 					}
 				}
 		}

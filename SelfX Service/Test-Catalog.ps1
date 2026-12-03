@@ -31,7 +31,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -53,6 +53,8 @@
     3.1.0    2026-11-29  fubu2k               Plain-language texts and search words: every action names a text group (<Plain>), every repair button has Fix_<Id>;
                                               en.xml and de.xml have all groups and 6 to 40 valid search words per entry (Get-SelfXPlainKeywordProblem, negative examples)
     3.1.0    2026-11-30  fubu2k               UI text Plain_Explain_Button is required in en.xml and de.xml
+    3.1.1    2026-12-03  fubu2k               Switches IME, Defender and BitLocker of Health_Config.xml: each at most once, Enabled only
+                                              true or false (the shipped file has all three, switched on)
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
@@ -315,6 +317,17 @@ $disruptiveExamples = [ordered]@{
 foreach ($name in $disruptiveExamples.Keys) {
 	$found = @(Get-DisruptiveProblems ([xml]"<Actions><Quick_Solution>$($disruptiveExamples[$name][0])</Quick_Solution></Actions>"))
 	Assert-True ($found.Count -eq $disruptiveExamples[$name][1]) "Disruptive rule: $name gives $($disruptiveExamples[$name][1]) problem(s) (found $($found.Count): $($found -join '; '))"
+}
+
+# --- Switches of the built-in checks (Health_Config.xml) ------------------------------------------
+# HealthStatus.ps1 keeps a check on for a missing or invalid value; here an invalid value fails early, before a package is built.
+foreach ($switchId in 'IME', 'Defender', 'BitLocker') {
+	$switchNodes = @($health.SelectNodes("/HealthConfig/$switchId"))
+	Assert-True ($switchNodes.Count -le 1) "Health_Config.xml has the element $switchId at most once (found $($switchNodes.Count))"
+	foreach ($switchNode in $switchNodes) {
+		if (-not $switchNode.HasAttribute('Enabled')) { continue }
+		Assert-True ($switchNode.GetAttribute('Enabled') -cin @('true', 'false')) "Health_Config.xml: Enabled of $switchId is true or false (found '$($switchNode.GetAttribute('Enabled'))')"
+	}
 }
 
 # --- Remediations of Health_Config.xml -------------------------------------------------------------

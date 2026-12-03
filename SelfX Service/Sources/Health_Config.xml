@@ -24,6 +24,7 @@
                                                 confirmation; OtherSessions="Block", TerminalServer="Hide", 240 s).
   Version 3.1.0 | 2026-11-29 | fubu2k         | Updates button opens "Check for updates" in the Settings app as the user (Settings attribute);
                                                 SelfX_Updates_Install.ps1 is removed.
+  Version 3.1.1 | 2026-12-03 | fubu2k         | Elements IME, Defender and BitLocker: Enabled="false" switches the check off (no row, no repair).
   -->
 <HealthConfig>
   <!-- Background checks: the service runs all checks regularly and keeps the result for SelfX and the tray icon.
@@ -39,6 +40,17 @@
        MaxSizeKB : 64-10240, default 1024. A larger file is renamed to SelfX.Inventory.json.old (the older one is deleted).
        On Windows Server nothing is written while TerminalServer_Health (Tool_Config.xml) is Off. -->
   <Inventory Enabled="false" MaxSizeKB="1024" />
+  <!-- Built-in checks that can be switched off. Enabled: true (default) | false.
+       false = no row in the device status, not counted by the status icon, no repair button, an empty field in the inventory file
+       and in Detect-SelfXHealth.ps1 (= not checked). Use it when the check does not apply to the devices of this package, for example:
+       IME       : Intune Management Extension service; devices before the IME is installed, or not managed by Intune.
+       Defender  : Microsoft Defender Antivirus; devices with the antivirus of another vendor (Defender then runs passive or off).
+       BitLocker : BitLocker on the fixed drives; devices without a BitLocker requirement.
+       A missing element or attribute = true. Any other value than exactly true or false keeps the check on and writes a warning to
+       the log. Check-Compliance.ps1 checks BitLocker and Defender itself: adjust $Require there as well. -->
+  <IME Enabled="true" />
+  <Defender Enabled="true" />
+  <BitLocker Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <!-- Free up space (Fix button of the disk row, SelfX_Device_FreeSpace.ps1 as SYSTEM):
        MinimumAgeDays  : 1-365, default 7. Only entries older than this are deleted in Windows\Temp and in the content

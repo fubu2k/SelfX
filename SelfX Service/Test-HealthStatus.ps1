@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.1
+    Version: 3.1.2
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -44,6 +44,9 @@
         3.1.1    2026-12-02  fubu2k               Window: the catch of the status timer (EndInvoke) uses ConvertTo-SelfXStatusMessage (static check)
     3.1.1    2026-12-03  fubu2k               B44: "Fix all problems" takes its list from Get-SelfXFixAllConfirm (SelfXFlow.ps1); the static check reads
                                               the exclusions there
+    3.1.2    2026-12-03  fubu2k               B54: switches IME, Defender and BitLocker (on, off, missing, invalid with a warning, single recheck), no
+                                              repair for a check that is off, status icon OK and Warning with test data, full check after a single
+                                              recheck without a row (static)
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -526,6 +529,39 @@ try {
         $script:serviceMissing = $false
         $shippedAgain = [IO.File]::ReadAllText("$sources\Health_Config.xml")
         [IO.File]::WriteAllText("$temp\Health_Config.xml", $shippedAgain)
+    }
+
+    # B54: state of the status icon with test data as HealthStatus.ps1 delivers it when IME, Defender and BitLocker are off: the rows go
+    # through the check of the client (ConvertFrom-SelfXHealthJson), the conversion of the window and the tray (ConvertTo-SelfXHealthInfo)
+    # and the real Update-TrayStatus of SelfX_Tray.ps1. Nothing is drawn and no notification is shown.
+    $trayStates = New-Object System.Collections.Generic.List[string]
+    & {
+        $trayAst = [Management.Automation.Language.Parser]::ParseFile("$sources\SelfX_Tray.ps1", [ref]$null, [ref]$null)
+        $trayUpdate = $trayAst.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Update-TrayStatus' }, $true)
+        Assert-Equal ($null -ne $trayUpdate) $true 'B54: SelfX_Tray.ps1 defines Update-TrayStatus'
+        . ([scriptblock]::Create($trayUpdate.Extent.Text))
+        function New-TrayIcon { param([string]$State) $trayStates.Add($State); return $null }
+        function Set-TrayIconImage { param($Icon) }
+        function Set-TrayText { param([string]$Text) }
+        function Get-SelfXString { param([string]$Key, [Parameter(ValueFromRemainingArguments)]$Arguments) return $Key }
+        function Write-SelfXLog { param($Message, $Level = 'Info') }
+        $Global:Tray_Status_Item = [pscustomobject]@{ Text = '' }
+        $Global:Tray_Show_Result = $false
+        $Global:Tray_Notify = $false
+        $base = '{"Id":"Compliance","Name":"","Status":"OK","Detail":"x"},{"Id":"Applications","Name":"","Status":"OK","Detail":"x"},' +
+            '{"Id":"Disk","Name":"C:","Status":"OK","Detail":"x"},{"Id":"PendingReboot","Name":"","Status":"OK","Detail":"x"}'
+        $cases = @(
+            @('OK', "[$base,{`"Id`":`"Updates`",`"Name`":`"`",`"Status`":`"OK`",`"Detail`":`"x`"}]", 'B54: IME, Defender and BitLocker off, all other rows OK = status icon OK'),
+            @('Warning', "[$base,{`"Id`":`"Updates`",`"Name`":`"`",`"Status`":`"Pending`",`"Detail`":`"x`"}]", 'B54: off, one warning (updates to install) = status icon Warning'),
+            @('Error', "[$base,{`"Id`":`"Updates`",`"Name`":`"`",`"Status`":`"OK`",`"Detail`":`"x`"},{`"Id`":`"IME`",`"Name`":`"IntuneManagementExtension`",`"Status`":`"Error`",`"Detail`":`"x`"}]", 'B54: control: the IME row switched on and missing = status icon Error (the finding)')
+        )
+        foreach ($case in $cases) {
+            $Global:Tray_LastState = ''
+            $trayStates.Clear()
+            $items = @(ConvertTo-SelfXHealthInfo -Results @(ConvertFrom-SelfXHealthJson -Json $case[1]))
+            Update-TrayStatus ([pscustomobject]@{ Ok = $true; Message = ''; Items = $items })
+            Assert-Equal ($trayStates -join ',') $case[0] $case[2]
+        }
     }
     [xml]$remConfig = [IO.File]::ReadAllText("$sources\Health_Config.xml")
     $repair = $remConfig.CreateElement('Remediation')
@@ -1244,6 +1280,10 @@ try {
         # "Fix all problems" never contains a repair with a part of the user.
         $selfx = [IO.File]::ReadAllText("$sources\Self_X.ps1")
         $flowText = [IO.File]::ReadAllText("$sources\SelfXFlow.ps1")
+        # B54: a single recheck of a check that is switched off returns only the placeholder Collection (HealthStatus.ps1); the window
+        # then runs a full check instead of putting the placeholder in the place of the old row.
+        Assert-Equal ($selfx.Contains('If(@(@($Data.Items) | Where-Object { $_ -and "$($_.Status)" -and "$($_.HealthId)" -ne ''Collection'' }).Count)') -and
+            $selfx.Contains('returned no row of this check; a full check follows."')) $true 'B54: a single recheck without a row of the check starts a full check'
         Assert-Equal ($flowText.Contains('$_.Remediation -ne $RestartScript -and -not $_.UserRemediation -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $SearchIndexScript') -and $flowText.Contains('Where-Object { -not $_.FixBlocked }')) $true 'Fix all excludes repairs with a part of the user, blocked repairs and the rebuild of the Windows search'
         Assert-Equal $selfx.Contains('Get-SelfXFixAllConfirm -Cards $Cards -Plain @{} -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript') $true 'The window takes the list of "Fix all problems" from Get-SelfXFixAllConfirm (also its confirmation)'
         $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false; $Global:FreeSpace_Pending = $false
@@ -1522,6 +1562,15 @@ try {
             Assert-Equal $line $expected 'Inventory: fixed schema, worst status per type, failed apps with code'
             Assert-Equal ($line -cmatch 'jdoe|contoso|Users|Tool|running') $false 'Inventory: no name, no detail text, no user name, no path'
             Assert-Equal ($line.Contains("`n")) $false 'Inventory: one line'
+            # B54: with IME, Defender and BitLocker switched off their rows are missing: the fields stay "" (= not checked), the schema
+            # and the order of the fields do not change, and the overall status comes from the other rows only.
+            $offRows = ConvertTo-Json -Depth 4 -Compress -InputObject @(
+                [ordered]@{ Id = 'Compliance'; Name = ''; Status = 'OK'; Detail = 'x' },
+                [ordered]@{ Id = 'Disk'; Name = 'C:'; Status = 'OK'; Detail = 'x' },
+                [ordered]@{ Id = 'Updates'; Name = ''; Status = 'Pending'; Detail = 'x' })
+            $offLine = $build.Invoke($null, @([string]$offRows, $false, $when))
+            Assert-Equal $offLine '{"SchemaVersion":1,"TimeGenerated":"2026-11-28T08:00:00Z","Mode":"Client","Overall":"Pending","IME":"","Defender":"","Compliance":"OK","Applications":"","Disk":"OK","BitLocker":"","PendingReboot":"","Updates":"Pending","SearchIndex":"","Service":"","Custom":"","FailedApps":""}' 'B54: inventory with IME, Defender and BitLocker off: empty fields, schema unchanged'
+            Assert-Equal ((@(($offLine | ConvertFrom-Json).PSObject.Properties.Name)) -join ',') ((@(($line | ConvertFrom-Json).PSObject.Properties.Name)) -join ',') 'B54: same fields in the same order with and without the switched-off checks'
             Assert-Equal (($build.Invoke($null, @('[{"Id":"IME","Status":"OK"}]', $true, $when)) | ConvertFrom-Json).Mode) 'TerminalServer' 'Inventory: mode TerminalServer'
             Assert-Equal (($build.Invoke($null, @('{"Id":"Collection","Status":"Unknown","Detail":"x"}', $false, $when)) | ConvertFrom-Json).Overall) 'Error' 'Inventory: a failed collection is Error (single row as object)'
             foreach ($bad in @('', 'not json', '[]', '"text"', '[1,2]')) {
