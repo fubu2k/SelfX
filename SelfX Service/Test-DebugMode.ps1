@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Test of the debug mode on the side of the scripts and the window (R1): level Debug of Write-SelfXLog, the user switch
     "Detailed logging (24 hours)", Set-SelfXVerbosePreference and the static rules.
