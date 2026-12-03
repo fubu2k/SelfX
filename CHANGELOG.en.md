@@ -150,8 +150,14 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   (for example *Drive C: is not encrypted.*, *No restart needed.*, *No Intune apps on this device yet.*) instead of
   the technical English detail. The detail stays as it was in the status cache, the log, the support page and the
   Intune detection; a value that SelfX does not know gives a neutral sentence. The drive is named once (*C:* instead of
-  *C::*). The 44 new texts exist in all 24 language files. Not tried on a device: the cards on a test PC (manual test
-  in the pull request).
+  *C::*); the window also reads the old detail of a status cache with *C::* that an update leaves in place. The text of
+  a company check (`Script`, `Compliance`) is shown as the script wrote it (at most 400 characters, otherwise with
+  "…"); the messages of SelfX itself and a text with an absolute path (drive or UNC) are not shown on the card, the
+  neutral sentence takes their place. The own check `Compliance` names the points that are not met in words, also when
+  the service has cut its output. A single app reads *Installed apps: 1. All are in order.* instead of "All 1 apps". The
+  44 new texts exist in all 24 language files. Known limit: *System information* still shows the technical detail; a
+  text of a company check without a path and not written by SelfX (for example a .NET error message) cannot be told
+  apart from a company text. Not tried on a device: the cards on a test PC (manual test in the pull request).
 
 ### Package wizard
 

@@ -498,7 +498,8 @@ page, Intune detection). The window and the tray notice show a sentence in the l
 `HealthText_*` in the language files, section `SystemInfo`). Technical raw values (for example the BitLocker state)
 stay in *System information*, in the support page and in the log. A value that SelfX does not know gives a neutral
 sentence for the status. The text of a script check of your own (`Script`, `Compliance`) is shown as the script wrote
-it, so write it for the user.
+it (at most 400 characters), so write it for the user. A text with an absolute path (a drive such as `D:\` or a
+UNC path) and the error messages of SelfX itself are not shown; the card shows the neutral sentence instead.
 
 **Example `Health_Config.xml`:**
 
