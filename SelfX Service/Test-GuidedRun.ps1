@@ -842,7 +842,7 @@ try {
         $Status_Title = & $mkElement 'Title'
         $Btn_FixAll = & $mkElement 'Button'
         $FixAllConfirm | Add-Member NoteProperty ActualHeight 80 -Force
-        $FixAllConfirm | Add-Member ScriptMethod BringIntoView { $script:focusedBy.Add('Reveal') } -Force
+        function Show-SelfXConfirmWhole { param($Flow, $Container, $Panel) $script:focusedBy.Add("Reveal:$($Flow.Page)") }
         $Page_Status = [pscustomobject]@{ IsVisible = $true }
         $runFocus = { param($target, $attempt = 0) $script:queue.Clear(); $script:focusedBy.Clear(); $script:focusTargets.Clear(); $script:log.Clear(); Invoke-RealFixAllFocus -Target $target -Attempt $attempt; & $runQueue }
         & $runFocus 'Title'
@@ -855,7 +855,7 @@ try {
         $Btn_FixAll = & $mkElement 'Button'
         $Global:SelfX_FixAllConfirm = [pscustomobject]@{ Keys = '' }
         & $runFocus 'Question'
-        Assert-Equal ($script:focusedBy -join ',') 'Reveal,Question' 'Focus: the question comes into view whole and takes the focus'
+        Assert-Equal ($script:focusedBy -join ',') 'Reveal:Status,Question' 'Focus: the whole question comes into view (scroll area of the status page) and takes the focus'
         $Global:SelfX_FixAllConfirm = $null
         & $runFocus 'Question'
         Assert-Equal $script:focusedBy.Count 0 'Focus: no open question - nothing is focused'

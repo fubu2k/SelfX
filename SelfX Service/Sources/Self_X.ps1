@@ -1691,7 +1691,7 @@ __TEMPLATES__
 
           <!-- Page: device status -->
           <Grid Name="Page_Status" Grid.Row="1" Visibility="Collapsed">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,12,0">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
 __SPIN_STATUS__
@@ -1722,75 +1722,77 @@ __SPIN_STATUS__
                 </StackPanel>
               </DockPanel>
             </Border>
-            <!-- "Fix all problems": the question stands here, like the confirmation of every solution (B44): what each repair does, the consequences
-                 only where a repair has them, the repairs that stay out with their reason. Texts only from the language files. No default button. -->
-            <Border Name="FixAllConfirm" Grid.Row="2" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Margin="0,0,24,16" Visibility="Collapsed">
-              <Border.Style>
-                <Style TargetType="Border">
-                  <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
-                  <Setter Property="BorderThickness" Value="1"/>
-                  <Setter Property="Padding" Value="14,12"/>
-                  <Style.Triggers>
-                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                      <Setter Property="BorderBrush" Value="{DynamicResource FocusOuter}"/>
-                      <Setter Property="BorderThickness" Value="2"/>
-                      <Setter Property="Padding" Value="13,11"/>
-                    </Trigger>
-                  </Style.Triggers>
-                </Style>
-              </Border.Style>
+            <ScrollViewer Name="Page_Status_Scroll" Grid.Row="2" VerticalScrollBarVisibility="Auto">
               <StackPanel>
-                <TextBlock Name="FixAll_Question" Text="{DynamicResource Str_Flow_Confirm_Question}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True"
-                           FocusVisualStyle="{StaticResource SelfXFocus}" AutomationProperties.HeadingLevel="Level3"/>
-                <TextBlock Name="FixAll_Intro" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                <ItemsControl Name="FixAll_Items" Focusable="False" ItemContainerStyle="{StaticResource FixAllRepairItemContainer}" Margin="0,2,0,0">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <StackPanel Margin="0,6,0,0">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding What}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                      </StackPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <StackPanel Name="FixAll_ConsPanel" Visibility="Collapsed">
-                  <TextBlock Text="{DynamicResource Str_Plain_Loses_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                  <ItemsControl Name="FixAll_Cons" Focusable="False" ItemContainerStyle="{StaticResource FixAllConsItemContainer}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Text, Mode=OneWay}"/></TextBlock>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-                <StackPanel Name="FixAll_BlockedPanel" Visibility="Collapsed">
-                  <TextBlock Text="{DynamicResource Str_Flow_FixAll_Blocked_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                  <ItemsControl Name="FixAll_Blocked" Focusable="False" ItemContainerStyle="{StaticResource FixAllBlockedItemContainer}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Reason, Mode=OneWay}"/></TextBlock>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-                <TextBlock Text="{DynamicResource Str_Flow_FixAll_After}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                <DockPanel Margin="0,10,0,0">
-                  <TextBlock Style="{StaticResource Glyph}" Text="&#xEA18;" FontSize="14" VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource AccentText}"/>
-                  <TextBlock Text="{DynamicResource Str_Flow_System_Note}" TextWrapping="Wrap"/>
-                </DockPanel>
-                <WrapPanel Margin="0,12,0,0">
-                  <Button Name="FixAll_Yes" Style="{StaticResource AccentButton}" Margin="0,0,8,8" AutomationProperties.Name="{Binding Text, ElementName=FixAll_Yes_Text}">
-                    <TextBlock Name="FixAll_Yes_Text" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
-                  </Button>
-                  <Button Name="FixAll_No" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Cancel}">
-                    <TextBlock Text="{DynamicResource Str_Flow_Cancel}" TextWrapping="Wrap"/>
-                  </Button>
-                </WrapPanel>
-                <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}"><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_0}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_1}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_2}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_3}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_4}"/></TextBlock>
+                <!-- "Fix all problems": the question stands here, above the cards in their scroll area (a long question with large text can be scrolled, its buttons stay reachable), like the confirmation of every solution (B44): what each repair does, the consequences
+                     only where a repair has them, the repairs that stay out with their reason. Texts only from the language files. No default button. -->
+                <Border Name="FixAllConfirm" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Margin="0,0,24,16" Visibility="Collapsed">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Setter Property="BorderBrush" Value="{DynamicResource StrokeStrong}"/>
+                      <Setter Property="BorderThickness" Value="1"/>
+                      <Setter Property="Padding" Value="14,12"/>
+                      <Style.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                          <Setter Property="BorderBrush" Value="{DynamicResource FocusOuter}"/>
+                          <Setter Property="BorderThickness" Value="2"/>
+                          <Setter Property="Padding" Value="13,11"/>
+                        </Trigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                  <StackPanel>
+                    <TextBlock Name="FixAll_Question" Text="{DynamicResource Str_Flow_Confirm_Question}" FontWeight="SemiBold" TextWrapping="Wrap" Focusable="True"
+                               FocusVisualStyle="{StaticResource SelfXFocus}" AutomationProperties.HeadingLevel="Level3"/>
+                    <TextBlock Name="FixAll_Intro" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <ItemsControl Name="FixAll_Items" Focusable="False" ItemContainerStyle="{StaticResource FixAllRepairItemContainer}" Margin="0,2,0,0">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <StackPanel Margin="0,6,0,0">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding What}" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Name="FixAll_ConsPanel" Visibility="Collapsed">
+                      <TextBlock Text="{DynamicResource Str_Plain_Loses_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                      <ItemsControl Name="FixAll_Cons" Focusable="False" ItemContainerStyle="{StaticResource FixAllConsItemContainer}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Text, Mode=OneWay}"/></TextBlock>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Name="FixAll_BlockedPanel" Visibility="Collapsed">
+                      <TextBlock Text="{DynamicResource Str_Flow_FixAll_Blocked_Label}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                      <ItemsControl Name="FixAll_Blocked" Focusable="False" ItemContainerStyle="{StaticResource FixAllBlockedItemContainer}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Reason, Mode=OneWay}"/></TextBlock>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource Str_Flow_FixAll_After}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    <DockPanel Margin="0,10,0,0">
+                      <TextBlock Style="{StaticResource Glyph}" Text="&#xEA18;" FontSize="14" VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource AccentText}"/>
+                      <TextBlock Text="{DynamicResource Str_Flow_System_Note}" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <WrapPanel Margin="0,12,0,0">
+                      <Button Name="FixAll_Yes" Style="{StaticResource AccentButton}" Margin="0,0,8,8" AutomationProperties.Name="{Binding Text, ElementName=FixAll_Yes_Text}">
+                        <TextBlock Name="FixAll_Yes_Text" Foreground="{DynamicResource AccentFg}" TextWrapping="Wrap"/>
+                      </Button>
+                      <Button Name="FixAll_No" Style="{StaticResource BaseButton}" Margin="0,0,8,8" AutomationProperties.Name="{DynamicResource Str_Flow_Cancel}">
+                        <TextBlock Text="{DynamicResource Str_Flow_Cancel}" TextWrapping="Wrap"/>
+                      </Button>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}"><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_0}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_1}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_2}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_3}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/><Run Text="{DynamicResource Str_Flow_Confirm_EscHint_4}"/></TextBlock>
+                  </StackPanel>
+                </Border>
+                <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}" ItemContainerStyle="{StaticResource CardItemContainer}" ItemsPanel="{StaticResource Wrap}"/>
               </StackPanel>
-            </Border>
-            <ScrollViewer Name="Page_Status_Scroll" Grid.Row="3" VerticalScrollBarVisibility="Auto">
-              <ItemsControl Name="StatusCards" ItemTemplate="{StaticResource StatusTemplate}" ItemContainerStyle="{StaticResource CardItemContainer}" ItemsPanel="{StaticResource Wrap}"/>
             </ScrollViewer>
           </Grid>
 
@@ -4890,7 +4892,8 @@ Function Set-SelfXFixAllFocus
 							'Fail' { Write-SelfXLog "Fix all problems: the focus was not set ($Want not visible) after $($Request.Attempt + 1) tries." Warning; return }
 							'Skip' { return }
 						}
-					If($Want -ceq 'Question') { $FixAllConfirm.BringIntoView() }
+					# The whole question comes into view (its top first when it is higher than the view), as the confirmation of a row (B33).
+					If($Want -ceq 'Question') { Show-SelfXConfirmWhole -Flow ([pscustomobject]@{ Page = 'Status'; Name = 'Fix all problems' }) -Container $FixAllConfirm -Panel $FixAllConfirm }
 					[void]$Element.Focus()
 				}
 			Catch { Write-SelfXLog "Fix all problems: the focus was not set ($($_.Exception.GetType().Name))." Warning }

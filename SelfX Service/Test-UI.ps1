@@ -196,6 +196,13 @@ try {
         'InfoBar', 'Status_Banner', 'InfoBar_Copilot', 'Btn_StatusCopilot', 'Status_Spinner', 'SysInfo_Spinner', 'Brand_Logo', 'ServiceDot', 'NavBadge') {
         Assert-Equal ($window.FindName($name) -ne $null) $true "Main window control $name"
     }
+    # B44-R: the question of "Fix all problems" lies in the scroll area of the status cards (large text, small window: its buttons stay reachable), not in a row of its own outside it.
+    $fixAllNode = $mainXml.SelectSingleNode("//*[@Name='FixAllConfirm']")
+    $fixAllParent = $fixAllNode.ParentNode
+    while ($fixAllParent -and -not ($fixAllParent.LocalName -eq 'ScrollViewer')) { $fixAllParent = $fixAllParent.ParentNode }
+    Assert-Equal ($fixAllParent -ne $null -and $fixAllParent.GetAttribute('Name') -eq 'Page_Status_Scroll') $true 'Fix all: the question lies in the scroll area of the status page'
+    Assert-Equal ($fixAllNode.HasAttribute('Grid.Row')) $false 'Fix all: the question has no row of its own outside the scroll area'
+    foreach ($name in 'FixAll_Yes', 'FixAll_No') { Assert-Equal ($fixAllNode.SelectSingleNode(".//*[@Name='$name']") -ne $null) $true "Fix all: $name is part of the question" }
     foreach ($key in 'ActionTemplate', 'StatusTemplate', 'InfoTemplate', 'PrimaryButton', 'IconButton', 'AccentIconButton', 'AccentButton', 'ChipButton', 'LinkButton', 'Switch', 'Pill', 'NavItem') {
         Assert-Equal ($window.TryFindResource($key) -ne $null) $true "Resource $key"
     }
