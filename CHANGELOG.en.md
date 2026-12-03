@@ -333,6 +333,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Service and security
 
+- The report of a normal user now holds the user's own actions (`Own-Actions.txt`) and a problem report
+  (`SelfX-Problembericht.md`). Run files of the debug mode count only when their content names the user; without the debug
+  mode the end lines of the own actions come from the service log. Other users and background runs never appear. One
+  privacy filter (`SelfXPrivacy.ps1`), also used by the text for Copilot Chat, replaces profile paths, accounts, SIDs, IP and
+  MAC addresses, host names of the own domain and secrets. The filter is not complete. The report of an administrator, the pipe and the
+  folder rights are unchanged. New issue form `bug_report.yml`; SelfX never creates an issue itself.
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
   a path, code or arguments.
 - Before every script start the service checks the rights of the installation and the installed files against the

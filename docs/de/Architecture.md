@@ -80,7 +80,7 @@ Repositorys. „Installiert als“ ist der Pfad im Code-Ordner (`%ProgramFiles%\
 der Klasse Konfiguration werden mit demselben relativen Namen nach `%ProgramFiles%\SelfX\Config`
 installiert (siehe [Ordneraufbau](#ordneraufbau)).
 
-**Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (97 Dateien), `Uninstall.ps1`, die
+**Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (99 Dateien), `Uninstall.ps1`, die
 neun Lizenztexte von `App\Licenses` (als `Licenses/<Name>`), `Bin\Audio\SelfXAudio.dll` (als
 `Audio/SelfXAudio.dll`), `Bin\Disturb\SelfXDisturb.dll` (als `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (als `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (als `Search/SelfXSearch.dll`) und die Programme `SelfXService.exe` und `SelfX.exe` aus `Bin`. Dateien
 mit dem Namen `Test-*.ps1` und der Ordner `Service\Projects` werden vor dem Verpacken aus dem
@@ -119,7 +119,7 @@ sein Text dort eingetragen ist.
 
 | Paketpfad | Klasse |
 |---|---|
-| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXFlow.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXPaths.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (27 Dateien) | Code |
+| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXFlow.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXOwnRuns.ps1`, `SelfXPaths.ps1`, `SelfXPrivacy.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (29 Dateien) | Code |
 | `Sources\Tool_Config.xml` | Konfiguration |
 | `Sources\Issues_List.xml` (Aktionskatalog) | Konfiguration |
 | `Sources\Health_Config.xml` | Konfiguration |
@@ -132,7 +132,7 @@ sein Text dort eingetragen ist.
 | `Sources\SelfX_Styles.xaml` (Akzente Pink und Blau, Farben und Formen des Statussymbols; geladen von `Branding.ps1` vom festen Pfad daneben) | Code. Eine gleichnamige Datei unter `Branding` ist Konfiguration und wird nie geladen |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `SelfX_Apps_RetryInstall.ps1`, `SelfX_Audio_Restore.ps1`, `SelfX_Browser_ClearChromeCache.ps1`, `SelfX_Browser_ClearEdgeCache.ps1`, `SelfX_Browser_ClearFirefoxCache.ps1`, `SelfX_Citrix_RestartWorkspace.ps1`, `SelfX_Defender_QuickScan.ps1`, `SelfX_Defender_UpdateSignature.ps1`, `SelfX_Device_AirePlaneMode.ps1`, `SelfX_Device_BringWindowsBack.ps1`, `SelfX_Device_ClearCache.ps1`, `SelfX_Device_CollectLogs.ps1`, `SelfX_Device_DeviceSlow.ps1`, `SelfX_Device_FreeSpace.ps1`, `SelfX_Device_FreeSpaceUser.ps1`, `SelfX_Device_GpUpdate.ps1`, `SelfX_Device_Restart.ps1`, `SelfX_Device_SyncTime.ps1`, `SelfX_Excel_NewInstance.ps1`, `SelfX_Excel_Reboot.ps1`, `SelfX_Intune_RestartService.ps1`, `SelfX_Office_ResetLicence.ps1`, `SelfX_OneDrive_CHKDSK.ps1`, `SelfX_OneDrive_Reboot.ps1`, `SelfX_OneDrive_Reset.ps1`, `SelfX_OneDrive_Run.ps1`, `SelfX_Outlook_CleanAutoComplete.ps1`, `SelfX_Outlook_Reboot.ps1`, `SelfX_Outlook_TeamsAddIn.ps1`, `SelfX_Poste_WSReset.ps1`, `SelfX_Search_ResetIndex.ps1`, `SelfX_Teams_Reboot.ps1`, `SelfX_Teams_ResetCache.ps1`, `SelfX_Word_Reboot.ps1` (35 Dateien) | Code |
 
-Die 97 Dateien unter `Sources` ergeben sich aus den Zeilen oben: 27 + 5 + 1 + 24 + 1 + 3 + 1 + 35.
+Die 99 Dateien unter `Sources` ergeben sich aus den Zeilen oben: 29 + 5 + 1 + 24 + 1 + 3 + 1 + 35.
 
 ### Weitere Dateien des Pakets
 
@@ -520,6 +520,17 @@ beschriftet nur Logzeilen: Kein Skript entscheidet damit etwas. Jedes Skript, da
 Variable; das Präfix steht in jedem Skriptlog, das `Write-SelfXLog` schreibt, auch bei *Protokolle an den Support senden*
 (`SelfX_Device_CollectLogs.ps1`). Nur der Sammler `Collect-DeviceLogs.ps1`, den diese Aktion als Unterprozess startet,
 schreibt kein eigenes Log; sein Bericht trägt keine Nummer.
+
+**Eigene Aktionen im Bericht.** Für einen normalen Nutzer fügt der Sammler (`SelfX_Device_CollectLogs.ps1`, SYSTEM) zwei Teile hinzu, die er
+nur aus Daten des Dienstes baut (`Sources\SelfXOwnRuns.ps1`) und durch einen einzigen Datenschutzfilter schickt (`Sources\SelfXPrivacy.ps1`,
+dieselbe Grundlage wie der Text für Copilot Chat; kein zweiter Satz Adressregeln). Der Nutzer kommt aus `SELFX_CALLER_SID`, die der Dienst aus dem
+Token des Pipe-Clients setzt. Laufdateien (Debug-Modus) werden über ihren Inhalt zugeordnet (`Caller SID`, Kopf bis zur Zeile `Output (`,
+Vorgangsnummer in Name und Inhalt müssen übereinstimmen); Zeilen des Dienstprotokolls werden nur in der festen Form gelesen, die der Dienst schreibt,
+und nur für den Kontonamen, den Windows aus der SID auflöst; Zeilen der Skriptprotokolle nur für Vorgangsnummern, die das Dienstprotokoll diesem
+Nutzer zugewiesen hat. Hintergrundläufe, andere Nutzer, Links, gefälschte Namen und Text innerhalb einer abgelehnten Zeile werden nie zugeordnet.
+Alles ist durch Konstanten begrenzt (20 Aktionen, 200 Zeilen je Aktion, 1 MB je Datei, 30 Ereignisse). Der Problembericht (`SelfX-Problembericht.md`)
+hat feste, maskierte Felder und setzt Protokollzeilen in einen eingerückten Codeblock. Keine Pipe-Anfrage, kein Dienstcode und kein Ordnerrecht
+ändert sich. Einzelheiten für Administratoren: [Konfiguration](Configuration.md#geräteprotokolle-für-den-support).
 
 <a id="debug-mode-service"></a>
 **Debug-Modus.** `Install.ps1` legt den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` mit den Rechten des Vertrauensankers an

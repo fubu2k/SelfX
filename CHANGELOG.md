@@ -354,6 +354,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Dienst und Sicherheit
 
+- Der Bericht eines normalen Nutzers enthält jetzt die eigenen Aktionen des Nutzers (`Own-Actions.txt`) und einen Problembericht
+  (`SelfX-Problembericht.md`). Laufdateien des Debug-Modus zählen nur, wenn ihr Inhalt den Nutzer nennt; ohne Debug-Modus kommen die
+  Endzeilen der eigenen Aktionen aus dem Dienstprotokoll. Andere Nutzer und Hintergrundläufe erscheinen nie. Ein Datenschutzfilter
+  (`SelfXPrivacy.ps1`), den auch der Text für Copilot Chat nutzt, ersetzt Profilpfade, Konten, SIDs, IP- und MAC-Adressen, Hostnamen der
+  eigenen Domäne und Geheimnisse. Der Filter ist nicht vollständig. Der Bericht eines Administrators, die Pipe und die Ordnerrechte
+  bleiben unverändert. Neues Issue-Formular `bug_report.yml`; SelfX erstellt selbst nie ein Issue.
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
   Pfad, Code oder Argumente übergeben.
 - Vor jedem Skriptstart prüft der Dienst die Rechte der Installation und die installierten Dateien gegen die

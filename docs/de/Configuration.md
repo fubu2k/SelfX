@@ -865,6 +865,7 @@ erhöhten Rechten erhalten den vollständigen Bericht. Normale Nutzer sehen:
 | E-Mail-Adressen und Namen anderer Nutzer | unverändert | ersetzt |
 | SelfX-Geräteprotokolle | ja | nein |
 | Eigene SelfX-Nutzerprotokolle | ja | ja |
+| Eigene Aktionen (`Own-Actions.txt`) und Problembericht (`SelfX-Problembericht.md`) | nein (der Administrator-Bericht enthält die vollständigen Protokolle) | ja, nur die eigenen Aktionen, gefiltert |
 
 Im Nutzermodus werden E-Mail-Adressen und fremde SIDs vor dem Schreiben ersetzt, auch an
 Stellen, die nicht ausdrücklich gekürzt werden. Die ausgelassenen Bereiche sind im Bericht
@@ -879,7 +880,30 @@ fehlt bewusst, weil er Namen, Pfade und Adressen enthalten kann.
 Fenster die Protokolle des eigenen Nutzers hinzu. Die Nutzerordner werden nie als SYSTEM
 gelesen. Ein Nutzer könnte sie sonst über Verknüpfungen auf geschützte Dateien umlenken.
 
-**Exitcodes des Sammelskripts:** `0` Bericht erstellt, `1` Fehler, `2` anfragender Nutzer
+**Eigene Aktionen eines normalen Nutzers.** Das Sammelskript (SYSTEM) fügt dem Bericht eines normalen Nutzers zwei Teile hinzu.
+Der Nutzer ist der, den der Dienst am Pipe-Client gelesen hat (`SELFX_CALLER_SID`); eine Anfrage kann keinen anderen nennen.
+
+- *Eigene Aktionen* (`SelfX-Logs\Own-Actions.txt` in der `.zip`, ein Abschnitt in der `.txt`): Bei eingeschaltetem Debug-Modus die
+  Laufdateien aus `Logs\Runs`, deren Kopfzeile `Caller SID` der SID des Nutzers entspricht (höchstens 20 Aktionen der letzten 7 Tage,
+  je 200 Ausgabezeilen, 1 MB je Datei). Die Zuordnung kommt aus dem Inhalt, den der Dienst geschrieben hat, nie aus einem Dateinamen;
+  eine Datei, deren Name und Inhalt nicht zusammenpassen, ein Link oder eine Datei eines anderen Nutzers oder eines Hintergrundlaufs
+  wird übersprungen. Ohne Debug-Modus gibt es keine Laufdateien: Der Abschnitt enthält dann die Endzeilen der eigenen Aktionen aus
+  `SelfXService.log` (Zeit, Skript, Ergebnis, Vorgangsnummer, Grundcode einer Ablehnung; höchstens 30) und die Zeilen der Skriptprotokolle mit
+  einer dieser Vorgangsnummern. Das Dienstprotokoll nennt das Konto, nicht die SID. Deshalb fragt das Sammelskript Windows nach dem Namen
+  der SID und liest nur Zeilen in der festen Form des Dienstes; lässt sich der Name nicht auflösen, bleibt der Abschnitt leer. Eine
+  Vorgangsnummer wird nur verwendet, wenn der Dienst sie diesem Nutzer zugewiesen hat.
+- *Problembericht* (`SelfX-Problembericht.md`): feste Felder (SelfX-Version, Windows-Build, Modus, Vertrauensmodus, Aktions-ID, Skript,
+  Exitcode, Vorgangsnummer, Grundcode, Zeiten) und die letzten 80 gefilterten Protokollzeilen der neuesten fehlgeschlagenen Aktion,
+  sonst der neuesten. Felder werden maskiert und geprüft; die Protokollzeilen stehen in einem eingerückten Codeblock, so dass keine Zeile zu
+  einer Überschrift, einem Link oder HTML werden kann.
+
+Beide Teile laufen durch den Datenschutzfilter (`Sources\SelfXPrivacy.ps1`), dieselbe Grundlage wie der Text für Copilot Chat: Profilpfade
+werden `%USERPROFILE%`, Kontonamen und UPNs Platzhalter, SIDs *Nutzer-1*, *Nutzer-2* (dieselbe SID bekommt im Bericht immer denselben Namen),
+IPv4-, IPv6- und MAC-Adressen, Hostnamen der eigenen DNS-Domäne, Bearer-Token, JWT-Form, `password=`, `secret=`, `key=` und
+Verbindungszeichenfolgen. Der Gerätename bleibt. Jede Zeile ist auf 4000 Zeichen und 2 Sekunden je Muster begrenzt; eine Zeile, die der
+Filter nicht verarbeiten kann, wird ersetzt und nie geschrieben. **Der Filter ist nicht vollständig.** Ein kurzes Geheimnis ohne Namen
+davor, ein Personenname im Freitext und ein Wert, der wie ein Hash aussieht, können durchrutschen oder fälschlich entfernt werden.
+Administratoren bekommen keinen der beiden Teile; sie erhalten wie bisher den vollständigen Bericht. Ordnerrechte und Ablageort des Berichts ändern sich nicht. `0` Bericht erstellt, `1` Fehler, `2` anfragender Nutzer
 unbekannt.
 
 <a id="network-measurements"></a>

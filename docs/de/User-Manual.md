@@ -300,6 +300,14 @@ Menü des SelfX-Symbols auf **Protokolle an Support senden**. Die Bestätigung �
 Der Bericht enthält Gerätename, Benutzername und Protokolle. Nur du und Administratoren können ihn auf
 dem Gerät lesen. Sende ihn nur an dein Support-Team.
 
+**Was der Bericht über deine eigenen Aktionen enthält:** Neben den Protokollen steht im Bericht ein Teil *Eigene
+Aktionen* und eine Datei `SelfX-Problembericht.md` (Problembericht). Sie zeigen nur, was du selbst auf diesem Gerät
+gestartet hast: Zeit, Aktion, Ergebnis und die letzten Zeilen des Protokolls. Aktionen anderer Nutzer und
+Hintergrundprüfungen kommen darin nie vor. Bevor etwas geschrieben wird, ersetzt SelfX Benutzerordner, Kontonamen,
+E-Mail-Adressen, Netzwerkadressen (IPv4, IPv6, MAC), Namen der Domäne, SIDs (als *Nutzer-1*, *Nutzer-2*) und alles, was nach
+Kennwort oder Token aussieht. Der Gerätename bleibt. Der Filter ist nicht vollständig: Ein kurzes Geheimnis ohne Namen davor
+oder der Name einer Person kann stehen bleiben. Lies den Bericht, bevor du ihn sendest.
+
 ## Das SelfX-Symbol neben der Uhr
 
 Das Symbol neben der Uhr zeigt den Gerätestatus auf einen Blick:

@@ -830,6 +830,7 @@ complete report. Normal users see:
 | E-mail addresses and names of other users | unchanged | replaced |
 | SelfX device logs | yes | no |
 | Own SelfX user logs | yes | yes |
+| Own actions (`Own-Actions.txt`) and problem report (`SelfX-Problembericht.md`) | no (the administrator report holds the full logs) | yes, only the own actions, filtered |
 
 In user mode, e-mail addresses and foreign SIDs are replaced before writing, also in places that are not
 explicitly shortened. The omitted areas are noted in the report.
@@ -842,6 +843,30 @@ names, paths and addresses.
 (only for administrators, without user folders). SelfX adds the logs of the signed-in user in the window.
 User folders are never read as SYSTEM. Otherwise a user could redirect reads to protected files through
 links.
+
+**Own actions of a normal user.** The collector (SYSTEM) adds two parts to the report of a normal user. The user is the one
+that the service read from the pipe client (`SELFX_CALLER_SID`); a request cannot name another one.
+
+- *Own actions* (`SelfX-Logs\Own-Actions.txt` in the `.zip`, a section in the `.txt`): with the debug mode on, the run files
+  from `Logs\Runs` whose header line `Caller SID` equals the SID of the user (at most 20 actions of the last 7 days, 200 output lines
+  each, 1 MB per file). The assignment comes from the content that the service wrote, never from a file name; a file
+  whose name and content disagree, a link or a file of another user or of a background run is skipped. Without the debug
+  mode there are no run files: the section then holds the end lines of the own actions from `SelfXService.log` (time, script, result,
+  run ID, reason code of a refusal; at most 30) and the lines of the script logs that carry one of these run IDs. The service
+  log names the account, not the SID, so the collector asks Windows for the name of the SID and reads only lines in
+  the fixed form of the service; when the name cannot be resolved, the section stays empty. A run ID is used only when the
+  service assigned it to this user.
+- *Problem report* (`SelfX-Problembericht.md`): fixed fields (SelfX version, Windows build, mode, trust mode, action ID, script,
+  exit code, run ID, reason code, times) and the last 80 filtered log lines of the newest failed action, otherwise of the newest one.
+  Fields are escaped and checked; the log lines stand in an indented code block, so no line can become a heading, a link or HTML.
+
+Both parts pass the privacy filter (`Sources\SelfXPrivacy.ps1`), the same basis that the text for Copilot Chat uses: profile paths
+become `%USERPROFILE%`, account names and UPNs placeholders, SIDs *User-1*, *User-2* (the same SID always gets the same name
+within a report), IPv4, IPv6 and MAC addresses, host names of the own DNS domain, Bearer tokens, JWT form, `password=`, `secret=`,
+`key=` and connection strings. The device name stays. Each line is limited to 4000 characters and 2 seconds per pattern; a line
+that the filter cannot process is replaced, never written. **The filter is not complete.** A short secret without a name
+in front of it, a name of a person in free text and a value that looks like a hash can pass or be removed by mistake.
+Administrators get neither part; they get the full report as before. Folder rights and the place of the report do not change.
 
 **Exit codes of the collection script:** `0` report created, `1` error, `2` requesting user unknown.
 
