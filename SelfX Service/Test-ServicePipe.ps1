@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.7
+    Version : 3.1.8
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -123,6 +123,9 @@
                                               text, 20 lines per minute), rotation with three older files; events 4016-4018 (4015 belongs to SelfX_Search_ResetIndex.ps1)
     3.1.7    2026-12-03  fubu2k               R1-A1: older debug files .2.old and .3.old go 14 days after debug mode; R1-A2: eight parallel readings
                                               of the key give one 4016 and one 4017 in order
+    3.1.8    2026-12-03  fubu2k               R1-R: a last change of the key in the future is invalid (F3, red before the fix); an older reading is
+                                              never evaluated after a newer one (forced order); the key of Install.ps1 with only the value switches on
+                                              without 4018 (F2)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2649,6 +2652,7 @@ try {
 
 	# l) F3: a last change of the key in the future (the clock was turned back after the value was set) is invalid: off, the problem
 	#    logged once, no 4016 at every reading. Within 5 minutes it still counts (small clock differences).
+	Set-R1Value ([datetime]::UtcNow.AddHours(100).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
 	$read = Read-R1 -Now ([datetime]::UtcNow.AddHours(-1))
 	Assert-True ((-not $read.Active) -and $read.Problem -eq 'the time of the last change of the key is in the future') "F3: a last change one hour after the clock is off ($($read.Problem))"
 	$read = Read-R1 -Now ([datetime]::UtcNow.AddMinutes(-4))
@@ -2693,6 +2697,22 @@ try {
 	$orderH = @(@($r1h.Events.ToArray()) | Where-Object { [int]$_[0] -in 4016, 4017 } | ForEach-Object { [int]$_[0] })
 	$activeH = [bool][SelfX.SelfXService].GetField('debugActive', $instanceFlags).GetValue($r1h.Service)
 	Assert-True ($aWaits -and ($orderH -join ',') -ceq '4016,4017' -and -not $activeH) "R1-A2: an older reading is never evaluated after a newer one (got $($orderH -join ','), debug mode on: $activeH)"
+
+	# n) F2: a key with exactly the rights of the installation (Set-SelfXDiagnosticsKey of Install.ps1, here in a key of the current user)
+	#    and only the value set afterwards (no step for the rights, as with reg add or an Intune setting) switches debug mode on, no 4018.
+	$installAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Install.ps1'), [ref]$null, [ref]$null)
+	foreach ($name in 'Test-SelfXDiagnosticsKeyState', 'Set-SelfXDiagnosticsKey') {
+		$definition = $installAst.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
+		Assert-True ($null -ne $definition) "F2: Install.ps1 defines $name"
+		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+	}
+	$r1InstallKey = "$r1Root\InstalledDiagnostics"
+	$created = Set-SelfXDiagnosticsKey -Hive CurrentUser -SubKey $r1InstallKey -OwnerSid $currentSid -FullControlSids @('S-1-5-18', 'S-1-5-32-544', $currentSid)
+	$valueKey = $r1Hkcu.OpenSubKey($r1InstallKey, $true)
+	try { $valueKey.SetValue('DebugUntilUtc', [datetime]::UtcNow.AddHours(2).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture), [Microsoft.Win32.RegistryValueKind]::String) } finally { $valueKey.Dispose() }
+	$r1i = New-R1Service
+	[SelfX.SelfXService].GetField('diagnosticsKeyForTest', $instanceFlags).SetValue($r1i.Service, [string]$r1InstallKey)
+	Assert-True ($created -eq 'created' -and (Update-R1 $r1i) -and (Get-R1Events $r1i 4016).Count -eq 1 -and (Get-R1Events $r1i 4018).Count -eq 0) "F2: the key of the installation with only the value set switches debug mode on without 4018 ($created)"
 
 	# i) D4: rotation in debug mode with three older files; normal mode unchanged.
 	$rotRoot = Join-Path $dataRoot ('R1Rotate' + [guid]::NewGuid().ToString('N').Substring(0, 8))
