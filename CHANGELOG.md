@@ -166,6 +166,22 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   der Installation geprüft: Name in den Einstellungen, Menü (Maus und Tastatur), Klick, Doppelklick, Eingabetaste,
   Leertaste und Neustart der Taskleiste. Nicht geprüft: das installierte Paket, das Update, der Klick auf eine
   Benachrichtigung und die Sprachausgabe am Symbol.
+- **Statussymbol: neues Fenster kommt nach vorn, Name nach dem Verschieben, Platz nach einem Rückfall (B57, B58, B59).**
+  Ein Klick, die Eingabetaste oder die Leertaste auf dem Symbol bei geschlossenem SelfX startete das Fenster zwar über
+  den anderen, aber nicht aktiv: Die Tastatur blieb in der Taskleiste, und das Fenster hatte keinen Taskleistenknopf,
+  bis man hineinklickte. Zwei Ursachen (gemessen auf Windows 11 26H2, Build 26300): Das Symbol gab sein Recht, nach
+  vorn zu kommen, 1 bis 10 ms nach dem Start an den neuen PowerShell-Prozess weiter, wenn Windows es noch ablehnt
+  (Fehler 87); und WPF zeigt ein versteckt gestartetes Fenster, ohne es zu aktivieren, auch wenn es nach vorn darf. Das
+  Symbol fragt jetzt erneut, nur für denselben Prozess, höchstens 10-mal im Abstand von 100 ms, und das Fenster
+  aktiviert sich beim ersten Anzeigen einmal selbst, wenn es nicht aktiv ist. Die Logzeile „SelfX may come to the
+  front“ sagt nur dann True, wenn Windows das Recht angenommen hat, sonst False mit dem Fehlercode. Hat der Nutzer das
+  Symbol in den Windows-Einstellungen zwischen Überlauf und Platz neben der Uhr verschoben, las ein Screenreader nach
+  dem nächsten Statuswechsel den alten und den neuen Text als Namen; das Symbol prüft seinen Eintrag jetzt alle
+  10 Sekunden und legt sich nach so einem Verschieben einmal neu an (Logzeile „Status icon moved by the user“). Die Wahl
+  des Nutzers wird nie geändert. Endet `SelfX.exe`, während das Symbol läuft, bekommt jetzt auch das Symbol von
+  PowerShell innerhalb von 20 Sekunden `Tray_Pin_Icon` und seine Logzeile (bisher nur in den ersten 20 Sekunden nach dem
+  Start, es blieb deshalb ohne Logzeile im Überlauf). Noch nicht auf einem Gerät mit installiertem Paket geprüft (nur
+  mit einer Kopie der Installation und einer Test-GUID); nicht mit der Sprachausgabe geprüft.
 - Die Protokollzeile „Status not available“ des Statussymbols nennt immer einen Grund. Direkt nach der Anmeldung,
   vor der ersten Statusprüfung, steht dort ein Infoeintrag („no data yet“) statt einer Warnung ohne Grund. Bricht
   die Statusprüfung selbst ab, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert

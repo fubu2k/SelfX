@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.11
+    Version: 3.1.12
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -109,6 +109,8 @@
                                        device status (Italian at 225 %) and the call of the layout in the status view; Get-SelfXNavNarrowNeededWidth.
     3.1.11 2026-12-03  fubu2k          B56: every language of the settings is named by its visible text (item, its peer and the peer of the list for
                                        UI Automation), with entries like those of Get-SelfXLanguageChoices.
+    3.1.12 2026-12-03  fubu2k          B57: the status icon passes the right to come to the front on as soon as a new window process is ready
+                                       (Invoke-SelfXForegroundGrant, bounded); the window activates itself once at its first rendering.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -326,7 +328,39 @@ try {
             if ($testEvent) { $testEvent.Dispose() }
             Remove-Variable -Name Tray_ShowEventName, Tray_ShowPageName -Scope Global -ErrorAction SilentlyContinue
         }
+        # B57: right after the start the new PowerShell process is not ready for the right yet (AllowSetForegroundWindow fails with
+        # ERROR_INVALID_PARAMETER, 87; measured 1 to 10 ms after the start). The icon tries again for the same process only, a few times.
+        $grantText = try { Get-FunctionText $trayAst 'Invoke-SelfXForegroundGrant' } catch { '' }
+        Assert-Equal ([bool]$grantText) $true 'B57: SelfX_Tray.ps1 defines Invoke-SelfXForegroundGrant'
+        if ($grantText) {
+            . ([scriptblock]::Create($grantText))
+            $script:asked = New-Object System.Collections.Generic.List[int]; $script:waits = 0
+            $answers = New-Object System.Collections.Generic.Queue[object]
+            $allow = { param($Id) $script:asked.Add($Id); $answers.Dequeue() }
+            $wait = { $script:waits++ }
+            foreach ($a in @(@{ Ok = $false; Error = 87 }, @{ Ok = $false; Error = 87 }, @{ Ok = $true; Error = 0 })) { $answers.Enqueue([pscustomobject]$a) }
+            $grant = Invoke-SelfXForegroundGrant -ProcessId 77 -Allow $allow -Wait $wait -MaxTries 10
+            Assert-Equal "$($grant.Granted)|$($grant.Tries)|$($grant.Error)|$($script:waits)|$(($script:asked | Select-Object -Unique) -join ',')" 'True|3|0|2|77' 'B57: the right is passed on as soon as the new process is ready (always the same process)'
+            $answers.Clear(); $script:asked.Clear(); $script:waits = 0
+            1..12 | ForEach-Object { $answers.Enqueue([pscustomobject]@{ Ok = $false; Error = 87 }) }
+            $grant = Invoke-SelfXForegroundGrant -ProcessId 77 -Allow $allow -Wait $wait -MaxTries 10
+            Assert-Equal "$($grant.Granted)|$($grant.Tries)|$($grant.Error)|$($script:waits)" 'False|10|87|9' 'B57: at most MaxTries tries, then False with the error code'
+            $answers.Clear(); $script:asked.Clear(); $script:waits = 0
+            $answers.Enqueue([pscustomobject]@{ Ok = $false; Error = 5 }); $answers.Enqueue([pscustomobject]@{ Ok = $true; Error = 0 })
+            $grant = Invoke-SelfXForegroundGrant -ProcessId 77 -Allow $allow -Wait $wait -MaxTries 10
+            Assert-Equal "$($grant.Granted)|$($grant.Tries)|$($grant.Error)|$($script:waits)" 'False|1|5|0' 'B57: another error (the icon has no right itself) ends at once, no waiting'
+            $answers.Clear(); $script:asked.Clear()
+            $grant = Invoke-SelfXForegroundGrant -ProcessId 0 -Allow $allow -Wait $wait -MaxTries 10
+            Assert-Equal "$($grant.Granted)|$($grant.Tries)|$($script:asked.Count)" 'False|0|0' 'B57: no process, nothing is asked (never ASFW_ANY)'
+        }
+        $rightFn = Get-FunctionText $trayAst 'Set-SelfXForegroundRight'
+        Assert-Equal ($rightFn.Contains('Invoke-SelfXForegroundGrant') -and $rightFn.Contains('[SelfX.SelfXNative]::AllowForeground(')) $true 'B57: the right goes through the bounded retry, only through AllowForeground of SelfXNative.dll'
+        Assert-Equal ($rightFn -match 'SelfX may come to the front: False \(\$Kind, error \$\(\$Grant\.Error\)\)') $true 'B57: the log line names the error code when the right was not passed on'
     }
+    # B57: WPF shows a window that was started hidden (CreateNoWindow, -WindowStyle Hidden) without activating it, also when the process
+    # may set the foreground window (measured). The window activates itself once at its first rendering, only when it is not active.
+    $guiRendered = @($guiAll.Substring($guiAll.LastIndexOf('$Form.Add_ContentRendered({')) -split "`n" | Select-Object -First 6) -join "`n"
+    Assert-Equal ($guiRendered -match 'If\(-not \$Form\.IsActive\)\s*\{[^}]*\$Form\.Activate\(\)') $true 'B57: the window activates itself once at its first rendering when it is not active'
     $runspaceFn = Get-FunctionText $gui 'New-SelfXActionRunspace'
     Assert-Equal ($runspaceFn -match 'Catch\s*\{[^}]*\$Runspace\.Dispose\(\)[^}]*throw') $true 'A runspace that cannot be opened is freed'
     # S6: the line above the pages is a live region (a result on another page is announced).
