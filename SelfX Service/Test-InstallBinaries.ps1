@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -59,6 +59,10 @@
     3.1.1    2026-12-02  fubu2k               B47: the privilege list of the service holds exactly ten privileges, SeLoadDriverPrivilege among them.
     3.1.2    2026-12-03  fubu2k               W1: the check of PowerShell 7 without -MinimumVersion uses the minimum of Install.ps1 (the only place),
                                               which is still major 7, minor 6 (read from the syntax tree).
+    3.1.3    2026-12-03  fubu2k               R1-R: the key of the debug mode (Set-SelfXDiagnosticsKey): created, rights, DebugUntilUtc kept, foreign values
+                                              and sub keys removed, unsafe and inherited rights repaired, a clean key untouched, a failed check stops
+    3.1.4    2026-12-03  fubu2k               R1-R review: a repair of unsafe rights, of inherited rights or of the owner deletes DebugUntilUtc; the stop
+                                              comes after the rights were written
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -716,7 +720,7 @@ else {
 	# --- Trust mode Signature: -TrustedSigner, signatures of the package, signed catalogs, trust anchor, downgrade ---
 	# Part 1 replaces Get-AuthenticodeSignature and Test-FileCatalog by functions of this test (a function is found before a cmdlet),
 	# so every status can be produced without a certificate. Part 2 (further down) uses real test certificates.
-	foreach ($name in 'ConvertTo-SelfXTrustedSignerList', 'Get-SelfXTrustAnchor', 'Resolve-SelfXTrustMode', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXPackageSignatures', 'Test-SelfXInstalledLists', 'Set-SelfXTrustAnchor', 'Test-SelfXTrustAnchorState') {
+	foreach ($name in 'ConvertTo-SelfXTrustedSignerList', 'Get-SelfXTrustAnchor', 'Resolve-SelfXTrustMode', 'Test-SelfXFileSignature', 'Test-SelfXPackageCatalog', 'Test-SelfXUnsignedPackageFile', 'Test-SelfXPackageSignatures', 'Test-SelfXInstalledLists', 'Set-SelfXTrustAnchor', 'Test-SelfXTrustAnchorState', 'Test-SelfXDiagnosticsKeyState', 'Set-SelfXDiagnosticsKey') {
 		$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }.GetNewClosure(), $true)
 		Assert-Equal ($null -ne $definition) $true "Install.ps1 defines $name"
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
@@ -1129,6 +1133,88 @@ else {
 		Assert-Equal (Get-SelfXTrustAnchor @place).Mode 'Invalid' 'anchor: Signers of another type than REG_MULTI_SZ is Invalid'
 	} finally { $rawKey.Dispose() }
 	Assert-Equal ((Get-Refusal { Resolve-SelfXTrustMode -InstalledMode (Get-SelfXTrustAnchor @place).Mode -SignatureRequested $false -AllowHashMode $false }) -match '-AllowHashMode') $true 'downgrade: an anchor that cannot be understood counts as Signature (fail closed)'
+
+	# 11b. R1-R: the key of the debug mode HKLM\SOFTWARE\SelfX\Diagnostics, in a test key of the current user. The current user gets full
+	#      control (and is the owner) here so that the test runs without administrator rights; Install.ps1 uses Administrators.
+	$diagKey = $trustTestRoot + '\Diagnostics'
+	$diagPlace = @{ Hive = 'CurrentUser'; SubKey = $diagKey }
+	$diagWrite = @{ Hive = 'CurrentUser'; SubKey = $diagKey; OwnerSid = $me; FullControlSids = @('S-1-5-18', 'S-1-5-32-544', $me) }
+	function Set-DiagRules([hashtable]$Extra = @{}, [bool]$Protect = $true) {
+		$security = New-Object System.Security.AccessControl.RegistrySecurity
+		$security.SetAccessRuleProtection($Protect, $false)
+		foreach ($sid in 'S-1-5-18', 'S-1-5-32-544', $me) { $security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]::FullControl, 'ContainerInherit', 'None', 'Allow'))) }
+		foreach ($sid in $Extra.Keys) { $security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]$Extra[$sid][0], 'ContainerInherit', $Extra[$sid][1], 'Allow'))) }
+		$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]'ChangePermissions, ReadKey')
+		try { $key.SetAccessControl($security) } finally { $key.Dispose() }
+	}
+	Assert-Equal (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace) 'the key is missing' 'diagnostics: a missing key is found'
+	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'created' 'diagnostics: the installation creates the key'
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $false)
+	try {
+		$acl = $rawKey.GetAccessControl([Security.AccessControl.AccessControlSections]'Access, Owner')
+		Assert-Equal $acl.AreAccessRulesProtected $true 'diagnostics: the rights are not inherited'
+		Assert-Equal $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value $me 'diagnostics: the owner is set (Install.ps1: Administrators, S-1-5-32-544)'
+		$rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))
+		Assert-Equal ((@($rules | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)) -join ',') ((@('S-1-5-18', 'S-1-5-32-544', 'S-1-5-32-545', $me) | Sort-Object -Unique) -join ',') 'diagnostics: rules only for SYSTEM, Administrators, Users (and the test user), all by SID'
+		$userRule = @($rules | Where-Object { $_.IdentityReference.Value -eq 'S-1-5-32-545' })
+		Assert-Equal ($userRule.Count -eq 1 -and [int]$userRule[0].RegistryRights -eq [int][Security.AccessControl.RegistryRights]::ReadKey) $true 'diagnostics: Users can only read'
+		Assert-Equal (@($rawKey.GetValueNames()).Count + @($rawKey.GetSubKeyNames()).Count) 0 'diagnostics: a new key holds no value and no sub key'
+	} finally { $rawKey.Dispose() }
+	Assert-Equal ($null -eq (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace)) $true 'diagnostics: the state check accepts what was written'
+	Assert-Equal ((Test-SelfXDiagnosticsKeyState @diagPlace) -match "is owned by $me|can be changed by $me") $true 'diagnostics: an owner or a writer other than SYSTEM and Administrators is found'
+	# Update with a value DebugUntilUtc and nothing else: the key is not touched (no new last write time for the 72 hours).
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $true)
+	try { $rawKey.SetValue('DebugUntilUtc', '2026-12-05T16:00:00Z', [Microsoft.Win32.RegistryValueKind]::String) } finally { $rawKey.Dispose() }
+	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'unchanged' 'diagnostics: an update leaves a clean key with DebugUntilUtc untouched'
+	# Foreign values and sub keys go, DebugUntilUtc stays.
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $true)
+	try { $rawKey.SetValue('Other', 'x'); $rawKey.CreateSubKey('Sub').Dispose() } finally { $rawKey.Dispose() }
+	Assert-Equal (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace) 'the key has a sub key' 'diagnostics: a sub key is found'
+	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: a key with a foreign value and a sub key is repaired'
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $false)
+	try {
+		Assert-Equal ((@($rawKey.GetValueNames()) | Sort-Object) -join ',') 'DebugUntilUtc' 'diagnostics: only DebugUntilUtc is left'
+		Assert-Equal ([string]$rawKey.GetValue('DebugUntilUtc')) '2026-12-05T16:00:00Z' 'diagnostics: the value DebugUntilUtc stays as it was'
+		Assert-Equal @($rawKey.GetSubKeyNames()).Count 0 'diagnostics: the sub key is removed'
+	} finally { $rawKey.Dispose() }
+	# Unsafe rights are found and repaired: Users with SetValue, CREATOR OWNER (only inherited further, as below HKLM\SOFTWARE), inherited rights.
+	Set-DiagRules -Extra @{ 'S-1-5-32-545' = @('SetValue', 'None') }
+	Assert-Equal (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace) 'the key can be changed by S-1-5-32-545' 'diagnostics: Users with SetValue is found'
+	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: Users with SetValue is repaired'
+	# A value that a user could have written while the rights were unsafe must not count after the repair (the repair sets a new last
+	# write time, from which the service counts the 72 hours): it is deleted.
+	$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $false)
+	try { Assert-Equal @($rawKey.GetValueNames()).Count 0 'diagnostics: a repair of unsafe rights deletes DebugUntilUtc' } finally { $rawKey.Dispose() }
+	foreach ($unsafe in @(@{ Extra = @{ 'S-1-3-0' = @('FullControl', 'InheritOnly') }; Protect = $true; Name = 'the rule of CREATOR OWNER' }, @{ Extra = @{}; Protect = $false; Name = 'inherited rights' })) {
+		Set-DiagRules -Extra $unsafe.Extra -Protect $unsafe.Protect
+		$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $true)
+		try { $rawKey.SetValue('DebugUntilUtc', '2026-12-05T16:00:00Z', [Microsoft.Win32.RegistryValueKind]::String) } finally { $rawKey.Dispose() }
+		Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' "diagnostics: $($unsafe.Name) with a value is repaired"
+		$rawKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($diagKey, $false)
+		try { Assert-Equal @($rawKey.GetValueNames()).Count 0 "diagnostics: a repair of $($unsafe.Name) deletes DebugUntilUtc" } finally { $rawKey.Dispose() }
+	}
+	Set-DiagRules -Extra @{ 'S-1-3-0' = @('FullControl', 'InheritOnly') }
+	Assert-Equal (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace) 'the key can be changed by S-1-3-0' 'diagnostics: the inherit-only rule of CREATOR OWNER counts (as in the service)'
+	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: the rule of CREATOR OWNER is removed'
+	Set-DiagRules -Protect $false
+	Assert-Equal (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace) 'the rights are inherited' 'diagnostics: inherited rights are found'
+	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: inherited rights are repaired'
+	Assert-Equal ($null -eq (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace)) $true 'diagnostics: after the repairs the key is as expected'
+	# A key that is still wrong after writing stops the installation (the check after writing is replaced for this case only).
+	$diagCheck = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Test-SelfXDiagnosticsKeyState' }, $true)
+	Set-DiagRules -Extra @{ 'S-1-5-32-545' = @('SetValue', 'None') }
+	function Test-SelfXDiagnosticsKeyState { param($Hive, $SubKey, $TrustedSids) return 'the key can be changed by S-1-5-32-545' }
+	Assert-Equal ((Get-Refusal { Set-SelfXDiagnosticsKey @diagWrite }) -match '^The diagnostics key was written but is not as expected: the key can be changed by S-1-5-32-545') $true 'diagnostics: a key that is still unsafe after writing stops the installation'
+	. ([scriptblock]::Create($diagCheck.Extent.Text))
+	# The stop came after the rights were written, so the key is as expected again; make it unsafe once more.
+	Assert-Equal ($null -eq (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace)) $true 'diagnostics: the rights were written before the stop'
+	Set-DiagRules -Extra @{ 'S-1-5-32-545' = @('SetValue', 'None') }
+	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: the real check is back'
+	# Called once, right after the trust anchor and before the service is registered; never in the path -ConfigOnly.
+	$callAt = $installText.IndexOf('(Set-SelfXDiagnosticsKey)')
+	Assert-Equal (([regex]::Matches($installText, 'Set-SelfXDiagnosticsKey\)')).Count -eq 1 -and $callAt -gt $installText.IndexOf('Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners') -and $callAt -lt $installText.IndexOf('New-Service -Name $ServiceName')) $true 'diagnostics: Install.ps1 creates the key once, after the anchor and before the service is registered'
+	$configOnlyFunction = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Invoke-SelfXConfigOnly' }, $true)
+	Assert-Equal ($null -ne $configOnlyFunction -and -not $configOnlyFunction.Extent.Text.Contains('Diagnostics')) $true 'diagnostics: the path -ConfigOnly does not touch the key'
 
 	# 12. The main part of Install.ps1: order of the steps and the parameters.
 	$parameters = @{}

@@ -281,7 +281,7 @@ installation.
 | Signed package without `-TrustedSigner` | Refused (the catalog in `Config` is in no list), with a hint to the parameter. |
 | Catalogs on the device | In the mode signature both catalogs are installed next to their lists: `SelfX.Code.cat` (top of the package) into `App`, `Config\SelfX.Config.cat` into `Config`. The service checks the lists against them before every start. In the mode hash no catalog is installed. |
 | `Detection.ps1` | The anchor must exist with `Mode` = `Hash` or `Signature`; the mode itself is not judged. An installation without the anchor is not detected and is installed again. |
-| `Uninstall.ps1` | Removes `HKLM\SOFTWARE\SelfX\Trust`. |
+| `Uninstall.ps1` | Removes `HKLM\SOFTWARE\SelfX\Trust` (and `HKLM\SOFTWARE\SelfX\Diagnostics`, the key of the [debug mode](#debug-mode-service)). |
 | Message of a refusal | The signature check runs before the log folder is prepared, so its message is not in `Install.log`. It is written to the error stream; run the install command in an elevated console to read it. |
 
 **Revocation.** `Install.ps1` uses the check of Windows (`Get-AuthenticodeSignature`). The address of the
@@ -481,7 +481,8 @@ the run: [Configuration](Configuration.md#run-id).
 
 Every PowerShell that the service starts (also for `HEALTH` and the background check) gets the run ID in the environment
 variable `SELFX_RUN_ID`. Before, the service removes every `SELFX_*` variable of its own environment, so only the values it
-sets itself reach a script (`SELFX_CALLER_SID`, `SELFX_CALLER_ADMIN`, `SELFX_APP_ID`, `SELFX_RUN_ID`). `Write-SelfXLog`
+sets itself reach a script (`SELFX_CALLER_SID`, `SELFX_CALLER_ADMIN`, `SELFX_APP_ID`, `SELFX_RUN_ID` and, in debug mode,
+`SELFX_DEBUG`, see [below](#debug-mode-service)). `Write-SelfXLog`
 (`SelfXLog.ps1`) then starts every message of the script log with `[Run <run id>]`:
 
 ```text
@@ -495,6 +496,20 @@ script decides anything with it. Every script that the service starts gets the v
 script log that `Write-SelfXLog` writes, also for *Send logs to support* (`SelfX_Device_CollectLogs.ps1`). Only the
 collector `Collect-DeviceLogs.ps1`, which that action starts as a child process, writes no log of its own; its report has
 no run ID.
+
+<a id="debug-mode-service"></a>
+**Debug mode.** `Install.ps1` creates the key `HKLM\SOFTWARE\SelfX\Diagnostics` with the rights of the trust anchor (owner
+Administrators; SYSTEM and Administrators full control, users read; not inherited) and leaves a value `DebugUntilUtc` there;
+`Uninstall.ps1` removes the key. An administrator switches the debug mode on by setting `DebugUntilUtc` (a time in UTC). The
+service only reads the key, with the same rights check as for the anchor (`IsKeyProtected`: owner and every identity that may
+change the key are SYSTEM or Administrators; a rule that is only inherited further counts too). It counts at most 72 hours
+after the last change of the key; a last change more than 5 minutes in the future is invalid. While it is on, the service sets
+`SELFX_DEBUG` = `1` for every start except the background check (after the removal of the inherited `SELFX_*` values), writes
+a run file per action into `%ProgramData%\SelfX\Logs\Runs` (SYSTEM and administrators only, the rights of `Logs`), a trace
+line per pipe request into `SelfXService.log` and keeps that log larger. Events: 4016 (on), 4017 (off), 4018 (key not
+protected). No request switches the debug mode and nothing that is allowed depends on it. `Write-SelfXLog` writes the level
+`Debug` only in the machine folder and only with `SELFX_DEBUG` = `1`; a user log never. Details:
+[Configuration](Configuration.md#debug-mode).
 
 The log lines of a run also name the times in milliseconds: the rights and file check (trust mode Hash) or the rights and
 signature check (trust mode Signature) in the start line, then the process start and the run time in the end line:

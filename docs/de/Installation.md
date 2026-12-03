@@ -618,6 +618,35 @@ Signieren den Block löst. Teste dein signiertes Paket im Überwachungsmodus. La
 Indikatoren (IoC) für Dateien und Zertifikate; ein Indikator *Zulassen* für das Signaturzertifikat in Defender for Endpoint ist also
 eine weitere Möglichkeit. Das wurde mit SelfX nicht erprobt.
 
+<a id="debug-mode-with-intune"></a>
+### Debug-Modus mit Intune
+
+Der Debug-Modus des Dienstes schreibt je Aktion eine Lauf-Datei und mehr Zeilen in die Protokolle, höchstens 72 Stunden
+lang (Details: [Debug-Modus](Configuration.md#debug-mode)). Schalte ihn mit einem Plattformskript für die Geräte ein, die du
+untersuchst, nicht für alle Geräte. Die Installation von SelfX legt den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` mit den
+richtigen Rechten an; das Skript setzt nur den Wert und ändert auf einem Gerät ohne SelfX nichts:
+
+```powershell
+# Switches the debug mode of SelfX on for 24 hours. Intune: Devices > Scripts, run as SYSTEM (not with the
+# credentials of the user), "Run script in 64 bit PowerShell Host" = Yes. Windows PowerShell 5.1.
+# The installation of SelfX creates the key with its rights; this script only sets the value.
+$ErrorActionPreference = 'Stop'
+$hours = 24    # at most 72; the service cuts a later time
+$key = 'HKLM:\SOFTWARE\SelfX\Diagnostics'
+if (-not (Test-Path -LiteralPath $key)) {
+    Write-Output 'SelfX is not installed on this device (no key HKLM\SOFTWARE\SelfX\Diagnostics). Nothing was changed.'
+    exit 0
+}
+$until = [datetime]::UtcNow.AddHours($hours).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture)
+New-ItemProperty -LiteralPath $key -Name 'DebugUntilUtc' -PropertyType String -Value $until -Force | Out-Null
+Write-Output "SelfX debug mode on until $until (UTC)."
+```
+
+Früher ausschalten: ein zweites Skript mit
+`Remove-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\SelfX\Diagnostics' -Name 'DebugUntilUtc'`. Der Dienst bemerkt beides
+innerhalb von 15 Sekunden (Ereignis 4016 ein, 4017 aus). Die Lauf-Dateien liest du als Administrator in
+`%ProgramData%\SelfX\Logs\Runs`. Ein Intune-Plattformskript läuft je Gerät einmal; zum erneuten Einschalten das Skript ändern oder neu zuweisen.
+
 ## Hintergrund: Was die Installation macht
 
 `Install.ps1` läuft mit Administratorrechten, in Intune als SYSTEM. Es prüft **ganz am
@@ -721,7 +750,7 @@ siehe [Konfiguration](Configuration.md#protokolle-und-aufbewahrung)). Jedes Feld
 Zeichen); ein leeres Feld ist `-`.
 
 Begrenzung je Ereignis-ID: Sicherheitsereignisse (4001-4008) höchstens 10 Einträge in 10 Minuten,
-Betriebsereignisse (4010-4014) höchstens 20 Einträge je Minute (Ereignis 4015 schreibt das Reparaturskript selbst, höchstens einmal je Wartezeit der Reparatur). Danach meldet 4099 die Zahl der
+Betriebsereignisse (4010-4014, 4016, 4017) höchstens 20 Einträge je Minute (Ereignis 4015 schreibt das Reparaturskript selbst, höchstens einmal je Wartezeit der Reparatur). Danach meldet 4099 die Zahl der
 ausgelassenen Einträge, etwa 15 Sekunden nach dem Ende des Zeitfensters, auch wenn kein weiteres Ereignis dieser
 ID folgt. Beim Stoppen des Dienstes (auch bei einem Neustart oder wenn Windows herunterfährt) schreibt er 4099 sofort
 für jedes Zeitfenster, das noch eine Zahl hat; ein Eintrag, der während des Stoppens begrenzt wird, bekommt ein zweites
@@ -749,6 +778,9 @@ spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 | 4013 | Warnung | Eine Zeile des Gerätestatus hat auf *Fehler* gewechselt. Auch für eine Zeile, die bei der ersten Prüfung nach dem Start des Dienstes auf *Fehler* steht. |
 | 4014 | Warnung | Eine Intune-App (Win32-App der Intune Management Extension) hat im lokalen Cache der Intune Management Extension auf *fehlgeschlagen* gewechselt. Geschrieben nach einer Prüfung des Gerätestatus, nur wenn die App vorher nicht fehlgeschlagen war (und einmal für eine App, die bei der ersten Prüfung nach dem Start des Dienstes fehlgeschlagen ist). |
 | 4015 | Warnung | Der Neuaufbau der Windows-Suche (`SelfX_Search_ResetIndex.ps1`, SYSTEM) ist fehlgeschlagen, nachdem `LastResetUtc` geschrieben war: `Reset` schlug fehl oder antwortete nicht rechtzeitig (Exitcode 20), oder `WSearch` ließ sich nicht rechtzeitig beenden oder starten (22). Geschrieben vom Skript, nicht vom Dienst; 4012 folgt mit dem Exitcode. |
+| 4016 | Information | Der Debug-Modus des Dienstes ist an: Ein Administrator hat `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics` gesetzt (siehe [Debug-Modus](Configuration.md#debug-mode)). Erneut geschrieben, wenn sich die Endzeit ändert. |
+| 4017 | Information | Der Debug-Modus des Dienstes ist aus. |
+| 4018 | Warnung | Den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` darf ein anderes Konto als SYSTEM und Administratoren ändern (oder ein solches Konto besitzt ihn); der Debug-Modus bleibt aus. Einmal geschrieben, bis der Schlüssel wieder geschützt ist. |
 | 4099 | Warnung | Weitere Ereignisse einer ID wurden nicht geschrieben (Begrenzung). Geschrieben etwa 15 Sekunden nach dem Ende des Zeitfensters und beim Stoppen des Dienstes für jede noch offene Zahl (beim Herunterfahren von Windows nicht garantiert). |
 
 #### Felder für ein SIEM
@@ -767,6 +799,9 @@ ans Ende (seit Protokoll 1.3.0 die Vorgangsnummer in 4010-4012). Die Ereignisanz
 | 4013 | fester Text | Art der Prüfung (`Id` in `Health_Config.xml`, zum Beispiel `Disk`, `Services`) | Name der Zeile (zum Beispiel Laufwerk oder Dienst, kann leer sein = `-`) | vorheriger Status (`OK`, `Pending`, `Unknown` oder `-` bei der ersten Prüfung) | - | - | - |
 | 4014 | fester Text | App-ID (GUID der Intune-App, Kleinbuchstaben) | Fehlercode als `0x` und acht Hexadezimalziffern (zum Beispiel `0x87D1041C`) | vorheriger Zustand (`EnforcementState` des Caches, zum Beispiel `2000`, oder `-` bei der ersten Prüfung) | - | - | - |
 | 4015 | fester Text | Exitcode (`20` oder `22`) | HRESULT als `0x` und acht Hexadezimalziffern (`0x00000000` bei 22) | Schritt: `Reset`, `Stop` oder `Start` | - | - | - |
+| 4016 | fester Text | Endzeit in UTC (`yyyy-MM-ddTHH:mm:ssZ`) | auf 72 Stunden gekappt: `True` / `False` | - | - | - | - |
+| 4017 | fester Text | Grund: `Expired`, `Removed`, `Invalid` oder `Unsafe` | - | - | - | - | - |
+| 4018 | fester Text | - | - | - | - | - | - |
 | 4099 | fester Text | begrenzte Ereignis-ID (zum Beispiel `4002`) | Zahl der ausgelassenen Einträge in diesem Zeitfenster | - | - | - | - |
 
 Die Vorgangsnummer (8 Zeichen wie `K7M2QX4P`) ist derselbe Wert wie in der Start- und Endzeile von `SelfXService.log`,

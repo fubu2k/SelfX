@@ -27,9 +27,10 @@ selbst steht in der [Installationsanleitung](Installation.md).
 13. [Firmen-Wiki](#firmen-wiki)
 14. [Copilot Chat](#copilot-chat)
 15. [Protokolle und Aufbewahrung](#protokolle-und-aufbewahrung)
-16. [Branding (Firmenlogo und Farben)](#branding)
-17. [Sprachen](#sprachen)
-18. [Änderungen sicher ausliefern](#änderungen-sicher-ausliefern)
+16. [Debug-Modus](#debug-mode)
+17. [Branding (Firmenlogo und Farben)](#branding)
+18. [Sprachen](#sprachen)
+19. [Änderungen sicher ausliefern](#änderungen-sicher-ausliefern)
 
 ## Wo die Einstellungen liegen
 
@@ -1368,6 +1369,7 @@ SelfX schreibt Protokolle nach `%ProgramData%\SelfX\Logs`. Es gibt pro Skript un
 |---|---|---|
 | `Logs` | Skripte als SYSTEM, `SelfXService.log`, `Install.log`, `Uninstall.log` | SYSTEM und Administratoren |
 | `Logs\Users\<SID>` | Skripte des Nutzers: Fenster, Statussymbol, Nutzeraktionen | der Nutzer, SYSTEM und Administratoren |
+| `Logs\Runs` | Lauf-Dateien des [Debug-Modus](#debug-mode) (nur solange ein Administrator ihn eingeschaltet hat) | SYSTEM und Administratoren |
 
 Das Fenster protokolliert seinen Start, jede Aktion und jede angezeigte Meldung. Protokolliert
 werden auch das Ergebnis jeder Aktion und Sprachwechsel. Die Protokolle enthalten keine
@@ -1447,6 +1449,62 @@ Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4010, 4011, 4012 } |
 
 **Was sie nicht ist.** Sie ist nicht die Nummer deines Ticketsystems. Die Hintergrundprüfung und `HEALTH` haben auch
 Vorgangsnummern, aber nur in den Logs, nie in einem Ticket. Sie ersetzt nicht die Geräteprotokolle, die *Protokolle an den Support senden* sammelt.
+
+<a id="debug-mode"></a>
+## Debug-Modus
+
+Wenn sich ein Fehler mit den normalen Protokollen nicht finden lässt, kann ein Administrator für begrenzte Zeit einen
+Debug-Modus des Dienstes einschalten.
+
+**Einschalten.** Setze den Wert `DebugUntilUtc` (Text, `REG_SZ`) in `HKLM\SOFTWARE\SelfX\Diagnostics` auf einen Zeitpunkt in
+UTC im Format `yyyy-MM-ddTHH:mm:ssZ`, zum Beispiel `2026-12-05T16:00:00Z`. Beispielskript für Intune:
+[Debug-Modus mit Intune](Installation.md#debug-mode-with-intune).
+
+- Die Installation legt den Schlüssel mit den Rechten des Vertrauensankers an (Eigentümer Administratoren; SYSTEM und
+  Administratoren dürfen ändern, Nutzer lesen; Rechte nicht geerbt); die Deinstallation entfernt ihn. Es muss nur der Wert
+  gesetzt werden.
+- Der Dienst nutzt den Schlüssel nur, wenn ausschließlich SYSTEM und Administratoren ihn besitzen oder ändern dürfen (dieselbe
+  Prüfung wie beim Vertrauensanker). Sonst bleibt der Debug-Modus aus, und der Dienst schreibt Ereignis 4018.
+- Er gilt höchstens 72 Stunden nach der letzten Änderung des Schlüssels; ein späterer Zeitpunkt wird gekappt. Danach endet er
+  von selbst. Früher beenden: Wert löschen. Ein Update von SelfX lässt einen Schlüssel, der wie erwartet ist, unverändert. Entfernt
+  die Installation fremde Werte oder einen Unterschlüssel, bleibt der Wert, und die 72 Stunden beginnen ab diesem Zeitpunkt neu.
+  Muss sie Eigentümer oder Rechte reparieren, löscht sie auch den Wert (Debug-Modus aus): Ein anderes Konto könnte ihn
+  geschrieben haben. Liegt die
+  letzte Änderung des Schlüssels mehr als 5 Minuten nach der Uhr des Geräts (die Uhr wurde zurückgestellt), ist sie ungültig:
+  Der Debug-Modus bleibt aus.
+- Ein und Aus sind die Ereignisse 4016 und 4017 im Protokoll *SelfX* ([Windows-Ereignisprotokoll](Installation.md#windows-ereignisprotokoll)).
+- Keine Anfrage an den Dienst und keine Datei des Pakets kann ihn schalten. Er ist keine Einstellung in `Tool_Config.xml`.
+
+Solange er an ist:
+
+| Was | Wo | Grenze |
+|---|---|---|
+| Eine Lauf-Datei je Aktion als SYSTEM: Standard- und Fehlerausgabe, Exitcode, SID des Aufrufers, Zeiten | `Logs\Runs\<Zeit>-<Vorgangsnummer>-<Skript>.log` | 1 MB je Datei, 200 Dateien, 14 Tage |
+| Eine Trace-Zeile je Anfrage an den Dienst: Art der Anfrage, Länge, Antwort, Grundcode, Dauer | `SelfXService.log` | 20 Zeilen pro Minute, der Rest in einer Summenzeile |
+| Der Dienst setzt für die Skripte `SELFX_DEBUG` = `1`, und `Write-SelfXLog` kennt die Stufe `Debug`. Die mitgelieferten Skripte schreiben noch keine Zeilen dieser Stufe; eigene Skripte der Firma können sie nutzen. | `Logs\<Skript>_<Datum>.log` | wie jedes Protokoll |
+| Ein größeres Dienstprotokoll | `SelfXService.log` mit `.old`, `.2.old`, `.3.old` | 16 MB je Datei statt 5 MB |
+
+Die Hintergrundprüfung bekommt keinen Debug-Modus. Ein Lauf, der im Debug-Modus begonnen hat, behält ihn bis zu seinem Ende.
+Alte Lauf-Dateien werden einmal am Tag gelöscht, auch nach dem Ende des Debug-Modus. Die älteren Dienstprotokolle des
+Debug-Modus (`.2.old`, `.3.old`) werden 14 Tage nach ihrer letzten Änderung gelöscht, sobald der Debug-Modus aus ist;
+`SelfXService.log.old` bleibt bei `Log_Retention_Days`. Nur SYSTEM und Administratoren können `Logs\Runs` lesen; ist der
+Ordner eine Verknüpfung oder hat ein anderes Konto ein Recht darauf, entsteht keine Lauf-Datei (eine Zeile in `SelfXService.log`).
+
+Die Grenze von 200 Lauf-Dateien gilt für alle Läufe aller Nutzer: Viele Läufe verdrängen ältere Dateien. Start und Ende jedes
+Laufs bleiben in `SelfXService.log`.
+
+*Protokolle an den Support senden* nimmt je Protokolldatei nur die letzten 2 MB und weder `.2.old`, `.3.old` noch `Logs\Runs`
+auf. Die Daten des Debug-Modus liest ein Administrator direkt in `%ProgramData%\SelfX\Logs`.
+
+Größe: Ein Lauf belegt im Dienstprotokoll etwa 1,5 KB, also passen etwa 650 Läufe in 1 MB. Der Trace fügt höchstens 2,6 KB
+pro Minute hinzu, 11,2 MB in 72 Stunden. 16 MB je Datei und drei ältere Dateien fassen das und das Protokoll von vor dem
+Debug-Modus. Auf der Platte sind das höchstens 64 MB für das Dienstprotokoll und 200 MB für Lauf-Dateien.
+
+**Nie im Protokoll, auch nicht im Debug-Modus:** Inhalte von Nutzerdateien, die Zwischenablage, Tokens, Kennwörter und der
+Text einer abgelehnten Anfrage. Neue Felder: Eine Lauf-Datei enthält Vorgangsnummer, Skript, SID des Aufrufers, erhöht oder
+nicht, Start- und Endzeit (UTC), Ergebnis, Dauer der Prüfungen, Prozessstart, Laufzeit und die Ausgabe (`out` und `err`,
+jede Zeile gesäubert wie im Dienstprotokoll). Eine Trace-Zeile enthält die Art der Anfrage (`PING`, `STATUS`, `HEALTH`,
+`RUN`, `APPRETRY` oder `other`), ihre Länge, die Art der Antwort, den Grundcode und die Dauer.
 
 <a id="branding"></a>
 ## Branding

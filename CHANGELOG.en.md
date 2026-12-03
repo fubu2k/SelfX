@@ -358,6 +358,20 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   installs, uses or passes on SelfX Service accepts them.
 - No third-party DLL and no Windows SDK projection on the device. NuGet packages of the build come only from
   nuget.org with a required repository signature.
+- Debug mode for a limited time. An administrator switches it on with `DebugUntilUtc` in
+  `HKLM\SOFTWARE\SelfX\Diagnostics` (a time in UTC, for example with an Intune script). The installation creates this key with
+  the rights of the trust anchor (a repair of unsafe rights also deletes the value) and the uninstallation removes it, so only
+  the value has to be set. The service uses the key
+  only when SYSTEM and Administrators are the only accounts that may change it, and for at most 72 hours after its last
+  change; then it ends by itself. While it is on, every action as SYSTEM gets a run file in `Logs\Runs` (output, exit code,
+  caller, times; 1 MB, 200 files for all runs, 14 days; only SYSTEM and Administrators can read it), every request to the
+  service gets a trace line without its text (20 per minute), and `SelfXService.log` keeps 16 MB with three older files (the
+  two extra ones are deleted 14 days after the debug mode). The service sets `SELFX_DEBUG` = `1` and `Write-SelfXLog` knows
+  the level `Debug`; the scripts that come with SelfX write no lines of this level yet, own scripts of the company can.
+  Events 4016 (on), 4017 (off) and 4018 (key not protected). No request to the service can switch it, and nothing that is
+  allowed changes. *Send logs to support* does not collect the extra log files and the run files; administrators read them
+  in `%ProgramData%\SelfX\Logs`. Not yet tried on a device: the switch with an Intune script, a failing action with its run
+  file, the end after the time, the key after installation, update and uninstallation.
 
 ### Installation and operation
 

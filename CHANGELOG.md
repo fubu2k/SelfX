@@ -382,6 +382,22 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Hersteller mit ihren Texten. Sie wird nach `App\Licenses` installiert und liegt im Nutzlast-Archiv. Wer SelfX Service herunterlädt, installiert, nutzt oder weitergibt, erkennt sie an.
 - Keine fremde DLL und keine Windows-SDK-Projektion auf dem Gerät. Die NuGet-Pakete des Builds kommen nur von
   nuget.org mit Pflicht-Signatur des Repositorys.
+- Debug-Modus auf Zeit. Ein Administrator schaltet ihn mit `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics`
+  ein (ein Zeitpunkt in UTC, zum Beispiel per Intune-Skript). Die Installation legt diesen Schlüssel mit den Rechten des
+  Vertrauensankers an (eine Reparatur unsicherer Rechte löscht auch den Wert) und die Deinstallation entfernt ihn; es muss also
+  nur der Wert gesetzt werden. Der Dienst nutzt den
+  Schlüssel nur, wenn ausschließlich SYSTEM und Administratoren ihn ändern dürfen, und höchstens 72 Stunden nach seiner
+  letzten Änderung; danach endet er von selbst. Solange er an ist, bekommt jede Aktion als SYSTEM eine Lauf-Datei in
+  `Logs\Runs` (Ausgabe, Exitcode, Aufrufer, Zeiten; 1 MB, 200 Dateien für alle Läufe, 14 Tage; nur SYSTEM und
+  Administratoren können sie lesen), jede Anfrage an den Dienst eine Trace-Zeile ohne ihren Text (20 pro Minute), und
+  `SelfXService.log` hält 16 MB mit drei älteren Dateien (die zwei zusätzlichen werden 14 Tage nach dem Debug-Modus gelöscht).
+  Der Dienst setzt `SELFX_DEBUG` = `1`, und `Write-SelfXLog` kennt die Stufe `Debug`; die mitgelieferten Skripte schreiben
+  noch keine Zeilen dieser Stufe, eigene Skripte der Firma können sie nutzen. Ereignisse 4016 (ein), 4017 (aus) und 4018
+  (Schlüssel nicht geschützt). Keine Anfrage an den Dienst kann ihn schalten, und an dem, was erlaubt ist, ändert sich nichts.
+  *Protokolle an den Support senden* sammelt die zusätzlichen Protokolldateien und die Lauf-Dateien nicht; Administratoren
+  lesen sie in `%ProgramData%\SelfX\Logs`. Noch nicht auf einem Gerät geprüft: das Einschalten per Intune-Skript, eine
+  fehlschlagende Aktion mit ihrer Lauf-Datei, das Ende nach Ablauf der Zeit, der Schlüssel nach Installation, Update und
+  Deinstallation.
 
 ### Installation und Betrieb
 

@@ -16,7 +16,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -34,6 +34,7 @@
                                               or of Config is not.
     3.1.1    2026-12-03  fubu2k               B32 review: Select-SelfXUninstallProcess with a process list (program file of SelfX.exe, Config, other
                                               folder, SelfX2, no path, own process).
+    3.1.2    2026-12-03  fubu2k               R1-R: HKLM\SOFTWARE\SelfX\Diagnostics is removed in the 64-bit view (static check).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -83,6 +84,8 @@ Assert-Equal ([regex]::IsMatch($uninstallSource, '(?m)^[^#\r\n]*&\s*(sc|icacls)\
 # Windows search (29b): the key of LastResetUtc is removed in the 64-bit view; HKLM\SOFTWARE\SelfX\Support (ticket routing) stays.
 Assert-Equal $uninstallSource.Contains("`$SearchBase.DeleteSubKeyTree('SOFTWARE\SelfX\SearchIndex', `$false)") $true 'HKLM\SOFTWARE\SelfX\SearchIndex is removed'
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*SearchBase = \[Microsoft\.Win32\.RegistryKey\]::OpenBaseKey\(\[Microsoft\.Win32\.RegistryHive\]::LocalMachine, \[Microsoft\.Win32\.RegistryView\]::Registry64\)")) $true 'SearchIndex: 64-bit view of HKLM'
+Assert-Equal $uninstallSource.Contains("`$DiagnosticsBase.DeleteSubKeyTree('SOFTWARE\SelfX\Diagnostics', `$false)") $true 'R1-R: HKLM\SOFTWARE\SelfX\Diagnostics (key of the debug mode) is removed'
+Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*DiagnosticsBase = \[Microsoft\.Win32\.RegistryKey\]::OpenBaseKey\(\[Microsoft\.Win32\.RegistryHive\]::LocalMachine, \[Microsoft\.Win32\.RegistryView\]::Registry64\)")) $true 'R1-R: Diagnostics: 64-bit view of HKLM'
 Assert-Equal ([regex]::IsMatch($uninstallSource, "(?m)^[^#\r\n]*(DeleteSubKey(Tree)?|Remove-Item)[^\r\n]*SelfX\\Support")) $false 'HKLM\SOFTWARE\SelfX\Support is not removed'
 
 # Both layouts (3.1.0): App\ and Config\ and, for an installation of an older version, everything directly in the install folder.

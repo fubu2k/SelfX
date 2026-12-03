@@ -104,7 +104,7 @@ code (`R01` ...) in its log line only. Answers that a window or the status icon 
 
 | Path | Contents |
 |---|---|
-| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 47 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
+| `SelfX Service\` | The package: `Install.ps1`, `Uninstall.ps1`, `Detection.ps1`, `Version.txt`, 48 `Test-*.ps1`, `Service\` (C# sources, `Service\Projects\` with the project files and `packages.lock.json`), `Sources\` |
 | `SelfX Service\Sources\` | Window, helpers (`SelfX*.ps1`, `Localization.ps1`, `SelfXPaths.ps1`), catalogue `Issues_List.xml`, `Health_Config.xml`, `Tool_Config.xml`, `Ticket_Config.xml`, `Network_Test_Config.xml`, `Languages\` (24 files), `Branding\`, `Scripts_to_run\` (35), `HealthChecks\` |
 | `SelfX Service\Bin\` | Not in Git. Output of `tools\Build-SelfXBinaries.ps1` with `SelfX.Binaries.json` and the licence texts in `Bin\Licenses` (the package installs them into `App\Licenses`) |
 | `tools\` | Build (`Build-SelfXBinaries.ps1`), packaging (`New-SelfXIntuneWin.ps1`, `SelfXPackage.Common.ps1`), wizard (console `New-SelfXPackage.ps1`, window `Start-SelfXPackageWizard.cmd`, `Wizard\`), package source check (`SelfXNuGet.Common.ps1`), release (`SelfXRelease.Common.ps1`), signing (`SelfXSigning.ps1`), AppLocker / WDAC / SBOM / ASR tools, monitoring (`Intune\Detect-SelfXHealth.ps1`, `Intune\SelfX-Inventory-DCR.json`, see `docs\Monitoring.md`), and their tests |
@@ -140,6 +140,10 @@ file a user can write and every environment variable as hostile.
   the service makes or reads itself, and a test in `Test-ServicePipe.ps1`.
 - `SELFX_RUN_ID` is the run ID of the start for the script log (`Write-SelfXLog`, machine folder only, fixed form only).
   It labels log lines; no script decides anything with it.
+- `SELFX_DEBUG` = `1` is set only while an administrator switched the debug mode on (`DebugUntilUtc` in
+  `HKLM\SOFTWARE\SelfX\Diagnostics`, read only when the key is protected like the trust anchor, at most 72 hours). It
+  only makes logs more detailed (level `Debug`, run files in `Logs\Runs`); no script decides anything else with it,
+  and no request can switch it. A user log never writes the level `Debug`.
 - Every System action can be started by every user. Add one only when it is safe for everyone and on devices
   with several users. One script has one context: never list a script as `User` and as `System`.
 - Configuration never contains executable code; it only selects which listed script runs. A file without a class
@@ -198,6 +202,9 @@ pull request. They are constants in `SelfXService.cs`:
   never taken from the package, read by the service before every start. Missing or unsafe anchor = nothing
   starts (event 4006); failed signature check = nothing starts, also with `Service_FileCheck` = `Audit`
   (event 4007); file differences = event 4005. An empty or malformed signer list is an error, never "allow all".
+- Diagnostics key `HKLM\SOFTWARE\SelfX\Diagnostics` (value `DebugUntilUtc` of the debug mode): created by `Install.ps1` with the
+  rights of the trust anchor (`Set-SelfXDiagnosticsKey`), removed by `Uninstall.ps1`, only read by the service (`IsKeyProtected`,
+  the same check as for the anchor). An unprotected key keeps the debug mode off (event 4018).
 - No `Invoke-Expression`, no string-built command lines, no plain-text passwords (the PSScriptAnalyzer rules in
   `.github\PSScriptAnalyzerSettings.psd1` fail the CI). Start processes with an argument list. Passwords stay
   `SecureString` and never reach a log, an output or an error message.
@@ -290,7 +297,7 @@ as done. A failing or skipped test is reported, never hidden.
 
 | Set | Files | Where |
 |---|---|---|
-| Package tests | all 47 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
+| Package tests | all 48 `SelfX Service\Test-*.ps1` | PowerShell 7 (job "Tests in PowerShell 7") |
 | Tool tests | `tools\Test-SelfXPackageWizard.ps1`, `Test-SelfXNuGetConfig.ps1`, `Test-SelfXAppLockerRules.ps1`, `Test-SelfXAsrEvents.ps1`, `Test-SelfXRelease.ps1`, `Test-SelfXWizardGui.ps1`, `Test-SelfXHealthDetection.ps1` | PowerShell 7 and Windows PowerShell 5.1 |
 | Documentation images | `tools\Test-SelfXDocImages.ps1` (every image in `docs\` is linked, every image link points to a file, alt text, names `selfx-<motif>-de.png` and `-en.png`, German pages link German images) | PowerShell 7 (job "Tests in PowerShell 7") |
 | Documentation links | `tools\Test-SelfXDocLinks.ps1` (every link between the Markdown files points to an existing file, exact case, and to an existing heading or `<a id>` anchor) | PowerShell 7 (job "Tests in PowerShell 7") |

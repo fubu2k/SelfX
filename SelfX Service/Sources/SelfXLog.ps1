@@ -23,6 +23,15 @@
     (8 characters of 23456789ABCDEFGHJKMNPQRSTVWXYZ); another value is ignored with one warning line. User logs never carry
     a run ID: a user can set the variable in the own environment, so it would prove nothing there.
 
+    Level Debug (R1): Write-SelfXLog writes it only while debug logging is on, otherwise the call does nothing. It is on only in
+    the machine folder and only when the SelfX service started the script in debug mode (SELFX_DEBUG = 1; the service removes every
+    inherited SELFX_* value first and sets it only while an administrator switched debug mode on in HKLM\SOFTWARE\SelfX\
+    Diagnostics). The value of the start counts for the whole run. In a user log the level Debug is always off and SELFX_DEBUG is
+    ignored (the user controls the own environment). The shipped scripts write no lines of this level yet; own scripts of the
+    company can. Set-SelfXVerbosePreference is the only place where a script sets $VerbosePreference (Continue while debug logging
+    is on); no installed script uses Start-Transcript. Not logged, also not at the level Debug: contents of user files, the
+    clipboard, tokens and passwords.
+
     Housekeeping: log files older than Log_Retention_Days of Tool_Config.xml (1-3650, default 90)
     are deleted. The SelfX service deletes old files in ProgramData\SelfX\Logs once a day. Each user
     deletes the old files of the own user log folder at most once a day when a SelfX script starts
@@ -43,6 +52,8 @@
     3.1.1    2026-12-03  fubu2k               B39: one entry per message: ConvertTo-SelfXLogText replaces control characters, ESC, U+0085, U+2028 and
                                               U+2029 with '?' like the service log; a line break (also CR alone) keeps its indented continuation line
     3.1.1    2026-12-03  fubu2k               B39 review: comment why the log text and the status text are cleaned apart
+    3.1.1    2026-12-03  fubu2k               R1: level Debug, only in the machine folder and only with SELFX_DEBUG = 1 of the service (user
+                                              logs never); Set-SelfXVerbosePreference
 #>
 
 $Script:SelfXLogState = $null
@@ -100,6 +111,21 @@ function Get-SelfXLogRunId {
 	if ([string]::IsNullOrEmpty($value)) { return [pscustomobject]@{ Value = ''; Invalid = $false } }
 	if ($value -cmatch $Script:SelfXRunIdLogPattern) { return [pscustomobject]@{ Value = $value; Invalid = $false } }
 	return [pscustomobject]@{ Value = ''; Invalid = $true }
+}
+
+# R1: true while debug logging is on for this log: set once by Initialize-SelfXLog (machine folder with SELFX_DEBUG = 1 of the service);
+# the service decides it per run, so the value of the start counts for the whole run. Always false in a user log.
+function Test-SelfXLogDebug {
+	$state = $Script:SelfXLogState
+	if (-not $state -or -not $state.PSObject.Properties['Debug']) { return $false }
+	return [bool]$state.Debug
+}
+
+# R1: the only place where a SelfX script sets $VerbosePreference: Continue while debug logging is on, otherwise SilentlyContinue. Sets
+# the variable in the scope of the caller (call it at the script level, after Initialize-SelfXLog).
+function Set-SelfXVerbosePreference {
+	$value = $(if (Test-SelfXLogDebug) { 'Continue' } else { 'SilentlyContinue' })
+	Set-Variable -Name VerbosePreference -Value $value -Scope 1
 }
 
 # Returns the user log folder Logs\Users\<SID> when it can be used safely, otherwise $null.
@@ -187,7 +213,11 @@ function Initialize-SelfXLog {
 		# variable for its own children only. In a user log the variable is ignored (the user controls the own environment).
 		$runId = [pscustomobject]@{ Value = ''; Invalid = $false }
 		if ($system) { $runId = Get-SelfXLogRunId }
-		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid; RunId = $runId.Value }
+		# R1: debug logging only in the machine folder and only with the fixed value 1 of the service. A user log never gets the level
+		# Debug; SELFX_DEBUG is ignored there for the same reason as the run ID.
+		$debug = $false
+		if ($system) { $debug = ([Environment]::GetEnvironmentVariable('SELFX_DEBUG', 'Process') -ceq '1') }
+		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid; RunId = $runId.Value; Debug = $debug }
 		$retention = Get-SelfXLogRetentionDays -ConfigPath $ConfigPath
 		# The SYSTEM log folder is cleaned by the SelfX service; users clean only their own folder.
 		if ($userFolder) { [void](Invoke-SelfXLogHousekeeping -Folder $folder -RetentionDays $retention) }
@@ -215,10 +245,12 @@ function Get-SelfXLogPath {
 function Write-SelfXLog {
 	param(
 		[Parameter(Position = 0)][AllowEmptyString()][string]$Message = '',
-		[Parameter(Position = 1)][ValidateSet('Info', 'Warning', 'Error')][string]$Level = 'Info'
+		[Parameter(Position = 1)][ValidateSet('Info', 'Warning', 'Error', 'Debug')][string]$Level = 'Info'
 	)
 	$state = $Script:SelfXLogState
 	if (-not $state) { return }
+	# R1: the level Debug only while debug logging is on.
+	if ($Level -eq 'Debug' -and -not (Test-SelfXLogDebug)) { return }
 	try {
 		$now = [datetime]::Now
 		$path = Join-Path $state.Folder ('{0}_{1:yyyy-MM-dd}.log' -f $state.Component, $now)

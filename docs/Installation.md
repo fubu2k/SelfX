@@ -591,6 +591,35 @@ C:\Program Files\SelfX\App\Native\SelfXNative.dll
 package in audit mode. According to the ASR rules overview the rule honors indicators of compromise for files and certificates, so an
 *Allow* indicator for the signing certificate in Defender for Endpoint is one more option. This was not tried with SelfX.
 
+<a id="debug-mode-with-intune"></a>
+### Debug mode with Intune
+
+The debug mode of the service writes a run file per action and more lines into the logs, for at most 72 hours
+(details: [Debug mode](Configuration.md#debug-mode)). Switch it on with a platform script for the devices that you
+look at, not for all devices. The installation of SelfX creates the key `HKLM\SOFTWARE\SelfX\Diagnostics`
+with the right rights; the script only sets the value and changes nothing on a device without SelfX:
+
+```powershell
+# Switches the debug mode of SelfX on for 24 hours. Intune: Devices > Scripts, run as SYSTEM (not with the
+# credentials of the user), "Run script in 64 bit PowerShell Host" = Yes. Windows PowerShell 5.1.
+# The installation of SelfX creates the key with its rights; this script only sets the value.
+$ErrorActionPreference = 'Stop'
+$hours = 24    # at most 72; the service cuts a later time
+$key = 'HKLM:\SOFTWARE\SelfX\Diagnostics'
+if (-not (Test-Path -LiteralPath $key)) {
+    Write-Output 'SelfX is not installed on this device (no key HKLM\SOFTWARE\SelfX\Diagnostics). Nothing was changed.'
+    exit 0
+}
+$until = [datetime]::UtcNow.AddHours($hours).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture)
+New-ItemProperty -LiteralPath $key -Name 'DebugUntilUtc' -PropertyType String -Value $until -Force | Out-Null
+Write-Output "SelfX debug mode on until $until (UTC)."
+```
+
+To switch it off earlier, run a second script with
+`Remove-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\SelfX\Diagnostics' -Name 'DebugUntilUtc'`. The service notices both
+within 15 seconds (event 4016 on, 4017 off). Read the run files as administrator in `%ProgramData%\SelfX\Logs\Runs`. An Intune platform script runs once per
+device; to switch on again, change the script or assign it again.
+
 ## Background: what the installation does
 
 `Install.ps1` runs with administrator rights, in Intune as SYSTEM. It checks **right at the
@@ -687,7 +716,7 @@ removed, `%` becomes `_`) and shortened (field 1 to 800, the other fields to 256
 empty field is `-`.
 
 Rate limit per event ID: security events (4001-4008) at most 10 entries in 10 minutes,
-operational events (4010-4014) at most 20 entries per minute (event 4015 is written by the repair script itself, at most once per cooldown of the repair). After that, 4099 reports the
+operational events (4010-4014, 4016, 4017) at most 20 entries per minute (event 4015 is written by the repair script itself, at most once per cooldown of the repair). After that, 4099 reports the
 number of entries that were left out, about 15 seconds after the window has ended, also when no further event of
 that ID follows. When the service stops (also on a restart or when Windows shuts down), it writes 4099 at once for
 every window that still holds a count; an entry that is limited while the service stops gets a second 4099 of that
@@ -714,6 +743,9 @@ request(s) ...`) about 15 seconds after that minute at the latest and when the s
 | 4013 | Warning | A row of the health checks changed to the status *Error*. Also written for a row that is in *Error* at the first check after the service has started. |
 | 4014 | Warning | An Intune app (Win32 app of the Intune Management Extension) changed to *failed* in the local cache of the Intune Management Extension. Written after a health check, only when the app was not failed before (and once for an app that is failed at the first check after the service has started). |
 | 4015 | Warning | The rebuild of the Windows search (`SelfX_Search_ResetIndex.ps1`, SYSTEM) failed after `LastResetUtc` was written: `Reset` failed or did not answer in time (exit code 20), or `WSearch` did not stop or start in time (22). Written by the script, not by the service; 4012 follows with the exit code. |
+| 4016 | Information | Debug mode of the service is on: an administrator set `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics` (see [Debug mode](Configuration.md#debug-mode)). Written again when the end time changes. |
+| 4017 | Information | Debug mode of the service is off. |
+| 4018 | Warning | The key `HKLM\SOFTWARE\SelfX\Diagnostics` can be changed by an account other than SYSTEM and Administrators (or such an account owns it); debug mode stays off. Written once until the key is protected again. |
 | 4099 | Warning | Further events of one ID were not written (rate limit). Written about 15 seconds after the window has ended, and when the service stops for every count that is still open (at a shutdown of Windows not guaranteed). |
 
 #### Fields for a SIEM
@@ -732,6 +764,9 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4013 | fixed text | type of the check (`Id` in `Health_Config.xml`, for example `Disk`, `Services`) | name of the row (for example the drive or the service, can be empty = `-`) | previous status (`OK`, `Pending`, `Unknown` or `-` at the first check) | - | - | - |
 | 4014 | fixed text | app ID (GUID of the Intune app, lower case) | error code as `0x` and eight hex digits (for example `0x87D1041C`) | previous state (`EnforcementState` of the cache, for example `2000`, or `-` at the first check) | - | - | - |
 | 4015 | fixed text | exit code (`20` or `22`) | HRESULT as `0x` and eight hex digits (`0x00000000` for 22) | step: `Reset`, `Stop` or `Start` | - | - | - |
+| 4016 | fixed text | end time in UTC (`yyyy-MM-ddTHH:mm:ssZ`) | cut to 72 hours: `True` / `False` | - | - | - | - |
+| 4017 | fixed text | reason: `Expired`, `Removed`, `Invalid` or `Unsafe` | - | - | - | - | - |
+| 4018 | fixed text | - | - | - | - | - | - |
 | 4099 | fixed text | event ID that was limited (for example `4002`) | number of entries left out in that window | - | - | - | - |
 
 The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in

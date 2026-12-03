@@ -296,7 +296,7 @@ Kataloge. Jede Abweichung bricht die Installation ab.
 | Signiertes Paket ohne `-TrustedSigner` | Wird abgelehnt (der Katalog in `Config` steht in keiner Liste), mit Hinweis auf den Parameter. |
 | Kataloge auf dem Gerät | Im Modus Signatur werden beide Kataloge neben ihren Listen installiert: `SelfX.Code.cat` (oben im Paket) nach `App`, `Config\SelfX.Config.cat` nach `Config`. Der Dienst prüft die Listen vor jedem Start gegen sie. Im Modus Hash wird kein Katalog installiert. |
 | `Detection.ps1` | Der Anker muss mit `Mode` = `Hash` oder `Signature` vorhanden sein; der Modus selbst wird nicht bewertet. Eine Installation ohne Anker wird nicht erkannt und erneut installiert. |
-| `Uninstall.ps1` | Entfernt `HKLM\SOFTWARE\SelfX\Trust`. |
+| `Uninstall.ps1` | Entfernt `HKLM\SOFTWARE\SelfX\Trust` (und `HKLM\SOFTWARE\SelfX\Diagnostics`, den Schlüssel des [Debug-Modus](#debug-mode-service)). |
 | Meldung bei Ablehnung | Die Signaturprüfung läuft, bevor der Protokollordner vorbereitet wird; ihre Meldung steht deshalb nicht in `Install.log`. Sie geht in den Fehlerstrom; zum Lesen den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. |
 
 **Sperrprüfung.** `Install.ps1` verwendet die Prüfung von Windows (`Get-AuthenticodeSignature`). Die
@@ -507,7 +507,7 @@ Ergebnis geschlossen oder die Lösung neu gestartet wird. Was eine Vorgangsnumme
 Jede PowerShell, die der Dienst startet (auch für `HEALTH` und die Hintergrundprüfung), bekommt die Vorgangsnummer in der
 Umgebungsvariablen `SELFX_RUN_ID`. Vorher entfernt der Dienst jede `SELFX_*`-Variable aus seiner eigenen Umgebung, damit nur
 die Werte ein Skript erreichen, die er selbst setzt (`SELFX_CALLER_SID`, `SELFX_CALLER_ADMIN`, `SELFX_APP_ID`,
-`SELFX_RUN_ID`). `Write-SelfXLog` (`SelfXLog.ps1`) beginnt dann jede Meldung im Skriptlog mit `[Run <Vorgangsnummer>]`:
+`SELFX_RUN_ID` und im Debug-Modus `SELFX_DEBUG`, siehe [unten](#debug-mode-service)). `Write-SelfXLog` (`SelfXLog.ps1`) beginnt dann jede Meldung im Skriptlog mit `[Run <Vorgangsnummer>]`:
 
 ```text
 2026-12-03 10:15:02.481 | Info    |   5120 | [Run 7F3AK2QM] Start SelfX_Device_SyncTime as NT AUTHORITY\SYSTEM for S-1-5-21-… (PowerShell 7.6.0).
@@ -520,6 +520,21 @@ beschriftet nur Logzeilen: Kein Skript entscheidet damit etwas. Jedes Skript, da
 Variable; das Präfix steht in jedem Skriptlog, das `Write-SelfXLog` schreibt, auch bei *Protokolle an den Support senden*
 (`SelfX_Device_CollectLogs.ps1`). Nur der Sammler `Collect-DeviceLogs.ps1`, den diese Aktion als Unterprozess startet,
 schreibt kein eigenes Log; sein Bericht trägt keine Nummer.
+
+<a id="debug-mode-service"></a>
+**Debug-Modus.** `Install.ps1` legt den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` mit den Rechten des Vertrauensankers an
+(Eigentümer Administratoren; SYSTEM und Administratoren Vollzugriff, Nutzer lesen; nicht geerbt) und lässt einen Wert
+`DebugUntilUtc` dort stehen; `Uninstall.ps1` entfernt den Schlüssel. Ein Administrator schaltet den Debug-Modus ein, indem er
+`DebugUntilUtc` setzt (ein Zeitpunkt in UTC). Der Dienst liest den Schlüssel nur, mit derselben Rechteprüfung wie beim Anker
+(`IsKeyProtected`: Eigentümer und jede Identität, die den Schlüssel ändern darf, sind SYSTEM oder Administratoren; eine Regel,
+die nur weitervererbt wird, zählt mit). Er gilt höchstens 72 Stunden nach der letzten Änderung des Schlüssels; eine letzte
+Änderung mehr als 5 Minuten in der Zukunft ist ungültig. Solange er an ist, setzt der Dienst für jeden Start außer der
+Hintergrundprüfung `SELFX_DEBUG` = `1` (nach dem Entfernen der geerbten `SELFX_*`-Werte), schreibt je Aktion eine Lauf-Datei
+nach `%ProgramData%\SelfX\Logs\Runs` (nur SYSTEM und Administratoren, die Rechte von `Logs`), je Pipe-Anfrage eine
+Trace-Zeile in `SelfXService.log` und hält dieses Log größer. Ereignisse: 4016 (ein), 4017 (aus), 4018 (Schlüssel nicht
+geschützt). Keine Anfrage schaltet den Debug-Modus, und nichts, was erlaubt ist, hängt von ihm ab. `Write-SelfXLog` schreibt
+die Stufe `Debug` nur im Maschinenordner und nur mit `SELFX_DEBUG` = `1`; ein Nutzerlog nie. Details:
+[Konfiguration](Configuration.md#debug-mode).
 
 Die Logzeilen eines Laufs nennen außerdem die Zeiten in Millisekunden: die Rechte- und Dateiprüfung (Vertrauensmodus
 Hash) oder die Rechte- und Signaturprüfung (Vertrauensmodus Signatur) in der Startzeile, dann Prozessstart und Laufzeit in

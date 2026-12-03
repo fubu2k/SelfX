@@ -18,7 +18,7 @@
     Name    : Test-SafeDelete.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all checks passed (or skipped), 1 = errors found
 
     History:
@@ -29,6 +29,7 @@
     3.1.0    2026-11-28  fubu2k               Race 9: empty folders are turned into junctions in place (FSCTL_SET_REPARSE_POINT on the open
                                               folder, no rename) while /removetree: and /cleanold: run; the outside folder must stay intact.
     3.1.0    2026-11-28  fubu2k               Static checks of the relative open (listing through the folder handle, NtCreateFile with RootDirectory).
+    3.1.1    2026-12-03  fubu2k               R1: CleanRunFiles (run files of the debug mode) is the fifth caller of OpenChild.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -428,7 +429,7 @@ public static class SelfXTestReparse
 	$serviceSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Service\SelfXService.cs') -Raw
 	$safeTree = $serviceSource.Substring($serviceSource.IndexOf('public static class SafeTree'))
 	$safeTree = $safeTree.Substring(0, $safeTree.IndexOf('internal static class SelfXTrust'))
-	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 4 'in-place race: RemoveEntry, CleanFolder and CleanOld open children with OpenChild'
+	Assert-Equal ([regex]::Matches($safeTree, 'OpenChild\(').Count) 5 'in-place race: RemoveEntry, CleanFolder, CleanOld and CleanRunFiles (R1) open children with OpenChild'
 	Assert-Equal ([regex]::Matches($safeTree, '(?m)^\s+using \(SafeFileHandle handle = Open\((child|path),').Count) 0 'in-place race: no child is opened by its path'
 	Assert-Equal ($safeTree -match 'EnumerateFileSystemEntries|Directory\.Get|new DirectoryInfo') $false 'relative open: no folder is listed by its path'
 	Assert-Equal ($safeTree.Contains('RootDirectory = folder.DangerousGetHandle()') -and $safeTree.Contains('FILE_OPEN_REPARSE_POINT_OPTION') -and $safeTree.Contains('FileFullDirectoryRestartInfo')) $true 'relative open: entries are listed through the folder handle and opened relative to it without following a link'
