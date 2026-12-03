@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ Maelezo ya tatizo:</Report_Mail_Body_Manual>
 		<Tray_Hidden_Text>Ikoni imefichwa. Unaweza kuionyesha tena katika SelfX chini ya Mipangilio.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service imesasishwa. Ifungue tena ukihitaji.</Tray_Updated_Text>
 		<Tray_Checking_Text>Inakagua hali ya kifaa ...</Tray_Checking_Text>
+		<Plain_What_Label>Kinachotokea</Plain_What_Label>
+		<Plain_Why_Label>Kwa nini hii inasaidia</Plain_Why_Label>
+		<Plain_Keeps_Label>Kinachobaki bila mabadiliko</Plain_Keeps_Label>
+		<Plain_Loses_Label>Kinachoweza kupotea</Plain_Loses_Label>
+		<Plain_Loses_Nothing>Hakuna kitakachopotea.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>Inachukua muda gani</Plain_Duration_Label>
+		<Plain_Phase_Preparing>Ninaandaa kila kitu.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>Ninashughulikia hili.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>Hii inachukua muda mrefu kuliko kawaida. Bado ninaendelea.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>Ninaangalia matokeo.</Plain_Phase_Checking>
+		<Plain_NoCancel>Hii haiwezi kusimamishwa sasa.</Plain_NoCancel>
+		<Plain_Result_Success_Title>Imefanikiwa</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>Haikufanikiwa</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>Suluhisho hili hufanya nini?</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>Nini hakifanyi kazi?</Search_Label>
@@ -1020,129 +1035,430 @@ Je, ungependa kuendelea?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Ninafunga Teams na kufuta akiba yake. Kisha ninaanzisha Teams tena.</What>
+				<Why>Akiba iliyojaa au iliyoharibika mara nyingi hufanya Teams kuwa polepole au kutokuwa imara.</Why>
+				<Keeps>Ujumbe na faili zako zinabaki kama zilivyo. Zimehifadhiwa kwenye wingu.</Keeps>
+				<Loses>Simu au mkutano unaoendelea unakatika. Huenda ukahitaji kuingia tena kwenye Teams.</Loses>
+				<Duration>Hii inachukua takriban dakika moja.</Duration>
+				<Running>Ninafunga Teams na kusafisha akiba yake.</Running>
+				<Success>Teams imeanza tena. Jaribu kuona kama inafanya kazi sasa.</Success>
+				<Failure>Sikuweza kusafisha kila kitu. Toka kwenye Teams kisha uingie tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Teams haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, futa akiba ya Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Ninafunga Word na kuanzisha tena.</What>
+				<Why>Programu iliyokwama mara nyingi hupona baada ya kuanza upya.</Why>
+				<Keeps>Hati zako zilizohifadhiwa zinabaki bila mabadiliko.</Keeps>
+				<Loses>Chochote ambacho hukukihifadhi kwenye Word kitapotea. Sifungui tena hati zako zilizokuwa wazi.</Loses>
+				<Duration>Hii inachukua takriban nusu dakika.</Duration>
+				<Running>Ninafunga Word na kuanzisha tena.</Running>
+				<Success>Word imeanza tena. Angalia kama Word inatoa toleo lililorejeshwa.</Success>
+				<Failure>Sikuweza kufunga Word. Hifadhi kazi yako, funga Word mwenyewe kisha uanzishe tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Word haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Ninafunga Excel na kuanzisha tena.</What>
+				<Why>Programu iliyokwama mara nyingi hupona baada ya kuanza upya.</Why>
+				<Keeps>Vitabu vyako vya kazi vilivyohifadhiwa vinabaki bila mabadiliko.</Keeps>
+				<Loses>Chochote ambacho hukukihifadhi kwenye Excel kitapotea. Sifungui tena vitabu vyako vya kazi.</Loses>
+				<Duration>Hii inachukua takriban nusu dakika.</Duration>
+				<Running>Ninafunga Excel na kuanzisha tena.</Running>
+				<Success>Excel imeanza tena. Angalia kama Excel inatoa toleo lililorejeshwa.</Success>
+				<Failure>Sikuweza kuanzisha upya Excel. Hifadhi kazi yako, funga Excel mwenyewe kisha uanzishe tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Excel haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Ninafunga Outlook na kuanzisha tena.</What>
+				<Why>Programu iliyokwama mara nyingi hupona baada ya kuanza upya.</Why>
+				<Keeps>Kisanduku chako cha barua, anwani na wasifu vinabaki bila mabadiliko. Outlook mpya haziathiriwi.</Keeps>
+				<Loses>Barua pepe unazoandika ambazo hujazihifadhi kama rasimu zitapotea.</Loses>
+				<Duration>Hii inachukua takriban dakika moja. Kuanza mara ya kwanza kunaweza kuchukua muda mrefu.</Duration>
+				<Running>Ninafunga Outlook na kuanzisha tena.</Running>
+				<Success>Outlook imeanza tena. Kuanza mara ya kwanza kunaweza kuchukua muda kidogo zaidi.</Success>
+				<Failure>Sikuweza kufunga Outlook. Hifadhi kazi yako kisha ufunge Outlook mwenyewe. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Outlook ya kawaida haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Ninaweka upya akiba ya Microsoft Store. Kisha Store inafunguka.</What>
+				<Why>Akiba iliyoharibika mara nyingi huzuia Store kupakia au kusakinisha programu.</Why>
+				<Keeps>Programu zako zilizosakinishwa zinabaki kama zilivyo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii kwa kawaida inachukua chini ya dakika moja.</Duration>
+				<Running>Ninaweka upya akiba ya Store.</Running>
+				<Success>Store itafunguka muda si mrefu. Kisha jaribu programu yako tena.</Success>
+				<Failure>Sikuweza kuweka upya Store. Anzisha upya kifaa chako na ujaribu tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, weka upya akiba ya Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>Ninafunga OneDrive na kuianzisha tena baada ya takriban sekunde kumi.</What>
+				<Why>Usawazishaji mara nyingi hukwama kwa muda mfupi tu. Kuanzisha upya kunaufanya uendelee.</Why>
+				<Keeps>Faili zako zote zinabaki kama zilivyo. Sifuti chochote.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua takriban nusu dakika.</Duration>
+				<Running>Ninafunga OneDrive na kuianzisha tena.</Running>
+				<Success>OneDrive inafanya kazi tena na inasawazisha kimya kimya. Hii inaweza kuchukua muda kidogo.</Success>
+				<Failure>Sikuweza kufunga OneDrive au kuianzisha tena. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>OneDrive haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>Ninaweka upya OneDrive. Inajenga upya data yake ya usawazishaji ya ndani.</What>
+				<Why>Data ya usawazishaji iliyoharibika husababisha hitilafu nyingi za OneDrive. Kuweka upya kwa kawaida kunazirekebisha.</Why>
+				<Keeps>Faili zilizo kwenye wingu zinabaki kama zilivyo. Faili ambazo bado hazijapakiwa zinabaki kwenye folda yako ya OneDrive.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua takriban dakika moja. Usawazishaji mpya baadaye unaweza kuchukua muda mrefu.</Duration>
+				<Running>Ninaweka upya OneDrive na kuianzisha tena.</Running>
+				<Success>OneDrive imewekwa upya na inasawazisha tena. Hii inaweza kuchukua muda.</Success>
+				<Failure>Sikuweza kuweka upya OneDrive. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>OneDrive haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, weka upya OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Ninawasha tena nyongeza ya Teams kwa Outlook. Kisha ninaanzisha upya Outlook.</What>
+				<Why>Wakati mwingine Outlook huzima nyongeza. Kisha kitufe cha mikutano ya Teams hakionekani.</Why>
+				<Keeps>Kisanduku chako cha barua, anwani na wasifu vinabaki bila mabadiliko. Outlook mpya haziathiriwi.</Keeps>
+				<Loses>Barua pepe unazoandika ambazo hujazihifadhi kama rasimu zitapotea.</Loses>
+				<Duration>Hii inachukua takriban dakika moja.</Duration>
+				<Running>Ninawasha nyongeza na kuanzisha upya Outlook.</Running>
+				<Success>Outlook imeanza tena. Kitufe cha mikutano ya Teams kinapaswa kurudi.</Success>
+				<Failure>Sikuweza kuwasha nyongeza. Ikiwa kitufe bado hakionekani, wasiliana na msaada.</Failure>
 				<NotNeeded>Outlook ya kawaida haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, washa nyongeza ya Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>Ninafuta akiba ya majina (DNS) ya kifaa chako.</What>
+				<Why>Windows huhifadhi hapo ni anwani ipi inayomilikiwa na tovuti. Maingizo ya zamani mara nyingi huelekeza mahali pasipo sahihi.</Why>
+				<Keeps>Miunganisho na programu zinaendelea kufanya kazi. Sifungi chochote.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua sekunde chache tu.</Duration>
+				<Running>Ninafuta akiba ya majina.</Running>
+				<Success>Akiba iko tupu. Jaribu tovuti tena.</Success>
+				<Failure>Sikuweza kufuta akiba. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, futa akiba ya majina</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>Ninamwaga pipa lako la takataka na kufuta faili zako za muda.</What>
+				<Why>Hii inafungua nafasi. Diski iliyojaa karibu kabisa hufanya kifaa kiwe polepole.</Why>
+				<Keeps>Hati na programu zako zinabaki kama zilivyo. Sifungi chochote.</Keeps>
+				<Loses>Kilichomo kwenye pipa la takataka kitapotea kabisa. Hili haliwezi kutenduliwa.</Loses>
+				<Duration>Hii inachukua sekunde chache hadi dakika moja.</Duration>
+				<Running>Ninamwaga pipa la takataka na kufuta faili za muda.</Running>
+				<Success>Nimesafisha. Kifaa chako kinapaswa kufanya kazi kwa uhuru kidogo zaidi.</Success>
+				<Failure>Usafishaji haukufanya kazi. Anzisha upya kifaa chako. Ikiwa bado kinaendelea polepole, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, tupa pipa na faili za muda</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>Ninasawazisha saa ya kifaa chako na chanzo cha muda cha shirika lako.</What>
+				<Why>Ikiwa saa si sahihi, kuingia na vyeti vinashindwa.</Why>
+				<Keeps>Saa za eneo na mipangilio yote zinabaki kama zilivyo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua sekunde chache.</Duration>
+				<Running>Ninasawazisha saa.</Running>
+				<Success>Saa sasa ni sahihi. Jaribu kuingia tena.</Success>
+				<Failure>Sikuweza kusawazisha saa. Angalia muunganisho wako wa mtandao. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, sawazisha saa</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>Ninaanzisha upya huduma ya Intune ya kifaa chako. Kisha kifaa kinajiunga tena na Intune.</What>
+				<Why>Hii inaleta programu na mipangilio mipya kwenye kifaa chako haraka zaidi.</Why>
+				<Keeps>Faili na programu zako zinabaki kama zilivyo. Windows haianzishwi upya.</Keeps>
+				<Loses>Ikiwa usakinishaji wa programu kutoka Intune unaendelea, unaweza kukatizwa.</Loses>
+				<Duration>Kuanzisha upya kunachukua sekunde chache. Programu mpya zinafika baada ya dakika chache.</Duration>
+				<Running>Ninaanzisha upya huduma ya Intune.</Running>
+				<Success>Huduma inafanya kazi tena. Programu na mipangilio mipya zinafika baada ya dakika chache.</Success>
+				<Failure>Sikuweza kuanzisha upya huduma. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Huduma ya Intune haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya huduma ya Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>Ninaanzisha upya adapta za mtandao za kifaa chako (LAN na Wi-Fi).</What>
+				<Why>Hii mara nyingi hurekebisha miunganisho iliyokwama bila kuanzisha upya kifaa.</Why>
+				<Keeps>Faili na programu zako zinabaki kama zilivyo. Sifungi programu yoyote.</Keeps>
+				<Loses>Muunganisho unakatika kwa sekunde chache. Upakuaji, simu na miunganisho ya mbali vinavyoendelea vinakatika.</Loses>
+				<Duration>Hii inachukua takriban sekunde kumi.</Duration>
+				<Running>Ninaanzisha upya adapta za mtandao.</Running>
+				<Success>Mtandao umerudi. Inaweza kuchukua muda hadi kila kitu kiunganike.</Success>
+				<Failure>Sikuweza kuanzisha upya adapta. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, anzisha upya vifaa vya mtandao</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>Ninapanga ukaguzi wa diski yako ya mfumo (kwa kawaida C:) kwa kuanzisha upya ijayo.</What>
+				<Why>Kiungo cha faili kilichoharibika wakati mwingine hufunga faili za OneDrive. Ukaguzi unakirekebisha.</Why>
+				<Keeps>Faili zako zinabaki kama zilivyo. Sianzishi upya kifaa chako sasa.</Keeps>
+				<Loses>Huwezi kutumia kifaa wakati wa ukaguzi wakati wa kuanzisha upya.</Loses>
+				<Duration>Kupanga kunachukua sekunde. Ukaguzi wakati wa kuanzisha upya unachukua dakika hadi zaidi ya saa moja.</Duration>
+				<Running>Ninapanga ukaguzi.</Running>
+				<Success>Ukaguzi umepangwa. Hifadhi kazi yako na uanzishe upya kifaa chako wakati unaokufaa.</Success>
+				<Failure>Sikuweza kupanga ukaguzi. Wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, ratibu ukaguzi wa diski</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>Ninakusanya kumbukumbu za kifaa chako kwenye ripoti. Kisha ninafungua barua pepe kwa msaada.</What>
+				<Why>Msaada unapata tatizo kwa haraka zaidi ukiwa na kumbukumbu.</Why>
+				<Keeps>Sibadilishi mipangilio wala programu zako. Situmi barua pepe mwenyewe.</Keeps>
+				<Loses>Ninafuta ripoti za SelfX zilizo zaidi ya siku 14. Hakuna kitu kingine kinachopotea.</Loses>
+				<Duration>Hii inachukua dakika chache.</Duration>
+				<Running>Ninakusanya kumbukumbu za kifaa chako.</Running>
+				<Success>Barua pepe yenye ripoti imefunguliwa. Eleza tatizo lako kisha uitume.</Success>
+				<Failure>Sikuweza kuunda ripoti. Wasiliana na msaada na ueleze tatizo lako.</Failure>
 				<Yes>Ndiyo, kusanya kumbukumbu</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Ninafunga Chrome mara moja. Kisha ninafuta akiba, vidakuzi, historia na data ya fomu zilizohifadhiwa kwenye wasifu wa kawaida.</What>
+				<Why>Data ya zamani ya kivinjari mara nyingi husababisha hitilafu kwenye tovuti.</Why>
+				<Keeps>Alama za kurasa na nywila zilizohifadhiwa zinabaki. Sigusi wasifu wengine wa Chrome.</Keeps>
+				<Loses>Maandishi uliyoingiza kwenye kurasa za wavuti ambayo hukuyahifadhi yatapotea. Utatolewa kwenye tovuti nyingi.</Loses>
+				<Duration>Hii inachukua sekunde chache.</Duration>
+				<Running>Ninafunga Chrome na kufuta data ya kivinjari.</Running>
+				<Success>Data ya kivinjari imefutwa. Anzisha Chrome na uingie tena kwenye tovuti zako.</Success>
+				<Failure>Sikuweza kufuta kila kitu. Funga Chrome kabisa kisha ujaribu tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Chrome haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, futa data ya Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Ninafunga Edge mara moja. Kisha ninafuta akiba ya wasifu wa kawaida.</What>
+				<Why>Akiba ya zamani mara nyingi huonyesha kurasa za wavuti zilizopitwa na wakati au zilizoharibika.</Why>
+				<Keeps>Vidakuzi, historia, nywila na alama za kurasa vinabaki. Unabaki umeingia.</Keeps>
+				<Loses>Maandishi uliyoingiza kwenye kurasa za wavuti ambayo hukuyahifadhi yatapotea.</Loses>
+				<Duration>Hii inachukua sekunde chache.</Duration>
+				<Running>Ninafunga Edge na kufuta akiba.</Running>
+				<Success>Akiba iko tupu. Anzisha Edge kisha upakie ukurasa upya.</Success>
+				<Failure>Sikuweza kufuta kila kitu. Funga Edge kabisa kisha ujaribu tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, futa akiba ya Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Ninafunga Firefox mara moja. Kisha ninafuta akiba, vidakuzi na data ya tovuti katika wasifu wote.</What>
+				<Why>Data ya zamani ya kivinjari mara nyingi husababisha hitilafu kwenye tovuti.</Why>
+				<Keeps>Alama za kurasa na nywila zilizohifadhiwa zinabaki.</Keeps>
+				<Loses>Maandishi uliyoingiza kwenye kurasa za wavuti ambayo hukuyahifadhi yatapotea. Utatolewa kwenye tovuti nyingi.</Loses>
+				<Duration>Hii inachukua sekunde chache.</Duration>
+				<Running>Ninafunga Firefox na kufuta data ya kivinjari.</Running>
+				<Success>Data ya kivinjari imefutwa. Anzisha Firefox na uingie tena kwenye tovuti zako.</Success>
+				<Failure>Sikuweza kufuta kila kitu. Funga Firefox kabisa kisha ujaribu tena. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Firefox haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, futa data ya Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Ninafunga Outlook. Kisha ninafuta orodha ya anwani zilizopendekezwa na kuanzisha upya Outlook.</What>
+				<Why>Hii inaondoa mapendekezo ya anwani yasiyo sahihi au yaliyopitwa na wakati.</Why>
+				<Keeps>Kisanduku chako cha barua, anwani na wasifu vinabaki bila mabadiliko. Outlook mpya haziathiriwi.</Keeps>
+				<Loses>Orodha ya mapendekezo itakuwa tupu na itajazwa tena utakapotuma barua pepe. Rasimu ambazo hazijahifadhiwa zitapotea.</Loses>
+				<Duration>Hii inachukua takriban dakika moja.</Duration>
+				<Running>Ninafunga Outlook na kufuta orodha ya mapendekezo.</Running>
+				<Success>Outlook imeanza tena. Mapendekezo yatajijenga tena unapotuma barua pepe.</Success>
+				<Failure>Sikuweza kufunga Outlook. Hifadhi kazi yako kisha ufunge Outlook mwenyewe. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Outlook ya kawaida haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, futa mapendekezo ya anwani</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>Ninafungua dirisha la pili la Excel, linalojitegemea.</What>
+				<Why>Hii inakuwezesha kulinganisha vitabu viwili vya kazi kando kwa kando, kwa mfano kwenye skrini mbili.</Why>
+				<Keeps>Madirisha na vitabu vya kazi vya Excel vilivyo wazi vinabaki bila mabadiliko. Sifungi chochote.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua sekunde chache.</Duration>
+				<Running>Ninafungua dirisha la pili la Excel.</Running>
+				<Success>Dirisha jipya la Excel liko wazi. Fungua kitabu chako cha pili ndani yake.</Success>
+				<Failure>Sikuweza kuanzisha Excel. Wasiliana na msaada.</Failure>
 				<NotNeeded>Excel haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, fungua dirisha la pili la Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>Ninahamisha madirisha ya programu yaliyo nje ya skrini hadi kwenye skrini yako kuu.</What>
+				<Why>Baada ya kutoa kifuatiliaji, madirisha mara nyingi hubaki kwenye skrini ambayo haipo tena.</Why>
+				<Keeps>Sifungi wala kuhifadhi chochote. Madirisha unayoyaona siyagusi.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua sekunde chache.</Duration>
+				<Running>Ninatafuta madirisha yaliyo nje ya skrini.</Running>
+				<Success>Nimerudisha madirisha. Ikiwa huoni yoyote, hakuna lililokuwa nje ya skrini.</Success>
+				<Failure>Sikuweza kuhamisha kila dirisha. Bonyeza kitufe cha Windows na P kisha uchague “Skrini ya Kompyuta pekee”.</Failure>
 				<Yes>Ndiyo, rudisha madirisha</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Ninafunga programu ya Citrix Workspace kisha ninaianzisha tena.</What>
+				<Why>Huduma ya usuli ya programu iliyokwama mara nyingi ndiyo sababu programu zinakosekana.</Why>
+				<Keeps>Sifungi vipindi vilivyo wazi. Kuingia kwako kulikohifadhiwa kunabaki.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua takriban nusu dakika.</Duration>
+				<Running>Ninafunga programu ya Citrix na kuianzisha tena.</Running>
+				<Success>Programu ya Citrix imeanza tena. Ingia ikiwa itakuomba.</Success>
+				<Failure>Programu haikuweza kuanzishwa upya. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
+				<NotNeeded>Programu ya Citrix Workspace haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya programu ya Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>Ninafunga programu zote za Office. Kisha ninaondoa data ya leseni iliyohifadhiwa ya akaunti yako ya mtumiaji.</What>
+				<Why>Data ya leseni yenye hitilafu mara nyingi husababisha ujumbe “Bidhaa isiyo na leseni”.</Why>
+				<Keeps>Hati, mipangilio na kisanduku chako cha barua vinabaki bila mabadiliko. Sifungi Teams.</Keeps>
+				<Loses>Kazi ambayo haijahifadhiwa katika programu za Office itapotea.</Loses>
+				<Duration>Hii inachukua takriban dakika moja.</Duration>
+				<Running>Ninafunga Office na kuondoa data ya leseni.</Running>
+				<Success>Nimeondoa data ya leseni. Anzisha programu ya Office kisha uingie ukitumia akaunti yako ya kazini.</Success>
+				<Failure>Programu ya Office haikufungwa, kwa hiyo sijafuta chochote. Hifadhi kazi yako, funga Office mwenyewe na ujaribu tena.</Failure>
 				<NotNeeded>Hakuna data ya leseni ya Office iliyohifadhiwa kwenye kifaa hiki. Hakuna cha kuondoa.</NotNeeded>
 				<Yes>Ndiyo, ondoa data ya leseni ya Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>Ninaanzisha OneDrive ikiwa haifanyi kazi.</What>
+				<Why>Bila OneDrive kufanya kazi, faili zako hazisawazishwi.</Why>
+				<Keeps>Sibadilishi wala kufuta faili yoyote.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua sekunde chache.</Duration>
+				<Running>Ninaanzisha OneDrive.</Running>
+				<Success>OneDrive inafanya kazi na inasawazisha. Hii inaweza kuchukua muda kidogo.</Success>
+				<Failure>Sikuweza kuanzisha OneDrive. Wasiliana na msaada.</Failure>
 				<NotNeeded>OneDrive haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, washa OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Ninaanzisha uchunguzi wa haraka kwa Microsoft Defender. Unakagua sehemu zinazotumiwa zaidi kuficha programu hasidi.</What>
+				<Why>Hii inakuonyesha kama kifaa chako kina programu hasidi.</Why>
+				<Keeps>Sifuti wala kubadilisha faili zozote. Unaweza kuendelea kufanya kazi.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii kwa kawaida inachukua dakika 5 hadi 30. Kifaa kinaweza kuwa polepole wakati huo.</Duration>
+				<Running>Uchunguzi wa haraka unaendelea. Ninasubiri hadi umalizike.</Running>
+				<Success>Uchunguzi umekamilika. Sikupata chochote cha kutiliwa shaka.</Success>
+				<Failure>Uchunguzi haukuweza kuendeshwa. Fungua Usalama wa Windows na uangalie kama Defender inafanya kazi. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
+				<Finding>Uchunguzi umekamilika. Defender imepata kitu na inakishughulikia kwa mujibu wa sheria za kampuni yako. Maelezo unaweza kuyaona katika Usalama wa Windows.</Finding>
 				<Yes>Ndiyo, anza uchanganuzi wa haraka</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>Ninaifanya Windows itumie tena sera za vikundi vya kampuni yako.</What>
+				<Why>Hii inaleta mipangilio ya kampuni kwenye kifaa chako, kwa mfano diski za mtandao na vichapishi.</Why>
+				<Keeps>Unabaki umeingia. Windows haianzishwi upya. Sibadilishi sera yoyote mwenyewe.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inachukua hadi dakika tano.</Duration>
+				<Running>Windows inatumia sera. Ninasubiri.</Running>
+				<Success>Sera zimesasishwa. Baadhi ya mipangilio itaanza kutumika tu baada ya kuanzisha upya au kuingia tena.</Success>
+				<Failure>Usasishaji haukufanya kazi. Angalia muunganisho wako na mtandao wa kampuni au VPN. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
+				<What_TerminalServer>Ninaifanya Windows itumie tena mipangilio yako ya mtumiaji kutoka sera za vikundi. Mipangilio ya kompyuta sibadilishi.</What_TerminalServer>
+				<NotNeeded>Kifaa chako hakiko kwenye kikoa.</NotNeeded>
 				<Yes>Ndiyo, sasisha sera</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>Ninawasha tena sauti ya kifaa chako cha kucheza. Ikiwa ni ndogo mno, ninaipandisha hadi asilimia 30.</What>
+				<Why>Kifaa kilichonyamazishwa au kilicho kimya sana ndicho chanzo cha kawaida cha kukosekana kwa sauti.</Why>
+				<Keeps>Sauti iliyo juu zaidi inabaki kama ilivyo. Sibadilishi maikrofoni, madereva wala vifaa vingine.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii inafanyika papo hapo.</Duration>
+				<Running>Ninawasha sauti.</Running>
+				<Success>Sauti imewashwa. Jaribu kama unasikia kitu sasa.</Success>
+				<Failure>Sikuweza kuwasha sauti. Angalia kama spika au vipokea sauti vimeunganishwa. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, washa sauti</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>Ninafungua ukurasa wa kuweka upya nywila yako kwenye kivinjari chako.</What>
+				<Why>Hapo unaweka nywila mpya mwenyewe. Huhitaji kupiga simu kwa msaada.</Why>
+				<Keeps>Sioni wala kuhifadhi nywila yako. Sibadilishi chochote kwenye kifaa chako.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Unaweka nywila mpya ndani ya dakika chache.</Duration>
+				<Running>Ninafungua ukurasa kwenye kivinjari chako.</Running>
+				<Success>Ukurasa umefunguka. Ingia na ufuate hatua.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Fungua kivinjari chako mwenyewe au wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, fungua ukurasa wa nenosiri</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>Ninafungua ukurasa wa taarifa za usalama za akaunti yako kwenye kivinjari chako.</What>
+				<Why>Hapo unabadilisha nambari yako ya simu, programu ya uthibitishaji na njia nyingine za kuingia mwenyewe.</Why>
+				<Keeps>Sioni wala kuhifadhi data yako. Sibadilishi chochote kwenye kifaa chako.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Mabadiliko yanachukua dakika chache.</Duration>
+				<Running>Ninafungua ukurasa kwenye kivinjari chako.</Running>
+				<Success>Ukurasa umefunguka. Ingia na ubadilishe njia zako za kuingia.</Success>
+				<Failure>Sikuweza kufungua ukurasa. Fungua kivinjari chako mwenyewe au wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, fungua maelezo ya usalama</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Ninapakua saini za hivi karibuni za virusi za Microsoft Defender.</What>
+				<Why>Saini za zamani ni sababu ya kawaida kwa nini kifaa kinachukuliwa kuwa hakikidhi masharti.</Why>
+				<Keeps>Sibadilishi mpangilio wowote. Windows haianzishwi upya, unabaki umeingia.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii kwa kawaida inachukua dakika moja hadi mbili.</Duration>
+				<Running>Ninapakua saini za hivi karibuni.</Running>
+				<Success>Saini ziko za kisasa. Ninaangalia hali tena.</Success>
+				<Failure>Sikuweza kupakua saini. Angalia muunganisho wako na mtandao wa kampuni au VPN. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, sasisha saini za virusi</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Ninapakua saini za hivi karibuni za virusi za Microsoft Defender.</What>
+				<Why>Saini za zamani ni sababu ya kawaida kwa nini kifaa kinachukuliwa kuwa hakikidhi masharti.</Why>
+				<Keeps>Sibadilishi mpangilio wowote. Windows haianzishwi upya, unabaki umeingia.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Hii kwa kawaida inachukua dakika moja hadi mbili.</Duration>
+				<Running>Ninapakua saini za hivi karibuni.</Running>
+				<Success>Saini ziko za kisasa. Ninaangalia hali tena.</Success>
+				<Failure>Sikuweza kupakua saini. Angalia muunganisho wako na mtandao wa kampuni au VPN. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, sasisha saini za virusi</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>Ninafungua ukurasa wa “Windows Update” katika Mipangilio.</What>
+				<Why>Hapo Windows hutafuta masasisho na kuyasakinisha.</Why>
+				<Keeps>Sisakinishi chochote mwenyewe. Unaweza kuendelea kufanya kazi.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ukurasa unafunguka mara moja. Masasisho yanachukua muda mrefu zaidi.</Duration>
+				<Running>Ninafungua Windows Update.</Running>
+				<Success>Windows Update imefunguliwa. Windows sasa inatafuta masasisho.</Success>
+				<Failure>Sikuweza kufungua Mipangilio. Tafadhali fungua Mipangilio mwenyewe kisha Windows Update.</Failure>
 				<Yes>Ndiyo, fungua Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>Ninaanzisha upya Windows baada ya takriban sekunde 30.</What>
+				<Why>Masasisho na mabadiliko yanakamilika tu baada ya kuanzisha upya.</Why>
+				<Keeps>Faili zako zilizohifadhiwa zinabaki bila mabadiliko.</Keeps>
+				<Loses>Programu zitafungwa. Chochote ambacho hukukihifadhi kitapotea.</Loses>
+				<Duration>Kuanzisha upya kunaanza baada ya takriban sekunde 30. Kisha kunachukua dakika chache.</Duration>
+				<Running>Ninapanga kuanzisha upya.</Running>
+				<Success>Windows itaanzishwa upya baada ya takriban sekunde 30. Hifadhi kazi yako sasa.</Success>
+				<Failure>Sikuweza kupanga kuanzisha upya. Anzisha Windows mwenyewe.</Failure>
 				<Yes>Ndiyo, anzisha upya Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>Ninaweka upya matokeo ya programu za kampuni zilizoshindwa. Kisha ninaanzisha upya huduma ya Intune.</What>
+				<Why>Vinginevyo Intune hujaribu tena baada ya takriban saa 24 tu. Kwa njia hii usakinishaji unaanza ndani ya dakika chache.</Why>
+				<Keeps>Faili zako na programu zilizokwisha sakinishwa zinabaki bila mabadiliko. Windows haianzishwi upya.</Keeps>
+				<Loses>Ikiwa usakinishaji wa programu kutoka Intune unaendelea, unaweza kukatizwa.</Loses>
+				<Duration>Usakinishaji unaanza ndani ya dakika chache. Unaweza kuona maendeleo kwenye Company Portal.</Duration>
+				<Running>Ninaweka upya programu na kuanzisha upya huduma ya Intune.</Running>
+				<Success>Usakinishaji utaanza tena hivi karibuni. Unaweza kuona maendeleo kwenye Company Portal.</Success>
+				<Failure>Sikuweza kuanzisha usakinishaji tena. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Huduma ya Intune haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, jaribu tena kusakinisha programu</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>Ninafungua nafasi kwenye diski. Ninamwaga pipa lako la takataka na kufuta faili za muda na faili za Windows ambazo hazihitajiki tena.</What>
+				<Why>Diski iliyojaa karibu kabisa hufanya kifaa kiwe polepole na kuzuia masasisho.</Why>
+				<Keeps>Hati, mipangilio na programu zako zinabaki kama zilivyo.</Keeps>
+				<Loses>Kilichomo kwenye pipa la takataka kitapotea kabisa. Ikiwa Teams imefungwa, pia ninafuta akiba yake. Huenda ukahitaji kuingia tena kwenye Teams.</Loses>
+				<Duration>Hii inaweza kuchukua hadi saa moja. Unaweza kuendelea kufanya kazi.</Duration>
+				<Running>Ninasafisha diski. Hii inaweza kuchukua muda mrefu.</Running>
+				<Success>Nimesafisha. Nafasi iliyo huru nitakuonyesha kwenye hali ya kifaa.</Success>
+				<Failure>Si hatua zote zilifanikiwa. Ikiwa tatizo linaendelea, wasiliana na msaada.</Failure>
 				<Yes>Ndiyo, fungua nafasi ya diski</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Ninajenga upya faharasa ya utafutaji wa Windows. Kisha ninaanzisha upya huduma ya utafutaji.</What>
+				<Why>Faharasa kubwa mno mara nyingi hufanya Explorer na utafutaji kuwa polepole.</Why>
+				<Keeps>Faili zako na barua pepe zinabaki bila mabadiliko.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Kujenga upya kunaanza ndani ya dakika chache. Baada ya hapo utafutaji hautakamilika kwa muda.</Duration>
+				<Running>Ninajenga upya faharasa ya utafutaji.</Running>
+				<Success>Nimeanzisha upya utafutaji. Sasa unajenga faharasa yake chinichini.</Success>
+				<Failure>Sikuweza kujenga upya utafutaji. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
+				<NotNeeded>Utafutaji unafanya kazi kawaida tena.</NotNeeded>
 				<Yes>Ndiyo, jenga upya utafutaji wa Windows</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>Ninaanzisha upya huduma ya Intune ya kifaa chako. Kisha kifaa kinajiunga tena na Intune.</What>
+				<Why>Huduma ya Intune inaleta programu na mipangilio ya kampuni yako kwenye kifaa chako.</Why>
+				<Keeps>Faili na programu zako zinabaki kama zilivyo. Windows haianzishwi upya.</Keeps>
+				<Loses>Ikiwa usakinishaji wa programu kutoka Intune unaendelea, unaweza kukatizwa.</Loses>
+				<Duration>Kuanzisha upya kunachukua sekunde chache. Programu mpya zinafika baada ya dakika chache.</Duration>
+				<Running>Ninaanzisha upya huduma ya Intune.</Running>
+				<Success>Huduma inafanya kazi tena. Ninaangalia hali tena.</Success>
+				<Failure>Sikuweza kuanzisha upya huduma. Anzisha upya kifaa chako. Ikiwa hilo halisaidii, wasiliana na msaada.</Failure>
 				<NotNeeded>Huduma ya Intune haijasakinishwa kwenye kifaa hiki.</NotNeeded>
 				<Yes>Ndiyo, anzisha upya huduma ya Intune</Yes>
 			</Group>

@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@
 		<Tray_Hidden_Text>圖示已隱藏。您可以在 SelfX 的「設定」中重新顯示。</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service 已更新。如有需要，請重新開啟。</Tray_Updated_Text>
 		<Tray_Checking_Text>正在檢查裝置狀態 ...</Tray_Checking_Text>
+		<Plain_What_Label>操作內容</Plain_What_Label>
+		<Plain_Why_Label>為何有幫助</Plain_Why_Label>
+		<Plain_Keeps_Label>保持不變的內容</Plain_Keeps_Label>
+		<Plain_Loses_Label>可能遺失的內容</Plain_Loses_Label>
+		<Plain_Loses_Nothing>不會遺失任何內容。</Plain_Loses_Nothing>
+		<Plain_Duration_Label>耗時</Plain_Duration_Label>
+		<Plain_Phase_Preparing>我正在做好一切準備。</Plain_Phase_Preparing>
+		<Plain_Phase_Running>我正在處理中。</Plain_Phase_Running>
+		<Plain_Phase_Waiting>這比平時花費的時間更長。我仍在處理中。</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>我正在檢查結果。</Plain_Phase_Checking>
+		<Plain_NoCancel>現在無法中止。</Plain_NoCancel>
+		<Plain_Result_Success_Title>操作成功</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>操作未成功</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>此解決方案有什麼作用？</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>什麼不能正常運作？</Search_Label>
@@ -1020,129 +1035,430 @@ SelfX 不會刪除或變更任何檔案。如果 Defender 發現威脅，會依�
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>我會關閉 Teams 並刪除其快取。然後我會重新啟動 Teams。</What>
+				<Why>快取已滿或損壞時，Teams 常會變慢或不穩定。</Why>
+				<Keeps>您的訊息和檔案保持不變。它們存放在雲端。</Keeps>
+				<Loses>正在進行的通話或會議會結束。您可能需要重新登入 Teams。</Loses>
+				<Duration>大約需要一分鐘。</Duration>
+				<Running>我正在關閉 Teams 並清理其快取。</Running>
+				<Success>Teams 已重新啟動。請試試現在是否正常運作。</Success>
+				<Failure>我無法清理全部內容。請登出 Teams 後再重新登入。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Teams。</NotNeeded>
 				<Yes>是，清除 Teams 快取</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>我會關閉 Word，然後重新啟動它。</What>
+				<Why>卡住的程式通常重新啟動後就會恢復。</Why>
+				<Keeps>您已儲存的文件保持不變。</Keeps>
+				<Loses>您未在 Word 中儲存的內容都會遺失。我不會重新開啟您的文件。</Loses>
+				<Duration>大約需要半分鐘。</Duration>
+				<Running>我正在關閉 Word 並重新啟動它。</Running>
+				<Success>Word 已重新啟動。請檢查 Word 是否提供已復原的版本。</Success>
+				<Failure>我無法關閉 Word。請儲存您的工作，自行關閉 Word 後重新啟動。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Word。</NotNeeded>
 				<Yes>是，重新啟動 Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>我會關閉 Excel，然後重新啟動它。</What>
+				<Why>卡住的程式通常重新啟動後就會恢復。</Why>
+				<Keeps>您已儲存的活頁簿保持不變。</Keeps>
+				<Loses>您未在 Excel 中儲存的內容都會遺失。我不會重新開啟您的活頁簿。</Loses>
+				<Duration>大約需要半分鐘。</Duration>
+				<Running>我正在關閉 Excel 並重新啟動它。</Running>
+				<Success>Excel 已重新啟動。請檢查 Excel 是否提供已復原的版本。</Success>
+				<Failure>我無法重新啟動 Excel。請儲存您的工作，自行關閉 Excel 後重新啟動。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Excel。</NotNeeded>
 				<Yes>是，重新啟動 Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>我會關閉 Outlook，然後重新啟動它。</What>
+				<Why>卡住的程式通常重新啟動後就會恢復。</Why>
+				<Keeps>信箱、聯絡人和設定檔保持不變。新版 Outlook 不受影響。</Keeps>
+				<Loses>您正在撰寫但未儲存為草稿的郵件會遺失。</Loses>
+				<Duration>大約需要一分鐘。首次啟動可能需要更長時間。</Duration>
+				<Running>我正在關閉 Outlook 並重新啟動它。</Running>
+				<Success>Outlook 已重新啟動。首次啟動可能需要稍長一點的時間。</Success>
+				<Failure>我無法關閉 Outlook。請儲存您的工作並自行關閉 Outlook。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 傳統版 Outlook。</NotNeeded>
 				<Yes>是，重新啟動 Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>我會重設 Microsoft Store 的快取。然後 Store 會開啟。</What>
+				<Why>損壞的快取常會導致 Store 無法載入或安裝應用程式。</Why>
+				<Keeps>您已安裝的應用程式保持不變。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常不到一分鐘。</Duration>
+				<Running>我正在重設 Store 的快取。</Running>
+				<Success>Store 很快會開啟。然後請再次嘗試您的應用程式。</Success>
+				<Failure>我無法重設 Store。請重新啟動裝置後再試一次。如果仍無效，請聯絡支援人員。</Failure>
 				<Yes>是，重設 Store 快取</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>我會關閉 OneDrive，大約十秒後重新啟動它。</What>
+				<Why>同步常只是暫時卡住。重新啟動可讓它恢復運作。</Why>
+				<Keeps>您所有的檔案保持不變。我不會刪除任何內容。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>大約需要半分鐘。</Duration>
+				<Running>我正在關閉 OneDrive 並重新啟動它。</Running>
+				<Success>OneDrive 已重新運作，並在背景同步。這可能需要一點時間。</Success>
+				<Failure>我無法關閉 OneDrive 或重新啟動它。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 OneDrive。</NotNeeded>
 				<Yes>是，重新啟動 OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>我會重設 OneDrive。它會重新建立本機同步資料。</What>
+				<Why>同步資料損壞會造成許多 OneDrive 錯誤。重設通常可以修復。</Why>
+				<Keeps>雲端的檔案保持不變。尚未上傳的檔案會留在您的 OneDrive 資料夾中。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>大約需要一分鐘。之後的新同步可能需要更長時間。</Duration>
+				<Running>我正在重設 OneDrive 並重新啟動它。</Running>
+				<Success>OneDrive 已重設並重新同步。這可能需要一段時間。</Success>
+				<Failure>我無法重設 OneDrive。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 OneDrive。</NotNeeded>
 				<Yes>是，重設 OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>我會重新開啟 Outlook 的 Teams 增益集。然後我會重新啟動 Outlook。</What>
+				<Why>Outlook 有時會關閉此增益集，這時就會缺少 Teams 會議按鈕。</Why>
+				<Keeps>信箱、聯絡人和設定檔保持不變。新版 Outlook 不受影響。</Keeps>
+				<Loses>您正在撰寫但未儲存為草稿的郵件會遺失。</Loses>
+				<Duration>大約需要一分鐘。</Duration>
+				<Running>我正在開啟增益集並重新啟動 Outlook。</Running>
+				<Success>Outlook 已重新啟動。Teams 會議按鈕應該會回來。</Success>
+				<Failure>我無法開啟增益集。如果按鈕仍然缺少，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 傳統版 Outlook。</NotNeeded>
 				<Yes>是，啟用 Teams 增益集</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>我會清除您裝置的名稱快取 (DNS)。</What>
+				<Why>Windows 會在那裡記住哪個位址屬於某個網站。舊的記錄常常指向錯誤的地方。</Why>
+				<Keeps>連線和程式繼續運作。我不會關閉任何東西。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>只需幾秒鐘。</Duration>
+				<Running>我正在清除名稱快取。</Running>
+				<Success>快取已清空。請再試一次該網站。</Success>
+				<Failure>我無法清除快取。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
 				<Yes>是，清除名稱快取</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>我會清空資源回收筒並刪除您的暫存檔案。</What>
+				<Why>這樣可以釋出空間。磁碟幾乎滿了會使裝置變慢。</Why>
+				<Keeps>您的文件和程式保持不變。我不會關閉任何東西。</Keeps>
+				<Loses>資源回收筒中的內容將永久消失。這無法復原。</Loses>
+				<Duration>需要幾秒到一分鐘。</Duration>
+				<Running>我正在清空資源回收筒並刪除暫存檔案。</Running>
+				<Success>清理完成了。您的裝置應該會順暢一些。</Success>
+				<Failure>清理沒有成功。請重新啟動裝置。如果仍然很慢，請聯絡支援人員。</Failure>
 				<Yes>是，清空資源回收筒和暫存檔</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>我會將您裝置的時鐘與您所在組織的時間來源同步。</What>
+				<Why>時鐘不準確時，登入和憑證都會失敗。</Why>
+				<Keeps>時區和所有設定保持不變。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>需要幾秒鐘。</Duration>
+				<Running>我正在同步時鐘。</Running>
+				<Success>時鐘現在已正確。請再試一次登入。</Success>
+				<Failure>我無法同步時鐘。請檢查您的網路連線。如果仍無效，請聯絡支援人員。</Failure>
 				<Yes>是，同步時鐘</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>我會重新啟動裝置的 Intune 服務。然後裝置會重新與 Intune 連線。</What>
+				<Why>這樣可以更快地將新應用程式和設定送達您的裝置。</Why>
+				<Keeps>您的檔案和程式保持不變。Windows 不會重新啟動。</Keeps>
+				<Loses>如果 Intune 的應用程式安裝正在進行，可能會中斷。</Loses>
+				<Duration>重新啟動只需幾秒鐘。新應用程式會在幾分鐘後送達。</Duration>
+				<Running>我正在重新啟動 Intune 服務。</Running>
+				<Success>服務已重新運作。新的應用程式和設定會在幾分鐘內送達。</Success>
+				<Failure>我無法重新啟動服務。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Intune 服務。</NotNeeded>
 				<Yes>是，重新啟動 Intune 服務</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>我會重新啟動您裝置的網路卡（有線與無線）。</What>
+				<Why>這通常可以修復卡住的連線，而不必重新啟動裝置。</Why>
+				<Keeps>您的檔案和程式保持不變。我不會關閉任何程式。</Keeps>
+				<Loses>連線會中斷幾秒鐘。進行中的下載、通話和遠端連線都會中斷。</Loses>
+				<Duration>大約需要十秒。</Duration>
+				<Running>我正在重新啟動網路卡。</Running>
+				<Success>網路已恢復。所有項目可能需要一點時間才會全部連線。</Success>
+				<Failure>我無法重新啟動網路卡。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
 				<Yes>是，重新啟動網路卡</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>我會安排在下次重新啟動時檢查您的系統磁碟（通常是 C:）。</What>
+				<Why>損壞的檔案連結有時會鎖住 OneDrive 檔案。檢查會將其修復。</Why>
+				<Keeps>您的檔案保持不變。我現在不會重新啟動您的裝置。</Keeps>
+				<Loses>重新啟動時進行檢查期間，您無法使用裝置。</Loses>
+				<Duration>安排只需幾秒。重新啟動時的檢查需要幾分鐘到一個多小時。</Duration>
+				<Running>我正在安排檢查。</Running>
+				<Success>檢查已安排。請儲存您的工作，並在方便時重新啟動裝置。</Success>
+				<Failure>我無法安排檢查。請聯絡支援人員。</Failure>
 				<Yes>是，排程磁碟檢查</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>我會將您裝置的記錄檔收集到一份報告中。然後開啟一封寄給支援人員的電子郵件。</What>
+				<Why>有了記錄檔，支援人員能更快找到問題。</Why>
+				<Keeps>我不會更改您的任何設定或程式。我不會自行寄出這封郵件。</Keeps>
+				<Loses>我會刪除超過 14 天的 SelfX 報告。其他內容不會遺失。</Loses>
+				<Duration>需要幾分鐘。</Duration>
+				<Running>我正在收集您裝置的記錄檔。</Running>
+				<Success>含有報告的電子郵件已開啟。請描述您的問題，然後寄出。</Success>
+				<Failure>我無法建立報告。請聯絡支援人員並描述您的問題。</Failure>
 				<Yes>是，收集記錄檔</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>我會立即關閉 Chrome。然後刪除預設設定檔中的快取、Cookie、瀏覽紀錄和已儲存的表單資料。</What>
+				<Why>舊的瀏覽器資料常會導致網站出錯。</Why>
+				<Keeps>書籤和已儲存的密碼保留。我不會改動其他 Chrome 設定檔。</Keeps>
+				<Loses>您未儲存的網頁輸入會遺失。您會在許多網站上被登出。</Loses>
+				<Duration>需要幾秒鐘。</Duration>
+				<Running>我正在關閉 Chrome 並刪除瀏覽器資料。</Running>
+				<Success>瀏覽器資料已刪除。請啟動 Chrome，並重新登入您的網站。</Success>
+				<Failure>我無法全部刪除。請完全關閉 Chrome 後再試一次。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Chrome。</NotNeeded>
 				<Yes>是，刪除 Chrome 資料</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>我會立即關閉 Edge。然後清除預設設定檔的快取。</What>
+				<Why>舊快取常會顯示過時或損壞的網頁。</Why>
+				<Keeps>Cookie、瀏覽紀錄、密碼和書籤保留。您會保持登入狀態。</Keeps>
+				<Loses>您未儲存的網頁輸入會遺失。</Loses>
+				<Duration>需要幾秒鐘。</Duration>
+				<Running>我正在關閉 Edge 並清除快取。</Running>
+				<Success>快取已清空。請啟動 Edge 並重新載入頁面。</Success>
+				<Failure>我無法全部刪除。請完全關閉 Edge 後再試一次。如果仍無效，請聯絡支援人員。</Failure>
 				<Yes>是，清除 Edge 快取</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>我會立即關閉 Firefox。然後刪除所有設定檔中的快取、Cookie 和網站資料。</What>
+				<Why>舊的瀏覽器資料常會導致網站出錯。</Why>
+				<Keeps>書籤和已儲存的密碼保留。</Keeps>
+				<Loses>您未儲存的網頁輸入會遺失。您會在許多網站上被登出。</Loses>
+				<Duration>需要幾秒鐘。</Duration>
+				<Running>我正在關閉 Firefox 並刪除瀏覽器資料。</Running>
+				<Success>瀏覽器資料已刪除。請啟動 Firefox，並重新登入您的網站。</Success>
+				<Failure>我無法全部刪除。請完全關閉 Firefox 後再試一次。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Firefox。</NotNeeded>
 				<Yes>是，刪除 Firefox 資料</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>我會關閉 Outlook。然後清空建議地址清單，並重新啟動 Outlook。</What>
+				<Why>這會移除錯誤或過時的地址建議。</Why>
+				<Keeps>信箱、聯絡人和設定檔保持不變。新版 Outlook 不受影響。</Keeps>
+				<Loses>建議清單會變空，傳送郵件時會重新填入。未儲存的草稿會遺失。</Loses>
+				<Duration>大約需要一分鐘。</Duration>
+				<Running>我正在關閉 Outlook 並清空建議清單。</Running>
+				<Success>Outlook 已重新啟動。傳送郵件時，建議會重新累積。</Success>
+				<Failure>我無法關閉 Outlook。請儲存您的工作並自行關閉 Outlook。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 傳統版 Outlook。</NotNeeded>
 				<Yes>是，清除地址建議</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>我會開啟第二個獨立的 Excel 視窗。</What>
+				<Why>這讓您可以並排比較兩個活頁簿，例如放在兩個螢幕上。</Why>
+				<Keeps>已開啟的 Excel 視窗和活頁簿保持不變。我不會關閉任何東西。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>需要幾秒鐘。</Duration>
+				<Running>我正在開啟第二個 Excel 視窗。</Running>
+				<Success>新的 Excel 視窗已開啟。請在其中開啟您的第二個活頁簿。</Success>
+				<Failure>我無法啟動 Excel。請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Excel。</NotNeeded>
 				<Yes>是，開啟第二個 Excel 視窗</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>我會將位於螢幕外的程式視窗移到您的主螢幕上。</What>
+				<Why>拔掉螢幕後，視窗常會停留在已不存在的螢幕上。</Why>
+				<Keeps>我不會關閉或儲存任何東西。我不會改動您看得到的視窗。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>只需幾秒鐘。</Duration>
+				<Running>我正在尋找螢幕外的視窗。</Running>
+				<Success>我已把視窗找回來。如果您看不到任何視窗，表示螢幕外原本沒有視窗。</Success>
+				<Failure>我無法移動所有視窗。請按 Windows 鍵和 P，然後選擇「僅電腦螢幕」。</Failure>
 				<Yes>是，恢復視窗</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>我會關閉 Citrix Workspace 應用程式，然後重新啟動它。</What>
+				<Why>應用程式卡住的背景服務常是應用程式遺失的原因。</Why>
+				<Keeps>我不會結束已開啟的工作階段。您已儲存的登入資訊保留。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>大約需要半分鐘。</Duration>
+				<Running>我正在關閉 Citrix 應用程式並重新啟動它。</Running>
+				<Success>Citrix 應用程式已重新啟動。如果它要求登入，請登入。</Success>
+				<Failure>無法重新啟動應用程式。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
+				<NotNeeded>此裝置未安裝 Citrix Workspace 應用程式。</NotNeeded>
 				<Yes>是，重新啟動 Citrix 應用程式</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>我會關閉所有 Office 程式。然後移除您使用者帳戶中已儲存的授權資料。</What>
+				<Why>授權資料有誤常會觸發「未授權的產品」訊息。</Why>
+				<Keeps>您的文件、設定和信箱保持不變。我不會關閉 Teams。</Keeps>
+				<Loses>Office 程式中未儲存的工作會遺失。</Loses>
+				<Duration>大約需要一分鐘。</Duration>
+				<Running>我正在關閉 Office 並移除授權資料。</Running>
+				<Success>已移除授權資料。請啟動 Office 程式，並使用您的工作帳戶登入。</Success>
+				<Failure>有 Office 程式無法關閉，因此我沒有刪除任何內容。請儲存您的工作，自行關閉 Office 後再試一次。</Failure>
 				<NotNeeded>此裝置上沒有儲存的 Office 授權資料。沒有需要移除的內容。</NotNeeded>
 				<Yes>是，刪除 Office 授權資料</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>如果 OneDrive 未在執行，我會啟動它。</What>
+				<Why>若 OneDrive 未執行，您的檔案就不會同步。</Why>
+				<Keeps>我不會更改或刪除任何檔案。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>需要幾秒鐘。</Duration>
+				<Running>我正在啟動 OneDrive。</Running>
+				<Success>OneDrive 正在執行並同步。這可能需要一點時間。</Success>
+				<Failure>我無法啟動 OneDrive。請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 OneDrive。</NotNeeded>
 				<Yes>是，啟動 OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>我會使用 Microsoft Defender 啟動快速掃描。它會檢查惡意軟體最常藏身的地方。</What>
+				<Why>這可以告訴您裝置是否有惡意軟體。</Why>
+				<Keeps>我不會刪除或更改任何檔案。您可以繼續工作。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常需要 5 到 30 分鐘。期間裝置可能會變慢。</Duration>
+				<Running>快速掃描正在執行。我會等它完成。</Running>
+				<Success>掃描已完成。我沒有發現任何可疑的內容。</Success>
+				<Failure>掃描無法執行。請開啟 Windows 安全性，檢查 Defender 是否已啟用。如果仍無效，請聯絡支援人員。</Failure>
+				<Finding>掃描已完成。Defender 發現了一些內容，並已依照您所屬公司的規定處理。您可以在 Windows 安全性中查看詳細資訊。</Finding>
 				<Yes>是，開始快速掃描</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>我會讓 Windows 重新套用您公司的群組原則。</What>
+				<Why>這會將公司設定送到您的裝置，例如網路磁碟機和印表機。</Why>
+				<Keeps>您保持登入狀態。Windows 不會重新啟動。我不會自行更改任何原則。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>最多需要五分鐘。</Duration>
+				<Running>Windows 正在套用原則。我正在等待它完成。</Running>
+				<Success>原則已更新。部分設定要在重新啟動或重新登入後才會生效。</Success>
+				<Failure>更新沒有成功。請檢查您與公司網路或 VPN 的連線。如果仍無效，請聯絡支援人員。</Failure>
+				<What_TerminalServer>我會讓 Windows 重新套用群組原則中您的使用者設定。我不會更改電腦的設定。</What_TerminalServer>
+				<NotNeeded>您的裝置未加入網域。</NotNeeded>
 				<Yes>是，更新原則</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>我會重新開啟您播放裝置的聲音。如果音量太小，我會將其調到 30%。</What>
+				<Why>裝置被靜音或音量很小，是沒有聲音最常見的原因。</Why>
+				<Keeps>較高的音量保持不變。我不會更改麥克風、驅動程式或其他裝置。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>立即完成。</Duration>
+				<Running>我正在開啟聲音。</Running>
+				<Success>聲音已開啟。請試試您現在是否聽得到聲音。</Success>
+				<Failure>我無法開啟聲音。請檢查喇叭或耳機是否已連接。如果仍無效，請聯絡支援人員。</Failure>
 				<Yes>是，開啟聲音</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>我會在您的瀏覽器中開啟重設密碼的頁面。</What>
+				<Why>您可以在那裡自行設定新密碼。無需致電支援人員。</Why>
+				<Keeps>我不會查看或儲存您的密碼。我不會更改您裝置上的任何內容。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。幾分鐘內即可設定新密碼。</Duration>
+				<Running>我正在瀏覽器中開啟該頁面。</Running>
+				<Success>頁面已開啟。請登入並依照步驟操作。</Success>
+				<Failure>我無法開啟該頁面。請自行開啟瀏覽器，或聯絡支援人員。</Failure>
 				<Yes>是，開啟密碼頁面</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>我會在瀏覽器中開啟您帳戶的安全性資訊頁面。</What>
+				<Why>您可以在那裡自行更改電話號碼、驗證器應用程式和其他登入方式。</Why>
+				<Keeps>我不會查看或儲存您的資料。我不會更改您裝置上的任何內容。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。更改需要幾分鐘。</Duration>
+				<Running>我正在瀏覽器中開啟該頁面。</Running>
+				<Success>頁面已開啟。請登入並更改您的登入方式。</Success>
+				<Failure>我無法開啟該頁面。請自行開啟瀏覽器，或聯絡支援人員。</Failure>
 				<Yes>是，開啟安全性資訊</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>我會為 Microsoft Defender 下載最新的病毒定義檔。</What>
+				<Why>定義檔過舊是裝置被判定為不符合規範的常見原因。</Why>
+				<Keeps>我不更改任何設定。Windows 不會重新啟動，您會保持登入狀態。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常需要一到兩分鐘。</Duration>
+				<Running>我正在下載最新的定義檔。</Running>
+				<Success>定義檔已是最新。我會再次檢查狀態。</Success>
+				<Failure>我無法下載定義檔。請檢查您與公司網路或 VPN 的連線。如果仍無效，請聯絡支援人員。</Failure>
 				<Yes>是，更新病毒簽章</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>我會為 Microsoft Defender 下載最新的病毒定義檔。</What>
+				<Why>定義檔過舊是裝置被判定為不符合規範的常見原因。</Why>
+				<Keeps>我不更改任何設定。Windows 不會重新啟動，您會保持登入狀態。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常需要一到兩分鐘。</Duration>
+				<Running>我正在下載最新的定義檔。</Running>
+				<Success>定義檔已是最新。我會再次檢查狀態。</Success>
+				<Failure>我無法下載定義檔。請檢查您與公司網路或 VPN 的連線。如果仍無效，請聯絡支援人員。</Failure>
 				<Yes>是，更新病毒簽章</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>我會在設定中開啟「Windows Update」頁面。</What>
+				<Why>Windows 會在那裡尋找更新並安裝。</Why>
+				<Keeps>我不會自行安裝任何東西。您可以繼續工作。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>頁面會立即開啟。更新需要較長的時間。</Duration>
+				<Running>我正在開啟 Windows Update。</Running>
+				<Success>Windows Update 已開啟。Windows 現在正在尋找更新。</Success>
+				<Failure>我無法開啟設定。請自行開啟設定，然後開啟 Windows Update。</Failure>
 				<Yes>是，開啟 Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>我會在大約 30 秒後重新啟動 Windows。</What>
+				<Why>更新和變更要在重新啟動後才會完成。</Why>
+				<Keeps>您已儲存的檔案保持不變。</Keeps>
+				<Loses>程式會被關閉。您未儲存的內容都會遺失。</Loses>
+				<Duration>大約 30 秒後開始重新啟動。之後需要幾分鐘。</Duration>
+				<Running>我正在安排重新啟動。</Running>
+				<Success>Windows 將在大約 30 秒後重新啟動。請立即儲存您的工作。</Success>
+				<Failure>我無法安排重新啟動。請自行重新啟動 Windows。</Failure>
 				<Yes>是，重新啟動 Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>我會重設失敗的公司應用程式的結果。然後重新啟動 Intune 服務。</What>
+				<Why>否則 Intune 要約 24 小時後才會再次嘗試。這樣安裝能在幾分鐘內開始。</Why>
+				<Keeps>您的檔案和已安裝的應用程式保持不變。Windows 不會重新啟動。</Keeps>
+				<Loses>如果 Intune 的應用程式安裝正在進行，可能會中斷。</Loses>
+				<Duration>幾分鐘後安裝開始。您可以在 Company Portal 中查看進度。</Duration>
+				<Running>我正在重設應用程式並重新啟動 Intune 服務。</Running>
+				<Success>安裝很快會再次開始。您可以在 Company Portal 中查看進度。</Success>
+				<Failure>我無法重新開始安裝。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Intune 服務。</NotNeeded>
 				<Yes>是，重試應用程式安裝</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>我會釋出磁碟空間。我會清空資源回收筒，並刪除暫存檔案和不再需要的 Windows 檔案。</What>
+				<Why>幾乎滿的磁碟會使裝置變慢，並阻礙更新。</Why>
+				<Keeps>您的文件、設定和程式保持不變。</Keeps>
+				<Loses>資源回收筒中的內容將永久消失。如果 Teams 已關閉，我也會刪除它的快取。您可能需要重新登入 Teams。</Loses>
+				<Duration>最多可能需要一小時。您可以繼續工作。</Duration>
+				<Running>我正在清理磁碟。這可能需要很長時間。</Running>
+				<Success>我已完成清理。我會在裝置狀態中向您顯示可用空間。</Success>
+				<Failure>並非每個步驟都成功了。如果問題仍然存在，請聯絡支援人員。</Failure>
 				<Yes>是，釋出空間</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>我會重建 Windows 搜尋的索引。然後重新啟動搜尋服務。</What>
+				<Why>索引過大常會使檔案總管和搜尋變慢。</Why>
+				<Keeps>您的檔案和郵件保持不變。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>重建將在幾分鐘後開始。之後一段時間內搜尋結果會不完整。</Duration>
+				<Running>我正在重建搜尋索引。</Running>
+				<Success>搜尋已重新啟動。現在它正在背景重建索引。</Success>
+				<Failure>我無法重建搜尋。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
+				<NotNeeded>搜尋已恢復正常。</NotNeeded>
 				<Yes>是，重建 Windows 搜尋</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>我會重新啟動裝置的 Intune 服務。然後裝置會重新與 Intune 連線。</What>
+				<Why>Intune 服務會將您公司的應用程式與設定送到您的裝置。</Why>
+				<Keeps>您的檔案和程式保持不變。Windows 不會重新啟動。</Keeps>
+				<Loses>如果 Intune 的應用程式安裝正在進行，可能會中斷。</Loses>
+				<Duration>重新啟動只需幾秒鐘。新應用程式會在幾分鐘後送達。</Duration>
+				<Running>我正在重新啟動 Intune 服務。</Running>
+				<Success>服務已重新運作。我會再次檢查狀態。</Success>
+				<Failure>我無法重新啟動服務。請重新啟動裝置。如果仍無效，請聯絡支援人員。</Failure>
 				<NotNeeded>此裝置上未安裝 Intune 服務。</NotNeeded>
 				<Yes>是，重新啟動 Intune 服務</Yes>
 			</Group>

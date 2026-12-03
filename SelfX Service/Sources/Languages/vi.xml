@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 		<Tray_Hidden_Text>Biểu tượng đã bị ẩn. Bạn có thể hiển thị lại trong SelfX tại mục Cài đặt.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service đã được cập nhật. Hãy mở lại khi bạn cần.</Tray_Updated_Text>
 		<Tray_Checking_Text>Đang kiểm tra trạng thái thiết bị ...</Tray_Checking_Text>
+		<Plain_What_Label>Việc sẽ diễn ra</Plain_What_Label>
+		<Plain_Why_Label>Vì sao việc này giúp ích</Plain_Why_Label>
+		<Plain_Keeps_Label>Những gì vẫn giữ nguyên</Plain_Keeps_Label>
+		<Plain_Loses_Label>Những gì có thể mất</Plain_Loses_Label>
+		<Plain_Loses_Nothing>Không mất gì cả.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>Thời gian thực hiện</Plain_Duration_Label>
+		<Plain_Phase_Preparing>Tôi đang chuẩn bị mọi thứ.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>Tôi đang thực hiện việc này.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>Việc này lâu hơn bình thường. Tôi vẫn đang làm.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>Tôi đang kiểm tra kết quả.</Plain_Phase_Checking>
+		<Plain_NoCancel>Lúc này không thể dừng việc này.</Plain_NoCancel>
+		<Plain_Result_Success_Title>Đã thành công</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>Không thành công</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>Giải pháp này làm gì?</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>Cái gì không hoạt động?</Search_Label>
@@ -1020,129 +1035,430 @@ Bạn có muốn tiếp tục không?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Tôi đóng Teams và xóa bộ nhớ đệm của Teams. Sau đó tôi mở lại Teams.</What>
+				<Why>Bộ nhớ đệm đầy hoặc bị hỏng thường làm Teams chạy chậm hoặc không ổn định.</Why>
+				<Keeps>Tin nhắn và tệp của bạn vẫn giữ nguyên. Chúng được lưu trên đám mây.</Keeps>
+				<Loses>Cuộc gọi hoặc cuộc họp đang diễn ra sẽ kết thúc. Bạn có thể phải đăng nhập lại vào Teams.</Loses>
+				<Duration>Việc này mất khoảng một phút.</Duration>
+				<Running>Tôi đang đóng Teams và dọn bộ nhớ đệm của Teams.</Running>
+				<Success>Teams đã khởi động lại. Hãy thử xem bây giờ đã hoạt động chưa.</Success>
+				<Failure>Tôi không thể dọn hết. Hãy đăng xuất khỏi Teams rồi đăng nhập lại. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Teams chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, xóa bộ nhớ đệm Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Tôi đóng Word và mở lại.</What>
+				<Why>Một chương trình bị treo thường hoạt động lại sau khi khởi động mới.</Why>
+				<Keeps>Các tài liệu đã lưu của bạn vẫn giữ nguyên.</Keeps>
+				<Loses>Mọi nội dung bạn chưa lưu trong Word sẽ bị mất. Tôi không mở lại các tài liệu bạn đang mở.</Loses>
+				<Duration>Việc này mất khoảng nửa phút.</Duration>
+				<Running>Tôi đang đóng Word và mở lại.</Running>
+				<Success>Word đã khởi động lại. Hãy kiểm tra xem Word có đề nghị bản đã khôi phục không.</Success>
+				<Failure>Tôi không thể đóng Word. Hãy lưu công việc, tự đóng Word rồi mở lại. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Word chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Tôi đóng Excel và mở lại.</What>
+				<Why>Một chương trình bị treo thường hoạt động lại sau khi khởi động mới.</Why>
+				<Keeps>Các sổ làm việc đã lưu của bạn vẫn giữ nguyên.</Keeps>
+				<Loses>Mọi nội dung bạn chưa lưu trong Excel sẽ bị mất. Tôi không mở lại các sổ làm việc đang mở.</Loses>
+				<Duration>Việc này mất khoảng nửa phút.</Duration>
+				<Running>Tôi đang đóng Excel và mở lại.</Running>
+				<Success>Excel đã khởi động lại. Hãy kiểm tra xem Excel có đề nghị bản đã khôi phục không.</Success>
+				<Failure>Tôi không thể khởi động lại Excel. Hãy lưu công việc, tự đóng Excel rồi mở lại. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Excel chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Tôi đóng Outlook và mở lại.</What>
+				<Why>Một chương trình bị treo thường hoạt động lại sau khi khởi động mới.</Why>
+				<Keeps>Hộp thư, danh bạ và hồ sơ của bạn vẫn giữ nguyên. Outlook mới không bị ảnh hưởng.</Keeps>
+				<Loses>Các thư bạn đang soạn và chưa lưu làm nháp sẽ bị mất.</Loses>
+				<Duration>Việc này mất khoảng một phút. Lần mở đầu tiên có thể lâu hơn.</Duration>
+				<Running>Tôi đang đóng Outlook và mở lại.</Running>
+				<Success>Outlook đã khởi động lại. Lần mở đầu tiên có thể mất thêm một chút thời gian.</Success>
+				<Failure>Tôi không thể đóng Outlook. Hãy lưu công việc và tự đóng Outlook. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Outlook cổ điển chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Tôi đặt lại bộ nhớ đệm của Microsoft Store. Sau đó Store sẽ mở ra.</What>
+				<Why>Bộ nhớ đệm bị hỏng thường khiến Store không tải được hoặc không cài được ứng dụng.</Why>
+				<Keeps>Các ứng dụng đã cài của bạn vẫn giữ nguyên.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này thường mất chưa đến một phút.</Duration>
+				<Running>Tôi đang đặt lại bộ nhớ đệm của Store.</Running>
+				<Success>Store sẽ mở ra ngay. Sau đó hãy thử lại ứng dụng của bạn.</Success>
+				<Failure>Tôi không thể đặt lại Store. Hãy khởi động lại thiết bị và thử lại. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, đặt lại bộ nhớ đệm Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>Tôi đóng OneDrive và mở lại sau khoảng mười giây.</What>
+				<Why>Đồng bộ thường chỉ bị kẹt trong chốc lát. Khởi động lại sẽ giúp nó chạy tiếp.</Why>
+				<Keeps>Tất cả tệp của bạn vẫn giữ nguyên. Tôi không xóa gì cả.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất khoảng nửa phút.</Duration>
+				<Running>Tôi đang đóng OneDrive và mở lại.</Running>
+				<Success>OneDrive đã chạy lại và đang đồng bộ âm thầm. Việc này có thể mất một lúc.</Success>
+				<Failure>Tôi không thể đóng hoặc mở lại OneDrive. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>OneDrive chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>Tôi đặt lại OneDrive. Ứng dụng sẽ tạo lại dữ liệu đồng bộ cục bộ.</What>
+				<Why>Dữ liệu đồng bộ bị hỏng gây ra nhiều lỗi OneDrive. Đặt lại thường khắc phục được.</Why>
+				<Keeps>Các tệp trên đám mây vẫn giữ nguyên. Các tệp chưa tải lên vẫn nằm trong thư mục OneDrive của bạn.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất khoảng một phút. Đồng bộ mới sau đó có thể lâu hơn.</Duration>
+				<Running>Tôi đang đặt lại OneDrive và mở lại.</Running>
+				<Success>OneDrive đã được đặt lại và đang đồng bộ trở lại. Việc này có thể mất một lúc.</Success>
+				<Failure>Tôi không thể đặt lại OneDrive. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>OneDrive chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, đặt lại OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Tôi bật lại tiện ích bổ sung Teams cho Outlook. Sau đó tôi khởi động lại Outlook.</What>
+				<Why>Đôi khi Outlook tắt tiện ích bổ sung. Khi đó nút cuộc họp Teams sẽ biến mất.</Why>
+				<Keeps>Hộp thư, danh bạ và hồ sơ của bạn vẫn giữ nguyên. Outlook mới không bị ảnh hưởng.</Keeps>
+				<Loses>Các thư bạn đang soạn và chưa lưu làm nháp sẽ bị mất.</Loses>
+				<Duration>Việc này mất khoảng một phút.</Duration>
+				<Running>Tôi đang bật tiện ích bổ sung và khởi động lại Outlook.</Running>
+				<Success>Outlook đã khởi động lại. Nút cuộc họp Teams sẽ hiện lại.</Success>
+				<Failure>Tôi không thể bật tiện ích bổ sung. Nếu nút vẫn không hiện, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Outlook cổ điển chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, bật tiện ích Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>Tôi xóa bộ nhớ đệm tên miền (DNS) của thiết bị bạn.</What>
+				<Why>Windows lưu sẵn ở đó địa chỉ nào thuộc về một trang web. Các mục cũ thường dẫn đến nơi không tồn tại.</Why>
+				<Keeps>Các kết nối và chương trình vẫn tiếp tục chạy. Tôi không đóng gì cả.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này chỉ mất vài giây.</Duration>
+				<Running>Tôi đang xóa bộ nhớ đệm tên miền.</Running>
+				<Success>Bộ nhớ đệm đã trống. Hãy thử mở lại trang web.</Success>
+				<Failure>Tôi không thể xóa bộ nhớ đệm. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, xóa bộ nhớ đệm tên</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>Tôi làm trống thùng rác của bạn và xóa các tệp tạm thời.</What>
+				<Why>Việc này giải phóng dung lượng. Ổ đĩa gần đầy làm thiết bị chạy chậm.</Why>
+				<Keeps>Tài liệu và chương trình của bạn vẫn giữ nguyên. Tôi không đóng gì cả.</Keeps>
+				<Loses>Những gì trong thùng rác sẽ mất vĩnh viễn. Việc này không thể hoàn tác.</Loses>
+				<Duration>Việc này mất từ vài giây đến một phút.</Duration>
+				<Running>Tôi đang làm trống thùng rác và xóa các tệp tạm thời.</Running>
+				<Success>Tôi đã dọn xong. Thiết bị của bạn sẽ chạy nhẹ nhàng hơn một chút.</Success>
+				<Failure>Việc dọn dẹp không thành công. Hãy khởi động lại thiết bị. Nếu thiết bị vẫn chậm, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, làm trống thùng rác và tệp tạm</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>Tôi đồng bộ đồng hồ của thiết bị với nguồn thời gian của tổ chức bạn.</What>
+				<Why>Nếu đồng hồ sai, việc đăng nhập và chứng chỉ sẽ không hoạt động.</Why>
+				<Keeps>Múi giờ và mọi cài đặt vẫn giữ nguyên.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất vài giây.</Duration>
+				<Running>Tôi đang đồng bộ đồng hồ.</Running>
+				<Success>Đồng hồ đã chính xác. Hãy thử đăng nhập lại.</Success>
+				<Failure>Tôi không thể đồng bộ đồng hồ. Hãy kiểm tra kết nối mạng. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, đồng bộ đồng hồ</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>Tôi khởi động lại dịch vụ Intune của thiết bị. Sau đó thiết bị kết nối lại với Intune.</What>
+				<Why>Việc này giúp ứng dụng và cài đặt mới đến thiết bị của bạn nhanh hơn.</Why>
+				<Keeps>Tệp và chương trình của bạn vẫn giữ nguyên. Windows không khởi động lại.</Keeps>
+				<Loses>Nếu đang có một ứng dụng từ Intune được cài đặt, quá trình đó có thể bị gián đoạn.</Loses>
+				<Duration>Việc khởi động lại mất vài giây. Ứng dụng mới sẽ xuất hiện sau vài phút.</Duration>
+				<Running>Tôi đang khởi động lại dịch vụ Intune.</Running>
+				<Success>Dịch vụ đã chạy trở lại. Ứng dụng và cài đặt mới sẽ xuất hiện sau vài phút.</Success>
+				<Failure>Tôi không thể khởi động lại dịch vụ. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Dịch vụ Intune chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại dịch vụ Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>Tôi khởi động lại các bộ chuyển đổi mạng của thiết bị (LAN và Wi-Fi).</What>
+				<Why>Việc này thường khắc phục các kết nối bị kẹt mà không cần khởi động lại thiết bị.</Why>
+				<Keeps>Tệp và chương trình của bạn vẫn giữ nguyên. Tôi không đóng chương trình nào.</Keeps>
+				<Loses>Kết nối mất trong vài giây. Các tải xuống, cuộc gọi và kết nối từ xa đang chạy sẽ bị ngắt.</Loses>
+				<Duration>Việc này mất khoảng mười giây.</Duration>
+				<Running>Tôi đang khởi động lại các bộ chuyển đổi mạng.</Running>
+				<Success>Mạng đã hoạt động trở lại. Có thể cần một lúc để mọi thứ kết nối xong.</Success>
+				<Failure>Tôi không thể khởi động lại bộ chuyển đổi. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, khởi động lại bộ điều hợp mạng</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>Tôi lên lịch kiểm tra ổ hệ thống (thường là C:) vào lần khởi động lại tiếp theo.</What>
+				<Why>Liên kết tệp bị hỏng đôi khi khóa các tệp OneDrive. Việc kiểm tra sẽ sửa lỗi này.</Why>
+				<Keeps>Các tệp của bạn vẫn giữ nguyên. Lúc này tôi không khởi động lại thiết bị của bạn.</Keeps>
+				<Loses>Bạn không thể dùng thiết bị trong lúc kiểm tra khi khởi động lại.</Loses>
+				<Duration>Việc lên lịch chỉ mất vài giây. Việc kiểm tra khi khởi động lại mất từ vài phút đến hơn một giờ.</Duration>
+				<Running>Tôi đang lên lịch kiểm tra.</Running>
+				<Success>Đã lên lịch kiểm tra. Hãy lưu công việc và khởi động lại thiết bị khi bạn tiện.</Success>
+				<Failure>Tôi không thể lên lịch kiểm tra. Hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, lên lịch kiểm tra ổ đĩa</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>Tôi thu thập nhật ký của thiết bị vào một báo cáo. Sau đó tôi mở một email gửi đến bộ phận hỗ trợ.</What>
+				<Why>Với nhật ký, bộ phận hỗ trợ tìm ra vấn đề nhanh hơn nhiều.</Why>
+				<Keeps>Tôi không thay đổi cài đặt hay chương trình nào của bạn. Tôi không tự gửi email.</Keeps>
+				<Loses>Tôi xóa các báo cáo SelfX cũ hơn 14 ngày. Không có gì khác bị mất.</Loses>
+				<Duration>Việc này mất vài phút.</Duration>
+				<Running>Tôi đang thu thập nhật ký của thiết bị.</Running>
+				<Success>Email kèm báo cáo đã mở. Hãy mô tả vấn đề của bạn rồi gửi đi.</Success>
+				<Failure>Tôi không thể tạo báo cáo. Hãy liên hệ bộ phận hỗ trợ và mô tả vấn đề của bạn.</Failure>
 				<Yes>Có, thu thập nhật ký</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Tôi đóng Chrome ngay. Sau đó tôi xóa bộ nhớ đệm, cookie, lịch sử và dữ liệu biểu mẫu đã lưu trong hồ sơ mặc định.</What>
+				<Why>Dữ liệu trình duyệt cũ thường gây lỗi trên các trang web.</Why>
+				<Keeps>Dấu trang và mật khẩu đã lưu vẫn giữ nguyên. Tôi không đụng đến các hồ sơ Chrome khác.</Keeps>
+				<Loses>Nội dung bạn đã nhập trên trang web mà chưa lưu sẽ bị mất. Bạn sẽ bị đăng xuất khỏi nhiều trang web.</Loses>
+				<Duration>Việc này mất vài giây.</Duration>
+				<Running>Tôi đang đóng Chrome và xóa dữ liệu trình duyệt.</Running>
+				<Success>Dữ liệu trình duyệt đã được xóa. Hãy mở Chrome và đăng nhập lại vào các trang web.</Success>
+				<Failure>Tôi không thể xóa hết. Hãy đóng hoàn toàn Chrome rồi thử lại. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Chrome chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, xóa dữ liệu Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Tôi đóng Edge ngay. Sau đó tôi xóa bộ nhớ đệm của hồ sơ mặc định.</What>
+				<Why>Bộ nhớ đệm cũ thường hiển thị các trang web lỗi thời hoặc bị hỏng.</Why>
+				<Keeps>Cookie, lịch sử, mật khẩu và dấu trang vẫn giữ nguyên. Bạn vẫn đăng nhập.</Keeps>
+				<Loses>Nội dung bạn đã nhập trên trang web mà chưa lưu sẽ bị mất.</Loses>
+				<Duration>Việc này mất vài giây.</Duration>
+				<Running>Tôi đang đóng Edge và xóa bộ nhớ đệm.</Running>
+				<Success>Bộ nhớ đệm đã trống. Hãy mở Edge và tải lại trang.</Success>
+				<Failure>Tôi không thể xóa hết. Hãy đóng hoàn toàn Edge rồi thử lại. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, xóa bộ nhớ đệm Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Tôi đóng Firefox ngay. Sau đó tôi xóa bộ nhớ đệm, cookie và dữ liệu trang web trong tất cả hồ sơ.</What>
+				<Why>Dữ liệu trình duyệt cũ thường gây lỗi trên các trang web.</Why>
+				<Keeps>Dấu trang và mật khẩu đã lưu vẫn giữ nguyên.</Keeps>
+				<Loses>Nội dung bạn đã nhập trên trang web mà chưa lưu sẽ bị mất. Bạn sẽ bị đăng xuất khỏi nhiều trang web.</Loses>
+				<Duration>Việc này mất vài giây.</Duration>
+				<Running>Tôi đang đóng Firefox và xóa dữ liệu trình duyệt.</Running>
+				<Success>Dữ liệu trình duyệt đã được xóa. Hãy mở Firefox và đăng nhập lại vào các trang web.</Success>
+				<Failure>Tôi không thể xóa hết. Hãy đóng hoàn toàn Firefox rồi thử lại. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Firefox chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, xóa dữ liệu Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Tôi đóng Outlook. Sau đó tôi xóa danh sách địa chỉ gợi ý và mở lại Outlook.</What>
+				<Why>Cách này loại bỏ các gợi ý địa chỉ sai hoặc cũ.</Why>
+				<Keeps>Hộp thư, danh bạ và hồ sơ của bạn vẫn giữ nguyên. Outlook mới không bị ảnh hưởng.</Keeps>
+				<Loses>Danh sách gợi ý sẽ trống và được điền lại khi bạn gửi thư. Các bản nháp chưa lưu sẽ bị mất.</Loses>
+				<Duration>Việc này mất khoảng một phút.</Duration>
+				<Running>Tôi đang đóng Outlook và xóa danh sách gợi ý.</Running>
+				<Success>Outlook đã khởi động lại. Các gợi ý sẽ được tạo lại khi bạn gửi thư.</Success>
+				<Failure>Tôi không thể đóng Outlook. Hãy lưu công việc và tự đóng Outlook. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Outlook cổ điển chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, xóa gợi ý địa chỉ</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>Tôi mở một cửa sổ Excel thứ hai, độc lập.</What>
+				<Why>Cách này cho phép bạn so sánh hai sổ làm việc cạnh nhau, ví dụ trên hai màn hình.</Why>
+				<Keeps>Các cửa sổ và sổ làm việc Excel đang mở vẫn giữ nguyên. Tôi không đóng gì cả.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất vài giây.</Duration>
+				<Running>Tôi đang mở cửa sổ Excel thứ hai.</Running>
+				<Success>Cửa sổ Excel mới đã mở. Hãy mở sổ làm việc thứ hai trong đó.</Success>
+				<Failure>Tôi không thể khởi động Excel. Hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Excel chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, mở cửa sổ Excel thứ hai</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>Tôi đưa các cửa sổ chương trình nằm ngoài màn hình về màn hình chính của bạn.</What>
+				<Why>Sau khi rút một màn hình, các cửa sổ thường vẫn nằm trên màn hình đã không còn.</Why>
+				<Keeps>Tôi không đóng và không lưu gì cả. Tôi không chạm vào các cửa sổ bạn đang thấy.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất vài giây.</Duration>
+				<Running>Tôi đang tìm các cửa sổ nằm ngoài màn hình.</Running>
+				<Success>Tôi đã đưa các cửa sổ về. Nếu bạn không thấy cửa sổ nào, nghĩa là không có cửa sổ nào nằm ngoài màn hình.</Success>
+				<Failure>Tôi không thể di chuyển hết các cửa sổ. Nhấn phím Windows và P, rồi chọn “Chỉ màn hình PC”.</Failure>
 				<Yes>Có, đưa cửa sổ trở lại</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Tôi đóng ứng dụng Citrix Workspace và mở lại.</What>
+				<Why>Một dịch vụ nền của ứng dụng bị treo thường là lý do thiếu ứng dụng.</Why>
+				<Keeps>Tôi không kết thúc các phiên đang mở. Thông tin đăng nhập đã lưu của bạn vẫn giữ nguyên.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất khoảng nửa phút.</Duration>
+				<Running>Tôi đang đóng ứng dụng Citrix và mở lại.</Running>
+				<Success>Ứng dụng Citrix đã khởi động lại. Hãy đăng nhập nếu ứng dụng yêu cầu.</Success>
+				<Failure>Không thể khởi động lại ứng dụng. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
+				<NotNeeded>Ứng dụng Citrix Workspace chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại ứng dụng Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>Tôi đóng tất cả chương trình Office. Sau đó tôi xóa dữ liệu giấy phép đã lưu của tài khoản người dùng bạn.</What>
+				<Why>Dữ liệu giấy phép bị lỗi thường gây ra thông báo «Sản phẩm chưa được cấp phép».</Why>
+				<Keeps>Tài liệu, cài đặt và hộp thư của bạn vẫn giữ nguyên. Tôi không đóng Teams.</Keeps>
+				<Loses>Công việc chưa lưu trong các chương trình Office sẽ bị mất.</Loses>
+				<Duration>Việc này mất khoảng một phút.</Duration>
+				<Running>Tôi đang đóng Office và xóa dữ liệu giấy phép.</Running>
+				<Success>Tôi đã xóa dữ liệu giấy phép. Hãy mở một chương trình Office và đăng nhập bằng tài khoản công việc.</Success>
+				<Failure>Chương trình Office không đóng được nên tôi chưa xóa gì. Hãy lưu công việc, tự đóng Office rồi thử lại.</Failure>
 				<NotNeeded>Không có dữ liệu giấy phép Office nào được lưu trên thiết bị này. Không có gì để xóa.</NotNeeded>
 				<Yes>Có, xóa dữ liệu giấy phép Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>Tôi khởi động OneDrive nếu nó chưa chạy.</What>
+				<Why>Khi OneDrive không chạy, tệp của bạn sẽ không được đồng bộ.</Why>
+				<Keeps>Tôi không thay đổi hay xóa tệp nào.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất vài giây.</Duration>
+				<Running>Tôi đang khởi động OneDrive.</Running>
+				<Success>OneDrive đang chạy và đồng bộ. Việc này có thể mất một lúc.</Success>
+				<Failure>Tôi không thể khởi động OneDrive. Hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>OneDrive chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Tôi bắt đầu quét nhanh bằng Microsoft Defender. Quét này kiểm tra các nơi phần mềm độc hại thường ẩn náu.</What>
+				<Why>Việc này cho bạn biết thiết bị có phần mềm độc hại hay không.</Why>
+				<Keeps>Tôi không xóa và không thay đổi tệp nào. Bạn có thể tiếp tục làm việc.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này thường mất từ 5 đến 30 phút. Trong lúc đó thiết bị có thể chậm hơn.</Duration>
+				<Running>Quét nhanh đang chạy. Tôi chờ đến khi xong.</Running>
+				<Success>Quét đã xong. Tôi không thấy gì đáng ngờ.</Success>
+				<Failure>Không thể chạy quét. Hãy mở Bảo mật Windows và kiểm tra Defender có đang hoạt động không. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
+				<Finding>Quét đã xong. Defender đã tìm thấy một mối nguy và xử lý theo quy định của công ty bạn. Bạn có thể xem chi tiết trong Bảo mật Windows.</Finding>
 				<Yes>Có, bắt đầu quét nhanh</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>Tôi yêu cầu Windows áp dụng lại các chính sách nhóm của công ty bạn.</What>
+				<Why>Việc này đưa cài đặt của công ty đến thiết bị của bạn, ví dụ ổ đĩa mạng và máy in.</Why>
+				<Keeps>Bạn vẫn đăng nhập. Windows không khởi động lại. Tôi không tự thay đổi chính sách nào.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này mất tối đa năm phút.</Duration>
+				<Running>Windows đang áp dụng các chính sách. Tôi đang chờ.</Running>
+				<Success>Các chính sách đã được cập nhật. Một số cài đặt chỉ có hiệu lực sau khi khởi động lại hoặc đăng nhập lại.</Success>
+				<Failure>Cập nhật không thành công. Hãy kiểm tra kết nối tới mạng công ty hoặc VPN. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
+				<What_TerminalServer>Tôi yêu cầu Windows áp dụng lại các cài đặt người dùng của bạn từ chính sách nhóm. Tôi không thay đổi cài đặt của máy tính.</What_TerminalServer>
+				<NotNeeded>Thiết bị của bạn chưa tham gia miền.</NotNeeded>
 				<Yes>Có, cập nhật chính sách</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>Tôi bật lại âm thanh của thiết bị phát của bạn. Nếu âm lượng quá nhỏ, tôi tăng lên 30 phần trăm.</What>
+				<Why>Thiết bị bị tắt tiếng hoặc quá nhỏ là nguyên nhân phổ biến nhất khiến không có âm thanh.</Why>
+				<Keeps>Âm lượng cao hơn vẫn giữ nguyên. Tôi không thay đổi micro, trình điều khiển hay thiết bị khác.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này diễn ra ngay lập tức.</Duration>
+				<Running>Tôi đang bật âm thanh.</Running>
+				<Success>Âm thanh đã được bật. Hãy thử xem bạn có nghe thấy gì không.</Success>
+				<Failure>Tôi không thể bật âm thanh. Hãy kiểm tra loa hoặc tai nghe có được kết nối không. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, bật âm thanh</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>Tôi mở trang đặt lại mật khẩu của bạn trong trình duyệt.</What>
+				<Why>Tại đó bạn tự đặt mật khẩu mới. Bạn không cần gọi bộ phận hỗ trợ.</Why>
+				<Keeps>Tôi không xem và không lưu mật khẩu của bạn. Tôi không thay đổi gì trên thiết bị của bạn.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Bạn đặt mật khẩu mới trong vài phút.</Duration>
+				<Running>Tôi đang mở trang trong trình duyệt.</Running>
+				<Success>Trang đã mở. Hãy đăng nhập và làm theo các bước.</Success>
+				<Failure>Tôi không thể mở trang. Hãy tự mở trình duyệt hoặc liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, mở trang mật khẩu</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>Tôi mở trang thông tin bảo mật của tài khoản bạn trong trình duyệt.</What>
+				<Why>Tại đó bạn tự thay đổi số điện thoại, ứng dụng xác thực và các phương thức đăng nhập khác.</Why>
+				<Keeps>Tôi không xem và không lưu dữ liệu của bạn. Tôi không thay đổi gì trên thiết bị của bạn.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Việc thay đổi mất vài phút.</Duration>
+				<Running>Tôi đang mở trang trong trình duyệt.</Running>
+				<Success>Trang đã mở. Hãy đăng nhập và thay đổi phương thức đăng nhập của bạn.</Success>
+				<Failure>Tôi không thể mở trang. Hãy tự mở trình duyệt hoặc liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, mở thông tin bảo mật</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Tôi tải xuống bộ định nghĩa virus mới nhất cho Microsoft Defender.</What>
+				<Why>Bộ định nghĩa cũ là lý do thường gặp khiến thiết bị bị coi là không tuân thủ.</Why>
+				<Keeps>Tôi không thay đổi cài đặt nào. Windows không khởi động lại, bạn vẫn đăng nhập.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này thường mất một đến hai phút.</Duration>
+				<Running>Tôi đang tải xuống bộ định nghĩa mới nhất.</Running>
+				<Success>Bộ định nghĩa đã được cập nhật. Tôi kiểm tra lại trạng thái.</Success>
+				<Failure>Tôi không thể tải bộ định nghĩa. Hãy kiểm tra kết nối tới mạng công ty hoặc VPN. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, cập nhật định nghĩa virus</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Tôi tải xuống bộ định nghĩa virus mới nhất cho Microsoft Defender.</What>
+				<Why>Bộ định nghĩa cũ là lý do thường gặp khiến thiết bị bị coi là không tuân thủ.</Why>
+				<Keeps>Tôi không thay đổi cài đặt nào. Windows không khởi động lại, bạn vẫn đăng nhập.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc này thường mất một đến hai phút.</Duration>
+				<Running>Tôi đang tải xuống bộ định nghĩa mới nhất.</Running>
+				<Success>Bộ định nghĩa đã được cập nhật. Tôi kiểm tra lại trạng thái.</Success>
+				<Failure>Tôi không thể tải bộ định nghĩa. Hãy kiểm tra kết nối tới mạng công ty hoặc VPN. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, cập nhật định nghĩa virus</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>Tôi mở trang «Windows Update» trong Cài đặt.</What>
+				<Why>Tại đó Windows tìm kiếm và cài đặt các bản cập nhật.</Why>
+				<Keeps>Tôi không tự cài đặt gì. Bạn có thể tiếp tục làm việc.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Trang mở ngay. Các bản cập nhật sẽ mất nhiều thời gian hơn.</Duration>
+				<Running>Tôi đang mở Windows Update.</Running>
+				<Success>Windows Update đã mở. Windows bây giờ đang tìm bản cập nhật.</Success>
+				<Failure>Tôi không thể mở Cài đặt. Vui lòng tự mở Cài đặt rồi chọn Windows Update.</Failure>
 				<Yes>Có, mở Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>Tôi khởi động lại Windows sau khoảng 30 giây.</What>
+				<Why>Các bản cập nhật và thay đổi chỉ hoàn tất sau khi khởi động lại.</Why>
+				<Keeps>Các tệp đã lưu của bạn vẫn giữ nguyên.</Keeps>
+				<Loses>Các chương trình sẽ bị đóng. Mọi nội dung bạn chưa lưu sẽ bị mất.</Loses>
+				<Duration>Việc khởi động lại bắt đầu sau khoảng 30 giây. Sau đó mất vài phút.</Duration>
+				<Running>Tôi đang lên lịch khởi động lại.</Running>
+				<Success>Windows sẽ khởi động lại sau khoảng 30 giây. Hãy lưu công việc ngay bây giờ.</Success>
+				<Failure>Tôi không thể lên lịch khởi động lại. Hãy tự khởi động lại Windows.</Failure>
 				<Yes>Có, khởi động lại Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>Tôi đặt lại kết quả của các ứng dụng công ty bị lỗi. Sau đó tôi khởi động lại dịch vụ Intune.</What>
+				<Why>Nếu không, Intune chỉ thử lại sau khoảng 24 giờ. Cách này giúp việc cài đặt bắt đầu sau vài phút.</Why>
+				<Keeps>Tệp và các ứng dụng đã cài của bạn vẫn giữ nguyên. Windows không khởi động lại.</Keeps>
+				<Loses>Nếu đang có một ứng dụng từ Intune được cài đặt, quá trình đó có thể bị gián đoạn.</Loses>
+				<Duration>Việc cài đặt sẽ bắt đầu sau vài phút. Bạn có thể xem tiến trình trong Cổng thông tin công ty.</Duration>
+				<Running>Tôi đang đặt lại các ứng dụng và khởi động lại dịch vụ Intune.</Running>
+				<Success>Việc cài đặt sẽ sớm bắt đầu lại. Bạn có thể xem tiến trình trong Cổng thông tin công ty.</Success>
+				<Failure>Tôi không thể bắt đầu lại việc cài đặt. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Dịch vụ Intune chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, thử cài đặt ứng dụng lại</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>Tôi giải phóng dung lượng ổ đĩa. Tôi làm trống thùng rác và xóa các tệp tạm cùng các tệp Windows không còn cần nữa.</What>
+				<Why>Ổ đĩa gần đầy làm thiết bị chậm và chặn các bản cập nhật.</Why>
+				<Keeps>Tài liệu, cài đặt và chương trình của bạn vẫn giữ nguyên.</Keeps>
+				<Loses>Những gì trong thùng rác sẽ mất vĩnh viễn. Nếu Teams đã đóng, tôi cũng xóa bộ nhớ đệm của Teams. Bạn có thể phải đăng nhập lại vào Teams.</Loses>
+				<Duration>Việc này có thể mất tới một giờ. Bạn có thể tiếp tục làm việc.</Duration>
+				<Running>Tôi đang dọn dẹp ổ đĩa. Việc này có thể mất nhiều thời gian.</Running>
+				<Success>Tôi đã dọn xong. Tôi sẽ hiển thị dung lượng trống trong trạng thái thiết bị.</Success>
+				<Failure>Không phải mọi bước đều thành công. Nếu vấn đề vẫn còn, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<Yes>Có, giải phóng dung lượng</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Tôi xây dựng lại chỉ mục tìm kiếm của Windows. Sau đó tôi khởi động lại dịch vụ tìm kiếm.</What>
+				<Why>Chỉ mục quá lớn thường làm File Explorer và tìm kiếm chạy chậm.</Why>
+				<Keeps>Tệp và thư của bạn vẫn giữ nguyên.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Việc xây dựng lại bắt đầu sau vài phút. Sau đó tìm kiếm sẽ chưa đầy đủ một lúc.</Duration>
+				<Running>Tôi đang xây dựng lại chỉ mục tìm kiếm.</Running>
+				<Success>Tôi đã khởi động lại tìm kiếm. Giờ nó đang xây dựng chỉ mục ở chế độ nền.</Success>
+				<Failure>Tôi không thể xây dựng lại tìm kiếm. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
+				<NotNeeded>Tìm kiếm đã hoạt động bình thường trở lại.</NotNeeded>
 				<Yes>Có, xây dựng lại tìm kiếm Windows</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>Tôi khởi động lại dịch vụ Intune của thiết bị. Sau đó thiết bị kết nối lại với Intune.</What>
+				<Why>Dịch vụ Intune đưa các ứng dụng và cài đặt của công ty đến thiết bị của bạn.</Why>
+				<Keeps>Tệp và chương trình của bạn vẫn giữ nguyên. Windows không khởi động lại.</Keeps>
+				<Loses>Nếu đang có một ứng dụng từ Intune được cài đặt, quá trình đó có thể bị gián đoạn.</Loses>
+				<Duration>Việc khởi động lại mất vài giây. Ứng dụng mới sẽ xuất hiện sau vài phút.</Duration>
+				<Running>Tôi đang khởi động lại dịch vụ Intune.</Running>
+				<Success>Dịch vụ đã chạy trở lại. Tôi kiểm tra lại trạng thái.</Success>
+				<Failure>Tôi không thể khởi động lại dịch vụ. Hãy khởi động lại thiết bị. Nếu vẫn không được, hãy liên hệ bộ phận hỗ trợ.</Failure>
 				<NotNeeded>Dịch vụ Intune chưa được cài đặt trên thiết bị này.</NotNeeded>
 				<Yes>Có, khởi động lại dịch vụ Intune</Yes>
 			</Group>

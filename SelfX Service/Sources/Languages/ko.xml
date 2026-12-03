@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Tray_Hidden_Text>아이콘이 숨겨졌습니다. SelfX의 설정에서 다시 표시할 수 있습니다.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service가 업데이트되었습니다. 필요하면 다시 열어 주세요.</Tray_Updated_Text>
 		<Tray_Checking_Text>장치 상태를 확인하는 중 ...</Tray_Checking_Text>
+		<Plain_What_Label>일어나는 일</Plain_What_Label>
+		<Plain_Why_Label>이 방법이 도움이 되는 이유</Plain_Why_Label>
+		<Plain_Keeps_Label>변경되지 않는 것</Plain_Keeps_Label>
+		<Plain_Loses_Label>잃을 수 있는 것</Plain_Loses_Label>
+		<Plain_Loses_Nothing>아무것도 잃지 않습니다.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>걸리는 시간</Plain_Duration_Label>
+		<Plain_Phase_Preparing>모든 것을 준비하고 있습니다.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>작업하고 있습니다.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>평소보다 오래 걸립니다. 아직 작업 중입니다.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>결과를 확인하고 있습니다.</Plain_Phase_Checking>
+		<Plain_NoCancel>지금은 중지할 수 없습니다.</Plain_NoCancel>
+		<Plain_Result_Success_Title>성공했습니다</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>성공하지 못했습니다</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>이 해결 방법은 무엇을 합니까?</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>무엇이 작동하지 않습니까?</Search_Label>
@@ -1020,129 +1035,430 @@ SelfX는 파일을 삭제하거나 변경하지 않습니다. Defender가 위협
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Teams를 닫고 캐시를 삭제합니다. 그 다음 Teams를 다시 시작합니다.</What>
+				<Why>가득 찼거나 손상된 캐시 때문에 Teams가 느려지거나 불안정해지는 경우가 많습니다.</Why>
+				<Keeps>메시지와 파일은 그대로 유지됩니다. 클라우드에 저장되어 있습니다.</Keeps>
+				<Loses>진행 중인 통화나 회의가 끝납니다. Teams에 다시 로그인해야 할 수 있습니다.</Loses>
+				<Duration>약 1분 걸립니다.</Duration>
+				<Running>Teams를 닫고 캐시를 정리하고 있습니다.</Running>
+				<Success>Teams가 다시 시작되었습니다. 이제 정상적으로 작동하는지 확인하세요.</Success>
+				<Failure>모든 항목을 정리하지 못했습니다. Teams에서 로그아웃했다가 다시 로그인하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Teams이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Teams 캐시 지우기</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Word를 닫고 다시 시작합니다.</What>
+				<Why>멈춘 프로그램은 새로 시작하면 회복되는 경우가 많습니다.</Why>
+				<Keeps>저장된 문서는 변경되지 않습니다.</Keeps>
+				<Loses>Word에서 저장하지 않은 내용은 모두 사라집니다. 열려 있던 문서는 다시 열지 않습니다.</Loses>
+				<Duration>약 30초 걸립니다.</Duration>
+				<Running>Word를 닫고 다시 시작하고 있습니다.</Running>
+				<Success>Word가 다시 시작되었습니다. Word가 복구된 버전을 제안하는지 확인하세요.</Success>
+				<Failure>Word를 닫지 못했습니다. 작업을 저장하고 Word를 직접 닫은 다음 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Word이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Word 다시 시작</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Excel을 닫고 다시 시작합니다.</What>
+				<Why>멈춘 프로그램은 새로 시작하면 회복되는 경우가 많습니다.</Why>
+				<Keeps>저장된 통합 문서는 변경되지 않습니다.</Keeps>
+				<Loses>Excel에서 저장하지 않은 내용은 모두 사라집니다. 열려 있던 통합 문서는 다시 열지 않습니다.</Loses>
+				<Duration>약 30초 걸립니다.</Duration>
+				<Running>Excel을 닫고 다시 시작하고 있습니다.</Running>
+				<Success>Excel이 다시 시작되었습니다. Excel이 복구된 버전을 제안하는지 확인하세요.</Success>
+				<Failure>Excel을 다시 시작하지 못했습니다. 작업을 저장하고 Excel을 직접 닫은 다음 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Excel이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Excel 다시 시작</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Outlook을 닫고 다시 시작합니다.</What>
+				<Why>멈춘 프로그램은 새로 시작하면 회복되는 경우가 많습니다.</Why>
+				<Keeps>메일함, 연락처, 프로필은 변경되지 않습니다. 새 Outlook에는 영향을 주지 않습니다.</Keeps>
+				<Loses>작성 중이고 임시 저장하지 않은 메일은 사라집니다.</Loses>
+				<Duration>약 1분 걸립니다. 처음 시작할 때는 더 오래 걸릴 수 있습니다.</Duration>
+				<Running>Outlook을 닫고 다시 시작하고 있습니다.</Running>
+				<Success>Outlook이 다시 시작되었습니다. 처음 시작할 때는 조금 더 오래 걸릴 수 있습니다.</Success>
+				<Failure>Outlook을 닫지 못했습니다. 작업을 저장하고 Outlook을 직접 닫으세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 클래식 Outlook이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Outlook 다시 시작</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Microsoft Store의 캐시를 재설정합니다. 그 다음 Store가 열립니다.</What>
+				<Why>손상된 캐시 때문에 Store가 로드되지 않거나 앱을 설치하지 못하는 경우가 많습니다.</Why>
+				<Keeps>설치된 앱은 그대로 유지됩니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>보통 1분 미만 걸립니다.</Duration>
+				<Running>Store의 캐시를 재설정하고 있습니다.</Running>
+				<Success>잠시 후 Store가 열립니다. 그다음 앱을 다시 시도하세요.</Success>
+				<Failure>Store를 재설정하지 못했습니다. 장치를 다시 시작한 후 다시 시도하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, Store 캐시 초기화</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>OneDrive를 닫고 약 10초 후에 다시 시작합니다.</What>
+				<Why>동기화가 잠시 멈춘 경우가 많습니다. 다시 시작하면 동기화가 다시 진행됩니다.</Why>
+				<Keeps>모든 파일은 그대로 유지됩니다. 아무것도 삭제하지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>약 30초 걸립니다.</Duration>
+				<Running>OneDrive를 닫고 다시 시작하고 있습니다.</Running>
+				<Success>OneDrive가 다시 실행되어 조용히 동기화합니다. 잠시 걸릴 수 있습니다.</Success>
+				<Failure>OneDrive를 닫거나 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 OneDrive이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, OneDrive 다시 시작</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>OneDrive를 재설정합니다. 로컬 동기화 데이터를 다시 만듭니다.</What>
+				<Why>손상된 동기화 데이터는 많은 OneDrive 오류의 원인입니다. 재설정하면 대개 해결됩니다.</Why>
+				<Keeps>클라우드의 파일은 그대로 유지됩니다. 아직 업로드되지 않은 파일은 OneDrive 폴더에 남아 있습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>약 1분 걸립니다. 그 후 새 동기화에는 더 오래 걸릴 수 있습니다.</Duration>
+				<Running>OneDrive를 재설정하고 다시 시작하고 있습니다.</Running>
+				<Success>OneDrive가 재설정되어 다시 동기화합니다. 시간이 걸릴 수 있습니다.</Success>
+				<Failure>OneDrive를 재설정하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 OneDrive이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, OneDrive 초기화</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Outlook용 Teams 추가 기능을 다시 켭니다. 그다음 Outlook을 다시 시작합니다.</What>
+				<Why>Outlook이 추가 기능을 꺼버릴 때가 있습니다. 그러면 Teams 회의 버튼이 보이지 않습니다.</Why>
+				<Keeps>메일함, 연락처, 프로필은 변경되지 않습니다. 새 Outlook에는 영향을 주지 않습니다.</Keeps>
+				<Loses>작성 중이고 임시 저장하지 않은 메일은 사라집니다.</Loses>
+				<Duration>약 1분 걸립니다.</Duration>
+				<Running>추가 기능을 켜고 Outlook을 다시 시작하고 있습니다.</Running>
+				<Success>Outlook이 다시 시작되었습니다. Teams 회의 버튼이 다시 보여야 합니다.</Success>
+				<Failure>추가 기능을 켜지 못했습니다. 버튼이 여전히 보이지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 클래식 Outlook이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Teams 추가 기능 켜기</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>장치의 이름 캐시(DNS)를 비웁니다.</What>
+				<Why>Windows는 웹 사이트의 주소가 무엇인지 거기에 기억합니다. 오래된 항목은 대개 잘못된 곳으로 연결됩니다.</Why>
+				<Keeps>연결과 프로그램은 계속 실행됩니다. 아무것도 닫지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>몇 초밖에 걸리지 않습니다.</Duration>
+				<Running>이름 캐시를 비우고 있습니다.</Running>
+				<Success>캐시가 비워졌습니다. 웹 사이트를 다시 시도하세요.</Success>
+				<Failure>캐시를 비우지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 이름 캐시 지우기</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>휴지통을 비우고 임시 파일을 삭제합니다.</What>
+				<Why>공간이 확보됩니다. 디스크가 거의 가득 차면 장치가 느려집니다.</Why>
+				<Keeps>문서와 프로그램은 그대로 유지됩니다. 아무것도 닫지 않습니다.</Keeps>
+				<Loses>휴지통에 있던 항목은 영원히 사라집니다. 이 작업은 되돌릴 수 없습니다.</Loses>
+				<Duration>몇 초에서 1분 정도 걸립니다.</Duration>
+				<Running>휴지통을 비우고 임시 파일을 삭제하고 있습니다.</Running>
+				<Success>정리를 마쳤습니다. 장치가 조금 더 원활하게 작동할 것입니다.</Success>
+				<Failure>정리가 되지 않았습니다. 장치를 다시 시작하세요. 계속 느리면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 휴지통과 임시 파일 비우기</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>장치의 시계를 조직의 시간 원본과 동기화합니다.</What>
+				<Why>시계가 잘못되면 로그인과 인증서가 실패합니다.</Why>
+				<Keeps>시간대와 모든 설정은 변경되지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>몇 초 걸립니다.</Duration>
+				<Running>시계를 동기화하고 있습니다.</Running>
+				<Success>이제 시계가 정확합니다. 로그인을 다시 시도하세요.</Success>
+				<Failure>시계를 동기화하지 못했습니다. 네트워크 연결을 확인하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 시계 동기화</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>장치의 Intune 서비스를 다시 시작합니다. 그 다음 장치가 Intune에 다시 연결됩니다.</What>
+				<Why>새 앱과 설정이 장치에 더 빨리 전달됩니다.</Why>
+				<Keeps>파일과 프로그램은 변경되지 않습니다. Windows는 다시 시작되지 않습니다.</Keeps>
+				<Loses>Intune의 앱 설치가 진행 중이면 중단될 수 있습니다.</Loses>
+				<Duration>다시 시작은 몇 초 걸립니다. 새 앱은 몇 분 후에 도착합니다.</Duration>
+				<Running>Intune 서비스를 다시 시작하고 있습니다.</Running>
+				<Success>서비스가 다시 실행되고 있습니다. 새 앱과 설정은 몇 분 안에 도착합니다.</Success>
+				<Failure>서비스를 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Intune 서비스가 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Intune 서비스 다시 시작</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>장치의 네트워크 어댑터(유선 LAN과 Wi-Fi)를 다시 시작합니다.</What>
+				<Why>장치를 다시 시작하지 않고도 멈춘 연결이 해결되는 경우가 많습니다.</Why>
+				<Keeps>파일과 프로그램은 변경되지 않습니다. 어떤 프로그램도 닫지 않습니다.</Keeps>
+				<Loses>몇 초 동안 연결이 끊어집니다. 진행 중인 다운로드, 통화, 원격 연결이 끊어집니다.</Loses>
+				<Duration>약 10초 걸립니다.</Duration>
+				<Running>네트워크 어댑터를 다시 시작하고 있습니다.</Running>
+				<Success>네트워크가 돌아왔습니다. 모든 것이 연결되기까지 잠시 걸릴 수 있습니다.</Success>
+				<Failure>어댑터를 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 네트워크 어댑터 다시 시작</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>다음 다시 시작할 때 시스템 드라이브(보통 C:)를 검사하도록 예약합니다.</What>
+				<Why>손상된 파일 링크 때문에 OneDrive 파일이 잠기는 경우가 있습니다. 검사가 이를 복구합니다.</Why>
+				<Keeps>파일은 그대로 유지됩니다. 지금 장치를 다시 시작하지 않습니다.</Keeps>
+				<Loses>다시 시작할 때 검사하는 동안에는 장치를 사용할 수 없습니다.</Loses>
+				<Duration>예약은 몇 초 걸립니다. 다시 시작할 때의 검사는 몇 분에서 한 시간 이상 걸립니다.</Duration>
+				<Running>검사를 예약하고 있습니다.</Running>
+				<Success>검사가 예약되었습니다. 작업을 저장하고 편할 때 장치를 다시 시작하세요.</Success>
+				<Failure>검사를 예약하지 못했습니다. 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 드라이브 검사 예약</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>장치의 로그를 보고서로 모읍니다. 그다음 지원 팀에 보낼 이메일을 엽니다.</What>
+				<Why>로그가 있으면 지원 팀이 문제를 훨씬 빨리 찾을 수 있습니다.</Why>
+				<Keeps>사용자의 설정과 프로그램은 변경하지 않습니다. 이메일은 직접 보내지 않습니다.</Keeps>
+				<Loses>14일보다 오래된 SelfX 보고서는 삭제합니다. 다른 것은 잃지 않습니다.</Loses>
+				<Duration>몇 분 걸립니다.</Duration>
+				<Running>장치의 로그를 모으고 있습니다.</Running>
+				<Success>보고서가 첨부된 이메일이 열렸습니다. 문제를 설명한 후 보내세요.</Success>
+				<Failure>보고서를 만들지 못했습니다. 지원 팀에 문의하여 문제를 설명하세요.</Failure>
 				<Yes>예, 로그 수집</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Chrome을 즉시 닫습니다. 그다음 기본 프로필의 캐시, 쿠키, 방문 기록, 저장된 양식 데이터를 삭제합니다.</What>
+				<Why>오래된 브라우저 데이터가 웹 사이트에서 오류를 일으키는 경우가 많습니다.</Why>
+				<Keeps>즐겨찾기와 저장된 비밀번호는 유지됩니다. 다른 Chrome 프로필은 건드리지 않습니다.</Keeps>
+				<Loses>웹 페이지에서 저장하지 않은 입력 내용은 사라집니다. 많은 웹 사이트에서 로그아웃됩니다.</Loses>
+				<Duration>몇 초 걸립니다.</Duration>
+				<Running>Chrome을 닫고 브라우저 데이터를 삭제하고 있습니다.</Running>
+				<Success>브라우저 데이터가 삭제되었습니다. Chrome을 시작하고 웹 사이트에 다시 로그인하세요.</Success>
+				<Failure>모두 삭제하지 못했습니다. Chrome을 완전히 닫고 다시 시도하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Chrome이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Chrome 데이터 삭제</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Edge를 즉시 닫습니다. 그다음 기본 프로필의 캐시를 비웁니다.</What>
+				<Why>이전 캐시는 대개 오래되었거나 잘못된 웹 페이지를 보여줍니다.</Why>
+				<Keeps>쿠키, 방문 기록, 비밀번호, 즐겨찾기는 유지됩니다. 로그인 상태도 유지됩니다.</Keeps>
+				<Loses>웹 페이지에서 저장하지 않은 입력 내용은 사라집니다.</Loses>
+				<Duration>몇 초 걸립니다.</Duration>
+				<Running>Edge를 닫고 캐시를 비우고 있습니다.</Running>
+				<Success>캐시가 비워졌습니다. Edge를 시작하고 페이지를 새로 고치세요.</Success>
+				<Failure>모두 삭제하지 못했습니다. Edge를 완전히 닫고 다시 시도하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, Edge 캐시 지우기</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Firefox를 즉시 닫습니다. 그다음 모든 프로필의 캐시, 쿠키, 사이트 데이터를 삭제합니다.</What>
+				<Why>오래된 브라우저 데이터가 웹 사이트에서 오류를 일으키는 경우가 많습니다.</Why>
+				<Keeps>즐겨찾기와 저장된 비밀번호는 유지됩니다.</Keeps>
+				<Loses>웹 페이지에서 저장하지 않은 입력 내용은 사라집니다. 많은 웹 사이트에서 로그아웃됩니다.</Loses>
+				<Duration>몇 초 걸립니다.</Duration>
+				<Running>Firefox를 닫고 브라우저 데이터를 삭제하고 있습니다.</Running>
+				<Success>브라우저 데이터가 삭제되었습니다. Firefox를 시작하고 웹 사이트에 다시 로그인하세요.</Success>
+				<Failure>모두 삭제하지 못했습니다. Firefox를 완전히 닫고 다시 시도하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Firefox이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Firefox 데이터 삭제</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Outlook을 닫습니다. 그다음 자동 완성된 주소 목록을 비우고 Outlook을 다시 시작합니다.</What>
+				<Why>잘못되었거나 오래된 주소 제안이 사라집니다.</Why>
+				<Keeps>메일함, 연락처, 프로필은 변경되지 않습니다. 새 Outlook에는 영향을 주지 않습니다.</Keeps>
+				<Loses>제안 목록이 비워지며, 메일을 보내면 다시 채워집니다. 임시 저장하지 않은 초안은 사라집니다.</Loses>
+				<Duration>약 1분 걸립니다.</Duration>
+				<Running>Outlook을 닫고 제안 목록을 비우고 있습니다.</Running>
+				<Success>Outlook이 다시 시작되었습니다. 메일을 보내면서 제안이 다시 쌓입니다.</Success>
+				<Failure>Outlook을 닫지 못했습니다. 작업을 저장하고 Outlook을 직접 닫으세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 클래식 Outlook이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, 주소 제안 지우기</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>두 번째 독립 Excel 창을 엽니다.</What>
+				<Why>두 통합 문서를 나란히 비교할 수 있습니다. 예를 들어 두 개의 화면에서 볼 수 있습니다.</Why>
+				<Keeps>열려 있는 Excel 창과 통합 문서는 변경되지 않습니다. 아무것도 닫지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>몇 초 걸립니다.</Duration>
+				<Running>두 번째 Excel 창을 열고 있습니다.</Running>
+				<Success>새 Excel 창이 열렸습니다. 그 창에서 두 번째 통합 문서를 여세요.</Success>
+				<Failure>Excel을 시작하지 못했습니다. 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Excel이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Excel 두 번째 창 열기</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>화면 밖에 있는 프로그램 창을 기본 화면으로 옮깁니다.</What>
+				<Why>모니터를 분리한 뒤에는 창이 사라진 화면에 남아 있는 경우가 많습니다.</Why>
+				<Keeps>아무것도 닫거나 저장하지 않습니다. 보이는 창은 건드리지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>몇 초 걸립니다.</Duration>
+				<Running>화면 밖에 있는 창을 찾고 있습니다.</Running>
+				<Success>창을 다시 가져왔습니다. 보이는 창이 없다면 화면 밖에 있던 창은 없었던 것입니다.</Success>
+				<Failure>모든 창을 옮기지 못했습니다. Windows 키와 P를 누르고 “PC 화면만”을 선택하세요.</Failure>
 				<Yes>예, 창 다시 가져오기</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Citrix Workspace 앱을 닫고 다시 시작합니다.</What>
+				<Why>앱의 백그라운드 서비스가 멈추면 애플리케이션이 보이지 않는 경우가 많습니다.</Why>
+				<Keeps>열려 있는 세션은 끝내지 않습니다. 저장된 로그인은 유지됩니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>약 30초 걸립니다.</Duration>
+				<Running>Citrix 앱을 닫고 다시 시작하고 있습니다.</Running>
+				<Success>Citrix 앱이 다시 시작되었습니다. 로그인을 요청하면 로그인하세요.</Success>
+				<Failure>앱을 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
+				<NotNeeded>이 장치에는 Citrix Workspace 앱이 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Citrix 앱 다시 시작</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>모든 Office 프로그램을 닫습니다. 그다음 사용자 계정의 저장된 라이선스 데이터를 제거합니다.</What>
+				<Why>잘못된 라이선스 데이터는 대개 “라이선스가 없는 제품” 메시지를 띄웁니다.</Why>
+				<Keeps>문서, 설정, 메일함은 변경되지 않습니다. Teams는 닫지 않습니다.</Keeps>
+				<Loses>Office 프로그램에서 저장하지 않은 작업은 사라집니다.</Loses>
+				<Duration>약 1분 걸립니다.</Duration>
+				<Running>Office를 닫고 라이선스 데이터를 제거하고 있습니다.</Running>
+				<Success>라이선스 데이터를 제거했습니다. Office 프로그램을 시작하고 회사 계정으로 로그인하세요.</Success>
+				<Failure>Office 프로그램이 닫히지 않아 아무것도 삭제하지 않았습니다. 작업을 저장하고 Office를 직접 닫은 다음 다시 시도하세요.</Failure>
 				<NotNeeded>이 장치에는 저장된 Office 라이선스 데이터가 없습니다. 제거할 항목이 없습니다.</NotNeeded>
 				<Yes>예, Office 라이선스 정보 삭제</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>OneDrive가 실행 중이 아니면 시작합니다.</What>
+				<Why>OneDrive가 실행되지 않으면 파일이 동기화되지 않습니다.</Why>
+				<Keeps>파일은 변경하거나 삭제하지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>몇 초 걸립니다.</Duration>
+				<Running>OneDrive를 시작하고 있습니다.</Running>
+				<Success>OneDrive가 실행되어 동기화하고 있습니다. 잠시 걸릴 수 있습니다.</Success>
+				<Failure>OneDrive를 시작하지 못했습니다. 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 OneDrive이(가) 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, OneDrive 시작</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Microsoft Defender로 빠른 검사를 시작합니다. 악성 코드가 가장 자주 숨는 곳을 검사합니다.</What>
+				<Why>장치에 악성 코드가 있는지 알 수 있습니다.</Why>
+				<Keeps>파일은 삭제하거나 변경하지 않습니다. 계속 작업할 수 있습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>보통 5분에서 30분 걸립니다. 그동안 장치가 느려질 수 있습니다.</Duration>
+				<Running>빠른 검사가 실행 중입니다. 끝날 때까지 기다립니다.</Running>
+				<Success>검사가 끝났습니다. 의심스러운 항목은 찾지 못했습니다.</Success>
+				<Failure>검사를 실행하지 못했습니다. Windows 보안을 열고 Defender가 사용 중인지 확인하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
+				<Finding>검사가 끝났습니다. Defender가 무언가를 찾았으며 회사 규칙에 따라 처리했습니다. 자세한 내용은 Windows 보안에서 확인할 수 있습니다.</Finding>
 				<Yes>예, 빠른 검사 시작</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>회사의 그룹 정책을 Windows가 다시 적용하도록 합니다.</What>
+				<Why>예를 들어 네트워크 드라이브와 프린터 같은 회사 설정이 장치에 도착합니다.</Why>
+				<Keeps>로그인 상태가 유지됩니다. Windows는 다시 시작되지 않습니다. 정책은 직접 변경하지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>최대 5분 걸립니다.</Duration>
+				<Running>Windows가 정책을 적용하고 있습니다. 완료될 때까지 기다립니다.</Running>
+				<Success>정책이 업데이트되었습니다. 일부 설정은 다시 시작하거나 다시 로그인한 후에 적용됩니다.</Success>
+				<Failure>업데이트가 되지 않았습니다. 회사 네트워크 또는 VPN 연결을 확인하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
+				<What_TerminalServer>Windows가 그룹 정책에서 사용자 설정을 다시 적용하도록 합니다. 컴퓨터의 설정은 변경하지 않습니다.</What_TerminalServer>
+				<NotNeeded>장치가 도메인에 참여되어 있지 않습니다.</NotNeeded>
 				<Yes>예, 정책 업데이트</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>재생 장치의 소리를 다시 켭니다. 소리가 너무 작으면 30%로 높입니다.</What>
+				<Why>음소거되었거나 매우 작은 장치가 소리가 나지 않는 가장 흔한 원인입니다.</Why>
+				<Keeps>이미 높은 볼륨은 그대로 둡니다. 마이크, 드라이버, 다른 장치는 변경하지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>바로 끝납니다.</Duration>
+				<Running>소리를 켜고 있습니다.</Running>
+				<Success>소리가 켜졌습니다. 지금 소리가 들리는지 시도해 보세요.</Success>
+				<Failure>소리를 켜지 못했습니다. 스피커나 헤드폰이 연결되어 있는지 확인하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 소리 켜기</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>브라우저에서 비밀번호를 재설정하는 페이지를 엽니다.</What>
+				<Why>그 페이지에서 새 비밀번호를 직접 설정합니다. 지원 팀에 전화할 필요가 없습니다.</Why>
+				<Keeps>비밀번호를 보거나 저장하지 않습니다. 장치에서는 아무것도 변경하지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>페이지는 바로 열립니다. 새 비밀번호는 몇 분 안에 설정합니다.</Duration>
+				<Running>브라우저에서 페이지를 열고 있습니다.</Running>
+				<Success>페이지가 열렸습니다. 로그인하고 안내에 따르세요.</Success>
+				<Failure>페이지를 열지 못했습니다. 직접 브라우저를 열거나 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 비밀번호 페이지 열기</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>브라우저에서 계정의 보안 정보 페이지를 엽니다.</What>
+				<Why>그 페이지에서 전화번호, 인증 앱, 기타 로그인 방법을 직접 변경합니다.</Why>
+				<Keeps>데이터를 보거나 저장하지 않습니다. 장치에서는 아무것도 변경하지 않습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>페이지는 바로 열립니다. 변경에는 몇 분 걸립니다.</Duration>
+				<Running>브라우저에서 페이지를 열고 있습니다.</Running>
+				<Success>페이지가 열렸습니다. 로그인하고 로그인 방법을 변경하세요.</Success>
+				<Failure>페이지를 열지 못했습니다. 직접 브라우저를 열거나 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 보안 정보 열기</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Microsoft Defender용 최신 바이러스 정의 파일을 다운로드합니다.</What>
+				<Why>오래된 정의 파일은 장치가 규정을 준수하지 않는 것으로 판단되는 흔한 이유입니다.</Why>
+				<Keeps>설정은 변경하지 않습니다. Windows는 다시 시작되지 않으며, 로그인 상태가 유지됩니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>보통 1분에서 2분 걸립니다.</Duration>
+				<Running>최신 정의 파일을 다운로드하고 있습니다.</Running>
+				<Success>정의 파일이 최신입니다. 상태를 다시 확인합니다.</Success>
+				<Failure>정의 파일을 다운로드하지 못했습니다. 회사 네트워크 또는 VPN 연결을 확인하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 바이러스 정의 업데이트</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Microsoft Defender용 최신 바이러스 정의 파일을 다운로드합니다.</What>
+				<Why>오래된 정의 파일은 장치가 규정을 준수하지 않는 것으로 판단되는 흔한 이유입니다.</Why>
+				<Keeps>설정은 변경하지 않습니다. Windows는 다시 시작되지 않으며, 로그인 상태가 유지됩니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>보통 1분에서 2분 걸립니다.</Duration>
+				<Running>최신 정의 파일을 다운로드하고 있습니다.</Running>
+				<Success>정의 파일이 최신입니다. 상태를 다시 확인합니다.</Success>
+				<Failure>정의 파일을 다운로드하지 못했습니다. 회사 네트워크 또는 VPN 연결을 확인하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 바이러스 정의 업데이트</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>설정에서 “Windows Update” 페이지를 엽니다.</What>
+				<Why>그곳에서 Windows가 업데이트를 찾아 설치합니다.</Why>
+				<Keeps>직접 아무것도 설치하지 않습니다. 계속 작업할 수 있습니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>페이지는 바로 열립니다. 업데이트는 더 오래 걸립니다.</Duration>
+				<Running>Windows Update를 열고 있습니다.</Running>
+				<Success>Windows Update가 열렸습니다. Windows가 지금 업데이트를 찾고 있습니다.</Success>
+				<Failure>설정을 열지 못했습니다. 직접 설정을 연 다음 Windows Update를 여세요.</Failure>
 				<Yes>예, Windows Update 열기</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>약 30초 후에 Windows를 다시 시작합니다.</What>
+				<Why>업데이트와 변경 내용은 다시 시작해야 완료됩니다.</Why>
+				<Keeps>저장된 파일은 변경되지 않습니다.</Keeps>
+				<Loses>프로그램이 닫힙니다. 저장하지 않은 내용은 모두 사라집니다.</Loses>
+				<Duration>약 30초 후에 다시 시작이 시작됩니다. 그 후 몇 분 걸립니다.</Duration>
+				<Running>다시 시작을 예약하고 있습니다.</Running>
+				<Success>Windows가 약 30초 후에 다시 시작됩니다. 지금 작업을 저장하세요.</Success>
+				<Failure>다시 시작을 예약하지 못했습니다. Windows를 직접 다시 시작하세요.</Failure>
 				<Yes>예, Windows 다시 시작</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>실패한 회사 앱의 결과를 재설정합니다. 그다음 Intune 서비스를 다시 시작합니다.</What>
+				<Why>그렇지 않으면 Intune이 약 24시간 후에야 다시 시도합니다. 이렇게 하면 몇 분 안에 설치가 시작됩니다.</Why>
+				<Keeps>파일과 이미 설치된 앱은 그대로 유지됩니다. Windows는 다시 시작되지 않습니다.</Keeps>
+				<Loses>Intune의 앱 설치가 진행 중이면 중단될 수 있습니다.</Loses>
+				<Duration>설치는 몇 분 후에 시작됩니다. 진행 상황은 Company Portal에서 확인할 수 있습니다.</Duration>
+				<Running>앱을 재설정하고 Intune 서비스를 다시 시작하고 있습니다.</Running>
+				<Success>잠시 후 설치가 다시 시작됩니다. 진행 상황은 Company Portal에서 확인할 수 있습니다.</Success>
+				<Failure>설치를 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Intune 서비스가 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, 앱 설치 다시 시도</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>디스크 공간을 확보합니다. 휴지통을 비우고 임시 파일과 더 이상 필요하지 않은 Windows 파일을 삭제합니다.</What>
+				<Why>거의 가득 찬 디스크는 장치를 느리게 하고 업데이트를 막습니다.</Why>
+				<Keeps>문서, 설정, 프로그램은 그대로 유지됩니다.</Keeps>
+				<Loses>휴지통에 있던 항목은 영원히 사라집니다. Teams가 닫혀 있으면 Teams 캐시도 삭제합니다. Teams에 다시 로그인해야 할 수 있습니다.</Loses>
+				<Duration>최대 한 시간 걸릴 수 있습니다. 계속 작업할 수 있습니다.</Duration>
+				<Running>드라이브를 정리하고 있습니다. 시간이 오래 걸릴 수 있습니다.</Running>
+				<Success>정리를 마쳤습니다. 장치 상태에서 남은 공간을 보여 드리겠습니다.</Success>
+				<Failure>모든 단계가 성공한 것은 아닙니다. 문제가 계속되면 지원 팀에 문의하세요.</Failure>
 				<Yes>예, 공간 확보</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Windows 검색 인덱스를 다시 만듭니다. 그다음 검색 서비스를 다시 시작합니다.</What>
+				<Why>지나치게 큰 인덱스는 탐색기와 검색을 느리게 하는 경우가 많습니다.</Why>
+				<Keeps>파일과 메일은 그대로 유지됩니다.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>재구축은 몇 분 후에 시작됩니다. 그 후 한동안 검색 결과가 불완전합니다.</Duration>
+				<Running>검색 인덱스를 다시 만들고 있습니다.</Running>
+				<Success>검색을 다시 시작했습니다. 이제 백그라운드에서 인덱스를 다시 만들고 있습니다.</Success>
+				<Failure>검색을 다시 만들지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
+				<NotNeeded>검색이 다시 정상적으로 작동합니다.</NotNeeded>
 				<Yes>예, Windows 검색 다시 만들기</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>장치의 Intune 서비스를 다시 시작합니다. 그 다음 장치가 Intune에 다시 연결됩니다.</What>
+				<Why>Intune 서비스는 회사의 앱과 설정을 장치에 전달합니다.</Why>
+				<Keeps>파일과 프로그램은 변경되지 않습니다. Windows는 다시 시작되지 않습니다.</Keeps>
+				<Loses>Intune의 앱 설치가 진행 중이면 중단될 수 있습니다.</Loses>
+				<Duration>다시 시작은 몇 초 걸립니다. 새 앱은 몇 분 후에 도착합니다.</Duration>
+				<Running>Intune 서비스를 다시 시작하고 있습니다.</Running>
+				<Success>서비스가 다시 실행되고 있습니다. 상태를 다시 확인합니다.</Success>
+				<Failure>서비스를 다시 시작하지 못했습니다. 장치를 다시 시작하세요. 그래도 해결되지 않으면 지원 팀에 문의하세요.</Failure>
 				<NotNeeded>이 장치에는 Intune 서비스가 설치되어 있지 않습니다.</NotNeeded>
 				<Yes>예, Intune 서비스 다시 시작</Yes>
 			</Group>

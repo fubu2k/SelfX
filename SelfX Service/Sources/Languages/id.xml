@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ Deskripsi masalah:</Report_Mail_Body_Manual>
 		<Tray_Hidden_Text>Ikon disembunyikan. Anda dapat menampilkannya lagi di SelfX pada Pengaturan.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service telah diperbarui. Buka kembali jika diperlukan.</Tray_Updated_Text>
 		<Tray_Checking_Text>Memeriksa status perangkat ...</Tray_Checking_Text>
+		<Plain_What_Label>Yang terjadi</Plain_What_Label>
+		<Plain_Why_Label>Mengapa ini membantu</Plain_Why_Label>
+		<Plain_Keeps_Label>Yang tetap tidak berubah</Plain_Keeps_Label>
+		<Plain_Loses_Label>Yang bisa hilang</Plain_Loses_Label>
+		<Plain_Loses_Nothing>Tidak ada yang hilang.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>Berapa lama waktunya</Plain_Duration_Label>
+		<Plain_Phase_Preparing>Saya sedang menyiapkan semuanya.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>Saya sedang mengerjakannya.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>Ini memakan waktu lebih lama dari biasanya. Saya masih mengerjakannya.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>Saya sedang memeriksa hasilnya.</Plain_Phase_Checking>
+		<Plain_NoCancel>Ini tidak bisa dihentikan sekarang.</Plain_NoCancel>
+		<Plain_Result_Success_Title>Berhasil</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>Tidak berhasil</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>Apa yang dilakukan solusi ini?</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>Apa yang tidak berfungsi?</Search_Label>
@@ -1020,129 +1035,430 @@ Apakah Anda ingin melanjutkan?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Saya menutup Teams dan menghapus cache-nya. Setelah itu saya membuka Teams lagi.</What>
+				<Why>Cache yang penuh atau rusak sering membuat Teams lambat atau tidak stabil.</Why>
+				<Keeps>Pesan dan file Anda tetap seperti semula. Data tersebut disimpan di cloud.</Keeps>
+				<Loses>Panggilan atau rapat yang sedang berlangsung akan berakhir. Anda mungkin perlu masuk lagi ke Teams.</Loses>
+				<Duration>Proses ini memakan waktu sekitar satu menit.</Duration>
+				<Running>Saya menutup Teams dan membersihkan cache-nya.</Running>
+				<Success>Teams sudah dibuka kembali. Coba apakah sekarang sudah berfungsi.</Success>
+				<Failure>Saya tidak bisa membersihkan semuanya. Keluar dari Teams lalu masuk lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Teams tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, hapus cache Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Saya menutup Word lalu memulainya lagi.</What>
+				<Why>Program yang macet sering pulih jika dimulai ulang.</Why>
+				<Keeps>Dokumen yang sudah Anda simpan tetap tidak berubah.</Keeps>
+				<Loses>Apa pun yang belum Anda simpan di Word akan hilang. Saya tidak membuka ulang dokumen Anda.</Loses>
+				<Duration>Proses ini memakan waktu sekitar setengah menit.</Duration>
+				<Running>Saya menutup Word dan memulainya lagi.</Running>
+				<Success>Word sudah dibuka kembali. Periksa apakah Word menawarkan versi yang dipulihkan.</Success>
+				<Failure>Saya tidak bisa menutup Word. Simpan pekerjaan Anda, tutup Word sendiri, lalu buka lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Word tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, mulai ulang Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Saya menutup Excel lalu memulainya lagi.</What>
+				<Why>Program yang macet sering pulih jika dimulai ulang.</Why>
+				<Keeps>Buku kerja Excel yang sudah Anda simpan tetap tidak berubah.</Keeps>
+				<Loses>Apa pun yang belum Anda simpan di Excel akan hilang. Saya tidak membuka ulang buku kerja Anda.</Loses>
+				<Duration>Proses ini memakan waktu sekitar setengah menit.</Duration>
+				<Running>Saya menutup Excel dan memulainya lagi.</Running>
+				<Success>Excel sudah dibuka kembali. Periksa apakah Excel menawarkan versi yang dipulihkan.</Success>
+				<Failure>Saya tidak bisa memulai ulang Excel. Simpan pekerjaan Anda, tutup Excel sendiri, lalu buka lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Excel tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, mulai ulang Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Saya menutup Outlook lalu memulainya lagi.</What>
+				<Why>Program yang macet sering pulih jika dimulai ulang.</Why>
+				<Keeps>Kotak surat, kontak, dan profil Anda tetap tidak berubah. Outlook baru tidak terpengaruh.</Keeps>
+				<Loses>Email yang sedang Anda tulis dan belum disimpan sebagai draf akan hilang.</Loses>
+				<Duration>Proses ini memakan waktu sekitar satu menit. Pembukaan pertama bisa lebih lama.</Duration>
+				<Running>Saya menutup Outlook dan memulainya lagi.</Running>
+				<Success>Outlook sudah dibuka kembali. Pembukaan pertama bisa sedikit lebih lama.</Success>
+				<Failure>Saya tidak bisa menutup Outlook. Simpan pekerjaan Anda dan tutup Outlook sendiri. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Outlook klasik tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, mulai ulang Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Saya mengatur ulang cache Microsoft Store. Setelah itu Store akan terbuka.</What>
+				<Why>Cache yang rusak sering membuat Store tidak bisa dimuat atau memasang aplikasi.</Why>
+				<Keeps>Aplikasi yang sudah terpasang tetap seperti semula.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini biasanya memakan waktu kurang dari satu menit.</Duration>
+				<Running>Saya mengatur ulang cache Store.</Running>
+				<Success>Store akan terbuka sebentar lagi. Lalu coba aplikasi Anda lagi.</Success>
+				<Failure>Saya tidak bisa mengatur ulang Store. Mulai ulang perangkat Anda dan coba lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, atur ulang cache Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>Saya menutup OneDrive dan memulainya lagi setelah sekitar sepuluh detik.</What>
+				<Why>Sinkronisasi sering macet hanya sebentar. Memulai ulang akan membuatnya berjalan lagi.</Why>
+				<Keeps>Semua file Anda tetap seperti semula. Saya tidak menghapus apa pun.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini memakan waktu sekitar setengah menit.</Duration>
+				<Running>Saya menutup OneDrive dan memulainya lagi.</Running>
+				<Success>OneDrive sudah berjalan lagi dan menyinkronkan dengan tenang. Ini bisa memakan waktu sebentar.</Success>
+				<Failure>Saya tidak bisa menutup OneDrive atau memulainya lagi. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>OneDrive tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, mulai ulang OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>Saya mengatur ulang OneDrive. Data sinkronisasi lokalnya akan dibangun ulang.</What>
+				<Why>Data sinkronisasi yang rusak menyebabkan banyak kesalahan OneDrive. Pengaturan ulang biasanya memperbaikinya.</Why>
+				<Keeps>File di cloud tetap seperti semula. File yang belum diunggah tetap berada di folder OneDrive Anda.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini memakan waktu sekitar satu menit. Sinkronisasi baru setelahnya bisa lebih lama.</Duration>
+				<Running>Saya mengatur ulang OneDrive dan memulainya lagi.</Running>
+				<Success>OneDrive sudah diatur ulang dan menyinkronkan lagi. Ini bisa memakan waktu cukup lama.</Success>
+				<Failure>Saya tidak bisa mengatur ulang OneDrive. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>OneDrive tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, atur ulang OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Saya mengaktifkan kembali add-in Teams untuk Outlook. Lalu saya memulai ulang Outlook.</What>
+				<Why>Outlook kadang mematikan add-in tersebut. Akibatnya tombol rapat Teams hilang.</Why>
+				<Keeps>Kotak surat, kontak, dan profil Anda tetap tidak berubah. Outlook baru tidak terpengaruh.</Keeps>
+				<Loses>Email yang sedang Anda tulis dan belum disimpan sebagai draf akan hilang.</Loses>
+				<Duration>Proses ini memakan waktu sekitar satu menit.</Duration>
+				<Running>Saya mengaktifkan add-in dan memulai ulang Outlook.</Running>
+				<Success>Outlook sudah dibuka kembali. Tombol rapat Teams seharusnya sudah muncul lagi.</Success>
+				<Failure>Saya tidak bisa mengaktifkan add-in. Jika tombolnya masih hilang, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Outlook klasik tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, aktifkan add-in Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>Saya membersihkan cache nama (DNS) perangkat Anda.</What>
+				<Why>Windows menyimpan informasi di sana tentang alamat mana yang milik sebuah situs web. Entri lama sering menuju ke tempat yang salah.</Why>
+				<Keeps>Koneksi dan program tetap berjalan. Saya tidak menutup apa pun.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini hanya memakan waktu beberapa detik.</Duration>
+				<Running>Saya membersihkan cache nama.</Running>
+				<Success>Cache sudah kosong. Coba buka situs web itu lagi.</Success>
+				<Failure>Saya tidak bisa membersihkan cache. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, hapus cache nama</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>Saya mengosongkan Recycle Bin dan menghapus file sementara Anda.</What>
+				<Why>Ini membebaskan ruang. Disk yang hampir penuh membuat perangkat lambat.</Why>
+				<Keeps>Dokumen dan program Anda tetap seperti semula. Saya tidak menutup apa pun.</Keeps>
+				<Loses>Isi Recycle Bin akan hilang selamanya. Tindakan ini tidak dapat dibatalkan.</Loses>
+				<Duration>Proses ini memakan waktu dari beberapa detik hingga satu menit.</Duration>
+				<Running>Saya mengosongkan Recycle Bin dan menghapus file sementara.</Running>
+				<Success>Saya sudah membersihkan. Perangkat Anda seharusnya berjalan sedikit lebih lancar.</Success>
+				<Failure>Pembersihan tidak berhasil. Mulai ulang perangkat Anda. Jika tetap lambat, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, kosongkan sampah dan file sementara</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>Saya menyamakan jam perangkat Anda dengan sumber waktu organisasi Anda.</What>
+				<Why>Jika jam salah, proses masuk dan sertifikat akan gagal.</Why>
+				<Keeps>Zona waktu dan semua pengaturan tetap seperti semula.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini memakan waktu beberapa detik.</Duration>
+				<Running>Saya menyamakan jam.</Running>
+				<Success>Jam sekarang sudah benar. Coba masuk lagi.</Success>
+				<Failure>Saya tidak bisa menyamakan jam. Periksa koneksi jaringan Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, sinkronkan jam</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>Saya memulai ulang layanan Intune di perangkat Anda. Setelah itu perangkat akan melapor ke Intune.</What>
+				<Why>Dengan begitu, aplikasi dan pengaturan baru lebih cepat sampai ke perangkat Anda.</Why>
+				<Keeps>File dan program Anda tetap seperti semula. Windows tidak dimulai ulang.</Keeps>
+				<Loses>Jika instalasi aplikasi dari Intune sedang berjalan, instalasi itu bisa terputus.</Loses>
+				<Duration>Memulai ulang memakan waktu beberapa detik. Aplikasi baru tiba setelah beberapa menit.</Duration>
+				<Running>Saya memulai ulang layanan Intune.</Running>
+				<Success>Layanan sudah berjalan lagi. Aplikasi dan pengaturan baru tiba dalam beberapa menit.</Success>
+				<Failure>Saya tidak bisa memulai ulang layanan. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Layanan Intune tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, mulai ulang layanan Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>Saya memulai ulang adaptor jaringan perangkat Anda (LAN dan Wi-Fi).</What>
+				<Why>Ini sering memperbaiki koneksi yang macet tanpa perlu memulai ulang perangkat.</Why>
+				<Keeps>File dan program Anda tetap seperti semula. Saya tidak menutup program apa pun.</Keeps>
+				<Loses>Koneksi akan hilang selama beberapa detik. Unduhan, panggilan, dan koneksi jarak jauh yang sedang berjalan akan terputus.</Loses>
+				<Duration>Proses ini memakan waktu sekitar sepuluh detik.</Duration>
+				<Running>Saya memulai ulang adaptor jaringan.</Running>
+				<Success>Jaringan sudah kembali. Mungkin perlu waktu sebentar hingga semuanya terhubung.</Success>
+				<Failure>Saya tidak bisa memulai ulang adaptor. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, mulai ulang adaptor jaringan</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>Saya menjadwalkan pemeriksaan drive sistem Anda (biasanya C:) untuk mulai ulang berikutnya.</What>
+				<Why>Tautan file yang rusak kadang mengunci file OneDrive. Pemeriksaan akan memperbaikinya.</Why>
+				<Keeps>File Anda tetap seperti semula. Saya tidak memulai ulang perangkat Anda sekarang.</Keeps>
+				<Loses>Anda tidak bisa menggunakan perangkat selama pemeriksaan saat mulai ulang.</Loses>
+				<Duration>Penjadwalan memakan waktu beberapa detik. Pemeriksaan saat mulai ulang memakan waktu dari beberapa menit hingga lebih dari satu jam.</Duration>
+				<Running>Saya sedang menjadwalkan pemeriksaan.</Running>
+				<Success>Pemeriksaan sudah dijadwalkan. Simpan pekerjaan Anda dan mulai ulang perangkat saat Anda siap.</Success>
+				<Failure>Saya tidak bisa menjadwalkan pemeriksaan. Hubungi dukungan teknis.</Failure>
 				<Yes>Ya, jadwalkan pemeriksaan drive</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>Saya mengumpulkan log perangkat Anda ke dalam laporan. Setelah itu saya membuka email ke dukungan teknis.</What>
+				<Why>Dukungan teknis jauh lebih cepat menemukan masalah dengan log.</Why>
+				<Keeps>Saya tidak mengubah pengaturan atau program Anda. Saya tidak mengirim email itu sendiri.</Keeps>
+				<Loses>Saya menghapus laporan SelfX yang lebih lama dari 14 hari. Tidak ada yang lain yang hilang.</Loses>
+				<Duration>Proses ini memakan waktu beberapa menit.</Duration>
+				<Running>Saya sedang mengumpulkan log perangkat Anda.</Running>
+				<Success>Email dengan laporan sudah terbuka. Jelaskan masalah Anda lalu kirim.</Success>
+				<Failure>Saya tidak bisa membuat laporan. Hubungi dukungan teknis dan jelaskan masalah Anda.</Failure>
 				<Yes>Ya, kumpulkan log</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Saya segera menutup Chrome. Lalu saya menghapus cache, cookie, riwayat, dan data formulir tersimpan di profil standar.</What>
+				<Why>Data browser lama sering menyebabkan kesalahan di situs web.</Why>
+				<Keeps>Bookmark dan kata sandi tersimpan tetap ada. Profil Chrome lain tidak saya sentuh.</Keeps>
+				<Loses>Input di situs web yang belum Anda simpan akan hilang. Anda akan keluar dari banyak situs web.</Loses>
+				<Duration>Proses ini memakan waktu beberapa detik.</Duration>
+				<Running>Saya menutup Chrome dan menghapus data browser.</Running>
+				<Success>Data browser sudah dihapus. Buka Chrome dan masuk lagi ke situs web Anda.</Success>
+				<Failure>Saya tidak bisa menghapus semuanya. Tutup Chrome sepenuhnya dan coba lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Chrome tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, hapus data Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Saya segera menutup Edge. Lalu saya membersihkan cache profil standar.</What>
+				<Why>Cache lama sering menampilkan situs web yang usang atau rusak.</Why>
+				<Keeps>Cookie, riwayat, kata sandi, dan bookmark tetap ada. Anda tetap masuk.</Keeps>
+				<Loses>Input di situs web yang belum Anda simpan akan hilang.</Loses>
+				<Duration>Proses ini memakan waktu beberapa detik.</Duration>
+				<Running>Saya menutup Edge dan membersihkan cache.</Running>
+				<Success>Cache sudah kosong. Buka Edge lalu muat ulang halaman.</Success>
+				<Failure>Saya tidak bisa menghapus semuanya. Tutup Edge sepenuhnya dan coba lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, hapus cache Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Saya segera menutup Firefox. Lalu saya menghapus cache, cookie, dan data situs di semua profil.</What>
+				<Why>Data browser lama sering menyebabkan kesalahan di situs web.</Why>
+				<Keeps>Bookmark dan kata sandi tersimpan tetap ada.</Keeps>
+				<Loses>Input di situs web yang belum Anda simpan akan hilang. Anda akan keluar dari banyak situs web.</Loses>
+				<Duration>Proses ini memakan waktu beberapa detik.</Duration>
+				<Running>Saya menutup Firefox dan menghapus data browser.</Running>
+				<Success>Data browser sudah dihapus. Buka Firefox lalu masuk lagi ke situs web Anda.</Success>
+				<Failure>Saya tidak bisa menghapus semuanya. Tutup Firefox sepenuhnya dan coba lagi. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Firefox tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, hapus data Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Saya menutup Outlook. Lalu saya mengosongkan daftar alamat yang disarankan dan memulai ulang Outlook.</What>
+				<Why>Dengan begitu, saran alamat yang salah atau usang akan hilang.</Why>
+				<Keeps>Kotak surat, kontak, dan profil Anda tetap tidak berubah. Outlook baru tidak terpengaruh.</Keeps>
+				<Loses>Daftar saran akan kosong dan terisi kembali saat Anda mengirim email. Draf yang belum disimpan akan hilang.</Loses>
+				<Duration>Proses ini memakan waktu sekitar satu menit.</Duration>
+				<Running>Saya menutup Outlook dan mengosongkan daftar saran.</Running>
+				<Success>Outlook sudah dibuka kembali. Saran akan terbentuk lagi saat Anda mengirim email.</Success>
+				<Failure>Saya tidak bisa menutup Outlook. Simpan pekerjaan Anda dan tutup Outlook sendiri. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Outlook klasik tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, hapus saran alamat</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>Saya membuka jendela Excel kedua yang berdiri sendiri.</What>
+				<Why>Dengan begitu Anda bisa membandingkan dua buku kerja berdampingan, misalnya di dua layar.</Why>
+				<Keeps>Jendela Excel dan buku kerja yang sudah terbuka tetap seperti semula. Saya tidak menutup apa pun.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini memakan waktu beberapa detik.</Duration>
+				<Running>Saya sedang membuka jendela Excel kedua.</Running>
+				<Success>Jendela Excel baru sudah terbuka. Buka buku kerja kedua Anda di dalamnya.</Success>
+				<Failure>Saya tidak bisa memulai Excel. Hubungi dukungan teknis.</Failure>
 				<NotNeeded>Excel tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, buka jendela Excel kedua</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>Saya memindahkan jendela program yang berada di luar layar ke layar utama Anda.</What>
+				<Why>Setelah monitor dilepas, jendela sering tetap berada di layar yang sudah tidak ada.</Why>
+				<Keeps>Saya tidak menutup atau menyimpan apa pun. Jendela yang Anda lihat tidak saya sentuh.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini memakan waktu beberapa detik.</Duration>
+				<Running>Saya sedang mencari jendela di luar layar.</Running>
+				<Success>Saya sudah mengembalikan jendela. Jika Anda tidak melihat satu pun, berarti tidak ada yang berada di luar layar.</Success>
+				<Failure>Saya tidak bisa memindahkan setiap jendela. Tekan tombol Windows dan P, lalu pilih „Hanya layar PC“.</Failure>
 				<Yes>Ya, kembalikan jendela</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Saya menutup aplikasi Citrix Workspace lalu memulainya lagi.</What>
+				<Why>Layanan latar belakang aplikasi yang macet sering menjadi alasan aplikasi tidak muncul.</Why>
+				<Keeps>Saya tidak mengakhiri sesi yang sedang terbuka. Login Anda yang tersimpan tetap ada.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini memakan waktu sekitar setengah menit.</Duration>
+				<Running>Saya menutup aplikasi Citrix dan memulainya lagi.</Running>
+				<Success>Aplikasi Citrix sudah dibuka kembali. Masuk jika aplikasi memintanya.</Success>
+				<Failure>Aplikasi tidak bisa dimulai ulang. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
+				<NotNeeded>Aplikasi Citrix Workspace tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, mulai ulang aplikasi Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>Saya menutup semua program Office. Lalu saya menghapus data lisensi tersimpan dari akun pengguna Anda.</What>
+				<Why>Data lisensi yang rusak sering memicu pesan „Produk tidak berlisensi“.</Why>
+				<Keeps>Dokumen, pengaturan, dan kotak surat Anda tetap tidak berubah. Saya tidak menutup Teams.</Keeps>
+				<Loses>Pekerjaan yang belum disimpan di program Office akan hilang.</Loses>
+				<Duration>Proses ini memakan waktu sekitar satu menit.</Duration>
+				<Running>Saya menutup Office dan menghapus data lisensi.</Running>
+				<Success>Data lisensi sudah dihapus. Buka program Office dan masuk dengan akun kerja Anda.</Success>
+				<Failure>Program Office tidak bisa ditutup, jadi saya tidak menghapus apa pun. Simpan pekerjaan Anda, tutup Office sendiri, lalu coba lagi.</Failure>
 				<NotNeeded>Tidak ada data lisensi Office yang tersimpan di perangkat ini. Tidak ada yang perlu dihapus.</NotNeeded>
 				<Yes>Ya, hapus data lisensi Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>Saya memulai OneDrive jika belum berjalan.</What>
+				<Why>Tanpa OneDrive yang berjalan, file Anda tidak akan tersinkronisasi.</Why>
+				<Keeps>Saya tidak mengubah atau menghapus file apa pun.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini memakan waktu beberapa detik.</Duration>
+				<Running>Saya sedang memulai OneDrive.</Running>
+				<Success>OneDrive sedang berjalan dan menyinkronkan. Ini bisa memakan waktu sebentar.</Success>
+				<Failure>Saya tidak bisa memulai OneDrive. Hubungi dukungan teknis.</Failure>
 				<NotNeeded>OneDrive tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, jalankan OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Saya memulai pemindaian cepat dengan Microsoft Defender. Pemindaian memeriksa tempat persembunyian malware yang paling umum.</What>
+				<Why>Ini memperlihatkan apakah perangkat Anda terinfeksi malware.</Why>
+				<Keeps>Saya tidak menghapus atau mengubah file apa pun. Anda tetap bisa bekerja.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini biasanya memakan waktu 5 hingga 30 menit. Perangkat bisa lebih lambat selama itu.</Duration>
+				<Running>Pemindaian cepat sedang berjalan. Saya menunggu sampai selesai.</Running>
+				<Success>Pemindaian sudah selesai. Saya tidak menemukan hal yang mencurigakan.</Success>
+				<Failure>Pemindaian tidak bisa dijalankan. Buka Keamanan Windows dan periksa apakah Defender aktif. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
+				<Finding>Pemindaian sudah selesai. Defender menemukan sesuatu dan menanganinya sesuai aturan perusahaan Anda. Detailnya bisa Anda lihat di Keamanan Windows.</Finding>
 				<Yes>Ya, mulai pemindaian cepat</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>Saya meminta Windows menerapkan kembali kebijakan grup perusahaan Anda.</What>
+				<Why>Dengan begitu pengaturan perusahaan sampai ke perangkat Anda, misalnya drive jaringan dan printer.</Why>
+				<Keeps>Anda tetap masuk. Windows tidak dimulai ulang. Saya tidak mengubah kebijakan apa pun sendiri.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini memakan waktu hingga lima menit.</Duration>
+				<Running>Windows sedang menerapkan kebijakan. Saya menunggunya.</Running>
+				<Success>Kebijakan sudah diperbarui. Beberapa pengaturan baru berlaku setelah mulai ulang atau setelah masuk lagi.</Success>
+				<Failure>Pembaruan tidak berhasil. Periksa koneksi Anda ke jaringan perusahaan atau VPN. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
+				<What_TerminalServer>Saya meminta Windows menerapkan kembali pengaturan pengguna Anda dari kebijakan grup. Pengaturan komputer tidak saya ubah.</What_TerminalServer>
+				<NotNeeded>Perangkat Anda tidak tergabung dalam domain.</NotNeeded>
 				<Yes>Ya, perbarui kebijakan</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>Saya menyalakan kembali suara pada perangkat pemutar Anda. Jika terlalu pelan, saya menaikkannya ke 30 persen.</What>
+				<Why>Perangkat yang dibisukan atau sangat pelan adalah penyebab paling umum suara tidak terdengar.</Why>
+				<Keeps>Volume yang lebih tinggi tetap seperti semula. Saya tidak mengubah mikrofon, driver, atau perangkat lain.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Ini langsung terjadi.</Duration>
+				<Running>Saya menyalakan suara.</Running>
+				<Success>Suara sudah menyala. Coba apakah Anda sekarang mendengar sesuatu.</Success>
+				<Failure>Saya tidak bisa menyalakan suara. Periksa apakah speaker atau headset terhubung. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, nyalakan suara</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>Saya membuka halaman untuk mengatur ulang kata sandi Anda di browser.</What>
+				<Why>Di sana Anda menetapkan kata sandi baru sendiri. Anda tidak perlu menelepon dukungan teknis.</Why>
+				<Keeps>Saya tidak melihat atau menyimpan kata sandi Anda. Saya tidak mengubah apa pun di perangkat Anda.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. Anda menetapkan kata sandi baru dalam beberapa menit.</Duration>
+				<Running>Saya sedang membuka halaman di browser Anda.</Running>
+				<Success>Halaman sudah terbuka. Masuk dan ikuti langkah-langkahnya.</Success>
+				<Failure>Saya tidak bisa membuka halaman. Buka browser Anda sendiri atau hubungi dukungan teknis.</Failure>
 				<Yes>Ya, buka halaman kata sandi</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>Saya membuka halaman informasi keamanan akun Anda di browser.</What>
+				<Why>Di sana Anda mengubah nomor telepon, aplikasi autentikator, dan metode masuk lainnya sendiri.</Why>
+				<Keeps>Saya tidak melihat atau menyimpan data Anda. Saya tidak mengubah apa pun di perangkat Anda.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. Perubahannya memakan waktu beberapa menit.</Duration>
+				<Running>Saya sedang membuka halaman di browser Anda.</Running>
+				<Success>Halaman sudah terbuka. Masuk dan ubah metode masuk Anda.</Success>
+				<Failure>Saya tidak bisa membuka halaman. Buka browser Anda sendiri atau hubungi dukungan teknis.</Failure>
 				<Yes>Ya, buka info keamanan</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Saya mengunduh definisi virus terbaru untuk Microsoft Defender.</What>
+				<Why>Definisi yang usang sering menjadi alasan perangkat dianggap tidak patuh.</Why>
+				<Keeps>Saya tidak mengubah pengaturan apa pun. Windows tidak dimulai ulang, dan Anda tetap masuk.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini biasanya memakan waktu satu hingga dua menit.</Duration>
+				<Running>Saya sedang mengunduh definisi terbaru.</Running>
+				<Success>Definisi sudah mutakhir. Saya memeriksa statusnya lagi.</Success>
+				<Failure>Saya tidak bisa mengunduh definisi. Periksa koneksi Anda ke jaringan perusahaan atau VPN. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, perbarui signature antivirus</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Saya mengunduh definisi virus terbaru untuk Microsoft Defender.</What>
+				<Why>Definisi yang usang sering menjadi alasan perangkat dianggap tidak patuh.</Why>
+				<Keeps>Saya tidak mengubah pengaturan apa pun. Windows tidak dimulai ulang, dan Anda tetap masuk.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Proses ini biasanya memakan waktu satu hingga dua menit.</Duration>
+				<Running>Saya sedang mengunduh definisi terbaru.</Running>
+				<Success>Definisi sudah mutakhir. Saya memeriksa statusnya lagi.</Success>
+				<Failure>Saya tidak bisa mengunduh definisi. Periksa koneksi Anda ke jaringan perusahaan atau VPN. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, perbarui signature antivirus</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>Saya membuka halaman „Windows Update“ di Pengaturan.</What>
+				<Why>Di sana Windows mencari pembaruan dan memasangnya.</Why>
+				<Keeps>Saya tidak memasang apa pun sendiri. Anda tetap bisa bekerja.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Halaman langsung terbuka. Pembaruan memakan waktu lebih lama.</Duration>
+				<Running>Saya sedang membuka Windows Update.</Running>
+				<Success>Windows Update sudah terbuka. Windows sekarang mencari pembaruan.</Success>
+				<Failure>Saya tidak bisa membuka Pengaturan. Silakan buka Pengaturan lalu Windows Update sendiri.</Failure>
 				<Yes>Ya, buka Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>Saya memulai ulang Windows dalam sekitar 30 detik.</What>
+				<Why>Pembaruan dan perubahan baru selesai setelah perangkat dimulai ulang.</Why>
+				<Keeps>File yang sudah Anda simpan tetap tidak berubah.</Keeps>
+				<Loses>Program akan ditutup. Apa pun yang belum Anda simpan akan hilang.</Loses>
+				<Duration>Mulai ulang dimulai setelah sekitar 30 detik. Setelah itu memakan waktu beberapa menit.</Duration>
+				<Running>Saya sedang menjadwalkan mulai ulang.</Running>
+				<Success>Windows akan dimulai ulang dalam sekitar 30 detik. Simpan pekerjaan Anda sekarang.</Success>
+				<Failure>Saya tidak bisa menjadwalkan mulai ulang. Mulai ulang Windows sendiri.</Failure>
 				<Yes>Ya, mulai ulang Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>Saya mengatur ulang hasil aplikasi perusahaan yang gagal. Lalu saya memulai ulang layanan Intune.</What>
+				<Why>Jika tidak, Intune baru mencoba lagi setelah sekitar 24 jam. Dengan cara ini pemasangan dimulai dalam beberapa menit.</Why>
+				<Keeps>File Anda dan aplikasi yang sudah terpasang tetap seperti semula. Windows tidak dimulai ulang.</Keeps>
+				<Loses>Jika instalasi aplikasi dari Intune sedang berjalan, instalasi itu bisa terputus.</Loses>
+				<Duration>Pemasangan dimulai setelah beberapa menit. Kemajuannya bisa Anda lihat di Company Portal.</Duration>
+				<Running>Saya mengatur ulang aplikasi dan memulai ulang layanan Intune.</Running>
+				<Success>Pemasangan akan segera dimulai lagi. Kemajuannya bisa Anda lihat di Company Portal.</Success>
+				<Failure>Saya tidak bisa memulai ulang pemasangan. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Layanan Intune tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, coba pasang aplikasi lagi</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>Saya membebaskan ruang disk. Saya mengosongkan Recycle Bin dan menghapus file sementara serta file Windows yang sudah tidak diperlukan.</What>
+				<Why>Disk yang hampir penuh membuat perangkat lambat dan menghalangi pembaruan.</Why>
+				<Keeps>Dokumen, pengaturan, dan program Anda tetap seperti semula.</Keeps>
+				<Loses>Isi Recycle Bin akan hilang selamanya. Jika Teams tertutup, saya juga menghapus cache-nya. Anda mungkin perlu masuk lagi ke Teams.</Loses>
+				<Duration>Proses ini bisa memakan waktu hingga satu jam. Anda tetap bisa bekerja.</Duration>
+				<Running>Saya sedang membersihkan disk. Proses ini bisa memakan waktu lama.</Running>
+				<Success>Saya sudah membersihkan. Ruang kosong saya tampilkan di status perangkat.</Success>
+				<Failure>Tidak semua langkah berhasil. Jika masalah tetap ada, hubungi dukungan teknis.</Failure>
 				<Yes>Ya, kosongkan ruang disk</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Saya membangun ulang indeks pencarian Windows. Lalu saya memulai ulang layanan pencarian.</What>
+				<Why>Indeks yang terlalu besar sering membuat Explorer dan pencarian lambat.</Why>
+				<Keeps>File dan email Anda tetap seperti semula.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Pembangunan ulang dimulai dalam beberapa menit. Setelah itu pencarian belum lengkap untuk beberapa waktu.</Duration>
+				<Running>Saya sedang membangun ulang indeks pencarian.</Running>
+				<Success>Saya sudah memulai ulang pencarian. Sekarang indeksnya sedang dibangun di latar belakang.</Success>
+				<Failure>Saya tidak bisa membangun ulang pencarian. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
+				<NotNeeded>Pencarian sudah berfungsi normal kembali.</NotNeeded>
 				<Yes>Ya, bangun ulang pencarian Windows</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>Saya memulai ulang layanan Intune di perangkat Anda. Setelah itu perangkat akan melapor ke Intune.</What>
+				<Why>Layanan Intune membawa aplikasi dan pengaturan perusahaan Anda ke perangkat.</Why>
+				<Keeps>File dan program Anda tetap seperti semula. Windows tidak dimulai ulang.</Keeps>
+				<Loses>Jika instalasi aplikasi dari Intune sedang berjalan, instalasi itu bisa terputus.</Loses>
+				<Duration>Mulai ulang memakan waktu beberapa detik. Aplikasi baru tiba setelah beberapa menit.</Duration>
+				<Running>Saya memulai ulang layanan Intune.</Running>
+				<Success>Layanan sudah berjalan lagi. Saya memeriksa statusnya lagi.</Success>
+				<Failure>Saya tidak bisa memulai ulang layanan. Mulai ulang perangkat Anda. Jika itu tidak membantu, hubungi dukungan teknis.</Failure>
 				<NotNeeded>Layanan Intune tidak terpasang di perangkat ini.</NotNeeded>
 				<Yes>Ya, mulai ulang layanan Intune</Yes>
 			</Group>
