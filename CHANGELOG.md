@@ -398,6 +398,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   lesen sie in `%ProgramData%\SelfX\Logs`. Noch nicht auf einem Gerät geprüft: das Einschalten per Intune-Skript, eine
   fehlschlagende Aktion mit ihrer Lauf-Datei, das Ende nach Ablauf der Zeit, der Schlüssel nach Installation, Update und
   Deinstallation.
+- Ausführliche Protokolle für Nutzer. In den *Einstellungen* kann jeder Nutzer *Ausführlich protokollieren (24 Stunden)*
+  einschalten. Dann schreiben Fenster und Statussymbol Zeilen der Stufe `Debug` in die eigenen Protokolle des Nutzers: jede
+  Anfrage an den Dienst (Art, Skript einer Aktion, Art der Antwort, Exitcode, Dauer, nie ihre Werte oder der Text der Antwort),
+  den Wechsel einer Seite und die Antwort einer Aktion. Der Schalter liegt in `HKCU\Software\SelfX`, endet nach 24 Stunden von
+  selbst und schaltet nie den Dienst. Noch nicht auf einem Gerät geprüft: der Schalter als normaler Nutzer und auf einem
+  Terminalserver, das Ende nach 24 Stunden in einem offenen Fenster.
 
 ### Installation und Betrieb
 

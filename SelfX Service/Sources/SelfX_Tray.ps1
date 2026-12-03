@@ -37,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.8
+    Version : 3.1.9
 
     History:
     Version  Date        Author               Change
@@ -93,6 +93,8 @@
                                               B58: a move of the icon by the user between the overflow and the place next to the clock (IsPromoted of the own
                                               entry, read every 10 ticks) adds the icon again once (Update-TrayPromotedWatch). B59: after the fallback to the icon
                                               of PowerShell Tray_Pin_Icon tries again for 20 ticks from the fallback
+    3.1.9    2026-12-03  fubu2k               R1 user switch: the runspaces of the status (Tray_Job_Script) load SelfXLog.ps1, so their requests to the
+                                              service write lines of the level Debug into the log of the status icon while the switch is on
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -197,7 +199,8 @@ Function Get-TrayLanguageSetting
 $Global:Tray_Language_Setting = Get-TrayLanguageSetting
 $Language = Initialize-SelfXLanguage -LanguageFolder (Get-SelfXLanguageFolders -CodeRoot $Global:Tray_Folder) -Language $Global:Tray_Language_Setting -TextOverrideFolder (Get-SelfXTextOverrideFolder -CodeRoot $Global:Tray_Folder)
 $Global:Tray_Texts = Get-SelfXSystemInfoTexts
-$Global:Tray_Job_Script = (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SystemInfo.ps1') -Raw)
+# The logger comes first: the lines of the level Debug of the requests go into the log of the status icon (R1 user switch).
+$Global:Tray_Job_Script = (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXLog.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXServiceClient.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SelfXNetwork.ps1') -Raw) + "`r`n" + (Get-Content -LiteralPath (Join-Path $Global:Tray_Folder 'SystemInfo.ps1') -Raw)
 $Global:Tray_Tool_Name = Get-TrayConfig 'Tool_Name' 'SelfX Service'
 $Global:Tray_Notify = (Get-TrayConfig 'Tray_Notifications' 'True') -eq 'True'
 # Mode TerminalServer (from Windows): device status only as TerminalServer_Health allows (the service checks it again); normal users see

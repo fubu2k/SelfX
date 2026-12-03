@@ -508,7 +508,8 @@ after the last change of the key; a last change more than 5 minutes in the futur
 a run file per action into `%ProgramData%\SelfX\Logs\Runs` (SYSTEM and administrators only, the rights of `Logs`), a trace
 line per pipe request into `SelfXService.log` and keeps that log larger. Events: 4016 (on), 4017 (off), 4018 (key not
 protected). No request switches the debug mode and nothing that is allowed depends on it. `Write-SelfXLog` writes the level
-`Debug` only in the machine folder and only with `SELFX_DEBUG` = `1`; a user log never. Details:
+`Debug` in the machine folder only with `SELFX_DEBUG` = `1`; in a user log only while the user switch in `HKCU`
+(`VerboseLogUntilUtc`, at most 24 hours) is on, which never reaches the service. Details:
 [Configuration](Configuration.md#debug-mode).
 
 The log lines of a run also name the times in milliseconds: the rights and file check (trust mode Hash) or the rights and

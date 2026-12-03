@@ -49,6 +49,7 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
+	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -237,6 +238,9 @@ Description du problème :</Report_Mail_Body_Manual>
 		<Settings_Tray_Hint>L’icône à côté de l’horloge indique l’état de l’appareil et vous informe lorsqu’un problème est détecté.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Afficher des notifications en cas de problème</Settings_Notify_Text>
 		<Settings_Notify_Hint>En plus de l’icône SelfX colorée, Windows affiche un message lorsqu’un nouveau problème est détecté, par exemple un espace disque insuffisant.</Settings_Notify_Hint>
+		<Settings_Verbose_Text>Journalisation détaillée (24 heures)</Settings_Verbose_Text>
+		<Settings_Verbose_Hint>SelfX écrit davantage de détails dans vos propres fichiers journaux. Votre support informatique peut vous le demander. Elle se désactive d’elle-même après 24 heures.</Settings_Verbose_Hint>
+		<Settings_Verbose_Until>Activée jusqu’au {0}. Seuls vos propres fichiers journaux reçoivent plus de détails.</Settings_Verbose_Until>
 		<Support_Intro_Text>Nous sommes heureux de vous aider. Vous pouvez nous joindre ainsi :</Support_Intro_Text>
 		<Support_Hours_Label>Horaires du support</Support_Hours_Label>
 		<Support_Teams_Label>Chat Teams</Support_Teams_Label>

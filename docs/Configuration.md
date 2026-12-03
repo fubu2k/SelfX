@@ -1437,6 +1437,14 @@ Size: a run takes about 1.5 KB in the service log, so about 650 runs fit into 1 
 minute, 11.2 MB in 72 hours. 16 MB per file and three older files hold that and the log from before the debug mode. On
 the disk that is at most 64 MB for the service log and 200 MB for run files.
 
+**For users: detailed logging.** In *Settings* every user can switch on *Detailed logging (24 hours)*. Then the window and
+the status icon of this user also write the level `Debug` into the user's own logs in `Logs\Users\<SID>`, which the user can
+read anyway: one line per request to the service (kind of the request, the script of an action, kind of the answer, exit
+code, duration), the change of a page and the answer of an action (status, exit code, duration). The values of a request
+(the name of a check, the ID of an app) and the text of an answer are never written. The switch is stored in
+`HKCU\Software\SelfX` (`VerboseLogUntilUtc`) and ends by itself after 24 hours. It never switches the service, writes nothing
+to `HKLM` and changes nothing in `Logs\Runs`. On a terminal server it works the same way.
+
 **Never in a log, also not in debug mode:** contents of user files, the clipboard, tokens, passwords and the text of a
 rejected request. New fields: a run file holds the run ID, the script, the SID of the caller, elevated or not, start and
 end time (UTC), the result, the time of the checks, the process start, the run time and the output (`out` and `err`,

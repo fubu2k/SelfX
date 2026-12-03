@@ -533,7 +533,8 @@ Hintergrundprüfung `SELFX_DEBUG` = `1` (nach dem Entfernen der geerbten `SELFX_
 nach `%ProgramData%\SelfX\Logs\Runs` (nur SYSTEM und Administratoren, die Rechte von `Logs`), je Pipe-Anfrage eine
 Trace-Zeile in `SelfXService.log` und hält dieses Log größer. Ereignisse: 4016 (ein), 4017 (aus), 4018 (Schlüssel nicht
 geschützt). Keine Anfrage schaltet den Debug-Modus, und nichts, was erlaubt ist, hängt von ihm ab. `Write-SelfXLog` schreibt
-die Stufe `Debug` nur im Maschinenordner und nur mit `SELFX_DEBUG` = `1`; ein Nutzerlog nie. Details:
+die Stufe `Debug` im Maschinenordner nur mit `SELFX_DEBUG` = `1`; in einem Nutzerlog nur, solange der Nutzer-Schalter in `HKCU`
+(`VerboseLogUntilUtc`, höchstens 24 Stunden) an ist, der den Dienst nie erreicht. Details:
 [Konfiguration](Configuration.md#debug-mode).
 
 Die Logzeilen eines Laufs nennen außerdem die Zeiten in Millisekunden: die Rechte- und Dateiprüfung (Vertrauensmodus

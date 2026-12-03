@@ -22,7 +22,7 @@
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -51,6 +51,10 @@
                                               the caller reads it after the end of the process)
     3.1.2    2026-12-03  fubu2k               Health rows: DetailSource is optional and only the value Script on the rows Compliance and Custom is accepted
     3.1.3    2026-12-03  fubu2k               B23: the row Compliance may carry Causes (list of at most nine fixed ids, no duplicate); every other row, any other id or type is refused
+    3.1.4    2026-12-03  fubu2k               R1 user switch: one line of the level Debug per request (Write-SelfXServiceDebug): kind of the request, the
+                                              script of RUN, kind of the answer, exit code of DONE, duration; never a HEALTH value, an app ID or the
+                                              text of an answer; in a runspace without a log of its own the user log shared by the window or the
+                                              status icon
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -122,12 +126,44 @@ function Start-SelfXHiddenPowerShell {
 	if ($process) { $process.Dispose() }
 }
 
+# R1 user switch: one line of the level Debug per request to the service (written only while debug logging is on, see SelfXLog.ps1;
+# nothing when the logger is not loaded). Only fixed words and checked values: the kind of the request, for RUN the plain script name,
+# the kind of the answer, for DONE the exit code, the error of a failed request (its type) and the duration. Never a value of HEALTH
+# (check ID, base64 name), never the app ID of APPRETRY, never the text of an answer (the JSON of HEALTH, a free ERROR text).
+# Most requests of the window and the status icon run in a runspace of their own (actions, status, system information): it loads
+# SelfXLog.ps1 with this file but opens no log, so it uses the user log that Initialize-SelfXLog of the window or the status icon shared
+# in this process (only a user log is shared, never a log of the machine folder).
+function Write-SelfXServiceDebug {
+	param([string]$Request, [AllowNull()]$Response, [string]$Failure, [long]$Milliseconds)
+	if (-not (Get-Command -Name 'Write-SelfXLog' -CommandType Function -ErrorAction Ignore)) { return }
+	if (-not $Script:SelfXLogState) {
+		$shared = [AppDomain]::CurrentDomain.GetData('SelfX.UserLogState')
+		if ($shared -and $shared.PSObject.Properties['UserLog'] -and $shared.UserLog) { $Script:SelfXLogState = $shared } else { return }
+	}
+	$parts = "$Request" -split ' ', 2
+	$kind = $parts[0]
+	if ($kind -cnotin @('PING', 'STATUS', 'HEALTH', 'RUN', 'APPRETRY')) { $kind = 'other' }
+	elseif ($kind -ceq 'RUN' -and $parts.Count -eq 2 -and $parts[1] -cmatch '^[A-Za-z0-9_.-]{1,100}\.ps1\z') { $kind = 'RUN ' + $parts[1] }
+	if ($Failure) { $answer = 'none, ' + $Failure }
+	elseif ($null -eq $Response) { $answer = 'none' }
+	else {
+		$answer = ("$Response" -split ' ', 2)[0]
+		if ($answer -cnotin @('PONG', 'STATUS', 'HEALTH', 'DONE', 'TIMEOUT', 'BUSY', 'ERROR', 'UNAVAILABLE')) { $answer = 'other' }
+		elseif ($answer -ceq 'DONE' -and "$Response" -cmatch '^DONE (-?\d{1,10})(?: |\z)') { $answer = 'DONE ' + $Matches[1] }
+		elseif ($answer -ceq 'ERROR' -and "$Response" -cmatch '^ERROR (OtherSessions|TerminalServer|NotNeeded|Unknown app)\z') { $answer = 'ERROR ' + $Matches[1] }
+	}
+	Write-SelfXLog ('Service request {0}: answer {1} ({2} ms).' -f $kind, $answer, $Milliseconds) 'Debug'
+}
+
 function Invoke-SelfXServiceRequest {
 	param(
 		[Parameter(Mandatory = $true)][string]$Request,
 		[string]$PipeName = $Script:SelfXDefaultPipeName,
 		[int]$ConnectTimeoutMs = 3000
 	)
+	$watch = [System.Diagnostics.Stopwatch]::StartNew()
+	$response = $null
+	$failure = ''
 	# Identification lets the service identify the caller without granting impersonation rights.
 	$pipe = New-Object System.IO.Pipes.NamedPipeClientStream('.', $PipeName, [System.IO.Pipes.PipeDirection]::InOut,
 		[System.IO.Pipes.PipeOptions]::None, [System.Security.Principal.TokenImpersonationLevel]::Identification)
@@ -142,10 +178,16 @@ function Invoke-SelfXServiceRequest {
 		$reader = New-Object System.IO.StreamReader($pipe, $encoding, $false, 1024, $true)
 		$writer.WriteLine($Request)
 		# ConnectTimeoutMs does not limit this blocking read; RUN is bounded by the service.
-		return $reader.ReadLine()
+		$response = $reader.ReadLine()
+		return $response
+	}
+	catch {
+		$failure = $_.Exception.GetType().Name
+		throw
 	}
 	finally {
 		$pipe.Dispose()
+		Write-SelfXServiceDebug -Request $Request -Response $response -Failure $failure -Milliseconds $watch.ElapsedMilliseconds
 	}
 }
 

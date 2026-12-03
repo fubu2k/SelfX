@@ -372,6 +372,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   allowed changes. *Send logs to support* does not collect the extra log files and the run files; administrators read them
   in `%ProgramData%\SelfX\Logs`. Not yet tried on a device: the switch with an Intune script, a failing action with its run
   file, the end after the time, the key after installation, update and uninstallation.
+- Detailed logging for users. In *Settings* every user can switch on *Detailed logging (24 hours)*. Then the window and the
+  status icon write lines of the level `Debug` into the user's own logs: every request to the service (kind, script of an
+  action, kind of the answer, exit code, duration, never its values or the text of the answer), the change of a page and the
+  answer of an action. The switch is stored in `HKCU\Software\SelfX`, ends by itself after 24 hours and never switches the
+  service. Not yet tried on a device: the switch as a normal user and on a terminal server, the end after 24 hours in an open
+  window.
 
 ### Installation and operation
 
