@@ -217,8 +217,8 @@ Notes:
                                               window): with Unknown a normal user gets ERROR NotNeeded for the app retry. Other rows unchanged
     3.1.1    2026-12-03  fubu2k               R1 (D3, D4): debug mode. Switched on only by an administrator with DebugUntilUtc in HKLM\SOFTWARE\SelfX\
                                               Diagnostics (read only when the key is protected like the trust anchor, IsKeyProtected now shared
-                                              with ReadTrustAnchor; at most 72 hours after the last change of the key; ends by itself). Events 4015
-                                              (on), 4016 (off), 4017 (key not protected). While on: SELFX_DEBUG=1 for every start except the
+                                              with ReadTrustAnchor; at most 72 hours after the last change of the key; ends by itself). Events 4016
+                                              (on), 4017 (off), 4018 (key not protected). While on: SELFX_DEBUG=1 for every start except the
                                               background check (after RemoveServiceVariables), a run file per action in Logs\Runs (1 MB, 200 files,
                                               14 days, SafeTree.CleanRunFiles), a pipe trace (20 lines per minute, no request text) and
                                               SelfXService.log with 16 MB and three older files. No pipe request, limit or answer changed
@@ -698,7 +698,7 @@ namespace SelfX
             suppressedEventTimer = new Timer(OnSuppressedEventTimer, null, SuppressedEventTimerInterval, SuppressedEventTimerInterval);
             Log("Service started. Version " + Version + ", pipe '" + pipeName + "', code '" + installRoot + "', configuration '" + configRoot + "'.");
             LogEnvironmentMode();
-            // R1: debug mode that an administrator switched on before the start is reported at once (log line and 4015).
+            // R1: debug mode that an administrator switched on before the start is reported at once (log line and 4016).
             RefreshDebugMode();
         }
 
@@ -2457,7 +2457,7 @@ namespace SelfX
         // --- R1: debug mode (docs\Configuration.md, section "Debug mode"). Only an administrator switches it on, by writing the value
         // DebugUntilUtc in HKLM\SOFTWARE\SelfX\Diagnostics (for example with an Intune script). No pipe request, no file of the package
         // and no environment variable reaches it. The service reads the key only when it is protected like the trust anchor (owner
-        // and every identity that may change it: SYSTEM or Administrators, IsKeyProtected); otherwise debug mode is off and event 4017
+        // and every identity that may change it: SYSTEM or Administrators, IsKeyProtected); otherwise debug mode is off and event 4018
         // is written once. The value is a text in the fixed form yyyy-MM-ddTHH:mm:ssZ (UTC). It counts at most MaxDebugDuration after
         // the last change of the key (time of the registry, survives a restart of the service) and never longer than MaxDebugDuration
         // from now; a later time is cut. When the time is over, debug mode ends by itself (checked every DebugCheckInterval).
@@ -2473,10 +2473,11 @@ namespace SelfX
         const string DebugVariable = "SELFX_DEBUG";
         const string DebugVariableValue = "1";
         // Events of the log SelfX: debug mode on (fields: message, end time UTC, cut True/False), off (fields: message, reason) and the
-        // diagnostics key is not protected (one field). 4015 and 4016 count as operational events, 4017 as a security event.
-        const int EventDebugOn = 4015;
-        const int EventDebugOff = 4016;
-        const int EventDiagnosticsUnsafe = 4017;
+        // diagnostics key is not protected (one field). 4016 and 4017 count as operational events, 4018 as a security event. 4015 is taken:
+        // SelfX_Search_ResetIndex.ps1 writes it itself.
+        const int EventDebugOn = 4016;
+        const int EventDebugOff = 4017;
+        const int EventDiagnosticsUnsafe = 4018;
         // D4: SelfXService.log in debug mode. Normal mode keeps MaxLogBytes (5 MB) and one .old file. A run in the log takes about
         // 1.5 KB (start and end line, about ten output lines); the trace adds at most MaxTraceLogsPerWindow lines of about 130 bytes per
         // minute, that is 2.6 KB per minute, 3.7 MB per day and 11.2 MB in the longest debug time of 72 hours. With 16 MB per file and
@@ -2526,7 +2527,7 @@ namespace SelfX
             public DateTime UntilUtc;
             // The end time was cut to MaxDebugDuration.
             public bool Capped;
-            // The key is not protected (event 4017).
+            // The key is not protected (event 4018).
             public bool Unsafe;
             // Why debug mode is off although a value is there (unsafe key, wrong type or form, time over); null when there is no value.
             public string Problem;
@@ -2610,8 +2611,8 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Reads the diagnostics key and reports every change: on (log line and 4015), a new end time (log line and 4015), off (log
-        /// line and 4016 with the reason), a key that is not protected (log line and 4017, once until it is protected again) and another
+        /// Reads the diagnostics key and reports every change: on (log line and 4016), a new end time (log line and 4016), off (log
+        /// line and 4017 with the reason), a key that is not protected (log line and 4018, once until it is protected again) and another
         /// problem of the value (log line, once). Called by IsDebugActive, by the timer of B50 (so the end comes without a request) and
         /// when the service starts and stops.
         /// </summary>
@@ -4732,8 +4733,8 @@ namespace SelfX
             WriteEventRecord(id, type, new string[] { message });
         }
 
-        /// <summary>True for the operational events 4010-4014 and (R1) 4015-4016 (own rate limit), false for the security events
-        /// (4001-4008, 4017).</summary>
+        /// <summary>True for the operational events 4010-4014 and (R1) 4016-4017 (own rate limit), false for the security events
+        /// (4001-4008, 4018).</summary>
         static bool IsOperationalEvent(int id)
         {
             return (id >= EventActionStarted && id <= EventAppInstallFailed) || id == EventDebugOn || id == EventDebugOff;

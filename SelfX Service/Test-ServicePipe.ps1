@@ -117,10 +117,10 @@
     3.1.5    2026-12-03  fubu2k               B62: When="NotOK" of the row Applications counts only Error or Pending (Unknown is refused with
                                               ERROR NotNeeded), the same rule as the window; other rows keep "not OK"
     3.1.6    2026-12-03  fubu2k               R1: debug mode: the diagnostics key (protected like the trust anchor, one rights check, values, 72 hours
-                                              after the last change, unsafe key), events 4015-4017, SELFX_DEBUG only in debug mode (an inherited value
+                                              after the last change, unsafe key), events 4016-4018, SELFX_DEBUG only in debug mode (an inherited value
                                               never), run files (name, content, cleaning of control characters, 1 MB, Logs\Runs as a link or readable
                                               by Users, end during a run), SafeTree.CleanRunFiles (200 files, 14 days, links), pipe trace (no request
-                                              text, 20 lines per minute), rotation with three older files
+                                              text, 20 lines per minute), rotation with three older files; events 4016-4018 (4015 belongs to SelfX_Search_ResetIndex.ps1)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2363,8 +2363,9 @@ Assert-True ($sourceText.Contains('const string DebugVariable = "SELFX_DEBUG";')
 Assert-True ($r1StartText.IndexOf('RemoveServiceVariables(startInfo.EnvironmentVariables);') -ge 0 -and $r1StartText.IndexOf('RemoveServiceVariables(startInfo.EnvironmentVariables);') -lt $r1StartText.IndexOf('startInfo.EnvironmentVariables[DebugVariable] = DebugVariableValue;')) 'R1: SELFX_DEBUG is set after every inherited SELFX_* variable was removed'
 Assert-True ($r1StartText.Contains('bool debug = !background && IsDebugActive();')) 'R1: the background check never gets debug mode'
 Assert-True (-not ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Tool_Config.xml')) -match '(?i)DebugUntil|Diagnostics')) 'R1: the switch is not in Tool_Config.xml'
-Assert-True ($sourceText.Contains('const int EventDebugOn = 4015;') -and $sourceText.Contains('const int EventDebugOff = 4016;') -and $sourceText.Contains('const int EventDiagnosticsUnsafe = 4017;')) 'R1: events 4015, 4016, 4017 (4009 stays free)'
-Assert-True ([bool]$r1Operational.Invoke($null, [object[]]@(4015)) -and [bool]$r1Operational.Invoke($null, [object[]]@(4016)) -and -not [bool]$r1Operational.Invoke($null, [object[]]@(4017)) -and [bool]$r1Operational.Invoke($null, [object[]]@(4012)) -and -not [bool]$r1Operational.Invoke($null, [object[]]@(4008))) 'R1: 4015 and 4016 have the rate limit of the operational events, 4017 the one of the security events'
+Assert-True ($sourceText.Contains('const int EventDebugOn = 4016;') -and $sourceText.Contains('const int EventDebugOff = 4017;') -and $sourceText.Contains('const int EventDiagnosticsUnsafe = 4018;')) 'R1: events 4016, 4017, 4018 (4009 stays free)'
+Assert-True (-not ($sourceText -match 'const int \w+ = 4015;') -and [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Scripts_to_run\SelfX_Search_ResetIndex.ps1')).Contains('4015')) 'R1: 4015 stays with SelfX_Search_ResetIndex.ps1 (the service does not use it)'
+Assert-True ([bool]$r1Operational.Invoke($null, [object[]]@(4016)) -and [bool]$r1Operational.Invoke($null, [object[]]@(4017)) -and -not [bool]$r1Operational.Invoke($null, [object[]]@(4018)) -and [bool]$r1Operational.Invoke($null, [object[]]@(4012)) -and -not [bool]$r1Operational.Invoke($null, [object[]]@(4008))) 'R1: 4016 and 4017 have the rate limit of the operational events, 4018 the one of the security events'
 
 # The key of the tests: below HKCU, rights like the trust anchor plus full control for the current user.
 $r1Root = 'Software\SelfXServiceTest_' + [guid]::NewGuid().ToString('N')
@@ -2483,22 +2484,22 @@ try {
 	Assert-True ([bool]$hkcuOwnerTest.GetType().GetField('Unsafe').GetValue($hkcuOwnerTest)) 'R1 key: a key owned by a normal account is unsafe'
 	Set-R1Rights
 
-	# b) Events and log lines of the switch: on once (4015), off with the reason (4016), unsafe once (4017), a bad value logged once.
+	# b) Events and log lines of the switch: on once (4016), off with the reason (4017), unsafe once (4018), a bad value logged once.
 	$r1a = New-R1Service
-	Assert-True ((Update-R1 $r1a) -and (Get-R1Events $r1a 4015).Count -eq 1) 'R1 events: debug mode on writes 4015'
-	$on = (Get-R1Events $r1a 4015)[0]
-	Assert-True (@($on[2]).Count -eq 3 -and [string]$on[2][1] -cmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$' -and [string]$on[2][2] -ceq 'False') "R1 events: 4015 = message, end time UTC, cut ($(@($on[2]) -join ' | '))"
+	Assert-True ((Update-R1 $r1a) -and (Get-R1Events $r1a 4016).Count -eq 1) 'R1 events: debug mode on writes 4016'
+	$on = (Get-R1Events $r1a 4016)[0]
+	Assert-True (@($on[2]).Count -eq 3 -and [string]$on[2][1] -cmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$' -and [string]$on[2][2] -ceq 'False') "R1 events: 4016 = message, end time UTC, cut ($(@($on[2]) -join ' | '))"
 	[void](Update-R1 $r1a)
-	Assert-True ((Get-R1Events $r1a 4015).Count -eq 1) 'R1 events: a second reading without change writes no further 4015'
+	Assert-True ((Get-R1Events $r1a 4016).Count -eq 1) 'R1 events: a second reading without change writes no further 4016'
 	Assert-True ((Get-R1Log $r1a) -match 'Debug mode is on until \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\.') 'R1 log: the start of debug mode is in SelfXService.log'
 	Set-R1Value $null
 	Assert-True (-not (Update-R1 $r1a)) 'R1: a removed value switches debug mode off'
-	$off = Get-R1Events $r1a 4016
-	Assert-True ($off.Count -eq 1 -and [string]$off[0][2][1] -ceq 'Removed') 'R1 events: 4016 with the reason Removed'
+	$off = Get-R1Events $r1a 4017
+	Assert-True ($off.Count -eq 1 -and [string]$off[0][2][1] -ceq 'Removed') 'R1 events: 4017 with the reason Removed'
 	Set-R1Value ($now.AddHours(2).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
 	Set-R1Rights -Extra @{ 'S-1-5-32-545' = 'SetValue' }
 	[void](Update-R1 $r1a); [void](Update-R1 $r1a)
-	Assert-True ((Get-R1Events $r1a 4017).Count -eq 1 -and (Get-R1Events $r1a 4015).Count -eq 1) 'R1 events: an unsafe key writes 4017 once (two readings) and switches nothing on'
+	Assert-True ((Get-R1Events $r1a 4018).Count -eq 1 -and (Get-R1Events $r1a 4016).Count -eq 1) 'R1 events: an unsafe key writes 4018 once (two readings) and switches nothing on'
 	Set-R1Rights
 	Set-R1Value 'tomorrow'
 	[void](Update-R1 $r1a); [void](Update-R1 $r1a)
@@ -2541,8 +2542,8 @@ try {
 	$answer = Invoke-R1Script $r1b 'Ev_DebugSlow.ps1'
 	Assert-True ((Test-Done $answer '0') -and (Get-R1Log $r1b) -match '(?m)^    slowdebug=1;\r?$' -and (Get-R1RunFiles $r1b).Count -eq $before + 1) "R1: the end of debug mode during a run changes neither SELFX_DEBUG nor the run file of that run ($answer)"
 	Assert-True (-not (Update-R1 $r1b)) 'R1: after the time debug mode is off'
-	$expired = @((Get-R1Events $r1b 4016) | Where-Object { [string]$_[2][1] -ceq 'Expired' })
-	Assert-True ($expired.Count -eq 1) 'R1 events: 4016 with the reason Expired'
+	$expired = @((Get-R1Events $r1b 4017) | Where-Object { [string]$_[2][1] -ceq 'Expired' })
+	Assert-True ($expired.Count -eq 1) 'R1 events: 4017 with the reason Expired'
 	$before = (Get-R1RunFiles $r1b).Count
 	$answer = Invoke-R1Script $r1b 'Ev_Debug.ps1'
 	Assert-True ((Get-R1RunFiles $r1b).Count -eq $before -and ([regex]::Matches((Get-R1Log $r1b), '(?m)^    debug=;\r?$')).Count -eq 2) 'R1: the next run after the end has no run file and no SELFX_DEBUG'
