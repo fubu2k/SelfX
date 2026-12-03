@@ -2645,6 +2645,15 @@ try {
 	Assert-True ((Get-R1Log $r1b) -match ('\[R33\] Run ' + $leaveId + " of 'Ev_Leave\.ps1'")) 'R6a: the R33 line of the run is in SelfXService.log with the same run ID'
 	$leaveText = Get-Content -LiteralPath $leavePid -Raw -ErrorAction SilentlyContinue
 	if ($null -ne $leaveText) { Stop-Process -Id ([int]$leaveText.Trim()) -Force -ErrorAction SilentlyContinue }
+	# R6a-R2: a process that ends by itself shortly after PowerShell (ping with two echoes, about 1 s; the script ends after 0.8 s) is
+	# neither ended nor reported: no R33 line, no line "Processes ended" in the run file.
+	Set-Content -LiteralPath (Join-Path $evScripts 'Ev_LateEnd.ps1') -Value @('$g = Start-Process -FilePath ping.exe -ArgumentList ''-n'',''2'',''127.0.0.1'' -WindowStyle Hidden -PassThru', 'Start-Sleep -Milliseconds 800', 'exit 0')
+	$answer = Invoke-R1Script $r1b 'Ev_LateEnd.ps1'
+	$lateId = Get-RunId $answer
+	$lateFile = @((Get-R1RunFiles $r1b) | Where-Object { $_.Name -cmatch ('-' + $lateId + '-Ev_LateEnd\.log$') })
+	$lateText = if ($lateFile.Count -eq 1) { [IO.File]::ReadAllText($lateFile[0].FullName, [Text.Encoding]::UTF8) } else { '' }
+	Assert-True ((Test-Done $answer '0') -and (Get-R1Log $r1b) -notmatch ('\[R33\] Run ' + $lateId + ' ')) "R6a-R2: a process that ends by itself shortly after PowerShell gets no R33 line ($answer)"
+	Assert-True ($lateFile.Count -eq 1 -and -not $lateText.Contains('Processes ended:')) 'R6a-R2: no line "Processes ended" in the run file of that run'
 
 	# d) The end of debug mode during a run: the run keeps SELFX_DEBUG and its run file; the next run has neither.
 	Set-R1Value ([datetime]::UtcNow.AddSeconds(5).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
@@ -3316,6 +3325,20 @@ try {
 	Assert-True (Test-Done $answer '7') "R6a: Start-Process -Wait of a script works inside the job of the run (got '$answer')"
 	Assert-True ((Get-LogSince $offset) -notmatch '\[R33\]') 'R6a: no R33 when the script leaves nothing behind'
 
+	# Limit of the job (documented, same before and after R6a-R): a process that WMI starts for the script (Win32_Process.Create) is a
+	# child of the WMI provider host, not of the script; it is not in the job and is not ended. Only a process of this test (ping).
+	Clear-R6aGrandchild
+	Set-Content -LiteralPath (Join-Path $evScripts 'R6a_Wmi.ps1') -Value @(
+		'$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = (Join-Path $env:SystemRoot ''System32\PING.EXE'') + '' -n 6 127.0.0.1'' }',
+		('Set-Content -LiteralPath ''{0}'' -Value $r.ProcessId' -f $r6aPidFile),
+		'exit 0')
+	$offset = Get-LogLength
+	$answer = Invoke-EventScript 'R6a_Wmi.ps1'
+	$wmiChild = Get-R6aGrandchild
+	Assert-True ((Test-Done $answer '0') -and $wmiChild -gt 0 -and $null -ne (Get-Process -Id $wmiChild -ErrorAction SilentlyContinue)) "R6a limit: a process started through Win32_Process.Create is not in the job and keeps running ($answer, process $wmiChild)"
+	Assert-True ((Get-LogSince $offset) -notmatch '\[R33\]') 'R6a limit: no R33 for a process outside the job'
+	Clear-R6aGrandchild
+
 	# d) Two runs in a row do not affect each other (each has its own job; the end of the first does not end the second).
 	$first = Invoke-EventScript 'Ev_Ok.ps1'
 	$second = Invoke-EventScript 'R6a_StartWait.ps1'
@@ -3330,6 +3353,7 @@ try {
 	} -ArgumentList $startScript, $evService, ([object[]]@($pwshPath, [string](Join-Path $evScripts 'R6a_TreeSlow.ps1'), 'R6a_TreeSlow.ps1', 300, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, $null))
 	$grandchild = Get-R6aGrandchild
 	Assert-True ($grandchild -gt 0 -and [int]$openJobs.Invoke($evService, $null) -eq 1) 'R6a stop: the run is in progress with its job listed'
+	$stopOffset = Get-LogLength
 	$stoppingField.SetValue($evService, $true)
 	$stopWatch = [Diagnostics.Stopwatch]::StartNew()
 	[void][SelfX.SelfXService].GetMethod('EndRunJobs', $instanceFlags).Invoke($evService, $null)
@@ -3337,6 +3361,7 @@ try {
 	$stopWatch.Stop()
 	Assert-True ($stopWatch.ElapsedMilliseconds -lt 15000 -and $stopAnswer -cmatch '^DONE ') "R6a stop: the run ends at once when its job is ended ($([int]$stopWatch.Elapsed.TotalSeconds) s, '$stopAnswer')"
 	Assert-True (-not (Test-R6aAlive $grandchild)) "R6a stop: the grandchild of the run is ended with the service (process $grandchild)"
+	Assert-True ((Get-LogSince $stopOffset) -match ('\[R21\] Run ' + (Get-RunId $stopAnswer) + " of 'R6a_TreeSlow\.ps1' was ended because the service is stopping\.")) "R6a-R8: the run ended by the stop has an R21 line with its run ID ('$stopAnswer')"
 	# While stopping, no new job is made and nothing starts.
 	Remove-Item -LiteralPath $r6aMarker -Force -ErrorAction SilentlyContinue
 	$offset = Get-LogLength
@@ -3367,6 +3392,7 @@ try {
 	Assert-True ([int]$openJobs.Invoke($evService, $null) -eq 0) 'R6a fail closed: no job stays listed'
 
 	# g) Handles: 30 runs leave no job and no growing number of handles (each job is closed after its run).
+	$manyOffset = Get-LogLength
 	for ($i = 0; $i -lt 5; $i++) { [void](Invoke-EventScript 'Ev_Ok.ps1') }
 	[GC]::Collect(); [GC]::WaitForPendingFinalizers()
 	$self = [Diagnostics.Process]::GetCurrentProcess(); $self.Refresh(); $handlesBefore = $self.HandleCount
@@ -3374,6 +3400,7 @@ try {
 	[GC]::Collect(); [GC]::WaitForPendingFinalizers()
 	$self.Refresh(); $handlesAfter = $self.HandleCount
 	Assert-True ([int]$openJobs.Invoke($evService, $null) -eq 0) 'R6a handles: no job stays listed after 30 runs'
+	Assert-True ((Get-LogSince $manyOffset) -notmatch '\[R33\]') 'R6a-R2: 35 runs of a script that leaves nothing write no R33 line (console host of PowerShell)'
 	Assert-True (($handlesAfter - $handlesBefore) -lt 30) "R6a handles: the handles of the test process do not grow with the runs ($handlesBefore before, $handlesAfter after 30 runs)"
 }
 finally {
