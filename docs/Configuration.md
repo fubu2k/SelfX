@@ -1208,7 +1208,7 @@ The window logs its start, every action and every message shown. The result of e
 changes are logged too. The logs contain no passwords and no secrets.
 
 **One message, one entry:** every entry starts with its time. A message with a line break continues on the next
-line, indented under the text of the entry. Control characters (including the escape character of a terminal) and
+line, indented under the text of the entry. Control characters (including the escape character of a terminal; the tab stays) and
 the line and paragraph separators of Unicode are replaced by `?`, as in `SelfXService.log`. So no text that gets
 into a log, for example from an error message, can fake an entry of its own. The same function does this for the
 window, the status icon and every script.

@@ -1261,7 +1261,7 @@ werden auch das Ergebnis jeder Aktion und Sprachwechsel. Die Protokolle enthalte
 Passwörter und keine Geheimnisse.
 
 **Eine Meldung, ein Eintrag:** Jeder Eintrag beginnt mit seiner Uhrzeit. Eine Meldung mit Zeilenumbruch geht in der
-nächsten Zeile weiter, eingerückt unter dem Text des Eintrags. Steuerzeichen (auch das Escape-Zeichen eines Terminals)
+nächsten Zeile weiter, eingerückt unter dem Text des Eintrags. Steuerzeichen (auch das Escape-Zeichen eines Terminals; der Tabulator bleibt)
 und die Zeilen- und Absatztrenner von Unicode werden durch `?` ersetzt, wie in `SelfXService.log`. So kann kein Text,
 der in ein Protokoll gelangt, zum Beispiel aus einer Fehlermeldung, einen eigenen Eintrag vortäuschen. Dieselbe
 Funktion erledigt das für das Fenster, das Statussymbol und alle Skripte.

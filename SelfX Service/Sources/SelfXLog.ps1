@@ -42,6 +42,7 @@
                                               folder; a value in another form is ignored, user logs are unchanged
     3.1.1    2026-12-03  fubu2k               B39: one entry per message: ConvertTo-SelfXLogText replaces control characters, ESC, U+0085, U+2028 and
                                               U+2029 with '?' like the service log; a line break (also CR alone) keeps its indented continuation line
+    3.1.1    2026-12-03  fubu2k               B39 review: comment why the log text and the status text are cleaned apart
 #>
 
 $Script:SelfXLogState = $null
@@ -51,6 +52,8 @@ $Script:SelfXLogState = $null
 # (CleanLogText): ESC (a terminal reads it as a command), DEL, the C1 characters including U+0085 and the separators U+2028 and U+2029
 # (viewers show them as line breaks). The tab stays. The length is not cut. Used only by Write-SelfXLog, so the window, the status icon
 # and every script share it. Pattern and indent are literals here, not script variables, so a copy of the function alone works too.
+# It is kept apart from ConvertTo-SelfXStatusMessage (SystemInfo.ps1) on purpose: that one cuts a status text to one short line for the
+# banner, this one keeps every message whole, and a status text passes through this function anyway when it is logged.
 function ConvertTo-SelfXLogText {
 	param([Parameter(Position = 0)][AllowEmptyString()][AllowNull()][string]$Text = '')
 	if ([string]::IsNullOrEmpty($Text)) { return '' }
