@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
