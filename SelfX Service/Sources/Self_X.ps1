@@ -286,7 +286,7 @@
                                               (UTC, 24 hours ahead) to HKCU\Software\SelfX or removes it; only the logs of this user get the level Debug
                                               (SelfXLog.ps1); never the service, nothing in HKLM or Logs\Runs
     3.1.22   2026-12-03  fubu2k               R1 user switch: lines of the level Debug for a change of the page and for the answer of an action
-                                              (status, exit code, phases, duration since the confirmation)
+                                              (status, exit code, phases, duration since the confirmation); the runspaces of the requests load SelfXLog.ps1
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -385,7 +385,8 @@ $Global:SelfX_Dpi = Initialize-SelfXDpi
 
 # SelfX Service runs fully offline: catalog and scripts are installed locally and never downloaded.
 # Client and helper scripts are also passed as text to background runspaces (no execution policy check there).
-$Global:SelfXClient_Script = Get-Content -LiteralPath "$Current_Folder\SelfXServiceClient.ps1" -Raw
+# The runspaces of the requests get the logger too: their lines of the level Debug go into the log of this window (R1 user switch).
+$Global:SelfXClient_Script = (Get-Content -LiteralPath "$Current_Folder\SelfXLog.ps1" -Raw) + "`r`n" + (Get-Content -LiteralPath "$Current_Folder\SelfXServiceClient.ps1" -Raw)
 $Global:SelfXSupportReport_Script = Get-Content -LiteralPath "$Current_Folder\SupportReport.ps1" -Raw
 # Paths of the configuration (folder Config next to App), the images and the own scripts of the company
 . "$Current_Folder\SelfXPaths.ps1"

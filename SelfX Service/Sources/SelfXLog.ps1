@@ -60,7 +60,8 @@
     3.1.1    2026-12-03  fubu2k               R1: level Debug, only in the machine folder and only with SELFX_DEBUG = 1 of the service (user
                                               logs never); Set-SelfXVerbosePreference
     3.1.1    2026-12-03  fubu2k               R1 user switch: in a user log the level Debug is on while VerboseLogUntilUtc in HKCU is set (at most
-                                              24 hours, read again every 60 seconds); Get-SelfXUserVerboseUntil
+                                              24 hours, read again every 60 seconds); Get-SelfXUserVerboseUntil; a user log is shared in the process
+                                              for the runspaces of the window and the status icon
 #>
 
 $Script:SelfXLogState = $null
@@ -260,6 +261,9 @@ function Initialize-SelfXLog {
 		if ($system) { $debug = ([Environment]::GetEnvironmentVariable('SELFX_DEBUG', 'Process') -ceq '1') }
 		else { $debug = ($null -ne (Get-SelfXUserVerboseUntil)) }
 		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid; RunId = $runId.Value; Debug = $debug; DebugChecked = [datetime]::UtcNow; UserLog = $userFolder }
+		# R1 user switch: the runspaces of the window and the status icon (requests to the service) write their lines of the level Debug
+		# into this log (Write-SelfXServiceDebug). Only a user log is shared in the process, never a log of the machine folder.
+		if ($userFolder) { [AppDomain]::CurrentDomain.SetData('SelfX.UserLogState', $Script:SelfXLogState) }
 		$retention = Get-SelfXLogRetentionDays -ConfigPath $ConfigPath
 		# The SYSTEM log folder is cleaned by the SelfX service; users clean only their own folder.
 		if ($userFolder) { [void](Invoke-SelfXLogHousekeeping -Folder $folder -RetentionDays $retention) }

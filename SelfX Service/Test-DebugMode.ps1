@@ -20,13 +20,15 @@
       - Lines of the level Debug (user switch): one per request to the service with only fixed words, the script of RUN, the exit code
         of DONE and the duration; never a value of HEALTH, an app ID or the text of an answer; nothing while the switch is off. The
         window writes the change of a page and the answer of an action at the level Debug.
+      - A runspace like those of the window and the status icon (logger and client, no log of its own) writes into the user log that
+        the process shared; a log of the machine folder is never shared.
     The logger tests read the file through Get-SelfXLogPath (lesson of C1: on an elevated CI runner the log goes to the machine
     folder of the test root, not to a fixed path). Context: user (development PC, CI).
 
 .NOTES
     Name    : Test-DebugMode.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.2.0
+    Version : 1.2.1
 
     History:
     Version  Date        Author  Change
@@ -35,6 +37,8 @@
     1.1.0    2026-12-03  fubu2k  R1-R: without the user switch (window, texts, HKCU); the user log never writes the level Debug
     1.2.0    2026-12-03  fubu2k  R1 user switch again, with lines of the level Debug: requests to the service (Write-SelfXServiceDebug),
                                  change of a page and answer of an action in the window
+    1.2.1    2026-12-03  fubu2k  Review: a request without an answer is 'none'; a runspace writes into the shared user log, a machine log is
+                                 never shared
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -246,6 +250,35 @@ try {
 	Assert-True ($clientText -match '(?s)finally \{\s*\$pipe\.Dispose\(\)\s*Write-SelfXServiceDebug -Request \$Request -Response \$response -Failure \$failure -Milliseconds \$watch\.ElapsedMilliseconds') 'Invoke-SelfXServiceRequest writes the line for every request, also a failed one'
 	Assert-True ($gui.Contains('Write-SelfXLog "Page: $Shown -> $Name." Debug')) 'the window writes the change of a page at the level Debug'
 	Assert-True ($gui.Contains("Write-SelfXLog (""Action '{0}': answer {1}, exit code {2}, phase {3} -> {4}, {5}."" -f ")) 'the window writes the answer of an action at the level Debug'
+
+	# 9. A runspace like those of the window and the status icon (logger and client as text, no log of its own) writes into the user log
+	#    that this process shared; a log of the machine folder is never shared.
+	Set-UserSwitch ($now.AddHours(1).ToString($format, [Globalization.CultureInfo]::InvariantCulture))
+	[AppDomain]::CurrentDomain.SetData('SelfX.UserLogState', $null)
+	Initialize-SelfXLog -Component 'DebugShared' -DataRoot $root -ConfigPath $noConfig -Mode System
+	Assert-True ($null -eq [AppDomain]::CurrentDomain.GetData('SelfX.UserLogState')) 'a log of the machine folder is not shared in the process'
+	Initialize-SelfXLog -Component 'DebugShared' -DataRoot $root -ConfigPath $noConfig -Mode User
+	Assert-True ([object]::ReferenceEquals([AppDomain]::CurrentDomain.GetData('SelfX.UserLogState'), $Script:SelfXLogState)) 'a user log is shared in the process'
+	$jobScript = [IO.File]::ReadAllText((Join-Path $sources 'SelfXLog.ps1')) + "`r`n" + [IO.File]::ReadAllText((Join-Path $sources 'SelfXServiceClient.ps1'))
+	$runspace = [runspacefactory]::CreateRunspace()
+	$runspace.Open()
+	try {
+		$shell = [powershell]::Create()
+		$shell.Runspace = $runspace
+		# The switch of the test key also counts in the runspace (the default key of the user is never read).
+		[void]$shell.AddScript($jobScript).AddStatement().AddScript("`$Script:SelfXUserVerboseKey = '$testKey'; Write-SelfXServiceDebug -Request 'STATUS' -Response 'STATUS OK' -Milliseconds 7")
+		[void]$shell.Invoke()
+		Assert-True ($shell.Streams.Error.Count -eq 0) "the runspace runs without an error ($(@($shell.Streams.Error) -join '; '))"
+		$shell.Dispose()
+	}
+	finally { $runspace.Dispose() }
+	Assert-True ((Get-LogText).Contains('Service request STATUS: answer STATUS (7 ms).')) 'a runspace without a log of its own writes its request line into the shared user log'
+	$windowText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+	$trayText = [IO.File]::ReadAllText((Join-Path $sources 'SelfX_Tray.ps1'))
+	Assert-True ($windowText -match '\$Global:SelfXClient_Script = \(Get-Content -LiteralPath "\$Current_Folder\\SelfXLog\.ps1" -Raw\) \+') 'the runspaces of the window get the logger'
+	Assert-True ($trayText -match "\`$Global:Tray_Job_Script = \(Get-Content -LiteralPath \(Join-Path \`$Global:Tray_Folder 'SelfXLog\.ps1'\) -Raw\) \+") 'the runspaces of the status icon get the logger'
+	Set-UserSwitch $null
+	[AppDomain]::CurrentDomain.SetData('SelfX.UserLogState', $null)
 }
 finally {
 	foreach ($name in $saved.Keys) {
