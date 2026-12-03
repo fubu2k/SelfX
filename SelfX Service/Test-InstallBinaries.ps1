@@ -720,7 +720,7 @@ else {
 		StartService = { $script:x.Add('StartService'); if ($script:service -eq 'Stopped') { $script:service = 'Running' } }
 		Apply = { $script:x.Add("Apply $(Get-DeviceVersion)"); if ($script:fail -eq 'Service') { throw 'New-Service failed (test)' }; $script:service = 'Running'; "applied" }
 		Revert = { param($Saved) $script:x.Add("Revert $($Saved.Mode) $($Saved.DisplayVersion)") }
-		RestoreService = { param($Saved) $script:x.Add("RestoreService $($Saved.Installed) $(Get-DeviceVersion)"); $script:service = $(if ($Saved.Installed) { 'Running' } else { 'None' }) }
+		RestoreService = { param($Saved) $script:x.Add("RestoreService $($Saved.Installed) $(Get-DeviceVersion)"); if ($script:failRestore) { throw 'New-Service failed again (test)' }; $script:service = $(if ($Saved.Installed) { 'Running' } else { 'None' }) }
 	}
 	$savedOld = [pscustomobject]@{ Installed = $true; Mode = 'Hash'; Signers = @(); DisplayVersion = '3.0.9' }
 	function New-Device {
@@ -892,6 +892,23 @@ else {
 		}
 		Assert-Equal (Invoke-Update) "installed $packageCount" "R3 interrupted ($($case[0])): the next update installs"
 	}
+	# R3-R1: a way back that fails at the service (the files are back already), then the next run: the version of before must stay.
+	New-Device
+	$script:fail = 'Service'; $script:failRestore = $true
+	$first = Invoke-Update
+	$script:fail = ''; $script:failRestore = $false
+	Assert-Equal ($first -like 'refused:*') $true "R3-R1: the way back fails at the service ($first)"
+	$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 3>$null 6>$null
+	Assert-Equal (Get-DeviceVersion) '3.0.9' "R3-R1: after a way back that failed at the service, the next run keeps version 3.0.9 ($state)"
+	Assert-Equal $(if (Test-Path -LiteralPath (Join-Path $device 'App\SelfX.exe')) { [IO.File]::ReadAllText((Join-Path $device 'App\SelfX.exe')) } else { 'missing' }) 'old starter' 'R3-R1: after a way back that failed at the service, the old SelfX.exe stays'
+	# R3-R1: a way back that stopped after the first move back (App back, Config still in Old), then the next run.
+	New-Interrupted 'AllIn'
+	New-SelfXProtectedFolder -Path $work.Failed
+	foreach ($name in 'App', 'Config') { Move-SelfXFolderWithRetry -From (Join-Path $device $name) -To (Join-Path $work.Failed $name) -Attempts 1 -DelaySeconds 0 }
+	Move-SelfXFolderWithRetry -From (Join-Path $work.Old 'App') -To (Join-Path $device 'App') -Attempts 1 -DelaySeconds 0
+	$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 3>$null 6>$null
+	Assert-Equal ((Test-Path -LiteralPath (Join-Path $device 'App\SelfX.exe')) -and (Test-Path -LiteralPath (Join-Path $device 'Config\Tool_Config.xml'))) $true "R3-R1: after a stop between the moves back, App and Config of the version of before are both there ($state)"
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-R1: after a stop between the moves back, the version is 3.0.9'
 	# Interrupted before the first move of a new installation (Old empty): nothing comes back, nothing is installed.
 	foreach ($path in @($device, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
 	New-Item -ItemType Directory -Path $device | Out-Null
