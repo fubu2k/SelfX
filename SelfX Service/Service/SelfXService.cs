@@ -209,6 +209,10 @@ Notes:
     3.1.1    2026-12-03  fubu2k               W1: the minimum version of PowerShell 7 is one pair of constants (MinimumPowerShellMajor,
                                               MinimumPowerShellMinor; same value, same check before every start); the answer for an older
                                               PowerShell is "ERROR Your PowerShell 7 is too old", the log line names the found and the minimum version
+    3.1.1    2026-12-03  fubu2k               B60: every rejected request with an event reaches the rate limit of the log SelfX, also above the
+                                              limit of SelfXService.log (20 lines per minute), so 4099 names the real number; the line "Rate limit: n
+                                              further rejected request(s) ..." comes through the timer of B50 once the minute is over and at the stop
+                                              (ReportRejectedLogs), each count once. Limits, event IDs, texts and answers unchanged
 */
 
 using System;
@@ -529,7 +533,7 @@ namespace SelfX
         const int MaxEventMessageLength = 800;
         const int MaxEventFieldLength = 256;
         // Tests: when set, entries are collected here instead of the event log (also outside the Service Control Manager),
-        // and eventClockForTest replaces the clock of the rate limit.
+        // and eventClockForTest replaces the clock of the rate limits (events and the rejected lines of LogRejected).
         List<object[]> eventsForTest;
         DateTime? eventClockForTest;
         const int EventPipeInUse = 4001;
@@ -560,6 +564,7 @@ namespace SelfX
         // B50: a timer writes 4099 for a window that is over, also when no further event of that ID follows (otherwise a user
         // could cause 10 rejections and keep trying unseen). Every 15 s on the thread pool, so a count is reported about 15 s
         // after its window; StopListening writes the counts of the windows that are still open (stop and shutdown).
+        // B60: the same timer writes the summary line of rejected requests that SelfXService.log left out (ReportRejectedLogs).
         static readonly TimeSpan SuppressedEventTimerInterval = TimeSpan.FromSeconds(15);
         Timer suppressedEventTimer;
         // Last status per health row (Id + name) seen by this service process, for event 4013 (change to Error).
@@ -698,6 +703,8 @@ namespace SelfX
             // it to 0).
             StopSuppressedEventTimer();
             ReportSuppressedEvents(true);
+            // B60: the same for the rejected requests that SelfXService.log left out (summary line, each count once).
+            ReportRejectedLogs(true);
             // N6: end every running PowerShell child with its descendants (RUN, HEALTH and background), so that an update or
             // an uninstall does not find a SYSTEM process that still holds files. New starts are refused (stopping).
             ChildJob job = childJob;
@@ -743,6 +750,7 @@ namespace SelfX
             // threads (HandleConnection) are not awaited and both Join calls have a time limit, so an entry limited after this
             // report is not reported (SelfXService.log keeps rejected requests with its own limit).
             ReportSuppressedEvents(true);
+            ReportRejectedLogs(true);
             Log("Service stopped.");
         }
 
@@ -1145,7 +1153,8 @@ namespace SelfX
 
         /// <summary>
         /// Log one refusal with its reason code at the start of the line ("[R15] ...") and return the unchanged answer for the client.
-        /// Rejected and Quiet share the rate limit of LogRejected (20 lines per minute); only Rejected writes a security event.
+        /// Rejected and Quiet share the rate limit of LogRejected (20 lines per minute); only Rejected writes a security event, for
+        /// every refusal, also when its line is left out (the event has its own limit).
         /// </summary>
         string Refuse(string reasonCode, string answer, string message, RefusalLog log, int eventId = EventRejected, string eventText = null)
         {
@@ -4042,7 +4051,11 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Log a rejected request, at most MaxRejectedLogsPerWindow per minute; the rest is only counted. eventId 0 writes no event.
+        /// Log a rejected request, at most MaxRejectedLogsPerWindow per minute; the rest is only counted and named in one summary
+        /// line: by the next rejection after the minute, by the timer (ReportRejectedLogs) or when the service stops. B60: the event
+        /// (eventId other than 0) is written for every rejection, also when its line is left out; the rate limit of the event log
+        /// (MaxSecurityEventsPerWindow per ID, then 4099 with the count) is the only limit of the log SelfX, so 4099 names every
+        /// rejection and no more entries are written than before. eventId 0 writes no event (Quiet refusals).
         /// </summary>
         void LogRejected(string message, int eventId = EventRejected, string eventText = null)
         {
@@ -4050,12 +4063,12 @@ namespace SelfX
             bool write = false;
             lock (logLock)
             {
-                DateTime now = DateTime.UtcNow;
+                DateTime now = eventClockForTest ?? DateTime.UtcNow;
                 if (now - rejectedWindowStart >= RejectedLogWindow)
                 {
                     if (rejectedSuppressed > 0)
                     {
-                        summary = "Rate limit: " + rejectedSuppressed + " further rejected request(s) in the last minute were not logged.";
+                        summary = RejectedSummary(rejectedSuppressed);
                     }
                     rejectedWindowStart = now;
                     rejectedInWindow = 0;
@@ -4078,8 +4091,37 @@ namespace SelfX
             if (write)
             {
                 Log(message);
-                if (eventId != 0) SecurityEvent(eventId, EventLogEntryType.Warning, eventText ?? "A request or connection to the SelfX service was rejected. Details are in SelfXService.log in the protected log folder.");
             }
+            // The text of the event is fixed (nothing from the request); WriteEventRecord applies the limit of the event log.
+            if (eventId != 0) SecurityEvent(eventId, EventLogEntryType.Warning, eventText ?? "A request or connection to the SelfX service was rejected. Details are in SelfXService.log in the protected log folder.");
+        }
+
+        /// <summary>The summary line for the rejected requests that SelfXService.log left out.</summary>
+        static string RejectedSummary(int count)
+        {
+            return "Rate limit: " + count.ToString(CultureInfo.InvariantCulture) + " further rejected request(s) in the last minute were not logged.";
+        }
+
+        /// <summary>
+        /// B60: write the summary line of LogRejected without a further rejection. all = false (timer): only when the minute of the
+        /// log is over. all = true (service stop): also for the minute that is still open. The count is taken and set to 0 under
+        /// logLock, so it is written exactly once: here or by the next LogRejected after the minute. The window itself is not
+        /// changed, so the limit of 20 lines stays as it is. Returns true when a line was written. Independent of the event log
+        /// (also in console mode).
+        /// </summary>
+        bool ReportRejectedLogs(bool all)
+        {
+            string summary;
+            lock (logLock)
+            {
+                if (rejectedSuppressed <= 0) return false;
+                DateTime now = eventClockForTest ?? DateTime.UtcNow;
+                if (!all && now - rejectedWindowStart < RejectedLogWindow) return false;
+                summary = RejectedSummary(rejectedSuppressed);
+                rejectedSuppressed = 0;
+            }
+            Log(summary);
+            return true;
         }
 
         /// <summary>
@@ -4284,7 +4326,10 @@ namespace SelfX
                 count.ToString(CultureInfo.InvariantCulture) }));
         }
 
-        /// <summary>Callback of the timer (thread pool): reports windows that are over. Never throws (it would end the process).</summary>
+        /// <summary>
+        /// Callback of the timer (thread pool): reports windows that are over, of the event log and (B60) of the rejected lines of
+        /// SelfXService.log. Never throws (it would end the process).
+        /// </summary>
         void OnSuppressedEventTimer(object state)
         {
             if (stopping) return;
@@ -4295,6 +4340,14 @@ namespace SelfX
             catch (Exception ex)
             {
                 Log("Warning: the rate limit report of the event log failed (" + ex.GetType().Name + ").");
+            }
+            try
+            {
+                ReportRejectedLogs(false);
+            }
+            catch (Exception ex)
+            {
+                Log("Warning: the rate limit report of the rejected requests failed (" + ex.GetType().Name + ").");
             }
         }
 
