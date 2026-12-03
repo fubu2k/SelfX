@@ -6542,7 +6542,7 @@ Function Get-SelfXNavWidth
 	{
 		param([int]$TextScale = 100, [bool]$Narrow, [double]$NeededWidth = 0, [double]$NarrowNeededWidth = 0)
 		$Scale = ConvertTo-SelfXTextScale $TextScale
-		If($Narrow) { return [double][Math]::Max([Math]::Max(60, 36 + (Get-SelfXScaledSize -Base 20 -TextScale $Scale)), [Math]::Ceiling($NarrowNeededWidth)) }
+		If($Narrow) { return [double][Math]::Max([Math]::Max(60, 36 + (Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNavBox -TextScale $Scale)), [Math]::Ceiling($NarrowNeededWidth)) }
 		return [double][Math]::Max([Math]::Min(280, 220 + ($Scale - 100) * 0.6), [Math]::Ceiling($NeededWidth))
 	}
 
@@ -6583,12 +6583,14 @@ Function Get-SelfXLongestWordWidth
 Function Get-SelfXNavNeededWidth
 	{
 		param([int]$TextScale = 100)
-		$Box = Get-SelfXScaledSize -Base 20 -TextScale $TextScale
-		$Symbol = Get-SelfXScaledSize -Base 16 -TextScale $TextScale
-		$Small = Get-SelfXScaledSize -Base 14 -TextScale $TextScale
+		$Box = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNavBox -TextScale $TextScale
+		$Symbol = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNav -TextScale $TextScale
+		$Small = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconSmall -TextScale $TextScale
 		$Badge = [double]0
 		If($NavBadge -and ($NavBadge.Visibility -eq 'Visible')) { $Badge = 8 + [Math]::Max(18, (Get-SelfXLongestWordWidth $NavBadgeText $NavBadgeText.Text) + 10) }
-		# Item: margin of the grid 16, margin of the content 20, symbol box, gap 12. Button: margin 16, padding, border 2, symbol, gap.
+		# The margins mirror the XAML: item = Margin="8,6,8,10" of the grid (16) + Margin 12 and 8 of the content in NavItem (20) + symbol box + gap Margin="12,0,0,0"
+		# (12); button = the same 16 + Padding left and right (28 for Ticket, Copilot and Wiki, 24 for Send logs, Help and Settings) + border 2 + symbol + gap
+		# Margin="10,0,0,0" (10). Test-UI measures the result.
 		$Rows = @(
 			@($NavText1, $null, (48 + $Box)), @($NavText2, $null, (48 + $Box + $Badge)), @($NavText3, $null, (48 + $Box)),
 			@($NavText5, $Btn_Ticket, (16 + 28 + 2 + $Symbol + 10)), @($NavText6, $Btn_Copilot, (16 + 28 + 2 + $Symbol + 10)), @($NavText7, $Btn_Wiki, (16 + 28 + 2 + $Symbol + 10)),
@@ -6611,9 +6613,9 @@ Function Get-SelfXNavNeededWidth
 Function Get-SelfXNavNarrowNeededWidth
 	{
 		param([int]$TextScale = 100)
-		$Box = Get-SelfXScaledSize -Base 20 -TextScale $TextScale
-		$Symbol = Get-SelfXScaledSize -Base 16 -TextScale $TextScale
-		$Small = Get-SelfXScaledSize -Base 14 -TextScale $TextScale
+		$Box = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNavBox -TextScale $TextScale
+		$Symbol = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNav -TextScale $TextScale
+		$Small = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconSmall -TextScale $TextScale
 		$Rows = @(
 			@($Btn_Ticket, (16 + 28 + 2 + $Symbol)), @($Btn_Copilot, (16 + 28 + 2 + $Symbol)), @($Btn_Wiki, (16 + 28 + 2 + $Symbol)),
 			@($Btn_SendLogs, (16 + 24 + 2 + $Small)), @($Btn_Help, (16 + 24 + 2 + $Box)), @($Btn_Settings, (16 + 24 + 2 + $Box)))

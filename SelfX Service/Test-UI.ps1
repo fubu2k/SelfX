@@ -731,7 +731,8 @@ try {
     # Sizes of the symbols and the text: 16 pixels are 16, 24 and 32 at 100, 150 and 200 %.
     foreach ($case in @(@(16, 100, 16), @(16, 150, 24), @(16, 200, 32), @(20, 150, 30), @(20, 200, 40), @(13, 150, 19.5), @(16, 999, 16), @(16, 0, 16))) {
         Assert-Equal (Get-SelfXScaledSize -Base $case[0] -TextScale $case[1]) $case[2] "Size $($case[0]) at a text size of $($case[1]) %"
-    }    # The search shows Ctrl+F in its placeholder; the button that empties it says so.
+    }
+    # The search shows Ctrl+F in its placeholder; the button that empties it says so.
     Assert-Equal ([string](Get-SelfXString 'Search_Hint_Shortcut' 'X')) 'X (Ctrl+F)' 'Placeholder of the search names Ctrl+F'
     Assert-Equal ([bool](Get-SelfXString 'Search_Clear_Name')) $true 'Name of the button that empties the search'
 
