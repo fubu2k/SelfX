@@ -6542,7 +6542,10 @@ Function Get-SelfXNavWidth
 	}
 
 # Width of the longest word of a text in the font of the element (semi bold, the widest state of a navigation item). WPF breaks a word that
-# is wider than the line inside the word; hyphenation does not exist, so the column has to be as wide as this word.
+# is wider than the line inside the word; hyphenation does not exist, so the column has to be as wide as this word. Japanese and Chinese
+# text without spaces is broken by WPF between characters: its unit is the widest character (text element), not the whole text. Thai has no
+# spaces either, but WPF breaks it at any character, also inside a syllable: the unit stays the whole word (remaining risk, the navigation
+# then shows only the symbols when the word needs more than 40 % of the window).
 Function Get-SelfXLongestWordWidth
 	{
 		param([System.Windows.Controls.TextBlock]$Element, [string]$Text)
@@ -6553,9 +6556,19 @@ Function Get-SelfXLongestWordWidth
 		foreach($Word in ($Text -split '\s+'))
 			{
 				If(-not $Word) { continue }
-				$Formatted = [System.Windows.Media.FormattedText]::new($Word, [System.Globalization.CultureInfo]::InvariantCulture, [System.Windows.FlowDirection]::LeftToRight,
-					$Typeface, $Element.FontSize, [System.Windows.Media.Brushes]::Black, $PixelsPerDip)
-				$Widest = [Math]::Max($Widest, $Formatted.WidthIncludingTrailingWhitespace)
+				$Units = @($Word)
+				If($Word -match '^[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+$')
+					{
+						$Units = @()
+						$Enumerator = [System.Globalization.StringInfo]::GetTextElementEnumerator($Word)
+						while($Enumerator.MoveNext()) { $Units += [string]$Enumerator.Current }
+					}
+				foreach($Unit in $Units)
+					{
+						$Formatted = [System.Windows.Media.FormattedText]::new($Unit, [System.Globalization.CultureInfo]::InvariantCulture, [System.Windows.FlowDirection]::LeftToRight,
+							$Typeface, $Element.FontSize, [System.Windows.Media.Brushes]::Black, $PixelsPerDip)
+						$Widest = [Math]::Max($Widest, $Formatted.WidthIncludingTrailingWhitespace)
+					}
 			}
 		return $Widest
 	}

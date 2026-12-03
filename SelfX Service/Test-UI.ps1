@@ -988,15 +988,32 @@ try {
             $probe.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
             return $probe.DesiredSize.Width
         }
-        $wrapLanguages = @(Get-ChildItem "$sources\Languages" -Filter '*.xml' | Where-Object { $_.BaseName -notmatch '^(th|ja|zh)' } | ForEach-Object { $_.BaseName })
+        # Languages without spaces between the words: WPF breaks Japanese and Chinese between characters, so the unit is the widest character
+        # (text element); Thai is broken at any character by WPF (also inside a syllable), its unit stays the whole word (remaining risk).
+        function Get-TestUnits([string]$Text) {
+            foreach ($word in ($Text -split '\s+')) {
+                if (-not $word) { continue }
+                if ($word -match '^[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+$') { $e = [System.Globalization.StringInfo]::GetTextElementEnumerator($word); while ($e.MoveNext()) { [string]$e.Current } } else { $word }
+            }
+        }
+        $allLanguages = @(Get-ChildItem "$sources\Languages" -Filter '*.xml' | ForEach-Object { $_.BaseName })
+        # B35 review: Japanese and Chinese text without spaces counts per character, Thai as a whole word.
+        $probeBlock = [System.Windows.Controls.TextBlock]::new(); $probeBlock.FontSize = 20
+        $whole = Get-TestWordWidth $probeBlock 'トラブルシューティング'
+        $unit = (@('ト', 'ラ', 'ブ', 'ル', 'シ', 'ュ', 'ー', 'テ', 'ィ', 'ン', 'グ') | ForEach-Object { Get-TestWordWidth $probeBlock $_ } | Measure-Object -Maximum).Maximum
+        Assert-Equal ([Math]::Abs((Get-SelfXLongestWordWidth $probeBlock 'トラブルシューティング') - $unit) -lt 0.5) $true "Longest unit of Japanese text without spaces is its widest character ($unit, not $whole)"
+        Assert-Equal ([Math]::Abs((Get-SelfXLongestWordWidth $probeBlock '设备状态 Copilot 设置') - [Math]::Max((Get-TestWordWidth $probeBlock 'Copilot'), (Get-TestWordWidth $probeBlock '备'))) -lt 0.5) $true 'Longest unit of mixed Chinese and Latin text'
+        $thai = Get-TestWordWidth $probeBlock 'การแก้ไขปัญหา'
+        Assert-Equal ([Math]::Abs((Get-SelfXLongestWordWidth $probeBlock 'การแก้ไขปัญหา') - $thai) -lt 0.5) $true "Longest unit of Thai text stays the whole word ($thai)"
+        $wrapLanguages = @($allLanguages | Where-Object { $_ -notmatch '^(th|ja|zh)' })
         Assert-Equal ($wrapLanguages.Count -ge 18) $true "Navigation words: $($wrapLanguages.Count) languages with spaces between the words"
+        Assert-Equal (($allLanguages | Where-Object { $_ -match '^(th|ja|zh)' }).Count) 4 'Navigation words: Thai, Japanese and two Chinese files have their own expectation'
         foreach ($scale in 100, 150, 200) {
             Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
             $Global:SelfX_TextScale = $scale
-            foreach ($language in $wrapLanguages) {
+            foreach ($language in $allLanguages) {
                 [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language $language)
                 foreach ($pair in $navTexts.GetEnumerator()) { (Get-Variable -Name $pair.Key -ValueOnly).Text = Get-SelfXString $pair.Value }
-                $NavText7.Text = Get-SelfXString 'Wiki_Row_Label'
                 Update-SelfXLayout
                 foreach ($pair in $navTexts.GetEnumerator()) {
                     $invalid = Get-Variable -Name $pair.Key -ValueOnly
@@ -1004,10 +1021,13 @@ try {
                 }
                 $win.Content.Measure([System.Windows.Size]::new(1100, 680))
                 $win.Content.Arrange([System.Windows.Rect]::new(0, 0, 1100, 680))
-                Assert-Equal "$($NavTextHelp.Visibility)" 'Visible' "Navigation at $scale % and 1100 pixels ($language) stays wide"
+                # Thai at 200 % may need more than 40 % of the window: then the navigation shows only the symbols (nothing is cut off).
+                $mayShrink = ($language -eq 'th') -and ($scale -eq 200)
+                if (-not $mayShrink) { Assert-Equal "$($NavTextHelp.Visibility)" 'Visible' "Navigation at $scale % and 1100 pixels ($language) stays wide" }
+                if ($NavTextHelp.Visibility -ne 'Visible') { continue }
                 foreach ($pair in $navTexts.GetEnumerator()) {
                     $element = Get-Variable -Name $pair.Key -ValueOnly
-                    $widest = ($element.Text -split '\s+' | ForEach-Object { Get-TestWordWidth $element $_ } | Measure-Object -Maximum).Maximum
+                    $widest = (@(Get-TestUnits $element.Text) | ForEach-Object { Get-TestWordWidth $element $_ } | Measure-Object -Maximum).Maximum
                     Assert-Equal ($element.ActualWidth -ge $widest - 0.5) $true "Navigation at $scale % ($language, $($pair.Key)): longest word of '$($element.Text)' stays in one piece ($([Math]::Round($widest, 1)) of $([Math]::Round($element.ActualWidth, 1)))"
                 }
             }
