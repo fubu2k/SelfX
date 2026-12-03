@@ -20,18 +20,22 @@
     (one per copy). Start-SelfXClipboardClearTimer starts a timer in the window. When it ends, Clear-SelfXClipboardIfMarker
     empties the clipboard only if the marker of this copy is still on it. If the user has copied something else in the
     meantime, nothing is changed. Only the marker is read, never the text or any other content of the clipboard.
-    The timer lives as long as the SelfX window process: when SelfX is closed earlier, the text stays on the clipboard.
+    The timer lives as long as the SelfX window process. When the window closes earlier (also when it ends with an error),
+    Clear-SelfXClipboardOnClose makes the same check once (B66): the clipboard is emptied only if the marker of this copy is
+    still on it; a locked clipboard is tried once more, then a warning is logged and the window closes anyway.
 
 .NOTES
     Name    : CopilotClipboard.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user, STA thread of the window), functions only
-    Version : 2.8.18
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     2.8.18   2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
+    3.1.1    2026-12-03  fubu2k               B66: Clear-SelfXClipboardOnClose empties the clipboard when the window closes before the timer ends (same marker
+                                              check, two tries, log line with the result only); the timer forgets its copy after it ran
 #>
 
 $script:SelfXClipboardPrivateFormats = @(
@@ -171,6 +175,8 @@ function Start-SelfXClipboardClearTimer {
 	$timer.Add_Tick({
 		param($Sender, $EventArgs)
 		$Sender.Stop()
+		# The copy is handled now: closing the window later has nothing left to empty.
+		if ([object]::ReferenceEquals($script:SelfXClipboardTimer, $Sender)) { $script:SelfXClipboardTimer = $null }
 		$state = $Sender.Tag
 		$result = Clear-SelfXClipboardIfMarker -Marker $state.Marker
 		# The log names only the result, never the text.
@@ -181,6 +187,31 @@ function Start-SelfXClipboardClearTimer {
 	})
 	$script:SelfXClipboardTimer = $timer
 	$timer.Start()
+}
+
+function Clear-SelfXClipboardOnClose {
+	<#
+	.SYNOPSIS
+	    B66: called when the window closes. If a copied Copilot text still waits for its timer, the timer is stopped and the
+	    clipboard is emptied only if the marker of that copy is still on it (Clear-SelfXClipboardIfMarker). Returns 'None' (no
+	    copy waiting, nothing is read), 'Cleared', 'Changed' or 'Error'. A locked clipboard is tried twice; closing is never
+	    blocked. -GetMarker and -Clear can be replaced (tests).
+	#>
+	param(
+		[scriptblock]$GetMarker = { Get-SelfXClipboardMarker },
+		[scriptblock]$Clear = { [System.Windows.Clipboard]::Clear() },
+		[int]$DelayMilliseconds = 50
+	)
+	$timer = $script:SelfXClipboardTimer
+	if (-not $timer) { return 'None' }
+	$marker = [string]$timer.Tag.Marker
+	Stop-SelfXClipboardClearTimer
+	$result = Clear-SelfXClipboardIfMarker -Marker $marker -GetMarker $GetMarker -Clear $Clear -Retries 2 -DelayMilliseconds $DelayMilliseconds
+	# The log names only the result, never the text.
+	if (Get-Command Write-SelfXLog -ErrorAction SilentlyContinue) {
+		Write-SelfXLog "Clipboard: Copilot text, result on closing the window: $result" $(if ($result -eq 'Error') { 'Warning' } else { 'Info' })
+	}
+	return $result
 }
 
 function Stop-SelfXClipboardClearTimer {

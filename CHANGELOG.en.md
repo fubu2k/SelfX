@@ -249,6 +249,34 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - **Solution count with no or one hit.** With no matching solution the count showed "{0} action(s) available" with the placeholder unfilled. The cause was in the text function: a single argument 0 or an empty text counted as "no argument", so the text was not formatted. It now formats whenever there is at least one argument (this applies to every text with one argument; the other calls were checked and none showed a placeholder before). The count has its own short text for no hit ("No matching solution found.", the advice comes from the hint of the search) and for one hit; the number text is used from two hits. German and English plural forms are corrected. The texts are in all 24 language files. Not tried on a device: the window with a search without a hit, with one hit and with several hits in German and one more language, and the text at 150 % text size.
 - **Device status: the button of the company rules only for outdated signatures.** The row *Company rules* offered the signature update for every cause, also on a device that is not enrolled or has BitLocker off, where it cannot help. Now the button *Update virus signatures* appears only when `Check-Compliance.ps1` reports outdated signatures (new attribute `Causes="Signatures"` of the remediation, new output line `SELFX-CAUSES`). For the other causes the card shows what to do (open the Company Portal) and has no button; if signatures are one cause among several, the button stays and the card adds that the other points cannot be fixed by SelfX. The service is unchanged and does not know the causes: they only decide what the window shows. The text of the card, the cache, the inventory and the line of `Detect-SelfXHealth.ps1` stay as they were. Changed behaviour: a `Health_Config.xml` of your own without `Causes` keeps the old behaviour (button for every cause, now with the new name); a check script of your own for the company rules without the line `SELFX-CAUSES` loses the button as long as the remediation has `Causes`. Not tried on a device: the device status with company rules on the development PC (not enrolled, BitLocker off) and with outdated signatures (manual test in the pull request).
 
+- **Pink default icon.** The delivered icon (`Repair.ico`, also for the status icon fallback `icon_systray.ico`) is now a pink
+  tile (the pink of the window, #D6336C) with a white wrench instead of the blue icon. It is drawn by `tools\New-SelfXDefaultIcon.ps1`
+  from the same wrench as the window and the status icon (16 to 256 pixels, sharp edges at small sizes); a test checks that the
+  files equal the output of the tool. `SelfX.exe` now carries the icon too, so Explorer and a pinned taskbar button show it.
+  Shortcuts and Apps & Features use the new file. The window (title bar, Alt+Tab) keeps the wrench in the accent.
+- **Taskbar button shows the pink tile.** The running taskbar button showed the blue file icon instead of the wrench in the accent,
+  because Windows takes the relaunch icon of the window for it (also when SelfX runs). This stays so: the button now shows the pink
+  tile, also with the accent *Blue* (see Known limits). Only the comments of the code were wrong; the behaviour is documented.
+- **Confirmations in every language.** The parts of the confirmation (*What happens*, *What stays unchanged*, *What can be lost*,
+  *How long it takes*) and the texts while and after a solution runs were English in 22 of the 24 languages. They are now
+  translated (machine translation, form of address of each language as before).
+- **Clipboard on closing.** With `Copilot_Clear_Clipboard` the copied Copilot text now also leaves the clipboard when SelfX is
+  closed before the time runs out (also when the window ends with an error), with the same check: only while the text of this copy
+  is still there. Changed behaviour: before, the text stayed after closing; paste it into Copilot Chat before you close SelfX.
+- **Maximized window after a change of the scaling.** A maximized window laid its content out in only a part of the window after
+  a change of the display scaling (for example 150 to 200 %) and logged a warning. It now gets its own size message and fills the
+  window again; it stays maximized.
+- **High contrast: title bar readable.** In a contrast theme the wrench and the title text of the title bar were hardly visible
+  (contrast down to 1.02:1), because Windows draws the title bar in its caption color. Both now use the text color of the Windows
+  title bar, for the active and the inactive window. A change to another contrast theme while the window is open now also
+  changes the colors of the window (before, it kept the colors of the first contrast theme).
+- **More symbols grow with the text size.** The symbols of the status head, the hint bar and the button *Help and support* (no
+  search result) now grow with the text size like the other symbols.
+- Not tried on a device with the installed package: the new icon in Explorer, Start menu, desktop, Apps & Features and the tray
+  fallback; the taskbar button with *Pink* and *Blue*; the confirmations in other languages; the clipboard on closing; maximized
+  at 150 and 200 %; the contrast themes; the text size of 200 %. Measured with the window of the branch: the taskbar button with
+  and without relaunch icon, maximized 150 to 200 % and 200 to 150 %.
+
 ### Package wizard
 
 - A window (and a console version for automation) that builds the whole package in one run: `.intunewin`, detection
@@ -436,6 +464,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 ### Known limits
 
 - Terminal server mode is a preview until it has been tested on a server.
+- The taskbar button of the window shows the pink default icon, also with the accent *Blue*: Windows takes the icon of the
+  program (relaunch icon) for the button, not the icon of the window. Title bar and Alt+Tab follow the accent.
 - Rate limited events (4099): when the service ends hard (crash, power loss, end of a Windows shutdown before the
   service has stopped) and for entries limited in the last moments of a stop, the number left out can be missing.
   `SelfXService.log` keeps rejected requests with its own limit.

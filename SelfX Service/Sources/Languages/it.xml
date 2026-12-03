@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ Descrizione del problema:</Report_Mail_Body_Manual>
 		<Tray_Hidden_Text>L’icona è nascosta. È possibile mostrarla di nuovo in SelfX in Impostazioni.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service è stato aggiornato. Riaprirlo se necessario.</Tray_Updated_Text>
 		<Tray_Checking_Text>Controllo dello stato del dispositivo ...</Tray_Checking_Text>
+		<Plain_What_Label>Cosa succede</Plain_What_Label>
+		<Plain_Why_Label>Perché questo aiuta</Plain_Why_Label>
+		<Plain_Keeps_Label>Cosa resta invariato</Plain_Keeps_Label>
+		<Plain_Loses_Label>Cosa può andare perso</Plain_Loses_Label>
+		<Plain_Loses_Nothing>Non va perso nulla.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>Quanto tempo richiede</Plain_Duration_Label>
+		<Plain_Phase_Preparing>Sto preparando tutto.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>Sto lavorando.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>Richiede più tempo del solito. Sto ancora lavorando.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>Sto controllando il risultato.</Plain_Phase_Checking>
+		<Plain_NoCancel>Ora non si può più interrompere.</Plain_NoCancel>
+		<Plain_Result_Success_Title>Ha funzionato</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>Non ha funzionato</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>Cosa fa questa soluzione?</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>Cosa non funziona?</Search_Label>
@@ -1020,129 +1035,430 @@ Continuare?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Chiudo Teams ed elimino la sua cache. Poi riavvio Teams.</What>
+				<Why>Una cache piena o danneggiata spesso rende Teams lento o instabile.</Why>
+				<Keeps>Messaggi e file restano come sono. Sono archiviati nel cloud.</Keeps>
+				<Loses>Una chiamata o una riunione in corso termina. Potrebbe dover accedere di nuovo a Teams.</Loses>
+				<Duration>Questa operazione richiede circa un minuto.</Duration>
+				<Running>Sto chiudendo Teams e ripulendo la sua cache.</Running>
+				<Success>Teams è stato riavviato. Provi se ora funziona.</Success>
+				<Failure>Non sono riuscito a pulire tutto. Esca da Teams e poi acceda di nuovo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Teams non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, svuoti la cache di Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Chiudo Word e lo riavvio.</What>
+				<Why>Un programma bloccato spesso si riprende con un nuovo avvio.</Why>
+				<Keeps>I documenti salvati restano invariati.</Keeps>
+				<Loses>Tutto ciò che non ha salvato in Word va perso. Non riapro i documenti aperti.</Loses>
+				<Duration>Questa operazione richiede circa mezzo minuto.</Duration>
+				<Running>Sto chiudendo Word e lo riavvio.</Running>
+				<Success>Word è stato riavviato. Controlli se Word propone una versione recuperata.</Success>
+				<Failure>Non sono riuscito a chiudere Word. Salvi il lavoro, chiuda Word da solo e lo riavvii. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Word non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvii Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Chiudo Excel e lo riavvio.</What>
+				<Why>Un programma bloccato spesso si riprende con un nuovo avvio.</Why>
+				<Keeps>Le cartelle di lavoro salvate restano invariate.</Keeps>
+				<Loses>Tutto ciò che non ha salvato in Excel va perso. Non riapro le cartelle di lavoro aperte.</Loses>
+				<Duration>Questa operazione richiede circa mezzo minuto.</Duration>
+				<Running>Sto chiudendo Excel e lo riavvio.</Running>
+				<Success>Excel è stato riavviato. Controlli se Excel propone una versione recuperata.</Success>
+				<Failure>Non sono riuscito a riavviare Excel. Salvi il lavoro, chiuda Excel da solo e lo riavvii. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Excel non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvii Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Chiudo Outlook e lo riavvio.</What>
+				<Why>Un programma bloccato spesso si riprende con un nuovo avvio.</Why>
+				<Keeps>La casella di posta, i contatti e il profilo restano invariati. Il nuovo Outlook non è interessato.</Keeps>
+				<Loses>Le email che sta scrivendo e non ha salvato come bozza vanno perse.</Loses>
+				<Duration>Questa operazione richiede circa un minuto. Il primo avvio può richiedere più tempo.</Duration>
+				<Running>Sto chiudendo Outlook e lo riavvio.</Running>
+				<Success>Outlook è stato riavviato. Il primo avvio può richiedere un po' più di tempo.</Success>
+				<Failure>Non sono riuscito a chiudere Outlook. Salvi il lavoro e chiuda Outlook da solo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvii Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Ripristino la cache di Microsoft Store. Poi Store si apre.</What>
+				<Why>Una cache danneggiata spesso impedisce a Store di caricarsi o di installare app.</Why>
+				<Keeps>Le app installate restano invariate.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Di solito richiede meno di un minuto.</Duration>
+				<Running>Sto ripristinando la cache di Store.</Running>
+				<Success>Store si apre tra poco. Poi riprovi con la sua app.</Success>
+				<Failure>Non sono riuscito a ripristinare Store. Riavvii il dispositivo e riprovi. Se non basta, si rivolga al supporto.</Failure>
 				<Yes>Sì, ripristini la cache di Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>Chiudo OneDrive e lo riavvio dopo circa dieci secondi.</What>
+				<Why>La sincronizzazione spesso si blocca solo per un momento. Un riavvio la rimette in moto.</Why>
+				<Keeps>Tutti i file restano invariati. Non elimino nulla.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede circa mezzo minuto.</Duration>
+				<Running>Sto chiudendo OneDrive e lo riavvio.</Running>
+				<Success>OneDrive è di nuovo in esecuzione e si sincronizza senza disturbare. Può richiedere un momento.</Success>
+				<Failure>Non sono riuscito a chiudere o riavviare OneDrive. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvii OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>Ripristino OneDrive. Ricostruisce i suoi dati di sincronizzazione locali.</What>
+				<Why>Dati di sincronizzazione danneggiati causano molti errori di OneDrive. Un ripristino di solito li risolve.</Why>
+				<Keeps>I file nel cloud restano invariati. I file non ancora caricati restano nella cartella OneDrive.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede circa un minuto. La nuova sincronizzazione può richiedere più tempo.</Duration>
+				<Running>Sto ripristinando OneDrive e lo riavvio.</Running>
+				<Success>OneDrive è stato ripristinato e si sincronizza di nuovo. Può volerci del tempo.</Success>
+				<Failure>Non sono riuscito a ripristinare OneDrive. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, ripristini OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Riattivo il componente aggiuntivo di Teams per Outlook. Poi riavvio Outlook.</What>
+				<Why>A volte Outlook disattiva il componente aggiuntivo. Allora manca il pulsante delle riunioni Teams.</Why>
+				<Keeps>La casella di posta, i contatti e il profilo restano invariati. Il nuovo Outlook non è interessato.</Keeps>
+				<Loses>Le email che sta scrivendo e non ha salvato come bozza vanno perse.</Loses>
+				<Duration>Questa operazione richiede circa un minuto.</Duration>
+				<Running>Riattivo il componente aggiuntivo e riavvio Outlook.</Running>
+				<Success>Outlook è stato riavviato. Il pulsante delle riunioni Teams dovrebbe essere di nuovo presente.</Success>
+				<Failure>Non sono riuscito a riattivare il componente aggiuntivo. Se il pulsante manca ancora, si rivolga al supporto.</Failure>
 				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, attivi il componente Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>Svuoto la cache dei nomi (DNS) del dispositivo.</What>
+				<Why>Windows memorizza lì a quale indirizzo corrisponde un sito web. Le voci vecchie spesso non portano da nessuna parte.</Why>
+				<Keeps>Connessioni e programmi continuano a funzionare. Non chiudo nulla.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede solo pochi secondi.</Duration>
+				<Running>Sto svuotando la cache dei nomi.</Running>
+				<Success>La cache è vuota. Riprovi il sito web.</Success>
+				<Failure>Non sono riuscito a svuotare la cache. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
 				<Yes>Sì, svuoti la cache dei nomi</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>Svuoto il Cestino ed elimino i file temporanei.</What>
+				<Why>Così si libera spazio. Un disco quasi pieno rende lento il dispositivo.</Why>
+				<Keeps>Documenti e programmi restano invariati. Non chiudo nulla.</Keeps>
+				<Loses>Ciò che è nel Cestino viene eliminato in modo definitivo. Non è possibile annullare l'operazione.</Loses>
+				<Duration>Questa operazione richiede da pochi secondi a un minuto.</Duration>
+				<Running>Sto svuotando il Cestino ed eliminando i file temporanei.</Running>
+				<Success>Ho pulito. Il dispositivo dovrebbe funzionare un po' più velocemente.</Success>
+				<Failure>La pulizia non ha funzionato. Riavvii il dispositivo. Se resta lento, si rivolga al supporto.</Failure>
 				<Yes>Sì, svuoti cestino e file temporanei</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>Sincronizzo l'orologio del dispositivo con la fonte oraria della sua organizzazione.</What>
+				<Why>Se l'orologio è sbagliato, falliscono gli accessi e i certificati.</Why>
+				<Keeps>Fuso orario e tutte le impostazioni restano invariati.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede pochi secondi.</Duration>
+				<Running>Sto sincronizzando l'orologio.</Running>
+				<Success>L'orologio ora è corretto. Riprovi l'accesso.</Success>
+				<Failure>Non sono riuscito a sincronizzare l'orologio. Controlli la connessione di rete. Se non basta, si rivolga al supporto.</Failure>
 				<Yes>Sì, sincronizzi l’orologio</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>Riavvio il servizio Intune del dispositivo. Poi il dispositivo si ricollega a Intune.</What>
+				<Why>Così nuove app e impostazioni arrivano più in fretta al dispositivo.</Why>
+				<Keeps>File e programmi restano invariati. Windows non si riavvia.</Keeps>
+				<Loses>Se è in corso l'installazione di un'app da Intune, può essere interrotta.</Loses>
+				<Duration>Il riavvio richiede pochi secondi. Le nuove app arrivano dopo alcuni minuti.</Duration>
+				<Running>Sto riavviando il servizio Intune.</Running>
+				<Success>Il servizio è di nuovo in esecuzione. Nuove app e impostazioni arrivano tra alcuni minuti.</Success>
+				<Failure>Non sono riuscito a riavviare il servizio. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Il servizio Intune non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvii il servizio Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>Riavvio le schede di rete del dispositivo (LAN e Wi-Fi).</What>
+				<Why>Questo spesso risolve connessioni bloccate senza riavviare il dispositivo.</Why>
+				<Keeps>File e programmi restano invariati. Non chiudo nessun programma.</Keeps>
+				<Loses>La connessione manca per alcuni secondi. Download, chiamate e connessioni remote in corso si interrompono.</Loses>
+				<Duration>Questa operazione richiede circa dieci secondi.</Duration>
+				<Running>Sto riavviando le schede di rete.</Running>
+				<Success>La rete è di nuovo disponibile. Può volerci un momento prima che tutto sia connesso.</Success>
+				<Failure>Non sono riuscito a riavviare le schede. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
 				<Yes>Sì, riavvii le schede di rete</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>Pianifico un controllo del disco di sistema (di solito C:) per il prossimo riavvio.</What>
+				<Why>Un collegamento a file danneggiato a volte blocca i file di OneDrive. Il controllo lo ripara.</Why>
+				<Keeps>I file restano invariati. Non riavvio il dispositivo ora.</Keeps>
+				<Loses>Durante il controllo al riavvio non può usare il dispositivo.</Loses>
+				<Duration>La pianificazione richiede pochi secondi. Il controllo al riavvio richiede da alcuni minuti a più di un'ora.</Duration>
+				<Running>Sto pianificando il controllo.</Running>
+				<Success>Il controllo è pianificato. Salvi il lavoro e riavvii il dispositivo quando preferisce.</Success>
+				<Failure>Non sono riuscito a pianificare il controllo. Si rivolga al supporto.</Failure>
 				<Yes>Sì, pianifichi il controllo del disco</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>Raccolgo i log del dispositivo in un rapporto. Poi apro un'email al supporto.</What>
+				<Why>Con i log il supporto trova un problema molto più in fretta.</Why>
+				<Keeps>Non modifico nessuna sua impostazione o programma. Non invio io l'email.</Keeps>
+				<Loses>Elimino i rapporti di SelfX più vecchi di 14 giorni. Non va perso nient'altro.</Loses>
+				<Duration>Questa operazione richiede alcuni minuti.</Duration>
+				<Running>Sto raccogliendo i log del dispositivo.</Running>
+				<Success>L'email con il rapporto è aperta. Descriva il problema e la invii.</Success>
+				<Failure>Non sono riuscito a creare il rapporto. Si rivolga al supporto e descriva il problema.</Failure>
 				<Yes>Sì, raccolga i log</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Chiudo subito Chrome. Poi elimino cache, cookie, cronologia e dati dei moduli salvati nel profilo predefinito.</What>
+				<Why>Dati vecchi del browser spesso causano errori sui siti web.</Why>
+				<Keeps>Segnalibri e password salvate restano. Non tocco gli altri profili di Chrome.</Keeps>
+				<Loses>Le immissioni non salvate nelle pagine web vanno perse. Viene disconnesso da molti siti web.</Loses>
+				<Duration>Questa operazione richiede pochi secondi.</Duration>
+				<Running>Sto chiudendo Chrome ed eliminando i dati del browser.</Running>
+				<Success>I dati del browser sono stati eliminati. Avvii Chrome e acceda di nuovo ai siti web.</Success>
+				<Failure>Non sono riuscito a eliminare tutto. Chiuda completamente Chrome e riprovi. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Chrome non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, elimini i dati di Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Chiudo subito Edge. Poi svuoto la cache del profilo predefinito.</What>
+				<Why>Una cache vecchia mostra spesso pagine web obsolete o difettose.</Why>
+				<Keeps>Cookie, cronologia, password e segnalibri restano. Resta connesso.</Keeps>
+				<Loses>Le immissioni non salvate nelle pagine web vanno perse.</Loses>
+				<Duration>Questa operazione richiede pochi secondi.</Duration>
+				<Running>Sto chiudendo Edge e svuotando la cache.</Running>
+				<Success>La cache è vuota. Avvii Edge e ricarichi la pagina.</Success>
+				<Failure>Non sono riuscito a eliminare tutto. Chiuda completamente Edge e riprovi. Se non basta, si rivolga al supporto.</Failure>
 				<Yes>Sì, svuoti la cache di Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Chiudo subito Firefox. Poi elimino cache, cookie e dati dei siti in tutti i profili.</What>
+				<Why>Dati vecchi del browser spesso causano errori sui siti web.</Why>
+				<Keeps>Segnalibri e password salvate restano.</Keeps>
+				<Loses>Le immissioni non salvate nelle pagine web vanno perse. Viene disconnesso da molti siti web.</Loses>
+				<Duration>Questa operazione richiede pochi secondi.</Duration>
+				<Running>Sto chiudendo Firefox ed eliminando i dati del browser.</Running>
+				<Success>I dati del browser sono stati eliminati. Avvii Firefox e acceda di nuovo ai siti web.</Success>
+				<Failure>Non sono riuscito a eliminare tutto. Chiuda completamente Firefox e riprovi. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Firefox non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, elimini i dati di Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Chiudo Outlook. Poi svuoto l'elenco degli indirizzi suggeriti e riavvio Outlook.</What>
+				<Why>Così spariscono suggerimenti di indirizzi sbagliati o obsoleti.</Why>
+				<Keeps>La casella di posta, i contatti e il profilo restano invariati. Il nuovo Outlook non è interessato.</Keeps>
+				<Loses>L'elenco dei suggerimenti è vuoto e si ricompone quando invia email. Le bozze non salvate vanno perse.</Loses>
+				<Duration>Questa operazione richiede circa un minuto.</Duration>
+				<Running>Sto chiudendo Outlook e svuotando l'elenco dei suggerimenti.</Running>
+				<Success>Outlook è stato riavviato. I suggerimenti si ricostruiscono mentre invia email.</Success>
+				<Failure>Non sono riuscito a chiudere Outlook. Salvi il lavoro e chiuda Outlook da solo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Outlook classico non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, cancelli i suggerimenti indirizzi</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>Apro una seconda finestra di Excel indipendente.</What>
+				<Why>Così può confrontare due cartelle di lavoro affiancate, per esempio su due schermi.</Why>
+				<Keeps>Finestre e cartelle di Excel già aperte restano invariate. Non chiudo nulla.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede pochi secondi.</Duration>
+				<Running>Sto aprendo una seconda finestra di Excel.</Running>
+				<Success>La nuova finestra di Excel è aperta. Apra in essa la seconda cartella di lavoro.</Success>
+				<Failure>Non sono riuscito ad avviare Excel. Si rivolga al supporto.</Failure>
 				<NotNeeded>Excel non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, apra una seconda finestra di Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>Sposto sullo schermo principale le finestre dei programmi che si trovano fuori dallo schermo.</What>
+				<Why>Dopo aver scollegato un monitor, le finestre spesso restano sullo schermo che non c'è più.</Why>
+				<Keeps>Non chiudo e non salvo nulla. Non tocco le finestre che vede.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede pochi secondi.</Duration>
+				<Running>Sto cercando finestre fuori dallo schermo.</Running>
+				<Success>Ho riportato le finestre. Se non ne vede nessuna, nessuna era fuori dallo schermo.</Success>
+				<Failure>Non sono riuscito a spostare tutte le finestre. Prema il tasto Windows e P e scelga “Solo schermo del PC”.</Failure>
 				<Yes>Sì, riporti le finestre</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Chiudo l'app Citrix Workspace e la riavvio.</What>
+				<Why>Un servizio in background bloccato dell'app è spesso il motivo per cui mancano delle applicazioni.</Why>
+				<Keeps>Non termino le sessioni aperte. Il suo accesso salvato resta.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede circa mezzo minuto.</Duration>
+				<Running>Sto chiudendo l'app Citrix e la riavvio.</Running>
+				<Success>L'app Citrix è stata riavviata. Acceda se l'app lo chiede.</Success>
+				<Failure>L'app non può essere riavviata. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
+				<NotNeeded>L'app Citrix Workspace non è installata su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvii l’app Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>Chiudo tutti i programmi di Office. Poi rimuovo i dati di licenza salvati del suo account utente.</What>
+				<Why>Dati di licenza difettosi spesso causano il messaggio “Prodotto senza licenza”.</Why>
+				<Keeps>Documenti, impostazioni e casella di posta restano invariati. Non chiudo Teams.</Keeps>
+				<Loses>Il lavoro non salvato nei programmi di Office va perso.</Loses>
+				<Duration>Questa operazione richiede circa un minuto.</Duration>
+				<Running>Sto chiudendo Office e rimuovendo i dati di licenza.</Running>
+				<Success>Ho rimosso i dati di licenza. Avvii un programma di Office e acceda con il suo account di lavoro.</Success>
+				<Failure>Un programma di Office non si è chiuso, quindi non ho eliminato nulla. Salvi il lavoro, chiuda Office da solo e riprovi.</Failure>
 				<NotNeeded>Su questo dispositivo non sono salvati dati di licenza di Office. Non c’è nulla da rimuovere.</NotNeeded>
 				<Yes>Sì, rimuova i dati licenza Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>Avvio OneDrive se non è in esecuzione.</What>
+				<Why>Senza OneDrive in esecuzione i file non si sincronizzano.</Why>
+				<Keeps>Non modifico né elimino alcun file.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede pochi secondi.</Duration>
+				<Running>Sto avviando OneDrive.</Running>
+				<Success>OneDrive è in esecuzione e si sincronizza. Può richiedere un momento.</Success>
+				<Failure>Non sono riuscito ad avviare OneDrive. Si rivolga al supporto.</Failure>
 				<NotNeeded>OneDrive non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, avvii OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Avvio una scansione rapida con Microsoft Defender. Controlla i nascondigli più comuni del malware.</What>
+				<Why>Così scopre se il dispositivo contiene malware.</Why>
+				<Keeps>Non elimino né modifico alcun file. Può continuare a lavorare.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Di solito richiede da 5 a 30 minuti. Nel frattempo il dispositivo può essere più lento.</Duration>
+				<Running>La scansione rapida è in corso. Attendo che finisca.</Running>
+				<Success>La scansione è terminata. Non ho trovato nulla di sospetto.</Success>
+				<Failure>Non è stato possibile avviare la scansione. Apra Sicurezza di Windows e controlli se Defender è attivo. Se non basta, si rivolga al supporto.</Failure>
+				<Finding>La scansione è terminata. Defender ha trovato qualcosa e lo gestisce secondo le regole della sua azienda. I dettagli li vede in Sicurezza di Windows.</Finding>
 				<Yes>Sì, avvii la scansione rapida</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>Faccio riapplicare a Windows i criteri di gruppo della sua azienda.</What>
+				<Why>Così le impostazioni aziendali arrivano al dispositivo, per esempio unità di rete e stampanti.</Why>
+				<Keeps>Resta connesso. Windows non si riavvia. Non modifico io alcun criterio.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione richiede fino a cinque minuti.</Duration>
+				<Running>Windows sta applicando i criteri. Attendo.</Running>
+				<Success>I criteri sono aggiornati. Alcune impostazioni si applicano solo dopo un riavvio o un nuovo accesso.</Success>
+				<Failure>L'aggiornamento non ha funzionato. Controlli la connessione alla rete aziendale o alla VPN. Se non basta, si rivolga al supporto.</Failure>
+				<What_TerminalServer>Faccio riapplicare a Windows le sue impostazioni utente dai criteri di gruppo. Non modifico le impostazioni del computer.</What_TerminalServer>
+				<NotNeeded>Il dispositivo non è aggiunto a un dominio.</NotNeeded>
 				<Yes>Sì, aggiorni i criteri</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>Riattivo l'audio del dispositivo di riproduzione. Se è troppo basso, lo porto al 30 per cento.</What>
+				<Why>Un dispositivo disattivato o molto basso è la causa più comune dell'assenza di audio.</Why>
+				<Keeps>Un volume più alto resta com'è. Non modifico microfono, driver o altri dispositivi.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Questa operazione è immediata.</Duration>
+				<Running>Sto riattivando l'audio.</Running>
+				<Success>L'audio è attivo. Provi se ora sente qualcosa.</Success>
+				<Failure>Non sono riuscito a riattivare l'audio. Controlli se sono collegati altoparlanti o cuffie. Se non basta, si rivolga al supporto.</Failure>
 				<Yes>Sì, attivi l’audio</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>Apro nel browser la pagina per reimpostare la sua password.</What>
+				<Why>Lì imposta da sé una nuova password. Non deve chiamare il supporto.</Why>
+				<Keeps>Non vedo né memorizzo la sua password. Non modifico nulla sul dispositivo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. La nuova password si imposta in pochi minuti.</Duration>
+				<Running>Sto aprendo la pagina nel browser.</Running>
+				<Success>La pagina è aperta. Acceda e segua i passaggi.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé il browser o si rivolga al supporto.</Failure>
 				<Yes>Sì, apra la pagina password</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>Apro nel browser la pagina con le informazioni di sicurezza del suo account.</What>
+				<Why>Lì cambia da sé il numero di telefono, l'app di autenticazione e gli altri metodi di accesso.</Why>
+				<Keeps>Non vedo né memorizzo i suoi dati. Non modifico nulla sul dispositivo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. La modifica richiede pochi minuti.</Duration>
+				<Running>Sto aprendo la pagina nel browser.</Running>
+				<Success>La pagina è aperta. Acceda e modifichi i suoi metodi di accesso.</Success>
+				<Failure>Non sono riuscito ad aprire la pagina. Apra da sé il browser o si rivolga al supporto.</Failure>
 				<Yes>Sì, apra le info di sicurezza</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Scarico le ultime firme antivirus per Microsoft Defender.</What>
+				<Why>Firme obsolete sono una causa comune per cui un dispositivo risulta non conforme.</Why>
+				<Keeps>Non modifico alcuna impostazione. Windows non si riavvia, resta connesso.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Di solito richiede da uno a due minuti.</Duration>
+				<Running>Sto scaricando le ultime firme.</Running>
+				<Success>Le firme sono aggiornate. Ricontrollo lo stato.</Success>
+				<Failure>Non sono riuscito a scaricare le firme. Controlli la connessione alla rete aziendale o alla VPN. Se non basta, si rivolga al supporto.</Failure>
 				<Yes>Sì, aggiorni le firme antivirus</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Scarico le ultime firme antivirus per Microsoft Defender.</What>
+				<Why>Firme obsolete sono una causa comune per cui un dispositivo risulta non conforme.</Why>
+				<Keeps>Non modifico alcuna impostazione. Windows non si riavvia, resta connesso.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Di solito richiede da uno a due minuti.</Duration>
+				<Running>Sto scaricando le ultime firme.</Running>
+				<Success>Le firme sono aggiornate. Ricontrollo lo stato.</Success>
+				<Failure>Non sono riuscito a scaricare le firme. Controlli la connessione alla rete aziendale o alla VPN. Se non basta, si rivolga al supporto.</Failure>
 				<Yes>Sì, aggiorni le firme antivirus</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>Apro nelle Impostazioni la pagina “Windows Update”.</What>
+				<Why>Lì Windows cerca gli aggiornamenti e li installa.</Why>
+				<Keeps>Non installo nulla da solo. Può continuare a lavorare.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La pagina si apre subito. Gli aggiornamenti richiedono più tempo.</Duration>
+				<Running>Sto aprendo Windows Update.</Running>
+				<Success>Windows Update è aperto. Windows ora cerca aggiornamenti.</Success>
+				<Failure>Non sono riuscito ad aprire le Impostazioni. Apra da sé le Impostazioni e poi Windows Update.</Failure>
 				<Yes>Sì, apra Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>Riavvio Windows tra circa 30 secondi.</What>
+				<Why>Aggiornamenti e modifiche si completano solo dopo un riavvio.</Why>
+				<Keeps>I file salvati restano invariati.</Keeps>
+				<Loses>I programmi vengono chiusi. Tutto ciò che non è stato salvato va perso.</Loses>
+				<Duration>Il riavvio inizia dopo circa 30 secondi. Poi dura alcuni minuti.</Duration>
+				<Running>Sto pianificando il riavvio.</Running>
+				<Success>Windows si riavvia tra circa 30 secondi. Salvi ora il lavoro.</Success>
+				<Failure>Non sono riuscito a pianificare il riavvio. Riavvii Windows da sé.</Failure>
 				<Yes>Sì, riavvii Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>Ripristino il risultato delle app aziendali non riuscite. Poi riavvio il servizio Intune.</What>
+				<Why>Altrimenti Intune riprova solo dopo circa 24 ore. Così l'installazione inizia tra pochi minuti.</Why>
+				<Keeps>I file e le app già installate restano invariati. Windows non si riavvia.</Keeps>
+				<Loses>Se è in corso l'installazione di un'app da Intune, può essere interrotta.</Loses>
+				<Duration>L'installazione inizia dopo alcuni minuti. Il progresso lo vede nel Portale aziendale.</Duration>
+				<Running>Sto ripristinando le app e riavviando il servizio Intune.</Running>
+				<Success>L'installazione ricomincia tra poco. Il progresso lo vede nel Portale aziendale.</Success>
+				<Failure>Non sono riuscito a riavviare l'installazione. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Il servizio Intune non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riprovi l’installazione app</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>Libero spazio sul disco. Svuoto il Cestino ed elimino i file Windows temporanei e non più necessari.</What>
+				<Why>Un disco quasi pieno rende lento il dispositivo e impedisce gli aggiornamenti.</Why>
+				<Keeps>Documenti, impostazioni e programmi restano invariati.</Keeps>
+				<Loses>Ciò che è nel Cestino viene eliminato in modo definitivo. Se Teams è chiuso, elimino anche la sua cache. Potrebbe dover accedere di nuovo a Teams.</Loses>
+				<Duration>Può richiedere fino a un'ora. Può continuare a lavorare.</Duration>
+				<Running>Sto ripulendo il disco. Può richiedere molto tempo.</Running>
+				<Success>Ho pulito. Le mostro lo spazio libero nello stato del dispositivo.</Success>
+				<Failure>Non tutti i passaggi hanno funzionato. Se il problema resta, si rivolga al supporto.</Failure>
 				<Yes>Sì, liberi spazio su disco</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Ricostruisco l'indice della ricerca di Windows. Poi riavvio il servizio di ricerca.</What>
+				<Why>Un indice troppo grande spesso rallenta Esplora file e la ricerca.</Why>
+				<Keeps>I file e le email restano invariati.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La ricostruzione inizia tra pochi minuti. Dopo, la ricerca resta incompleta per un po'.</Duration>
+				<Running>Sto ricostruendo l'indice di ricerca.</Running>
+				<Success>Ho riavviato la ricerca. Ora ricostruisce il suo indice in background.</Success>
+				<Failure>Non sono riuscito a ricostruire la ricerca. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
+				<NotNeeded>La ricerca funziona di nuovo normalmente.</NotNeeded>
 				<Yes>Sì, ricostruisca la ricerca Windows</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>Riavvio il servizio Intune del dispositivo. Poi il dispositivo si ricollega a Intune.</What>
+				<Why>Il servizio Intune porta sul dispositivo le app e le impostazioni della sua azienda.</Why>
+				<Keeps>File e programmi restano invariati. Windows non si riavvia.</Keeps>
+				<Loses>Se è in corso l'installazione di un'app da Intune, può essere interrotta.</Loses>
+				<Duration>Il riavvio richiede pochi secondi. Le nuove app arrivano dopo alcuni minuti.</Duration>
+				<Running>Sto riavviando il servizio Intune.</Running>
+				<Success>Il servizio è di nuovo in esecuzione. Ricontrollo lo stato.</Success>
+				<Failure>Non sono riuscito a riavviare il servizio. Riavvii il dispositivo. Se non basta, si rivolga al supporto.</Failure>
 				<NotNeeded>Il servizio Intune non è installato su questo dispositivo.</NotNeeded>
 				<Yes>Sì, riavvii il servizio Intune</Yes>
 			</Group>

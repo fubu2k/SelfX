@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ Sorunun açıklaması:</Report_Mail_Body_Manual>
 		<Tray_Hidden_Text>Simge gizlendi. SelfX’te Ayarlar bölümünden yeniden gösterebilirsiniz.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service güncellendi. Gerekirse yeniden açın.</Tray_Updated_Text>
 		<Tray_Checking_Text>Cihaz durumu denetleniyor ...</Tray_Checking_Text>
+		<Plain_What_Label>Ne olur</Plain_What_Label>
+		<Plain_Why_Label>Bu neden yardımcı olur</Plain_Why_Label>
+		<Plain_Keeps_Label>Değişmeden kalan</Plain_Keeps_Label>
+		<Plain_Loses_Label>Kaybolabilecekler</Plain_Loses_Label>
+		<Plain_Loses_Nothing>Hiçbir şey kaybolmaz.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>Ne kadar sürer</Plain_Duration_Label>
+		<Plain_Phase_Preparing>Her şeyi hazırlıyorum.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>Üzerinde çalışıyorum.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>Bu, normalden uzun sürüyor. Hâlâ çalışıyorum.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>Sonucu kontrol ediyorum.</Plain_Phase_Checking>
+		<Plain_NoCancel>Bu şimdi durdurulamaz.</Plain_NoCancel>
+		<Plain_Result_Success_Title>İşe yaradı</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>İşe yaramadı</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>Bu çözüm ne yapar?</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>Ne çalışmıyor?</Search_Label>
@@ -1020,129 +1035,430 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Teams'i kapatıp önbelleğini temizliyorum. Ardından Teams'i yeniden başlatıyorum.</What>
+				<Why>Dolu veya bozuk bir önbellek, Teams'in yavaşlamasına veya kararsız çalışmasına çoğu zaman neden olur.</Why>
+				<Keeps>Mesajlarınız ve dosyalarınız olduğu gibi kalır. Bulutta saklanırlar.</Keeps>
+				<Loses>Devam eden bir arama veya toplantı sona erer. Teams'e yeniden oturum açmanız gerekebilir.</Loses>
+				<Duration>Bu yaklaşık bir dakika sürer.</Duration>
+				<Running>Teams'i kapatıyor ve önbelleğini temizliyorum.</Running>
+				<Success>Teams yeniden başlatıldı. Şimdi çalışıp çalışmadığını deneyin.</Success>
+				<Failure>Her şeyi temizleyemedim. Teams'ten çıkış yapıp yeniden giriş yapın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Teams bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Teams önbelleğini temizleyin</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Word'ü kapatıp yeniden başlatıyorum.</What>
+				<Why>Takılmış bir program çoğu zaman yeni bir başlangıçla düzelir.</Why>
+				<Keeps>Kaydettiğiniz belgeleriniz olduğu gibi kalır.</Keeps>
+				<Loses>Word'de kaydetmediğiniz her şey kaybolur. Belgelerinizi yeniden açmıyorum.</Loses>
+				<Duration>Bu yaklaşık yarım dakika sürer.</Duration>
+				<Running>Word'ü kapatıp yeniden başlatıyorum.</Running>
+				<Success>Word yeniden başlatıldı. Word'ün kurtarılmış bir sürüm sunup sunmadığını kontrol edin.</Success>
+				<Failure>Word'ü kapatamadım. Çalışmanızı kaydedin, Word'ü kendiniz kapatıp yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Word bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Word'ü yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Excel'i kapatıp ardından yeniden başlatıyorum.</What>
+				<Why>Takılmış bir program çoğu zaman yeni bir başlangıçla düzelir.</Why>
+				<Keeps>Kaydettiğiniz çalışma kitaplarınız olduğu gibi kalır.</Keeps>
+				<Loses>Excel'de kaydetmediğiniz her şey kaybolur. Çalışma kitaplarınızı yeniden açmıyorum.</Loses>
+				<Duration>Bu yaklaşık yarım dakika sürer.</Duration>
+				<Running>Excel'i kapatıp yeniden başlatıyorum.</Running>
+				<Success>Excel yeniden başlatıldı. Excel'in kurtarılmış bir sürüm sunup sunmadığını kontrol edin.</Success>
+				<Failure>Excel'i yeniden başlatamadım. Çalışmanızı kaydedin, Excel'i kendiniz kapatıp yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Excel bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Excel'i yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Outlook'u kapatıp ardından yeniden başlatıyorum.</What>
+				<Why>Takılmış bir program çoğu zaman yeni bir başlangıçla düzelir.</Why>
+				<Keeps>Posta kutunuz, kişileriniz ve profiliniz olduğu gibi kalır. Yeni Outlook bundan etkilenmez.</Keeps>
+				<Loses>Yazdığınız ve taslak olarak kaydetmediğiniz e-postalar kaybolur.</Loses>
+				<Duration>Bu yaklaşık bir dakika sürer. İlk başlatma daha uzun sürebilir.</Duration>
+				<Running>Outlook'u kapatıp yeniden başlatıyorum.</Running>
+				<Success>Outlook yeniden başlatıldı. İlk başlatma biraz daha uzun sürebilir.</Success>
+				<Failure>Outlook'u kapatamadım. Çalışmanızı kaydedip Outlook'u kendiniz kapatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Klasik Outlook bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Outlook'u yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Microsoft Store'un önbelleğini sıfırlıyorum. Ardından Store açılır.</What>
+				<Why>Bozuk bir önbellek, Store'un yüklenmesini veya uygulama kurmasını çoğu zaman engeller.</Why>
+				<Keeps>Yüklü uygulamalarınız olduğu gibi kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu genellikle bir dakikadan kısa sürer.</Duration>
+				<Running>Store'un önbelleğini sıfırlıyorum.</Running>
+				<Success>Store birazdan açılır. Ardından uygulamanızı yeniden deneyin.</Success>
+				<Failure>Store'u sıfırlayamadım. Cihazınızı yeniden başlatıp tekrar deneyin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, Store önbelleğini sıfırlayın</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>OneDrive'ı kapatıp yaklaşık on saniye sonra yeniden başlatıyorum.</What>
+				<Why>Eşitleme çoğu zaman yalnızca bir an takılır. Yeniden başlatma onu yeniden çalıştırır.</Why>
+				<Keeps>Tüm dosyalarınız olduğu gibi kalır. Hiçbir şeyi silmiyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu yaklaşık yarım dakika sürer.</Duration>
+				<Running>OneDrive'ı kapatıp yeniden başlatıyorum.</Running>
+				<Success>OneDrive yeniden çalışıyor ve sessizce eşitleniyor. Bu bir süre alabilir.</Success>
+				<Failure>OneDrive'ı kapatamadım veya yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>OneDrive bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, OneDrive'ı yeniden başlatın</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>OneDrive'ı sıfırlıyorum. Yerel eşitleme verilerini yeniden oluşturuyor.</What>
+				<Why>Bozuk eşitleme verileri birçok OneDrive hatasına neden olur. Sıfırlama bunları çoğu zaman düzeltir.</Why>
+				<Keeps>Buluttaki dosyalar olduğu gibi kalır. Henüz yüklenmemiş dosyalar OneDrive klasörünüzde kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu yaklaşık bir dakika sürer. Yeni eşitleme sonrasında daha uzun sürebilir.</Duration>
+				<Running>OneDrive'ı sıfırlayıp yeniden başlatıyorum.</Running>
+				<Success>OneDrive sıfırlandı ve yeniden eşitleniyor. Bu bir süre alabilir.</Success>
+				<Failure>OneDrive'ı sıfırlayamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>OneDrive bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, OneDrive'ı sıfırlayın</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Outlook için Teams eklentisini yeniden açıyorum. Ardından Outlook'u yeniden başlatıyorum.</What>
+				<Why>Outlook eklentiyi bazen kapatır. O zaman Teams toplantı düğmesi eksik olur.</Why>
+				<Keeps>Posta kutunuz, kişileriniz ve profiliniz olduğu gibi kalır. Yeni Outlook bundan etkilenmez.</Keeps>
+				<Loses>Yazdığınız ve taslak olarak kaydetmediğiniz e-postalar kaybolur.</Loses>
+				<Duration>Bu yaklaşık bir dakika sürer.</Duration>
+				<Running>Eklentiyi açıp Outlook'u yeniden başlatıyorum.</Running>
+				<Success>Outlook yeniden başlatıldı. Teams toplantı düğmesi yeniden görünmeli.</Success>
+				<Failure>Eklentiyi açamadım. Düğme hâlâ eksikse destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Klasik Outlook bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Teams eklentisini açın</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>Cihazınızın ad önbelleğini (DNS) temizliyorum.</What>
+				<Why>Windows orada bir web sitesinin hangi adrese ait olduğunu hatırlar. Eski kayıtlar çoğu zaman yanlış yere götürür.</Why>
+				<Keeps>Bağlantılar ve programlar çalışmaya devam eder. Hiçbir şeyi kapatmıyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu yalnızca birkaç saniye sürer.</Duration>
+				<Running>Ad önbelleğini temizliyorum.</Running>
+				<Success>Önbellek boşaldı. Web sitesini yeniden deneyin.</Success>
+				<Failure>Önbelleği temizleyemedim. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, ad önbelleğini temizleyin</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>Geri Dönüşüm Kutusu'nu boşaltıyor ve geçici dosyalarınızı siliyorum.</What>
+				<Why>Bu alan açar. Neredeyse dolu bir disk cihazı yavaşlatır.</Why>
+				<Keeps>Belgeleriniz ve programlarınız olduğu gibi kalır. Hiçbir şeyi kapatmıyorum.</Keeps>
+				<Loses>Geri Dönüşüm Kutusu'nda olanlar bundan sonra kalıcı olarak gider. Bu geri alınamaz.</Loses>
+				<Duration>Bu birkaç saniyeden bir dakikaya kadar sürer.</Duration>
+				<Running>Geri Dönüşüm Kutusu'nu boşaltıyor ve geçici dosyaları siliyorum.</Running>
+				<Success>Temizlik yaptım. Cihazınız biraz daha rahat çalışmalı.</Success>
+				<Failure>Temizlik işe yaramadı. Cihazınızı yeniden başlatın. Hâlâ yavaşsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, geçici dosyaları ve çöpü silin</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>Cihazınızın saatini kuruluşunuzun zaman kaynağıyla eşitliyorum.</What>
+				<Why>Saat yanlışsa oturum açma işlemleri ve sertifikalar başarısız olur.</Why>
+				<Keeps>Saat dilimi ve tüm ayarlar olduğu gibi kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu birkaç saniye sürer.</Duration>
+				<Running>Saati eşitliyorum.</Running>
+				<Success>Saat artık doğru. Oturum açmayı yeniden deneyin.</Success>
+				<Failure>Saati eşitleyemedim. Ağ bağlantınızı kontrol edin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, saati eşitleyin</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>Cihazınızdaki Intune hizmetini yeniden başlatıyorum. Ardından cihaz Intune'a bağlanır.</What>
+				<Why>Bu sayede yeni uygulamalar ve ayarlar cihazınıza daha hızlı ulaşır.</Why>
+				<Keeps>Dosyalarınız ve programlarınız olduğu gibi kalır. Windows yeniden başlatılmaz.</Keeps>
+				<Loses>Intune üzerinden bir uygulama kurulumu sürüyorsa kesilebilir.</Loses>
+				<Duration>Yeniden başlatma birkaç saniye sürer. Yeni uygulamalar birkaç dakika içinde gelir.</Duration>
+				<Running>Intune hizmetini yeniden başlatıyorum.</Running>
+				<Success>Hizmet yeniden çalışıyor. Yeni uygulamalar ve ayarlar birkaç dakika içinde gelir.</Success>
+				<Failure>Hizmeti yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Intune hizmeti bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Intune hizmetini yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>Cihazınızın ağ bağdaştırıcılarını (LAN ve Wi-Fi) yeniden başlatıyorum.</What>
+				<Why>Bu, cihazı yeniden başlatmadan takılan bağlantıları çoğu zaman düzeltir.</Why>
+				<Keeps>Dosyalarınız ve programlarınız olduğu gibi kalır. Hiçbir programı kapatmıyorum.</Keeps>
+				<Loses>Bağlantı birkaç saniyeliğine kesilir. Devam eden indirmeler, aramalar ve uzak bağlantılar kopar.</Loses>
+				<Duration>Bu yaklaşık on saniye sürer.</Duration>
+				<Running>Ağ bağdaştırıcılarını yeniden başlatıyorum.</Running>
+				<Success>Ağ yeniden geldi. Her şeyin bağlanması bir an sürebilir.</Success>
+				<Failure>Bağdaştırıcıları yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, ağ kartlarını yeniden başlatın</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>Sistem sürücünüzün (genellikle C:) kontrolünü bir sonraki yeniden başlatmaya planlıyorum.</What>
+				<Why>Bozuk bir dosya bağlantısı bazen OneDrive dosyalarını kilitler. Kontrol bunu onarır.</Why>
+				<Keeps>Dosyalarınız olduğu gibi kalır. Cihazınızı şimdi yeniden başlatmıyorum.</Keeps>
+				<Loses>Yeniden başlatmada yapılan kontrol sırasında cihazı kullanamazsınız.</Loses>
+				<Duration>Planlama saniyeler sürer. Yeniden başlatmadaki kontrol dakikalar ile bir saatten fazla sürebilir.</Duration>
+				<Running>Kontrolü planlıyorum.</Running>
+				<Success>Kontrol planlandı. Çalışmanızı kaydedin ve uygun olduğunda cihazınızı yeniden başlatın.</Success>
+				<Failure>Kontrolü planlayamadım. Destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, disk denetimini planlayın</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>Cihazınızın günlüklerini bir rapor halinde topluyorum. Ardından destek ekibine bir e-posta açıyorum.</What>
+				<Why>Destek ekibi günlüklerle bir sorunu çok daha hızlı bulur.</Why>
+				<Keeps>Ayarlarınızdan ya da programlarınızdan hiçbirini değiştirmiyorum. E-postayı kendim göndermiyorum.</Keeps>
+				<Loses>14 günden eski SelfX raporlarını siliyorum. Başka hiçbir şey kaybolmaz.</Loses>
+				<Duration>Bu birkaç dakika sürer.</Duration>
+				<Running>Cihazınızın günlüklerini topluyorum.</Running>
+				<Success>Raporlu e-posta açıldı. Sorununuzu açıklayın ve gönderin.</Success>
+				<Failure>Raporu oluşturamadım. Destek ekibiyle iletişime geçin ve sorununuzu anlatın.</Failure>
 				<Yes>Evet, günlükleri toplayın</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Chrome'u hemen kapatıyorum. Ardından varsayılan profildeki önbelleği, çerezleri, geçmişi ve kayıtlı form verilerini siliyorum.</What>
+				<Why>Eski tarayıcı verileri çoğu zaman web sitelerinde hatalara neden olur.</Why>
+				<Keeps>Yer imleriniz ve kayıtlı parolalarınız olduğu gibi kalır. Diğer Chrome profillerine dokunmuyorum.</Keeps>
+				<Loses>Kaydetmediğiniz web sayfası girişleri kaybolur. Birçok web sitesinden çıkış yapmış olursunuz.</Loses>
+				<Duration>Bu birkaç saniye sürer.</Duration>
+				<Running>Chrome'u kapatıyor ve tarayıcı verilerini siliyorum.</Running>
+				<Success>Tarayıcı verileri silindi. Chrome'u başlatın ve web sitelerinize yeniden oturum açın.</Success>
+				<Failure>Her şeyi silemedim. Chrome'u tamamen kapatıp tekrar deneyin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Chrome bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Chrome verilerini silin</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Edge'i hemen kapatıyorum. Ardından varsayılan profilin önbelleğini temizliyorum.</What>
+				<Why>Eski bir önbellek çoğu zaman güncel olmayan veya bozuk web sayfaları gösterir.</Why>
+				<Keeps>Çerezleriniz, geçmişiniz, parolalarınız ve yer imleriniz olduğu gibi kalır. Oturumunuz açık kalır.</Keeps>
+				<Loses>Kaydetmediğiniz web sayfası girişleri kaybolur.</Loses>
+				<Duration>Bu birkaç saniye sürer.</Duration>
+				<Running>Edge'i kapatıyor ve önbelleği temizliyorum.</Running>
+				<Success>Önbellek boşaldı. Edge'i başlatın ve sayfayı yenileyin.</Success>
+				<Failure>Her şeyi silemedim. Edge'i tamamen kapatıp tekrar deneyin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, Edge önbelleğini temizleyin</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Firefox'u hemen kapatıyorum. Ardından tüm profillerde önbelleği, çerezleri ve web sitesi verilerini siliyorum.</What>
+				<Why>Eski tarayıcı verileri çoğu zaman web sitelerinde hatalara neden olur.</Why>
+				<Keeps>Yer imleriniz ve kayıtlı parolalarınız olduğu gibi kalır.</Keeps>
+				<Loses>Kaydetmediğiniz web sayfası girişleri kaybolur. Birçok web sitesinden çıkış yapmış olursunuz.</Loses>
+				<Duration>Bu birkaç saniye sürer.</Duration>
+				<Running>Firefox'u kapatıyor ve tarayıcı verilerini siliyorum.</Running>
+				<Success>Tarayıcı verileri silindi. Firefox'u başlatın ve web sitelerinize yeniden oturum açın.</Success>
+				<Failure>Her şeyi silemedim. Firefox'u tamamen kapatıp tekrar deneyin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Firefox bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Firefox verilerini silin</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Outlook'u kapatıyorum. Ardından önerilen adresler listesini temizleyip Outlook'u yeniden başlatıyorum.</What>
+				<Why>Bu, yanlış veya güncel olmayan adres önerilerini ortadan kaldırır.</Why>
+				<Keeps>Posta kutunuz, kişileriniz ve profiliniz olduğu gibi kalır. Yeni Outlook bundan etkilenmez.</Keeps>
+				<Loses>Öneri listesi boşalır ve e-posta gönderdikçe yeniden dolar. Kaydedilmemiş taslaklar kaybolur.</Loses>
+				<Duration>Bu yaklaşık bir dakika sürer.</Duration>
+				<Running>Outlook'u kapatıyor ve öneri listesini temizliyorum.</Running>
+				<Success>Outlook yeniden başlatıldı. Öneriler, e-posta gönderdikçe yeniden oluşur.</Success>
+				<Failure>Outlook'u kapatamadım. Çalışmanızı kaydedip Outlook'u kendiniz kapatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Klasik Outlook bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, adres önerilerini temizleyin</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>İkinci, bağımsız bir Excel penceresi açıyorum.</What>
+				<Why>Bu sayede iki çalışma kitabını yan yana karşılaştırabilirsiniz, örneğin iki ekranda.</Why>
+				<Keeps>Açık Excel pencereleri ve çalışma kitapları olduğu gibi kalır. Hiçbir şeyi kapatmıyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu birkaç saniye sürer.</Duration>
+				<Running>İkinci bir Excel penceresi açıyorum.</Running>
+				<Success>Yeni Excel penceresi açıldı. Bu pencerede ikinci çalışma kitabınızı açın.</Success>
+				<Failure>Excel'i başlatamadım. Destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Excel bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, ikinci Excel penceresini açın</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>Ekranın dışında kalan program pencerelerini ana ekranınıza taşıyorum.</What>
+				<Why>Bir monitörü çıkardıktan sonra pencereler çoğu zaman artık olmayan ekranda kalır.</Why>
+				<Keeps>Hiçbir şeyi kapatmıyor ve kaydetmiyorum. Gördüğünüz pencerelere dokunmuyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu birkaç saniye sürer.</Duration>
+				<Running>Ekranın dışındaki pencereleri arıyorum.</Running>
+				<Success>Pencereleri geri getirdim. Hiç görmüyorsanız ekranın dışında pencere yoktu.</Success>
+				<Failure>Her pencereyi taşıyamadım. Windows tuşuna ve P tuşuna basıp „Yalnızca PC ekranı“ seçeneğini seçin.</Failure>
 				<Yes>Evet, pencereleri geri getirin</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Citrix Workspace uygulamasını kapatıp yeniden başlatıyorum.</What>
+				<Why>Uygulamanın takılmış bir arka plan hizmeti, uygulamaların eksik olmasının çoğu zaman nedenidir.</Why>
+				<Keeps>Açık oturumları sonlandırmıyorum. Kayıtlı oturum açma bilginiz korunur.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu yaklaşık yarım dakika sürer.</Duration>
+				<Running>Citrix uygulamasını kapatıp yeniden başlatıyorum.</Running>
+				<Success>Citrix uygulaması yeniden başlatıldı. Uygulama sorarsa oturum açın.</Success>
+				<Failure>Uygulama yeniden başlatılamadı. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
+				<NotNeeded>Citrix Workspace uygulaması bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Citrix uygulamasını yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>Tüm Office programlarını kapatıyorum. Ardından kullanıcı hesabınızdaki kayıtlı lisans verilerini kaldırıyorum.</What>
+				<Why>Hatalı lisans verileri çoğu zaman „Lisanssız ürün“ iletisine neden olur.</Why>
+				<Keeps>Belgeleriniz, ayarlarınız ve posta kutunuz olduğu gibi kalır. Teams'i kapatmıyorum.</Keeps>
+				<Loses>Office programlarında kaydetmediğiniz çalışmalar kaybolur.</Loses>
+				<Duration>Bu yaklaşık bir dakika sürer.</Duration>
+				<Running>Office'i kapatıyor ve lisans verilerini kaldırıyorum.</Running>
+				<Success>Lisans verilerini kaldırdım. Bir Office programını başlatın ve iş hesabınızla oturum açın.</Success>
+				<Failure>Bir Office programı kapanmadığı için hiçbir şey silmedim. Çalışmanızı kaydedin, Office'i kendiniz kapatıp tekrar deneyin.</Failure>
 				<NotNeeded>Bu cihazda kayıtlı Office lisans verisi yok. Kaldırılacak bir şey yok.</NotNeeded>
 				<Yes>Evet, Office lisans verilerini kaldırın</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>OneDrive çalışmıyorsa başlatıyorum.</What>
+				<Why>OneDrive çalışmadan dosyalarınız eşitlenmez.</Why>
+				<Keeps>Hiçbir dosyayı değiştirmiyor veya silmiyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu birkaç saniye sürer.</Duration>
+				<Running>OneDrive'ı başlatıyorum.</Running>
+				<Success>OneDrive çalışıyor ve eşitleniyor. Bu bir an sürebilir.</Success>
+				<Failure>OneDrive'ı başlatamadım. Destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>OneDrive bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, OneDrive'ı başlatın</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Microsoft Defender ile hızlı bir tarama başlatıyorum. Kötü amaçlı yazılımların en yaygın saklanma yerlerini kontrol eder.</What>
+				<Why>Bu, cihazınızda kötü amaçlı yazılım olup olmadığını gösterir.</Why>
+				<Keeps>Hiçbir dosyayı silmiyor veya değiştirmiyorum. Çalışmaya devam edebilirsiniz.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu genellikle 5 ila 30 dakika sürer. Bu süre içinde cihaz daha yavaş olabilir.</Duration>
+				<Running>Hızlı tarama çalışıyor. Bitmesini bekliyorum.</Running>
+				<Success>Tarama tamamlandı. Şüpheli bir şey bulmadım.</Success>
+				<Failure>Tarama çalıştırılamadı. Windows Güvenliği'ni açın ve Defender'ın etkin olup olmadığını kontrol edin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
+				<Finding>Tarama tamamlandı. Defender bir şey buldu ve bunu şirketinizin kurallarına göre işliyor. Ayrıntıları Windows Güvenliği'nde görebilirsiniz.</Finding>
 				<Yes>Evet, hızlı taramayı başlatın</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>Windows'un şirketinizin grup ilkelerini yeniden uygulamasını sağlıyorum.</What>
+				<Why>Bu sayede şirketinizin ayarları cihazınıza gelir, örneğin ağ sürücüleri ve yazıcılar.</Why>
+				<Keeps>Oturumunuz açık kalır. Windows yeniden başlatılmaz. İlkeyi kendim değiştirmiyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu beş dakikaya kadar sürer.</Duration>
+				<Running>Windows ilkeleri uyguluyor. Bunu bekliyorum.</Running>
+				<Success>İlkeler güncellendi. Bazı ayarlar yalnızca yeniden başlatmadan veya yeniden oturum açmadan sonra geçerli olur.</Success>
+				<Failure>Güncelleme işe yaramadı. Şirket ağına veya VPN'e bağlantınızı kontrol edin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
+				<What_TerminalServer>Windows'un grup ilkelerinden kullanıcı ayarlarınızı yeniden uygulamasını sağlıyorum. Bilgisayarın ayarlarını değiştirmiyorum.</What_TerminalServer>
+				<NotNeeded>Cihazınız bir etki alanına katılmış değil.</NotNeeded>
 				<Yes>Evet, ilkeleri güncelleyin</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>Ses çalma cihazınızın sesini yeniden açıyorum. Ses çok kısıksa %30'a yükseltiyorum.</What>
+				<Why>Sesi kapalı veya çok kısık bir cihaz, sesin duyulmamasının en yaygın nedenidir.</Why>
+				<Keeps>Daha yüksek bir ses düzeyini olduğu gibi bırakıyorum. Mikrofonu, sürücüleri veya diğer cihazları değiştirmiyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu hemen olur.</Duration>
+				<Running>Sesi açıyorum.</Running>
+				<Success>Ses açık. Şimdi bir şey duyup duymadığınızı deneyin.</Success>
+				<Failure>Sesi açamadım. Hoparlör veya kulaklığın bağlı olup olmadığını kontrol edin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, sesi açın</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>Tarayıcınızda parolanızı sıfırlama sayfasını açıyorum.</What>
+				<Why>Orada yeni bir parolayı kendiniz belirlersiniz. Destek ekibini aramanız gerekmez.</Why>
+				<Keeps>Parolanızı görmüyor veya saklamıyorum. Cihazınızda hiçbir şeyi değiştirmiyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Yeni parolayı birkaç dakika içinde belirlersiniz.</Duration>
+				<Running>Sayfayı tarayıcınızda açıyorum.</Running>
+				<Success>Sayfa açık. Oturum açın ve adımları izleyin.</Success>
+				<Failure>Sayfayı açamadım. Tarayıcınızı kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, parola sayfasını açın</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>Tarayıcınızda hesabınızın güvenlik bilgilerinin bulunduğu sayfayı açıyorum.</What>
+				<Why>Orada telefon numaranızı, kimlik doğrulayıcı uygulamanızı ve diğer oturum açma yöntemlerinizi kendiniz değiştirirsiniz.</Why>
+				<Keeps>Verilerinizi görmüyor veya saklamıyorum. Cihazınızda hiçbir şeyi değiştirmiyorum.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Değişiklik birkaç dakika sürer.</Duration>
+				<Running>Sayfayı tarayıcınızda açıyorum.</Running>
+				<Success>Sayfa açık. Oturum açın ve oturum açma yöntemlerinizi değiştirin.</Success>
+				<Failure>Sayfayı açamadım. Tarayıcınızı kendiniz açın veya destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, güvenlik bilgilerini açın</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Microsoft Defender için en son virüs tanımlarını indiriyorum.</What>
+				<Why>Güncel olmayan tanımlar, bir cihazın uyumsuz sayılmasının yaygın nedenlerinden biridir.</Why>
+				<Keeps>Hiçbir ayarı değiştirmiyorum. Windows yeniden başlatılmaz, oturumunuz açık kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu genellikle bir ila iki dakika sürer.</Duration>
+				<Running>En son tanımları indiriyorum.</Running>
+				<Success>Tanımlar güncel. Durumu yeniden kontrol ediyorum.</Success>
+				<Failure>Tanımları indiremedim. Şirket ağına veya VPN'e bağlantınızı kontrol edin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, virüs imzalarını güncelleyin</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Microsoft Defender için en son virüs tanımlarını indiriyorum.</What>
+				<Why>Güncel olmayan tanımlar, bir cihazın uyumsuz sayılmasının yaygın nedenlerinden biridir.</Why>
+				<Keeps>Hiçbir ayarı değiştirmiyorum. Windows yeniden başlatılmaz, oturumunuz açık kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Bu genellikle bir ila iki dakika sürer.</Duration>
+				<Running>En son tanımları indiriyorum.</Running>
+				<Success>Tanımlar güncel. Durumu yeniden kontrol ediyorum.</Success>
+				<Failure>Tanımları indiremedim. Şirket ağına veya VPN'e bağlantınızı kontrol edin. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, virüs imzalarını güncelleyin</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>Ayarlar'da „Windows Update“ sayfasını açıyorum.</What>
+				<Why>Orada Windows güncellemeleri arar ve yükler.</Why>
+				<Keeps>Kendim hiçbir şey yüklemiyorum. Çalışmaya devam edebilirsiniz.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Sayfa hemen açılır. Güncellemeler daha uzun sürer.</Duration>
+				<Running>Windows Update'i açıyorum.</Running>
+				<Success>Windows Update açık. Windows şimdi güncellemeleri arıyor.</Success>
+				<Failure>Ayarlar'ı açamadım. Lütfen Ayarlar'ı ve ardından Windows Update'i kendiniz açın.</Failure>
 				<Yes>Evet, Windows Update'i açın</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>Windows'u yaklaşık 30 saniye içinde yeniden başlatıyorum.</What>
+				<Why>Güncellemeler ve değişiklikler ancak yeniden başlatmadan sonra tamamlanır.</Why>
+				<Keeps>Kaydettiğiniz dosyalarınız olduğu gibi kalır.</Keeps>
+				<Loses>Programlar kapatılır. Kaydetmediğiniz her şey kaybolur.</Loses>
+				<Duration>Yeniden başlatma yaklaşık 30 saniye sonra başlar. Ardından birkaç dakika sürer.</Duration>
+				<Running>Yeniden başlatmayı planlıyorum.</Running>
+				<Success>Windows yaklaşık 30 saniye içinde yeniden başlayacak. Şimdi çalışmanızı kaydedin.</Success>
+				<Failure>Yeniden başlatmayı planlayamadım. Windows'u kendiniz yeniden başlatın.</Failure>
 				<Yes>Evet, Windows'u yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>Başarısız olan şirket uygulamalarının sonucunu sıfırlıyorum. Ardından Intune hizmetini yeniden başlatıyorum.</What>
+				<Why>Aksi halde Intune yeniden denemeyi yaklaşık 24 saat sonra yapar. Bu sayede kurulum birkaç dakika içinde başlar.</Why>
+				<Keeps>Dosyalarınız ve zaten yüklü uygulamalarınız olduğu gibi kalır. Windows yeniden başlatılmaz.</Keeps>
+				<Loses>Intune üzerinden bir uygulama kurulumu sürüyorsa kesilebilir.</Loses>
+				<Duration>Kurulum birkaç dakika içinde başlar. İlerlemeyi Company Portal'da görürsünüz.</Duration>
+				<Running>Uygulamaları sıfırlıyor ve Intune hizmetini yeniden başlatıyorum.</Running>
+				<Success>Kurulum birazdan yeniden başlar. İlerlemeyi Company Portal'da görürsünüz.</Success>
+				<Failure>Kurulumu yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Intune hizmeti bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, uygulama kurulumunu yeniden deneyin</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>Disk alanı açıyorum. Geri Dönüşüm Kutusu'nu boşaltıyor ve artık gerekmeyen geçici Windows dosyalarını siliyorum.</What>
+				<Why>Neredeyse dolu bir disk cihazı yavaşlatır ve güncellemeleri engeller.</Why>
+				<Keeps>Belgeleriniz, ayarlarınız ve programlarınız olduğu gibi kalır.</Keeps>
+				<Loses>Geri Dönüşüm Kutusu'nda olanlar bundan sonra kalıcı olarak kaybolur. Teams kapalıysa önbelleğini de silerim. Teams'e yeniden oturum açmanız gerekebilir.</Loses>
+				<Duration>Bu bir saate kadar sürebilir. Çalışmaya devam edebilirsiniz.</Duration>
+				<Running>Diski temizliyorum. Bu uzun sürebilir.</Running>
+				<Success>Temizlik yaptım. Boş alanı cihaz durumunda size göstereceğim.</Success>
+				<Failure>Her adım başarılı olmadı. Sorun devam ederse destek ekibiyle iletişime geçin.</Failure>
 				<Yes>Evet, yer açın</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Windows arama dizinini yeniden oluşturuyorum. Ardından arama hizmetini yeniden başlatıyorum.</What>
+				<Why>Aşırı büyük bir dizin, Dosya Gezgini'ni ve aramayı çoğu zaman yavaşlatır.</Why>
+				<Keeps>Dosyalarınız ve e-postalarınız olduğu gibi kalır.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Yeniden oluşturma birkaç dakika içinde başlar. Ardından bir süre arama eksik olur.</Duration>
+				<Running>Arama dizinini yeniden oluşturuyorum.</Running>
+				<Success>Aramayı yeniden başlattım. Şimdi dizini arka planda oluşturuyor.</Success>
+				<Failure>Aramayı yeniden oluşturamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
+				<NotNeeded>Arama yeniden normal çalışıyor.</NotNeeded>
 				<Yes>Evet, Windows aramasını yeniden oluşturun</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>Cihazınızdaki Intune hizmetini yeniden başlatıyorum. Ardından cihaz Intune'a bağlanır.</What>
+				<Why>Intune hizmeti, şirketinizin uygulamalarını ve ayarlarını cihazınıza getirir.</Why>
+				<Keeps>Dosyalarınız ve programlarınız olduğu gibi kalır. Windows yeniden başlatılmaz.</Keeps>
+				<Loses>Intune üzerinden bir uygulama kurulumu sürüyorsa kesilebilir.</Loses>
+				<Duration>Yeniden başlatma birkaç saniye sürer. Yeni uygulamalar birkaç dakika içinde gelir.</Duration>
+				<Running>Intune hizmetini yeniden başlatıyorum.</Running>
+				<Success>Hizmet yeniden çalışıyor. Durumu yeniden kontrol ediyorum.</Success>
+				<Failure>Hizmeti yeniden başlatamadım. Cihazınızı yeniden başlatın. Bu işe yaramazsa destek ekibiyle iletişime geçin.</Failure>
 				<NotNeeded>Intune hizmeti bu cihazda yüklü değil.</NotNeeded>
 				<Yes>Evet, Intune hizmetini yeniden başlatın</Yes>
 			</Group>

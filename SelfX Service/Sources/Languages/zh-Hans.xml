@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@
 		<Tray_Hidden_Text>图标已隐藏。您可以在 SelfX 的“设置”中重新显示它。</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service 已更新。如有需要，请重新打开。</Tray_Updated_Text>
 		<Tray_Checking_Text>正在检查设备状态 ...</Tray_Checking_Text>
+		<Plain_What_Label>操作内容</Plain_What_Label>
+		<Plain_Why_Label>为何有帮助</Plain_Why_Label>
+		<Plain_Keeps_Label>保持不变的内容</Plain_Keeps_Label>
+		<Plain_Loses_Label>可能丢失的内容</Plain_Loses_Label>
+		<Plain_Loses_Nothing>不会丢失任何内容。</Plain_Loses_Nothing>
+		<Plain_Duration_Label>耗时</Plain_Duration_Label>
+		<Plain_Phase_Preparing>我正在做好一切准备。</Plain_Phase_Preparing>
+		<Plain_Phase_Running>我正在处理中。</Plain_Phase_Running>
+		<Plain_Phase_Waiting>这比平时花费的时间更长。我仍在处理中。</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>我正在检查结果。</Plain_Phase_Checking>
+		<Plain_NoCancel>现在无法中止。</Plain_NoCancel>
+		<Plain_Result_Success_Title>操作成功</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>操作未成功</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>此解决方案有什么作用？</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>什么不能正常工作？</Search_Label>
@@ -1020,129 +1035,430 @@ SelfX 不会删除或更改任何文件。如果 Defender 发现威胁，会按�
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>我会关闭 Teams 并删除其缓存。然后我会重新启动 Teams。</What>
+				<Why>缓存已满或损坏时，Teams 常常会变慢或不稳定。</Why>
+				<Keeps>您的消息和文件保持不变。它们存储在云端。</Keeps>
+				<Loses>正在进行的通话或会议会结束。您可能需要重新登录 Teams。</Loses>
+				<Duration>大约需要一分钟。</Duration>
+				<Running>我正在关闭 Teams 并清理其缓存。</Running>
+				<Success>Teams 已重新启动。请试一下现在是否正常。</Success>
+				<Failure>我未能清理全部内容。请退出 Teams 再重新登录。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Teams。</NotNeeded>
 				<Yes>是，清除 Teams 缓存</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>我会关闭 Word，然后重新启动它。</What>
+				<Why>卡住的程序通常重新启动后就能恢复。</Why>
+				<Keeps>您已保存的文档保持不变。</Keeps>
+				<Loses>您未在 Word 中保存的内容都会丢失。我不会重新打开您的文档。</Loses>
+				<Duration>大约需要半分钟。</Duration>
+				<Running>我正在关闭 Word 并重新启动它。</Running>
+				<Success>Word 已重新启动。请检查 Word 是否提供已恢复的版本。</Success>
+				<Failure>我无法关闭 Word。请保存您的工作，自行关闭 Word 后重新启动。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Word。</NotNeeded>
 				<Yes>是，重新启动 Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>我会关闭 Excel，然后重新启动它。</What>
+				<Why>卡住的程序通常重新启动后就能恢复。</Why>
+				<Keeps>您已保存的工作簿保持不变。</Keeps>
+				<Loses>您未在 Excel 中保存的内容都会丢失。我不会重新打开您的工作簿。</Loses>
+				<Duration>大约需要半分钟。</Duration>
+				<Running>我正在关闭 Excel 并重新启动它。</Running>
+				<Success>Excel 已重新启动。请检查 Excel 是否提供已恢复的版本。</Success>
+				<Failure>我无法重新启动 Excel。请保存您的工作，自行关闭 Excel 后重新启动。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Excel。</NotNeeded>
 				<Yes>是，重新启动 Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>我会关闭 Outlook，然后重新启动它。</What>
+				<Why>卡住的程序通常重新启动后就能恢复。</Why>
+				<Keeps>您的邮箱、联系人和配置文件保持不变。新版 Outlook 不受影响。</Keeps>
+				<Loses>您正在撰写但未保存为草稿的邮件会丢失。</Loses>
+				<Duration>大约需要一分钟。首次启动可能需要更长时间。</Duration>
+				<Running>我正在关闭 Outlook 并重新启动它。</Running>
+				<Success>Outlook 已重新启动。首次启动可能需要稍长一点的时间。</Success>
+				<Failure>我无法关闭 Outlook。请保存您的工作并自行关闭 Outlook。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 经典版 Outlook。</NotNeeded>
 				<Yes>是，重新启动 Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>我会重置 Microsoft Store 的缓存。然后 Store 会打开。</What>
+				<Why>损坏的缓存常常导致 Store 无法加载或安装应用。</Why>
+				<Keeps>您已安装的应用保持不变。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常不到一分钟。</Duration>
+				<Running>我正在重置 Store 的缓存。</Running>
+				<Success>Store 很快会打开。然后请再次尝试您的应用。</Success>
+				<Failure>我无法重置 Store。请重新启动设备后再试。如果仍无效，请联系支持人员。</Failure>
 				<Yes>是，重置 Store 缓存</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>我会关闭 OneDrive，大约十秒后再重新启动它。</What>
+				<Why>同步常常只是暂时卡住。重新启动可以让它恢复运行。</Why>
+				<Keeps>您所有的文件保持不变。我不会删除任何内容。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>大约需要半分钟。</Duration>
+				<Running>我正在关闭 OneDrive 并重新启动它。</Running>
+				<Success>OneDrive 已重新运行，并在后台同步。这可能需要一点时间。</Success>
+				<Failure>我无法关闭 OneDrive 或重新启动它。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 OneDrive。</NotNeeded>
 				<Yes>是，重新启动 OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>我会重置 OneDrive。它会重新建立本地同步数据。</What>
+				<Why>同步数据损坏会导致许多 OneDrive 错误。重置通常可以修复。</Why>
+				<Keeps>云端的文件保持不变。尚未上传的文件保留在您的 OneDrive 文件夹中。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>大约需要一分钟。之后的新同步可能需要更长时间。</Duration>
+				<Running>我正在重置 OneDrive 并重新启动它。</Running>
+				<Success>OneDrive 已重置并重新同步。这可能需要一段时间。</Success>
+				<Failure>我无法重置 OneDrive。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 OneDrive。</NotNeeded>
 				<Yes>是，重置 OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>我会重新启用 Outlook 的 Teams 加载项。然后我会重新启动 Outlook。</What>
+				<Why>Outlook 有时会关闭该加载项。这时就会缺少 Teams 会议按钮。</Why>
+				<Keeps>您的邮箱、联系人和配置文件保持不变。新版 Outlook 不受影响。</Keeps>
+				<Loses>您正在撰写但未保存为草稿的邮件会丢失。</Loses>
+				<Duration>大约需要一分钟。</Duration>
+				<Running>我正在启用加载项并重新启动 Outlook。</Running>
+				<Success>Outlook 已重新启动。Teams 会议按钮应该会回来。</Success>
+				<Failure>我无法启用该加载项。如果按钮仍然缺失，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 经典版 Outlook。</NotNeeded>
 				<Yes>是，启用 Teams 加载项</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>我会清除您设备的名称缓存 (DNS)。</What>
+				<Why>Windows 会在那里记住某个网站对应的地址。旧的记录常常指向错误的地方。</Why>
+				<Keeps>连接和程序继续运行。我不会关闭任何东西。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>只需几秒钟。</Duration>
+				<Running>我正在清除名称缓存。</Running>
+				<Success>缓存已清空。请再试一次该网站。</Success>
+				<Failure>我无法清除缓存。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
 				<Yes>是，清除名称缓存</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>我会清空回收站并删除您的临时文件。</What>
+				<Why>这样可以释放空间。磁盘几乎满了会使设备变慢。</Why>
+				<Keeps>您的文档和程序保持不变。我不会关闭任何东西。</Keeps>
+				<Loses>回收站里的内容将永久消失。此操作无法撤销。</Loses>
+				<Duration>需要几秒到一分钟。</Duration>
+				<Running>我正在清空回收站并删除临时文件。</Running>
+				<Success>清理完成了。您的设备应该会更顺畅一些。</Success>
+				<Failure>清理没有成功。请重新启动设备。如果仍然很慢，请联系支持人员。</Failure>
 				<Yes>是，清空回收站和临时文件</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>我会将您设备的时钟与您所在组织的时间来源同步。</What>
+				<Why>时钟不准确时，登录和证书都会失败。</Why>
+				<Keeps>时区和所有设置保持不变。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>需要几秒钟。</Duration>
+				<Running>我正在同步时钟。</Running>
+				<Success>时钟现在已正确。请重新尝试登录。</Success>
+				<Failure>我无法同步时钟。请检查您的网络连接。如果仍无效，请联系支持人员。</Failure>
 				<Yes>是，同步时钟</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>我会重新启动您设备的 Intune 服务。然后设备会重新与 Intune 联系。</What>
+				<Why>这样可以更快地将新应用和设置送到您的设备上。</Why>
+				<Keeps>您的文件和程序保持不变。Windows 不会重新启动。</Keeps>
+				<Loses>如果 Intune 的应用安装正在进行，可能会被中断。</Loses>
+				<Duration>重新启动只需几秒钟。新应用会在几分钟后出现。</Duration>
+				<Running>我正在重新启动 Intune 服务。</Running>
+				<Success>服务已重新运行。新的应用和设置会在几分钟内出现。</Success>
+				<Failure>我无法重新启动服务。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Intune 服务。</NotNeeded>
 				<Yes>是，重新启动 Intune 服务</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>我会重新启动您设备的网络适配器（有线和无线）。</What>
+				<Why>这通常可以修复卡住的连接，而无需重新启动设备。</Why>
+				<Keeps>您的文件和程序保持不变。我不会关闭任何程序。</Keeps>
+				<Loses>连接会中断几秒钟。正在进行的下载、通话和远程连接都会中断。</Loses>
+				<Duration>大约需要十秒钟。</Duration>
+				<Running>我正在重新启动网络适配器。</Running>
+				<Success>网络已恢复。所有连接可能还需要一点时间。</Success>
+				<Failure>我无法重新启动适配器。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
 				<Yes>是，重新启动网络适配器</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>我会安排在下次重新启动时检查您的系统盘（通常是 C:）。</What>
+				<Why>损坏的文件链接有时会锁定 OneDrive 文件。检查会修复它。</Why>
+				<Keeps>您的文件保持不变。我现在不会重新启动您的设备。</Keeps>
+				<Loses>重新启动时进行检查期间，您无法使用设备。</Loses>
+				<Duration>安排只需几秒钟。重新启动时的检查需要几分钟到一个多小时。</Duration>
+				<Running>我正在安排检查。</Running>
+				<Success>检查已安排。请保存您的工作，并在方便时重新启动设备。</Success>
+				<Failure>我无法安排检查。请联系支持人员。</Failure>
 				<Yes>是，安排磁盘检查</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>我会将您设备的日志收集到一份报告中。然后打开一封发给支持人员的电子邮件。</What>
+				<Why>有了日志，支持人员能更快地找到问题。</Why>
+				<Keeps>我不会更改您的任何设置或程序。我不会自己发送这封邮件。</Keeps>
+				<Loses>我会删除超过 14 天的 SelfX 报告。其他内容不会丢失。</Loses>
+				<Duration>需要几分钟。</Duration>
+				<Running>我正在收集您设备的日志。</Running>
+				<Success>包含报告的电子邮件已打开。请描述您的问题，然后发送。</Success>
+				<Failure>我无法创建报告。请联系支持人员并描述您的问题。</Failure>
 				<Yes>是，收集日志</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>我会立即关闭 Chrome。然后删除默认配置文件中的缓存、Cookie、历史记录和已保存的表单数据。</What>
+				<Why>旧的浏览器数据常常导致网站出错。</Why>
+				<Keeps>书签和已保存的密码保留。我不会改动其他 Chrome 配置文件。</Keeps>
+				<Loses>您未保存的网页输入会丢失。您会在许多网站上被注销登录。</Loses>
+				<Duration>需要几秒钟。</Duration>
+				<Running>我正在关闭 Chrome 并删除浏览器数据。</Running>
+				<Success>浏览器数据已删除。请启动 Chrome 并重新登录您的网站。</Success>
+				<Failure>我未能全部删除。请完全关闭 Chrome 后重试。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Chrome。</NotNeeded>
 				<Yes>是，删除 Chrome 数据</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>我会立即关闭 Edge。然后清除默认配置文件的缓存。</What>
+				<Why>旧缓存常常会显示过时或损坏的网页。</Why>
+				<Keeps>Cookie、历史记录、密码和书签保留。您保持登录状态。</Keeps>
+				<Loses>您未保存的网页输入会丢失。</Loses>
+				<Duration>需要几秒钟。</Duration>
+				<Running>我正在关闭 Edge 并清除缓存。</Running>
+				<Success>缓存已清空。请启动 Edge 并重新加载页面。</Success>
+				<Failure>我未能全部删除。请完全关闭 Edge 后重试。如果仍无效，请联系支持人员。</Failure>
 				<Yes>是，清除 Edge 缓存</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>我会立即关闭 Firefox。然后删除所有配置文件中的缓存、Cookie 和网站数据。</What>
+				<Why>旧的浏览器数据常常导致网站出错。</Why>
+				<Keeps>书签和已保存的密码保留。</Keeps>
+				<Loses>您未保存的网页输入会丢失。您会在许多网站上被注销登录。</Loses>
+				<Duration>需要几秒钟。</Duration>
+				<Running>我正在关闭 Firefox 并删除浏览器数据。</Running>
+				<Success>浏览器数据已删除。请启动 Firefox 并重新登录您的网站。</Success>
+				<Failure>我未能全部删除。请完全关闭 Firefox 后重试。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Firefox。</NotNeeded>
 				<Yes>是，删除 Firefox 数据</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>我会关闭 Outlook。然后清空建议地址列表，并重新启动 Outlook。</What>
+				<Why>这会清除错误或过时的地址建议。</Why>
+				<Keeps>您的邮箱、联系人和配置文件保持不变。新版 Outlook 不受影响。</Keeps>
+				<Loses>建议列表将变空，发送邮件时会重新填充。未保存的草稿会丢失。</Loses>
+				<Duration>大约需要一分钟。</Duration>
+				<Running>我正在关闭 Outlook 并清空建议列表。</Running>
+				<Success>Outlook 已重新启动。发送邮件时，建议会重新积累。</Success>
+				<Failure>我无法关闭 Outlook。请保存您的工作并自行关闭 Outlook。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 经典版 Outlook。</NotNeeded>
 				<Yes>是，清除地址建议</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>我会打开第二个独立的 Excel 窗口。</What>
+				<Why>这样您可以并排比较两个工作簿，例如放在两个屏幕上。</Why>
+				<Keeps>已打开的 Excel 窗口和工作簿保持不变。我不会关闭任何东西。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>需要几秒钟。</Duration>
+				<Running>我正在打开第二个 Excel 窗口。</Running>
+				<Success>新的 Excel 窗口已打开。请在其中打开您的第二个工作簿。</Success>
+				<Failure>我无法启动 Excel。请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Excel。</NotNeeded>
 				<Yes>是，打开第二个 Excel 窗口</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>我会把位于屏幕之外的程序窗口移到您的主屏幕上。</What>
+				<Why>拔掉显示器后，窗口常常还停留在已不存在的屏幕上。</Why>
+				<Keeps>我不会关闭或保存任何东西。我不会改动您能看到的窗口。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>需要几秒钟。</Duration>
+				<Running>我正在查找屏幕之外的窗口。</Running>
+				<Success>我已把窗口找回来了。如果您看不到任何窗口，说明屏幕之外原本没有窗口。</Success>
+				<Failure>我无法移动所有窗口。请按 Windows 键和 P，然后选择“仅电脑屏幕”。</Failure>
 				<Yes>是，恢复窗口</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>我会关闭 Citrix Workspace 应用，然后重新启动它。</What>
+				<Why>应用卡住的后台服务常常是应用程序缺失的原因。</Why>
+				<Keeps>我不会结束已打开的会话。您已保存的登录信息保留。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>大约需要半分钟。</Duration>
+				<Running>我正在关闭 Citrix 应用并重新启动它。</Running>
+				<Success>Citrix 应用已重新启动。如果它要求登录，请登录。</Success>
+				<Failure>无法重新启动该应用。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
+				<NotNeeded>此设备上未安装 Citrix Workspace 应用。</NotNeeded>
 				<Yes>是，重新启动 Citrix 应用</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>我会关闭所有 Office 程序。然后删除您用户账户中已保存的许可证数据。</What>
+				<Why>许可证数据有误常常会触发“未经许可的产品”提示。</Why>
+				<Keeps>您的文档、设置和邮箱保持不变。我不会关闭 Teams。</Keeps>
+				<Loses>Office 程序中未保存的工作会丢失。</Loses>
+				<Duration>大约需要一分钟。</Duration>
+				<Running>我正在关闭 Office 并删除许可证数据。</Running>
+				<Success>许可证数据已删除。请启动一个 Office 程序，并用您的工作账户登录。</Success>
+				<Failure>有 Office 程序无法关闭，因此我没有删除任何内容。请保存您的工作，自行关闭 Office 后再试一次。</Failure>
 				<NotNeeded>此设备上没有保存的 Office 许可证数据。没有需要删除的内容。</NotNeeded>
 				<Yes>是，删除 Office 许可数据</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>如果 OneDrive 未运行，我会启动它。</What>
+				<Why>OneDrive 不运行时，您的文件不会同步。</Why>
+				<Keeps>我不会更改或删除任何文件。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>需要几秒钟。</Duration>
+				<Running>我正在启动 OneDrive。</Running>
+				<Success>OneDrive 正在运行并同步。这可能需要一点时间。</Success>
+				<Failure>我无法启动 OneDrive。请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 OneDrive。</NotNeeded>
 				<Yes>是，启动 OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>我会使用 Microsoft Defender 启动快速扫描。它会检查恶意软件最常藏匿的位置。</What>
+				<Why>这可以告诉您设备上是否有恶意软件。</Why>
+				<Keeps>我不会删除或更改任何文件。您可以继续工作。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常需要 5 到 30 分钟。这期间设备可能会变慢。</Duration>
+				<Running>快速扫描正在运行。我会等它完成。</Running>
+				<Success>扫描已完成。我没有发现任何可疑内容。</Success>
+				<Failure>扫描无法运行。请打开 Windows 安全中心，检查 Defender 是否处于启用状态。如果仍无效，请联系支持人员。</Failure>
+				<Finding>扫描已完成。Defender 发现了某些内容，并已按照您所在公司的规定进行处理。您可以在 Windows 安全中心查看详细信息。</Finding>
 				<Yes>是，开始快速扫描</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>我会让 Windows 重新应用您公司的组策略。</What>
+				<Why>这会把公司的设置送到您的设备上，例如网络驱动器和打印机。</Why>
+				<Keeps>您保持登录状态。Windows 不会重新启动。我不会自行更改任何策略。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>最长需要五分钟。</Duration>
+				<Running>Windows 正在应用策略。我正在等待它完成。</Running>
+				<Success>策略已更新。部分设置要在重新启动或重新登录后才生效。</Success>
+				<Failure>更新没有成功。请检查您与公司网络或 VPN 的连接。如果仍无效，请联系支持人员。</Failure>
+				<What_TerminalServer>我会让 Windows 重新应用组策略中针对您用户的设置。我不会更改计算机的设置。</What_TerminalServer>
+				<NotNeeded>您的设备未加入域。</NotNeeded>
 				<Yes>是，更新策略</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>我会重新打开您播放设备的声音。如果音量太小，我会将其调到 30%。</What>
+				<Why>设备被静音或音量很小，是没有声音最常见的原因。</Why>
+				<Keeps>较高的音量保持不变。我不会更改麦克风、驱动程序或其他设备。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>立即完成。</Duration>
+				<Running>我正在打开声音。</Running>
+				<Success>声音已打开。请试一下您现在能否听到声音。</Success>
+				<Failure>我无法打开声音。请检查扬声器或耳机是否已连接。如果仍无效，请联系支持人员。</Failure>
 				<Yes>是，打开声音</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>我会在您的浏览器中打开重置密码的页面。</What>
+				<Why>您可以在那里自行设置新密码。无需致电支持人员。</Why>
+				<Keeps>我不会查看或保存您的密码。我不会更改您设备上的任何内容。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>页面会立即打开。几分钟内即可设置新密码。</Duration>
+				<Running>我正在浏览器中打开该页面。</Running>
+				<Success>页面已打开。请登录并按步骤操作。</Success>
+				<Failure>我无法打开该页面。请自行打开浏览器，或联系支持人员。</Failure>
 				<Yes>是，打开密码页面</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>我会在浏览器中打开您账户的安全信息页面。</What>
+				<Why>您可以在那里自行更改电话号码、身份验证器应用和其他登录方式。</Why>
+				<Keeps>我不会查看或保存您的数据。我不会更改您设备上的任何内容。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>页面会立即打开。更改需要几分钟。</Duration>
+				<Running>我正在浏览器中打开该页面。</Running>
+				<Success>页面已打开。请登录并更改您的登录方式。</Success>
+				<Failure>我无法打开该页面。请自行打开浏览器，或联系支持人员。</Failure>
 				<Yes>是，打开安全信息</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>我会为 Microsoft Defender 下载最新的病毒特征库。</What>
+				<Why>特征库过旧是设备被判定为不合规的常见原因。</Why>
+				<Keeps>我不更改任何设置。Windows 不会重新启动，您保持登录状态。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常需要一到两分钟。</Duration>
+				<Running>我正在下载最新的特征库。</Running>
+				<Success>特征库已是最新。我会再次检查状态。</Success>
+				<Failure>我无法下载特征库。请检查您与公司网络或 VPN 的连接。如果仍无效，请联系支持人员。</Failure>
 				<Yes>是，更新病毒签名</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>我会为 Microsoft Defender 下载最新的病毒特征库。</What>
+				<Why>特征库过旧是设备被判定为不合规的常见原因。</Why>
+				<Keeps>我不更改任何设置。Windows 不会重新启动，您保持登录状态。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常需要一到两分钟。</Duration>
+				<Running>我正在下载最新的特征库。</Running>
+				<Success>特征库已是最新。我会再次检查状态。</Success>
+				<Failure>我无法下载特征库。请检查您与公司网络或 VPN 的连接。如果仍无效，请联系支持人员。</Failure>
 				<Yes>是，更新病毒签名</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>我会在设置中打开“Windows 更新”页面。</What>
+				<Why>Windows 会在那里查找更新并进行安装。</Why>
+				<Keeps>我不会自行安装任何东西。您可以继续工作。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>页面会立即打开。更新需要更长的时间。</Duration>
+				<Running>我正在打开 Windows 更新。</Running>
+				<Success>Windows 更新已打开。Windows 现在正在查找更新。</Success>
+				<Failure>我无法打开设置。请自行打开设置，然后打开 Windows 更新。</Failure>
 				<Yes>是，打开 Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>我会在大约 30 秒后重新启动 Windows。</What>
+				<Why>更新和变更只有在重新启动后才会完成。</Why>
+				<Keeps>您已保存的文件保持不变。</Keeps>
+				<Loses>程序会被关闭。您未保存的内容都会丢失。</Loses>
+				<Duration>大约 30 秒后开始重新启动。之后需要几分钟。</Duration>
+				<Running>我正在安排重新启动。</Running>
+				<Success>Windows 将在大约 30 秒后重新启动。请立即保存您的工作。</Success>
+				<Failure>我无法安排重新启动。请自行重新启动 Windows。</Failure>
 				<Yes>是，重新启动 Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>我会重置失败的公司应用的结果。然后重新启动 Intune 服务。</What>
+				<Why>否则 Intune 要大约 24 小时后才会再次尝试。这样安装能在几分钟内开始。</Why>
+				<Keeps>您的文件和已安装的应用保持不变。Windows 不会重新启动。</Keeps>
+				<Loses>如果 Intune 的应用安装正在进行，可能会被中断。</Loses>
+				<Duration>几分钟后安装开始。您可以在 Company Portal 中查看进度。</Duration>
+				<Running>我正在重置应用并重新启动 Intune 服务。</Running>
+				<Success>安装很快会再次开始。您可以在 Company Portal 中查看进度。</Success>
+				<Failure>我无法重新开始安装。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Intune 服务。</NotNeeded>
 				<Yes>是，重试应用安装</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>我会释放磁盘空间。我会清空回收站，并删除临时文件和不再需要的 Windows 文件。</What>
+				<Why>几乎满的磁盘会使设备变慢，并阻碍更新。</Why>
+				<Keeps>您的文档、设置和程序保持不变。</Keeps>
+				<Loses>回收站里的内容将永久消失。如果 Teams 已关闭，我还会删除它的缓存。您可能需要重新登录 Teams。</Loses>
+				<Duration>最长可能需要一小时。您可以继续工作。</Duration>
+				<Running>我正在清理磁盘。这可能需要很长时间。</Running>
+				<Success>我已完成清理。我会在设备状态中向您显示可用空间。</Success>
+				<Failure>并非每个步骤都成功了。如果问题仍然存在，请联系支持人员。</Failure>
 				<Yes>是，释放空间</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>我会重建 Windows 搜索的索引。然后重新启动搜索服务。</What>
+				<Why>索引过大常常使资源管理器和搜索变慢。</Why>
+				<Keeps>您的文件和邮件保持不变。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>重建将在几分钟后开始。之后一段时间内搜索结果会不完整。</Duration>
+				<Running>我正在重建搜索索引。</Running>
+				<Success>搜索已重新启动。现在它正在后台重建索引。</Success>
+				<Failure>我无法重建搜索。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
+				<NotNeeded>搜索已恢复正常。</NotNeeded>
 				<Yes>是，重建 Windows 搜索</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>我会重新启动您设备的 Intune 服务。然后设备会重新与 Intune 联系。</What>
+				<Why>Intune 服务会将您公司的应用和设置送到您的设备上。</Why>
+				<Keeps>您的文件和程序保持不变。Windows 不会重新启动。</Keeps>
+				<Loses>如果 Intune 的应用安装正在进行，可能会被中断。</Loses>
+				<Duration>重新启动只需几秒钟。新应用会在几分钟后出现。</Duration>
+				<Running>我正在重新启动 Intune 服务。</Running>
+				<Success>服务已重新运行。我会再次检查状态。</Success>
+				<Failure>我无法重新启动服务。请重新启动设备。如果仍无效，请联系支持人员。</Failure>
 				<NotNeeded>此设备上未安装 Intune 服务。</NotNeeded>
 				<Yes>是，重新启动 Intune 服务</Yes>
 			</Group>

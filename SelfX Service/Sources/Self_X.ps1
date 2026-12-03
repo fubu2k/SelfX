@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.22
+    Version : 3.1.23
 
     History:
     Version  Date        Author               Change
@@ -287,6 +287,14 @@
                                               (SelfXLog.ps1); never the service, nothing in HKLM or Logs\Runs
     3.1.22   2026-12-03  fubu2k               R1 user switch: lines of the level Debug for a change of the page and for the answer of an action
                                               (status, exit code, phases, duration since the confirmation); the runspaces of the requests load SelfXLog.ps1
+    3.1.23   2026-12-03  fubu2k               B64: comments of the taskbar identity corrected (with the relaunch icon the button shows Repair.ico, now the pink
+                                              tile). B66: closing the window empties the Copilot text from the clipboard like the timer (Clear-SelfXClipboardOnClose,
+                                              also when the window ends with an error). B68: high contrast mode: title text and title bar icon in the caption
+                                              text color of Windows, active and inactive (Update-SelfXCaptionColors, redraw on activation); a change to another
+                                              contrast theme while the window is open applies its colors (Get-SelfXHighContrastKey). B69: symbols of the
+                                              status head (IconStatusHead), the hint bar (IconBar) and the button "Help and support" (IconSmall) follow the text size.
+                                              B67: a maximized window that does not fit its layout after a change of the scaling gets its own WM_SIZE
+                                              (Invoke-SelfXMaximizedResync) and stays maximized
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -368,8 +376,9 @@ Catch { Write-SelfXLog "Start time of the window not saved ($($_.Exception.GetTy
 
 #******************************************************************************
 # Own taskbar identity: without it Windows groups the window with powershell.exe and shows the PowerShell
-# icon. With an own AppUserModelID the taskbar shows the window icon (SelfX logo), and a pinned SelfX
-# starts SelfX.exe again (relaunch properties of the window).
+# icon. With an own AppUserModelID and the relaunch properties of the window, the taskbar button (running and pinned) shows the
+# relaunch icon Repair.ico (the pink tile; measured on Windows 11 build 26300, Microsoft Learn: System.AppUserModel.RelaunchIconResource
+# is the icon of the taskbar group "whether that application is running or not"), and a pinned SelfX starts SelfX.exe again.
 #******************************************************************************
 $Global:SelfX_AppId = 'SelfX.SelfService'
 # The native calls come from SelfXNative.dll (folder Native), checked against SelfX.Code.json before it is loaded (SelfXNative.ps1);
@@ -1666,7 +1675,7 @@ __TEMPLATES__
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                   <DockPanel VerticalAlignment="Center">
-                    <TextBlock Name="StatusHead_Glyph" Style="{StaticResource Glyph}" FontSize="18" Margin="0,0,12,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <TextBlock Name="StatusHead_Glyph" Style="{StaticResource Glyph}" FontSize="{DynamicResource IconStatusHead}" Margin="0,0,12,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                     <TextBlock Name="StatusHead_Text" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                   </DockPanel>
                   <Button Name="StatusHead_Action" Grid.Column="1" Style="{StaticResource AccentButton}" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="12,0,0,0" Visibility="Collapsed"
@@ -1726,7 +1735,7 @@ __TEMPLATES__
                       </Button>
                       <Button Name="Btn_SearchHelp" Style="{StaticResource BaseButton}" AutomationProperties.Name="{Binding Text, ElementName=Btn_SearchHelp_Text}">
                         <StackPanel Orientation="Horizontal">
-                          <TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="14" Foreground="{DynamicResource AccentText}"/>
+                          <TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="{DynamicResource IconSmall}" VerticalAlignment="Center" Foreground="{DynamicResource AccentText}"/>
                           <TextBlock Name="Btn_SearchHelp_Text" Margin="8,0,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                       </Button>
@@ -1944,7 +1953,7 @@ __SPIN_INFO__
             <DockPanel>
               <Button Name="InfoBar_Close" DockPanel.Dock="Right" Style="{StaticResource IconButton}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="{DynamicResource IconClear}"/></Button>
               <Button Name="InfoBar_Copilot" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Padding="12,4" Margin="10,0,10,0" VerticalAlignment="Center" Visibility="Collapsed"/>
-              <TextBlock Name="InfoBar_Glyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <TextBlock Name="InfoBar_Glyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="{DynamicResource IconBar}" Margin="0,0,10,0" VerticalAlignment="Center"/>
               <!-- Results of actions: read out by screen readers when they change (Send-SelfXLiveRegion). -->
               <TextBlock Name="InfoBar_Text" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,8" AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
@@ -2040,6 +2049,8 @@ Function Set-SelfXTheme
 		$Effective = Resolve-SelfXTheme $Theme
 		$Global:SelfX_CurrentTheme = $Effective
 		$Global:SelfX_HighContrast = [bool][System.Windows.SystemParameters]::HighContrast
+		# B68: the colors of the contrast theme in use, so a change to another contrast theme is noticed (Update-SelfXAutoTheme).
+		$Global:SelfX_HighContrastKey = $(If($Global:SelfX_HighContrast) { Get-SelfXHighContrastKey } Else { '' })
 		$Global:SelfX_TextScale = Get-SelfXTextScale
 		If($Global:SelfX_HighContrast) { $Colors = New-SelfXHighContrastColors }
 		Else
@@ -2051,6 +2062,9 @@ Function Set-SelfXTheme
 		Set-SelfXThemeResources -Dictionary $Global:SelfX_Theme -Colors $Colors -TextScale $Global:SelfX_TextScale
 		Update-SelfXWindowMaterial -Force
 		# The title bar color changes with the design: the tone of the icon in the title bar follows (not defined yet during the first call).
+		# B68: a change of the design (also of the contrast theme) draws the icon again and sets the caption colors of the current state.
+		$Global:SelfX_WindowIconKey = ''
+		If(Get-Command Update-SelfXCaptionColors -ErrorAction SilentlyContinue) { Update-SelfXCaptionColors }
 		If(Get-Command Update-SelfXWindowIcon -ErrorAction SilentlyContinue) { Update-SelfXWindowIcon }
 	}
 
@@ -2179,10 +2193,12 @@ Function Get-SelfXMaximizedMargin
 # effects and a remote session while the window is open; the colors follow the high contrast mode and the sizes the text size of Windows.
 Function Update-SelfXAutoTheme
 	{
-		If(([bool][System.Windows.SystemParameters]::HighContrast -ne $Global:SelfX_HighContrast) -or ((Get-SelfXTextScale) -ne $Global:SelfX_TextScale))
+		# B68: also a change from one contrast theme to another (the high contrast mode stays on, its colors change).
+		$OtherContrastTheme = $Global:SelfX_HighContrast -and [bool][System.Windows.SystemParameters]::HighContrast -and ((Get-SelfXHighContrastKey) -ne $Global:SelfX_HighContrastKey)
+		If(([bool][System.Windows.SystemParameters]::HighContrast -ne $Global:SelfX_HighContrast) -or ((Get-SelfXTextScale) -ne $Global:SelfX_TextScale) -or $OtherContrastTheme)
 			{
 				Set-SelfXTheme $Global:SelfX_ThemeChoice
-				Write-SelfXLog "Display of Windows changed: high contrast $Global:SelfX_HighContrast, text size $Global:SelfX_TextScale %."
+				Write-SelfXLog "Display of Windows changed: high contrast $Global:SelfX_HighContrast$(If($OtherContrastTheme) { ' (other contrast theme)' }), text size $Global:SelfX_TextScale %."
 				If(Get-Command Update-SelfXLayout -ErrorAction SilentlyContinue) { Update-SelfXLayout }
 				return
 			}
@@ -2222,10 +2238,11 @@ If(Test-Path -LiteralPath $Global:SelfX_Icon_Path -PathType Leaf)
 		Try { $Form.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $Global:SelfX_Icon_Path)) }
 		Catch { Write-SelfXLog "Window icon not loaded ($($_.Exception.GetType().Name)): the icon of the brand image stays." Warning }
 	}
-# The icon of the window (title bar, taskbar, Alt+Tab) is the wrench in the accent like the status icon (same drawing source, 16 to 256
+# The icon of the window (title bar, Alt+Tab) is the wrench in the accent like the status icon (same drawing source, 16 to 256
 # pixels) and follows the choice of the accent while the window is open and the tone of the taskbar. Only the delivered Brand_Icon
-# (Repair.ico) is replaced; another icon of the company stays. Shortcuts, SelfX.exe and a pinned taskbar button cannot change while
-# SelfX runs: they keep the file icon (SetWindowIdentity below). Without SelfX_Styles.xaml the file icon stays as well.
+# (Repair.ico) is replaced; another icon of the company stays. The taskbar button, shortcuts, SelfX.exe and a pinned button show the
+# file icon (the pink tile of Repair.ico, also with the accent Blue): the relaunch icon of SetWindowIdentity below decides the button
+# (B64). Without SelfX_Styles.xaml the file icon stays as well.
 $Global:SelfX_IconFollowsAccent = Test-SelfXIconFollowsAccent -IconPath $Global:SelfX_Icon_Path -DefaultPath (Join-Path $Current_Folder 'Repair.ico')
 $Global:SelfX_WindowIconKey = ''
 Function Update-SelfXWindowIcon
@@ -2235,8 +2252,14 @@ Function Update-SelfXWindowIcon
 		# The title bar has its own background (TitleBarBg of the theme: Brand_TitleBar_Color, else the window color; with Mica the window color
 		# is the best known value): its tone is chosen by contrast, the icon of the window (taskbar, Alt+Tab) keeps the tone of the taskbar.
 		$TitleTone = $Taskbar
-		If($Global:SelfX_Theme['TitleBarBg'] -is [System.Windows.Media.SolidColorBrush]) { $TitleTone = Get-SelfXWindowIconTone -AccentName $Global:SelfX_AccentChoice.Name -TitleBarBg $Global:SelfX_Theme['TitleBarBg'].Color -Fallback $Taskbar }
-		$Key = "$($Global:SelfX_AccentChoice.Name)|$Taskbar|$TitleTone"
+		# B68: in the contrast mode Windows draws the title bar in its caption color (active or inactive): the wrench of the title bar takes
+		# the caption text color, like the title text. Outside the contrast mode nothing changes.
+		$Caption = $null
+		If($Global:SelfX_HighContrast) { $Caption = Get-SelfXHighContrastCaption -Active ([bool]$Form.IsActive) }
+		If($null -ne $Caption) { $TitleTone = 'Contrast' }
+		ElseIf($Global:SelfX_Theme['TitleBarBg'] -is [System.Windows.Media.SolidColorBrush]) { $TitleTone = Get-SelfXWindowIconTone -AccentName $Global:SelfX_AccentChoice.Name -TitleBarBg $Global:SelfX_Theme['TitleBarBg'].Color -Fallback $Taskbar }
+		$CaptionKey = $(If($null -ne $Caption) { "$($Caption.Background)/$($Caption.Foreground)" } Else { '' })
+		$Key = "$($Global:SelfX_AccentChoice.Name)|$Taskbar|$TitleTone|$CaptionKey"
 		If($Key -eq $Global:SelfX_WindowIconKey) { return }
 		# The key is remembered also after a failure, so a broken drawing is logged once and not every 2 seconds.
 		$Global:SelfX_WindowIconKey = $Key
@@ -2247,17 +2270,38 @@ Function Update-SelfXWindowIcon
 				$Form.Icon = $Frame
 				# Title bar of the window: the picture at 64 pixels, scaled down by WPF to 18 device independent pixels, in the tone of the title bar.
 				$TitleFrame = $Frame
-				If($TitleTone -ne $Taskbar) { $TitleFrame = New-SelfXWindowIconFrame -AccentName $Global:SelfX_AccentChoice.Name -Taskbar $TitleTone }
+				If($null -ne $Caption) { $TitleFrame = New-SelfXWindowIconFrame -KeyColor $Caption.Foreground }
+				ElseIf($TitleTone -ne $Taskbar) { $TitleFrame = New-SelfXWindowIconFrame -AccentName $Global:SelfX_AccentChoice.Name -Taskbar $TitleTone }
 				If($null -ne $TitleFrame)
 					{
 						$Title = @($TitleFrame.Decoder.Frames | Where-Object { $_.PixelWidth -eq 64 })[0]
 						If($null -ne $Title) { $AppIcon.Source = $Title }
 					}
+				If($null -ne $Caption) { $TitleTone = 'Contrast ({0}, caption text #{1:X2}{2:X2}{3:X2})' -f $(If($Form.IsActive) { 'active' } Else { 'inactive' }), $Caption.Foreground.R, $Caption.Foreground.G, $Caption.Foreground.B }
 				Write-SelfXLog "Window icon drawn: accent $($Global:SelfX_AccentChoice.Name), taskbar $Taskbar, title bar $TitleTone."
 			}
 		Catch { Write-SelfXLog "Window icon not drawn in the accent ($($_.Exception.GetType().Name)): the file icon stays." Warning }
 	}
+# B68: title text and title bar of the contrast mode in the caption colors of Windows for the active or inactive window (New-SelfXHighContrastColors
+# sets the active ones). Only a change is written; outside the contrast mode nothing happens.
+Function Update-SelfXCaptionColors
+	{
+		If(-not $Global:SelfX_HighContrast) { return }
+		$Caption = Get-SelfXHighContrastCaption -Active ([bool]$Form.IsActive)
+		If($null -eq $Caption) { return }
+		foreach($Pair in @(@('TitleBarBg', $Caption.Background), @('TitleBarFg', $Caption.Foreground)))
+			{
+				$Current = $Global:SelfX_Theme[$Pair[0]]
+				If(($Current -is [System.Windows.Media.SolidColorBrush]) -and ($Current.Color -eq $Pair[1])) { continue }
+				$Brush = [System.Windows.Media.SolidColorBrush]::new([System.Windows.Media.Color]$Pair[1])
+				$Brush.Freeze()
+				$Global:SelfX_Theme[$Pair[0]] = [System.Windows.Media.Brush]$Brush
+			}
+	}
 Update-SelfXWindowIcon
+# B68: the caption of the contrast mode differs for the active and the inactive window: text and icon of the title bar follow.
+$Form.Add_Activated({ Update-SelfXCaptionColors; Update-SelfXWindowIcon })
+$Form.Add_Deactivated({ Update-SelfXCaptionColors; Update-SelfXWindowIcon })
 $Form.Add_SourceInitialized({
 	Try
 		{
@@ -2319,8 +2363,9 @@ Function Invoke-SelfXDpiResyncStep
 				Write-SelfXLog "Display scaling changed while the window is minimized ($Change): no re-sync."
 				return
 			}
-		# Maximized, Windows sizes the window itself and WPF follows (measured): the layout is only checked, the window is re-synced only
-		# when it does not fit. A normal window is always re-synced first, because WPF may still lay it out with the old size.
+		# Maximized, Windows sizes the window itself and WPF often follows: the layout is checked first, the window is re-synced only when
+		# it does not fit (B67: then with its own WM_SIZE). A normal window is always re-synced first, because WPF may still lay it out with
+		# the old size.
 		If(($State.Tries -gt 0) -or ($Form.WindowState -eq 'Maximized'))
 			{
 				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
@@ -2339,7 +2384,11 @@ Function Invoke-SelfXDpiResyncStep
 					}
 			}
 		$State.Tries++
-		If(-not (Invoke-SelfXWindowResync -Handle $Global:SelfX_Hwnd))
+		# B67: Windows keeps the size of a maximized window, so the step of one pixel has no effect there (measured on Windows 11 build
+		# 26300); a maximized window gets its own WM_SIZE with its client size instead and stays maximized.
+		If($Form.WindowState -eq 'Maximized') { $Resynced = Invoke-SelfXMaximizedResync -Handle $Global:SelfX_Hwnd }
+		Else { $Resynced = Invoke-SelfXWindowResync -Handle $Global:SelfX_Hwnd }
+		If(-not $Resynced)
 			{
 				$Global:SelfX_DpiResync = $null
 				Write-SelfXLog "Display scaling changed while the window is open ($Change): the window could not be re-synced (no library or refused by Windows)." Warning
@@ -6808,6 +6857,8 @@ $Form.Add_Closing({
 	$Health_Full_Timer.Stop()
 	$Show_Request_Timer.Stop()
 	$Theme_Timer.Stop()
+	# B66: a Copilot text that still waits for its timer is emptied now (only with the marker of that copy; never read or logged).
+	[void](Clear-SelfXClipboardOnClose)
 	Write-SelfXLog 'SelfX closed.'
 })
 
@@ -6879,7 +6930,10 @@ $Form.Add_ContentRendered({
 # started and its result must stay visible. Only errors of the animation system are handled; every other error ends the window as before.
 $Form.Dispatcher.Add_UnhandledException({ param($Sender, $DisplayError) [void](Invoke-SelfXDisplayErrorGuard -ErrorArgs $DisplayError) })
 
-[void]$Form.ShowDialog()
+# B66: also when the window ends with an error (an exception leaves ShowDialog), a waiting Copilot text is emptied; after a normal
+# closing nothing is waiting any more and the call does nothing.
+Try { [void]$Form.ShowDialog() }
+Finally { [void](Clear-SelfXClipboardOnClose) }
 
 # Language changed in the settings: start SelfX again in the new language on the same page.
 If($Global:SelfX_RestartPage)

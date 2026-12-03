@@ -387,8 +387,9 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
 - Zwei Akzente, *Pink* (Standard) und *Blau*. `Ui_Accent` legt den Standard fest, jeder Nutzer kann unter *Einstellungen*
   wählen. Mit *Blau* hat das dunkle Design nachtblaue Flächen. Eine Firmenfarbe (`Brand_Accent_Color`, `Tool_Color`) färbt
   weiter das Fenster; die Wahl des Nutzers färbt dann nur das Statussymbol und das Fenstersymbol.
-- Eigenes App-Symbol für Fenster und Taskleiste. Das mitgelieferte Symbol (`Repair.ico`) ist der Schraubenschlüssel im Akzent wie
-  beim Statussymbol; ein eigenes Symbol deiner Firma ersetzt es und wechselt nicht mit dem Akzent.
+- Eigenes App-Symbol für Fenster, Taskleiste und Verknüpfungen. Das mitgelieferte Symbol (`Repair.ico`) ist eine pinke Kachel mit
+  weißem Schraubenschlüssel; im Fenster (Titelleiste, Alt+Tab) zeigt SelfX stattdessen den Schlüssel im Akzent wie beim Statussymbol.
+  Ein eigenes Symbol deiner Firma ersetzt beides und wechselt nicht mit dem Akzent.
 
 **Bereiche des Fensters:**
 
@@ -459,10 +460,12 @@ und Warnungen. Wechselt eine Prüfung auf *Fehler*, erscheint einmal
 eine Windows-Benachrichtigung. Ein Klick darauf öffnet den Gerätestatus. Das Rechtsklick-Menü
 öffnet SelfX, prüft den Status, sendet Protokolle oder verbirgt das Symbol.
 
-Das Symbol des Fensters (Titelleiste, Taskleiste, Alt+Tab) ist derselbe Schlüssel ohne Ring, aus derselben Quelle mit 16 bis 256 Pixeln
+Das Symbol des Fensters (Titelleiste, Alt+Tab) ist derselbe Schlüssel ohne Ring, aus derselben Quelle mit 16 bis 256 Pixeln
 gezeichnet. Es folgt bei offenem Fenster dem Akzent. Der Schlüssel in der Titelleiste hat den Ton mit dem höheren Kontrast zum Hintergrund
-der Titelleiste (Design des Fensters oder `Brand_TitleBar_Color`); Taskleiste und Alt+Tab behalten den Ton der Taskleiste. Verknüpfungen und
-`SelfX.exe` behalten das Standardsymbol `Repair.ico`; eine angeheftete Taskleistenschaltfläche kann es ebenfalls zeigen.
+der Titelleiste (Design des Fensters oder `Brand_TitleBar_Color`); Alt+Tab behält den Ton der Taskleiste. Im Kontrastmodus haben Schlüssel
+und Titeltext die Textfarbe der Windows-Titelleiste. Taskleistenknopf (laufend und angeheftet), Verknüpfungen, Apps & Features und
+`SelfX.exe` zeigen das Standardsymbol `Repair.ico`, die pinke Kachel mit weißem Schlüssel. Bekannte Grenze: Beim Akzent *Blau* bleibt der
+Taskleistenknopf pink, weil Windows dafür das Symbol des Programms zeigt, nicht das Symbol des Fensters.
 
 | Einstellung in `Tool_Config.xml` | Standard | Bedeutung |
 |---|---|---|
@@ -1339,8 +1342,10 @@ Grenzen, die du kennen solltest:
 
 - SelfX kann nicht erkennen, ob der Nutzer den Text eingefügt hat. Deshalb ist die Zeit mit
   180 Sekunden so gewählt, dass auch Anmeldung und Bestätigung in Copilot Chat Platz haben.
-- Schließt der Nutzer SelfX früher, bleibt der Text in der Zwischenablage. SelfX leert dann
-  nicht, weil der Text vielleicht noch nicht eingefügt ist.
+- Schließt der Nutzer SelfX früher, leert SelfX die Zwischenablage beim Schließen, mit derselben
+  Prüfung (nur solange der Text dieses Kopiervorgangs darin steht). Füge den Text also in Copilot
+  Chat ein, bevor du SelfX schließt. Hält gerade ein anderes Programm die Zwischenablage, versucht
+  SelfX es noch einmal und schließt dann ohne Leeren (Warnung im Log).
 - Der Verlauf der Zwischenablage (Win+V) wird nicht geleert. Dorthin gelangt der Text laut
   Windows-Bitte gar nicht erst. Das ersetzt keine DLP-Lösung.
 
@@ -1533,7 +1538,7 @@ um sie auszublenden. Die Firmenfarben und `Tool_Color` sind leer: SelfX zeigt se
 |---|---|---|
 | `Brand_Logo` | leer (kein Logo) | Logo oben in der Navigation. PNG, JPG, BMP, GIF oder ICO. Ein transparentes PNG passt zu beiden Designs am besten. |
 | `Brand_Logo_Height` | `40` | Höhe in der Navigation (16 bis 120 Pixel). |
-| `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Verknüpfungen. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. Mit dem mitgelieferten Wert `Repair.ico` ist das Fenstersymbol der SelfX-Schlüssel im Akzent (es wechselt mit dem Akzent); jeder andere Wert wird unverändert gezeigt. Das Statussymbol zeigt immer den SelfX-Schlüssel. |
+| `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Verknüpfungen. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. Das mitgelieferte `Repair.ico` ist eine pinke Kachel mit weißem Schlüssel (Taskleistenknopf, Verknüpfungen, Apps & Features); mit diesem Wert ist das Symbol im Fenster (Titelleiste, Alt+Tab) der SelfX-Schlüssel im Akzent (es wechselt mit dem Akzent). Jeder andere Wert wird unverändert gezeigt. Das Statussymbol zeigt immer den SelfX-Schlüssel. |
 | `Brand_Accent_Color` | leer (nutzt `Tool_Color`, dann `Ui_Accent`) | Firmenfarbe als `#RRGGBB` für Schaltflächen und Auswahl im Fenster. Die Textfarbe wählt SelfX automatisch. Nie für das Statussymbol. |
 | `Brand_TitleBar_Color` | Mica | Farbe der Titelleiste als `#RRGGBB`. Windows zeichnet sie hinter den Fensterknöpfen und wählt helle oder dunkle Symbole der Knöpfe selbst. Leer = Mica, oder der Fensterhintergrund, wo Mica aus ist (Kontrastmodus, Transparenzeffekte aus, Remotesitzung). Auf Windows ohne `DWMWA_CAPTION_COLOR` (Windows Server 2022) und ohne `SelfXNative.dll` malt das Fenster die Farbe selbst; sie reicht dann nicht unter die Fensterknöpfe. |
 | `Brand_Run_Button_Color` | Akzentfarbe | Farbe der Start-Schaltflächen und von *Beheben*. |
