@@ -74,6 +74,8 @@
                                               it as "SelfX Service" with a setting of its own.
     3.1.1    2026-12-03  fubu2k               B32 review: SelfXTrayIcon raises Select for NIN_SELECT (Enter, Space, click; measured) and a double
                                               click, once within the lock time; the event DoubleClick is replaced by Select.
+    3.1.1    2026-12-03  fubu2k               B32 review: every NIM_MODIFY sends the tooltip along (a change without NIF_TIP left the name of the
+                                              icon for screen readers empty; measured).
 */
 using System;
 using System.Runtime.InteropServices;
@@ -892,9 +894,11 @@ namespace SelfX
             return true;
         }
 
+        // Every change sends the tooltip along, as Windows Forms does: a NIM_MODIFY without NIF_TIP (for example only a new icon image on
+        // every status read) leaves the name of the icon for screen readers empty (measured on Windows 11 26H2, build 26300).
         private bool Modify(uint flags)
         {
-            NotifyIconData data = NewData(flags);
+            NotifyIconData data = NewData(flags | NifTip | NifShowTip);
             data.Icon = icon;
             data.Tip = tip;
             return ShellNotifyIcon(NimModify, ref data);
@@ -933,7 +937,9 @@ namespace SelfX
         public bool ShowBalloon(string title, string text, bool warning)
         {
             if (disposed || !visible) return false;
-            NotifyIconData data = NewData(NifInfo);
+            // With the tooltip, like every change (see Modify).
+            NotifyIconData data = NewData(NifInfo | NifTip | NifShowTip);
+            data.Tip = tip;
             data.InfoTitle = Cut(title, MaxTitle);
             data.Info = Cut(text, MaxInfo);
             data.InfoFlags = warning ? NiifWarning : NiifInfo;
