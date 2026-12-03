@@ -88,8 +88,10 @@ $many = Join-Path $temp 'Many'
 $null = New-Item -ItemType Directory -Path $many
 foreach ($i in 1..30) { $null = New-RunFile -Id ('AB' + ('CDEFGH' * 1).Substring(0, 6)) -Sid $sidA -Stamp ('202612{0:D2}T000000Z' -f $i) -Folder $many -FileName ('202612{0:D2}T000000Z-ABCDEFGH-S{1}.log' -f $i, $i) }
 Assert-Equal (@(Get-SelfXOwnRunFiles -RunsRoot $many -Sid $sidA).Count) $Script:SelfXOwnMaxRuns "run files: at most $($Script:SelfXOwnMaxRuns) actions"
-$longOut = New-RunFile -Id 'CDEFGHJK' -Sid $sidA -Output (1..500 | ForEach-Object { "line $_" }) -Folder $many -FileName '20261203T100000Z-CDEFGHJK-Long.log'
-$long = @(Get-SelfXOwnRunFiles -RunsRoot $many -Sid $sidA | Where-Object { $_.RunId -eq 'CDEFGHJK' })[0]
+$longDir = Join-Path $temp 'Long'
+$null = New-Item -ItemType Directory -Path $longDir
+$null = New-RunFile -Id 'CDEFGHJK' -Sid $sidA -Output (1..500 | ForEach-Object { "line $_" }) -Folder $longDir -FileName '20261203T100000Z-CDEFGHJK-Long.log'
+$long = @(Get-SelfXOwnRunFiles -RunsRoot $longDir -Sid $sidA)[0]
 Assert-Equal $long.Output.Count $Script:SelfXOwnMaxLinesPerRun 'run files: at most 200 output lines per action'
 Assert-Equal $long.Output[-1] 'line 500' 'run files: the newest lines are kept'
 
