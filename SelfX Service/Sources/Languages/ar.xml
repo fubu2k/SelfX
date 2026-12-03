@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -244,6 +245,22 @@
 		<Ticket_Manual_Text>تم فتح برنامج البريد لديك. أرفق الملف {0} (المحدد في مستكشف الملفات) بالرسالة، ثم راجعها وأرسلها.</Ticket_Manual_Text>
 		<Ticket_Error_Text>تعذر إعداد الرسالة: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ترسل الرسالة إلى: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>الوقت</Ticket_Label_Time>
+		<Ticket_Label_Computer>الكمبيوتر</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>التعيين</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>وسم المجموعة</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>فئة الجهاز</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>بناء Windows</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>إصدار SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>الإجراء</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>نتيجة الإجراء</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>رقم العملية</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>حالة الجهاز</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>وصف المستخدم</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>معلومات الجهاز</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>تمت المحاولة</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>عنوان محدد على هذا الجهاز</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>اسأل Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>يُعدّ نصًا قصيرًا عن هذا الجهاز لـ Microsoft 365 Copilot Chat حتى يتمكن من شرح المشكلة بلغة بسيطة.</Copilot_Row_Text>
 		<Wiki_Row_Label>ويكي المؤسسة</Wiki_Row_Label>

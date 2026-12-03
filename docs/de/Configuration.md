@@ -862,7 +862,36 @@ Hilfe-Dialog die Zeile *Problem melden* mit der Schaltfläche *Ticket erstellen*
   und wird bei Bedarf gekürzt. Die vollständige Datei markiert SelfX im Explorer. Der Nutzer
   hängt sie selbst an.
 
-**Aufbau des Betreffs:** `[<Ticket_Subject_Tag>][<Art>] <Gerät>`. Das hilft bei Filtern.
+**Aufbau des Betreffs:** `[<Ticket_Subject_Tag> <Art>] <Gerät>`, zum Beispiel `[SelfX Störung] PC-0815`. Mit einer
+Gerätekategorie ist es `[<Ticket_Subject_Tag> <Art>] <Kategorie> - <Gerät>`. Die Art ist ein Wort in der Sprache des
+Fensters (*Störung*, *Incident*, *Incidencia* ...). Das hilft bei Filtern.
+
+**Text der E-Mail:** Die Bezeichnungen (*Zeitpunkt*, *Computer*, *Windows-Build*, *SelfX-Version*, *Vorgangsnummer* und
+die übrigen) und die Überschriften *Nutzerbeschreibung* und *Geräteinformation* stehen in der Sprache des Fensters.
+Der Zeitpunkt ist die Ortszeit des PCs mit dem Versatz zu UTC, im Datumsformat der Fenstersprache, zum Beispiel
+`01.12.2026 19:52 Uhr (UTC+01:00)`; eine Einstellung dafür gibt es nicht. Beschreibung des Nutzers und
+Geräteinformationen stehen je in einem Block: eine Zeile mit einem zufälligen Code (zum Beispiel
+`────────── 4F7A2C9E ──────────`; der Code hat 8 Zeichen aus 0-9 und A-F), eine Leerzeile, der Text mit jeder Zeile um
+vier Leerzeichen eingerückt, eine Leerzeile und dieselbe Zeile mit dem Code noch einmal:
+
+```text
+Nutzerbeschreibung:
+────────── 4F7A2C9E ──────────
+
+    Outlook startet nicht.
+    Seit Montag.
+
+────────── 4F7A2C9E ──────────
+```
+
+Der Code wird gewählt, nachdem der Text feststeht, und kommt in ihm nie vor. Ein getippter Text kann die Schlusszeile
+deshalb nicht nachbauen und keine eigenen Felder anfügen. Eine Zeile, die wie eine Schlusszeile aussieht, oder ein
+falsches Feld wie `Computer: EVIL` steht im Text ebenfalls eingerückt und ist im Block gut zu erkennen. Ein
+Ticketsystem, das Markdown darstellt, zeigt den Block wörtlich als Code: Ein Link, ein Bild oder HTML im Text, zum
+Beispiel im Namen eines WLANs aus den Geräteinformationen, wird nicht ausgeführt. Es gibt keine Markdown-Zäune. Die
+Einrückung kostet bei einem Geräteblock mit rund 40 Zeilen etwa 150 Zeichen. Die E-Mail mit der Datei als Anhang
+(klassisches Outlook) ist davon nicht begrenzt; bei einem Mailprogramm mit gekürztem Text fällt der Geräteblock zuerst
+weg. Filter eines Ticketsystems, die die englischen Bezeichnungen lesen, müssen für die anderen Sprachen angepasst werden.
 
 **Wer die E-Mail erhält.** Die Reihenfolge, von der höchsten Priorität:
 
@@ -902,9 +931,11 @@ Paket-Assistent schreibt die Datei; von Hand sieht sie so aus:
   gewinnt vor derselben Regel ohne**, egal wo sie steht: SelfX prüft erst alle Regeln mit Kategorie, dann die
   übrigen; in jeder Gruppe gewinnt der erste Treffer in der Datei.
 - Ungültige Einträge werden übersprungen und im SelfX-Protokoll vermerkt. `Source="Category"` wird abgelehnt.
-- Das Ticket nennt im Feld `Assignment`, warum es an dieses Postfach geht, zum Beispiel `Assignment: U1, Rule 2 (GroupTag)`.
-  Eine Adresse, die für das Gerät in der Registry steht, ergibt `Assignment: address set on this device`; ohne Treffer fehlt
-  das Feld. Die Feldnamen des Tickets sind feste englische Wörter, damit ein Ticketsystem sie auswerten kann.
+- Das Ticket nennt im Feld *Zuordnung* (im englischen Ticket *Assignment*), warum es an dieses Postfach geht, zum Beispiel
+  `Zuordnung: U1, Rule 2 (GroupTag)`. Die Form `<Id>, Rule <n> (...)` ist ein technischer Wert und bleibt in jeder
+  Sprache englisch, damit ein Ticketsystem ihn auswerten kann. Eine Adresse, die für das Gerät in der Registry steht,
+  ergibt den Satz *auf diesem Gerät festgelegte Adresse* (im englischen Ticket *address set on this device*); ohne
+  Treffer fehlt das Feld. Die Feldnamen folgen der Sprache des Fensters (siehe „Text der E-Mail“).
 - **Vor der Verteilung prüfen:** `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...` zeigt,
   welche Regel greift, mit oder ohne Kategorie, und warnt vor doppelten Zuordnungen. Das Skript sendet nichts.
 
@@ -1239,7 +1270,8 @@ gelöscht:
 **Eine Aktion als SYSTEM wiederfinden:** Jeder Lauf des Dienstes hat eine Vorgangsnummer mit 8 Zeichen (zum Beispiel
 `K7M2QX4P`). Sie steht in der Start- und Endzeile von `SelfXService.log` (mit den Zeiten der Datei- oder
 Signaturprüfung, des Prozessstarts und der Laufzeit in Millisekunden), in der Logzeile des Fensters in
-`Logs\Users\<SID>`, in den Ereignissen 4010 bis 4012 und im Feld `Run ID` eines Tickets. Eine abgelehnte Anfrage hat
+`Logs\Users\<SID>`, in den Ereignissen 4010 bis 4012 und im Feld *Vorgangsnummer* eines Tickets (im englischen Ticket
+*Run ID*). Eine abgelehnte Anfrage hat
 am Anfang ihrer Zeile in `SelfXService.log` einen Grundcode (`[R15] ...`). Liste der Codes:
 [Architektur](Architecture.md#pipe-protokoll).
 

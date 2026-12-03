@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -244,6 +245,22 @@
 		<Ticket_Manual_Text>Открыта ваша почтовая программа. Приложите к письму файл {0} (выбран в проводнике), проверьте письмо и отправьте его.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Не удалось подготовить письмо: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>Письмо будет отправлено по адресу: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>Время</Ticket_Label_Time>
+		<Ticket_Label_Computer>Компьютер</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>Назначение</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>Тег группы</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>Категория устройства</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Сборка Windows</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>Версия SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>Действие</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>Результат действия</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>Номер операции</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>Состояние устройства</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>Описание пользователя</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>Сведения об устройстве</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>пробовали</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>адрес, заданный на этом устройстве</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Спросить Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Готовит короткий текст об этом компьютере для Microsoft 365 Copilot Chat, чтобы он мог объяснить проблему простым языком.</Copilot_Row_Text>
 		<Wiki_Row_Label>Корпоративная вики</Wiki_Row_Label>

@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -244,6 +245,22 @@
 		<Ticket_Manual_Text>برنامه ایمیل شما باز شد. فایل {0} (انتخاب‌شده در File Explorer) را به ایمیل پیوست کنید، بررسی کنید و ارسال کنید.</Ticket_Manual_Text>
 		<Ticket_Error_Text>آماده‌سازی ایمیل ممکن نشد: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ایمیل به این نشانی ارسال می‌شود: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>زمان</Ticket_Label_Time>
+		<Ticket_Label_Computer>کامپیوتر</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>تخصیص</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>برچسب گروه</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>دسته‌بندی دستگاه</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>ساخت ویندوز</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>نسخه SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>اقدام</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>نتیجه اقدام</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>شماره‌ی عملیات</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>وضعیت دستگاه</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>توضیح کاربر</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>اطلاعات دستگاه</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>امتحان شد</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>نشانی تنظیم‌شده روی این دستگاه</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>از Copilot Chat بپرسید</Copilot_Row_Label>
 		<Copilot_Row_Text>یک متن کوتاه درباره این رایانه برای Microsoft 365 Copilot Chat آماده می‌کند تا بتواند مشکل را به زبان ساده توضیح دهد.</Copilot_Row_Text>
 		<Wiki_Row_Label>ویکی سازمان</Wiki_Row_Label>

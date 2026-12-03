@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -244,6 +245,22 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Ticket_Manual_Text>Chương trình thư của bạn đã được mở. Hãy đính kèm tệp {0} (được chọn trong File Explorer) vào thư, kiểm tra rồi gửi.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Không thể chuẩn bị thư: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>Thư được gửi đến: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>Thời điểm</Ticket_Label_Time>
+		<Ticket_Label_Computer>Máy tính</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>Phân công</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>Thẻ nhóm</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>Loại thiết bị</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Bản dựng Windows</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>Phiên bản SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>Hành động</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>Kết quả hành động</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>Mã số thao tác</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>Trạng thái thiết bị</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>Mô tả của người dùng</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>Thông tin thiết bị</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>đã thử</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>địa chỉ được đặt trên thiết bị này</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Hỏi Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Chuẩn bị một đoạn văn bản ngắn về máy tính này cho Microsoft 365 Copilot Chat để nó giải thích sự cố bằng ngôn ngữ đơn giản.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki của tổ chức</Wiki_Row_Label>

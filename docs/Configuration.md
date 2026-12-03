@@ -827,7 +827,37 @@ the row *Report a problem* with the button *Create ticket*.
 - *New Outlook or another mail program:* recipient, subject and text. The text is length-limited and
   shortened if needed. SelfX marks the complete file in Explorer. The user attaches it themselves.
 
-**Subject structure:** `[<Ticket_Subject_Tag>][<type>] <device>`. This helps with filters.
+**Subject structure:** `[<Ticket_Subject_Tag> <type>] <device>`, for example `[SelfX Incident] PC-0815`. With a device
+category it is `[<Ticket_Subject_Tag> <type>] <category> - <device>`. The type is one word in the language of the window
+(*Incident*, *Störung*, *Incidencia* ...). This helps with filters.
+
+**Text of the e-mail:** The labels (*Time*, *Computer*, *Windows build*, *SelfX version*, *Run ID* and the others), the
+headings *Description of the user* and *Device information* are in the language of the window, in German for example
+*Zeitpunkt*, *Computer*, *Windows-Build*, *SelfX-Version*, *Vorgangsnummer*, *Nutzerbeschreibung* and
+*Geräteinformation*. The time is the local time of the PC with the offset from UTC, in the date format of the window
+language, for example `01.12.2026 19:52 Uhr (UTC+01:00)`; there is no setting for it. The description of the user and the
+device information each stand in a block: a line with a random code (for example `────────── 4F7A2C9E ──────────`;
+the code has 8 characters from 0-9 and A-F), an empty line, the text with every line indented by four spaces, an empty
+line and the same line with the code again:
+
+```text
+Description of the user:
+────────── 4F7A2C9E ──────────
+
+    Outlook does not start.
+    Since Monday.
+
+────────── 4F7A2C9E ──────────
+```
+
+The code is chosen after the text is known and never occurs in it, so a typed text cannot rebuild the closing line and
+cannot add fields of its own. A line that looks like a closing line, or a fake field such as `Computer: EVIL`, stands
+indented inside the text, too, and is easy to see in the block. A ticket system that shows Markdown shows the block
+literally as code: a link, an image or HTML in the text, for example in the name of a Wi-Fi from the device
+information, is not run. There are no Markdown fences. The indentation costs about 150 characters for a device block of
+about 40 lines. The mail with the file as attachment (classic Outlook) is not limited by it; with a mail program that
+shortens the text, the device block is cut first. Filters of a ticket system that read the English labels must be
+adapted for the other languages.
 
 **Who receives the e-mail.** The order, from highest priority:
 
@@ -866,9 +896,10 @@ writes the file; by hand it looks like this:
   over the same rule without one**, wherever it stands: SelfX checks all rules with a category first, then the
   others; in each group the first match in the file wins.
 - Invalid entries are skipped and noted in the SelfX log. `Source="Category"` is refused.
-- The ticket names why it went to this mailbox in the field `Assignment`, for example `Assignment: U1, Rule 2 (GroupTag)`.
-  An address set for the device in the registry gives `Assignment: address set on this device`; without a match the field
-  is left out.
+- The ticket names why it went to this mailbox in the field *Assignment* (*Zuordnung* in German), for example
+  `Assignment: U1, Rule 2 (GroupTag)`. The shape `<Id>, Rule <n> (...)` is a technical value and stays English in every
+  language. An address set for the device in the registry gives the sentence *address set on this device* in the language
+  of the window (in German `auf diesem Gerät festgelegte Adresse`); without a match the field is left out.
 - **Check before deployment:** `tools\Test-SelfXTicketRouting.ps1 -GroupTag ... -Category ... -OU ...` shows
   which rule results, with or without category, and warns about assignments that are listed twice. The script
   sends nothing.

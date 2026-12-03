@@ -9,7 +9,7 @@
     Name    : Test-Ticket.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -31,6 +31,11 @@
                                               names Ticket_Mail and no second address
     3.1.1    2026-12-02  fubu2k               Follow-up to B24: the device logs e-mail goes to the address of the ticket (ReportMail), Target of the help
                                               contact; a bad address of the device gives the default recipient for help window and ticket alike
+    3.1.2    2026-12-03  fubu2k               B26: labels in all 24 languages, local time with offset (zones with positive, negative and half-hour offset, summer time,
+                                              cultures with another calendar), subject [<tag> <type>] <device>, place for the assignment, delimiter lines with a token
+                                              that the text cannot rebuild, mailto encoding
+    3.1.2    2026-12-03  fubu2k               B26 review: blocks indented after an empty line (shape, forgery, Wi-Fi name, mailto), assignment text of the
+                                              registry address translated, place for the assignment accepts letters of all scripts
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -55,37 +60,65 @@ Assert-Equal (ConvertTo-SelfXTicketField '  two   spaces ') 'two spaces' 'field:
 # --- free text ----------------------------------------------------------------------------------
 Assert-Equal (ConvertTo-SelfXTicketFreeText $null) '' 'free text: null gives empty text'
 Assert-Equal (ConvertTo-SelfXTicketFreeText "  `r`n ") '' 'free text: only white space gives empty text'
-$fence3 = '`' * 3
-$plain = ConvertTo-SelfXTicketFreeText "Teams does not start`r`nsince Monday"
-$plainExpected = $fence3 + "`nTeams does not start`nsince Monday`n" + $fence3
-Assert-Equal $plain $plainExpected 'free text: fenced block with LF line breaks'
+$bar = [string][char]0x2500
+$tokenOne = 'A1B2C3D4'
+$plain = ConvertTo-SelfXTicketFreeText "Teams does not start`r`nsince Monday" -Token $tokenOne
+$plainExpected = ($bar * 10) + " $tokenOne " + ($bar * 10)
+Assert-Equal $plain ($plainExpected + "`n`n    Teams does not start`n    since Monday`n`n" + $plainExpected) 'free text: delimiter line, empty line, text lines indented by four spaces, empty line, delimiter line (LF line breaks)'
+Assert-Equal ($plain -match '`{3}') $false 'free text: no Markdown fence is written'
 $quick = ConvertTo-SelfXTicketFreeText "/assign @boss`n/close"
 Assert-Equal ($quick -match '(?m)^/') $false 'free text: no line starts with / (quick actions)'
-Assert-Equal ($quick -match '(?m)^ /assign @boss$') $true 'free text: quick action line only gets a leading space'
-$fenced = ConvertTo-SelfXTicketFreeText ("a`n" + $fence3 + "`n# Heading`n" + $fence3)
-Assert-Equal $fenced.StartsWith('````' + "`n") $true 'free text: fence is longer than the backtick run in the text'
-Assert-Equal $fenced.EndsWith("`n" + '````') $true 'free text: closing fence matches the opening fence'
+Assert-Equal ($quick -match '(?m)^ {4}/assign @boss$') $true 'free text: a quick action line stands indented by four spaces'
+$withFence = ConvertTo-SelfXTicketFreeText ('a' + "`n" + ('`' * 3) + "`n# Heading`n" + ('`' * 3))
+Assert-Equal ($withFence -match '(?m)^ {4}`{3}$') $true 'free text: backticks typed by the user stay as they are, indented (no fence to close)'
 $cut = ConvertTo-SelfXTicketFreeText ('x' * 5000)
-Assert-Equal $cut.Length 3008 'free text: limited to 3000 characters plus the two fences'
+Assert-Equal ([regex]::Matches($cut, 'x+')[0].Length) 3000 'free text: limited to 3000 characters'
 $bell = [string][char]7
 $noBell = ConvertTo-SelfXTicketFreeText ("a" + $bell + "b")
 Assert-Equal $noBell.Contains($bell) $false 'free text: control characters removed'
+# The token of the delimiter is made after the text is known: a text that contains it gets another token.
+$sameToken = ConvertTo-SelfXTicketFreeText "x $tokenOne y" -Token $tokenOne
+Assert-Equal ($sameToken -match '(?m)^\u2500{10} ([0-9A-F]{8}) \u2500{10}$') $true 'free text: delimiter line has a token'
+Assert-Equal ($Matches[1] -ne $tokenOne) $true 'free text: a token that appears in the text is not used'
+Assert-Equal ((ConvertTo-SelfXTicketFreeText 'a') -ne (ConvertTo-SelfXTicketFreeText 'a')) $true 'free text: every call has its own token'
+# Review B-1-R: every text line stands four spaces in, after an empty line (Markdown shows such lines as code, a reader sees every line
+# of the text inside the block). Empty lines stay empty, a tab stays a tab, white space only is no text.
+$shape = ConvertTo-SelfXTicketFreeText "first`nsecond" -Token $tokenOne
+$shapeParts = $shape -split "`n"
+Assert-Equal $shapeParts.Count 6 'free text: delimiter, empty line, two text lines, empty line, delimiter'
+Assert-Equal "$($shapeParts[1])|$($shapeParts[4])" '|' 'free text: an empty line follows the opening and precedes the closing delimiter line'
+Assert-Equal "$($shapeParts[2])|$($shapeParts[3])" '    first|    second' 'free text: each text line has four spaces in front'
+$gap = ConvertTo-SelfXTicketFreeText "a`n`nb"
+Assert-Equal (($gap -split "`n")[3]) '' 'free text: an empty line of the text stays empty (no spaces left)'
+Assert-Equal (($gap -split "`n")[4]) '    b' 'free text: the line after an empty line is indented'
+$tabbed = ConvertTo-SelfXTicketFreeText "a`tb`n`tc"
+Assert-Equal ((($tabbed -split "`n")[2]) + '|' + (($tabbed -split "`n")[3])) "    a`tb|    `tc" 'free text: a tab of the text is kept, the four spaces come before it'
+$longLine = ConvertTo-SelfXTicketFreeText ('y' * 2500)
+Assert-Equal (($longLine -split "`n")[2].Length) 2504 'free text: a very long line is one line with four spaces in front'
+Assert-Equal @(($plain -split "`n") | Where-Object { $_ -match '^ +$' }).Count 0 'free text: no line consists of spaces only'
+Assert-Equal (ConvertTo-SelfXTicketFreeText "   `t  `n  ") '' 'free text: spaces and tabs only give empty text'
+foreach ($start in '/x', '#h', '>q', '- i', '1. i', '![](http://a.bc/x)', '<img src=x>', '[a](http://a.bc)', '    code', "`t/x") {
+	$inner = (ConvertTo-SelfXTicketFreeText $start) -split "`n"
+	Assert-Equal @($inner[2..($inner.Count - 3)] | Where-Object { $_ -notmatch '^ {4}' }).Count 0 "free text: the line '$($start.Trim())' stands indented"
+	Assert-Equal @($inner | Where-Object { $_ -match '^/' }).Count 0 "free text: no line of the block starts with / ('$($start.Trim())')"
+}
 
 # --- ticket -------------------------------------------------------------------------------------
 $ticket = New-SelfXTicket -Tag 'SelfX' -KindText 'Stoerung' -Category 'Kategorie-A' -Unit 'IT1' -DeviceName 'PC-0815' -WindowsBuild '26300' -SelfXVersion '2.8.0' -ActionId 'Q_Outlook' -ActionResult 'Success' -DeviceStatus 'Network: ok' -UserText 'Outlook hangs' -Timestamp $time
-Assert-Equal $ticket.Subject '[SelfX][Stoerung] Kategorie-A - PC-0815' 'ticket: subject follows the fixed scheme'
-Assert-Equal ($ticket.Body -match '(?m)^Time \(UTC\): 2026-11-22 14:30\r?$') $true 'ticket: time is UTC'
+Assert-Equal $ticket.Subject '[SelfX Stoerung] Kategorie-A - PC-0815' 'ticket: subject follows the fixed scheme [<tag> <type>] <category> - <device>'
+$ticketZone = New-SelfXTicket -DeviceName 'PC-0815' -Timestamp $time -TimeZone ([TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time'))
+Assert-Equal ($ticketZone.Body -match '(?m)^Time: 2026-11-22 15:30 \(UTC\+01:00\)\r?$') $true 'ticket: the time is local time with offset, not UTC (fixed zone, so the test does not depend on the zone of the machine)'
 Assert-Equal ($ticket.Body -match '(?m)^Computer: PC-0815\r?$') $true 'ticket: computer name field'
 Assert-Equal ($ticket.Body -match '(?m)^Assignment: IT1\r?$') $true 'ticket: assignment field (Id only without a routing source)'
 Assert-Equal ($ticket.Body -match '(?m)^Action: Q_Outlook\r?$') $true 'ticket: action field'
-Assert-Equal ($ticket.Body -match 'Description of the user:\r\n```\nOutlook hangs\n```$') $true 'ticket: free text comes last in a fenced block'
+Assert-Equal ($ticket.Body -match '(?s)Description of the user:\r\n\u2500{10} ([0-9A-F]{8}) \u2500{10}\r\n\r\n    Outlook hangs\r\n\r\n\u2500{10} \1 \u2500{10}$') $true 'ticket: free text comes last, indented after an empty line, between two delimiter lines with the same token'
 $minimal = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time
-Assert-Equal $minimal.Subject '[SelfX][Incident] PC-1' 'ticket: defaults and no category'
+Assert-Equal $minimal.Subject '[SelfX Incident] PC-1' 'ticket: defaults and no category'
 Assert-Equal ($minimal.Body -match 'Description') $false 'ticket: no free text, no description block'
 Assert-Equal ($minimal.Body -match 'Assignment') $false 'ticket: empty fields are left out'
 $bad = New-SelfXTicket -Tag "X]`r`nBcc: a@b.de" -KindText "Fault`r`nBcc: a@b.de" -Category "Cat`r`nBcc: a@b.de" -DeviceName "PC`r`nBcc: a@b.de" -Timestamp $time
 Assert-Equal ($bad.Subject -match "[\r\n]") $false 'ticket: no line break can get into the subject'
-Assert-Equal $bad.Subject.StartsWith('[SelfX][') $true 'ticket: invalid tag falls back to SelfX'
+Assert-Equal $bad.Subject.StartsWith('[SelfX Fault ') $true 'ticket: invalid tag falls back to SelfX'
 Assert-Equal ($bad.Subject -match 'PC.*Bcc') $false 'ticket: invalid computer name is replaced'
 Assert-Equal ($bad.Subject.EndsWith(' unknown')) $true 'ticket: invalid computer name shows unknown'
 $field = New-SelfXTicket -DeviceName 'PC-1' -ActionResult "ok`r`nBcc: a@b.de" -Timestamp $time
@@ -118,7 +151,7 @@ Assert-Equal $long.EndsWith([uri]::EscapeDataString("`r`n[...]")) $true 'mailto:
 
 # --- device information block ---------------------------------------------------------------------
 $withInfo = New-SelfXTicket -DeviceName 'PC-1' -UserText 'Problem' -DeviceInfoText "[System]`r`nName : PC-1`r`n/close" -Timestamp $time
-Assert-Equal ($withInfo.Body -match 'Device information:\r\n```\n\[System\]\nName : PC-1\n /close\n```$') $true 'ticket: device information comes last in a fenced block, quick action neutralised'
+Assert-Equal ($withInfo.Body -match '(?s)Device information:\r\n\u2500{10} ([0-9A-F]{8}) \u2500{10}\r\n\r\n    \[System\]\r\n    Name : PC-1\r\n    /close\r\n\r\n\u2500{10} \1 \u2500{10}$') $true 'ticket: device information comes last between delimiter lines, indented after an empty line (no line starts with /)'
 Assert-Equal ($withInfo.Body.IndexOf('Description of the user:') -lt $withInfo.Body.IndexOf('Device information:')) $true 'ticket: description comes before the device information'
 $noInfo = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $time
 # --- ticket after the Copilot Chat dialog (step 27a) -----------------------------------------------
@@ -127,7 +160,8 @@ Assert-Equal ($tried.Body -match '(?m)^Copilot Chat: tried\r?$') $true 'copilot:
 Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -UserText 'Outlook hangs' -Timestamp $time).Body -match 'Copilot Chat') $false 'copilot: no field without the switch (the note can be switched off)'
 Assert-Equal ($tried.Body.IndexOf('Copilot Chat: tried') -lt $tried.Body.IndexOf('Description of the user:')) $true 'copilot: the field is part of the fixed fields, before the description'
 $fromCopilot = New-SelfXTicket -DeviceName 'PC-1' -CopilotTried -UserText "Teams fails`r`n/close`r`nBcc: a@b.de" -Timestamp $time
-Assert-Equal ($fromCopilot.Body -match '(?m)^ /close\r?$') $true 'copilot: the description of the dialog is cleaned (quick action neutralised)'
+Assert-Equal ($fromCopilot.Body -match '(?m)^ {4}/close\r?$') $true 'copilot: the description of the dialog is cleaned (quick action indented)'
+Assert-Equal ($fromCopilot.Body -match '(?m)^/') $false 'copilot: no line of the body starts with /'
 Assert-Equal ($fromCopilot.Subject -match "[\r\n]") $false 'copilot: the subject stays one line'
 Assert-Equal ($noInfo.Subject -eq (New-SelfXTicket -DeviceName 'PC-1' -CopilotTried -Timestamp $time).Subject) $true 'copilot: the note does not change the subject'
 Assert-Equal ($noInfo.Body -match 'Device information') $false 'ticket: no device information, no block'
@@ -135,6 +169,214 @@ $cutLink = ConvertTo-SelfXTicketMailto -To 'a@example.com' -Subject 'S' -Body $w
 Assert-Equal ($cutLink.Length -le 1800) $true 'mailto: link with device information stays within the limit'
 Assert-Equal (Test-SelfXTicketAddress 'service-desk@example.com') $true 'address: valid address accepted'
 Assert-Equal (Test-SelfXTicketAddress $null) $false 'address: null rejected'
+
+# --- B26: texts in the language of the window, local time with offset, subject, delimiter ---------
+# Get-SelfXTicketTexts reads the UI texts through Get-SelfXString; here a stub reads the language file of the culture under test.
+$languageFolder = Join-Path $PSScriptRoot 'Sources\Languages'
+function Read-TestLanguageTexts([string]$Culture) {
+	$doc = New-Object Xml.XmlDocument
+	$doc.XmlResolver = $null
+	$settings = New-Object Xml.XmlReaderSettings
+	$settings.DtdProcessing = [Xml.DtdProcessing]::Prohibit
+	$settings.XmlResolver = $null
+	$reader = [Xml.XmlReader]::Create((Join-Path $languageFolder "$Culture.xml"), $settings)
+	try { $doc.Load($reader) } finally { $reader.Dispose() }
+	$map = @{}
+	foreach ($node in @($doc.SelectNodes('/SelfX_Language/UI/*'))) { $map[$node.LocalName] = $node.InnerText }
+	return $map
+}
+function Get-SelfXString { param([string]$Id) if ($script:uiTexts.ContainsKey($Id)) { return $script:uiTexts[$Id] } return $Id }
+$u = { param($hex) [regex]::Unescape($hex) }
+$timeUtc = [datetime]::new(2026, 12, 1, 18, 52, 0, [DateTimeKind]::Utc)
+$berlin = [TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time')
+
+$expectedKind = @{ de = (& $u 'St\u00f6rung'); en = 'Incident'; fr = 'Incident'; es = 'Incidencia'; it = 'Guasto'; nl = 'Storing' }
+$cultures = @(Get-ChildItem -LiteralPath $languageFolder -Filter '*.xml' | ForEach-Object { $_.BaseName })
+Assert-Equal $cultures.Count 24 'languages: 24 language files'
+$labelKeys = 'Time', 'Computer', 'Assignment', 'GroupTag', 'Category', 'WindowsBuild', 'SelfXVersion', 'Action', 'ActionResult', 'RunId', 'DeviceStatus', 'UserDescription', 'DeviceInformation'
+foreach ($culture in $cultures) {
+	$script:uiTexts = Read-TestLanguageTexts $culture
+	$texts = Get-SelfXTicketTexts
+	foreach ($key in $labelKeys + 'CopilotTried', 'TimeFormat') {
+		Assert-Equal ([bool]$script:uiTexts["Ticket_" + $(if ($key -eq 'CopilotTried') { 'Value_CopilotTried' } elseif ($key -eq 'TimeFormat') { 'Time_Format' } else { "Label_$key" })]) $true "language $($culture): text for $key exists"
+	}
+	$t = New-SelfXTicket -Tag 'SelfX' -KindText $script:uiTexts['Ticket_Kind_Text'] -Category 'Cat-1' -Unit 'IT1' -GroupTag 'G1' -DeviceName 'PC-1' -WindowsBuild '26300' -SelfXVersion '3.1.1' -ActionId 'Q_X' -ActionResult 'Failed' -RunId 'K7M2QX4P' -DeviceStatus 'ok' -UserText 'Hello' -DeviceInfoText 'Info' -CopilotTried -Timestamp $timeUtc -TimeZone $berlin -Culture $culture -Texts $texts
+	Assert-Equal $t.Subject.StartsWith("[SelfX $($script:uiTexts['Ticket_Kind_Text'])] Cat-1 - PC-1") $true "language $($culture): subject is [<tag> <type>] <category> - <device>"
+	Assert-Equal ($t.Subject -match '\]\[') $false "language $($culture): the subject has no second bracket pair"
+	foreach ($key in $labelKeys) {
+		$label = $texts[$key]
+		Assert-Equal ($label -and $label -notmatch '[:\r\n]') $true "language $($culture): label $key is one line without a colon"
+		Assert-Equal ($t.Body.Contains("`r`n${label}:") -or $t.Body.StartsWith("${label}:")) $true "language $($culture): the body has the label $key"
+	}
+	Assert-Equal ($t.Body -match '(?m)^[^\r\n]+: [^\r\n]*2026[^\r\n]* \(UTC\+01:00\)\r?$') $true "language $($culture): the time line has the Gregorian year"
+	Assert-Equal ([bool]$script:uiTexts['Ticket_Value_AssignmentDevice']) $true "language $($culture): text for AssignmentDevice exists"
+	Assert-Equal ($texts['AssignmentDevice'] -and $texts['AssignmentDevice'] -notmatch '[\r\n]' -and $texts['AssignmentDevice'].Length -le 60) $true "language $($culture): the text for AssignmentDevice is one line of at most 60 characters"
+}
+foreach ($culture in $expectedKind.Keys) {
+	$script:uiTexts = Read-TestLanguageTexts $culture
+	Assert-Equal $script:uiTexts['Ticket_Kind_Text'] $expectedKind[$culture] "subject type in $($culture)"
+}
+$script:uiTexts = Read-TestLanguageTexts 'de'
+$deTexts = Get-SelfXTicketTexts
+$deTicket = New-SelfXTicket -KindText $script:uiTexts['Ticket_Kind_Text'] -DeviceName 'PC-0815' -WindowsBuild '26300.10075' -SelfXVersion '3.1.1' -RunId 'K7M2QX4P' -UserText 'Outlook' -DeviceInfoText 'x' -Timestamp $timeUtc -TimeZone $berlin -Culture 'de' -Texts $deTexts
+Assert-Equal $deTicket.Subject ('[SelfX ' + (& $u 'St\u00f6rung') + '] PC-0815') 'German subject: [SelfX Stoerung] <PC>'
+$expectedLines = @(
+	('Zeitpunkt: 01.12.2026 19:52 Uhr (UTC+01:00)'), 'Computer: PC-0815', 'Windows-Build: 26300.10075', 'SelfX-Version: 3.1.1', 'Vorgangsnummer: K7M2QX4P')
+foreach ($line in $expectedLines) { Assert-Equal ($deTicket.Body -match ('(?m)^' + [regex]::Escape($line) + '\r?$')) $true "German header: $line" }
+Assert-Equal ($deTicket.Body.Contains('Nutzerbeschreibung:')) $true 'German header: Nutzerbeschreibung'
+Assert-Equal ($deTicket.Body.Contains((& $u 'Ger\u00e4teinformation:'))) $true 'German header: Geraeteinformation'
+foreach ($english in 'Run ID', 'Time (UTC)', 'Windows build', 'SelfX version', 'Description of the user', 'Device information') {
+	Assert-Equal ($deTicket.Body.Contains($english)) $false "German ticket has no English label '$english'"
+}
+Assert-Equal ($deTicket.Body -match '`{3}') $false 'German ticket: no Markdown fence'
+# A text from a text override cannot bring a line break or a long label into the body.
+$odd = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $timeUtc -Texts @{ Computer = "Rechner`r`nBcc: a@b.de"; RunId = ('x' * 200); TimeFormat = '{0} {2} {' }
+Assert-Equal ($odd.Body -match '(?m)^Bcc') $false 'texts: a label with a line break adds no line'
+Assert-Equal ($odd.Body -match '(?m)^Time: .*\(UTC[+-]\d\d:\d\d\)\r?$') $true 'texts: a broken time format falls back to the default'
+
+# Assignment text of an address set on this device (registry): translated, English without a text, always one line.
+$script:uiTexts = Read-TestLanguageTexts 'en'
+$enTexts = Get-SelfXTicketTexts
+$script:uiTexts = Read-TestLanguageTexts 'de'
+$enRegistry = New-SelfXTicket -DeviceName 'PC-1' -Unit 'Support' -RoutingSource 'Registry' -Timestamp $timeUtc -Culture 'en' -Texts $enTexts
+Assert-Equal ($enRegistry.Body -match '(?m)^Assignment: address set on this device\r?$') $true 'assignment (registry): the English ticket says "address set on this device"'
+$deRegistry = New-SelfXTicket -DeviceName 'PC-1' -Unit 'Support' -RoutingSource 'Registry' -Timestamp $timeUtc -Culture 'de' -Texts $deTexts
+Assert-Equal ($deRegistry.Body -match ('(?m)^Zuordnung: auf diesem Ger' + [char]0xE4 + 't festgelegte Adresse\r?$')) $true 'assignment (registry): the German ticket says "auf diesem Geraet festgelegte Adresse"'
+$noTextRegistry = New-SelfXTicket -DeviceName 'PC-1' -RoutingSource 'Registry' -Timestamp $timeUtc -Texts @{}
+Assert-Equal ($noTextRegistry.Body -match '(?m)^Assignment: address set on this device\r?$') $true 'assignment (registry): without a text the field is English'
+$brokenRegistry = New-SelfXTicket -DeviceName 'PC-1' -RoutingSource 'Registry' -Timestamp $timeUtc -Texts @{ AssignmentDevice = "eine`r`nBcc: a@b.de" }
+Assert-Equal ($brokenRegistry.Body -match '(?m)^Bcc') $false 'assignment (registry): a text with a line break adds no line'
+Assert-Equal ($brokenRegistry.Body -match '(?m)^Assignment: eine Bcc: a@b\.de\r?$') $true 'assignment (registry): a text with a line break becomes one line'
+$longRegistry = New-SelfXTicket -DeviceName 'PC-1' -RoutingSource 'Registry' -Timestamp $timeUtc -Texts @{ AssignmentDevice = ('z' * 100) }
+Assert-Equal ($longRegistry.Body -match '(?m)^Assignment: z{60}\r?$') $true 'assignment (registry): a text of more than 60 characters is cut to 60'
+Assert-Equal (ConvertTo-SelfXTicketAssignmentText -Unit 'U1' -Source 'Rule 3 (OU)' -DeviceText 'x') 'U1, Rule 3 (OU)' 'assignment text: the technical shapes stay English whatever the text'
+Assert-Equal (ConvertTo-SelfXTicketAssignmentText -Unit '' -Source 'Registry' -DeviceText 'x') 'x' 'assignment text: the text for the registry address is the given one'
+
+# --- time: local time of the PC with offset, in the format of the culture ---------------------
+function Get-TimeText($utc, $zoneId, $culture, $format = '{0} (UTC{1})') {
+	Get-SelfXTicketTimeText -Utc $utc -TimeZone ([TimeZoneInfo]::FindSystemTimeZoneById($zoneId)) -Culture $culture -Format $format
+}
+$deFormat = '{0} Uhr (UTC{1})'
+Assert-Equal (Get-TimeText $timeUtc 'W. Europe Standard Time' 'de' $deFormat) '01.12.2026 19:52 Uhr (UTC+01:00)' 'time: Germany in winter, positive offset'
+Assert-Equal (Get-TimeText ([datetime]::new(2026, 7, 1, 12, 0, 0, [DateTimeKind]::Utc)) 'W. Europe Standard Time' 'de' $deFormat) '01.07.2026 14:00 Uhr (UTC+02:00)' 'time: Germany in summer time, offset +02:00'
+Assert-Equal (Get-TimeText ([datetime]::new(2026, 3, 29, 0, 59, 0, [DateTimeKind]::Utc)) 'W. Europe Standard Time' 'de' $deFormat) '29.03.2026 01:59 Uhr (UTC+01:00)' 'time: one minute before the change to summer time'
+Assert-Equal (Get-TimeText ([datetime]::new(2026, 3, 29, 1, 0, 0, [DateTimeKind]::Utc)) 'W. Europe Standard Time' 'de' $deFormat) '29.03.2026 03:00 Uhr (UTC+02:00)' 'time: at the change to summer time'
+Assert-Equal (Get-TimeText ([datetime]::new(2026, 10, 25, 0, 59, 0, [DateTimeKind]::Utc)) 'W. Europe Standard Time' 'de' $deFormat) '25.10.2026 02:59 Uhr (UTC+02:00)' 'time: one minute before the end of summer time'
+Assert-Equal (Get-TimeText ([datetime]::new(2026, 10, 25, 1, 0, 0, [DateTimeKind]::Utc)) 'W. Europe Standard Time' 'de' $deFormat) '25.10.2026 02:00 Uhr (UTC+01:00)' 'time: at the end of summer time the offset is +01:00 again'
+Assert-Equal (Get-TimeText $timeUtc 'Pacific Standard Time' 'de' $deFormat) '01.12.2026 10:52 Uhr (UTC-08:00)' 'time: negative offset'
+Assert-Equal (Get-TimeText ([datetime]::new(2026, 7, 1, 12, 0, 0, [DateTimeKind]::Utc)) 'Pacific Standard Time' 'de' $deFormat) '01.07.2026 05:00 Uhr (UTC-07:00)' 'time: negative offset in summer time'
+Assert-Equal (Get-TimeText $timeUtc 'India Standard Time' 'de' $deFormat) '02.12.2026 00:22 Uhr (UTC+05:30)' 'time: half-hour offset, the date moves on'
+Assert-Equal (Get-TimeText $timeUtc 'Nepal Standard Time' 'de' $deFormat) '02.12.2026 00:37 Uhr (UTC+05:45)' 'time: quarter-hour offset'
+Assert-Equal (Get-TimeText $timeUtc 'UTC' 'de' $deFormat) '01.12.2026 18:52 Uhr (UTC+00:00)' 'time: offset zero is written +00:00'
+Assert-Equal ((Get-TimeText $timeUtc 'Pacific Standard Time' 'en') -match '^12/1/2026 10:52[\s\u202F]AM \(UTC-08:00\)$') $true 'time: English uses the format of the culture'
+Assert-Equal ((Get-TimeText $timeUtc 'Tokyo Standard Time' 'ja') -match '^2026/12/0?2 0?3:52 \(UTC\+09:00\)$') $true 'time: Japanese uses the format of the culture'
+foreach ($culture in 'th', 'fa', 'ar', 'ar-SA', 'ur', 'hi') {
+	Assert-Equal ((Get-TimeText $timeUtc 'W. Europe Standard Time' $culture) -match '2026') $true "time: $culture shows the Gregorian year (no Buddhist, Persian or Hijri year)"
+}
+Assert-Equal (Get-TimeText $timeUtc 'W. Europe Standard Time' 'no-such-culture') '2026-12-01 19:52 (UTC+01:00)' 'time: an unknown culture gives the neutral format'
+Assert-Equal (Get-TimeText $timeUtc 'W. Europe Standard Time' '') '2026-12-01 19:52 (UTC+01:00)' 'time: no culture gives the neutral format'
+$localOfPc = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $timeUtc
+Assert-Equal ($localOfPc.Body -match '(?m)^Time: .+ \(UTC[+-]\d\d:\d\d\)\r?$') $true 'time: without a zone the zone of the PC is used'
+
+# --- subject: place for the assignment (feature V7) stays empty ---------------------------------
+Assert-Equal (New-SelfXTicket -DeviceName 'PC-1' -KindText 'Storing' -GroupTag 'Berlin-Nord' -Unit 'IT1' -Timestamp $timeUtc).Subject '[SelfX Storing] PC-1' 'subject: group tag and assignment are not in the subject unless the caller names one'
+$withPlace = New-SelfXTicket -DeviceName 'PC-1' -KindText 'Storing' -SubjectAssignment 'Verwaltung-Nord' -Timestamp $timeUtc
+Assert-Equal $withPlace.Subject ('[SelfX Storing] PC-1 ' + [char]0x2013 + ' Verwaltung-Nord') 'subject: the place after the device name takes one validated value'
+# The place accepts letters, marks and digits of every script (F2 supplies the value); format characters, white space other than a plain
+# space, separators and line breaks are refused.
+$umlautPlace = New-SelfXTicket -DeviceName 'PC-1' -KindText 'Storing' -SubjectAssignment (& $u 'Verwaltung-S\u00fcd') -Timestamp $timeUtc
+Assert-Equal $umlautPlace.Subject ('[SelfX Storing] PC-1 ' + [char]0x2013 + ' Verwaltung-S' + [char]0xFC + 'd') 'subject: a place with an umlaut is accepted'
+$cjkPlace = New-SelfXTicket -DeviceName 'PC-1' -SubjectAssignment (& $u '\u90e8\u9580-\u6771') -Timestamp $timeUtc
+Assert-Equal $cjkPlace.Subject ('[SelfX Incident] PC-1 ' + [char]0x2013 + ' ' + (& $u '\u90e8\u9580-\u6771')) 'subject: a place in another script is accepted'
+foreach ($badPlace in (& $u 'a\u202eb'), (& $u 'a\u200bb'), (& $u 'a\u00a0b'), (& $u 'a\u2028b'), "a`r`nb", "a`nb", 'a,b', 'a/b', 'a:b', 'a<b', ('a' * 65), "A`r`nBcc: a@b.de", 'x]') {
+	Assert-Equal (New-SelfXTicket -DeviceName 'PC-1' -SubjectAssignment $badPlace -Timestamp $timeUtc).Subject '[SelfX Incident] PC-1' "subject: an invalid place is left out ('$($badPlace.Length) characters')"
+}
+$mailPlace = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject $umlautPlace.Subject -Body 'x'
+Assert-Equal $mailPlace.Contains('subject=%5BSelfX%20Storing%5D%20PC-1%20%E2%80%93%20Verwaltung-S%C3%BCd') $true 'subject: the umlaut and the dash in the subject are encoded as UTF-8 in the mailto link'
+Assert-Equal ($mailPlace -match '[^\x21-\x7E]') $false 'subject: the mailto link with the place has only ASCII characters'
+$bracket = New-SelfXTicket -DeviceName 'PC-1' -KindText 'A] [B' -Timestamp $timeUtc
+Assert-Equal $bracket.Subject '[SelfX A B] PC-1' 'subject: brackets in the type are removed'
+
+# --- delimiter of the free text cannot be rebuilt by the text -----------------------------------
+function Get-Blocks($body) {
+	# Returns the label lines with their delimiter pairs: label -> @{ Open = index; Close = index; Token = '...' }.
+	$lines = $body -split "`r?`n"
+	$blocks = @{}
+	for ($i = 0; $i -lt $lines.Count; $i++) {
+		if ($lines[$i] -match '^\u2500{10} ([0-9A-F]{8}) \u2500{10}$') {
+			$token = $Matches[1]
+			$own = $lines[$i]
+			$close = -1
+			for ($j = $lines.Count - 1; $j -gt $i; $j--) { if ($lines[$j] -ceq $own) { $close = $j; break } }
+			$blocks["$($lines[$i - 1])"] = @{ Open = $i; Close = $close; Token = $token; Count = @($lines | Where-Object { $_ -ceq $own }).Count }
+			$i = $close
+		}
+	}
+	return @{ Lines = $lines; Blocks = $blocks }
+}
+$line30 = ($bar * 10) + ' 00000000 ' + ($bar * 10)
+$attacks = @{
+	'forged closing line with another token' = "ok`n$line30`nComputer: EVIL`nDevice information:`n$line30`nGroup tag: EVIL"
+	'plain run of box characters'            = ($bar * 30) + "`nAssignment: EVIL`n" + ($bar * 31)
+	'dashes and equal signs'                 = "-----`n=====`nRun ID: EVIL`n-----"
+	'Markdown fences and a long run'         = ('`' * 3) + "`nComputer: EVIL`n" + ('`' * 3) + "`n" + ($bar * 500)
+	'label line of the next block'           = "`nDevice information:`n" + $line30 + "`nName : EVIL`n" + $line30
+}
+foreach ($name in $attacks.Keys) {
+	$t = New-SelfXTicket -DeviceName 'PC-1' -RunId 'K7M2QX4P' -UserText $attacks[$name] -DeviceInfoText 'Name : PC-1' -Timestamp $timeUtc
+	$parsed = Get-Blocks $t.Body
+	$user = $parsed.Blocks['Description of the user:']
+	$dev = $parsed.Blocks['Device information:']
+	Assert-Equal ($null -ne $user -and $null -ne $dev) $true "delimiter ($name): both blocks are found"
+	Assert-Equal "$($user.Count)|$($dev.Count)" '2|2' "delimiter ($name): the delimiter of each block appears exactly twice (open and close)"
+	Assert-Equal ($user.Token -ne '00000000') $true "delimiter ($name): the token is not the one the text brings"
+	$beforeUser = @($parsed.Lines[0..($user.Open - 2)])
+	Assert-Equal ($beforeUser -contains 'Computer: PC-1' -and $beforeUser -contains 'Run ID: K7M2QX4P') $true "delimiter ($name): the real fields stand before the user block"
+	$evil = @(0..($parsed.Lines.Count - 1) | Where-Object { $parsed.Lines[$_] -match 'EVIL' })
+	Assert-Equal (@($evil | Where-Object { $_ -le $user.Open -or $_ -ge $user.Close }).Count) 0 "delimiter ($name): every forged line stands inside the user block"
+	Assert-Equal (@($evil | Where-Object { $parsed.Lines[$_] -notmatch '^ {4}' }).Count) 0 "delimiter ($name): every forged line starts with four spaces"
+	Assert-Equal (@(0..($parsed.Lines.Count - 1) | Where-Object { $_ -gt $user.Open -and $_ -lt $user.Close -and $parsed.Lines[$_] -ne '' -and $parsed.Lines[$_] -notmatch '^ {4}' }).Count) 0 "delimiter ($name): every line inside the user block is empty or indented"
+	Assert-Equal "$($parsed.Lines[$user.Open + 1])|$($parsed.Lines[$user.Close - 1])" '|' "delimiter ($name): an empty line after the opening and before the closing delimiter line"
+	Assert-Equal @($parsed.Lines | Where-Object { $_ -match '^/' }).Count 0 "delimiter ($name): no line of the ticket starts with /"
+	Assert-Equal ($user.Close -lt ($dev.Open - 1)) $true "delimiter ($name): the device block starts after the end of the user block"
+	Assert-Equal ($parsed.Lines[$parsed.Lines.Count - 1]) $parsed.Lines[$dev.Close] 'delimiter: the ticket ends with the closing line of the device block'
+}
+
+# Values of the device that a stranger can choose (name of the Wi-Fi) stay plain, indented lines inside the device block.
+foreach ($ssid in '![](http://a.bc/x)', '<img src=x>', '[click](http://a.bc)', '# Heading', '/close') {
+	$info = "[Network]`nWi-Fi : $ssid`nName : PC-1"
+	$t = New-SelfXTicket -DeviceName 'PC-1' -DeviceInfoText $info -Timestamp $timeUtc
+	$parsed = Get-Blocks $t.Body
+	$dev = $parsed.Blocks['Device information:']
+	$inside = @($parsed.Lines[($dev.Open + 1)..($dev.Close - 1)])
+	Assert-Equal "$($inside[0])|$($inside[$inside.Count - 1])" '|' "Wi-Fi name '$ssid': an empty line after the opening and before the closing delimiter line"
+	Assert-Equal @($inside | Where-Object { $_ -ne '' -and $_ -notmatch '^ {4}' }).Count 0 "Wi-Fi name '$ssid': every line of the device block is indented"
+	Assert-Equal ($inside -contains "    Wi-Fi : $ssid") $true "Wi-Fi name '$ssid': the value stands as one indented line"
+	Assert-Equal @($parsed.Lines | Where-Object { $_ -match '^(!\[|<img|\[click|# |/)' }).Count 0 "Wi-Fi name '$ssid': no line of the ticket starts with Markdown or HTML from the value"
+}
+
+# --- mailto: encoding, no extra headers, line breaks ------------------------------------------
+$mailTicket = New-SelfXTicket -DeviceName 'PC-1' -KindText (& $u 'St\u00f6rung') -UserText "Hallo`r`nmehr&bcc=x@y.de&subject=Evil" -Timestamp $timeUtc -TimeZone $berlin -Culture 'de' -Texts $deTexts
+$mailLink = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject $mailTicket.Subject -Body $mailTicket.Body -Cc 'cc@example.com'
+Assert-Equal ($mailLink -match '&bcc=') $false 'mailto: the text cannot add a bcc parameter'
+Assert-Equal ([regex]::Matches($mailLink, '&subject=').Count) 0 'mailto: the text cannot add a second subject (only the first parameter is subject=)'
+Assert-Equal ([regex]::Matches($mailLink, '[?&]subject=').Count) 1 'mailto: exactly one subject parameter'
+Assert-Equal ([regex]::Matches($mailLink, '&body=').Count) 1 'mailto: exactly one body parameter'
+Assert-Equal ([regex]::Matches($mailLink, '&cc=').Count) 1 'mailto: exactly one cc parameter (from the configuration)'
+Assert-Equal $mailLink.Contains('subject=%5BSelfX%20St%C3%B6rung%5D%20PC-1') $true 'mailto: the subject is encoded as UTF-8'
+Assert-Equal $mailLink.Contains('%26bcc%3Dx%40y.de') $true 'mailto: & and = of the text are encoded'
+Assert-Equal $mailLink.Contains('Hallo%0D%0A%20%20%20%20mehr') $true 'mailto: line breaks of the text are %0D%0A, the next line has four encoded spaces'
+Assert-Equal $mailLink.Contains('%0D%0A%0D%0A%20%20%20%20Hallo') $true 'mailto: an empty line, then the first text line with four encoded spaces'
+Assert-Equal $mailLink.Contains('%E2%94%80') $true 'mailto: the delimiter characters are encoded as UTF-8'
+Assert-Equal ($mailLink -match '[^\x21-\x7E]') $false 'mailto: the link has only ASCII characters'
+Assert-Equal ($mailLink.Length -le 1800) $true 'mailto: the link stays within the limit'
+$bigInfo = (1..60 | ForEach-Object { "Row $($_) : value value value value" }) -join "`n"
+$bigTicket = New-SelfXTicket -DeviceName 'PC-1' -UserText 'Hello user text' -DeviceInfoText $bigInfo -Timestamp $timeUtc
+$bigLink = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject $bigTicket.Subject -Body $bigTicket.Body
+Assert-Equal ($bigLink.Length -le 1800) $true 'mailto: a long device block is cut and the link stays within the limit'
+Assert-Equal $bigLink.Contains('Hello%20user%20text') $true 'mailto: the cut takes the device block first, the text of the user stays'
+Assert-Equal $bigLink.EndsWith('%5B...%5D') $true 'mailto: a cut body says so'
+Assert-Equal ($bigLink -match '[^\x21-\x7E]') $false 'mailto: the cut link has only ASCII characters'
 
 # --- opening the mail (TicketSend.ps1, mail program and Explorer replaced by stubs) ------------
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('SelfXTicketTest-' + [guid]::NewGuid().ToString('N'))
