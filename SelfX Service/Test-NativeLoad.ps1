@@ -46,6 +46,13 @@
     3.1.1    2026-12-02  fubu2k               B14: -List Binaries (SelfX.Binaries.json, ManifestVersion 3, section Binaries): accepted, changed,
                                               missing, wrong version, wrong or missing section, oversized, additional DLL; the default keeps
                                               SelfX.Code.json and its messages; an unknown kind of list is refused.
+    3.1.1    2026-12-03  fubu2k               B32: SelfXTrayIcon refuses zero, negative and invalid handles, invalid GUIDs and paths, a window of this
+                                              process and of a program other than SelfX.exe, and a window that does not accept the registration;
+                                              with the built SelfX.exe /tray and a stand-in SelfX_Tray.ps1 the host passes its window, accepts the
+                                              own PowerShell and ends with it (a visible "skipped:" line without Bin\SelfX.exe).
+    3.1.1    2026-12-03  fubu2k               B32 review: the host refuses this test process (not its PowerShell child) while the stand-in waits
+                                              for a release file; constants of the callbacks (NIN_SELECT, WM_LBUTTONDBLCLK, lock time) and the
+                                              events of SelfXTrayIcon.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -366,6 +373,112 @@ try {
 		$methods = @([SelfX.SelfXNative].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
 		# Same list as the step "SelfXNative.dll loads in PowerShell 7" of .github\workflows\service-ci.yml.
 		Assert-Equal ($methods -join ',') 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the fourteen public methods'
+		# B32: SelfXTrayIcon (status icon on the window of SelfX.exe /tray). Only refusals here; nothing is shown in the notification area.
+		$trayType = [SelfX.SelfXTrayIcon]
+		Assert-Equal ($trayType.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique) 'Create' 'built library: SelfXTrayIcon has one public static method (Create)'
+		Assert-Equal "$([SelfX.SelfXTrayIcon]::RegisterMessage),$([SelfX.SelfXTrayIcon]::CallbackMessage)" '33025,33026' 'built library: the messages of SelfXTrayIcon are WM_APP + 0x101 and + 0x102'
+		# B32 review: callbacks measured on Windows 11 26H2 (build 26300): Enter, Space and a single click give WM_LBUTTONDOWN, WM_LBUTTONUP and
+		# NIN_SELECT (0x400); a double click gives a second NIN_SELECT after WM_LBUTTONDBLCLK (0x203). Both open the device status once.
+		$privateConst = { param($Name) $field = [SelfX.SelfXTrayIcon].GetField($Name, [Reflection.BindingFlags]'NonPublic,Static'); if ($field -and $field.IsLiteral) { $field.GetRawConstantValue() } else { 'missing' } }
+		foreach ($case in @(@('NinSelect', 0x400), @('WmLButtonDblClk', 0x203), @('WmContextMenu', 0x7B), @('NinBalloonUserClick', 0x405), @('MinSelectLockMs', 1000))) {
+			Assert-Equal (& $privateConst $case[0]) $case[1] "built library: SelfXTrayIcon.$($case[0]) is $($case[1])"
+		}
+		Assert-Equal (@($trayType.GetEvents() | ForEach-Object Name | Sort-Object) -join ',') 'BalloonClick,ContextMenu,Restored,Select' 'built library: SelfXTrayIcon has the events BalloonClick, ContextMenu, Restored and Select'
+		$trayGuid = 'ffccf327-d3be-4f96-9dfe-ac1c914393b6'
+		$fakeHost = Join-Path $root 'SelfX.exe'
+		foreach ($case in @(@(0, $fakeHost, $trayGuid, 'a zero handle'), @(-1, $fakeHost, $trayGuid, 'a negative handle'), @(1, $fakeHost, $trayGuid, 'a handle that is no window'),
+				@(1, $fakeHost, '', 'an empty GUID'), @(1, $fakeHost, '00000000-0000-0000-0000-000000000000', 'the zero GUID'), @(1, $fakeHost, '{ffccf327-d3be-4f96-9dfe-ac1c914393b6}', 'a GUID with braces'),
+				@(1, 'SelfX.exe', $trayGuid, 'a relative path'), @(1, '', $trayGuid, 'an empty path'), @(1, "C:\Program Files\SelfX`n\App\SelfX.exe", $trayGuid, 'a path with a line break'),
+				@(1, ('C:\' + ('a' * 1030) + '\SelfX.exe'), $trayGuid, 'a path of more than 1024 characters'))) {
+			Assert-Equal ($null -eq [SelfX.SelfXTrayIcon]::Create([long]$case[0], [string]$case[1], [string]$case[2])) $true "built library: SelfXTrayIcon refuses $($case[3])"
+		}
+		Add-Type -AssemblyName System.Windows.Forms
+		$ownForm = New-Object System.Windows.Forms.Form
+		try {
+			$ownForm.ShowInTaskbar = $false
+			Assert-Equal ($null -eq [SelfX.SelfXTrayIcon]::Create($ownForm.Handle.ToInt64(), (Get-Process -Id $PID).Path, $trayGuid)) $true 'built library: SelfXTrayIcon refuses a window of this process as host'
+		}
+		finally { $ownForm.Dispose() }
+		# A window of another process that is not SelfX.exe (a hidden form of an own child process): refused by the program file, and also
+		# when the expected path is that program, because the window does not accept the registration (no host).
+		$hostCode = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.ShowInTaskbar = $false; $h = $f.Handle; [Console]::Out.WriteLine($h.ToInt64()); [Console]::Out.Flush(); $t = [Console]::In.ReadLineAsync(); while (-not $t.IsCompleted) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }; $f.Dispose()'
+		$hostStart = New-Object System.Diagnostics.ProcessStartInfo
+		$hostStart.FileName = (Get-Process -Id $PID).Path
+		foreach ($argument in '-NoProfile', '-NonInteractive', '-EncodedCommand', [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($hostCode))) { $hostStart.ArgumentList.Add($argument) }
+		$hostStart.UseShellExecute = $false; $hostStart.RedirectStandardInput = $true; $hostStart.RedirectStandardOutput = $true; $hostStart.CreateNoWindow = $true
+		$hostChild = $null; $hostHandle = 0
+		try {
+			$hostChild = [Diagnostics.Process]::Start($hostStart)
+			$line = $hostChild.StandardOutput.ReadLineAsync()
+			if ($line.Wait(30000) -and ("$($line.Result)" -match '^\d+$')) { $hostHandle = [long]$line.Result }
+			if ($hostHandle -gt 0) {
+				Assert-Equal ($null -eq [SelfX.SelfXTrayIcon]::Create($hostHandle, $fakeHost, $trayGuid)) $true 'built library: SelfXTrayIcon refuses a window of a program other than the expected SelfX.exe'
+				Assert-Equal ($null -eq [SelfX.SelfXTrayIcon]::Create($hostHandle, $hostStart.FileName, $trayGuid)) $true 'built library: SelfXTrayIcon refuses a window that does not accept the registration'
+			}
+			else { Write-Output 'skipped: SelfXTrayIcon with a window of another process (the child process gave no window handle)' }
+		}
+		finally {
+			if ($hostChild) {
+				try { $hostChild.StandardInput.WriteLine(''); if (-not $hostChild.WaitForExit(10000)) { $hostChild.Kill() } } catch { }
+				$hostChild.Dispose()
+			}
+		}
+		# The real host: the built SelfX.exe /tray in a temporary folder with a stand-in SelfX_Tray.ps1 that only creates the icon object
+		# (shows nothing), writes the result and ends. SelfX.exe must pass its window, accept the window of its own PowerShell and end with
+		# it. Needs PowerShell 7 at %ProgramFiles%\PowerShell\7 (SelfX.exe starts only that one).
+		$builtLauncher = Join-Path $PSScriptRoot 'Bin\SelfX.exe'
+		$systemPwsh = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'
+		if ((Test-Path -LiteralPath $builtLauncher -PathType Leaf) -and (Test-Path -LiteralPath $systemPwsh -PathType Leaf)) {
+			$hostFolder = Join-Path $root 'TrayHost'
+			[void](New-Item -ItemType Directory -Path $hostFolder -Force)
+			Copy-Item -LiteralPath $builtLauncher -Destination (Join-Path $hostFolder 'SelfX.exe')
+			Copy-Item -LiteralPath $built -Destination (Join-Path $hostFolder 'SelfXNative.dll')
+			$stub = @'
+$ErrorActionPreference = 'Stop'
+$out = Join-Path $PSScriptRoot 'result.txt'
+# B32 review: the handle of the host for the test process, then wait for the release file (at most ReleaseWaitSeconds) while the
+# test process, which is not the child of SelfX.exe, tries to register at the host.
+$ReleaseWaitSeconds = 60
+$value = "$env:SELFX_TRAY_HOST"
+[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'host.txt'), $value)
+$deadline = (Get-Date).AddSeconds($ReleaseWaitSeconds)
+while (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'release.txt')) -and ((Get-Date) -lt $deadline)) { Start-Sleep -Milliseconds 100 }
+try {
+	Add-Type -LiteralPath (Join-Path $PSScriptRoot 'SelfXNative.dll')
+	$icon = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'SelfX.exe'), 'ffccf327-d3be-4f96-9dfe-ac1c914393b6')
+	$second = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'SelfX.exe'), 'ffccf327-d3be-4f96-9dfe-ac1c914393b6')
+	$wrong = $null
+	if ($icon) { $alive = $icon.HostAlive; $visible = $icon.Visible; $icon.Dispose(); $wrong = [SelfX.SelfXTrayIcon]::Create([long]$value, (Join-Path $PSScriptRoot 'Other.exe'), 'ffccf327-d3be-4f96-9dfe-ac1c914393b6') }
+	[IO.File]::WriteAllText($out, ('number={0};created={1};second={2};alive={3};visible={4};wrongpath={5}' -f ($value -match '^[1-9][0-9]*$'), ($null -ne $icon), ($null -ne $second), $alive, $visible, ($null -ne $wrong)))
+}
+catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
+'@
+			[IO.File]::WriteAllText((Join-Path $hostFolder 'SelfX_Tray.ps1'), $stub)
+			$launch = New-Object System.Diagnostics.ProcessStartInfo (Join-Path $hostFolder 'SelfX.exe')
+			$launch.ArgumentList.Add('/tray'); $launch.UseShellExecute = $false
+			# A value of the caller is never passed on: SelfX.exe sets its own.
+			$launch.Environment['SELFX_TRAY_HOST'] = '12345'
+			$launcherProcess = [Diagnostics.Process]::Start($launch)
+			try {
+				# B32 review, negative test of the host: this test process is not the PowerShell that SelfX.exe started. Program file and session
+				# of the host are right, so the only reason left to refuse is the check of the host (only a window of its own child).
+				$hostFile = Join-Path $hostFolder 'host.txt'
+				$hostWait = [Diagnostics.Stopwatch]::StartNew()
+				while (-not (Test-Path -LiteralPath $hostFile) -and $hostWait.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 100 }
+				$hostValue = if (Test-Path -LiteralPath $hostFile) { [IO.File]::ReadAllText($hostFile) } else { '' }
+				Assert-Equal ($hostValue -match '^[1-9][0-9]*$') $true 'built SelfX.exe /tray: the stand-in gets a window handle of the host'
+				if ($hostValue -match '^[1-9][0-9]*$') {
+					Assert-Equal ($null -eq [SelfX.SelfXTrayIcon]::Create([long]$hostValue, (Join-Path $hostFolder 'SelfX.exe'), $trayGuid)) $true 'built SelfX.exe /tray: the host refuses the window of a process that is not its PowerShell child'
+				}
+				[IO.File]::WriteAllText((Join-Path $hostFolder 'release.txt'), 'go')
+				Assert-Equal ($launcherProcess.WaitForExit(90000)) $true 'built SelfX.exe /tray ends when its PowerShell ends'
+				if ($launcherProcess.HasExited) { Assert-Equal $launcherProcess.ExitCode 0 'built SelfX.exe /tray: exit code 0' }
+				$result = if (Test-Path -LiteralPath (Join-Path $hostFolder 'result.txt')) { [IO.File]::ReadAllText((Join-Path $hostFolder 'result.txt')) } else { 'no result' }
+				Assert-Equal $result 'number=True;created=True;second=False;alive=True;visible=False;wrongpath=False' 'built SelfX.exe /tray: PowerShell gets the window of SelfX.exe, the host accepts it, one icon object per process, another expected path is refused'
+			}
+			finally { if (-not $launcherProcess.HasExited) { $launcherProcess.Kill() }; $launcherProcess.Dispose() }
+		}
+		else { Write-Output 'skipped: SelfX.exe /tray as host of the status icon (Bin\SelfX.exe or PowerShell 7 in %ProgramFiles% is missing)' }
 		# AllowForeground (B33): only one other process of the same session; never ASFW_ANY, never the own process.
 		foreach ($bad in 0, -1, -2, $PID) { Assert-Equal ([SelfX.SelfXNative]::AllowForeground($bad)) $false "built library: AllowForeground refuses the process ID $bad" }
 		$noProcess = 4

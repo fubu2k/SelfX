@@ -36,11 +36,19 @@
                                          (GetDpiForWindow, GetSystemMetricsForDpi, user32.dll) and the visible frame border
                                          (DWMWA_VISIBLE_FRAME_BORDER_THICKNESS, build 22000): Windows paints the caption color in this
                                          band, which is higher than the caption buttons.
+    SelfXTrayIcon (class)                The status icon in the notification area on the hidden window of SelfX.exe /tray (B32): Windows
+                                         names the icon in Settings > Taskbar after the program that owns its window ("SelfX Service"
+                                         instead of "PowerShell 7"). Shell_NotifyIcon with a fixed GUID (shell32.dll), a hidden window of
+                                         this process that the host passes the messages of the icon on to, and TaskbarCreated. The host
+                                         window is accepted only when it belongs to another process of the same session whose program file
+                                         is the expected SelfX.exe (QueryFullProcessImageName with PROCESS_QUERY_LIMITED_INFORMATION) and
+                                         when the host accepts the window of this class within 2 seconds.
 
-    The library takes no path, starts no process, reads no file and no registry value, writes nothing to disk and needs no
-    administrator rights. It only acts on the calling process, on the calling thread, on a window of that process (the window
-    methods refuse a window of another process), on an icon handle of that process and on a pipe handle that the caller already
-    opened; AllowForeground passes the right of the caller to set the foreground window to one process of the same session. Every input is checked; an invalid one is refused (false or -1), the
+    The library starts no process, reads no file and no registry value, writes nothing to disk and needs no administrator rights.
+    The only path it takes is the expected program file of the host of SelfXTrayIcon, which it only compares. It only acts on the
+    calling process, on the calling thread, on a window of that process (the window methods refuse a window of another process), on
+    an icon handle of that process, on a pipe handle that the caller already opened and on the icon of the status icon on the checked
+    host window; AllowForeground passes the right of the caller to set the foreground window to one process of the same session. Every input is checked; an invalid one is refused (false or -1), the
     methods never throw for a failing Windows call. The system DLLs are loaded from the system folder only
     (DefaultDllImportSearchPaths). The library is listed with its SHA256 in Bin\SelfX.Binaries.json and SelfX.Code.json and
     installed by Install.ps1 into the folder Native of the install folder (writable only by administrators); SelfXNative.ps1
@@ -62,6 +70,12 @@
     3.1.0    2026-11-30  fubu2k               GetCaptionFrameMetrics (height of the caption band of Windows); the check of the own window is
                                               inside the try block of every window method; constants of the DWM attributes in one group.
     3.1.1    2026-12-02  fubu2k               AllowForeground (B33): the status icon lets the open SelfX window come to the front.
+    3.1.1    2026-12-03  fubu2k               SelfXTrayIcon (B32): the status icon on the window of SelfX.exe with a fixed GUID, so Windows shows
+                                              it as "SelfX Service" with a setting of its own.
+    3.1.1    2026-12-03  fubu2k               B32 review: SelfXTrayIcon raises Select for NIN_SELECT (Enter, Space, click; measured) and a double
+                                              click, once within the lock time; the event DoubleClick is replaced by Select.
+    3.1.1    2026-12-03  fubu2k               B32 review: every NIM_MODIFY sends the tooltip along (a change without NIF_TIP left the name of the
+                                              icon for screen readers empty; measured).
 */
 using System;
 using System.Runtime.InteropServices;
@@ -526,6 +540,493 @@ namespace SelfX
             }
             catch (DllNotFoundException) { return false; }
             catch (EntryPointNotFoundException) { return false; }
+        }
+    }
+
+    // Status icon of the notification area that belongs to SelfX.exe (B32). Windows names an icon in Settings > Personalization >
+    // Taskbar > Other system tray icons after the program that owns the window of the icon, and keeps one setting per program and
+    // icon ID (measured on Windows 11 26H2, build 26300: a PowerShell window gives "PowerShell 7", the same icon on a window of a
+    // program with the file description "SelfX Service" gives "SelfX Service"). SelfX.exe /tray therefore keeps a hidden window (the
+    // host) while the status icon runs, and this class adds the icon on that window with a fixed GUID (NOTIFYICONDATA guidItem:
+    // the setting of the user stays as long as path and GUID stay the same). The host passes the messages of the icon on to a hidden
+    // window of this class, but only to a window of its own child process. The class only acts on the window handle of the host that
+    // the caller passes, after it checked that the window belongs to a process of this session whose program file is the expected
+    // SelfX.exe; it reads no file and no registry value and starts no process.
+    [SupportedOSPlatform("windows")]
+    public sealed class SelfXTrayIcon : IDisposable
+    {
+        // Messages between SelfX.exe (SelfXLauncher.cs, same values) and this class: WM_APP + 0x101 (register the window of this class
+        // at the host, wParam = window, answer 1 = accepted) and WM_APP + 0x102 (callback of the icon, sent by the Shell to the host
+        // and passed on unchanged).
+        public const int RegisterMessage = 0x8101;
+        public const int CallbackMessage = 0x8102;
+        // Wait for the answer of the host (SendMessageTimeout with SMTO_ABORTIFHUNG): a host that hangs is not used.
+        private const uint RegisterTimeoutMs = 2000;
+        private const uint SmtoAbortIfHung = 0x0002;
+        private const int MaxPathLength = 1024;
+        private const int MaxTip = 127;     // szTip: 128 characters with the terminating null
+        private const int MaxInfo = 255;    // szInfo: 256 characters
+        private const int MaxTitle = 63;    // szInfoTitle: 64 characters
+        private const uint NimAdd = 0, NimModify = 1, NimDelete = 2, NimSetVersion = 4;
+        private const uint NifMessage = 0x01, NifIcon = 0x02, NifTip = 0x04, NifInfo = 0x10, NifGuid = 0x20, NifShowTip = 0x80;
+        private const uint NotifyIconVersion4 = 4;
+        private const uint NiifInfo = 0x01, NiifWarning = 0x02;
+        // Fallback ID on the host window when the GUID is refused (for example SelfX.exe in another folder than at the first use).
+        private const uint FallbackId = 1;
+        // LOWORD(lParam) of a callback with NOTIFYICON_VERSION_4. Measured on Windows 11 26H2 (build 26300): Enter and Space on the icon
+        // (keyboard focus) and a single click each send WM_LBUTTONDOWN, WM_LBUTTONUP and NIN_SELECT (WM_USER + 0, 0x400), once per key or
+        // click; NIN_KEYSELECT never came. A double click sends NIN_SELECT, then WM_LBUTTONDBLCLK and NIN_SELECT again.
+        private const int WmContextMenu = 0x007B;
+        private const int WmLButtonDblClk = 0x0203;
+        private const int NinSelect = 0x0400;
+        private const int NinBalloonUserClick = 0x0405;
+        // After a selection the next one is ignored for this time or the double click time of the user, whichever is longer: a double click
+        // sends two NIN_SELECT within the double click time (500 ms measured), and SelfX opens once.
+        private const int MinSelectLockMs = 1000;
+        private const uint ProcessQueryLimitedInformation = 0x1000;
+        private const uint WsPopup = 0x80000000;
+        private const string WindowClassName = "SelfX.TrayIconWindow";
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct NotifyIconData
+        {
+            public int Size;
+            public IntPtr Window;
+            public uint Id;
+            public uint Flags;
+            public uint CallbackMessage;
+            public IntPtr Icon;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Tip;
+            public uint State;
+            public uint StateMask;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string Info;
+            public uint Version;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string InfoTitle;
+            public uint InfoFlags;
+            public Guid Item;
+            public IntPtr BalloonIcon;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct WindowClassEx
+        {
+            public int Size;
+            public uint Style;
+            public WindowProcedure Procedure;
+            public int ClassExtra;
+            public int WindowExtra;
+            public IntPtr Instance;
+            public IntPtr Icon;
+            public IntPtr Cursor;
+            public IntPtr Background;
+            public string MenuName;
+            public string ClassName;
+            public IntPtr SmallIcon;
+        }
+
+        private delegate IntPtr WindowProcedure(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("shell32.dll", EntryPoint = "Shell_NotifyIconW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ShellNotifyIcon(uint message, ref NotifyIconData data);
+
+        [DllImport("user32.dll", EntryPoint = "RegisterClassExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern ushort RegisterClassEx(ref WindowClassEx windowClass);
+
+        [DllImport("user32.dll", EntryPoint = "CreateWindowExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr CreateWindowEx(uint exStyle, string className, string windowName, uint style, int x, int y, int width,
+            int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DestroyWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll", EntryPoint = "DefWindowProcW", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr DefWindowProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll", EntryPoint = "RegisterWindowMessageW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint RegisterWindowMessage(string name);
+
+        [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetForegroundWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetDoubleClickTime();
+
+        [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr GetModuleHandle(string name);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint processId);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr handle);
+
+        [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, char[] name, ref uint size);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ProcessIdToSessionId(uint processId, out uint sessionId);
+
+        // The window procedure stays referenced for the life of the process (Windows keeps calling it); one icon per process.
+        private static readonly WindowProcedure Procedure = WndProc;
+        private static bool classRegistered;
+        private static SelfXTrayIcon current;
+        private static uint taskbarCreated;
+
+        private readonly IntPtr host;
+        private readonly uint hostProcessId;
+        private readonly Guid item;
+        private IntPtr window;
+        private IntPtr icon;
+        private string tip = "";
+        private bool useGuid = true;
+        private bool visible;
+        private bool disposed;
+        private long lastSelect = long.MinValue;
+
+        /// <summary>The icon was chosen: Enter or Space with the keyboard on it, a click or a double click (once per double click).</summary>
+        public event EventHandler Select;
+        /// <summary>Click on a notification of the icon.</summary>
+        public event EventHandler BalloonClick;
+        /// <summary>Shortcut menu asked for (right click, Shift+F10 or the menu key); MenuX and MenuY are the anchor in screen pixels.</summary>
+        public event EventHandler ContextMenu;
+        /// <summary>The icon was added again after a restart of the taskbar (explorer.exe).</summary>
+        public event EventHandler Restored;
+
+        /// <summary>Anchor of the last ContextMenu event (screen pixels).</summary>
+        public int MenuX { get; private set; }
+        public int MenuY { get; private set; }
+        /// <summary>True while the icon is shown.</summary>
+        public bool Visible { get { return visible; } }
+        /// <summary>"Guid" when the icon uses the fixed GUID, "Id" when Windows refused the GUID and the icon uses ID 1 of the host.</summary>
+        public string Identity { get { return useGuid ? "Guid" : "Id"; } }
+        /// <summary>True while the window of the host exists and still belongs to the same process.</summary>
+        public bool HostAlive
+        {
+            get
+            {
+                try
+                {
+                    uint processId;
+                    return IsWindow(host) && GetWindowThreadProcessId(host, out processId) != 0 && processId == hostProcessId;
+                }
+                catch (DllNotFoundException) { return false; }
+                catch (EntryPointNotFoundException) { return false; }
+            }
+        }
+
+        private SelfXTrayIcon(IntPtr host, uint hostProcessId, Guid item)
+        {
+            this.host = host;
+            this.hostProcessId = hostProcessId;
+            this.item = item;
+        }
+
+        /// <summary>Creates the icon object for the host window of SelfX.exe, or returns null: invalid handle or GUID, a window of this
+        /// process or of another session, a program file other than expectedHostPath (full path, compared without case), a host that
+        /// does not accept the window of this class within 2 seconds, or a second icon in this process. Shows nothing yet.</summary>
+        public static SelfXTrayIcon Create(long hostHandle, string expectedHostPath, string iconGuid)
+        {
+            if (hostHandle <= 0 || current != null) return null;
+            Guid guid;
+            if (string.IsNullOrEmpty(iconGuid) || !Guid.TryParseExact(iconGuid, "D", out guid) || guid == Guid.Empty) return null;
+            string expected = NormalizePath(expectedHostPath);
+            if (expected == null) return null;
+            IntPtr hostWindow = new IntPtr(hostHandle);
+            SelfXTrayIcon created = null;
+            try
+            {
+                uint processId;
+                if (!IsWindow(hostWindow) || GetWindowThreadProcessId(hostWindow, out processId) == 0) return null;
+                if (processId == (uint)Environment.ProcessId) return null;
+                uint ownSession, hostSession;
+                if (!ProcessIdToSessionId((uint)Environment.ProcessId, out ownSession) || !ProcessIdToSessionId(processId, out hostSession) || ownSession != hostSession) return null;
+                string image = GetImagePath(processId);
+                if (image == null || !string.Equals(NormalizePath(image), expected, StringComparison.OrdinalIgnoreCase)) return null;
+                created = new SelfXTrayIcon(hostWindow, processId, guid);
+                if (!created.CreateOwnWindow()) { created.DestroyOwnWindow(); return null; }
+                IntPtr answer;
+                if (SendMessageTimeout(hostWindow, RegisterMessage, created.window, IntPtr.Zero, SmtoAbortIfHung, RegisterTimeoutMs, out answer) == IntPtr.Zero || answer != new IntPtr(1))
+                {
+                    created.DestroyOwnWindow();
+                    return null;
+                }
+                current = created;
+                return created;
+            }
+            catch (DllNotFoundException) { if (created != null) created.DestroyOwnWindow(); return null; }
+            catch (EntryPointNotFoundException) { if (created != null) created.DestroyOwnWindow(); return null; }
+        }
+
+        // Full path without "." or ".." parts; null for an empty, relative, too long path or one with a control character.
+        private static string NormalizePath(string path)
+        {
+            if (string.IsNullOrEmpty(path) || path.Length > MaxPathLength) return null;
+            foreach (char c in path) { if (char.IsControl(c)) return null; }
+            try
+            {
+                if (!System.IO.Path.IsPathFullyQualified(path)) return null;
+                return System.IO.Path.GetFullPath(path);
+            }
+            catch (ArgumentException) { return null; }
+            catch (NotSupportedException) { return null; }
+            catch (System.IO.PathTooLongException) { return null; }
+        }
+
+        private static string GetImagePath(uint processId)
+        {
+            IntPtr process = OpenProcess(ProcessQueryLimitedInformation, false, processId);
+            if (process == IntPtr.Zero) return null;
+            try
+            {
+                char[] buffer = new char[MaxPathLength + 1];
+                uint size = (uint)buffer.Length;
+                if (!QueryFullProcessImageName(process, 0, buffer, ref size) || size == 0 || size > MaxPathLength) return null;
+                return new string(buffer, 0, (int)size);
+            }
+            finally { CloseHandle(process); }
+        }
+
+        private bool CreateOwnWindow()
+        {
+            IntPtr instance = GetModuleHandle(null);
+            if (!classRegistered)
+            {
+                WindowClassEx windowClass = new WindowClassEx
+                {
+                    Size = Marshal.SizeOf<WindowClassEx>(),
+                    Procedure = Procedure,
+                    Instance = instance,
+                    ClassName = WindowClassName
+                };
+                // 1410 = ERROR_CLASS_ALREADY_EXISTS (an earlier object of this process registered it).
+                if (RegisterClassEx(ref windowClass) == 0 && Marshal.GetLastWin32Error() != 1410) return false;
+                classRegistered = true;
+                taskbarCreated = RegisterWindowMessage("TaskbarCreated");
+            }
+            // A hidden top-level window (never shown): it gets the messages that the host passes on and the broadcast TaskbarCreated.
+            window = CreateWindowEx(0, WindowClassName, "", WsPopup, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+            return window != IntPtr.Zero;
+        }
+
+        private void DestroyOwnWindow()
+        {
+            if (window != IntPtr.Zero) { DestroyWindow(window); window = IntPtr.Zero; }
+        }
+
+        private NotifyIconData NewData(uint flags)
+        {
+            NotifyIconData data = new NotifyIconData();
+            data.Size = Marshal.SizeOf<NotifyIconData>();
+            data.Window = host;
+            data.Flags = flags;
+            if (useGuid) { data.Flags |= NifGuid; data.Item = item; }
+            else { data.Id = FallbackId; }
+            return data;
+        }
+
+        private static string Cut(string text, int length)
+        {
+            text = text ?? "";
+            return text.Length > length ? text.Substring(0, length) : text;
+        }
+
+        private bool Add()
+        {
+            NotifyIconData data = NewData(NifMessage | NifIcon | NifTip | NifShowTip);
+            data.CallbackMessage = CallbackMessage;
+            data.Icon = icon;
+            // Added with an empty tooltip, then the text is set (B31: a screen reader names the icon after the first and the current text).
+            data.Tip = "";
+            if (!ShellNotifyIcon(NimAdd, ref data))
+            {
+                // An icon with the same GUID can be left from an earlier status icon that ended without removing it: remove it and try
+                // once more. When Windows still refuses the GUID (it belongs to another path), use ID 1 of the host window.
+                NotifyIconData stale = NewData(0);
+                ShellNotifyIcon(NimDelete, ref stale);
+                if (!ShellNotifyIcon(NimAdd, ref data))
+                {
+                    if (!useGuid) return false;
+                    useGuid = false;
+                    data = NewData(NifMessage | NifIcon | NifTip | NifShowTip);
+                    data.CallbackMessage = CallbackMessage;
+                    data.Icon = icon;
+                    data.Tip = "";
+                    if (!ShellNotifyIcon(NimAdd, ref data)) { useGuid = true; return false; }
+                }
+            }
+            NotifyIconData version = NewData(0);
+            version.Version = NotifyIconVersion4;
+            ShellNotifyIcon(NimSetVersion, ref version);
+            visible = true;
+            if (tip.Length > 0) Modify(NifTip | NifShowTip);
+            return true;
+        }
+
+        // Every change sends the tooltip along, as Windows Forms does: a NIM_MODIFY without NIF_TIP (for example only a new icon image on
+        // every status read) leaves the name of the icon for screen readers empty (measured on Windows 11 26H2, build 26300).
+        private bool Modify(uint flags)
+        {
+            NotifyIconData data = NewData(flags | NifTip | NifShowTip);
+            data.Icon = icon;
+            data.Tip = tip;
+            return ShellNotifyIcon(NimModify, ref data);
+        }
+
+        /// <summary>Shows the icon with the given icon handle and tooltip (cut to 127 characters). False when the object is disposed, the
+        /// handle is zero or Windows refuses the icon.</summary>
+        public bool Show(IntPtr iconHandle, string text)
+        {
+            if (disposed || iconHandle == IntPtr.Zero) return false;
+            icon = iconHandle;
+            tip = Cut(text, MaxTip);
+            if (visible) return Modify(NifIcon | NifTip | NifShowTip);
+            try { return Add(); }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Sets the tooltip (cut to 127 characters).</summary>
+        public bool SetText(string text)
+        {
+            if (disposed) return false;
+            tip = Cut(text, MaxTip);
+            return !visible || Modify(NifTip | NifShowTip);
+        }
+
+        /// <summary>Sets the icon handle (the caller keeps and releases its handles).</summary>
+        public bool SetIcon(IntPtr iconHandle)
+        {
+            if (disposed || iconHandle == IntPtr.Zero) return false;
+            icon = iconHandle;
+            return !visible || Modify(NifIcon);
+        }
+
+        /// <summary>Shows a notification of the icon (Windows 11 shows it as a banner). Title cut to 63, text to 255 characters.</summary>
+        public bool ShowBalloon(string title, string text, bool warning)
+        {
+            if (disposed || !visible) return false;
+            // With the tooltip, like every change (see Modify).
+            NotifyIconData data = NewData(NifInfo | NifTip | NifShowTip);
+            data.Tip = tip;
+            data.InfoTitle = Cut(title, MaxTitle);
+            data.Info = Cut(text, MaxInfo);
+            data.InfoFlags = warning ? NiifWarning : NiifInfo;
+            try { return ShellNotifyIcon(NimModify, ref data); }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Removes the icon from the notification area (Show adds it again).</summary>
+        public bool Hide()
+        {
+            if (!visible) return true;
+            visible = false;
+            NotifyIconData data = NewData(0);
+            try { return ShellNotifyIcon(NimDelete, ref data); }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Makes the hidden window of this class the foreground window before a shortcut menu opens, so the menu closes when
+        /// the user clicks elsewhere (Windows allows it right after the click; the host passes that right on).</summary>
+        public bool PrepareMenu()
+        {
+            if (disposed || window == IntPtr.Zero) return false;
+            try { return SetForegroundWindow(window); }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Removes the icon and the hidden window.</summary>
+        public void Dispose()
+        {
+            if (disposed) return;
+            Hide();
+            disposed = true;
+            DestroyOwnWindow();
+            if (current == this) current = null;
+        }
+
+        private static IntPtr WndProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam)
+        {
+            SelfXTrayIcon target = current;
+            if (target != null && !target.disposed && hwnd == target.window)
+            {
+                try
+                {
+                    if (message == CallbackMessage)
+                    {
+                        int code = (int)(lParam.ToInt64() & 0xFFFF);
+                        if (code == NinSelect || code == WmLButtonDblClk)
+                        {
+                            long now = Environment.TickCount64;
+                            long lockMs = Math.Max(MinSelectLockMs, (long)GetDoubleClickTime());
+                            if (target.lastSelect == long.MinValue || now - target.lastSelect >= lockMs)
+                            {
+                                target.lastSelect = now;
+                                EventHandler handler = target.Select;
+                                if (handler != null) handler(target, EventArgs.Empty);
+                            }
+                        }
+                        else if (code == NinBalloonUserClick) { EventHandler handler = target.BalloonClick; if (handler != null) handler(target, EventArgs.Empty); }
+                        else if (code == WmContextMenu)
+                        {
+                            // wParam holds the anchor: GET_X_LPARAM / GET_Y_LPARAM (signed 16 bits each).
+                            long anchor = wParam.ToInt64();
+                            target.MenuX = (short)(anchor & 0xFFFF);
+                            target.MenuY = (short)((anchor >> 16) & 0xFFFF);
+                            EventHandler handler = target.ContextMenu;
+                            if (handler != null) handler(target, EventArgs.Empty);
+                        }
+                        return IntPtr.Zero;
+                    }
+                    if (taskbarCreated != 0 && message == taskbarCreated && target.visible)
+                    {
+                        // The taskbar was started again (explorer.exe): add the icon again.
+                        target.visible = false;
+                        if (target.Add()) { EventHandler handler = target.Restored; if (handler != null) handler(target, EventArgs.Empty); }
+                        return IntPtr.Zero;
+                    }
+                }
+                catch (Exception)
+                {
+                    // An error of a handler must not end the process inside a window procedure; the status icon logs its own errors.
+                    return IntPtr.Zero;
+                }
+            }
+            return DefWindowProc(hwnd, message, wParam, lParam);
         }
     }
 }
