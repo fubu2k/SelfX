@@ -2275,9 +2275,156 @@ try {
     Assert-Equal ([regex]::Matches($healthSourceS, "-NotePropertyValue 'Script'").Count) 1 'B22-S: one place writes the value Script'
     Assert-Equal ([IO.File]::ReadAllText("$sources\SystemInfo.ps1")).Contains('SelfXOwnHealthMessage') $false 'B22-S: the list of SelfX messages is gone from the window'
 
+    # B23: the repair "load virus signatures" of the compliance row is offered only when a cause lies in its area (Remediation Causes).
+    # Check-Compliance.ps1 writes its causes as one line "SELFX-CAUSES: <ids>" before the result line; HealthStatus.ps1 reads only that
+    # line, only for the row Compliance and only with fixed ids. The ids grant nothing: they only decide which button the window shows.
+    & {
+        $fix = 'SelfX_Defender_UpdateSignature.ps1'
+        $notMetLine = 'Not met: x (y). Status in Intune: see Company Portal.'
+        [xml]$b23 = [IO.File]::ReadAllText("$sources\Health_Config.xml")
+        $b23Node = $b23.SelectSingleNode("/HealthConfig/Remediations/Remediation[@Id='Compliance']")
+        Assert-Equal "$($b23Node.GetAttribute('Causes'))" 'Signatures' 'B23: the shipped repair of the compliance row names its cause (Causes="Signatures")'
+        Assert-Equal "$($b23Node.GetAttribute('Script'))" $fix 'B23: the shipped repair of the compliance row is the signature update'
+        $b23.Save("$temp\Health_Config.xml")
+        $script:checkMissing = $false; $script:reparse = $false; $script:timeout = $false
+        $script:exitCode = 1
+        # Causes (marker line) -> repair offered. $null = no marker line (script of an older version or of the company).
+        $cases = @(
+            @('Enrollment', '', 'not enrolled'),
+            @('BitLocker', '', 'BitLocker off'),
+            @('SecureBoot', '', 'Secure Boot off'),
+            @('Tpm', '', 'TPM not ready'),
+            @('Firewall', '', 'firewall off'),
+            @('Defender', '', 'Defender off'),
+            @('OsVersion', '', 'Windows too old'),
+            @('Unreadable', '', 'a criterion could not be read'),
+            @('Signatures', $fix, 'signatures out of date'),
+            @('Enrollment,BitLocker', '', 'not enrolled and BitLocker off (the finding B23)'),
+            @('Enrollment,BitLocker,SecureBoot,Tpm,Firewall,Defender,OsVersion', '', 'every cause except the signatures'),
+            @('Enrollment,Signatures', $fix, 'several causes, one of them the signatures'),
+            @('Enrollment,BitLocker,Signatures', $fix, 'several causes with the signatures'),
+            @('Signatures,Unreadable', $fix, 'signatures and an unreadable criterion'),
+            @($null, '', 'no marker line (fail closed)'),
+            @('signatures', '', 'wrong case is not an id'),
+            @('Foo,Signatures', '', 'an unknown id makes the whole line invalid'),
+            @('Signatures;Enrollment', '', 'a wrong separator makes the line invalid'),
+            @('Signatures, Enrollment', '', 'a space in the list makes the line invalid'),
+            @('Enrollment,Enrollment,Enrollment,Enrollment,Enrollment,Enrollment,Enrollment,Enrollment,Enrollment,Enrollment', '', 'more than nine ids make the line invalid'))
+        foreach ($case in $cases) {
+            $script:checkOutput = $(if ($null -eq $case[0]) { $notMetLine } else { "SELFX-CAUSES: $($case[0])`r`n$notMetLine" })
+            $row = @(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0]
+            Assert-Equal $row.Id 'Compliance' "B23: collection works ($($case[2]))"
+            Assert-Equal $row.Remediation $case[1] "B23: repair offered or not: $($case[2])"
+            Assert-Equal $row.Detail $notMetLine "B23: the marker line is not the detail ($($case[2]))"
+        }
+        # Causes of the row: only valid ids, canonical text, only on the row Compliance, never when the line is invalid.
+        $script:checkOutput = "SELFX-CAUSES: Enrollment,Signatures`r`n$notMetLine"
+        $row = @(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0]
+        Assert-Equal (@($row.Causes) -join ',') 'Enrollment,Signatures' 'B23: the row carries its causes'
+        Assert-Equal ((ConvertTo-Json -InputObject @($row) -Depth 4 -Compress) -match '"Causes":\["Enrollment","Signatures"\]') $true 'B23: the cache keeps the causes as a list'
+        $script:checkOutput = "SELFX-CAUSES: Signatures`r`n$notMetLine"
+        $row = @(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0]
+        Assert-Equal ((ConvertTo-Json -InputObject @($row) -Depth 4 -Compress) -match '"Causes":\["Signatures"\]') $true 'B23: one cause stays a list in the cache'
+        foreach ($noCauses in @($notMetLine, "SELFX-CAUSES: Foo`r`n$notMetLine")) {
+            $script:checkOutput = $noCauses
+            $row = @(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0]
+            Assert-Equal ($null -eq $row.PSObject.Properties['Causes']) $true 'B23: no valid line, no field Causes (the cache schema of an older version stays)'
+        }
+        # Status OK: no repair, the old When="NotOK" rule still holds.
+        $script:exitCode = 0
+        $script:checkOutput = "SELFX-CAUSES: Signatures`r`nLocal compliance criteria met: Intune enrollment. Authoritative status: Company Portal."
+        $row = @(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0]
+        Assert-Equal "$($row.Status)/$($row.Remediation)" 'OK/' 'B23: OK offers no repair'
+        $script:exitCode = 1
+        # Other rows never get the field, whatever their script writes.
+        [xml]$customRow = '<Check Name="Mock check" Script="Check-Mock.ps1" TimeoutSeconds="1"/>'
+        $script:checkOutput = "SELFX-CAUSES: Signatures`r`nOwn text"
+        $own = Get-SelfXCustomHealth $customRow.DocumentElement $temp
+        Assert-Equal ($null -eq $own.PSObject.Properties['Causes']) $true 'B23: a custom check gets no field Causes'
+        Assert-Equal $own.Detail 'Own text' 'B23: the marker line is never the detail of a custom check'
+        # A company without the attribute keeps the old behaviour (every cause offers the repair); the attribute is checked strictly.
+        $b23Node.RemoveAttribute('Causes')
+        $b23.Save("$temp\Health_Config.xml")
+        $script:checkOutput = "SELFX-CAUSES: Enrollment`r`n$notMetLine"
+        Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0].Remediation) $fix 'B23: without the attribute Causes the repair is offered for every cause'
+        $script:checkOutput = $notMetLine
+        Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0].Remediation) $fix 'B23: without the attribute Causes the repair is offered without a marker line'
+        foreach ($badValue in @('', 'Foo', 'Signatures,Foo', 'signatures', 'Signatures, Enrollment', 'Signatures;Enrollment', 'Unreadable', 'Signatures,Signatures')) {
+            $b23Node.SetAttribute('Causes', $badValue)
+            $b23.Save("$temp\Health_Config.xml")
+            Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0].Id) 'Collection' "B23: Causes='$badValue' is rejected (fail closed)"
+        }
+        $b23Node.SetAttribute('Causes', 'Signatures')
+        $b23Node.SetAttribute('Settings', 'windowsupdate-action')
+        $b23.Save("$temp\Health_Config.xml")
+        Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId Compliance)[0].Id) 'Collection' 'B23: Causes together with Settings is rejected'
+        $b23Node.RemoveAttribute('Settings')
+        $diskNode = $b23.CreateElement('Remediation')
+        $diskNode.SetAttribute('Id', 'Disk'); $diskNode.SetAttribute('Script', 'SelfX_Device_FreeSpace.ps1'); $diskNode.SetAttribute('Causes', 'Signatures')
+        [void]$b23.HealthConfig.Remediations.AppendChild($diskNode)
+        $b23.Save("$temp\Health_Config.xml")
+        Assert-Equal (@(Get-SelfXHealth -Root $temp -OnlyId Disk)[0].Id) 'Collection' 'B23: Causes on another row is rejected'
+        [IO.File]::Delete("$temp\Health_Config.xml")
+
+        # The client checks the field (fixed ids, a list of at most nine, only on the row Compliance).
+        $good = '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":["Enrollment","Signatures"]}]'
+        Assert-Equal (@((ConvertFrom-SelfXHealthJson -Json $good)[0].Causes) -join ',') 'Enrollment,Signatures' 'B23: the client accepts the causes'
+        Assert-Equal @((ConvertFrom-SelfXHealthJson -Json '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":["Tpm"]}]')[0].Causes).Count 1 'B23: the client accepts one cause'
+        foreach ($bad in @(
+                '[{"Id":"Disk","Name":"C:","Status":"OK","Detail":"x","Causes":["Signatures"]}]',
+                '[{"Id":"Custom","Name":"","Status":"OK","Detail":"x","Causes":["Signatures"]}]',
+                '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":"Signatures"}]',
+                '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":null}]',
+                '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":["Foo"]}]',
+                '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":["signatures"]}]',
+                '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":[1]}]',
+                '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":[["Signatures"]]}]',
+                '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":["Enrollment","Enrollment"]}]',
+                '[{"Id":"Compliance","Name":"","Status":"Pending","Detail":"x","Causes":["Enrollment","BitLocker","SecureBoot","Tpm","Firewall","Defender","Signatures","OsVersion","Unreadable","Enrollment"]}]')) {
+            Assert-Throws { ConvertFrom-SelfXHealthJson -Json $bad } "B23: the client rejects $bad"
+        }
+
+        # The text next to the card: an advice for the causes that the repair cannot fix (no button for them).
+        Set-SelfXInfoText @{}
+        $advice = { param($Causes, $Remediation, $Status = 'Pending', $Id = 'Compliance')
+            $made = [pscustomobject]@{ Id = $Id; Name = ''; Status = $Status; Detail = 'x'; Remediation = $Remediation }
+            if ($null -ne $Causes) { $made | Add-Member -NotePropertyName Causes -NotePropertyValue @($Causes) }
+            Get-SelfXComplianceAdvice -Result $made }
+        $enrollmentText = Get-SelfXInfoText 'HealthAdvice_Compliance_Enrollment'
+        $policyText = Get-SelfXInfoText 'HealthAdvice_Compliance_Policy'
+        $restText = Get-SelfXInfoText 'HealthAdvice_Compliance_Rest'
+        Assert-Equal ($enrollmentText -and $policyText -and $restText -and ($enrollmentText -ne $policyText)) $true 'B23: the three advice texts exist and differ'
+        Assert-Equal (& $advice @('Enrollment') '') $enrollmentText 'B23 advice: not enrolled, no button: Company Portal text'
+        Assert-Equal (& $advice @('BitLocker') '') $policyText 'B23 advice: BitLocker off, no button: text for settings of the IT'
+        foreach ($one in @('SecureBoot', 'Tpm', 'Firewall', 'Defender', 'OsVersion')) { Assert-Equal (& $advice @($one) '') $policyText "B23 advice: $one, no button: text for settings of the IT" }
+        Assert-Equal (& $advice @('Enrollment', 'BitLocker') '') $enrollmentText 'B23 advice: not enrolled and BitLocker off: enrollment first'
+        Assert-Equal (& $advice @('Unreadable') '') $policyText 'B23 advice: only an unreadable criterion: the general text'
+        Assert-Equal (& $advice $null '') $policyText 'B23 advice: not met without a list of causes: the general text, no button'
+        Assert-Equal (& $advice @('Signatures') $fix) '' 'B23 advice: only signatures, button: no text'
+        Assert-Equal (& $advice @('Signatures', 'Unreadable') $fix) '' 'B23 advice: signatures and unreadable, button: no text'
+        Assert-Equal (& $advice @('Signatures', 'Enrollment') $fix) ($restText + ' ' + $enrollmentText) 'B23 advice: several causes: the button and the text for the rest'
+        Assert-Equal (& $advice @('Signatures', 'BitLocker', 'Tpm') $fix) ($restText + ' ' + $policyText) 'B23 advice: signatures and settings of the IT: the button and the text for the rest'
+        Assert-Equal (& $advice @('Enrollment') '' 'OK') '' 'B23 advice: status OK: no text'
+        Assert-Equal (& $advice @('Enrollment') '' 'Unknown') '' 'B23 advice: status Unknown: no text'
+        Assert-Equal (& $advice @('Enrollment') '' 'Pending' 'Disk') '' 'B23 advice: only the row Compliance has the text'
+        $infoRow = @(ConvertTo-SelfXHealthInfo -Results @([pscustomobject]@{ Id = 'Compliance'; Name = ''; Status = 'Pending'; Detail = 'Not met: Intune enrollment (not enrolled). Status in Intune: see Company Portal.'; DetailSource = 'Script'; Remediation = ''; UserRemediation = ''; SettingsPage = ''; FixBlocked = ''; FixBlockedUntil = ''; Causes = @('Enrollment') }))[0]
+        Assert-Equal $infoRow.Advice $enrollmentText 'B23: the row of the window carries the advice'
+        $infoDisk = @(ConvertTo-SelfXHealthInfo -Results @([pscustomobject]@{ Id = 'Disk'; Name = 'C:'; Status = 'Error'; Detail = 'C: 95% used'; Remediation = ''; UserRemediation = ''; SettingsPage = ''; FixBlocked = ''; FixBlockedUntil = '' }))[0]
+        Assert-Equal "$($infoDisk.Advice)" '' 'B23: other rows carry an empty advice'
+        $englishAdvice = [xml][IO.File]::ReadAllText("$sources\Languages\en.xml")
+        foreach ($key in @('HealthAdvice_Compliance_Enrollment', 'HealthAdvice_Compliance_Policy', 'HealthAdvice_Compliance_Rest')) {
+            Assert-Equal ($englishAdvice.SelfX_Language.SystemInfo.$key -ceq $Script:SelfXInfoDefaultText[$key]) $true "B23: en.xml has $key like the default"
+        }
+        Assert-Equal ([string]$englishAdvice.SelfX_Language.UI.Health_Signatures_Button) 'Load virus signatures' 'B23: the button of the compliance row is named by what it does'
+        # Window (static): the button of the compliance row has its own name, the advice stands under the detail text of the card.
+        $windowB23 = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+        Assert-Equal $windowB23.Contains("Get-SelfXString 'Health_Signatures_Button'") $true 'B23: the window names the button "Load virus signatures"'
+        Assert-Equal $windowB23.Contains('$Card_Detail + "`n" + $Card_Advice') $true 'B23: the window shows the advice under the detail text'
+    }
+
     # The shipped check script and the texts of the service are the contract of the window: a change of a text there must fail here.
     $complianceSource = [IO.File]::ReadAllText("$sources\HealthChecks\Check-Compliance.ps1")
-    foreach ($fragment in @("'Not met: '", "'. Status in Intune: see Company Portal.'", "'Local compliance criteria met: '", "'Intune enrollment'", "'BitLocker'", "'Secure Boot'", "'TPM'", "'Firewall'", "'Defender'", "'Defender signatures'", "'OS version'", "(not readable: ")) {
+    foreach ($fragment in @("'Not met: '", "'. Status in Intune: see Company Portal.'", "'Local compliance criteria met: '", "'Intune enrollment'", "'BitLocker'", "'Secure Boot'", "'TPM'", "'Firewall'", "'Defender'", "'Defender signatures'", "'OS version'", "(not readable: ", "'SELFX-CAUSES: '")) {
         Assert-Equal $complianceSource.Contains($fragment) $true "B22: Check-Compliance.ps1 still writes $fragment (the window reads it)"
     }
     $planSource = [IO.File]::ReadAllText("$sources\SystemInfo.ps1")
