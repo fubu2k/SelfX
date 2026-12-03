@@ -4867,25 +4867,30 @@ Function Open-SelfXFixAllConfirm
 # in view), Button (the button "Fix all problems"; when it is hidden or locked: the page title) or Title (the title of the device
 # status: it is always in view, so the focus does not fall into a collapsed element after "Yes"). A target that is not drawn yet is tried
 # again after the next render (Get-SelfXFlowFocusStep, as the rows of the guided run); then one log line without names. On another page
-# there is nothing to focus (no retry, no line).
+# there is nothing to focus (no retry, no line). The queued action reads its request from $Global:SelfX_FixAllFocus (as Set-SelfXFlowFocus).
 Function Set-SelfXFixAllFocus
 	{
 		param([ValidateSet('Question', 'Button', 'Title')][string]$Target = 'Question', [int]$Attempt = 0)
+		# The queued action does not see the variables of this function (it runs after it ended): the request is kept in a global one.
+		$Global:SelfX_FixAllFocus = @{ Target = $Target; Attempt = $Attempt }
 		$Priority = $(If($Attempt -gt 0) { [System.Windows.Threading.DispatcherPriority]::ContextIdle } Else { [System.Windows.Threading.DispatcherPriority]::Loaded })
 		$Form.Dispatcher.BeginInvoke([Action]{
 			Try
 				{
-					If(($Target -ceq 'Question') -and -not $Global:SelfX_FixAllConfirm) { return }
-					If(($Target -ceq 'Button') -and -not ($Btn_FixAll.IsVisible -and $Btn_FixAll.IsEnabled)) { Set-SelfXFixAllFocus -Target Title; return }
-					$Element = Switch($Target) { 'Question' { $FixAll_Question } 'Button' { $Btn_FixAll } Default { $Status_Title } }
-					$Ready = [bool]($Element.IsVisible -and (($Target -cne 'Question') -or ($FixAllConfirm.ActualHeight -gt 0)))
-					Switch(Get-SelfXFlowFocusStep -Attempt $Attempt -Ready $Ready -Expected ([bool]$Page_Status.IsVisible))
+					$Request = $Global:SelfX_FixAllFocus
+					If(-not $Request) { return }
+					$Want = [string]$Request.Target
+					If(($Want -ceq 'Question') -and -not $Global:SelfX_FixAllConfirm) { return }
+					If(($Want -ceq 'Button') -and -not ($Btn_FixAll.IsVisible -and $Btn_FixAll.IsEnabled)) { Set-SelfXFixAllFocus -Target Title; return }
+					$Element = Switch($Want) { 'Question' { $FixAll_Question } 'Button' { $Btn_FixAll } Default { $Status_Title } }
+					$Ready = [bool]($Element.IsVisible -and (($Want -cne 'Question') -or ($FixAllConfirm.ActualHeight -gt 0)))
+					Switch(Get-SelfXFlowFocusStep -Attempt $Request.Attempt -Ready $Ready -Expected ([bool]$Page_Status.IsVisible))
 						{
-							'Retry' { Set-SelfXFixAllFocus -Target $Target -Attempt ($Attempt + 1); return }
-							'Fail' { Write-SelfXLog "Fix all problems: the focus was not set ($Target not visible) after $($Attempt + 1) tries." Warning; return }
+							'Retry' { Set-SelfXFixAllFocus -Target $Want -Attempt ($Request.Attempt + 1); return }
+							'Fail' { Write-SelfXLog "Fix all problems: the focus was not set ($Want not visible) after $($Request.Attempt + 1) tries." Warning; return }
 							'Skip' { return }
 						}
-					If($Target -ceq 'Question') { $FixAllConfirm.BringIntoView() }
+					If($Want -ceq 'Question') { $FixAllConfirm.BringIntoView() }
 					[void]$Element.Focus()
 				}
 			Catch { Write-SelfXLog "Fix all problems: the focus was not set ($($_.Exception.GetType().Name))." Warning }
