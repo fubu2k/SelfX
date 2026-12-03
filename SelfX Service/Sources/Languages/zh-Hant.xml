@@ -45,6 +45,8 @@
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
+	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
+	                                            Available_Actions_Count only for two or more hits
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -99,7 +101,7 @@
 		<Run_solution_Text>執行操作</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>輸入關鍵字</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>有 {0} 個可用操作</Available_Actions_Count>
-		<Available_Actions_None>沒有找到符合的解決方法。試試其他詞語，例如程式名稱。</Available_Actions_None>
+		<Available_Actions_None>沒有找到符合的解決方法。</Available_Actions_None>
 		<Available_Actions_One>有 1 個可用操作</Available_Actions_One>
 		<Troubleshooting_Tab_Text>故障排除</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>切換深色和淺色主題</Theme_Button_ToolTip>

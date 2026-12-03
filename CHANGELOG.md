@@ -236,7 +236,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   bekommt (vorher konnte ein Wort daneben brechen, in Italienisch, Portugiesisch, Indonesisch und Bengalisch bei 225 %). Keine neuen Texte. Nicht auf einem Gerät
   geprüft: das Fenster bei 150 % und 200 % Textgröße in Deutsch und in einer Sprache mit langen Wörtern sowie die Fotos
   für die Dokumentation (manuelle Testanleitung im Pull Request).
-- **Anzahl der Lösungen bei null oder einem Treffer.** Ohne passende Lösung zeigt das Fenster einen eigenen Text statt „{0} Lösung(en) verfügbar“ mit fehlender Zahl. Bei einem Treffer steht „1 Lösung verfügbar“. Die Texte sind in allen 24 Sprachdateien enthalten.
+- **Anzahl der Lösungen bei null oder einem Treffer.** Ohne passende Lösung zeigte die Zahl „{0} Lösung(en) verfügbar“ mit unersetztem Platzhalter. Die Ursache lag in der Textfunktion: Ein einzelnes Argument 0 oder ein leerer Text galt als „kein Argument“, der Text wurde nicht formatiert. Sie formatiert jetzt, sobald mindestens ein Argument da ist (das gilt für jeden Text mit einem Argument; die übrigen Aufrufe wurden geprüft, bei keinem stand bisher ein Platzhalter). Die Zahl hat einen eigenen kurzen Text ohne Treffer („Keine passende Lösung gefunden.“, den Rat gibt der Hinweis der Suche) und einen für einen Treffer; ab zwei Treffern steht die Zahl. Die Mehrzahl in Deutsch und Englisch ist korrigiert. Die Texte sind in allen 24 Sprachdateien enthalten. Nicht auf einem Gerät geprüft: das Fenster mit einer Suche ohne Treffer, mit einem Treffer und mit mehreren, in Deutsch und einer weiteren Sprache, und der Text bei 150 % Textgröße.
 
 ### Paket-Assistent
 

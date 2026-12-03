@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.17
+    Version : 3.1.18
 
     History:
     Version  Date        Author               Change
@@ -273,6 +273,8 @@
                                               B35/B36 review: the narrow navigation is as wide as the symbols of its shown buttons need (Get-SelfXNavNarrowNeededWidth, Get-SelfXNavWidth
                                               -NarrowNeededWidth); Japanese and Chinese text without spaces counts per character, Thai as a whole word (Get-SelfXLongestWordWidth); the status
                                               view lays the navigation out again when the counter appears or changes its digits; the widths take the symbol sizes from the type ramp
+    3.1.18   2026-12-03  fubu2k               B18: the solution count has its own texts for no hit and for one hit (Get-SelfXActionCountText; keys Available_Actions_None and
+                                              Available_Actions_One); the number text is used from two hits
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3036,14 +3038,23 @@ Function Update-SelfXActionRows
 		Finally { $ActionsList.ItemsSource = $Rows }
 	}
 
+# Text of the solution count: its own text for no hit and for one hit, the number only from two hits. The text for no hit is short and
+# gives no advice (the hint of the search does); it has no placeholder.
+Function Get-SelfXActionCountText
+	{
+		param([int]$Count)
+		If($Count -le 0) { return [string](Get-SelfXString 'Available_Actions_None') }
+		If($Count -eq 1) { return [string](Get-SelfXString 'Available_Actions_One') }
+		return [string](Get-SelfXString 'Available_Actions_Count' $Count)
+	}
+
 # Shows the solutions that match the search and the state of "Show more solutions".
 Function Update-SelfXActionList
 	{
 		$View = Get-SelfXActionView -Quick $Global:SelfX_Quick_Actions -Detailed $Global:SelfX_Detailed_Actions -Search "$($FilterTextBox.Text)" -Expanded $Global:SelfX_MoreOpen
 		Update-SelfXActionRows -Items @($View.Shown)
 		$ShownCount = @($View.Shown).Count
-		# Zero, one and more hits each have their own text. The zero text has no placeholder, so it is never formatted.
-		$Actions_Count.Text = $(If($ShownCount -eq 0) { Get-SelfXString 'Available_Actions_None' } ElseIf($ShownCount -eq 1) { Get-SelfXString 'Available_Actions_One' } Else { Get-SelfXString 'Available_Actions_Count' $ShownCount })
+		$Actions_Count.Text = Get-SelfXActionCountText -Count $ShownCount
 		$MoreSolutions.Visibility = $(If($View.ShowMore) { 'Visible' } Else { 'Collapsed' })
 		$Btn_MoreSolutions_Text.Text = $(If($View.Expanded) { Get-SelfXString 'More_Solutions_Hide' } Else { Get-SelfXString 'More_Solutions_Show' $View.MoreCount })
 		$Btn_MoreSolutions_Glyph.Text = [string][char]$(If($View.Expanded) { 0xE70E } Else { 0xE70D })

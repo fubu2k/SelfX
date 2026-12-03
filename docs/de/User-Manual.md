@@ -72,8 +72,9 @@ SelfX folgt diesen Windows-Einstellungen: **Textgröße** (Einstellungen > Barri
    Mit mehreren Wörtern zeigt SelfX die Lösungen, die zu allen passen. Oder klicke darunter auf eines der
    **häufigen Probleme**, zum Beispiel *Teams startet nicht*: Es setzt nur seinen Text in die Suche und startet nichts.
    Findet SelfX nichts, sagt es dir das: Versuch ein anderes Wort, leere die Suche oder öffne *Hilfe und Support*.
-   Ohne Treffer steht über der Liste „Ich habe keine passende Lösung gefunden …“; bei genau einem Treffer steht dort „1 Lösung verfügbar“.
    Wird das Problem auf der Seite **Gerätestatus** gelöst (zum Beispiel *Speicher voll*), zeigt SelfX einen Button dorthin.
+   Die Zahl der Lösungen heißt „Keine passende Lösung gefunden.“, wenn nichts passt, und „1 Lösung verfügbar“ bei einem Treffer; den Rat
+   (anderes Wort versuchen) gibt der Hinweis der Suche.
 3. Klicke auf **Was macht diese Lösung?**, um in der Zeile zu lesen, was die Lösung macht und warum sie hilft.
 4. Klicke auf **Start**. In der Zeile öffnet sich eine kurze Bestätigung: was passiert, was bleibt, was verloren
    gehen kann und wie lange es dauert. Erst wenn du auf **Ja, …** klickst (der Button nennt die Lösung), passiert etwas.
