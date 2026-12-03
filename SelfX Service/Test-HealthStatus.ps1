@@ -465,6 +465,8 @@ try {
     # B54: the checks IME, Defender and BitLocker can be switched off in Health_Config.xml (<IME Enabled="false" /> and so on).
     # Off = no row (like SearchIndex): not in the device status, not counted by the tray, no repair, "" in the inventory.
     # A missing element or attribute = on; an invalid value = on with a warning in the log (check rather than hide).
+    $keptVolumes = $script:volumes
+    $keptDefender = $script:defender
     $script:serviceMissing = $true
     $script:volumes = @([pscustomobject]@{ MountPoint='C:'; VolumeType='OperatingSystem'; ProtectionStatus='Off'; VolumeStatus='FullyDecrypted' })
     $script:defender = [pscustomobject]@{ AMServiceEnabled=$true; AntivirusEnabled=$false; RealTimeProtectionEnabled=$false; AntivirusSignatureAge=1; DefenderSignaturesOutOfDate=$false; AMRunningMode='Passive' }
@@ -529,6 +531,8 @@ try {
     } finally {
         Set-Item -Path Function:\Write-SelfXLog -Value $realLogger
         $script:serviceMissing = $false
+        $script:volumes = $keptVolumes
+        $script:defender = $keptDefender
         $shippedAgain = [IO.File]::ReadAllText("$sources\Health_Config.xml")
         [IO.File]::WriteAllText("$temp\Health_Config.xml", $shippedAgain)
     }
