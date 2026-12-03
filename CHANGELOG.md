@@ -434,6 +434,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   den Wechsel einer Seite und die Antwort einer Aktion. Der Schalter liegt in `HKCU\Software\SelfX`, endet nach 24 Stunden von
   selbst und schaltet nie den Dienst. Noch nicht auf einem Gerät geprüft: der Schalter als normaler Nutzer und auf einem
   Terminalserver, das Ende nach 24 Stunden in einem offenen Fenster.
+- Die Statusmeldung des Fensters und des Tray-Symbols (Fehlertext des Statusjobs) ersetzt U+0080 bis U+009F wie die übrigen Steuerzeichen. Vorher ging alles außer U+0085 durch. Normaler Text bleibt unverändert.
 
 ### Installation und Betrieb
 

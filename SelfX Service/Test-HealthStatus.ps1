@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.7
+    Version: 3.1.8
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -54,6 +54,7 @@
     3.1.5    2026-12-03  fubu2k               B22-S: the service marks the text of a health script (DetailSource); the client checks the mark; the window shows company text only with it
     3.1.6    2026-12-03  fubu2k               B23: the repair of the compliance row only for a cause of its area (Causes, SELFX-CAUSES line, Advice); review: no advice with the status Error, the three cause id lists are compared from the files, button text 'Update virus signatures'
     3.1.7    2026-12-03  fubu2k               B62: row Applications with When="NotOK": the app retry only for a failed or stalled app (Error), none on Unknown (no IME cache, installation running); When="Always" unchanged
+    3.1.8    2026-12-03  fubu2k               C13: status message test for the C1 control characters (U+0080 to U+009F) and plain ASCII check of SystemInfo.ps1
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1580,6 +1581,11 @@ try {
         Assert-Equal (ConvertTo-SelfXStatusMessage $null) '' 'Status message: null gives an empty text'
         Assert-Equal (ConvertTo-SelfXStatusMessage ('x' * 500)).Length 200 'Status message: shortened to 200 characters'
         Assert-Equal (ConvertTo-SelfXStatusMessage 'Version 1.2:3 and a:b') 'Version 1.2:3 and a:b' 'Status message: colons that are no drive path stay'
+        # C13: every C1 control character (U+0080 to U+009F) becomes a space, like the other control characters.
+        Assert-Equal (ConvertTo-SelfXStatusMessage ("a" + [char]0x80 + "b")) 'a b' 'C13: status message: U+0080 becomes a space'
+        Assert-Equal (ConvertTo-SelfXStatusMessage ("a" + [char]0x9B + "b")) 'a b' 'C13: status message: U+009B (CSI) becomes a space'
+        Assert-Equal (ConvertTo-SelfXStatusMessage ("a" + [char]0x9F + "b")) 'a b' 'C13: status message: U+009F becomes a space'
+        Assert-Equal @([IO.File]::ReadAllBytes("$sources\SystemInfo.ps1") | Where-Object { $_ -gt 127 }).Count 0 'C13: SystemInfo.ps1 is plain ASCII'
         $script:statusResponse = 'ERROR Cannot read C:\Users\Max Mustermann\AppData\Local\x.json'
         $data = Get-SelfXStatusData -Mode Cached -Text @{}
         Assert-Equal "$($data.Ok)/$($data.Message.Contains('Max'))/$($data.Message.Contains('<path>'))" 'False/False/True' 'Status job: the error text keeps its sentence and loses the path'
