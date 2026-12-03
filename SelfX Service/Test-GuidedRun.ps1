@@ -834,7 +834,7 @@ try {
         # B44-R: the real Set-SelfXFixAllFocus (targets, retry after the next render, one log line, nothing on another page).
         . ([scriptblock]::Create(((& $fn 'Set-SelfXFixAllFocus') -replace 'Function Set-SelfXFixAllFocus', 'function Invoke-RealFixAllFocus')))
         $script:focusedBy = New-Object System.Collections.Generic.List[string]
-        $mkElement = { param($name, $visible = $true, $enabled = $true) $e = [pscustomobject]@{ IsVisible = $visible; IsEnabled = $enabled; ActualHeight = 50 }; $e | Add-Member ScriptMethod Focus { $script:focusedBy.Add($name); $true }.GetNewClosure(); $e }
+        $mkElement = { param($name, $visible = $true, $enabled = $true) $e = [pscustomobject]@{ IsVisible = $visible; IsEnabled = $enabled; ActualHeight = 50 }; $focus = { $script:focusedBy.Add($name); $true }.GetNewClosure(); $e | Add-Member -MemberType ScriptMethod -Name Focus -Value $focus; $e }
         $FixAll_Question = & $mkElement 'Question'
         $Status_Title = & $mkElement 'Title'
         $Btn_FixAll = & $mkElement 'Button'
