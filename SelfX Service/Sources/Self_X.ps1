@@ -222,7 +222,9 @@
                                               Review: the start buttons are free again after "Yes" and after the question closed because the repairs
                                               changed (the rows are drawn again, not inside the status view); the focus goes to the page title
                                               after "Yes" and to the button after such a close; a repair of the company without a text group
-                                              shows a neutral text (Flow_FixAll_What_Company)
+                                              shows a neutral text (Flow_FixAll_What_Company); the question lies in the scroll area of the cards
+                                              and comes into view whole; "Fix all problems" moves below the text of the banner when it would take
+                                              more than half of its width (Update-SelfXBannerLayout)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4575,6 +4577,21 @@ Function Update-SelfXStatusHeadLayout
 		$StatusHead_Action.Margin = $(If($Below) { [System.Windows.Thickness]::new(0, 10, 0, 0) } Else { [System.Windows.Thickness]::new(12, 0, 0, 0) })
 	}
 $StatusHead_Grid.Add_SizeChanged({ Update-SelfXStatusHeadLayout })
+
+# "Fix all problems" in the banner of the device status: right of the text, or below it with the same rule as the status head (large
+# text size, narrow window): otherwise the text of the banner keeps only a few pixels and the page has no room left for the cards.
+# The place depends only on the width of the banner and the size the button wants, not on the place itself, so it cannot flip.
+Function Update-SelfXBannerLayout
+	{
+		$Btn_FixAll.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+		$Width = $Status_Banner.ActualWidth - $Status_Banner.Padding.Left - $Status_Banner.Padding.Right
+		$Below = (Get-SelfXStatusHeadLayout -Width $Width -ButtonWidth $Btn_FixAll.DesiredSize.Width) -eq 'Below'
+		[System.Windows.Controls.DockPanel]::SetDock($Btn_FixAll, $(If($Below) { [System.Windows.Controls.Dock]::Bottom } Else { [System.Windows.Controls.Dock]::Right }))
+		$Btn_FixAll.HorizontalAlignment = $(If($Below) { 'Left' } Else { 'Stretch' })
+		$Btn_FixAll.Margin = $(If($Below) { [System.Windows.Thickness]::new(0, 12, 0, 0) } Else { [System.Windows.Thickness]::new(12, 0, 0, 0) })
+	}
+$Status_Banner.Add_SizeChanged({ Update-SelfXBannerLayout })
+$Btn_FixAll.Add_SizeChanged({ Update-SelfXBannerLayout })
 
 # True when the device status (Health_Items) has the card of a flow key ("H:<HealthId>|<HealthName>").
 Function Test-SelfXCardKeyPresent

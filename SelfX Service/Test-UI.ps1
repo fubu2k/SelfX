@@ -92,7 +92,9 @@
                                        tray text after two status changes
     3.1.3  2026-12-02  fubu2k          A7 review: B31 tray tests for Show-TrayIcon (empty first tooltip, no hiding for a new text)
     3.1.4  2026-12-03  fubu2k          Help: the remote help row is named by its tool (Set-SelfXHelpRemoteRow -Name)
-    3.1.5  2026-12-03  fubu2k          B44: static checks of Escape, the Fix all filter and FixEnabled follow the inline question; names of its lists
+    3.1.5  2026-12-03  fubu2k          B44: static checks of Escape, the Fix all filter and FixEnabled follow the inline question; names of its lists;
+                                       the question lies in the scroll area of the status cards; Fix all problems moves below the banner
+                                       text at 200 % text size in a narrow page
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -652,6 +654,28 @@ try {
         $sentence = $headWindow.FindName('StatusHead_Text')
         Assert-Equal ($sentence.ActualWidth -ge ($case[0] - 32) / 2) $true "Status head at 200 %, $($case[0]) pixels: the sentence keeps at least half of the width ($([int]$sentence.ActualWidth))"
         $headWindow.Close()
+    }
+    # B44-R: "Fix all problems" in the banner of the device status at 200 % text size: below the text in a narrow page (the text keeps
+    # at least half of the width), right of it in a wide one. Same rule as the status head (Get-SelfXStatusHeadLayout).
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXBannerLayout')))
+    Assert-Equal ($guiText.Contains('$Status_Banner.Add_SizeChanged({ Update-SelfXBannerLayout })') -and $guiText.Contains('$Btn_FixAll.Add_SizeChanged({ Update-SelfXBannerLayout })')) $true 'Banner: the place of "Fix all problems" follows the width of the banner and of the button'
+    foreach ($case in @(@(400, 'Bottom'), @(1400, 'Right'))) {
+        $bannerWindow = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$main)))
+        $bannerWindow.Resources.MergedDictionaries.Add($wideDictionary)
+        $Status_Banner = $bannerWindow.FindName('Status_Banner'); $Btn_FixAll = $bannerWindow.FindName('Btn_FixAll')
+        $bannerWindow.FindName('Status_BannerTitle').Text = 'Es gibt 4 Probleme auf deinem Gerät.'
+        $bannerWindow.FindName('Btn_FixAll_Text').Text = 'Alle Probleme beheben'
+        $Btn_FixAll.Visibility = 'Visible'
+        foreach ($pass in 1, 2) {
+            foreach ($element in $Btn_FixAll, $Status_Banner) { $element.InvalidateMeasure(); $element.InvalidateArrange() }
+            $Status_Banner.Measure([System.Windows.Size]::new($case[0], 4000)); $Status_Banner.Arrange([System.Windows.Rect]::new(0, 0, $case[0], $Status_Banner.DesiredSize.Height))
+            $Status_Banner.UpdateLayout()
+            Update-SelfXBannerLayout
+        }
+        Assert-Equal ([string][System.Windows.Controls.DockPanel]::GetDock($Btn_FixAll)) $case[1] "Banner at 200 % text size, $($case[0]) pixels wide: Fix all problems $($case[1])"
+        $bannerTitle = $bannerWindow.FindName('Status_BannerTitle')
+        Assert-Equal ($bannerTitle.ActualWidth -ge ($case[0] - 40) / 2 - 40) $true "Banner at 200 %, $($case[0]) pixels: the text keeps about half of the width or more ($([int]$bannerTitle.ActualWidth))"
+        $bannerWindow.Close()
     }
     $settingsContent = @($allXaml | Where-Object { $_.Contains('Name="LanguageList"') })[0]
     $settingsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $settingsContent
