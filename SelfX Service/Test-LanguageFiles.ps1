@@ -62,6 +62,7 @@
     3.1.0    2026-11-30  fubu2k               Optional field Yes of a text group (confirmation button): no < or >, at most 40 characters in en and de; a group with only Yes gives one warning
     3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (word list per language)
     3.1.1    2026-12-03  fubu2k               B38 review: suffix -mu without hyphen, self-test of the patterns, Japanese marked as not checked
+    3.1.1    2026-12-03  fubu2k               de: Mail_Cut_Text is in the Sie form (it stands in the e-mail to the support) and is left out of the form-of-address check ($Address_Exempt)
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources'),
@@ -160,6 +161,8 @@ $Reboot_Daily = @{
 # here when the test reports a word that is no possessive). These lists can also report a text that is correct (de: "Ihre" or "Sie können" at the start
 # of a sentence can be the plural "ihre" or "sie können", the check is case sensitive; fr: "ton" can be the noun). Then the text is reworded;
 # the lists are not loosened.
+# Texts that stand in an e-mail to the support and have their own form of address; the check of the form of address skips them (ReportMail test checks them).
+$Address_Exempt = @{ 'de' = @('Mail_Cut_Text') }
 $Address_Rules = @{
 	'ar' = @{ Rule = 'no distinction'; Words = $null }
 	'bn' = @{ Rule = 'polite (আপনি)'; Boundary = $true; Words = 'তুমি|তোমার|তোমাকে|তোমরা|তোমাদের|তুই|তোর|তোকে' }
@@ -409,6 +412,7 @@ $Results = foreach($File in $Files)
 								foreach($Node in $Document.SelectNodes('/SelfX_Language//*[not(*)]'))
 									{
 										If($Node.LocalName -eq 'Keyword') { continue }
+										If($Address_Exempt.ContainsKey($File.BaseName) -and ($Address_Exempt[$File.BaseName] -contains $Node.LocalName)) { continue }
 										$Match = [regex]::Match($Node.InnerText, $Pattern, $Options)
 										If($Match.Success) { $Found.Add("Form of address (rule: $($Rule.Rule)): '$($Match.Value)' in $(Get-TextName $Node)") }
 									}
