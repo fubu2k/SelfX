@@ -182,11 +182,14 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   minimized, an open confirmation and closing and opening again. Not tried on a device: a second monitor with another
   scaling, a terminal server or a reconnected remote session.
 - The window icon (title bar, taskbar, Alt+Tab) is now the wrench in the accent, drawn from the same source as the status icon
-  (16 to 256 pixels, tone after the taskbar), instead of the fixed blue icon. Switching between *Pink* and *Blue* under
-  *Settings* changes the icon at once while the window is open, and so does a change of the Windows mode of the taskbar.
-  Only the delivered Brand_Icon (Repair.ico) is replaced; an icon of your own company stays. Shortcuts, SelfX.exe and a
-  pinned taskbar button cannot change while SelfX runs and keep the default icon. Without SelfX_Styles.xaml the file icon stays.
-
+  (16 to 256 pixels), instead of the fixed blue icon. The wrench in the title bar has the tone with the higher contrast against the
+  background of the title bar (the design of the window or Brand_TitleBar_Color); taskbar and Alt+Tab keep the tone of the taskbar.
+  Switching between *Pink* and *Blue* under *Settings* changes the icon at once while the window is open, and so does a change of the
+  design or of the Windows mode of the taskbar. Only the delivered Brand_Icon (Repair.ico) is replaced; an icon of your own company
+  stays, also when its file is missing and the delivered icon is used instead (then it follows the accent). Shortcuts and SelfX.exe
+  keep the default icon Repair.ico; a pinned taskbar button may also show it. Without SelfX_Styles.xaml the file icon stays.
+  Not tried on a device yet: change of the accent while the window is open, Alt+Tab, 100 and 150 % scaling, light and dark taskbar,
+  the pinned taskbar button and high contrast.
 ### Package wizard
 
 - A window (and a console version for automation) that builds the whole package in one run: `.intunewin`, detection

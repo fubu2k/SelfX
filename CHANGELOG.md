@@ -193,12 +193,14 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   erneutes Öffnen. Nicht auf einem Gerät geprüft: ein zweiter Bildschirm mit anderer Skalierung, ein Terminalserver
   oder eine neu verbundene Remotesitzung.
 - Das Fenstersymbol (Titelleiste, Taskleiste, Alt+Tab) ist jetzt der Schraubenschlüssel im Akzent, gezeichnet aus derselben Quelle
-  wie das Statussymbol (16 bis 256 Pixel, Ton nach der Taskleiste), statt des festen blauen Symbols. Ein Wechsel von *Pink* und
-  *Blau* unter *Einstellungen* ändert das Symbol bei offenem Fenster sofort, ebenso ein Wechsel des Windows-Modus der Taskleiste.
-  Nur das mitgelieferte Brand_Icon (Repair.ico) wird ersetzt; ein eigenes Symbol deiner Firma bleibt. Verknüpfungen,
-  SelfX.exe und eine angeheftete Taskleistenschaltfläche können sich nicht ändern, solange SelfX läuft, und behalten das
-  Standardsymbol. Ohne SelfX_Styles.xaml bleibt das Dateisymbol.
-
+  wie das Statussymbol (16 bis 256 Pixel), statt des festen blauen Symbols. Der Schlüssel in der Titelleiste hat den Ton mit dem
+  höheren Kontrast zum Hintergrund der Titelleiste (Design des Fensters oder Brand_TitleBar_Color); Taskleiste und Alt+Tab behalten
+  den Ton der Taskleiste. Ein Wechsel von *Pink* und *Blau* unter *Einstellungen* ändert das Symbol bei offenem Fenster sofort, ebenso
+  ein Wechsel des Designs oder des Windows-Modus der Taskleiste. Nur das mitgelieferte Brand_Icon (Repair.ico) wird ersetzt; ein
+  eigenes Symbol deiner Firma bleibt, auch wenn seine Datei fehlt und stattdessen das mitgelieferte Symbol gilt (dann folgt es dem
+  Akzent). Verknüpfungen und SelfX.exe behalten das Standardsymbol Repair.ico; eine angeheftete Taskleistenschaltfläche kann es
+  ebenfalls zeigen. Ohne SelfX_Styles.xaml bleibt das Dateisymbol. Noch nicht auf einem Gerät geprüft: Akzentwechsel bei offenem
+  Fenster, Alt+Tab, 100 und 150 % Skalierung, helle und dunkle Taskleiste, die angeheftete Taskleistenschaltfläche und hoher Kontrast.
 ### Paket-Assistent
 
 - Ein Fenster (und eine Konsolenfassung für die Automatisierung), das das ganze Paket in einem Lauf baut:

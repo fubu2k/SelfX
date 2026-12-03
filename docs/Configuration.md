@@ -438,11 +438,13 @@ The wrench is lighter on a dark taskbar and darker on a light one (Windows mode 
 colors and `Brand_Icon` never change the icon: its shapes and colors are code (`SelfX_Styles.xaml`). A new accent chosen in SelfX
 shows at once. The tooltip names the state and the number of problems and warnings.
 
-The icon of the window (title bar, taskbar, Alt+Tab) is the same wrench without a ring, drawn from the same source at 16 to 256 pixels.
-It follows the accent and the taskbar tone while the window is open. Shortcuts, `SelfX.exe` and a taskbar button pinned by the user keep
-the default icon `Repair.ico`, because Windows reads them from the file while SelfX is not running.
 When a check changes to *Error*, a Windows notification appears once. A click opens the device status.
 The right-click menu opens SelfX, checks the status, sends logs or hides the icon.
+
+The icon of the window (title bar, taskbar, Alt+Tab) is the same wrench without a ring, drawn from the same source at 16 to 256 pixels.
+It follows the accent while the window is open. The wrench in the title bar has the tone with the higher contrast against the background of
+the title bar (the design of the window or `Brand_TitleBar_Color`); taskbar and Alt+Tab keep the tone of the taskbar. Shortcuts and
+`SelfX.exe` keep the default icon `Repair.ico`; a pinned taskbar button may also show it.
 
 | Setting in `Tool_Config.xml` | Default | Meaning |
 |---|---|---|

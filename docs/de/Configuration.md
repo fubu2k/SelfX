@@ -459,9 +459,9 @@ eine Windows-Benachrichtigung. Ein Klick darauf öffnet den Gerätestatus. Das R
 öffnet SelfX, prüft den Status, sendet Protokolle oder verbirgt das Symbol.
 
 Das Symbol des Fensters (Titelleiste, Taskleiste, Alt+Tab) ist derselbe Schlüssel ohne Ring, aus derselben Quelle mit 16 bis 256 Pixeln
-gezeichnet. Es folgt bei offenem Fenster dem Akzent und dem Ton der Taskleiste. Verknüpfungen, `SelfX.exe` und eine vom Nutzer
-angeheftete Taskleistenschaltfläche behalten das Standardsymbol `Repair.ico`, weil Windows sie aus der Datei liest, solange SelfX
-nicht läuft.
+gezeichnet. Es folgt bei offenem Fenster dem Akzent. Der Schlüssel in der Titelleiste hat den Ton mit dem höheren Kontrast zum Hintergrund
+der Titelleiste (Design des Fensters oder `Brand_TitleBar_Color`); Taskleiste und Alt+Tab behalten den Ton der Taskleiste. Verknüpfungen und
+`SelfX.exe` behalten das Standardsymbol `Repair.ico`; eine angeheftete Taskleistenschaltfläche kann es ebenfalls zeigen.
 
 | Einstellung in `Tool_Config.xml` | Standard | Bedeutung |
 |---|---|---|
