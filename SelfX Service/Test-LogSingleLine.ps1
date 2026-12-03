@@ -14,13 +14,14 @@
 .NOTES
     Name    : Test-LogSingleLine.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.0.1
+    Version : 1.0.2
 
     History:
     Version  Date        Author  Change
     -------  ----------  ------  ------------------------------------------------------------
     1.0.0    2026-12-03  fubu2k  First version (B39)
     1.0.1    2026-12-03  fubu2k  B39 review: status text through the log; reason for plain ASCII
+    1.0.2    2026-12-03  fubu2k  C13: status text replaces U+009B by a space (not kept as a control character); expected log text adjusted, no C1 character in the file
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -150,14 +151,14 @@ try {
 	}
 
 	# 6b. The status text of the window (ConvertTo-SelfXStatusMessage, SystemInfo.ps1) goes through Write-SelfXLog. That function keeps the
-	#     C1 characters (U+0080-U+009F, except U+0085) and replaces the line and paragraph separators by a space; the log function
+	#     C1 characters (U+0080-U+009F) and the line and paragraph separators by a space; the log function
 	#     catches the rest. The result is one entry without U+009B (CSI) and without a faked line.
 	. (Join-Path $PSScriptRoot 'Sources\SystemInfo.ps1')
 	if (-not (Get-Command -Name ConvertTo-SelfXStatusMessage -CommandType Function -ErrorAction SilentlyContinue)) { $script:errors.Add('ConvertTo-SelfXStatusMessage is not defined in SystemInfo.ps1') }
 	else {
 		$statusText = 'failed ' + [char]0x9B + '31m' + [char]0x2028 + $fake + ' in C:\Users\someone\folder'
 		$statusMessage = ConvertTo-SelfXStatusMessage $statusText
-		Test-Message 'status text with U+009B, U+2028 and a faked line, through the log' $statusMessage @('failed ?31m ' + $fake + ' in <path>')
+		Test-Message 'status text with U+009B, U+2028 and a faked line, through the log' $statusMessage @('failed  31m ' + $fake + ' in <path>')
 		Assert-Equal ([regex]::IsMatch((Get-LogText), '[\u0080-\u009F\u2028\u2029]')) $false 'the log file has no C1 character and no separator after the status text'
 	}
 

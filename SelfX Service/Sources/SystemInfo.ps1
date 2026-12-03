@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -52,6 +52,7 @@
     3.1.4    2026-12-03  fubu2k               B23: the row Compliance carries Advice (Get-SelfXComplianceAdvice, texts HealthAdvice_Compliance_*): what to do for the
                                               causes that the repair "load virus signatures" cannot fix; row, Causes and Remediation are read only
     3.1.5    2026-12-03  fubu2k               B23 review: Get-SelfXComplianceAdvice gives a text for the status Pending only; with Error (check script crashed or timed out) nothing was checked
+    3.1.6    2026-12-03  fubu2k               C13: control characters U+0080 to U+009F in the status message are replaced like the other control characters (ConvertTo-SelfXStatusMessage)
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -678,7 +679,7 @@ function ConvertTo-SelfXStatusMessage {
     # by <path>, control characters by a space, and the text is shortened. The sentence stays readable.
     param([AllowNull()][string]$Text)
     $limit = 200
-    $clean = [regex]::Replace("$Text", '[\x00-\x1F\x7F\u0085\u2028\u2029]+', ' ')
+    $clean = [regex]::Replace("$Text", '[\x00-\x1F\x7F\u0080-\u009F\u2028\u2029]+', ' ')
     $clean = [regex]::Replace($clean, '\\\\[^\s\\"''<>|]+(?:\\[^"''<>|:*?]*)?', '<path>')
     $clean = [regex]::Replace($clean, '(?i)(?<![A-Za-z0-9])[A-Z]:\\[^"''<>|:*?]*', '<path>')
     $clean = $clean.Trim()
