@@ -1466,7 +1466,9 @@ function Get-ChildItem { param($LiteralPath, $ErrorAction)
 function Get-ItemProperty { param($LiteralPath, $ErrorAction) [pscustomobject]@{ ProviderID = 'MS DM Server'; EnrollmentState = 1 } }
 function Get-NetFirewallProfile { param($PolicyStore, $ErrorAction)
 	[pscustomobject]@{ Name = 'Domain'; Enabled = ($env:B23_FAIL -notmatch 'Firewall') } }
-. (Join-Path $PSScriptRoot 'HealthChecks\Check-Compliance.ps1')
+# Called (not dot-sourced): an exit of the dot-sourced script would end only that script and the process would report 0.
+& (Join-Path $PSScriptRoot 'HealthChecks\Check-Compliance.ps1')
+exit $LASTEXITCODE
 '@)
 		$runCompliance = {
 			param([string]$Fail, [string]$Unreadable = '')
