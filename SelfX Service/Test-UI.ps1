@@ -2165,7 +2165,7 @@ $Global:SelfX_TemplatesXaml
     # B34: after a change of the display scaling the window plans one re-sync of its size (WPF lays the content out with the old pixel size
     # otherwise); the re-sync never sets Width or Height of the window (WPF converts them with an old DPI ratio after a change).
     $b34Text = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-    $b34Handler = [regex]::Match($b34Text, '(?m)^\$Form\.Add_DpiChanged\(\{.*$').Value
+    $b34Handler = [regex]::Match($b34Text, '(?s)\$Form\.Add_DpiChanged\(\{.*?\r?\n\}\)').Value
     Assert-Equal ($b34Handler.Contains('Request-SelfXDpiResync')) $true 'B34: the DpiChanged handler plans a re-sync of the window size'
     foreach ($b34Name in 'Request-SelfXDpiResync', 'Invoke-SelfXDpiResyncStep') {
         $b34Fn = $(try { Get-FunctionText $gui $b34Name } catch { '' })

@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.9
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -238,6 +238,11 @@
     3.1.9    2026-12-03  fubu2k               B52 review: the banner title of the device status page carries the time of old rows (Get-SelfXStatusBannerTitle);
     3.1.9    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
+    3.1.10   2026-12-03  fubu2k               B34: after a change of the display scaling while the window is open, the content fills the window
+                                              again: once WPF is done, the window is re-synced (Invoke-SelfXWindowResync, one pixel and back),
+                                              the title bar is measured again and the layout is checked against the client size (at most two more
+                                              tries, then a warning in the log); several changes in a row give one run, a minimized window is
+                                              skipped (Request-SelfXDpiResync, Invoke-SelfXDpiResyncStep)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -2184,7 +2189,79 @@ $Form.Add_SourceInitialized({
 	Update-SelfXWindowMaterial -Force
 })
 $Form.Add_Loaded({ Update-SelfXTitleBar })
-$Form.Add_DpiChanged({ $Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null })
+# B34: after a change of the display scaling while the window is open, WPF sets the window to the rectangle that Windows suggests but lays
+# the content out with the old pixel size of the window (pwsh.exe is system aware, only this thread is Per Monitor v2; measured on Windows
+# 11 build 26300: 150 -> 200 % gave a layout of 830 x 560 in a window of 1106 x 747). Once WPF is done, the window is re-synced: one pixel
+# narrower and back (Invoke-SelfXWindowResync), so WPF lays the content out at the real size; then the title bar is measured again (it
+# needs the right width of the window). The layout is checked against the client size; it does not fit, at most
+# $Script:SelfXDpiResyncMaxTries more tries follow, then a warning. Width and Height of the window are never set here: after a change WPF
+# converts them with an old DPI ratio (1107 device independent units gave 2952 instead of 2214 pixels at 200 %).
+$Script:SelfXDpiResyncDelayMs = 400
+$Script:SelfXDpiResyncMaxTries = 2
+$Global:SelfX_DpiResync = $null
+$Global:SelfX_DpiResyncTimer = New-Object System.Windows.Threading.DispatcherTimer
+$Global:SelfX_DpiResyncTimer.Interval = [TimeSpan]::FromMilliseconds($Script:SelfXDpiResyncDelayMs)
+# The wait lets WPF finish the change (it sets the window size and lays out once more); ContextIdle runs after layout and rendering.
+$Global:SelfX_DpiResyncTimer.Add_Tick({
+	$Global:SelfX_DpiResyncTimer.Stop()
+	$Form.Dispatcher.BeginInvoke([Action]{ Invoke-SelfXDpiResyncStep }, [System.Windows.Threading.DispatcherPriority]::ContextIdle) | Out-Null
+})
+Function Request-SelfXDpiResync
+	{
+		param([double]$OldDpi, [double]$NewDpi)
+		If($OldDpi -eq $NewDpi) { return }
+		# One run for several changes in a row: a new change starts the wait again and keeps the DPI before the first change.
+		If($null -eq $Global:SelfX_DpiResync) { $Global:SelfX_DpiResync = @{ From = $OldDpi; To = $NewDpi; Tries = 0 } }
+		Else { $Global:SelfX_DpiResync.To = $NewDpi; $Global:SelfX_DpiResync.Tries = 0 }
+		$Global:SelfX_DpiResyncTimer.Stop()
+		$Global:SelfX_DpiResyncTimer.Start()
+	}
+Function Invoke-SelfXDpiResyncStep
+	{
+		$State = $Global:SelfX_DpiResync
+		If($null -eq $State) { return }
+		$Change = "$([int]$State.From) -> $([int]$State.To) DPI"
+		If(($null -eq $Global:SelfX_Hwnd) -or ($Global:SelfX_Hwnd -eq [IntPtr]::Zero)) { $Global:SelfX_DpiResync = $null; return }
+		# Minimized there is nothing to lay out; restoring the window sends its real size to WPF.
+		If($Form.WindowState -eq 'Minimized')
+			{
+				$Global:SelfX_DpiResync = $null
+				Write-SelfXLog "Display scaling changed while the window is minimized ($Change): no re-sync."
+				return
+			}
+		If($State.Tries -gt 0)
+			{
+				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
+				$Client = Get-SelfXClientSize -Handle $Global:SelfX_Hwnd
+				If($Client -and (Test-SelfXLayoutFit -LayoutWidth $Form.ActualWidth -LayoutHeight $Form.ActualHeight -Dpi $Dpi -ClientWidth $Client.Width -ClientHeight $Client.Height))
+					{
+						$Global:SelfX_DpiResync = $null
+						Write-SelfXLog "Display scaling changed while the window is open ($Change): the layout follows the window ($($State.Tries) re-sync)."
+						return
+					}
+				If($State.Tries -gt $Script:SelfXDpiResyncMaxTries)
+					{
+						$Global:SelfX_DpiResync = $null
+						Write-SelfXLog "Display scaling changed while the window is open ($Change): the layout still does not fit the window after $($State.Tries) re-syncs." Warning
+						return
+					}
+			}
+		$State.Tries++
+		If(-not (Invoke-SelfXWindowResync -Handle $Global:SelfX_Hwnd))
+			{
+				$Global:SelfX_DpiResync = $null
+				Write-SelfXLog "Display scaling changed while the window is open ($Change): the window could not be re-synced (no library or refused by Windows)." Warning
+				return
+			}
+		Update-SelfXTitleBar
+		# Check after WPF laid the content out at the new size.
+		$Global:SelfX_DpiResyncTimer.Start()
+	}
+$Form.Add_DpiChanged({
+	param($DpiSender, $DpiArgs)
+	$Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+	Request-SelfXDpiResync -OldDpi $DpiArgs.OldDpi.PixelsPerInchX -NewDpi $DpiArgs.NewDpi.PixelsPerInchX
+})
 
 #******************************************************************************
 # Texts of the window (language file) and texts used by templates and tooltips
