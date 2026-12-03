@@ -39,6 +39,8 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text changed (Incidente to Guasto)
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,7 +174,13 @@ Descrizione del problema:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Controllare di nuovo tutto ora. Può richiedere fino a un minuto.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Risolvi tutti i problemi</Status_FixAll>
 		<Status_FixAll_Tooltip>Esegue una dopo l’altra la riparazione configurata per ogni problema. Al termine tutto viene verificato di nuovo.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Eseguire una dopo l’altra le riparazioni configurate per questi {0} problemi?&#10;&#10;{1}&#10;&#10;Le applicazioni potrebbero essere chiuse e i servizi o le connessioni di rete interrotti. Salvare prima il lavoro. Al termine tutto viene verificato di nuovo.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Risolvo questo problema:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Risolvo questi {0} problemi uno dopo l'altro:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Sì, risolvere 1 problema</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Sì, risolvere {0} problemi</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Per ora salto questi:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Poi controllo di nuovo tutto. Il tuo dispositivo non viene riavviato.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Eseguo la riparazione che il tuo team IT ha predisposto per questo.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} di {1} riparazioni completate correttamente. Lo stato viene verificato di nuovo.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Non riuscito: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Ripara automaticamente questo problema. Prima viene chiesta una conferma.</Tooltip_Fix>
@@ -238,12 +246,28 @@ Descrizione del problema:</Report_Mail_Body>
 		<Ticket_Description_Label>La tua descrizione</Ticket_Description_Label>
 		<Ticket_Info_Text>L’e-mail contiene sempre le informazioni di questo PC (informazioni di sistema e stato del dispositivo), nel testo e come file allegato. Puoi controllare tutto prima di inviarla. Non viene inviato nulla automaticamente.</Ticket_Info_Text>
 		<Ticket_Open_Button>Apri e-mail</Ticket_Open_Button>
-		<Ticket_Kind_Text>Incidente</Ticket_Kind_Text>
+		<Ticket_Kind_Text>Guasto</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Le informazioni del dispositivo non sono ancora state raccolte.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>L’e-mail è stata aperta con le informazioni del dispositivo allegate. Controllala e inviala.</Ticket_Opened_Text>
 		<Ticket_Manual_Text>Il programma di posta è stato aperto. Allega all’e-mail il file {0} (selezionato in Esplora file), controllala e inviala.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Impossibile preparare l’e-mail: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>L’e-mail viene inviata a: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>Data e ora</Ticket_Label_Time>
+		<Ticket_Label_Computer>Computer</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>Assegnazione</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>Tag di gruppo</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>Categoria del dispositivo</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Build di Windows</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>Versione di SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>Azione</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>Risultato dell’azione</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>Numero dell’operazione</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>Stato del dispositivo</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>Descrizione dell’utente</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>Informazioni sul dispositivo</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>provato</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>indirizzo impostato su questo dispositivo</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Chiedi a Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Prepara un breve testo su questo PC per Microsoft 365 Copilot Chat, in modo che possa spiegare il problema con parole semplici.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki aziendale</Wiki_Row_Label>

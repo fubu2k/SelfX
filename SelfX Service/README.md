@@ -76,7 +76,8 @@ Nutzer können keine Parameter, keinen Skriptinhalt und keine Pfade senden. Es l
 andere Anfragen bekommen die Antwort *busy*. Jede Aktion wird nach ihrem `TimeoutSeconds` beendet: Standard 900,
 höchstens 7200. Der Dienst gibt dem Skript die SID des anfragenden Nutzers (aus dem Token des Pipe-Clients) in
 `SELFX_CALLER_SID` mit, damit ein Skript Ergebnisse nur diesem Nutzer geben kann, zum Beispiel den Bericht mit den
-Geräteprotokollen.
+Geräteprotokollen. Der Dienst gibt außerdem die Vorgangsnummer des Starts in `SELFX_RUN_ID` mit; `Write-SelfXLog` schreibt
+sie in das Skriptlog. Andere `SELFX_*`-Variablen aus der Umgebung des Dienstes erreichen das Skript nicht.
 
 ## Sicherheitsmodell
 

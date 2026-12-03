@@ -39,6 +39,8 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,7 +174,13 @@ Descrição do problema:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Verificar tudo novamente agora. Pode demorar até um minuto.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Corrigir todos os problemas</Status_FixAll>
 		<Status_FixAll_Tooltip>Executa, uma após a outra, a reparação configurada para cada problema. Em seguida, tudo é verificado novamente.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Executar, uma após a outra, as reparações configuradas para estes {0} problemas?&#10;&#10;{1}&#10;&#10;Aplicações podem ser fechadas e serviços ou ligações de rede interrompidos. Guarde primeiro o seu trabalho. Em seguida, tudo é verificado novamente.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Resolvo este problema:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Resolvo estes {0} problemas um a um:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Sim, resolver 1 problema</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Sim, resolver {0} problemas</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Estes eu deixo de fora por agora:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Depois verifico tudo de novo. O teu dispositivo não é reiniciado.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Executo a reparação que a tua equipa de TI preparou para isto.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} de {1} reparações concluídas com êxito. O estado está a ser verificado novamente.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Sem êxito: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Repara este problema automaticamente. É-lhe pedida confirmação primeiro.</Tooltip_Fix>
@@ -244,6 +252,22 @@ Descrição do problema:</Report_Mail_Body>
 		<Ticket_Manual_Text>O seu programa de e-mail foi aberto. Anexe ao e-mail o ficheiro {0} (selecionado no Explorador), verifique-o e envie-o.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Não foi possível preparar o e-mail: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>O e-mail é enviado para: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>Data e hora</Ticket_Label_Time>
+		<Ticket_Label_Computer>Computador</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>Atribuição</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>Etiqueta de grupo</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>Categoria do dispositivo</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Compilação do Windows</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>Versão do SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>Ação</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>Resultado da ação</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>Número da operação</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>Estado do dispositivo</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>Descrição do utilizador</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>Informações do dispositivo</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>tentado</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>endereço definido neste dispositivo</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Perguntar ao Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Prepara um texto curto sobre este computador para o Microsoft 365 Copilot Chat, para que ele possa explicar o problema em linguagem simples.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki da empresa</Wiki_Row_Label>

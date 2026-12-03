@@ -39,6 +39,8 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,7 +174,13 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Status_CheckAll_Tooltip>अभी सब कुछ फिर से जाँचें। इसमें एक मिनट तक लग सकता है।</Status_CheckAll_Tooltip>
 		<Status_FixAll>सभी समस्याएँ ठीक करें</Status_FixAll>
 		<Status_FixAll_Tooltip>हर समस्या के लिए कॉन्फ़िगर की गई मरम्मत एक के बाद एक चलाता है। इसके बाद सब कुछ फिर से जाँचा जाता है।</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>क्या इन {0} समस्याओं के लिए कॉन्फ़िगर की गई मरम्मतें एक के बाद एक चलाई जाएँ?&#10;&#10;{1}&#10;&#10;ऐप्लिकेशन बंद हो सकते हैं और सेवाएँ या नेटवर्क कनेक्शन बाधित हो सकते हैं। पहले अपना काम सहेजें। इसके बाद सब कुछ फिर से जाँचा जाता है।</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>मैं इस समस्या को ठीक करता हूँ:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>मैं इन {0} समस्याओं को एक-एक करके ठीक करता हूँ:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>हाँ, 1 समस्या ठीक करें</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>हाँ, {0} समस्याएँ ठीक करें</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>इन्हें अभी छोड़ रहा हूँ:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>इसके बाद मैं सब कुछ फिर से जाँचता हूँ। तुम्हारा डिवाइस रीस्टार्ट नहीं होगा।</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>आपकी आईटी टीम ने इसके लिए जो मरम्मत तय की है, उसे चलाया जाएगा।</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} में से {0} मरम्मतें सफलतापूर्वक पूरी हुईं। स्थिति फिर से जाँची जा रही है।</Status_FixAll_Done>
 		<Status_FixAll_Failed>असफल: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>इस समस्या को स्वचालित रूप से ठीक करता है। पहले आपसे पुष्टि माँगी जाती है।</Tooltip_Fix>
@@ -244,6 +252,22 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Ticket_Manual_Text>आपका मेल प्रोग्राम खोल दिया गया है। फ़ाइल {0} (फ़ाइल एक्सप्लोरर में चयनित) को ईमेल में संलग्न करें, जाँचें और भेजें।</Ticket_Manual_Text>
 		<Ticket_Error_Text>ईमेल तैयार नहीं किया जा सका: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ईमेल यहाँ भेजा जाएगा: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>समय</Ticket_Label_Time>
+		<Ticket_Label_Computer>कंप्यूटर</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>असाइनमेंट</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>समूह टैग</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>डिवाइस श्रेणी</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Windows बिल्ड</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>SelfX संस्करण</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>कार्रवाई</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>कार्रवाई का परिणाम</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>रन आईडी</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>डिवाइस की स्थिति</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>उपयोगकर्ता का विवरण</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>डिवाइस की जानकारी</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>आज़माया गया</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>इस डिवाइस पर सेट किया गया पता</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Copilot Chat से पूछें</Copilot_Row_Label>
 		<Copilot_Row_Text>इस पीसी के बारे में Microsoft 365 Copilot Chat के लिए एक छोटा पाठ तैयार करता है, ताकि वह समस्या को आसान भाषा में समझा सके।</Copilot_Row_Text>
 		<Wiki_Row_Label>संगठन का विकी</Wiki_Row_Label>

@@ -39,6 +39,8 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -172,7 +174,13 @@
 		<Status_CheckAll_Tooltip>اکنون همه چیز را دوباره بررسی کنید. این کار ممکن است تا یک دقیقه طول بکشد.</Status_CheckAll_Tooltip>
 		<Status_FixAll>رفع همه مشکلات</Status_FixAll>
 		<Status_FixAll_Tooltip>تعمیر پیکربندی‌شده را برای هر مشکل یکی پس از دیگری اجرا می‌کند. سپس همه چیز دوباره بررسی می‌شود.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>تعمیرهای پیکربندی‌شده برای این مشکلات ({0}) یکی پس از دیگری اجرا شوند؟&#10;&#10;{1}&#10;&#10;ممکن است برنامه‌ها بسته شوند و سرویس‌ها یا اتصالات شبکه قطع شوند. ابتدا کار خود را ذخیره کنید. سپس همه چیز دوباره بررسی می‌شود.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>این مشکل را رفع می‌کنم:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>این {0} مشکل را یکی‌یکی رفع می‌کنم:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>بله، 1 مشکل را رفع کن</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>بله، {0} مشکل را رفع کن</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>فعلاً اینها را کنار می‌گذارم:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>بعد از آن دوباره همه‌چیز را بررسی می‌کنم. دستگاه تو راه‌اندازی مجدد نمی‌شود.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>تعمیری را اجرا می‌کنم که تیم فناوری اطلاعات شما برای این کار تنظیم کرده است.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} از {1} تعمیر با موفقیت انجام شد. وضعیت دوباره بررسی می‌شود.</Status_FixAll_Done>
 		<Status_FixAll_Failed>ناموفق: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>این مشکل را به‌طور خودکار رفع می‌کند. ابتدا از شما تأیید خواسته می‌شود.</Tooltip_Fix>
@@ -244,6 +252,22 @@
 		<Ticket_Manual_Text>برنامه ایمیل شما باز شد. فایل {0} (انتخاب‌شده در File Explorer) را به ایمیل پیوست کنید، بررسی کنید و ارسال کنید.</Ticket_Manual_Text>
 		<Ticket_Error_Text>آماده‌سازی ایمیل ممکن نشد: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ایمیل به این نشانی ارسال می‌شود: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>زمان</Ticket_Label_Time>
+		<Ticket_Label_Computer>کامپیوتر</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>تخصیص</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>برچسب گروه</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>دسته‌بندی دستگاه</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>ساخت ویندوز</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>نسخه SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>اقدام</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>نتیجه اقدام</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>شماره‌ی عملیات</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>وضعیت دستگاه</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>توضیح کاربر</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>اطلاعات دستگاه</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>امتحان شد</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>نشانی تنظیم‌شده روی این دستگاه</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>از Copilot Chat بپرسید</Copilot_Row_Label>
 		<Copilot_Row_Text>یک متن کوتاه درباره این رایانه برای Microsoft 365 Copilot Chat آماده می‌کند تا بتواند مشکل را به زبان ساده توضیح دهد.</Copilot_Row_Text>
 		<Wiki_Row_Label>ویکی سازمان</Wiki_Row_Label>

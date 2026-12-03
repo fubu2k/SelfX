@@ -85,7 +85,7 @@
     Name    : New-SelfXPackage.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 1.6.2
+    Version : 1.6.5
     Exit code: 0 = done, 1 = error or aborted
     Works in Windows PowerShell 5.1 and PowerShell 7. The wizard sends nothing; only -PfxPath makes it ask for the password of the PFX file (hidden, not stored).
 
@@ -112,6 +112,11 @@
     1.6.1    2026-12-02  fubu2k               B7: stops with a plain message when Windows PowerShell 5.1 took its core modules from a PowerShell 7 module path
                                               (Assert-WizardCoreModules)
     1.6.2    2026-12-02  fubu2k               B-7 review: answer file errors (missing file, no JSON, unknown answer) in the language of the wizard
+    1.6.3    2026-12-03  fubu2k               B-9b: error lines use the color table (Error, Yellow) and the prefix error.prefix; the first question keeps the English prefix, the language is not chosen yet
+    1.6.4    2026-12-03  fubu2k               B-9b review: error lines through Write-WizardError (also the language question); the last error line also works without
+                                              the functions of the wizard (plain line)
+    1.6.5    2026-12-03  fubu2k               B-9b review: a broken answer file is reported with its line (Get-WizardJsonErrorLine), without the technical text of
+                                              ConvertFrom-Json (English in PowerShell 7, a piece of the file in Windows PowerShell 5.1)
 #>
 [CmdletBinding()]
 param(
@@ -166,7 +171,7 @@ try {
                 if ([int]::TryParse($typed, [ref]$number) -and $number -ge 1 -and $number -le $ordered.Count) { $Language = $ordered[$number - 1].Culture; break }
                 $match = @($ordered | Where-Object { $_.Culture -ieq $typed })
                 if ($match.Count -eq 1) { $Language = $match[0].Culture; break }
-                Write-Host 'This choice is not valid.' -ForegroundColor Yellow
+                Write-WizardError 'This choice is not valid.'
             }
         }
     }
@@ -184,9 +189,15 @@ try {
     $source = $null
     if ($AnswerFile) {
         if (-not (Test-Path -LiteralPath $AnswerFile -PathType Leaf)) { throw (Get-WText 'err.answerfile.missing' @($AnswerFile)) }
-        # A file that is no JSON: a plain message in the language of the wizard; the technical text of ConvertFrom-Json follows it.
-        try { $json = Get-Content -LiteralPath $AnswerFile -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop }
-        catch { throw (Get-WText 'err.answerfile.json' @($_.Exception.Message)) }
+        # A file that is no JSON: a plain message in the language of the wizard with the line of the error where the parser names one. The
+        # technical text of ConvertFrom-Json is not shown: it is English in PowerShell 7 and holds a piece of the file in Windows PowerShell 5.1.
+        $answerText = $null
+        try { $answerText = Get-Content -LiteralPath $AnswerFile -Raw -Encoding UTF8; $json = $answerText | ConvertFrom-Json -ErrorAction Stop }
+        catch {
+            $jsonLine = Get-WizardJsonErrorLine -Message $_.Exception.Message -Text $answerText
+            if ($jsonLine) { throw (Get-WText 'err.answerfile.json' @($jsonLine)) }
+            throw (Get-WText 'err.answerfile.json.noline')
+        }
         $source = @{}
         foreach ($property in $json.PSObject.Properties) { $source[$property.Name] = $property.Value }
         Assert-WizardNoRetiredAnswers -Source $source
@@ -269,7 +280,9 @@ try {
     Write-Host $result.GuideText
     exit 0
 } catch {
-    Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    # The last error line must not fail itself: Write-WizardError falls back to 'Error:' and Yellow; without the wizard functions a plain line.
+    if (Get-Command -Name Write-WizardError -CommandType Function -ErrorAction SilentlyContinue) { Write-WizardError $_.Exception.Message }
+    else { Write-Host ('Error: ' + $_.Exception.Message) }
     exit 1
 } finally {
     if ($null -ne $certificate) { $certificate.Dispose() }

@@ -179,8 +179,9 @@ Prüfung. Die Zeile unter dem Titel zeigt, wann zuletzt geprüft wurde.
   kannst du es erst nach einigen Tagen. **Abbrechen** oder Esc ändert nichts. *Alle Probleme beheben* macht
   das nie. Hängt der Explorer nur in OneDrive-Ordnern, schau zuerst auf diese Karte.
 - **Pfeil** auf einer Karte (*Nur diesen Punkt erneut prüfen*): Prüft nur diesen Status erneut. Oben: prüft alles erneut.
-- **Alle Probleme beheben**: Führt alle möglichen Reparaturen nacheinander aus. Speichere
-  vorher deine Arbeit.
+- **Alle Probleme beheben**: Fragt zuerst, in einer Frage unter dem Banner. Sie listet die Reparaturen mit dem, was jede
+  tut, nennt Folgen nur bei einer Reparatur, die welche hat, und nennt Reparaturen, die gerade nicht möglich sind, mit
+  Begründung. **Ja, … Probleme beheben** führt die Reparaturen nacheinander aus; **Abbrechen** oder Esc ändert nichts.
 - Ein **Beheben**-Knopf, der grau ist und über dem ein Schloss mit *Gerade nicht möglich: …* steht, ist im
   Moment nicht benutzbar, zum Beispiel weil das Gerät im Akkubetrieb läuft oder die Suche ihren Index noch
   aufbaut. Der Hinweis sagt, warum und was zu tun ist. Eine solche Reparatur gehört nie zu **Alle Probleme beheben**.

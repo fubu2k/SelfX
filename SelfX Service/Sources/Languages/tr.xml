@@ -39,6 +39,8 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,7 +174,13 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Şimdi her şeyi yeniden denetle. Bu bir dakika kadar sürebilir.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Tüm sorunları düzelt</Status_FixAll>
 		<Status_FixAll_Tooltip>Her sorun için yapılandırılmış onarımı sırayla çalıştırır. Ardından her şey yeniden denetlenir.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Bu {0} sorun için yapılandırılmış onarımlar sırayla çalıştırılsın mı?&#10;&#10;{1}&#10;&#10;Uygulamalar kapatılabilir, hizmetler veya ağ bağlantıları kesilebilir. Önce çalışmanızı kaydedin. Ardından her şey yeniden denetlenir.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Bu sorunu gideriyorum:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Bu {0} sorunu sırayla gideriyorum:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Evet, 1 sorunu gider</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Evet, {0} sorunu gider</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Şimdilik bunları atlıyorum:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Ardından her şeyi yeniden kontrol ederim. Cihazın yeniden başlatılmaz.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>BT ekibinin bunun için hazırladığı onarımı çalıştırırım.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} onarımdan {0} tanesi başarıyla tamamlandı. Durum yeniden denetleniyor.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Başarısız: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Bu sorunu otomatik olarak onarır. Önce onayınız istenir.</Tooltip_Fix>
@@ -244,6 +252,22 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Ticket_Manual_Text>E-posta programınız açıldı. {0} dosyasını (Dosya Gezgini’nde seçili) e-postaya ekleyin, kontrol edin ve gönderin.</Ticket_Manual_Text>
 		<Ticket_Error_Text>E-posta hazırlanamadı: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>E-posta şu adrese gider: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>Zaman</Ticket_Label_Time>
+		<Ticket_Label_Computer>Bilgisayar</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>Atama</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>Grup etiketi</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>Cihaz kategorisi</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Windows derlemesi</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>SelfX sürümü</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>Eylem</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>Eylem sonucu</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>İşlem numarası</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>Cihaz durumu</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>Kullanıcı açıklaması</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>Cihaz bilgileri</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>denendi</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>bu cihazda ayarlanmış adres</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Copilot Chat’e sor</Copilot_Row_Label>
 		<Copilot_Row_Text>Bu bilgisayar hakkında Microsoft 365 Copilot Chat için kısa bir metin hazırlar; böylece sorunu basit bir dille açıklayabilir.</Copilot_Row_Text>
 		<Wiki_Row_Label>Şirket wikisi</Wiki_Row_Label>

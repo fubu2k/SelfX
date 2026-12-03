@@ -75,7 +75,9 @@ A repair is accepted only when:
 Users cannot send parameters, script content or paths. Only one System action runs at a time, and other requests
 get a *busy* answer. Each action is stopped after its `TimeoutSeconds`: the default is 900 and the maximum is 7200.
 The service passes the SID of the requesting user (from the pipe client token) to the script in
-`SELFX_CALLER_SID`, so a script can hand results only to that user, for example the device logs report.
+`SELFX_CALLER_SID`, so a script can hand results only to that user, for example the device logs report. The service
+also passes the run ID of the start in `SELFX_RUN_ID`; `Write-SelfXLog` writes it into the script log. Other `SELFX_*`
+variables of the service environment do not reach the script.
 
 ## Security model
 

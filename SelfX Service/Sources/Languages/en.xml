@@ -41,6 +41,8 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -176,7 +178,13 @@ Description of the issue:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Check everything again now. This can take up to a minute.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Fix all problems</Status_FixAll>
 		<Status_FixAll_Tooltip>Run the configured repair for every problem, one after another. Everything is checked again afterwards.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Run the administrator-configured repairs for these {0} problems one after another?&#10;&#10;{1}&#10;&#10;Applications may be closed and services or network connections interrupted. Save your work first. Everything is checked again afterwards.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>I fix this problem:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>I fix these {0} problems one after another:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Yes, fix 1 problem</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Yes, fix {0} problems</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>I skip these for now:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Afterwards I check everything again. Your device is not restarted.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>I run the repair that your IT team has set up for this.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} of {1} repairs completed successfully. The status is being checked again.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Not successful: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Repairs this problem automatically. You are asked to confirm first.</Tooltip_Fix>
@@ -246,6 +254,22 @@ Description of the issue:</Report_Mail_Body>
 		<Ticket_Manual_Text>Your mail program has been opened. Attach the file {0} (selected in Explorer) to the e-mail, check it and send it.</Ticket_Manual_Text>
 		<Ticket_Error_Text>The e-mail could not be prepared: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>The e-mail goes to: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>Time</Ticket_Label_Time>
+		<Ticket_Label_Computer>Computer</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>Assignment</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>Group tag</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>Device category</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>Windows build</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>SelfX version</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>Action</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>Action result</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>Run ID</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>Device status</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>Description of the user</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>Device information</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>tried</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>address set on this device</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Ask Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>Prepares a short text about this PC for Microsoft 365 Copilot Chat, so that it can explain the problem in plain language.</Copilot_Row_Text>
 		<Wiki_Row_Label>Company wiki</Wiki_Row_Label>

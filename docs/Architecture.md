@@ -468,9 +468,27 @@ access denied). One request is one line of at most 512 characters; the service a
 number generator of .NET (`RandomNumberGenerator.GetString`). It holds no SID, no time and no counter. It is in the start
 and the end line of `SelfXService.log`, in the last field of the events 4010 to 4012 (see
 [Installation](Installation.md#fields-for-a-siem)) and in the answer to `RUN` and `APPRETRY`. `HEALTH` answers and the
-background check do not carry it (log only). The run ID goes from the service to the client only: no request carries one,
-the service never reads one, and it grants nothing. The window writes it into its own log line and into the ticket
+background check do not carry it (log only). The run ID is made by the service only and goes only outwards: to the client
+(answer) and to the started script (`SELFX_RUN_ID`, for its log only, see below). No request carries one, the service
+never reads one, and it grants nothing. The window writes it into its own log line and into the ticket
 (field `Run ID`), so the support finds the run in `SelfXService.log`.
+
+Every PowerShell that the service starts (also for `HEALTH` and the background check) gets the run ID in the environment
+variable `SELFX_RUN_ID`. Before, the service removes every `SELFX_*` variable of its own environment, so only the values it
+sets itself reach a script (`SELFX_CALLER_SID`, `SELFX_CALLER_ADMIN`, `SELFX_APP_ID`, `SELFX_RUN_ID`). `Write-SelfXLog`
+(`SelfXLog.ps1`) then starts every message of the script log with `[Run <run id>]`:
+
+```text
+2026-12-03 10:15:02.481 | Info    |   5120 | [Run 7F3AK2QM] Start SelfX_Device_SyncTime as NT AUTHORITY\SYSTEM for S-1-5-21-… (PowerShell 7.6.0).
+```
+
+The logger takes the value only in the fixed form and only for a log of the machine folder (`%ProgramData%\SelfX\Logs`,
+SYSTEM and administrators). A value in another form is ignored with one warning line; the value itself is not written.
+User logs never carry a run ID, because a user controls the own environment. The variable only labels log lines: no
+script decides anything with it. Every script that the service starts gets the variable; the prefix appears in every
+script log that `Write-SelfXLog` writes, also for *Send logs to support* (`SelfX_Device_CollectLogs.ps1`). Only the
+collector `Collect-DeviceLogs.ps1`, which that action starts as a child process, writes no log of its own; its report has
+no run ID.
 
 The log lines of a run also name the times in milliseconds: the rights and file check (trust mode Hash) or the rights and
 signature check (trust mode Signature) in the start line, then the process start and the run time in the end line:

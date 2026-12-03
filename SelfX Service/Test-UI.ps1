@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.5
+    Version: 3.1.6
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -92,7 +92,10 @@
                                        tray text after two status changes
     3.1.3  2026-12-02  fubu2k          A7 review: B31 tray tests for Show-TrayIcon (empty first tooltip, no hiding for a new text)
     3.1.4  2026-12-03  fubu2k          Help: the remote help row is named by its tool (Set-SelfXHelpRemoteRow -Name)
-    3.1.5  2026-12-03  fubu2k          B32: tray tests load Set-TrayIconImage and Show-TrayBalloon (no host: the icon of PowerShell); B31 checks of
+    3.1.5  2026-12-03  fubu2k          B44: static checks of Escape, the Fix all filter and FixEnabled follow the inline question; names of its lists;
+                                       the banner and the question lie in the scroll area of the status cards; Fix all problems moves below the banner
+                                       text at 200 % text size in a narrow page
+    3.1.6  2026-12-03  fubu2k          B32: tray tests load Set-TrayIconImage and Show-TrayBalloon (no host: the icon of PowerShell); B31 checks of
                                        Show-TrayIcon on its own text and of the empty first tooltip in SelfXTrayIcon
 #>
 $ErrorActionPreference = 'Stop'
@@ -197,6 +200,16 @@ try {
         'InfoBar', 'Status_Banner', 'InfoBar_Copilot', 'Btn_StatusCopilot', 'Status_Spinner', 'SysInfo_Spinner', 'Brand_Logo', 'ServiceDot', 'NavBadge') {
         Assert-Equal ($window.FindName($name) -ne $null) $true "Main window control $name"
     }
+    # B44-R: the question of "Fix all problems" lies in the scroll area of the status cards (large text, small window: its buttons stay reachable), not in a row of its own outside it.
+    $fixAllNode = $mainXml.SelectSingleNode("//*[@Name='FixAllConfirm']")
+    $fixAllParent = $fixAllNode.ParentNode
+    while ($fixAllParent -and -not ($fixAllParent.LocalName -eq 'ScrollViewer')) { $fixAllParent = $fixAllParent.ParentNode }
+    Assert-Equal ($fixAllParent -ne $null -and $fixAllParent.GetAttribute('Name') -eq 'Page_Status_Scroll') $true 'Fix all: the question lies in the scroll area of the status page'
+    Assert-Equal ($fixAllNode.HasAttribute('Grid.Row')) $false 'Fix all: the question has no row of its own outside the scroll area'
+    $bannerNode = $mainXml.SelectSingleNode("//*[@Name='Status_Banner']")
+    Assert-Equal ($bannerNode.ParentNode -eq $fixAllNode.ParentNode -and -not $bannerNode.HasAttribute('Grid.Row')) $true 'Banner: scrolls with the question and the cards (only the page title stays fixed)'
+    Assert-Equal ([array]::IndexOf(@($bannerNode.ParentNode.ChildNodes | Where-Object { $_ -is [System.Xml.XmlElement] }), $bannerNode) -lt [array]::IndexOf(@($fixAllNode.ParentNode.ChildNodes | Where-Object { $_ -is [System.Xml.XmlElement] }), $fixAllNode)) $true 'Banner: stands above the question of Fix all problems'
+    foreach ($name in 'FixAll_Yes', 'FixAll_No') { Assert-Equal ($fixAllNode.SelectSingleNode(".//*[@Name='$name']") -ne $null) $true "Fix all: $name is part of the question" }
     foreach ($key in 'ActionTemplate', 'StatusTemplate', 'InfoTemplate', 'PrimaryButton', 'IconButton', 'AccentIconButton', 'AccentButton', 'ChipButton', 'LinkButton', 'Switch', 'Pill', 'NavItem') {
         Assert-Equal ($window.TryFindResource($key) -ne $null) $true "Resource $key"
     }
@@ -647,6 +660,28 @@ try {
         Assert-Equal ($sentence.ActualWidth -ge ($case[0] - 32) / 2) $true "Status head at 200 %, $($case[0]) pixels: the sentence keeps at least half of the width ($([int]$sentence.ActualWidth))"
         $headWindow.Close()
     }
+    # B44-R: "Fix all problems" in the banner of the device status at 200 % text size: below the text in a narrow page (the text keeps
+    # at least half of the width), right of it in a wide one. Same rule as the status head (Get-SelfXStatusHeadLayout).
+    . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXBannerLayout')))
+    Assert-Equal ($guiText.Contains('$Status_Banner.Add_SizeChanged({ Update-SelfXBannerLayout })') -and $guiText.Contains('$Btn_FixAll.Add_SizeChanged({ Update-SelfXBannerLayout })')) $true 'Banner: the place of "Fix all problems" follows the width of the banner and of the button'
+    foreach ($case in @(@(400, 'Bottom'), @(1400, 'Right'))) {
+        $bannerWindow = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$main)))
+        $bannerWindow.Resources.MergedDictionaries.Add($wideDictionary)
+        $Status_Banner = $bannerWindow.FindName('Status_Banner'); $Btn_FixAll = $bannerWindow.FindName('Btn_FixAll')
+        $bannerWindow.FindName('Status_BannerTitle').Text = 'Es gibt 4 Probleme auf deinem Gerät.'
+        $bannerWindow.FindName('Btn_FixAll_Text').Text = 'Alle Probleme beheben'
+        $Btn_FixAll.Visibility = 'Visible'
+        foreach ($pass in 1, 2) {
+            foreach ($element in $Btn_FixAll, $Status_Banner) { $element.InvalidateMeasure(); $element.InvalidateArrange() }
+            $Status_Banner.Measure([System.Windows.Size]::new($case[0], 4000)); $Status_Banner.Arrange([System.Windows.Rect]::new(0, 0, $case[0], $Status_Banner.DesiredSize.Height))
+            $Status_Banner.UpdateLayout()
+            Update-SelfXBannerLayout
+        }
+        Assert-Equal ([string][System.Windows.Controls.DockPanel]::GetDock($Btn_FixAll)) $case[1] "Banner at 200 % text size, $($case[0]) pixels wide: Fix all problems $($case[1])"
+        $bannerTitle = $bannerWindow.FindName('Status_BannerTitle')
+        Assert-Equal ($bannerTitle.ActualWidth -ge ($case[0] - 40) / 2 - 40) $true "Banner at 200 %, $($case[0]) pixels: the text keeps about half of the width or more ($([int]$bannerTitle.ActualWidth))"
+        $bannerWindow.Close()
+    }
     $settingsContent = @($allXaml | Where-Object { $_.Contains('Name="LanguageList"') })[0]
     $settingsDialog = New-SelfXDialog -Title 'Probe' -ContentXaml $settingsContent
     $languageList = $settingsDialog.FindName('LanguageList')
@@ -670,7 +705,7 @@ try {
         Assert-Equal (Get-SelfXKeyAction -Key $case[0] -Control $false -Alt $false -SearchFocused $case[1] -SearchHasText $case[2] -MessageVisible $true -HelpAvailable $true -ConfirmOpen $true) $case[3] "Key $($case[0]) with an open confirmation"
     }
     Assert-Equal (Get-SelfXKeyAction -Key 'Escape' -Control $true -Alt $false -SearchFocused $false -SearchHasText $false -MessageVisible $false -HelpAvailable $true -ConfirmOpen $true) '' 'Ctrl+Escape does not cancel'
-    Assert-Equal ($guiText.Contains("'CancelConfirm' { Close-SelfXConfirm -Reason Cancel }")) $true 'Escape with an open confirmation calls Close-SelfXConfirm -Reason Cancel'
+    Assert-Equal ($guiText.Contains("'CancelConfirm' { If(`$Global:SelfX_FixAllConfirm) { [void](Close-SelfXFixAllConfirm -Reason Cancel) } Else { Close-SelfXConfirm -Reason Cancel } }")) $true 'Escape with an open confirmation calls Close-SelfXConfirm -Reason Cancel (the question of Fix all problems: Close-SelfXFixAllConfirm)'
     Assert-Equal ($guiText.Contains('$Form.Add_PreviewKeyDown({') -and $guiText.Contains("'FocusSearch'  { If(`$Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]`$FilterTextBox.Focus(); `$FilterTextBox.SelectAll(); `$SearchBox.BringIntoView() }")) $true 'Ctrl+F goes to the search, selects its text and scrolls it into view'
     # Width of the navigation grows with the text size (texts wrap inside it).
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
@@ -1316,15 +1351,16 @@ try {
     $openSettings = $openSettings.Substring(0, $openSettings.IndexOf("`n`t}") + 3)
     Assert-Equal ($openSettings.Contains('$Uri = Get-SelfXSettingsUri $Page') -and $openSettings.Contains('Start-Process -FilePath $Uri -ErrorAction Stop') -and $openSettings.IndexOf('If(-not $Uri)') -lt $openSettings.IndexOf('Start-Process')) $true 'SettingsPage: the window checks the page again before it opens it'
     Assert-Equal ($openSettings -match '(?i)Invoke-SelfXService|Start-SelfXSystemAction|-ArgumentList|-Verb') $false 'SettingsPage: nothing goes to the service, no arguments and no elevation'
-    Assert-Equal $guiText.Contains('$_.HasFix -and -not $_.SettingsPage -and') $true 'SettingsPage: never part of "Fix all problems"'
+    Assert-Equal ([IO.File]::ReadAllText("$sources\SelfXFlow.ps1").Contains('$_.HasFix -and -not $_.SettingsPage -and')) $true 'SettingsPage: never part of "Fix all problems"'
     Assert-Equal ($guiText.Substring($guiText.IndexOf('#>')) -match 'SelfX_Updates_Install|SelfX_UpdatesScript') $false 'Updates: no script installs updates through the service any more'
     # FixBlocked: a repair that is assigned but blocked keeps its button, shows the reason as plain text and is never started.
     Assert-Equal ($guiText.Contains('IsEnabled="{Binding FixEnabled}"') -and $guiText.Contains('<DockPanel Name="FixBlockedNote"') -and $guiText.Contains('<TextBlock Text="{Binding FixBlockedText}" TextWrapping="Wrap"')) $true 'FixBlocked: the button follows FixEnabled and the reason is a TextBlock (plain text, no markup) next to a lock'
-    Assert-Equal ($guiText.Contains('FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked) -and (-not $Global:SelfX_ConfirmKey -or [bool]$SettingsPage) -and -not $Flow_Busy')) $true 'FixBlocked: the card carries the reason, its text and FixEnabled (also locked while a confirmation is open or its run is not finished)'
+    Assert-Equal ($guiText.Contains('FixBlocked = $Blocked; FixBlockedText = $Blocked_Text; HasBlock = [bool]$Blocked; FixEnabled = (-not $Blocked) -and (-not ($Global:SelfX_ConfirmKey -or $Global:SelfX_FixAllConfirm) -or [bool]$SettingsPage) -and -not $Flow_Busy')) $true 'FixBlocked: the card carries the reason, its text and FixEnabled (also locked while a confirmation is open or its run is not finished)'
     Assert-Equal ($guiText.Contains('Get-SelfXString "Health_FixBlocked_$Blocked" $Blocked_Until')) $true 'FixBlocked: the text comes from the language files by the reason'
     Assert-Equal ($guiText.Contains('If($Remediation -and "$($_.FixBlocked)")')) $true 'FixBlocked: only a card with an assigned repair can be blocked'
     Assert-Equal ($guiText.Contains('If($Blocked -cnotin @(''IndexBusy'', ''OnBattery'', ''Cooldown'', ''LowDisk'', ''Unavailable'')) { $Blocked = ''Unavailable'' }')) $true 'FixBlocked: an unknown reason counts as Unavailable'
-    Assert-Equal ($guiText.Contains('-and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript }')) $true 'FixBlocked: a blocked repair and the repair of the Windows search (by row and by script) are never part of Fix all'
+    $flowText = [IO.File]::ReadAllText("$sources\SelfXFlow.ps1")
+    Assert-Equal ($flowText.Contains("`$_.HealthId -ne 'SearchIndex' -and `$_.Remediation -ne `$SearchIndexScript") -and $flowText.Contains('Where-Object { -not $_.FixBlocked }') -and $guiText.Contains('-SearchIndexScript $Global:SelfX_SearchIndexScript')) $true 'FixBlocked: a blocked repair and the repair of the Windows search (by row and by script) are never part of Fix all'
     # Rebuild of the Windows search (SelfX_Search_ResetIndex.ps1): own button, own confirmation without a default button, texts per exit code.
     Assert-Equal ($guiText.Contains("`$Global:SelfX_SearchIndexScript = 'SelfX_Search_ResetIndex.ps1'")) $true 'Search rebuild: the script name is a fixed value of the window'
     Assert-Equal ($guiText.Contains("ElseIf(`"`$(`$_.Remediation)`" -and (`"`$(`$_.Remediation)`" -eq `$Global:SelfX_SearchIndexScript)) { `$Fix_Text = Get-SelfXString 'Health_SearchIndex_Button'")) $true 'Search rebuild: the button has its own text'
