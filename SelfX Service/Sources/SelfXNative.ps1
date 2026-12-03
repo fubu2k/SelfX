@@ -36,6 +36,11 @@
                             it; otherwise as high as the caption buttons (without the library: from the system metrics).
     Get-SelfXMaximizedOverhang  pure: how far a maximized window reaches beyond the work area of its screen (physical pixels) or $null.
     Get-SelfXCaptionButtonFallbackWidth  pure: generous width of the caption buttons without the library (never narrower).
+    Invoke-SelfXWindowResync  B34: lets a window of the calling thread lay out its content again at its size (one pixel and back);
+                            $false without the library or when Windows refused it. Never throws.
+    Get-SelfXClientSize     client size of a window of this process in physical pixels or $null.
+    ConvertTo-SelfXDevicePixel  pure: physical pixels of a size in device independent units at a DPI, rounded like Windows (MulDiv).
+    Test-SelfXLayoutFit     pure: does the layout size of the window (device independent units) match its client size in pixels?
 
     Without the library: the window has no own taskbar identity, the status icon keeps old icon handles until it ends, and the pipe
     client cannot confirm the service (SelfXServiceClient.ps1), so it sends no action (RUN, APPRETRY) but still reads the status. The
@@ -60,6 +65,8 @@
                                               Get-SelfXCaptionButtonFallbackWidth.
     3.1.1    2026-12-02  fubu2k               B14: -List Binaries checks the library against SelfX.Binaries.json (ManifestVersion 3, section
                                               Binaries) for the package wizard; the default (SelfX.Code.json) and its messages are unchanged.
+    3.1.1    2026-12-03  fubu2k               B34: Invoke-SelfXWindowResync, Get-SelfXClientSize, ConvertTo-SelfXDevicePixel and
+                                              Test-SelfXLayoutFit (layout of the window after a change of the display scaling).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -312,4 +319,54 @@ function Get-SelfXMaximizedOverhang {
 		if (-not [double]::IsNaN($value) -and $value -gt 0 -and $value -le 256) { return [double]$value }
 	}
 	return $null
+}
+
+# Largest difference in physical pixels between the layout size of the window and its client size that still counts as "fits": WPF
+# rounds the layout to whole device pixels (UseLayoutRounding) and the size of the window is a whole number of pixels as well.
+$Script:SelfXLayoutFitTolerancePx = 2
+
+function Invoke-SelfXWindowResync {
+	# B34: one pixel narrower (or wider) and back, so WPF lays the content out again at the real size of the window. Only for a window
+	# of the calling thread; $false without the library, for a minimized or foreign window or when Windows refused the size.
+	param([Parameter(Mandatory = $true)][IntPtr]$Handle)
+	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return $false }
+	try { return [bool][SelfX.SelfXNative]::ResyncWindowSize($Handle) }
+	catch { return $false }
+}
+
+function Get-SelfXClientSize {
+	# Client size of a window of this process in physical pixels, or $null (no library, foreign window, error).
+	param([Parameter(Mandatory = $true)][IntPtr]$Handle)
+	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return $null }
+	try {
+		$width = 0; $height = 0
+		if (-not [SelfX.SelfXNative]::GetClientSize($Handle, [ref]$width, [ref]$height)) { return $null }
+		return [pscustomobject]@{ Width = $width; Height = $height }
+	}
+	catch { return $null }
+}
+
+function ConvertTo-SelfXDevicePixel {
+	# Physical pixels of a size in device independent units (1/96 inch) at a DPI. Windows scales with MulDiv(value, dpi, 96), which
+	# rounds to the nearest whole number and a half away from zero. $null for a DPI outside 1 to 960 or a negative, NaN or infinite size.
+	param([double]$Value, [int]$Dpi)
+	if ($Dpi -lt 1 -or $Dpi -gt 960 -or [double]::IsNaN($Value) -or [double]::IsInfinity($Value) -or $Value -lt 0) { return $null }
+	return [long][Math]::Round($Value * $Dpi / 96, [MidpointRounding]::AwayFromZero)
+}
+
+function Test-SelfXLayoutFit {
+	# $true when the layout size of the window (ActualWidth and ActualHeight, device independent units) matches its client size in
+	# physical pixels at the DPI of the window, within $Script:SelfXLayoutFitTolerancePx. Missing or invalid values never count as fitting.
+	param(
+		[double]$LayoutWidth,
+		[double]$LayoutHeight,
+		[int]$Dpi,
+		[int]$ClientWidth,
+		[int]$ClientHeight
+	)
+	if ($ClientWidth -le 0 -or $ClientHeight -le 0) { return $false }
+	$width = ConvertTo-SelfXDevicePixel -Value $LayoutWidth -Dpi $Dpi
+	$height = ConvertTo-SelfXDevicePixel -Value $LayoutHeight -Dpi $Dpi
+	if ($null -eq $width -or $null -eq $height) { return $false }
+	return ([Math]::Abs($width - $ClientWidth) -le $Script:SelfXLayoutFitTolerancePx) -and ([Math]::Abs($height - $ClientHeight) -le $Script:SelfXLayoutFitTolerancePx)
 }

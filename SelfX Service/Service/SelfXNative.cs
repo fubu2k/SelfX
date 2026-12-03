@@ -36,6 +36,14 @@
                                          (GetDpiForWindow, GetSystemMetricsForDpi, user32.dll) and the visible frame border
                                          (DWMWA_VISIBLE_FRAME_BORDER_THICKNESS, build 22000): Windows paints the caption color in this
                                          band, which is higher than the caption buttons.
+    ResyncWindowSize, GetClientSize      Size of a window of the calling thread after a change of the display scaling (B34). pwsh.exe
+                                         is system aware, only the UI thread is Per Monitor v2; WPF then lays the content out with the old
+                                         pixel size of the window (measured on Windows 11 build 26300). ResyncWindowSize makes the window
+                                         one pixel narrower (or wider, when Windows refuses narrower) and sets it back at once
+                                         (SetWindowPos with SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_NOOWNERZORDER, user32.dll): the
+                                         size of the window stays, but WPF gets a real WM_SIZE and lays the content out again. A call with
+                                         the same size sends no WM_SIZE (measured). GetClientSize returns the client size in physical
+                                         pixels (GetClientRect) for the check of the layout.
     SelfXTrayIcon (class)                The status icon in the notification area on the hidden window of SelfX.exe /tray (B32): Windows
                                          names the icon in Settings > Taskbar after the program that owns its window ("SelfX Service"
                                          instead of "PowerShell 7"). Shell_NotifyIcon with a fixed GUID (shell32.dll), a hidden window of
@@ -76,6 +84,8 @@
                                               click, once within the lock time; the event DoubleClick is replaced by Select.
     3.1.1    2026-12-03  fubu2k               B32 review: every NIM_MODIFY sends the tooltip along (a change without NIF_TIP left the name of the
                                               icon for screen readers empty; measured).
+    3.1.1    2026-12-03  fubu2k               B34: ResyncWindowSize and GetClientSize (layout of the window after a change of the display
+                                              scaling); only for a window of the calling thread, size only, never moved or activated.
 */
 using System;
 using System.Runtime.InteropServices;
@@ -140,6 +150,16 @@ namespace SelfX
         private const int DwmsbtMainWindow = 2;
         // DWM_WINDOW_CORNER_PREFERENCE: DWMWCP_ROUND.
         private const int DwmwcpRound = 2;
+        // SetWindowPos flags (winuser.h): size only, the position, the Z order and the activation stay as they are.
+        private const uint SwpNoMove = 0x0002;
+        private const uint SwpNoZOrder = 0x0004;
+        private const uint SwpNoActivate = 0x0010;
+        private const uint SwpNoOwnerZOrder = 0x0200;
+        private const uint SwpResizeOnly = SwpNoMove | SwpNoZOrder | SwpNoActivate | SwpNoOwnerZOrder;
+        // The size of a window is a 16 bit value for Windows (the coordinates of WM_SIZE); a larger value is not a real window size.
+        private const int MaxWindowSize = 32767;
+        // Step of ResyncWindowSize: one physical pixel, then back to the old size.
+        private const int ResyncStepPx = 1;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Rect
@@ -273,6 +293,30 @@ namespace SelfX
         [DllImport("user32.dll", ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
+        [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+
+        [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+
+        [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsIconic(IntPtr hwnd);
+
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetCurrentThreadId();
 
         private static bool IsValidAppId(string appId)
         {
@@ -536,6 +580,72 @@ namespace SelfX
                 if (DwmGetWindowAttributeUInt(hwnd, DwmwaVisibleFrameBorderThickness, out b, sizeof(uint)) != 0) return false;
                 if (c <= 0 || c > MaxFrameMetric || f <= 0 || f > MaxFrameMetric || p < 0 || p > MaxFrameMetric || b > MaxFrameMetric) return false;
                 caption = c; sizeFrame = f; paddedBorder = p; visibleBorder = (int)b;
+                return true;
+            }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        // True only for an existing window of the calling process that the calling thread owns: ResyncWindowSize changes the size of
+        // a window, so it never acts on a window of another thread (whose messages it would wait for) or of another program.
+        private static bool IsOwnThreadWindow(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return false;
+            uint processId;
+            uint threadId = GetWindowThreadProcessId(hwnd, out processId);
+            return threadId != 0 && processId == GetCurrentProcessId() && threadId == GetCurrentThreadId();
+        }
+
+        private static bool TryGetWindowSize(IntPtr hwnd, out int width, out int height)
+        {
+            width = 0; height = 0;
+            Rect rect;
+            if (!GetWindowRect(hwnd, out rect)) return false;
+            width = rect.Right - rect.Left;
+            height = rect.Bottom - rect.Top;
+            return width > 0 && height > 0 && width <= MaxWindowSize && height <= MaxWindowSize;
+        }
+
+        /// <summary>Lets the window lay out its content again at its current size (B34): one pixel narrower (or wider, when Windows
+        /// keeps the width, for example at the minimum width) and back, both synchronously on the calling thread. Only the size changes
+        /// for a moment: no move, no Z order, no activation. True when the window changed its size and ended at its old size. False for
+        /// a window of another thread or process, a zero or invalid handle, a minimized window, a size out of range or a failing call;
+        /// when the second call fails the old size is set again.</summary>
+        public static bool ResyncWindowSize(IntPtr hwnd)
+        {
+            try
+            {
+                if (!IsOwnThreadWindow(hwnd) || IsIconic(hwnd)) return false;
+                int width, height;
+                if (!TryGetWindowSize(hwnd, out width, out height) || width <= ResyncStepPx) return false;
+                bool changed = false;
+                foreach (int step in new[] { -ResyncStepPx, ResyncStepPx })
+                {
+                    if (!SetWindowPos(hwnd, IntPtr.Zero, 0, 0, width + step, height, SwpResizeOnly)) continue;
+                    int stepWidth, stepHeight;
+                    if (TryGetWindowSize(hwnd, out stepWidth, out stepHeight) && stepWidth != width) { changed = true; break; }
+                }
+                bool back = SetWindowPos(hwnd, IntPtr.Zero, 0, 0, width, height, SwpResizeOnly);
+                int endWidth, endHeight;
+                return changed && back && TryGetWindowSize(hwnd, out endWidth, out endHeight) && endWidth == width && endHeight == height;
+            }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+
+        /// <summary>Client size of a window of this process in physical pixels (GetClientRect). False (both zero) for a window of
+        /// another process, a zero or invalid handle, a failing call or a size out of range.</summary>
+        public static bool GetClientSize(IntPtr hwnd, out int width, out int height)
+        {
+            width = 0; height = 0;
+            try
+            {
+                if (!IsOwnWindow(hwnd)) return false;
+                Rect rect;
+                if (!GetClientRect(hwnd, out rect)) return false;
+                int w = rect.Right - rect.Left, h = rect.Bottom - rect.Top;
+                if (w < 0 || h < 0 || w > MaxWindowSize || h > MaxWindowSize) return false;
+                width = w; height = h;
                 return true;
             }
             catch (DllNotFoundException) { return false; }
