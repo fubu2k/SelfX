@@ -145,8 +145,10 @@ In the console, type `?` and press Enter at a question to see its explanation (t
    Monitoring (both default no): *Intune Remediations* puts `Detect-SelfXHealth.ps1` into the output folder (Windows 11 only; signed in the
    trust mode Signature); *Inventory file* switches on `Inventory` in `Health_Config.xml` and puts the sample data collection rule
    `SelfX-Inventory-DCR.json` into the output folder. The guide gets a step for it. See [Monitoring](Monitoring.md).
-   Checks of the device status (all default yes): Intune service, Defender, BitLocker. *No* writes `Enabled="false"` into
-   `Health_Config.xml`: the row disappears and the status icon does not count it. See [Device status](Configuration.md#device-status).
+   Checks of the device status (default yes; the Intune service is no for `WindowsServer`): Intune service, Defender, BitLocker. *No*
+   writes `Enabled="false"` into `Health_Config.xml` (and adds the element when the file lacks it): the row disappears and the status
+   icon does not count it. The wizard overwrites the values of the file; an answer file without the answer uses the default. See
+   [Device status](Configuration.md#device-status).
 8. **AppLocker and App Control:** whether to create AppLocker rules (default yes) and, if you use App Control for Business (WDAC), the
    ID of your base policy. Without an ID no App Control file is written. The rule scripts need Windows PowerShell 5.1; AppLocker also the
    AppLocker cmdlets, App Control the module ConfigCI. Without them the run stops with a clear text: answer *no* or create the files on

@@ -268,13 +268,15 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
   Analytics.
 - The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`
-  (`<IME Enabled="false" />` and so on; the package wizard asks for them, default on). A check that is off has no row in
-  the device status and no repair button, the status icon does not count it, and it stays empty in the inventory file and
-  in the detection script. Before, devices without the Intune Management Extension, without a BitLocker requirement or
-  with the antivirus of another vendor always had a red status icon. A missing or invalid value keeps the check on (an
-  invalid value writes a warning to the log). A recheck of a row whose check was switched off meanwhile starts a full
-  check. Not tried on a device yet: the status icon *OK* and *Warning* with a configuration package that switches the
-  checks off (automatic tests only).
+  (`<IME Enabled="false" />` and so on). The package wizard asks for them (default on; the Intune service is off by default
+  for a Windows Server package) and adds a missing element. A check that is off has no row in the device status and no
+  repair button, the status icon does not count it, its field in the inventory file stays empty, and the detection script
+  leaves its type out. Before, devices without the Intune Management Extension, without a BitLocker requirement or with the
+  antivirus of another vendor always had a red status icon. A missing or invalid value, or the element twice, keeps the
+  check on (with a warning in the log). The compliance row checks the enrollment, BitLocker and Defender itself and stays
+  *Pending* until `$Require` in `Check-Compliance.ps1` matches. A recheck of a row whose check was switched off meanwhile
+  starts a full check after the short pause of the service, so it is not refused. Not tried on a device yet: the status
+  icon *OK* and *Warning* with a configuration package that switches the checks off (automatic tests only).
 - An update or uninstall closes the open windows and status icons first; the uninstall removes all SelfX
   shortcuts.
 - After an update the status icon shows each user one short notification, *SelfX Service was updated. Open it

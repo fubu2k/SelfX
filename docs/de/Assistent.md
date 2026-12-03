@@ -153,8 +153,10 @@ In der Konsole gibst du bei einer Frage `?` ein und drückst die Eingabetaste: D
    Vertrauensmodus Signatur signiert); *Inventardatei* schaltet `Inventory` in `Health_Config.xml` ein und legt die
    Beispiel-Datensammlungsregel `SelfX-Inventory-DCR.json` in den Ausgabeordner. Die Anleitung bekommt dafür einen Schritt. Siehe
    [Überwachung](Monitoring.md).
-   Prüfungen des Gerätestatus (alle Standard ja): Intune-Dienst, Defender, BitLocker. *Nein* schreibt `Enabled="false"` in
-   `Health_Config.xml`: Die Zeile entfällt, und das Statussymbol zählt sie nicht. Siehe [Gerätestatus](Configuration.md#gerätestatus).
+   Prüfungen des Gerätestatus (Standard ja; der Intune-Dienst ist bei `WindowsServer` nein): Intune-Dienst, Defender, BitLocker.
+   *Nein* schreibt `Enabled="false"` in `Health_Config.xml` (und legt das Element an, wenn es fehlt): Die Zeile entfällt, und das
+   Statussymbol zählt sie nicht. Der Assistent überschreibt die Werte der Datei; eine Antwortdatei ohne die Antwort nimmt den
+   Standard. Siehe [Gerätestatus](Configuration.md#gerätestatus).
 8. **AppLocker und App Control:** ob AppLocker-Regeln erzeugt werden (Standard ja) und, wenn du App Control for Business (WDAC)
    einsetzen, die ID deiner Basisrichtlinie. Ohne ID entsteht keine App-Control-Datei. Die Regelskripte brauchen Windows PowerShell 5.1;
    AppLocker zusätzlich die AppLocker-Cmdlets, App Control das Modul ConfigCI. Fehlen sie, endet der Lauf mit einem klaren Text:

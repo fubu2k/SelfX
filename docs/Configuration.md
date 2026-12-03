@@ -505,10 +505,16 @@ without a BitLocker requirement would always show an error. Switch such a check 
 
 | Attribute | Default | Meaning |
 |---|---|---|
-| `Enabled` | `true` | `false` switches the check off: no row on the *Device status* page, no repair button, the status icon does not count it, and the field stays empty in the inventory file and in `Detect-SelfXHealth.ps1` (= not checked). A missing element or attribute = `true`. Any other value than exactly `true` or `false` keeps the check on and writes a warning to the log of the check (a wrong value never hides a check). |
+| `Enabled` | `true` | `false` switches the check off: no row on the *Device status* page, no repair button, the status icon does not count it, the field stays empty in the inventory file, and the type is missing in the line of `Detect-SelfXHealth.ps1` (= not checked). A missing element or attribute = `true`. Any other value than exactly `true` or `false`, or the element more than once, keeps the check on and writes a warning to the log of the check (a wrong value never hides a check). |
 
-`Check-Compliance.ps1` checks BitLocker and Defender itself: when you switch these rows off, adjust `$Require` there as well,
-otherwise the compliance row stays *Pending*. The package wizard asks for the three switches (default yes).
+`Check-Compliance.ps1` checks the enrollment, BitLocker and Defender itself: when you switch these rows off, adjust `$Require`
+there as well, otherwise the compliance row stays *Pending*. Its repair *Update virus signatures* stays on the compliance row as
+long as its `Remediation` is in `Health_Config.xml`.
+
+The package wizard asks for the three switches (default yes; for a Windows Server package the Intune service is no by default). If
+you build with the wizard, set the switches there: the wizard overwrites the values of the file, and an answer file without the
+answer uses the default. A changed configuration shows on the device with the next background check (`IntervalMinutes`): until then
+the status icon and the window show the old rows, and a full check within 60 seconds of the last one returns the cached result.
 
 **Example `Health_Config.xml`:**
 

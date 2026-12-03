@@ -524,10 +524,17 @@ oder aus) oder ohne BitLocker-Pflicht würden dauerhaft einen Fehler zeigen. Sch
 
 | Attribut | Standard | Bedeutung |
 |---|---|---|
-| `Enabled` | `true` | `false` schaltet die Prüfung ab: keine Zeile auf der Seite *Gerätestatus*, kein Reparatur-Knopf, das Statussymbol zählt sie nicht, und in der Inventardatei und in `Detect-SelfXHealth.ps1` bleibt das Feld leer (= nicht geprüft). Fehlendes Element oder Attribut = `true`. Jeder andere Wert als genau `true` oder `false` lässt die Prüfung an und schreibt eine Warnung ins Log der Prüfung (ein falscher Wert versteckt nie eine Prüfung). |
+| `Enabled` | `true` | `false` schaltet die Prüfung ab: keine Zeile auf der Seite *Gerätestatus*, kein Reparatur-Knopf, das Statussymbol zählt sie nicht, das Feld in der Inventardatei bleibt leer, und in der Zeile von `Detect-SelfXHealth.ps1` fehlt die Art (= nicht geprüft). Fehlendes Element oder Attribut = `true`. Jeder andere Wert als genau `true` oder `false` oder ein mehrfach vorhandenes Element lässt die Prüfung an und schreibt eine Warnung ins Log der Prüfung (ein falscher Wert versteckt nie eine Prüfung). |
 
-`Check-Compliance.ps1` prüft BitLocker und Defender selbst: Schaltest du diese Zeilen ab, passe dort auch `$Require` an, sonst
-bleibt die Zeile Firmenregeln auf *Bald erledigen*. Der Paket-Assistent fragt die drei Schalter ab (Standard ja).
+`Check-Compliance.ps1` prüft die Registrierung (Enrollment), BitLocker und Defender selbst: Schaltest du diese Zeilen ab, passe
+dort auch `$Require` an, sonst bleibt die Zeile Firmenregeln auf *Bald erledigen*. Ihre Reparatur *Virensignaturen laden* bleibt
+an der Zeile Firmenregeln, solange ihre `Remediation` in `Health_Config.xml` steht.
+
+Der Paket-Assistent fragt die drei Schalter ab (Standard ja; bei einem Paket für Windows Server ist der Intune-Dienst standardmäßig
+nein). Baust du mit dem Assistenten, stell die Schalter dort ein: Der Assistent überschreibt die Werte der Datei, und eine
+Antwortdatei ohne die Antwort nimmt den Standard. Eine geänderte Konfiguration zeigt sich auf dem Gerät mit der nächsten
+Hintergrundprüfung (`IntervalMinutes`): Bis dahin zeigen Statussymbol und Fenster die alten Zeilen, und eine vollständige Prüfung
+innerhalb von 60 Sekunden nach der letzten liefert das zwischengespeicherte Ergebnis.
 
 **Beispiel `Health_Config.xml`:**
 
