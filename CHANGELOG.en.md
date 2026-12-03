@@ -222,6 +222,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   (before, a word next to it could break in Italian, Portuguese, Indonesian and Bengali at 225 %). No new texts. Not tried on a device:
   the window at 150 % and 200 % text size in German and in a language with long words, and the photos for the
   documentation (manual test in the pull request).
+- **Solution count with no or one hit.** With no matching solution the window shows its own text instead of "0 action(s) available" with an unfilled placeholder. One hit reads "1 action available". The texts are in all 24 language files.
 
 ### Package wizard
 

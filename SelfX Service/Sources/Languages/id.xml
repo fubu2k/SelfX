@@ -99,6 +99,8 @@
 		<Run_solution_Text>Menjalankan tindakan</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>Ketik kata kunci</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Tindakan tersedia: {0}</Available_Actions_Count>
+		<Available_Actions_None>Saya tidak menemukan solusi yang cocok. Coba kata lain, misalnya nama programnya.</Available_Actions_None>
+		<Available_Actions_One>1 tindakan tersedia</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Pemecahan masalah</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Beralih antara tema gelap dan terang</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Hubungi tim dukungan</Support_Button_ToolTip>

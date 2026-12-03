@@ -236,6 +236,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   bekommt (vorher konnte ein Wort daneben brechen, in Italienisch, Portugiesisch, Indonesisch und Bengalisch bei 225 %). Keine neuen Texte. Nicht auf einem Gerät
   geprüft: das Fenster bei 150 % und 200 % Textgröße in Deutsch und in einer Sprache mit langen Wörtern sowie die Fotos
   für die Dokumentation (manuelle Testanleitung im Pull Request).
+- **Anzahl der Lösungen bei null oder einem Treffer.** Ohne passende Lösung zeigt das Fenster einen eigenen Text statt „{0} Lösung(en) verfügbar“ mit fehlender Zahl. Bei einem Treffer steht „1 Lösung verfügbar“. Die Texte sind in allen 24 Sprachdateien enthalten.
 
 ### Paket-Assistent
 

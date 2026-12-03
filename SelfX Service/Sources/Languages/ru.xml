@@ -99,6 +99,8 @@
 		<Run_solution_Text>Запустить действие</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>Введите ключевое слово</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Доступно действий: {0}</Available_Actions_Count>
+		<Available_Actions_None>Подходящего решения я не нашёл. Попробуй другое слово, например название программы.</Available_Actions_None>
+		<Available_Actions_One>Доступно действий: 1</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Устранение неполадок</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Переключить светлую или темную тему</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Связаться со службой поддержки</Support_Button_ToolTip>

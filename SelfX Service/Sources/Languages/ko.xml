@@ -99,6 +99,8 @@
 		<Run_solution_Text>작업 실행</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>키워드 입력</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>사용 가능한 작업: {0}개</Available_Actions_Count>
+		<Available_Actions_None>맞는 해결 방법을 찾지 못했습니다. 프로그램 이름 같은 다른 단어로 검색해 보세요.</Available_Actions_None>
+		<Available_Actions_One>사용 가능한 작업: 1개</Available_Actions_One>
 		<Troubleshooting_Tab_Text>문제 해결</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>어두운 테마와 밝은 테마 간 전환</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>지원 팀에 문의</Support_Button_ToolTip>

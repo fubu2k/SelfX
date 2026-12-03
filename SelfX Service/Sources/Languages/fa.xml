@@ -99,6 +99,8 @@
 		<Run_solution_Text>یک اکشن را اجرا می کند</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>یک کلمه کلیدی تایپ کنید</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>تعداد اقدام‌های موجود: {0}</Available_Actions_Count>
+		<Available_Actions_None>راه‌حل مناسبی پیدا نکردم. کلمه‌ی دیگری را امتحان کنید، مثلاً نام برنامه.</Available_Actions_None>
+		<Available_Actions_One>تعداد اقدام موجود: ۱</Available_Actions_One>
 		<Troubleshooting_Tab_Text>عیب یابی</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>بین تم تیره و روشن جابه‌جا شوید</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>با تیم پشتیبانی خود تماس بگیرید</Support_Button_ToolTip>

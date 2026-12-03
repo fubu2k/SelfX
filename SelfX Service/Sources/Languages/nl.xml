@@ -99,6 +99,8 @@
 		<Run_solution_Text>Actie uitvoeren</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>Typ een trefwoord</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0} actie(s) beschikbaar</Available_Actions_Count>
+		<Available_Actions_None>Ik heb geen passende oplossing gevonden. Probeer een ander woord, bijvoorbeeld de naam van het programma.</Available_Actions_None>
+		<Available_Actions_One>1 actie beschikbaar</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Probleemoplossing</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Wisselen tussen donker en licht thema</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contact opnemen met support</Support_Button_ToolTip>

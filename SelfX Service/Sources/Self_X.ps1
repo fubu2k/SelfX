@@ -3041,12 +3041,14 @@ Function Update-SelfXActionList
 	{
 		$View = Get-SelfXActionView -Quick $Global:SelfX_Quick_Actions -Detailed $Global:SelfX_Detailed_Actions -Search "$($FilterTextBox.Text)" -Expanded $Global:SelfX_MoreOpen
 		Update-SelfXActionRows -Items @($View.Shown)
-		$Actions_Count.Text = Get-SelfXString 'Available_Actions_Count' (@($View.Shown).Count)
+		$ShownCount = @($View.Shown).Count
+		# Zero, one and more hits each have their own text. The zero text has no placeholder, so it is never formatted.
+		$Actions_Count.Text = $(If($ShownCount -eq 0) { Get-SelfXString 'Available_Actions_None' } ElseIf($ShownCount -eq 1) { Get-SelfXString 'Available_Actions_One' } Else { Get-SelfXString 'Available_Actions_Count' $ShownCount })
 		$MoreSolutions.Visibility = $(If($View.ShowMore) { 'Visible' } Else { 'Collapsed' })
 		$Btn_MoreSolutions_Text.Text = $(If($View.Expanded) { Get-SelfXString 'More_Solutions_Hide' } Else { Get-SelfXString 'More_Solutions_Show' $View.MoreCount })
 		$Btn_MoreSolutions_Glyph.Text = [string][char]$(If($View.Expanded) { 0xE70E } Else { 0xE70D })
 		$MoreSolutions_Hint.Visibility = $(If($View.Expanded) { 'Collapsed' } Else { 'Visible' })
-		Update-SelfXSearchHintPanel -ShownCount (@($View.Shown).Count)
+		Update-SelfXSearchHintPanel -ShownCount $ShownCount
 		Update-SelfXChipState
 	}
 

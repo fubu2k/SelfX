@@ -99,6 +99,8 @@
 		<Run_solution_Text>Exécuter une action</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>Saisir un mot-clé</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0} action(s) disponible(s)</Available_Actions_Count>
+		<Available_Actions_None>Je n'ai trouvé aucune solution adaptée. Essaie un autre mot, par exemple le nom du programme.</Available_Actions_None>
+		<Available_Actions_One>1 action disponible</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Dépannage</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Basculer entre le thème sombre et clair</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contacter votre support</Support_Button_ToolTip>

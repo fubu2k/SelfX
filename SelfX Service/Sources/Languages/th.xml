@@ -99,6 +99,8 @@
 		<Run_solution_Text>ดำเนินการ</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>พิมพ์คำสำคัญ</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>มี {0} รายการให้ดำเนินการ</Available_Actions_Count>
+		<Available_Actions_None>ไม่พบวิธีแก้ปัญหาที่ตรงกัน ลองใช้คำอื่น เช่น ชื่อโปรแกรม</Available_Actions_None>
+		<Available_Actions_One>มี 1 รายการให้ดำเนินการ</Available_Actions_One>
 		<Troubleshooting_Tab_Text>การแก้ไขปัญหา</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>สลับระหว่างธีมมืดและสว่าง</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>ติดต่อทีมสนับสนุนของคุณ</Support_Button_ToolTip>

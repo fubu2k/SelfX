@@ -99,6 +99,8 @@
 		<Run_solution_Text>İşlemi çalıştırır</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>Anahtar sözcük yazın</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Kullanılabilir işlem: {0}</Available_Actions_Count>
+		<Available_Actions_None>Uygun bir çözüm bulamadım. Programın adı gibi başka bir kelime dene.</Available_Actions_None>
+		<Available_Actions_One>Kullanılabilir işlem: 1</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Sorun giderme</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Açık ve koyu tema arasında geçiş yapın</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Destek ekibinizle iletişime geçin</Support_Button_ToolTip>

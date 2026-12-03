@@ -99,6 +99,8 @@
 		<Run_solution_Text>يقوم بتشغيل إجراء</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>اكتب كلمة أساسية</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>الإجراءات المتاحة: {0}</Available_Actions_Count>
+		<Available_Actions_None>لم أجد حلاً مناسباً. جرّب كلمة أخرى، مثل اسم البرنامج.</Available_Actions_None>
+		<Available_Actions_One>حل واحد متاح</Available_Actions_One>
 		<Troubleshooting_Tab_Text>استكشاف الأخطاء وإصلاحها</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>التبديل بين المظهر الداكن والخفيف</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>اتصل بفريق الدعم الخاص بك</Support_Button_ToolTip>

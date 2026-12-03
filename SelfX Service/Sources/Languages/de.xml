@@ -103,7 +103,9 @@
 		<Issue_filter_KeyWord_Text>Suchen, zum Beispiel „Teams“ oder „langsam“</Issue_filter_KeyWord_Text>
 		<Search_Hint_Shortcut>{0} (Strg+F)</Search_Hint_Shortcut>
 		<Search_Clear_Name>Suche leeren</Search_Clear_Name>
-		<Available_Actions_Count>{0} Lösung(en) verfügbar</Available_Actions_Count>
+		<Available_Actions_Count>{0} Lösungen verfügbar</Available_Actions_Count>
+		<Available_Actions_None>Ich habe keine passende Lösung gefunden. Versuch es mit einem anderen Wort, zum Beispiel dem Namen des Programms.</Available_Actions_None>
+		<Available_Actions_One>1 Lösung verfügbar</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Probleme lösen</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Zwischen dunklem und hellem Design wechseln</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Supportteam kontaktieren</Support_Button_ToolTip>

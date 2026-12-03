@@ -99,6 +99,8 @@
 		<Run_solution_Text>執行操作</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>輸入關鍵字</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>有 {0} 個可用操作</Available_Actions_Count>
+		<Available_Actions_None>沒有找到符合的解決方法。試試其他詞語，例如程式名稱。</Available_Actions_None>
+		<Available_Actions_One>有 1 個可用操作</Available_Actions_One>
 		<Troubleshooting_Tab_Text>故障排除</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>切換深色和淺色主題</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>聯絡支援團隊</Support_Button_ToolTip>

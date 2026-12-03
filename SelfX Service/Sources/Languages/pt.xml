@@ -99,6 +99,8 @@
 		<Run_solution_Text>Executar ação</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>Escreva uma palavra-chave</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0} ação(ões) disponível(is)</Available_Actions_Count>
+		<Available_Actions_None>Não encontrei nenhuma solução adequada. Tente outra palavra, por exemplo o nome do programa.</Available_Actions_None>
+		<Available_Actions_One>1 ação disponível</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Resolução de problemas</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Alternar entre o tema escuro e claro</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contactar o suporte</Support_Button_ToolTip>

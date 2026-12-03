@@ -99,6 +99,8 @@
 		<Run_solution_Text>アクションを実行します</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>キーワードを入力</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>利用可能なアクション: {0} 件</Available_Actions_Count>
+		<Available_Actions_None>一致する解決策が見つかりませんでした。プログラム名など、別の言葉で試してください。</Available_Actions_None>
+		<Available_Actions_One>利用可能なアクション: 1 件</Available_Actions_One>
 		<Troubleshooting_Tab_Text>トラブルシューティング</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>ダーク テーマとライト テーマを切り替える</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>サポート チームに問い合わせる</Support_Button_ToolTip>

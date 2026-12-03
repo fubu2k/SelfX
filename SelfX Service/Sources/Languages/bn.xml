@@ -99,6 +99,8 @@
 		<Run_solution_Text>একটি অ্যাকশন চালায়</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>একটি কীওয়ার্ড টাইপ করুন</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>{0}টি পদক্ষেপ উপলব্ধ</Available_Actions_Count>
+		<Available_Actions_None>কোনো মিলে যাওয়া সমাধান পাইনি। অন্য একটি শব্দ দিয়ে চেষ্টা করো, যেমন প্রোগ্রামের নাম।</Available_Actions_None>
+		<Available_Actions_One>১টি সমাধান উপলব্ধ</Available_Actions_One>
 		<Troubleshooting_Tab_Text>সমস্যা সমাধান</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>অন্ধকার এবং হালকা থিমের মধ্যে স্যুইচ করুন</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>আপনার সমর্থন দলের সাথে যোগাযোগ করুন</Support_Button_ToolTip>

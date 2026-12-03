@@ -102,7 +102,9 @@
 		<Issue_filter_KeyWord_Text>Type a keyword</Issue_filter_KeyWord_Text>
 		<Search_Hint_Shortcut>{0} (Ctrl+F)</Search_Hint_Shortcut>
 		<Search_Clear_Name>Clear the search</Search_Clear_Name>
-		<Available_Actions_Count>{0} action(s) available</Available_Actions_Count>
+		<Available_Actions_Count>{0} actions available</Available_Actions_Count>
+		<Available_Actions_None>I couldn't find a matching solution. Try another word, for example the name of the program.</Available_Actions_None>
+		<Available_Actions_One>1 action available</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Troubleshooting</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Switch between dark and light theme</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Contact your support team</Support_Button_ToolTip>

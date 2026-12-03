@@ -99,6 +99,8 @@
 		<Run_solution_Text>ایک ایکشن چلاتا ہے۔</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>ایک کلیدی لفظ ٹائپ کریں۔</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>دستیاب کارروائیاں: {0}</Available_Actions_Count>
+		<Available_Actions_None>مجھے کوئی مناسب حل نہیں ملا۔ کوئی اور لفظ آزمائیں، مثلاً پروگرام کا نام۔</Available_Actions_None>
+		<Available_Actions_One>دستیاب کارروائی: ۱</Available_Actions_One>
 		<Troubleshooting_Tab_Text>خرابی کا سراغ لگانا</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>تاریک اور ہلکی تھیم کے درمیان سوئچ کریں۔</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>اپنی سپورٹ ٹیم سے رابطہ کریں۔</Support_Button_ToolTip>
