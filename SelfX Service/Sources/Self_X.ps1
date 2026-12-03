@@ -238,10 +238,10 @@
     3.1.9    2026-12-03  fubu2k               B52 review: the banner title of the device status page carries the time of old rows (Get-SelfXStatusBannerTitle);
     3.1.9    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
-    3.1.10   2026-12-03  fubu2k               B46: the ticket carries a run ID only when it is opened from the result of a System run, with the name of the action
-                                              ("<run ID> (<name>)"); the number lives in the flow of that result (Flow.RunId), is dropped when the result is
-                                              closed and after the ticket was prepared; a ticket from the help window, the navigation or Copilot Chat carries none
-                                              (no run ID variable for the whole session any more)
+    3.1.10   2026-12-03  fubu2k               B46: the ticket carries a run ID only when it is opened from the result of a System run, with the name of the line
+                                              ("<run ID> (<name>)"), directly or through "Ask Copilot" of that result; the number lives in the flow of that
+                                              result (Flow.RunId) and is dropped when the result is closed; a ticket from the help window, the navigation or
+                                              Copilot Chat from another place carries none (no run ID variable for the whole session; the dialog drops its copy when closed)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3840,9 +3840,10 @@ Function Invoke-SelfXFlowButton
 							}
 						Else { Run_Remediation $Flow.Row }
 					}
-				# B46: only the ticket opened from the result of a System run carries its run ID, with the name of the action; it is dropped once a ticket was prepared.
-				'FlowTicket'  { If($Ticket_Available) { $Run_Id = "$($Flow.RunId)"; $Global:SelfX_TicketRun = $null; Show-SelfXTicketDialog -RunId $Run_Id -RunActionName $(If($Run_Id) { "$($Flow.Name)" } Else { '' }); If($Run_Id -and $Global:SelfX_TicketRun -and $Global:SelfX_TicketRun.Prepared) { $Flow.RunId = '' } } Else { Show-SelfXHelpDialog } }
-				'FlowCopilot' { Show-SelfXCopilotDialog }
+				# B46: the ticket opened from the result of a System run, directly or through "Ask Copilot" of that result, carries its run ID with the name
+				# of the line; the number stays with the result (also after a ticket was prepared) and is dropped when the result is closed.
+				'FlowTicket'  { If($Ticket_Available) { $Run_Id = "$($Flow.RunId)"; Show-SelfXTicketDialog -RunId $Run_Id -RunActionName $(If($Run_Id) { "$($Flow.Name)" } Else { '' }) } Else { Show-SelfXHelpDialog } }
+				'FlowCopilot' { $Run_Id = "$($Flow.RunId)"; Show-SelfXCopilotDialog -RunId $Run_Id -RunActionName $(If($Run_Id) { "$($Flow.Name)" } Else { '' }) }
 				Default       { return $False }
 			}
 		return $True
@@ -5264,10 +5265,11 @@ Function Show-SelfXTicketDialog
 	{
 		# FromCopilot: the user comes from the Copilot Chat dialog ("No, create a ticket"). The note "Copilot Chat was tried" is set (can be switched off)
 		# and the description of step 1 is offered (check mark, on). The answer of Copilot is never part of the ticket.
-		# RunId and RunActionName (B46): the System run of the result the ticket was opened from and its action; every other way in (help window,
-		# navigation, Copilot Chat) has none. The number is kept for this dialog only (SelfX_TicketRun); Prepared tells the caller that a ticket was made.
+		# RunId and RunActionName (B46): the System run of the result the ticket was opened from and the name of its line; every other way in
+		# (help window, navigation, Copilot Chat from another place) has none. The number is kept for this dialog only (SelfX_TicketRun) and
+		# dropped when the dialog is closed.
 		param([switch]$FromCopilot, [string]$Description = '', [string]$RunId = '', [string]$RunActionName = '')
-		$Global:SelfX_TicketRun = [pscustomobject]@{ RunId = (Get-SelfXFlowRunIdText $RunId); Name = "$RunActionName"; Prepared = $False }
+		$Global:SelfX_TicketRun = [pscustomobject]@{ RunId = (Get-SelfXFlowRunIdText $RunId); Name = "$RunActionName" }
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Ticket_Window_Title') -Width 560 -ContentXaml @'
       <TextBlock Name="TicketIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
       <TextBlock Name="TicketLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -5337,8 +5339,8 @@ Function Show-SelfXTicketDialog
 					If($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible') { Write-SelfXLog "Ticket from Copilot Chat: note set: $([bool]$Dlg.FindName('TicketCopilotTried').IsChecked)" }
 					Switch("$($Sent.Status)")
 						{
-							'Outlook' { $Result.Text = Get-SelfXString 'Ticket_Opened_Text'; $Global:SelfX_TicketRun.Prepared = $True }
-							'Manual'  { $Result.Text = Get-SelfXString 'Ticket_Manual_Text' $Sent.Path; $Global:SelfX_TicketRun.Prepared = $True }
+							'Outlook' { $Result.Text = Get-SelfXString 'Ticket_Opened_Text' }
+							'Manual'  { $Result.Text = Get-SelfXString 'Ticket_Manual_Text' $Sent.Path }
 							Default   { $Result.Text = Get-SelfXString 'Ticket_Error_Text' "$($Sent.Message)" }
 						}
 				}
@@ -5351,6 +5353,7 @@ Function Show-SelfXTicketDialog
 			$Result.Visibility = 'Visible'
 		})
 		[void]$Dialog.ShowDialog()
+		$Global:SelfX_TicketRun = $null
 	}
 
 # Copilot Chat hand-over in three steps (1 describe, 2 check, 3 paste into Copilot). The user sees the prompt (descriptions and device facts, names and
@@ -5487,7 +5490,8 @@ Function Open-SelfXCopilot
 
 Function Show-SelfXCopilotDialog
 	{
-		param([string]$Description = '')
+		# RunId and RunActionName (B46): only handed on to the ticket of the follow-up "No, create a ticket"; never shown, never part of the text for Copilot.
+		param([string]$Description = '', [string]$RunId = '', [string]$RunActionName = '')
 		# Never on a terminal server and only with a valid address: the same condition as every entry point.
 		If(-not $Copilot_Available) { return }
 		$Script:SelfXCopilotFollowUp = ''
@@ -5655,7 +5659,7 @@ Function Show-SelfXCopilotDialog
 		# into the ticket with the check mark there; the answer of Copilot is never taken over.
 		$Follow = $Script:SelfXCopilotFollowUp
 		$Script:SelfXCopilotFollowUp = ''
-		If($Follow -eq 'Ticket') { Show-SelfXTicketDialog -FromCopilot -Description $Text_Box.Text }
+		If($Follow -eq 'Ticket') { Show-SelfXTicketDialog -FromCopilot -Description $Text_Box.Text -RunId $RunId -RunActionName $RunActionName }
 		ElseIf($Follow -eq 'Help') { Show-SelfXHelpDialog }
 	}
 
