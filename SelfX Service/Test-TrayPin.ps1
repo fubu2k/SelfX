@@ -14,7 +14,7 @@
 .NOTES
     Name    : Test-TrayPin.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.2.0
+    Version : 1.2.1
 
     History:
     Version  Date        Author               Change
@@ -23,6 +23,7 @@
                                               entries set now and the one new adding of the icon after that.
     1.2.0    2026-12-03  fubu2k               B32 review: ConvertTo-TrayEntryPath (known folder table), Update-TrayPin (pinned through the known folder
                                               form, "no entry" once), Select instead of DoubleClick, handlers with Try/Catch, host checks the child twice.
+    1.2.1    2026-12-03  fubu2k               B32 review: every NIM_MODIFY of SelfXTrayIcon sends the tooltip along (name for screen readers).
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -190,6 +191,14 @@ foreach ($h in $handlers) {
 # B32 review: the host checks the process of the window when it registers and again before it passes a callback on.
 Assert-Equal ([regex]::Matches($launcherText, 'owner == childProcessId').Count) 2 'B32 review: the host checks the child process on registration and before every callback'
 Assert-Equal ($launcherText -match '(?s)if \(message == CallbackMessage\).*?owner == childProcessId.*?AllowSetForegroundWindow\(childProcessId\).*?else \{ target = IntPtr\.Zero; \}') $true 'B32 review: a target of another process is dropped and gets nothing'
+
+# B32 review (measured on Windows 11 26H2, build 26300): NIM_MODIFY without NIF_TIP (the new icon image of every status read, the
+# notification) leaves the name of the icon for screen readers empty. Every change sends the tooltip along, as Windows Forms does.
+$modifyText = [regex]::Match($nativeText, '(?s)private bool Modify\(uint flags\)\s*\{.*?\n        \}').Value
+Assert-Equal ($modifyText -match 'NewData\(flags \| NifTip \| NifShowTip\)') $true 'B32 review: Modify always sends the tooltip (NIF_TIP, NIF_SHOWTIP)'
+$balloonText = [regex]::Match($nativeText, '(?s)public bool ShowBalloon\(.*?\n        \}').Value
+Assert-Equal (($balloonText -match 'NewData\(NifInfo \| NifTip \| NifShowTip\)') -and ($balloonText -match 'data\.Tip = tip;')) $true 'B32 review: the notification sends the tooltip along'
+Assert-Equal ([regex]::Matches($nativeText, 'ShellNotifyIcon\(NimModify').Count) 2 'B32 review: NIM_MODIFY only in Modify and ShowBalloon'
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
