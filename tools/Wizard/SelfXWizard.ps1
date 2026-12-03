@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.36
+    Version : 3.1.37
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -112,6 +112,8 @@
     3.1.35   2026-12-03  fubu2k               B-9b: error lines of the console use the color table (Error, Yellow; Red reaches only 3.8 to 3.9:1 on the 5.1 blue) and start with error.prefix
     3.1.36   2026-12-03  fubu2k               B-9b review: Get-WizardErrorPrefix and Write-WizardError (an error line never fails itself: prefix Error: and Yellow as the
                                               fallback); the hint after a duplicate assignment is part of its error line
+    3.1.37   2026-12-03  fubu2k               B-9b review: Get-WizardJsonErrorLine (line of a broken answer file, no technical text of the parser); an error of the
+                                              list of assignments is shown as it is, not as "This value is not valid"
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1121,6 +1123,28 @@ function Get-WizardErrorPrefix {
     }
 }
 
+# The line of a JSON error, for the message about a broken answer file. PowerShell 7 names it ("line 3, position 0"); Windows PowerShell 5.1
+# names the character position in brackets ("(26): ..."), which is turned into a line of the text. $null when neither is found. Only the number
+# is used: the technical text of the parser (English in PowerShell 7, with a piece of the file in 5.1) is not shown.
+function Get-WizardJsonErrorLine {
+    param([string]$Message, [AllowNull()][string]$Text)
+    $lines = $(if ($Text) { 1 + ([regex]::Matches($Text, "`n")).Count } else { 0 })
+    $match = [regex]::Match("$Message", '\bline (\d{1,7}), position \d{1,7}')
+    if ($match.Success) {
+        $line = [int]$match.Groups[1].Value
+        # The parser can count one line past the end of the text (end of input after the last line break): the last line is meant.
+        if ($lines -gt 0 -and $line -gt $lines) { $line = $lines }
+        if ($line -ge 1) { return $line }
+        return $null
+    }
+    $match = [regex]::Match("$Message", '\((\d{1,9})\):')
+    if ($match.Success -and $Text) {
+        $offset = [int]$match.Groups[1].Value
+        if ($offset -le $Text.Length) { return 1 + ([regex]::Matches($Text.Substring(0, $offset), "`n")).Count }
+    }
+    return $null
+}
+
 # Writes one error line: the prefix, then the message, in the error color of the table. Without the table (a caller that did not load it
 # completely) the line is Yellow, the same color as in the table.
 function Write-WizardError {
@@ -1360,7 +1384,9 @@ function Read-WizardAssignments {
                 }
                 $again = $false
                 try { Test-WizardAssignmentList -Assignments (@($assignments.ToArray()) + @(New-WizardAssignment $values)) }
-                catch { Write-WizardError ((Get-WText 'invalid' @($_.Exception.Message)) + ' ' + (Get-WText 'Assignment.duplicate')); $again = $true }
+                # An error of the list (the same assignment twice, the same script name, too many) concerns the whole assignment, not one value:
+                # its text is shown as it is, with the hint that the assignment is asked again, in one error line.
+                catch { Write-WizardError ($_.Exception.Message + ' ' + (Get-WText 'Assignment.duplicate')); $again = $true }
             } while ($again)
             $assignments.Add((New-WizardAssignment $values))
             $index++

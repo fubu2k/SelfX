@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.35.0
+    Version : 1.36.0
+    History : 1.36.0 (2026-12-03, fubu2k) B-9b review: line of a broken answer file without the text of the parser (Get-WizardJsonErrorLine, console run), an error of the list of assignments without "not valid"
     History : 1.35.0 (2026-12-03, fubu2k) B-9b review: red check for both palettes, contrast of the error color of Get-SelfXAsrEvents.ps1, static check over all of tools\ (all spellings, self-test, no exceptions), Get-WizardErrorPrefix and Write-WizardError never fail
     History : 1.34.0 (2026-12-03, fubu2k) B-9b: error color of the console lines (Yellow; Red fails 4.5:1 on the 5.1 blue), red check, static check of direct colors in tools\
     History : 1.33.0 (2026-12-02, fubu2k) The summary is sorted by the label of the language
@@ -589,7 +590,18 @@ Assert ($script:ErrorLinesWritten.Count -eq 2 -and $script:ErrorLinesWritten[1] 
 # and the hint after a duplicate assignment is in the same error line (one error, not an error and a separate warning).
 $wizardErrorSource = Get-Content -LiteralPath (Join-Path $WizardFolder 'SelfXWizard.ps1') -Raw
 Assert (-not ($wizardErrorSource -match 'Write-Host\s*\(\s*\(?\s*Get-WText\s+''(invalid|error\.prefix|Assignment\.duplicate)''')) 'the wizard writes invalid, error.prefix and Assignment.duplicate only through Write-WizardError'
-Assert ($wizardErrorSource.Contains('Write-WizardError ((Get-WText ''invalid'' @($_.Exception.Message)) + '' '' + (Get-WText ''Assignment.duplicate''))')) 'the hint after a duplicate assignment is in the same error line'
+Assert ($wizardErrorSource.Contains('Write-WizardError ($_.Exception.Message + '' '' + (Get-WText ''Assignment.duplicate''))')) 'the hint after a duplicate assignment is in the same error line, without "not valid" (the error concerns the whole assignment)'
+# Line of a broken answer file (B-9b review): from the message of PowerShell 7 ("line n, position m") or of Windows PowerShell 5.1 ("(offset):"),
+# clamped to the last line; $null when the message names neither. The technical text itself is never shown.
+$jsonText = "{`r`n  ""OrgName"": ""Contoso"",`r`n  this is not json`r`n}"
+Assert ((Get-WizardJsonErrorLine -Message "Conversion from JSON failed with error: Unexpected character. Path 'OrgName', line 3, position 2." -Text $jsonText) -eq 3) 'JSON error line from the PowerShell 7 message'
+Assert ((Get-WizardJsonErrorLine -Message "Unexpected end when deserializing object. Path 'OrgName', line 9, position 0." -Text $jsonText) -eq 4) 'JSON error line past the end of the text: the last line'
+$offset5 = $jsonText.IndexOf('this')
+Assert ((Get-WizardJsonErrorLine -Message ("Invalid object passed in, ':' or '}}' expected. ({0}): {{ ""OrgName""" -f $offset5) -Text $jsonText) -eq 3) 'JSON error line from the Windows PowerShell 5.1 message (character position)'
+Assert ($null -eq (Get-WizardJsonErrorLine -Message 'Invalid JSON primitive: x. (999):' -Text $jsonText)) 'JSON error: a position past the end of the text gives no line'
+Assert ($null -eq (Get-WizardJsonErrorLine -Message 'something else' -Text $jsonText)) 'JSON error: a message without a line or position gives no line'
+Assert ($null -eq (Get-WizardJsonErrorLine -Message 'Invalid object passed in. (3):' -Text $null)) 'JSON error: no text, no line from a position'
+Assert ((Get-WText 'err.answerfile.json' @(3)) -notmatch '\{0\}' -and (Get-WText 'err.answerfile.json.noline') -notmatch '\[err') 'the texts of a broken answer file exist'
 # Static check: the help and the question path name no color of its own. A Write-Host there takes its -ForegroundColor (and -BackgroundColor)
 # only from $script:WizardConsoleColors.<role>.
 $wizardTokens = $null; $wizardParseErrors = $null
@@ -955,6 +967,9 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
         }
     }
 
+    # A broken answer file (B-9b review): one error line with the line of the error, no technical text of the parser and no piece of the file.
+    $jsonRun = Invoke-Wizard -RawText "{`n  ""OrgName"": ""Contoso"",`n  this is not json`n}" -Folder (Join-Path $work 'json-line') -Language de
+    Assert ($jsonRun.Exit -eq 1 -and $jsonRun.Output.Contains('Die Antwortdatei ist kein gültiges JSON (Zeile 3)') -and $jsonRun.Output -notmatch 'Fehler:.*Fehler:' -and -not $jsonRun.Output.Contains('this is not json') -and $jsonRun.Output -notmatch 'Unexpected|ungültiges Objekt|Konvertierung|Invalid object') "console -AnswerFile: a broken file names line 3, once Fehler:, no parser text, no piece of the file ($("$($jsonRun.Output)".Trim()))"
     $bad.Assignments = @([ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk 1'; Mail = 'a@contoso.example' }, [ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk_1'; Mail = 'b@contoso.example' })
     $collision = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-collision')
     Assert ($collision.Exit -eq 1 -and $collision.Output -match 'Zuordnung 2: Der Group Tag ergibt denselben Skriptnamen wie Zuordnung 1' -and $collision.Output -notmatch 'Kiosk[ _]1') 'two group tags that give the same script name stop the run before the build (rows, no values)'
