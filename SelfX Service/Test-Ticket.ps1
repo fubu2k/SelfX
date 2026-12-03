@@ -106,7 +106,8 @@ foreach ($start in '/x', '#h', '>q', '- i', '1. i', '![](http://a.bc/x)', '<img 
 # --- ticket -------------------------------------------------------------------------------------
 $ticket = New-SelfXTicket -Tag 'SelfX' -KindText 'Stoerung' -Category 'Kategorie-A' -Unit 'IT1' -DeviceName 'PC-0815' -WindowsBuild '26300' -SelfXVersion '2.8.0' -ActionId 'Q_Outlook' -ActionResult 'Success' -DeviceStatus 'Network: ok' -UserText 'Outlook hangs' -Timestamp $time
 Assert-Equal $ticket.Subject '[SelfX Stoerung] Kategorie-A - PC-0815' 'ticket: subject follows the fixed scheme [<tag> <type>] <category> - <device>'
-Assert-Equal ($ticket.Body -match '(?m)^Time: .*14:30') $false 'ticket: the time is no longer written in UTC (local time with offset, see below)'
+$ticketZone = New-SelfXTicket -DeviceName 'PC-0815' -Timestamp $time -TimeZone ([TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time'))
+Assert-Equal ($ticketZone.Body -match '(?m)^Time: 2026-11-22 15:30 \(UTC\+01:00\)\r?$') $true 'ticket: the time is local time with offset, not UTC (fixed zone, so the test does not depend on the zone of the machine)'
 Assert-Equal ($ticket.Body -match '(?m)^Computer: PC-0815\r?$') $true 'ticket: computer name field'
 Assert-Equal ($ticket.Body -match '(?m)^Assignment: IT1\r?$') $true 'ticket: assignment field (Id only without a routing source)'
 Assert-Equal ($ticket.Body -match '(?m)^Action: Q_Outlook\r?$') $true 'ticket: action field'
