@@ -103,6 +103,8 @@ function Get-SelfXOwnRunFiles {
         [int]$MaxRuns = $Script:SelfXOwnMaxRuns
     )
     $found = New-Object System.Collections.Generic.List[object]
+    # Only a real SID is a user: the marker of a background run ('-') or any other text never selects a file (fail closed).
+    if ($Sid -cnotmatch '^S-1-\d{1,2}(?:-\d{1,10}){1,15}\z') { return $found.ToArray() }
     if (-not (Test-SelfXOwnFolder -Path $RunsRoot)) { return $found.ToArray() }
     $limit = (Get-Date).AddDays(-$Days)
     $namePattern = '^[0-9]{8}T[0-9]{6}Z-' + $Script:SelfXOwnRunIdClass + '{8}-[A-Za-z0-9_\-\.]{1,100}\.log\z'
