@@ -434,6 +434,48 @@ try {
     Assert-True ($guiIconText -match '(?s)Function Update-SelfXAutoTheme.*?Update-SelfXWindowIcon') 'B40: a change of the taskbar tone redraws the window icon'
     Assert-True ($guiIconText.Contains('$Global:SelfX_IconFollowsAccent') -and $guiIconText -match "(?s)SelfX_IconFollowsAccent = .*?Repair\.ico") 'B40: only the delivered Brand_Icon (Repair.ico) follows the accent; another icon of the company stays'
     Assert-True ($guiIconText.Contains('SetWindowIdentity($Handle, $Global:SelfX_AppId, $Command, $Tool_Name, "$Global:SelfX_Icon_Path,0")')) 'B40: shortcuts and the pinned taskbar button keep the file icon (they cannot change while running)'
+    # --- B14-R: the tone of the icon in the title bar follows the background of the title bar (contrast), not only the taskbar -----------
+    Assert-True ($null -ne (Get-Command Get-SelfXWindowIconTone -ErrorAction SilentlyContinue)) 'B14-R: Get-SelfXWindowIconTone chooses the tone of the icon in the title bar'
+    if ($null -ne (Get-Command Get-SelfXWindowIconTone -ErrorAction SilentlyContinue)) {
+        $toneBackgrounds = [ordered]@{ 'Windows light #F3F3F3' = '#F3F3F3'; 'Windows dark #202020' = '#202020'; 'white' = '#FFFFFF'; 'black' = '#000000'; 'company dark blue' = '#1F3A5F'; 'company yellow' = '#FFD700'; 'company mid gray' = '#808080' }
+        foreach ($accent in 'Pink', 'Blue') {
+            $ratios = @{}
+            foreach ($tb in 'Light', 'Dark') { $ratios[$tb] = (Get-SelfXTrayIconSpec -AccentName $accent -State 'None' -Taskbar $tb).Key }
+            foreach ($name in $toneBackgrounds.Keys) {
+                $bg = ConvertTo-SelfXColor $toneBackgrounds[$name]
+                $light = Get-SelfXContrastRatio $ratios['Light'] $bg
+                $dark = Get-SelfXContrastRatio $ratios['Dark'] $bg
+                $tone = Get-SelfXWindowIconTone -AccentName $accent -TitleBarBg $bg
+                $best = $(if ($dark -gt $light) { 'Dark' } else { 'Light' })
+                Assert-True ($tone -eq $best) "B14-R tone $accent on $name`: the tone with the higher contrast ($best; Light $([math]::Round($light, 1)):1, Dark $([math]::Round($dark, 1)):1) is chosen"
+            }
+        }
+        # The measured findings of the device test: the icon of the taskbar tone was hardly visible on the other background.
+        Assert-True ((Get-SelfXWindowIconTone -AccentName 'Blue' -TitleBarBg (ConvertTo-SelfXColor '#F3F3F3')) -eq 'Light') 'B14-R: Blue on a light title bar uses the dark wrench (the light one reaches 1.9:1)'
+        Assert-True ((Get-SelfXWindowIconTone -AccentName 'Pink' -TitleBarBg (ConvertTo-SelfXColor '#F3F3F3')) -eq 'Light') 'B14-R: Pink on a light title bar uses the dark wrench (the light one reaches 2.6:1)'
+        Assert-True ((Get-SelfXWindowIconTone -AccentName 'Blue' -TitleBarBg (ConvertTo-SelfXColor '#202020')) -eq 'Dark') 'B14-R: Blue on a dark title bar uses the light wrench (the dark one reaches 2.5:1)'
+    }
+    $themeIconText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+    Assert-True ($themeIconText -match '(?s)Function Update-SelfXWindowIcon.*?Get-SelfXWindowIconTone.*?TitleBarBg') 'B14-R: the title bar icon takes its tone from the title bar background (TitleBarBg of the theme)'
+    Assert-True ($themeIconText -match '(?s)Function Update-SelfXWindowIcon.*?\$Key = "[^"]*\$Taskbar[^"]*\$TitleTone|(?s)Function Update-SelfXWindowIcon.*?\$Key = "[^"]*\$TitleTone[^"]*\$Taskbar') 'B14-R: the key of the redraw holds both tones (taskbar and title bar)'
+    Assert-True ($themeIconText -match '(?s)Function Set-SelfXTheme\b.*?Update-SelfXWindowIcon') 'B14-R: a change of the design redraws the window icon (title bar color changes)'
+    Assert-True ($themeIconText -match '(?s)\$Form\.Icon = \$Frame') 'B14-R: the icon of the window (taskbar, Alt+Tab) keeps the tone of the taskbar'
+
+    # --- B14-R: the icon follows the accent only when Brand_Icon is the delivered Repair.ico (decided by the resolved path) -----------
+    Assert-True ($null -ne (Get-Command Test-SelfXIconFollowsAccent -ErrorAction SilentlyContinue)) 'B14-R: Test-SelfXIconFollowsAccent decides by the resolved path'
+    if ($null -ne (Get-Command Test-SelfXIconFollowsAccent -ErrorAction SilentlyContinue)) {
+        $codeRoot = Join-Path $temp 'Code'
+        $default = Join-Path $codeRoot 'Repair.ico'
+        Assert-True (Test-SelfXIconFollowsAccent -IconPath $default -DefaultPath $default) 'B14-R: the delivered Repair.ico follows the accent'
+        Assert-True (Test-SelfXIconFollowsAccent -IconPath (Join-Path $codeRoot 'REPAIR.ICO') -DefaultPath $default) 'B14-R: the comparison ignores the case'
+        Assert-True (Test-SelfXIconFollowsAccent -IconPath (Join-Path $codeRoot 'Images\..\Repair.ico') -DefaultPath $default) 'B14-R: the comparison normalizes the path'
+        Assert-True (-not (Test-SelfXIconFollowsAccent -IconPath (Join-Path $codeRoot 'Company.ico') -DefaultPath $default)) 'B14-R: a valid icon of the company stays'
+        Assert-True (-not (Test-SelfXIconFollowsAccent -IconPath (Join-Path $codeRoot 'Images\Repair.ico') -DefaultPath $default)) 'B14-R: a Repair.ico in another folder is an icon of the company'
+        Assert-True (-not (Test-SelfXIconFollowsAccent -IconPath '' -DefaultPath $default)) 'B14-R: no path, no accent icon'
+        Assert-True (-not (Test-SelfXIconFollowsAccent -IconPath '\\server\share\Repair.ico' -DefaultPath $default)) 'B14-R: a path on another computer is an icon of the company'
+    }
+    Assert-True ($themeIconText -match 'Test-SelfXIconFollowsAccent -IconPath \$Global:SelfX_Icon_Path') 'B14-R: Self_X.ps1 decides by the resolved icon path ($Global:SelfX_Icon_Path), not by the text of Brand_Icon'
+    Assert-True (-not ($themeIconText -match '\$Global:SelfX_IconFollowsAccent = \("\$\(Get-SelfXText')) 'B14-R: the text of Brand_Icon no longer decides'
     # --- Delivered Tool_Config.xml: Pink is the delivered look -------------------------------------------
     $toolConfig = New-Object System.Xml.XmlDocument
     $toolConfig.Load((Join-Path $sources 'Tool_Config.xml'))
