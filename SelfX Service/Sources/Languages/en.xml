@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -182,6 +183,7 @@ Description of the issue:</Report_Mail_Body>
 		<Flow_FixAll_Yes_Other>Yes, fix {0} problems</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>I skip these for now:</Flow_FixAll_Blocked_Label>
 		<Flow_FixAll_After>Afterwards I check everything again. Your device is not restarted.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>I run the repair that your IT team has set up for this.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} of {1} repairs completed successfully. The status is being checked again.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Not successful: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Repairs this problem automatically. You are asked to confirm first.</Tooltip_Fix>

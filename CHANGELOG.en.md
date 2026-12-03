@@ -253,6 +253,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   (the test checks the list and the ticket dialog with a UI Automation client).
 - Not tried on a device: the freed space of *Your device is running slow* with a large temporary folder, a file in
   use and in English.
+- Not tried on a device: the question of *Fix all problems* (look at a small window with large text, the focus, screen reader).
 
 ### Origin
 

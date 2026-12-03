@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -178,6 +179,7 @@
 		<Flow_FixAll_Yes_Other>是，修复 {0} 个问题</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>以下几项目前先跳过：</Flow_FixAll_Blocked_Label>
 		<Flow_FixAll_After>之后我会再检查一遍。你的设备不会重启。</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>我会运行你的 IT 团队为此设置的修复。</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} 项修复中有 {0} 项已成功完成。正在重新检查状态。</Status_FixAll_Done>
 		<Status_FixAll_Failed>未成功: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>自动修复此问题。会先请您确认。</Tooltip_Fix>

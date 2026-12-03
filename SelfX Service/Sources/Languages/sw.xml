@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -178,6 +179,7 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<Flow_FixAll_Yes_Other>Ndiyo, rekebisha matatizo {0}</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Haya ninayaruka kwa sasa:</Flow_FixAll_Blocked_Label>
 		<Flow_FixAll_After>Baada ya hapo nitakagua kila kitu tena. Kifaa chako hakitaanzishwa upya.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Ninaendesha ukarabati ambao timu yako ya TEHAMA imeuweka kwa ajili ya hili.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>Urekebishaji {0} kati ya {1} umekamilika kwa mafanikio. Hali inakaguliwa tena.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Haikufaulu: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Hurekebisha tatizo hili kiotomatiki. Utaombwa kuthibitisha kwanza.</Tooltip_Fix>

@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -178,6 +179,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Flow_FixAll_Yes_Other>ہاں، {0} مسائل ٹھیک کریں</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>انہیں ابھی چھوڑ رہا ہوں:</Flow_FixAll_Blocked_Label>
 		<Flow_FixAll_After>اس کے بعد میں سب کچھ دوبارہ جانچتا ہوں۔ تمہارا آلہ دوبارہ شروع نہیں ہوگا۔</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>آپ کی آئی ٹی ٹیم نے اس کے لیے جو مرمت مقرر کی ہے، وہ چلائی جائے گی۔</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} میں سے {0} مرمتیں کامیابی سے مکمل ہوئیں۔ حالت دوبارہ چیک کی جا رہی ہے۔</Status_FixAll_Done>
 		<Status_FixAll_Failed>ناکام: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>یہ مسئلہ خودکار طور پر ٹھیک کرتا ہے۔ پہلے آپ سے تصدیق لی جاتی ہے۔</Tooltip_Fix>

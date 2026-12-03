@@ -44,6 +44,8 @@
                                               with a special repair (Scan, AppRetry) it stays a failure
     3.1.1    2026-12-02  fubu2k               Fix_IME: text group of the repair SelfX_Intune_RestartService.ps1 (also without regard to case, not for
                                               another script); exit code 3 of the repair with the NotNeeded text of en.xml and de.xml is not needed
+    3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm and the question of "Fix all problems" (window functions with mocks, static checks, language
+                                              files); B44 review: start buttons free after Yes and after a stale close, focus targets and log line, text of a company repair
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -418,6 +420,8 @@ try {
     Assert-Equal "$($onlyBlocked.Open)/$($onlyBlocked.Count)" 'False/0' 'Fix all: only blocked repairs, nothing to confirm'
     $noText = Get-SelfXFixAllConfirm -Cards @((& $fixCard 'Own check' 'Company_Repair.ps1' 'Error' '' '' '' 'Own')) -Plain @{} @fixArgs
     Assert-Equal "$($noText.Count)/$($noText.Repairs[0].What)/$($noText.HasConsequences)" '1//False' 'Fix all: a repair of the company without a text group is named without a claim about what it does'
+    $company = Get-SelfXFixAllConfirm -Cards @((& $fixCard 'Own check' 'Company_Repair.ps1' 'Error' '' '' '' 'Own')) -Plain @{ 'H:Own|' = @{ What = 'I run the repair of your IT.' } } @fixArgs
+    Assert-Equal "$($company.Count)/$($company.Repairs[0].What)/$($company.HasConsequences)/$(@($company.Consequences).Count)" '1/I run the repair of your IT./False/0' 'Fix all: a repair of the company gets the neutral text and no consequence line'
     $odd = Get-SelfXFixAllConfirm -Cards @((& $fixCard "Disk`r`n[x]" 'A.ps1' 'Error' '' '' '' 'Disk')) -Plain @{} @fixArgs
     Assert-True ($odd.Repairs[0].Name -notmatch "[\r\n]") 'Fix all: the name of a card is one line'
 
@@ -757,6 +761,18 @@ try {
         Open-SelfXFixAllConfirm
         Assert-Equal "$($FixAllConfirm.Visibility)/$($null -ne $Global:SelfX_FixAllConfirm)/$($FixAll_Intro.Text)/$($FixAll_Yes_Text.Text)" 'Visible/True/Flow_FixAll_Intro_Other|2/Flow_FixAll_Yes_Other|2' 'Fix all: the question opens with the number of repairs'
         Assert-Equal ((@($FixAll_Items.ItemsSource) | ForEach-Object { "$($_.Name):$($_.What)" }) -join ';') 'Defender:What of Fix_Defender;Company apps:What of Fix_Applications' 'Fix all: every repair with what it does'
+        # B44-R: a repair of the company without a text group: the neutral text of the language file, no consequence.
+        $script:log.Clear(); [void](Close-SelfXFixAllConfirm -Reason Cancel); $script:queue.Clear()
+        $Global:Health_StatusCards = @((& $fixCard 'Defender' 'SelfX_Defender_UpdateSignature.ps1'), (& $fixCard 'Own check' 'Company_Repair.ps1' 'Error' '' '' '' 'OwnCheck'))
+        Open-SelfXFixAllConfirm
+        Assert-Equal ((@($FixAll_Items.ItemsSource) | ForEach-Object { "$($_.Name):$($_.What)" }) -join ';') 'Defender:What of Fix_Defender;Own check:Flow_FixAll_What_Company|' 'Fix all: a repair of the company without a text group names the neutral text of the language file'
+        Assert-Equal "$($FixAll_ConsPanel.Visibility)/$(@($FixAll_Cons.ItemsSource).Count)" 'Collapsed/0' 'Fix all: no consequence is claimed for a repair of the company'
+        [void](Close-SelfXFixAllConfirm -Reason Cancel); $script:queue.Clear()
+        $Global:Health_StatusCards = @(
+            (& $fixCard 'Defender' 'SelfX_Defender_UpdateSignature.ps1'),
+            (& $fixCard 'Company apps' 'SelfX_Apps_RetryInstall.ps1' 'Pending' '' '' '' 'Applications'),
+            (& $fixCard 'Disk C:' 'SelfX_Device_FreeSpace.ps1' 'Error' 'LowDisk' '' '' 'Disk'))
+        Open-SelfXFixAllConfirm
         Assert-Equal "$($FixAll_ConsPanel.Visibility)/$(@($FixAll_Cons.ItemsSource).Count)/$($FixAll_BlockedPanel.Visibility)/$(@($FixAll_Blocked.ItemsSource).Count)" 'Visible/1/Visible/1' 'Fix all: consequences only of the repair that has one, the blocked repair is named'
         Assert-Equal (@($script:log | Where-Object { $_ -like "*Confirmation of 'Fix all problems' opened (2 repair(s), 1 not possible right now).*" }).Count) 1 'Fix all: opening is in the user log'
         $locked = [pscustomobject]@{ Context = 'User' }
@@ -970,7 +986,7 @@ try {
     }
 
     # B44: texts of the inline confirmation of "Fix all problems" in all 24 files (singular and plural, no modal text).
-    $fixAllKeys = 'Flow_FixAll_Intro_One', 'Flow_FixAll_Intro_Other', 'Flow_FixAll_Yes_One', 'Flow_FixAll_Yes_Other', 'Flow_FixAll_Blocked_Label', 'Flow_FixAll_After'
+    $fixAllKeys = 'Flow_FixAll_Intro_One', 'Flow_FixAll_Intro_Other', 'Flow_FixAll_Yes_One', 'Flow_FixAll_Yes_Other', 'Flow_FixAll_Blocked_Label', 'Flow_FixAll_After', 'Flow_FixAll_What_Company'
     $langFiles = @(Get-ChildItem (Join-Path $sources 'Languages') -Filter '*.xml')
     Assert-Equal $langFiles.Count 24 'Language files'
     foreach ($file in $langFiles) {

@@ -34,8 +34,6 @@
                                            objects (criteria, offline search, result codes, BrowseOnly, RebootRequired).
         3.1.0  2026-11-29  fubu2k          Row SearchIndex: Pending (IndexBusy) while the catalog is busy after a rebuild by SelfX (valid LastResetUtc
                                            inside the cooldown, only states 2 and 3), OK without it; shipped repair SelfX_Search_ResetIndex.ps1 is active (attributes).
-        3.1.1  2026-12-03  fubu2k          B44: "Fix all problems" takes its list from Get-SelfXFixAllConfirm (SelfXFlow.ps1); the static check reads
-                                           the exclusions there.
         3.1.0    2026-11-30  fubu2k               Guided run (26c-3): "Free up space" reports busy and a missing user script as results of the flow; with a flow the result
                                               with free space before and now goes into the card
         3.1.0    2026-11-30  fubu2k               Review 26c-3: a missing user script ends the flow with NotStarted; after the part of the user BUSY and
@@ -44,6 +42,8 @@
         3.1.1    2026-12-02  fubu2k               Error text of the status job: ConvertTo-SelfXStatusMessage (paths, control characters, length) and the
                                               message of Get-SelfXStatusData
         3.1.1    2026-12-02  fubu2k               Window: the catch of the status timer (EndInvoke) uses ConvertTo-SelfXStatusMessage (static check)
+    3.1.1    2026-12-03  fubu2k               B44: "Fix all problems" takes its list from Get-SelfXFixAllConfirm (SelfXFlow.ps1); the static check reads
+                                              the exclusions there
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

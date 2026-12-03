@@ -219,6 +219,10 @@
                                               plural), Escape and "Cancel"; open, cancel and start are in the user log; the start buttons are
                                               locked while it is open; it closes when the page changes, another confirmation opens or the
                                               repairs of the status change. The list comes from Get-SelfXFixAllConfirm (SelfXFlow.ps1)
+                                              Review: the start buttons are free again after "Yes" and after the question closed because the repairs
+                                              changed (the rows are drawn again, not inside the status view); the focus goes to the page title
+                                              after "Yes" and to the button after such a close; a repair of the company without a text group
+                                              shows a neutral text (Flow_FixAll_What_Company)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4829,7 +4833,12 @@ Function Open-SelfXFixAllConfirm
 		foreach($Card in @($Global:Health_StatusCards))
 			{
 				$Group = Get-SelfXRepairTextGroup -HealthId "$($Card.HealthId)" -Remediation "$($Card.Remediation)"
-				If(-not $Group) { continue }
+				# A repair of the company without a text group: no claim about what it does and no consequence, only that it is the repair of the IT.
+				If(-not $Group)
+					{
+						If($Card.Remediation) { $Plain[(Get-SelfXCardKey $Card)] = @{ What = [string](Get-SelfXString 'Flow_FixAll_What_Company') } }
+						continue
+					}
 				$Texts = Get-SelfXFlowPlain $Group
 				$Entry = @{}
 				If($Texts['What']) { $Entry['What'] = $Texts['What'] }

@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -178,6 +179,7 @@
 		<Flow_FixAll_Yes_Other>ใช่ แก้ไข {0} ปัญหา</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>ตอนนี้ฉันข้ามรายการเหล่านี้:</Flow_FixAll_Blocked_Label>
 		<Flow_FixAll_After>หลังจากนั้นฉันจะตรวจสอบทุกอย่างอีกครั้ง อุปกรณ์ของคุณจะไม่รีสตาร์ต</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>ฉันจะรันการซ่อมแซมที่ทีมไอทีของคุณตั้งค่าไว้สำหรับเรื่องนี้</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>ซ่อมแซมสำเร็จ {0} จาก {1} รายการ กำลังตรวจสอบสถานะอีกครั้ง</Status_FixAll_Done>
 		<Status_FixAll_Failed>ไม่สำเร็จ: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>แก้ไขปัญหานี้โดยอัตโนมัติ ระบบจะขอให้คุณยืนยันก่อน</Tooltip_Fix>

@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.4
+    Version: 3.1.5
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -92,6 +92,7 @@
                                        tray text after two status changes
     3.1.3  2026-12-02  fubu2k          A7 review: B31 tray tests for Show-TrayIcon (empty first tooltip, no hiding for a new text)
     3.1.4  2026-12-03  fubu2k          Help: the remote help row is named by its tool (Set-SelfXHelpRemoteRow -Name)
+    3.1.5  2026-12-03  fubu2k          B44: static checks of Escape, the Fix all filter and FixEnabled follow the inline question; names of its lists
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

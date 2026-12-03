@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -178,6 +179,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Flow_FixAll_Yes_Other>はい、{0}件の問題を修正する</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>今回は次の項目を見送ります:</Flow_FixAll_Blocked_Label>
 		<Flow_FixAll_After>そのあと、もう一度すべてを確認します。デバイスは再起動しません。</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>あなたのIT部門がこのために用意した修復を実行します。</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} 件中 {0} 件の修復が正常に完了しました。状態を再確認しています。</Status_FixAll_Done>
 		<Status_FixAll_Failed>失敗: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>この問題を自動的に修復します。最初に確認を求められます。</Tooltip_Fix>

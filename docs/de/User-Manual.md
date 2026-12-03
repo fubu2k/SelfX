@@ -182,7 +182,6 @@ Prüfung. Die Zeile unter dem Titel zeigt, wann zuletzt geprüft wurde.
 - **Alle Probleme beheben**: Fragt zuerst, in einer Frage unter dem Banner. Sie listet die Reparaturen mit dem, was jede
   tut, nennt Folgen nur bei einer Reparatur, die welche hat, und nennt Reparaturen, die gerade nicht möglich sind, mit
   Begründung. **Ja, … Probleme beheben** führt die Reparaturen nacheinander aus; **Abbrechen** oder Esc ändert nichts.
-  Speichere vorher deine Arbeit.
 - Ein **Beheben**-Knopf, der grau ist und über dem ein Schloss mit *Gerade nicht möglich: …* steht, ist im
   Moment nicht benutzbar, zum Beispiel weil das Gerät im Akkubetrieb läuft oder die Suche ihren Index noch
   aufbaut. Der Hinweis sagt, warum und was zu tun ist. Eine solche Reparatur gehört nie zu **Alle Probleme beheben**.

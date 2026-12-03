@@ -272,6 +272,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Sprachausgabe (Narrator); der Test prüft Liste und Ticket-Dialog mit einem UI-Automation-Client.
 - Nicht auf einem Gerät geprüft: der frei gewordene Platz bei *Dein Gerät ist langsam* mit einem großen temporären
   Ordner, einer gesperrten Datei und in Englisch.
+- Nicht auf einem Gerät geprüft: die Frage von *Alle Probleme beheben* (Aussehen bei kleinem Fenster und großer Schrift, Fokus, Narrator).
 
 ### Herkunft
 

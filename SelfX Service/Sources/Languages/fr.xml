@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -178,6 +179,7 @@ Description du problème :</Report_Mail_Body>
 		<Flow_FixAll_Yes_Other>Oui, réparer {0} problèmes</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Je laisse ceci de côté pour le moment :</Flow_FixAll_Blocked_Label>
 		<Flow_FixAll_After>Ensuite, je vérifie tout de nouveau. Ton appareil n'est pas redémarré.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>J'exécute la réparation que ton équipe informatique a prévue pour cela.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} réparation(s) sur {1} terminée(s) avec succès. L’état est vérifié à nouveau.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Échec : {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Répare ce problème automatiquement. Une confirmation vous est d’abord demandée.</Tooltip_Fix>
