@@ -98,7 +98,8 @@ The result stays in the row: **That worked**, **Partly done**, **That did not wo
 **Something else is running right now**, **Not possible right now** or **Not needed any more**. When it did not
 work, **Create a ticket** is the first next step (on a client also **Not solved? Ask Copilot**) and
 **Try again** opens the confirmation again. After a failure or a time-out the row shows a **run ID**; give it to
-the support team, it helps them find the run. If SelfX could not start the solution at all (for example because
+the support team, it helps them find the run. A ticket that you open from this result already carries it, with the name of
+the solution; a ticket from the help window does not. If SelfX could not start the solution at all (for example because
 another solution runs or another person is signed in), it says **I changed nothing.** **Try again** on the device
 status appears only when the repair can start right now; otherwise the card shows why it cannot.
 

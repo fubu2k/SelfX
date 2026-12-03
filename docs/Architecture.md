@@ -470,8 +470,11 @@ and the end line of `SelfXService.log`, in the last field of the events 4010 to 
 [Installation](Installation.md#fields-for-a-siem)) and in the answer to `RUN` and `APPRETRY`. `HEALTH` answers and the
 background check do not carry it (log only). The run ID is made by the service only and goes only outwards: to the client
 (answer) and to the started script (`SELFX_RUN_ID`, for its log only, see below). No request carries one, the service
-never reads one, and it grants nothing. The window writes it into its own log line and into the ticket
-(field `Run ID`), so the support finds the run in `SelfXService.log`.
+never reads one, and it grants nothing. The window writes it into its own log line. A ticket opened from the result of that run
+(the button of a failed solution) carries it in the field `Run ID` with the name of the action, for example
+`Run ID: W7JXMG8E (Restart the network connection)`, so the support finds the run in `SelfXService.log`. A ticket opened
+from the help window, the navigation or Copilot Chat, or after a user action, carries no run ID. The window drops the number
+when the result is closed and after the ticket was prepared.
 
 Every PowerShell that the service starts (also for `HEALTH` and the background check) gets the run ID in the environment
 variable `SELFX_RUN_ID`. Before, the service removes every `SELFX_*` variable of its own environment, so only the values it

@@ -105,6 +105,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   eingerückt; ein Ticketsystem, das Markdown darstellt, zeigt den Block deshalb wörtlich (kein Link, Bild oder HTML aus
   dem Text oder aus dem Namen eines WLANs). Geändert gegenüber 3.1.0: Filter oder Regeln eines Ticketsystems, die die
   englischen Bezeichnungen, den Betreff `[<Kennzeichen>][<Art>]` oder die Zeit in UTC lesen, müssen angepasst werden.
+- Das Ticket trägt nur dann eine Vorgangsnummer, wenn es aus dem Ergebnis eines Laufs als SYSTEM geöffnet wird, und dann
+  mit dem Namen der Aktion, zum Beispiel `Vorgangsnummer: W7JXMG8E (Netzwerkverbindung neu starten)`. Ein Ticket aus dem
+  Hilfe-Dialog, der Navigation oder Copilot Chat, oder nach einer Nutzeraktion, trägt keine. Vorher hängte das Fenster
+  jedem Ticket die Vorgangsnummer der letzten Aktion als SYSTEM der Sitzung an; ein Ticket zu einer fehlgeschlagenen
+  Nutzeraktion konnte so die Nummer eines anderen Laufs nennen. Das Fenster vergisst die Nummer, wenn das Ergebnis
+  geschlossen wird und nachdem das Ticket vorbereitet wurde. Nicht auf einem Gerät ausprobiert: ein Ticket mit dem
+  Mailprogramm (Entwurf) nach einer Aktion als SYSTEM und nach einer Nutzeraktion.
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
   „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
   Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt

@@ -495,8 +495,11 @@ keinen Zähler. Sie steht in der Start- und der Endzeile von `SelfXService.log`,
 `HEALTH`-Antworten und die Hintergrundprüfung tragen sie nicht (nur im Log). Die Nummer entsteht nur im Dienst und geht
 nur nach außen: an den Client (Antwort) und an das gestartete Skript (`SELFX_RUN_ID`, nur für dessen Log, siehe unten).
 Keine Anfrage enthält eine, der Dienst liest nie eine, und sie berechtigt zu nichts. Das Fenster schreibt sie in seine
-eigene Logzeile und ins Ticket (Feld *Vorgangsnummer*, im englischen Ticket *Run ID*), damit der Support den Lauf in
-`SelfXService.log` findet.
+eigene Logzeile. Ein Ticket, das aus dem Ergebnis dieses Laufs geöffnet wird (Knopf einer fehlgeschlagenen Lösung), trägt sie
+im Feld *Vorgangsnummer* (im englischen Ticket *Run ID*) mit dem Namen der Aktion, zum Beispiel
+`Vorgangsnummer: W7JXMG8E (Netzwerkverbindung neu starten)`, damit der Support den Lauf in `SelfXService.log` findet. Ein Ticket aus
+dem Hilfe-Dialog, der Navigation oder Copilot Chat, oder nach einer Nutzeraktion, trägt keine Vorgangsnummer. Das Fenster vergisst
+die Nummer, wenn das Ergebnis geschlossen wird und nachdem das Ticket vorbereitet wurde.
 
 Jede PowerShell, die der Dienst startet (auch für `HEALTH` und die Hintergrundprüfung), bekommt die Vorgangsnummer in der
 Umgebungsvariablen `SELFX_RUN_ID`. Vorher entfernt der Dienst jede `SELFX_*`-Variable aus seiner eigenen Umgebung, damit nur

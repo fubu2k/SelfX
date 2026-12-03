@@ -1224,7 +1224,8 @@ window, the status icon and every script.
 **Finding an action as SYSTEM:** every run of the service has a run ID of 8 characters (for example `K7M2QX4P`). It is
 in the start and end line of `SelfXService.log` (with the times of the file or signature check, the process start and
 the run time in milliseconds), in the log line of the window in `Logs\Users\<SID>`, in the events 4010 to 4012 and in
-the field `Run ID` of a ticket. A refused request has a reason code at the start of its line in `SelfXService.log`
+the field `Run ID` of a ticket that was opened from the result of that run (with the name of the action; a ticket from the help
+window or after a user action has none). A refused request has a reason code at the start of its line in `SelfXService.log`
 (`[R15] ...`). List of the codes: [Architecture](Architecture.md#pipe-protocol).
 
 **Windows event log:** The service also writes events to its own log *SelfX* (Event Viewer: *Applications and

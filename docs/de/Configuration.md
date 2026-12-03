@@ -1278,8 +1278,8 @@ gelöscht:
 **Eine Aktion als SYSTEM wiederfinden:** Jeder Lauf des Dienstes hat eine Vorgangsnummer mit 8 Zeichen (zum Beispiel
 `K7M2QX4P`). Sie steht in der Start- und Endzeile von `SelfXService.log` (mit den Zeiten der Datei- oder
 Signaturprüfung, des Prozessstarts und der Laufzeit in Millisekunden), in der Logzeile des Fensters in
-`Logs\Users\<SID>`, in den Ereignissen 4010 bis 4012 und im Feld *Vorgangsnummer* eines Tickets (im englischen Ticket
-*Run ID*). Eine abgelehnte Anfrage hat
+`Logs\Users\<SID>`, in den Ereignissen 4010 bis 4012 und im Feld *Vorgangsnummer* eines Tickets, das aus dem Ergebnis dieses Laufs geöffnet wurde (im englischen Ticket
+*Run ID*, mit dem Namen der Aktion; ein Ticket aus dem Hilfe-Dialog oder nach einer Nutzeraktion hat keine). Eine abgelehnte Anfrage hat
 am Anfang ihrer Zeile in `SelfXService.log` einen Grundcode (`[R15] ...`). Liste der Codes:
 [Architektur](Architecture.md#pipe-protokoll).
 

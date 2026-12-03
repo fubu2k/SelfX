@@ -99,6 +99,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   system that shows Markdown shows the block as it is (no link, image or HTML from the text or from the name of a Wi-Fi).
   Changed compared with 3.1.0: filters or rules of a ticket system that read the English
   labels, the subject `[<tag>][<type>]` or the time in UTC must be adapted.
+- The ticket carries a run ID only when it is opened from the result of a System run, and then with the name of the
+  action, for example `Run ID: W7JXMG8E (Restart the network connection)`. A ticket from the help window, the
+  navigation or Copilot Chat, or after a user action, carries none. Before, the window added the run ID of the last
+  System action of the session to every ticket, so a ticket about a failed user action could name the run of another
+  action. The window forgets the number when the result is closed and after the ticket was prepared. Not tried on a
+  device: a ticket with the e-mail program (draft) after a System action and after a user action.
 - The text for Copilot Chat names Windows with its edition the same way as *System information* (for example
   "Windows 11 Pro", also where the registry still says "Windows 10"), keeps version numbers and drive letters, and
   replaces only real IPv4 and IPv6 addresses, also next to a colon ("fe80::1:" becomes "<ip>:"). On a PC without a

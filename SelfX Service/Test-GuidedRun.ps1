@@ -46,6 +46,8 @@
                                               another script); exit code 3 of the repair with the NotNeeded text of en.xml and de.xml is not needed
     3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm and the question of "Fix all problems" (window functions with mocks, static checks, language
                                               files); B44 review: start buttons free after Yes and after a stale close, focus targets and log line, text of a company repair
+    3.1.1    2026-12-03  fubu2k               B46: the ticket gets the run ID and the name of the action from the result it is opened from; none from the help window,
+                                              after a user action or with another result; dropped by Close and after a prepared ticket
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
