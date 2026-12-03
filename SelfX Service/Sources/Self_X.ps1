@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.21
+    Version : 3.1.22
 
     History:
     Version  Date        Author               Change
@@ -282,6 +282,11 @@
                                               (AutomationProperties.Name from Text), not by the text of its data object
     3.1.21   2026-12-03  fubu2k               B57: a window that is not active at its first rendering activates itself once (a hidden start left it inactive
                                               and without a taskbar button)
+    3.1.22   2026-12-03  fubu2k               R1: switch "Detailed logging (24 hours)" in the settings (VerboseSwitch): writes the end time VerboseLogUntilUtc
+                                              (UTC, 24 hours ahead) to HKCU\Software\SelfX or removes it; only the logs of this user get the level Debug
+                                              (SelfXLog.ps1); never the service, nothing in HKLM or Logs\Runs
+    3.1.22   2026-12-03  fubu2k               R1 user switch: lines of the level Debug for a change of the page and for the answer of an action
+                                              (status, exit code, phases, duration since the confirmation)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -3449,6 +3454,9 @@ Function Complete-SelfXFlow
 		$Result = Get-SelfXFlowResult -Status $Status -ExitCode $ExitCode -Special $Flow.Special -PlainNotNeeded ([bool]$Flow.Plain['NotNeeded']) `
 			-UserPartRan ([bool]$Flow.UserPartRan) -Report $Report
 		$Next = Step-SelfXFlow -State $Flow.State -Trigger Answer -Result $Result
+		# R1 user switch: the raw answer of the flow for the log of the user (only fixed words, a checked exit code and the duration).
+		$Since = $(If($Flow.Started -is [datetime]) { '{0} ms after the confirmation' -f [long]([datetime]::UtcNow - $Flow.Started).TotalMilliseconds } Else { 'no start time' })
+		Write-SelfXLog ("Action '{0}': answer {1}, exit code {2}, phase {3} -> {4}, {5}." -f $Flow.Name, $Status, $(If("$ExitCode" -match '^-?\d{1,10}$') { "$ExitCode" } Else { 'none' }), $Flow.State.Phase, $Next.Phase, $Since) Debug
 		If("$($Next.Phase)" -ceq "$($Flow.State.Phase)") { return }
 		# "Free up space": the free space now, also when the SYSTEM part was not started (the part of the user may have freed space).
 		If(($Flow.Special -ceq 'FreeSpace') -and ($null -eq $Flow.FreeAfter) -and $Flow.UserPartRan) { $Flow.FreeAfter = Get-SelfXDriveFreeGB "$($Flow.Card.HealthName)" }
@@ -6257,6 +6265,31 @@ Function Set-SelfXUserLanguage
 		return $True
 	}
 
+# R1: switches detailed logging of this user on (end time 24 hours ahead in UTC, fixed form of SelfXLog.ps1) or off (value removed).
+# The value is written as a text (REG_SZ); an old value of another type is removed first. The log of the window reads it at once.
+Function Set-SelfXUserVerbose
+	{
+		param([bool]$Enabled)
+		Remove-SelfXUserSetting $Script:SelfXUserVerboseValue
+		If($Enabled)
+			{
+				$Until = [datetime]::UtcNow.AddHours($Script:SelfXUserVerboseMaxHours).ToString($Script:SelfXDebugTimeFormat, [Globalization.CultureInfo]::InvariantCulture)
+				Set-SelfXUserSetting $Script:SelfXUserVerboseValue $Until
+			}
+		If($Script:SelfXLogState -and $Script:SelfXLogState.PSObject.Properties['DebugChecked']) { $Script:SelfXLogState.DebugChecked = [datetime]::MinValue }
+		Write-SelfXLog "Detailed logging of the user switched $(If($Enabled) { 'on for 24 hours' } Else { 'off' }) in the settings."
+	}
+
+# R1: the hint below the switch: the end time in the local time of the device while it is on, otherwise what the switch does.
+Function Update-SelfXVerboseHint
+	{
+		param($Dialog)
+		If(-not $Dialog) { return }
+		$Until = Get-SelfXUserVerboseUntil
+		$Dialog.FindName('VerboseSwitch').IsChecked = ($null -ne $Until)
+		$Dialog.FindName('VerboseHint').Text = $(If($Until) { Get-SelfXString 'Settings_Verbose_Until' ($Until.ToLocalTime().ToString('g')) } Else { Get-SelfXString 'Settings_Verbose_Hint' })
+	}
+
 Function Show-SelfXSettingsDialog
 	{
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Settings_Title') -ContentXaml @'
@@ -6319,6 +6352,10 @@ Function Show-SelfXSettingsDialog
       <StackPanel Name="NotifyPanel" Margin="0,14,0,0">
         <CheckBox Name="NotifySwitch" Style="{StaticResource Switch}" AutomationProperties.Name="{Binding Text, ElementName=NotifyLabel}"><TextBlock Name="NotifyLabel" TextWrapping="Wrap" FontWeight="SemiBold"/></CheckBox>
         <TextBlock Name="NotifyHint" Style="{StaticResource SubText}" Margin="50,4,0,0"/>
+      </StackPanel>
+      <StackPanel Name="VerbosePanel" Margin="0,14,0,0">
+        <CheckBox Name="VerboseSwitch" Style="{StaticResource Switch}" AutomationProperties.Name="{Binding Text, ElementName=VerboseLabel}"><TextBlock Name="VerboseLabel" TextWrapping="Wrap" FontWeight="SemiBold"/></CheckBox>
+        <TextBlock Name="VerboseHint" Style="{StaticResource SubText}" Margin="50,4,0,0" AutomationProperties.LiveSetting="Polite"/>
       </StackPanel>
       <DockPanel Margin="0,20,0,0">
         <Button Name="SettingsClose" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinWidth="110" IsCancel="True" IsDefault="True"/>
@@ -6401,6 +6438,18 @@ Function Show-SelfXSettingsDialog
 		# Without the icon there are no notifications: the switch is only active while the icon is shown.
 		$Switch.Add_Click({ [System.Windows.Window]::GetWindow($this).FindName('NotifySwitch').IsEnabled = [bool]$this.IsChecked })
 		If(-not ($Show_Tray_Setting -and $Show_Notify_Setting)) { $Dialog.FindName('NotifyPanel').Visibility = 'Collapsed' }
+
+		# R1: detailed logging for 24 hours. Only the logs of this user (window, status icon, user actions), which the user can read
+		# anyway, get the level Debug; the switch never reaches the service, HKLM or Logs\Runs (an administrator switches the debug mode
+		# of the service). Also on a terminal server, with the same rules.
+		$Verbose = $Dialog.FindName('VerboseSwitch')
+		$Dialog.FindName('VerboseLabel').Text = Get-SelfXString 'Settings_Verbose_Text'
+		$Verbose.IsChecked = ($null -ne (Get-SelfXUserVerboseUntil))
+		Update-SelfXVerboseHint -Dialog $Dialog
+		$Verbose.Add_Click({
+			Set-SelfXUserVerbose ([bool]$this.IsChecked)
+			Update-SelfXVerboseHint -Dialog ([System.Windows.Window]::GetWindow($this))
+		})
 
 		# Information about SelfX (formerly a button in the title bar): closes the settings and opens the information.
 		$Global:SelfX_OpenAbout = $False
@@ -6547,7 +6596,7 @@ Function Show-SelfXPage
 		If(($Name -eq 'SystemInfo') -and ($Nav_Info.Visibility -ne 'Visible')) { $Name = 'Troubleshooting' }
 		# Another page closes an open confirmation (nothing is started).
 		$Shown = $(If($Page_Status.Visibility -eq 'Visible') { 'Status' } ElseIf($Page_Info.Visibility -eq 'Visible') { 'SystemInfo' } Else { 'Troubleshooting' })
-		If($Shown -ne $Name) { Close-SelfXConfirm -Reason Lose; [void](Close-SelfXFixAllConfirm -Reason Lose) }
+		If($Shown -ne $Name) { Close-SelfXConfirm -Reason Lose; [void](Close-SelfXFixAllConfirm -Reason Lose); Write-SelfXLog "Page: $Shown -> $Name." Debug }
 		$Page_Actions.Visibility = $(If($Name -eq 'Status' -or $Name -eq 'SystemInfo') { 'Collapsed' } Else { 'Visible' })
 		$Page_Status.Visibility = $(If($Name -eq 'Status') { 'Visible' } Else { 'Collapsed' })
 		$Page_Info.Visibility = $(If($Name -eq 'SystemInfo') { 'Visible' } Else { 'Collapsed' })

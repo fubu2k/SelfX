@@ -49,6 +49,7 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
+	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -237,6 +238,9 @@
 		<Settings_Tray_Hint>時鐘旁的圖示會顯示裝置狀態，並在發現問題時通知您。</Settings_Tray_Hint>
 		<Settings_Notify_Text>發生問題時顯示通知</Settings_Notify_Text>
 		<Settings_Notify_Hint>除了彩色 SelfX 圖示外，發現新問題(例如磁碟空間不足)時，Windows 會顯示一則訊息。</Settings_Notify_Hint>
+		<Settings_Verbose_Text>詳細記錄（24 小時）</Settings_Verbose_Text>
+		<Settings_Verbose_Hint>SelfX 會在您自己的記錄檔中寫入更多詳細資訊。您的 IT 支援人員可能會請您這樣做。24 小時後會自動關閉。</Settings_Verbose_Hint>
+		<Settings_Verbose_Until>開啟至 {0}。只有您自己的記錄檔會寫入更多詳細資訊。</Settings_Verbose_Until>
 		<Support_Intro_Text>我們很樂意協助您。您可以透過下列方式聯絡我們:</Support_Intro_Text>
 		<Support_Hours_Label>支援時間</Support_Hours_Label>
 		<Support_Teams_Label>Teams 聊天</Support_Teams_Label>

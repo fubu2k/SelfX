@@ -23,14 +23,19 @@
     (8 characters of 23456789ABCDEFGHJKMNPQRSTVWXYZ); another value is ignored with one warning line. User logs never carry
     a run ID: a user can set the variable in the own environment, so it would prove nothing there.
 
-    Level Debug (R1): Write-SelfXLog writes it only while debug logging is on, otherwise the call does nothing. It is on only in
-    the machine folder and only when the SelfX service started the script in debug mode (SELFX_DEBUG = 1; the service removes every
-    inherited SELFX_* value first and sets it only while an administrator switched debug mode on in HKLM\SOFTWARE\SelfX\
-    Diagnostics). The value of the start counts for the whole run. In a user log the level Debug is always off and SELFX_DEBUG is
-    ignored (the user controls the own environment). The shipped scripts write no lines of this level yet; own scripts of the
-    company can. Set-SelfXVerbosePreference is the only place where a script sets $VerbosePreference (Continue while debug logging
-    is on); no installed script uses Start-Transcript. Not logged, also not at the level Debug: contents of user files, the
-    clipboard, tokens and passwords.
+    Level Debug (R1): Write-SelfXLog writes it only while debug logging is on, otherwise the call does nothing. In the machine
+    folder it is on when the SelfX service started the script in debug mode (SELFX_DEBUG = 1; the service removes every inherited
+    SELFX_* value first and sets it only while an administrator switched debug mode on in HKLM\SOFTWARE\SelfX\Diagnostics); the
+    value of the start counts for the whole run. In a user log SELFX_DEBUG is ignored (the user controls the own environment);
+    there it is on while the user switched on "Detailed logging (24 hours)" in the settings of the window: the value
+    VerboseLogUntilUtc in HKCU\Software\SelfX (a time in UTC, form yyyy-MM-ddTHH:mm:ssZ, at most 24 hours ahead; a later or
+    invalid value counts as off). The user switch only makes the logs of this user more detailed, which the user can read anyway;
+    it never switches the service. A user log reads the state again at most every 60 seconds, so the end of the 24 hours also
+    reaches a window that stays open. Lines of this level: every request of the window and the status icon to the service
+    (SelfXServiceClient.ps1), the run of an action of the user, the change of a page. Set-SelfXVerbosePreference is the only
+    place where a script sets $VerbosePreference (Continue while debug logging is on); no installed script uses Start-Transcript.
+    Not logged, also not at the level Debug: contents of user files, the clipboard, tokens, passwords, the text of a search and
+    the values of a request to the service (only its kind).
 
     Housekeeping: log files older than Log_Retention_Days of Tool_Config.xml (1-3650, default 90)
     are deleted. The SelfX service deletes old files in ProgramData\SelfX\Logs once a day. Each user
@@ -54,6 +59,8 @@
     3.1.1    2026-12-03  fubu2k               B39 review: comment why the log text and the status text are cleaned apart
     3.1.1    2026-12-03  fubu2k               R1: level Debug, only in the machine folder and only with SELFX_DEBUG = 1 of the service (user
                                               logs never); Set-SelfXVerbosePreference
+    3.1.1    2026-12-03  fubu2k               R1 user switch: in a user log the level Debug is on while VerboseLogUntilUtc in HKCU is set (at most
+                                              24 hours, read again every 60 seconds); Get-SelfXUserVerboseUntil
 #>
 
 $Script:SelfXLogState = $null
@@ -113,11 +120,45 @@ function Get-SelfXLogRunId {
 	return [pscustomobject]@{ Value = ''; Invalid = $true }
 }
 
-# R1: true while debug logging is on for this log: set once by Initialize-SelfXLog (machine folder with SELFX_DEBUG = 1 of the service);
-# the service decides it per run, so the value of the start counts for the whole run. Always false in a user log.
+# R1: form of the times of the debug switches (UTC), the longest time of the user switch, how often a user log reads the switch again,
+# and where the user switch is.
+$Script:SelfXDebugTimeFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
+$Script:SelfXUserVerboseMaxHours = 24
+$Script:SelfXDebugRecheckSeconds = 60
+$Script:SelfXUserVerboseKey = 'HKCU:\Software\SelfX'
+$Script:SelfXUserVerboseValue = 'VerboseLogUntilUtc'
+
+# R1: the end of the user switch "Detailed logging (24 hours)" as a UTC time, or $null when it is off: no value, not a text in the fixed
+# form, over, or more than 24 hours ahead (one minute more for clock differences). Read with the rights of the user from HKCU.
+function Get-SelfXUserVerboseUntil {
+	param([datetime]$NowUtc = [datetime]::UtcNow, [string]$Key = $Script:SelfXUserVerboseKey)
+	try {
+		if (-not (Test-Path -LiteralPath $Key)) { return $null }
+		$item = Get-Item -LiteralPath $Key -ErrorAction Stop
+		if ($item.GetValueNames() -notcontains $Script:SelfXUserVerboseValue) { return $null }
+		if ($item.GetValueKind($Script:SelfXUserVerboseValue) -ne [Microsoft.Win32.RegistryValueKind]::String) { return $null }
+		$text = [string]$item.GetValue($Script:SelfXUserVerboseValue, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+		$until = [datetime]::MinValue
+		$styles = [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal
+		if (-not [datetime]::TryParseExact($text, $Script:SelfXDebugTimeFormat, [Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$until)) { return $null }
+		if ($until -le $NowUtc) { return $null }
+		if ($until -gt $NowUtc.AddHours($Script:SelfXUserVerboseMaxHours).AddMinutes(1)) { return $null }
+		return $until
+	} catch { return $null }
+}
+
+# R1: true while debug logging is on for this log (see the description at the top). A user log reads the switch again at most every
+# 60 seconds; the machine folder keeps the value of the start (the service decides it per run).
 function Test-SelfXLogDebug {
 	$state = $Script:SelfXLogState
 	if (-not $state -or -not $state.PSObject.Properties['Debug']) { return $false }
+	if ($state.UserLog) {
+		$now = [datetime]::UtcNow
+		if (($now - $state.DebugChecked).TotalSeconds -ge $Script:SelfXDebugRecheckSeconds -or $now -lt $state.DebugChecked) {
+			$state.Debug = ($null -ne (Get-SelfXUserVerboseUntil -NowUtc $now))
+			$state.DebugChecked = $now
+		}
+	}
 	return [bool]$state.Debug
 }
 
@@ -213,11 +254,12 @@ function Initialize-SelfXLog {
 		# variable for its own children only. In a user log the variable is ignored (the user controls the own environment).
 		$runId = [pscustomobject]@{ Value = ''; Invalid = $false }
 		if ($system) { $runId = Get-SelfXLogRunId }
-		# R1: debug logging only in the machine folder and only with the fixed value 1 of the service. A user log never gets the level
-		# Debug; SELFX_DEBUG is ignored there for the same reason as the run ID.
+		# R1: debug logging. Machine folder: only the fixed value 1 of the service. User log: only the user switch in HKCU; SELFX_DEBUG
+		# is ignored there for the same reason as the run ID.
 		$debug = $false
 		if ($system) { $debug = ([Environment]::GetEnvironmentVariable('SELFX_DEBUG', 'Process') -ceq '1') }
-		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid; RunId = $runId.Value; Debug = $debug }
+		else { $debug = ($null -ne (Get-SelfXUserVerboseUntil)) }
+		$Script:SelfXLogState = [pscustomobject]@{ Folder = $folder; Component = $name; User = $identity.Name; Sid = $sid; RunId = $runId.Value; Debug = $debug; DebugChecked = [datetime]::UtcNow; UserLog = $userFolder }
 		$retention = Get-SelfXLogRetentionDays -ConfigPath $ConfigPath
 		# The SYSTEM log folder is cleaned by the SelfX service; users clean only their own folder.
 		if ($userFolder) { [void](Invoke-SelfXLogHousekeeping -Folder $folder -RetentionDays $retention) }

@@ -49,6 +49,7 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
+	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -237,6 +238,9 @@ Beschrijving van het probleem:</Report_Mail_Body_Manual>
 		<Settings_Tray_Hint>Het pictogram naast de klok toont de apparaatstatus en waarschuwt u wanneer er een probleem wordt gevonden.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Meldingen over problemen weergeven</Settings_Notify_Text>
 		<Settings_Notify_Hint>Naast het gekleurde SelfX-pictogram toont Windows een melding wanneer een nieuw probleem wordt gevonden, bijvoorbeeld weinig schijfruimte.</Settings_Notify_Hint>
+		<Settings_Verbose_Text>Uitgebreid logboek bijhouden (24 uur)</Settings_Verbose_Text>
+		<Settings_Verbose_Hint>SelfX schrijft meer details in uw eigen logbestanden. Uw IT-ondersteuning kan u hierom vragen. Na 24 uur schakelt het vanzelf uit.</Settings_Verbose_Hint>
+		<Settings_Verbose_Until>Aan tot {0}. Alleen uw eigen logbestanden krijgen meer details.</Settings_Verbose_Until>
 		<Support_Intro_Text>We helpen u graag. U kunt ons zo bereiken:</Support_Intro_Text>
 		<Support_Hours_Label>Supporttijden</Support_Hours_Label>
 		<Support_Teams_Label>Teams-chat</Support_Teams_Label>
