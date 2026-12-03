@@ -211,10 +211,10 @@ function Get-SelfXAdminRunFiles {
     param([string]$LogRoot, [int]$Days = 7)
     $files = New-Object System.Collections.Generic.List[object]
     $runs = Join-Path $LogRoot 'Runs'
-    if (-not $LogRoot -or -not (Test-Path -LiteralPath $runs)) { return [pscustomobject]@{ Files = $files; Problem = '' } }
-    if (-not $Script:SelfXOwnRunsAvailable) { return [pscustomobject]@{ Files = $files; Problem = 'Run files not added: the check of Logs\Runs is not available.' } }
+    if (-not $LogRoot -or -not (Test-Path -LiteralPath $runs)) { return [pscustomobject]@{ Files = [object[]]@(); Problem = '' } }
+    if (-not $Script:SelfXOwnRunsAvailable) { return [pscustomobject]@{ Files = [object[]]@(); Problem = 'Run files not added: the check of Logs\Runs is not available.' } }
     if (-not (Test-SelfXProtectedLogFolder -Path $LogRoot) -or -not (Test-SelfXProtectedLogFolder -Path $runs)) {
-        return [pscustomobject]@{ Files = $files; Problem = 'Run files not added: Logs\Runs is a link or can be changed by an account other than SYSTEM and administrators.' }
+        return [pscustomobject]@{ Files = [object[]]@(); Problem = 'Run files not added: Logs\Runs is a link or can be changed by an account other than SYSTEM and administrators.' }
     }
     $limit = (Get-Date).AddDays(-$Days)
     $namePattern = '^[0-9]{8}T[0-9]{6}Z-' + $Script:SelfXOwnRunIdClass + '{8}-[A-Za-z0-9_\-\.]{1,100}\.log\z'
@@ -224,7 +224,7 @@ function Get-SelfXAdminRunFiles {
         if ($file.LastWriteTime -lt $limit -or $file.Length -gt $Script:SelfXAdminRunFileBytes) { continue }
         $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\Runs\$($file.Name)" })
     }
-    return [pscustomobject]@{ Files = $files; Problem = '' }
+    return [pscustomobject]@{ Files = [object[]]$files.ToArray(); Problem = '' }
 }
 
 # Reads a log file that may still be written (shared read), at most the last MaxBytes bytes, as text.
