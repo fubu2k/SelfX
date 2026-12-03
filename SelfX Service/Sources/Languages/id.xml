@@ -345,6 +345,8 @@ Deskripsi masalah:</Report_Mail_Body>
 		<StatusHead_Soon_Many>Perangkat Anda berfungsi. Anda sebaiknya segera mengurus {0} hal.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Saya sedang memeriksa perangkat Anda.</StatusHead_Checking>
 		<StatusHead_Unavailable>Saat ini saya tidak dapat membaca kondisi perangkat Anda.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Saat ini saya tidak dapat mengambil status perangkat.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Per {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Beri tahu saya apa yang tidak berfungsi. Saya akan menunjukkan solusi yang sesuai.</StatusHead_Neutral>
 		<StatusHead_Action>Lihat sekarang</StatusHead_Action>
 		<More_Solutions_Show>Tampilkan solusi lain ({0})</More_Solutions_Show>

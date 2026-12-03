@@ -144,6 +144,16 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   1 MB nennt das Ergebnis keine Größe. Die Protokollzeile nennt die Größe aller gelöschten Dateien statt nur der ersten
   Ebene. Eine Datei in Benutzung hält die Löschung der übrigen Dateien im selben Ordner nicht mehr auf. Der neue Text
   liegt in allen 24 Sprachdateien.
+- Antwortet der SelfX-Dienst nicht (die Prüfung des Dienstes schlägt fehl), sagt der Satz oben auf der Startseite *Den Gerätestatus kann ich gerade nicht
+  abrufen* (wie das Statussymbol) und bietet kein *Jetzt ansehen* an; der Zähler am *Gerätestatus* verschwindet.
+  Bisher blieben die Zeilen der letzten erfolgreichen Prüfung stehen, und das alte Ergebnis erschien wie ein aktuelles.
+  Die Zeilen bleiben auf der Seite Gerätestatus mit ihrer Zeit *Zuletzt geprüft* sichtbar. Antwortet der Dienst wieder,
+  gilt wieder der echte Stand. Daten, die älter sind als drei Intervalle der Hintergrundprüfung (mindestens 30 Minuten;
+  60 Minuten, wenn die Hintergrundprüfung pausiert), erscheinen mit ihrer Zeit (*Stand 10:15: …*), auch im Tooltip des
+  Zählers. Das Banner der Seite *Gerätestatus* nennt die Zeit alter Zeilen ebenso. Scheitert eine Prüfung, während der Dienst antwortet (zum Beispiel ein abgelehntes *Alle prüfen*), ändert
+  das nur die Empfehlung, wie bisher. Die zwei neuen Texte liegen in allen 24 Sprachdateien; die Texte *Stand* in
+  Spanisch, Italienisch und Französisch enthalten keine Präposition mehr, die nur zu einer Uhrzeit passt. Nicht auf einem Gerät geprüft: Dienst stoppen und
+  starten bei offenem Fenster (manuelle Testanleitung im Pull Request).
 
 ### Paket-Assistent
 

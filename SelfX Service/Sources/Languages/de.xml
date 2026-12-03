@@ -404,6 +404,8 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<StatusHead_Soon_Many>Dein Gerät läuft. {0} Dinge solltest du bald erledigen.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Ich prüfe gerade dein Gerät.</StatusHead_Checking>
 		<StatusHead_Unavailable>Ich kann den Zustand deines Geräts gerade nicht lesen.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Den Gerätestatus kann ich gerade nicht abrufen.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Stand {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Sag mir, was nicht funktioniert. Ich zeige dir passende Lösungen.</StatusHead_Neutral>
 		<StatusHead_Action>Jetzt ansehen</StatusHead_Action>
 		<More_Solutions_Show>Mehr Lösungen anzeigen ({0})</More_Solutions_Show>

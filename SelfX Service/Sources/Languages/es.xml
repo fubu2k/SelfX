@@ -345,6 +345,8 @@ Descripción del problema:</Report_Mail_Body>
 		<StatusHead_Soon_Many>Su dispositivo funciona. Debe ocuparse pronto de {0} cosas.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Estoy revisando su dispositivo.</StatusHead_Checking>
 		<StatusHead_Unavailable>Ahora mismo no puedo leer el estado de su dispositivo.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Ahora mismo no puedo consultar el estado del dispositivo.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Situación ({0}): {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Indíqueme qué no funciona. Le mostraré soluciones adecuadas.</StatusHead_Neutral>
 		<StatusHead_Action>Revíselo ahora</StatusHead_Action>
 		<More_Solutions_Show>Mostrar más soluciones ({0})</More_Solutions_Show>
