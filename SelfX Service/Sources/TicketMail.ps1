@@ -38,7 +38,7 @@
     Name    : TicketMail.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -62,6 +62,7 @@
                                               text and device information between delimiter lines with a token instead of Markdown fences
     3.1.2    2026-12-03  fubu2k               B26 review: blocks indented after an empty line (Markdown shows them as code), assignment text of the registry
                                               address translated (-DeviceText, key AssignmentDevice), place for the assignment accepts letters of all scripts
+    3.1.3    2026-12-03  fubu2k               B46: New-SelfXTicket -RunActionName: the run ID is followed by the name of the action it belongs to, "<run ID> (<name>)"
 #>
 
 function ConvertTo-SelfXTicketAssignmentText {
@@ -197,8 +198,9 @@ function New-SelfXTicket {
         Timestamp is the moment in UTC; the ticket shows it as local time of TimeZone (default: the PC) with the offset from UTC,
         in the date and time format of Culture (culture name of the window language; empty or unknown: yyyy-MM-dd HH:mm).
         Unit and RoutingSource (Get-SelfXTicketTarget) give the field "Assignment" (ConvertTo-SelfXTicketAssignmentText).
-        RunId is the run ID of the last System action (answer of the service); anything that is not 8 characters of the fixed
-        alphabet of the service is left out.
+        RunId is the run ID of the System run whose result the ticket was opened from (answer of the service); anything that is not
+        8 characters of the fixed alphabet of the service is left out. RunActionName is the name of that action (cleaned to one line of
+        at most 60 characters); the field then reads "<run ID> (<name>)". Without a valid run ID the name is left out too.
     #>
     param(
         [string]$Tag = 'SelfX',
@@ -213,6 +215,7 @@ function New-SelfXTicket {
         [string]$ActionId,
         [string]$ActionResult,
         [string]$RunId,
+        [string]$RunActionName,
         [string]$DeviceStatus,
         [string]$UserText,
         [string]$DeviceInfoText,
@@ -232,6 +235,9 @@ function New-SelfXTicket {
     # Cleaned with room for more than 8 characters, so a longer value fails the check and is not cut to a valid-looking one.
     $runIdText = ConvertTo-SelfXTicketField $RunId 20
     if ($runIdText -cnotmatch '^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z') { $runIdText = '' }
+    # The name of the action the run belongs to (B46): the support sees which action the number is about.
+    $runNameText = ConvertTo-SelfXTicketField $RunActionName 60
+    if ($runIdText -and $runNameText) { $runIdText = "$runIdText ($runNameText)" }
 
     # Texts of the language: only known keys, cleaned to one line; the time format is checked by Get-SelfXTicketTimeText.
     $t = Get-SelfXTicketDefaultTexts

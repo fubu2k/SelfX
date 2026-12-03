@@ -46,6 +46,9 @@
                                               another script); exit code 3 of the repair with the NotNeeded text of en.xml and de.xml is not needed
     3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm and the question of "Fix all problems" (window functions with mocks, static checks, language
                                               files); B44 review: start buttons free after Yes and after a stale close, focus targets and log line, text of a company repair
+    3.1.1    2026-12-03  fubu2k               B46: the ticket gets the run ID and the name of the line from the result it is opened from (also through Copilot Chat from
+                                              that result); none from the help window, after a user action or with another result; kept while the result is
+                                              open, dropped by Close; numbers the row does not show; name of a device status line
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -465,6 +468,23 @@ try {
     Assert-True ((& $fn 'Start-SelfXSystemAction').Contains("SetVariable('SelfXRunScript', `$Script)") -and (& $fn 'Start-SelfXSystemAction').Contains('Invoke-SelfXSystemAction -Script $SelfXRunScript')) 'The name of a System script goes into the runspace as a variable'
     Assert-True (-not (& $fn 'Start-SelfXSystemAction').Contains("-replace `"'`"")) 'The script name is not quoted into the command text'
     Assert-True ($guiText -notmatch 'StepText[123]|Step[123]_Text') 'The step tiles are removed'
+    # B46: no number of the session; the ticket dialog gets the number only from the result of a System run: directly (FlowTicket) or through the
+    # Copilot Chat dialog that was opened from that result (FlowCopilot, "No, create a ticket"). Never from the help dialog, the navigation button
+    # or another way into Copilot Chat; the ticket takes it from the dialog, not from a global that lives on; the dialog drops it after it is closed.
+    Assert-True ($guiText -notmatch 'SelfX_LastRunId') 'B46: no run ID that lives on for the whole session'
+    $ticketCalls = @([regex]::Matches($guiText, 'Show-SelfXTicketDialog[^\r\n}]*') | Where-Object { $_.Value -notmatch '^Show-SelfXTicketDialog\s*$' })
+    Assert-True (@($ticketCalls | Where-Object { $_.Value -match '-RunId' }).Count -eq 2) 'B46: exactly two calls hand a run ID to the ticket dialog (FlowTicket and the follow-up of Copilot Chat)'
+    $copilotCalls = @([regex]::Matches($guiText, 'Show-SelfXCopilotDialog[^\r\n}]*') | Where-Object { $_.Value -notmatch '^Show-SelfXCopilotDialog\s*$' })
+    Assert-True (@($copilotCalls | Where-Object { $_.Value -match '-RunId' }).Count -eq 1) 'B46: exactly one call hands a run ID to Copilot Chat (FlowCopilot)'
+    Assert-True ((& $fn 'Invoke-SelfXFlowButton') -match "'FlowTicket'[^\r\n]*Show-SelfXTicketDialog -RunId") 'B46: the run ID comes from the result of the flow (FlowTicket)'
+    Assert-True ((& $fn 'Invoke-SelfXFlowButton') -match "'FlowCopilot'[^\r\n]*Show-SelfXCopilotDialog -RunId") 'B46: Copilot Chat gets the run ID from the result of the flow (FlowCopilot)'
+    Assert-True ((& $fn 'Show-SelfXCopilotDialog') -match 'Show-SelfXTicketDialog -FromCopilot -Description \$Text_Box\.Text -RunId \$RunId -RunActionName \$RunActionName') 'B46: the follow-up of Copilot Chat hands the number on to the ticket'
+    Assert-True ((& $fn 'Show-SelfXTicketDialog') -match '-RunId \$Global:SelfX_TicketRun\.RunId' -and (& $fn 'Show-SelfXTicketDialog') -match '-RunActionName') 'B46: the ticket takes the number and the name from the dialog'
+    Assert-True ((& $fn 'Show-SelfXTicketDialog') -match '(?s)\[void\]\$Dialog\.ShowDialog\(\)\s*\$Global:SelfX_TicketRun = \$null') 'B46: the dialog drops the number when it is closed'
+    Assert-True ($guiText -cnotmatch 'Prepared') 'B46: no "prepared" state: the number stays with the result until it is closed'
+    # The number is only passed on by Copilot Chat: not in the text for Copilot, not in a log line of the dialog.
+    $copilotDialog = & $fn 'Show-SelfXCopilotDialog'
+    Assert-True (([regex]::Matches($copilotDialog, '\$RunId')).Count -eq 2 -and ([regex]::Matches($copilotDialog, '\$RunActionName')).Count -eq 2 -and ((& $fn 'Update-SelfXCopilotPreview') -notmatch 'Run(Id|ActionName)')) 'B46: Copilot Chat only passes the number on (parameter and ticket follow-up): not in its text, not in a log line'
     # The answer of the service is never shown: the default branch of the message bar logs it only.
     Assert-True (-not ((& $fn 'Complete-SelfXFlow') -match '\.Message')) 'The result text never contains the text of the answer'
     # No empty catch in the window (also not in the text of a background runspace).
@@ -605,6 +625,81 @@ try {
         $text = $flow.ResultText
         Complete-SelfXFlow -Key 'H:Disk|C:' -Status 'Success' -RunId 'K7M2Q9XP' -Text 'other'
         Assert-Equal "$($flow.State.Phase)/$($flow.Result.Kind)/$($flow.ResultText)/$($flow.RunIdText)" "Result/Failed/$text/" 'A second answer changes nothing'
+
+        # B46: the ticket of a result carries the run ID of the System run of that result, with the name of the line; a ticket from the
+        # help dialog, the navigation or another way into Copilot Chat, or after a user action, carries none. The number stays with the result
+        # (also after a ticket was prepared) and is dropped when the result is closed.
+        $script:ticketCalls = New-Object System.Collections.Generic.List[string]
+        $script:copilotCalls = New-Object System.Collections.Generic.List[string]
+        function Show-SelfXTicketDialog {
+            param([string]$RunId = '', [string]$RunActionName = '', [switch]$FromCopilot, [string]$Description = '')
+            $script:ticketCalls.Add("$RunId|$RunActionName")
+            # The old dialog marked a prepared ticket here; the caller must not read it any more.
+            $Global:SelfX_TicketRun = [pscustomobject]@{ RunId = $RunId; Name = $RunActionName; Prepared = $true }
+        }
+        function Show-SelfXCopilotDialog {
+            param([string]$Description = '', [string]$RunId = '', [string]$RunActionName = '')
+            $script:copilotCalls.Add("$RunId|$RunActionName")
+        }
+        $ticketFrom = { param($key) $script:ticketCalls.Clear(); [void](Invoke-SelfXFlowButton -Tag 'FlowTicket' -Key $key); ($script:ticketCalls -join ',') }
+        $copilotFrom = { param($key) $script:copilotCalls.Clear(); [void](Invoke-SelfXFlowButton -Tag 'FlowCopilot' -Key $key); ($script:copilotCalls -join ',') }
+        $makeResult = { param($key, $name, $status, $runId)
+            $f = & $newFlow $key '' $false
+            $f.Name = $name
+            Complete-SelfXFlow -Key $key -Status $status -ExitCode 1 -RunId $runId
+            $f
+        }
+        $Global:SelfX_Flows = @{}
+        # a) System run: the number and the name.
+        $net = & $makeResult 'Q:Network' 'Restart the network connection' 'Failed' 'K7M2QX4P'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'K7M2QX4P|Restart the network connection' 'B46: ticket from the result of a System run: run ID with the name'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'K7M2QX4P|Restart the network connection' 'B46: a second ticket from the same result carries the same number (also after a prepared ticket)'
+        # b) user action after it: no number of another run.
+        $one = & $makeResult 'Q:OneDrive' 'Restart OneDrive' 'Failed' ''
+        Assert-Equal (& $ticketFrom 'Q:OneDrive') '|' 'B46: ticket after a user action carries no run ID (not the one of the System run before)'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'K7M2QX4P|Restart the network connection' 'B46: the System run keeps its own number'
+        # c) two runs: each ticket has the number of its own run.
+        $intune = & $makeResult 'Q:Intune' 'Restart the Intune service' 'Failed' 'P4T9WC2H'
+        Assert-Equal (& $ticketFrom 'Q:Intune') 'P4T9WC2H|Restart the Intune service' 'B46: second run: its own number and name'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'K7M2QX4P|Restart the network connection' 'B46: two runs: the first result still has the first number'
+        Assert-Equal (& $ticketFrom 'Q:OneDrive') '|' 'B46: two runs: the user action still has none'
+        # an answer that is not a run ID (protocol 1.3.0) is not kept.
+        $bad = & $makeResult 'Q:Bad' 'Bad run ID' 'Failed' "K7M2QX4P`r`nBcc: a@b.de"
+        Assert-Equal (& $ticketFrom 'Q:Bad') '|' 'B46: a run ID that does not have the format is not kept'
+        # d) Copilot Chat from the result: the number and the name are passed on (the dialog hands them to its ticket follow-up); not after a user action.
+        Assert-Equal (& $copilotFrom 'Q:Network') 'K7M2QX4P|Restart the network connection' 'B46: Copilot Chat from the result of a System run gets the run ID and the name'
+        Assert-Equal (& $copilotFrom 'Q:Intune') 'P4T9WC2H|Restart the Intune service' 'B46: Copilot Chat: each result has its own number'
+        Assert-Equal (& $copilotFrom 'Q:OneDrive') '|' 'B46: Copilot Chat from a user action gets no run ID'
+        Assert-Equal (& $copilotFrom 'Q:Bad') '|' 'B46: Copilot Chat: a run ID that does not have the format is not passed on'
+        # e) closing the result drops the number, for the ticket and for Copilot Chat.
+        [void](Invoke-SelfXFlowButton -Tag 'FlowClose' -Key 'Q:Intune')
+        Assert-Equal (& $ticketFrom 'Q:Intune') '|' 'B46: closing the result drops the number'
+        Assert-Equal (& $copilotFrom 'Q:Intune') '|' 'B46: closing the result drops the number for Copilot Chat as well'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'K7M2QX4P|Restart the network connection' 'B46: closing another result keeps this number'
+        # f) a new run of the same solution does not take over the number of the one before.
+        $again = New-SelfXFlowRecord -Key 'Q:Network' -Page 'Troubleshooting' -Name 'Restart the network connection' -Group '' -Start 'System'
+        Assert-Equal "$($again.RunId)" '' 'B46: a new flow record starts without a number'
+        # g) the ticket carries the number although the row does not show it: quick scan with a finding, "Send logs" without a prepared e-mail.
+        $scan = & $newFlow 'Q:Scan' 'Scan' $false
+        $scan.Name = 'Quick scan'
+        Complete-SelfXFlow -Key 'Q:Scan' -Status 'Failed' -ExitCode 2 -RunId 'K7M2QX4P'
+        Assert-Equal "$($scan.RunIdText)|$($scan.Result.Ticket)" '|True' 'B46: quick scan with a finding: the row shows no run ID, the ticket is offered'
+        Assert-Equal (& $ticketFrom 'Q:Scan') 'K7M2QX4P|Quick scan' 'B46: the ticket after a quick scan with a finding carries the number the row does not show'
+        $mail = & $newFlow 'Q:Mail' 'MailReport' $false
+        $mail.Name = 'Send logs'
+        Complete-SelfXFlow -Key 'Q:Mail' -Status 'Success' -ExitCode 0 -RunId 'P4T9WC2H' -Report ''
+        Assert-Equal "$($mail.RunIdText)|$($mail.Result.Ticket)" '|True' 'B46: logs collected, e-mail not prepared: the row shows no run ID, the ticket is offered'
+        Assert-Equal (& $ticketFrom 'Q:Mail') 'P4T9WC2H|Send logs' 'B46: the ticket after "Send logs" carries the number the row does not show'
+        # h) device status: the name in brackets is the line of the card (Card.Property), not the name of the repair.
+        $card = [pscustomobject]@{ HealthName = 'C:'; Property = 'Company rules'; HealthId = ''; Remediation = ''; UserRemediation = $false }
+        $statusFlow = New-SelfXFlowRecord -Key 'Q:Card' -Page 'Status' -Name "$($card.Property)" -Group '' -Start 'Repair' -Card $card
+        $statusFlow.State = New-SelfXFlowState -Phase Running -Checks $false
+        $Global:SelfX_Flows['Q:Card'] = $statusFlow
+        Complete-SelfXFlow -Key 'Q:Card' -Status 'Failed' -ExitCode 1 -RunId 'K7M2QX4P'
+        Assert-Equal (& $ticketFrom 'Q:Card') 'K7M2QX4P|Company rules' 'B46: device status: the ticket names the line of the card'
+        Remove-Item Function:\Show-SelfXTicketDialog
+        Remove-Item Function:\Show-SelfXCopilotDialog
+        $Global:SelfX_TicketRun = $null
         # S1: after the part of the user, BUSY and "not needed" are Partial with the numbers; the disk is checked again.
         foreach ($status in 'Busy', 'NotNeeded', 'NotStarted') {
             $flow = & $newFlow 'H:Disk|C:' 'FreeSpace'
