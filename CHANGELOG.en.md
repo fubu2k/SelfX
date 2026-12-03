@@ -273,6 +273,13 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 - Console wizard: error lines start with `Error:` (German `Fehler:`) and are yellow, also when the language files cannot be loaded. Red is hard to read on the blue of Windows PowerShell 5.1 (3.8 to 3.9:1), so no error line in the tools is red any more; this includes the error line of `Get-SelfXAsrEvents.ps1`. The hint after a duplicate assignment is part of its error line, and the line no longer starts with "This value is not valid". A broken answer file is reported with the line of the error and a short hint, without the technical text of the JSON reader (it was partly English and showed a piece of the file). Checked in the console of Windows PowerShell 5.1, in the console of PowerShell 7 and in Windows Terminal with both (prefix visible, line yellow). Not checked yet: a screen reader.
 
+- Yes/no questions of the package wizard window wrap onto the next line instead of being cut off (for example the
+  questions about Intune Remediations and the inventory file); screen readers still read the whole question. The answer
+  file of a run is now named `selfx-answers-<version>.json` like the other files of the run, also on the result page and
+  as the suggestion of *Save answers*. *Load answers* and `-AnswerFile` take any JSON file; an output folder of an older
+  run with `selfx-answers.json` is still recognized and replaced, other names are not. Not tried on a device yet: the
+  window with narrow and wide sizes, a screen reader, saving, loading and a new build into an old output folder.
+
 ### Service and security
 
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
@@ -371,6 +378,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Tests check that every picture and every link between the documents is valid.
 - The monitoring guide shows the detection output with all check types in the order of the script and says when
   `FailedApps` appears. The German configuration guide quotes the hint before disruptive actions as the window shows it.
+- Texts for people say *PowerShell 7* (the current version, MSI from Microsoft) instead of a version number: README,
+  installation, the Intune guide of the wizard. The minimum version stands once, in the installation guide, chapter
+  3.2, with its reason. It is unchanged: an older PowerShell 7 starts nothing as SYSTEM. The service now answers
+  `ERROR Your PowerShell 7 is too old` in that case (no window compares this text; the reason code stays R25), and its log
+  line names the found and the minimum version.
 
 ### Known limits
 

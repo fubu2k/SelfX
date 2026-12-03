@@ -29,7 +29,7 @@ brauchen keine Programmierkenntnisse.
 - Du brauchst **kein .NET SDK** und keine NuGet-Pakete. Das Nutzlast-Archiv eines Releases enthält die fertigen Programme.
   Auf den Geräten wird nichts kompiliert.
 - Auf den Geräten müssen **Windows 11 25H2** (Build 26200 oder neuer) und
-  **PowerShell 7.6 oder neuer** vorhanden sein. Terminalserver mit **Windows Server 2022 oder 2025**
+  **PowerShell 7** (aktuelle Version, Mindestversion in [3.2](#32-powershell-7-als-eigene-win32-app))) vorhanden sein. Terminalserver mit **Windows Server 2022 oder 2025**
   werden ebenfalls unterstützt; sie werden ohne Intune installiert (siehe
   [Windows Server](#windows-server-terminalserver)).
 - Verteilt wird immer das **ganze Paket**, nie einzelne Dateien.
@@ -46,7 +46,7 @@ brauchen keine Programmierkenntnisse.
 | Voraussetzung | Einzelheiten |
 |---|---|
 | Windows 11 25H2 (Build 26200) oder neuer, 64 Bit, oder Windows Server 2022 oder 2025 mit Desktopdarstellung (Build 20348 oder neuer) | Auf älteren Versionen, auf Server Core, auf einem Domänencontroller und auf Windows Enterprise multi-session bricht der Installer ab, bevor er etwas ändert. Auf Windows Server arbeitet SelfX wie auf einem Terminalserver. |
-| PowerShell 7.6 oder neuer | Für alle Nutzer installiert (MSI von Microsoft), Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`. Die Store-Variante (MSIX) geht nicht. |
+| PowerShell 7 (aktuelle Version; Mindestversion in [3.2](#32-powershell-7-als-eigene-win32-app)) | Für alle Nutzer installiert (MSI von Microsoft), Pfad `%ProgramFiles%\PowerShell\7\pwsh.exe`. Die Store-Variante (MSIX) geht nicht. |
 | Windows PowerShell 5.1 | Ist in Windows enthalten. SelfX nutzt sie nur für `Install.ps1`, `Uninstall.ps1`, `Detection.ps1` und `Collect-DeviceLogs.ps1`. |
 | .NET | **Nicht nötig.** Dienst und Starter bringen alles selbst mit. |
 
@@ -167,19 +167,23 @@ kommt der Fingerabdruck des Signaturzertifikats in den Installationsbefehl:
 
 ### 3.2 PowerShell 7 als eigene Win32-App
 
-1. Lade die MSI-Datei (`PowerShell-7.6.x-win-x64.msi`) von Microsoft und verpacke
+Nimm die aktuelle Version von PowerShell 7 (MSI von Microsoft). **Mindestversion: 7.6.0.** Das ist die erste
+Version auf .NET 10 LTS; mit einer älteren 7.x startet SelfX nichts als SYSTEM (die Installation schreibt eine
+Warnung, der Dienst lehnt jeden Start ab und nennt den Grund).
+
+1. Lade die MSI-Datei (`PowerShell-7.x.y-win-x64.msi`) von Microsoft und verpacke
    sie als **Win32-App**, nicht als Branchen-App (MSI). Die Mischung beider Typen kann bei
    Autopilot fehlschlagen.
 2. Installationsbefehl, zum Beispiel:
 
    ```text
-   msiexec.exe /package PowerShell-7.6.x-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=0 ENABLE_MU=0
+   msiexec.exe /package PowerShell-7.x.y-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=0 ENABLE_MU=0
    ```
 
    Ändere den Installationsordner nicht. `ADD_PATH` ist nicht nötig. Teste den
    Befehl vorher auf einem Testgerät.
 3. Erkennungsregel: Datei `%ProgramFiles%\PowerShell\7\pwsh.exe`, Dateiversion größer
-   oder gleich 7.6.0.
+   oder gleich der Mindestversion oben.
 4. Neue PowerShell-Versionen verteilst du als neue Version dieser App.
 5. In der SelfX-App unter *Abhängigkeiten* die App „PowerShell 7“ hinzufügen,
    *Automatisch installieren* = Ja. Intune installiert dann zuerst PowerShell 7.
@@ -211,7 +215,7 @@ Deshalb gilt:
 | Lage auf dem Gerät | Installer | Dienst |
 |---|---|---|
 | Windows älter als 25H2 | Abbruch vor jeder Änderung, Exitcode 1. Eine vorhandene Installation bleibt unverändert. | nicht betroffen |
-| PowerShell 7 fehlt oder ist älter als 7.6 | **Warnung** im Installationsprotokoll, die Installation läuft weiter. | startet kein Skript und meldet den Grund |
+| PowerShell 7 fehlt oder ist älter als die Mindestversion ([3.2](#32-powershell-7-als-eigene-win32-app)) | **Warnung** im Installationsprotokoll, die Installation läuft weiter. | startet kein Skript und meldet den Grund |
 | Der Ordner `%ProgramFiles%\PowerShell\7` oder `pwsh.exe` ist für normale Nutzer änderbar | Abbruch vor jeder Änderung, Exitcode 1. | startet nichts |
 
 ### 3.5 Zuweisung
@@ -295,7 +299,7 @@ mit Configuration Manager:
    ob die Fernhilfe erscheint (`TerminalServer_RemoteHelp`)
    und schreibt statt der Intune-Anleitung die Anleitung `SelfX-Server-Guide.<Sprache>.txt`. Eine Datei
    `.intunewin` wird dafür nicht gebaut und `IntuneWinAppUtil.exe` wird nicht gebraucht.
-2. Installiere PowerShell 7.6 oder neuer (MSI, für alle Nutzer) auf dem Server.
+2. Installiere PowerShell 7 (MSI, für alle Nutzer; Mindestversion in [3.2](#32-powershell-7-als-eigene-win32-app)) auf dem Server.
 3. Kopiere den Ordner `package` des Ausgabeordners unverändert auf den Server oder in eine Freigabe,
    die nur Administratoren ändern können. Nutzer dürfen nur lesen: `Install.ps1` prüft jede Datei gegen
    die Dateilisten, wer die Freigabe ändern kann, kann aber auch die Listen ändern.
@@ -872,7 +876,7 @@ einmal auf einem Testgerät.
 | `The package is signed … but -TrustedSigner was not given` | Ein signiertes Paket wurde ohne `-TrustedSigner` installiert. Den Parameter im Installationsbefehl ergänzen. |
 | Intune erkennt ein Update nicht | Du hast nicht das Erkennungsskript dieser Version hochgeladen. Lade `build\SelfX-Service-<Version>.Detection.ps1` hoch, nicht eine Kopie aus dem Repository. |
 | Defender blockiert ein SelfX-Programm (Defender-Benachrichtigung, Ereignis 1121 für die Regel `01443614-cd74-433a-b99e-2ecdc07bfc25`) | Die ASR-Regel für ausführbare Dateien hat gegen die Datei entschieden. Finde die Datei mit `tools\Get-SelfXAsrEvents.ps1` und folge [Defender ASR: Regel für ausführbare Dateien](#defender-asr-regel-für-ausführbare-dateien). |
-| SelfX startet keine Aktion | PowerShell 7.6 fehlt (Warnung im `Install.log`). PowerShell 7.6 installieren. |
+| SelfX startet keine Aktion | PowerShell 7 fehlt oder ist zu alt (Warnung im `Install.log`). Aktuelle PowerShell 7 installieren ([3.2](#32-powershell-7-als-eigene-win32-app))). |
 
 ## Checkliste für die Bereitstellung
 

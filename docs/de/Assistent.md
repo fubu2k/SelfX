@@ -63,8 +63,9 @@ die die Module nennt, und baut nichts. Schließe ihn und starte `Start-SelfXPack
 
 - Jeder Wert wird schon beim Tippen geprüft, mit denselben Regeln wie in der Konsole; der Fehler steht am Feld, und **Weiter** bleibt
   auf der Seite, bis die markierten Felder stimmen.
-- **Antworten laden** liest eine `selfx-answers.json` (eine Antwort mit unbekanntem Namen wird abgelehnt), **Antworten speichern**
-  schreibt eine. Die Datei enthält nie ein Kennwort oder einen Schlüssel.
+- **Antworten laden** liest eine Antwortdatei mit beliebigem Namen (`*.json`, auch die `selfx-answers.json` eines älteren Laufs; eine
+  Antwort mit unbekanntem Namen wird abgelehnt), **Antworten speichern** schreibt eine und schlägt den Namen `selfx-answers-<Version>.json` vor (die
+  Version des Pakets, wie bei den anderen Dateien eines Laufs). Die Datei enthält nie ein Kennwort oder einen Schlüssel.
 - Der Bau läuft im Hintergrund: Das Fenster bleibt bedienbar. Das Ergebnis ist dasselbe wie mit `New-SelfXPackage.ps1` und denselben
   Antworten.
 - Tastatur: Tab wechselt zwischen den Feldern, Enter ist **Weiter**, die unterstrichenen Buchstaben gehen mit Alt. Screenreader lesen
@@ -73,7 +74,7 @@ die die Module nennt, und baut nichts. Schließe ihn und starte `Start-SelfXPack
 - Jede Seite beginnt mit einem Satz, der sagt, wofür die Eingabe da ist und was empfohlen wird. Fachbegriffe (Terminalserver, Codesignatur-Zertifikat, Hash, Zeitstempel, Erkennungsskript) haben oben auf ihrer Seite eine aufklappbare Erklärung; sie ist reiner Text und startet zugeklappt.
 - **Erklärungen zu den Feldern:** Unter der Empfehlung jedes Feldes öffnet **Was trage ich hier ein?** eine Erklärung (**Erklärung ausblenden** schließt sie). F1 im Feld öffnet und schließt sie, und der Schalter **Alle Erklärungen einblenden** im Seitenkopf öffnet oder schließt alle. Der Schalter wird nicht gespeichert: Er gilt nur für diese Sitzung des Fensters. Auf jeder Seite, auch bei den Build- und Signatur-Einstellungen, hat die Erklärung vier Teile (wofür, wo es erscheint, ein Beispiel, was passiert, wenn du es leer lässt). Jedes Feld zeigt außerdem, in welche Datei und in welche Einstellungen die Antwort geschrieben wird (oder dass sie nur beim Bauen zählt), den Standard und den Abschnitt in [Konfiguration](Configuration.md) mit mehr Einzelheiten. Die Texte sind feste Texte des Assistenten; nichts wird geöffnet, gestartet oder aus einer Datei gelesen.
 - Das Kennwort einer PFX-Datei wird einmal zum Öffnen verwendet, danach wird das Feld geleert; es wird nie angezeigt, gespeichert oder
-  in `selfx-answers.json` geschrieben. Das Zertifikat wird nicht in einen Speicher importiert.
+  in die Antwortdatei geschrieben. Das Zertifikat wird nicht in einen Speicher importiert.
 - Netzwerkziele: Die Liste funktioniert wie die Organisationen auf der Seite *Ticket*: **Ziel hinzufügen**, **Entfernen**, der Fehler steht am Feld. Ein Host mit `https://`, Pfad oder Port, ein Port außerhalb von 1 bis 65535, eine unbekannte Gruppe, eine Art außerhalb der Gruppe *Firma* (`Company`) und ein doppelter Name werden abgelehnt. Höchstens 12 Ziele sind in der Datei möglich; vier werden mitgeliefert, du kannst also 8 hinzufügen. Gruppe und Art stehen als lesbare Texte da (zum Beispiel *Firma* und *VPN*); die Antwortdatei und die Konfiguration behalten die englischen Werte (`Company`, `Vpn`). Die Paketart wird ebenso angezeigt.
 
 ![Fenster des Paketassistenten: Seite Signatur mit PFX-Datei (Beispielzertifikat)](../images/selfx-wizard-signing-de.png)
@@ -115,7 +116,7 @@ Wichtige Parameter:
 | `-ConfigureOnly` | Schreibt nur Konfiguration, Skripte und Anleitung; es wird nichts verpackt oder signiert. |
 | `-CertificateThumbprint <Fingerabdruck>` | Vertrauensmodus Signatur: signiert mit diesem Codesignatur-Zertifikat aus dem Zertifikatspeicher. |
 | `-PfxPath <Datei>` | Vertrauensmodus Signatur: signiert mit einer PFX-Datei. Der Assistent fragt das Kennwort ab (verdeckt, wird nie gespeichert). |
-| `-TimestampServer <Adresse>` | Zeitstempeldienst (`http` oder `https`, ohne Benutzernamen, höchstens 300 Zeichen) für die Signaturen. Nur beim Bauen verwendet; wird in `selfx-answers.json` gespeichert und von dort genommen, wenn der Parameter fehlt. Eine Testsignatur prüft den Dienst vorab. |
+| `-TimestampServer <Adresse>` | Zeitstempeldienst (`http` oder `https`, ohne Benutzernamen, höchstens 300 Zeichen) für die Signaturen. Nur beim Bauen verwendet; wird in der Antwortdatei gespeichert und von dort genommen, wenn der Parameter fehlt. Eine Testsignatur prüft den Dienst vorab. |
 | `-NoTimestamp` | Ohne Zeitstempel signieren (nur für Tests). Ein signierter Lauf braucht einen Zeitstempeldienst oder diesen Schalter; im Dialog fragt der Assistent. |
 | `-AdditionalSigner <Fingerabdruck>` | Zertifikatswechsel: weitere Fingerabdrücke für `-TrustedSigner` im Installationsbefehl (damit wird nichts signiert; höchstens 9). |
 
@@ -183,7 +184,7 @@ und den Weg zurück: [Einmal einrichten statt je Version](Installation.md#einmal
 
 Ein signierter Lauf braucht ein Zertifikat, das für Codesignatur gültig ist, einen privaten Schlüssel hat und auf dem Build-PC als
 vertrauenswürdig gilt. Das Kennwort einer PFX-Datei wird als sichere Zeichenfolge gelesen, einmal benutzt und nie in eine Datei, ein
-Protokoll, `selfx-answers.json` oder eine Fehlermeldung geschrieben. Schütze das Zertifikat: Wer es hat, kann Dateien signieren, die
+Protokoll, die Antwortdatei oder eine Fehlermeldung geschrieben. Schütze das Zertifikat: Wer es hat, kann Dateien signieren, die
 SelfX annimmt.
 
 ## Ergebnis
@@ -197,7 +198,7 @@ Im Ausgabeordner:
 | `SelfX-Config-<Version>.intunewin`, `SelfX-Config-<Version>.Detection.ps1` | Statt der beiden Dateien darüber, wenn du das Konfigurationspaket baust (Zusammenfassung: *Konfigurationspaket*, Konsole: `-ConfigPackage`). Es enthält nur `Install.ps1`, `Detection.ps1` und `Config` und wird mit `Install.ps1 -ConfigOnly` installiert: [zweites Paket für die Konfiguration](Installation.md#zweites-intune-paket-nur-die-konfiguration). |
 | `Set-SelfXGroupTag-*.ps1`, `Set-SelfXCategory-*.ps1` | Plattformskripte für die Ticket-Zuordnung: je Group Tag eins und je Kategorie eins; jedes setzt nur seinen eigenen Wert. Eine OU braucht keins. Die Anleitung nennt je Skript die Regel der dynamischen Gerätegruppe. |
 | `SelfX-Intune-Guide.<Sprache>.txt` | Kurzanleitung für Intune. Bei einem Paket für Windows Server: `SelfX-Server-Guide.<Sprache>.txt` (Installation von Hand oder mit Configuration Manager; Intune kann auf Windows Server keine Apps installieren). |
-| `selfx-answers.json` | Deine Antworten für den nächsten Lauf. **Enthält Postfachadressen: nicht in Git einchecken.** |
+| `selfx-answers-<Version>.json` | Deine Antworten für den nächsten Lauf, mit der Version des Pakets im Namen. **Enthält Postfachadressen: nicht in Git einchecken.** Ein Lauf in den Ausgabeordner eines älteren Laufs (mit `selfx-answers.json`) ersetzt diesen Ordner wie bisher. |
 | `SelfX.AppLocker.xml` | AppLocker-Regeln (Hash-Regeln, bei einem signierten Paket eine Herausgeberregel). Nur bei der Antwort *ja*. |
 | `AppControl\` | Die ergänzende App-Control-Richtlinie (WDAC) als `.xml` und `.cip`. Nur mit einer ID der Basisrichtlinie. |
 | `package\` | Das konfigurierte Paket (Eingabe der Paketierung). |

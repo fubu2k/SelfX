@@ -24,7 +24,7 @@ on a row, and say so when a needed tool is missing instead of working around it.
 
 | Tool / plugin / skill | Kind | Use in this repository |
 |---|---|---|
-| `Windows-MCP` (`PowerShell`, `FileSystem`, `Registry`, `Process`, `Snapshot`/`Screenshot`) | local MCP server on the Windows development PC | The terminal of this project: git, all `Test-*.ps1`, PSScriptAnalyzer, `dotnet` build, package build. PowerShell 7.6, Windows PowerShell 5.1, .NET SDK 10 and git are installed there. |
+| `Windows-MCP` (`PowerShell`, `FileSystem`, `Registry`, `Process`, `Snapshot`/`Screenshot`) | local MCP server on the Windows development PC | The terminal of this project: git, all `Test-*.ps1`, PSScriptAnalyzer, `dotnet` build, package build. PowerShell 7, Windows PowerShell 5.1, .NET SDK 10 and git are installed there. |
 | `Microsoft Learn` (`microsoft_docs_search`, `microsoft_docs_fetch`, `microsoft_code_sample_search`) | connector | Official documentation: .NET 10, named pipes, `WinVerifyTrust`, Authenticode, AppLocker, App Control (WDAC), Defender ASR, Intune Win32 apps, Autopilot / ESP. |
 | `microsoft-docs:microsoft-docs`, `microsoft-docs:microsoft-code-reference` | skills | The first for concepts, limits and configuration; the second before writing or reviewing C# / .NET / Win32 API calls (signatures, deprecated patterns). |
 | `claude-security:claude-security`, `:threat-model`, `:attack-surface-analysis`, `:ci-review` | skills (plugin Claude Security) | Scan of a branch or diff, threat model, audit of what a normal user can reach through the pipe. |

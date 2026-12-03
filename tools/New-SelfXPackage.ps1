@@ -16,16 +16,17 @@
       Set-SelfXGroupTag-*.ps1, Set-SelfXCategory-*.ps1  Intune platform scripts for the ticket routing (one per group tag, one per category)
       SelfX-Intune-Guide.<language>.txt         short instructions for Intune in the language of the wizard
       SelfX-Server-Guide.<language>.txt         instead, for a package for Windows Server: installation by hand or with Configuration Manager
-      selfx-answers.json                        your answers (contains mailbox addresses: do not commit)
+      selfx-answers-<version>.json              your answers (contains mailbox addresses: do not commit)
 
     Languages of the wizard: tools\Wizard\Wizard.<culture>.xml (de, en). Missing texts come from English.
-    Non-interactive: -AnswerFile selfx-answers.json uses the saved answers (and the defaults for missing ones).
+    Non-interactive: -AnswerFile selfx-answers-<version>.json uses the saved answers (and the defaults for missing ones). Any path of a
+    JSON file works, also a selfx-answers.json of a run before the version was part of the name.
 
 .PARAMETER Language
     Language of the wizard (de, en ...). Default: the wizard asks first (in English; English is the default, other languages are a numbered list).
 
 .PARAMETER AnswerFile
-    JSON file with answers (see selfx-answers.json of an earlier run). No questions are asked.
+    JSON file with answers (see selfx-answers-<version>.json of an earlier run; any name). No questions are asked.
 
 .PARAMETER OutputFolder
     Default: build\SelfX-Guided in the repository (payload: the folder SelfX-Guided next to the payload folder).
@@ -48,11 +49,11 @@
 
 .PARAMETER PfxPath
     Trust mode Signature: a PFX file instead of the store. The password is asked for (hidden); it is never a parameter, never written to
-    a file, a log or selfx-answers.json.
+    a file, a log or the answer file.
 
 .PARAMETER TimestampServer
     Time stamp service (http or https address without user name, at most 300 characters) for the signatures. Used only while the package
-    is built; the devices do not need it. It keeps the signatures valid after the certificate expires. It is saved in selfx-answers.json
+    is built; the devices do not need it. It keeps the signatures valid after the certificate expires. It is saved in the answer file
     (build setting TimestampServer) and taken from there when the parameter is missing. Before the package is signed, one test signature
     checks the service; a service that gives no time stamp stops the run.
 
@@ -79,13 +80,13 @@
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\New-SelfXPackage.ps1
 
 .EXAMPLE
-    .\tools\New-SelfXPackage.ps1 -AnswerFile .\build\SelfX-Guided\selfx-answers.json -ToolPath C:\Tools\IntuneWinAppUtil.exe
+    .\tools\New-SelfXPackage.ps1 -AnswerFile .\build\SelfX-Guided\selfx-answers-3.1.0.json -ToolPath C:\Tools\IntuneWinAppUtil.exe
 
 .NOTES
     Name    : New-SelfXPackage.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed)
-    Version : 1.6.5
+    Version : 1.6.6
     Exit code: 0 = done, 1 = error or aborted
     Works in Windows PowerShell 5.1 and PowerShell 7. The wizard sends nothing; only -PfxPath makes it ask for the password of the PFX file (hidden, not stored).
 
@@ -117,6 +118,7 @@
                                               the functions of the wizard (plain line)
     1.6.5    2026-12-03  fubu2k               B-9b review: a broken answer file is reported with its line (Get-WizardJsonErrorLine), without the technical text of
                                               ConvertFrom-Json (English in PowerShell 7, a piece of the file in Windows PowerShell 5.1)
+    1.6.6    2026-12-03  fubu2k               W1: help and example name the answer file selfx-answers-<version>.json; -AnswerFile takes any path as before
 #>
 [CmdletBinding()]
 param(

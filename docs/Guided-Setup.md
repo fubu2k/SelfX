@@ -62,8 +62,9 @@ builds nothing. Close it and start `Start-SelfXPackageWizard.cmd` again.
 
 - Every value is checked as you type, with the same rules as the console; the error is shown at the field and **Next** stays on the
   page until the marked fields are correct.
-- **Load answers** reads a `selfx-answers.json` (an answer with an unknown name is refused), **Save answers** writes one. The file
-  never contains a password or a key.
+- **Load answers** reads an answer file with any name (`*.json`, also the `selfx-answers.json` of an older run; an answer with an
+  unknown name is refused), **Save answers** writes one and suggests the name `selfx-answers-<version>.json` (the version of the package, like
+  the other files of a run). The file never contains a password or a key.
 - The build runs in the background: the window stays usable. The result is the same as `New-SelfXPackage.ps1` with the same answers.
 - Keyboard: Tab moves through the fields, Enter is **Next**, the underlined letters work with Alt. Screen readers read the name of every
   field, its recommendation and its error.
@@ -71,7 +72,7 @@ builds nothing. Close it and start `Start-SelfXPackageWizard.cmd` again.
 - Every page starts with one sentence that says what the input is for and what the recommendation is. Technical terms (terminal server, code signing certificate, hash, time stamp, detection script) have a foldable explanation at the top of their page; it is plain text and starts closed.
 - **Explanations of the fields:** under the recommendation of every field, the button **What do I enter here?** opens an explanation (**Hide explanation** closes it). F1 in the field opens and closes it, and the switch **Show all explanations** in the page header opens or closes all of them. The switch is not saved: it applies to this session of the window only. On every page, including the build and signature settings, the explanation has four parts (what it does, where it appears, an example, what happens if you leave it empty). Every field also shows which file and which settings the answer is written to (or that it is only used while building), the default and the section of [Configuration](Configuration.md) with more details. The texts are fixed texts of the wizard; nothing is opened, started or read from a file.
 - The password of a PFX file is used once to open the file and the field is emptied; it is never shown, saved or written to
-  `selfx-answers.json`. The certificate is not imported into a store.
+  the answer file. The certificate is not imported into a store.
 - Network targets: the list works like the organisations on the page *Ticket*: **Add target**, **Remove**, the error is shown at the field. A host with `https://`, a path or a port, a port outside 1 to 65535, an unknown group, a kind outside the group *Company* and a name used twice are refused. At most 12 targets are possible in the file; four are delivered, so you can add 8. The group and the kind are shown as readable texts (for example *Company* and *VPN*); the answer file and the configuration keep the English values (`Company`, `Vpn`). The package kind is shown the same way.
 
 ![Package wizard window: page Signature with a PFX file (sample certificate)](images/selfx-wizard-signing-en.png)
@@ -111,7 +112,7 @@ preferably from the latest release tag). The wizard asks for the path of the fil
 | `-ConfigureOnly` | Writes configuration, scripts and instructions only; nothing is packed or signed. |
 | `-CertificateThumbprint <thumbprint>` | Trust mode Signature: signs with this code signing certificate from the certificate store. |
 | `-PfxPath <file>` | Trust mode Signature: signs with a PFX file. The wizard asks for the password (hidden, never stored). |
-| `-TimestampServer <address>` | Time stamp service (`http` or `https`, no user name, at most 300 characters) for the signatures. Used only while the package is built; saved in `selfx-answers.json` and taken from there when the parameter is missing. One test signature checks the service first. |
+| `-TimestampServer <address>` | Time stamp service (`http` or `https`, no user name, at most 300 characters) for the signatures. Used only while the package is built; saved in the answer file and taken from there when the parameter is missing. One test signature checks the service first. |
 | `-NoTimestamp` | Sign without a time stamp (tests only). A signed run needs a time stamp service or this switch; interactively the wizard asks. |
 | `-AdditionalSigner <thumbprint>` | Change of the certificate: further thumbprints for `-TrustedSigner` of the install command (nothing is signed with them; at most 9). |
 
@@ -173,7 +174,7 @@ the instructions show the install command with `-TrustedSigner <thumbprint>`. De
 [Set up once instead of per version](Installation.md#set-up-once-instead-of-per-version).
 
 A signed run needs a certificate that is valid for code signing, has a private key and is trusted on the build PC. The password of a PFX
-file is read as a secure string, used once and never written to a file, a log, `selfx-answers.json` or an error message. Keep the
+file is read as a secure string, used once and never written to a file, a log, the answer file or an error message. Keep the
 certificate protected: whoever has it can sign files that SelfX accepts.
 
 ## Result
@@ -185,7 +186,7 @@ certificate protected: whoever has it can sign files that SelfX accepts.
 | `SelfX-Config-<version>.intunewin`, `SelfX-Config-<version>.Detection.ps1` | Instead of the two files above, when you build the configuration package (summary page: *Configuration package*, console: `-ConfigPackage`). It holds only `Install.ps1`, `Detection.ps1` and `Config` and is installed with `Install.ps1 -ConfigOnly`: [second package for the configuration](Installation.md#second-intune-package-the-configuration-only). |
 | `Set-SelfXGroupTag-*.ps1`, `Set-SelfXCategory-*.ps1` | Platform scripts for the ticket routing: one per group tag and one per category; each sets only its own value. An OU needs none. The guide names the rule of the dynamic device group of each. |
 | `SelfX-Intune-Guide.<language>.txt` | Short Intune instructions. For a package for Windows Server: `SelfX-Server-Guide.<language>.txt` (installation by hand or with Configuration Manager; Intune cannot install apps on Windows Server). |
-| `selfx-answers.json` | Your answers for the next run. **Contains mailbox addresses: do not commit it.** |
+| `selfx-answers-<version>.json` | Your answers for the next run, with the version of the package in the name. **Contains mailbox addresses: do not commit it.** A run into an output folder of an older run (with `selfx-answers.json`) replaces that folder as before. |
 | `SelfX.AppLocker.xml` | AppLocker rules (hash rules, or one publisher rule for a signed package). Only with the answer *yes*. |
 | `AppControl\` | The App Control (WDAC) supplemental policy as `.xml` and `.cip`. Only with a base policy ID. |
 | `package\` | The configured package (input of the packaging). |

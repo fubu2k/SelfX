@@ -567,7 +567,7 @@ nicht. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste fr
 | R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfX` ist nicht geschützt (dann wird nichts ins Log geschrieben; Ereignis 4004) |
 | R23 | `ERROR PowerShell 7 is not installed` | `pwsh.exe` fehlt |
 | R24 | `ERROR PowerShell 7 is not protected` | normale Nutzer dürfen PowerShell 7 ändern (Ereignis 4003) |
-| R25 | `ERROR PowerShell 7.6 or newer is required` | PowerShell 7 älter als 7.6 |
+| R25 | `ERROR Your PowerShell 7 is too old` | PowerShell 7 älter als die Mindestversion ([Installation, 3.2](Installation.md#32-powershell-7-als-eigene-win32-app)); die Logzeile nennt die gefundene und die Mindestversion |
 | R26 | `ERROR Installed files are not intact` | normale Nutzer dürfen die Installation ändern (Ereignis 4005) |
 | R27 | `ERROR Installed files are not intact` | Installation unvollständig, zum Beispiel `Config` während eines Updates |
 | R28 | `ERROR Installed files are not intact` | Vertrauensanker fehlt, ist ungültig oder nicht geschützt (Ereignis 4006) |

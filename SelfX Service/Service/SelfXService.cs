@@ -206,6 +206,9 @@ Notes:
                                               SELFX_* variable is removed, RemoveServiceVariables), so the script log carries the run ID
     3.1.1    2026-12-03  fubu2k               B48 review: a log line when the run ID does not have the fixed form; comment on the
                                               run ID names the script as second receiver
+    3.1.1    2026-12-03  fubu2k               W1: the minimum version of PowerShell 7 is one pair of constants (MinimumPowerShellMajor,
+                                              MinimumPowerShellMinor; same value, same check before every start); the answer for an older
+                                              PowerShell is "ERROR Your PowerShell 7 is too old", the log line names the found and the minimum version
 */
 
 using System;
@@ -2791,6 +2794,13 @@ namespace SelfX
             catch { return null; }
         }
 
+        /// <summary>
+        /// Minimum version of PowerShell 7 for every start: the first release on .NET 10 LTS. An older pwsh.exe starts nothing as SYSTEM.
+        /// The only place of this value in the service; Install.ps1 has its own ($MinimumVersion) for the warning of the installation.
+        /// </summary>
+        const int MinimumPowerShellMajor = 7;
+        const int MinimumPowerShellMinor = 6;
+
         /// <summary>Fixed path of PowerShell 7 (machine-wide installation, writable only by administrators).</summary>
         static string PowerShellPath
         {
@@ -3044,10 +3054,11 @@ namespace SelfX
                 return "ERROR PowerShell 7 is not protected";
             }
             FileVersionInfo version = FileVersionInfo.GetVersionInfo(powershell);
-            if (version.FileMajorPart < 7 || (version.FileMajorPart == 7 && version.FileMinorPart < 6))
+            if (version.FileMajorPart < MinimumPowerShellMajor || (version.FileMajorPart == MinimumPowerShellMajor && version.FileMinorPart < MinimumPowerShellMinor))
             {
-                Log(ReasonTag(ReasonPowerShellTooOld) + "PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; 7.6 or newer is required; '" + scriptName + "' was not started.");
-                return "ERROR PowerShell 7.6 or newer is required";
+                Log(ReasonTag(ReasonPowerShellTooOld) + "PowerShell " + version.FileMajorPart + "." + version.FileMinorPart + " found; " + MinimumPowerShellMajor + "." +
+                    MinimumPowerShellMinor + " or newer is required; '" + scriptName + "' was not started.");
+                return "ERROR Your PowerShell 7 is too old";
             }
             // Time of the rights and file check (trust mode Hash) or the rights and signature check (Signature), for the start line.
             Stopwatch checkWatch = Stopwatch.StartNew();

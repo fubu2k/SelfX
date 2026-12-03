@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.39
+    Version : 3.2.0
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -120,6 +120,9 @@
     3.1.39   2026-12-03  fubu2k               B54 review: a missing element IME, Defender or BitLocker and the answer no: Set-SelfXHealthEnabled adds it
                                               (after Inventory, else first child of HealthConfig, own line, indentation of the neighbour line); Inventory
                                               is never added; HealthIme defaults to no for WindowsServer
+    3.2.0    2026-12-03  fubu2k               W1: the answer file of a run is selfx-answers-<version>.json (Get-WizardAnswersFileName, result AnswersFile);
+                                              an output folder with selfx-answers.json or selfx-answers-<version>.json is an earlier result
+                                              (Test-WizardAnswersFileName, strict name); Get-WizardPayloadVersion for the save dialog of the window
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -1798,9 +1801,43 @@ function Update-SelfXBinariesManifest {
     [IO.File]::WriteAllText($path, ($result | ConvertTo-Json -Depth 4), (New-Object System.Text.UTF8Encoding($false)))
 }
 
+# W1: the default name of the answer file carries the version of the package, like the other file names of a run:
+# selfx-answers-<version>.json. Without a valid version (Test-SelfXVersionText) the name stays selfx-answers.json.
+function Get-WizardAnswersFileName {
+    param([string]$Version)
+    if ($Version -and (Test-SelfXVersionText $Version)) { return "selfx-answers-$Version.json" }
+    return 'selfx-answers.json'
+}
+
+# W1: true for the name of an answer file of an earlier run: selfx-answers.json (before W1) or selfx-answers-<version>.json with a version of
+# the characters of Test-SelfXVersionText only (letters, digits, dot, hyphen; no path part, no other file).
+function Test-WizardAnswersFileName {
+    param([string]$Name)
+    return ($Name -match '^selfx-answers(-[0-9A-Za-z.\-]{1,30})?\.json\z')
+}
+
+# W1: the version for the name of the answer file before a build (save dialog of the window): Version.txt of the package folder of the
+# repository (Get-SelfXVersionFromFile) or ToolVersion of App\SelfX.Code.json of an unpacked payload, checked with Test-SelfXVersionText as
+# for the names of the package files. Returns '' when the folder has neither or the value is not valid (the name is then selfx-answers.json).
+function Get-WizardPayloadVersion {
+    param([string]$PayloadFolder)
+    if (-not $PayloadFolder) { return '' }
+    try {
+        $versionFile = Join-Path $PayloadFolder 'Version.txt'
+        if (Test-Path -LiteralPath $versionFile -PathType Leaf) { return (Get-SelfXVersionFromFile -Path $versionFile) }
+        $listPath = Get-SelfXListPath -Stage $PayloadFolder -ListName 'SelfX.Code.json'
+        if (Test-Path -LiteralPath $listPath -PathType Leaf) {
+            $version = "$((Get-Content -LiteralPath $listPath -Raw | ConvertFrom-Json).ToolVersion)"
+            if (Test-SelfXVersionText $version) { return $version }
+        }
+    }
+    catch { Write-Verbose "The version of the payload folder is not readable: $($_.Exception.Message)" }
+    return ''
+}
+
 function Test-WizardOutputFolder {
-    # The output folder is new, empty or the result of an earlier run (it then has selfx-answers.json or a folder package); anything else
-    # is not touched. It must not be inside the payload and must not contain it.
+    # The output folder is new, empty or the result of an earlier run (it then has an answer file, Test-WizardAnswersFileName, or a folder
+    # package); anything else is not touched. It must not be inside the payload and must not contain it.
     param([Parameter(Mandatory = $true)][string]$OutputFolder, [Parameter(Mandatory = $true)][string]$PayloadFolder)
     $out = [IO.Path]::GetFullPath($OutputFolder).TrimEnd('\', '/')
     $payload = [IO.Path]::GetFullPath($PayloadFolder).TrimEnd('\', '/')
@@ -1812,7 +1849,7 @@ function Test-WizardOutputFolder {
         $item = Get-Item -LiteralPath $out -Force
         if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'The output path is not a normal folder.' }
         $entries = @(Get-ChildItem -LiteralPath $out -Force)
-        if ($entries.Count -gt 0 -and -not (@($entries | Where-Object { $_.Name -ieq 'selfx-answers.json' -or ($_.Name -ieq 'package' -and $_.PSIsContainer) }).Count)) {
+        if ($entries.Count -gt 0 -and -not (@($entries | Where-Object { ((Test-WizardAnswersFileName $_.Name) -and -not $_.PSIsContainer) -or ($_.Name -ieq 'package' -and $_.PSIsContainer) }).Count)) {
             throw 'The output folder is not empty and holds no earlier SelfX result. Use an empty folder.'
         }
     }
@@ -1831,7 +1868,7 @@ function Invoke-SelfXPackageBuild {
         Config\SelfX.Config.json (and in the mode Signature Config\SelfX.Config.cat); pack with IntuneWinAppUtil.exe (Microsoft signature
         checked; omitted for a package for Windows Server: TargetOS = WindowsServer builds no .intunewin file and needs no tool); write Detection.ps1 with the digests (signed in the mode Signature); AppLocker and App Control files for the mode;
         platform scripts, the files of the monitoring (tools\Intune: detection script of Intune Remediations, sample data collection rule of the
-        inventory file), instructions and selfx-answers.json.
+        inventory file), instructions and selfx-answers-<version>.json.
 
         -PackageKind: Full (default), FullSeparateConfig (the full package for a setup with a separate configuration package: its
         detection script does not compare the configuration) or ConfigOnly (the configuration package: Install.ps1, Detection.ps1 and
@@ -1858,7 +1895,8 @@ function Invoke-SelfXPackageBuild {
         An object with OutputFolder, Version, Mode (Hash or Signature), PackageFile, DetectionFile, RuleFiles, ScriptFiles, MonitoringFiles
         (Detect-SelfXHealth.ps1 and SelfX-Inventory-DCR.json when chosen), GuideFile, GuideText,
         TrustedSigner (the thumbprints of the install command) and GuideSteps (Get-SelfXIntuneGuideSteps: the same instructions as steps with
-        the values to copy). PackageFile is empty for a package for Windows Server (no .intunewin file).
+        the values to copy), AnswersFile (the name of the answer file, selfx-answers-<version>.json). PackageFile is empty for a package for
+        Windows Server (no .intunewin file).
     #>
     [CmdletBinding()]
     param(
@@ -2042,11 +2080,12 @@ function Invoke-SelfXPackageBuild {
             if ($TimestampServer) { $monitorSign.TimestampServer = $TimestampServer }
             $null = Set-SelfXCodeSignature @monitorSign
         }
-        Save-WizardAnswers -Path (Join-Path $out 'selfx-answers.json') -Answers $a -Language $Language -TimestampServer $TimestampServer
+        $answersName = Get-WizardAnswersFileName -Version $version
+        Save-WizardAnswers -Path (Join-Path $out $answersName) -Answers $a -Language $Language -TimestampServer $TimestampServer
         $available = @(Get-WizardLanguages -Folder $script:WizardFolder | ForEach-Object { $_.Culture })
         $guideLanguage = $(if ($available -contains $Language) { $Language } elseif ($Language.Contains('-') -and $available -contains $Language.Split('-')[0]) { $Language.Split('-')[0] } else { 'en' })
         $guideArguments = @{ Answers = $a; Version = $version; PackageFile = $packageName; DetectionFile = $detectionName; ScriptFiles = $scriptFiles
-            AnswersFile = 'selfx-answers.json'; TrustedSigner = $trustedSigners; RuleFiles = @($ruleFiles); PackageKind = $PackageKind; MonitoringFiles = $monitoringFiles }
+            AnswersFile = $answersName; TrustedSigner = $trustedSigners; RuleFiles = @($ruleFiles); PackageKind = $PackageKind; MonitoringFiles = $monitoringFiles }
         $guideText = New-SelfXIntuneGuide @guideArguments
         $guideSteps = Get-SelfXIntuneGuideSteps @guideArguments -OutputFolder $final
         $guideFile = $(if ($a.TargetOS -eq 'WindowsServer') { "SelfX-Server-Guide.$guideLanguage.txt" } else { "SelfX-Intune-Guide.$guideLanguage.txt" })
@@ -2078,6 +2117,7 @@ function Invoke-SelfXPackageBuild {
             GuideText     = $guideText
             TrustedSigner = $trustedSigners
             GuideSteps    = $guideSteps
+            AnswersFile   = $answersName
         }
     }
     finally {

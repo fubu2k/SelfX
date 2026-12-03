@@ -1,4 +1,4 @@
-<#
+<#<#
 .SYNOPSIS
     Window of the SelfX package wizard: the same questions as tools\New-SelfXPackage.ps1 on pages, then one click builds the Intune package.
 
@@ -16,7 +16,7 @@
     Get-WizardAssignmentProblems, Read-WizardLogo) as soon as it is typed, the error is shown at the field. The answers are the same object the
     console builds from an answer file (Test-WizardAnswerSet), and the build is Invoke-SelfXWizardBuild in a background runspace, so the
     window stays usable and the build can be cancelled (until the result is written). Answers can be loaded from and saved to
-    selfx-answers.json (Save-WizardAnswers; never a password or a key). Texts come from Wizard.<culture>.xml only.
+    selfx-answers-<version>.json (Save-WizardAnswers; never a password or a key; any *.json file can be loaded). Texts come from Wizard.<culture>.xml only.
 
     Look: the shared styles are read from Sources\Self_X.ps1 (the here-string $Global:SelfX_StylesXaml, parsed, not run) and the colors
     from Sources\Branding.ps1 (New-SelfXThemeColors), both from the package around this folder tools (payload: App, repository:
@@ -35,7 +35,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.24.4
+    Version : 1.25.0
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -108,6 +108,9 @@
     1.24.3   2026-12-03  fubu2k               B-9b review: history of 1.24.1 together again; console fallback through Write-WizardError, a plain line
                                               without the functions of the wizard
     1.24.4   2026-12-03  fubu2k               B54: questions HealthIme, HealthDefender and HealthBitLocker on the page "more" after HealthInventory
+    1.25.0   2026-12-03  fubu2k               W1: the question of a switch is a text block that wraps (the switch takes the width of the column, the name for
+                                              screen readers stays the whole question, a change of the language sets the same block); the answer file is
+                                              selfx-answers-<version>.json on the result page and in the save dialog (Get-WizardGuiAnswersFileName)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -946,6 +949,12 @@ function New-WizardGuiFieldRow {
         $control = New-Object System.Windows.Controls.CheckBox
         $control.Style = $window.FindResource('Switch')
         $control.Margin = [System.Windows.Thickness]::new(0, 0, 0, 4)
+        # W1: the question is a text block that wraps (a text as content stays on one line and is cut off); the switch takes the width of the
+        # column. Set-WizardGuiTexts puts the question into this block and sets the name for screen readers (a text block is not a safe name).
+        $control.HorizontalAlignment = [System.Windows.HorizontalAlignment]::Stretch
+        $askBlock = New-Object System.Windows.Controls.TextBlock
+        $askBlock.TextWrapping = [System.Windows.TextWrapping]::Wrap
+        $control.Content = $askBlock
         $label.Visibility = 'Collapsed'
         $null = $row.Children.Add($control)
         $null = $row.Children.Add($hint)
@@ -1381,7 +1390,7 @@ function Set-WizardGuiTexts {
         $ask = Get-WText "$($field.Id).ask"
         $field.Label.Text = $ask
         $field.Hint.Text = (Get-WText 'rec') + (Get-WText "$($field.Id).rec")
-        if ($field.Control -is [System.Windows.Controls.CheckBox]) { $field.Control.Content = $ask }
+        if ($field.Control -is [System.Windows.Controls.CheckBox]) { $field.Control.Content.Text = $ask }
         if ($field.Question.ChoiceTexts) { foreach ($entry in $field.Control.Items) { $entry.Content = (Get-WText "$($field.Id).choice.$($entry.Tag)") } }
         [System.Windows.Automation.AutomationProperties]::SetName($field.Control, $ask)
         [System.Windows.Automation.AutomationProperties]::SetHelpText($field.Control, $field.Hint.Text)
@@ -1628,7 +1637,7 @@ function Show-WizardGuiResult {
     $configured = [bool]$script:Gui.State.Build.ConfigureOnly
     $ui.ResultText.Text = (Get-WText $(if ($configured) { 'gui.result.configured' } else { 'gui.result.text' }) @($result.OutputFolder))
     $files = New-Object System.Collections.Generic.List[string]
-    foreach ($name in @($result.PackageFile, $result.DetectionFile, $result.GuideFile, 'selfx-answers.json') + @($result.RuleFiles) + @($result.ScriptFiles) + @($result.MonitoringFiles)) { if ($name) { $files.Add($name) } }
+    foreach ($name in @($result.PackageFile, $result.DetectionFile, $result.GuideFile, $result.AnswersFile) + @($result.RuleFiles) + @($result.ScriptFiles) + @($result.MonitoringFiles)) { if ($name) { $files.Add($name) } }
     $files.Add('package\')
     $ui.ResultFilesBox.Text = ($files -join [Environment]::NewLine)
     # A package for Windows Server is installed without Intune (SelfX-Server-Guide): the title of the instructions says so.
@@ -2079,6 +2088,15 @@ function Invoke-WizardGuiNext {
     Set-WizardGuiPage -Index ($script:Gui.Page + 1)
 }
 
+# W1: the suggested name of the answer file, selfx-answers-<version>.json: the version of the payload folder that the next build uses
+# (Get-WizardPayloadVersion), else the version of the last build of this window; selfx-answers.json when neither is known. Loading takes any
+# *.json file (the dialog only starts in the output folder).
+function Get-WizardGuiAnswersFileName {
+    $version = Get-WizardPayloadVersion -PayloadFolder "$($script:Gui.State.Build.Payload)".Trim()
+    if (-not $version -and $null -ne $script:Gui.Result) { $version = "$($script:Gui.Result.Version)" }
+    return (Get-WizardAnswersFileName -Version $version)
+}
+
 function Invoke-WizardGuiLoad {
     $path = Select-WizardGuiFile -FilterTextId 'gui.answers.filter' -Current "$($script:Gui.State.Build.Output)\selfx-answers.json"
     if (-not $path) { return }
@@ -2100,7 +2118,8 @@ function Invoke-WizardGuiLoad {
 function Invoke-WizardGuiSave {
     try { $answers = Get-WizardGuiAnswers -State $script:Gui.State }
     catch { $script:Gui.Ui.StatusText.Text = (Get-WText 'gui.answers.invalid'); return }
-    $path = Select-WizardGuiFile -FilterTextId 'gui.answers.filter' -Current "$($script:Gui.State.Build.Output)\selfx-answers.json" -Save -FileName 'selfx-answers.json'
+    $name = Get-WizardGuiAnswersFileName
+    $path = Select-WizardGuiFile -FilterTextId 'gui.answers.filter' -Current "$($script:Gui.State.Build.Output)\$name" -Save -FileName $name
     if (-not $path) { return }
     Save-WizardAnswers -Path $path -Answers $answers -Language $script:Gui.State.Culture -TimestampServer (Get-WizardGuiSavedTimestamp -State $script:Gui.State)
     $script:Gui.Ui.StatusText.Text = (Get-WText 'gui.answers.saved' @((Split-Path -Leaf $path)))

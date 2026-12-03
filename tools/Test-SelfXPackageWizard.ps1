@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.38.0
+    Version : 1.39.0
+    History : 1.39.0 (2026-12-03, fubu2k) W1: the answer file of a run is selfx-answers-<version>.json (result AnswersFile, console run, round trip); an output folder with selfx-answers.json (before W1) or selfx-answers-<version>.json is an earlier result and is replaced; names with other characters, a path part or another extension are not (Test-WizardAnswersFileName); Get-WizardPayloadVersion (repository, payload, invalid)
     History : 1.38.0 (2026-12-03, fubu2k) B54 review: a missing switch element and the answer no adds the element (after Inventory, else first child, indentation, rest byte for byte); Inventory is never added; HealthIme default by TargetOS (console, answer file, explicit answer); loop variable not $switch
     History : 1.37.0 (2026-12-03, fubu2k) B54: questions HealthIme, HealthDefender, HealthBitLocker (yes/no, default yes), Set-SelfXHealthEnabled (only the attribute, missing element, two elements, DTD), package with the checks off and an answer file without the answers
     History : 1.36.0 (2026-12-03, fubu2k) B-9b review: line of a broken answer file without the text of the parser (Get-WizardJsonErrorLine, console run), an error of the list of assignments without "not valid"
@@ -98,6 +99,9 @@ function Assert-Throws {
     try { & $Code | Out-Null } catch { $threw = $true }
     Assert $threw $Name
 }
+
+# W1: the answer file of a run carries the version of the package (the fake payloads take it from Version.txt of the repository).
+$script:AnswersName = 'selfx-answers-' + (Get-SelfXVersionFromFile -Path (Join-Path $RepositoryRoot 'SelfX Service\Version.txt')) + '.json'
 
 function Remove-PeSignature {
     # Makes a copy of a system file signable: removes the embedded signature (certificate table) of a PE file and adds unique trailing bytes,
@@ -834,8 +838,8 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ($blueRun.Exit -eq 0) ('color variant Blue: the build exits with 0' + $(if ($blueRun.Exit -ne 0) { ': ' + $blueRun.Output }))
     $blueCfg = New-Object Xml.XmlDocument; $blueCfg.XmlResolver = $null; $blueCfg.Load((Join-Path $blueOut 'package\Config\Tool_Config.xml'))
     Assert ($blueCfg.GUI_Config.Ui_Accent -eq 'Blue' -and -not $blueCfg.GUI_Config.Brand_Accent_Color) 'Tool_Config: UiAccent Blue writes Ui_Accent Blue and no company color'
-    $savedAnswers = Get-Content -LiteralPath (Join-Path $blueOut 'selfx-answers.json') -Raw | ConvertFrom-Json
-    Assert ($savedAnswers.UiAccent -eq 'Blue') 'selfx-answers.json keeps the color variant'
+    $savedAnswers = Get-Content -LiteralPath (Join-Path $blueOut $script:AnswersName) -Raw | ConvertFrom-Json
+    Assert ($savedAnswers.UiAccent -eq 'Blue') 'the answer file keeps the color variant'
     foreach ($badVariant in 'Green', 'Brand', 'Blue; calc') {
         $badAnswers = @{}; foreach ($key in $answers.Keys) { $badAnswers[$key] = $answers[$key] }
         $badAnswers.UiAccent = $badVariant
@@ -899,10 +903,11 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ($enGuide -match '(?m)^7\. Defender attack surface reduction' -and $enGuide -match '(?m)^8\. Test on a pilot device' -and $enGuide -match 'no guarantee') 'English guide without scripts: ASR step 7, test step 8, no promise that signing helps'
     Assert ($enGuide -notmatch '(?m)^   - .*(\*|SelfX\\?$)') 'English guide: no wildcard and no folder entry in the exclusion list'
     Initialize-WizardTexts -Folder $WizardFolder -Culture 'de-CH'
-    $saved = Get-Content -LiteralPath (Join-Path $out 'selfx-answers.json') -Raw | ConvertFrom-Json
+    Assert ((Test-Path -LiteralPath (Join-Path $out $script:AnswersName) -PathType Leaf) -and -not (Test-Path -LiteralPath (Join-Path $out 'selfx-answers.json'))) "W1: the console writes the answers as $($script:AnswersName), not as selfx-answers.json"
+    $saved = Get-Content -LiteralPath (Join-Path $out $script:AnswersName) -Raw | ConvertFrom-Json
     Assert (@($saved.Assignments).Count -eq 3 -and $saved.OrgName -eq 'Contoso <&> Test' -and $null -eq $saved.PSObject.Properties['Units'] -and (@($saved.Assignments[0].PSObject.Properties | ForEach-Object { $_.Name }) -join ',') -eq 'Kind,Value,Category,Mail,Cc,Phone,Hours') 'answers are saved (Assignments with Kind, Value, Category, Mail, Cc, Phone, Hours)'
     # Re-run with the saved file itself (round trip).
-    $roundTrip = & $hostExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ScriptFolder 'New-SelfXPackage.ps1') -AnswerFile (Join-Path $out 'selfx-answers.json') -OutputFolder (Join-Path $work 'round') -PayloadFolder $fakePayload -ConfigureOnly 2>&1
+    $roundTrip = & $hostExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ScriptFolder 'New-SelfXPackage.ps1') -AnswerFile (Join-Path $out $script:AnswersName) -OutputFolder (Join-Path $work 'round') -PayloadFolder $fakePayload -ConfigureOnly 2>&1
     Assert ($LASTEXITCODE -eq 0) ('saved answers can be used again' + $(if ($LASTEXITCODE) { ': ' + ($roundTrip | Out-String) }))
 
     $minimal = [ordered]@{} ; foreach ($key in $answers.Keys) { $minimal[$key] = $answers[$key] }
@@ -1174,7 +1179,9 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     $result = Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $payload -OutputFolder $finalOut -ToolPath $dummyTool -Language 'en' -OnProgress { param($id, $text) $steps.Add("$id|$text") }
     $version = $result.Version
     Assert ($result.Mode -eq 'Hash' -and $result.PackageFile -eq "SelfX-Service-$version.intunewin") 'result: mode Hash, package file name from the version'
-    foreach ($name in $result.PackageFile, $result.DetectionFile, 'selfx-answers.json', 'SelfX-Intune-Guide.en.txt', 'SelfX.AppLocker.xml') {
+    Assert ($result.AnswersFile -ceq "selfx-answers-$version.json" -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'selfx-answers.json'))) "W1: the answer file carries the version ($($result.AnswersFile)), there is no selfx-answers.json"
+    Assert ((Get-Content -LiteralPath (Join-Path $finalOut 'SelfX-Intune-Guide.en.txt') -Raw).Contains("selfx-answers-$version.json")) 'W1: the guide names the answer file with the version'
+    foreach ($name in $result.PackageFile, $result.DetectionFile, $result.AnswersFile, 'SelfX-Intune-Guide.en.txt', 'SelfX.AppLocker.xml') {
         Assert (Test-Path -LiteralPath (Join-Path $finalOut $name) -PathType Leaf) "result has $name"
     }
     Assert (Test-Path -LiteralPath (Join-Path $finalOut 'package\Install.ps1')) 'result has the configured package folder'
@@ -1201,7 +1208,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ($pathList -match 'SelfXService\.exe' -and $pathList -match 'SelfXAudio\.dll' -and $pathList -notmatch 'Install\.ps1') 'AppLocker hash rules for the programs of Bin only'
     $guideText = Get-Content -LiteralPath (Join-Path $finalOut 'SelfX-Intune-Guide.en.txt') -Raw
     Assert ($guideText -match 'SelfX\.AppLocker\.xml' -and $guideText -match 'hash rules' -and $guideText -notmatch '-TrustedSigner') 'guide names the rule file and has no -TrustedSigner in the mode Hash'
-    $answersJson = Get-Content -LiteralPath (Join-Path $finalOut 'selfx-answers.json') -Raw
+    $answersJson = Get-Content -LiteralPath (Join-Path $finalOut $result.AnswersFile) -Raw
     Assert ($answersJson -notmatch '(?i)password|pfx|secret|privatekey|thumbprint') 'selfx-answers.json has no password, key or certificate'
     $savedKeys = @((ConvertFrom-Json $answersJson).PSObject.Properties.Name)
     $allowedKeys = @((Get-WizardQuestions) | ForEach-Object { $_.Id }) + @('Assignments', 'NetworkTargets', 'WizardLanguage')
@@ -1214,6 +1221,49 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ((Get-FileHash (Join-Path $finalOut 'package\App\SelfX.Code.json')).Hash -eq $codeHashFirst) 'second run with the same input: SelfX.Code.json is unchanged'
     Assert ($second.Version -eq $version -and (Test-Path -LiteralPath (Join-Path $finalOut $second.PackageFile))) 'second run replaced the output folder with a complete result'
     Assert (@(Get-ChildItem -LiteralPath (Split-Path -Parent $finalOut) -Force | Where-Object { $_.Name -like '.selfx-*' }).Count -eq 0) 'no old or work folder is left after the second run'
+
+    # W1: an output folder of a run before W1 (only selfx-answers.json, no folder package) is an earlier result: it is replaced without an error.
+    $oldOut = Join-Path $work 'result\old-answers'
+    New-Item -ItemType Directory -Path $oldOut | Out-Null
+    [IO.File]::WriteAllText((Join-Path $oldOut 'selfx-answers.json'), '{}')
+    [IO.File]::WriteAllText((Join-Path $oldOut 'SelfX-Intune-Guide.en.txt'), 'old')
+    $oldRun = $null; $oldError = $null
+    try { $oldRun = Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $payload -OutputFolder $oldOut -ToolPath $dummyTool -Language 'en' } catch { $oldError = $_.Exception.Message }
+    Assert ($null -eq $oldError -and $oldRun.AnswersFile -ceq "selfx-answers-$version.json" -and (Test-Path -LiteralPath (Join-Path $oldOut $oldRun.AnswersFile)) -and -not (Test-Path -LiteralPath (Join-Path $oldOut 'selfx-answers.json'))) "W1: an output folder with selfx-answers.json is recognized and replaced ($oldError)"
+    # W1: an output folder with only selfx-answers-<version>.json is an earlier result too.
+    $versionOut = Join-Path $work 'result\version-answers'
+    New-Item -ItemType Directory -Path $versionOut | Out-Null
+    [IO.File]::WriteAllText((Join-Path $versionOut 'selfx-answers-3.0.9-beta.json'), '{}')
+    Assert ((Test-WizardOutputFolder -OutputFolder $versionOut -PayloadFolder $payload) -eq [IO.Path]::GetFullPath($versionOut).TrimEnd('\')) 'W1: an output folder with selfx-answers-<version>.json is an earlier result'
+    # W1: only the strict names count; anything else in a folder keeps it from being used as output.
+    foreach ($good in 'selfx-answers.json', 'SELFX-ANSWERS.JSON', 'selfx-answers-3.1.0.json', 'selfx-answers-3.1.0-rc.1.json', 'selfx-answers-test.json') {
+        Assert (Test-WizardAnswersFileName $good) "W1: '$good' is the name of an answer file"
+    }
+    foreach ($bad in 'selfx-answers-..\x.json', 'selfx-answers-../x.json', 'selfx-answers-.json', 'selfx-answers-3.1 0.json', 'selfx-answers-3.1_0.json', 'selfx-answers-3.1.0.json.ps1',
+        'selfx-answers-3.1.0.txt', 'my-selfx-answers.json', 'selfx-answers.json:x', "selfx-answers.json`n", ('selfx-answers-' + ('1' * 31) + '.json'), 'selfx-answers-3.1.0$.json', '') {
+        Assert (-not (Test-WizardAnswersFileName $bad)) "W1: '$($bad.Replace("`n", '\n'))' is not the name of an answer file"
+    }
+    foreach ($foreignName in 'selfx-answers-3.1_0.json', 'selfx-answers-3.1.0.txt', 'my-selfx-answers.json') {
+        $foreignOut = Join-Path $work ('result\foreign-' + [guid]::NewGuid().ToString('N').Substring(0, 6))
+        New-Item -ItemType Directory -Path $foreignOut | Out-Null
+        [IO.File]::WriteAllText((Join-Path $foreignOut $foreignName), 'keep me')
+        Assert-Throws { Test-WizardOutputFolder -OutputFolder $foreignOut -PayloadFolder $payload } "W1: a folder with only '$foreignName' is not an earlier result"
+    }
+    $dirOut = Join-Path $work 'result\answers-folder'
+    New-Item -ItemType Directory -Path (Join-Path $dirOut 'selfx-answers.json') -Force | Out-Null
+    Assert-Throws { Test-WizardOutputFolder -OutputFolder $dirOut -PayloadFolder $payload } 'W1: a folder named selfx-answers.json does not make a folder an earlier result'
+    # W1: the name of the answer file from the version; without a valid version the old name.
+    Assert ((Get-WizardAnswersFileName -Version '3.1.0') -ceq 'selfx-answers-3.1.0.json' -and (Get-WizardAnswersFileName -Version '') -ceq 'selfx-answers.json' -and (Get-WizardAnswersFileName -Version '..\x') -ceq 'selfx-answers.json' -and (Get-WizardAnswersFileName -Version 'a b') -ceq 'selfx-answers.json') 'W1: Get-WizardAnswersFileName uses only a valid version'
+    # W1: the version of a payload folder (save dialog of the window): payload, repository package folder, nothing readable.
+    Assert ((Get-WizardPayloadVersion -PayloadFolder $payload) -ceq $version) 'W1: Get-WizardPayloadVersion reads ToolVersion of App\SelfX.Code.json of a payload'
+    Assert ((Get-WizardPayloadVersion -PayloadFolder (Join-Path $RepositoryRoot 'SelfX Service')) -ceq (Get-SelfXVersionFromFile -Path (Join-Path $RepositoryRoot 'SelfX Service\Version.txt'))) 'W1: Get-WizardPayloadVersion reads Version.txt of the repository package folder'
+    $badVersion = Join-Path $work 'bad-version'
+    New-Item -ItemType Directory -Path (Join-Path $badVersion 'App') -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $badVersion 'App\SelfX.Code.json'), '{ "ManifestVersion": 1, "ToolVersion": "..\\x", "Files": {} }')
+    $brokenVersion = Join-Path $work 'broken-version'
+    New-Item -ItemType Directory -Path $brokenVersion -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $brokenVersion 'Version.txt'), "1.0`n2.0")
+    Assert ((Get-WizardPayloadVersion -PayloadFolder $badVersion) -eq '' -and (Get-WizardPayloadVersion -PayloadFolder $brokenVersion) -eq '' -and (Get-WizardPayloadVersion -PayloadFolder (Join-Path $work 'nothing-here')) -eq '' -and (Get-WizardPayloadVersion -PayloadFolder '') -eq '') 'W1: Get-WizardPayloadVersion gives an empty text for an invalid version, two lines, a missing folder or no folder'
 
     # App Control only with a base policy ID.
     $withWdac = [ordered]@{} ; foreach ($key in $buildAnswers.Keys) { $withWdac[$key] = $buildAnswers[$key] }
@@ -1457,7 +1507,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     Assert ($srvBuild.TargetOS -eq 'WindowsServer' -and $srvBuild.GuideFile -eq 'SelfX-Server-Guide.en.txt' -and (Test-Path -LiteralPath (Join-Path $work 'result\srv\SelfX-Server-Guide.en.txt')) -and -not (Test-Path -LiteralPath (Join-Path $work 'result\srv\SelfX-Intune-Guide.en.txt'))) 'server package: the instructions are SelfX-Server-Guide.en.txt'
     $srvFiles = @(Get-ChildItem -LiteralPath (Join-Path $work 'result\srv') -Recurse -File -Force | Where-Object { $_.Extension -eq '.intunewin' })
     Assert ($srvBuild.PackageFile -eq $null -and $srvFiles.Count -eq 0 -and (Test-Path -LiteralPath (Join-Path $work 'result\srv\package\Install.ps1') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $work ('result\srv\' + $srvBuild.DetectionFile)) -PathType Leaf) -and $srvBuild.GuideFile -eq 'SelfX-Server-Guide.en.txt') 'server package: no .intunewin file; package folder, detection script and instructions exist'
-    Assert ((Get-Content -LiteralPath (Join-Path $work 'result\srv\SelfX-Server-Guide.en.txt') -Raw) -notmatch '(?i)intunewin' -and (Get-Content -LiteralPath (Join-Path $work 'result\srv\selfx-answers.json') -Raw) -notmatch '(?i)intunewin') 'server package: neither the instructions nor the answer file name a .intunewin file'
+    Assert ((Get-Content -LiteralPath (Join-Path $work 'result\srv\SelfX-Server-Guide.en.txt') -Raw) -notmatch '(?i)intunewin' -and (Get-Content -LiteralPath (Join-Path $work ('result\srv\' + $srvBuild.AnswersFile)) -Raw) -notmatch '(?i)intunewin') 'server package: neither the instructions nor the answer file name a .intunewin file'
     # No tool: a missing path, no path at all and a tool that would fail are all the same for a server package (the tool is never looked at or started).
     $srvSteps = New-Object System.Collections.Generic.List[string]
     $srvNoTool = Invoke-SelfXPackageBuild -Answers $srvAnswers -PayloadFolder $payload -OutputFolder (Join-Path $work 'result\srv-notool') -Language 'en' -OnProgress { param($id, $text) $srvSteps.Add($id) }
@@ -1529,7 +1579,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
             Assert ($signedDetection.Status -eq 'Valid' -and (Get-Content -LiteralPath (Join-Path $signedOut $signedResult.DetectionFile) -Raw) -match 'ExpectedCodeHash = ''[0-9A-F]{64}''') 'the detection script for Intune is signed and has the digests'
             Assert ((@($script:RuleCalls | ForEach-Object { $_.Arguments[$_.Arguments.IndexOf('-Mode') + 1] }) -join ',') -eq 'Publisher') 'AppLocker rules in the mode Publisher'
             Assert ((Get-Content -LiteralPath (Join-Path $signedOut 'SelfX-Intune-Guide.en.txt') -Raw) -match "-TrustedSigner $($testCertificate.Thumbprint)") 'the guide has the install command with -TrustedSigner'
-            Assert ((Get-Content -LiteralPath (Join-Path $signedOut 'selfx-answers.json') -Raw) -notmatch $testCertificate.Thumbprint) 'selfx-answers.json does not name the certificate'
+            Assert ((Get-Content -LiteralPath (Join-Path $signedOut $signedResult.AnswersFile) -Raw) -notmatch $testCertificate.Thumbprint) 'the answer file does not name the certificate'
             Assert-Throws { Invoke-SelfXPackageBuild -Answers $buildAnswers -PayloadFolder $realPayload -OutputFolder (Join-Path $work 'result\cfgsign') -Certificate $testCertificate -ConfigureOnly } '-ConfigureOnly with a certificate is refused'
         }
         finally {
@@ -1570,8 +1620,8 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
         Assert ($script:StampSeen -eq 'https://timestamp.example/ts') 'the time stamp server is passed on'
         $probes = @($script:SignedFiles | Where-Object { (Split-Path -Leaf $_) -like 'SelfX-TimestampCheck-*.ps1' })
         Assert ($probes.Count -eq 1 -and $script:SignedFiles[0] -eq $probes[0] -and -not $probes[0].Contains('\package\') -and -not (Test-Path -LiteralPath $probes[0])) 'one test signature with the service comes first, outside the package, and is removed'
-        $savedOrder = Get-Content -LiteralPath (Join-Path $order 'selfx-answers.json') -Raw | ConvertFrom-Json
-        Assert ($savedOrder.TimestampServer -eq 'https://timestamp.example/ts') 'selfx-answers.json keeps the time stamp service as a build setting'
+        $savedOrder = Get-Content -LiteralPath (Join-Path $order $orderResult.AnswersFile) -Raw | ConvertFrom-Json
+        Assert ($savedOrder.TimestampServer -eq 'https://timestamp.example/ts') 'the answer file keeps the time stamp service as a build setting'
         $stampInPackage = @(Get-ChildItem -LiteralPath $pkg -Recurse -File | Where-Object { [IO.File]::ReadAllText($_.FullName).Contains('timestamp.example') })
         Assert ($stampInPackage.Count -eq 0) 'the time stamp service is in no file of the package (not in Config, not in Tool_Config.xml)'
         $signedNames = @($script:SignedFiles | ForEach-Object { $_.Substring($_.IndexOf('\package\') + 9) -replace '^.*\\', '' })
@@ -1601,7 +1651,7 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
         Assert ($publisherCall[0].Arguments[$publisherCall[0].Arguments.IndexOf('-RuleNamePrefix') + 1] -eq 'SelfX') 'AppLocker: rule name without a version'
         $orderGuide = Get-Content -LiteralPath (Join-Path $order 'SelfX-Intune-Guide.en.txt') -Raw
         Assert ($orderGuide -match "Install\.ps1 -TrustedSigner $($stubCertificate.Thumbprint)") 'the guide has the install command with the thumbprint'
-        Assert ((Get-Content -LiteralPath (Join-Path $order 'selfx-answers.json') -Raw) -notmatch $stubCertificate.Thumbprint) 'selfx-answers.json does not name the certificate'
+        Assert ((Get-Content -LiteralPath (Join-Path $order $orderResult.AnswersFile) -Raw) -notmatch $stubCertificate.Thumbprint) 'the answer file does not name the certificate'
         # Monitoring in the mode Signature: the detection script of Intune Remediations in the output folder is signed too.
         $script:SignedFiles.Clear()
         $monSignedOut = Join-Path $work 'result\monitoring-signed'

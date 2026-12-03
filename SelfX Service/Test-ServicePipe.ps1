@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.2
+    Version : 3.1.3
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -109,6 +109,8 @@
                                               to the LOCALAPPDATA fallback); LOCALAPPDATA points into the test folder during these cases
     3.1.2    2026-12-03  fubu2k               B54 review: two HEALTH of the same user within the pause (HealthCooldownSeconds): the second is BUSY
                                               with R05 and event 4002, also a full request with an old cache; after the pause it runs again
+    3.1.3    2026-12-03  fubu2k               W1: the minimum version of PowerShell 7 is the pair of constants (7, 6) and the only one in the
+                                              check; answer "ERROR Your PowerShell 7 is too old"; the log line names the minimum from the constants
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1717,11 +1719,17 @@ $oldAnswers = @('"ERROR Empty request"', 'HealthUnavailableResponse', '"ERROR He
 $newAnswers = @($refusals | ForEach-Object { $_.Groups['answer'].Value } | Sort-Object -Unique)
 Assert-True ((@($oldAnswers | Sort-Object -Unique) -join '|') -ceq ($newAnswers -join '|')) "Reason codes: the answers to the client are unchanged ($($newAnswers -join ', '))"
 Assert-True ($sourceText.Contains('response = "ERROR Internal error";') -and $sourceText.Contains('Log(ReasonTag(ReasonInternalError) + "Request error (')) 'Reason codes: an unexpected exception keeps its answer and logs R31'
-foreach ($pair in @(@('ReasonPowerShellMissing', 'PowerShell 7 not found'), @('ReasonPowerShellUnprotected', 'PowerShell 7 is not protected'), @('ReasonPowerShellTooOld', '" found; 7.6 or newer'),
+foreach ($pair in @(@('ReasonPowerShellMissing', 'PowerShell 7 not found'), @('ReasonPowerShellUnprotected', 'PowerShell 7 is not protected'), @('ReasonPowerShellTooOld', '" found; " + MinimumPowerShellMajor + "." +'),
 		@('ReasonInstallationIncomplete', 'The installation is incomplete'), @('ReasonInstallationUnprotected', 'The installation is not protected'), @('ReasonTrustAnchor', 'The trust anchor HKLM'),
 		@('ReasonSignature', 'Trust mode Signature: the signature check failed'), @('ReasonFilesDiffer', 'Installed files do not match'), @('ReasonServiceStopping', 'The service is stopping'), @('ReasonDataFolderUnsafe', 'The data folder is not protected'))) {
 	Assert-True ($sourceText -match ('ReasonTag\(' + $pair[0] + '\)[^;]*' + [regex]::Escape($pair[1]))) "Reason codes: the log line '$($pair[1])' of RunScript has $($pair[0])"
 }
+# W1: the minimum version of PowerShell 7 is one pair of constants (major 7, minor 6: nothing older starts as SYSTEM); the check uses only these,
+# the answer names no version (no window compares it), the log line names the found and the minimum version.
+Assert-True ($sourceText -match 'const int MinimumPowerShellMajor = 7;' -and $sourceText -match 'const int MinimumPowerShellMinor = 6;') 'W1: the minimum version of PowerShell 7 is major 7, minor 6 (constants)'
+Assert-True ($sourceText.Contains('if (version.FileMajorPart < MinimumPowerShellMajor || (version.FileMajorPart == MinimumPowerShellMajor && version.FileMinorPart < MinimumPowerShellMinor))')) 'W1: the version check before a start uses the constants'
+Assert-True (-not ($sourceText -match 'FileMinorPart\s*<\s*\d') -and -not ($sourceText -match 'FileMajorPart\s*<\s*\d')) 'W1: no version number is compared in place of the constants'
+Assert-True ($sourceText.Contains('return "ERROR Your PowerShell 7 is too old";') -and -not ($sourceText -match '"ERROR PowerShell 7\.\d')) 'W1: the answer for an older PowerShell 7 is "ERROR Your PowerShell 7 is too old"'
 # Through ProcessRequest of a fresh test instance (own rate limit, own log folder): answer unchanged, code at the start of the log line.
 # The configuration of the instance is the shipped catalog and Health_Config.xml (copied above for the rebuild of the Windows search).
 $reasonLogDir = Join-Path $dataRoot 'ReasonLog'

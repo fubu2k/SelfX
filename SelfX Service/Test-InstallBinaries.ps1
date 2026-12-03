@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -57,6 +57,8 @@
                                               S4: a failed icacls for Logs\Users stops the installation; every icacls.exe and sc.exe checks its exit code.
     3.1.1    2026-12-01  fubu2k               App\Licenses holds THIRD-PARTY-NOTICES.txt.
     3.1.1    2026-12-02  fubu2k               B47: the privilege list of the service holds exactly ten privileges, SeLoadDriverPrivilege among them.
+    3.1.2    2026-12-03  fubu2k               W1: the check of PowerShell 7 without -MinimumVersion uses the minimum of Install.ps1 (the only place),
+                                              which is still major 7, minor 6 (read from the syntax tree).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -367,13 +369,18 @@ try {
 	# Only SYSTEM, administrators and the current user: the same as an installation below Program Files.
 	& icacls.exe $ps7Folder /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' "*$($currentUser):(OI)(CI)F" | Out-Null
 	function Test-PowerShell7Result {
-		param([string]$Path, [string]$Minimum = '7.6.0')
+		param([string]$Path, [string]$Minimum)
 		# accepted = ready; not ready = missing or too old (the installation goes on with a warning); refused = unsafe rights (stops).
 		# The test folder lies below %TEMP%: the folders above are not judged (StopBefore) and the current user counts as trusted.
-		try { $check = Test-SelfXPowerShell7 -Executable $Path -MinimumVersion $Minimum -StopBefore $root -TrustedSids @('S-1-5-18', 'S-1-5-32-544', $currentUser); if ($check.Ready) { return 'accepted' } else { return 'not ready: ' + $check.Reason } }
+		# Without -Minimum the default of Install.ps1 applies (W1: the minimum version stands only there).
+		$versionArgument = @{}; if ($Minimum) { $versionArgument.MinimumVersion = $Minimum }
+		try { $check = Test-SelfXPowerShell7 -Executable $Path @versionArgument -StopBefore $root -TrustedSids @('S-1-5-18', 'S-1-5-32-544', $currentUser); if ($check.Ready) { return 'accepted' } else { return 'not ready: ' + $check.Reason } }
 		catch { return 'refused: ' + $_.Exception.Message }
 	}
 	Assert-Equal (Test-PowerShell7Result $fakeExe '1.0.0') 'accepted' 'PowerShell 7 check accepts a protected folder with a new enough version'
+	# W1: the minimum version of the installation is the default of Test-SelfXPowerShell7 and still major 7, minor 6 (.NET 10 LTS).
+	$minimumParameter = $ast.Find({ param($node) $node -is [Management.Automation.Language.ParameterAst] -and $node.Name.VariablePath.UserPath -eq 'MinimumVersion' }, $true)
+	Assert-Equal ($null -ne $minimumParameter -and $null -ne $minimumParameter.DefaultValue -and ([version]$minimumParameter.DefaultValue.SafeGetValue()) -eq [version]::new(7, 6, 0)) $true 'W1: the minimum version of PowerShell 7 in Install.ps1 is major 7, minor 6'
 	Assert-Equal ((Test-PowerShell7Result (Join-Path $ps7Folder 'missing.exe')) -like 'not ready*was not found*') $true 'Missing pwsh.exe: not ready, installation goes on (Autopilot)'
 	Assert-Equal ((Test-PowerShell7Result $fakeExe '99.0.0') -like 'not ready*version 99.0.0 or newer is required*') $true 'Too old version: not ready, installation goes on (Autopilot)'
 	& icacls.exe $ps7Folder /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null

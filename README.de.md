@@ -77,7 +77,8 @@ Weitere Bilder stehen im [Benutzerhandbuch](docs/de/User-Manual.md) und in der A
    Prep Tool von Microsoft (`IntuneWinAppUtil.exe`). Für einen ersten Test kannst du auch
    `SelfX-Service-<Version>.intunewin` aus dem Release nehmen; es enthält die Beispielfirma *Contoso*.
 
-3. **Mit Intune verteilen.** Verteile PowerShell 7.6 als eigene Win32-App und lade dann das SelfX-Paket mit seinem
+3. **Mit Intune verteilen.** Verteile PowerShell 7 (aktuelle Version, MSI von Microsoft; Mindestversion in
+   [Installation, 3.2](docs/de/Installation.md#32-powershell-7-als-eigene-win32-app)) als eigene Win32-App und lade dann das SelfX-Paket mit seinem
    Erkennungsskript hoch. Die Geräte brauchen Windows 11 25H2 (Build 26200) oder neuer.
 
 Schritt für Schritt: [Installation](docs/de/Installation.md) und [Paket-Assistent](docs/de/Assistent.md).
