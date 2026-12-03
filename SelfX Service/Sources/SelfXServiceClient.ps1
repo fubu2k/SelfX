@@ -22,7 +22,7 @@
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -47,6 +47,8 @@
     3.1.0    2026-11-29  fubu2k               Run ID: answers DONE <code> <run id> and TIMEOUT <run id> of protocol 1.3.0 and the older
                                               answers without it are understood; the run ID is checked strictly (8 characters of the fixed
                                               alphabet, otherwise the answer is an error); every result has RunId
+    3.1.1    2026-12-02  fubu2k               Start-SelfXHiddenPowerShell: switch -CaptureOutput (standard output of the script is redirected;
+                                              the caller reads it after the end of the process)
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -93,11 +95,14 @@ function Start-SelfXHiddenPowerShell {
 	# (CreateNoWindow) creates no console at all, so nothing flashes and Windows Terminal (default
 	# terminal on Windows 11) is not opened; -WindowStyle Hidden alone shows the console briefly.
 	# -PassThru returns the process (the caller watches HasExited / ExitCode and disposes it).
+	# -CaptureOutput redirects the standard output (UTF-8) for a script that reports one short result line; the caller reads it with
+	# StandardOutput.ReadToEnd() after the process has ended and before it disposes the process. Only for a script with a tiny output.
 	param(
 		[Parameter(Mandatory = $true)][string]$Path,
 		[string]$Arguments = '',
 		[string]$WorkingDirectory = $env:SystemRoot,
-		[switch]$PassThru
+		[switch]$PassThru,
+		[switch]$CaptureOutput
 	)
 	$start = New-Object System.Diagnostics.ProcessStartInfo
 	$start.FileName = Get-SelfXPowerShellPath
@@ -106,6 +111,10 @@ function Start-SelfXHiddenPowerShell {
 	$start.UseShellExecute = $false
 	$start.CreateNoWindow = $true
 	$start.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+	if ($CaptureOutput) {
+		$start.RedirectStandardOutput = $true
+		$start.StandardOutputEncoding = New-Object System.Text.UTF8Encoding($false)
+	}
 	$process = [System.Diagnostics.Process]::Start($start)
 	if ($PassThru) { return $process }
 	if ($process) { $process.Dispose() }
