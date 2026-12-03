@@ -286,7 +286,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   eine eigene Größenmeldung und füllt das Fenster wieder; es bleibt maximiert.
 - **Kontrastmodus: Titelleiste lesbar.** In einem Kontrastdesign waren Schlüssel und Titeltext der Titelleiste kaum zu sehen
   (Kontrast bis 1,02:1), weil Windows die Titelleiste in seiner Titelfarbe zeichnet. Beide nehmen jetzt die Textfarbe der
-  Windows-Titelleiste, für das aktive und das inaktive Fenster.
+  Windows-Titelleiste, für das aktive und das inaktive Fenster. Ein Wechsel zu einem anderen Kontrastdesign bei offenem Fenster
+  ändert jetzt auch die Farben des Fensters (vorher blieben die Farben des ersten Kontrastdesigns).
 - **Weitere Symbole wachsen mit der Textgröße.** Die Symbole des Statuskopfs, der Hinweisleiste und der Schaltfläche *Hilfe und
   Support* (keine Treffer) wachsen jetzt wie die übrigen Symbole mit der Textgröße.
 - Noch nicht auf einem Gerät mit installiertem Paket geprüft: das neue Symbol in Explorer, Startmenü, Desktop, Apps & Features und

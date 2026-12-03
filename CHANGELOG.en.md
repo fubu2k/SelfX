@@ -268,7 +268,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   window again; it stays maximized.
 - **High contrast: title bar readable.** In a contrast theme the wrench and the title text of the title bar were hardly visible
   (contrast down to 1.02:1), because Windows draws the title bar in its caption color. Both now use the text color of the Windows
-  title bar, for the active and the inactive window.
+  title bar, for the active and the inactive window. A change to another contrast theme while the window is open now also
+  changes the colors of the window (before, it kept the colors of the first contrast theme).
 - **More symbols grow with the text size.** The symbols of the status head, the hint bar and the button *Help and support* (no
   search result) now grow with the text size like the other symbols.
 - Not tried on a device with the installed package: the new icon in Explorer, Start menu, desktop, Apps & Features and the tray
