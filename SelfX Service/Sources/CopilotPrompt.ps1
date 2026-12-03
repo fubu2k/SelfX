@@ -46,7 +46,7 @@
     Name    : CopilotPrompt.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -62,7 +62,11 @@
                                               stays; every computer name of an array is compared with the domain name and with host names
     3.1.1    2026-12-02  fubu2k               IPv4: every run of four or more dotted numbers with four parts up to 255 in a row becomes <ip>, also after a dot;
                                               only ASCII digits (other digits made the cleaning fail). IPv6 with a port without brackets becomes <ip>:<port>
+    3.1.2    2026-12-03  fubu2k               R2: the IPv4, IPv6 and secret rules moved unchanged to SelfXPrivacy.ps1 (one basis with the report filter); this file loads it
 #>
+
+# The shared rules (IPv4, IPv6, secrets, long tokens) of the report filter; the same folder, so the window and the tests find it.
+. (Join-Path $PSScriptRoot 'SelfXPrivacy.ps1')
 
 # File extensions that are not host names ("setup.exe", "report.txt").
 $Script:SelfXCopilotFileExtensions = @('exe', 'dll', 'log', 'txt', 'xml', 'json', 'msi', 'msix', 'zip', 'sys', 'dat', 'cab', 'ini',
@@ -79,41 +83,6 @@ function Get-SelfXCopilotHostPlaceholder {
 		$Script:SelfXCopilotMap[$key] = '<server {0}>' -f ($Script:SelfXCopilotMap.Count + 1)
 	}
 	return $Script:SelfXCopilotMap[$key]
-}
-
-function Remove-SelfXSecretValues {
-	<#
-	.SYNOPSIS
-	    Replaces secrets that have a recognisable shape by <secret>: JSON Web Tokens, values of password=, pwd=,
-	    secret=, token=, apikey= and similar keys (also in connection strings), Authorization headers and PEM blocks.
-	    The name of a key stays ("password=<secret>"). An unquoted value is replaced up to the next ';', ',' or '&'
-	    (or the end of the text), so a value with a space ("Password=ab cd;") is removed completely. Runs before the
-	    other placeholders, so a token is never turned into a host name placeholder.
-	#>
-	param([AllowNull()][AllowEmptyString()][string]$Text)
-	if ([string]::IsNullOrEmpty($Text)) { return '' }
-	$options = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::Singleline
-	$text = [regex]::Replace($Text, '-----BEGIN[ A-Z0-9]{0,40}-----.*?(?:-----END[ A-Z0-9]{0,40}-----|\z)', '<secret>', $options)
-	$text = [regex]::Replace($text, '\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*', '<secret>')
-	$text = [regex]::Replace($text, '\bAuthorization\s*:\s*(?:(?:Bearer|Basic|Negotiate|NTLM|Digest)\s+)?[^\s,;]+', 'Authorization: <secret>', $options)
-	$text = [regex]::Replace($text, '\b(password|passwd|pwd|secret|client_secret|token|access_token|refresh_token|id_token|apikey|api_key|api-key|sharedaccesskey|accountkey)(\s*[=:]\s*)("[^"]*"|''[^'']*''|[^\s;,&][^;,&]*)', '$1$2<secret>', $options)
-	return $text
-}
-
-function Remove-SelfXLongTokens {
-	<#
-	.SYNOPSIS
-	    Replaces runs of 40 or more Base64, Base64url or hex characters that contain a digit by <secret> (keys,
-	    hashes, tokens without a key name). Runs after the other placeholders, so GUIDs and SIDs keep <id>.
-	#>
-	param([AllowNull()][AllowEmptyString()][string]$Text)
-	if ([string]::IsNullOrEmpty($Text)) { return '' }
-	# The digit is checked per match (not with a lookahead at every position), so the time stays linear for long texts.
-	return [regex]::Replace($Text, '(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_-]{40,}={0,2}(?![A-Za-z0-9+/_=-])', [System.Text.RegularExpressions.MatchEvaluator] {
-		param($m)
-		if ($m.Value -match '[0-9]') { return '<secret>' }
-		return $m.Value
-	})
 }
 
 function ConvertTo-SelfXCopilotText {
@@ -158,50 +127,8 @@ function ConvertTo-SelfXCopilotText {
 	$text = [regex]::Replace($text, '\bS-1-\d+(?:-\d+)+\b', '<id>', $options)
 	$text = [regex]::Replace($text, '\b[0-9A-Fa-f]{8}-(?:[0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\b', '<id>')
 	$text = [regex]::Replace($text, '\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b', '<mac>')
-	# IPv4: every run of four or more dotted numbers is checked as a whole, whatever stands before it ("...192.168.1.10",
-	# "Gateway.10.0.0.1"). When any four parts in a row are an address (one to three digits, each up to 255), the whole run becomes
-	# <ip> (fail closed: "3.10.0.0.1" holds 10.0.0.1). A version number such as 1.463.553.0 or 10.0.26100.4652 has no such four parts
-	# and stays. Only ASCII digits: \d would also take other digits, which the conversion to a number does not accept.
-	$text = [regex]::Replace($text, '(?<![0-9])[0-9]+(?:\.[0-9]+){3,}(?![0-9]|\.[0-9])', [System.Text.RegularExpressions.MatchEvaluator] {
-		param($m)
-		$parts = $m.Value.Split('.')
-		for ($i = 0; $i -le ($parts.Count - 4); $i++) {
-			$window = $parts[$i..($i + 3)]
-			if (@($window | Where-Object { $_.Length -le 3 -and [int]$_ -le 255 }).Count -eq 4) { return '<ip>' }
-		}
-		return $m.Value
-	})
-	# IPv6: only groups that cannot be a time (a "::", a hex letter or eight groups), only when .NET reads it as an IPv6 address, and
-	# never a drive letter with a doubled colon ("C::"). The pattern also takes a colon of the sentence before or after the address
-	# ("fe80::1: no ping", " :fe80::1"), up to nine parts for eight groups with such colons. These colons are cut off one by one and
-	# kept in the text, so the address is replaced and the punctuation stays; a time with a colon after it ("13:29:56:") stays. An
-	# address with a port and without brackets ("2001:db8:0:0:0:0:0:1:443") is read without the last part (a decimal port of up to
-	# five digits, so the last part of the pattern takes five characters) and becomes "<ip>:443".
-	$text = [regex]::Replace($text, '(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,9}[0-9A-Fa-f]{0,5}(?![\w:])', [System.Text.RegularExpressions.MatchEvaluator] {
-		param($m)
-		$v = $m.Value
-		if ($v -match '^[A-Za-z]::?$') { return $v }
-		$isIPv6 = {
-			param([string]$Candidate)
-			if (-not ($Candidate.Contains('::') -or $Candidate -match '[A-Fa-f]' -or ($Candidate -split ':').Count -eq 8)) { return $false }
-			$address = $null
-			return ([System.Net.IPAddress]::TryParse($Candidate, [ref]$address) -and $address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6)
-		}
-		$leads = @('')
-		if ($v.StartsWith(':')) { $leads += ':' }
-		foreach ($lead in $leads) {
-			$core = $v.Substring($lead.Length)
-			$trail = ''
-			while ($core.Length -gt 0) {
-				if (& $isIPv6 $core) { return $lead + '<ip>' + $trail }
-				if (-not $core.EndsWith(':')) { break }
-				$core = $core.Substring(0, $core.Length - 1)
-				$trail = ':' + $trail
-			}
-			if ($v.Substring($lead.Length) -match '^(.+):([0-9]{1,5})$' -and (& $isIPv6 $Matches[1])) { return $lead + '<ip>:' + $Matches[2] }
-		}
-		return $v
-	})
+	$text = Protect-SelfXIPv4Text $text
+	$text = Protect-SelfXIPv6Text $text
 	$text = [regex]::Replace($text, '(?<=\b[A-Za-z]:\\Users\\)[^\\\s]+', '<user>', $options)
 
 	# Host names (at least one dot, letters-only last label). Versions, file names and Microsoft names stay.

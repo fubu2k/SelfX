@@ -278,6 +278,15 @@ SelfX comes to the front first.
 The report contains your device name, your user name and logs. Only you and administrators can read it on the
 device. Send it only to your support team.
 
+**What is in the report about your own actions:** Besides the logs, the report holds a part *Own actions* and a file
+`SelfX-Problembericht.md` (problem report). They show only what you started yourself on this device: time, action,
+result and the last lines of its log. Actions of other users and background checks never appear in them. Before
+they are written, SelfX replaces user folders, account names, e-mail addresses, network addresses (IPv4, IPv6, MAC), names
+in the domain, the server of a network share, SIDs (as *User-1*, *User-2*) and anything that looks like a password or a token.
+The device name stays. The filter is not complete. These can stay in the text: the name of a person, a server name without a
+domain, the names of other computers when your device has no company domain, addresses of other companies, long numbers in the
+form of a GUID and a short password without a name in front of it. Read the report before you send it.
+
 ## The SelfX icon next to the clock
 
 The icon next to the clock shows the device status at a glance:

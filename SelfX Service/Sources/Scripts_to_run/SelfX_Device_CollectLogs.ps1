@@ -17,6 +17,20 @@
     folder SelfX-Logs; in a .txt report they are appended as the last section. At most the last
     2 MB of each file and 30 MB in total are added.
 
+    The debug generations SelfXService.log.2.old and .3.old are added like .old. An elevated administrator also gets the run files
+    of the debug mode (Logs\Runs) unfiltered as SelfX-Logs\Runs\<name>: only names in the form of the service, no links, only of the
+    last DeviceLogs_Days days, newest first, each at most 1 MB, within the 30 MB of the SelfX logs; Logs\Runs is read only when it is
+    a folder that only SYSTEM and administrators own and may change.
+
+    A normal user (not an elevated administrator) gets no machine logs, but the own actions, filtered by the privacy filter
+    (SelfXPrivacy.ps1): the run files of the debug mode (Logs\Runs) whose content names the SID of the caller, the end lines and
+    refusals of the service log that name the SID of the caller (written by the service before the account name) and the script log
+    lines with the run IDs of these actions (SelfXOwnRuns.ps1), as SelfX-Logs\Own-Actions.txt in the .zip (a last section in a .txt
+    report), and the problem report SelfX-Problembericht.md for the newest failed action. Nothing of other users, no background check
+    and no status check is part of it. An elevated administrator gets the problem report for the actions of the own account too
+    (filtered in the same way), but not Own-Actions.txt (the full logs are in the report). Logs and Logs\Runs are read only when they
+    are folders that only SYSTEM and administrators own and may change.
+
     The logs of the user in Logs\Users\<SID> are NOT read here: users can create and change
     that folder, so reading it as SYSTEM could be redirected (junction swap between check and read)
     to protected files. The SelfX GUI adds the user's own logs to its copy of the report with the
@@ -57,11 +71,16 @@
     Name    : SelfX_Device_CollectLogs.ps1
     Package : SelfX Service
     Context : System
-    Version : 2.8.22
+    Version : 2.9.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.9.0    2026-12-03  fubu2k               R2: a normal user gets the own actions (run files of the debug mode, end lines of the service log, script log lines of
+                                              the own run IDs) and SelfX-Problembericht.md, all through the privacy filter (SelfXPrivacy.ps1, SelfXOwnRuns.ps1); administrators unchanged
+    2.9.1    2026-12-03  fubu2k               R2-R: own actions assigned by the SID in the service log (no account name); version of the problem report from
+                                              ToolVersion of SelfX.Code.json; administrators get SelfXService.log.2.old and .3.old, the run files of Logs\Runs
+                                              and the problem report of the own account; a fixed line when the helper files cannot be loaded
 #>
 
 [CmdletBinding()]
@@ -79,6 +98,22 @@ if (-not $ConfigPath) {
     . (Join-Path $codeRoot 'SelfXPaths.ps1')
     $ConfigPath = Get-SelfXConfigPath -Name 'Tool_Config.xml' -CodeRoot $codeRoot
 }
+
+# The privacy filter and the own actions (R2). A normal user's report needs them; when they cannot be loaded the report simply has no
+# own-actions section (fail closed), the rest of the report is unchanged. Administrators never use them.
+$Script:SelfXOwnRunsAvailable = $false
+$Script:SelfXOwnRunsLoadError = ''
+try {
+    $selfxCodeRoot = Split-Path -Parent $PSScriptRoot
+    . (Join-Path $selfxCodeRoot 'SelfXPrivacy.ps1')
+    . (Join-Path $selfxCodeRoot 'SelfXOwnRuns.ps1')
+    $Script:SelfXOwnRunsAvailable = $true
+} catch { $Script:SelfXOwnRunsLoadError = $_.Exception.GetType().Name }
+# The fixed line in the output of the action (and so in the service log) when the helper files are missing.
+$Script:SelfXOwnRunsMissingLine = 'Own actions and problem report not added: SelfXPrivacy.ps1 or SelfXOwnRuns.ps1 could not be loaded ({0}).'
+# Run files of the debug mode in the administrator report, and the limit of all SelfX logs and run files of a report together.
+$Script:SelfXAdminRunFileBytes = 1MB
+$Script:SelfXReportLogLimitBytes = 30MB
 
 # Returns a setting of Tool_Config.xml, or Default when the file or the value is missing.
 function Get-ConfigValue {
@@ -158,14 +193,38 @@ function Get-SelfXServiceLogFiles {
     $root = Get-Item -LiteralPath $LogRoot -Force
     if ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $files }
     $limit = (Get-Date).AddDays(-$Days)
-    $always = @('SelfXService.log', 'SelfXService.log.old', 'Install.log', 'Uninstall.log')
+    $always = @('SelfXService.log', 'SelfXService.log.old', 'SelfXService.log.2.old', 'SelfXService.log.3.old', 'Install.log', 'Uninstall.log')
     foreach ($file in @(Get-ChildItem -LiteralPath $LogRoot -File -Force -ErrorAction SilentlyContinue | Sort-Object Name)) {
         if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-        if ($file.Name -notlike '*.log' -and $file.Name -notlike '*.log.old') { continue }
+        # The debug generations of the service log have fixed names (written by the service only in debug mode).
+        if ($file.Name -notlike '*.log' -and $file.Name -notlike '*.log.old' -and $always -cnotcontains $file.Name) { continue }
         if ($always -notcontains $file.Name -and $file.LastWriteTime -lt $limit) { continue }
         $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\$($file.Name)" })
     }
     return $files
+}
+
+# Run files of the debug mode for the administrator report (unfiltered): Logs\Runs only when it is a protected folder (no link, owner
+# and write rights only SYSTEM, administrators and this process; Test-SelfXProtectedLogFolder of SelfXOwnRuns.ps1). Only names in the form
+# of the service, no links, files of the last Days days, newest first, each at most 1 MB. Returns Files and Problem (a line or '').
+function Get-SelfXAdminRunFiles {
+    param([string]$LogRoot, [int]$Days = 7)
+    $files = New-Object System.Collections.Generic.List[object]
+    $runs = Join-Path $LogRoot 'Runs'
+    if (-not $LogRoot -or -not (Test-Path -LiteralPath $runs)) { return [pscustomobject]@{ Files = [object[]]@(); Problem = '' } }
+    if (-not $Script:SelfXOwnRunsAvailable) { return [pscustomobject]@{ Files = [object[]]@(); Problem = 'Run files not added: the check of Logs\Runs is not available.' } }
+    if (-not (Test-SelfXProtectedLogFolder -Path $LogRoot) -or -not (Test-SelfXProtectedLogFolder -Path $runs)) {
+        return [pscustomobject]@{ Files = [object[]]@(); Problem = 'Run files not added: Logs\Runs is a link or can be changed by an account other than SYSTEM and administrators.' }
+    }
+    $limit = (Get-Date).AddDays(-$Days)
+    $namePattern = '^[0-9]{8}T[0-9]{6}Z-' + $Script:SelfXOwnRunIdClass + '{8}-[A-Za-z0-9_\-\.]{1,100}\.log\z'
+    foreach ($file in @(Get-ChildItem -LiteralPath $runs -File -Force -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
+        if ($file.Name -cnotmatch $namePattern) { continue }
+        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        if ($file.LastWriteTime -lt $limit -or $file.Length -gt $Script:SelfXAdminRunFileBytes) { continue }
+        $files.Add([pscustomobject]@{ Path = $file.FullName; Entry = "SelfX-Logs\Runs\$($file.Name)" })
+    }
+    return [pscustomobject]@{ Files = [object[]]$files.ToArray(); Problem = '' }
 }
 
 # Reads a log file that may still be written (shared read), at most the last MaxBytes bytes, as text.
@@ -182,6 +241,91 @@ function Read-SelfXLogText {
         if ($start -gt 0) { $text = "[... only the last $([Math]::Round($MaxBytes / 1MB)) MB of this file ...]`r`n" + $text }
         return $text
     } finally { $stream.Dispose() }
+}
+
+# Fixed device facts of the problem report; every value is read by SYSTEM from the device, none comes from the user.
+function Get-SelfXProblemReportFacts {
+    param([string]$CodeRoot)
+    $facts = @{ Version = 'unknown'; WindowsBuild = 'unknown'; Mode = 'unknown'; TrustMode = 'unknown' }
+    # ToolVersion of SelfX.Code.json, by the rules of Get-SelfXToolVersion (Self_X.ps1): at most 1 MB, a plain version or nothing.
+    try {
+        $listPath = Join-Path $CodeRoot 'SelfX.Code.json'
+        $item = Get-Item -LiteralPath $listPath -Force -ErrorAction Stop
+        if (-not $item.PSIsContainer -and $item.Length -le 1048576) {
+            $version = "$((Get-Content -LiteralPath $listPath -Raw -ErrorAction Stop | ConvertFrom-Json).ToolVersion)".Trim()
+            if ($version -match '^[0-9A-Za-z.\-]{1,30}\z') { $facts.Version = $version }
+        }
+    } catch { }
+    try {
+        $key = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+        $facts.WindowsBuild = '{0}.{1}' -f $key.CurrentBuild, $key.UBR
+    } catch { }
+    try {
+        . (Join-Path $CodeRoot 'SelfXEnvironment.ps1')
+        $facts.Mode = Get-SelfXEnvironmentMode
+    } catch { }
+    try { $facts.TrustMode = [string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\SelfX\Trust' -Name Mode -ErrorAction Stop).Mode } catch { }
+    return $facts
+}
+
+# Script name -> IDs of the catalogue entries that start it (installed Issues_List.xml, read without DTD).
+function Get-SelfXCatalogScriptActions {
+    param([string]$CodeRoot)
+    $map = @{}
+    try {
+        . (Join-Path $CodeRoot 'SelfXPaths.ps1')
+        $path = Get-SelfXConfigPath -Name 'Issues_List.xml' -CodeRoot $CodeRoot
+        $XmlSettings = New-Object System.Xml.XmlReaderSettings
+        $XmlSettings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+        $XmlSettings.XmlResolver = $null
+        $XmlReader = [System.Xml.XmlReader]::Create($path, $XmlSettings)
+        $catalog = New-Object System.Xml.XmlDocument
+        $catalog.XmlResolver = $null
+        try { $catalog.Load($XmlReader) } finally { $XmlReader.Dispose() }
+        foreach ($action in @($catalog.SelectNodes('//Action[Script]'))) {
+            $name = "$($action.Script)".Trim()
+            $id = "$($action.GetAttribute('Id'))"
+            if ($name -cmatch '^[A-Za-z0-9_.\-]{1,100}\.ps1$' -and $id -cmatch '^[A-Za-z0-9_.\-]{1,80}$') {
+                if (-not $map.ContainsKey($name)) { $map[$name] = New-Object System.Collections.Generic.List[string] }
+                if (-not $map[$name].Contains($id)) { $map[$name].Add($id) }
+            }
+        }
+    } catch { }
+    $result = @{}
+    foreach ($name in $map.Keys) { $result[$name] = [string[]]$map[$name].ToArray() }
+    return $result
+}
+
+# The own actions and the problem report of the caller (R2): everything passes the privacy filter. The actions are assigned by the SID
+# only (SelfXOwnRuns.ps1); the account name and the profile folder are read here only for the filter (names to replace). Returns $null
+# when the helper files are missing (with the fixed line in the output). Never throws.
+function Get-SelfXUserActionsReport {
+    param([string]$CallerSid, [string]$LogRoot, [int]$Days, [string]$CodeRoot)
+    if (-not $LogRoot) { return $null }
+    if (-not $Script:SelfXOwnRunsAvailable) { Write-Output ($Script:SelfXOwnRunsMissingLine -f $Script:SelfXOwnRunsLoadError); return $null }
+    try {
+        $account = Get-SelfXOwnAccountName -Sid $CallerSid
+        $domainPart = ''
+        $namePart = ''
+        # Only for the filter; the assignment of the actions does not use the name.
+        if ($account) { $parts = $account.Split('\', 2); if ($parts.Count -eq 2) { $domainPart = $parts[0]; $namePart = $parts[1] } else { $namePart = $account } }
+        $profileNames = @()
+        try {
+            $profilePath = [string](Get-ItemProperty -LiteralPath ('HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\' + $CallerSid) -Name ProfileImagePath -ErrorAction Stop).ProfileImagePath
+            if ($profilePath) { $profileNames = @(Split-Path -Leaf $profilePath) }
+        } catch { }
+        $computers = @($env:COMPUTERNAME, [Net.Dns]::GetHostName()) | Where-Object { $_ }
+        $dnsDomain = ''
+        try { $dnsDomain = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().DomainName } catch { }
+        $context = New-SelfXPrivacyContext -OwnSid $CallerSid -AccountNames @($account, $namePart) -ComputerNames $computers `
+            -ProfileNames ($profileNames + @($namePart)) -DomainNames @($domainPart, $env:USERDOMAIN) -DnsDomains @($dnsDomain)
+        return Get-SelfXOwnRunsReport -Sid $CallerSid -LogRoot $LogRoot -Context $context -Days $Days `
+            -Fields (Get-SelfXProblemReportFacts -CodeRoot $CodeRoot) -ScriptActions (Get-SelfXCatalogScriptActions -CodeRoot $CodeRoot) `
+            -ExcludeRunId "$env:SELFX_RUN_ID"
+    } catch {
+        Write-Output "Own actions not added: $($_.Exception.GetType().Name)"
+        return $null
+    }
 }
 
 # Collects the report for the caller in SELFX_CALLER_SID and returns the exit code of the action.
@@ -249,16 +393,32 @@ function Invoke-SelfXCollectLogs {
         # Machine logs (service and script logs) name all users; only administrators get them. A normal user gets
         # no machine logs here; the GUI adds the own user logs.
         if ($userView) { $ownLogs = @() }
+        # R2-R: an elevated administrator also gets the run files of the debug mode (unfiltered); a normal user never.
+        $runLogs = @()
+        if (-not $userView) {
+            try {
+                $adminRuns = Get-SelfXAdminRunFiles -LogRoot $LogRoot -Days $days
+                $runLogs = @($adminRuns.Files)
+                if ($adminRuns.Problem) { Write-Output $adminRuns.Problem }
+            } catch { Write-Output "Run files not added: $($_.Exception.GetType().Name)" }
+        }
+        # R2: the own actions and the problem report, filtered. A normal user gets both; an elevated administrator gets only the problem
+        # report of the own account (the full logs are in the report). The output lines go to the service log through this action.
+        $userActions = $null
+        $actionsOutput = @(Get-SelfXUserActionsReport -CallerSid $callerSid -LogRoot $LogRoot -Days $days -CodeRoot (Split-Path -Parent $PSScriptRoot))
+        foreach ($item in $actionsOutput) { if ($item -is [string]) { Write-Output $item } elseif ($null -ne $item) { $userActions = $item } }
+        $ownSection = $null
+        if ($userActions -and $userView) { $ownSection = $userActions.Section }
         $logTotal = 0L
-        $logLimit = 30MB
+        $logLimit = $Script:SelfXReportLogLimitBytes
         if ($compress) {
             $zipFile = Join-Path $userFolder "$baseName.zip"
             Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
             $archive = [IO.Compression.ZipFile]::Open($zipFile, [IO.Compression.ZipArchiveMode]::Create)
             try {
                 $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $textFile, "$baseName.txt", [IO.Compression.CompressionLevel]::Optimal)
-                foreach ($log in $ownLogs) {
-                    if ($logTotal -ge $logLimit) { Write-Output "SelfX logs: limit of 30 MB reached, $($log.Entry) and further files not added."; break }
+                foreach ($log in @($ownLogs) + @($runLogs)) {
+                    if ($logTotal -ge $logLimit) { Write-Output "SelfX logs: limit of $([Math]::Round($logLimit / 1MB, 2)) MB reached, $($log.Entry) and further files not added."; break }
                     try {
                         $bytes = [Text.Encoding]::UTF8.GetBytes((Read-SelfXLogText -Path $log.Path))
                         $entry = $archive.CreateEntry($log.Entry, [IO.Compression.CompressionLevel]::Optimal)
@@ -267,17 +427,28 @@ function Invoke-SelfXCollectLogs {
                         $logTotal += $bytes.Length
                     } catch { Write-Output "SelfX log not added ($($log.Entry)): $($_.Exception.Message)" }
                 }
+                if ($userActions) {
+                    $parts = @()
+                    if ($ownSection) { $parts += , @('SelfX-Logs\Own-Actions.txt', $ownSection) }
+                    $parts += , @('SelfX-Problembericht.md', $userActions.ProblemReport)
+                    foreach ($item in $parts) {
+                        $bytes = [Text.UTF8Encoding]::new($false).GetBytes($item[1])
+                        $entry = $archive.CreateEntry($item[0], [IO.Compression.CompressionLevel]::Optimal)
+                        $stream = $entry.Open()
+                        try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+                    }
+                }
             } finally {
                 $archive.Dispose()
             }
             Remove-Item -LiteralPath $textFile -Force
             $report = $zipFile
-        } elseif ($ownLogs.Count) {
-            # Text report: the SelfX logs are appended as a last section.
+        } elseif ($ownLogs.Count -or $runLogs.Count) {
+            # Text report: the SelfX logs (and for an administrator the run files) are appended as a last section.
             $section = [Text.StringBuilder]::new()
             [void]$section.AppendLine().AppendLine('=' * 100).AppendLine('SelfX logs (ProgramData\SelfX\Logs)').AppendLine('=' * 100)
-            foreach ($log in $ownLogs) {
-                if ($logTotal -ge $logLimit) { [void]$section.AppendLine('[limit of 30 MB reached, further SelfX logs not added]'); break }
+            foreach ($log in @($ownLogs) + @($runLogs)) {
+                if ($logTotal -ge $logLimit) { [void]$section.AppendLine("[limit of $([Math]::Round($logLimit / 1MB, 2)) MB reached, further SelfX logs not added]"); break }
                 try {
                     $text = Read-SelfXLogText -Path $log.Path
                     [void]$section.AppendLine().AppendLine("----- $($log.Entry) -----").AppendLine($text)
@@ -286,7 +457,16 @@ function Invoke-SelfXCollectLogs {
             }
             [IO.File]::AppendAllText($textFile, $section.ToString(), [Text.UTF8Encoding]::new($false))
         }
+        if ($userActions -and -not $compress) {
+            $extra = [Text.StringBuilder]::new()
+            if ($ownSection) { [void]$extra.AppendLine().AppendLine('=' * 100).AppendLine('SelfX actions of the user (filtered)').AppendLine('=' * 100).AppendLine($ownSection) }
+            [void]$extra.AppendLine().AppendLine('=' * 100).AppendLine('SelfX-Problembericht.md').AppendLine('=' * 100).AppendLine($userActions.ProblemReport)
+            [IO.File]::AppendAllText($textFile, $extra.ToString(), [Text.UTF8Encoding]::new($false))
+        }
+        if ($userActions -and $ownSection) { Write-Output ('Own actions added: {0} (source: {1}); problem report added' -f $userActions.Runs, $userActions.Source) }
+        elseif ($userActions) { Write-Output ('Problem report of the own account added: {0} action(s) (source: {1})' -f $userActions.Runs, $userActions.Source) }
         Write-Output ('SelfX logs added: {0} file(s)' -f $ownLogs.Count)
+        if ($runLogs.Count) { Write-Output ('Run files of the debug mode added: {0} file(s)' -f $runLogs.Count) }
 
         Write-Output ('Report: {0} ({1} KB)' -f $report, [math]::Round((Get-Item -LiteralPath $report).Length / 1KB))
         return 0
