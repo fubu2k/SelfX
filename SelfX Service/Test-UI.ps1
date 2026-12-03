@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.5
+    Version: 3.1.6
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -95,6 +95,8 @@
     3.1.5  2026-12-03  fubu2k          B44: static checks of Escape, the Fix all filter and FixEnabled follow the inline question; names of its lists;
                                        the banner and the question lie in the scroll area of the status cards; Fix all problems moves below the banner
                                        text at 200 % text size in a narrow page
+    3.1.6  2026-12-03  fubu2k          B32: tray tests load Set-TrayIconImage and Show-TrayBalloon (no host: the icon of PowerShell); B31 checks of
+                                       Show-TrayIcon on its own text and of the empty first tooltip in SelfXTrayIcon
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1197,7 +1199,10 @@ try {
         Add-Type -TypeDefinition 'namespace SelfX { public static class SelfXNative { public static int Destroyed; public static bool DestroyIcon(System.IntPtr handle) { if (handle == System.IntPtr.Zero) return false; Destroyed++; return true; } } }'
     }
     $Global:Tray_Native = $true
-    foreach ($name in 'Get-TrayAccentName', 'New-TrayIcon', 'Set-TrayText', 'Show-TrayIcon', 'Update-TrayStatus', 'Test-TrayNotificationsOn') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
+    foreach ($name in 'Get-TrayAccentName', 'New-TrayIcon', 'Set-TrayText', 'Show-TrayIcon', 'Update-TrayStatus', 'Test-TrayNotificationsOn', 'Set-TrayIconImage', 'Show-TrayBalloon') { . ([scriptblock]::Create((Get-FunctionText $tray $name))) }
+    # B32: no host here (no SelfX.exe /tray): the former icon of PowerShell ($Global:Tray) is used.
+    $Global:Tray_Shell = $null
+    $Global:Tray_Text = ''
     $Global:Tray_Config_Accent = 'Pink'
     $script:settings = @{}
     function Get-TrayUserSetting { param($Name, $Default) if ($script:settings.ContainsKey($Name)) { $script:settings[$Name] } else { $Default } }
@@ -1292,7 +1297,15 @@ try {
     Set-TrayText ('y' * 100)
     Assert-Equal $script:trayOps.Count 0 'B31: the same long text again changes nothing (compared after shortening)'
     Assert-Equal ([regex]::Matches($trayText, '(?m)^\s*\$Global:Tray\.Visible\s*=\s*\$true').Count) 1 'B31: the icon is shown in one place only'
-    Assert-Equal ($trayText -match '(?s)Function Show-TrayIcon\s*\{[^}]*\$Global:Tray\.Text = ''''\s*\$Global:Tray\.Visible\s*=\s*\$true') $true 'B31: that place is Show-TrayIcon (never with the text already set)'
+    # A fresh syntax tree: $Global:Tray holds the stub here, and $tray resolves to it in this scope.
+    $showText = Get-FunctionText (Get-ScriptAst "$sources\SelfX_Tray.ps1") 'Show-TrayIcon'
+    Assert-Equal ($showText -match '(?s)\$Global:Tray\.Text = ''''\s*\$Global:Tray\.Visible\s*=\s*\$true\s*\$Global:Tray\.Text = \$Global:Tray_Text') $true 'B31: that place is Show-TrayIcon (never with the text already set)'
+    # B32: the icon on the window of SelfX.exe is added with an empty tooltip too, and the text follows (SelfXTrayIcon.Add, also after a
+    # restart of the taskbar).
+    $nativeSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXNative.cs'))
+    Assert-Equal ($nativeSource -match '(?s)private bool Add\(\)\s*\{.*?data\.Tip = "";\s*(//[^\n]*\s*)*if \(!ShellNotifyIcon\(NimAdd') $true 'B31/B32: SelfXTrayIcon adds the icon with an empty tooltip'
+    Assert-Equal ($nativeSource -match '(?s)if \(tip\.Length > 0\) Modify\(NifTip \| NifShowTip\);') $true 'B31/B32: SelfXTrayIcon sets the text after adding the icon'
+    Assert-Equal ($showText -match '\$Global:Tray_Shell\.Show\(\$Global:Tray_Icon_Image\.Handle, \$Global:Tray_Text\)') $true 'B32: Show-TrayIcon shows the icon on the window of SelfX.exe when there is a host'
     Assert-Equal ([regex]::Matches($trayText, '(?m)^Show-TrayIcon\s*$').Count) 1 'B31: the tray script shows the icon once through Show-TrayIcon'
     # Two status changes through Update-TrayStatus: the tooltip is the text of the last state only, the icon stays shown.
     $Global:Tray_Show_Result = $false

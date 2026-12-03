@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.8
+    Version : 3.1.9
 
     History:
     Version  Date        Author               Change
@@ -228,13 +228,15 @@
                                               and comes into view whole; the banner scrolls with them (only the page title stays fixed); "Fix all
                                               problems" moves below the text of the banner when it would take more than half of its width
                                               (Update-SelfXBannerLayout)
-    3.1.8    2026-12-03  fubu2k               B52: when the service does not answer, the status head says "I cannot get the device status right now" (like
+    3.1.8    2026-12-03  fubu2k               B32: switching the status icon on in Settings starts it through SelfX.exe /tray (the icon belongs to
+                                              SelfX.exe and shows as "SelfX Service" in the settings of the taskbar); without SelfX.exe as before
+    3.1.9    2026-12-03  fubu2k               B52: when the service does not answer, the status head says "I cannot get the device status right now" (like
                                               the tray), without "Have a look now", and the counter at the device status is gone; the old rows stay
                                               on the status page with their time. Data older than a few intervals carries its time in the status
                                               head and in the tooltip of the counter. When the service is back, the real state counts again
                                               (Get-SelfXStatusFreshness, Get-SelfXStatusBadge)
-    3.1.8    2026-12-03  fubu2k               B52 review: the banner title of the device status page carries the time of old rows (Get-SelfXStatusBannerTitle);
-    3.1.8    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
+    3.1.9    2026-12-03  fubu2k               B52 review: the banner title of the device status page carries the time of old rows (Get-SelfXStatusBannerTitle);
+    3.1.9    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
 #>
 param(
@@ -5895,8 +5897,15 @@ Function Set-SelfXTrayEnabled
 				$Tray_Script = Join-Path $Current_Folder 'SelfX_Tray.ps1'
 				If((Test-Path -LiteralPath $Tray_Script) -and -not (Test-SelfXTrayRunning))
 					{
-						# Not in the install folder: the long-running icon would lock it against updates and uninstallation.
-						Try { Start-SelfXHiddenPowerShell -Path $Tray_Script } Catch { Write-SelfXLog "Status icon not started ($($_.Exception.GetType().Name))." Warning }
+						# Not in the install folder: the long-running icon would lock it against updates and uninstallation. Through SelfX.exe /tray
+						# when it is next to the script (B32: the icon belongs to SelfX.exe), otherwise PowerShell directly.
+						$Tray_Launcher = Join-Path $Current_Folder 'SelfX.exe'
+						Try
+							{
+								If(Test-Path -LiteralPath $Tray_Launcher -PathType Leaf) { Start-Process -FilePath $Tray_Launcher -ArgumentList '/tray' -WorkingDirectory $env:SystemRoot }
+								Else { Start-SelfXHiddenPowerShell -Path $Tray_Script }
+							}
+						Catch { Write-SelfXLog "Status icon not started ($($_.Exception.GetType().Name))." Warning }
 					}
 			}
 		Else

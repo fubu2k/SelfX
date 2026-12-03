@@ -23,7 +23,7 @@
     Name    : Test-AccentTray.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.0
+    Version : 3.1.1
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -34,6 +34,7 @@
                                               state with the dot free in a gap of the ring (pixels of the gap); redraw after a change of the
                                               taskbar theme (Update-TrayTaskbarTheme); ConvertTo-SelfXTaskbarTheme; markup extension and unknown
                                               key in x:Key refused before the XAML parser
+    3.1.1    2026-12-03  fubu2k               B32: the redrawn icon goes through Set-TrayIconImage of SelfX_Tray.ps1 (no host: the icon of PowerShell)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Windows.Forms
@@ -327,11 +328,17 @@ try {
     $node = $trayAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Update-TrayTaskbarTheme' }, $true)
     Assert-True ($null -ne $node) 'SelfX_Tray.ps1 has Update-TrayTaskbarTheme'
     . ([scriptblock]::Create($node.Extent.Text))
+    # B32: the redrawn icon goes through Set-TrayIconImage (from the script); here the former icon of PowerShell (no host).
+    $node = $trayAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Set-TrayIconImage' }, $true)
+    Assert-True ($null -ne $node) 'SelfX_Tray.ps1 has Set-TrayIconImage'
+    . ([scriptblock]::Create($node.Extent.Text))
+    $Global:Tray_Shell = $null
     $Global:Tray = New-Object PSObject -Property @{ Icon = $null }
     $script:theme = 'Light'
     function Get-SelfXTaskbarTheme { $script:theme }
     $script:drawn = New-Object System.Collections.Generic.List[string]
-    function New-TrayIcon { param($State) $script:drawn.Add("$State|$script:theme"); $Global:Tray_State = $State; $Global:Tray_Taskbar = $script:theme; 'icon' }
+    $script:iconObject = [System.Drawing.SystemIcons]::Information
+    function New-TrayIcon { param($State) $script:drawn.Add("$State|$script:theme"); $Global:Tray_State = $State; $Global:Tray_Taskbar = $script:theme; $script:iconObject }
     foreach ($state in 'None', 'Error') {
         $script:drawn.Clear()
         [void](New-TrayIcon $state)
@@ -339,7 +346,7 @@ try {
         Assert-True ($script:drawn.Count -eq 1) "Taskbar theme unchanged ($state): no redraw"
         $script:theme = $(if ($script:theme -eq 'Light') { 'Dark' } else { 'Light' })
         Update-TrayTaskbarTheme
-        Assert-True ($script:drawn.Count -eq 2 -and $script:drawn[1] -eq "$state|$script:theme" -and $Global:Tray.Icon -eq 'icon') "Taskbar theme changed ($state): drawn again in the remembered state"
+        Assert-True ($script:drawn.Count -eq 2 -and $script:drawn[1] -eq "$state|$script:theme" -and [object]::ReferenceEquals($Global:Tray.Icon, $script:iconObject)) "Taskbar theme changed ($state): drawn again in the remembered state"
     }
     $Global:Tray_State = ''
     $script:drawn.Clear(); $script:theme = 'Dark'
