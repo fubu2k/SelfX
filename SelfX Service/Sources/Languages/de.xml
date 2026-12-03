@@ -595,6 +595,51 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<AppError_80070070>Auf dem Datenträger ist nicht genug Platz. Gib Speicherplatz frei und versuche es erneut.</AppError_80070070>
 		<AppError_80070005>Bei der Installation wurde der Zugriff verweigert. Wende dich an den Support.</AppError_80070005>
 		<AppStalled_Note>Ein Download geht seit längerer Zeit nicht weiter. „Erneut versuchen“ startet ihn für diese App neu.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>In Ordnung.</HealthText_OK>
+		<HealthText_Pending>Noch nicht abgeschlossen.</HealthText_Pending>
+		<HealthText_Error>Es gibt ein Problem. Die technischen Details stehen in den Systeminformationen.</HealthText_Error>
+		<HealthText_Unknown>Das konnte gerade nicht geprüft werden.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Laufwerk {0} ist zu {1} % belegt, {2} GB sind frei.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Laufwerk {0} ist fast voll ({1} % belegt, {2} GB frei). Bitte Speicherplatz freigeben.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Die Größe von Laufwerk {0} konnte nicht gelesen werden.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Laufwerk {0} ist verschlüsselt.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Laufwerk {0} ist nicht verschlüsselt.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Die Verschlüsselung von Laufwerk {0} ist angehalten.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Laufwerk {0} wird gerade ver- oder entschlüsselt.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Kein Neustart nötig.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Updates brauchen einen Neustart.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Der neue Computername braucht einen Neustart.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Eine Windows-Änderung braucht einen Neustart.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Letzter Neustart: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Updates, die noch installiert werden müssen: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Updates, die installiert sind und auf einen Neustart warten: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Keine Updates offen (letzte Prüfung: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Ob Updates offen sind, ist nicht bekannt: Die letzte Prüfung liegt zu lange zurück.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Windows Defender ist aktiv und aktuell (letzte Aktualisierung: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Der Echtzeitschutz ist aus.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Die Virensignaturen sind veraltet.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Windows Defender ist aus.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Der Dienst läuft.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Der Dienst ist angehalten.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Der Dienst ist nicht installiert.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Das Gerät erfüllt die Firmenregeln.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Die Firmenregeln sind noch nicht erfüllt. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Das Gerät ist nicht in Intune angemeldet.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Das Laufwerk ist nicht verschlüsselt.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot ist aus.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Der Sicherheitschip (TPM) ist nicht bereit.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Die Firewall ist aus.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Windows Defender ist aus oder veraltet.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows ist älter als gefordert.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Einige Firmenregeln konnten nicht geprüft werden.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Die Regeln werden in der Cloud geprüft. Den Stand zeigt das Unternehmensportal.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Noch keine Intune-Apps auf diesem Gerät.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Alle {0} Apps sind installiert.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Apps, die nicht installiert werden konnten: {0} von {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Betroffen: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Hängende Downloads: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Apps, die noch nicht installiert sind: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

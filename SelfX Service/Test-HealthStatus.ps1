@@ -1844,10 +1844,10 @@ try {
         # Company apps
         $script:reports = @()
         $script:downloads = @{}
-        $apps = Get-SelfXApplicationHealth -Configuration ([xml]'<Applications/>').DocumentElement
-        Assert-Equal (Get-PlainText $apps) (T 'HealthText_Apps_None') "$tag apps: no results yet"
-        if (-not $isGerman) { Assert-Equal (Get-PlainText $apps) 'No Intune apps on this device yet.' "$tag apps: no results, wording" }
-        else { Assert-Equal (Get-PlainText $apps) ('Noch keine Intune-Apps auf diesem Ger' + [char]0xE4 + 't.') "$tag apps: no results, wording" }
+        $appRow = Get-SelfXApplicationHealth -Configuration ([xml]'<Applications/>').DocumentElement
+        Assert-Equal (Get-PlainText $appRow) (T 'HealthText_Apps_None') "$tag apps: no results yet"
+        if (-not $isGerman) { Assert-Equal (Get-PlainText $appRow) 'No Intune apps on this device yet.' "$tag apps: no results, wording" }
+        else { Assert-Equal (Get-PlainText $appRow) ('Noch keine Intune-Apps auf diesem Ger' + [char]0xE4 + 't.') "$tag apps: no results, wording" }
         $appOk = [pscustomobject]@{ Id='046f98d8-667e-4463-b776-d69d48a632d3'; Name='Teams'; State=1000; ErrorCode=0 }
         $appBad = [pscustomobject]@{ Id='146f98d8-667e-4463-b776-d69d48a632d3'; Name='Word'; State=5000; ErrorCode=-2147023293 }
         $script:reports = @($appOk, [pscustomobject]@{ Id='246f98d8-667e-4463-b776-d69d48a632d3'; Name='Excel'; State=1000; ErrorCode=0 })

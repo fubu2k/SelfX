@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.9
+    Version : 3.1.10
 
     History:
     Version  Date        Author               Change
@@ -238,6 +238,8 @@
     3.1.9    2026-12-03  fubu2k               B52 review: the banner title of the device status page carries the time of old rows (Get-SelfXStatusBannerTitle);
     3.1.9    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
+    3.1.10   2026-12-03  fubu2k               B22: the status cards (and their names for screen readers) show DetailText, the sentence in the language of the user
+                                              (SystemInfo.ps1); Detail stays the technical text for the log
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4728,7 +4730,7 @@ Function Update-SelfXStatusView
 					$Blocked_Text = Get-SelfXString 'Health_FixBlocked_Line' (Get-SelfXString 'Service_Short_Unavailable')
 				}
 			$Card_Key = "H:$($_.HealthId)|$($_.HealthName)"
-			$Card_Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" })
+			$Card_Detail = $(If("$($_.DetailText)") { "$($_.DetailText)" } ElseIf("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" })
 			$Card_Automation = Get-SelfXCardAutomationNames -Property "$($_.Property)" -Status "$($_.Status)" -Detail $Card_Detail -FixText $Fix_Text
 			$Card_Flow = $Global:SelfX_Flows[$Card_Key]
 			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))

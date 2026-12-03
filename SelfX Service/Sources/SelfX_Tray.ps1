@@ -34,7 +34,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -80,6 +80,7 @@
     3.1.5    2026-12-03  fubu2k               B32 review: Enter, Space and a click on the icon of SelfX.exe open the device status (event Select,
                                               once per double click); every handler of that icon logs its errors; Tray_Pin_Icon also finds an entry
                                               stored with a known folder GUID (ConvertTo-TrayEntryPath) and logs once when it found none (Update-TrayPin)
+    3.1.6    2026-12-03  fubu2k               B22: the notice about a changed status shows DetailText (sentence in the language of the user), not the technical detail
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -722,7 +723,7 @@ Function Update-TrayStatus
 			}
 		If($New.Count)
 			{
-				$Detail = "$($New[0].Detail)"
+				$Detail = $(if ("$($New[0].DetailText)") { "$($New[0].DetailText)" } else { "$($New[0].Detail)" })
 				If($Detail.Length -gt 180) { $Detail = $Detail.Substring(0, 177) + '...' }
 				$Title = $(If($New.Count -gt 1) { Get-SelfXString 'Tray_Tooltip_Issues' $Errors.Count $Warnings.Count } Else { "$($New[0].Property)" })
 				Show-TrayBalloon 10000 $Title ($Detail + "`r`n" + (Get-SelfXString 'Tray_Notify_Click')) -Warning

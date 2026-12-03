@@ -88,7 +88,7 @@ function Get-SelfXDiskHealth {
             $used = 100 * (1 - $disk.FreeSpace / $disk.Size)
             $free = $disk.FreeSpace / 1GB
             $status = if ($used -ge $UsedPercentError -or $free -lt $MinimumFreeGB) { 'Error' } else { 'OK' }
-            New-SelfXHealthResult Disk $status ('{0}: {1:N1}% used; {2:N1} GB free' -f $disk.DeviceID, $used, $free) $disk.DeviceID
+            New-SelfXHealthResult Disk $status ('{0} {1:N1}% used; {2:N1} GB free' -f $disk.DeviceID, $used, $free) $disk.DeviceID
         }
     } catch { New-SelfXHealthResult Disk Unknown $_.Exception.Message }
 }
@@ -136,7 +136,7 @@ function Get-SelfXBitLockerHealth {
                 continue
             }
             $status = if ("$($volume.ProtectionStatus)" -eq 'On' -and "$($volume.VolumeStatus)" -eq 'FullyEncrypted') { 'OK' } else { 'Error' }
-            New-SelfXHealthResult BitLocker $status ("{0}: Protection={1}; Encryption={2}" -f
+            New-SelfXHealthResult BitLocker $status ("{0} Protection={1}; Encryption={2}" -f
                 $volume.MountPoint, $volume.ProtectionStatus, $volume.VolumeStatus) $volume.MountPoint
         }
     } catch { New-SelfXHealthResult BitLocker Unknown $_.Exception.Message }
