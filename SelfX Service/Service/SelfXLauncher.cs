@@ -3,14 +3,15 @@ Summary:
     Start SelfX or the SelfX status icon without any console window.
 
 Description:
-    Compiled by Install.ps1 as SelfX.exe (Windows application, no console) into the install
-    folder. The desktop and Start Menu shortcuts start "SelfX.exe"; the HKLM Run entry
+    Built as SelfX.exe (Windows application, no console) with tools\Build-SelfXBinaries.ps1; Install.ps1
+    copies it from Bin into the install folder. The desktop and Start Menu shortcuts start "SelfX.exe"; the HKLM Run entry
     "SelfXTray" starts "SelfX.exe /tray" at every sign-in.
     A shortcut or Run entry that starts powershell.exe directly always creates a console
     window first: "-WindowStyle Hidden" hides it only after PowerShell has started (the
     window flashes), and on Windows 11 with Windows Terminal as default terminal a terminal
     window can even stay open. SelfX.exe starts the PowerShell 7 (pwsh.exe) of the system
-    with CREATE_NO_WINDOW, so no console is created at all, and exits immediately.
+    with CREATE_NO_WINDOW, so no console is created at all. For the window it exits immediately; with /tray it
+    stays until PowerShell ends (see below).
     Only the two scripts next to SelfX.exe can be started: Self_X.ps1 (default, optional
     /page:<Troubleshooting|Status|SystemInfo|SendLogs>) and SelfX_Tray.ps1 (/tray). Other
     arguments are ignored. Runs with the rights of the signed-in user; nothing is elevated.
@@ -30,13 +31,15 @@ Notes:
     Name    : SelfXLauncher.cs
     Package : SelfX Service
     Context : User (shortcut, HKLM Run entry)
-    Version : 2.6.0
+    Version : 2.6.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     2.6.0    2026-12-03  fubu2k               B32: /tray keeps a hidden window for the status icon (host) until PowerShell ends;
                                               the icon belongs to SelfX.exe ("SelfX Service" in Settings)
+    2.6.1    2026-12-03  fubu2k               B32 review: the registered window is checked again (process of the child) before every callback;
+                                              header: built by Build-SelfXBinaries.ps1, not compiled by Install.ps1; stays running with /tray
     */
 
 using System;
@@ -285,13 +288,16 @@ namespace SelfX
             }
             if (message == CallbackMessage)
             {
-                if (target != IntPtr.Zero && IsWindow(target))
+                // The window is checked again: a handle can be reused by another process after the window of the child ended.
+                uint owner;
+                if (target != IntPtr.Zero && IsWindow(target) && GetWindowThreadProcessId(target, out owner) != 0 && owner == childProcessId)
                 {
                     // The Shell lets the owner of the icon set the foreground window for the click; pass that to the status icon,
                     // which needs it for its menu and passes it on to the SelfX window (B33). Never ASFW_ANY.
                     AllowSetForegroundWindow(childProcessId);
                     PostMessage(target, CallbackMessage, wParam, lParam);
                 }
+                else { target = IntPtr.Zero; }
                 return IntPtr.Zero;
             }
             if (message == WmClose) { DestroyWindow(hwnd); return IntPtr.Zero; }

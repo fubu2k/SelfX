@@ -34,7 +34,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -77,6 +77,9 @@
                                               NotifyIcon of PowerShell is used and logged. Restarts after an update or a change of the language
                                               go through SelfX.exe /tray; IsPromoted is set for the entry with the GUID. When IsPromoted was
                                               just set, the icon is added again once (Reset-TrayIcon), so a screen reader reads only the current text
+    3.1.5    2026-12-03  fubu2k               B32 review: Enter, Space and a click on the icon of SelfX.exe open the device status (event Select,
+                                              once per double click); every handler of that icon logs its errors; Tray_Pin_Icon also finds an entry
+                                              stored with a known folder GUID (ConvertTo-TrayEntryPath) and logs once when it found none (Update-TrayPin)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -195,11 +198,34 @@ Function Test-TrayNotificationsOn
 	{
 		return ($Global:Tray_Notify -and ([int](Get-TrayUserSetting 'TrayNotifications' 1) -ne 0))
 	}
+# The value ExecutablePath of an entry in HKCU\Control Panel\NotifyIconSettings as a plain path. Windows may store it with the GUID of a
+# known folder in front (measured: "{6D809377-6AF0-444B-8957-A3773F02200E}\PowerShell\7\pwsh.exe"). Only these known folders are turned
+# into their path (KNOWNFOLDERID, Microsoft Learn); the folder comes from .NET, never from an environment variable. Any other value, an
+# unknown GUID or broken braces, is returned unchanged. Pure: reads nothing else.
+Function ConvertTo-TrayEntryPath
+	{
+		param([string]$Value)
+		If(-not $Value) { return $Value }
+		$Found = [regex]::Match($Value, '^\{([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\}\\(.+)$')
+		If(-not $Found.Success) { return $Value }
+		$Id = $Found.Groups[1].Value.ToUpperInvariant()
+		$Rest = $Found.Groups[2].Value
+		$Folder = ''
+		# FOLDERID_ProgramFilesX64 exists only for a 64-bit process; the status icon runs in 64-bit PowerShell.
+		If(($Id -eq '6D809377-6AF0-444B-8957-A3773F02200E') -and [Environment]::Is64BitProcess) { $Folder = [Environment]::GetFolderPath('ProgramFiles') }
+		ElseIf($Id -eq '905E63B6-C1BF-494E-B29C-65B732D3D21A') { $Folder = [Environment]::GetFolderPath('ProgramFiles') }
+		ElseIf($Id -eq '7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E') { $Folder = [Environment]::GetFolderPath('ProgramFilesX86') }
+		ElseIf($Id -eq 'F38BF404-1D43-42F2-9305-67DE0B28FC23') { $Folder = [Environment]::GetFolderPath('Windows') }
+		ElseIf($Id -eq '1AC14E77-02E7-4E5D-B744-2EB1AE5198B7') { $Folder = [Environment]::GetFolderPath('System') }
+		If(-not $Folder) { return $Value }
+		return (Join-Path $Folder $Rest)
+	}
+
 # Windows 11 hides new notification area icons in the overflow flyout. Windows keeps one entry per icon under
 # HKCU\Control Panel\NotifyIconSettings\<id> (value ExecutablePath); IsPromoted = 1 shows the icon next to the clock.
 # The key is not documented by Microsoft, so a failure only means the icon stays in the overflow. With the icon on the window
 # of SelfX.exe (B32) the entry is found by its GUID (value IconGuid, "{...}"); otherwise all entries of the program file of the
-# process are set (Windows may store that path with a known folder GUID in front, which then does not match). Returns the number
+# process are set (a value with a known folder GUID in front is turned into its path first, ConvertTo-TrayEntryPath). Returns the number
 # of matching entries (0 = Windows has not created the entry yet).
 Function Set-TrayIconPromoted
 	{
@@ -217,7 +243,7 @@ Function Set-TrayIconPromoted
 						$Path = [string]$Entry.GetValue('ExecutablePath')
 						$EntryGuid = [guid]::Empty
 						$ByGuid = ($Guid -ne [guid]::Empty) -and [guid]::TryParse([string]$Entry.GetValue('IconGuid'), [ref]$EntryGuid) -and ($EntryGuid -eq $Guid)
-						$ByPath = $ExecutablePath -and $Path -and ($Path -ieq $ExecutablePath)
+						$ByPath = $ExecutablePath -and $Path -and ((ConvertTo-TrayEntryPath $Path) -ieq $ExecutablePath)
 						If($ByGuid -or $ByPath)
 							{
 								$Found++
@@ -372,10 +398,12 @@ Function New-TrayShellIcon
 		Try { $Shell = [SelfX.SelfXTrayIcon]::Create($Global:Tray_Host_Handle, (Join-Path $Global:Tray_Folder 'SelfX.exe'), $Global:Tray_Icon_Guid) }
 		Catch { Write-SelfXLog "Status icon without SelfX.exe as host ($($_.Exception.GetType().Name))." Warning; return $null }
 		If(-not $Shell) { Write-SelfXLog 'Status icon without SelfX.exe as host: the window was refused (not SelfX.exe of this folder, another session, or no answer).' Warning; return $null }
-		$Shell.Add_DoubleClick({ Open-SelfX 'Status' })
-		$Shell.Add_BalloonClick({ Open-SelfX 'Status' })
-		$Shell.Add_ContextMenu({ Show-TrayMenu })
-		$Shell.Add_Restored({ Write-SelfXLog 'Status icon added again after a restart of the taskbar.' })
+		# The handlers run inside the window procedure of SelfXTrayIcon, which drops an exception without a trace: each one logs its own
+		# error (only the type, never the text, which can hold paths). Select: Enter or Space on the icon, a click or a double click.
+		$Shell.Add_Select({ Try { Open-SelfX 'Status' } Catch { Write-SelfXLog "Status icon: SelfX not opened after a click or key ($($_.Exception.GetType().Name))." Warning } })
+		$Shell.Add_BalloonClick({ Try { Open-SelfX 'Status' } Catch { Write-SelfXLog "Status icon: SelfX not opened after a click on the notification ($($_.Exception.GetType().Name))." Warning } })
+		$Shell.Add_ContextMenu({ Try { Show-TrayMenu } Catch { Write-SelfXLog "Status icon: menu not shown ($($_.Exception.GetType().Name))." Warning } })
+		$Shell.Add_Restored({ Try { Write-SelfXLog 'Status icon added again after a restart of the taskbar.' } Catch { Write-SelfXLog "Status icon: restart of the taskbar not logged ($($_.Exception.GetType().Name))." Warning } })
 		return $Shell
 	}
 
@@ -444,6 +472,25 @@ Function Test-TrayHost
 		$Global:Tray_Shell.Dispose()
 		$Global:Tray_Shell = $null
 		Show-TrayIcon
+	}
+
+# One try of Tray_Pin_Icon per tick of the timer: Windows creates the entry of the icon shortly after it appears, so it is tried on the
+# ticks 2 to 20. Without a matching entry after the last try one information line is written (the icon may then stay in the overflow).
+Function Update-TrayPin
+	{
+		param([string]$SettingsKey = 'HKCU:\Control Panel\NotifyIconSettings')
+		If(-not $Global:Tray_Pin -or $Global:Tray_Pinned -or ($Global:Tray_Ticks -lt 2) -or ($Global:Tray_Ticks -gt 20)) { return }
+		If($Global:Tray_Shell -and ($Global:Tray_Shell.Identity -eq 'Guid')) { $Pin = Set-TrayIconPromoted -IconGuid $Global:Tray_Icon_Guid -SettingsKey $SettingsKey }
+		ElseIf($Global:Tray_Shell) { $Pin = Set-TrayIconPromoted -ExecutablePath (Join-Path $Global:Tray_Folder 'SelfX.exe') -SettingsKey $SettingsKey }
+		Else { $Pin = Set-TrayIconPromoted -ExecutablePath $Global:Tray_Process_Path -SettingsKey $SettingsKey }
+		If($Pin -gt 0)
+			{
+				$Global:Tray_Pinned = $true
+				Write-SelfXLog 'Status icon is shown permanently in the notification area (IsPromoted).'
+				# Windows moves the icon after the change: add it again on the second tick after that (Reset-TrayIcon).
+				If($Global:Tray_Promoted_Changed -gt 0) { $Global:Tray_Reset_Tick = $Global:Tray_Ticks + 2 }
+			}
+		ElseIf($Global:Tray_Ticks -eq 20) { Write-SelfXLog 'Status icon: no entry of it found in the settings of the notification area (Tray_Pin_Icon); it may stay in the overflow.' }
 	}
 
 # B31/B32: when Set-TrayIconPromoted just set the entry to "shown", Windows moves the icon from the overflow next to the clock and names
@@ -767,19 +814,7 @@ $Global:Tray_Timer.Interval = 1000
 $Global:Tray_Timer.Add_Tick({
 	$Global:Tray_Ticks++
 	# Windows creates the entry of the icon shortly after it appears: try for the first 20 seconds.
-	If($Global:Tray_Pin -and -not $Global:Tray_Pinned -and $Global:Tray_Ticks -ge 2 -and $Global:Tray_Ticks -le 20)
-		{
-			If($Global:Tray_Shell -and ($Global:Tray_Shell.Identity -eq 'Guid')) { $Pin = Set-TrayIconPromoted -IconGuid $Global:Tray_Icon_Guid }
-			ElseIf($Global:Tray_Shell) { $Pin = Set-TrayIconPromoted -ExecutablePath (Join-Path $Global:Tray_Folder 'SelfX.exe') }
-			Else { $Pin = Set-TrayIconPromoted -ExecutablePath $Global:Tray_Process_Path }
-			If($Pin -gt 0)
-				{
-					$Global:Tray_Pinned = $true
-					Write-SelfXLog 'Status icon is shown permanently in the notification area (IsPromoted).'
-					# Windows moves the icon after the change: add it again on the second tick after that (Reset-TrayIcon).
-					If($Global:Tray_Promoted_Changed -gt 0) { $Global:Tray_Reset_Tick = $Global:Tray_Ticks + 2 }
-				}
-		}
+	Update-TrayPin
 	If($Global:Tray_Reset_Tick -and ($Global:Tray_Ticks -ge $Global:Tray_Reset_Tick))
 		{
 			$Global:Tray_Reset_Tick = 0

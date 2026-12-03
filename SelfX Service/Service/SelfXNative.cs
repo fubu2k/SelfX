@@ -72,6 +72,8 @@
     3.1.1    2026-12-02  fubu2k               AllowForeground (B33): the status icon lets the open SelfX window come to the front.
     3.1.1    2026-12-03  fubu2k               SelfXTrayIcon (B32): the status icon on the window of SelfX.exe with a fixed GUID, so Windows shows
                                               it as "SelfX Service" with a setting of its own.
+    3.1.1    2026-12-03  fubu2k               B32 review: SelfXTrayIcon raises Select for NIN_SELECT (Enter, Space, click; measured) and a double
+                                              click, once within the lock time; the event DoubleClick is replaced by Select.
 */
 using System;
 using System.Runtime.InteropServices;
@@ -569,10 +571,16 @@ namespace SelfX
         private const uint NiifInfo = 0x01, NiifWarning = 0x02;
         // Fallback ID on the host window when the GUID is refused (for example SelfX.exe in another folder than at the first use).
         private const uint FallbackId = 1;
-        // LOWORD(lParam) of a callback with NOTIFYICON_VERSION_4.
+        // LOWORD(lParam) of a callback with NOTIFYICON_VERSION_4. Measured on Windows 11 26H2 (build 26300): Enter and Space on the icon
+        // (keyboard focus) and a single click each send WM_LBUTTONDOWN, WM_LBUTTONUP and NIN_SELECT (WM_USER + 0, 0x400), once per key or
+        // click; NIN_KEYSELECT never came. A double click sends NIN_SELECT, then WM_LBUTTONDBLCLK and NIN_SELECT again.
         private const int WmContextMenu = 0x007B;
         private const int WmLButtonDblClk = 0x0203;
+        private const int NinSelect = 0x0400;
         private const int NinBalloonUserClick = 0x0405;
+        // After a selection the next one is ignored for this time or the double click time of the user, whichever is longer: a double click
+        // sends two NIN_SELECT within the double click time (500 ms measured), and SelfX opens once.
+        private const int MinSelectLockMs = 1000;
         private const uint ProcessQueryLimitedInformation = 0x1000;
         private const uint WsPopup = 0x80000000;
         private const string WindowClassName = "SelfX.TrayIconWindow";
@@ -661,6 +669,10 @@ namespace SelfX
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool SetForegroundWindow(IntPtr hwnd);
 
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern uint GetDoubleClickTime();
+
         [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode, ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         private static extern IntPtr GetModuleHandle(string name);
@@ -699,9 +711,10 @@ namespace SelfX
         private bool useGuid = true;
         private bool visible;
         private bool disposed;
+        private long lastSelect = long.MinValue;
 
-        /// <summary>Double click on the icon.</summary>
-        public event EventHandler DoubleClick;
+        /// <summary>The icon was chosen: Enter or Space with the keyboard on it, a click or a double click (once per double click).</summary>
+        public event EventHandler Select;
         /// <summary>Click on a notification of the icon.</summary>
         public event EventHandler BalloonClick;
         /// <summary>Shortcut menu asked for (right click, Shift+F10 or the menu key); MenuX and MenuY are the anchor in screen pixels.</summary>
@@ -970,7 +983,17 @@ namespace SelfX
                     if (message == CallbackMessage)
                     {
                         int code = (int)(lParam.ToInt64() & 0xFFFF);
-                        if (code == WmLButtonDblClk) { EventHandler handler = target.DoubleClick; if (handler != null) handler(target, EventArgs.Empty); }
+                        if (code == NinSelect || code == WmLButtonDblClk)
+                        {
+                            long now = Environment.TickCount64;
+                            long lockMs = Math.Max(MinSelectLockMs, (long)GetDoubleClickTime());
+                            if (target.lastSelect == long.MinValue || now - target.lastSelect >= lockMs)
+                            {
+                                target.lastSelect = now;
+                                EventHandler handler = target.Select;
+                                if (handler != null) handler(target, EventArgs.Empty);
+                            }
+                        }
                         else if (code == NinBalloonUserClick) { EventHandler handler = target.BalloonClick; if (handler != null) handler(target, EventArgs.Empty); }
                         else if (code == WmContextMenu)
                         {
