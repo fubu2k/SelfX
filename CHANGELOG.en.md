@@ -155,6 +155,21 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   on a device with a copy of the installation: name in Settings, menu (mouse and keyboard), click, double click,
   Enter, Space and a restart of the taskbar. Not tried: the installed package, the update, a click on a notification
   and a screen reader on the icon.
+- **Status icon: a new window comes to the front, the name after a move, the place after a fallback (B57, B58, B59).**
+  A click, Enter or Space on the icon while SelfX was closed started the window on top of the others, but not active:
+  the keyboard stayed in the taskbar and the window had no taskbar button until it was clicked. Two causes (measured on
+  Windows 11 26H2, build 26300): the icon passed its right to come to the front to the new PowerShell process 1 to 10 ms
+  after the start, when Windows still refuses it (error 87); and WPF shows a window that was started hidden without
+  activating it, also when it may come to the front. The icon now asks again for the same process only, at most 10 times
+  100 ms apart, and the window activates itself once at its first rendering when it is not active. The log line
+  "SelfX may come to the front" says True only when Windows accepted the right, otherwise False with the error code.
+  When the user moved the icon between the overflow and the place next to the clock in the Windows settings, a screen
+  reader read the old and the new text as its name after the next change of the status; the icon now checks its entry
+  every 10 seconds and adds itself again once after such a move (log line "Status icon moved by the user"). The choice
+  of the user is never changed. When `SelfX.exe` ends while the icon runs, the icon of PowerShell now also gets
+  `Tray_Pin_Icon` and its log line within 20 seconds (before only in the first 20 seconds after the start, so it stayed
+  in the overflow without a log line). Not yet tried on a device with the installed package (only with a copy of the
+  installation and a test GUID); not tried with Narrator.
 - The status icon's log line "Status not available" always gives a reason. Right after sign-in, before the first
   status check, it is an information entry ("no data yet") instead of a warning with an empty reason. When the
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when
