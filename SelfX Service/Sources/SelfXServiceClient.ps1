@@ -22,7 +22,7 @@
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -50,6 +50,7 @@
     3.1.1    2026-12-02  fubu2k               Start-SelfXHiddenPowerShell: switch -CaptureOutput (standard output of the script is redirected;
                                               the caller reads it after the end of the process)
     3.1.2    2026-12-03  fubu2k               Health rows: DetailSource is optional and only the value Script on the rows Compliance and Custom is accepted
+    3.1.3    2026-12-03  fubu2k               B23: the row Compliance may carry Causes (list of at most nine fixed ids, no duplicate); every other row, any other id or type is refused
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -281,6 +282,15 @@ function ConvertFrom-SelfXHealthJson {
         # when the page is on the fixed list (Get-SelfXSettingsUri, SelfXEnvironment.ps1).
         if ($item.SettingsPage -and ("$($item.SettingsPage)" -cnotmatch '^[a-z][a-z0-9-]{0,63}$' -or $item.Remediation -or $item.UserRemediation -or $item.FixBlocked)) {
             throw 'Invalid health settings page.'
+        }
+        # B23: causes of the row Compliance (fixed ids of Check-Compliance.ps1, at most nine, no duplicate). They decide only which button the window shows.
+        if ($null -ne $item.PSObject.Properties['Causes']) {
+            $causes = $item.Causes
+            if ("$($item.Id)" -cne 'Compliance' -or $causes -isnot [array] -or $causes.Count -lt 1 -or $causes.Count -gt 9) { throw 'Invalid health causes.' }
+            foreach ($cause in $causes) {
+                if ($cause -isnot [string] -or $cause -cnotin @('Enrollment', 'BitLocker', 'SecureBoot', 'Tpm', 'Firewall', 'Defender', 'Signatures', 'OsVersion', 'Unreadable')) { throw 'Invalid health causes.' }
+            }
+            if (@($causes | Select-Object -Unique).Count -ne $causes.Count) { throw 'Invalid health causes.' }
         }
         # Apps of the row Applications for the retry of one app (the service checks the ID again against its own reading).
         if ($null -ne $item.PSObject.Properties['Apps']) {

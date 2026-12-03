@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>เปิด Windows Update ในการตั้งค่าแล้ว ระบบจะค้นหาและติดตั้งการอัปเดต คุณทำงานต่อได้</Health_Updates_Opened>
 		<Health_Settings_Failed>เปิดการตั้งค่าไม่ได้ โปรดเปิดการตั้งค่า &gt; Windows Update ด้วยตนเอง</Health_Settings_Failed>
 		<Health_Apps_Button>ลองอีกครั้ง</Health_Apps_Button>
+		<Health_Signatures_Button>อัปเดตซิกเนเจอร์ไวรัส</Health_Signatures_Button>
 		<Health_Apps_Started>เริ่มการติดตั้งแอปที่ล้มเหลวอีกครั้ง อาจใช้เวลาสักครู่ คุณสามารถติดตามได้ในพอร์ทัลบริษัท</Health_Apps_Started>
 		<Health_Apps_Choose_Title>ลองแอปเดียวอีกครั้ง</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>เลือกแอปที่ SelfX ควรติดตั้งอีกครั้ง SelfX จะรีเซ็ตเฉพาะผลลัพธ์ของแอปนี้และเริ่มบริการ Intune ใหม่ จากนั้นการติดตั้งจะเริ่มใหม่ภายในไม่กี่นาที</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@
 		<HealthText_Compliance_OsVersion>Windows เก่ากว่าที่กำหนด</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>ไม่สามารถตรวจสอบกฎของบริษัทบางข้อได้</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>กฎจะถูกตรวจสอบบนคลาวด์ Company Portal จะแสดงสถานะ</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>เปิด Company Portal แล้วลงทะเบียนอุปกรณ์นี้ที่นั่น หากไม่ได้ผล ให้ติดต่อฝ่ายสนับสนุน</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>ฝ่ายไอทีของคุณตั้งค่าเรื่องนี้ผ่าน Intune เปิด Company Portal แล้วตรวจสอบสถานะที่นั่น หากยังเหมือนเดิม ให้ติดต่อฝ่ายสนับสนุน</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>ฉันแก้ไขหัวข้ออื่นเองไม่ได้</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>ยังไม่มีแอป Intune บนอุปกรณ์นี้</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>แอปที่ติดตั้งแล้ว: {0} แอป ทุกแอปเป็นปกติ</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>แอปที่ติดตั้งไม่สำเร็จ: {0} จาก {1}</HealthText_Apps_Failed>

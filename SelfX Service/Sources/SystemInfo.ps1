@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -49,6 +49,8 @@
                                               (ConvertTo-SelfXHealthPlainText, texts HealthText_*); Detail and Value stay the technical text
     3.1.3    2026-12-03  fubu2k               B22-S: text of a script check of the company is shown only when the row carries DetailSource = 'Script' (set by HealthStatus.ps1);
                                               the list of SelfX messages that was used to guess it is removed
+    3.1.4    2026-12-03  fubu2k               B23: the row Compliance carries Advice (Get-SelfXComplianceAdvice, texts HealthAdvice_Compliance_*): what to do for the
+                                              causes that the repair "load virus signatures" cannot fix; row, Causes and Remediation are read only
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -155,6 +157,9 @@ $Script:SelfXInfoDefaultText = @{
 	HealthText_Compliance_OsVersion = 'Windows is older than required.'
 	HealthText_Compliance_Unreadable = 'Some company rules could not be checked.'
 	HealthText_Compliance_NoCheck = 'The rules are checked in the cloud. The Company Portal shows the status.'
+	HealthAdvice_Compliance_Enrollment = 'Open the Company Portal and sign this device in. If that does not work, contact support.'
+	HealthAdvice_Compliance_Policy = 'Your IT sets this up through Intune. Open the Company Portal and check the status there. If it stays like this, contact support.'
+	HealthAdvice_Compliance_Rest = 'I cannot fix the other points myself.'
 	HealthText_Apps_None = 'No Intune apps on this device yet.'
 	HealthText_Apps_AllOk = 'Installed apps: {0}. All are in order.'
 	HealthText_Apps_Failed = 'Apps that could not be installed: {0} of {1}.'
@@ -581,6 +586,24 @@ function ConvertTo-SelfXHealthPlainText {
     return $neutral
 }
 
+function Get-SelfXComplianceAdvice {
+    # B23: the sentence under the card of the company rules: what the user can do about the causes that the repair "load virus
+    # signatures" does not fix. A pure function: it reads the row (Id, Status, Remediation, Causes) and picks a text of the language files.
+    # With the repair button and only the signatures (or a criterion that could not be read) as causes there is no text; without a button
+    # (no cause of the signatures, or no list of causes at all) the text stands alone. Not enrolled comes first: the other settings
+    # reach the device only after the enrollment.
+    param([object]$Result)
+    if ($null -eq $Result -or "$($Result.Id)" -cne 'Compliance' -or "$($Result.Status)" -cnotin @('Pending', 'Error')) { return '' }
+    $causes = @()
+    if ($Result.PSObject.Properties['Causes']) { $causes = @($Result.Causes | ForEach-Object { "$_" }) }
+    $button = [bool]"$($Result.Remediation)"
+    $other = @($causes | Where-Object { $_ -cne 'Signatures' -and $_ -cne 'Unreadable' })
+    if ($button -and -not $other.Count) { return '' }
+    $text = $(if ($other -ccontains 'Enrollment') { Get-SelfXInfoText 'HealthAdvice_Compliance_Enrollment' } else { Get-SelfXInfoText 'HealthAdvice_Compliance_Policy' })
+    if ($button) { return ((Get-SelfXInfoText 'HealthAdvice_Compliance_Rest') + ' ' + $text) }
+    return $text
+}
+
 function ConvertTo-SelfXHealthInfo {
     param([object[]]$Results)
     foreach ($result in $Results) {
@@ -611,6 +634,8 @@ function ConvertTo-SelfXHealthInfo {
         $item | Add-Member -NotePropertyName DetailText -NotePropertyValue (ConvertTo-SelfXHealthPlainText $result)
         # Row "Company apps": the apps a retry of one app can help (checked by ConvertFrom-SelfXHealthJson; the service checks again).
         $item | Add-Member -NotePropertyName Apps -NotePropertyValue @($(if ("$($result.Id)" -eq 'Applications' -and $result.PSObject.Properties['Apps']) { @($result.Apps) }))
+        # B23: row Compliance: what to do about the causes that the repair does not fix (empty for every other row).
+        $item | Add-Member -NotePropertyName Advice -NotePropertyValue ([string](Get-SelfXComplianceAdvice -Result $result))
         $item
     }
 }
@@ -642,6 +667,7 @@ function Get-SelfXHealthCheckInfo {
         $item | Add-Member -NotePropertyName HealthName -NotePropertyValue $Name
         $item | Add-Member -NotePropertyName Detail -NotePropertyValue (Get-SelfXInfoText 'Health_Unavailable' $_.Exception.Message)
         $item | Add-Member -NotePropertyName Apps -NotePropertyValue @()
+        $item | Add-Member -NotePropertyName Advice -NotePropertyValue ''
         $item
     }
 }

@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>Windows Update terbuka di Pengaturan. Windows Update mencari dan memasang pembaruan. Anda dapat terus bekerja.</Health_Updates_Opened>
 		<Health_Settings_Failed>Pengaturan tidak dapat dibuka. Buka sendiri Pengaturan &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Coba lagi</Health_Apps_Button>
+		<Health_Signatures_Button>Perbarui signature antivirus</Health_Signatures_Button>
 		<Health_Apps_Started>Pemasangan aplikasi yang gagal dimulai lagi. Ini dapat memakan waktu beberapa menit; Anda dapat mengikutinya di Portal Perusahaan.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Coba lagi untuk satu aplikasi</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Pilih aplikasi yang harus dipasang ulang oleh SelfX. SelfX hanya mengatur ulang hasil aplikasi ini dan memulai ulang layanan Intune. Pemasangan lalu dimulai lagi dalam beberapa menit.</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@ Deskripsi masalah:</Report_Mail_Body_Manual>
 		<HealthText_Compliance_OsVersion>Versi Windows lebih lama dari yang disyaratkan.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Beberapa aturan perusahaan tidak dapat diperiksa.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Aturan diperiksa di cloud. Portal Perusahaan menampilkan statusnya.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Buka Portal Perusahaan lalu daftarkan perangkat ini di sana. Jika tidak berhasil, hubungi dukungan.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Departemen TI Anda mengatur ini melalui Intune. Buka Portal Perusahaan dan periksa statusnya di sana. Jika tetap sama, hubungi dukungan.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Saya tidak dapat memperbaiki poin lainnya sendiri.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>Belum ada aplikasi Intune di perangkat ini.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Aplikasi terpasang: {0}. Semuanya baik-baik saja.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Aplikasi yang tidak dapat dipasang: {0} dari {1}.</HealthText_Apps_Failed>

@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>설정에서 Windows 업데이트가 열렸습니다. 업데이트를 검색하고 설치합니다. 계속 작업할 수 있습니다.</Health_Updates_Opened>
 		<Health_Settings_Failed>설정을 열 수 없습니다. 직접 설정 &gt; Windows 업데이트를 여세요.</Health_Settings_Failed>
 		<Health_Apps_Button>다시 시도</Health_Apps_Button>
+		<Health_Signatures_Button>바이러스 정의 업데이트</Health_Signatures_Button>
 		<Health_Apps_Started>실패한 앱의 설치를 다시 시작합니다. 몇 분 정도 걸릴 수 있으며 회사 포털에서 확인할 수 있습니다.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>앱 하나 다시 시도</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>SelfX가 다시 설치할 앱을 선택하세요. SelfX는 이 앱의 결과만 초기화하고 Intune 서비스를 다시 시작합니다. 그러면 몇 분 안에 설치가 다시 시작됩니다.</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<HealthText_Compliance_OsVersion>Windows가 요구되는 버전보다 오래되었습니다.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>일부 회사 규칙을 확인할 수 없습니다.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>규칙은 클라우드에서 확인합니다. 상태는 회사 포털에 표시됩니다.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>회사 포털을 열고 이 기기를 등록하세요. 해결되지 않으면 지원팀에 문의하세요.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>이 설정은 IT 부서가 Intune으로 관리합니다. 회사 포털을 열어 상태를 확인하세요. 계속 같으면 지원팀에 문의하세요.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>나머지 항목은 제가 직접 고칠 수 없습니다.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>이 기기에는 아직 Intune 앱이 없습니다.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>설치된 앱: {0}개. 모두 정상입니다.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>설치하지 못한 앱: {1}개 중 {0}개.</HealthText_Apps_Failed>

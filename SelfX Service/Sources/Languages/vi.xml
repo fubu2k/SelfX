@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>Windows Update đã mở trong Cài đặt. Windows Update tìm và cài đặt các bản cập nhật. Bạn có thể tiếp tục làm việc.</Health_Updates_Opened>
 		<Health_Settings_Failed>Không thể mở Cài đặt. Hãy tự mở Cài đặt &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Thử lại</Health_Apps_Button>
+		<Health_Signatures_Button>Cập nhật định nghĩa virus</Health_Signatures_Button>
 		<Health_Apps_Started>Việc cài đặt các ứng dụng bị lỗi đang được bắt đầu lại. Việc này có thể mất vài phút; bạn có thể theo dõi trong Cổng thông tin công ty.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Thử lại một ứng dụng</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Chọn ứng dụng mà SelfX cần cài đặt lại. SelfX chỉ đặt lại kết quả của ứng dụng này và khởi động lại dịch vụ Intune. Sau đó việc cài đặt sẽ bắt đầu lại trong vài phút.</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 		<HealthText_Compliance_OsVersion>Phiên bản Windows cũ hơn yêu cầu.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Không thể kiểm tra một số quy định của công ty.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Các quy định được kiểm tra trên đám mây. Company Portal hiển thị trạng thái.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Hãy mở Company Portal và đăng ký thiết bị này tại đó. Nếu không được, hãy liên hệ bộ phận hỗ trợ.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Bộ phận CNTT của bạn thiết lập việc này qua Intune. Hãy mở Company Portal và kiểm tra trạng thái tại đó. Nếu vẫn vậy, hãy liên hệ bộ phận hỗ trợ.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Tôi không thể tự sửa các mục còn lại.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>Thiết bị này chưa có ứng dụng Intune nào.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Ứng dụng đã cài đặt: {0}. Tất cả đều ổn.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Ứng dụng không cài đặt được: {0} trên {1}.</HealthText_Apps_Failed>

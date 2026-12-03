@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>सेटिंग्स में Windows Update खुला है। यह अपडेट खोजता है और इंस्टॉल करता है। आप काम जारी रख सकते हैं।</Health_Updates_Opened>
 		<Health_Settings_Failed>सेटिंग्स नहीं खुल सकीं। स्वयं सेटिंग्स &gt; Windows Update खोलें।</Health_Settings_Failed>
 		<Health_Apps_Button>फिर से प्रयास करें</Health_Apps_Button>
+		<Health_Signatures_Button>वायरस सिग्नेचर अपडेट करें</Health_Signatures_Button>
 		<Health_Apps_Started>विफल ऐप्स की स्थापना फिर से शुरू हो रही है। इसमें कुछ मिनट लग सकते हैं; आप इसे कंपनी पोर्टल में देख सकते हैं।</Health_Apps_Started>
 		<Health_Apps_Choose_Title>एक ऐप के लिए फिर से प्रयास करें</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>वह ऐप चुनें जिसे SelfX फिर से इंस्टॉल करे। SelfX केवल इस ऐप का परिणाम रीसेट करता है और Intune सेवा को फिर से शुरू करता है। इसके बाद कुछ ही मिनटों में स्थापना फिर से शुरू होती है।</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<HealthText_Compliance_OsVersion>Windows आवश्यकता से पुराना है।</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>कुछ कंपनी नियमों की जाँच नहीं हो सकी।</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>नियमों की जाँच क्लाउड में होती है। कंपनी पोर्टल स्थिति दिखाता है।</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>कंपनी पोर्टल खोलें और इस डिवाइस को वहाँ दर्ज करें। न हो सके तो सहायता से संपर्क करें।</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>इसे आपका आईटी विभाग Intune से सेट करता है। कंपनी पोर्टल खोलें और वहाँ स्थिति देखें। स्थिति ऐसी ही रहे तो सहायता से संपर्क करें।</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>बाकी बातें मैं खुद ठीक नहीं कर सकता।</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>इस डिवाइस पर अभी कोई Intune ऐप नहीं है।</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>इंस्टॉल किए गए ऐप: {0}। सभी ठीक हैं।</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>जो ऐप इंस्टॉल नहीं हो सके: {1} में से {0}।</HealthText_Apps_Failed>

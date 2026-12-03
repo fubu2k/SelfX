@@ -27,6 +27,8 @@
   Version 3.1.1 | 2026-12-03 | fubu2k         | Elements IME, Defender and BitLocker: Enabled="false" switches the check off (no row, no repair).
   Version 3.1.2 | 2026-12-03 | fubu2k         | B54 review: two elements of a switch keep the check on; note on Check-Compliance.ps1 (enrollment) and on
                                                 the repair of the compliance row; the detection script leaves the type out.
+  Version 3.1.3 | 2026-12-03 | fubu2k         | B23: Remediation attribute Causes (only Id="Compliance"): the repair of the compliance row is offered only
+                                                when Check-Compliance.ps1 reports a cause of that list (delivered: Causes="Signatures").
   -->
 <HealthConfig>
   <!-- Background checks: the service runs all checks regularly and keeps the result for SelfX and the tray icon.
@@ -125,9 +127,15 @@
     -->
     <!-- Defender signature update (Update-MpSignature): offered on the Defender and Compliance rows
          only while they are not OK, because outdated signatures after a longer absence are a frequent
-         cause of non-compliance. -->
+         cause of non-compliance.
+         Causes (row Compliance only): the button "Load virus signatures" appears only when Check-Compliance.ps1 reports one of these
+         causes (line "SELFX-CAUSES: ..." of its output). For every other cause (not enrolled, BitLocker, Secure Boot, TPM, firewall,
+         Defender off, old Windows) the card shows what to do and has no button, because the signature update does not fix them.
+         Values: Enrollment, BitLocker, SecureBoot, Tpm, Firewall, Defender, Signatures, OsVersion (a list with commas, no spaces).
+         Without the attribute the repair is offered for every cause (the behaviour of the versions before 3.1.1). A script of your own
+         for the row Compliance must write the line SELFX-CAUSES, otherwise the button stays away with this attribute. -->
     <Remediation Id="Defender" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" TerminalServer="Hide" />
-    <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" TerminalServer="Hide" />
+    <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" Causes="Signatures" TerminalServer="Hide" />
     <!-- Open the page "Check for updates" of the Settings app (ms-settings:windowsupdate-action) for the signed-in user. Windows
          Update itself searches, downloads and installs; the policies of the device apply. Nothing runs as SYSTEM and the service
          is not asked. Settings (instead of Script) names a page of the fixed list in the code of SelfX: only windowsupdate-action.

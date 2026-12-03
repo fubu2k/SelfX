@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>Windows Update imefunguliwa katika Mipangilio. Inatafuta masasisho na kuyasakinisha. Unaweza kuendelea kufanya kazi.</Health_Updates_Opened>
 		<Health_Settings_Failed>Mipangilio haikuweza kufunguliwa. Fungua mwenyewe Mipangilio &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Jaribu tena</Health_Apps_Button>
+		<Health_Signatures_Button>Sasisha saini za virusi</Health_Signatures_Button>
 		<Health_Apps_Started>Usakinishaji wa programu zilizoshindwa unaanza tena. Hii inaweza kuchukua dakika chache; unaweza kuufuatilia katika Lango la Kampuni.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Jaribu tena programu moja</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Chagua programu ambayo SelfX inapaswa kusakinisha tena. SelfX inaweka upya matokeo ya programu hii pekee na kuanzisha upya huduma ya Intune. Usakinishaji kisha unaanza tena ndani ya dakika chache.</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@ Maelezo ya tatizo:</Report_Mail_Body_Manual>
 		<HealthText_Compliance_OsVersion>Windows ni ya zamani kuliko inavyotakiwa.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Baadhi ya sheria za kampuni hazikuweza kukaguliwa.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Sheria zinakaguliwa kwenye wingu. Company Portal inaonyesha hali.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Fungua Company Portal na usajili kifaa hiki hapo. Isipofanya kazi, wasiliana na huduma ya usaidizi.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Idara yako ya TEHAMA huliweka hili kupitia Intune. Fungua Company Portal na uangalie hali hapo. Ikiendelea hivyo, wasiliana na huduma ya usaidizi.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Siwezi kurekebisha mambo mengine mwenyewe.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>Bado hakuna programu za Intune kwenye kifaa hiki.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Programu zilizosakinishwa: {0}. Zote ziko sawa.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Programu ambazo hazikuweza kusakinishwa: {0} kati ya {1}.</HealthText_Apps_Failed>

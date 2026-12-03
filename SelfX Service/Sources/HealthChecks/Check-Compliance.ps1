@@ -11,19 +11,24 @@
     Health_Config.xml). It changes nothing, does not prompt and starts no other process.
     Align the $Require settings below with the Intune compliance policy of the organization.
 
-    Output : one line (the last line is shown as detail on the status card).
+    Output : the last line is shown as detail on the status card. When a criterion is not met, one line "SELFX-CAUSES: <ids>" comes
+             before it (ids separated by commas, in a fixed order: Enrollment, BitLocker, SecureBoot, Tpm, Firewall, Defender,
+             Signatures, OsVersion, Unreadable; Unreadable = a criterion could not be read). HealthStatus.ps1 reads it, only for the row
+             Compliance and only with these ids, so that the window offers the repair "load virus signatures" only when the signatures
+             are a cause (Health_Config.xml, Remediation Causes). It grants nothing. Keep the line when you adapt this script.
     Exit   : 0 = all criteria met (OK); 1 = at least one criterion not met (shown as a warning).
     Logs the result to ProgramData\SelfX\Logs (SelfXLog.ps1 in the install folder).
 .NOTES
     Name    : Check-Compliance.ps1
     Package : SelfX Service
     Context : SYSTEM (SelfX service, health check)
-    Version : 2.6.0
+    Version : 2.7.0
     Author  : Wolfgang Baeck (Swisscom)
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
+    2.7.0    2026-12-03  fubu2k               B23: line SELFX-CAUSES with the causes of the criteria that are not met (machine readable).
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -48,17 +53,20 @@ $MinimumOSVersion = ''
 
 $Failed = New-Object System.Collections.Generic.List[string]
 $Passed = New-Object System.Collections.Generic.List[string]
+# Causes of the criteria that are not met (id of the criterion; Unreadable for a criterion that could not be read).
+$Causes = New-Object System.Collections.Generic.HashSet[string]
+$CauseOrder = @('Enrollment', 'BitLocker', 'SecureBoot', 'Tpm', 'Firewall', 'Defender', 'Signatures', 'OsVersion', 'Unreadable')
 
 function Test-Criterion {
-    param([string]$Name, [scriptblock]$Test)
+    param([string]$Name, [string]$Cause, [scriptblock]$Test)
     try {
         $problem = & $Test
-        if ($problem) { $Failed.Add("$Name ($problem)") } else { $Passed.Add($Name) }
-    } catch { $Failed.Add("$Name (not readable: $($_.Exception.Message))") }
+        if ($problem) { $Failed.Add("$Name ($problem)"); [void]$Causes.Add($Cause) } else { $Passed.Add($Name) }
+    } catch { $Failed.Add("$Name (not readable: $($_.Exception.Message))"); [void]$Causes.Add('Unreadable') }
 }
 
 if ($Require.Enrollment) {
-    Test-Criterion 'Intune enrollment' {
+    Test-Criterion 'Intune enrollment' 'Enrollment' {
         $enrolled = @(Get-ChildItem -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Enrollments' -ErrorAction Stop | ForEach-Object {
             $values = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue
             if ($values.ProviderID -eq 'MS DM Server' -and "$($values.EnrollmentState)" -eq '1') { $_ }
@@ -68,7 +76,7 @@ if ($Require.Enrollment) {
 }
 
 if ($Require.BitLocker) {
-    Test-Criterion 'BitLocker' {
+    Test-Criterion 'BitLocker' 'BitLocker' {
         . (Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXDeviceSecurity.ps1')
         $volume = @(Get-SelfXBitLockerVolumes | Where-Object { $_.MountPoint -eq $env:SystemDrive }) | Select-Object -First 1
         if (-not $volume) { throw "$env:SystemDrive not found" }
@@ -77,7 +85,7 @@ if ($Require.BitLocker) {
 }
 
 if ($Require.SecureBoot) {
-    Test-Criterion 'Secure Boot' {
+    Test-Criterion 'Secure Boot' 'SecureBoot' {
         . (Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXDeviceSecurity.ps1')
         $secureBoot = $false
         try { $secureBoot = Get-SelfXSecureBootEnabled }
@@ -87,7 +95,7 @@ if ($Require.SecureBoot) {
 }
 
 if ($Require.Tpm) {
-    Test-Criterion 'TPM' {
+    Test-Criterion 'TPM' 'Tpm' {
         . (Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXDeviceSecurity.ps1')
         $tpm = Get-SelfXTpmStatus
         if (-not $tpm.TpmPresent) { 'not present' } elseif (-not $tpm.TpmReady) { 'not ready' }
@@ -95,7 +103,7 @@ if ($Require.Tpm) {
 }
 
 if ($Require.Firewall) {
-    Test-Criterion 'Firewall' {
+    Test-Criterion 'Firewall' 'Firewall' {
         $off = @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop | Where-Object { "$($_.Enabled)" -ne 'True' })
         if ($off.Count) { 'off: ' + (($off | ForEach-Object { $_.Name }) -join ', ') }
     }
@@ -104,9 +112,9 @@ if ($Require.Firewall) {
 if ($Require.Defender -or $Require.Signatures) {
     $mp = $null
     . (Join-Path (Split-Path -Parent $PSScriptRoot) 'SelfXDefender.ps1')
-    try { $mp = Get-SelfXDefenderStatus } catch { $Failed.Add("Defender (not readable: $($_.Exception.Message))") }
+    try { $mp = Get-SelfXDefenderStatus } catch { $Failed.Add("Defender (not readable: $($_.Exception.Message))"); [void]$Causes.Add('Unreadable') }
     if ($mp -and $Require.Defender) {
-        Test-Criterion 'Defender' {
+        Test-Criterion 'Defender' 'Defender' {
             $off = @()
             if (-not $mp.AMServiceEnabled) { $off += 'service' }
             if (-not $mp.AntivirusEnabled) { $off += 'antivirus' }
@@ -116,14 +124,14 @@ if ($Require.Defender -or $Require.Signatures) {
         }
     }
     if ($mp -and $Require.Signatures) {
-        Test-Criterion 'Defender signatures' {
+        Test-Criterion 'Defender signatures' 'Signatures' {
             if ($mp.DefenderSignaturesOutOfDate) { "out of date, $($mp.AntivirusSignatureAge) day(s) old" }
         }
     }
 }
 
 if ($MinimumOSVersion) {
-    Test-Criterion 'OS version' {
+    Test-Criterion 'OS version' 'OsVersion' {
         $current = [Environment]::OSVersion.Version
         $build = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber -ErrorAction Stop).CurrentBuildNumber
         $os = [version]('{0}.{1}.{2}' -f $current.Major, $current.Minor, $build)
@@ -134,6 +142,9 @@ if ($MinimumOSVersion) {
 if ($Failed.Count) {
     $text = 'Not met: ' + ($Failed -join '; ') + '. Status in Intune: see Company Portal.'
     Write-SelfXLog $text Warning
+    # Machine readable causes first, the sentence last (the last line is the detail of the card).
+    $causeLine = 'SELFX-CAUSES: ' + (@($CauseOrder | Where-Object { $Causes.Contains($_) }) -join ',')
+    Write-Output $causeLine
     Write-Output $text
     exit 1
 }

@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>Windows Update відкрито в Параметрах. Він шукає та встановлює оновлення. Ви можете продовжувати роботу.</Health_Updates_Opened>
 		<Health_Settings_Failed>Не вдалося відкрити Параметри. Відкрийте самостійно Параметри &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Повторити</Health_Apps_Button>
+		<Health_Signatures_Button>Оновити антивірусні сигнатури</Health_Signatures_Button>
 		<Health_Apps_Started>Інсталяцію програм, які не вдалося інсталювати, запущено знову. Це може тривати кілька хвилин; перебіг видно на корпоративному порталі.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Повторити для однієї програми</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Виберіть програму, яку SelfX має інсталювати знову. SelfX скидає лише результат цієї програми й перезапускає службу Intune. Потім інсталяція почнеться знову за кілька хвилин.</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@
 		<HealthText_Compliance_OsVersion>Версія Windows старіша за вимогу.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Деякі правила компанії не вдалося перевірити.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Правила перевіряються в хмарі. Стан показує Портал компанії.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Відкрийте Портал компанії та зареєструйте там цей пристрій. Якщо не вийде, зверніться до служби підтримки.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Ваш ІТ-відділ налаштовує це через Intune. Відкрийте Портал компанії та перевірте там стан. Якщо нічого не зміниться, зверніться до служби підтримки.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Решту пунктів я не можу виправити самостійно.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>На цьому пристрої ще немає застосунків Intune.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Встановлені застосунки: {0}. Усі в порядку.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Застосунки, які не вдалося встановити: {0} із {1}.</HealthText_Apps_Failed>

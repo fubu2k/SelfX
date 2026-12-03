@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>সেটিংসে Windows Update খোলা হয়েছে। এটি আপডেট খোঁজে এবং ইনস্টল করে। আপনি কাজ চালিয়ে যেতে পারেন।</Health_Updates_Opened>
 		<Health_Settings_Failed>সেটিংস খোলা যায়নি। নিজে সেটিংস &gt; Windows Update খুলুন।</Health_Settings_Failed>
 		<Health_Apps_Button>আবার চেষ্টা করুন</Health_Apps_Button>
+		<Health_Signatures_Button>ভাইরাস সিগনেচার আপডেট করুন</Health_Signatures_Button>
 		<Health_Apps_Started>ব্যর্থ অ্যাপগুলোর ইনস্টলেশন আবার শুরু হচ্ছে। এতে কয়েক মিনিট লাগতে পারে; আপনি কোম্পানি পোর্টালে তা দেখতে পারবেন।</Health_Apps_Started>
 		<Health_Apps_Choose_Title>একটি অ্যাপের জন্য আবার চেষ্টা করুন</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>SelfX কোন অ্যাপটি আবার ইনস্টল করবে তা বেছে নিন। SelfX শুধু এই অ্যাপের ফলাফল রিসেট করে এবং Intune পরিষেবা আবার চালু করে। এরপর কয়েক মিনিটের মধ্যে ইনস্টলেশন আবার শুরু হয়।</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<HealthText_Compliance_OsVersion>Windows প্রয়োজনের চেয়ে পুরোনো।</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>কিছু কোম্পানির নিয়ম পরীক্ষা করা যায়নি।</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>নিয়মগুলি ক্লাউডে পরীক্ষা করা হয়। অবস্থা কোম্পানি পোর্টালে দেখানো হয়।</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>কোম্পানি পোর্টাল খুলুন এবং সেখানে এই ডিভাইসটি যুক্ত করুন। না হলে সহায়তার সঙ্গে যোগাযোগ করুন।</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>এটি আপনার আইটি বিভাগ Intune দিয়ে সেট করে। কোম্পানি পোর্টাল খুলে সেখানে অবস্থা দেখুন। একই থাকলে সহায়তার সঙ্গে যোগাযোগ করুন।</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>বাকি বিষয়গুলো আমি নিজে ঠিক করতে পারি না।</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>এই ডিভাইসে এখনও কোনো Intune অ্যাপ নেই।</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>ইনস্টল করা অ্যাপ: {0}। সবগুলো ঠিক আছে।</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>যেসব অ্যাপ ইনস্টল করা যায়নি: {1}টির মধ্যে {0}।</HealthText_Apps_Failed>

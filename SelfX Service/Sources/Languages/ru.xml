@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>Центр обновления Windows открыт в Параметрах. Он ищет и устанавливает обновления. Вы можете продолжать работу.</Health_Updates_Opened>
 		<Health_Settings_Failed>Не удалось открыть Параметры. Откройте самостоятельно Параметры &gt; Центр обновления Windows.</Health_Settings_Failed>
 		<Health_Apps_Button>Повторить</Health_Apps_Button>
+		<Health_Signatures_Button>Обновить антивирусные сигнатуры</Health_Signatures_Button>
 		<Health_Apps_Started>Установка приложений, которые не удалось установить, запускается снова. Это может занять несколько минут; ход установки виден на корпоративном портале.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Повторить для одного приложения</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Выберите приложение, которое SelfX должен установить снова. SelfX сбрасывает только результат этого приложения и перезапускает службу Intune. Затем установка начнётся заново в течение нескольких минут.</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@
 		<HealthText_Compliance_OsVersion>Версия Windows старее требуемой.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Некоторые правила компании не удалось проверить.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Правила проверяются в облаке. Состояние показывает Портал компании.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Откройте Портал компании и зарегистрируйте там это устройство. Если не получится, обратитесь в службу поддержки.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Ваш ИТ-отдел настраивает это через Intune. Откройте Портал компании и проверьте там состояние. Если ничего не изменится, обратитесь в службу поддержки.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Остальные пункты я не могу исправить самостоятельно.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>На этом устройстве пока нет приложений Intune.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Установленные приложения: {0}. Все в порядке.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Приложения, которые не удалось установить: {0} из {1}.</HealthText_Apps_Failed>

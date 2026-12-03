@@ -626,7 +626,7 @@ try {
     Assert-Equal (@($withRepair | Where-Object Id -eq Defender)[0].Status) OK 'Default Defender is OK'
     Assert-Equal (@($withRepair | Where-Object Id -eq Defender)[0].Remediation) '' 'Default Defender signature update hidden while OK'
     Assert-Equal ((@($withRepair | Where-Object Id -eq Compliance)[0].Status) -ne 'OK') $true 'Compliance without a readable check is not OK'
-    Assert-Equal (@($withRepair | Where-Object Id -eq Compliance)[0].Remediation) 'SelfX_Defender_UpdateSignature.ps1' 'Signature update offered while compliance is not OK'
+    Assert-Equal (@($withRepair | Where-Object Id -eq Compliance)[0].Remediation) '' 'B23: no signature update on the compliance row without a reported cause of its area'
     Assert-Equal (@($withRepair | Where-Object Id -eq Updates)[0].SettingsPage) '' 'Settings page hidden while no updates are pending'
     $script:updateSearch.Titles = @('2026-10 Cumulative Update')
     $updatesRow = @(Get-SelfXHealth -Root $temp -OnlyId Updates)[0]

@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>Windows Update در تنظیمات باز است. به‌روزرسانی‌ها را جست‌وجو و نصب می‌کند. می‌توانید به کار ادامه دهید.</Health_Updates_Opened>
 		<Health_Settings_Failed>تنظیمات باز نشد. خودتان تنظیمات &gt; Windows Update را باز کنید.</Health_Settings_Failed>
 		<Health_Apps_Button>تلاش دوباره</Health_Apps_Button>
+		<Health_Signatures_Button>به‌روزرسانی امضاهای ویروس</Health_Signatures_Button>
 		<Health_Apps_Started>نصب برنامه‌هایی که نصب نشده بودند دوباره آغاز می‌شود. این کار ممکن است چند دقیقه طول بکشد؛ می‌توانید آن را در پورتال شرکت دنبال کنید.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>تلاش دوباره برای یک برنامه</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>برنامه‌ای را که SelfX باید دوباره نصب کند انتخاب کنید. SelfX فقط نتیجهٔ این برنامه را بازنشانی می‌کند و سرویس Intune را دوباره راه‌اندازی می‌کند. سپس نصب در چند دقیقه دوباره آغاز می‌شود.</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@
 		<HealthText_Compliance_OsVersion>نسخه Windows قدیمی‌تر از حد لازم است.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>برخی از قوانین شرکت بررسی نشدند.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>قوانین در ابر بررسی می‌شوند. وضعیت را پرتال شرکت نشان می‌دهد.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>پرتال شرکت را باز کنید و این دستگاه را در آن ثبت کنید. اگر نشد، با پشتیبانی تماس بگیرید.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>بخش فناوری اطلاعات شما این را از طریق Intune تنظیم می‌کند. پرتال شرکت را باز کنید و وضعیت را آنجا بررسی کنید. اگر همین‌طور ماند، با پشتیبانی تماس بگیرید.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>بقیه موارد را خودم نمی‌توانم رفع کنم.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>هنوز برنامه Intune روی این دستگاه نیست.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>برنامه‌های نصب‌شده: {0}. همه سالم‌اند.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>برنامه‌هایی که نصب نشدند: {0} از {1}.</HealthText_Apps_Failed>

@@ -63,6 +63,7 @@
 		<Health_Updates_Opened>Windows Update è aperto in Impostazioni. Cerchi gli aggiornamenti e li installi. Può continuare a lavorare.</Health_Updates_Opened>
 		<Health_Settings_Failed>Impossibile aprire Impostazioni. Apra lei stesso Impostazioni &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Riprovi</Health_Apps_Button>
+		<Health_Signatures_Button>Aggiorni le firme antivirus</Health_Signatures_Button>
 		<Health_Apps_Started>L’installazione delle app non riuscite viene riavviata. Può richiedere alcuni minuti; può seguirla nel Portale aziendale.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Riprovi una sola app</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Scelga l’app che SelfX deve installare di nuovo. SelfX reimposta solo il risultato di questa app e riavvia il servizio Intune. L’installazione riparte poi entro pochi minuti.</Health_Apps_Choose_Text>
@@ -593,6 +594,9 @@ Descrizione del problema:</Report_Mail_Body_Manual>
 		<HealthText_Compliance_OsVersion>Windows è più vecchio di quanto richiesto.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Alcune regole aziendali non sono state verificate.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Le regole vengono verificate nel cloud. Il Portale aziendale mostra lo stato.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Apra il Portale aziendale e vi registri questo dispositivo. Se non funziona, contatti l'assistenza.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Il reparto IT lo configura tramite Intune. Apra il Portale aziendale e controlli lì lo stato. Se non cambia nulla, contatti l'assistenza.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Non posso correggere da solo gli altri punti.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>Non ci sono ancora app Intune su questo dispositivo.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>App installate: {0}. Tutte sono a posto.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>App che non è stato possibile installare: {0} su {1}.</HealthText_Apps_Failed>
