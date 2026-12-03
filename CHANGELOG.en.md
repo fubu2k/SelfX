@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 **English** | [Deutsch](CHANGELOG.md)
 

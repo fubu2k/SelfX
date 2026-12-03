@@ -1,4 +1,4 @@
-﻿# Architektur: Code, Konfiguration und Vertrauen
+# Architektur: Code, Konfiguration und Vertrauen
 
 [English](../Architecture.md) | **Deutsch**
 

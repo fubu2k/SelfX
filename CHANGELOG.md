@@ -1,4 +1,4 @@
-﻿# Änderungsprotokoll
+# Änderungsprotokoll
 
 [English](CHANGELOG.en.md) | **Deutsch**
 

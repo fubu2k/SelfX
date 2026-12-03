@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Branding and themes of the SelfX window and the tray icon: company logo, icon and colors.
 
