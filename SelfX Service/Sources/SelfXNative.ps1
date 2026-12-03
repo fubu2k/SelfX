@@ -52,7 +52,7 @@
     Name    : SelfXNative.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1; also by the package wizard and Test-NativeLoad.ps1)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -69,6 +69,7 @@
     3.1.1    2026-12-03  fubu2k               B34: Invoke-SelfXWindowResync, Get-SelfXClientSize, ConvertTo-SelfXDevicePixel and
                                               Test-SelfXLayoutFit (layout of the window after a change of the display scaling);
                                               Get-SelfXWindowBoundsDip (size saved on closing after such a change).
+    3.1.2    2026-12-03  fubu2k               B67: Invoke-SelfXMaximizedResync (a maximized window gets its own WM_SIZE through ResendMaximizedSize).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -333,6 +334,15 @@ function Invoke-SelfXWindowResync {
 	param([Parameter(Mandatory = $true)][IntPtr]$Handle)
 	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return $false }
 	try { return [bool][SelfX.SelfXNative]::ResyncWindowSize($Handle) }
+	catch { return $false }
+}
+
+function Invoke-SelfXMaximizedResync {
+	# B67: a maximized window keeps its size, so the step of Invoke-SelfXWindowResync has no effect; the window gets its own WM_SIZE with its
+	# client size instead (ResendMaximizedSize). $false without the library, for a window that is not maximized or foreign, or on an error.
+	param([Parameter(Mandatory = $true)][IntPtr]$Handle)
+	if ($Handle -eq [IntPtr]::Zero -or -not ('SelfX.SelfXNative' -as [type])) { return $false }
+	try { return [bool][SelfX.SelfXNative]::ResendMaximizedSize($Handle) }
 	catch { return $false }
 }
 

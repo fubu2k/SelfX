@@ -291,7 +291,9 @@
                                               tile). B66: closing the window empties the Copilot text from the clipboard like the timer (Clear-SelfXClipboardOnClose,
                                               also when the window ends with an error). B68: high contrast mode: title text and title bar icon in the caption
                                               text color of Windows, active and inactive (Update-SelfXCaptionColors, redraw on activation). B69: symbols of the
-                                              status head (IconStatusHead), the hint bar (IconBar) and the button "Help and support" (IconSmall) follow the text size
+                                              status head (IconStatusHead), the hint bar (IconBar) and the button "Help and support" (IconSmall) follow the text size.
+                                              B67: a maximized window that does not fit its layout after a change of the scaling gets its own WM_SIZE
+                                              (Invoke-SelfXMaximizedResync) and stays maximized
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -2356,8 +2358,9 @@ Function Invoke-SelfXDpiResyncStep
 				Write-SelfXLog "Display scaling changed while the window is minimized ($Change): no re-sync."
 				return
 			}
-		# Maximized, Windows sizes the window itself and WPF follows (measured): the layout is only checked, the window is re-synced only
-		# when it does not fit. A normal window is always re-synced first, because WPF may still lay it out with the old size.
+		# Maximized, Windows sizes the window itself and WPF often follows: the layout is checked first, the window is re-synced only when
+		# it does not fit (B67: then with its own WM_SIZE). A normal window is always re-synced first, because WPF may still lay it out with
+		# the old size.
 		If(($State.Tries -gt 0) -or ($Form.WindowState -eq 'Maximized'))
 			{
 				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
@@ -2376,7 +2379,11 @@ Function Invoke-SelfXDpiResyncStep
 					}
 			}
 		$State.Tries++
-		If(-not (Invoke-SelfXWindowResync -Handle $Global:SelfX_Hwnd))
+		# B67: Windows keeps the size of a maximized window, so the step of one pixel has no effect there (measured on Windows 11 build
+		# 26300); a maximized window gets its own WM_SIZE with its client size instead and stays maximized.
+		If($Form.WindowState -eq 'Maximized') { $Resynced = Invoke-SelfXMaximizedResync -Handle $Global:SelfX_Hwnd }
+		Else { $Resynced = Invoke-SelfXWindowResync -Handle $Global:SelfX_Hwnd }
+		If(-not $Resynced)
 			{
 				$Global:SelfX_DpiResync = $null
 				Write-SelfXLog "Display scaling changed while the window is open ($Change): the window could not be re-synced (no library or refused by Windows)." Warning

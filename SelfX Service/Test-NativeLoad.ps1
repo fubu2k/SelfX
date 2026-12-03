@@ -27,7 +27,7 @@
     Name    : Test-NativeLoad.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -57,6 +57,8 @@
                                               invalid and foreign windows (the foreign window keeps its size) and a window of another thread;
                                               tables of ConvertTo-SelfXDevicePixel, Test-SelfXLayoutFit and Get-SelfXWindowBoundsDip with the
                                               values measured for B34.
+    3.1.2    2026-12-03  fubu2k               B67: seventeen methods (ResendMaximizedSize): refuses zero, invalid, foreign, other-thread and not maximized
+                                              windows; a maximized window of this thread gets WM_SIZE and stays maximized at its size.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -446,7 +448,7 @@ try {
 		Assert-Equal (Initialize-SelfXNative -InstallFolder (Join-Path $root 'does-not-exist')) $true 'built library: a second call uses the loaded library'
 		$methods = @([SelfX.SelfXNative].GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
 		# Same list as the step "SelfXNative.dll loads in PowerShell 7" of .github\workflows\service-ci.yml.
-		Assert-Equal ($methods -join ',') 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the sixteen public methods'
+		Assert-Equal ($methods -join ',') 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResendMaximizedSize,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity' 'built library: exactly the seventeen public methods'
 		# B32: SelfXTrayIcon (status icon on the window of SelfX.exe /tray). Only refusals here; nothing is shown in the notification area.
 		$trayType = [SelfX.SelfXTrayIcon]
 		Assert-Equal ($trayType.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique) 'Create' 'built library: SelfXTrayIcon has one public static method (Create)'
@@ -607,6 +609,7 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			Assert-Equal ([SelfX.SelfXNative]::GetCaptionFrameMetrics($bad, [ref]$c, [ref]$f, [ref]$p, [ref]$v)) $false "built library: GetCaptionFrameMetrics refuses the handle $bad"
 			Assert-Equal "$c,$f,$p,$v" '0,0,0,0' "built library: GetCaptionFrameMetrics gives zero metrics for the handle $bad"
 			Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($bad)) $false "built library: ResyncWindowSize refuses the handle $bad"
+			Assert-Equal ([SelfX.SelfXNative]::ResendMaximizedSize($bad)) $false "built library: ResendMaximizedSize refuses the handle $bad"
 			$cw = 1; $ch = 1
 			Assert-Equal ([SelfX.SelfXNative]::GetClientSize($bad, [ref]$cw, [ref]$ch)) $false "built library: GetClientSize refuses the handle $bad"
 			Assert-Equal "$cw,$ch" '0,0' "built library: GetClientSize gives zero for the handle $bad"
@@ -639,6 +642,7 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 				Assert-Equal (Get-SelfXCaptionButtonBounds -Handle $handle) $null 'built library: no bounds of a window of another process'
 				Assert-Equal (Get-SelfXCaptionFrameMetrics -Handle $handle) $null 'built library: no metrics of a window of another process'
 				Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($handle)) $false 'built library: ResyncWindowSize refuses a window of another process'
+				Assert-Equal ([SelfX.SelfXNative]::ResendMaximizedSize($handle)) $false 'built library: ResendMaximizedSize refuses a window of another process'
 				Assert-Equal (Get-SelfXClientSize -Handle $handle) $null 'built library: no client size of a window of another process'
 				$foreignChecked = $true
 			}
@@ -675,6 +679,25 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			$clientSize = Get-SelfXClientSize -Handle $own
 			Assert-Equal "$($clientSize.Width)x$($clientSize.Height)" "$($probe.ClientSize.Width)x$($probe.ClientSize.Height)" 'built library: GetClientSize gives the client size of a window of this process'
 			Assert-Equal ([SelfX.SelfXNative]::GetThreadDpiLevel()) 'PerMonitorV2' 'built library: ResyncWindowSize and GetClientSize set the DPI awareness of the thread back'
+			# B67: only a maximized window of this thread gets its own WM_SIZE; a normal window is refused and keeps its size.
+			$sizeBefore = "$($probe.Width)x$($probe.Height)"
+			Assert-Equal ([SelfX.SelfXNative]::ResendMaximizedSize($own)) $false 'built library: ResendMaximizedSize refuses a window that is not maximized'
+			Assert-Equal (Invoke-SelfXMaximizedResync -Handle $own) $false 'Invoke-SelfXMaximizedResync: false for a window that is not maximized'
+			Assert-Equal "$($probe.Width)x$($probe.Height)" $sizeBefore 'built library: ResendMaximizedSize leaves a normal window at its size'
+			# A maximized window must be shown: fully transparent (Opacity 0), without a taskbar button, hidden again at once.
+			$probe.Opacity = 0
+			$probe.WindowState = 'Maximized'
+			$probe.Show()
+			[System.Windows.Forms.Application]::DoEvents()
+			Assert-Equal $probe.WindowState 'Maximized' 'test window: maximized for the B67 check'
+			$maxSize = "$($probe.Width)x$($probe.Height)"
+			Assert-Equal ([SelfX.SelfXNative]::ResendMaximizedSize($own)) $true 'built library: ResendMaximizedSize accepts a maximized window of this thread'
+			# WinForms raises Resize only for a new size, so the WM_SIZE itself is not visible here; its effect on WPF (layout fits the window
+			# again) was measured on the device (150 -> 200 % and 200 -> 150 % maximized, C20 0d).
+			Assert-Equal "$($probe.Width)x$($probe.Height)/$($probe.WindowState)" "$maxSize/Maximized" 'built library: ResendMaximizedSize keeps the window maximized at its size'
+			Assert-Equal ([SelfX.SelfXNative]::GetThreadDpiLevel()) 'PerMonitorV2' 'built library: ResendMaximizedSize sets the DPI awareness of the thread back'
+			$probe.Hide()
+			$probe.WindowState = 'Normal'
 			# A window of another thread of this process (a runspace on its own thread): refused, it keeps its size.
 			# ReuseThread: the runspace keeps one thread of its own, so the window lives on while the test calls the library.
 			$otherSpace = [runspacefactory]::CreateRunspace()
@@ -687,6 +710,7 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 				$result = $other.Invoke()
 				$otherHandle = [IntPtr]::new([long]$result[0])
 				Assert-Equal ([SelfX.SelfXNative]::ResyncWindowSize($otherHandle)) $false 'built library: ResyncWindowSize refuses a window of another thread'
+				Assert-Equal ([SelfX.SelfXNative]::ResendMaximizedSize($otherHandle)) $false 'built library: ResendMaximizedSize refuses a window of another thread'
 				Assert-Equal "$($result[1].Width)x$($result[1].Height)" '300x300' 'built library: the window of another thread keeps its size'
 			}
 			finally { $other.Dispose(); $otherSpace.Dispose() }

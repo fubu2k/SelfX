@@ -113,7 +113,8 @@
                                        (Invoke-SelfXForegroundGrant, bounded); the window activates itself once at its first rendering.
     3.1.13 2026-12-03  fubu2k          R1: the settings show the switch "Detailed logging (24 hours)" with its hint (helpers of the window loaded).
     3.1.14 2026-12-03  fubu2k          B69: the symbols of the status head, the hint bar and the button "Help and support" follow the text size
-                                       (IconStatusHead 18, IconBar 15, IconSmall 14) at 100, 150, 200 and 225 %.
+                                       (IconStatusHead 18, IconBar 15, IconSmall 14) at 100, 150, 200 and 225 %. B67: the re-sync of a maximized
+                                       window uses Invoke-SelfXMaximizedResync.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -2410,6 +2411,7 @@ $Global:SelfX_TemplatesXaml
     Assert-Equal ($b34Step.Contains('Invoke-SelfXWindowResync') -and $b34Step.Contains('Test-SelfXLayoutFit') -and $b34Step.Contains('$Script:SelfXDpiResyncMaxTries')) $true 'B34: the step re-syncs, checks the layout and stops after a fixed number of tries'
     Assert-Equal ($b34Step.Contains("WindowState -eq 'Minimized'")) $true 'B34: a minimized window is not re-synced'
     Assert-Equal ($b34Step.Contains("WindowState -eq 'Maximized'")) $true 'B34: a maximized window is checked before it is re-synced'
+    Assert-Equal ($b34Step -match "(?s)If\(\`$Form\.WindowState -eq 'Maximized'\) \{ \`$Resynced = Invoke-SelfXMaximizedResync") $true 'B67: a maximized window that does not fit gets its own WM_SIZE (Invoke-SelfXMaximizedResync), not the step of one pixel'
     $b34Closing = $(try { Get-FunctionText $gui 'Get-SelfXClosingBounds' } catch { '' })
     Assert-Equal ($b34Closing.Contains('$Global:SelfX_DpiChangedWhileOpen') -and $b34Closing.Contains('Get-SelfXWindowBoundsDip') -and $b34Closing.Contains('[System.Windows.Rect]::Empty')) $true 'B34: after a change of the scaling the size saved on closing comes from the pixels, a maximized size is not saved'
     Assert-Equal ([regex]::Match($b34Text, '(?s)\$Form\.Add_Closing\(\{.*?\r?\n\}\)').Value.Contains('$Bounds = Get-SelfXClosingBounds')) $true 'B34: closing saves the bounds of Get-SelfXClosingBounds'
