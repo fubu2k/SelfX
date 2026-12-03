@@ -406,6 +406,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   answer of an action. The switch is stored in `HKCU\Software\SelfX`, ends by itself after 24 hours and never switches the
   service. Not yet tried on a device: the switch as a normal user and on a terminal server, the end after 24 hours in an open
   window.
+- The status message of the window and the tray (error text of the status job) replaces U+0080 to U+009F like the other control characters. Before, all of them passed except U+0085. Plain text is unchanged.
 
 ### Installation and operation
 
