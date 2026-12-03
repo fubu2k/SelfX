@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ Opis problemu:</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX Raporty</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>folder SelfX w profilu użytkownika</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Uwaga: ten tekst był za długi dla Twojego programu pocztowego, dlatego został skrócony. Dołącz plik „{0}”, zawiera on wszystkie szczegóły.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Nie udało mi się utworzyć folderu na plik. Skontaktuj się z pomocą techniczną.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Stan urządzenia</Nav_Status_Text>
 		<Status_LastChecked_Text>Ostatnie sprawdzenie: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Stan urządzenia nie został jeszcze sprawdzony.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ Opis problemu:</Report_Mail_Body_Manual>
 		<Service_Short_Running>Usługa SelfX działa</Service_Short_Running>
 		<Service_Short_Unavailable>Usługa SelfX niedostępna</Service_Short_Unavailable>
 		<Ticket_Row_Label>Zgłoś problem</Ticket_Row_Label>
-		<Ticket_Row_Text>Otwiera e-mail do pomocy technicznej IT z Twoim opisem i informacjami o tym komputerze.</Ticket_Row_Text>
+		<Ticket_Row_Text>Otwiera wiadomość e-mail do pomocy technicznej IT. Twój opis i informacje o tym komputerze są w niej zawsze dołączone, w treści lub jako plik.</Ticket_Row_Text>
 		<Ticket_Button>Utwórz zgłoszenie</Ticket_Button>
 		<Help_Ticket_Text>Otwórz zgłoszenie do wsparcia IT</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Otwiera e-mail do wsparcia IT z gotowym opisem i informacjami o urządzeniu. Nic nie zostanie wysłane, dopóki nie klikniesz „Wyślij”.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Utwórz zgłoszenie</Ticket_Window_Title>
 		<Ticket_Intro_Text>Opisz, co nie działa. SelfX przygotuje e-mail do pomocy technicznej IT.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Twój opis</Ticket_Description_Label>
-		<Ticket_Info_Text>E-mail zawsze zawiera informacje o tym komputerze (informacje o systemie i stan urządzenia), w treści oraz jako załącznik. Cały tekst zapisuję dodatkowo jako plik. W klasycznym programie Outlook plik jest dołączany automatycznie, w przeciwnym razie dołączasz go sam. Przed wysłaniem możesz wszystko sprawdzić. Nic nie jest wysyłane automatycznie.</Ticket_Info_Text>
+		<Ticket_Info_Text>Zgłoszenie zawsze zawiera informacje o tym komputerze (informacje o systemie i stan urządzenia). Cały tekst zapisuję też jako plik. W klasycznym Outlooku informacje znajdują się w wiadomości, a plik zostaje dołączony automatycznie. W innym programie pocztowym informacje są tylko w pliku, który dołączasz sam. Przed wysłaniem możesz wszystko sprawdzić. Nic nie jest wysyłane automatycznie.</Ticket_Info_Text>
 		<Ticket_Open_Button>Otwórz e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incydent</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Informacje o urządzeniu nie zostały jeszcze zebrane.</Ticket_No_Info_Text>

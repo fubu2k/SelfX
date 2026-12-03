@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@
 		<Report_Folder_Name>SelfX รายงาน</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>โฟลเดอร์ SelfX ในโปรไฟล์ผู้ใช้ของคุณ</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>หมายเหตุ: ข้อความนี้ยาวเกินไปสำหรับโปรแกรมอีเมลของคุณ จึงถูกย่อให้สั้นลง โปรดแนบไฟล์ "{0}" ซึ่งมีรายละเอียดครบถ้วน</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>ฉันไม่สามารถสร้างโฟลเดอร์สำหรับไฟล์ได้ โปรดติดต่อฝ่ายสนับสนุน</Report_Folder_Failed_Text>
 		<Nav_Status_Text>สถานะอุปกรณ์</Nav_Status_Text>
 		<Status_LastChecked_Text>ตรวจสอบล่าสุด: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>ยังไม่ได้ตรวจสอบสถานะอุปกรณ์</Status_NotChecked_Text>
@@ -248,14 +250,14 @@
 		<Service_Short_Running>บริการ SelfX กำลังทำงาน</Service_Short_Running>
 		<Service_Short_Unavailable>บริการ SelfX ไม่พร้อมใช้งาน</Service_Short_Unavailable>
 		<Ticket_Row_Label>แจ้งปัญหา</Ticket_Row_Label>
-		<Ticket_Row_Text>เปิดอีเมลถึงฝ่ายสนับสนุนไอที พร้อมคำอธิบายของคุณและข้อมูลอุปกรณ์ของพีซีเครื่องนี้</Ticket_Row_Text>
+		<Ticket_Row_Text>เปิดอีเมลถึงฝ่ายสนับสนุนไอที คำอธิบายของคุณและข้อมูลอุปกรณ์ของพีซีเครื่องนี้จะมีอยู่เสมอ ทั้งในอีเมลหรือเป็นไฟล์</Ticket_Row_Text>
 		<Ticket_Button>สร้างตั๋ว</Ticket_Button>
 		<Help_Ticket_Text>เปิดตั๋วแจ้งทีมสนับสนุนด้านไอที</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>เปิดอีเมลถึงทีมสนับสนุนด้านไอที โดยมีคำอธิบายและข้อมูลอุปกรณ์เตรียมไว้ให้แล้ว จะไม่มีการส่งใด ๆ จนกว่าคุณจะคลิก "ส่ง"</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>สร้างตั๋ว</Ticket_Window_Title>
 		<Ticket_Intro_Text>อธิบายว่าอะไรใช้งานไม่ได้ SelfX จะเตรียมอีเมลถึงฝ่ายสนับสนุนไอทีให้</Ticket_Intro_Text>
 		<Ticket_Description_Label>คำอธิบายของคุณ</Ticket_Description_Label>
-		<Ticket_Info_Text>อีเมลจะมีข้อมูลอุปกรณ์ของพีซีเครื่องนี้ (ข้อมูลระบบและสถานะอุปกรณ์) เสมอ ทั้งในข้อความและเป็นไฟล์แนบ ฉันบันทึกข้อความทั้งหมดเป็นไฟล์ด้วย ใน Outlook แบบคลาสสิก ไฟล์จะถูกแนบให้อัตโนมัติ มิฉะนั้นคุณต้องแนบเอง คุณตรวจสอบทุกอย่างได้ก่อนส่งอีเมล ไม่มีสิ่งใดถูกส่งโดยอัตโนมัติ</Ticket_Info_Text>
+		<Ticket_Info_Text>ตั๋วแจ้งปัญหาจะมีข้อมูลอุปกรณ์ของพีซีเครื่องนี้ (ข้อมูลระบบและสถานะอุปกรณ์) เสมอ ฉันบันทึกข้อความทั้งหมดเป็นไฟล์ด้วย ใน Outlook แบบคลาสสิก ข้อมูลจะอยู่ในอีเมลและไฟล์จะถูกแนบให้อัตโนมัติ กับโปรแกรมอีเมลอื่น ข้อมูลจะอยู่ในไฟล์เท่านั้น ซึ่งคุณต้องแนบเอง คุณตรวจสอบทุกอย่างได้ก่อนส่งอีเมล ไม่มีสิ่งใดถูกส่งโดยอัตโนมัติ</Ticket_Info_Text>
 		<Ticket_Open_Button>เปิดอีเมล</Ticket_Open_Button>
 		<Ticket_Kind_Text>เหตุการณ์</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>ยังไม่ได้รวบรวมข้อมูลอุปกรณ์</Ticket_No_Info_Text>

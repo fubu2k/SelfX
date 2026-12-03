@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Report_Folder_Name>SelfX レポート</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>ユーザー プロファイル内の SelfX フォルダー</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>注意: このテキストはメール プログラムには長すぎたため、短縮されました。ファイル「{0}」を添付してください。すべての詳細が含まれています。</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>ファイル用のフォルダーを作成できませんでした。サポートにお問い合わせください。</Report_Folder_Failed_Text>
 		<Nav_Status_Text>デバイスの状態</Nav_Status_Text>
 		<Status_LastChecked_Text>最終確認: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>デバイスの状態はまだ確認されていません。</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Service_Short_Running>SelfX サービス実行中</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX サービス利用不可</Service_Short_Unavailable>
 		<Ticket_Row_Label>問題を報告する</Ticket_Row_Label>
-		<Ticket_Row_Text>あなたの説明とこの PC のデバイス情報を添えて、IT サポート宛てのメールを開きます。</Ticket_Row_Text>
+		<Ticket_Row_Text>IT サポート宛てのメールを開きます。ご自身の説明とこの PC のデバイス情報が、メールまたはファイルとして必ず添えられます。</Ticket_Row_Text>
 		<Ticket_Button>チケットを作成</Ticket_Button>
 		<Help_Ticket_Text>IT サポートにチケットを作成</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>IT サポート宛てのメールを開きます。説明とデバイス情報はあらかじめ入力されます。「送信」を押すまで何も送られません。</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>チケットを作成する</Ticket_Window_Title>
 		<Ticket_Intro_Text>うまくいかないことを説明してください。SelfX が IT サポート宛てのメールを用意します。</Ticket_Intro_Text>
 		<Ticket_Description_Label>あなたの説明</Ticket_Description_Label>
-		<Ticket_Info_Text>メールには、この PC のデバイス情報 (システム情報とデバイスの状態) が必ず含まれます。テキスト全体もファイルとして保存します。従来の Outlook では、ファイルが自動的に添付されます。それ以外の場合は、ご自身で添付してください。送信前にすべて確認できます。自動的に送信されるものはありません。</Ticket_Info_Text>
+		<Ticket_Info_Text>チケットには、このPCのデバイス情報（システム情報とデバイスの状態）が必ず含まれます。テキスト全体もファイルとして保存します。従来のOutlookでは、情報はメールに入り、ファイルは自動的に添付されます。ほかのメールソフトでは、情報はファイルにのみ含まれるため、ご自身で添付してください。送信前にすべて確認できます。自動で送信されるものはありません。</Ticket_Info_Text>
 		<Ticket_Open_Button>メールを開く</Ticket_Open_Button>
 		<Ticket_Kind_Text>インシデント</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>デバイス情報はまだ収集されていません。</Ticket_No_Info_Text>

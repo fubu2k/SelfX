@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX Báo cáo</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>một thư mục SelfX trong hồ sơ người dùng của bạn</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Lưu ý: nội dung này quá dài đối với chương trình thư của bạn nên đã được rút gọn. Hãy đính kèm tệp "{0}"; tệp này có đầy đủ chi tiết.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Tôi không thể tạo thư mục cho tệp. Vui lòng liên hệ bộ phận hỗ trợ.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Trạng thái thiết bị</Nav_Status_Text>
 		<Status_LastChecked_Text>Kiểm tra lần cuối: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Trạng thái thiết bị chưa được kiểm tra.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 		<Service_Short_Running>Dịch vụ SelfX đang chạy</Service_Short_Running>
 		<Service_Short_Unavailable>Dịch vụ SelfX không khả dụng</Service_Short_Unavailable>
 		<Ticket_Row_Label>Báo cáo sự cố</Ticket_Row_Label>
-		<Ticket_Row_Text>Mở thư gửi bộ phận hỗ trợ CNTT kèm mô tả của bạn và thông tin của máy tính này.</Ticket_Row_Text>
+		<Ticket_Row_Text>Mở thư gửi bộ phận hỗ trợ CNTT. Mô tả của bạn và thông tin thiết bị của máy tính này luôn đi kèm, trong thư hoặc dưới dạng tệp.</Ticket_Row_Text>
 		<Ticket_Button>Tạo phiếu yêu cầu</Ticket_Button>
 		<Help_Ticket_Text>Mở yêu cầu hỗ trợ CNTT</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Mở một email tới bộ phận hỗ trợ CNTT, đã có sẵn mô tả và thông tin thiết bị. Chỉ khi bạn nhấp "Gửi" thì email mới được gửi đi.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Tạo phiếu yêu cầu</Ticket_Window_Title>
 		<Ticket_Intro_Text>Hãy mô tả điều gì không hoạt động. SelfX sẽ soạn sẵn thư gửi bộ phận hỗ trợ CNTT.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Mô tả của bạn</Ticket_Description_Label>
-		<Ticket_Info_Text>Thư luôn chứa thông tin của máy tính này (thông tin hệ thống và trạng thái thiết bị), trong nội dung và dưới dạng tệp đính kèm. Tôi cũng lưu toàn bộ nội dung thành một tệp. Với Outlook cổ điển, tệp được đính kèm tự động; nếu không, bạn tự đính kèm. Bạn có thể kiểm tra mọi thứ trước khi gửi thư. Không có gì được gửi tự động.</Ticket_Info_Text>
+		<Ticket_Info_Text>Yêu cầu hỗ trợ luôn bao gồm thông tin thiết bị của máy tính này (thông tin hệ thống và trạng thái thiết bị). Tôi cũng lưu toàn bộ nội dung thành một tệp. Với Outlook cổ điển, thông tin nằm trong thư và tệp được đính kèm tự động. Với chương trình thư khác, thông tin chỉ có trong tệp mà bạn tự đính kèm. Bạn có thể kiểm tra mọi thứ trước khi gửi thư. Không có gì được gửi tự động.</Ticket_Info_Text>
 		<Ticket_Open_Button>Mở thư</Ticket_Open_Button>
 		<Ticket_Kind_Text>Sự cố</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Thông tin thiết bị chưa được thu thập.</Ticket_No_Info_Text>

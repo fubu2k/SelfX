@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@
 		<Report_Folder_Name>SelfX تقارير</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>مجلد SelfX في ملف تعريف المستخدم لديك</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>ملاحظة: كان النص طويلًا جدًا على برنامج البريد لديك، لذلك تم اختصاره. أرفق الملف «{0}»، فهو يحتوي على جميع التفاصيل.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>تعذّر عليّ إنشاء مجلد للملف. تواصل مع الدعم.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>حالة الجهاز</Nav_Status_Text>
 		<Status_LastChecked_Text>آخر فحص: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>لم يتم فحص حالة الجهاز بعد.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@
 		<Service_Short_Running>خدمة SelfX تعمل</Service_Short_Running>
 		<Service_Short_Unavailable>خدمة SelfX غير متاحة</Service_Short_Unavailable>
 		<Ticket_Row_Label>الإبلاغ عن مشكلة</Ticket_Row_Label>
-		<Ticket_Row_Text>يفتح رسالة بريد إلى دعم تقنية المعلومات تتضمن وصفك ومعلومات هذا الكمبيوتر.</Ticket_Row_Text>
+		<Ticket_Row_Text>يفتح رسالة بريد إلكتروني إلى دعم تقنية المعلومات. يتضمن وصفك ومعلومات الجهاز لهذا الكمبيوتر دائمًا، سواء في الرسالة أو كملف.</Ticket_Row_Text>
 		<Ticket_Button>إنشاء تذكرة</Ticket_Button>
 		<Help_Ticket_Text>فتح تذكرة لدى دعم تقنية المعلومات</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>يفتح رسالة بريد إلكتروني إلى دعم تقنية المعلومات مع وصف المشكلة ومعلومات الجهاز جاهزَين. لا يُرسل شيء حتى تضغط على «إرسال».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>إنشاء تذكرة</Ticket_Window_Title>
 		<Ticket_Intro_Text>صف ما لا يعمل. يقوم SelfX بإعداد رسالة بريد إلى دعم تقنية المعلومات.</Ticket_Intro_Text>
 		<Ticket_Description_Label>وصفك</Ticket_Description_Label>
-		<Ticket_Info_Text>تتضمن الرسالة دائمًا معلومات هذا الكمبيوتر (معلومات النظام وحالة الجهاز). كما أحفظ النص كاملًا كملف. مع Outlook الكلاسيكي يُرفق الملف تلقائيًا، وإلا فعليك إرفاقه بنفسك. يمكنك مراجعة كل شيء قبل إرسال الرسالة. لا يتم إرسال أي شيء تلقائيًا.</Ticket_Info_Text>
+		<Ticket_Info_Text>يتضمن طلب الدعم دائمًا معلومات الجهاز لهذا الكمبيوتر (معلومات النظام وحالة الجهاز). أحفظ النص كاملًا كملف. مع Outlook الكلاسيكي تكون المعلومات في الرسالة ويُرفق الملف تلقائيًا. مع برنامج بريد آخر تكون المعلومات في الملف فقط، وعليك أنت إرفاقه. يمكنك مراجعة كل شيء قبل الإرسال. لا يتم إرسال أي شيء تلقائيًا.</Ticket_Info_Text>
 		<Ticket_Open_Button>فتح الرسالة</Ticket_Open_Button>
 		<Ticket_Kind_Text>حادثة</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>لم يتم جمع معلومات الجهاز بعد.</Ticket_No_Info_Text>

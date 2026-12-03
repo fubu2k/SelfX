@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ Beschrijving van het probleem:</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX Rapporten</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>een SelfX-map in uw gebruikersprofiel</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Let op: deze tekst was te lang voor uw e-mailprogramma en is ingekort. Voeg het bestand "{0}" toe; het bevat alle gegevens.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Ik kon geen map voor het bestand aanmaken. Neem contact op met de support.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Apparaatstatus</Nav_Status_Text>
 		<Status_LastChecked_Text>Laatst gecontroleerd: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>De apparaatstatus is nog niet gecontroleerd.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ Beschrijving van het probleem:</Report_Mail_Body_Manual>
 		<Service_Short_Running>SelfX-service actief</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX-service niet beschikbaar</Service_Short_Unavailable>
 		<Ticket_Row_Label>Een probleem melden</Ticket_Row_Label>
-		<Ticket_Row_Text>Opent een e-mail aan de IT-support met uw beschrijving en de gegevens van deze pc.</Ticket_Row_Text>
+		<Ticket_Row_Text>Opent een e-mail aan de IT-support. Uw beschrijving en de apparaatgegevens van deze pc zitten er altijd bij, in de e-mail of als bestand.</Ticket_Row_Text>
 		<Ticket_Button>Ticket maken</Ticket_Button>
 		<Help_Ticket_Text>Ticket openen bij IT-support</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Opent een e-mail naar de IT-support met uw beschrijving en de apparaatgegevens al ingevuld. Er wordt niets verzonden voordat u op 'Verzenden' klikt.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Een ticket maken</Ticket_Window_Title>
 		<Ticket_Intro_Text>Beschrijf wat niet werkt. SelfX bereidt een e-mail voor de IT-support voor.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Uw beschrijving</Ticket_Description_Label>
-		<Ticket_Info_Text>De e-mail bevat altijd de apparaatgegevens van deze pc (systeeminformatie en apparaatstatus). De volledige tekst sla ik ook op als bestand. Met de klassieke Outlook wordt het bestand automatisch bijgevoegd; anders voegt u het zelf toe. U kunt alles controleren voordat u de e-mail verstuurt. Er wordt niets automatisch verzonden.</Ticket_Info_Text>
+		<Ticket_Info_Text>Het ticket bevat altijd de apparaatgegevens van deze pc (systeeminformatie en apparaatstatus). Ik sla de volledige tekst ook op als bestand. Met de klassieke Outlook staan de gegevens in de e-mail en wordt het bestand automatisch bijgevoegd. Met een ander e-mailprogramma staan de gegevens alleen in het bestand, dat u zelf bijvoegt. U kunt alles controleren voordat u de e-mail verstuurt. Er wordt niets automatisch verzonden.</Ticket_Info_Text>
 		<Ticket_Open_Button>E-mail openen</Ticket_Open_Button>
 		<Ticket_Kind_Text>Storing</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>De apparaatgegevens zijn nog niet verzameld.</Ticket_No_Info_Text>

@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: source of Reboot_Alert and of the form of address (no text change)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -177,6 +178,7 @@ Beschreibung des Problems:</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX-Berichte</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>einem SelfX-Ordner deines Benutzerprofils</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Hinweis: Der Text war für dein Mailprogramm zu lang und ist gekürzt. Hänge die Datei „{0}“ an, sie enthält alle Angaben.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Ich konnte keinen Ordner für die Datei anlegen. Wende dich an den Support.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Gerätestatus</Nav_Status_Text>
 		<Status_LastChecked_Text>Zuletzt geprüft: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Der Gerätestatus wurde noch nicht geprüft.</Status_NotChecked_Text>
@@ -251,14 +253,14 @@ Beschreibung des Problems:</Report_Mail_Body_Manual>
 		<Provider_Text>Bereitgestellt von {0}</Provider_Text>
 		<Provider_Button>Webseite öffnen</Provider_Button>
 		<Ticket_Row_Label>Problem melden</Ticket_Row_Label>
-		<Ticket_Row_Text>Öffnet eine E-Mail an den IT-Support mit deiner Beschreibung und den Geräteinformationen dieses PCs.</Ticket_Row_Text>
+		<Ticket_Row_Text>Öffnet eine E-Mail an den IT-Support. Deine Beschreibung und die Geräteinformationen dieses PCs gehören immer dazu, in der E-Mail oder als Datei.</Ticket_Row_Text>
 		<Ticket_Button>Ticket erstellen</Ticket_Button>
 		<Help_Ticket_Text>Ticket beim IT-Support eröffnen</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Öffnet eine E-Mail an den IT-Support. Beschreibung und Geräteinformationen sind schon vorbereitet. Gesendet wird erst, wenn du auf „Senden“ klickst.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Ticket erstellen</Ticket_Window_Title>
 		<Ticket_Intro_Text>Beschreibe, was nicht funktioniert. SelfX bereitet eine E-Mail an den IT-Support vor.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Deine Beschreibung</Ticket_Description_Label>
-		<Ticket_Info_Text>Die E-Mail enthält immer die Geräteinformationen dieses PCs (Systeminformationen und Gerätestatus). Den ganzen Text speichere ich zusätzlich als Datei. Mit dem klassischen Outlook hängt die Datei gleich an, sonst hängst du sie selbst an. Du kannst alles prüfen, bevor du die E-Mail sendest. Es wird nichts automatisch gesendet.</Ticket_Info_Text>
+		<Ticket_Info_Text>Zu deinem Ticket gehören immer die Geräteinformationen dieses PCs (Systeminformationen und Gerätestatus). Den ganzen Text speichere ich als Datei. Mit dem klassischen Outlook stehen sie in der E-Mail und die Datei hängt gleich an. Mit einem anderen Mailprogramm stehen sie nur in der Datei, die du selbst anhängst. Du kannst alles prüfen, bevor du die E-Mail sendest. Es wird nichts automatisch gesendet.</Ticket_Info_Text>
 		<Ticket_Open_Button>E-Mail öffnen</Ticket_Open_Button>
 		<Ticket_Kind_Text>Störung</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Die Geräteinformationen wurden noch nicht erfasst.</Ticket_No_Info_Text>
@@ -1247,7 +1249,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<What>Ich sammle die Protokolle deines Geräts in einem Bericht. Danach öffne ich eine E-Mail an den Support.</What>
 				<Why>Der Support findet ein Problem mit den Protokollen viel schneller.</Why>
 				<Keeps>Deine Einstellungen und Programme ändere ich nicht. Ich sende die E-Mail nicht selbst ab.</Keeps>
-				<Loses>Den letzten Bericht ersetze ich durch den neuen. Berichte von SelfX im Ordner Downloads, die älter als 14 Tage sind, lösche ich.</Loses>
+				<Loses>Berichte von SelfX, die älter als 14 Tage sind, lösche ich. Sonst geht nichts verloren.</Loses>
 				<Duration>Das dauert einige Minuten.</Duration>
 				<Running>Ich sammle die Protokolle deines Geräts.</Running>
 				<Success>Die E-Mail mit dem Bericht ist geöffnet. Beschreibe dein Problem und sende sie ab.</Success>

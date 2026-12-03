@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Report_Folder_Name>SelfX 보고서</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>사용자 프로필의 SelfX 폴더</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>참고: 이 텍스트가 메일 프로그램에 비해 너무 길어서 줄였습니다. 파일 "{0}"을(를) 첨부하세요. 모든 세부 정보가 들어 있습니다.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>파일용 폴더를 만들 수 없습니다. 지원팀에 문의해 주십시오.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>장치 상태</Nav_Status_Text>
 		<Status_LastChecked_Text>마지막 확인: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>장치 상태를 아직 확인하지 않았습니다.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니
 		<Service_Short_Running>SelfX 서비스 실행 중</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX 서비스를 사용할 수 없음</Service_Short_Unavailable>
 		<Ticket_Row_Label>문제 신고</Ticket_Row_Label>
-		<Ticket_Row_Text>사용자의 설명과 이 PC의 장치 정보를 담아 IT 지원팀에 보낼 메일을 엽니다.</Ticket_Row_Text>
+		<Ticket_Row_Text>IT 지원팀에 보낼 메일을 엽니다. 설명과 이 PC의 장치 정보가 항상 함께 들어가며, 메일에 넣거나 파일로 첨부됩니다.</Ticket_Row_Text>
 		<Ticket_Button>티켓 만들기</Ticket_Button>
 		<Help_Ticket_Text>IT 지원에 티켓 열기</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>IT 지원팀에 보낼 메일을 엽니다. 설명과 장치 정보가 미리 입력되어 있으며, '보내기'를 누르기 전에는 아무것도 전송되지 않습니다.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>티켓 만들기</Ticket_Window_Title>
 		<Ticket_Intro_Text>작동하지 않는 내용을 설명해 주세요. SelfX가 IT 지원팀에 보낼 메일을 준비합니다.</Ticket_Intro_Text>
 		<Ticket_Description_Label>사용자 설명</Ticket_Description_Label>
-		<Ticket_Info_Text>이메일에는 항상 이 PC의 장치 정보(시스템 정보 및 장치 상태)가 들어갑니다. 전체 텍스트도 파일로 저장합니다. 기존 Outlook에서는 파일이 자동으로 첨부되며, 그렇지 않으면 직접 첨부해야 합니다. 보내기 전에 모든 내용을 확인할 수 있습니다. 자동으로 전송되는 것은 없습니다.</Ticket_Info_Text>
+		<Ticket_Info_Text>티켓에는 항상 이 PC의 장치 정보(시스템 정보 및 장치 상태)가 포함됩니다. 전체 텍스트를 파일로도 저장합니다. 기존 Outlook에서는 정보가 메일에 들어가고 파일이 자동으로 첨부됩니다. 다른 메일 프로그램에서는 정보가 파일에만 있으며, 직접 첨부하셔야 합니다. 보내기 전에 모든 내용을 확인할 수 있습니다. 자동으로 전송되는 것은 없습니다.</Ticket_Info_Text>
 		<Ticket_Open_Button>메일 열기</Ticket_Open_Button>
 		<Ticket_Kind_Text>인시던트</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>장치 정보가 아직 수집되지 않았습니다.</Ticket_No_Info_Text>

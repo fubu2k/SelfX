@@ -115,13 +115,17 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - The ticket file and the copy of the device logs report are in a folder of the user's own *Downloads* folder,
   *Downloads › SelfX Reports* (*SelfX-Berichte* in German), instead of `%LOCALAPPDATA%\SelfX\Reports`; the result shows
   that name, not the path of the profile. SelfX uses the folder only when it is local, not a link, not inside OneDrive
-  and owned by the user; otherwise it keeps `%LOCALAPPDATA%\SelfX\Reports`. Its own files there are deleted after 14
-  days (before, every older file was deleted at once). The ticket file now holds the whole text of the ticket.
+  and owned by the user; otherwise it keeps `%LOCALAPPDATA%\SelfX\Reports`. When the user creates the next ticket or report,
+  SelfX deletes its own files there that are older than 14 days, and the same files in the former folder
+  `%LOCALAPPDATA%\SelfX\Reports` (before, every older file was deleted at once); there is no timer, and a folder with the
+  name of a language chosen earlier stays. The ticket file now holds the whole text of the ticket, with the description.
 - A ticket text that is too long for the mail program is no longer cut in the middle of a line with `[...]`: SelfX
-  leaves out the device information as a whole, then the description, and ends the text with a note that names the
-  file. The result of *Send logs to support* shows the run ID for every outcome.
-  Changed compared with 3.1.0: files in `%LOCALAPPDATA%\SelfX\Reports` are no longer used when the Downloads folder
-  can be used. Not tried on a device: Thunderbird and the new Outlook as mail program, a Downloads folder in OneDrive or on
+  leaves out the device information as a whole, then shortens the description by whole lines from the end (a single long
+  line at a word boundary), and ends the text with a note that names the file; the fixed fields always stay. The result
+  of *Send logs to support* shows the run ID for every outcome. Without a usable folder the mail program is not opened and
+  the result says so; error messages no longer show the path of the profile. Changed compared with 3.1.0: files in
+  `%LOCALAPPDATA%\SelfX\Reports` are no longer used when the Downloads folder can be used. The ticket dialog no longer says
+  that the e-mail always contains the device information: with another mail program they are only in the file. Not tried on a device: Thunderbird and the new Outlook as mail program, a Downloads folder in OneDrive or on
   a network share.
 - New section *Run ID* in the configuration guide: what the number is and how it leads from a ticket to the run in the
   service log, the script log, the events 4010 to 4012 and the log of the window (with PowerShell examples).

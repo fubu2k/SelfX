@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@
 		<Report_Folder_Name>SelfX Звіти</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>папці SelfX у вашому профілі користувача</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Примітка: текст був задовгим для вашої поштової програми, тому його скорочено. Вкладіть файл «{0}», у ньому є всі відомості.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Я не зміг створити папку для файлу. Зверніться до підтримки.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Стан пристрою</Nav_Status_Text>
 		<Status_LastChecked_Text>Остання перевірка: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Стан пристрою ще не перевірявся.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@
 		<Service_Short_Running>Служба SelfX працює</Service_Short_Running>
 		<Service_Short_Unavailable>Служба SelfX недоступна</Service_Short_Unavailable>
 		<Ticket_Row_Label>Повідомити про проблему</Ticket_Row_Label>
-		<Ticket_Row_Text>Відкриває лист до ІТ-підтримки з вашим описом і відомостями про цей комп’ютер.</Ticket_Row_Text>
+		<Ticket_Row_Text>Відкриває лист до ІТ-підтримки. Ваш опис і відомості про пристрій цього комп’ютера завжди додаються: у листі або у вигляді файлу.</Ticket_Row_Text>
 		<Ticket_Button>Створити заявку</Ticket_Button>
 		<Help_Ticket_Text>Створити заявку в ІТ-підтримку</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Відкриває лист до ІТ-підтримки з готовим описом і відомостями про пристрій. Нічого не надсилається, доки ви не натиснете «Надіслати».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Створення заявки</Ticket_Window_Title>
 		<Ticket_Intro_Text>Опишіть, що не працює. SelfX підготує лист до ІТ-підтримки.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Ваш опис</Ticket_Description_Label>
-		<Ticket_Info_Text>Лист завжди містить відомості про цей комп’ютер (відомості про систему та стан пристрою) у тексті та у вкладеному файлі. Повний текст я також зберігаю як файл. У класичному Outlook файл додається автоматично, інакше ви додаєте його самі. Перед надсиланням усе можна перевірити. Автоматично нічого не надсилається.</Ticket_Info_Text>
+		<Ticket_Info_Text>Звернення завжди містить відомості про пристрій цього комп’ютера (відомості про систему та стан пристрою). Повний текст я також зберігаю як файл. У класичному Outlook відомості містяться в листі, а файл додається автоматично. В іншій поштовій програмі відомості є лише у файлі, який ви додаєте самостійно. Перед надсиланням ви можете все перевірити. Нічого не надсилається автоматично.</Ticket_Info_Text>
 		<Ticket_Open_Button>Відкрити лист</Ticket_Open_Button>
 		<Ticket_Kind_Text>Інцидент</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Відомості про пристрій ще не зібрано.</Ticket_No_Info_Text>

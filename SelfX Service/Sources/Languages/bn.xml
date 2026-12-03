@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Report_Folder_Name>SelfX প্রতিবেদন</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>আপনার ব্যবহারকারী প্রোফাইলের একটি SelfX ফোল্ডার</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>উল্লেখ্য: লেখাটি আপনার মেল প্রোগ্রামের জন্য খুব দীর্ঘ ছিল, তাই ছোট করা হয়েছে। ফাইল "{0}" সংযুক্ত করুন, এতে সব তথ্য আছে।</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>আমি ফাইলের জন্য একটি ফোল্ডার তৈরি করতে পারিনি। সহায়তার সঙ্গে যোগাযোগ করুন।</Report_Folder_Failed_Text>
 		<Nav_Status_Text>ডিভাইসের অবস্থা</Nav_Status_Text>
 		<Status_LastChecked_Text>শেষ পরীক্ষা: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>ডিভাইসের অবস্থা এখনও পরীক্ষা করা হয়নি।</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Service_Short_Running>SelfX পরিষেবা চলছে</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX পরিষেবা উপলব্ধ নয়</Service_Short_Unavailable>
 		<Ticket_Row_Label>সমস্যা জানান</Ticket_Row_Label>
-		<Ticket_Row_Text>আপনার বিবরণ এবং এই পিসির ডিভাইস তথ্যসহ আইটি সহায়তার জন্য একটি ইমেল খোলে।</Ticket_Row_Text>
+		<Ticket_Row_Text>আইটি সহায়তার জন্য একটি ইমেল খোলে। আপনার বিবরণ ও এই পিসির ডিভাইস তথ্য সবসময় এর সঙ্গে থাকে, ইমেলে অথবা ফাইল হিসেবে।</Ticket_Row_Text>
 		<Ticket_Button>টিকিট তৈরি করুন</Ticket_Button>
 		<Help_Ticket_Text>আইটি সাপোর্টে টিকিট খুলুন</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>আইটি সাপোর্টের জন্য একটি ইমেল খোলে, যেখানে বিবরণ ও ডিভাইসের তথ্য আগে থেকেই তৈরি থাকে। "পাঠান" ক্লিক না করা পর্যন্ত কিছু পাঠানো হয় না।</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>টিকিট তৈরি করুন</Ticket_Window_Title>
 		<Ticket_Intro_Text>কী কাজ করছে না তা বর্ণনা করুন। SelfX আইটি সহায়তার জন্য একটি ইমেল প্রস্তুত করে।</Ticket_Intro_Text>
 		<Ticket_Description_Label>আপনার বিবরণ</Ticket_Description_Label>
-		<Ticket_Info_Text>ইমেলে সবসময় এই পিসির ডিভাইস তথ্য (সিস্টেম তথ্য ও ডিভাইসের অবস্থা) থাকে। পুরো লেখাটিও আমি একটি ফাইল হিসেবে সংরক্ষণ করি। ক্লাসিক Outlook-এ ফাইলটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়, অন্যথায় আপনাকে নিজে সংযুক্ত করতে হবে। ইমেল পাঠানোর আগে সবকিছু দেখে নিতে পারেন। কিছুই স্বয়ংক্রিয়ভাবে পাঠানো হয় না।</Ticket_Info_Text>
+		<Ticket_Info_Text>সহায়তা-টিকিটে সবসময় এই পিসির ডিভাইস তথ্য (সিস্টেম তথ্য ও ডিভাইসের অবস্থা) থাকে। পুরো লেখাটি আমি একটি ফাইল হিসেবে সংরক্ষণ করি। ক্লাসিক Outlook-এ তথ্য ইমেলে থাকে এবং ফাইলটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়। অন্য মেল প্রোগ্রামে তথ্য শুধু ফাইলে থাকে, যা আপনি নিজে সংযুক্ত করবেন। ইমেল পাঠানোর আগে আপনি সবকিছু দেখে নিতে পারেন। কিছুই স্বয়ংক্রিয়ভাবে পাঠানো হয় না।</Ticket_Info_Text>
 		<Ticket_Open_Button>ইমেল খুলুন</Ticket_Open_Button>
 		<Ticket_Kind_Text>ঘটনা</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>ডিভাইস তথ্য এখনো সংগ্রহ করা হয়নি।</Ticket_No_Info_Text>

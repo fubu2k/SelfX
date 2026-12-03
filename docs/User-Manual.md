@@ -232,7 +232,8 @@ address, Teams address and website. Buttons open an e-mail, a Teams chat or the 
 With classic Outlook the file with all details is already attached. With another mail program (for example the new
 Outlook) the e-mail has no attachment yet: SelfX opens the folder *Downloads › SelfX Reports* with the file selected.
 Drag the file into the e-mail or attach it. If the text was too long for your mail program, a note at the end of the
-e-mail says so; the file still has everything. SelfX deletes its files in this folder after 14 days.
+e-mail says so; the file still has everything. When you create the next ticket or report, SelfX deletes its files in this folder that are older than 14 days.
+The file holds your whole ticket, your description too.
 
 **Remote support:** Below the ticket the help dialog shows the line "With your consent, the support can connect to your
 screen." with **Open Remote Help** or **Open Quick Assist**. It opens the same tool as the tile under *System information*

@@ -249,7 +249,8 @@ Zeile **Problem melden**. So geht es:
 Mit dem klassischen Outlook hängt die Datei mit allen Angaben schon an. Mit einem anderen Mailprogramm (zum Beispiel
 dem neuen Outlook) hat die E-Mail noch keinen Anhang: SelfX öffnet den Ordner *Downloads › SelfX-Berichte* und markiert
 die Datei. Zieh die Datei in die E-Mail oder hänge sie an. War der Text für dein Mailprogramm zu lang, steht am Ende der
-E-Mail ein Hinweis; die Datei enthält trotzdem alles. Nach 14 Tagen löscht SelfX seine Dateien in diesem Ordner.
+E-Mail ein Hinweis; die Datei enthält trotzdem alles. Beim nächsten Ticket oder Bericht löscht SelfX
+seine Dateien in diesem Ordner, die älter als 14 Tage sind. Die Datei enthält dein ganzes Ticket, auch deine Beschreibung.
 
 **Fernhilfe:** Unter dem Ticket zeigt der Hilfe-Dialog die Zeile „Der Support kann sich mit deiner Zustimmung auf deinen
 Bildschirm schalten.“ mit **Remote Help öffnen** bzw. **Remotehilfe (Quick Assist) öffnen**. Sie öffnet dasselbe Werkzeug

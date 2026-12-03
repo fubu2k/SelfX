@@ -46,6 +46,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37: Reboot_Alert asks for a daily restart like de.xml
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -176,6 +177,7 @@ Description of the issue:</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX Reports</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>a SelfX folder in your user profile</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Note: this text was too long for your mail program and has been shortened. Attach the file "{0}"; it has all the details.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>I could not create a folder for the file. Contact the support.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Device status</Nav_Status_Text>
 		<Status_LastChecked_Text>Last checked: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>The device status has not been checked yet.</Status_NotChecked_Text>
@@ -250,14 +252,14 @@ Description of the issue:</Report_Mail_Body_Manual>
 		<Provider_Text>Provided by {0}</Provider_Text>
 		<Provider_Button>Open website</Provider_Button>
 		<Ticket_Row_Label>Report an issue</Ticket_Row_Label>
-		<Ticket_Row_Text>Opens an e-mail to the IT support with your description and the device information of this PC.</Ticket_Row_Text>
+		<Ticket_Row_Text>Opens an e-mail to the IT support. Your description and the device information of this PC always go with it, in the e-mail or as a file.</Ticket_Row_Text>
 		<Ticket_Button>Create ticket</Ticket_Button>
 		<Help_Ticket_Text>Open a ticket with IT support</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Opens an e-mail to the IT support. Your description and the device information are already prepared. Nothing is sent until you click "Send".</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Create a ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Describe what does not work. SelfX prepares an e-mail to the IT support.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Your description</Ticket_Description_Label>
-		<Ticket_Info_Text>The e-mail always contains the device information of this PC (system information and device status). I also save the whole text as a file. With classic Outlook the file is attached for you; otherwise you attach it yourself. You can check everything before you send it. Nothing is sent automatically.</Ticket_Info_Text>
+		<Ticket_Info_Text>Your ticket always includes the device information of this PC (system information and device status). I save the whole text as a file. With classic Outlook the information is in the e-mail and the file is attached for you. With another mail program it is only in the file, which you attach yourself. You can check everything before you send it. Nothing is sent automatically.</Ticket_Info_Text>
 		<Ticket_Open_Button>Open e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incident</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>The device information has not been collected yet.</Ticket_No_Info_Text>
@@ -838,7 +840,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<What>I collect the logs of your device in a report. Then I open an e-mail to the support.</What>
 				<Why>The support finds a problem much faster with the logs.</Why>
 				<Keeps>I change none of your settings or programs. I do not send the e-mail myself.</Keeps>
-				<Loses>Your last report is replaced by the new one. SelfX reports in your Downloads folder that are older than 14 days are deleted.</Loses>
+				<Loses>I delete SelfX reports that are older than 14 days. Nothing else is lost.</Loses>
 				<Duration>This takes a few minutes.</Duration>
 				<Running>I am collecting the logs of your device.</Running>
 				<Success>The e-mail with the report is open. Describe your problem and send it.</Success>

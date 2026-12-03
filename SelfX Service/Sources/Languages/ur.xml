@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Report_Folder_Name>SelfX رپورٹس</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>آپ کے صارف پروفائل میں ایک SelfX فولڈر</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>نوٹ: یہ متن آپ کے میل پروگرام کے لیے بہت طویل تھا، اس لیے اسے مختصر کر دیا گیا ہے۔ فائل "{0}" منسلک کریں، اس میں تمام تفصیلات موجود ہیں۔</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>میں فائل کے لیے فولڈر نہیں بنا سکا۔ سپورٹ سے رابطہ کریں۔</Report_Folder_Failed_Text>
 		<Nav_Status_Text>ڈیوائس کی حالت</Nav_Status_Text>
 		<Status_LastChecked_Text>آخری جانچ: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>ڈیوائس کی حالت ابھی تک نہیں جانچی گئی۔</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Service_Short_Running>SelfX سروس چل رہی ہے</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX سروس دستیاب نہیں</Service_Short_Unavailable>
 		<Ticket_Row_Label>مسئلے کی اطلاع دیں</Ticket_Row_Label>
-		<Ticket_Row_Text>IT سپورٹ کو ایک ای میل کھولتا ہے جس میں آپ کی وضاحت اور اس پی سی کی معلومات ہوں گی۔</Ticket_Row_Text>
+		<Ticket_Row_Text>IT سپورٹ کو ایک ای میل کھولتا ہے۔ آپ کی وضاحت اور اس پی سی کی ڈیوائس کی معلومات ہمیشہ ساتھ جاتی ہیں، ای میل میں یا فائل کی صورت میں۔</Ticket_Row_Text>
 		<Ticket_Button>ٹکٹ بنائیں</Ticket_Button>
 		<Help_Ticket_Text>آئی ٹی سپورٹ کے ساتھ ٹکٹ کھولیں</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>آئی ٹی سپورٹ کے لیے ایک ای میل کھلتی ہے جس میں تفصیل اور ڈیوائس کی معلومات پہلے سے تیار ہوتی ہیں۔ جب تک آپ "بھیجیں" پر کلک نہ کریں کچھ نہیں بھیجا جاتا۔</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>ٹکٹ بنائیں</Ticket_Window_Title>
 		<Ticket_Intro_Text>بتائیں کہ کیا کام نہیں کر رہا۔ SelfX IT سپورٹ کے لیے ایک ای میل تیار کرتا ہے۔</Ticket_Intro_Text>
 		<Ticket_Description_Label>آپ کی وضاحت</Ticket_Description_Label>
-		<Ticket_Info_Text>ای میل میں ہمیشہ اس پی سی کی معلومات (سسٹم کی معلومات اور آلے کی حالت) متن میں اور منسلک فائل کے طور پر شامل ہوتی ہیں۔ پورا متن میں ایک فائل کے طور پر بھی محفوظ کرتا ہوں۔ کلاسک Outlook میں فائل خودبخود منسلک ہو جاتی ہے، ورنہ آپ اسے خود منسلک کریں۔ ای میل بھیجنے سے پہلے آپ سب کچھ جانچ سکتے ہیں۔ کچھ بھی خودکار طور پر نہیں بھیجا جاتا۔</Ticket_Info_Text>
+		<Ticket_Info_Text>ٹکٹ میں ہمیشہ اس پی سی کی ڈیوائس کی معلومات (سسٹم کی معلومات اور ڈیوائس کی حالت) شامل ہوتی ہیں۔ پورا متن میں ایک فائل کے طور پر محفوظ کرتا ہوں۔ کلاسک Outlook میں معلومات ای میل میں ہوتی ہیں اور فائل خودبخود منسلک ہو جاتی ہے۔ کسی اور ای میل پروگرام میں معلومات صرف فائل میں ہوتی ہیں، جسے آپ خود منسلک کرتے ہیں۔ ای میل بھیجنے سے پہلے آپ سب کچھ جانچ سکتے ہیں۔ کچھ بھی خودکار طور پر نہیں بھیجا جاتا۔</Ticket_Info_Text>
 		<Ticket_Open_Button>ای میل کھولیں</Ticket_Open_Button>
 		<Ticket_Kind_Text>واقعہ</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>آلے کی معلومات ابھی جمع نہیں ہوئیں۔</Ticket_No_Info_Text>

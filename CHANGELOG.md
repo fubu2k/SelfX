@@ -123,14 +123,19 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Die Ticket-Datei und die Kopie des Berichts liegen in einem Ordner im eigenen *Downloads*-Ordner des Nutzers,
   *Downloads › SelfX-Berichte* (*SelfX Reports* auf Englisch), statt in `%LOCALAPPDATA%\SelfX\Reports`; das Ergebnis
   zeigt diesen Namen, nicht den Pfad des Profils. SelfX nutzt den Ordner nur, wenn er lokal ist, kein Link, nicht in
-  OneDrive liegt und dem Nutzer gehört; sonst bleibt es bei `%LOCALAPPDATA%\SelfX\Reports`. Eigene Dateien dort löscht
-  SelfX nach 14 Tagen (vorher wurde jede ältere Datei sofort gelöscht). Die Ticket-Datei enthält jetzt den ganzen Text
-  des Tickets.
+  OneDrive liegt und dem Nutzer gehört; sonst bleibt es bei `%LOCALAPPDATA%\SelfX\Reports`. Beim nächsten Ticket oder
+  Bericht löscht SelfX eigene Dateien dort, die älter als 14 Tage sind, und dieselben Dateien im früheren Ordner
+  `%LOCALAPPDATA%\SelfX\Reports` (vorher wurde jede ältere Datei sofort gelöscht); einen Zeitgeber gibt es nicht, und ein
+  Ordner mit dem Namen einer früher gewählten Sprache bleibt stehen. Die Ticket-Datei enthält jetzt den ganzen Text des
+  Tickets mit der Beschreibung.
 - Ein Ticket-Text, der für das Mailprogramm zu lang ist, wird nicht mehr mitten in der Zeile mit `[...]` abgeschnitten:
-  SelfX lässt die Geräteinformation als Ganzes weg, dann die Beschreibung, und beendet den Text mit einem Hinweis, der
-  die Datei nennt. Das Ergebnis von *Protokolle an Support senden* zeigt bei jedem Ausgang die Vorgangsnummer.
-  Geändert gegenüber 3.1.0: Dateien in `%LOCALAPPDATA%\SelfX\Reports` werden nicht mehr genutzt, wenn der
-  Downloads-Ordner nutzbar ist. Nicht auf einem Gerät geprüft: Thunderbird und das neue Outlook als Mailprogramm, ein
+  SelfX lässt die Geräteinformation als Ganzes weg, kürzt danach die Beschreibung von hinten um ganze Zeilen (eine
+  einzelne lange Zeile an einer Wortgrenze) und beendet den Text mit einem Hinweis, der die Datei nennt; die festen
+  Felder bleiben immer. Das Ergebnis von *Protokolle an Support senden* zeigt bei jedem Ausgang die Vorgangsnummer. Ohne
+  nutzbaren Ordner öffnet sich kein Mailprogramm und das Ergebnis sagt das; Fehlermeldungen zeigen den Pfad des Profils
+  nicht mehr. Geändert gegenüber 3.1.0: Dateien in `%LOCALAPPDATA%\SelfX\Reports` werden nicht mehr genutzt, wenn der
+  Downloads-Ordner nutzbar ist. Der Ticket-Dialog sagt nicht mehr, dass die E-Mail immer die Geräteinformationen
+  enthält: Mit einem anderen Mailprogramm stehen sie nur in der Datei. Nicht auf einem Gerät geprüft: Thunderbird und das neue Outlook als Mailprogramm, ein
   Downloads-Ordner in OneDrive oder auf einer Netzwerkfreigabe.
 - Neuer Abschnitt *Vorgangsnummer* in der Konfigurationsanleitung: was die Nummer ist und wie sie vom Ticket zum Lauf im
   Dienstlog, im Skriptlog, in den Ereignissen 4010 bis 4012 und im Log des Fensters führt (mit PowerShell-Beispielen).

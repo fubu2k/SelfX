@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ Description du problème :</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX Rapports</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>un dossier SelfX dans votre profil utilisateur</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Remarque : ce texte était trop long pour votre programme de messagerie et a été raccourci. Joignez le fichier « {0} », il contient toutes les informations.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Je n’ai pas pu créer de dossier pour le fichier. Contactez le support.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>État de l’appareil</Nav_Status_Text>
 		<Status_LastChecked_Text>Dernière vérification : {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>L’état de l’appareil n’a pas encore été vérifié.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ Description du problème :</Report_Mail_Body_Manual>
 		<Service_Short_Running>Service SelfX actif</Service_Short_Running>
 		<Service_Short_Unavailable>Service SelfX indisponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Signaler un problème</Ticket_Row_Label>
-		<Ticket_Row_Text>Ouvrez un e-mail au support informatique avec votre description et les informations de cet ordinateur.</Ticket_Row_Text>
+		<Ticket_Row_Text>Ouvre un e-mail au support informatique. Votre description et les informations de cet ordinateur sont toujours jointes, dans l’e-mail ou sous forme de fichier.</Ticket_Row_Text>
 		<Ticket_Button>Créer un ticket</Ticket_Button>
 		<Help_Ticket_Text>Ouvrir un ticket auprès du support informatique</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Ouvrez un e-mail au support informatique, déjà préparé avec votre description et les informations de l'appareil. Rien n'est envoyé avant que vous cliquiez sur « Envoyer ».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Créer un ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Décrivez ce qui ne fonctionne pas. SelfX prépare un e-mail pour le support informatique.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Votre description</Ticket_Description_Label>
-		<Ticket_Info_Text>L’e-mail contient toujours les informations de cet ordinateur (informations système et état de l’appareil). J’enregistre aussi le texte complet dans un fichier. Avec l’Outlook classique, le fichier est joint automatiquement ; sinon, vous le joignez vous-même. Vous pouvez tout vérifier avant d’envoyer l’e-mail. Rien n’est envoyé automatiquement.</Ticket_Info_Text>
+		<Ticket_Info_Text>Le ticket contient toujours les informations de cet ordinateur (informations système et état de l’appareil). J’enregistre aussi le texte complet dans un fichier. Avec l’Outlook classique, les informations figurent dans l’e-mail et le fichier est joint automatiquement ; sinon, vous le joignez vous-même. Vous pouvez tout vérifier avant d’envoyer l’e-mail. Rien n’est envoyé automatiquement.</Ticket_Info_Text>
 		<Ticket_Open_Button>Ouvrir l’e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incident</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Les informations de l’appareil n’ont pas encore été collectées.</Ticket_No_Info_Text>

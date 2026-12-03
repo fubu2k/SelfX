@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@
 		<Report_Folder_Name>SelfX گزارش‌ها</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>یک پوشه SelfX در پروفایل کاربری شما</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>توجه: این متن برای برنامه ایمیل شما بیش از حد طولانی بود و کوتاه شد. فایل «{0}» را پیوست کنید؛ همه جزئیات در آن است.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>نتوانستم پوشه‌ای برای فایل ایجاد کنم. با پشتیبانی تماس بگیرید.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>وضعیت دستگاه</Nav_Status_Text>
 		<Status_LastChecked_Text>آخرین بررسی: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>وضعیت دستگاه هنوز بررسی نشده است.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@
 		<Service_Short_Running>سرویس SelfX در حال اجرا</Service_Short_Running>
 		<Service_Short_Unavailable>سرویس SelfX در دسترس نیست</Service_Short_Unavailable>
 		<Ticket_Row_Label>گزارش مشکل</Ticket_Row_Label>
-		<Ticket_Row_Text>یک ایمیل برای پشتیبانی فناوری اطلاعات باز می‌کند که شامل توضیح شما و اطلاعات این رایانه است.</Ticket_Row_Text>
+		<Ticket_Row_Text>یک ایمیل برای پشتیبانی فناوری اطلاعات باز می‌کند. توضیح شما و اطلاعات دستگاه این رایانه همیشه همراه آن است، در ایمیل یا به‌صورت فایل.</Ticket_Row_Text>
 		<Ticket_Button>ایجاد تیکت</Ticket_Button>
 		<Help_Ticket_Text>ثبت درخواست در پشتیبانی فناوری اطلاعات</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>یک ایمیل به پشتیبانی فناوری اطلاعات باز می‌کند که توضیح و اطلاعات دستگاه از قبل در آن آماده است. تا زمانی که روی «ارسال» نزنید، چیزی ارسال نمی‌شود.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>ایجاد تیکت</Ticket_Window_Title>
 		<Ticket_Intro_Text>توضیح دهید چه چیزی کار نمی‌کند. SelfX یک ایمیل برای پشتیبانی فناوری اطلاعات آماده می‌کند.</Ticket_Intro_Text>
 		<Ticket_Description_Label>توضیح شما</Ticket_Description_Label>
-		<Ticket_Info_Text>ایمیل همیشه شامل اطلاعات این رایانه (اطلاعات سیستم و وضعیت دستگاه) است. متن کامل را هم به‌صورت فایل ذخیره می‌کنم. در Outlook کلاسیک فایل به‌طور خودکار پیوست می‌شود؛ در غیر این صورت خودتان آن را پیوست کنید. پیش از ارسال می‌توانید همه‌چیز را بررسی کنید. هیچ چیزی به‌طور خودکار ارسال نمی‌شود.</Ticket_Info_Text>
+		<Ticket_Info_Text>تیکت همیشه شامل اطلاعات دستگاه این رایانه (اطلاعات سیستم و وضعیت دستگاه) است. کل متن را به‌صورت فایل ذخیره می‌کنم. در Outlook کلاسیک، اطلاعات در ایمیل قرار دارد و فایل خودکار پیوست می‌شود. با برنامه ایمیل دیگر، اطلاعات فقط در فایل است که شما خودتان پیوست می‌کنید. پیش از ارسال می‌توانید همه‌چیز را بررسی کنید. هیچ چیزی به‌طور خودکار ارسال نمی‌شود.</Ticket_Info_Text>
 		<Ticket_Open_Button>باز کردن ایمیل</Ticket_Open_Button>
 		<Ticket_Kind_Text>رویداد</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>اطلاعات دستگاه هنوز جمع‌آوری نشده است.</Ticket_No_Info_Text>

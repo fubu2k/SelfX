@@ -811,8 +811,15 @@ die Datei und *Downloads › SelfX-Berichte*, nie den ganzen Pfad des Profils.
   deines Benutzerprofils“ und schreibt den Grund (nicht den Pfad) ins Nutzerlog.
 - Rechte: Der Ordner erbt die Rechte des Profils (der Nutzer, SYSTEM, Administratoren). Alles läuft mit den Rechten des
   angemeldeten Nutzers; kein SYSTEM-Prozess schreibt dort.
-- Dateien werden als neue Dateien geschrieben; SelfX folgt dort nie einem Link. SelfX löscht nur eigene Dateien dieser
-  beiden Namensmuster, die älter als 14 Tage sind, nie andere Dateien oder Ordner.
+- Dateien werden als neue Dateien geschrieben; SelfX folgt dort nie einem Link. Beim nächsten Ticket oder Bericht löscht
+  SelfX eigene Dateien dieser beiden Namensmuster, die älter als 14 Tage sind, in diesem Ordner und im früheren Ordner
+  `%LOCALAPPDATA%\SelfX\Reports`; nie andere Dateien, Ordner oder Dateien eines anderen Kontos und nichts durch einen Link.
+  Es gibt keinen Zeitgeber und kein Aufräumen beim Start. Ein Ordner mit dem Namen einer früher gewählten Sprache bleibt
+  stehen.
+- Die Ticket-Datei enthält den ganzen Text des Tickets, mit der Beschreibung des Nutzers.
+- Lässt sich weder *Downloads* noch der Rückfallordner nutzen, öffnet sich kein Mailprogramm: Das Ergebnis sagt, dass SelfX
+  keinen Ordner für die Datei anlegen konnte, das Nutzerlog nennt den Grund. Fehlermeldungen erscheinen in Anzeige und Log
+  ohne Pfade.
 - Die Deinstallation entfernt den Ordner nicht: Er gehört zu den Daten des Nutzers.
 
 **Was ein normaler Nutzer sieht:** Der Bericht wird pro Nutzer gekürzt. Administratoren mit
@@ -938,8 +945,10 @@ Hilfe-Dialog die Zeile *Problem melden* mit der Schaltfläche *Ticket erstellen*
   (der ganze Text des Tickets) als Anhang.
 - *Neues Outlook oder anderes Mailprogramm:* Empfänger, Betreff und Text, kein Anhang (ein `mailto:`-Link kann keine
   Datei mitnehmen). Der Explorer öffnet den [Ordner des Nutzers](#ordner-des-nutzers) mit markierter Datei; der Nutzer
-  hängt sie an. Manche Mailprogramme öffnen keinen Link mit mehr als etwa 1.800 Zeichen. Dann lässt SelfX ganze Teile
-  weg, nie einen Teil einer Zeile: zuerst die Geräteinformation, dann die Beschreibung; die festen Felder bleiben immer.
+  hängt sie an. Manche Mailprogramme öffnen keinen Link mit mehr als etwa 1.800 Zeichen. Dann lässt SelfX die
+  Geräteinformation als Ganzes weg und kürzt danach die Beschreibung von hinten um ganze Zeilen (eine einzelne lange
+  Zeile an der letzten Wortgrenze, die noch passt); die Beschreibung bleibt ein geschlossener Block, die festen Felder
+  bleiben immer.
   Ein Hinweis am Ende des Textes sagt, dass er gekürzt ist, und nennt die Datei mit dem ganzen Text.
 
 **Aufbau des Betreffs:** `[<Ticket_Subject_Tag> <Art>] <Gerät>`, zum Beispiel `[SelfX Störung] PC-0815`. Mit einer

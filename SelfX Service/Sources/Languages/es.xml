@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX Informes</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>una carpeta de SelfX en su perfil de usuario</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Nota: el texto era demasiado largo para su programa de correo y se ha acortado. Adjunte el archivo «{0}», que contiene todos los datos.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>No pude crear una carpeta para el archivo. Póngase en contacto con el soporte.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Estado del dispositivo</Nav_Status_Text>
 		<Status_LastChecked_Text>Última comprobación: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>El estado del dispositivo aún no se ha comprobado.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Service_Short_Running>Servicio SelfX activo</Service_Short_Running>
 		<Service_Short_Unavailable>Servicio SelfX no disponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Notificar un problema</Ticket_Row_Label>
-		<Ticket_Row_Text>Abra un correo al soporte de TI con su descripción y la información de este equipo.</Ticket_Row_Text>
+		<Ticket_Row_Text>Abre un correo para el soporte informático. La descripción que usted escriba y la información de este equipo siempre van incluidas, en el correo o como archivo.</Ticket_Row_Text>
 		<Ticket_Button>Crear ticket</Ticket_Button>
 		<Help_Ticket_Text>Abrir un ticket con el soporte de TI</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Abra un correo al soporte de TI con la descripción y la información del equipo ya preparadas. No se envía nada hasta que haga clic en «Enviar».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Crear un ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Describa lo que no funciona. SelfX prepara un correo para el soporte de TI.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Su descripción</Ticket_Description_Label>
-		<Ticket_Info_Text>El correo incluye siempre la información de este equipo (información del sistema y estado del dispositivo). Además, guardo todo el texto como archivo. Con el Outlook clásico, el archivo se adjunta automáticamente; si no, usted mismo debe adjuntarlo. Puede revisarlo todo antes de enviar el correo. No se envía nada automáticamente.</Ticket_Info_Text>
+		<Ticket_Info_Text>El ticket incluye siempre la información de este equipo (información del sistema y estado del dispositivo). Guardo todo el texto como archivo. Con el Outlook clásico, la información va en el correo y el archivo se adjunta automáticamente. Con otro programa de correo, la información solo está en el archivo, que usted adjunta. Puede revisar todo antes de enviar el correo. No se envía nada automáticamente.</Ticket_Info_Text>
 		<Ticket_Open_Button>Abrir correo</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incidencia</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>La información del dispositivo aún no se ha recopilado.</Ticket_No_Info_Text>

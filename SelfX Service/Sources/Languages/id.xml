@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ Deskripsi masalah:</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX Laporan</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>folder SelfX di profil pengguna Anda</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Catatan: teks ini terlalu panjang untuk program email Anda, jadi telah dipotong. Lampirkan file "{0}"; file tersebut berisi semua detailnya.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Saya tidak dapat membuat folder untuk file tersebut. Hubungi dukungan.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Status perangkat</Nav_Status_Text>
 		<Status_LastChecked_Text>Terakhir diperiksa: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Status perangkat belum diperiksa.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ Deskripsi masalah:</Report_Mail_Body_Manual>
 		<Service_Short_Running>Layanan SelfX berjalan</Service_Short_Running>
 		<Service_Short_Unavailable>Layanan SelfX tidak tersedia</Service_Short_Unavailable>
 		<Ticket_Row_Label>Laporkan masalah</Ticket_Row_Label>
-		<Ticket_Row_Text>Membuka e-mail ke dukungan TI berisi deskripsi Anda dan informasi PC ini.</Ticket_Row_Text>
+		<Ticket_Row_Text>Membuka e-mail ke dukungan TI. Deskripsi Anda dan informasi perangkat PC ini selalu disertakan, di e-mail atau sebagai file.</Ticket_Row_Text>
 		<Ticket_Button>Buat tiket</Ticket_Button>
 		<Help_Ticket_Text>Buka tiket ke dukungan TI</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Membuka email ke dukungan TI dengan deskripsi dan informasi perangkat yang sudah disiapkan. Tidak ada yang dikirim sebelum Anda mengeklik "Kirim".</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Buat tiket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Jelaskan apa yang tidak berfungsi. SelfX menyiapkan e-mail untuk dukungan TI.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Deskripsi Anda</Ticket_Description_Label>
-		<Ticket_Info_Text>Email selalu berisi informasi perangkat PC ini (informasi sistem dan status perangkat). Saya juga menyimpan seluruh teks sebagai file. Dengan Outlook klasik, file dilampirkan otomatis; jika tidak, Anda melampirkannya sendiri. Anda dapat memeriksa semuanya sebelum mengirim email. Tidak ada yang dikirim secara otomatis.</Ticket_Info_Text>
+		<Ticket_Info_Text>Tiket selalu berisi informasi perangkat PC ini (informasi sistem dan status perangkat). Saya juga menyimpan seluruh teks sebagai file. Dengan Outlook klasik, informasi ada di e-mail dan file dilampirkan otomatis. Dengan program e-mail lain, informasinya hanya ada di file, yang Anda lampirkan sendiri. Anda dapat memeriksa semuanya sebelum mengirim e-mail. Tidak ada yang dikirim secara otomatis.</Ticket_Info_Text>
 		<Ticket_Open_Button>Buka e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Insiden</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Informasi perangkat belum dikumpulkan.</Ticket_No_Info_Text>

@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -172,6 +173,7 @@ Sorunun açıklaması:</Report_Mail_Body_Manual>
 		<Report_Folder_Name>SelfX Raporlar</Report_Folder_Name>
 		<Report_Folder_Fallback_Text>kullanıcı profilinizdeki bir SelfX klasörü</Report_Folder_Fallback_Text>
 		<Mail_Cut_Text>Not: Bu metin e-posta programınız için çok uzundu ve kısaltıldı. "{0}" dosyasını ekleyin; tüm ayrıntılar bu dosyada.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Dosya için bir klasör oluşturamadım. Destek ile iletişime geçin.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Cihaz durumu</Nav_Status_Text>
 		<Status_LastChecked_Text>Son denetim: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Cihaz durumu henüz denetlenmedi.</Status_NotChecked_Text>
@@ -248,14 +250,14 @@ Sorunun açıklaması:</Report_Mail_Body_Manual>
 		<Service_Short_Running>SelfX hizmeti çalışıyor</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX hizmeti kullanılamıyor</Service_Short_Unavailable>
 		<Ticket_Row_Label>Sorun bildir</Ticket_Row_Label>
-		<Ticket_Row_Text>Açıklamanız ve bu bilgisayarın bilgileriyle BT desteğine bir e-posta açar.</Ticket_Row_Text>
+		<Ticket_Row_Text>BT desteğine bir e-posta açar. Açıklamanız ve bu bilgisayarın cihaz bilgileri her zaman birlikte gider; e-postada ya da dosya olarak.</Ticket_Row_Text>
 		<Ticket_Button>Talep oluşturun</Ticket_Button>
 		<Help_Ticket_Text>BT desteğiyle talep açın</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>BT desteğine, açıklamanız ve cihaz bilgileri hazır bir e-posta açar. "Gönder"e tıklamadan hiçbir şey gönderilmez.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Talep oluşturun</Ticket_Window_Title>
 		<Ticket_Intro_Text>Neyin çalışmadığını açıklayın. SelfX, BT desteği için bir e-posta hazırlar.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Açıklamanız</Ticket_Description_Label>
-		<Ticket_Info_Text>E-posta her zaman bu bilgisayarın bilgilerini (sistem bilgileri ve cihaz durumu) metinde ve ek dosya olarak içerir. Tüm metni ayrıca bir dosya olarak kaydediyorum. Klasik Outlook'ta dosya otomatik eklenir; aksi halde dosyayı siz eklersiniz. E-postayı göndermeden önce her şeyi kontrol edebilirsiniz. Hiçbir şey otomatik olarak gönderilmez.</Ticket_Info_Text>
+		<Ticket_Info_Text>Bilet her zaman bu bilgisayarın cihaz bilgilerini (sistem bilgileri ve cihaz durumu) içerir. Tüm metni bir dosya olarak da kaydediyorum. Klasik Outlook'ta bilgiler e-postada yer alır ve dosya otomatik olarak eklenir. Başka bir e-posta programında bilgiler yalnızca dosyada bulunur; bu dosyayı siz kendiniz eklersiniz. E-postayı göndermeden önce her şeyi kontrol edebilirsiniz. Hiçbir şey otomatik olarak gönderilmez.</Ticket_Info_Text>
 		<Ticket_Open_Button>E-postayı açın</Ticket_Open_Button>
 		<Ticket_Kind_Text>Olay</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Cihaz bilgileri henüz toplanmadı.</Ticket_No_Info_Text>

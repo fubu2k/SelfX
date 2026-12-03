@@ -778,8 +778,13 @@ describes the problem and sends the e-mail themselves.
   (not the path) to the user log.
 - Rights: the folder inherits the rights of the profile (the user, SYSTEM, administrators). Everything runs with the
   rights of the signed-in user; no SYSTEM process writes there.
-- Files are written as new files; SelfX never follows a link there. SelfX deletes only its own files of these two name
-  patterns that are older than 14 days, never other files or folders.
+- Files are written as new files; SelfX never follows a link there. When the user creates the next ticket or report, SelfX
+  deletes its own files of these two name patterns that are older than 14 days, in this folder and in the former folder
+  `%LOCALAPPDATA%\SelfX\Reports`; never other files, folders or files of another account, and nothing through a link.
+  There is no timer and no cleanup at start. A folder with the name of a language chosen earlier stays as it is.
+- The ticket file holds the whole text of the ticket, with the description of the user.
+- When neither *Downloads* nor the fallback can be used, the mail program is not opened: the result says that SelfX could not
+  create a folder for the file, the user log names the reason. Error messages are shown and logged without paths.
 - Uninstall does not remove the folder: it is data of the user.
 
 **What a normal user sees:** The report is shortened per user. Administrators with elevated rights get the
@@ -902,8 +907,9 @@ the row *Report a problem* with the button *Create ticket*.
   ticket) as attachment.
 - *New Outlook or another mail program:* recipient, subject and text, no attachment (a `mailto:` link cannot carry a
   file). Explorer opens the [folder of the user](#folder-of-the-user) with the file selected; the user attaches it. Some
-  mail programs do not open a link of more than about 1,800 characters. Then SelfX leaves out whole parts, never part of
-  a line: first the device information, then the description; the fixed fields always stay. A note at the end of the text
+  mail programs do not open a link of more than about 1,800 characters. Then SelfX leaves out the device information as a
+  whole, then shortens the description by whole lines from the end (a single long line at the last word boundary that
+  fits); the description stays a closed block and the fixed fields always stay. A note at the end of the text
   says that it was shortened and names the file with the whole text.
 
 **Subject structure:** `[<Ticket_Subject_Tag> <type>] <device>`, for example `[SelfX Incident] PC-0815`. With a device
