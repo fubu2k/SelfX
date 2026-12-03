@@ -26,6 +26,9 @@
     The user can hide the icon (menu "Hide this icon" or SelfX > Settings). This is stored per user in
     HKCU\Software\SelfX\TrayIcon = 0; SelfX > Settings shows it again. Only one icon runs per user session.
     After an update of SelfX the icon restarts itself with the new version; after an uninstall it closes.
+    The update ends an open SelfX window (Install.ps1) and does not open it again. The new icon therefore shows one short notification
+    ("SelfX Service was updated. Open it again if you need it.") when its version differs from the one this user saw last
+    (HKCU\Software\SelfX\LastSeenVersion). Not on the first start after a new installation, and not when notifications are switched off.
     The texts use the same language as SelfX (choice of the user in SelfX > Settings, otherwise
     Tool_Language or the Windows display language); after a change of the language the icon restarts.
     Nothing is changed on the device, nothing is sent and Windows is never restarted.
@@ -34,7 +37,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.5
+    Version : 3.1.6
 
     History:
     Version  Date        Author               Change
@@ -80,6 +83,10 @@
     3.1.5    2026-12-03  fubu2k               B32 review: Enter, Space and a click on the icon of SelfX.exe open the device status (event Select,
                                               once per double click); every handler of that icon logs its errors; Tray_Pin_Icon also finds an entry
                                               stored with a known folder GUID (ConvertTo-TrayEntryPath) and logs once when it found none (Update-TrayPin)
+    3.1.6    2026-12-03  fubu2k               B55: after an update the icon shows one notification "SelfX Service was updated" when its version differs from
+                                              HKCU LastSeenVersion (Get-TrayToolVersion, Get-TrayUpdateNotice, Invoke-TrayUpdateNotice, tick 25); none on a
+                                              new installation or with notifications switched off; the window is not opened
+    3.1.6    2026-12-03  fubu2k               B55 review: the version reader keeps the rules of Get-SelfXToolVersion (comment, test)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -197,6 +204,70 @@ $Global:Tray_View = Get-SelfXViewScope -Mode $Tray_Environment -HealthAccess (Co
 Function Test-TrayNotificationsOn
 	{
 		return ($Global:Tray_Notify -and ([int](Get-TrayUserSetting 'TrayNotifications' 1) -ne 0))
+	}
+
+# B55: the version of the code (ToolVersion of SelfX.Code.json next to this script) as plain text, or '' when it cannot be read. It is
+# used to compare and to show in the log only; a missing or unreadable list never stops the icon.
+# Same rules as Get-SelfXToolVersion in Self_X.ps1 (pattern, limit of 1 MB; this one returns '' where the window returns $null): keep both alike.
+# Test-TrayUpdateNotice.ps1 compares them.
+Function Get-TrayToolVersion
+	{
+		param([string]$Folder)
+		Try
+			{
+				$ListPath = Join-Path $Folder 'SelfX.Code.json'
+				$Item = Get-Item -LiteralPath $ListPath -Force -ErrorAction Stop
+				If($Item.PSIsContainer -or $Item.Length -gt 1048576) { return '' }
+				$Version = "$((Get-Content -LiteralPath $ListPath -Raw | ConvertFrom-Json).ToolVersion)".Trim()
+				If($Version -match '^[0-9A-Za-z.\-]{1,30}\z') { return $Version }
+			}
+		Catch [System.Management.Automation.ItemNotFoundException] { return '' }
+		Catch { Write-SelfXLog "The version was not read from SelfX.Code.json ($($_.Exception.GetType().Name))." Warning }
+		return ''
+	}
+
+# B55: does the notice after an update apply? Pure function (no registry, no notification).
+#   Show  : the user last saw another version than the one that runs now: tell him once.
+#   Store : remember the current version (also on the first start, when nothing was stored: a new installation gets no notice).
+# A current version that is not a plain version text (unreadable, "?", other characters) changes nothing, so the stored one stays. A stored
+# value that is no plain version text counts as nothing stored (HKCU is the user's own, the value only decides about one notification).
+Function Get-TrayUpdateNotice
+	{
+		param([string]$LastSeen, [string]$Current)
+		$Pattern = '^[0-9A-Za-z.\-]{1,30}\z'
+		$Now = "$Current".Trim()
+		$Before = "$LastSeen".Trim()
+		If($Now -notmatch $Pattern) { return [pscustomobject]@{ Show = $false; Store = $false; Reason = 'Unknown' } }
+		If($Before -notmatch $Pattern) { return [pscustomobject]@{ Show = $false; Store = $true; Reason = 'First' } }
+		If($Before -ceq $Now) { return [pscustomobject]@{ Show = $false; Store = $false; Reason = 'Same' } }
+		return [pscustomobject]@{ Show = $true; Store = $true; Reason = 'Update' }
+	}
+
+# B55: after an update Install.ps1 ends the open SelfX window and starts only this icon again. The new icon compares its version with the
+# one the user saw last (HKCU LastSeenVersion) and shows one short notification when they differ; it never opens the window. Nothing is
+# shown on the first start (new installation) and while the user or the administrator has notifications switched off; the version is
+# remembered in every case, so a switched off notice does not appear later. The version is remembered before the notification, so a
+# restart of the icon cannot show it twice. Returns Shown, Silent, First, Unchanged or Unknown.
+Function Invoke-TrayUpdateNotice
+	{
+		$Current = Get-TrayToolVersion $Global:Tray_Folder
+		$Before = [string](Get-TrayUserSetting 'LastSeenVersion' '')
+		$Decision = Get-TrayUpdateNotice -LastSeen $Before -Current $Current
+		If($Decision.Store) { Set-TrayUserSetting 'LastSeenVersion' $Current }
+		switch($Decision.Reason)
+			{
+				'Unknown' { Write-SelfXLog 'No notice after an update: the version of SelfX could not be read.'; return 'Unknown' }
+				'Same' { return 'Unchanged' }
+				'First' { Write-SelfXLog "First start of the status icon for this user: version $Current remembered, no notice."; return 'First' }
+			}
+		If(-not (Test-TrayNotificationsOn))
+			{
+				Write-SelfXLog "SelfX was updated ($($Before.Trim()) -> $Current): no notice (notifications are switched off)."
+				return 'Silent'
+			}
+		Show-TrayBalloon 10000 $Global:Tray_Tool_Name (Get-SelfXString 'Tray_Updated_Text')
+		Write-SelfXLog "SelfX was updated ($($Before.Trim()) -> $Current): notice shown."
+		return 'Shown'
 	}
 # The value ExecutablePath of an entry in HKCU\Control Panel\NotifyIconSettings as a plain path. Windows may store it with the GUID of a
 # known folder in front (measured: "{6D809377-6AF0-444B-8957-A3773F02200E}\PowerShell\7\pwsh.exe"). Only these known folders are turned
@@ -809,12 +880,19 @@ $Global:Tray_Missing = 0
 $Global:Tray_Exit_At = $null
 $Global:Tray_Reset_Tick = 0
 $Global:Tray_Promoted_Changed = 0
+# B55: the notice after an update comes after the icon is in place (Update-TrayPin tries on the ticks 2 to 20, Reset-TrayIcon adds the
+# icon again two ticks later, at the latest on tick 22): a notification of an icon that is just added again could get lost.
+$Global:Tray_UpdateNotice_Tick = 25
 $Global:Tray_Timer = New-Object System.Windows.Forms.Timer
 $Global:Tray_Timer.Interval = 1000
 $Global:Tray_Timer.Add_Tick({
 	$Global:Tray_Ticks++
 	# Windows creates the entry of the icon shortly after it appears: try for the first 20 seconds.
 	Update-TrayPin
+	If($Global:Tray_Ticks -eq $Global:Tray_UpdateNotice_Tick)
+		{
+			Try { [void](Invoke-TrayUpdateNotice) } Catch { Write-SelfXLog "Notice after an update failed ($($_.Exception.GetType().Name))." Warning }
+		}
 	If($Global:Tray_Reset_Tick -and ($Global:Tray_Ticks -ge $Global:Tray_Reset_Tick))
 		{
 			$Global:Tray_Reset_Tick = 0

@@ -282,6 +282,12 @@ When a problem is found, Windows shows a notification once. Clicking it opens th
 want notifications, switch them off under **Settings** or in the menu of the icon. The colored icon still
 shows the status.
 
+After an update of SelfX Service the icon shows one short notification: *SelfX Service was updated. Open it again if
+you need it.* An update closes an open SelfX window and does not open it again, so a result that was on the screen is
+gone. You see this notice once per update, about half a minute after the icon appears. You do not see it the first time
+SelfX runs for you. If SelfX was on the device before, it can also appear after a new installation. You see none when
+notifications are switched off.
+
 **Click the icon** to open the device status. **Right-click the icon:** open SelfX, check the status now, send logs or
 hide the icon. To show it again, use **Settings** in SelfX.
 
