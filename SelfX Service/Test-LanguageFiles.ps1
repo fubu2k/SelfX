@@ -19,8 +19,8 @@
 
     The Copilot prompts (Copilot_Prompt_User / Copilot_Prompt_Admin) exist in en and de only. Every other language uses the English
     prompt on purpose: it tells Copilot to answer in the language of the problem description (Test-CopilotFacts.ps1 checks the files).
-    Missing texts are warnings (SelfX shows the English text instead); in en.xml and de.xml missing plain-language texts and search words are
-    errors. With -RequireComplete every missing text of every file is an error (use it after the translation). Wrong placeholders, unknown
+    Missing texts are warnings (SelfX shows the English text instead); in en.xml and de.xml missing search words are errors. Missing
+    plain-language texts (Catalog/Plain/Group) and UI texts Plain_* are errors in every language (B65: the confirmation before an action). With -RequireComplete every missing text of every file is an error (use it after the translation). Wrong placeholders, unknown
     Ids and invalid files are errors. The script only reads files; it changes nothing.
 
     Text overrides: every file Texts\<culture>.xml (next to the Sources folder content, in the package Config\Texts) is checked with the
@@ -51,7 +51,7 @@
     Name    : Test-LanguageFiles.ps1
     Package : SelfX Service
     Context : Packaging tool (run by the administrator before building the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = no errors, 1 = errors found
 
     History:
@@ -63,6 +63,7 @@
     3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (word list per language)
     3.1.1    2026-12-03  fubu2k               B38 review: suffix -mu without hyphen, self-test of the patterns, Japanese marked as not checked
     3.1.1    2026-12-03  fubu2k               de: Mail_Cut_Text is in the Sie form (it stands in the e-mail to the support) and is left out of the form-of-address check ($Address_Exempt)
+    3.1.2    2026-12-03  fubu2k               B65: missing plain-language texts (Catalog/Plain/Group) and UI texts Plain_* are errors in every language
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources'),
@@ -295,7 +296,13 @@ $Results = foreach($File in $Files)
 						foreach($Key in $Pair[1].Keys)
 							{
 								If($Key -like 'Copilot_Prompt_*' -and $File.BaseName -ne 'de') { continue }
-								If((-not $Texts.ContainsKey($Key)) -or [string]::IsNullOrWhiteSpace($Texts[$Key])) { $Warnings.Add("Missing text $($Pair[0])/$Key"); continue }
+								If((-not $Texts.ContainsKey($Key)) -or [string]::IsNullOrWhiteSpace($Texts[$Key]))
+									{
+										# B65: the texts of the confirmation (Plain_*) must exist in every language; English in a confirmation is not informed consent.
+										If($Key -like 'Plain_*') { $Errors.Add("Missing text $($Pair[0])/$Key (B65: every language needs the texts of the confirmation)") }
+										Else { $Warnings.Add("Missing text $($Pair[0])/$Key") }
+										continue
+									}
 								If((Get-Placeholders $Texts[$Key]) -ne (Get-Placeholders $Pair[1][$Key])) { $Errors.Add("Placeholders differ in $Key") }
 							}
 						foreach($Key in $Texts.Keys) { If(-not $Pair[1].ContainsKey($Key)) { $Errors.Add("Unknown text $($Pair[0])/$Key") } }
@@ -333,25 +340,27 @@ $Results = foreach($File in $Files)
 						foreach($Id in $Actions.Keys) { If(-not $Catalog_Actions.ContainsKey($Id)) { $Errors.Add("Unknown action $Id") } }
 					}
 
-				# Plain-language texts and search words. en and de must be complete; the other languages fall back to English.
+				# Plain-language texts and search words. en and de must be complete; the other languages fall back to English for search words.
 				$Strict = ($File.BaseName -eq 'en') -or ($File.BaseName -eq 'de') -or $RequireComplete
 				If($Strict) { $Gap = $Errors } Else { $Gap = $Warnings }
+				# B65: the plain-language texts are what the confirmation says before an action starts; they must be complete in every language.
+				$PlainGap = $Errors
 				$Groups = Get-IdTable $Document '/SelfX_Language/Catalog/Plain/Group'
 				foreach($Id in $Reference_Groups.Keys)
 					{
-						If(-not $Groups.ContainsKey($Id)) { $Gap.Add("Missing plain text group $Id"); continue }
+						If(-not $Groups.ContainsKey($Id)) { $PlainGap.Add("Missing plain text group $Id"); continue }
 						# A group that holds only the confirmation text (Yes) is not translated yet: one message instead of one per field
 						$Partial = ($Groups[$Id].SelectSingleNode('What') -eq $null)
-						If($Partial) { $Gap.Add("Missing texts of plain text group $Id (only Yes is translated, the rest falls back to English)") }
+						If($Partial) { $PlainGap.Add("Missing texts of plain text group $Id (only Yes is translated, the rest falls back to English)") }
 						foreach($Field in ($Plain_Fields + $Plain_OptionalFields))
 							{
 								$Base = $Reference_Groups[$Id].SelectSingleNode($Field)
 								If($Base -eq $null) { continue }
 								$Node = $Groups[$Id].SelectSingleNode($Field)
-								If($Node -eq $null) { If((-not $Partial) -or ($Field -eq 'Yes')) { $Gap.Add("Missing $Field of plain text group $Id") }; continue }
+								If($Node -eq $null) { If((-not $Partial) -or ($Field -eq 'Yes')) { $PlainGap.Add("Missing $Field of plain text group $Id") }; continue }
 								If(($Base.GetAttribute('Nothing') -eq 'true') -ne ($Node.GetAttribute('Nothing') -eq 'true')) { $Errors.Add("Nothing differs from en.xml in $Field of plain text group $Id"); continue }
 								If($Base.GetAttribute('Nothing') -eq 'true') { continue }
-								If([string]::IsNullOrWhiteSpace($Node.InnerText)) { $Gap.Add("Empty $Field of plain text group $Id"); continue }
+								If([string]::IsNullOrWhiteSpace($Node.InnerText)) { $PlainGap.Add("Empty $Field of plain text group $Id"); continue }
 								If((Get-Placeholders $Node.InnerText) -ne (Get-Placeholders $Base.InnerText)) { $Errors.Add("Placeholders differ in $Field of plain text group $Id") }
 								If(($Field -eq 'Yes') -and ($Node.InnerText -match '[<>]')) { $Errors.Add("Yes of plain text group $Id contains < or >") }
 								If(($Field -eq 'Yes') -and ($Node.InnerText.Length -gt 40) -and (($File.BaseName -eq 'en') -or ($File.BaseName -eq 'de'))) { $Errors.Add("Yes of plain text group $Id has more than 40 characters") }

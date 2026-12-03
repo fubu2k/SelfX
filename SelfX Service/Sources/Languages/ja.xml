@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<Tray_Hidden_Text>アイコンは非表示になりました。SelfX の [設定] で再表示できます。</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service が更新されました。必要に応じて、もう一度開いてください。</Tray_Updated_Text>
 		<Tray_Checking_Text>デバイスの状態を確認しています ...</Tray_Checking_Text>
+		<Plain_What_Label>実行内容</Plain_What_Label>
+		<Plain_Why_Label>これが役立つ理由</Plain_Why_Label>
+		<Plain_Keeps_Label>変わらないもの</Plain_Keeps_Label>
+		<Plain_Loses_Label>失われる可能性があるもの</Plain_Loses_Label>
+		<Plain_Loses_Nothing>何も失われません。</Plain_Loses_Nothing>
+		<Plain_Duration_Label>かかる時間</Plain_Duration_Label>
+		<Plain_Phase_Preparing>準備をしています。</Plain_Phase_Preparing>
+		<Plain_Phase_Running>作業中です。</Plain_Phase_Running>
+		<Plain_Phase_Waiting>通常より時間がかかっています。まだ作業中です。</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>結果を確認しています。</Plain_Phase_Checking>
+		<Plain_NoCancel>今は中止できません。</Plain_NoCancel>
+		<Plain_Result_Success_Title>うまくいきました</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>うまくいきませんでした</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>この解決策は何をしますか？</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>何がうまくいきませんか？</Search_Label>
@@ -1020,129 +1035,430 @@ SelfX がファイルを削除したり変更したりすることはありま�
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Teams を閉じて、そのキャッシュを削除します。その後、Teams を再び起動します。</What>
+				<Why>キャッシュがいっぱいだったり壊れていたりすると、Teams が遅くなったり不安定になったりすることがよくあります。</Why>
+				<Keeps>メッセージとファイルはそのまま残ります。クラウドに保存されています。</Keeps>
+				<Loses>進行中の通話や会議は終了します。Teams に再度サインインする必要があるかもしれません。</Loses>
+				<Duration>約 1 分かかります。</Duration>
+				<Running>Teams を閉じて、キャッシュを整理しています。</Running>
+				<Success>Teams が再び起動しました。今度は正常に動くか試してください。</Success>
+				<Failure>すべてを整理できませんでした。Teams からサインアウトして、もう一度サインインしてください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Teams がインストールされていません。</NotNeeded>
 				<Yes>はい、Teams のキャッシュを消去</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Word を閉じて、もう一度起動します。</What>
+				<Why>動かなくなったプログラムは、新しく起動し直すと回復することがよくあります。</Why>
+				<Keeps>保存済みのドキュメントは変わりません。</Keeps>
+				<Loses>Word で保存していないものは失われます。開いているドキュメントは再度開きません。</Loses>
+				<Duration>約 30 秒かかります。</Duration>
+				<Running>Word を閉じて、再び起動しています。</Running>
+				<Success>Word が再び起動しました。Word が回復版を提示するか確認してください。</Success>
+				<Failure>Word を閉じられませんでした。作業を保存してから Word を自分で閉じ、もう一度起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Word がインストールされていません。</NotNeeded>
 				<Yes>はい、Word を再起動</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Excel を閉じて、もう一度起動します。</What>
+				<Why>動かなくなったプログラムは、新しく起動し直すと回復することがよくあります。</Why>
+				<Keeps>保存済みのブックは変わりません。</Keeps>
+				<Loses>Excel で保存していないものは失われます。開いているブックは再度開きません。</Loses>
+				<Duration>約 30 秒かかります。</Duration>
+				<Running>Excel を閉じて、再び起動しています。</Running>
+				<Success>Excel が再び起動しました。Excel が回復版を提示するか確認してください。</Success>
+				<Failure>Excel を再起動できませんでした。作業を保存してから Excel を自分で閉じ、もう一度起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Excel がインストールされていません。</NotNeeded>
 				<Yes>はい、Excel を再起動</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Outlook を閉じて、もう一度起動します。</What>
+				<Why>動かなくなったプログラムは、新しく起動し直すと回復することがよくあります。</Why>
+				<Keeps>メールボックス、連絡先、プロファイルは変わりません。新しい Outlook には影響しません。</Keeps>
+				<Loses>作成中で下書き保存していないメールは失われます。</Loses>
+				<Duration>約 1 分かかります。初回の起動は長くかかることがあります。</Duration>
+				<Running>Outlook を閉じて、再び起動しています。</Running>
+				<Success>Outlook が再び起動しました。初回の起動は少し長くかかることがあります。</Success>
+				<Failure>Outlook を閉じられませんでした。作業を保存して、Outlook を自分で閉じてください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには 従来の Outlook がインストールされていません。</NotNeeded>
 				<Yes>はい、Outlook を再起動</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Microsoft Store のキャッシュをリセットします。その後、Store が開きます。</What>
+				<Why>壊れたキャッシュが原因で、Store が読み込まれなかったりアプリをインストールできなかったりすることがよくあります。</Why>
+				<Keeps>インストール済みのアプリはそのまま残ります。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常は 1 分未満で終わります。</Duration>
+				<Running>Store のキャッシュをリセットしています。</Running>
+				<Success>まもなく Store が開きます。その後、アプリをもう一度試してください。</Success>
+				<Failure>Store をリセットできませんでした。デバイスを再起動してから、もう一度お試しください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、Store のキャッシュをリセット</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>OneDrive を閉じて、約 10 秒後に再び起動します。</What>
+				<Why>同期が一時的に止まっているだけのことがよくあります。再起動すると同期が再開します。</Why>
+				<Keeps>すべてのファイルはそのまま残ります。何も削除しません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>約 30 秒かかります。</Duration>
+				<Running>OneDrive を閉じて、再び起動しています。</Running>
+				<Success>OneDrive が再び動作し、静かに同期しています。少し時間がかかることがあります。</Success>
+				<Failure>OneDrive を閉じること、または再び起動することができませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには OneDrive がインストールされていません。</NotNeeded>
 				<Yes>はい、OneDrive を再起動</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>OneDrive をリセットします。ローカルの同期データを作り直します。</What>
+				<Why>壊れた同期データは、OneDrive のエラーの多くの原因になります。リセットすると通常は解決します。</Why>
+				<Keeps>クラウド上のファイルはそのまま残ります。まだアップロードされていないファイルは OneDrive フォルダーに残ります。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>約 1 分かかります。その後の再同期は長くかかることがあります。</Duration>
+				<Running>OneDrive をリセットして、再び起動しています。</Running>
+				<Success>OneDrive はリセットされ、再び同期しています。しばらく時間がかかることがあります。</Success>
+				<Failure>OneDrive をリセットできませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには OneDrive がインストールされていません。</NotNeeded>
 				<Yes>はい、OneDrive をリセット</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Outlook 用の Teams アドインを再び有効にします。その後、Outlook を再起動します。</What>
+				<Why>Outlook がアドインを無効にしてしまうことがあります。そうなると Teams 会議のボタンが表示されません。</Why>
+				<Keeps>メールボックス、連絡先、プロファイルは変わりません。新しい Outlook には影響しません。</Keeps>
+				<Loses>作成中で下書き保存していないメールは失われます。</Loses>
+				<Duration>約 1 分かかります。</Duration>
+				<Running>アドインを有効にして、Outlook を再起動しています。</Running>
+				<Success>Outlook が再び起動しました。Teams 会議のボタンが再び表示されるはずです。</Success>
+				<Failure>アドインを有効にできませんでした。ボタンがまだ表示されない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには 従来の Outlook がインストールされていません。</NotNeeded>
 				<Yes>はい、Teams のアドインを有効化</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>デバイスの名前キャッシュ (DNS) を消去します。</What>
+				<Why>Windows は、Web サイトのアドレスがどれかを覚えています。古い情報は、多くの場合、正しくない場所につながります。</Why>
+				<Keeps>接続とプログラムは動き続けます。何も閉じません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>数秒で終わります。</Duration>
+				<Running>名前キャッシュを消去しています。</Running>
+				<Success>キャッシュは空になりました。Web サイトをもう一度開いてみてください。</Success>
+				<Failure>キャッシュを消去できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、名前のキャッシュを消去</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>ごみ箱を空にし、一時ファイルを削除します。</What>
+				<Why>これで空き容量が増えます。ディスクがほぼいっぱいだと、デバイスは遅くなります。</Why>
+				<Keeps>ドキュメントとプログラムはそのまま残ります。何も閉じません。</Keeps>
+				<Loses>ごみ箱の中身は完全になくなります。元に戻せません。</Loses>
+				<Duration>数秒から 1 分ほどかかります。</Duration>
+				<Running>ごみ箱を空にして、一時ファイルを削除しています。</Running>
+				<Success>整理が終わりました。デバイスが少し軽快に動くはずです。</Success>
+				<Failure>整理がうまくいきませんでした。デバイスを再起動してください。それでも遅い場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、ごみ箱と一時ファイルを空に</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>デバイスの時計を、組織の時刻ソースに合わせます。</What>
+				<Why>時計が狂っていると、サインインや証明書が失敗します。</Why>
+				<Keeps>タイムゾーンとすべての設定は変わりません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>数秒で終わります。</Duration>
+				<Running>時計を合わせています。</Running>
+				<Success>時計が正しくなりました。もう一度サインインを試してください。</Success>
+				<Failure>時計を合わせることができませんでした。ネットワーク接続を確認してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、時刻を同期</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>デバイスの Intune サービスを再起動します。その後、デバイスが Intune に接続し直します。</What>
+				<Why>新しいアプリや設定を、より早くデバイスに届けられます。</Why>
+				<Keeps>ファイルとプログラムは変わりません。Windows は再起動しません。</Keeps>
+				<Loses>Intune からのアプリのインストールが実行中の場合、中断されることがあります。</Loses>
+				<Duration>再起動は数秒で終わります。新しいアプリは数分後に届きます。</Duration>
+				<Running>Intune サービスを再起動しています。</Running>
+				<Success>サービスが再び動作しています。新しいアプリや設定は数分後に届きます。</Success>
+				<Failure>サービスを再起動できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Intune サービスがインストールされていません。</NotNeeded>
 				<Yes>はい、Intune サービスを再起動</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>デバイスのネットワークアダプター (LAN と Wi-Fi) を再起動します。</What>
+				<Why>デバイスを再起動しなくても、止まってしまった接続を直せることがよくあります。</Why>
+				<Keeps>ファイルとプログラムは変わりません。プログラムは何も閉じません。</Keeps>
+				<Loses>数秒間、接続が切れます。実行中のダウンロード、通話、リモート接続は中断されます。</Loses>
+				<Duration>約 10 秒かかります。</Duration>
+				<Running>ネットワークアダプターを再起動しています。</Running>
+				<Success>ネットワークが戻りました。すべてが接続されるまで少し時間がかかることがあります。</Success>
+				<Failure>アダプターを再起動できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、ネットワークアダプターを再起動</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>次回の再起動時に、システムドライブ (通常は C:) の検査を予約します。</What>
+				<Why>壊れたファイルのリンクが、OneDrive のファイルをロックすることがあります。検査でそれを修復します。</Why>
+				<Keeps>ファイルはそのまま残ります。今はデバイスを再起動しません。</Keeps>
+				<Loses>再起動時の検査中は、デバイスを使用できません。</Loses>
+				<Duration>予約は数秒で終わります。再起動時の検査は数分から 1 時間以上かかります。</Duration>
+				<Running>検査を予約しています。</Running>
+				<Success>検査が予約されました。作業を保存して、都合のよいときにデバイスを再起動してください。</Success>
+				<Failure>検査を予約できませんでした。サポートに連絡してください。</Failure>
 				<Yes>はい、ドライブの検査を予約</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>デバイスのログをレポートにまとめます。その後、サポート宛てのメールを開きます。</What>
+				<Why>ログがあると、サポートは問題をずっと早く見つけられます。</Why>
+				<Keeps>お使いのデバイスの設定やプログラムは変更しません。メールは自分では送信しません。</Keeps>
+				<Loses>14 日より古い SelfX のレポートは削除します。ほかに失われるものはありません。</Loses>
+				<Duration>数分かかります。</Duration>
+				<Running>デバイスのログを収集しています。</Running>
+				<Success>レポート付きのメールが開きました。問題を説明してから送信してください。</Success>
+				<Failure>レポートを作成できませんでした。サポートに連絡して、問題を説明してください。</Failure>
 				<Yes>はい、ログを収集</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Chrome をすぐに閉じます。その後、標準プロファイルのキャッシュ、Cookie、履歴、保存済みのフォーム データを削除します。</What>
+				<Why>古いブラウザー データが、Web サイトのエラーの原因になることがよくあります。</Why>
+				<Keeps>ブックマークと保存済みのパスワードは残ります。ほかの Chrome プロファイルには触れません。</Keeps>
+				<Loses>保存していない Web ページの入力は失われます。多くの Web サイトからサインアウトされます。</Loses>
+				<Duration>数秒で終わります。</Duration>
+				<Running>Chrome を閉じて、ブラウザー データを削除しています。</Running>
+				<Success>ブラウザー データが削除されました。Chrome を起動して、Web サイトに再度サインインしてください。</Success>
+				<Failure>すべては削除できませんでした。Chrome を完全に閉じて、もう一度お試しください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Chrome がインストールされていません。</NotNeeded>
 				<Yes>はい、Chrome のデータを削除</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Edge をすぐに閉じます。その後、標準プロファイルのキャッシュを消去します。</What>
+				<Why>古いキャッシュには、古い内容や壊れた Web ページが表示されることがよくあります。</Why>
+				<Keeps>Cookie、履歴、パスワード、ブックマークは残ります。サインインは維持されます。</Keeps>
+				<Loses>保存していない Web ページの入力は失われます。</Loses>
+				<Duration>数秒で終わります。</Duration>
+				<Running>Edge を閉じて、キャッシュを消去しています。</Running>
+				<Success>キャッシュは空になりました。Edge を起動して、ページを再読み込みしてください。</Success>
+				<Failure>すべては削除できませんでした。Edge を完全に閉じて、もう一度お試しください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、Edge のキャッシュを消去</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Firefox をすぐに閉じます。その後、すべてのプロファイルのキャッシュ、Cookie、サイトデータを削除します。</What>
+				<Why>古いブラウザー データが、Web サイトのエラーの原因になることがよくあります。</Why>
+				<Keeps>ブックマークと保存済みのパスワードは残ります。</Keeps>
+				<Loses>保存していない Web ページの入力は失われます。多くの Web サイトからサインアウトされます。</Loses>
+				<Duration>数秒で終わります。</Duration>
+				<Running>Firefox を閉じて、ブラウザー データを削除しています。</Running>
+				<Success>ブラウザー データが削除されました。Firefox を起動して、Web サイトに再度サインインしてください。</Success>
+				<Failure>すべては削除できませんでした。Firefox を完全に閉じて、もう一度お試しください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Firefox がインストールされていません。</NotNeeded>
 				<Yes>はい、Firefox のデータを削除</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Outlook を閉じます。その後、提案されるアドレスの一覧を消去して、Outlook を再起動します。</What>
+				<Why>間違った、または古いアドレスの候補が消えます。</Why>
+				<Keeps>メールボックス、連絡先、プロファイルは変わりません。新しい Outlook には影響しません。</Keeps>
+				<Loses>候補の一覧は空になり、メールを送信すると再び作られます。保存していない下書きは失われます。</Loses>
+				<Duration>約 1 分かかります。</Duration>
+				<Running>Outlook を閉じて、候補の一覧を消去しています。</Running>
+				<Success>Outlook が再び起動しました。候補は、メールを送信するたびに再び作られます。</Success>
+				<Failure>Outlook を閉じられませんでした。作業を保存して、Outlook を自分で閉じてください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには 従来の Outlook がインストールされていません。</NotNeeded>
 				<Yes>はい、宛先の候補を消去</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>2 つ目の独立した Excel ウィンドウを開きます。</What>
+				<Why>2 つのブックを並べて比べられます。たとえば 2 つの画面で使えます。</Why>
+				<Keeps>開いている Excel ウィンドウとブックはそのまま残ります。何も閉じません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>数秒で終わります。</Duration>
+				<Running>2 つ目の Excel ウィンドウを開いています。</Running>
+				<Success>新しい Excel ウィンドウが開きました。そこで 2 つ目のブックを開いてください。</Success>
+				<Failure>Excel を起動できませんでした。サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Excel がインストールされていません。</NotNeeded>
 				<Yes>はい、Excel をもう 1 つ開く</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>画面の外にあるプログラムのウィンドウを、メインの画面に移動します。</What>
+				<Why>モニターを外した後は、なくなった画面にウィンドウが残ったままになることがよくあります。</Why>
+				<Keeps>何も閉じず、何も保存しません。見えているウィンドウには触れません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>数秒で終わります。</Duration>
+				<Running>画面の外にあるウィンドウを探しています。</Running>
+				<Success>ウィンドウを戻しました。見当たらなければ、画面の外にあったウィンドウはありませんでした。</Success>
+				<Failure>すべてのウィンドウを移動できませんでした。Windows キーと P を押して、「PC 画面のみ」を選んでください。</Failure>
 				<Yes>はい、ウィンドウを元に戻す</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Citrix Workspace アプリを閉じて、再び起動します。</What>
+				<Why>アプリのバックグラウンド サービスが止まっていると、アプリケーションが表示されないことがよくあります。</Why>
+				<Keeps>開いているセッションは終了しません。保存済みのサインインは残ります。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>約 30 秒かかります。</Duration>
+				<Running>Citrix アプリを閉じて、再び起動しています。</Running>
+				<Success>Citrix アプリが再び起動しました。求められたらサインインしてください。</Success>
+				<Failure>アプリを再起動できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
+				<NotNeeded>このデバイスには Citrix Workspace アプリがインストールされていません。</NotNeeded>
 				<Yes>はい、Citrix アプリを再起動</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>すべての Office プログラムを閉じます。その後、お使いのユーザー アカウントに保存されたライセンス データを削除します。</What>
+				<Why>壊れたライセンス データが原因で、「未ライセンスの製品」というメッセージが表示されることがよくあります。</Why>
+				<Keeps>ドキュメント、設定、メールボックスは変わりません。Teams は閉じません。</Keeps>
+				<Loses>Office プログラムで保存していない作業は失われます。</Loses>
+				<Duration>約 1 分かかります。</Duration>
+				<Running>Office を閉じて、ライセンス データを削除しています。</Running>
+				<Success>ライセンス データを削除しました。Office プログラムを起動して、職場のアカウントでサインインしてください。</Success>
+				<Failure>Office プログラムを閉じられなかったため、何も削除していません。作業を保存して、Office を自分で閉じ、もう一度お試しください。</Failure>
 				<NotNeeded>このデバイスには Office のライセンスデータが保存されていません。削除するものはありません。</NotNeeded>
 				<Yes>はい、Office のライセンス情報を削除</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>OneDrive が動いていなければ起動します。</What>
+				<Why>OneDrive が動いていないと、ファイルは同期されません。</Why>
+				<Keeps>ファイルは変更も削除もしません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>数秒で終わります。</Duration>
+				<Running>OneDrive を起動しています。</Running>
+				<Success>OneDrive が動作して同期しています。少し時間がかかることがあります。</Success>
+				<Failure>OneDrive を起動できませんでした。サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには OneDrive がインストールされていません。</NotNeeded>
 				<Yes>はい、OneDrive を起動</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Microsoft Defender でクイック スキャンを開始します。マルウェアが隠れやすい最も一般的な場所を調べます。</What>
+				<Why>デバイスにマルウェアがあるかどうかが分かります。</Why>
+				<Keeps>ファイルは削除も変更もしません。作業を続けられます。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常は 5 分から 30 分かかります。その間、デバイスが遅くなることがあります。</Duration>
+				<Running>クイック スキャンを実行中です。終わるまで待ちます。</Running>
+				<Success>スキャンが終わりました。不審なものは見つかりませんでした。</Success>
+				<Failure>スキャンを実行できませんでした。Windows セキュリティを開いて、Defender が有効か確認してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
+				<Finding>スキャンが終わりました。Defender が何かを見つけ、会社のルールに従って処理しました。詳細は Windows セキュリティで確認できます。</Finding>
 				<Yes>はい、クイック スキャンを開始</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>会社のグループ ポリシーを、Windows にもう一度適用させます。</What>
+				<Why>たとえばネットワーク ドライブやプリンターなど、会社の設定がデバイスに届きます。</Why>
+				<Keeps>サインインしたままになります。Windows は再起動しません。ポリシーは自分では変更しません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>最大 5 分かかります。</Duration>
+				<Running>Windows がポリシーを適用しています。終わるまで待ちます。</Running>
+				<Success>ポリシーが更新されました。一部の設定は、再起動または再サインインの後に反映されます。</Success>
+				<Failure>更新はうまくいきませんでした。会社のネットワークまたは VPN への接続を確認してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
+				<What_TerminalServer>Windows に、グループ ポリシーからご自身のユーザー設定を再び適用させます。コンピューターの設定は変更しません。</What_TerminalServer>
+				<NotNeeded>お使いのデバイスはドメインに参加していません。</NotNeeded>
 				<Yes>はい、ポリシーを更新</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>再生デバイスのサウンドを再びオンにします。音量が小さすぎる場合は、30 パーセントに上げます。</What>
+				<Why>ミュートされていたり、非常に小さかったりするデバイスは、音が聞こえない最も一般的な原因です。</Why>
+				<Keeps>音量がすでに大きければ、そのまま残します。マイク、ドライバー、ほかのデバイスは変更しません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>すぐに終わります。</Duration>
+				<Running>サウンドをオンにしています。</Running>
+				<Success>サウンドがオンになりました。今、音が聞こえるか試してください。</Success>
+				<Failure>サウンドをオンにできませんでした。スピーカーやヘッドフォンが接続されているか確認してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、サウンドをオンに</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>ブラウザーで、パスワードを再設定するページを開きます。</What>
+				<Why>そのページで、ご自身で新しいパスワードを設定できます。サポートに電話する必要はありません。</Why>
+				<Keeps>パスワードは確認も保存もしません。デバイスには何も変更を加えません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。新しいパスワードの設定は数分で終わります。</Duration>
+				<Running>ブラウザーでページを開いています。</Running>
+				<Success>ページが開きました。サインインして、手順に従ってください。</Success>
+				<Failure>ページを開けませんでした。ご自身でブラウザーを開くか、サポートに連絡してください。</Failure>
 				<Yes>はい、パスワードのページを開く</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>ブラウザーで、アカウントのセキュリティ情報のページを開きます。</What>
+				<Why>そのページで、電話番号、認証アプリ、そのほかのサインイン方法をご自身で変更できます。</Why>
+				<Keeps>データは確認も保存もしません。デバイスには何も変更を加えません。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。変更には数分かかります。</Duration>
+				<Running>ブラウザーでページを開いています。</Running>
+				<Success>ページが開きました。サインインして、サインイン方法を変更してください。</Success>
+				<Failure>ページを開けませんでした。ご自身でブラウザーを開くか、サポートに連絡してください。</Failure>
 				<Yes>はい、セキュリティ情報を開く</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Microsoft Defender 用の最新のウイルス定義をダウンロードします。</What>
+				<Why>定義ファイルが古いことは、デバイスが準拠していないと判定される一般的な理由です。</Why>
+				<Keeps>設定は変更しません。Windows は再起動せず、サインインしたままになります。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常は 1 分から 2 分かかります。</Duration>
+				<Running>最新の定義をダウンロードしています。</Running>
+				<Success>定義ファイルは最新です。状態をもう一度確認します。</Success>
+				<Failure>定義ファイルをダウンロードできませんでした。会社のネットワークまたは VPN への接続を確認してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、ウイルス定義を更新</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Microsoft Defender 用の最新のウイルス定義をダウンロードします。</What>
+				<Why>定義ファイルが古いことは、デバイスが準拠していないと判定される一般的な理由です。</Why>
+				<Keeps>設定は変更しません。Windows は再起動せず、サインインしたままになります。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>通常は 1 分から 2 分かかります。</Duration>
+				<Running>最新の定義をダウンロードしています。</Running>
+				<Success>定義ファイルは最新です。状態をもう一度確認します。</Success>
+				<Failure>定義ファイルをダウンロードできませんでした。会社のネットワークまたは VPN への接続を確認してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、ウイルス定義を更新</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>設定の「Windows Update」ページを開きます。</What>
+				<Why>そこで Windows が更新を探して、インストールします。</Why>
+				<Keeps>自分では何もインストールしません。作業は続けられます。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>ページはすぐに開きます。更新にはさらに時間がかかります。</Duration>
+				<Running>Windows Update を開いています。</Running>
+				<Success>Windows Update が開きました。Windows が今、更新を探しています。</Success>
+				<Failure>設定を開けませんでした。ご自身で「設定」を開き、「Windows Update」を開いてください。</Failure>
 				<Yes>はい、Windows Update を開く</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>約 30 秒後に Windows を再起動します。</What>
+				<Why>更新と変更は、再起動してからでないと完了しません。</Why>
+				<Keeps>保存済みのファイルは変わりません。</Keeps>
+				<Loses>プログラムは閉じられます。保存していなかったものはすべて失われます。</Loses>
+				<Duration>約 30 秒後に再起動が始まります。その後、数分かかります。</Duration>
+				<Running>再起動を予約しています。</Running>
+				<Success>Windows は約 30 秒後に再起動します。今すぐ作業を保存してください。</Success>
+				<Failure>再起動を予約できませんでした。Windows をご自身で再起動してください。</Failure>
 				<Yes>はい、Windows を再起動</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>失敗した会社のアプリの結果をリセットします。その後、Intune サービスを再起動します。</What>
+				<Why>そうしないと Intune が再試行するのは約 24 時間後になります。こうすれば、数分後にインストールが始まります。</Why>
+				<Keeps>ファイルと、すでにインストールされたアプリはそのまま残ります。Windows は再起動しません。</Keeps>
+				<Loses>Intune からのアプリのインストールが実行中の場合、中断されることがあります。</Loses>
+				<Duration>インストールは数分後に始まります。進行状況は Company Portal で確認できます。</Duration>
+				<Running>アプリをリセットして、Intune サービスを再起動しています。</Running>
+				<Success>まもなく、インストールが再び始まります。進行状況は Company Portal で確認できます。</Success>
+				<Failure>インストールを再び始められませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Intune サービスがインストールされていません。</NotNeeded>
 				<Yes>はい、アプリのインストールを再試行</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>ディスクの空き容量を増やします。ごみ箱を空にし、一時ファイルと不要になった Windows ファイルを削除します。</What>
+				<Why>ほぼいっぱいのディスクは、デバイスを遅くし、更新を妨げます。</Why>
+				<Keeps>ドキュメント、設定、プログラムはそのまま残ります。</Keeps>
+				<Loses>ごみ箱の中身は完全になくなります。Teams が閉じている場合は、そのキャッシュも削除します。Teams に再度サインインする必要があるかもしれません。</Loses>
+				<Duration>最大 1 時間かかることがあります。作業は続けられます。</Duration>
+				<Running>ディスクを整理しています。長くかかることがあります。</Running>
+				<Success>整理が終わりました。空き容量はデバイスの状態で確認できるように表示します。</Success>
+				<Failure>すべての手順がうまくいったわけではありません。問題が残る場合は、サポートに連絡してください。</Failure>
 				<Yes>はい、空き容量を増やす</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Windows 検索のインデックスを作り直します。その後、検索サービスを再起動します。</What>
+				<Why>大きすぎるインデックスは、エクスプローラーや検索を遅くすることがよくあります。</Why>
+				<Keeps>ファイルとメールはそのまま残ります。</Keeps>
+				<Loses Nothing="true" />
+				<Duration>再構築は数分後に始まります。その後しばらくは、検索結果が不完全です。</Duration>
+				<Running>検索インデックスを再構築しています。</Running>
+				<Success>検索を再起動しました。今はバックグラウンドでインデックスを再構築しています。</Success>
+				<Failure>検索を再構築できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
+				<NotNeeded>検索は再び正常に動作しています。</NotNeeded>
 				<Yes>はい、Windows 検索を再構築</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>デバイスの Intune サービスを再起動します。その後、デバイスが Intune に接続し直します。</What>
+				<Why>Intune サービスは、会社のアプリや設定をデバイスに届けます。</Why>
+				<Keeps>ファイルとプログラムは変わりません。Windows は再起動しません。</Keeps>
+				<Loses>Intune からのアプリのインストールが実行中の場合、中断されることがあります。</Loses>
+				<Duration>再起動は数秒で終わります。新しいアプリは数分後に届きます。</Duration>
+				<Running>Intune サービスを再起動しています。</Running>
+				<Success>サービスが再び動作しています。状態をもう一度確認します。</Success>
+				<Failure>サービスを再起動できませんでした。デバイスを再起動してください。それでも解決しない場合は、サポートに連絡してください。</Failure>
 				<NotNeeded>このデバイスには Intune サービスがインストールされていません。</NotNeeded>
 				<Yes>はい、Intune サービスを再起動</Yes>
 			</Group>

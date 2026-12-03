@@ -265,6 +265,36 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - **Anzahl der Lösungen bei null oder einem Treffer.** Ohne passende Lösung zeigte die Zahl „{0} Lösung(en) verfügbar“ mit unersetztem Platzhalter. Die Ursache lag in der Textfunktion: Ein einzelnes Argument 0 oder ein leerer Text galt als „kein Argument“, der Text wurde nicht formatiert. Sie formatiert jetzt, sobald mindestens ein Argument da ist (das gilt für jeden Text mit einem Argument; die übrigen Aufrufe wurden geprüft, bei keinem stand bisher ein Platzhalter). Die Zahl hat einen eigenen kurzen Text ohne Treffer („Keine passende Lösung gefunden.“, den Rat gibt der Hinweis der Suche) und einen für einen Treffer; ab zwei Treffern steht die Zahl. Die Mehrzahl in Deutsch und Englisch ist korrigiert. Die Texte sind in allen 24 Sprachdateien enthalten. Nicht auf einem Gerät geprüft: das Fenster mit einer Suche ohne Treffer, mit einem Treffer und mit mehreren, in Deutsch und einer weiteren Sprache, und der Text bei 150 % Textgröße.
 - **Gerätestatus: Knopf der Firmenregeln nur bei veralteten Signaturen.** Die Zeile *Firmenregeln* bot die Signaturaktualisierung bei jeder Ursache an, auch auf einem nicht eingeschriebenen Gerät oder bei ausgeschaltetem BitLocker, wo sie nicht hilft. Jetzt erscheint der Knopf *Virensignaturen laden* nur, wenn `Check-Compliance.ps1` veraltete Signaturen meldet (neues Attribut `Causes="Signatures"` der Remediation, neue Ausgabezeile `SELFX-CAUSES`). Bei den übrigen Ursachen zeigt die Karte, was zu tun ist (Unternehmensportal öffnen), und hat keinen Knopf; sind Signaturen eine von mehreren Ursachen, bleibt der Knopf, und die Karte ergänzt, dass SelfX die übrigen Punkte nicht beheben kann. Der Dienst bleibt unverändert und kennt die Ursachen nicht: Sie entscheiden nur, was das Fenster zeigt. Text der Karte, Cache, Inventar und die Zeile von `Detect-SelfXHealth.ps1` bleiben, wie sie waren. Geändertes Verhalten: Eine selbst gepflegte `Health_Config.xml` ohne `Causes` behält das alte Verhalten (Knopf bei jeder Ursache, jetzt mit dem neuen Namen); ein eigenes Prüfskript für die Firmenregeln ohne die Zeile `SELFX-CAUSES` verliert den Knopf, solange die Remediation `Causes` hat. Nicht auf einem Gerät geprüft: der Gerätestatus mit Firmenregeln auf dem Entwicklungs-PC (nicht eingeschrieben, BitLocker aus) und mit veralteten Signaturen (manuelle Testanleitung im Pull Request).
 
+- **Pinkes Standardsymbol.** Das mitgelieferte Symbol (`Repair.ico`, auch der Rückfall des Statussymbols `icon_systray.ico`) ist
+  jetzt eine pinke Kachel (das Pink des Fensters, #D6336C) mit weißem Schraubenschlüssel statt des blauen Symbols. Es wird von
+  `tools\New-SelfXDefaultIcon.ps1` aus demselben Schlüssel wie Fenster und Statussymbol gezeichnet (16 bis 256 Pixel, scharfe Kanten
+  in kleinen Größen); ein Test prüft, dass die Dateien der Ausgabe des Werkzeugs entsprechen. `SelfX.exe` trägt das Symbol jetzt auch,
+  so zeigen es der Explorer und eine angeheftete Taskleistenschaltfläche. Verknüpfungen und Apps & Features nehmen die neue Datei.
+  Das Fenster (Titelleiste, Alt+Tab) behält den Schlüssel im Akzent.
+- **Taskleistenknopf zeigt die pinke Kachel.** Der laufende Taskleistenknopf zeigte das blaue Dateisymbol statt des Schlüssels im
+  Akzent, weil Windows dafür das Relaunch-Symbol des Fensters nimmt (auch wenn SelfX läuft). Das bleibt so: Der Knopf zeigt jetzt die
+  pinke Kachel, auch beim Akzent *Blau* (siehe Bekannte Grenzen). Falsch waren nur die Kommentare im Code; das Verhalten ist dokumentiert.
+- **Bestätigungen in allen Sprachen.** Die Abschnitte der Bestätigung (*Das passiert*, *Das bleibt unverändert*, *Das kann verloren
+  gehen*, *So lange dauert es*) und die Texte während und nach einem Lauf waren in 22 der 24 Sprachen Englisch. Sie sind jetzt
+  übersetzt (maschinell, Anrede je Sprache wie bisher).
+- **Zwischenablage beim Schließen.** Mit `Copilot_Clear_Clipboard` verlässt der kopierte Copilot-Text die Zwischenablage jetzt auch,
+  wenn SelfX vor Ablauf der Zeit geschlossen wird (auch wenn das Fenster mit einem Fehler endet), mit derselben Prüfung: nur solange
+  der Text dieses Kopiervorgangs noch darin steht. Geändertes Verhalten: Vorher blieb der Text nach dem Schließen stehen; füge ihn in
+  Copilot Chat ein, bevor du SelfX schließt.
+- **Maximiertes Fenster nach einer Änderung der Skalierung.** Ein maximiertes Fenster legte seinen Inhalt nach einer Änderung der
+  Anzeigeskalierung (zum Beispiel 150 auf 200 %) nur in einen Teil des Fensters und schrieb eine Warnung ins Log. Es bekommt jetzt
+  eine eigene Größenmeldung und füllt das Fenster wieder; es bleibt maximiert.
+- **Kontrastmodus: Titelleiste lesbar.** In einem Kontrastdesign waren Schlüssel und Titeltext der Titelleiste kaum zu sehen
+  (Kontrast bis 1,02:1), weil Windows die Titelleiste in seiner Titelfarbe zeichnet. Beide nehmen jetzt die Textfarbe der
+  Windows-Titelleiste, für das aktive und das inaktive Fenster. Ein Wechsel zu einem anderen Kontrastdesign bei offenem Fenster
+  ändert jetzt auch die Farben des Fensters (vorher blieben die Farben des ersten Kontrastdesigns).
+- **Weitere Symbole wachsen mit der Textgröße.** Die Symbole des Statuskopfs, der Hinweisleiste und der Schaltfläche *Hilfe und
+  Support* (keine Treffer) wachsen jetzt wie die übrigen Symbole mit der Textgröße.
+- Noch nicht auf einem Gerät mit installiertem Paket geprüft: das neue Symbol in Explorer, Startmenü, Desktop, Apps & Features und
+  im Rückfall des Statussymbols; der Taskleistenknopf mit *Pink* und *Blau*; die Bestätigungen in anderen Sprachen; die Zwischenablage
+  beim Schließen; maximiert bei 150 und 200 %; die Kontrastdesigns; die Textgröße 200 %. Gemessen mit dem Fenster aus dem Branch:
+  Taskleistenknopf mit und ohne Relaunch-Symbol, maximiert 150 auf 200 % und 200 auf 150 %.
+
 ### Paket-Assistent
 
 - Ein Fenster (und eine Konsolenfassung für die Automatisierung), das das ganze Paket in einem Lauf baut:
@@ -481,6 +511,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Update mit Rückweg: mit den automatischen Tests geprüft; auf einem Gerät noch nicht ausprobiert (Update bei offenem Fenster und
   Statussymbol, gesperrte Datei, mittendrin beendetes Update), nicht mit Autopilot / ESP und nicht auf Windows Server.
 - Der Terminalserver-Modus ist eine Vorschau, bis er auf einem Server getestet ist.
+- Der Taskleistenknopf des Fensters zeigt das pinke Standardsymbol, auch beim Akzent *Blau*: Windows nimmt für den Knopf das Symbol
+  des Programms (Relaunch-Symbol), nicht das Symbol des Fensters. Titelleiste und Alt+Tab folgen dem Akzent.
 - Begrenzte Ereignisse (4099): Endet der Dienst hart (Absturz, Stromausfall, Ende des Herunterfahrens, bevor der
   Dienst gestoppt ist), und für Einträge, die in den letzten Augenblicken des Stoppens begrenzt werden, kann die Zahl
   der ausgelassenen fehlen. `SelfXService.log` hält abgelehnte Anfragen mit eigener Grenze fest.

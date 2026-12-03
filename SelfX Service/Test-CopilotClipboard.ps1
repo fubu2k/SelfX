@@ -10,12 +10,13 @@
     Name    : Test-CopilotClipboard.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 2.8.17
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               The source checks of the dialog start at Set-SelfXCopilotStep (the dialog now has helper functions; step 27a)
+    3.1.1    2026-12-03  fubu2k               B66: closing the window empties the clipboard like the timer (Clear-SelfXClipboardOnClose), only with the marker of this copy
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -93,6 +94,32 @@ else {
 	Assert-Equal (Read-Dword $marked 'CanIncludeInClipboardHistory') 0 'data object: the marker does not change the history format'
 	$empty = New-SelfXClipboardDataObject -Text ''
 	Assert-Equal ($empty -is [System.Windows.DataObject]) $true 'data object: empty text is accepted'
+
+	# --- B66: closing the window before the timer ends (the timer object needs WindowsBase) --------------------------
+	$hasOnClose = [bool](Get-Command Clear-SelfXClipboardOnClose -ErrorAction SilentlyContinue)
+	Assert-Equal $hasOnClose $true 'B66: Clear-SelfXClipboardOnClose exists'
+	if ($hasOnClose) {
+		$script:cleared = 0
+		$script:reads = 0
+		Start-SelfXClipboardClearTimer -Marker 'm1' -Seconds 600
+		Assert-Equal (Clear-SelfXClipboardOnClose -GetMarker { $script:reads++; 'm1' } -Clear $clearOk) 'Cleared' 'B66: copied text still on the clipboard when the window closes -> cleared'
+		Assert-Equal $script:cleared 1 'B66: the clipboard was emptied once on closing'
+		Assert-Equal ($null -eq $script:SelfXClipboardTimer) $true 'B66: closing stops the timer'
+		$script:cleared = 0
+		Start-SelfXClipboardClearTimer -Marker 'm2' -Seconds 600
+		Assert-Equal (Clear-SelfXClipboardOnClose -GetMarker { 'other' } -Clear $clearOk) 'Changed' 'B66: the user copied something else -> nothing changed on closing'
+		Assert-Equal $script:cleared 0 'B66: the content of the user stays'
+		$script:reads = 0
+		Assert-Equal (Clear-SelfXClipboardOnClose -GetMarker { $script:reads++; 'm2' } -Clear $clearOk) 'None' 'B66: no copy waiting (timer ended or never started) -> nothing to do'
+		Assert-Equal $script:reads 0 'B66: without a waiting copy the clipboard is not touched'
+		Start-SelfXClipboardClearTimer -Marker 'm3' -Seconds 600
+		Stop-SelfXClipboardClearTimer
+		Assert-Equal (Clear-SelfXClipboardOnClose -GetMarker { 'm3' } -Clear $clearOk) 'None' 'B66: a stopped timer leaves nothing to clear on closing'
+		$script:reads = 0
+		Start-SelfXClipboardClearTimer -Marker 'm4' -Seconds 600
+		Assert-Equal (Clear-SelfXClipboardOnClose -GetMarker { $script:reads++; throw 'locked' } -Clear $clearOk -DelayMilliseconds 0) 'Error' 'B66: a locked clipboard on closing -> Error, closing goes on'
+		Assert-Equal $script:reads 2 'B66: a locked clipboard is tried once more on closing (two reads)'
+	}
 }
 
 # --- Static checks -----------------------------------------------------------------------------------------------
@@ -117,6 +144,10 @@ if (($start -ge 0) -and ($end -gt $start)) {
 	Assert-Equal ($dialog -match 'If\(\$Copilot_ClearClipboard\)\s*\{\s*If\(\$KeptOut\)') $true 'window: the timer is only started with clearing on and a marked copy'
 	Assert-Equal ($dialog -match 'Clipboard\]::SetText') $false 'window: the Copilot dialog does not copy plain text to the clipboard directly'
 }
+$closing = [regex]::Match($ui, '(?s)\$Form\.Add_Closing\(\{.*?\r?\n\}\)').Value
+Assert-Equal ($closing.Contains('Clear-SelfXClipboardOnClose')) $true 'B66: closing the window empties the clipboard (Clear-SelfXClipboardOnClose in Add_Closing)'
+$onClose = [regex]::Match($helperCode, '(?s)function Clear-SelfXClipboardOnClose \{.*?\r?\n\}').Value
+Assert-Equal ($onClose -match 'Write-SelfXLog "[^"]*\$(Text|current|Marker)') $false 'B66: the log line on closing names only the result'
 
 # --- Configuration and texts -------------------------------------------------------------------------------------
 $config = [xml][IO.File]::ReadAllText((Join-Path $sources 'Tool_Config.xml'))

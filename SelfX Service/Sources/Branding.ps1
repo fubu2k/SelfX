@@ -32,7 +32,7 @@
     Name    : Branding.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1 as the signed-in user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -59,6 +59,11 @@
                                               against the title bar background); Test-SelfXIconFollowsAccent (decision by the resolved icon path)
     3.1.2    2026-12-03  fubu2k               B36: Get-SelfXScaledSize; the type ramp has the sizes of the symbols of the navigation, the search and the
                                               information buttons (IconNav, IconNavBox, IconSmall, IconSearch, IconClear, IconDot), multiplied with the text size
+    3.1.3    2026-12-03  fubu2k               New-SelfXKeyIconBytes: the wrench in a given color, optionally on a rounded tile (pink default icon, made by
+                                              tools\New-SelfXDefaultIcon.ps1); New-SelfXWindowIconBytes draws through it (same bytes as before). B68:
+                                              Get-SelfXHighContrastCaption (caption colors of the contrast theme, active and inactive); in the contrast mode
+                                              TitleBarBg and TitleBarFg are the caption colors; Get-SelfXHighContrastKey (a change of the contrast theme).
+                                              B69: IconBar (15) and IconStatusHead (18) in the type ramp
 #>
 
 # Named accent colors of the former MahApps themes (Tool_Color), so existing configurations keep their color.
@@ -131,12 +136,14 @@ $Script:SelfXContrastText = 4.5
 $Script:SelfXContrastGraphic = 3.0
 
 # Type ramp of Windows 11 and the minimum sizes of controls (device independent pixels at a text size of 100 %). Set-SelfXTypeResources
-# multiplies them with the text size of Windows. The symbols of the navigation, the search and the information buttons (Icon...) grow with the text;
+# multiplies them with the text size of Windows. The symbols of the navigation, the search, the information buttons, the hint bar and the status head (Icon...) grow with the text;
 # the other symbols keep their size.
 $Script:SelfXTypeRamp = [ordered]@{
 	FontCaption = 12; FontBody = 14; FontSubtitle = 20; FontTitle = 28
 	HitMin = 40; HitComfort = 44; SearchMinHeight = 48; ToolTileWidth = 136; ToolTileMaxWidth = 220; ToolTileMinHeight = 84
 	IconNav = 16; IconNavBox = 20; IconSmall = 14; IconSearch = 13; IconClear = 10; IconDot = 12
+	# B69: symbol of the hint bar and of the status head (next to text that grows with the text size).
+	IconBar = 15; IconStatusHead = 18
 }
 
 # Converts "#RRGGBB" or "#AARRGGBB" into a WPF color; returns $null for empty or invalid values.
@@ -458,13 +465,24 @@ Function New-SelfXTrayIconImage
 	$Context = $Visual.RenderOpen()
 	Try
 		{
+			# Optional tile (default icon of the files, New-SelfXKeyIconBytes): a rounded square in whole pixels, so the edges of the small
+			# sizes stay sharp; drawn before the wrench in the pixel grid, not in the box of 32 units.
+			$HasTile = ($null -ne $Spec.PSObject.Properties['Tile']) -and ($null -ne $Spec.Tile)
+			If($HasTile)
+				{
+					$Tile = Get-SelfXTileGeometry -Size $Size
+					$TileBrush = New-Object System.Windows.Media.SolidColorBrush($Spec.Tile)
+					$TileBrush.Freeze()
+					$Context.DrawGeometry($TileBrush, $null, (New-Object System.Windows.Media.RectangleGeometry((New-Object System.Windows.Rect($Tile.Margin, $Tile.Margin, $Tile.Edge, $Tile.Edge)), $Tile.Radius, $Tile.Radius)))
+				}
 			$Context.PushTransform((New-Object System.Windows.Media.ScaleTransform(($Size / 32.0), ($Size / 32.0))))
 			$KeyBrush = New-Object System.Windows.Media.SolidColorBrush($Spec.Key)
 			$KeyBrush.Freeze()
 			If($Spec.Shape -eq 'None')
 				{
-					# The wrench alone fills the icon a little more (no ring around it).
-					$Context.PushTransform((New-Object System.Windows.Media.ScaleTransform(1.3, 1.3, 16, 16)))
+					# The wrench alone fills the icon a little more (no ring around it); on a tile it keeps a border of the tile color.
+					$KeyScale = $(If($HasTile) { $Script:SelfXTileKeyScale } Else { 1.3 })
+					$Context.PushTransform((New-Object System.Windows.Media.ScaleTransform($KeyScale, $KeyScale, 16, 16)))
 					$Context.DrawGeometry($KeyBrush, $null, $Styles['Pattern.Wrench'])
 					$Context.Pop()
 				}
@@ -512,8 +530,39 @@ Function New-SelfXWindowIconBytes
 	param([ValidateSet('Pink', 'Blue')][string]$AccentName = 'Pink', [ValidateSet('Light', 'Dark')][string]$Taskbar = 'Light')
 	$Spec = Get-SelfXTrayIconSpec -AccentName $AccentName -State 'None' -Taskbar $Taskbar
 	If($null -eq $Spec) { return $null }
+	return ,(New-SelfXKeyIconBytes -KeyColor $Spec.Key)
+}
+
+# Tile of the default icon (Repair.ico): a rounded square with a border, both measured on the former Repair.ico (border 0 to 7 pixels,
+# about 2.7 % of the edge; corner radius about 22 % of the tile). Whole pixels, so the small sizes are sharp at the edges.
+$Script:SelfXTileMargins = @{ 16 = 0; 20 = 1; 24 = 1; 32 = 1; 40 = 1; 48 = 1; 64 = 2; 128 = 4; 256 = 7 }
+$Script:SelfXTileRadiusShare = 0.22
+# Size of the wrench on the tile (the wrench alone is drawn at 1.3; on the tile a border of the tile color stays around it).
+$Script:SelfXTileKeyScale = 1.05
+Function Get-SelfXTileGeometry
+{
+	param([ValidateRange(16, 256)][int]$Size)
+	$Margin = $(If($Script:SelfXTileMargins.ContainsKey($Size)) { [int]$Script:SelfXTileMargins[$Size] } Else { [int][Math]::Round($Size * 0.027) })
+	$Edge = $Size - (2 * $Margin)
+	return [pscustomobject]@{ Margin = [double]$Margin; Edge = [double]$Edge; Radius = [double][Math]::Round($Edge * $Script:SelfXTileRadiusShare) }
+}
+
+# An .ico (bytes, one PNG picture per size) of the wrench of SelfX_Styles.xaml in KeyColor, optionally on a tile in TileColor. Pure: reads
+# only SelfX_Styles.xaml, writes nothing. The window icon (wrench alone in the accent), the title bar icon in the contrast mode (wrench in
+# the caption text color) and the default icon of the files (white wrench on the pink tile, tools\New-SelfXDefaultIcon.ps1) are drawn
+# here, so there is one drawing of the wrench. Throws when SelfX_Styles.xaml is not usable (New-SelfXTrayIconImage).
+Function New-SelfXKeyIconBytes
+{
+	param(
+		[Parameter(Mandatory = $True)][System.Windows.Media.Color]$KeyColor,
+		[Nullable[System.Windows.Media.Color]]$TileColor = $null,
+		[ValidateRange(16, 256)][int[]]$Sizes = $Script:SelfXWindowIconSizes
+	)
+	$Tile = $null
+	If($null -ne $TileColor) { $Tile = [System.Windows.Media.Color]$TileColor }
+	$Spec = [pscustomobject]@{ Key = $KeyColor; Shape = 'None'; Ring = $null; Tile = $Tile }
 	$Pictures = New-Object 'System.Collections.Generic.List[byte[]]'
-	foreach($Size in $Script:SelfXWindowIconSizes)
+	foreach($Size in $Sizes)
 		{
 			$Bitmap = New-SelfXTrayIconImage -Spec $Spec -Size $Size
 			$Png = New-Object System.IO.MemoryStream
@@ -533,7 +582,7 @@ Function New-SelfXWindowIconBytes
 			$Offset = 6 + (16 * $Pictures.Count)
 			For($Index = 0; $Index -lt $Pictures.Count; $Index++)
 				{
-					$Size = [int]$Script:SelfXWindowIconSizes[$Index]
+					$Size = [int]$Sizes[$Index]
 					$Writer.Write([byte]($Size % 256)); $Writer.Write([byte]($Size % 256)); $Writer.Write([byte]0); $Writer.Write([byte]0)
 					$Writer.Write([uint16]1); $Writer.Write([uint16]32)
 					$Writer.Write([uint32]$Pictures[$Index].Length); $Writer.Write([uint32]$Offset)
@@ -548,11 +597,21 @@ Function New-SelfXWindowIconBytes
 }
 
 # The window icon as a frozen WPF frame with all sizes (Window.Icon picks the size for the title bar, the taskbar and Alt+Tab from the
-# frames of its decoder). $null when SelfX_Styles.xaml is not usable.
+# frames of its decoder). $null when SelfX_Styles.xaml is not usable. With KeyColor (B68: the caption text color of the contrast mode) the
+# wrench is drawn in that color instead of the accent.
 Function New-SelfXWindowIconFrame
 {
-	param([ValidateSet('Pink', 'Blue')][string]$AccentName = 'Pink', [ValidateSet('Light', 'Dark')][string]$Taskbar = 'Light')
-	$Bytes = New-SelfXWindowIconBytes -AccentName $AccentName -Taskbar $Taskbar
+	param(
+		[ValidateSet('Pink', 'Blue')][string]$AccentName = 'Pink',
+		[ValidateSet('Light', 'Dark')][string]$Taskbar = 'Light',
+		[Nullable[System.Windows.Media.Color]]$KeyColor = $null
+	)
+	If($null -ne $KeyColor)
+		{
+			If($null -eq (Get-SelfXStyleResources)) { return $null }
+			$Bytes = New-SelfXKeyIconBytes -KeyColor ([System.Windows.Media.Color]$KeyColor)
+		}
+	Else { $Bytes = New-SelfXWindowIconBytes -AccentName $AccentName -Taskbar $Taskbar }
 	If($null -eq $Bytes) { return $null }
 	$Stream = New-Object System.IO.MemoryStream(, $Bytes)
 	Try
@@ -662,7 +721,7 @@ Function New-SelfXHighContrastColors
 	If(-not $System)
 		{
 			$System = @{}
-			foreach($Name in 'Window', 'WindowText', 'Highlight', 'HighlightText', 'HotTrack', 'GrayText', 'Control', 'ControlText')
+			foreach($Name in 'Window', 'WindowText', 'Highlight', 'HighlightText', 'HotTrack', 'GrayText', 'Control', 'ControlText', 'ActiveCaption', 'ActiveCaptionText', 'InactiveCaption', 'InactiveCaptionText')
 				{
 					$System[$Name] = [System.Windows.SystemColors]::"$($Name)Color"
 				}
@@ -681,9 +740,50 @@ Function New-SelfXHighContrastColors
 	foreach($Key in 'AccentText', 'InfoIcon') { $Colors[$Key] = $System['HotTrack'] }
 	foreach($Key in 'PrimaryBorder', 'RunButtonBorder', 'OkSolid', 'WarnSolid', 'ErrSolid') { $Colors[$Key] = $Text }
 	foreach($Key in 'OkSolidFg', 'WarnSolidFg', 'ErrSolidFg', 'AccentSoft') { $Colors[$Key] = $Window }
-	$Colors['TitleBarBg'] = $Window
-	$Colors['TitleBarFg'] = $Text
+	# B68: Windows draws the title bar of the contrast mode in the caption color of the theme (not in the window color): the title bar
+	# of SelfX takes the caption colors, so its text and icon are readable. Without them (tests, old callers) the window colors.
+	$Caption = Get-SelfXHighContrastCaption -System $System -Active $True
+	$Colors['TitleBarBg'] = $(If($null -ne $Caption) { $Caption.Background } Else { $Window })
+	$Colors['TitleBarFg'] = $(If($null -ne $Caption) { $Caption.Foreground } Else { $Text })
 	return $Colors
+}
+
+# B68: the system colors that a contrast theme sets, as one text (#RRGGBB per color). A change of the contrast theme while the window
+# is open (for example from Night sky to Desert) changes this text while the high contrast mode stays on; the window then takes the new
+# colors. System = name -> Color (tests); default: the current system colors of Windows.
+$Script:SelfXHighContrastKeyColors = @('Window', 'WindowText', 'Highlight', 'HighlightText', 'HotTrack', 'GrayText', 'ActiveCaption', 'ActiveCaptionText', 'InactiveCaption', 'InactiveCaptionText')
+Function Get-SelfXHighContrastKey
+{
+	param([hashtable]$System)
+	$Parts = foreach($Name in $Script:SelfXHighContrastKeyColors)
+		{
+			$Color = $(If($System) { $System[$Name] } Else { [System.Windows.SystemColors]::"$($Name)Color" })
+			If($Color -is [System.Windows.Media.Color]) { '#{0:X2}{1:X2}{2:X2}' -f $Color.R, $Color.G, $Color.B } Else { '-' }
+		}
+	return ($Parts -join ',')
+}
+
+# B68: the caption colors of the contrast theme of Windows for an active or inactive window (ActiveCaption / ActiveCaptionText,
+# InactiveCaption / InactiveCaptionText; measured in all four contrast themes of Windows 11, the .theme files name them ActiveTitle,
+# TitleText, InactiveTitle and InactiveTitleText). Background = what Windows draws behind the title, Foreground = its text color, used
+# for the title text and the wrench of the title bar. $null when System does not hold both colors.
+# System = name -> Color; default: the current system colors of Windows.
+Function Get-SelfXHighContrastCaption
+{
+	param([hashtable]$System, [bool]$Active = $True)
+	If(-not $System)
+		{
+			$System = @{}
+			foreach($Name in 'ActiveCaption', 'ActiveCaptionText', 'InactiveCaption', 'InactiveCaptionText')
+				{
+					$System[$Name] = [System.Windows.SystemColors]::"$($Name)Color"
+				}
+		}
+	$Prefix = $(If($Active) { 'Active' } Else { 'Inactive' })
+	$Background = $System["$($Prefix)Caption"]
+	$Foreground = $System["$($Prefix)CaptionText"]
+	If(($Background -isnot [System.Windows.Media.Color]) -or ($Foreground -isnot [System.Windows.Media.Color])) { return $null }
+	return [pscustomobject]@{ Background = $Background; Foreground = $Foreground }
 }
 
 # Puts the theme colors as frozen brushes into a resource dictionary (DynamicResource updates all windows), together with the type

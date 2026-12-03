@@ -3,13 +3,16 @@
        The assemblies in the file are not compressed (faster start, see SelfXService.csproj).
        The source is ..\..\SelfXLauncher.cs.
        AssemblyTitle is the file description of SelfX.exe: Windows shows it as the name of the status icon in Settings >
-       Personalization > Taskbar > Other system tray icons (B32), because the icon belongs to the window of SelfX.exe /tray. -->
+       Personalization > Taskbar > Other system tray icons (B32), because the icon belongs to the window of SelfX.exe /tray.
+       ApplicationIcon is the delivered default icon (pink tile with the white wrench, ..\..\..\Sources\Repair.ico, made by
+       tools\New-SelfXDefaultIcon.ps1): Explorer and a pinned taskbar button show it for SelfX.exe. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>SelfX</AssemblyName>
     <RootNamespace>SelfX</RootNamespace>
     <AssemblyTitle>SelfX Service</AssemblyTitle>
+    <ApplicationIcon>..\..\..\Sources\Repair.ico</ApplicationIcon>
     <Product>SelfX Service</Product>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

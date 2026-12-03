@@ -261,7 +261,8 @@ ticket, SelfX shows the address of your support. SelfX sends nothing and does no
 SelfX replaces e-mail addresses, network addresses, user folders, shares, the device name, your account and the
 domain with placeholders. Names that you type yourself stay as they are, so do not write names into the description.
 Check the text before sending. Do not write passwords or customer data into it. After copying, the text stays in the clipboard for a short time. If
-SelfX is set up that way, it clears the clipboard after a few minutes.
+SelfX is set up that way, it clears the clipboard after a few minutes, and also when you close SelfX before that. So paste the text into
+Copilot Chat before you close SelfX.
 
 **Send device logs to support:** Click **Send logs to support** at the bottom left, in the system information
 or in the menu of the SelfX icon. The confirmation opens in the list of solutions (*Troubleshooting*); from the icon

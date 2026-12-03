@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@
 		<Tray_Hidden_Text>تم إخفاء الأيقونة. يمكنك إظهارها مرة أخرى في SelfX ضمن الإعدادات.</Tray_Hidden_Text>
 		<Tray_Updated_Text>تم تحديث SelfX Service. افتح التطبيق مرة أخرى عند الحاجة.</Tray_Updated_Text>
 		<Tray_Checking_Text>جارٍ فحص حالة الجهاز ...</Tray_Checking_Text>
+		<Plain_What_Label>ما الذي يحدث</Plain_What_Label>
+		<Plain_Why_Label>لماذا يساعد هذا</Plain_Why_Label>
+		<Plain_Keeps_Label>ما يبقى دون تغيير</Plain_Keeps_Label>
+		<Plain_Loses_Label>ما الذي قد يضيع</Plain_Loses_Label>
+		<Plain_Loses_Nothing>لا يضيع شيء.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>كم يستغرق</Plain_Duration_Label>
+		<Plain_Phase_Preparing>أجهّز كل شيء.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>أعمل على ذلك.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>يستغرق هذا أطول من المعتاد. ما زلت أعمل عليه.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>أتحقق من النتيجة.</Plain_Phase_Checking>
+		<Plain_NoCancel>لا يمكن إيقاف هذا الآن.</Plain_NoCancel>
+		<Plain_Result_Success_Title>نجح الأمر</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>لم ينجح الأمر</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>ماذا يفعل هذا الحل؟</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>ما الذي لا يعمل؟</Search_Label>
@@ -1020,129 +1035,430 @@
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>أغلق Teams وأحذف ذاكرته المؤقتة. ثم أشغّل Teams من جديد.</What>
+				<Why>ذاكرة مؤقتة ممتلئة أو تالفة تجعل Teams بطيئاً أو غير مستقر في الغالب.</Why>
+				<Keeps>تبقى رسائلك وملفاتك كما هي. إنها مخزنة في السحابة.</Keeps>
+				<Loses>تنتهي أي مكالمة أو اجتماع جارٍ. وقد تحتاج إلى تسجيل الدخول إلى Teams مرة أخرى.</Loses>
+				<Duration>يستغرق هذا نحو دقيقة.</Duration>
+				<Running>أغلق Teams وأنظف ذاكرته المؤقتة.</Running>
+				<Success>بدأ Teams العمل من جديد. جرّب هل يعمل الآن.</Success>
+				<Failure>لم أتمكن من تنظيف كل شيء. سجّل الخروج من Teams ثم سجّل الدخول مرة أخرى. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>Teams غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، امسح ذاكرة Teams المؤقتة</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>أغلق Word وأشغّله من جديد.</What>
+				<Why>البرنامج المتجمد يتعافى في الغالب ببداية جديدة.</Why>
+				<Keeps>تبقى مستنداتك المحفوظة كما هي.</Keeps>
+				<Loses>كل ما لم تحفظه في Word يضيع. لا أعيد فتح مستنداتك.</Loses>
+				<Duration>يستغرق هذا نحو نصف دقيقة.</Duration>
+				<Running>أغلق Word وأشغّله من جديد.</Running>
+				<Success>بدأ Word العمل من جديد. تحقق مما إذا كان Word يعرض نسخة مستعادة.</Success>
+				<Failure>لم أتمكن من إغلاق Word. احفظ عملك وأغلق Word بنفسك ثم شغّله من جديد. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>Word غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>أغلق Excel وأشغّله من جديد.</What>
+				<Why>البرنامج المتجمد يتعافى في الغالب ببداية جديدة.</Why>
+				<Keeps>تبقى المصنفات المحفوظة كما هي.</Keeps>
+				<Loses>كل ما لم تحفظه في Excel يضيع. لا أعيد فتح مصنفاتك.</Loses>
+				<Duration>يستغرق هذا نحو نصف دقيقة.</Duration>
+				<Running>أغلق Excel وأشغّله من جديد.</Running>
+				<Success>بدأ Excel العمل من جديد. تحقق مما إذا كان Excel يعرض نسخة مستعادة.</Success>
+				<Failure>لم أتمكن من إعادة تشغيل Excel. احفظ عملك وأغلق Excel بنفسك ثم شغّله من جديد. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>Excel غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>أغلق Outlook وأشغّله من جديد.</What>
+				<Why>البرنامج المتجمد يتعافى في الغالب ببداية جديدة.</Why>
+				<Keeps>يبقى صندوق بريدك وجهات اتصالك وملفك الشخصي كما هي. الإصدار الجديد من Outlook لا يتأثر.</Keeps>
+				<Loses>الرسائل التي تكتبها ولم تحفظها كمسودة تضيع.</Loses>
+				<Duration>يستغرق هذا نحو دقيقة. قد تستغرق أول مرة تشغيل وقتاً أطول.</Duration>
+				<Running>أغلق Outlook وأشغّله من جديد.</Running>
+				<Success>بدأ Outlook العمل من جديد. قد تستغرق أول مرة تشغيل وقتاً أطول قليلاً.</Success>
+				<Failure>لم أتمكن من إغلاق Outlook. احفظ عملك وأغلق Outlook بنفسك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>Outlook الكلاسيكي غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>أعيد ضبط ذاكرة Microsoft Store المؤقتة. ثم يفتح المتجر.</What>
+				<Why>ذاكرة مؤقتة تالفة تمنع المتجر في الغالب من تحميل التطبيقات أو تثبيتها.</Why>
+				<Keeps>تبقى تطبيقاتك المثبتة كما هي.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا عادةً أقل من دقيقة.</Duration>
+				<Running>أعيد ضبط ذاكرة المتجر المؤقتة.</Running>
+				<Success>يفتح المتجر خلال لحظة. ثم جرّب تطبيقك من جديد.</Success>
+				<Failure>لم أتمكن من إعادة ضبط المتجر. أعد تشغيل جهازك وحاول مرة أخرى. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Yes>نعم، أعد ضبط ذاكرة Store المؤقتة</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>أغلق OneDrive وأشغّله من جديد بعد نحو عشر ثوانٍ.</What>
+				<Why>تتوقف المزامنة في الغالب للحظة فقط. إعادة التشغيل تعيدها إلى العمل.</Why>
+				<Keeps>تبقى كل ملفاتك كما هي. لا أحذف شيئاً.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا نحو نصف دقيقة.</Duration>
+				<Running>أغلق OneDrive وأشغّله من جديد.</Running>
+				<Success>يعمل OneDrive من جديد ويزامن في الخلفية بهدوء. قد يستغرق ذلك لحظة.</Success>
+				<Failure>لم أتمكن من إغلاق OneDrive أو تشغيله من جديد. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>OneDrive غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>أعيد ضبط OneDrive. يعيد بناء بيانات المزامنة المحلية.</What>
+				<Why>بيانات المزامنة التالفة تسبب كثيراً من أخطاء OneDrive. الإعادة تصلحها عادةً.</Why>
+				<Keeps>تبقى الملفات في السحابة كما هي. الملفات التي لم تُرفع بعد تبقى في مجلد OneDrive الخاص بك.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا نحو دقيقة. قد تستغرق المزامنة الجديدة بعد ذلك وقتاً أطول.</Duration>
+				<Running>أعيد ضبط OneDrive وأشغّله من جديد.</Running>
+				<Success>أُعيد ضبط OneDrive ويزامن من جديد. قد يستغرق ذلك وقتاً.</Success>
+				<Failure>لم أتمكن من إعادة ضبط OneDrive. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>OneDrive غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد ضبط OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>أعيد تفعيل إضافة Teams في Outlook. ثم أعيد تشغيل Outlook.</What>
+				<Why>يوقف Outlook الإضافة أحياناً. عندها يختفي زر اجتماعات Teams.</Why>
+				<Keeps>يبقى صندوق بريدك وجهات اتصالك وملفك الشخصي كما هي. الإصدار الجديد من Outlook لا يتأثر.</Keeps>
+				<Loses>الرسائل التي تكتبها ولم تحفظها كمسودة تضيع.</Loses>
+				<Duration>يستغرق هذا نحو دقيقة.</Duration>
+				<Running>أعيد تفعيل الإضافة وأعيد تشغيل Outlook.</Running>
+				<Success>بدأ Outlook العمل من جديد. يفترض أن يعود زر اجتماعات Teams.</Success>
+				<Failure>لم أتمكن من تفعيل الإضافة. إذا بقي الزر مفقوداً، فاتصل بالدعم.</Failure>
 				<NotNeeded>Outlook الكلاسيكي غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، فعّل إضافة Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>أمسح ذاكرة أسماء النطاقات (DNS) في جهازك.</What>
+				<Why>يحفظ Windows هناك عنوان كل موقع ويب. الإدخالات القديمة كثيراً ما تقود إلى عنوان خاطئ.</Why>
+				<Keeps>تبقى الاتصالات والبرامج تعمل. لا أغلق أي شيء.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا بضع ثوانٍ فقط.</Duration>
+				<Running>أمسح ذاكرة الأسماء.</Running>
+				<Success>الذاكرة فارغة الآن. جرّب الموقع مرة أخرى.</Success>
+				<Failure>لم أتمكن من مسح الذاكرة. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Yes>نعم، امسح ذاكرة الأسماء المؤقتة</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>أفرّغ سلة المحذوفات وأحذف ملفاتك المؤقتة.</What>
+				<Why>يحرر هذا مساحة. القرص شبه الممتلئ يجعل الجهاز بطيئاً.</Why>
+				<Keeps>تبقى مستنداتك وبرامجك كما هي. لا أغلق أي شيء.</Keeps>
+				<Loses>ما في سلة المحذوفات يختفي نهائياً. لا يمكن التراجع عن ذلك.</Loses>
+				<Duration>يستغرق هذا من بضع ثوانٍ إلى دقيقة.</Duration>
+				<Running>أفرّغ سلة المحذوفات وأحذف الملفات المؤقتة.</Running>
+				<Success>انتهيت من التنظيف. يفترض أن يعمل جهازك بحرية أكبر قليلاً.</Success>
+				<Failure>لم يعمل التنظيف. أعد تشغيل جهازك. إذا بقي بطيئاً، فاتصل بالدعم.</Failure>
 				<Yes>نعم، أفرغ سلة المحذوفات والملفات المؤقتة</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>أزامن ساعة جهازك مع مصدر الوقت في مؤسستك.</What>
+				<Why>إذا كانت الساعة خاطئة، تفشل تسجيلات الدخول والشهادات.</Why>
+				<Keeps>تبقى المنطقة الزمنية وجميع الإعدادات كما هي.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا بضع ثوانٍ.</Duration>
+				<Running>أزامن الساعة.</Running>
+				<Success>الساعة صحيحة الآن. جرّب تسجيل الدخول من جديد.</Success>
+				<Failure>لم أتمكن من مزامنة الساعة. تحقق من اتصالك بالشبكة. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Yes>نعم، زامن الساعة</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>أعيد تشغيل خدمة Intune في جهازك. ثم يتصل الجهاز بـ Intune من جديد.</What>
+				<Why>هذا يوصل التطبيقات والإعدادات الجديدة إلى جهازك بشكل أسرع.</Why>
+				<Keeps>تبقى ملفاتك وبرامجك كما هي. لا يعاد تشغيل Windows.</Keeps>
+				<Loses>إذا كان تثبيت تطبيق من Intune قيد التشغيل، فقد يتوقف.</Loses>
+				<Duration>تستغرق إعادة التشغيل بضع ثوانٍ. تصل التطبيقات الجديدة بعد بضع دقائق.</Duration>
+				<Running>أعيد تشغيل خدمة Intune.</Running>
+				<Success>الخدمة تعمل من جديد. تصل التطبيقات والإعدادات الجديدة خلال بضع دقائق.</Success>
+				<Failure>لم أتمكن من إعادة تشغيل الخدمة. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>خدمة Intune غير مثبّتة على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل خدمة Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>أعيد تشغيل محولات الشبكة في جهازك (LAN وWi-Fi).</What>
+				<Why>يصلح هذا في الغالب الاتصالات المتجمدة دون إعادة تشغيل الجهاز.</Why>
+				<Keeps>تبقى ملفاتك وبرامجك كما هي. لا أغلق أي برنامج.</Keeps>
+				<Loses>ينقطع الاتصال لبضع ثوانٍ. تنقطع التنزيلات الجارية والمكالمات والاتصالات عن بُعد.</Loses>
+				<Duration>يستغرق هذا نحو عشر ثوانٍ.</Duration>
+				<Running>أعيد تشغيل محولات الشبكة.</Running>
+				<Success>الشبكة عادت. قد يستغرق الأمر لحظة حتى يتصل كل شيء.</Success>
+				<Failure>لم أتمكن من إعادة تشغيل المحولات. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Yes>نعم، أعد تشغيل محولات الشبكة</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>أجدول فحصاً لمحرك النظام (عادةً C:) عند إعادة التشغيل التالية.</What>
+				<Why>رابط ملف تالف يقفل أحياناً ملفات OneDrive. الفحص يصلحه.</Why>
+				<Keeps>تبقى ملفاتك كما هي. لا أعيد تشغيل جهازك الآن.</Keeps>
+				<Loses>لا يمكنك استخدام الجهاز أثناء الفحص عند إعادة التشغيل.</Loses>
+				<Duration>جدولة الفحص تستغرق ثوانٍ. يستغرق الفحص عند إعادة التشغيل دقائق، وقد يتجاوز ساعة.</Duration>
+				<Running>أجدول الفحص.</Running>
+				<Success>تمت جدولة الفحص. احفظ عملك وأعد تشغيل جهازك حين يناسبك.</Success>
+				<Failure>لم أتمكن من جدولة الفحص. اتصل بالدعم.</Failure>
 				<Yes>نعم، جدول فحص القرص</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>أجمع سجلات جهازك في تقرير. ثم أفتح بريداً إلكترونياً إلى الدعم.</What>
+				<Why>يجد الدعم المشكلة أسرع بكثير بالسجلات.</Why>
+				<Keeps>لا أغيّر أياً من إعداداتك أو برامجك. لا أرسل البريد الإلكتروني بنفسي.</Keeps>
+				<Loses>أحذف تقارير SelfX التي يزيد عمرها على 14 يوماً. لا يضيع شيء آخر.</Loses>
+				<Duration>يستغرق هذا بضع دقائق.</Duration>
+				<Running>أجمع سجلات جهازك.</Running>
+				<Success>البريد الإلكتروني مع التقرير مفتوح. صف مشكلتك وأرسله.</Success>
+				<Failure>لم أتمكن من إنشاء التقرير. اتصل بالدعم وصف مشكلتك.</Failure>
 				<Yes>نعم، اجمع السجلات</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>أغلق Chrome فوراً. ثم أحذف ذاكرة التخزين المؤقت وملفات تعريف الارتباط والسجل وبيانات النماذج المحفوظة في الملف الشخصي الافتراضي.</What>
+				<Why>بيانات المتصفح القديمة تسبب في الغالب أخطاء في مواقع الويب.</Why>
+				<Keeps>تبقى الإشارات المرجعية وكلمات المرور المحفوظة. لا ألمس ملفات Chrome الشخصية الأخرى.</Keeps>
+				<Loses>ما تكتبه في صفحات الويب ولم تحفظه يضيع. تنتهي جلستك في كثير من مواقع الويب.</Loses>
+				<Duration>يستغرق هذا بضع ثوانٍ.</Duration>
+				<Running>أغلق Chrome وأحذف بيانات المتصفح.</Running>
+				<Success>حُذفت بيانات المتصفح. شغّل Chrome وسجّل الدخول إلى مواقعك من جديد.</Success>
+				<Failure>لم أتمكن من حذف كل شيء. أغلق Chrome بالكامل وحاول مرة أخرى. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>Chrome غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، احذف بيانات Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>أغلق Edge فوراً. ثم أمسح ذاكرة التخزين المؤقت للملف الشخصي الافتراضي.</What>
+				<Why>ذاكرة التخزين المؤقت القديمة تعرض في الغالب صفحات ويب قديمة أو معطوبة.</Why>
+				<Keeps>تبقى ملفات تعريف الارتباط والسجل وكلمات المرور والإشارات المرجعية. تبقى مسجلاً للدخول.</Keeps>
+				<Loses>ما تكتبه في صفحات الويب ولم تحفظه يضيع.</Loses>
+				<Duration>يستغرق هذا بضع ثوانٍ.</Duration>
+				<Running>أغلق Edge وأمسح ذاكرة التخزين المؤقت.</Running>
+				<Success>ذاكرة التخزين المؤقت فارغة. شغّل Edge وأعد تحميل الصفحة.</Success>
+				<Failure>لم أتمكن من حذف كل شيء. أغلق Edge بالكامل وحاول مرة أخرى. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Yes>نعم، امسح ذاكرة Edge المؤقتة</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>أغلق Firefox فوراً. ثم أحذف ذاكرة التخزين المؤقت وملفات تعريف الارتباط وبيانات المواقع في كل الملفات الشخصية.</What>
+				<Why>بيانات المتصفح القديمة تسبب في الغالب أخطاء في مواقع الويب.</Why>
+				<Keeps>تبقى الإشارات المرجعية وكلمات المرور المحفوظة.</Keeps>
+				<Loses>ما تكتبه في صفحات الويب ولم تحفظه يضيع. تنتهي جلستك في كثير من مواقع الويب.</Loses>
+				<Duration>يستغرق هذا بضع ثوانٍ.</Duration>
+				<Running>أغلق Firefox وأحذف بيانات المتصفح.</Running>
+				<Success>حُذفت بيانات المتصفح. شغّل Firefox وسجّل الدخول إلى مواقعك من جديد.</Success>
+				<Failure>لم أتمكن من حذف كل شيء. أغلق Firefox بالكامل وحاول مرة أخرى. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>Firefox غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، احذف بيانات Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>أغلق Outlook. ثم أمسح قائمة العناوين المقترحة وأشغّل Outlook من جديد.</What>
+				<Why>هذا يزيل اقتراحات العناوين الخاطئة أو القديمة.</Why>
+				<Keeps>يبقى صندوق بريدك وجهات اتصالك وملفك الشخصي كما هي. الإصدار الجديد من Outlook لا يتأثر.</Keeps>
+				<Loses>تصبح قائمة الاقتراحات فارغة وتمتلئ من جديد عندما ترسل بريداً. المسودات غير المحفوظة تضيع.</Loses>
+				<Duration>يستغرق هذا نحو دقيقة.</Duration>
+				<Running>أغلق Outlook وأمسح قائمة الاقتراحات.</Running>
+				<Success>بدأ Outlook العمل من جديد. تتكون الاقتراحات من جديد كلما أرسلت بريداً.</Success>
+				<Failure>لم أتمكن من إغلاق Outlook. احفظ عملك وأغلق Outlook بنفسك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>Outlook الكلاسيكي غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، امسح اقتراحات العناوين</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>أفتح نافذة Excel ثانية ومستقلة.</What>
+				<Why>يتيح لك هذا مقارنة مصنفين جنباً إلى جنب، مثلاً على شاشتين.</Why>
+				<Keeps>تبقى نوافذ Excel المفتوحة ومصنفاتها كما هي. لا أغلق أي شيء.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا بضع ثوانٍ.</Duration>
+				<Running>أفتح نافذة Excel ثانية.</Running>
+				<Success>نافذة Excel الجديدة مفتوحة. افتح فيها مصنفك الثاني.</Success>
+				<Failure>لم أتمكن من تشغيل Excel. اتصل بالدعم.</Failure>
 				<NotNeeded>Excel غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، افتح نافذة Excel ثانية</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>أنقل نوافذ البرامج الواقعة خارج الشاشة إلى شاشتك الرئيسية.</What>
+				<Why>بعد فصل شاشة، تبقى النوافذ في الغالب على الشاشة التي لم تعد موجودة.</Why>
+				<Keeps>لا أغلق أي شيء ولا أحفظه. لا ألمس النوافذ التي تراها.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا بضع ثوانٍ.</Duration>
+				<Running>أبحث عن النوافذ الواقعة خارج الشاشة.</Running>
+				<Success>أعدت النوافذ. إذا لم ترَ أي نافذة، فلم يكن هناك شيء خارج الشاشة.</Success>
+				<Failure>لم أتمكن من نقل كل النوافذ. اضغط مفتاح Windows وP واختر "PC screen only".</Failure>
 				<Yes>نعم، أعد النوافذ إلى الشاشة</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>أغلق تطبيق Citrix Workspace وأشغّله من جديد.</What>
+				<Why>خدمة خلفية متجمدة للتطبيق هي في الغالب سبب اختفاء التطبيقات.</Why>
+				<Keeps>لا أنهي الجلسات المفتوحة. يبقى تسجيل دخولك المحفوظ.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا نحو نصف دقيقة.</Duration>
+				<Running>أغلق تطبيق Citrix وأشغّله من جديد.</Running>
+				<Success>بدأ تطبيق Citrix العمل من جديد. سجّل الدخول إذا طلب منك ذلك.</Success>
+				<Failure>تعذّرت إعادة تشغيل التطبيق. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
+				<NotNeeded>تطبيق Citrix Workspace غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل تطبيق Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>أغلق كل برامج Office. ثم أزيل بيانات الترخيص المحفوظة لحساب مستخدمك.</What>
+				<Why>بيانات الترخيص المعطوبة تسبب في الغالب الرسالة «Unlicensed product».</Why>
+				<Keeps>تبقى مستنداتك وإعداداتك وصندوق بريدك كما هي. لا أغلق Teams.</Keeps>
+				<Loses>يضيع العمل غير المحفوظ في برامج Office.</Loses>
+				<Duration>يستغرق هذا نحو دقيقة.</Duration>
+				<Running>أغلق Office وأزيل بيانات الترخيص.</Running>
+				<Success>أزلت بيانات الترخيص. شغّل أحد برامج Office وسجّل الدخول بحساب العمل الخاص بك.</Success>
+				<Failure>لم يُغلق أحد برامج Office، لذلك لم أحذف شيئاً. احفظ عملك وأغلق Office بنفسك ثم حاول مرة أخرى.</Failure>
 				<NotNeeded>لا توجد بيانات ترخيص Office محفوظة على هذا الجهاز. لا يوجد ما يمكن إزالته.</NotNeeded>
 				<Yes>نعم، احذف بيانات ترخيص Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>أشغّل OneDrive إذا لم يكن يعمل.</What>
+				<Why>بدون تشغيل OneDrive لا تتم مزامنة ملفاتك.</Why>
+				<Keeps>لا أغيّر أي ملف ولا أحذفه.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا بضع ثوانٍ.</Duration>
+				<Running>أشغّل OneDrive.</Running>
+				<Success>يعمل OneDrive ويزامن. قد يستغرق ذلك لحظة.</Success>
+				<Failure>لم أتمكن من تشغيل OneDrive. اتصل بالدعم.</Failure>
 				<NotNeeded>OneDrive غير مثبّت على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، شغّل OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>أشغّل فحصاً سريعاً باستخدام Microsoft Defender. يفحص أكثر أماكن اختباء البرامج الضارة شيوعاً.</What>
+				<Why>يخبرك هذا إن كان جهازك يحتوي على برامج ضارة.</Why>
+				<Keeps>لا أحذف أي ملف ولا أغيّره. يمكنك متابعة العمل.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا عادةً من 5 إلى 30 دقيقة. قد يصبح الجهاز أبطأ في أثناء ذلك.</Duration>
+				<Running>الفحص السريع قيد التشغيل. أنتظر حتى ينتهي.</Running>
+				<Success>انتهى الفحص. لم أجد شيئاً مريباً.</Success>
+				<Failure>تعذّر تشغيل الفحص. افتح Windows Security وتحقق مما إذا كان Defender نشطاً. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
+				<Finding>انتهى الفحص. وجد Defender شيئاً ويتعامل معه وفقاً لقواعد شركتك. يمكنك رؤية التفاصيل في Windows Security.</Finding>
 				<Yes>نعم، ابدأ فحصًا سريعًا</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>أطلب من Windows تطبيق سياسات مجموعة شركتك من جديد.</What>
+				<Why>هذا يوصل إعدادات الشركة إلى جهازك، مثل محركات الشبكة والطابعات.</Why>
+				<Keeps>تبقى مسجلاً للدخول. لا يعاد تشغيل Windows. لا أغيّر أي سياسة بنفسي.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا حتى خمس دقائق.</Duration>
+				<Running>يطبّق Windows السياسات. أنتظره حتى ينتهي.</Running>
+				<Success>تم تحديث السياسات. بعض الإعدادات لا تُطبَّق إلا بعد إعادة التشغيل أو تسجيل دخول جديد.</Success>
+				<Failure>لم يعمل التحديث. تحقق من اتصالك بشبكة الشركة أو بـ VPN. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
+				<What_TerminalServer>أطلب من Windows تطبيق إعدادات المستخدم الخاصة بك من سياسات المجموعة من جديد. لا أغيّر إعدادات الكمبيوتر.</What_TerminalServer>
+				<NotNeeded>جهازك غير منضم إلى نطاق.</NotNeeded>
 				<Yes>نعم، حدّث السياسات</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>أعيد تفعيل الصوت في جهاز التشغيل لديك. إذا كان منخفضاً جداً، أرفعه إلى 30 بالمئة.</What>
+				<Why>الجهاز المكتوم أو المنخفض جداً هو السبب الأكثر شيوعاً لغياب الصوت.</Why>
+				<Keeps>يبقى مستوى الصوت الأعلى كما هو. لا أغيّر الميكروفون أو المشغلات أو الأجهزة الأخرى.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يتم هذا فوراً.</Duration>
+				<Running>أعيد تفعيل الصوت.</Running>
+				<Success>الصوت مفعّل. جرّب هل تسمع شيئاً الآن.</Success>
+				<Failure>لم أتمكن من تفعيل الصوت. تحقق مما إذا كانت السماعات أو سماعات الرأس متصلة. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Yes>نعم، شغّل الصوت</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>أفتح في متصفحك صفحة إعادة تعيين كلمة المرور.</What>
+				<Why>هناك تعيّن كلمة مرور جديدة بنفسك. لا تحتاج إلى الاتصال بالدعم.</Why>
+				<Keeps>لا أرى كلمة مرورك ولا أحفظها. لا أغيّر شيئاً على جهازك.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فوراً. تعيّن كلمة المرور الجديدة خلال بضع دقائق.</Duration>
+				<Running>أفتح الصفحة في متصفحك.</Running>
+				<Success>الصفحة مفتوحة. سجّل الدخول واتبع الخطوات.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. افتح متصفحك بنفسك أو اتصل بالدعم.</Failure>
 				<Yes>نعم، افتح صفحة كلمة المرور</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>أفتح في متصفحك الصفحة الخاصة بمعلومات أمان حسابك.</What>
+				<Why>هناك تغيّر رقم هاتفك وتطبيق المصادقة وطرق تسجيل الدخول الأخرى بنفسك.</Why>
+				<Keeps>لا أرى بياناتك ولا أحفظها. لا أغيّر شيئاً على جهازك.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فوراً. يستغرق التغيير بضع دقائق.</Duration>
+				<Running>أفتح الصفحة في متصفحك.</Running>
+				<Success>الصفحة مفتوحة. سجّل الدخول وغيّر طرق تسجيل الدخول الخاصة بك.</Success>
+				<Failure>لم أتمكن من فتح الصفحة. افتح متصفحك بنفسك أو اتصل بالدعم.</Failure>
 				<Yes>نعم، افتح معلومات الأمان</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>أنزّل أحدث تواقيع الفيروسات لـ Microsoft Defender.</What>
+				<Why>التواقيع القديمة سبب شائع لاعتبار الجهاز غير متوافق.</Why>
+				<Keeps>لا أغيّر أي إعداد. لا يعاد تشغيل Windows، وتبقى مسجلاً للدخول.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا عادةً دقيقة إلى دقيقتين.</Duration>
+				<Running>أنزّل أحدث التواقيع.</Running>
+				<Success>التواقيع محدّثة. أتحقق من الحالة مرة أخرى.</Success>
+				<Failure>لم أتمكن من تنزيل التواقيع. تحقق من اتصالك بشبكة الشركة أو بـ VPN. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Yes>نعم، حدّث توقيعات مكافحة الفيروسات</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>أنزّل أحدث تواقيع الفيروسات لـ Microsoft Defender.</What>
+				<Why>التواقيع القديمة سبب شائع لاعتبار الجهاز غير متوافق.</Why>
+				<Keeps>لا أغيّر أي إعداد. لا يعاد تشغيل Windows، وتبقى مسجلاً للدخول.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>يستغرق هذا عادةً دقيقة إلى دقيقتين.</Duration>
+				<Running>أنزّل أحدث التواقيع.</Running>
+				<Success>التواقيع محدّثة. أتحقق من الحالة مرة أخرى.</Success>
+				<Failure>لم أتمكن من تنزيل التواقيع. تحقق من اتصالك بشبكة الشركة أو بـ VPN. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<Yes>نعم، حدّث توقيعات مكافحة الفيروسات</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>أفتح صفحة «Windows Update» في الإعدادات.</What>
+				<Why>هناك يبحث Windows عن التحديثات ويثبتها.</Why>
+				<Keeps>لا أثبّت أي شيء بنفسي. يمكنك متابعة العمل.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تُفتح الصفحة فوراً. تستغرق التحديثات وقتاً أطول.</Duration>
+				<Running>أفتح Windows Update.</Running>
+				<Success>Windows Update مفتوح. يبحث Windows الآن عن التحديثات.</Success>
+				<Failure>لم أتمكن من فتح الإعدادات. يرجى فتح الإعدادات ثم Windows Update بنفسك.</Failure>
 				<Yes>نعم، افتح Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>أعيد تشغيل Windows خلال نحو 30 ثانية.</What>
+				<Why>لا تكتمل التحديثات والتغييرات إلا بعد إعادة التشغيل.</Why>
+				<Keeps>تبقى ملفاتك المحفوظة كما هي.</Keeps>
+				<Loses>تُغلق البرامج. كل ما لم تحفظه يضيع.</Loses>
+				<Duration>تبدأ إعادة التشغيل بعد نحو 30 ثانية. ثم تستغرق بضع دقائق.</Duration>
+				<Running>أجدول إعادة التشغيل.</Running>
+				<Success>سيعيد Windows التشغيل خلال نحو 30 ثانية. احفظ عملك الآن.</Success>
+				<Failure>لم أتمكن من جدولة إعادة التشغيل. أعد تشغيل Windows بنفسك.</Failure>
 				<Yes>نعم، أعد تشغيل Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>أعيد ضبط نتيجة تطبيقات الشركة الفاشلة. ثم أعيد تشغيل خدمة Intune.</What>
+				<Why>وإلا فإن Intune يحاول مرة أخرى بعد نحو 24 ساعة فقط. بهذه الطريقة تبدأ عملية التثبيت خلال بضع دقائق.</Why>
+				<Keeps>تبقى ملفاتك والتطبيقات المثبتة بالفعل كما هي. لا يعاد تشغيل Windows.</Keeps>
+				<Loses>إذا كان تثبيت تطبيق من Intune قيد التشغيل، فقد يتوقف.</Loses>
+				<Duration>يبدأ التثبيت بعد بضع دقائق. ترى التقدم في Company Portal.</Duration>
+				<Running>أعيد ضبط التطبيقات وأعيد تشغيل خدمة Intune.</Running>
+				<Success>يبدأ التثبيت من جديد بعد قليل. ترى التقدم في Company Portal.</Success>
+				<Failure>لم أتمكن من بدء التثبيت من جديد. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>خدمة Intune غير مثبّتة على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تثبيت التطبيقات</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>أحرر مساحة القرص. أفرّغ سلة المحذوفات وأحذف ملفات Windows المؤقتة وغير الضرورية.</What>
+				<Why>القرص شبه الممتلئ يجعل الجهاز بطيئاً ويمنع التحديثات.</Why>
+				<Keeps>تبقى مستنداتك وإعداداتك وبرامجك كما هي.</Keeps>
+				<Loses>ما في سلة المحذوفات يختفي نهائياً. إذا كان Teams مغلقاً، أحذف ذاكرته المؤقتة أيضاً. قد تحتاج إلى تسجيل الدخول إلى Teams من جديد.</Loses>
+				<Duration>قد يستغرق هذا حتى ساعة. يمكنك متابعة العمل.</Duration>
+				<Running>أنظّف القرص. قد يستغرق ذلك وقتاً طويلاً.</Running>
+				<Success>انتهى التنظيف. أعرض لك المساحة الحرة في حالة الجهاز.</Success>
+				<Failure>لم تنجح كل الخطوات. إذا بقيت المشكلة، فاتصل بالدعم.</Failure>
 				<Yes>نعم، أفرغ مساحة على القرص</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>أعيد بناء فهرس بحث Windows. ثم أعيد تشغيل خدمة البحث.</What>
+				<Why>الفهرس المتضخم يجعل مستكشف الملفات والبحث بطيئين في الغالب.</Why>
+				<Keeps>تبقى ملفاتك ورسائلك كما هي.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>تبدأ إعادة البناء خلال بضع دقائق. يكون البحث غير مكتمل لفترة بعد ذلك.</Duration>
+				<Running>أعيد بناء فهرس البحث.</Running>
+				<Success>أعدت تشغيل البحث. يعيد بناء فهرسه الآن في الخلفية.</Success>
+				<Failure>لم أتمكن من إعادة بناء البحث. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
+				<NotNeeded>يعمل البحث بشكل طبيعي من جديد.</NotNeeded>
 				<Yes>نعم، أعد بناء بحث Windows</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>أعيد تشغيل خدمة Intune في جهازك. ثم يتصل الجهاز بـ Intune من جديد.</What>
+				<Why>تُوصل خدمة Intune التطبيقات والإعدادات الخاصة بشركتك إلى جهازك.</Why>
+				<Keeps>تبقى ملفاتك وبرامجك كما هي. لا يعاد تشغيل Windows.</Keeps>
+				<Loses>إذا كان تثبيت تطبيق من Intune قيد التشغيل، فقد يتوقف.</Loses>
+				<Duration>تستغرق إعادة التشغيل بضع ثوانٍ. تصل التطبيقات الجديدة بعد بضع دقائق.</Duration>
+				<Running>أعيد تشغيل خدمة Intune.</Running>
+				<Success>الخدمة تعمل من جديد. أتحقق من الحالة مرة أخرى.</Success>
+				<Failure>لم أتمكن من إعادة تشغيل الخدمة. أعد تشغيل جهازك. إذا لم يساعد ذلك، فاتصل بالدعم.</Failure>
 				<NotNeeded>خدمة Intune غير مثبّتة على هذا الجهاز.</NotNeeded>
 				<Yes>نعم، أعد تشغيل خدمة Intune</Yes>
 			</Group>

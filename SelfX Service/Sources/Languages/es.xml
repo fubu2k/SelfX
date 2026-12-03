@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Tray_Hidden_Text>El icono está oculto. Puede volver a mostrarlo en SelfX, en Configuración.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service se ha actualizado. Ábralo de nuevo si lo necesita.</Tray_Updated_Text>
 		<Tray_Checking_Text>Comprobando el estado del dispositivo ...</Tray_Checking_Text>
+		<Plain_What_Label>Qué ocurre</Plain_What_Label>
+		<Plain_Why_Label>Por qué ayuda</Plain_Why_Label>
+		<Plain_Keeps_Label>Qué sigue igual</Plain_Keeps_Label>
+		<Plain_Loses_Label>Qué puede perderse</Plain_Loses_Label>
+		<Plain_Loses_Nothing>No se pierde nada.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>Cuánto tarda</Plain_Duration_Label>
+		<Plain_Phase_Preparing>Estoy preparándolo todo.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>Estoy trabajando en ello.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>Esto tarda más de lo habitual. Sigo trabajando.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>Estoy comprobando el resultado.</Plain_Phase_Checking>
+		<Plain_NoCancel>Esto ya no se puede interrumpir.</Plain_NoCancel>
+		<Plain_Result_Success_Title>Ha funcionado</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>No ha funcionado</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>¿Qué hace esta solución?</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>¿Qué no funciona?</Search_Label>
@@ -1020,129 +1035,430 @@ SelfX no elimina ni modifica ningún archivo. Si Defender encuentra una amenaza,
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Cierro Teams y borro su caché. Después vuelvo a iniciar Teams.</What>
+				<Why>Una caché llena o dañada suele hacer que Teams vaya lento o sea inestable.</Why>
+				<Keeps>Sus mensajes y archivos siguen igual. Están guardados en la nube.</Keeps>
+				<Loses>Una llamada o reunión en curso termina. Es posible que deba volver a iniciar sesión en Teams.</Loses>
+				<Duration>Esto tarda cerca de un minuto.</Duration>
+				<Running>Estoy cerrando Teams y limpiando su caché.</Running>
+				<Success>Teams se ha vuelto a iniciar. Pruebe si funciona ahora.</Success>
+				<Failure>No pude limpiar todo. Cierre sesión en Teams y vuelva a iniciarla. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Teams no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, borrar caché de Teams</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Cierro Word y lo vuelvo a iniciar.</What>
+				<Why>Un programa bloqueado a menudo se recupera con un inicio nuevo.</Why>
+				<Keeps>Sus documentos guardados siguen sin cambios.</Keeps>
+				<Loses>Lo que no haya guardado en Word se pierde. No vuelvo a abrir los documentos abiertos.</Loses>
+				<Duration>Esto tarda unos treinta segundos.</Duration>
+				<Running>Estoy cerrando Word y lo vuelvo a iniciar.</Running>
+				<Success>Word se ha vuelto a iniciar. Compruebe si Word ofrece una versión recuperada.</Success>
+				<Failure>No pude cerrar Word. Guarde su trabajo, cierre Word usted mismo y vuelva a iniciarlo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Word no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar Word</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Cierro Excel y lo vuelvo a iniciar.</What>
+				<Why>Un programa bloqueado a menudo se recupera con un inicio nuevo.</Why>
+				<Keeps>Sus libros guardados siguen sin cambios.</Keeps>
+				<Loses>Lo que no haya guardado en Excel se pierde. No vuelvo a abrir los libros abiertos.</Loses>
+				<Duration>Esto tarda unos treinta segundos.</Duration>
+				<Running>Estoy cerrando Excel y lo vuelvo a iniciar.</Running>
+				<Success>Excel se ha vuelto a iniciar. Compruebe si Excel ofrece una versión recuperada.</Success>
+				<Failure>No pude reiniciar Excel. Guarde su trabajo, cierre Excel usted mismo y vuelva a iniciarlo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Excel no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar Excel</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Cierro Outlook y lo vuelvo a iniciar.</What>
+				<Why>Un programa bloqueado a menudo se recupera con un inicio nuevo.</Why>
+				<Keeps>Su buzón, sus contactos y su perfil siguen sin cambios. El nuevo Outlook no se ve afectado.</Keeps>
+				<Loses>Los correos que esté escribiendo y que no haya guardado como borrador se pierden.</Loses>
+				<Duration>Esto tarda cerca de un minuto. El primer inicio puede tardar más.</Duration>
+				<Running>Estoy cerrando Outlook y lo vuelvo a iniciar.</Running>
+				<Success>Outlook se ha vuelto a iniciar. El primer inicio puede tardar un poco más.</Success>
+				<Failure>No pude cerrar Outlook. Guarde su trabajo y cierre Outlook usted mismo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Outlook clásico no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar Outlook</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Restablezco la caché de Microsoft Store. Después se abre Store.</What>
+				<Why>Una caché dañada suele impedir que Store se cargue o instale aplicaciones.</Why>
+				<Keeps>Sus aplicaciones instaladas siguen igual.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Normalmente tarda menos de un minuto.</Duration>
+				<Running>Estoy restableciendo la caché de Store.</Running>
+				<Success>Store se abrirá en un momento. Después pruebe de nuevo su aplicación.</Success>
+				<Failure>No pude restablecer Store. Reinicie su dispositivo e inténtelo de nuevo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, restablecer caché de Store</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>Cierro OneDrive y lo vuelvo a iniciar después de unos diez segundos.</What>
+				<Why>La sincronización suele atascarse solo un momento. Un reinicio la vuelve a poner en marcha.</Why>
+				<Keeps>Todos sus archivos siguen igual. No borro nada.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda unos treinta segundos.</Duration>
+				<Running>Estoy cerrando OneDrive y lo vuelvo a iniciar.</Running>
+				<Success>OneDrive vuelve a funcionar y sincroniza en silencio. Puede tardar un momento.</Success>
+				<Failure>No pude cerrar OneDrive ni volver a iniciarlo. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>OneDrive no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar OneDrive</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>Restablezco OneDrive. Reconstruye sus datos locales de sincronización.</What>
+				<Why>Los datos de sincronización dañados causan muchos errores de OneDrive. Un restablecimiento suele solucionarlos.</Why>
+				<Keeps>Los archivos en la nube siguen igual. Los archivos que aún no se han subido permanecen en su carpeta de OneDrive.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda cerca de un minuto. La nueva sincronización puede tardar más después.</Duration>
+				<Running>Estoy restableciendo OneDrive y lo vuelvo a iniciar.</Running>
+				<Success>OneDrive se ha restablecido y vuelve a sincronizar. Puede tardar un rato.</Success>
+				<Failure>No pude restablecer OneDrive. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>OneDrive no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, restablecer OneDrive</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Vuelvo a activar el complemento de Teams para Outlook. Después reinicio Outlook.</What>
+				<Why>Outlook a veces desactiva el complemento. Entonces falta el botón de reuniones de Teams.</Why>
+				<Keeps>Su buzón, sus contactos y su perfil siguen sin cambios. El nuevo Outlook no se ve afectado.</Keeps>
+				<Loses>Los correos que esté escribiendo y que no haya guardado como borrador se pierden.</Loses>
+				<Duration>Esto tarda cerca de un minuto.</Duration>
+				<Running>Estoy volviendo a activar el complemento y reiniciando Outlook.</Running>
+				<Success>Outlook se ha vuelto a iniciar. El botón de reuniones de Teams debería estar de nuevo.</Success>
+				<Failure>No pude volver a activar el complemento. Si el botón sigue sin aparecer, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Outlook clásico no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, activar complemento de Teams</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>Borro la caché de nombres (DNS) de su dispositivo.</What>
+				<Why>Windows guarda allí qué dirección corresponde a un sitio web. Las entradas antiguas suelen no llevar a ninguna parte.</Why>
+				<Keeps>Las conexiones y los programas siguen funcionando. No cierro nada.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda solo unos segundos.</Duration>
+				<Running>Estoy borrando la caché de nombres.</Running>
+				<Success>La caché está vacía. Pruebe el sitio web de nuevo.</Success>
+				<Failure>No pude borrar la caché. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, borrar caché de nombres</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>Vacío su papelera de reciclaje y borro sus archivos temporales.</What>
+				<Why>Así se libera espacio. Un disco casi lleno hace que el dispositivo vaya lento.</Why>
+				<Keeps>Sus documentos y programas siguen igual. No cierro nada.</Keeps>
+				<Loses>Lo que hay en la papelera de reciclaje se pierde para siempre. No se puede deshacer.</Loses>
+				<Duration>Esto tarda desde unos segundos hasta un minuto.</Duration>
+				<Running>Estoy vaciando la papelera de reciclaje y borrando archivos temporales.</Running>
+				<Success>He limpiado. Su dispositivo debería funcionar algo más fluido.</Success>
+				<Failure>La limpieza no funcionó. Reinicie su dispositivo. Si sigue lento, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, vaciar papelera y temporales</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>Sincronizo el reloj de su dispositivo con la fuente horaria de su organización.</What>
+				<Why>Si el reloj va mal, fallan los inicios de sesión y los certificados.</Why>
+				<Keeps>La zona horaria y todos los ajustes siguen sin cambios.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda unos segundos.</Duration>
+				<Running>Estoy sincronizando el reloj.</Running>
+				<Success>El reloj ya está en hora. Pruebe a iniciar sesión de nuevo.</Success>
+				<Failure>No pude sincronizar el reloj. Compruebe su conexión de red. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, sincronizar la hora</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>Reinicio el servicio de Intune de su dispositivo. Después el dispositivo se comunica con Intune.</What>
+				<Why>Así las nuevas aplicaciones y ajustes llegan más rápido a su dispositivo.</Why>
+				<Keeps>Sus archivos y programas siguen sin cambios. Windows no se reinicia.</Keeps>
+				<Loses>Si hay una instalación de aplicación de Intune en curso, puede interrumpirse.</Loses>
+				<Duration>El reinicio tarda unos segundos. Las nuevas aplicaciones llegan en unos minutos.</Duration>
+				<Running>Estoy reiniciando el servicio de Intune.</Running>
+				<Success>El servicio vuelve a funcionar. Las nuevas aplicaciones y ajustes llegan en unos minutos.</Success>
+				<Failure>No pude reiniciar el servicio. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>El servicio de Intune no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar servicio Intune</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>Reinicio los adaptadores de red de su dispositivo (LAN y Wi-Fi).</What>
+				<Why>Esto suele arreglar conexiones bloqueadas sin reiniciar el dispositivo.</Why>
+				<Keeps>Sus archivos y programas siguen sin cambios. No cierro ningún programa.</Keeps>
+				<Loses>La conexión se pierde durante unos segundos. Las descargas, llamadas y conexiones remotas en curso se interrumpen.</Loses>
+				<Duration>Esto tarda unos diez segundos.</Duration>
+				<Running>Estoy reiniciando los adaptadores de red.</Running>
+				<Success>La red ha vuelto. Puede tardar un momento hasta que todo esté conectado.</Success>
+				<Failure>No pude reiniciar los adaptadores. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, reiniciar adaptadores de red</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>Programo una comprobación de su unidad del sistema (normalmente C:) para el próximo reinicio.</What>
+				<Why>Un vínculo de archivo dañado a veces bloquea archivos de OneDrive. La comprobación lo repara.</Why>
+				<Keeps>Sus archivos siguen igual. No reinicio su dispositivo ahora.</Keeps>
+				<Loses>No puede usar el dispositivo durante la comprobación al reiniciar.</Loses>
+				<Duration>Programarla tarda segundos. La comprobación al reiniciar tarda de unos minutos a más de una hora.</Duration>
+				<Running>Estoy programando la comprobación.</Running>
+				<Success>La comprobación está programada. Guarde su trabajo y reinicie su dispositivo cuando le convenga.</Success>
+				<Failure>No pude programar la comprobación. Póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, programar revisión del disco</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>Reúno los registros de su dispositivo en un informe. Después abro un correo para el soporte.</What>
+				<Why>El soporte encuentra un problema mucho más rápido con los registros.</Why>
+				<Keeps>No cambio ninguno de sus ajustes ni programas. No envío el correo yo mismo.</Keeps>
+				<Loses>Borro los informes de SelfX con más de 14 días de antigüedad. No se pierde nada más.</Loses>
+				<Duration>Esto tarda unos minutos.</Duration>
+				<Running>Estoy reuniendo los registros de su dispositivo.</Running>
+				<Success>El correo con el informe está abierto. Describa su problema y envíelo.</Success>
+				<Failure>No pude crear el informe. Póngase en contacto con el soporte y describa su problema.</Failure>
 				<Yes>Sí, recopilar registros</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Cierro Chrome de inmediato. Después borro la caché, las cookies, el historial y los datos de formularios guardados del perfil predeterminado.</What>
+				<Why>Los datos antiguos del navegador suelen causar errores en las páginas web.</Why>
+				<Keeps>Los marcadores y las contraseñas guardadas se conservan. No toco otros perfiles de Chrome.</Keeps>
+				<Loses>Lo que haya escrito en páginas web y no haya guardado se pierde. Se cierra su sesión en muchas páginas web.</Loses>
+				<Duration>Esto tarda unos segundos.</Duration>
+				<Running>Estoy cerrando Chrome y borrando los datos del navegador.</Running>
+				<Success>Los datos del navegador se han borrado. Inicie Chrome e inicie sesión de nuevo en sus páginas web.</Success>
+				<Failure>No pude borrarlo todo. Cierre Chrome por completo y vuelva a intentarlo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Chrome no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, borrar datos de Chrome</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Cierro Edge de inmediato. Después borro la caché del perfil predeterminado.</What>
+				<Why>Una caché antigua suele mostrar páginas web desactualizadas o rotas.</Why>
+				<Keeps>Las cookies, el historial, las contraseñas y los marcadores se conservan. Sigue con la sesión iniciada.</Keeps>
+				<Loses>Lo que haya escrito en páginas web y no haya guardado se pierde.</Loses>
+				<Duration>Esto tarda unos segundos.</Duration>
+				<Running>Estoy cerrando Edge y borrando la caché.</Running>
+				<Success>La caché está vacía. Inicie Edge y recargue la página.</Success>
+				<Failure>No pude borrarlo todo. Cierre Edge por completo y vuelva a intentarlo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, borrar caché de Edge</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Cierro Firefox de inmediato. Después borro la caché, las cookies y los datos de sitios de todos los perfiles.</What>
+				<Why>Los datos antiguos del navegador suelen causar errores en las páginas web.</Why>
+				<Keeps>Los marcadores y las contraseñas guardadas se conservan.</Keeps>
+				<Loses>Lo que haya escrito en páginas web y no haya guardado se pierde. Se cierra su sesión en muchas páginas web.</Loses>
+				<Duration>Esto tarda unos segundos.</Duration>
+				<Running>Estoy cerrando Firefox y borrando los datos del navegador.</Running>
+				<Success>Los datos del navegador se han borrado. Inicie Firefox e inicie sesión de nuevo en sus páginas web.</Success>
+				<Failure>No pude borrarlo todo. Cierre Firefox por completo y vuelva a intentarlo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Firefox no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, borrar datos de Firefox</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Cierro Outlook. Después vacío la lista de direcciones sugeridas y vuelvo a iniciar Outlook.</What>
+				<Why>Así desaparecen las sugerencias de direcciones erróneas o desactualizadas.</Why>
+				<Keeps>Su buzón, sus contactos y su perfil siguen sin cambios. El nuevo Outlook no se ve afectado.</Keeps>
+				<Loses>La lista de sugerencias queda vacía y se vuelve a llenar cuando envía correos. Los borradores no guardados se pierden.</Loses>
+				<Duration>Esto tarda cerca de un minuto.</Duration>
+				<Running>Estoy cerrando Outlook y vaciando la lista de sugerencias.</Running>
+				<Success>Outlook se ha vuelto a iniciar. Las sugerencias se volverán a generar a medida que envíe correos.</Success>
+				<Failure>No pude cerrar Outlook. Guarde su trabajo y cierre Outlook usted mismo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Outlook clásico no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, borrar sugerencias de direcciones</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>Abro una segunda ventana de Excel independiente.</What>
+				<Why>Así puede comparar dos libros de Excel uno al lado del otro, por ejemplo en dos pantallas.</Why>
+				<Keeps>Las ventanas y libros de Excel que ya tiene abiertos siguen sin cambios. No cierro nada.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda unos segundos.</Duration>
+				<Running>Estoy abriendo una segunda ventana de Excel.</Running>
+				<Success>La nueva ventana de Excel está abierta. Abra en ella su segundo libro.</Success>
+				<Failure>No pude iniciar Excel. Póngase en contacto con el soporte.</Failure>
 				<NotNeeded>Excel no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, abrir segunda ventana de Excel</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>Traigo a su pantalla principal las ventanas de programas que están fuera de la pantalla.</What>
+				<Why>Después de desconectar un monitor, las ventanas suelen quedarse en la pantalla que ya no está.</Why>
+				<Keeps>No cierro ni guardo nada. No toco las ventanas que usted ve.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda unos segundos.</Duration>
+				<Running>Estoy buscando ventanas fuera de la pantalla.</Running>
+				<Success>He traído de vuelta las ventanas. Si no ve ninguna, ninguna estaba fuera de la pantalla.</Success>
+				<Failure>No pude mover todas las ventanas. Pulse la tecla Windows y P, y elija “Solo pantalla del PC”.</Failure>
 				<Yes>Sí, recuperar las ventanas</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Cierro la aplicación Citrix Workspace y la vuelvo a iniciar.</What>
+				<Why>Un servicio de segundo plano bloqueado de la aplicación suele ser la razón por la que faltan aplicaciones.</Why>
+				<Keeps>No termino las sesiones abiertas. Su inicio de sesión guardado se conserva.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda unos treinta segundos.</Duration>
+				<Running>Estoy cerrando la aplicación Citrix y la vuelvo a iniciar.</Running>
+				<Success>La aplicación Citrix se ha vuelto a iniciar. Inicie sesión si se lo pide.</Success>
+				<Failure>No se pudo reiniciar la aplicación. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
+				<NotNeeded>La aplicación Citrix Workspace no está instalada en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar la app Citrix</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>Cierro todos los programas de Office. Después elimino los datos de licencia guardados de su cuenta de usuario.</What>
+				<Why>Los datos de licencia defectuosos suelen provocar el mensaje “Producto sin licencia”.</Why>
+				<Keeps>Sus documentos, ajustes y buzón siguen sin cambios. No cierro Teams.</Keeps>
+				<Loses>El trabajo no guardado en los programas de Office se pierde.</Loses>
+				<Duration>Esto tarda cerca de un minuto.</Duration>
+				<Running>Estoy cerrando Office y eliminando los datos de licencia.</Running>
+				<Success>He eliminado los datos de licencia. Inicie un programa de Office e inicie sesión con su cuenta de trabajo.</Success>
+				<Failure>Un programa de Office no se pudo cerrar, así que no borré nada. Guarde su trabajo, cierre Office usted mismo e inténtelo de nuevo.</Failure>
 				<NotNeeded>No hay datos de licencia de Office guardados en este dispositivo. No hay nada que quitar.</NotNeeded>
 				<Yes>Sí, borrar datos de licencia de Office</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>Inicio OneDrive si no está en marcha.</What>
+				<Why>Sin OneDrive en marcha, sus archivos no se sincronizan.</Why>
+				<Keeps>No cambio ni borro ningún archivo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda unos segundos.</Duration>
+				<Running>Estoy iniciando OneDrive.</Running>
+				<Success>OneDrive está en marcha y sincronizando. Puede tardar un momento.</Success>
+				<Failure>No pude iniciar OneDrive. Póngase en contacto con el soporte.</Failure>
 				<NotNeeded>OneDrive no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, iniciar OneDrive</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Inicio un análisis rápido con Microsoft Defender. Revisa los escondites más comunes del software malicioso.</What>
+				<Why>Esto le indica si su dispositivo tiene software malicioso.</Why>
+				<Keeps>No borro ni cambio ningún archivo. Puede seguir trabajando.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Normalmente tarda entre 5 y 30 minutos. Mientras tanto, el dispositivo puede ir más lento.</Duration>
+				<Running>El análisis rápido está en marcha. Espero a que termine.</Running>
+				<Success>El análisis ha terminado. No encontré nada sospechoso.</Success>
+				<Failure>No se pudo ejecutar el análisis. Abra Seguridad de Windows y compruebe si Defender está activo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
+				<Finding>El análisis ha terminado. Defender encontró algo y lo gestiona según las reglas de su empresa. Puede ver los detalles en Seguridad de Windows.</Finding>
 				<Yes>Sí, iniciar análisis rápido</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>Hago que Windows vuelva a aplicar las directivas de grupo de su empresa.</What>
+				<Why>Así llegan a su dispositivo los ajustes de la empresa, por ejemplo las unidades de red y las impresoras.</Why>
+				<Keeps>Sigue con la sesión iniciada. Windows no se reinicia. No cambio ninguna directiva yo mismo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Esto tarda hasta cinco minutos.</Duration>
+				<Running>Windows está aplicando las directivas. Espero.</Running>
+				<Success>Las directivas están actualizadas. Algunos ajustes solo se aplican después de un reinicio o de un nuevo inicio de sesión.</Success>
+				<Failure>La actualización no funcionó. Compruebe su conexión a la red de la empresa o a la VPN. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
+				<What_TerminalServer>Hago que Windows vuelva a aplicar sus ajustes de usuario de las directivas de grupo. No cambio los ajustes del equipo.</What_TerminalServer>
+				<NotNeeded>Su dispositivo no pertenece a ningún dominio.</NotNeeded>
 				<Yes>Sí, actualizar directivas</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>Vuelvo a activar el sonido de su dispositivo de reproducción. Si está demasiado bajo, lo subo al 30 por ciento.</What>
+				<Why>Un dispositivo silenciado o muy bajo es la causa más común de que no haya sonido.</Why>
+				<Keeps>Un volumen más alto se mantiene como está. No cambio el micrófono, los controladores ni otros dispositivos.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Es inmediato.</Duration>
+				<Running>Estoy activando el sonido.</Running>
+				<Success>El sonido está activado. Pruebe si ahora oye algo.</Success>
+				<Failure>No pude activar el sonido. Compruebe si hay altavoces o auriculares conectados. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, activar el sonido</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>Abro en su navegador la página para restablecer su contraseña.</What>
+				<Why>Allí usted mismo establece una contraseña nueva. No tiene que llamar al soporte.</Why>
+				<Keeps>No veo ni guardo su contraseña. No cambio nada en su dispositivo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La página se abre al instante. Usted establece la contraseña nueva en unos minutos.</Duration>
+				<Running>Estoy abriendo la página en su navegador.</Running>
+				<Success>La página está abierta. Inicie sesión y siga los pasos.</Success>
+				<Failure>No pude abrir la página. Abra usted mismo su navegador o póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, abrir la página de contraseña</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>Abro en su navegador la página con la información de seguridad de su cuenta.</What>
+				<Why>Allí usted mismo cambia su número de teléfono, la aplicación de autenticación y otros métodos de inicio de sesión.</Why>
+				<Keeps>No veo ni guardo sus datos. No cambio nada en su dispositivo.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La página se abre al instante. El cambio tarda unos minutos.</Duration>
+				<Running>Estoy abriendo la página en su navegador.</Running>
+				<Success>La página está abierta. Inicie sesión y cambie sus métodos de inicio de sesión.</Success>
+				<Failure>No pude abrir la página. Abra usted mismo su navegador o póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, abrir información de seguridad</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Descargo las últimas firmas de virus para Microsoft Defender.</What>
+				<Why>Las firmas desactualizadas son una causa frecuente de que un dispositivo se considere no conforme.</Why>
+				<Keeps>No cambio ningún ajuste. Windows no se reinicia, usted sigue con la sesión iniciada.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Normalmente tarda entre uno y dos minutos.</Duration>
+				<Running>Estoy descargando las últimas firmas.</Running>
+				<Success>Las firmas están actualizadas. Vuelvo a comprobar el estado.</Success>
+				<Failure>No pude descargar las firmas. Compruebe su conexión a la red de la empresa o a la VPN. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, actualizar firmas antivirus</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Descargo las últimas firmas de virus para Microsoft Defender.</What>
+				<Why>Las firmas desactualizadas son una causa frecuente de que un dispositivo se considere no conforme.</Why>
+				<Keeps>No cambio ningún ajuste. Windows no se reinicia, usted sigue con la sesión iniciada.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Normalmente tarda entre uno y dos minutos.</Duration>
+				<Running>Estoy descargando las últimas firmas.</Running>
+				<Success>Las firmas están actualizadas. Vuelvo a comprobar el estado.</Success>
+				<Failure>No pude descargar las firmas. Compruebe su conexión a la red de la empresa o a la VPN. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, actualizar firmas antivirus</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>Abro la página “Windows Update” en Configuración.</What>
+				<Why>Allí Windows busca actualizaciones y las instala.</Why>
+				<Keeps>Yo no instalo nada por mi cuenta. Puede seguir trabajando.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La página se abre al instante. Las actualizaciones tardan más.</Duration>
+				<Running>Estoy abriendo Windows Update.</Running>
+				<Success>Windows Update está abierto. Windows ahora busca actualizaciones.</Success>
+				<Failure>No pude abrir Configuración. Abra usted mismo Configuración y luego Windows Update.</Failure>
 				<Yes>Sí, abrir Windows Update</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>Reinicio Windows en unos 30 segundos.</What>
+				<Why>Las actualizaciones y los cambios solo terminan después de un reinicio.</Why>
+				<Keeps>Sus archivos guardados siguen sin cambios.</Keeps>
+				<Loses>Los programas se cierran. Lo que no haya guardado se pierde.</Loses>
+				<Duration>El reinicio empieza después de unos 30 segundos. Luego tarda unos minutos.</Duration>
+				<Running>Estoy programando el reinicio.</Running>
+				<Success>Windows se reiniciará en unos 30 segundos. Guarde su trabajo ahora.</Success>
+				<Failure>No pude programar el reinicio. Reinicie Windows usted mismo.</Failure>
 				<Yes>Sí, reiniciar Windows</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>Restablezco el resultado de las aplicaciones de empresa fallidas. Después reinicio el servicio de Intune.</What>
+				<Why>De lo contrario, Intune vuelve a intentarlo solo después de unas 24 horas. Así la instalación empieza en unos minutos.</Why>
+				<Keeps>Sus archivos y aplicaciones ya instaladas siguen sin cambios. Windows no se reinicia.</Keeps>
+				<Loses>Si hay una instalación de aplicación de Intune en curso, puede interrumpirse.</Loses>
+				<Duration>La instalación empieza después de unos minutos. Puede ver el progreso en el Portal de empresa.</Duration>
+				<Running>Estoy restableciendo las aplicaciones y reiniciando el servicio de Intune.</Running>
+				<Success>La instalación vuelve a empezar en breve. Puede ver el progreso en el Portal de empresa.</Success>
+				<Failure>No pude volver a iniciar la instalación. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>El servicio de Intune no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, repetir instalación de apps</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>Libero espacio en el disco. Vacío su papelera de reciclaje y borro los archivos temporales de Windows que ya no se necesitan.</What>
+				<Why>Un disco casi lleno hace que el dispositivo vaya lento e impide las actualizaciones.</Why>
+				<Keeps>Sus documentos, ajustes y programas siguen igual.</Keeps>
+				<Loses>Lo que hay en la papelera de reciclaje se pierde para siempre. Si Teams está cerrado, también borro su caché. Es posible que deba volver a iniciar sesión en Teams.</Loses>
+				<Duration>Puede tardar hasta una hora. Puede seguir trabajando.</Duration>
+				<Running>Estoy limpiando el disco. Puede tardar mucho.</Running>
+				<Success>He limpiado. Le muestro el espacio libre en el estado del dispositivo.</Success>
+				<Failure>No todos los pasos funcionaron. Si el problema continúa, póngase en contacto con el soporte.</Failure>
 				<Yes>Sí, liberar espacio</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Reconstruyo el índice de la búsqueda de Windows. Después reinicio el servicio de búsqueda.</What>
+				<Why>Un índice demasiado grande suele hacer lentos el Explorador y la búsqueda.</Why>
+				<Keeps>Sus archivos y correos siguen sin cambios.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>La reconstrucción empieza en unos minutos. Después la búsqueda estará incompleta durante un tiempo.</Duration>
+				<Running>Estoy reconstruyendo el índice de búsqueda.</Running>
+				<Success>He reiniciado la búsqueda. Ahora reconstruye su índice en segundo plano.</Success>
+				<Failure>No pude reconstruir la búsqueda. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
+				<NotNeeded>La búsqueda vuelve a funcionar con normalidad.</NotNeeded>
 				<Yes>Sí, reconstruir búsqueda de Windows</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>Reinicio el servicio de Intune de su dispositivo. Después el dispositivo se comunica con Intune.</What>
+				<Why>El servicio de Intune lleva a su dispositivo las aplicaciones y ajustes de su empresa.</Why>
+				<Keeps>Sus archivos y programas siguen sin cambios. Windows no se reinicia.</Keeps>
+				<Loses>Si hay una instalación de aplicación de Intune en curso, puede interrumpirse.</Loses>
+				<Duration>El reinicio tarda unos segundos. Las nuevas aplicaciones llegan en unos minutos.</Duration>
+				<Running>Estoy reiniciando el servicio de Intune.</Running>
+				<Success>El servicio vuelve a funcionar. Vuelvo a comprobar el estado.</Success>
+				<Failure>No pude reiniciar el servicio. Reinicie su dispositivo. Si eso no ayuda, póngase en contacto con el soporte.</Failure>
 				<NotNeeded>El servicio de Intune no está instalado en este dispositivo.</NotNeeded>
 				<Yes>Sí, reiniciar servicio Intune</Yes>
 			</Group>

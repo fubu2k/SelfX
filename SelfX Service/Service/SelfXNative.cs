@@ -46,6 +46,10 @@
                                          pixels (GetClientRect) for the check of the layout. Both run in the DPI awareness of the window
                                          (SetThreadDpiAwarenessContext, set back afterwards): in a callback of WPF the UI thread runs
                                          system aware (measured), and sizes would otherwise be scaled to the system DPI of the process.
+    ResendMaximizedSize                  B67: the same for a maximized window of the calling thread. Windows keeps the size of a maximized
+                                         window, so the step of ResyncWindowSize has no effect (measured on Windows 11 build 26300); the
+                                         window is sent its own WM_SIZE (SIZE_MAXIMIZED with its client size from GetClientRect, SendMessage,
+                                         user32.dll) in the DPI awareness of the window. Nothing is moved, resized or activated.
     SelfXTrayIcon (class)                The status icon in the notification area on the hidden window of SelfX.exe /tray (B32): Windows
                                          names the icon in Settings > Taskbar after the program that owns its window ("SelfX Service"
                                          instead of "PowerShell 7"). Shell_NotifyIcon with a fixed GUID (shell32.dll), a hidden window of
@@ -88,6 +92,8 @@
                                               icon for screen readers empty; measured).
     3.1.1    2026-12-03  fubu2k               B34: ResyncWindowSize and GetClientSize (layout of the window after a change of the display
                                               scaling); only for a window of the calling thread, size only, never moved or activated.
+    3.1.1    2026-12-03  fubu2k               B67: ResendMaximizedSize (layout of a maximized window after a change of the display scaling): its own
+                                              WM_SIZE with the real client size, only for a maximized window of the calling thread.
 */
 using System;
 using System.Runtime.InteropServices;
@@ -160,6 +166,11 @@ namespace SelfX
         private const uint SwpResizeOnly = SwpNoMove | SwpNoZOrder | SwpNoActivate | SwpNoOwnerZOrder;
         // The size of a window is a 16 bit value for Windows (the coordinates of WM_SIZE); a larger value is not a real window size.
         private const int MaxWindowSize = 32767;
+        // WM_SIZE with SIZE_MAXIMIZED (Microsoft Learn, WM_SIZE): the low word of lParam is the width, the high word the height of the
+        // client area (16 bits each).
+        private const uint WmSize = 0x0005;
+        private const int SizeMaximized = 2;
+        private const int MaxWmSizeValue = 0xFFFF;
         // Step of ResyncWindowSize: one physical pixel, then back to the old size.
         private const int ResyncStepPx = 1;
 
@@ -315,6 +326,15 @@ namespace SelfX
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool IsIconic(IntPtr hwnd);
+
+        [DllImport("user32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsZoomed(IntPtr hwnd);
+
+        [DllImport("user32.dll", EntryPoint = "SendMessageW", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern IntPtr SendMessageNative(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
 
         [DllImport("kernel32.dll", ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -651,6 +671,30 @@ namespace SelfX
             bool back = SetWindowPos(hwnd, IntPtr.Zero, 0, 0, width, height, SwpResizeOnly);
             int endWidth, endHeight;
             return changed && back && TryGetWindowSize(hwnd, out endWidth, out endHeight) && endWidth == width && endHeight == height;
+        }
+
+        /// <summary>B67: lets a maximized window of the calling thread lay out its content again at its size after a change of the
+        /// display scaling. Windows keeps the size of a maximized window, so the window gets its own WM_SIZE (SIZE_MAXIMIZED and the
+        /// client size from GetClientRect, in physical pixels in the DPI awareness of the window), sent synchronously on the calling
+        /// thread. Nothing is moved, resized or activated. False for a window of another thread or process, a zero or invalid handle,
+        /// a window that is not maximized, a client size out of range or a failing call.</summary>
+        public static bool ResendMaximizedSize(IntPtr hwnd)
+        {
+            try
+            {
+                if (!IsOwnThreadWindow(hwnd) || !IsZoomed(hwnd)) return false;
+                return InWindowDpiContext(hwnd, () =>
+                {
+                    Rect rect;
+                    if (!GetClientRect(hwnd, out rect)) return false;
+                    int width = rect.Right - rect.Left, height = rect.Bottom - rect.Top;
+                    if (width <= 0 || height <= 0 || width > MaxWmSizeValue || height > MaxWmSizeValue) return false;
+                    SendMessageNative(hwnd, WmSize, new IntPtr(SizeMaximized), new IntPtr((height << 16) | width));
+                    return true;
+                });
+            }
+            catch (DllNotFoundException) { return false; }
+            catch (EntryPointNotFoundException) { return false; }
         }
 
         /// <summary>Client size of a window of this process in physical pixels (GetClientRect). False (both zero) for a window of

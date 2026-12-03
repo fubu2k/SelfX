@@ -50,6 +50,8 @@
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
+	  3.1.1    2026-12-03  fubu2k               B65: plain-language texts of the confirmation (Catalog/Plain: What, Why, Keeps, Loses, Duration, Running,
+	                                            Success, Failure, Finding, NotNeeded) and UI keys Plain_* in this language (machine translation)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -351,6 +353,19 @@ Beschrijving van het probleem:</Report_Mail_Body_Manual>
 		<Tray_Hidden_Text>Het pictogram is verborgen. U kunt het in SelfX onder Instellingen weer tonen.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service is bijgewerkt. Open het zo nodig opnieuw.</Tray_Updated_Text>
 		<Tray_Checking_Text>De apparaatstatus wordt gecontroleerd ...</Tray_Checking_Text>
+		<Plain_What_Label>Dit gebeurt er</Plain_What_Label>
+		<Plain_Why_Label>Waarom dit helpt</Plain_Why_Label>
+		<Plain_Keeps_Label>Dit blijft ongewijzigd</Plain_Keeps_Label>
+		<Plain_Loses_Label>Dit kan verloren gaan</Plain_Loses_Label>
+		<Plain_Loses_Nothing>Er gaat niets verloren.</Plain_Loses_Nothing>
+		<Plain_Duration_Label>Hoe lang het duurt</Plain_Duration_Label>
+		<Plain_Phase_Preparing>Ik bereid alles voor.</Plain_Phase_Preparing>
+		<Plain_Phase_Running>Ik ben ermee bezig.</Plain_Phase_Running>
+		<Plain_Phase_Waiting>Dit duurt langer dan gewoonlijk. Ik ben nog bezig.</Plain_Phase_Waiting>
+		<Plain_Phase_Checking>Ik controleer het resultaat.</Plain_Phase_Checking>
+		<Plain_NoCancel>Dit kan nu niet meer worden afgebroken.</Plain_NoCancel>
+		<Plain_Result_Success_Title>Dat is gelukt</Plain_Result_Success_Title>
+		<Plain_Result_Failure_Title>Dat is niet gelukt</Plain_Result_Failure_Title>
 		<Plain_Explain_Button>Wat doet deze oplossing?</Plain_Explain_Button>
 		<!-- Guided start page -->
 		<Search_Label>Wat werkt niet?</Search_Label>
@@ -1020,129 +1035,430 @@ Wilt u doorgaan?</Alerte_MSG>
 		<!-- Plain-language texts: only the text of the confirmation button so far. The other texts of a group are taken from en.xml until they are translated. -->
 		<Plain>
 			<Group Id="Teams_ResetCache">
+				<What>Ik sluit Teams en verwijder de cache ervan. Daarna start ik Teams opnieuw.</What>
+				<Why>Een volle of beschadigde cache maakt Teams vaak traag of instabiel.</Why>
+				<Keeps>Uw berichten en bestanden blijven zoals ze zijn. Ze worden in de cloud bewaard.</Keeps>
+				<Loses>Een lopend gesprek of een lopende vergadering eindigt. Mogelijk moet u zich opnieuw bij Teams aanmelden.</Loses>
+				<Duration>Dit duurt ongeveer een minuut.</Duration>
+				<Running>Ik sluit Teams en ruim de cache op.</Running>
+				<Success>Teams is opnieuw gestart. Probeer of het nu werkt.</Success>
+				<Failure>Ik kon niet alles opruimen. Meld u af bij Teams en weer aan. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Teams is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, cache van Teams wissen</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
+				<What>Ik sluit Word en start het opnieuw.</What>
+				<Why>Een vastgelopen programma herstelt zich vaak door een frisse start.</Why>
+				<Keeps>Uw opgeslagen documenten blijven ongewijzigd.</Keeps>
+				<Loses>Wat u niet in Word hebt opgeslagen, gaat verloren. Ik open uw documenten niet opnieuw.</Loses>
+				<Duration>Dit duurt ongeveer een halve minuut.</Duration>
+				<Running>Ik sluit Word en start het opnieuw.</Running>
+				<Success>Word is opnieuw gestart. Controleer of Word een herstelde versie aanbiedt.</Success>
+				<Failure>Ik kon Word niet sluiten. Sla uw werk op, sluit Word zelf en start het opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Word is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Word opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
+				<What>Ik sluit Excel en start het daarna opnieuw.</What>
+				<Why>Een vastgelopen programma herstelt zich vaak door een frisse start.</Why>
+				<Keeps>Uw opgeslagen werkmappen blijven ongewijzigd.</Keeps>
+				<Loses>Wat u niet in Excel hebt opgeslagen, gaat verloren. Ik open uw werkmappen niet opnieuw.</Loses>
+				<Duration>Dit duurt ongeveer een halve minuut.</Duration>
+				<Running>Ik sluit Excel en start het opnieuw.</Running>
+				<Success>Excel is opnieuw gestart. Controleer of Excel een herstelde versie aanbiedt.</Success>
+				<Failure>Ik kon Excel niet opnieuw starten. Sla uw werk op, sluit Excel zelf en start het opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Excel is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Excel opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
+				<What>Ik sluit Outlook en start het daarna opnieuw.</What>
+				<Why>Een vastgelopen programma herstelt zich vaak door een frisse start.</Why>
+				<Keeps>Uw postvak, contactpersonen en profiel blijven ongewijzigd. Het nieuwe Outlook wordt hierdoor niet beïnvloed.</Keeps>
+				<Loses>E-mails die u schrijft en niet als concept hebt opgeslagen, gaan verloren.</Loses>
+				<Duration>Dit duurt ongeveer een minuut. De eerste start kan langer duren.</Duration>
+				<Running>Ik sluit Outlook en start het opnieuw.</Running>
+				<Success>Outlook is opnieuw gestart. De eerste start kan iets langer duren.</Success>
+				<Failure>Ik kon Outlook niet sluiten. Sla uw werk op en sluit Outlook zelf. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Klassieke Outlook is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Outlook opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="Store_Reset">
+				<What>Ik zet de cache van de Microsoft Store terug. Daarna opent de Store zich.</What>
+				<Why>Een beschadigde cache verhindert vaak dat de Store laadt of apps installeert.</Why>
+				<Keeps>Uw geïnstalleerde apps blijven zoals ze zijn.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt meestal minder dan een minuut.</Duration>
+				<Running>Ik zet de cache van de Store terug.</Running>
+				<Success>De Store opent zich zo. Probeer daarna uw app opnieuw.</Success>
+				<Failure>Ik kon de Store niet terugzetten. Start uw apparaat opnieuw en probeer het nog eens. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Yes>Ja, cache van Store resetten</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
+				<What>Ik sluit OneDrive en start het na ongeveer tien seconden opnieuw.</What>
+				<Why>Het synchroniseren hapert vaak maar even. Een herstart zet het weer aan de gang.</Why>
+				<Keeps>Al uw bestanden blijven zoals ze zijn. Ik verwijder niets.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt ongeveer een halve minuut.</Duration>
+				<Running>Ik sluit OneDrive en start het opnieuw.</Running>
+				<Success>OneDrive draait weer en synchroniseert rustig. Dit kan even duren.</Success>
+				<Failure>Ik kon OneDrive niet sluiten of niet opnieuw starten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>OneDrive is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, OneDrive opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
+				<What>Ik zet OneDrive terug. Het bouwt zijn lokale synchronisatiegegevens opnieuw op.</What>
+				<Why>Beschadigde synchronisatiegegevens veroorzaken veel OneDrive-fouten. Een reset lost die meestal op.</Why>
+				<Keeps>Bestanden in de cloud blijven zoals ze zijn. Bestanden die nog niet zijn geüpload, blijven in uw OneDrive-map staan.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt ongeveer een minuut. De nieuwe synchronisatie kan daarna langer duren.</Duration>
+				<Running>Ik zet OneDrive terug en start het opnieuw.</Running>
+				<Success>OneDrive is teruggezet en synchroniseert opnieuw. Dit kan even duren.</Success>
+				<Failure>Ik kon OneDrive niet terugzetten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>OneDrive is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, OneDrive resetten</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
+				<What>Ik zet de Teams-invoegtoepassing voor Outlook weer aan. Daarna start ik Outlook opnieuw.</What>
+				<Why>Outlook schakelt de invoegtoepassing soms uit. Dan ontbreekt de knop voor Teams-vergaderingen.</Why>
+				<Keeps>Uw postvak, contactpersonen en profiel blijven ongewijzigd. Het nieuwe Outlook wordt hierdoor niet beïnvloed.</Keeps>
+				<Loses>E-mails die u schrijft en niet als concept hebt opgeslagen, gaan verloren.</Loses>
+				<Duration>Dit duurt ongeveer een minuut.</Duration>
+				<Running>Ik zet de invoegtoepassing aan en start Outlook opnieuw.</Running>
+				<Success>Outlook is opnieuw gestart. De knop voor Teams-vergaderingen zou er weer moeten zijn.</Success>
+				<Failure>Ik kon de invoegtoepassing niet aanzetten. Als de knop nog ontbreekt, neem dan contact op met de support.</Failure>
 				<NotNeeded>Klassieke Outlook is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Teams-invoegtoepassing inschakelen</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
+				<What>Ik leeg de naamcache (DNS) van uw apparaat.</What>
+				<Why>Windows onthoudt daar welk adres bij een webpagina hoort. Oude vermeldingen leiden vaak nergens heen.</Why>
+				<Keeps>Verbindingen en programma's blijven draaien. Ik sluit niets af.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt maar enkele seconden.</Duration>
+				<Running>Ik leeg de naamcache.</Running>
+				<Success>De cache is leeg. Probeer de webpagina opnieuw.</Success>
+				<Failure>Ik kon de cache niet legen. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Yes>Ja, cache van namen wissen</Yes>
 			</Group>
 			<Group Id="Device_Slow">
+				<What>Ik leeg uw prullenbak en verwijder uw tijdelijke bestanden.</What>
+				<Why>Dat maakt ruimte vrij. Een bijna volle schijf maakt het apparaat traag.</Why>
+				<Keeps>Uw documenten en programma's blijven zoals ze zijn. Ik sluit niets af.</Keeps>
+				<Loses>Wat in de prullenbak staat, is daarna definitief weg. Dit kan niet ongedaan worden gemaakt.</Loses>
+				<Duration>Dit duurt enkele seconden tot een minuut.</Duration>
+				<Running>Ik leeg de prullenbak en verwijder tijdelijke bestanden.</Running>
+				<Success>Ik heb opgeruimd. Uw apparaat zou iets vlotter moeten werken.</Success>
+				<Failure>Het opruimen is niet gelukt. Start uw apparaat opnieuw. Blijft het traag, neem dan contact op met de support.</Failure>
 				<Yes>Ja, prullenbak en temp-bestanden legen</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
+				<What>Ik stel de klok van uw apparaat gelijk met de tijdbron van uw organisatie.</What>
+				<Why>Als de klok niet klopt, mislukken aanmeldingen en certificaten.</Why>
+				<Keeps>De tijdzone en alle instellingen blijven ongewijzigd.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt enkele seconden.</Duration>
+				<Running>Ik stel de klok gelijk.</Running>
+				<Success>De klok klopt nu. Probeer uw aanmelding opnieuw.</Success>
+				<Failure>Ik kon de klok niet gelijkzetten. Controleer uw netwerkverbinding. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Yes>Ja, klok synchroniseren</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
+				<What>Ik start de Intune-service van uw apparaat opnieuw. Daarna meldt het apparaat zich bij Intune.</What>
+				<Why>Zo komen nieuwe apps en instellingen sneller bij uw apparaat aan.</Why>
+				<Keeps>Uw bestanden en programma's blijven ongewijzigd. Windows start niet opnieuw op.</Keeps>
+				<Loses>Als er een app-installatie via Intune loopt, kan die worden onderbroken.</Loses>
+				<Duration>De herstart duurt enkele seconden. Nieuwe apps komen na enkele minuten.</Duration>
+				<Running>Ik start de Intune-service opnieuw.</Running>
+				<Success>De service draait weer. Nieuwe apps en instellingen komen binnen enkele minuten.</Success>
+				<Failure>Ik kon de service niet opnieuw starten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>De Intune-service is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Intune-service opnieuw starten</Yes>
 			</Group>
 			<Group Id="Network_Restart">
+				<What>Ik start de netwerkadapters van uw apparaat opnieuw (LAN en Wi-Fi).</What>
+				<Why>Dat verhelpt vaak vastgelopen verbindingen zonder dat u het apparaat opnieuw hoeft te starten.</Why>
+				<Keeps>Uw bestanden en programma's blijven ongewijzigd. Ik sluit geen programma af.</Keeps>
+				<Loses>De verbinding valt enkele seconden weg. Lopende downloads, gesprekken en externe verbindingen worden onderbroken.</Loses>
+				<Duration>Dit duurt ongeveer tien seconden.</Duration>
+				<Running>Ik start de netwerkadapters opnieuw.</Running>
+				<Success>Het netwerk is weer beschikbaar. Het kan even duren voordat alles verbonden is.</Success>
+				<Failure>Ik kon de adapters niet opnieuw starten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Yes>Ja, netwerkadapters opnieuw starten</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
+				<What>Ik plan een controle van uw systeemschijf (meestal C:) in voor de volgende herstart.</What>
+				<Why>Een beschadigde bestandskoppeling blokkeert soms OneDrive-bestanden. De controle herstelt die.</Why>
+				<Keeps>Uw bestanden blijven bewaard. Ik start uw apparaat nu niet opnieuw op.</Keeps>
+				<Loses>U kunt het apparaat niet gebruiken tijdens de controle bij de herstart.</Loses>
+				<Duration>Het inplannen duurt seconden. De controle bij de herstart duurt minuten tot meer dan een uur.</Duration>
+				<Running>Ik plan de controle in.</Running>
+				<Success>De controle is ingepland. Sla uw werk op en start uw apparaat opnieuw wanneer het uitkomt.</Success>
+				<Failure>Ik kon de controle niet inplannen. Neem contact op met de support.</Failure>
 				<Yes>Ja, schijfcontrole plannen</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
+				<What>Ik verzamel de logboeken van uw apparaat in een rapport. Daarna open ik een e-mail naar de support.</What>
+				<Why>De support vindt een probleem met de logboeken veel sneller.</Why>
+				<Keeps>Ik wijzig geen van uw instellingen of programma's. Ik verstuur de e-mail niet zelf.</Keeps>
+				<Loses>Ik verwijder SelfX-rapporten die ouder zijn dan 14 dagen. Verder gaat niets verloren.</Loses>
+				<Duration>Dit duurt enkele minuten.</Duration>
+				<Running>Ik verzamel de logboeken van uw apparaat.</Running>
+				<Success>De e-mail met het rapport is geopend. Beschrijf uw probleem en verstuur de e-mail.</Success>
+				<Failure>Ik kon het rapport niet maken. Neem contact op met de support en beschrijf uw probleem.</Failure>
 				<Yes>Ja, logboeken verzamelen</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
+				<What>Ik sluit Chrome meteen. Daarna verwijder ik in het standaardprofiel de cache, cookies, geschiedenis en opgeslagen formuliergegevens.</What>
+				<Why>Oude browsergegevens veroorzaken vaak fouten op webpagina's.</Why>
+				<Keeps>Bladwijzers en opgeslagen wachtwoorden blijven bewaard. Andere Chrome-profielen raak ik niet aan.</Keeps>
+				<Loses>Niet-opgeslagen invoer op webpagina's gaat verloren. U wordt op veel webpagina's afgemeld.</Loses>
+				<Duration>Dit duurt enkele seconden.</Duration>
+				<Running>Ik sluit Chrome en verwijder de browsergegevens.</Running>
+				<Success>De browsergegevens zijn verwijderd. Start Chrome en meld u opnieuw aan bij uw webpagina's.</Success>
+				<Failure>Ik kon niet alles verwijderen. Sluit Chrome helemaal af en probeer het opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Chrome is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Chrome-gegevens wissen</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
+				<What>Ik sluit Edge meteen. Daarna leeg ik de cache van het standaardprofiel.</What>
+				<Why>Een oude cache toont vaak verouderde of kapotte webpagina's.</Why>
+				<Keeps>Cookies, geschiedenis, wachtwoorden en bladwijzers blijven bewaard. U blijft aangemeld.</Keeps>
+				<Loses>Niet-opgeslagen invoer op webpagina's gaat verloren.</Loses>
+				<Duration>Dit duurt enkele seconden.</Duration>
+				<Running>Ik sluit Edge en leeg de cache.</Running>
+				<Success>De cache is leeg. Start Edge en laad de pagina opnieuw.</Success>
+				<Failure>Ik kon niet alles verwijderen. Sluit Edge helemaal af en probeer het opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Yes>Ja, cache van Edge wissen</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
+				<What>Ik sluit Firefox meteen. Daarna verwijder ik in alle profielen de cache, cookies en websitegegevens.</What>
+				<Why>Oude browsergegevens veroorzaken vaak fouten op webpagina's.</Why>
+				<Keeps>Bladwijzers en opgeslagen wachtwoorden blijven bewaard.</Keeps>
+				<Loses>Niet-opgeslagen invoer op webpagina's gaat verloren. U wordt op veel webpagina's afgemeld.</Loses>
+				<Duration>Dit duurt enkele seconden.</Duration>
+				<Running>Ik sluit Firefox en verwijder de browsergegevens.</Running>
+				<Success>De browsergegevens zijn verwijderd. Start Firefox en meld u opnieuw aan bij uw webpagina's.</Success>
+				<Failure>Ik kon niet alles verwijderen. Sluit Firefox helemaal af en probeer het opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Firefox is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Firefox-gegevens wissen</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
+				<What>Ik sluit Outlook. Daarna leeg ik de lijst met voorgestelde adressen en start ik Outlook opnieuw.</What>
+				<Why>Zo verdwijnen foute of verouderde adressuggesties.</Why>
+				<Keeps>Uw postvak, contactpersonen en profiel blijven ongewijzigd. Het nieuwe Outlook wordt hierdoor niet beïnvloed.</Keeps>
+				<Loses>De lijst met suggesties is leeg en vult zich opnieuw wanneer u e-mails verstuurt. Niet-opgeslagen concepten gaan verloren.</Loses>
+				<Duration>Dit duurt ongeveer een minuut.</Duration>
+				<Running>Ik sluit Outlook en leeg de lijst met suggesties.</Running>
+				<Success>Outlook is opnieuw gestart. De suggesties bouwen zich weer op wanneer u e-mails verstuurt.</Success>
+				<Failure>Ik kon Outlook niet sluiten. Sla uw werk op en sluit Outlook zelf. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>Klassieke Outlook is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, adressuggesties wissen</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
+				<What>Ik open een tweede, onafhankelijk Excel-venster.</What>
+				<Why>Zo kunt u twee werkmappen naast elkaar vergelijken, bijvoorbeeld op twee schermen.</Why>
+				<Keeps>Geopende Excel-vensters en werkmappen blijven ongewijzigd. Ik sluit niets af.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt enkele seconden.</Duration>
+				<Running>Ik open een tweede Excel-venster.</Running>
+				<Success>Het nieuwe Excel-venster is open. Open daarin uw tweede werkmap.</Success>
+				<Failure>Ik kon Excel niet starten. Neem contact op met de support.</Failure>
 				<NotNeeded>Excel is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, tweede Excel-venster openen</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
+				<What>Ik verplaats programmavensters die buiten het scherm liggen naar uw hoofdscherm.</What>
+				<Why>Na het loskoppelen van een monitor blijven vensters vaak staan op het scherm dat er niet meer is.</Why>
+				<Keeps>Ik sluit en bewaar niets. Vensters die u ziet, raak ik niet aan.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt enkele seconden.</Duration>
+				<Running>Ik zoek naar vensters buiten het scherm.</Running>
+				<Success>Ik heb de vensters teruggehaald. Als u er geen ziet, lag er geen buiten het scherm.</Success>
+				<Failure>Ik kon niet elk venster verplaatsen. Druk op de Windows-toets en P en kies „Alleen pc-scherm“.</Failure>
 				<Yes>Ja, vensters terugzetten</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
+				<What>Ik sluit de Citrix Workspace-app en start die opnieuw.</What>
+				<Why>Een vastgelopen achtergrondservice van de app is vaak de reden dat toepassingen ontbreken.</Why>
+				<Keeps>Ik beëindig geen open sessies. Uw opgeslagen aanmelding blijft behouden.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt ongeveer een halve minuut.</Duration>
+				<Running>Ik sluit de Citrix-app en start die opnieuw.</Running>
+				<Success>De Citrix-app is opnieuw gestart. Meld u aan als de app daarom vraagt.</Success>
+				<Failure>De app kon niet opnieuw worden gestart. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
+				<NotNeeded>De Citrix Workspace-app is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Citrix-app opnieuw starten</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
+				<What>Ik sluit alle Office-programma's. Daarna verwijder ik de opgeslagen licentiegegevens van uw gebruikersaccount.</What>
+				<Why>Foutieve licentiegegevens geven vaak de melding „Niet-gelicentieerd product“.</Why>
+				<Keeps>Uw documenten, instellingen en postvak blijven ongewijzigd. Teams sluit ik niet af.</Keeps>
+				<Loses>Niet-opgeslagen werk in Office-programma's gaat verloren.</Loses>
+				<Duration>Dit duurt ongeveer een minuut.</Duration>
+				<Running>Ik sluit Office en verwijder de licentiegegevens.</Running>
+				<Success>Ik heb de licentiegegevens verwijderd. Start een Office-programma en meld u aan met uw werkaccount.</Success>
+				<Failure>Een Office-programma liet zich niet sluiten, dus heb ik niets verwijderd. Sla uw werk op, sluit Office zelf af en probeer het opnieuw.</Failure>
 				<NotNeeded>Op dit apparaat zijn geen Office-licentiegegevens opgeslagen. Er valt niets te verwijderen.</NotNeeded>
 				<Yes>Ja, Office-licentiegegevens verwijderen</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
+				<What>Ik start OneDrive als het niet draait.</What>
+				<Why>Zonder dat OneDrive draait, synchroniseren uw bestanden niet.</Why>
+				<Keeps>Ik wijzig of verwijder geen bestanden.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt enkele seconden.</Duration>
+				<Running>Ik start OneDrive.</Running>
+				<Success>OneDrive draait en synchroniseert. Dit kan even duren.</Success>
+				<Failure>Ik kon OneDrive niet starten. Neem contact op met de support.</Failure>
 				<NotNeeded>OneDrive is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, OneDrive starten</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
+				<What>Ik start een snelle scan met Microsoft Defender. Die controleert de meest voorkomende verstopplaatsen van malware.</What>
+				<Why>Zo ziet u of uw apparaat malware heeft.</Why>
+				<Keeps>Ik verwijder of wijzig geen bestanden. U kunt gewoon doorwerken.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt meestal 5 tot 30 minuten. Het apparaat kan in die tijd trager zijn.</Duration>
+				<Running>De snelle scan loopt. Ik wacht tot hij klaar is.</Running>
+				<Success>De scan is klaar. Ik heb niets verdachts gevonden.</Success>
+				<Failure>De scan kon niet worden uitgevoerd. Open de Windows-beveiliging en controleer of Defender actief is. Helpt dat niet, neem dan contact op met de support.</Failure>
+				<Finding>De scan is klaar. Defender heeft iets gevonden en behandelt het volgens de regels van uw bedrijf. Details ziet u in de Windows-beveiliging.</Finding>
 				<Yes>Ja, snelle scan starten</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
+				<What>Ik laat Windows het groepsbeleid van uw bedrijf opnieuw toepassen.</What>
+				<Why>Zo komen instellingen van uw bedrijf bij uw apparaat, bijvoorbeeld netwerkschijven en printers.</Why>
+				<Keeps>U blijft aangemeld. Windows start niet opnieuw op. Ik wijzig zelf geen beleid.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt tot vijf minuten.</Duration>
+				<Running>Windows past het beleid toe. Ik wacht daarop.</Running>
+				<Success>Het beleid is bijgewerkt. Sommige instellingen gelden pas na een herstart of een nieuwe aanmelding.</Success>
+				<Failure>De update is niet gelukt. Controleer uw verbinding met het bedrijfsnetwerk of met het VPN. Helpt dat niet, neem dan contact op met de support.</Failure>
+				<What_TerminalServer>Ik laat Windows uw gebruikersinstellingen uit het groepsbeleid opnieuw toepassen. De instellingen van de computer wijzig ik niet.</What_TerminalServer>
+				<NotNeeded>Uw apparaat is niet aangesloten op een domein.</NotNeeded>
 				<Yes>Ja, beleid bijwerken</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
+				<What>Ik zet het geluid van uw afspeelapparaat weer aan. Is het te zacht, dan zet ik het op 30 procent.</What>
+				<Why>Een gedempt of zeer zacht apparaat is de meest voorkomende oorzaak van ontbrekend geluid.</Why>
+				<Keeps>Een hoger volume laat ik zoals het is. Ik wijzig de microfoon, stuurprogramma's of andere apparaten niet.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit gebeurt meteen.</Duration>
+				<Running>Ik zet het geluid aan.</Running>
+				<Success>Het geluid staat aan. Probeer of u nu iets hoort.</Success>
+				<Failure>Ik kon het geluid niet aanzetten. Controleer of luidsprekers of een koptelefoon zijn aangesloten. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Yes>Ja, geluid aanzetten</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
+				<What>Ik open in uw browser de pagina om uw wachtwoord opnieuw in te stellen.</What>
+				<Why>Daar stelt u zelf een nieuw wachtwoord in. U hoeft de support niet te bellen.</Why>
+				<Keeps>Ik zie of bewaar uw wachtwoord niet. Ik verander niets op uw apparaat.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. U stelt het nieuwe wachtwoord binnen enkele minuten in.</Duration>
+				<Running>Ik open de pagina in uw browser.</Running>
+				<Success>De pagina is open. Meld u aan en volg de stappen.</Success>
+				<Failure>Ik kon de pagina niet openen. Open zelf uw browser of neem contact op met de support.</Failure>
 				<Yes>Ja, wachtwoordpagina openen</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
+				<What>Ik open in uw browser de pagina met de beveiligingsgegevens van uw account.</What>
+				<Why>Daar wijzigt u zelf uw telefoonnummer, authenticator-app en andere aanmeldmethoden.</Why>
+				<Keeps>Ik zie of bewaar uw gegevens niet. Ik verander niets op uw apparaat.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. De wijziging duurt enkele minuten.</Duration>
+				<Running>Ik open de pagina in uw browser.</Running>
+				<Success>De pagina is open. Meld u aan en wijzig uw aanmeldmethoden.</Success>
+				<Failure>Ik kon de pagina niet openen. Open zelf uw browser of neem contact op met de support.</Failure>
 				<Yes>Ja, beveiligingsgegevens openen</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
+				<What>Ik download de nieuwste virusdefinities voor Microsoft Defender.</What>
+				<Why>Verouderde definities zijn een veelvoorkomende reden waarom een apparaat als niet-conform geldt.</Why>
+				<Keeps>Ik wijzig geen instelling. Windows start niet opnieuw op, u blijft aangemeld.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt meestal één tot twee minuten.</Duration>
+				<Running>Ik download de nieuwste definities.</Running>
+				<Success>De definities zijn actueel. Ik controleer de status opnieuw.</Success>
+				<Failure>Ik kon de definities niet downloaden. Controleer uw verbinding met het bedrijfsnetwerk of het VPN. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Yes>Ja, virusdefinities bijwerken</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
+				<What>Ik download de nieuwste virusdefinities voor Microsoft Defender.</What>
+				<Why>Verouderde definities zijn een veelvoorkomende reden waarom een apparaat als niet-conform geldt.</Why>
+				<Keeps>Ik wijzig geen instelling. Windows start niet opnieuw op, u blijft aangemeld.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Dit duurt meestal één tot twee minuten.</Duration>
+				<Running>Ik download de nieuwste definities.</Running>
+				<Success>De definities zijn actueel. Ik controleer de status opnieuw.</Success>
+				<Failure>Ik kon de definities niet downloaden. Controleer uw verbinding met het bedrijfsnetwerk of het VPN. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<Yes>Ja, virusdefinities bijwerken</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
+				<What>Ik open in de Instellingen de pagina „Windows Update“.</What>
+				<Why>Daar zoekt Windows naar updates en installeert die.</Why>
+				<Keeps>Ik installeer zelf niets. U kunt gewoon doorwerken.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>De pagina opent meteen. De updates duren langer.</Duration>
+				<Running>Ik open Windows Update.</Running>
+				<Success>Windows Update is open. Windows zoekt nu naar updates.</Success>
+				<Failure>Ik kon de Instellingen niet openen. Open zelf de Instellingen en daarna Windows Update.</Failure>
 				<Yes>Ja, Windows Update openen</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
+				<What>Ik start Windows over ongeveer 30 seconden opnieuw.</What>
+				<Why>Updates en wijzigingen zijn pas klaar na een herstart.</Why>
+				<Keeps>Uw opgeslagen bestanden blijven ongewijzigd.</Keeps>
+				<Loses>Programma's worden gesloten. Alles wat u niet hebt opgeslagen, gaat verloren.</Loses>
+				<Duration>De herstart begint na ongeveer 30 seconden. Daarna duurt hij enkele minuten.</Duration>
+				<Running>Ik plan de herstart in.</Running>
+				<Success>Windows start over ongeveer 30 seconden opnieuw. Sla nu uw werk op.</Success>
+				<Failure>Ik kon de herstart niet inplannen. Start Windows zelf opnieuw.</Failure>
 				<Yes>Ja, Windows opnieuw opstarten</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<What>Ik zet het resultaat van de mislukte bedrijfs-apps terug. Daarna start ik de Intune-service opnieuw.</What>
+				<Why>Anders probeert Intune het pas na ongeveer 24 uur opnieuw. Zo begint de installatie al na enkele minuten.</Why>
+				<Keeps>Uw bestanden en al geïnstalleerde apps blijven ongewijzigd. Windows start niet opnieuw op.</Keeps>
+				<Loses>Als er een app-installatie via Intune loopt, kan die worden onderbroken.</Loses>
+				<Duration>De installatie begint na enkele minuten. De voortgang ziet u in het Company Portal.</Duration>
+				<Running>Ik zet de apps terug en start de Intune-service opnieuw.</Running>
+				<Success>De installatie begint zo opnieuw. De voortgang ziet u in het Company Portal.</Success>
+				<Failure>Ik kon de installatie niet opnieuw starten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>De Intune-service is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, app-installatie opnieuw proberen</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
+				<What>Ik maak schijfruimte vrij. Ik leeg uw prullenbak en verwijder tijdelijke Windows-bestanden die niet meer nodig zijn.</What>
+				<Why>Een bijna volle schijf maakt het apparaat traag en blokkeert updates.</Why>
+				<Keeps>Uw documenten, instellingen en programma's blijven bewaard.</Keeps>
+				<Loses>Wat in de prullenbak staat, is daarna definitief weg. Staat Teams uit, dan verwijder ik ook de cache ervan. Mogelijk moet u zich opnieuw bij Teams aanmelden.</Loses>
+				<Duration>Dit kan tot een uur duren. U kunt gewoon doorwerken.</Duration>
+				<Running>Ik ruim de schijf op. Dit kan lang duren.</Running>
+				<Success>Ik heb opgeruimd. Ik laat u de vrije ruimte zien in de apparaatstatus.</Success>
+				<Failure>Niet elke stap is gelukt. Blijft het probleem, neem dan contact op met de support.</Failure>
 				<Yes>Ja, ruimte vrijmaken</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
+				<What>Ik bouw de index van de Windows-zoekfunctie opnieuw op. Daarna start ik de zoekservice opnieuw.</What>
+				<Why>Een te grote index maakt de Verkenner en het zoeken vaak traag.</Why>
+				<Keeps>Uw bestanden en e-mails blijven ongewijzigd.</Keeps>
+				<Loses Nothing="true" />
+				<Duration>Het opnieuw opbouwen start over enkele minuten. Het zoeken is daarna een tijdje onvolledig.</Duration>
+				<Running>Ik bouw de zoekindex opnieuw op.</Running>
+				<Success>Ik heb het zoeken opnieuw gestart. Het bouwt nu op de achtergrond de index op.</Success>
+				<Failure>Ik kon het zoeken niet opnieuw opbouwen. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
+				<NotNeeded>Het zoeken werkt weer normaal.</NotNeeded>
 				<Yes>Ja, Windows Zoeken opnieuw opbouwen</Yes>
 			</Group>
 			<Group Id="Fix_IME">
+				<What>Ik start de Intune-service van uw apparaat opnieuw. Daarna meldt het apparaat zich bij Intune.</What>
+				<Why>De Intune-service brengt de apps en instellingen van uw bedrijf naar uw apparaat.</Why>
+				<Keeps>Uw bestanden en programma's blijven ongewijzigd. Windows start niet opnieuw op.</Keeps>
+				<Loses>Als er een app-installatie via Intune loopt, kan die worden onderbroken.</Loses>
+				<Duration>De herstart duurt enkele seconden. Nieuwe apps komen na enkele minuten.</Duration>
+				<Running>Ik start de Intune-service opnieuw.</Running>
+				<Success>De service draait weer. Ik controleer de status opnieuw.</Success>
+				<Failure>Ik kon de service niet opnieuw starten. Start uw apparaat opnieuw. Helpt dat niet, neem dan contact op met de support.</Failure>
 				<NotNeeded>De Intune-service is niet geïnstalleerd op dit apparaat.</NotNeeded>
 				<Yes>Ja, Intune-service opnieuw starten</Yes>
 			</Group>
