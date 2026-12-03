@@ -181,6 +181,17 @@ try {
     Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a SelfX.Code.json over 1 MB gives unknown'
     Remove-Item -LiteralPath $codeList -Force
     Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a missing SelfX.Code.json gives unknown'
+    # F1: the mode field is the Mode text of Get-SelfXEnvironmentMode (an object with Mode and Valid), never the object itself.
+    $environmentFile = Join-Path $codeRoot 'SelfXEnvironment.ps1'
+    Set-Content -LiteralPath $environmentFile -Value 'function Get-SelfXEnvironmentMode { return [pscustomobject]@{ Mode = ''TerminalServer''; Valid = $true } }'
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Mode 'TerminalServer' 'Problem report: the mode is the Mode text of Get-SelfXEnvironmentMode'
+    Set-Content -LiteralPath $environmentFile -Value 'function Get-SelfXEnvironmentMode { return [pscustomobject]@{ Mode = ''Client''; Valid = $true } }'
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Mode 'Client' 'Problem report: the mode Client is taken'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Sources\SelfXEnvironment.ps1') -Destination $environmentFile -Force
+    $realMode = (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Mode
+    Assert-Equal ($realMode -ceq 'Client' -or $realMode -ceq 'TerminalServer') $true "Problem report: the real SelfXEnvironment.ps1 gives Client or TerminalServer (got '$realMode')"
+    Remove-Item -LiteralPath $environmentFile -Force
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Mode 'unknown' 'Problem report: a missing SelfXEnvironment.ps1 gives unknown'
     $env:SystemRoot = 'Z:\SelfX-Nonexistent-Test-Windows'
     Set-Content -LiteralPath $collector -Value '# mock collector, never started'
     $config = Join-Path $temp 'Tool_Config.xml'

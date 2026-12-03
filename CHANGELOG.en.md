@@ -346,9 +346,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 - Changed behaviour: *Send logs to support* gives an elevated administrator also `SelfXService.log.2.old`, `.3.old`, the run
   files of `Logs\Runs` (unfiltered, within the 30 MB) and the problem report of the own account. `Logs` and `Logs\Runs` are read
   only when only SYSTEM and administrators can change them. The problem report takes the SelfX version from `SelfX.Code.json`
-  and names the rule that chose the action.
-- Not tried on a device yet: two accounts on one device (also two accounts with the same name), the report with and without
-  the debug mode, the report as administrator, the new log lines of the service, a terminal server.
+  and names the rule that chose the action. Its field "Mode" now shows `Client` or `TerminalServer`; it always showed `unknown` before.
+- Tried on one Windows 11 device with one account: the report with and without the debug mode, the report of an elevated
+  administrator and the new log lines of the service. Not tried on a device yet: two accounts on one device (also two accounts
+  with the same name), `DeviceLogs_Compress` = `False`, a terminal server.
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
   a path, code or arguments.
 - Before every script start the service checks the rights of the installation and the installed files against the
