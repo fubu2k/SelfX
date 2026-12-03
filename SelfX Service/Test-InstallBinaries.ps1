@@ -1192,6 +1192,9 @@ else {
 	function Test-SelfXDiagnosticsKeyState { param($Hive, $SubKey, $TrustedSids) return 'the key can be changed by S-1-5-32-545' }
 	Assert-Equal ((Get-Refusal { Set-SelfXDiagnosticsKey @diagWrite }) -match '^The diagnostics key was written but is not as expected: the key can be changed by S-1-5-32-545') $true 'diagnostics: a key that is still unsafe after writing stops the installation'
 	. ([scriptblock]::Create($diagCheck.Extent.Text))
+	# The stop came after the rights were written, so the key is as expected again; make it unsafe once more.
+	Assert-Equal ($null -eq (Test-SelfXDiagnosticsKeyState -TrustedSids $trusted @diagPlace)) $true 'diagnostics: the rights were written before the stop'
+	Set-DiagRules -Extra @{ 'S-1-5-32-545' = @('SetValue', 'None') }
 	Assert-Equal (Set-SelfXDiagnosticsKey @diagWrite) 'repaired' 'diagnostics: the real check is back'
 	# Called once, right after the trust anchor and before the service is registered; never in the path -ConfigOnly.
 	$callAt = $installText.IndexOf('(Set-SelfXDiagnosticsKey)')
