@@ -73,7 +73,7 @@ and changing the settings does not change the version.
 | `TerminalServer_Health` | `Off` | Only on Windows Server (mode `TerminalServer`, see [Terminal server](#terminal-server-windows-server)): who gets the device status. `Off`: nobody. `AdminOnly`: only administrators who started SelfX with elevated rights. Any other value counts as `Off`. |
 | `TerminalServer_RemoteHelp` | `Off` | Only on Windows Server (mode `TerminalServer`): remote help (the tile in the tools and the row in the help window). `Off`: neither is shown. `On`: both, as on Windows 11, when `Show_SystemInfo_Intune_Actions` is `True` and Remote Help or Quick Assist is installed on the server. Any other value counts as `Off` and writes a warning in the log. No effect on Windows 11. See [Remote support](#remote-support-remote-help-or-quick-assist). |
 | `Tool_Theme` | `Auto` | Default color scheme: `Auto` (follows Windows), `Dark` or `Light`. |
-| `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). The package wizard sets it on the page *Branding*. See [Branding](#branding). |
+| `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon and (with the delivered `Brand_Icon`) the icon of the window. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). The package wizard sets it on the page *Branding*. See [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; a choice saved before stays in effect. |
 | `Disturb_Warning` | `True` | Before an action that closes Teams or Office programs, restarts the network adapters or restarts the device, SelfX adds the hint *You appear to be in a meeting or presentation* to the confirmation when Windows reports presentation settings, a full-screen program or quiet time for the own session of the user. See [Hint before disruptive actions](#hint-before-disruptive-actions). `False`: no hint. |
 | `Default_Solution_Mode` | `Simplified` | Start page of troubleshooting: `Simplified` shows the simple solutions, `Detailed` opens *Show more solutions* at the start. The search always finds all solutions. |
@@ -372,8 +372,9 @@ Only one window runs per user.
   user can choose *Automatic*, *Dark* or *Light*.
 - Two accents, *Pink* (default) and *Blue*. `Ui_Accent` sets the default, every user can choose under *Settings*. With *Blue* the
   dark design uses night blue areas. A company color (`Brand_Accent_Color`, `Tool_Color`) keeps coloring the window; the choice of
-  the user then colors only the status icon.
-- Own app icon for the window and the taskbar.
+  the user then colors only the status icon and the window icon.
+- Own app icon for the window and the taskbar. The delivered icon (`Repair.ico`) is the wrench in the accent, like the status icon;
+  an icon of your own company replaces it and does not change with the accent.
 
 **Parts of the window:**
 
@@ -436,8 +437,14 @@ with a ring that shows the state in color **and** shape:
 The wrench is lighter on a dark taskbar and darker on a light one (Windows mode in *Settings > Personalization > Colors*). Company
 colors and `Brand_Icon` never change the icon: its shapes and colors are code (`SelfX_Styles.xaml`). A new accent chosen in SelfX
 shows at once. The tooltip names the state and the number of problems and warnings.
+
 When a check changes to *Error*, a Windows notification appears once. A click opens the device status.
 The right-click menu opens SelfX, checks the status, sends logs or hides the icon.
+
+The icon of the window (title bar, taskbar, Alt+Tab) is the same wrench without a ring, drawn from the same source at 16 to 256 pixels.
+It follows the accent while the window is open. The wrench in the title bar has the tone with the higher contrast against the background of
+the title bar (the design of the window or `Brand_TitleBar_Color`); taskbar and Alt+Tab keep the tone of the taskbar. Shortcuts and
+`SelfX.exe` keep the default icon `Repair.ico`; a pinned taskbar button may also show it.
 
 | Setting in `Tool_Config.xml` | Default | Meaning |
 |---|---|---|
@@ -1383,7 +1390,7 @@ and `+1 555 0100`. Replace them with your values before packaging, or empty them
 |---|---|---|
 | `Brand_Logo` | empty (no logo) | Logo at the top of the navigation. PNG, JPG, BMP, GIF or ICO. A transparent PNG suits both designs best. |
 | `Brand_Logo_Height` | `40` | Height in the navigation (16 to 120 pixels). |
-| `Brand_Icon` | `Repair.ico` | Icon of the window, the taskbar and the shortcuts. A 256 × 256 pixel `.ico` gives a sharp image. The status icon always shows the SelfX wrench. |
+| `Brand_Icon` | `Repair.ico` | Icon of the window, the taskbar and the shortcuts. A 256 × 256 pixel `.ico` gives a sharp image. With the delivered value `Repair.ico` the icon of the window is the SelfX wrench in the accent (it changes with the accent); any other value is shown as it is. The status icon always shows the SelfX wrench. |
 | `Brand_Accent_Color` | empty (uses `Tool_Color`, then `Ui_Accent`) | Company color as `#RRGGBB` for buttons and selection of the window. SelfX chooses the text color automatically. Never used for the status icon. |
 | `Brand_TitleBar_Color` | Mica | Color of the title bar as `#RRGGBB`. Windows draws it behind the window buttons and chooses light or dark button symbols itself. Empty = Mica, or the window background where Mica is off (high contrast, transparency effects off, remote session). On Windows without `DWMWA_CAPTION_COLOR` (Windows Server 2022) and without `SelfXNative.dll` the window paints the color itself and it does not reach under the window buttons. |
 | `Brand_Run_Button_Color` | accent color | Color of the start buttons and of *Fix*. |

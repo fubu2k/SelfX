@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.15
+    Version : 3.1.16
 
     History:
     Version  Date        Author               Change
@@ -264,6 +264,9 @@
     3.1.15   2026-12-03  fubu2k               B-2-R: Invoke-SelfXTicketSend (ticket without a usable folder: no mail program, Report_Folder_Failed_Text, log with the
                                               reason); "Send logs" without a folder: status NoFolder, the mail program is not opened; error messages of both
                                               ways shown and logged through ConvertTo-SelfXStatusMessage (no path)
+    3.1.16   2026-12-03  fubu2k               B40: the icon of the window (title bar, taskbar, Alt+Tab) is the wrench in the accent like the status icon, at 16 to 256
+                                              pixels, and changes with the accent while the window is open and with the tone of the taskbar (Update-SelfXWindowIcon); only the delivered
+                                              Brand_Icon (Repair.ico) is replaced, another icon of the company stays; shortcuts and the pinned button keep the file icon
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1973,6 +1976,7 @@ Function Set-SelfXUserAccent
 		$Global:SelfX_AccentChoice = Resolve-SelfXAccentChoice -UserValue $Name -ConfigValue (Get-SelfXText 'Ui_Accent' '')
 		Update-SelfXWindowAccent
 		Set-SelfXTheme $Global:SelfX_ThemeChoice
+		Update-SelfXWindowIcon
 		Write-SelfXLog "Accent of the user: $Name."
 		Try { $Signal = [System.Threading.EventWaitHandle]::OpenExisting('Local\SelfX.Tray.Command'); [void]$Signal.Set(); $Signal.Dispose() }
 		Catch { Write-SelfXLog 'Status icon not running: it uses the new accent at its next start.' }
@@ -2025,6 +2029,8 @@ Function Set-SelfXTheme
 			}
 		Set-SelfXThemeResources -Dictionary $Global:SelfX_Theme -Colors $Colors -TextScale $Global:SelfX_TextScale
 		Update-SelfXWindowMaterial -Force
+		# The title bar color changes with the design: the tone of the icon in the title bar follows (not defined yet during the first call).
+		If(Get-Command Update-SelfXWindowIcon -ErrorAction SilentlyContinue) { Update-SelfXWindowIcon }
 	}
 
 #******************************************************************************
@@ -2160,6 +2166,7 @@ Function Update-SelfXAutoTheme
 				return
 			}
 		Update-SelfXWindowMaterial
+		Update-SelfXWindowIcon
 		If($Global:SelfX_ThemeChoice -ne 'Auto') { return }
 		If((Get-SelfXSystemTheme) -ne $Global:SelfX_CurrentTheme) { Set-SelfXTheme 'Auto' }
 	}
@@ -2194,6 +2201,42 @@ If(Test-Path -LiteralPath $Global:SelfX_Icon_Path -PathType Leaf)
 		Try { $Form.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $Global:SelfX_Icon_Path)) }
 		Catch { Write-SelfXLog "Window icon not loaded ($($_.Exception.GetType().Name)): the icon of the brand image stays." Warning }
 	}
+# The icon of the window (title bar, taskbar, Alt+Tab) is the wrench in the accent like the status icon (same drawing source, 16 to 256
+# pixels) and follows the choice of the accent while the window is open and the tone of the taskbar. Only the delivered Brand_Icon
+# (Repair.ico) is replaced; another icon of the company stays. Shortcuts, SelfX.exe and a pinned taskbar button cannot change while
+# SelfX runs: they keep the file icon (SetWindowIdentity below). Without SelfX_Styles.xaml the file icon stays as well.
+$Global:SelfX_IconFollowsAccent = Test-SelfXIconFollowsAccent -IconPath $Global:SelfX_Icon_Path -DefaultPath (Join-Path $Current_Folder 'Repair.ico')
+$Global:SelfX_WindowIconKey = ''
+Function Update-SelfXWindowIcon
+	{
+		If(-not $Global:SelfX_IconFollowsAccent) { return }
+		$Taskbar = Get-SelfXTaskbarTheme
+		# The title bar has its own background (TitleBarBg of the theme: Brand_TitleBar_Color, else the window color; with Mica the window color
+		# is the best known value): its tone is chosen by contrast, the icon of the window (taskbar, Alt+Tab) keeps the tone of the taskbar.
+		$TitleTone = $Taskbar
+		If($Global:SelfX_Theme['TitleBarBg'] -is [System.Windows.Media.SolidColorBrush]) { $TitleTone = Get-SelfXWindowIconTone -AccentName $Global:SelfX_AccentChoice.Name -TitleBarBg $Global:SelfX_Theme['TitleBarBg'].Color -Fallback $Taskbar }
+		$Key = "$($Global:SelfX_AccentChoice.Name)|$Taskbar|$TitleTone"
+		If($Key -eq $Global:SelfX_WindowIconKey) { return }
+		# The key is remembered also after a failure, so a broken drawing is logged once and not every 2 seconds.
+		$Global:SelfX_WindowIconKey = $Key
+		Try
+			{
+				$Frame = New-SelfXWindowIconFrame -AccentName $Global:SelfX_AccentChoice.Name -Taskbar $Taskbar
+				If($null -eq $Frame) { return }
+				$Form.Icon = $Frame
+				# Title bar of the window: the picture at 64 pixels, scaled down by WPF to 18 device independent pixels, in the tone of the title bar.
+				$TitleFrame = $Frame
+				If($TitleTone -ne $Taskbar) { $TitleFrame = New-SelfXWindowIconFrame -AccentName $Global:SelfX_AccentChoice.Name -Taskbar $TitleTone }
+				If($null -ne $TitleFrame)
+					{
+						$Title = @($TitleFrame.Decoder.Frames | Where-Object { $_.PixelWidth -eq 64 })[0]
+						If($null -ne $Title) { $AppIcon.Source = $Title }
+					}
+				Write-SelfXLog "Window icon drawn: accent $($Global:SelfX_AccentChoice.Name), taskbar $Taskbar, title bar $TitleTone."
+			}
+		Catch { Write-SelfXLog "Window icon not drawn in the accent ($($_.Exception.GetType().Name)): the file icon stays." Warning }
+	}
+Update-SelfXWindowIcon
 $Form.Add_SourceInitialized({
 	Try
 		{
