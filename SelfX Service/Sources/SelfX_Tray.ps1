@@ -75,7 +75,8 @@
                                               GUID (SelfXTrayIcon of SelfXNative.dll): Windows shows it as "SelfX Service" with a setting of its
                                               own that stays after updates. Without the host (or when it is refused or ends) the former
                                               NotifyIcon of PowerShell is used and logged. Restarts after an update or a change of the language
-                                              go through SelfX.exe /tray; IsPromoted is set for the entry with the GUID
+                                              go through SelfX.exe /tray; IsPromoted is set for the entry with the GUID. When IsPromoted was
+                                              just set, the icon is added again once (Reset-TrayIcon), so a screen reader reads only the current text
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -204,6 +205,8 @@ Function Set-TrayIconPromoted
 	{
 		param([string]$ExecutablePath, [string]$IconGuid, [string]$SettingsKey = 'HKCU:\Control Panel\NotifyIconSettings')
 		$Found = 0
+		# Entries that this call set to 1 (they were not shown next to the clock before); read by the timer (Reset-TrayIcon).
+		$Global:Tray_Promoted_Changed = 0
 		$Guid = [guid]::Empty
 		If($IconGuid -and -not [guid]::TryParse($IconGuid, [ref]$Guid)) { return 0 }
 		If((-not $ExecutablePath -and ($Guid -eq [guid]::Empty)) -or -not (Test-Path -LiteralPath $SettingsKey)) { return 0 }
@@ -218,7 +221,7 @@ Function Set-TrayIconPromoted
 						If($ByGuid -or $ByPath)
 							{
 								$Found++
-								If([int]$Entry.GetValue('IsPromoted', 0) -ne 1) { Set-ItemProperty -LiteralPath $Entry.PSPath -Name 'IsPromoted' -Value 1 -Type DWord }
+								If([int]$Entry.GetValue('IsPromoted', 0) -ne 1) { Set-ItemProperty -LiteralPath $Entry.PSPath -Name 'IsPromoted' -Value 1 -Type DWord; $Global:Tray_Promoted_Changed++ }
 							}
 					}
 				Catch { Write-SelfXLog "Status icon: IsPromoted not set for '$($Entry.PSChildName)': $($_.Exception.Message)" Warning }
@@ -441,6 +444,18 @@ Function Test-TrayHost
 		$Global:Tray_Shell.Dispose()
 		$Global:Tray_Shell = $null
 		Show-TrayIcon
+	}
+
+# B31/B32: when Set-TrayIconPromoted just set the entry to "shown", Windows moves the icon from the overflow next to the clock and names
+# the new button after the tooltip of that moment, followed by the current one (measured on Windows 11 26H2, build 26300: first start
+# with a new entry, which every user gets once after the update that moved the icon to SelfX.exe). The icon is added again once, with an
+# empty tooltip first, so its name is only the current text. A brand new icon has no keyboard focus that could move.
+Function Reset-TrayIcon
+	{
+		If($Global:Tray_Shell) { [void]$Global:Tray_Shell.Hide() }
+		ElseIf($Global:Tray) { $Global:Tray.Visible = $false }
+		Show-TrayIcon
+		Write-SelfXLog 'Status icon added again after it was moved next to the clock (name for screen readers).'
 	}
 
 # Starts the status icon again (update, new language): through SelfX.exe /tray when it is next to this script, so the icon keeps its
@@ -745,6 +760,8 @@ Show-TrayIcon
 $Global:Tray_Ticks = 0
 $Global:Tray_Missing = 0
 $Global:Tray_Exit_At = $null
+$Global:Tray_Reset_Tick = 0
+$Global:Tray_Promoted_Changed = 0
 $Global:Tray_Timer = New-Object System.Windows.Forms.Timer
 $Global:Tray_Timer.Interval = 1000
 $Global:Tray_Timer.Add_Tick({
@@ -755,7 +772,18 @@ $Global:Tray_Timer.Add_Tick({
 			If($Global:Tray_Shell -and ($Global:Tray_Shell.Identity -eq 'Guid')) { $Pin = Set-TrayIconPromoted -IconGuid $Global:Tray_Icon_Guid }
 			ElseIf($Global:Tray_Shell) { $Pin = Set-TrayIconPromoted -ExecutablePath (Join-Path $Global:Tray_Folder 'SelfX.exe') }
 			Else { $Pin = Set-TrayIconPromoted -ExecutablePath $Global:Tray_Process_Path }
-			If($Pin -gt 0) { $Global:Tray_Pinned = $true; Write-SelfXLog 'Status icon is shown permanently in the notification area (IsPromoted).' }
+			If($Pin -gt 0)
+				{
+					$Global:Tray_Pinned = $true
+					Write-SelfXLog 'Status icon is shown permanently in the notification area (IsPromoted).'
+					# Windows moves the icon after the change: add it again on the second tick after that (Reset-TrayIcon).
+					If($Global:Tray_Promoted_Changed -gt 0) { $Global:Tray_Reset_Tick = $Global:Tray_Ticks + 2 }
+				}
+		}
+	If($Global:Tray_Reset_Tick -and ($Global:Tray_Ticks -ge $Global:Tray_Reset_Tick))
+		{
+			$Global:Tray_Reset_Tick = 0
+			Reset-TrayIcon
 		}
 	If($Global:Tray_Exit_At -and ((Get-Date) -ge $Global:Tray_Exit_At)) { Stop-Tray 'hidden by the user'; return }
 	If($Global:Tray_Command.WaitOne(0))

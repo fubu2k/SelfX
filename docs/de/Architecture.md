@@ -611,7 +611,7 @@ Vordergrundfenster zu setzen (`AllowSetForegroundWindow`; Windows gibt dieses Re
 Statussymbol braucht es für sein Menü und gibt es an das SelfX-Fenster weiter). Das Symbol nutzt die feste GUID
 `ffccf327-d3be-4f96-9dfe-ac1c914393b6` und `NOTIFYICON_VERSION_4` (Menü auch per Tastatur, `WM_CONTEXTMENU`); Windows behält die
 Wahl des Nutzers, solange Pfad und GUID gleich bleiben (`NOTIFYICONDATA`, Microsoft Learn), sie bleibt also nach einem Update.
-`Tray_Pin_Icon` findet den Eintrag über seine GUID. Neustarts des Symbols (Update, neue Sprache) und der Schalter in SelfX >
+`Tray_Pin_Icon` findet den Eintrag über seine GUID. Hat es einen neuen Eintrag gerade auf „anzeigen“ gesetzt, verschiebt Windows das Symbol neben die Uhr und benennt den neuen Knopf nach dem Tooltip dieses Augenblicks, gefolgt vom aktuellen (gemessen auf Build 26300, erster Start nach dem Update); das Statussymbol legt das Symbol dann einmal neu an, zuerst mit leerem Tooltip. Neustarts des Symbols (Update, neue Sprache) und der Schalter in SelfX >
 Einstellungen gehen über `SelfX.exe /tray`; `Install.ps1` und `Uninstall.ps1` beenden `SelfX.exe` aus dem Installationsordner
 zusammen mit Fenstern und Symbolen.
 

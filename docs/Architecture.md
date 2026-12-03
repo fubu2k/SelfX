@@ -584,7 +584,7 @@ callback message of the icon (`WM_APP + 0x102`) on to it, after it let exactly t
 (`AllowSetForegroundWindow`; Windows gives that right to the owner of the icon for a click, the status icon needs it for its menu
 and passes it on to the SelfX window). The icon uses the fixed GUID `ffccf327-d3be-4f96-9dfe-ac1c914393b6` and
 `NOTIFYICON_VERSION_4` (menu also by keyboard, `WM_CONTEXTMENU`); Windows keeps the choice of the user as long as path and GUID
-stay the same (`NOTIFYICONDATA`, Microsoft Learn), so it stays after an update. `Tray_Pin_Icon` finds the entry by its GUID.
+stay the same (`NOTIFYICONDATA`, Microsoft Learn), so it stays after an update. `Tray_Pin_Icon` finds the entry by its GUID. When it has just set a new entry to "shown", Windows moves the icon next to the clock and names the new button after the tooltip of that moment, followed by the current one (measured on build 26300, first start after the update); the status icon then adds the icon again once, with an empty tooltip first.
 Restarts of the icon (update, new language) and the switch in SelfX > Settings go through `SelfX.exe /tray`; `Install.ps1` and
 `Uninstall.ps1` end `SelfX.exe` of the install folder with the windows and icons.
 

@@ -19,7 +19,8 @@
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
-    1.1.0    2026-12-03  fubu2k               B32: entry by IconGuid, Get-TrayHostHandle, identity of the icon (static checks).
+    1.1.0    2026-12-03  fubu2k               B32: entry by IconGuid, Get-TrayHostHandle, identity of the icon (static checks), count of the
+                                              entries set now and the one new adding of the icon after that.
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -56,11 +57,13 @@ try {
 	New-Item -Path "$root\4" -Force | Out-Null
 
 	Assert-Equal (Set-TrayIconPromoted -ExecutablePath $exe -SettingsKey $root) 2 'two entries of the program are found (case-insensitive)'
+	Assert-Equal $Global:Tray_Promoted_Changed 1 'B32: one entry was set now (the other was promoted before)'
 	Assert-Equal ([int](Get-ItemProperty -Path "$root\1").IsPromoted) 1 'the entry of the program is promoted'
 	Assert-Equal ((Get-ItemProperty -Path "$root\1").PSObject.Properties['IsPromoted'].TypeNameOfValue) 'System.Int32' 'IsPromoted is a DWORD'
 	Assert-Equal ($null -eq (Get-ItemProperty -Path "$root\2").PSObject.Properties['IsPromoted']) $true 'an entry of another program is not changed'
 	Assert-Equal ($null -eq (Get-ItemProperty -Path "$root\4").PSObject.Properties['IsPromoted']) $true 'an entry without a path is not changed'
 	Assert-Equal (Set-TrayIconPromoted -ExecutablePath $exe -SettingsKey $root) 2 'a second call is harmless'
+	Assert-Equal $Global:Tray_Promoted_Changed 0 'B32: a second call sets nothing (no new adding of the icon)'
 	Assert-Equal (Set-TrayIconPromoted -ExecutablePath 'C:\Missing\none.exe' -SettingsKey $root) 0 'no matching entry returns 0'
 	Assert-Equal (Set-TrayIconPromoted -ExecutablePath '' -SettingsKey $root) 0 'an empty path returns 0'
 	Assert-Equal (Set-TrayIconPromoted -ExecutablePath $exe -SettingsKey ($root + '_missing')) 0 'a missing settings key returns 0'
@@ -77,6 +80,7 @@ try {
 	New-ItemProperty -Path "$root\7" -Name IconGuid -Value 'not a guid' -PropertyType String | Out-Null
 	Assert-Equal (Set-TrayIconPromoted -IconGuid $guid -SettingsKey $root) 1 'B32: exactly the entry with the GUID of the icon is found'
 	Assert-Equal ([int](Get-ItemProperty -Path "$root\5").IsPromoted) 1 'B32: the entry with the GUID is promoted'
+	Assert-Equal $Global:Tray_Promoted_Changed 1 'B32: the entry with the GUID was set now'
 	Assert-Equal ($null -eq (Get-ItemProperty -Path "$root\6").PSObject.Properties['IsPromoted']) $true 'B32: an entry with another GUID is not changed'
 	Assert-Equal ($null -eq (Get-ItemProperty -Path "$root\7").PSObject.Properties['IsPromoted']) $true 'B32: an entry with an invalid GUID is not changed'
 	Assert-Equal (Set-TrayIconPromoted -IconGuid 'no guid' -SettingsKey $root) 0 'B32: an invalid GUID finds nothing'
@@ -122,6 +126,10 @@ Assert-Equal ($launcherText.Contains('AllowSetForegroundWindow(childProcessId)')
 Assert-Equal ($launcherText -match 'AllowSetForegroundWindow\(\s*(0xFFFFFFFF|uint\.MaxValue|unchecked)') $false 'B32: the host never uses ASFW_ANY'
 Assert-Equal ($launcherText.Contains('start.Environment.Remove(TrayHost.EnvironmentName);')) $true 'B32: SelfX.exe never passes SELFX_TRAY_HOST of its caller on'
 Assert-Equal ([string]$launcherProject.Project.PropertyGroup.AssemblyTitle) 'SelfX Service' 'B32: SelfX.exe has the file description "SelfX Service" (name of the icon in Settings)'
+# B31/B32: a new entry that was just set to "shown" makes Windows move the icon and name it after the tooltip of that moment; the icon
+# is added again once, two ticks later, through Reset-TrayIcon (hide, then Show-TrayIcon with an empty first tooltip).
+Assert-Equal ($trayText.Contains('If($Global:Tray_Promoted_Changed -gt 0) { $Global:Tray_Reset_Tick = $Global:Tray_Ticks + 2 }')) $true 'B32: the icon is added again only when the entry was set just now'
+Assert-Equal ([regex]::IsMatch($trayText, '(?s)Function Reset-TrayIcon\s*\{.*?Hide\(\).*?\$Global:Tray\.Visible = \$false.*?Show-TrayIcon')) $true 'B32: Reset-TrayIcon hides the icon and shows it through Show-TrayIcon'
 $guiText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Self_X.ps1'))
 Assert-Equal ($guiText.Contains("Start-Process -FilePath `$Tray_Launcher -ArgumentList '/tray'")) $true 'B32: SelfX > Settings starts the icon through SelfX.exe /tray'
 
