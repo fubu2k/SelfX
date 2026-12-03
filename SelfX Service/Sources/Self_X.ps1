@@ -238,6 +238,7 @@
     3.1.9    2026-12-03  fubu2k               B52 review: the banner title of the device status page carries the time of old rows (Get-SelfXStatusBannerTitle);
     3.1.9    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
+    3.1.9    2026-12-03  fubu2k               B55 review: the version reader keeps the rules of Get-TrayToolVersion (comment only)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -474,6 +475,8 @@ If($Global:SelfX_View.TerminalServer) { Write-SelfXLog "Terminal server: device 
 
 # The version of the code: ToolVersion of SelfX.Code.json in the install folder (Tool_Config.xml no longer carries it; an old Tool_Version
 # element there is ignored). Display only: a missing or unreadable list shows '?' and is logged, it never stops the window.
+# Same rules as Get-TrayToolVersion in SelfX_Tray.ps1 (pattern, limit of 1 MB; that one returns '' where this one returns $null): keep both alike.
+# Test-TrayUpdateNotice.ps1 compares them.
 Function Get-SelfXToolVersion
 	{
 		param([string]$InstallFolder)

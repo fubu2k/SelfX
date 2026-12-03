@@ -86,6 +86,7 @@
     3.1.6    2026-12-03  fubu2k               B55: after an update the icon shows one notification "SelfX Service was updated" when its version differs from
                                               HKCU LastSeenVersion (Get-TrayToolVersion, Get-TrayUpdateNotice, Invoke-TrayUpdateNotice, tick 25); none on a
                                               new installation or with notifications switched off; the window is not opened
+    3.1.6    2026-12-03  fubu2k               B55 review: the version reader keeps the rules of Get-SelfXToolVersion (comment, test)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -207,6 +208,8 @@ Function Test-TrayNotificationsOn
 
 # B55: the version of the code (ToolVersion of SelfX.Code.json next to this script) as plain text, or '' when it cannot be read. It is
 # used to compare and to show in the log only; a missing or unreadable list never stops the icon.
+# Same rules as Get-SelfXToolVersion in Self_X.ps1 (pattern, limit of 1 MB; this one returns '' where the window returns $null): keep both alike.
+# Test-TrayUpdateNotice.ps1 compares them.
 Function Get-TrayToolVersion
 	{
 		param([string]$Folder)
