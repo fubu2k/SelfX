@@ -80,7 +80,7 @@ and changing the settings does not change the version.
 | `Show_Status_Page` | `True` | Show the *Device status* page. |
 | `Show_SystemInfo_Tab` | `True` | Show the *System information* page. |
 | `Show_Support_Button` | `True` | Show the help button (?) with your contacts. |
-| `Show_Reboot_Warning` | `True` | Show a reminder about a pending restart. |
+| `Show_Reboot_Warning` | `True` | Show the notice "restart your device every day" in the bar of the window (text `Reboot_Alert`). |
 | `Show_Computer_Name_MainGUI` | — | Show the computer name in the window. |
 | `Show_Computer_Name_title_bar` | `False` | Show the computer name in the title bar. |
 | `Show_About_Button` | `True` | Show the button *About SelfX Service* in the settings. |
@@ -493,10 +493,44 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 | Additional services | A service with the expected state (`Running` or `Stopped`). |
 | Script checks | Exit code `0` = OK, `1` = error. Anything else is also an error. |
 
+**Switching a check off (`IME`, `Defender`, `BitLocker`):** Not every check fits every organization. Devices before the
+Intune Management Extension is installed, devices with the antivirus of another vendor (Defender then runs passive or off) or
+without a BitLocker requirement would always show an error. Switch such a check off:
+
+```xml
+<IME Enabled="false" />
+<Defender Enabled="true" />
+<BitLocker Enabled="false" />
+```
+
+| Attribute | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | `false` switches the check off: no row on the *Device status* page, no repair button, the status icon does not count it, the field stays empty in the inventory file, and the type is missing in the line of `Detect-SelfXHealth.ps1` (= not checked). A missing element or attribute = `true`. Any other value than exactly `true` or `false`, or the element more than once, keeps the check on and writes a warning to the log of the check (a wrong value never hides a check). |
+
+`Check-Compliance.ps1` checks the enrollment, BitLocker and Defender itself: when you switch these rows off, adjust `$Require`
+there as well, otherwise the compliance row stays *Pending*. Its repair *Update virus signatures* stays on the compliance row as
+long as its `Remediation` is in `Health_Config.xml`.
+
+The package wizard asks for the three switches (default yes; for a Windows Server package the Intune service is no by default). If
+you build with the wizard, set the switches there: the wizard overwrites the values of the file, and an answer file without the
+answer uses the default. A changed configuration shows on the device with the next background check (`IntervalMinutes`): until then
+the status icon and the window show the old rows, and a full check within 60 seconds of the last one returns the cached result.
+
+**Texts on the status cards:** the service writes a technical English detail for every row (status cache, log, support
+page, Intune detection). The window and the tray notice show a sentence in the language of the user instead (texts
+`HealthText_*` in the language files, section `SystemInfo`). Technical raw values (for example the BitLocker state)
+stay in *System information*, in the support page and in the log. A value that SelfX does not know gives a neutral
+sentence for the status. The text of a script check of your own (`Script`, `Compliance`) is shown as the script wrote
+it (at most 400 characters), so write it for the user. A text with an absolute path (a drive such as `D:\` or a
+UNC path) and the error messages of SelfX itself are not shown; the card shows the neutral sentence instead.
+
 **Example `Health_Config.xml`:**
 
 ```xml
 <HealthConfig>
+  <IME Enabled="true" />
+  <Defender Enabled="true" />
+  <BitLocker Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
   <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
@@ -1374,6 +1408,21 @@ Italian, Dutch, Polish, Turkish, Arabic (right to left) and Chinese.
 
 English is the reference and the fallback. The other languages were machine-translated.
 **Have them checked by native speakers before a rollout.**
+
+**Form of address.** German addresses the user with *Du*, and SelfX speaks about itself in the first person
+("I"). Every other language keeps one form in all of its texts, so that a text never mixes two forms:
+
+| Rule | Languages |
+|---|---|
+| Polite form | French (*vous*), Spanish (*usted*), Italian (*Lei*), Portuguese (the third person, *o seu*), Dutch (*u*), Russian (*вы*), Ukrainian (*ви*), Turkish (*siz*), Indonesian (*Anda*, and *saya* for SelfX), Hindi (*आप*), Urdu (*آپ*), Persian (*شما*), Bengali (*আপনি*), Chinese (*您*), Korean (ending *-ㅂ니다*, not *-해요*), Vietnamese (*bạn* for the user, *tôi* for SelfX), Japanese (*です/ます*) |
+| Informal form | Polish (*ty*). The Polish files use it in all texts, as Polish business software usually does. |
+| No difference | English, Thai, Arabic, Swahili |
+
+`Test-LanguageFiles.ps1` checks the rule with a word list per language (pronouns, possessives and the verb forms that
+were found). It does not understand grammar: a new text can still be wrong. Japanese is not checked: its politeness is in
+the verb endings, which a word list cannot judge. Write a text override of your own in the
+form of its language. The notice in the bar of the window (`Reboot_Alert`) says the same in every language: restart the
+device every day.
 
 **Which language applies?** SelfX checks in this order:
 

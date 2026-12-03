@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
@@ -111,7 +112,7 @@
 		<Button_Yes>Ndiyo</Button_Yes>
 		<Button_No>Hapana</Button_No>
 		<Close_Button_Text>Funga</Close_Button_Text>
-		<Reboot_Alert>Ili kifaa chako kiendelee kufanya kazi vizuri, kianzisha upya angalau mara moja kwa wiki.</Reboot_Alert>
+		<Reboot_Alert>Tafadhali anzisha kifaa chako upya kila siku. Hivyo masasisho na programu hufanya kazi kwa uhakika zaidi.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Maelezo ya timu ya usaidizi</Support_Window_Title>
@@ -547,6 +548,51 @@ Maelezo ya tatizo:</Report_Mail_Body_Manual>
 		<AppError_80070070>Hakuna nafasi ya kutosha kwenye diski. Futa nafasi kwenye diski na ujaribu tena.</AppError_80070070>
 		<AppError_80070005>Ufikiaji ulikataliwa wakati wa usakinishaji. Wasiliana na usaidizi.</AppError_80070005>
 		<AppStalled_Note>Upakuaji haujaendelea kwa muda mrefu. "Jaribu tena" unauanzisha upya kwa programu hii.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>Iko sawa.</HealthText_OK>
+		<HealthText_Pending>Bado haijakamilika.</HealthText_Pending>
+		<HealthText_Error>Kuna tatizo. Maelezo ya kiufundi yako kwenye taarifa za mfumo.</HealthText_Error>
+		<HealthText_Unknown>Hili halikuweza kukaguliwa kwa sasa.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Diski {0} imejaa kwa {1} %, GB {2} zimebaki.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Diski {0} imekaribia kujaa ({1} % imetumika, GB {2} zimebaki). Inashauriwa kufungua nafasi.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Ukubwa wa diski {0} haukuweza kusomwa.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Diski {0} imesimbwa kwa njia fiche.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Diski {0} haijasimbwa kwa njia fiche.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Usimbaji fiche wa diski {0} umesimamishwa.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Diski {0} inasimbwa au kufunguliwa usimbaji kwa sasa.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Hakuna haja ya kuwasha upya.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Masasisho yanahitaji kuwasha upya.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Jina jipya la kompyuta linahitaji kuwasha upya.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Mabadiliko ya Windows yanahitaji kuwasha upya.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Kuwasha upya mara ya mwisho: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Masasisho yanayosubiri kusakinishwa: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Masasisho yaliyosakinishwa yanayosubiri kuwashwa upya: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Hakuna masasisho yanayosubiri (ukaguzi wa mwisho: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Haijulikani kama masasisho yanasubiri: ukaguzi wa mwisho ulikuwa zamani mno.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender imewashwa na ni ya kisasa (sasisho la mwisho: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Ulinzi wa wakati halisi umezimwa.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Sahihi za virusi zimepitwa na wakati.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender imezimwa.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Huduma inafanya kazi.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Huduma haifanyi kazi.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Huduma haijasakinishwa.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Kifaa kinakidhi sheria za kampuni.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Sheria za kampuni bado hazijatimizwa. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Kifaa hakijasajiliwa kwenye Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Diski haijasimbwa kwa njia fiche.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot imezimwa.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Chip ya usalama (TPM) haijawa tayari.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Firewall imezimwa.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender imezimwa au imepitwa na wakati.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows ni ya zamani kuliko inavyotakiwa.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Baadhi ya sheria za kampuni hazikuweza kukaguliwa.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Sheria zinakaguliwa kwenye wingu. Company Portal inaonyesha hali.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Bado hakuna programu za Intune kwenye kifaa hiki.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Programu zilizosakinishwa: {0}. Zote ziko sawa.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Programu ambazo hazikuweza kusakinishwa: {0} kati ya {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Zilizoathiriwa: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Upakuaji uliokwama: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Programu ambazo bado hazijasakinishwa: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

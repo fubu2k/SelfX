@@ -81,7 +81,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `Show_Status_Page` | `True` | Seite *Gerätestatus* anzeigen. |
 | `Show_SystemInfo_Tab` | `True` | Seite *Systeminformationen* anzeigen. |
 | `Show_Support_Button` | `True` | Hilfe-Schaltfläche (?) mit deinen Kontakten anzeigen. |
-| `Show_Reboot_Warning` | `True` | Erinnerung an einen ausstehenden Neustart anzeigen. |
+| `Show_Reboot_Warning` | `True` | Den Hinweis „Starte dein Gerät täglich neu“ in der Leiste des Fensters anzeigen (Text `Reboot_Alert`). |
 | `Show_Computer_Name_MainGUI` | — | Computername im Fenster anzeigen. |
 | `Show_Computer_Name_title_bar` | `False` | Computername in der Titelleiste anzeigen. |
 | `Show_About_Button` | `True` | Schaltfläche *Informationen zu SelfX Service* in den Einstellungen anzeigen. |
@@ -512,10 +512,46 @@ Stelle `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie ni
 | Zusätzliche Dienste | Ein Dienst mit dem erwarteten Zustand (`Running` oder `Stopped`). |
 | Skriptprüfungen | Exitcode `0` = In Ordnung, `1` = Fehler. Alles andere ist ebenfalls ein Fehler. |
 
+**Eine Prüfung abschalten (`IME`, `Defender`, `BitLocker`):** Nicht jede Prüfung passt zu jeder Organisation. Geräte vor der
+Installation der Intune Management Extension, Geräte mit dem Virenschutz eines anderen Herstellers (Defender läuft dann passiv
+oder aus) oder ohne BitLocker-Pflicht würden dauerhaft einen Fehler zeigen. Schalte eine solche Prüfung ab:
+
+```xml
+<IME Enabled="false" />
+<Defender Enabled="true" />
+<BitLocker Enabled="false" />
+```
+
+| Attribut | Standard | Bedeutung |
+|---|---|---|
+| `Enabled` | `true` | `false` schaltet die Prüfung ab: keine Zeile auf der Seite *Gerätestatus*, kein Reparatur-Knopf, das Statussymbol zählt sie nicht, das Feld in der Inventardatei bleibt leer, und in der Zeile von `Detect-SelfXHealth.ps1` fehlt die Art (= nicht geprüft). Fehlendes Element oder Attribut = `true`. Jeder andere Wert als genau `true` oder `false` oder ein mehrfach vorhandenes Element lässt die Prüfung an und schreibt eine Warnung ins Log der Prüfung (ein falscher Wert versteckt nie eine Prüfung). |
+
+`Check-Compliance.ps1` prüft die Registrierung (Enrollment), BitLocker und Defender selbst: Schaltest du diese Zeilen ab, passe
+dort auch `$Require` an, sonst bleibt die Zeile Firmenregeln auf *Bald erledigen*. Ihre Reparatur *Virensignaturen laden* bleibt
+an der Zeile Firmenregeln, solange ihre `Remediation` in `Health_Config.xml` steht.
+
+Der Paket-Assistent fragt die drei Schalter ab (Standard ja; bei einem Paket für Windows Server ist der Intune-Dienst standardmäßig
+nein). Baust du mit dem Assistenten, stell die Schalter dort ein: Der Assistent überschreibt die Werte der Datei, und eine
+Antwortdatei ohne die Antwort nimmt den Standard. Eine geänderte Konfiguration zeigt sich auf dem Gerät mit der nächsten
+Hintergrundprüfung (`IntervalMinutes`): Bis dahin zeigen Statussymbol und Fenster die alten Zeilen, und eine vollständige Prüfung
+innerhalb von 60 Sekunden nach der letzten liefert das zwischengespeicherte Ergebnis.
+
+**Texte auf den Statuskarten:** Der Dienst schreibt für jede Zeile ein technisches englisches Detail (Status-Cache,
+Protokoll, Supportseite, Intune-Erkennung). Das Fenster und der Hinweis im Tray zeigen stattdessen einen Satz in der
+Sprache des Nutzers (Texte `HealthText_*` in den Sprachdateien, Abschnitt `SystemInfo`). Technische Rohwerte (zum
+Beispiel der BitLocker-Zustand) bleiben in den *Systeminformationen*, auf der Supportseite und im Protokoll. Ein Wert,
+den SelfX nicht kennt, ergibt einen neutralen Satz zum Status. Der Text einer eigenen Skriptprüfung (`Script`,
+`Compliance`) erscheint so, wie das Skript ihn schreibt (höchstens 400 Zeichen); er sollte also für Nutzer
+geschrieben sein. Ein Text mit einem absoluten Pfad (ein Laufwerk wie `D:\` oder ein UNC-Pfad) und die
+Fehlermeldungen von SelfX selbst erscheinen nicht; die Karte zeigt stattdessen den neutralen Satz.
+
 **Beispiel `Health_Config.xml`:**
 
 ```xml
 <HealthConfig>
+  <IME Enabled="true" />
+  <Defender Enabled="true" />
+  <BitLocker Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
   <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
@@ -1431,6 +1467,21 @@ Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Türki
 
 Englisch ist die Referenz und der Rückfall. Die übrigen Sprachen wurden maschinell übersetzt.
 **Lass sie vor einem Rollout von Muttersprachlern prüfen.**
+
+**Anrede.** Deutsch spricht den Nutzer mit *Du* an, und SelfX redet von sich in der Ich-Form. Jede andere Sprache
+bleibt in allen Texten bei einer Form, damit ein Text nie zwei Formen mischt:
+
+| Regel | Sprachen |
+|---|---|
+| Höfliche Form | Französisch (*vous*), Spanisch (*usted*), Italienisch (*Lei*), Portugiesisch (dritte Person, *o seu*), Niederländisch (*u*), Russisch (*вы*), Ukrainisch (*ви*), Türkisch (*siz*), Indonesisch (*Anda*, und *saya* für SelfX), Hindi (*आप*), Urdu (*آپ*), Persisch (*شما*), Bengalisch (*আপনি*), Chinesisch (*您*), Koreanisch (Endung *-ㅂ니다*, nicht *-해요*), Vietnamesisch (*bạn* für den Nutzer, *tôi* für SelfX), Japanisch (*です/ます*) |
+| Vertraute Form | Polnisch (*ty*). Die polnischen Dateien nutzen sie in allen Texten, wie es polnische Firmensoftware meist tut. |
+| Kein Unterschied | Englisch, Thai, Arabisch, Suaheli |
+
+`Test-LanguageFiles.ps1` prüft die Regel mit einer Wortliste je Sprache (Pronomen, Possessiva und die gefundenen
+Verbformen). Grammatik versteht der Test nicht: Ein neuer Text kann trotzdem falsch sein. Japanisch prüft der Test nicht:
+Die Höflichkeit steckt dort in den Verbendungen, die eine Wortliste nicht beurteilen kann. Schreibe einen eigenen
+Textersatz in der Form seiner Sprache. Der Hinweis in der Leiste des Fensters (`Reboot_Alert`) sagt in jeder Sprache
+dasselbe: das Gerät täglich neu starten.
 
 **Welche Sprache gilt?** SelfX prüft der Reihe nach:
 

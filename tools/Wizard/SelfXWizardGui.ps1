@@ -35,7 +35,7 @@
     Name    : SelfXWizardGui.ps1
     Package : tools
     Context : Build machine (administrator of the package, own user account; not installed, not shipped to devices)
-    Version : 1.24.3
+    Version : 1.24.4
     Works in Windows PowerShell 5.1 and PowerShell 7 on Windows (WPF, single-threaded apartment). Sends nothing, starts no process
     except the Windows Explorer for the result folder (on request) and what Invoke-SelfXPackageBuild starts (IntuneWinAppUtil.exe and the
     rule scripts).
@@ -107,6 +107,7 @@
     1.24.2   2026-12-03  fubu2k               B-9b: console fallback of the error message uses the color table (Error) and the prefix error.prefix
     1.24.3   2026-12-03  fubu2k               B-9b review: history of 1.24.1 together again; console fallback through Write-WizardError, a plain line
                                               without the functions of the wizard
+    1.24.4   2026-12-03  fubu2k               B54: questions HealthIme, HealthDefender and HealthBitLocker on the page "more" after HealthInventory
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -180,7 +181,7 @@ $script:WizardGuiPages = @(
     [pscustomobject]@{ Id = 'branding'; Questions = @('LogoPath', 'UiAccent', 'AccentColor') },
     [pscustomobject]@{ Id = 'ticket'; Questions = @('TicketEnabled', 'TicketMail', 'TicketSubjectTag', 'MultiOrg') },
     [pscustomobject]@{ Id = 'network'; Questions = @('NetworkEnabled', 'NetworkMicrosoft', 'NetworkHostNames') },
-    [pscustomobject]@{ Id = 'more'; Questions = @('CopilotEnabled', 'CopilotAudience', 'CopilotClearClipboard', 'WikiEnabled', 'WikiUrl', 'WikiName', 'TrayIcon', 'DisturbWarning', 'HealthRemediation', 'HealthInventory', 'ShortcutDesktop', 'ShortcutStartMenu', 'Expert', 'LogRetention', 'FileCheck', 'Privileges', 'AppLockerRules', 'WdacBasePolicyId') },
+    [pscustomobject]@{ Id = 'more'; Questions = @('CopilotEnabled', 'CopilotAudience', 'CopilotClearClipboard', 'WikiEnabled', 'WikiUrl', 'WikiName', 'TrayIcon', 'DisturbWarning', 'HealthRemediation', 'HealthInventory', 'HealthIme', 'HealthDefender', 'HealthBitLocker', 'ShortcutDesktop', 'ShortcutStartMenu', 'Expert', 'LogRetention', 'FileCheck', 'Privileges', 'AppLockerRules', 'WdacBasePolicyId') },
     [pscustomobject]@{ Id = 'signing'; Questions = @() },
     [pscustomobject]@{ Id = 'summary'; Questions = @() },
     [pscustomobject]@{ Id = 'build'; Questions = @() },

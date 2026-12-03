@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
@@ -111,7 +112,7 @@
 		<Button_Yes>Ya</Button_Yes>
 		<Button_No>Tidak</Button_No>
 		<Close_Button_Text>Tutup</Close_Button_Text>
-		<Reboot_Alert>Agar perangkat tetap stabil dan berfungsi dengan baik, mulai ulang setidaknya seminggu sekali.</Reboot_Alert>
+		<Reboot_Alert>Mulai ulang perangkat Anda setiap hari. Dengan begitu, pembaruan dan program berjalan lebih andal.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Informasi tim dukungan</Support_Window_Title>
@@ -184,13 +185,13 @@ Deskripsi masalah:</Report_Mail_Body_Manual>
 		<Status_CheckAll_Tooltip>Periksa semuanya lagi sekarang. Ini dapat memakan waktu hingga satu menit.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Perbaiki semua masalah</Status_FixAll>
 		<Status_FixAll_Tooltip>Menjalankan perbaikan yang dikonfigurasi untuk setiap masalah satu per satu. Setelah itu semuanya diperiksa ulang.</Status_FixAll_Tooltip>
-		<Flow_FixAll_Intro_One>Aku memperbaiki masalah ini:</Flow_FixAll_Intro_One>
-		<Flow_FixAll_Intro_Other>Aku memperbaiki {0} masalah ini satu per satu:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Intro_One>Saya memperbaiki masalah ini:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Saya memperbaiki {0} masalah ini satu per satu:</Flow_FixAll_Intro_Other>
 		<Flow_FixAll_Yes_One>Ya, perbaiki 1 masalah</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Ya, perbaiki {0} masalah</Flow_FixAll_Yes_Other>
-		<Flow_FixAll_Blocked_Label>Yang ini kulewati dulu:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Setelah itu aku memeriksa semuanya lagi. Perangkatmu tidak dimulai ulang.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Aku menjalankan perbaikan yang sudah disiapkan tim TI-mu untuk hal ini.</Flow_FixAll_What_Company>
+		<Flow_FixAll_Blocked_Label>Yang ini saya lewati dulu:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Setelah itu saya memeriksa semuanya lagi. Perangkat Anda tidak dimulai ulang.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Saya menjalankan perbaikan yang sudah disiapkan tim TI Anda untuk hal ini.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} dari {1} perbaikan berhasil diselesaikan. Status sedang diperiksa ulang.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Tidak berhasil: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Memperbaiki masalah ini secara otomatis. Anda diminta mengonfirmasi terlebih dahulu.</Tooltip_Fix>
@@ -547,6 +548,51 @@ Deskripsi masalah:</Report_Mail_Body_Manual>
 		<AppError_80070070>Ruang disk tidak cukup. Kosongkan ruang disk dan coba lagi.</AppError_80070070>
 		<AppError_80070005>Akses ditolak saat instalasi. Hubungi dukungan.</AppError_80070005>
 		<AppStalled_Note>Sebuah unduhan sudah lama tidak berlanjut. "Coba lagi" memulainya lagi untuk aplikasi ini.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>Sudah sesuai.</HealthText_OK>
+		<HealthText_Pending>Belum selesai.</HealthText_Pending>
+		<HealthText_Error>Ada masalah. Detail teknisnya ada di informasi sistem.</HealthText_Error>
+		<HealthText_Unknown>Ini belum dapat diperiksa saat ini.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Drive {0} terisi {1} %, {2} GB masih kosong.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Drive {0} hampir penuh (terisi {1} %, {2} GB kosong). Ruang penyimpanan perlu dikosongkan.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Ukuran drive {0} tidak dapat dibaca.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Drive {0} sudah terenkripsi.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Drive {0} belum terenkripsi.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Enkripsi drive {0} dijeda.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Drive {0} sedang dienkripsi atau didekripsi.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Tidak perlu restart.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Pembaruan memerlukan restart.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Nama komputer baru memerlukan restart.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Perubahan Windows memerlukan restart.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Restart terakhir: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Pembaruan yang menunggu untuk dipasang: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Pembaruan yang sudah terpasang dan menunggu restart: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Tidak ada pembaruan yang menunggu (pemeriksaan terakhir: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Belum diketahui apakah ada pembaruan yang menunggu: pemeriksaan terakhir sudah terlalu lama.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender aktif dan mutakhir (pembaruan terakhir: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Perlindungan real-time nonaktif.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Signature virus sudah usang.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender nonaktif.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Layanan sedang berjalan.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Layanan dihentikan.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Layanan belum terpasang.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Perangkat ini memenuhi aturan perusahaan.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Aturan perusahaan belum terpenuhi. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Perangkat ini belum terdaftar di Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Drive belum terenkripsi.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot nonaktif.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Chip keamanan (TPM) belum siap.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Firewall nonaktif.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender nonaktif atau sudah usang.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Versi Windows lebih lama dari yang disyaratkan.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Beberapa aturan perusahaan tidak dapat diperiksa.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Aturan diperiksa di cloud. Portal Perusahaan menampilkan statusnya.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Belum ada aplikasi Intune di perangkat ini.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Aplikasi terpasang: {0}. Semuanya baik-baik saja.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Aplikasi yang tidak dapat dipasang: {0} dari {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Terdampak: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Unduhan yang macet: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Aplikasi yang belum terpasang: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

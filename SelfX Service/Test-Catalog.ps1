@@ -31,7 +31,7 @@
     Name    : Test-Catalog.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.0
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -53,6 +53,10 @@
     3.1.0    2026-11-29  fubu2k               Plain-language texts and search words: every action names a text group (<Plain>), every repair button has Fix_<Id>;
                                               en.xml and de.xml have all groups and 6 to 40 valid search words per entry (Get-SelfXPlainKeywordProblem, negative examples)
     3.1.0    2026-11-30  fubu2k               UI text Plain_Explain_Button is required in en.xml and de.xml
+    3.1.1    2026-12-03  fubu2k               Switches IME, Defender and BitLocker of Health_Config.xml: each at most once, Enabled only
+                                              true or false (the shipped file has all three, switched on)
+    3.1.2    2026-12-03  fubu2k               B54 review: the switch rule as Get-HealthSwitchProblems with negative examples (invalid value, two elements,
+                                              element without Enabled = valid)
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources')
@@ -315,6 +319,38 @@ $disruptiveExamples = [ordered]@{
 foreach ($name in $disruptiveExamples.Keys) {
 	$found = @(Get-DisruptiveProblems ([xml]"<Actions><Quick_Solution>$($disruptiveExamples[$name][0])</Quick_Solution></Actions>"))
 	Assert-True ($found.Count -eq $disruptiveExamples[$name][1]) "Disruptive rule: $name gives $($disruptiveExamples[$name][1]) problem(s) (found $($found.Count): $($found -join '; '))"
+}
+
+# --- Switches of the built-in checks (Health_Config.xml) ------------------------------------------
+# HealthStatus.ps1 keeps a check on for a missing or invalid value; here an invalid value fails early, before a package is built.
+function Get-HealthSwitchProblems {
+	param([xml]$Health)
+	$problems = New-Object System.Collections.Generic.List[string]
+	foreach ($switchId in 'IME', 'Defender', 'BitLocker') {
+		$switchNodes = @($Health.SelectNodes("/HealthConfig/$switchId"))
+		if ($switchNodes.Count -gt 1) { $problems.Add("Health_Config.xml has the element $switchId more than once ($($switchNodes.Count))") }
+		foreach ($switchNode in $switchNodes) {
+			if (-not $switchNode.HasAttribute('Enabled')) { continue }
+			if ($switchNode.GetAttribute('Enabled') -cnotin @('true', 'false')) { $problems.Add("Health_Config.xml: Enabled of $switchId is not true or false ('$($switchNode.GetAttribute('Enabled'))')") }
+		}
+	}
+	return $problems.ToArray()
+}
+$switchProblems = @(Get-HealthSwitchProblems $health)
+Assert-True ($switchProblems.Count -eq 0) ("The switches IME, Defender and BitLocker are each there at most once, Enabled true or false" + $(if ($switchProblems.Count) { ": $($switchProblems -join '; ')" } else { '' }))
+$switchExamples = [ordered]@{
+	'a valid example'                       = @('<IME Enabled="false" /><Defender Enabled="true" /><BitLocker Enabled="false" />', 0)
+	'an element without Enabled (= on)'     = @('<IME /><Defender />', 0)
+	'no element (= on)'                     = @('', 0)
+	'False'                                 = @('<IME Enabled="False" />', 1)
+	'empty'                                 = @('<Defender Enabled="" />', 1)
+	'0'                                     = @('<BitLocker Enabled="0" />', 1)
+	'two elements'                          = @('<IME Enabled="false" /><IME Enabled="true" />', 1)
+	'two elements, one of them invalid'     = @('<BitLocker Enabled="no" /><BitLocker Enabled="true" />', 2)
+}
+foreach ($name in $switchExamples.Keys) {
+	$found = @(Get-HealthSwitchProblems ([xml]"<HealthConfig>$($switchExamples[$name][0])</HealthConfig>"))
+	Assert-True ($found.Count -eq $switchExamples[$name][1]) "Switch rule: $name gives $($switchExamples[$name][1]) problem(s) (found $($found.Count): $($found -join '; '))"
 }
 
 # --- Remediations of Health_Config.xml -------------------------------------------------------------

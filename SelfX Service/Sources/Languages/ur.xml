@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
@@ -111,7 +112,7 @@
 		<Button_Yes>جی ہاں</Button_Yes>
 		<Button_No>نہیں</Button_No>
 		<Close_Button_Text>بند کریں</Close_Button_Text>
-		<Reboot_Alert>اپنے آلے کو مستحکم رکھنے اور صحیح طریقے سے کام کرنے کے لیے، اسے ہفتے میں کم از کم ایک بار دوبارہ شروع کریں۔</Reboot_Alert>
+		<Reboot_Alert>براہِ کرم اپنے آلے کو ہر روز دوبارہ شروع کریں۔ اس طرح اپڈیٹس اور پروگرام زیادہ قابلِ اعتماد طریقے سے چلتے ہیں۔</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>سپورٹ ٹیم کی معلومات</Support_Window_Title>
@@ -189,7 +190,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Flow_FixAll_Yes_One>ہاں، 1 مسئلہ ٹھیک کریں</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>ہاں، {0} مسائل ٹھیک کریں</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>انہیں ابھی چھوڑ رہا ہوں:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>اس کے بعد میں سب کچھ دوبارہ جانچتا ہوں۔ تمہارا آلہ دوبارہ شروع نہیں ہوگا۔</Flow_FixAll_After>
+		<Flow_FixAll_After>اس کے بعد میں سب کچھ دوبارہ جانچتا ہوں۔ آپ کا آلہ دوبارہ شروع نہیں ہوگا۔</Flow_FixAll_After>
 		<Flow_FixAll_What_Company>آپ کی آئی ٹی ٹیم نے اس کے لیے جو مرمت مقرر کی ہے، وہ چلائی جائے گی۔</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} میں سے {0} مرمتیں کامیابی سے مکمل ہوئیں۔ حالت دوبارہ چیک کی جا رہی ہے۔</Status_FixAll_Done>
 		<Status_FixAll_Failed>ناکام: {0}</Status_FixAll_Failed>
@@ -547,6 +548,51 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<AppError_80070070>ڈسک پر کافی جگہ نہیں ہے۔ ڈسک پر جگہ خالی کریں اور دوبارہ کوشش کریں۔</AppError_80070070>
 		<AppError_80070005>انسٹالیشن کے دوران رسائی سے انکار کر دیا گیا۔ سپورٹ سے رابطہ کریں۔</AppError_80070005>
 		<AppStalled_Note>ایک ڈاؤن لوڈ کافی دیر سے آگے نہیں بڑھا۔ "دوبارہ کوشش کریں" اس ایپ کے لیے اسے دوبارہ شروع کرتا ہے۔</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>ٹھیک ہے۔</HealthText_OK>
+		<HealthText_Pending>ابھی مکمل نہیں ہوا۔</HealthText_Pending>
+		<HealthText_Error>ایک مسئلہ ہے۔ تکنیکی تفصیلات سسٹم کی معلومات میں موجود ہیں۔</HealthText_Error>
+		<HealthText_Unknown>ابھی اس کی جانچ نہیں ہو سکی۔</HealthText_Unknown>
+		<HealthText_Disk_Ok>ڈرائیو {0} کا {1} % بھرا ہوا ہے، {2} GB خالی ہے۔</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>ڈرائیو {0} تقریباً بھر چکی ہے ({1} % استعمال، {2} GB خالی)۔ براہ کرم جگہ خالی کریں۔</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>ڈرائیو {0} کا سائز پڑھا نہیں جا سکا۔</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>ڈرائیو {0} خفیہ کی گئی ہے۔</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>ڈرائیو {0} خفیہ نہیں ہے۔</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>ڈرائیو {0} کی خفیہ کاری روکی گئی ہے۔</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>ڈرائیو {0} ابھی خفیہ یا غیر خفیہ کی جا رہی ہے۔</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>ری اسٹارٹ کی ضرورت نہیں ہے۔</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>اپڈیٹس کے لیے ری اسٹارٹ درکار ہے۔</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>نئے کمپیوٹر نام کے لیے ری اسٹارٹ درکار ہے۔</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Windows کی ایک تبدیلی کے لیے ری اسٹارٹ درکار ہے۔</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>آخری ری اسٹارٹ: {0}۔</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>انسٹال ہونے کے منتظر اپڈیٹس: {0}۔</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>انسٹال شدہ اپڈیٹس جو ری اسٹارٹ کے منتظر ہیں: {0}۔</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>کوئی اپڈیٹ منتظر نہیں ہے (آخری جانچ: {0})۔</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>معلوم نہیں کہ اپڈیٹس منتظر ہیں یا نہیں، کیونکہ آخری جانچ کو بہت عرصہ ہو گیا ہے۔</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender فعال اور تازہ ہے (آخری اپڈیٹ: {0})۔</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>ریئل ٹائم تحفظ بند ہے۔</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>وائرس سگنیچر پرانے ہو چکے ہیں۔</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender بند ہے۔</HealthText_Defender_Off>
+		<HealthText_Service_Running>سروس چل رہی ہے۔</HealthText_Service_Running>
+		<HealthText_Service_Stopped>سروس رکی ہوئی ہے۔</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>سروس انسٹال نہیں ہے۔</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>یہ آلہ کمپنی کے قواعد پر پورا اترتا ہے۔</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>کمپنی کے قواعد ابھی پورے نہیں ہوئے۔ {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>یہ آلہ Intune میں رجسٹر نہیں ہے۔</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>ڈرائیو خفیہ نہیں ہے۔</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot بند ہے۔</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>سکیورٹی چپ (TPM) تیار نہیں ہے۔</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>فائروال بند ہے۔</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender بند ہے یا پرانا ہے۔</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows مطلوبہ ورژن سے پرانا ہے۔</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>کمپنی کے کچھ قواعد کی جانچ نہیں ہو سکی۔</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>قواعد کلاؤڈ میں جانچے جاتے ہیں۔ حالت Company Portal میں دکھائی جاتی ہے۔</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>اس آلے پر ابھی تک کوئی Intune ایپ نہیں ہے۔</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>انسٹال شدہ ایپس: {0}۔ سب ٹھیک ہیں۔</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>انسٹال نہیں ہو سکیں: {0} از {1}۔</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>متاثرہ: {0}۔</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>رکے ہوئے ڈاؤن لوڈ: {0}۔</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>وہ ایپس جو ابھی انسٹال نہیں ہوئیں: {0}۔</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

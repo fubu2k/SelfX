@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.11
+    Version : 3.1.15
 
     History:
     Version  Date        Author               Change
@@ -243,7 +243,21 @@
                                               ("<run ID> (<name>)"), directly or through "Ask Copilot" of that result; the number lives in the flow of that
                                               result (Flow.RunId) and is dropped when the result is closed; a ticket from the help window, the navigation or
                                               Copilot Chat from another place carries none (no run ID variable for the whole session; the dialog drops its copy when closed)
-    3.1.11   2026-12-03  fubu2k               B27/B43: ticket file and copy of the device logs report in the folder of the user (Downloads\<Report_Folder_Name>,
+    3.1.11   2026-12-03  fubu2k               B34: after a change of the display scaling while the window is open, the content fills the window
+                                              again: once WPF is done, the window is re-synced (Invoke-SelfXWindowResync, one pixel and back),
+                                              the title bar is measured again and the layout is checked against the client size (at most two more
+                                              tries, then a warning in the log); several changes in a row give one run, a minimized window is
+                                              skipped (Request-SelfXDpiResync, Invoke-SelfXDpiResyncStep); a maximized window is only checked
+                                              (Windows sizes it itself); after such a change the size saved on closing comes from the real
+                                              pixels (Get-SelfXClosingBounds), the size of a maximized window is then not saved
+    3.1.12   2026-12-03  fubu2k               B22: the status cards (and their names for screen readers) show DetailText, the sentence in the language of the user
+                                              (SystemInfo.ps1); Detail stays the technical text for the log
+    3.1.13   2026-12-03  fubu2k               B54: a single recheck that returns no row of the check (only the placeholder Collection, for example the check was
+                                              switched off in Health_Config.xml since the last full check) starts a full check instead of merging
+    3.1.14   2026-12-03  fubu2k               B54 review: the full check after such a single recheck waits for the pause of the service per user
+                                              ($Global:SelfX_HealthRetryDelayMs, longer than HealthCooldownSeconds) instead of getting BUSY (R05, event 4002);
+                                              meanwhile the check counts as running; the decision is Get-SelfXSingleCheckFollowUp
+    3.1.15   2026-12-03  fubu2k               B27/B43: ticket file and copy of the device logs report in the folder of the user (Downloads\<Report_Folder_Name>,
                                               Resolve-SelfXUserReportFolder); the result names the file and that folder, not the whole path; the device logs
                                               e-mail has its own text for mailto (Report_Mail_Body_Manual) and both mailto texts end with Mail_Cut_Text when
                                               shortened; the result of "Send logs" shows the run ID (also in the message bar)
@@ -2195,7 +2209,84 @@ $Form.Add_SourceInitialized({
 	Update-SelfXWindowMaterial -Force
 })
 $Form.Add_Loaded({ Update-SelfXTitleBar })
-$Form.Add_DpiChanged({ $Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null })
+# B34: after a change of the display scaling while the window is open, WPF sets the window to the rectangle that Windows suggests but lays
+# the content out with the old pixel size of the window (pwsh.exe is system aware, only this thread is Per Monitor v2; measured on Windows
+# 11 build 26300: 150 -> 200 % gave a layout of 830 x 560 in a window of 1106 x 747). Once WPF is done, the window is re-synced: one pixel
+# narrower and back (Invoke-SelfXWindowResync), so WPF lays the content out at the real size; then the title bar is measured again (it
+# needs the right width of the window). The layout is checked against the client size; it does not fit, at most
+# $Script:SelfXDpiResyncMaxTries more tries follow, then a warning. Width and Height of the window are never set here: after a change WPF
+# converts them with an old DPI ratio (1107 device independent units gave 2952 instead of 2214 pixels at 200 %).
+$Script:SelfXDpiResyncDelayMs = 400
+$Script:SelfXDpiResyncMaxTries = 2
+$Global:SelfX_DpiResync = $null
+$Global:SelfX_DpiChangedWhileOpen = $false
+$Global:SelfX_DpiResyncTimer = New-Object System.Windows.Threading.DispatcherTimer
+$Global:SelfX_DpiResyncTimer.Interval = [TimeSpan]::FromMilliseconds($Script:SelfXDpiResyncDelayMs)
+# The wait lets WPF finish the change (it sets the window size and lays out once more); ContextIdle runs after layout and rendering.
+$Global:SelfX_DpiResyncTimer.Add_Tick({
+	$Global:SelfX_DpiResyncTimer.Stop()
+	$Form.Dispatcher.BeginInvoke([Action]{ Invoke-SelfXDpiResyncStep }, [System.Windows.Threading.DispatcherPriority]::ContextIdle) | Out-Null
+})
+Function Request-SelfXDpiResync
+	{
+		param([double]$OldDpi, [double]$NewDpi)
+		If($OldDpi -eq $NewDpi) { return }
+		# After a change WPF keeps an old DPI ratio for RestoreBounds: the size to save on closing comes from the real pixels.
+		$Global:SelfX_DpiChangedWhileOpen = $true
+		# One run for several changes in a row: a new change starts the wait again and keeps the DPI before the first change.
+		If($null -eq $Global:SelfX_DpiResync) { $Global:SelfX_DpiResync = @{ From = $OldDpi; To = $NewDpi; Tries = 0 } }
+		Else { $Global:SelfX_DpiResync.To = $NewDpi; $Global:SelfX_DpiResync.Tries = 0 }
+		$Global:SelfX_DpiResyncTimer.Stop()
+		$Global:SelfX_DpiResyncTimer.Start()
+	}
+Function Invoke-SelfXDpiResyncStep
+	{
+		$State = $Global:SelfX_DpiResync
+		If($null -eq $State) { return }
+		$Change = "$([int]$State.From) -> $([int]$State.To) DPI"
+		If(($null -eq $Global:SelfX_Hwnd) -or ($Global:SelfX_Hwnd -eq [IntPtr]::Zero)) { $Global:SelfX_DpiResync = $null; return }
+		# Minimized there is nothing to lay out; restoring the window sends its real size to WPF.
+		If($Form.WindowState -eq 'Minimized')
+			{
+				$Global:SelfX_DpiResync = $null
+				Write-SelfXLog "Display scaling changed while the window is minimized ($Change): no re-sync."
+				return
+			}
+		# Maximized, Windows sizes the window itself and WPF follows (measured): the layout is only checked, the window is re-synced only
+		# when it does not fit. A normal window is always re-synced first, because WPF may still lay it out with the old size.
+		If(($State.Tries -gt 0) -or ($Form.WindowState -eq 'Maximized'))
+			{
+				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
+				$Client = Get-SelfXClientSize -Handle $Global:SelfX_Hwnd
+				If($Client -and (Test-SelfXLayoutFit -LayoutWidth $Form.ActualWidth -LayoutHeight $Form.ActualHeight -Dpi $Dpi -ClientWidth $Client.Width -ClientHeight $Client.Height))
+					{
+						$Global:SelfX_DpiResync = $null
+						Write-SelfXLog "Display scaling changed while the window is open ($Change): the layout follows the window ($($State.Tries) re-sync, $($Form.WindowState))."
+						return
+					}
+				If($State.Tries -gt $Script:SelfXDpiResyncMaxTries)
+					{
+						$Global:SelfX_DpiResync = $null
+						Write-SelfXLog "Display scaling changed while the window is open ($Change): the layout still does not fit the window after $($State.Tries) re-syncs." Warning
+						return
+					}
+			}
+		$State.Tries++
+		If(-not (Invoke-SelfXWindowResync -Handle $Global:SelfX_Hwnd))
+			{
+				$Global:SelfX_DpiResync = $null
+				Write-SelfXLog "Display scaling changed while the window is open ($Change): the window could not be re-synced (no library or refused by Windows)." Warning
+				return
+			}
+		Update-SelfXTitleBar
+		# Check after WPF laid the content out at the new size.
+		$Global:SelfX_DpiResyncTimer.Start()
+	}
+$Form.Add_DpiChanged({
+	param($DpiSender, $DpiArgs)
+	$Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXTitleBar }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+	Request-SelfXDpiResync -OldDpi $DpiArgs.OldDpi.PixelsPerInchX -NewDpi $DpiArgs.NewDpi.PixelsPerInchX
+})
 
 #******************************************************************************
 # Texts of the window (language file) and texts used by templates and tooltips
@@ -4428,6 +4519,10 @@ $Global:Health_Message = ''
 $Global:Health_Unavailable = $False
 $Global:Health_PendingCheck = $null
 $Global:Health_AutoFull = $False
+# B54 review: after a single check the service refuses a new HEALTH of the same user for a short pause (HealthCooldownSeconds = 3 in
+# SelfXService.cs: BUSY with R05 and a security event 4002). A full check that follows a single check waits this long plus a reserve.
+$Global:SelfX_HealthRetryDelayMs = 4000
+$Global:Health_FullPending = $False
 
 # Runs Get-SelfXStatusData (SystemInfo.ps1) in a background runspace: Cached, Full or Single.
 Function Start-SelfXHealthJob
@@ -4436,6 +4531,8 @@ Function Start-SelfXHealthJob
 		# Terminal server without the device status for this user: no request to the service (it would refuse it).
 		If(-not $Global:SelfX_View.Health) { return $False }
 		If($Global:Health_Busy) { return $False }
+		# A full check waits for the pause of the service (Health_Full_Timer): no other request starts meanwhile.
+		If($Global:Health_FullPending) { return $False }
 		$Global:Health_Busy = $True
 		$Global:Health_Job = $Mode
 		$Global:Health_PS = [PowerShell]::Create()
@@ -4448,15 +4545,26 @@ Function Start-SelfXHealthJob
 
 # A check runs (all or one status). Reading the cached status every minute takes only a moment and blocks nothing:
 # the service answers STATUS without a lock, so a repair can start meanwhile.
-Function Test-SelfXCheckRunning { return [bool]($Global:Health_Busy -and ($Global:Health_Job -ne 'Cached')) }
+# A full check that waits for the pause of the service counts as running (buttons locked, spinner shown).
+Function Test-SelfXCheckRunning { return [bool](($Global:Health_Busy -and ($Global:Health_Job -ne 'Cached')) -or $Global:Health_FullPending) }
 
 # Re-checks a single health status (card button and after a remediation). Unknown ids trigger a full check.
 Function Start-SysInfoHealthCheck
 	{
 		param([string]$Id, [string]$Name)
-		If($Global:Health_Busy) { $Global:Health_PendingCheck = @{ Id = $Id; Name = $Name }; return }
+		If($Global:Health_Busy -or $Global:Health_FullPending) { $Global:Health_PendingCheck = @{ Id = $Id; Name = $Name }; return }
 		If($Id -notin @('IME','Defender','Compliance','Applications','Disk','BitLocker','PendingReboot','Updates','Service','Custom')) { [void](Start-SelfXHealthJob -Mode Full); return }
 		[void](Start-SelfXHealthJob -Mode Single -Id $Id -Name $Name)
+	}
+
+# What follows a single check (pure, tested in Test-HealthStatus.ps1): 'Merge' when a row of the check came back (also Unknown when the
+# service was not reachable), 'FullLater' when only the placeholder Collection or nothing came back (the check is no longer configured,
+# for example switched off in Health_Config.xml since the last full check, or the collection failed).
+Function Get-SelfXSingleCheckFollowUp
+	{
+		param([object[]]$Items)
+		If(@(@($Items) | Where-Object { $_ -and "$($_.Status)" -and "$($_.HealthId)" -ne 'Collection' }).Count) { return 'Merge' }
+		return 'FullLater'
 	}
 
 # Replaces the row(s) of one health check in place; all other rows stay unchanged.
@@ -4479,6 +4587,23 @@ Function Merge-SysInfoHealthItems
 		return $Merged.ToArray()
 	}
 
+# One full check after the pause of the service per user (B54 review). No second automatic try: when the service still answers BUSY
+# (for example an action runs), the window shows the failed check as for any other check.
+$Health_Full_Timer = New-Object System.Windows.Threading.DispatcherTimer
+$Health_Full_Timer.Interval = [TimeSpan]::FromMilliseconds($Global:SelfX_HealthRetryDelayMs)
+$Health_Full_Timer.Add_Tick({
+	$Health_Full_Timer.Stop()
+	If(-not $Global:Health_FullPending) { return }
+	$Global:Health_FullPending = $False
+	If(-not (Start-SelfXHealthJob -Mode Full))
+		{
+			# Not started (no device status for this user): the flows that wait for a check show their result, a queued check runs.
+			Update-SelfXStatusView
+			If($Global:Health_PendingCheck) { $Next = $Global:Health_PendingCheck; $Global:Health_PendingCheck = $null; Start-SysInfoHealthCheck -Id $Next.Id -Name $Next.Name }
+			Else { Complete-SelfXFlowChecks }
+		}
+})
+
 $Health_Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Health_Timer.Interval = [TimeSpan]::FromMilliseconds(300)
 $Health_Timer.Add_Tick({
@@ -4489,6 +4614,7 @@ $Health_Timer.Add_Tick({
 	$Global:Health_PS.Dispose()
 	$Global:Health_Busy = $False
 	$Start_Full = $False
+	$Start_FullLater = $False
 	# Checks started by the user are logged with their result (not the cached status read every minute).
 	If("$($Data.Mode)" -ne 'Cached')
 		{
@@ -4527,15 +4653,28 @@ $Health_Timer.Add_Tick({
 						$Global:Health_CollectedAt = $Data.CollectedAt
 					}
 					'Single' {
-						$Global:Health_Items = @(Merge-SysInfoHealthItems -Items $Global:Health_Items -Id $Data.Id -Name $Data.Name -Results @($Data.Items))
+						If((Get-SelfXSingleCheckFollowUp -Items @($Data.Items)) -eq 'Merge')
+							{ $Global:Health_Items = @(Merge-SysInfoHealthItems -Items $Global:Health_Items -Id $Data.Id -Name $Data.Name -Results @($Data.Items)) }
+						Else
+							{
+								# Only the placeholder "Collection" came back (HealthStatus.ps1: the check is no longer configured, for example
+								# switched off in Health_Config.xml since the last full check, B54, or the collection failed). A full check replaces
+								# all rows, so neither the old row of this check nor the placeholder stays in its place. It starts after the pause
+								# of the service per user (Health_Full_Timer); started now it would get BUSY.
+								Write-SelfXLog "Status check (Single $($Data.Id)) returned no row of this check; a full check follows in $($Global:SelfX_HealthRetryDelayMs) ms."
+								$Start_FullLater = $True
+								$Global:Health_FullPending = $True
+							}
 					}
 				}
 		}
 	Update-SelfXStatusView
 	# A check started by a repair (or the user) has ended: a guided run waiting for it shows its result. A check that is still queued
 	# (Health_PendingCheck) is waited for.
-	If(("$($Data.Mode)" -ne 'Cached') -and -not $Global:Health_PendingCheck) { Complete-SelfXFlowChecks }
+	# A full check that still follows (Start_FullLater) is waited for as well.
+	If(("$($Data.Mode)" -ne 'Cached') -and -not $Global:Health_PendingCheck -and -not $Start_FullLater) { Complete-SelfXFlowChecks }
 	If($Start_Full) { [void](Start-SelfXHealthJob -Mode Full) }
+	ElseIf($Start_FullLater) { $Health_Full_Timer.Start() }
 	ElseIf($Global:Health_PendingCheck)
 		{
 			$Next = $Global:Health_PendingCheck
@@ -4774,7 +4913,7 @@ Function Update-SelfXStatusView
 					$Blocked_Text = Get-SelfXString 'Health_FixBlocked_Line' (Get-SelfXString 'Service_Short_Unavailable')
 				}
 			$Card_Key = "H:$($_.HealthId)|$($_.HealthName)"
-			$Card_Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" })
+			$Card_Detail = Get-SelfXStatusCardDetail $_
 			$Card_Automation = Get-SelfXCardAutomationNames -Property "$($_.Property)" -Status "$($_.Status)" -Detail $Card_Detail -FixText $Fix_Text
 			$Card_Flow = $Global:SelfX_Flows[$Card_Key]
 			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))
@@ -6388,8 +6527,29 @@ If(($Saved_Width -ge $Form.MinWidth) -and ($Saved_Height -ge $Form.MinHeight))
 			}
 	}
 If([int](Get-SelfXUserSetting 'WindowMaximized' 0)) { $Form.WindowState = 'Maximized' }
+# Size and position of the window in device independent units for the next start. After a change of the display scaling WPF reports
+# RestoreBounds with an old DPI ratio (measured: 1475 x 997 at 150 % for a window of 1106 x 747, B34): then a normal window is saved
+# from its real pixels and the current DPI (Get-SelfXWindowBoundsDip), and the size of a maximized window is not saved at all.
+Function Get-SelfXClosingBounds
+	{
+		If(-not $Global:SelfX_DpiChangedWhileOpen) { return $Form.RestoreBounds }
+		If($Form.WindowState -ne 'Normal') { return [System.Windows.Rect]::Empty }
+		Try
+			{
+				$Client = Get-SelfXClientSize -Handle $Global:SelfX_Hwnd
+				$Origin = $Form.PointToScreen([System.Windows.Point]::new(0, 0))
+				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
+				If($Client)
+					{
+						$Dip = Get-SelfXWindowBoundsDip -LeftPx $Origin.X -TopPx $Origin.Y -WidthPx $Client.Width -HeightPx $Client.Height -Dpi $Dpi
+						If($Dip) { return [System.Windows.Rect]::new($Dip.Left, $Dip.Top, $Dip.Width, $Dip.Height) }
+					}
+			}
+		Catch { Write-SelfXLog "Window size after a change of the display scaling not read ($($_.Exception.GetType().Name)): the saved size stays." Warning }
+		return [System.Windows.Rect]::Empty
+	}
 $Form.Add_Closing({
-	$Bounds = $Form.RestoreBounds
+	$Bounds = Get-SelfXClosingBounds
 	If(-not $Bounds.IsEmpty)
 		{
 			Set-SelfXUserSetting 'WindowWidth' ([int]$Bounds.Width)
@@ -6401,6 +6561,7 @@ $Form.Add_Closing({
 	Remove-SelfXUserSetting 'WindowProcessId'
 	Remove-SelfXUserSetting 'WindowProcessStart'
 	$Status_Refresh_Timer.Stop()
+	$Health_Full_Timer.Stop()
 	$Show_Request_Timer.Stop()
 	$Theme_Timer.Stop()
 	Write-SelfXLog 'SelfX closed.'

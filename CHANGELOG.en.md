@@ -172,6 +172,31 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   recommendation, as before. The two new texts exist in all 24 language files; the Spanish, Italian and French
   *As of* texts no longer contain a preposition that only fits a time of day. Not tried on a device: stopping and starting the
   service with a window open (manual test in the pull request).
+- **Device status in plain words.** The cards and the tray notice show a short sentence in the language of the user
+  (for example *Drive C: is not encrypted.*, *No restart needed.*, *No Intune apps on this device yet.*) instead of
+  the technical English detail. The detail stays as it was in the status cache, the log, the support page and the
+  Intune detection; a value that SelfX does not know gives a neutral sentence. The drive is named once (*C:* instead of
+  *C::*); the window also reads the old detail of a status cache with *C::* that an update leaves in place. The text of
+  a company check (`Script`, `Compliance`) is shown as the script wrote it (at most 400 characters, otherwise with
+  "…"); the messages of SelfX itself and a text with an absolute path (drive or UNC) are not shown on the card, the
+  neutral sentence takes their place. The own check `Compliance` names the points that are not met in words, also when
+  the service has cut its output. A single app reads *Installed apps: 1. All are in order.* instead of "All 1 apps". The
+  44 new texts exist in all 24 language files. Known limit: *System information* still shows the technical detail; a
+  text of a company check without a path and not written by SelfX (for example a .NET error message) cannot be told
+  apart from a company text. Not tried on a device: the cards on a test PC (manual test in the pull request).
+- The notice in the bar of the window asks for a restart every day in all 24 languages. Before, German said every
+  day and the other 23 languages said once a week. Every language now keeps one form of address in all texts
+  (polite form in most languages, informal form in Polish and German; the rules are in the configuration guide under
+  *Languages*), and `Test-LanguageFiles.ps1` reports a mix.
+- Changing the display scaling while the window is open (for example 150 % to 200 %) no longer leaves the content
+  in a corner of the window or cut off on the right and at the bottom. The window waits until Windows and WPF are
+  done, changes its size by one pixel and back so the content is laid out again at the real size, and checks the
+  result; the user log has one line per change. A maximized window is only checked (Windows sizes it itself), a
+  minimized one gets the change when it is restored. After such a change the window size saved on closing comes
+  from the real size of the window; before, a much too large size could be saved. Nothing is changed without the
+  native library. Tried on a device (one monitor): 100, 150 and 200 % in both directions, maximized, snapped,
+  minimized, an open confirmation and closing and opening again. Not tried on a device: a second monitor with another
+  scaling, a terminal server or a reconnected remote session.
 
 ### Package wizard
 
@@ -283,6 +308,16 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   offers only actions for the own session and can use one fixed support address. Installed without Intune.
 - Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
   Analytics.
+- The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`
+  (`<IME Enabled="false" />` and so on). The package wizard asks for them (default on; the Intune service is off by default
+  for a Windows Server package) and adds a missing element. A check that is off has no row in the device status and no
+  repair button, the status icon does not count it, its field in the inventory file stays empty, and the detection script
+  leaves its type out. Before, devices without the Intune Management Extension, without a BitLocker requirement or with the
+  antivirus of another vendor always had a red status icon. A missing or invalid value, or the element twice, keeps the
+  check on (with a warning in the log). The compliance row checks the enrollment, BitLocker and Defender itself and stays
+  *Pending* until `$Require` in `Check-Compliance.ps1` matches. A recheck of a row whose check was switched off meanwhile
+  starts a full check after the short pause of the service, so it is not refused. Not tried on a device yet: the status
+  icon *OK* and *Warning* with a configuration package that switches the checks off (automatic tests only).
 - An update or uninstall closes the open windows and status icons first; the uninstall removes all SelfX
   shortcuts.
 - After an update the status icon shows each user one short notification, *SelfX Service was updated. Open it
@@ -329,6 +364,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   run, the action reports "not installed" (it would have removed nothing there).
 - Without the Intune service the event 4012 of the service keeps exit code 3. Exit code 3 of a System action means
   "nothing to do" (see [Monitoring](docs/Monitoring.md)).
+- Not tried on a device: the changed texts in a language other than German and English (notice bar, form of address). The
+  translations are machine-made and have not been checked by native speakers.
 - Not tried on a device: the way "the app is missing" (*Not needed any more*, B3-1 to B3-4 of the device test) and the
   recognition of the apps that are installed (new Teams, Chrome, Firefox, OneDrive, restart of an app that does not run).
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help

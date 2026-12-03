@@ -183,6 +183,33 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   das nur die Empfehlung, wie bisher. Die zwei neuen Texte liegen in allen 24 Sprachdateien; die Texte *Stand* in
   Spanisch, Italienisch und Französisch enthalten keine Präposition mehr, die nur zu einer Uhrzeit passt. Nicht auf einem Gerät geprüft: Dienst stoppen und
   starten bei offenem Fenster (manuelle Testanleitung im Pull Request).
+- **Gerätestatus in einfachen Worten.** Die Karten und der Hinweis im Tray zeigen einen kurzen Satz in der Sprache des
+  Nutzers (zum Beispiel *Laufwerk C: ist nicht verschlüsselt.*, *Kein Neustart nötig.*, *Noch keine Intune-Apps auf
+  diesem Gerät.*) statt des technischen englischen Details. Das Detail bleibt unverändert im Status-Cache, im Protokoll,
+  auf der Supportseite und in der Intune-Erkennung; ein Wert, den SelfX nicht kennt, ergibt einen neutralen Satz. Das
+  Laufwerk steht nur einmal da (*C:* statt *C::*); das Fenster liest auch das alte Detail eines Status-Caches mit
+  *C::*, das ein Update stehen lässt. Der Text einer Firmenprüfung (`Script`, `Compliance`) erscheint, wie das Skript ihn
+  schreibt (höchstens 400 Zeichen, sonst mit „…“); die Meldungen von SelfX selbst und ein Text mit einem absoluten
+  Pfad (Laufwerk oder UNC) zeigt die Karte nicht, dort steht der neutrale Satz. Die eigene Prüfung `Compliance` nennt
+  die nicht erfüllten Punkte in Worten, auch wenn der Dienst ihre Ausgabe gekürzt hat. Bei einer einzelnen App steht
+  *Installierte Apps: 1. Alle sind in Ordnung.* statt „Alle 1 Apps“. Die 44 neuen Texte liegen in allen 24 Sprachdateien.
+  Bekannte Grenze: Die *Systeminformationen* zeigen weiter das technische Detail; ein Text einer Firmenprüfung ohne Pfad
+  und ohne Meldung von SelfX (zum Beispiel eine .NET-Fehlermeldung) lässt sich von einem Firmentext nicht
+  unterscheiden. Nicht auf einem Gerät geprüft: die Karten auf einem Test-PC (manuelle Testanleitung im Pull Request).
+- Der Hinweis in der Leiste des Fensters bittet in allen 24 Sprachen um einen täglichen Neustart. Vorher stand in
+  Deutsch täglich und in den anderen 23 Sprachen einmal pro Woche. Jede Sprache bleibt jetzt in allen Texten bei einer
+  Anrede (höfliche Form in den meisten Sprachen, vertraute Form in Polnisch und Deutsch; die Regeln stehen im
+  Konfigurationsleitfaden unter *Sprachen*), und `Test-LanguageFiles.ps1` meldet eine Mischung.
+- Eine Änderung der Bildschirm-Skalierung bei offenem Fenster (zum Beispiel 150 % auf 200 %) lässt den Inhalt nicht
+  mehr in einer Ecke des Fensters stehen oder rechts und unten abgeschnitten. Das Fenster wartet, bis Windows und WPF
+  fertig sind, ändert seine Größe um ein Pixel und zurück, damit der Inhalt in der echten Größe neu ausgelegt wird,
+  und prüft das Ergebnis; das Nutzerlog hat eine Zeile je Änderung. Ein maximiertes Fenster wird nur geprüft (Windows
+  passt es selbst an), ein minimiertes bekommt die Änderung beim Wiederherstellen. Nach so einer Änderung kommt die
+  beim Schließen gespeicherte Fenstergröße aus der echten Größe des Fensters; vorher konnte eine viel zu große Größe
+  gespeichert werden. Ohne die native Bibliothek ändert sich nichts. Auf einem Gerät geprüft (ein Bildschirm): 100,
+  150 und 200 % in beide Richtungen, maximiert, angedockt, minimiert, mit offener Bestätigung sowie Schließen und
+  erneutes Öffnen. Nicht auf einem Gerät geprüft: ein zweiter Bildschirm mit anderer Skalierung, ein Terminalserver
+  oder eine neu verbundene Remotesitzung.
 
 ### Paket-Assistent
 
@@ -303,6 +330,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   ohne Intune.
 - Gerätestatus in Intune-Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) und eine Inventardatei für Log
   Analytics.
+- Die Prüfungen Intune-Dienst (IME), Defender und BitLocker lassen sich in `Health_Config.xml` abschalten
+  (`<IME Enabled="false" />` usw.). Der Paket-Assistent fragt danach (Standard an; bei einem Paket für Windows Server ist
+  der Intune-Dienst standardmäßig aus) und legt ein fehlendes Element an. Eine abgeschaltete Prüfung hat keine Zeile im
+  Gerätestatus und keinen Reparatur-Knopf, das Statussymbol zählt sie nicht, ihr Feld in der Inventardatei bleibt leer,
+  und das Erkennungsskript lässt ihre Art weg. Vorher hatten Geräte ohne Intune Management Extension, ohne
+  BitLocker-Pflicht oder mit dem Virenschutz eines anderen Herstellers dauerhaft ein rotes Statussymbol. Ein fehlender oder
+  ungültiger Wert oder ein doppeltes Element lässt die Prüfung an (mit einer Warnung im Log). Die Zeile Firmenregeln prüft
+  Registrierung, BitLocker und Defender selbst und bleibt auf *Bald erledigen*, bis `$Require` in `Check-Compliance.ps1`
+  passt. Eine erneute Prüfung einer Zeile, deren Prüfung inzwischen abgeschaltet ist, startet nach der kurzen Pause des
+  Dienstes eine vollständige Prüfung, damit sie nicht abgelehnt wird. Noch nicht auf einem Gerät probiert: das
+  Statussymbol *OK* und *Warnung* mit einem Konfigurationspaket, das die Prüfungen abschaltet (nur automatische Tests).
 - Update und Deinstallation schließen vorher die offenen Fenster und Statussymbole; die Deinstallation entfernt alle
   Verknüpfungen von SelfX.
 - Nach einem Update zeigt das Statussymbol jedem Nutzer einen kurzen Hinweis: *SelfX Service wurde aktualisiert. Öffne es
@@ -355,6 +393,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   `%LOCALAPPDATA%\Packages`: Läuft es nicht, meldet die Aktion „nicht installiert“ (sie hätte dort nichts gelöscht).
 - Ohne den Intune-Dienst behält das Ereignis 4012 des Dienstes Exit-Code 3. Exit-Code 3 einer System-Aktion bedeutet
   „nichts zu tun“ (siehe [Überwachung](docs/de/Monitoring.md)).
+- Nicht auf einem Gerät geprüft: die geänderten Texte in anderen Sprachen als Deutsch und Englisch (Hinweisleiste,
+  Anrede). Die Übersetzungen sind maschinell und nicht von Muttersprachlern geprüft.
 - Nicht auf einem Gerät geprüft: der Weg „die App fehlt“ (*Nicht mehr nötig*, B3-1 bis B3-4 des Gerätetests) und die
   Erkennung der installierten Apps (neues Teams, Chrome, Firefox, OneDrive, Neustart einer App, die nicht läuft).
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in

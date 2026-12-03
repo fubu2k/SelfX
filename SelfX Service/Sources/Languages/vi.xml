@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
@@ -111,7 +112,7 @@
 		<Button_Yes>Có</Button_Yes>
 		<Button_No>Không</Button_No>
 		<Close_Button_Text>Đóng</Close_Button_Text>
-		<Reboot_Alert>Để thiết bị hoạt động ổn định và đúng cách, hãy khởi động lại thiết bị ít nhất mỗi tuần một lần.</Reboot_Alert>
+		<Reboot_Alert>Vui lòng khởi động lại thiết bị mỗi ngày. Như vậy, các bản cập nhật và chương trình sẽ chạy ổn định hơn.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Thông tin nhóm hỗ trợ</Support_Window_Title>
@@ -123,7 +124,7 @@
 		<Service_Running_Text>Dịch vụ SelfX đang chạy: các thao tác có biểu tượng chiếc khiên sẽ chạy với quyền quản trị viên.</Service_Running_Text>
 		<Service_Unavailable_Text>Dịch vụ SelfX không chạy: các thao tác có biểu tượng chiếc khiên hiện không khả dụng.</Service_Unavailable_Text>
 		<Service_Busy_Text>Một thao tác khác vẫn đang chạy. Vui lòng đợi thao tác đó hoàn tất.</Service_Busy_Text>
-		<Service_OtherSessions_Text>Không thể thực hiện thao tác này khi người dùng khác đang đăng nhập trên thiết bị. Hãy liên hệ bộ phận hỗ trợ CNTT hoặc thử lại khi chỉ có mình bạn sử dụng.</Service_OtherSessions_Text>
+		<Service_OtherSessions_Text>Không thể thực hiện thao tác này khi người dùng khác đang đăng nhập trên thiết bị. Hãy liên hệ bộ phận hỗ trợ CNTT hoặc thử lại khi chỉ có bạn sử dụng.</Service_OtherSessions_Text>
 		<Service_TerminalServer_Text>Thao tác này không khả dụng trên máy tính này, vì nhiều người đang dùng máy cùng lúc. Hãy liên hệ bộ phận hỗ trợ CNTT.</Service_TerminalServer_Text>
 		<Service_NotNeeded_Text>Kết quả kiểm tra đã ổn trở lại, nên hiện không cần sửa lỗi này. Hãy kiểm tra lại nếu sự cố vẫn còn.</Service_NotNeeded_Text>
 		<Action_Running_Text>Đang chạy thao tác: {0}</Action_Running_Text>
@@ -184,13 +185,13 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 		<Status_CheckAll_Tooltip>Kiểm tra lại mọi thứ ngay. Quá trình này có thể mất đến một phút.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Khắc phục tất cả sự cố</Status_FixAll>
 		<Status_FixAll_Tooltip>Lần lượt chạy bản sửa lỗi đã cấu hình cho từng sự cố. Sau đó mọi thứ sẽ được kiểm tra lại.</Status_FixAll_Tooltip>
-		<Flow_FixAll_Intro_One>Mình sẽ sửa vấn đề này:</Flow_FixAll_Intro_One>
-		<Flow_FixAll_Intro_Other>Mình sẽ lần lượt sửa {0} vấn đề này:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Intro_One>Tôi sẽ sửa vấn đề này:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Tôi sẽ lần lượt sửa {0} vấn đề này:</Flow_FixAll_Intro_Other>
 		<Flow_FixAll_Yes_One>Có, sửa 1 vấn đề</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Có, sửa {0} vấn đề</Flow_FixAll_Yes_Other>
-		<Flow_FixAll_Blocked_Label>Những mục này mình tạm bỏ qua:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Sau đó mình kiểm tra lại mọi thứ. Thiết bị của bạn không bị khởi động lại.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Mình chạy bản sửa mà nhóm CNTT của bạn đã thiết lập cho việc này.</Flow_FixAll_What_Company>
+		<Flow_FixAll_Blocked_Label>Những mục này tôi tạm bỏ qua:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Sau đó tôi kiểm tra lại mọi thứ. Thiết bị của bạn không bị khởi động lại.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Tôi chạy bản sửa mà nhóm CNTT của bạn đã thiết lập cho việc này.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>Đã hoàn tất thành công {0} trên {1} bản sửa lỗi. Trạng thái đang được kiểm tra lại.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Không thành công: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Tự động sửa sự cố này. Bạn sẽ được yêu cầu xác nhận trước.</Tooltip_Fix>
@@ -547,6 +548,51 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 		<AppError_80070070>Không đủ dung lượng trên đĩa. Hãy giải phóng dung lượng đĩa và thử lại.</AppError_80070070>
 		<AppError_80070005>Quyền truy cập bị từ chối khi cài đặt. Hãy liên hệ bộ phận hỗ trợ.</AppError_80070005>
 		<AppStalled_Note>Một lượt tải xuống đã lâu không tiếp tục. "Thử lại" sẽ bắt đầu lại cho ứng dụng này.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>Bình thường.</HealthText_OK>
+		<HealthText_Pending>Chưa hoàn tất.</HealthText_Pending>
+		<HealthText_Error>Có sự cố. Chi tiết kỹ thuật nằm trong thông tin hệ thống.</HealthText_Error>
+		<HealthText_Unknown>Hiện chưa thể kiểm tra.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Ổ {0} đã dùng {1} %, còn trống {2} GB.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Ổ {0} gần đầy (đã dùng {1} %, còn trống {2} GB). Vui lòng giải phóng dung lượng.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Không đọc được dung lượng của ổ {0}.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Ổ {0} đã được mã hóa.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Ổ {0} chưa được mã hóa.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Việc mã hóa ổ {0} đang tạm dừng.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Ổ {0} đang được mã hóa hoặc giải mã.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Không cần khởi động lại.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Bản cập nhật cần khởi động lại.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Tên máy tính mới cần khởi động lại.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Một thay đổi của Windows cần khởi động lại.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Lần khởi động lại gần nhất: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Bản cập nhật đang chờ cài đặt: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Bản cập nhật đã cài và đang chờ khởi động lại: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Không có bản cập nhật nào đang chờ (lần kiểm tra gần nhất: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Chưa rõ có bản cập nhật đang chờ hay không vì lần kiểm tra gần nhất đã quá lâu.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender đang bật và được cập nhật (lần cập nhật gần nhất: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Bảo vệ theo thời gian thực đang tắt.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Bộ dữ liệu nhận diện virus đã cũ.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender đang tắt.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Dịch vụ đang chạy.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Dịch vụ đã dừng.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Dịch vụ chưa được cài đặt.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Thiết bị đáp ứng các quy định của công ty.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Chưa đáp ứng các quy định của công ty. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Thiết bị chưa được đăng ký trong Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Ổ đĩa chưa được mã hóa.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot đang tắt.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Chip bảo mật (TPM) chưa sẵn sàng.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Tường lửa đang tắt.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender đang tắt hoặc đã cũ.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Phiên bản Windows cũ hơn yêu cầu.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Không thể kiểm tra một số quy định của công ty.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Các quy định được kiểm tra trên đám mây. Company Portal hiển thị trạng thái.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Thiết bị này chưa có ứng dụng Intune nào.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Ứng dụng đã cài đặt: {0}. Tất cả đều ổn.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Ứng dụng không cài đặt được: {0} trên {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Bị ảnh hưởng: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Các tệp tải xuống bị treo: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Ứng dụng chưa được cài đặt: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

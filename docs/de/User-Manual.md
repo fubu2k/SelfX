@@ -153,8 +153,12 @@ BitLocker, ein ausstehender Neustart, Updates und die Windows-Suche. Probleme st
 |---|---|
 | Grün (**In Ordnung**) | Alles ist gut. |
 | Gelb (**Bald erledigen**) | Bald sollte etwas getan werden, zum Beispiel Updates. Das ist eine Warnung, kein Fehler. |
-| Rot (**Fehler**) | Es gibt ein Problem. Der Text auf der Karte sagt, was. |
+| Rot (**Fehler**) | Es gibt ein Problem. Der Text auf der Karte sagt, was; kennt SelfX die Ursache nicht, verweist die Karte auf die *Systeminformationen*. |
 | Grau (**Unbekannt**) | SelfX kann es nicht sagen. Das heißt **nicht**, dass alles in Ordnung ist. |
+
+Der Text auf einer Karte ist ein kurzer Satz in deiner Sprache, zum Beispiel *Laufwerk C: ist nicht verschlüsselt.*
+oder *Kein Neustart nötig.* Kann SelfX einen Wert nicht lesen, sagt die Karte das in einem neutralen Satz. Die
+technischen Werte stehen in den *Systeminformationen*.
 
 SelfX prüft den Status im Hintergrund, meist alle 15 Minuten. Im Akkubetrieb pausiert die
 Prüfung. Die Zeile unter dem Titel zeigt, wann zuletzt geprüft wurde.

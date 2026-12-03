@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37: Reboot_Alert asks for a daily restart like de.xml
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
@@ -115,7 +116,7 @@
 		<Button_Yes>Yes</Button_Yes>
 		<Button_No>No</Button_No>
 		<Close_Button_Text>Close</Close_Button_Text>
-		<Reboot_Alert>To keep your device stable and working properly, restart it at least once a week.</Reboot_Alert>
+		<Reboot_Alert>Please restart your device every day. Then updates and programs run more reliably.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Support team information</Support_Window_Title>
@@ -607,6 +608,51 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<AppError_80070070>There is not enough space on the disk. Free up disk space and try again.</AppError_80070070>
 		<AppError_80070005>Access was denied during the installation. Contact the support.</AppError_80070005>
 		<AppStalled_Note>A download has not continued for a long time. "Try again" starts it again for this app.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>In order.</HealthText_OK>
+		<HealthText_Pending>Not finished yet.</HealthText_Pending>
+		<HealthText_Error>There is a problem. The technical details are in the system information.</HealthText_Error>
+		<HealthText_Unknown>This could not be checked right now.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Drive {0} is {1} % full, {2} GB are free.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Drive {0} is almost full ({1} % used, {2} GB free). Please free up space.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>The size of drive {0} could not be read.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Drive {0} is encrypted.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Drive {0} is not encrypted.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>The encryption of drive {0} is paused.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Drive {0} is being encrypted or decrypted right now.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>No restart needed.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Updates need a restart.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>The new computer name needs a restart.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>A Windows change needs a restart.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Last restart: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Updates waiting to be installed: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Updates that are installed and wait for a restart: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>No updates are waiting (last check: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>It is not known whether updates are waiting: the last check is too long ago.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender is on and up to date (last update: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Real-time protection is off.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>The virus signatures are out of date.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender is off.</HealthText_Defender_Off>
+		<HealthText_Service_Running>The service is running.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>The service is not running.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>The service is not installed.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>The device meets the company rules.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>The company rules are not met yet. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>The device is not enrolled in Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>The drive is not encrypted.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot is off.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>The security chip (TPM) is not ready.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>The firewall is off.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender is off or out of date.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows is older than required.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Some company rules could not be checked.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>The rules are checked in the cloud. The Company Portal shows the status.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>No Intune apps on this device yet.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Installed apps: {0}. All are in order.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Apps that could not be installed: {0} of {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Affected: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Downloads that are stuck: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Apps that are not installed yet: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
@@ -56,7 +57,7 @@
 		<Disturb_Warning_Text>您似乎正在开会或进行演示。此操作可能会将其中断。</Disturb_Warning_Text>
 		<Greeting_Neutral>欢迎。</Greeting_Neutral>
 		<Health_Updates_Button>打开 Windows 更新</Health_Updates_Button>
-		<Health_Updates_Opened>已在“设置”中打开 Windows 更新。它会查找并安装更新。你可以继续工作。</Health_Updates_Opened>
+		<Health_Updates_Opened>已在“设置”中打开 Windows 更新。它会查找并安装更新。您可以继续工作。</Health_Updates_Opened>
 		<Health_Settings_Failed>无法打开“设置”。请自行打开“设置”&gt;“Windows 更新”。</Health_Settings_Failed>
 		<Health_Apps_Button>重试</Health_Apps_Button>
 		<Health_Apps_Started>正在重新开始安装失败的应用。这可能需要几分钟；您可以在公司门户中查看进度。</Health_Apps_Started>
@@ -69,7 +70,7 @@
 		<Health_Apps_Gone>{0} 不再需要重试：它已安装，或其状态已更改。SelfX 将再次检查状态。</Health_Apps_Gone>
 		<Health_FreeSpace_Button>释放空间</Health_FreeSpace_Button>
 		<Health_FreeSpace_Title>释放空间</Health_FreeSpace_Title>
-		<Health_FreeSpace_Confirm>SelfX 将释放驱动器 {0} 上的空间。将删除:&#10;• 回收站中的内容 (无法撤消)&#10;• 你的临时文件&#10;• Teams 缓存,仅在 Teams 关闭时 (可能需要重新登录 Teams)&#10;• 不再需要的 Windows 文件:旧的更新组件、下载缓存、旧的临时系统文件以及公司应用的旧安装文件&#10;&#10;你的文档、设置和程序保持不变。这可能需要长达一小时;你可以继续工作。&#10;&#10;现在释放空间?</Health_FreeSpace_Confirm>
+		<Health_FreeSpace_Confirm>SelfX 将释放驱动器 {0} 上的空间。将删除:&#10;• 回收站中的内容 (无法撤消)&#10;• 您的临时文件&#10;• Teams 缓存,仅在 Teams 关闭时 (可能需要重新登录 Teams)&#10;• 不再需要的 Windows 文件:旧的更新组件、下载缓存、旧的临时系统文件以及公司应用的旧安装文件&#10;&#10;您的文档、设置和程序保持不变。这可能需要长达一小时;您可以继续工作。&#10;&#10;现在释放空间?</Health_FreeSpace_Confirm>
 		<Health_FreeSpace_Done>释放空间已完成。{0} 上的可用空间:之前 {1} GB,现在 {2} GB。</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>释放空间已完成,但并非所有步骤都成功。{0} 上的可用空间:之前 {1} GB,现在 {2} GB。如果问题仍然存在,请联系 IT 支持。</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams 处于打开状态,因此保留了其缓存。关闭 Teams 后再次运行“释放空间”可以释放更多空间。</Health_FreeSpace_TeamsSkipped>
@@ -111,7 +112,7 @@
 		<Button_Yes>是</Button_Yes>
 		<Button_No>否</Button_No>
 		<Close_Button_Text>关闭</Close_Button_Text>
-		<Reboot_Alert>为确保设备稳定并正常运行，请至少每周重新启动一次。</Reboot_Alert>
+		<Reboot_Alert>请您每天重新启动设备。这样更新和程序会运行得更可靠。</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>支持团队信息</Support_Window_Title>
@@ -189,8 +190,8 @@
 		<Flow_FixAll_Yes_One>是，修复 1 个问题</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>是，修复 {0} 个问题</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>以下几项目前先跳过：</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>之后我会再检查一遍。你的设备不会重启。</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>我会运行你的 IT 团队为此设置的修复。</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>之后我会再检查一遍。您的设备不会重启。</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>我会运行您的 IT 团队为此设置的修复。</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} 项修复中有 {0} 项已成功完成。正在重新检查状态。</Status_FixAll_Done>
 		<Status_FixAll_Failed>未成功: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>自动修复此问题。会先请您确认。</Tooltip_Fix>
@@ -547,6 +548,51 @@
 		<AppError_80070070>磁盘空间不足。请释放磁盘空间后重试。</AppError_80070070>
 		<AppError_80070005>安装过程中访问被拒绝。请联系支持人员。</AppError_80070005>
 		<AppStalled_Note>某个下载已长时间没有进展。“重试”会为此应用重新开始下载。</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>正常。</HealthText_OK>
+		<HealthText_Pending>尚未完成。</HealthText_Pending>
+		<HealthText_Error>出现问题。技术详情请查看系统信息。</HealthText_Error>
+		<HealthText_Unknown>目前无法检查。</HealthText_Unknown>
+		<HealthText_Disk_Ok>驱动器 {0} 已使用 {1} %，剩余 {2} GB。</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>驱动器 {0} 快满了（已使用 {1} %，剩余 {2} GB）。请释放空间。</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>无法读取驱动器 {0} 的大小。</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>驱动器 {0} 已加密。</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>驱动器 {0} 未加密。</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>驱动器 {0} 的加密已暂停。</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>驱动器 {0} 正在加密或解密。</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>无需重新启动。</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>更新需要重新启动。</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>新的计算机名称需要重新启动。</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Windows 的一项更改需要重新启动。</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>上次重新启动：{0}。</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>等待安装的更新：{0}。</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>已安装并等待重新启动的更新：{0}。</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>没有等待中的更新（上次检查：{0}）。</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>无法确定是否有等待中的更新：上次检查时间太久以前。</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender 已开启且为最新版本（上次更新：{0}）。</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>实时保护已关闭。</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>病毒特征码已过期。</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender 已关闭。</HealthText_Defender_Off>
+		<HealthText_Service_Running>服务正在运行。</HealthText_Service_Running>
+		<HealthText_Service_Stopped>服务已停止。</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>服务未安装。</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>设备符合公司规定。</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>尚未符合公司规定。{0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>设备未注册到 Intune。</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>驱动器未加密。</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot 已关闭。</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>安全芯片（TPM）未就绪。</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>防火墙已关闭。</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender 已关闭或已过期。</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows 版本低于要求。</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>部分公司规定无法检查。</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>规定在云端检查。状态会在公司门户中显示。</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>此设备上暂无 Intune 应用。</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>已安装的应用：{0} 个。全部正常。</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>无法安装的应用：{1} 个中的 {0} 个。</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>受影响：{0}。</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>停滞的下载：{0}。</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>尚未安装的应用：{0}。</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

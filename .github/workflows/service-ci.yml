@@ -391,13 +391,16 @@ jobs:
           [void][Reflection.Assembly]::LoadFrom((Join-Path $folder 'SelfXNative.dll'))
           $type = [SelfX.SelfXNative]
           $methods = @($type.GetMethods([Reflection.BindingFlags]'Public,Static,DeclaredOnly') | ForEach-Object Name | Sort-Object -Unique)
-          if (($methods -join ',') -ne 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity') { throw "Unexpected public methods: $($methods -join ', ')" }
+          if (($methods -join ',') -ne 'AllowForeground,DestroyIcon,EnsurePerMonitorV2Thread,GetCaptionButtonBounds,GetCaptionFrameMetrics,GetClientSize,GetPipeServerState,GetThreadDpiLevel,GetWindowDpiLevel,ResyncWindowSize,SetBackdrop,SetCaptionColor,SetDarkFrame,SetProcessAppId,SetRoundCorners,SetWindowIdentity') { throw "Unexpected public methods: $($methods -join ', ')" }
           # Window methods: a zero handle is refused without an exception and without a change.
           if ([SelfX.SelfXNative]::SetBackdrop([IntPtr]::Zero, $true)) { throw 'SetBackdrop accepted a zero window handle.' }
           if ([SelfX.SelfXNative]::SetDarkFrame([IntPtr]::Zero, $true)) { throw 'SetDarkFrame accepted a zero window handle.' }
           if ([SelfX.SelfXNative]::SetRoundCorners([IntPtr]::Zero)) { throw 'SetRoundCorners accepted a zero window handle.' }
           if ([SelfX.SelfXNative]::SetCaptionColor([IntPtr]::Zero, 0x0072BC)) { throw 'SetCaptionColor accepted a zero window handle.' }
           if ([SelfX.SelfXNative]::GetWindowDpiLevel([IntPtr]::Zero) -ne 'Unknown') { throw 'GetWindowDpiLevel did not give Unknown for a zero window handle.' }
+          if ([SelfX.SelfXNative]::ResyncWindowSize([IntPtr]::Zero)) { throw 'ResyncWindowSize accepted a zero window handle.' }
+          $clientWidth = 1; $clientHeight = 1
+          if ([SelfX.SelfXNative]::GetClientSize([IntPtr]::Zero, [ref]$clientWidth, [ref]$clientHeight)) { throw 'GetClientSize accepted a zero window handle.' }
           $l = 1; $t = 1; $r = 1; $b = 1
           if ([SelfX.SelfXNative]::GetCaptionButtonBounds([IntPtr]::Zero, [ref]$l, [ref]$t, [ref]$r, [ref]$b) -or "$l,$t,$r,$b" -ne '0,0,0,0') { throw 'GetCaptionButtonBounds accepted a zero window handle or left values.' }
           $c = 1; $f = 1; $p = 1; $v = 1

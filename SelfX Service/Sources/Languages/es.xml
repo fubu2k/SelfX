@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
@@ -56,7 +57,7 @@
 		<Disturb_Warning_Text>Parece que está en una reunión o en una presentación. Esta acción puede interrumpirla.</Disturb_Warning_Text>
 		<Greeting_Neutral>Le damos la bienvenida.</Greeting_Neutral>
 		<Health_Updates_Button>Abrir Windows Update</Health_Updates_Button>
-		<Health_Updates_Opened>Windows Update está abierto en Configuración. Busca las actualizaciones y las instala. Puede seguir trabajando.</Health_Updates_Opened>
+		<Health_Updates_Opened>Windows Update está abierto en Configuración. Busque las actualizaciones y las instale. Puede seguir trabajando.</Health_Updates_Opened>
 		<Health_Settings_Failed>No se pudo abrir Configuración. Abra usted mismo Configuración &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Reintentar</Health_Apps_Button>
 		<Health_Apps_Started>La instalación de las aplicaciones con error se inicia de nuevo. Puede tardar unos minutos; puede seguirla en el Portal de empresa.</Health_Apps_Started>
@@ -111,7 +112,7 @@
 		<Button_Yes>Sí</Button_Yes>
 		<Button_No>No</Button_No>
 		<Close_Button_Text>Cerrar</Close_Button_Text>
-		<Reboot_Alert>Para mantener la estabilidad y el buen funcionamiento del dispositivo, reinícielo al menos una vez por semana.</Reboot_Alert>
+		<Reboot_Alert>Reinicie su dispositivo todos los días. Así, las actualizaciones y los programas funcionan de forma más fiable.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Información del equipo de soporte</Support_Window_Title>
@@ -183,29 +184,29 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Status_Issues_Text>Los problemas se muestran primero. Haga clic en «Corregir» para reparar un problema o en las flechas para volver a comprobarlo.</Status_Issues_Text>
 		<Status_CheckAll_Tooltip>Volver a comprobar todo ahora. Puede tardar hasta un minuto.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Solucionar todos los problemas</Status_FixAll>
-		<Status_FixAll_Tooltip>Ejecuta una tras otra la reparación configurada para cada problema. Después se vuelve a comprobar todo.</Status_FixAll_Tooltip>
+		<Status_FixAll_Tooltip>Ejecute una tras otra la reparación configurada para cada problema. Después se vuelve a comprobar todo.</Status_FixAll_Tooltip>
 		<Flow_FixAll_Intro_One>Arreglo este problema:</Flow_FixAll_Intro_One>
 		<Flow_FixAll_Intro_Other>Arreglo estos {0} problemas uno tras otro:</Flow_FixAll_Intro_Other>
 		<Flow_FixAll_Yes_One>Sí, arreglar 1 problema</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Sí, arreglar {0} problemas</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Esto lo omito por ahora:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Después compruebo todo otra vez. Tu dispositivo no se reinicia.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Ejecuto la reparación que tu equipo de TI ha preparado para esto.</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>Después compruebo todo otra vez. Su dispositivo no se reinicia.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Ejecuto la reparación que su equipo de TI ha preparado para esto.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} de {1} reparaciones completadas correctamente. El estado se está comprobando de nuevo.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Sin éxito: {0}</Status_FixAll_Failed>
-		<Tooltip_Fix>Repara este problema automáticamente. Primero se le pide confirmación.</Tooltip_Fix>
-		<Tooltip_Run>Inicia esta solución. Se le pide confirmación antes de que ocurra nada.</Tooltip_Run>
+		<Tooltip_Fix>Repare este problema automáticamente. Primero se le pide confirmación.</Tooltip_Fix>
+		<Tooltip_Run>Inicie esta solución. Se le pide confirmación antes de que ocurra nada.</Tooltip_Run>
 		<SystemInfo_Cached_Text>Información del {0} – actualizando ...</SystemInfo_Cached_Text>
-		<Tooltip_Refresh>vuelve a recopilar la información</Tooltip_Refresh>
-		<Tooltip_Copy>copia toda la información, por ejemplo para pegarla en una solicitud de soporte</Tooltip_Copy>
-		<Tooltip_Export>guarda toda la información en un archivo</Tooltip_Export>
+		<Tooltip_Refresh>vuelva a recopilar la información</Tooltip_Refresh>
+		<Tooltip_Copy>copie toda la información, por ejemplo para pegarla en una solicitud de soporte</Tooltip_Copy>
+		<Tooltip_Export>guarde toda la información en un archivo</Tooltip_Export>
 		<Tools_Title_Text>Herramientas</Tools_Title_Text>
-		<Tooltip_SyncApps>Pide a Intune que instale o actualice ahora las aplicaciones asignadas a usted.</Tooltip_SyncApps>
-		<Tooltip_SyncCompliance>Pide a Intune que compruebe ahora si su dispositivo cumple las reglas de la empresa.</Tooltip_SyncCompliance>
-		<Tooltip_CompanyPortal>Abre el Portal de empresa, donde puede instalar aplicaciones de la empresa.</Tooltip_CompanyPortal>
-		<Tooltip_QuickAssist>Abre Asistencia rápida para que una persona de soporte pueda ver su pantalla y ayudarle, solo con su consentimiento.</Tooltip_QuickAssist>
-		<Tooltip_RemoteHelp>Abre Remote Help para que una persona de soporte pueda ver su pantalla y ayudarle, solo con su consentimiento.</Tooltip_RemoteHelp>
-		<Tooltip_MdmDiagnostics>Recopila los registros de administración del dispositivo en una carpeta para el soporte.</Tooltip_MdmDiagnostics>
+		<Tooltip_SyncApps>Pida a Intune que instale o actualice ahora las aplicaciones asignadas a usted.</Tooltip_SyncApps>
+		<Tooltip_SyncCompliance>Pida a Intune que compruebe ahora si su dispositivo cumple las reglas de la empresa.</Tooltip_SyncCompliance>
+		<Tooltip_CompanyPortal>Abra el Portal de empresa, donde puede instalar aplicaciones de la empresa.</Tooltip_CompanyPortal>
+		<Tooltip_QuickAssist>Abra Asistencia rápida para que una persona de soporte pueda ver su pantalla y ayudarle, solo con su consentimiento.</Tooltip_QuickAssist>
+		<Tooltip_RemoteHelp>Abra Remote Help para que una persona de soporte pueda ver su pantalla y ayudarle, solo con su consentimiento.</Tooltip_RemoteHelp>
+		<Tooltip_MdmDiagnostics>Recopile los registros de administración del dispositivo en una carpeta para el soporte.</Tooltip_MdmDiagnostics>
 		<Tooltip_SendLogs>Recopila los registros de su dispositivo en un informe y abre un correo al soporte. Con el Outlook clásico, el informe se adjunta automáticamente; si no, usted mismo debe adjuntar el archivo. No se envía nada hasta que haga clic en «Enviar».</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Configuración (idioma, apariencia e icono de estado)</Settings_Button_ToolTip>
 		<Settings_Title>Configuración</Settings_Title>
@@ -222,7 +223,7 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Settings_Accent_Pink>Rosa</Settings_Accent_Pink>
 		<Settings_Accent_Blue>Azul</Settings_Accent_Blue>
 		<Settings_Accent_Hint>Uso este color en la ventana y para mi icono junto al reloj.</Settings_Accent_Hint>
-		<Settings_Accent_Hint_Brand>Tu empresa define los colores de la ventana. Tu elección se aplica a mi icono junto al reloj.</Settings_Accent_Hint_Brand>
+		<Settings_Accent_Hint_Brand>Su empresa define los colores de la ventana. Su elección se aplica a mi icono junto al reloj.</Settings_Accent_Hint_Brand>
 		<Settings_Tray_Text>Mostrar el icono de SelfX en el área de notificación</Settings_Tray_Text>
 		<Settings_Tray_Hint>El icono junto al reloj muestra el estado del dispositivo y le avisa cuando se encuentra un problema.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Mostrar notificaciones de problemas</Settings_Notify_Text>
@@ -247,10 +248,10 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Service_Short_Running>Servicio SelfX activo</Service_Short_Running>
 		<Service_Short_Unavailable>Servicio SelfX no disponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Notificar un problema</Ticket_Row_Label>
-		<Ticket_Row_Text>Abre un correo al soporte de TI con su descripción y la información de este equipo.</Ticket_Row_Text>
+		<Ticket_Row_Text>Abra un correo al soporte de TI con su descripción y la información de este equipo.</Ticket_Row_Text>
 		<Ticket_Button>Crear ticket</Ticket_Button>
 		<Help_Ticket_Text>Abrir un ticket con el soporte de TI</Help_Ticket_Text>
-		<Help_Ticket_Tooltip>Abre un correo al soporte de TI con la descripción y la información del equipo ya preparadas. No se envía nada hasta que haga clic en «Enviar».</Help_Ticket_Tooltip>
+		<Help_Ticket_Tooltip>Abra un correo al soporte de TI con la descripción y la información del equipo ya preparadas. No se envía nada hasta que haga clic en «Enviar».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Crear un ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Describa lo que no funciona. SelfX prepara un correo para el soporte de TI.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Su descripción</Ticket_Description_Label>
@@ -279,9 +280,9 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Ticket_Value_AssignmentDevice>dirección establecida en este dispositivo</Ticket_Value_AssignmentDevice>
 		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>Preguntar a Copilot Chat</Copilot_Row_Label>
-		<Copilot_Row_Text>Prepara un texto breve sobre este equipo para Microsoft 365 Copilot Chat, para que pueda explicar el problema en lenguaje sencillo.</Copilot_Row_Text>
+		<Copilot_Row_Text>Prepare un texto breve sobre este equipo para Microsoft 365 Copilot Chat, para que pueda explicar el problema en lenguaje sencillo.</Copilot_Row_Text>
 		<Wiki_Row_Label>Wiki de la empresa</Wiki_Row_Label>
-		<Wiki_Row_Text>Abre en el navegador web el wiki de su organización con consejos y trucos.</Wiki_Row_Text>
+		<Wiki_Row_Text>Abra en el navegador web el wiki de su organización con consejos y trucos.</Wiki_Row_Text>
 		<Copilot_Button>Preparar texto</Copilot_Button>
 		<Copilot_Window_Title>Preguntar a Copilot Chat</Copilot_Window_Title>
 		<Copilot_Intro_Text>SelfX prepara un texto breve para Copilot Chat. Contiene su descripción y datos básicos del dispositivo. Las direcciones de correo, las direcciones de red, las carpetas de usuario, los recursos compartidos, el nombre del dispositivo, su cuenta y el dominio se sustituyen por marcadores. Los nombres que escriba usted mismo no se sustituyen.</Copilot_Intro_Text>
@@ -373,7 +374,7 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<Help_Value_Name>Dato de contacto</Help_Value_Name>
 		<Help_Note_Name>Nota</Help_Note_Name>
 		<Health_FixBlocked_Line>Ahora no es posible: {0}</Health_FixBlocked_Line>
-		<Health_Settings_Hint>abre Configuración</Health_Settings_Hint>
+		<Health_Settings_Hint>abra Configuración</Health_Settings_Hint>
 		<StatusHead_Partial_One>Su dispositivo funciona. No pude revisar {0} elemento.</StatusHead_Partial_One>
 		<StatusHead_Partial_Many>Su dispositivo funciona. No pude revisar {0} elementos.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>seleccionado</Problem_Chip_Selected>
@@ -547,6 +548,51 @@ Descripción del problema:</Report_Mail_Body_Manual>
 		<AppError_80070070>No hay espacio suficiente en el disco. Libere espacio en disco e inténtelo de nuevo.</AppError_80070070>
 		<AppError_80070005>Se denegó el acceso durante la instalación. Póngase en contacto con soporte.</AppError_80070005>
 		<AppStalled_Note>Una descarga no avanza desde hace mucho tiempo. «Reintentar» la vuelve a iniciar para esta aplicación.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>En orden.</HealthText_OK>
+		<HealthText_Pending>Aún no se ha completado.</HealthText_Pending>
+		<HealthText_Error>Hay un problema. Los detalles técnicos están en la información del sistema.</HealthText_Error>
+		<HealthText_Unknown>No se pudo comprobar en este momento.</HealthText_Unknown>
+		<HealthText_Disk_Ok>La unidad {0} está ocupada al {1} %, quedan {2} GB libres.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>La unidad {0} está casi llena ({1} % ocupado, {2} GB libres). Se recomienda liberar espacio de almacenamiento.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>No se pudo leer el tamaño de la unidad {0}.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>La unidad {0} está cifrada.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>La unidad {0} no está cifrada.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>El cifrado de la unidad {0} está en pausa.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>La unidad {0} se está cifrando o descifrando en este momento.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>No es necesario reiniciar.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Las actualizaciones necesitan un reinicio.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>El nuevo nombre del equipo necesita un reinicio.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Un cambio de Windows necesita un reinicio.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Último reinicio: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Actualizaciones pendientes de instalar: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Actualizaciones instaladas que esperan un reinicio: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>No hay actualizaciones pendientes (última comprobación: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>No se sabe si hay actualizaciones pendientes, porque la última comprobación es demasiado antigua.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender está activo y actualizado (última actualización: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>La protección en tiempo real está desactivada.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Las firmas de virus están desactualizadas.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender está desactivado.</HealthText_Defender_Off>
+		<HealthText_Service_Running>El servicio está en ejecución.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>El servicio está detenido.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>El servicio no está instalado.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>El equipo cumple las normas de la empresa.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Todavía no se cumplen las normas de la empresa. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>El equipo no está registrado en Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>La unidad no está cifrada.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot está desactivado.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>El chip de seguridad (TPM) no está listo.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>El firewall está desactivado.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender está desactivado o desactualizado.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows es más antiguo de lo exigido.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>No se pudieron comprobar algunas normas de la empresa.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Las normas se comprueban en la nube. El Portal de empresa muestra el estado.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Todavía no hay apps de Intune en este equipo.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Apps instaladas: {0}. Todas están en orden.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Apps que no se pudieron instalar: {0} de {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Afectadas: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Descargas bloqueadas: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Apps que todavía no están instaladas: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->
