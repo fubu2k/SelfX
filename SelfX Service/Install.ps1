@@ -158,7 +158,8 @@
                                               data folder; limits as constants; Test-SelfXWorkFolderSafe never enters a junction
     3.1.4    2026-12-03  fubu2k               R3-R2: the way back removes UpdateDone first; a kept service must also run as LocalSystem in its own process
                                               (Get-SelfXServiceConfig; another account, another type or an unreadable value registers it anew); the run that
-                                              finishes an interrupted update stands inside the Try whose Finally starts the status icon again
+                                              finishes an interrupted update stands inside the Try whose Finally starts the status icon again; the clean-up
+                                              after a complete update stops at the first work folder it cannot remove (UpdateDone stays while UpdateOld is there)
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -993,11 +994,11 @@ function Invoke-SelfXPayloadExchange {
 		)
 		throw "The update failed, $($What): $($Failure.Exception.Message)"
 	}
-	# Done exists: the new version counts. The clean-up can fail without harm (the next run finishes it).
-	ForEach($Left in @($Work.Old, $Work.Stage, $Work.Failed, $Work.Done))
-	{
-		Try { Remove-SelfXWorkFolder -Path $Left -SafeDeleteExe $SafeDeleteExe } Catch { Write-Warning "The update is installed; the work folder could not be removed yet (the next run of the package removes it): $($_.Exception.Message)" }
-	}
+	# Done exists: the new version counts. The clean-up can fail without harm (the next run finishes it): it stops at the first work folder
+	# it cannot remove, so Done is removed only after Old, Stage and Failed are gone (Old without Done would be taken for an update that did
+	# not finish).
+	Try { ForEach($Left in @($Work.Old, $Work.Stage, $Work.Failed, $Work.Done)) { Remove-SelfXWorkFolder -Path $Left -SafeDeleteExe $SafeDeleteExe } }
+	Catch { Write-Warning "The update is installed; the work folders could not be removed yet (the next run of the package removes them): $($_.Exception.Message)" }
 	Return $Count
 }
 

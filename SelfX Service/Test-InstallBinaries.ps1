@@ -77,7 +77,7 @@
                                               below a work folder is not entered, trust mode after an interrupted update, checks before the data folder
     3.1.7    2026-12-03  fubu2k               R3-R2: a way back with UpdateDone beside it that fails (red before the fix), account and type of a kept service,
                                               Restore-SelfXInterruptedUpdate inside the Try of the status icon, Done as a file or with inherited rights, Z10
-                                              as the start state
+                                              as the start state, clean-up after a complete update that cannot remove UpdateOld (Done stays)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
