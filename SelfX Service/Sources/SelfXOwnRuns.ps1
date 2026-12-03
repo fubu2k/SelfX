@@ -244,7 +244,7 @@ function Get-SelfXOwnScriptLogLines {
                 if ($wanted.ContainsKey($Matches['id'])) {
                     $currentId = $Matches['id']
                     if (-not $result.ContainsKey($currentId)) { $result[$currentId] = New-Object System.Collections.Generic.List[string] }
-                    $result[$currentId].Add('{0} | {1} | {2}' -f $Matches['time'], $Matches['level'], $Matches['text'])
+                    $result[$currentId].Add(('{0} | {1} | {2}' -f $Matches['time'], $Matches['level'], $Matches['text']))
                 }
             } elseif ($null -ne $currentId -and $line.StartsWith(' ' * 49)) {
                 $result[$currentId].Add('    ' + $line.Substring(49))
