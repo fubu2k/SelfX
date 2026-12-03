@@ -23,7 +23,7 @@
     3.1.2  2026-12-03  fubu2k          B43: old copies are deleted after 14 days only; the MailReport step passes the folder of the user, the text for
                                        mailto and the note; the result names the file and the folder, not the whole path, and the run ID.
     3.1.2  2026-12-03  fubu2k          B-2-R: the copies whose age is checked get the own SID as owner (Set-TestOwner), so the test passes
-                                       in an elevated run too.
+                                       in an elevated run too; Send logs without a folder (NoFolder); the message bar shows <path> instead of a path.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -70,6 +70,10 @@ function Set-TestOwner([string]$Path) {
 # Logger functions without Initialize-SelfXLog: they write nothing during the tests.
 . "$sources\SelfXLog.ps1"
 . "$sources\SelfXFlow.ps1"   # Get-SelfXFlowRunIdText (run ID in the result of the MailReport step)
+# The former folder %LOCALAPPDATA%\SelfX\Reports is cleaned by SelfX (B-2-R); the tests never touch the real one of the test machine.
+$legacyTestFolder = Join-Path ([IO.Path]::GetTempPath()) ('SelfXLegacy-' + [guid]::NewGuid().ToString('N'))
+$PSDefaultParameterValues['Save-SelfXTicketAttachment:LegacyFolder'] = $legacyTestFolder
+$PSDefaultParameterValues['Copy-SelfXReport:LegacyFolder'] = $legacyTestFolder
 $realSetReportAcl = (Get-Command Set-ReportAcl).ScriptBlock
 $realStartManualMail = (Get-Command Start-SelfXManualMail).ScriptBlock
 
@@ -548,6 +552,8 @@ try {
 
     # --- GUI: MailReport step in the background runspace (functions taken from Self_X.ps1) ---------------
     $ast = [System.Management.Automation.Language.Parser]::ParseFile("$sources\Self_X.ps1", [ref]$null, [ref]$null)
+    $statusDef = ([System.Management.Automation.Language.Parser]::ParseFile("$sources\SystemInfo.ps1", [ref]$null, [ref]$null)).Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ConvertTo-SelfXStatusMessage' }, $true)
+    . ([scriptblock]::Create($statusDef.Extent.Text))
     foreach ($fn in @('Start-SelfXSystemAction', 'New-SelfXActionRunspace', 'Show-SelfXReportMailResult', 'Get-SelfXReportFolderText')) {
         $def = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $fn }, $true)
         Assert-Equal ($def -ne $null) $true "$fn found in Self_X.ps1"
@@ -601,6 +607,13 @@ try {
     Assert-Equal ($result.Report.ManualBody -match 'Anhang') $false 'Body for mailto does not say that the file is attached'
     Assert-Equal ($result.Report.CutNote -like 'Hinweis:*{0}*') $true 'Note for a shortened mailto text with the place of the file name'
     Assert-Equal $result.Report.Destination 'C:\Users\x\Downloads\SelfX-Berichte' 'The copy goes to the folder of the user'
+    # B-2-R (R9): without a usable folder the mail program is not opened (status NoFolder), the report of the service stays.
+    function Get-SelfXUserReportFolder { [pscustomobject]@{ Path = ''; Display = ''; Fallback = $true; Reason = 'NotLocal' } }
+    Start-SelfXSystemAction -Script 'SelfX_Device_CollectLogs.ps1' -ActionName 'Send logs' -PostAction 'MailReport'
+    $noFolder = @($Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)) | Select-Object -Last 1
+    $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false
+    Assert-Equal "$($noFolder.Report.Status)|$($noFolder.Report.To)" 'NoFolder|' 'No folder: Send-SelfXSupportReport is not called, the status is NoFolder'
+    function Get-SelfXUserReportFolder { [pscustomobject]@{ Path = 'C:\Users\x\Downloads\SelfX-Berichte'; Display = 'Downloads > SelfX-Berichte'; Fallback = $false; Reason = '' } }
     Assert-Equal $result.Report.Apartment 'STA' 'Background runspace is STA for Outlook COM'
     Assert-Equal $Global:SvcAction_PostAction 'MailReport' 'Post action remembered for the result message'
 
@@ -626,8 +639,8 @@ try {
         @('Outlook', 'SetSuccessAlert', 'Eine neue E-Mail mit den Protokollen im Anhang ist geöffnet*'),
         @('OutlookCommandLine', 'SetSuccessAlert', '*Empfänger „help@contoso.com“ ein*'),
         @('Manual', 'SetWarningAlert', '*„x.zip“*einem SelfX-Ordner deines Benutzerprofils*help@contoso.com*'),
-        @('NotFound', 'SetDangerAlert', '*sich nicht vorbereiten: C:\r'),
-        @('Error', 'SetDangerAlert', '*sich nicht vorbereiten: C:\r'))) {
+        @('NotFound', 'SetDangerAlert', '*sich nicht vorbereiten: <path>'),
+        @('Error', 'SetDangerAlert', '*sich nicht vorbereiten: <path>'))) {
         $script:alerts = @()
         Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = $case[0]; Path = 'C:\x.zip'; Message = 'C:\r' })
         Assert-Equal $script:alerts[0][0] $case[1] "Alert type for $($case[0])"

@@ -51,6 +51,7 @@
                                               open, dropped by Close; numbers the row does not show; name of a device status line
     3.1.1    2026-12-03  fubu2k               B43: the result of "Send logs" shows the run ID for every outcome of the e-mail; the text for mailto names the file
                                               and the folder of the user, not the whole path
+    3.1.1    2026-12-03  fubu2k               B-2-R: the message of a report e-mail that was not prepared is logged without its path (ConvertTo-SelfXStatusMessage)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -598,6 +599,9 @@ try {
         $script:views = New-Object System.Collections.Generic.List[string]
         function Write-SelfXLog { param($Message, $Level) $script:log.Add("$Level|$Message") }
         function Get-SelfXString { param($Key) "$Key|$($args -join '|')" }
+        # ConvertTo-SelfXStatusMessage of SystemInfo.ps1 (paths of a message become <path>), as the window has it.
+        $statusDef = ([System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Sources\SystemInfo.ps1'), [ref]$null, [ref]$null)).Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ConvertTo-SelfXStatusMessage' }, $true)
+        . ([scriptblock]::Create($statusDef.Extent.Text))
         function Update-SelfXFlowView { param($Key, $Focus, [switch]$Announce) $script:views.Add("$Key/$Focus/$Announce") }
         function Get-SelfXDriveFreeGB { param($Drive) [double]30 }
         function Get-SelfXFreeSpaceResultText { param($Key) "$Key|numbers" }
@@ -1015,7 +1019,8 @@ try {
         $Report_Mail = ''
         $mailText = Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Failed'; Message = 'C:\Users\x\secret'; Path = '' })
         Assert-Equal $mailText 'Report_Mail_Failed_Text|' 'Report e-mail not prepared: a sentence of its own'
-        Assert-True (@($script:log | Where-Object { $_ -like '*secret*' }).Count -eq 1) 'Report e-mail not prepared: the message only in the log'
+        # B-2-R: the message is logged without its path (ConvertTo-SelfXStatusMessage).
+        Assert-True (@($script:log | Where-Object { $_ -like '*Report e-mail not prepared: <path>*' }).Count -eq 1 -and @($script:log | Where-Object { $_ -like '*secret*' }).Count -eq 0) 'Report e-mail not prepared: the message only in the log, without the path'
         # B43: the name of the file and the folder of the user (without a resolved folder: the fallback text), never the whole path.
         $Global:SelfX_ReportFolder = $null
         Assert-Equal (Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Manual'; Path = 'C:\Users\x\Downloads\SelfX Reports\R.zip' })) 'Report_Mail_Manual_Text|R.zip|Report_Folder_Fallback_Text||Report_Support_Fallback|' 'Report e-mail manual: file name, folder and address'

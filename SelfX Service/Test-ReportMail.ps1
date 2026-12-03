@@ -70,6 +70,11 @@ function Test-ElevatedRun {
 	} finally { [IO.File]::Delete($probe) }
 }
 $script:elevated = Test-ElevatedRun
+
+# The former folder %LOCALAPPDATA%\SelfX\Reports is cleaned by SelfX (B-2-R); the tests never touch the real one of the test machine.
+$legacyTestFolder = Join-Path ([IO.Path]::GetTempPath()) ('SelfXLegacy-' + [guid]::NewGuid().ToString('N'))
+$PSDefaultParameterValues['Save-SelfXTicketAttachment:LegacyFolder'] = $legacyTestFolder
+$PSDefaultParameterValues['Copy-SelfXReport:LegacyFolder'] = $legacyTestFolder
 Write-Output "Run: $(if ($script:elevated) { 'elevated (new files belong to the Administrators group)' } else { 'not elevated' })"
 $u = { param($s) [regex]::Unescape($s) }
 $time = [datetime]::new(2026, 12, 3, 9, 15, 0, [DateTimeKind]::Utc)

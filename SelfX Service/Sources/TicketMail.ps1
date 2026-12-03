@@ -68,6 +68,9 @@
     3.1.3    2026-12-03  fubu2k               B46: New-SelfXTicket -RunActionName: the run ID is followed by the name of the action it belongs to, "<run ID> (<name>)"
     3.1.4    2026-12-03  fubu2k               B27: New-SelfXTicket returns BodyWithoutDevice and HeadBody; ConvertTo-SelfXTicketMailto -ShorterBodies -CutNote
                                               leaves out whole blocks and adds a note (ConvertTo-SelfXMailtoLink) instead of cutting inside a line with [...]
+    3.1.4    2026-12-03  fubu2k               B-2-R: New-SelfXTicket returns UserLabel, UserLines and UserToken; Get-SelfXTicketMailtoBody shortens the description
+                                              by whole lines (a long line at a word boundary) in a closed block, the fixed fields never; ConvertTo-SelfXTicketMailto
+                                              -Ticket; comment on the second copy of the address pattern
 #>
 
 function ConvertTo-SelfXTicketAssignmentText {
@@ -290,6 +293,15 @@ function New-SelfXTicket {
         $lines.Add($freeText)
     }
     $userCount = $lines.Count
+    # The lines of the description as the block holds them (without the indentation) and its token: a mailto text that is too long
+    # rebuilds a shorter block from them with the same token (Get-SelfXTicketMailtoBody).
+    $userLines = @()
+    $userToken = ''
+    if ($freeText) {
+        $blockLines = @($freeText -split "`n")
+        $userToken = [regex]::Match($blockLines[0], '[0-9A-F]{8}').Value
+        $userLines = @($blockLines[2..($blockLines.Count - 3)] | ForEach-Object { if ($_.StartsWith('    ')) { $_.Substring(4) } else { $_ } })
+    }
     # Device information (all rows of System information and Device status) comes last, so a cut mailto link loses it first.
     $deviceBlock = ConvertTo-SelfXTicketFreeText $DeviceInfoText 20000
     if ($deviceBlock) {
@@ -306,20 +318,68 @@ function New-SelfXTicket {
         Body              = & $join $lines.Count
         BodyWithoutDevice = & $join $userCount
         HeadBody          = & $join $headCount
+        UserLabel         = "$($t['UserDescription']):"
+        UserLines         = [string[]]$userLines
+        UserToken         = $userToken
     }
 }
 
 function Test-SelfXTicketAddress {
-    # One plain e-mail address (no list, no display name, no mailto parameters).
+    # One plain e-mail address (no list, no display name, no mailto parameters). The same pattern is in ConvertTo-SelfXMailtoLink of
+    # SupportReport.ps1, which runs as text in the background runspace without this file; change both together (Test-ReportMail.ps1 checks it).
     param($Address)
     return ("$Address" -match '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z')
 }
 
+function Get-SelfXTicketMailtoBody {
+    # Text of a ticket for a mailto link of at most MaxLength characters (Prefix = the link without the body). Order:
+    #   1. the whole text;
+    #   2. without the device block, with CutNote;
+    #   3. the fixed fields and the description, shortened by whole lines from the end, with CutNote;
+    #   4. when not even its first line fits: that line up to the last word boundary that fits (never inside a word), with CutNote;
+    #   5. the fixed fields and CutNote.
+    # The fixed fields (with the run ID) are never shortened. A shortened description stays a closed block of ConvertTo-SelfXTicketFreeText
+    # with the token of the ticket (the token is not in the text, so a part of the text cannot contain it either). Lengths are the encoded
+    # lengths (umlauts and other characters count as %XX).
+    param([Parameter(Mandatory = $true)]$Ticket, [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Prefix, [string]$CutNote = '', [int]$MaxLength = 1800)
+    $note = "$CutNote".Trim()
+    if (-not $note) { $note = '[The text was too long for the mail program and was shortened.]' }
+    $fits = { param([string]$Text) (($Prefix.Length + [uri]::EscapeDataString($Text).Length) -le $MaxLength) }
+    $withNote = { param([string]$Text) $kept = "$Text".TrimEnd(); if ($kept) { $kept + "`r`n`r`n" + $note } else { $note } }
+    $body = "$($Ticket.Body)"
+    if (& $fits $body) { return $body }
+    $text = & $withNote "$($Ticket.BodyWithoutDevice)"
+    if (& $fits $text) { return $text }
+    $head = "$($Ticket.HeadBody)"
+    $userLines = @($Ticket.UserLines)
+    if ($userLines.Count -and "$($Ticket.UserToken)") {
+        $withBlock = {
+            param([string[]]$Part)
+            $block = ConvertTo-SelfXTicketFreeText ($Part -join "`n") -Token "$($Ticket.UserToken)"
+            if (-not $block) { return '' }
+            & $withNote ($head + "`r`n`r`n" + "$($Ticket.UserLabel)" + "`r`n" + [regex]::Replace($block, '(?<!\r)\n', "`r`n"))
+        }
+        for ($count = $userLines.Count - 1; $count -ge 1; $count--) {
+            $text = & $withBlock $userLines[0..($count - 1)]
+            if ($text -and (& $fits $text)) { return $text }
+        }
+        $first = "$($userLines[0])"
+        for ($end = $first.Length - 1; $end -gt 0; $end--) {
+            if (-not [char]::IsWhiteSpace($first[$end])) { continue }
+            $part = $first.Substring(0, $end).TrimEnd()
+            if (-not $part) { continue }
+            $text = & $withBlock @($part)
+            if ($text -and (& $fits $text)) { return $text }
+        }
+    }
+    return (& $withNote $head)
+}
+
 function ConvertTo-SelfXTicketMailto {
     # mailto link for the default mail app. The address must be one plain address (from the configuration).
-    # Too long a link is not opened by some mail apps: then the next of ShorterBodies is taken (New-SelfXTicket: without the device
-    # block, then the fixed fields only) and CutNote is added (it names the file with the whole text). Lines are never cut in the
-    # middle (ConvertTo-SelfXMailtoLink in SupportReport.ps1).
+    # Too long a link is not opened by some mail apps. With Ticket (New-SelfXTicket) the text is shortened by Get-SelfXTicketMailtoBody:
+    # the device block first, then the description by whole lines (a long line at a word boundary); the fixed fields stay; CutNote names
+    # the file with the whole text. Without Ticket: the next of ShorterBodies, then whole lines (ConvertTo-SelfXMailtoLink in SupportReport.ps1).
     param(
         [Parameter(Mandatory = $true)][string]$To,
         [Parameter(Mandatory = $true)][string]$Subject,
@@ -327,10 +387,16 @@ function ConvertTo-SelfXTicketMailto {
         [int]$MaxLength = 1800,
         [string]$Cc = '',
         [string[]]$ShorterBodies = @(),
-        [string]$CutNote = ''
+        [string]$CutNote = '',
+        $Ticket = $null
     )
     if (-not (Test-SelfXTicketAddress $To)) { throw 'Invalid recipient address.' }
     if ($Cc -and -not (Test-SelfXTicketAddress $Cc)) { throw 'Invalid Cc address.' }
+    if ($Ticket -and $Ticket.PSObject.Properties['UserLines']) {
+        $prefix = ConvertTo-SelfXMailtoLink -To $To -Cc $Cc -Subject $Subject -Body '' -MaxLength ([int]::MaxValue)
+        $Body = Get-SelfXTicketMailtoBody -Ticket $Ticket -Prefix $prefix -CutNote $CutNote -MaxLength $MaxLength
+        $ShorterBodies = @()
+    }
     return (ConvertTo-SelfXMailtoLink -To $To -Cc $Cc -Subject $Subject -Body $Body -ShorterBodies $ShorterBodies -CutNote $CutNote -MaxLength $MaxLength)
 }
 

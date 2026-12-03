@@ -39,6 +39,7 @@
     3.1.3    2026-12-03  fubu2k               B46: -RunActionName, run ID with the name of the line; example numbers from the alphabet of the service
     3.1.4    2026-12-03  fubu2k               B27: a cut mailto text leaves out the device block as a whole and ends with a note (no [...]); the ticket file
                                               holds the whole text; files younger than 14 days stay; -DeviceInfoText of Send-SelfXTicket removed
+    3.1.4    2026-12-03  fubu2k               B-2-R: the tests never clean the real %LOCALAPPDATA%\SelfX\Reports (LegacyFolder in a temporary folder)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -51,6 +52,11 @@ function Assert-Equal($Actual, $Expected, $Message) {
 . (Join-Path $PSScriptRoot 'Sources\TicketMail.ps1')
 . (Join-Path $PSScriptRoot 'Sources\SupportReport.ps1')
 . (Join-Path $PSScriptRoot 'Sources\TicketSend.ps1')
+
+# The former folder %LOCALAPPDATA%\SelfX\Reports is cleaned by SelfX (B-2-R); the tests never touch the real one of the test machine.
+$legacyTestFolder = Join-Path ([IO.Path]::GetTempPath()) ('SelfXLegacy-' + [guid]::NewGuid().ToString('N'))
+$PSDefaultParameterValues['Save-SelfXTicketAttachment:LegacyFolder'] = $legacyTestFolder
+$PSDefaultParameterValues['Copy-SelfXReport:LegacyFolder'] = $legacyTestFolder
 $time = [datetime]::new(2026, 11, 22, 14, 30, 0, [DateTimeKind]::Utc)
 
 # --- single-line fields -----------------------------------------------------------------------

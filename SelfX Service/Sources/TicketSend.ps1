@@ -47,6 +47,8 @@
                                               (-Destination from Resolve-SelfXUserReportFolder); own files older than 14 days are deleted instead of all
                                               older ones; mailto leaves out whole blocks and ends with -CutNote; Explorer through Show-SelfXFileInFolder;
                                               -DeviceInfoText removed
+    3.1.2    2026-12-03  fubu2k               B-2-R: mailto shortens the description by whole lines (-Ticket); the former folder %LOCALAPPDATA%\SelfX\Reports
+                                              is cleaned too (-LegacyFolder, Clear-SelfXLegacyReportFolder)
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -220,12 +222,15 @@ function Save-SelfXTicketAttachment {
         [string]$DeviceName,
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
         [datetime]$Timestamp = [datetime]::Now,
-        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
+        [string]$LegacyFolder = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports')
     )
     $name = if ($DeviceName -match '^[A-Za-z0-9-]{1,63}\z') { $DeviceName } else { 'device' }
     $folder = [IO.Directory]::CreateDirectory($Destination)
     if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The report folder is a link.' }
     $null = Remove-SelfXOldReportFiles -Folder $folder.FullName -Sid $Sid
+    # Old files in the former folder %LOCALAPPDATA%\SelfX\Reports (SupportReport.ps1; never stops the ticket file).
+    Clear-SelfXLegacyReportFolder -Folder $LegacyFolder -Destination $folder.FullName -Sid $Sid
     $stamp = $Timestamp.ToString('yyyyMMdd-HHmmss')
     $bytes = [byte[]]((New-Object Text.UTF8Encoding($true)).GetPreamble() + [Text.Encoding]::UTF8.GetBytes($Text))
     for ($n = 1; $n -le 20; $n++) {
@@ -272,10 +277,11 @@ function Send-SelfXTicket {
         return [pscustomobject]@{ Status = 'Outlook'; Path = $file; Message = '' }
     } catch { $errors += "Outlook: $($_.Exception.Message)" }
     try {
-        # Shorter bodies of the ticket, longest first; a ticket object without them is used as it is.
+        # A text too long for the link: the device block first, then the description by whole lines; the fixed fields stay
+        # (Get-SelfXTicketMailtoBody). A ticket object without the parts of New-SelfXTicket uses its shorter bodies.
         $shorter = @(foreach ($property in 'BodyWithoutDevice', 'HeadBody') { if ($Ticket.PSObject.Properties[$property]) { "$($Ticket.$property)" } })
         $note = "$CutNote".Replace('{0}', (Split-Path -Leaf $file))
-        $link = ConvertTo-SelfXTicketMailto -To $To -Cc $Cc -Subject $Ticket.Subject -Body $Ticket.Body -ShorterBodies $shorter -CutNote $note
+        $link = ConvertTo-SelfXTicketMailto -To $To -Cc $Cc -Subject $Ticket.Subject -Body $Ticket.Body -ShorterBodies $shorter -CutNote $note -Ticket $Ticket
         Start-Process -FilePath $link
         Show-SelfXFileInFolder -Path $file
         return [pscustomobject]@{ Status = 'Manual'; Path = $file; Message = ($errors -join ' / ') }

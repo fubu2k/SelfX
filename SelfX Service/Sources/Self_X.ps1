@@ -261,6 +261,9 @@
                                               Resolve-SelfXUserReportFolder); the result names the file and that folder, not the whole path; the device logs
                                               e-mail has its own text for mailto (Report_Mail_Body_Manual) and both mailto texts end with Mail_Cut_Text when
                                               shortened; the result of "Send logs" shows the run ID (also in the message bar)
+    3.1.15   2026-12-03  fubu2k               B-2-R: Invoke-SelfXTicketSend (ticket without a usable folder: no mail program, Report_Folder_Failed_Text, log with the
+                                              reason); "Send logs" without a folder: status NoFolder, the mail program is not opened; error messages of both
+                                              ways shown and logged through ConvertTo-SelfXStatusMessage (no path)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4356,9 +4359,13 @@ Function Start-SelfXSystemAction
 							# Days of the own user logs added to the report (SupportReport.ps1 checks 1-60, default 7).
 							Days        = Get-SelfXConfigValue 'DeviceLogs_Days' '7'
 						})
+						# No folder for the copy (neither Downloads nor the fallback can be used): the mail program is not opened, the result says
+						# so (status NoFolder); the report of the service stays as it is.
+						$Report_Step = $(If("$($Global:SelfX_ReportFolder.Path)") { '(Send-SelfXSupportReport @SelfXMail)' } Else { "([pscustomobject]@{ Status = 'NoFolder'; Path = `$null; Message = ''; UserLogs = 0 })" })
+						If(-not "$($Global:SelfX_ReportFolder.Path)") { Write-SelfXLog "Report e-mail: no folder for the copy of the report ($($Global:SelfX_ReportFolder.Reason)); the mail program is not opened." Warning }
 						$Run_Command = $Global:SelfXSupportReport_Script + "`r`n" +
 							"`$Result = $Run_Command`r`n" +
-							"If(`$Result.Status -eq 'Success') { `$Result | Add-Member -NotePropertyName Report -NotePropertyValue (Send-SelfXSupportReport @SelfXMail) }`r`n" +
+							"If(`$Result.Status -eq 'Success') { `$Result | Add-Member -NotePropertyName Report -NotePropertyValue $Report_Step }`r`n" +
 							"`$Result"
 					}
 				$Global:SvcAction_PS = [PowerShell]::Create()
@@ -4405,6 +4412,31 @@ Function Get-SelfXUserReportFolder
 		return $Folder
 	}
 
+# Opens the ticket e-mail (Send-SelfXTicket) and returns the text of the result (Text) and the status. The file with the whole text goes into
+# the folder of the user (Downloads\<name>, checked); mailto ends a shortened text with a note. Without a usable folder the mail program is
+# not opened: the result has a sentence of its own and the log names the reason. A message of an error is shown and logged without paths
+# (ConvertTo-SelfXStatusMessage). The log names the result only, never the text of the user or the device information.
+Function Invoke-SelfXTicketSend
+	{
+		param([Parameter(Mandatory = $true)]$Ticket, [int]$Rows = 0)
+		$Folder = Get-SelfXUserReportFolder
+		If(-not "$($Folder.Path)")
+			{
+				Write-SelfXLog "Ticket e-mail not prepared: no folder for the ticket file ($($Folder.Reason))." Warning
+				return [pscustomobject]@{ Status = 'NoFolder'; Text = [string](Get-SelfXString 'Report_Folder_Failed_Text') }
+			}
+		$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -Destination "$($Folder.Path)" -CutNote (Get-SelfXString 'Mail_Cut_Text')
+		$Message = ConvertTo-SelfXStatusMessage "$($Sent.Message)"
+		Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $Rows$(If("$($Sent.Status)" -notin 'Outlook', 'Manual' -and $Message) { ". $Message" })"
+		$Text = Switch("$($Sent.Status)")
+			{
+				'Outlook' { [string](Get-SelfXString 'Ticket_Opened_Text') }
+				'Manual'  { [string](Get-SelfXString 'Ticket_Manual_Text' (Split-Path -Leaf "$($Sent.Path)") (Get-SelfXReportFolderText $Folder)) }
+				Default   { [string](Get-SelfXString 'Ticket_Error_Text' $Message) }
+			}
+		return [pscustomobject]@{ Status = "$($Sent.Status)"; Text = $Text }
+	}
+
 # Where the file is, for the result: "Downloads > <name>" or, for the fallback, a short description (never the whole path).
 Function Get-SelfXReportFolderText
 	{
@@ -4425,9 +4457,11 @@ Function Get-SelfXReportMailText
 				'Outlook'            { return [string](Get-SelfXString 'Report_Mail_Opened_Text') }
 				'OutlookCommandLine' { return [string](Get-SelfXString 'Report_Mail_Recipient_Text' $Support_Address) }
 				'Manual'             { return [string](Get-SelfXString 'Report_Mail_Manual_Text' (Split-Path -Leaf "$($Report.Path)") (Get-SelfXReportFolderText $Global:SelfX_ReportFolder) $Support_Address) }
+				'NoFolder'           { return [string](Get-SelfXString 'Report_Folder_Failed_Text') }
 				Default
 					{
-						Write-SelfXLog "Report e-mail not prepared: $($Report.Message)" Warning
+						# Paths in the message (drive and UNC) become <path> (ConvertTo-SelfXStatusMessage, SystemInfo.ps1).
+						Write-SelfXLog "Report e-mail not prepared: $(ConvertTo-SelfXStatusMessage "$($Report.Message)")" Warning
 						return [string](Get-SelfXString 'Report_Mail_Failed_Text')
 					}
 			}
@@ -4446,7 +4480,8 @@ Function Show-SelfXReportMailResult
 				'Outlook'            { $msgbar.SetSuccessAlert((Get-SelfXString 'Report_Mail_Opened_Text') + $Run_Text) }
 				'OutlookCommandLine' { $msgbar.SetSuccessAlert((Get-SelfXString 'Report_Mail_Recipient_Text' $Support_Address) + $Run_Text) }
 				'Manual'             { $msgbar.SetWarningAlert((Get-SelfXString 'Report_Mail_Manual_Text' (Split-Path -Leaf "$($Report.Path)") (Get-SelfXReportFolderText $Global:SelfX_ReportFolder) $Support_Address) + $Run_Text) }
-				Default              { $msgbar.SetDangerAlert((Get-SelfXString 'Report_Not_Found_Text' "$($Report.Message)") + $Run_Text) }
+				'NoFolder'           { $msgbar.SetDangerAlert((Get-SelfXString 'Report_Folder_Failed_Text') + $Run_Text) }
+				Default              { $msgbar.SetDangerAlert((Get-SelfXString 'Report_Not_Found_Text' (ConvertTo-SelfXStatusMessage "$($Report.Message)")) + $Run_Text) }
 			}
 	}
 
@@ -5507,20 +5542,10 @@ Function Show-SelfXTicketDialog
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
 					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
-					# The file with the whole text goes into the folder of the user (Downloads\<name>, checked); mailto ends a shortened text with a note.
-					$Folder = Get-SelfXUserReportFolder
-					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -Destination "$($Folder.Path)" -CutNote (Get-SelfXString 'Mail_Cut_Text')
-					# The log names the result only, never the text of the user or the device information.
-					Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $($Items.Count)"
+					$Result.Text = (Invoke-SelfXTicketSend -Ticket $Ticket -Rows $Items.Count).Text
 					If($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible') { Write-SelfXLog "Ticket from Copilot Chat: note set: $([bool]$Dlg.FindName('TicketCopilotTried').IsChecked)" }
-					Switch("$($Sent.Status)")
-						{
-							'Outlook' { $Result.Text = Get-SelfXString 'Ticket_Opened_Text' }
-							'Manual'  { $Result.Text = Get-SelfXString 'Ticket_Manual_Text' (Split-Path -Leaf "$($Sent.Path)") (Get-SelfXReportFolderText $Folder) }
-							Default   { $Result.Text = Get-SelfXString 'Ticket_Error_Text' "$($Sent.Message)" }
-						}
 				}
-			Catch { $Result.Text = Get-SelfXString 'Ticket_Error_Text' $_.Exception.Message }
+			Catch { $Result.Text = Get-SelfXString 'Ticket_Error_Text' (ConvertTo-SelfXStatusMessage $_.Exception.Message) }
 			Finally
 				{
 					$Dlg.Cursor = $null

@@ -44,6 +44,9 @@
                                               files older than 14 days (Remove-SelfXOldReportFiles), Explorer with a checked path
                                               (Show-SelfXFileInFolder), mailto link that leaves out whole lines and adds a note
                                               (ConvertTo-SelfXMailtoLink), Send-SelfXSupportReport -ManualBody -CutNote
+    3.1.2    2026-12-03  fubu2k               B-2-R: ConvertTo-SelfXMailtoLink tries the whole text with the note before it takes lines away; the former folder
+                                              %LOCALAPPDATA%\SelfX\Reports is cleaned like the folder of the user (Clear-SelfXLegacyReportFolder);
+                                              comment on the second copy of the address pattern
 #>
 
 function ConvertTo-SelfXMailtoLink {
@@ -63,6 +66,8 @@ function ConvertTo-SelfXMailtoLink {
         [AllowEmptyString()][string]$CutNote = '',
         [int]$MaxLength = 1800
     )
+    # Same pattern as Test-SelfXTicketAddress of TicketMail.ps1 (this file also runs as text in the background runspace, without
+    # TicketMail.ps1); change both together (Test-ReportMail.ps1 checks it).
     $addressPattern = '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z'
     if ($To -and $To -notmatch $addressPattern) { throw 'Invalid recipient address.' }
     if ($Cc -and $Cc -notmatch $addressPattern) { throw 'Invalid Cc address.' }
@@ -82,6 +87,11 @@ function ConvertTo-SelfXMailtoLink {
     }
     if (& $fits $Body) { return ($prefix + (& $encode $Body)) }
     $shorter = @($ShorterBodies | Where-Object { $null -ne $_ })
+    if (-not $shorter.Count) {
+        # The whole text with the note first (a text that ends with empty lines or spaces can fit then).
+        $text = & $withNote $Body
+        if (& $fits $text) { return ($prefix + (& $encode $text)) }
+    }
     foreach ($candidate in $shorter) {
         $text = & $withNote $candidate
         if (& $fits $text) { return ($prefix + (& $encode $text)) }
@@ -232,6 +242,22 @@ function Remove-SelfXOldReportFiles {
     return $deleted
 }
 
+function Clear-SelfXLegacyReportFolder {
+    # The folder that SelfX used before Downloads (%LOCALAPPDATA%\SelfX\Reports, the same place as the fallback): when the files now go
+    # elsewhere, own SelfX files older than 14 days are deleted there too, with the same rules (Remove-SelfXOldReportFiles: name
+    # pattern, own SID, no links, no folders, nothing through a junction). A missing folder is not created. A problem here never stops
+    # the ticket or the report: one log line with the type of the exception.
+    param([string]$Folder, [string]$Destination, [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
+    if (-not $Folder -or $Folder -notmatch '^[A-Za-z]:\\') { return }
+    try {
+        $legacy = [IO.Path]::GetFullPath($Folder).TrimEnd('\')
+        if ($Destination -and $legacy.Equals([IO.Path]::GetFullPath($Destination).TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)) { return }
+        $null = Remove-SelfXOldReportFiles -Folder $legacy -Sid $Sid
+    } catch {
+        if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Report folder: the former SelfX folder could not be cleaned up ({0}).') -f $_.Exception.GetType().Name) 'Warning' }
+    }
+}
+
 function Show-SelfXFileInFolder {
     # Opens Explorer with the file selected. Only a local file that SelfX wrote (absolute path on a drive, no quote, no link).
     param([Parameter(Mandatory = $true)][string]$Path)
@@ -258,15 +284,18 @@ function Get-SelfXLatestReport {
 
 function Copy-SelfXReport {
     # A copy in the folder of the user stays available after the next run replaces the System copy. Own SelfX files older than
-    # 14 days are deleted first; a copy of the same report is replaced. The copy is written as a new file (no link is followed).
+    # 14 days are deleted first, also in the former folder (Clear-SelfXLegacyReportFolder); a copy of the same report is replaced.
+    # The copy is written as a new file (no link is followed).
     param(
         [Parameter(Mandatory = $true)][string]$Path,
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
-        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
+        [string]$LegacyFolder = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports')
     )
     $folder = [IO.Directory]::CreateDirectory($Destination)
     if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The report folder is a link.' }
     $null = Remove-SelfXOldReportFiles -Folder $folder.FullName -Sid $Sid
+    Clear-SelfXLegacyReportFolder -Folder $LegacyFolder -Destination $folder.FullName -Sid $Sid
     $target = Join-Path $folder.FullName (Split-Path -Leaf $Path)
     $existing = New-Object IO.FileInfo $target
     if ([int]$existing.Attributes -ne -1) {
