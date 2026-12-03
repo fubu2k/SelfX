@@ -107,9 +107,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   check refuses the window, it belongs to PowerShell as before (log line; there only a double click opens it).
   `Tray_Pin_Icon` now also finds the entry of the icon when Windows stores its path with a known folder in front, and
   writes a log line when it found none. The uninstallation also ends `SelfX.exe`, found by command line or program
-  file. Not
-  tried on a device with the installed package: name in Settings, menu, double click, notification with a click,
-  restart of the taskbar, update and a screen reader on the icon.
+  file. Tried
+  on a device with a copy of the installation: name in Settings, menu (mouse and keyboard), click, double click,
+  Enter, Space and a restart of the taskbar. Not tried: the installed package, the update, a click on a notification
+  and a screen reader on the icon.
 - The status icon's log line "Status not available" always gives a reason. Right after sign-in, before the first
   status check, it is an information entry ("no data yet") instead of a warning with an empty reason. When the
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when

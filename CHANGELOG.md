@@ -114,9 +114,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   die Prüfung das Fenster ab, gehört es wie bisher PowerShell (Logzeile; dort öffnet weiter nur der Doppelklick).
   `Tray_Pin_Icon` findet den Eintrag des Symbols jetzt auch, wenn Windows den Pfad mit einem bekannten Ordner davor
   speichert, und schreibt eine Logzeile, wenn es keinen fand. Die Deinstallation beendet auch `SelfX.exe`, erkannt
-  an Befehlszeile oder Programmdatei. Nicht auf einem Gerät mit dem
-  installierten Paket geprüft: Name in den Einstellungen, Menü, Doppelklick, Benachrichtigung mit Klick, Neustart der
-  Taskleiste, Update und Sprachausgabe am Symbol.
+  an Befehlszeile oder Programmdatei. Auf einem Gerät mit einer Kopie
+  der Installation geprüft: Name in den Einstellungen, Menü (Maus und Tastatur), Klick, Doppelklick, Eingabetaste,
+  Leertaste und Neustart der Taskleiste. Nicht geprüft: das installierte Paket, das Update, der Klick auf eine
+  Benachrichtigung und die Sprachausgabe am Symbol.
 - Die Protokollzeile „Status not available“ des Statussymbols nennt immer einen Grund. Direkt nach der Anmeldung,
   vor der ersten Statusprüfung, steht dort ein Infoeintrag („no data yet“) statt einer Warnung ohne Grund. Bricht
   die Statusprüfung selbst ab, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert
