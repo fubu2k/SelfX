@@ -242,7 +242,9 @@
                                               again: once WPF is done, the window is re-synced (Invoke-SelfXWindowResync, one pixel and back),
                                               the title bar is measured again and the layout is checked against the client size (at most two more
                                               tries, then a warning in the log); several changes in a row give one run, a minimized window is
-                                              skipped (Request-SelfXDpiResync, Invoke-SelfXDpiResyncStep)
+                                              skipped (Request-SelfXDpiResync, Invoke-SelfXDpiResyncStep); a maximized window is only checked
+                                              (Windows sizes it itself); after such a change the size saved on closing comes from the real
+                                              pixels (Get-SelfXClosingBounds), the size of a maximized window is then not saved
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -2199,6 +2201,7 @@ $Form.Add_Loaded({ Update-SelfXTitleBar })
 $Script:SelfXDpiResyncDelayMs = 400
 $Script:SelfXDpiResyncMaxTries = 2
 $Global:SelfX_DpiResync = $null
+$Global:SelfX_DpiChangedWhileOpen = $false
 $Global:SelfX_DpiResyncTimer = New-Object System.Windows.Threading.DispatcherTimer
 $Global:SelfX_DpiResyncTimer.Interval = [TimeSpan]::FromMilliseconds($Script:SelfXDpiResyncDelayMs)
 # The wait lets WPF finish the change (it sets the window size and lays out once more); ContextIdle runs after layout and rendering.
@@ -2210,6 +2213,8 @@ Function Request-SelfXDpiResync
 	{
 		param([double]$OldDpi, [double]$NewDpi)
 		If($OldDpi -eq $NewDpi) { return }
+		# After a change WPF keeps an old DPI ratio for RestoreBounds: the size to save on closing comes from the real pixels.
+		$Global:SelfX_DpiChangedWhileOpen = $true
 		# One run for several changes in a row: a new change starts the wait again and keeps the DPI before the first change.
 		If($null -eq $Global:SelfX_DpiResync) { $Global:SelfX_DpiResync = @{ From = $OldDpi; To = $NewDpi; Tries = 0 } }
 		Else { $Global:SelfX_DpiResync.To = $NewDpi; $Global:SelfX_DpiResync.Tries = 0 }
@@ -2229,14 +2234,16 @@ Function Invoke-SelfXDpiResyncStep
 				Write-SelfXLog "Display scaling changed while the window is minimized ($Change): no re-sync."
 				return
 			}
-		If($State.Tries -gt 0)
+		# Maximized, Windows sizes the window itself and WPF follows (measured): the layout is only checked, the window is re-synced only
+		# when it does not fit. A normal window is always re-synced first, because WPF may still lay it out with the old size.
+		If(($State.Tries -gt 0) -or ($Form.WindowState -eq 'Maximized'))
 			{
 				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
 				$Client = Get-SelfXClientSize -Handle $Global:SelfX_Hwnd
 				If($Client -and (Test-SelfXLayoutFit -LayoutWidth $Form.ActualWidth -LayoutHeight $Form.ActualHeight -Dpi $Dpi -ClientWidth $Client.Width -ClientHeight $Client.Height))
 					{
 						$Global:SelfX_DpiResync = $null
-						Write-SelfXLog "Display scaling changed while the window is open ($Change): the layout follows the window ($($State.Tries) re-sync)."
+						Write-SelfXLog "Display scaling changed while the window is open ($Change): the layout follows the window ($($State.Tries) re-sync, $($Form.WindowState))."
 						return
 					}
 				If($State.Tries -gt $Script:SelfXDpiResyncMaxTries)
@@ -6411,8 +6418,29 @@ If(($Saved_Width -ge $Form.MinWidth) -and ($Saved_Height -ge $Form.MinHeight))
 			}
 	}
 If([int](Get-SelfXUserSetting 'WindowMaximized' 0)) { $Form.WindowState = 'Maximized' }
+# Size and position of the window in device independent units for the next start. After a change of the display scaling WPF reports
+# RestoreBounds with an old DPI ratio (measured: 1475 x 997 at 150 % for a window of 1106 x 747, B34): then a normal window is saved
+# from its real pixels and the current DPI (Get-SelfXWindowBoundsDip), and the size of a maximized window is not saved at all.
+Function Get-SelfXClosingBounds
+	{
+		If(-not $Global:SelfX_DpiChangedWhileOpen) { return $Form.RestoreBounds }
+		If($Form.WindowState -ne 'Normal') { return [System.Windows.Rect]::Empty }
+		Try
+			{
+				$Client = Get-SelfXClientSize -Handle $Global:SelfX_Hwnd
+				$Origin = $Form.PointToScreen([System.Windows.Point]::new(0, 0))
+				$Dpi = [int][Math]::Round([System.Windows.Media.VisualTreeHelper]::GetDpi($Form).PixelsPerInchX)
+				If($Client)
+					{
+						$Dip = Get-SelfXWindowBoundsDip -LeftPx $Origin.X -TopPx $Origin.Y -WidthPx $Client.Width -HeightPx $Client.Height -Dpi $Dpi
+						If($Dip) { return [System.Windows.Rect]::new($Dip.Left, $Dip.Top, $Dip.Width, $Dip.Height) }
+					}
+			}
+		Catch { Write-SelfXLog "Window size after a change of the display scaling not read ($($_.Exception.GetType().Name)): the saved size stays." Warning }
+		return [System.Windows.Rect]::Empty
+	}
 $Form.Add_Closing({
-	$Bounds = $Form.RestoreBounds
+	$Bounds = Get-SelfXClosingBounds
 	If(-not $Bounds.IsEmpty)
 		{
 			Set-SelfXUserSetting 'WindowWidth' ([int]$Bounds.Width)

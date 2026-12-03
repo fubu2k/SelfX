@@ -41,6 +41,7 @@
     Get-SelfXClientSize     client size of a window of this process in physical pixels or $null.
     ConvertTo-SelfXDevicePixel  pure: physical pixels of a size in device independent units at a DPI, rounded like Windows (MulDiv).
     Test-SelfXLayoutFit     pure: does the layout size of the window (device independent units) match its client size in pixels?
+    Get-SelfXWindowBoundsDip  pure: position and size of a window in device independent units from physical pixels and the DPI.
 
     Without the library: the window has no own taskbar identity, the status icon keeps old icon handles until it ends, and the pipe
     client cannot confirm the service (SelfXServiceClient.ps1), so it sends no action (RUN, APPRETRY) but still reads the status. The
@@ -66,7 +67,8 @@
     3.1.1    2026-12-02  fubu2k               B14: -List Binaries checks the library against SelfX.Binaries.json (ManifestVersion 3, section
                                               Binaries) for the package wizard; the default (SelfX.Code.json) and its messages are unchanged.
     3.1.1    2026-12-03  fubu2k               B34: Invoke-SelfXWindowResync, Get-SelfXClientSize, ConvertTo-SelfXDevicePixel and
-                                              Test-SelfXLayoutFit (layout of the window after a change of the display scaling).
+                                              Test-SelfXLayoutFit (layout of the window after a change of the display scaling);
+                                              Get-SelfXWindowBoundsDip (size saved on closing after such a change).
 #>
 
 # Open file handle of the checked DLL; it stays open until the process ends (see above).
@@ -369,4 +371,20 @@ function Test-SelfXLayoutFit {
 	$height = ConvertTo-SelfXDevicePixel -Value $LayoutHeight -Dpi $Dpi
 	if ($null -eq $width -or $null -eq $height) { return $false }
 	return ([Math]::Abs($width - $ClientWidth) -le $Script:SelfXLayoutFitTolerancePx) -and ([Math]::Abs($height - $ClientHeight) -le $Script:SelfXLayoutFitTolerancePx)
+}
+
+function Get-SelfXWindowBoundsDip {
+	# Position and size of a window in device independent units (whole numbers) from physical pixels at the DPI of the window, the
+	# reverse of MulDiv(value, dpi, 96). $null for a DPI outside 1 to 960, a size of zero or less, or a NaN or infinite value.
+	param([double]$LeftPx, [double]$TopPx, [double]$WidthPx, [double]$HeightPx, [int]$Dpi)
+	if ($Dpi -lt 1 -or $Dpi -gt 960) { return $null }
+	foreach ($value in $LeftPx, $TopPx, $WidthPx, $HeightPx) { if ([double]::IsNaN($value) -or [double]::IsInfinity($value)) { return $null } }
+	if ($WidthPx -le 0 -or $HeightPx -le 0) { return $null }
+	$scale = 96.0 / $Dpi
+	return [pscustomobject]@{
+		Left   = [int][Math]::Round($LeftPx * $scale, [MidpointRounding]::AwayFromZero)
+		Top    = [int][Math]::Round($TopPx * $scale, [MidpointRounding]::AwayFromZero)
+		Width  = [int][Math]::Round($WidthPx * $scale, [MidpointRounding]::AwayFromZero)
+		Height = [int][Math]::Round($HeightPx * $scale, [MidpointRounding]::AwayFromZero)
+	}
 }

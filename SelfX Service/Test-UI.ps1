@@ -98,7 +98,8 @@
     3.1.6  2026-12-03  fubu2k          B32: tray tests load Set-TrayIconImage and Show-TrayBalloon (no host: the icon of PowerShell); B31 checks of
                                        Show-TrayIcon on its own text and of the empty first tooltip in SelfXTrayIcon
     3.1.7  2026-12-03  fubu2k          B34: the DpiChanged handler plans a re-sync of the window size; the re-sync sets no Width or Height,
-                                       checks the layout, stops after a fixed number of tries and skips a minimized window.
+                                       checks the layout, stops after a fixed number of tries and skips a minimized window; a maximized window is checked first;
+                                       the size saved on closing after a change comes from Get-SelfXClosingBounds.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -2175,6 +2176,10 @@ $Global:SelfX_TemplatesXaml
     $b34Step = $(try { Get-FunctionText $gui 'Invoke-SelfXDpiResyncStep' } catch { '' })
     Assert-Equal ($b34Step.Contains('Invoke-SelfXWindowResync') -and $b34Step.Contains('Test-SelfXLayoutFit') -and $b34Step.Contains('$Script:SelfXDpiResyncMaxTries')) $true 'B34: the step re-syncs, checks the layout and stops after a fixed number of tries'
     Assert-Equal ($b34Step.Contains("WindowState -eq 'Minimized'")) $true 'B34: a minimized window is not re-synced'
+    Assert-Equal ($b34Step.Contains("WindowState -eq 'Maximized'")) $true 'B34: a maximized window is checked before it is re-synced'
+    $b34Closing = $(try { Get-FunctionText $gui 'Get-SelfXClosingBounds' } catch { '' })
+    Assert-Equal ($b34Closing.Contains('$Global:SelfX_DpiChangedWhileOpen') -and $b34Closing.Contains('Get-SelfXWindowBoundsDip') -and $b34Closing.Contains('[System.Windows.Rect]::Empty')) $true 'B34: after a change of the scaling the size saved on closing comes from the pixels, a maximized size is not saved'
+    Assert-Equal ([regex]::Match($b34Text, '(?s)\$Form\.Add_Closing\(\{.*?\r?\n\}\)').Value.Contains('$Bounds = Get-SelfXClosingBounds')) $true 'B34: closing saves the bounds of Get-SelfXClosingBounds'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }

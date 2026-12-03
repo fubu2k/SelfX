@@ -55,7 +55,8 @@
                                               events of SelfXTrayIcon.
     3.1.1    2026-12-03  fubu2k               B34: sixteen methods (ResyncWindowSize, GetClientSize) and the same list as the CI; both refuse zero,
                                               invalid and foreign windows (the foreign window keeps its size) and a window of another thread;
-                                              tables of ConvertTo-SelfXDevicePixel and Test-SelfXLayoutFit with the values measured for B34.
+                                              tables of ConvertTo-SelfXDevicePixel, Test-SelfXLayoutFit and Get-SelfXWindowBoundsDip with the
+                                              values measured for B34.
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -364,6 +365,26 @@ try {
 			@{ W = [double]::NaN; H = 747; D = 96; CW = 1106; CH = 747; E = $false; X = 'NaN layout: not judged as fitting' }
 		)
 		foreach ($case in $fitCases) { Assert-Equal (Test-SelfXLayoutFit -LayoutWidth $case.W -LayoutHeight $case.H -Dpi $case.D -ClientWidth $case.CW -ClientHeight $case.CH) $case.E "Test-SelfXLayoutFit: $($case.X)" }
+	}
+
+	# --- B34: size saved on closing after a change of the scaling, from pixels (values measured on Windows 11 build 26300) ---
+	$hasBounds = [bool](Get-Command Get-SelfXWindowBoundsDip -ErrorAction SilentlyContinue)
+	Assert-Equal $hasBounds $true 'B34: Get-SelfXWindowBoundsDip exists'
+	if ($hasBounds) {
+		$boundsCases = @(
+			@{ L = 2181; T = 72; W = 1659; H = 1121; D = 144; E = '1454,48,1106,747'; X = '150 % (measured window)' },
+			@{ L = 1372; T = 10; W = 2212; H = 1494; D = 192; E = '686,5,1106,747'; X = '200 % (measured window)' },
+			@{ L = 2734; T = 72; W = 1106; H = 747; D = 96; E = '2734,72,1106,747'; X = '100 %: unchanged' },
+			@{ L = -13; T = -13; W = 3866; H = 1530; D = 192; E = '-7,-7,1933,765'; X = 'negative position: a half away from zero' },
+			@{ L = 0; T = 0; W = 1659; H = 1121; D = 120; E = '0,0,1327,897'; X = '125 %' },
+			@{ L = 0; T = 0; W = 0; H = 747; D = 96; E = ''; X = 'no width: not used' },
+			@{ L = 0; T = 0; W = 1106; H = 747; D = 0; E = ''; X = 'DPI 0: not used' },
+			@{ L = [double]::NaN; T = 0; W = 1106; H = 747; D = 96; E = ''; X = 'NaN: not used' }
+		)
+		foreach ($case in $boundsCases) {
+			$b = Get-SelfXWindowBoundsDip -LeftPx $case.L -TopPx $case.T -WidthPx $case.W -HeightPx $case.H -Dpi $case.D
+			Assert-Equal $(if ($b) { "$($b.Left),$($b.Top),$($b.Width),$($b.Height)" } else { '' }) $case.E "Get-SelfXWindowBoundsDip: $($case.X)"
+		}
 	}
 
 	# --- Get-SelfXCaptionButtonFallbackWidth: never narrower than the buttons of Windows 11 (measured 153 pixels at 100 %) ---
