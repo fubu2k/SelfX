@@ -600,6 +600,8 @@ try {
     [void]$Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)
     $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false; $Global:SvcAction_Row = $null
 
+    # Without a folder of the user the text names the fallback (the folder of the MailReport step above is dropped first).
+    $Global:SelfX_ReportFolder = $null
     foreach ($case in @(
         @('Outlook', 'SetSuccessAlert', 'Eine neue E-Mail mit den Protokollen im Anhang ist geöffnet*'),
         @('OutlookCommandLine', 'SetSuccessAlert', '*Empfänger „help@contoso.com“ ein*'),

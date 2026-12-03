@@ -691,8 +691,9 @@ try {
         $mail = & $newFlow 'Q:Mail' 'MailReport' $false
         $mail.Name = 'Send logs'
         Complete-SelfXFlow -Key 'Q:Mail' -Status 'Success' -ExitCode 0 -RunId 'P4T9WC2H' -Report ''
-        Assert-Equal "$($mail.RunIdText)|$($mail.Result.Ticket)" '|True' 'B46: logs collected, e-mail not prepared: the row shows no run ID, the ticket is offered'
-        Assert-Equal (& $ticketFrom 'Q:Mail') 'P4T9WC2H|Send logs' 'B46: the ticket after "Send logs" carries the number the row does not show'
+        # B43: since the row of "Send logs" shows the run ID for every outcome of the e-mail, it shows it here too.
+        Assert-Equal "$($mail.RunIdText)|$($mail.Result.Ticket)" 'Flow_RunId_Text|P4T9WC2H|True' 'B43: logs collected, e-mail not prepared: the row shows the run ID, the ticket is offered'
+        Assert-Equal (& $ticketFrom 'Q:Mail') 'P4T9WC2H|Send logs' 'B46: the ticket after "Send logs" carries the number of the row'
         # h) device status: the name in brackets is the line of the card (Card.Property), not the name of the repair.
         $card = [pscustomobject]@{ HealthName = 'C:'; Property = 'Company rules'; HealthId = ''; Remediation = ''; UserRemediation = $false }
         $statusFlow = New-SelfXFlowRecord -Key 'Q:Card' -Page 'Status' -Name "$($card.Property)" -Group '' -Start 'Repair' -Card $card
