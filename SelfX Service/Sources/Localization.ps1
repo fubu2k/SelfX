@@ -35,7 +35,7 @@
     Name    : Localization.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 as the signed-in user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -49,6 +49,8 @@
     3.1.0    2026-11-29  fubu2k               Get-SelfXPlainText, Get-SelfXSearchKeywords, Get-SelfXPlainKeywordProblem (plain-language texts and search words, display only)
     3.1.0    2026-11-30  fubu2k               Get-SelfXPlainText: field Yes (text of the confirmation button, "Yes, ...")
     3.1.0    2026-11-30  fubu2k               Get-SelfXLocalizedActions passes the catalogue field Plain on (explanation of a solution in its row)
+    3.1.1    2026-12-03  fubu2k               B18: Get-SelfXString formats whenever there is at least one argument; a single argument 0 or '' no longer
+                                              leaves "{0}" in the text (the check no longer filters the array with -ne $null)
 #>
 
 $Script:SelfX_Language = $null
@@ -621,7 +623,9 @@ Function Get-SelfXString
 	)
 	$Text = Get-SelfXLanguageNode -XPath "/SelfX_Language/UI/$Id"
 	If($Text -eq $null) { $Text = $Id }
-	If(($Arguments -ne $null) -and ($Arguments.Count -gt 0))
+	# Only the number of arguments decides. "$Arguments -ne $null" would filter the elements of the array: a single argument 0 or ''
+	# is falsy, so the format was skipped and "{0}" stayed in the text (B18). A single $null is an argument too ({0} becomes empty).
+	If(($null -ne $Arguments) -and ($Arguments.Count -gt 0))
 		{
 			# A broken placeholder in a translation must not stop the GUI: show the text without formatting
 			Try { $Text = [string]::Format($Text, [object[]]$Arguments) } Catch {}

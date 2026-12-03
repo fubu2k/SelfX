@@ -222,6 +222,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   (before, a word next to it could break in Italian, Portuguese, Indonesian and Bengali at 225 %). No new texts. Not tried on a device:
   the window at 150 % and 200 % text size in German and in a language with long words, and the photos for the
   documentation (manual test in the pull request).
+- **Solution count with no or one hit.** With no matching solution the count showed "{0} action(s) available" with the placeholder unfilled. The cause was in the text function: a single argument 0 or an empty text counted as "no argument", so the text was not formatted. It now formats whenever there is at least one argument (this applies to every text with one argument; the other calls were checked and none showed a placeholder before). The count has its own short text for no hit ("No matching solution found.", the advice comes from the hint of the search) and for one hit; the number text is used from two hits. German and English plural forms are corrected. The texts are in all 24 language files. Not tried on a device: the window with a search without a hit, with one hit and with several hits in German and one more language, and the text at 150 % text size.
 
 ### Package wizard
 

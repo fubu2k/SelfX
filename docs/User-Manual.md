@@ -71,6 +71,8 @@ SelfX follows these Windows settings: **Text size** (Settings > Accessibility > 
    below it, for example *Teams will not start*: it only puts its text into the search and starts nothing.
    If SelfX finds nothing, it says so: try another word, clear the search or open *Help and support*. If the
    problem is solved on the **Device status** page (for example *Disk full*), SelfX shows a button to go there.
+   The solution count reads “No matching solution found.” when nothing fits and “1 action available” with one hit; the advice
+   (try another word) comes from the hint of the search.
 3. Click **What does this solution do?** to read in the row what the solution does and why it helps.
 4. Click **Start**. A short confirmation opens in the row: what happens, what stays, what can be lost and how long
    it takes. Nothing happens until you click **Yes, …** (the button names the solution). **Cancel** or Esc closes it.

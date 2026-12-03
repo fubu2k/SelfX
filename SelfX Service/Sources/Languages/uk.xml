@@ -45,6 +45,8 @@
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
+	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
+	                                            Available_Actions_Count only for two or more hits
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -99,6 +101,8 @@
 		<Run_solution_Text>Запустити дію</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>Введіть ключове слово</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Доступно дій: {0}</Available_Actions_Count>
+		<Available_Actions_None>Відповідне рішення не знайдено.</Available_Actions_None>
+		<Available_Actions_One>Доступна 1 дія</Available_Actions_One>
 		<Troubleshooting_Tab_Text>Виправлення неполадок</Troubleshooting_Tab_Text>
 		<Theme_Button_ToolTip>Перемкнути світлу або темну тему</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Звернутися до служби підтримки</Support_Button_ToolTip>
