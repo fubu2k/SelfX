@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -47,6 +47,8 @@
                                               characters at most (ConvertTo-SelfXStatusMessage, pure function)
     3.1.2    2026-12-03  fubu2k               B22: health rows carry DetailText, a sentence in the language of the user built from the technical detail
                                               (ConvertTo-SelfXHealthPlainText, texts HealthText_*); Detail and Value stay the technical text
+    3.1.3    2026-12-03  fubu2k               B22-S: text of a script check of the company is shown only when the row carries DetailSource = 'Script' (set by HealthStatus.ps1);
+                                              the list of SelfX messages that was used to guess it is removed
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -343,8 +345,6 @@ function ConvertTo-SelfXHealthNumber {
 
 # The service keeps at most 400 characters of a health script (Get-SelfXHealthScriptText); the card shows as many.
 $Script:SelfXCompanyTextLimit = 400
-# Messages of SelfX itself that the service puts into the detail of a script check (HealthStatus.ps1, SelfXPaths.ps1): never company text.
-$Script:SelfXOwnHealthMessage = '^(Exit code: |Invalid health script filename|Health script not found or not listed in SelfX\.Config\.json|Health script reparse points|Health check timeout|Health check exceeded |TimeoutSeconds must be|PowerShell 7 is not installed|The code folder of SelfX|The folder App has no parent|''[^'']*'' is (outside the configuration folder|not a configuration file of SelfX)\.)'
 # An absolute drive path or a UNC path: defence in depth, a text with a path is never shown (it may come from an exception).
 $Script:SelfXAbsolutePath = '(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\\\\[^\\\s]|(?<![:\w])//[^/\s]|%[A-Za-z_]+%[\\/]'
 # A card never shows more than this (the fixed sentences are short; the limit only guards the fallback to the raw detail).
@@ -360,10 +360,11 @@ function Limit-SelfXText {
 }
 
 function ConvertTo-SelfXCompanyHealthText {
-    # The text of a script check of the company, shown as written; not the messages of SelfX and not a text with an absolute path.
+    # The text of a script check of the company, shown as written, only when the service marked the row (DetailSource = 'Script', FromScript):
+    # a row without the mark (message of SelfX, exit code, error text, cache of an older version) gives the neutral sentence. A text with an absolute path is never shown.
     # The time markers are replaced first, then the text is cut at the limit and ends with an ellipsis.
-    param([string]$Detail, [string]$Neutral)
-    if (-not $Detail -or $Detail -cmatch $Script:SelfXOwnHealthMessage -or $Detail -match $Script:SelfXAbsolutePath) { return $Neutral }
+    param([string]$Detail, [string]$Neutral, [bool]$FromScript = $false)
+    if (-not $FromScript -or -not $Detail -or $Detail -match $Script:SelfXAbsolutePath) { return $Neutral }
     $text = (Format-SelfXUserTimeText $Detail) -creplace '\{utc:[^}]*$', ''
     $text = Limit-SelfXText $text $Script:SelfXCompanyTextLimit ([string][char]0x2026)
     if (-not $text.Trim()) { return $Neutral }
@@ -405,6 +406,8 @@ function ConvertTo-SelfXHealthPlainText {
     $status = "$($Result.Status)"
     if ($status -cnotin @('OK', 'Pending', 'Error', 'Unknown')) { $status = 'Unknown' }
     $neutral = Get-SelfXInfoText "HealthText_$status"
+    # Only the service marks the text of a health script; the check of the fields is in ConvertFrom-SelfXHealthJson (SelfXServiceClient.ps1).
+    $fromScript = ($null -ne $Result.PSObject.Properties['DetailSource'] -and $Result.DetailSource -is [string] -and $Result.DetailSource -ceq 'Script')
 
     switch ($id) {
         'SearchIndex' {
@@ -569,10 +572,10 @@ function ConvertTo-SelfXHealthPlainText {
                 return $result
             }
             # A script of the company writes this text for the user: it is shown as written (ConvertTo-SelfXCompanyHealthText).
-            return (ConvertTo-SelfXCompanyHealthText $detail $neutral)
+            return (ConvertTo-SelfXCompanyHealthText $detail $neutral $fromScript)
         }
         'Custom' {
-            return (ConvertTo-SelfXCompanyHealthText $detail $neutral)
+            return (ConvertTo-SelfXCompanyHealthText $detail $neutral $fromScript)
         }
     }
     return $neutral

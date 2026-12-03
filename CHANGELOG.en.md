@@ -182,12 +182,13 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   Intune detection; a value that SelfX does not know gives a neutral sentence. The drive is named once (*C:* instead of
   *C::*); the window also reads the old detail of a status cache with *C::* that an update leaves in place. The text of
   a company check (`Script`, `Compliance`) is shown as the script wrote it (at most 400 characters, otherwise with
-  "…"); the messages of SelfX itself and a text with an absolute path (drive or UNC) are not shown on the card, the
-  neutral sentence takes their place. The own check `Compliance` names the points that are not met in words, also when
+  "…"); the service marks the last output line of such a script (`DetailSource` = `Script` in the status cache) and
+  only a marked text is shown. The messages of SelfX and of .NET, the exit code and a text with an absolute path (drive
+  or UNC) are not shown on the card, the neutral sentence takes their place (also for a status cache of an older
+  version, which has no mark, until the next check). The own check `Compliance` names the points that are not met in words, also when
   the service has cut its output. A single app reads *Installed apps: 1. All are in order.* instead of "All 1 apps". The
-  44 new texts exist in all 24 language files. Known limit: *System information* still shows the technical detail; a
-  text of a company check without a path and not written by SelfX (for example a .NET error message) cannot be told
-  apart from a company text. Not tried on a device: the cards on a test PC (manual test in the pull request).
+  44 new texts exist in all 24 language files. Known limit: *System information* still shows the technical detail.
+  Not tried on a device: the cards on a test PC (manual test in the pull request).
 - The notice in the bar of the window asks for a restart every day in all 24 languages. Before, German said every
   day and the other 23 languages said once a week. Every language now keeps one form of address in all texts
   (polite form in most languages, informal form in Polish and German; the rules are in the configuration guide under

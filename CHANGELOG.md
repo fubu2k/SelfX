@@ -194,13 +194,14 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   auf der Supportseite und in der Intune-Erkennung; ein Wert, den SelfX nicht kennt, ergibt einen neutralen Satz. Das
   Laufwerk steht nur einmal da (*C:* statt *C::*); das Fenster liest auch das alte Detail eines Status-Caches mit
   *C::*, das ein Update stehen lässt. Der Text einer Firmenprüfung (`Script`, `Compliance`) erscheint, wie das Skript ihn
-  schreibt (höchstens 400 Zeichen, sonst mit „…“); die Meldungen von SelfX selbst und ein Text mit einem absoluten
-  Pfad (Laufwerk oder UNC) zeigt die Karte nicht, dort steht der neutrale Satz. Die eigene Prüfung `Compliance` nennt
+  schreibt (höchstens 400 Zeichen, sonst mit „…“); der Dienst kennzeichnet die letzte Ausgabezeile eines solchen Skripts
+  (`DetailSource` = `Script` im Status-Cache), nur ein gekennzeichneter Text erscheint. Die Meldungen von SelfX und von .NET,
+  der Exitcode und ein Text mit einem absoluten Pfad (Laufwerk oder UNC) zeigt die Karte nicht, dort steht der neutrale Satz
+  (auch bei einem Status-Cache einer älteren Version, der keine Kennzeichnung hat, bis zur nächsten Prüfung). Die eigene Prüfung `Compliance` nennt
   die nicht erfüllten Punkte in Worten, auch wenn der Dienst ihre Ausgabe gekürzt hat. Bei einer einzelnen App steht
   *Installierte Apps: 1. Alle sind in Ordnung.* statt „Alle 1 Apps“. Die 44 neuen Texte liegen in allen 24 Sprachdateien.
-  Bekannte Grenze: Die *Systeminformationen* zeigen weiter das technische Detail; ein Text einer Firmenprüfung ohne Pfad
-  und ohne Meldung von SelfX (zum Beispiel eine .NET-Fehlermeldung) lässt sich von einem Firmentext nicht
-  unterscheiden. Nicht auf einem Gerät geprüft: die Karten auf einem Test-PC (manuelle Testanleitung im Pull Request).
+  Bekannte Grenze: Die *Systeminformationen* zeigen weiter das technische Detail.
+  Nicht auf einem Gerät geprüft: die Karten auf einem Test-PC (manuelle Testanleitung im Pull Request).
 - Der Hinweis in der Leiste des Fensters bittet in allen 24 Sprachen um einen täglichen Neustart. Vorher stand in
   Deutsch täglich und in den anderen 23 Sprachen einmal pro Woche. Jede Sprache bleibt jetzt in allen Texten bei einer
   Anrede (höfliche Form in den meisten Sprachen, vertraute Form in Polnisch und Deutsch; die Regeln stehen im

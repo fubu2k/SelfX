@@ -22,7 +22,7 @@
     Name    : SelfXServiceClient.ps1
     Package : SelfX Service
     Context : GUI helper
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -49,6 +49,7 @@
                                               alphabet, otherwise the answer is an error); every result has RunId
     3.1.1    2026-12-02  fubu2k               Start-SelfXHiddenPowerShell: switch -CaptureOutput (standard output of the script is redirected;
                                               the caller reads it after the end of the process)
+    3.1.2    2026-12-03  fubu2k               Health rows: DetailSource is optional and only the value Script on the rows Compliance and Custom is accepted
 #>
 
 $Script:SelfXDefaultPipeName = 'SelfX.Service'
@@ -266,6 +267,8 @@ function ConvertFrom-SelfXHealthJson {
             if ("$($item.Id)" -ne 'SearchIndex' -or "$($item.Reason)" -cnotin @('Normal', 'Busy', 'High', 'NotRunning', 'Unreadable', 'Invalid')) { throw 'Invalid health reason.' }
             if ($null -ne $item.MemoryGB -and (($item.MemoryGB -isnot [ValueType]) -or ([double]$item.MemoryGB -lt 0) -or ([double]$item.MemoryGB -gt 100000))) { throw 'Invalid health reason.' }
         }
+        # DetailSource: the detail is the line of a health script (HealthStatus.ps1); only this value and only on the rows of the scripts of the company.
+        if ($null -ne $item.PSObject.Properties['DetailSource'] -and ($item.DetailSource -isnot [string] -or $item.DetailSource -cne 'Script' -or "$($item.Id)" -cnotin @('Compliance', 'Custom'))) { throw 'Invalid health detail source.' }
         if ($item.FixBlocked -and (("$($item.FixBlocked)" -cnotin @('IndexBusy', 'OnBattery', 'Cooldown', 'LowDisk', 'Unavailable')) -or -not $item.Remediation)) { throw 'Invalid health block reason.' }
         # PowerShell 7 turns an ISO 8601 text into a date: it is written back as the UTC text with the letter Z before it is checked.
         if ($item.FixBlockedUntil -is [datetime]) { $item.FixBlockedUntil = ([datetime]$item.FixBlockedUntil).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture) }

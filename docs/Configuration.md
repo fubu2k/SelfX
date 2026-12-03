@@ -521,8 +521,11 @@ page, Intune detection). The window and the tray notice show a sentence in the l
 `HealthText_*` in the language files, section `SystemInfo`). Technical raw values (for example the BitLocker state)
 stay in *System information*, in the support page and in the log. A value that SelfX does not know gives a neutral
 sentence for the status. The text of a script check of your own (`Script`, `Compliance`) is shown as the script wrote
-it (at most 400 characters), so write it for the user. A text with an absolute path (a drive such as `D:\` or a
-UNC path) and the error messages of SelfX itself are not shown; the card shows the neutral sentence instead.
+it (at most 400 characters), so write it for the user. The service marks the last output line of such a script in the status
+cache (field `DetailSource` = `Script`); only a marked text is shown. A text with an absolute path (a drive such as `D:\`
+or a UNC path), the error messages of SelfX itself and of .NET, and the exit code are not shown; the card shows the
+neutral sentence instead. A status cache written before this field existed has no mark; until the next check the card
+shows the neutral sentence.
 
 **Example `Health_Config.xml`:**
 
