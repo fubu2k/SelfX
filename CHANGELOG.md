@@ -354,6 +354,22 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 ### Dienst und Sicherheit
 
+- Der Bericht eines normalen Nutzers enthält jetzt die eigenen Aktionen des Nutzers (`Own-Actions.txt`) und einen Problembericht
+  (`SelfX-Problembericht.md`). Eine Aktion gehört einem Nutzer nur über die SID, die der Dienst geschrieben hat: im Kopf einer Lauf-Datei
+  des Debug-Modus oder in Start-, End- und Ablehnungszeile von `SelfXService.log`. Andere Nutzer, Hintergrundläufe und Statusprüfungen
+  erscheinen nie. Ein Datenschutzfilter (`SelfXPrivacy.ps1`), den auch der Text für Copilot Chat nutzt, ersetzt Profilpfade, Konten, SIDs
+  (*User-1*, *User-2*), IP- und MAC-Adressen, den Server eines UNC-Pfads, Hostnamen der eigenen Domäne und Geheimnisse; er hat je Bericht
+  ein Zeitlimit von 30 Sekunden. Der Filter ist nicht vollständig; die Anleitungen nennen, was stehen bleiben kann. Neues Issue-Formular
+  `bug_report.yml`; SelfX erstellt selbst nie ein Issue.
+- Geändertes Verhalten: Start-, End- und Ablehnungszeile einer Aktion in `SelfXService.log` nennen die SID des Aufrufers vor dem
+  Kontonamen (`for <SID>`, `from <SID>`). Werkzeuge, die diese Zeilen lesen, müssen die neue Form nehmen. Zeilen eines älteren Dienstes
+  haben keine SID und werden nie einem Nutzer zugeordnet.
+- Geändertes Verhalten: *Protokolle an den Support senden* gibt einem erhöhten Administrator auch `SelfXService.log.2.old`, `.3.old`, die
+  Lauf-Dateien aus `Logs\Runs` (ungefiltert, innerhalb der 30 MB) und den Problembericht des eigenen Kontos. `Logs` und `Logs\Runs` werden
+  nur gelesen, wenn nur SYSTEM und Administratoren sie ändern können. Der Problembericht nimmt die SelfX-Version aus `SelfX.Code.json` und
+  nennt die Regel, nach der die Aktion gewählt wurde.
+- Noch nicht auf einem Gerät geprüft: zwei Konten auf einem Gerät (auch zwei Konten mit gleichem Namen), der Bericht mit und ohne
+  Debug-Modus, der Bericht als Administrator, die neuen Logzeilen des Dienstes, ein Terminalserver.
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
   Pfad, Code oder Argumente übergeben.
 - Vor jedem Skriptstart prüft der Dienst die Rechte der Installation und die installierten Dateien gegen die

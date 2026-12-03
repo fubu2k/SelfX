@@ -80,7 +80,7 @@ Repositorys. „Installiert als“ ist der Pfad im Code-Ordner (`%ProgramFiles%\
 der Klasse Konfiguration werden mit demselben relativen Namen nach `%ProgramFiles%\SelfX\Config`
 installiert (siehe [Ordneraufbau](#ordneraufbau)).
 
-**Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (97 Dateien), `Uninstall.ps1`, die
+**Heute** enthalten die zwei Listen zusammen: jede Datei unter `Sources` (99 Dateien), `Uninstall.ps1`, die
 neun Lizenztexte von `App\Licenses` (als `Licenses/<Name>`), `Bin\Audio\SelfXAudio.dll` (als
 `Audio/SelfXAudio.dll`), `Bin\Disturb\SelfXDisturb.dll` (als `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (als `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (als `Search/SelfXSearch.dll`) und die Programme `SelfXService.exe` und `SelfX.exe` aus `Bin`. Dateien
 mit dem Namen `Test-*.ps1` und der Ordner `Service\Projects` werden vor dem Verpacken aus dem
@@ -119,7 +119,7 @@ sein Text dort eingetragen ist.
 
 | Paketpfad | Klasse |
 |---|---|
-| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXFlow.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXPaths.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (27 Dateien) | Code |
+| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXFlow.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXOwnRuns.ps1`, `SelfXPaths.ps1`, `SelfXPrivacy.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (29 Dateien) | Code |
 | `Sources\Tool_Config.xml` | Konfiguration |
 | `Sources\Issues_List.xml` (Aktionskatalog) | Konfiguration |
 | `Sources\Health_Config.xml` | Konfiguration |
@@ -132,7 +132,7 @@ sein Text dort eingetragen ist.
 | `Sources\SelfX_Styles.xaml` (Akzente Pink und Blau, Farben und Formen des Statussymbols; geladen von `Branding.ps1` vom festen Pfad daneben) | Code. Eine gleichnamige Datei unter `Branding` ist Konfiguration und wird nie geladen |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `SelfX_Apps_RetryInstall.ps1`, `SelfX_Audio_Restore.ps1`, `SelfX_Browser_ClearChromeCache.ps1`, `SelfX_Browser_ClearEdgeCache.ps1`, `SelfX_Browser_ClearFirefoxCache.ps1`, `SelfX_Citrix_RestartWorkspace.ps1`, `SelfX_Defender_QuickScan.ps1`, `SelfX_Defender_UpdateSignature.ps1`, `SelfX_Device_AirePlaneMode.ps1`, `SelfX_Device_BringWindowsBack.ps1`, `SelfX_Device_ClearCache.ps1`, `SelfX_Device_CollectLogs.ps1`, `SelfX_Device_DeviceSlow.ps1`, `SelfX_Device_FreeSpace.ps1`, `SelfX_Device_FreeSpaceUser.ps1`, `SelfX_Device_GpUpdate.ps1`, `SelfX_Device_Restart.ps1`, `SelfX_Device_SyncTime.ps1`, `SelfX_Excel_NewInstance.ps1`, `SelfX_Excel_Reboot.ps1`, `SelfX_Intune_RestartService.ps1`, `SelfX_Office_ResetLicence.ps1`, `SelfX_OneDrive_CHKDSK.ps1`, `SelfX_OneDrive_Reboot.ps1`, `SelfX_OneDrive_Reset.ps1`, `SelfX_OneDrive_Run.ps1`, `SelfX_Outlook_CleanAutoComplete.ps1`, `SelfX_Outlook_Reboot.ps1`, `SelfX_Outlook_TeamsAddIn.ps1`, `SelfX_Poste_WSReset.ps1`, `SelfX_Search_ResetIndex.ps1`, `SelfX_Teams_Reboot.ps1`, `SelfX_Teams_ResetCache.ps1`, `SelfX_Word_Reboot.ps1` (35 Dateien) | Code |
 
-Die 97 Dateien unter `Sources` ergeben sich aus den Zeilen oben: 27 + 5 + 1 + 24 + 1 + 3 + 1 + 35.
+Die 99 Dateien unter `Sources` ergeben sich aus den Zeilen oben: 29 + 5 + 1 + 24 + 1 + 3 + 1 + 35.
 
 ### Weitere Dateien des Pakets
 
@@ -560,6 +560,20 @@ Variable; das Präfix steht in jedem Skriptlog, das `Write-SelfXLog` schreibt, a
 (`SelfX_Device_CollectLogs.ps1`). Nur der Sammler `Collect-DeviceLogs.ps1`, den diese Aktion als Unterprozess startet,
 schreibt kein eigenes Log; sein Bericht trägt keine Nummer.
 
+**Eigene Aktionen im Bericht.** Für einen normalen Nutzer fügt der Sammler (`SelfX_Device_CollectLogs.ps1`, SYSTEM) zwei Teile hinzu, die er
+nur aus Daten des Dienstes baut (`Sources\SelfXOwnRuns.ps1`) und durch einen einzigen Datenschutzfilter schickt (`Sources\SelfXPrivacy.ps1`,
+dieselbe Grundlage wie der Text für Copilot Chat; kein zweiter Satz Adressregeln). Der Nutzer kommt aus `SELFX_CALLER_SID`, die der Dienst aus dem
+Token des Pipe-Clients setzt. Eigene Aktionen werden nur über die SID zugeordnet, die der Dienst geschrieben hat: Lauf-Dateien (Debug-Modus) über
+ihren Kopf (`Caller SID`, Kopf bis zur Zeile `Output (`, zuerst gelesen; Vorgangsnummer in Name und Inhalt müssen übereinstimmen), Zeilen des
+Dienstprotokolls über die SID an der festen Stelle der Start-, End- und Ablehnungszeile, genau verglichen, Zeilen der Skriptprotokolle nur für
+Vorgangsnummern, die eine dieser Zeilen diesem Nutzer gegeben hat. Eine Zeile ohne SID (älterer Dienst) wird nie zugeordnet. Hintergrundläufe,
+Statusprüfungen (`HealthStatus.ps1`), andere Nutzer, Links, gefälschte Namen und Text innerhalb einer abgelehnten Zeile werden nie zugeordnet.
+`Logs` und `Logs\Runs` werden nur gelesen, wenn nur SYSTEM und Administratoren sie besitzen und ändern dürfen. Alles ist durch Konstanten begrenzt
+(20 Aktionen, 200 Zeilen je Aktion, 1 MB je Datei, 30 Ereignisse, 30 s für den Filter eines Berichts). Der Problembericht (`SelfX-Problembericht.md`)
+hat feste, maskierte Felder und setzt Protokollzeilen in einen eingerückten Codeblock; ein erhöhter Administrator bekommt ihn auch für das eigene
+Konto, dazu die Lauf-Dateien aus `Logs\Runs` ungefiltert. Einzelheiten für Administratoren:
+[Konfiguration](Configuration.md#geräteprotokolle-für-den-support).
+
 <a id="debug-mode-service"></a>
 **Debug-Modus.** `Install.ps1` legt den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` mit den Rechten des Vertrauensankers an
 (Eigentümer Administratoren; SYSTEM und Administratoren Vollzugriff, Nutzer lesen; nicht geerbt) und lässt einen Wert
@@ -581,9 +595,15 @@ Hash) oder die Rechte- und Signaturprüfung (Vertrauensmodus Signatur) in der St
 der Endzeile:
 
 ```
-Start 'SelfX_Device_SyncTime.ps1' requested by <user> (timeout 900 s, run K7M2QX4P, file check 41 ms).
-End 'SelfX_Device_SyncTime.ps1' requested by <user>: DONE 3 after 4 s (run K7M2QX4P, file check 41 ms, process start 28 ms, run time 4112 ms).
+Start 'SelfX_Device_SyncTime.ps1' for <SID> requested by <user> (timeout 900 s, run K7M2QX4P, file check 41 ms).
+End 'SelfX_Device_SyncTime.ps1' for <SID> requested by <user>: DONE 3 after 4 s (run K7M2QX4P, file check 41 ms, process start 28 ms, run time 4112 ms).
 ```
+
+Startzeile, Endzeile und die Ablehnungen eines geprüften Skriptnamens (`[Rnn] Request for '<Skript>' from <SID> (<user>) refused: ...`,
+`Rate limit: request for ...`, `Busy: request for ...`) nennen die SID des Aufrufers aus dem Token des Pipe-Clients, vor dem Kontonamen;
+`-`, wenn das Token keine SID in der festen Form lieferte. Vor der SID stehen nur Text des Dienstes und der geprüfte Skriptname, so dass kein
+Name und kein Text einer Anfrage davor geraten kann. Hintergrundläufe haben keine Startzeile und keine SID. Die SID steht neu in
+`SelfXService.log` (nur SYSTEM und Administratoren lesen es); im Skriptlog und in der Lauf-Datei stand sie schon.
 
 **Ältere Fenster und Dienste.** Der Client versteht `DONE <Code>` und `TIMEOUT` ohne Vorgangsnummer (Dienst vor 1.3.0)
 und mit ihr; nach dem Code ist nur eine Vorgangsnummer in genau der festen Form erlaubt, alles andere macht die Antwort zum
@@ -592,7 +612,7 @@ Zeitüberschreitung. Bei einem normalen Update kommt diese Mischung nicht vor: `
 und beendet alle SelfX-Prozesse aller Nutzer, auch offene Fenster, bevor es die neue Version kopiert.
 
 **Grundcodes.** Jede Ablehnung einer Anfrage und jeder Start, den der Dienst verweigert, hat einen festen Code am Anfang
-seiner Logzeile (`[R15] Request from ... refused: another user is signed in.`). Antworten, die ein Fenster oder das Statussymbol vergleicht (`PONG`,
+seiner Logzeile (`[R15] Request for '<Skript>' from <SID> (<user>) refused: another user is signed in.`). Antworten, die ein Fenster oder das Statussymbol vergleicht (`PONG`,
 `STATUS`, `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`), ändern sich nie;
 jeder andere `ERROR`-Text kommt im Fenster als allgemeiner Fehler an. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste freie Nummer. Ablehnungen, die höchstens
 20-mal je Minute ins Log kommen (Drosselung), sind mit *gedrosselt* markiert. Der Rest wird gezählt und spätestens etwa 15 Sekunden nach der Minute und beim

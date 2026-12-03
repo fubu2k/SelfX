@@ -76,7 +76,7 @@ folder `SelfX Service` of the repository. "Installed as" is the path in the code
 (`%ProgramFiles%\SelfX\App`); files of the class configuration are installed into
 `%ProgramFiles%\SelfX\Config` with the same relative name (see [Folder layout](#folder-layout)).
 
-**Today**, the two lists together contain: every file below `Sources` (97 files), `Uninstall.ps1`, the
+**Today**, the two lists together contain: every file below `Sources` (99 files), `Uninstall.ps1`, the
 nine licence texts of `App\Licenses` (as `Licenses/<name>`), `Bin\Audio\SelfXAudio.dll` (as `Audio/SelfXAudio.dll`),
 `Bin\Disturb\SelfXDisturb.dll` (as `Disturb/SelfXDisturb.dll`), `Bin\Native\SelfXNative.dll` (as `Native/SelfXNative.dll`), `Bin\Search\SelfXSearch.dll` (as `Search/SelfXSearch.dll`) and the programs `SelfXService.exe` and `SelfX.exe` from `Bin`. Files named `Test-*.ps1` and the
 folder `Service\Projects` are removed from the staging folder before packaging and are not
@@ -114,7 +114,7 @@ fixed list (`$script:SelfXLicenseFileNames`); a new package in a lock file stops
 
 | Package path | Class |
 |---|---|
-| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXFlow.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXPaths.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (27 files) | Code |
+| `Sources\Branding.ps1`, `CopilotClipboard.ps1`, `CopilotFacts.ps1`, `CopilotPrompt.ps1`, `HealthStatus.ps1`, `Localization.ps1`, `SelfXAudio.ps1`, `SelfXDefender.ps1`, `SelfXDeviceSecurity.ps1`, `SelfXDisturb.ps1`, `SelfXEnvironment.ps1`, `SelfXFlow.ps1`, `SelfXLog.ps1`, `SelfXNative.ps1`, `SelfXNetwork.ps1`, `SelfXOffice.ps1`, `SelfXOwnRuns.ps1`, `SelfXPaths.ps1`, `SelfXPrivacy.ps1`, `SelfXSearch.ps1`, `SelfXServiceClient.ps1`, `SelfXWindows.ps1`, `SelfX_Tray.ps1`, `Self_X.ps1`, `SupportLinks.ps1`, `SupportReport.ps1`, `SystemInfo.ps1`, `TicketMail.ps1`, `TicketSend.ps1` (29 files) | Code |
 | `Sources\Tool_Config.xml` | Configuration |
 | `Sources\Issues_List.xml` (action catalog) | Configuration |
 | `Sources\Health_Config.xml` | Configuration |
@@ -127,7 +127,7 @@ fixed list (`$script:SelfXLicenseFileNames`); a new package in a lock file stops
 | `Sources\SelfX_Styles.xaml` (accents Pink and Blue, colors and shapes of the status icon; loaded by `Branding.ps1` from the fixed path next to it) | Code. A file of the same name below `Branding` is configuration and is never loaded |
 | `Sources\Scripts_to_run\Collect-DeviceLogs.ps1`, `SelfX_Apps_RetryInstall.ps1`, `SelfX_Audio_Restore.ps1`, `SelfX_Browser_ClearChromeCache.ps1`, `SelfX_Browser_ClearEdgeCache.ps1`, `SelfX_Browser_ClearFirefoxCache.ps1`, `SelfX_Citrix_RestartWorkspace.ps1`, `SelfX_Defender_QuickScan.ps1`, `SelfX_Defender_UpdateSignature.ps1`, `SelfX_Device_AirePlaneMode.ps1`, `SelfX_Device_BringWindowsBack.ps1`, `SelfX_Device_ClearCache.ps1`, `SelfX_Device_CollectLogs.ps1`, `SelfX_Device_DeviceSlow.ps1`, `SelfX_Device_FreeSpace.ps1`, `SelfX_Device_FreeSpaceUser.ps1`, `SelfX_Device_GpUpdate.ps1`, `SelfX_Device_Restart.ps1`, `SelfX_Device_SyncTime.ps1`, `SelfX_Excel_NewInstance.ps1`, `SelfX_Excel_Reboot.ps1`, `SelfX_Intune_RestartService.ps1`, `SelfX_Office_ResetLicence.ps1`, `SelfX_OneDrive_CHKDSK.ps1`, `SelfX_OneDrive_Reboot.ps1`, `SelfX_OneDrive_Reset.ps1`, `SelfX_OneDrive_Run.ps1`, `SelfX_Outlook_CleanAutoComplete.ps1`, `SelfX_Outlook_Reboot.ps1`, `SelfX_Outlook_TeamsAddIn.ps1`, `SelfX_Poste_WSReset.ps1`, `SelfX_Search_ResetIndex.ps1`, `SelfX_Teams_Reboot.ps1`, `SelfX_Teams_ResetCache.ps1`, `SelfX_Word_Reboot.ps1` (35 files) | Code |
 
-The 97 files of `Sources` are: 27 + 5 + 1 + 24 + 1 + 3 + 1 + 35 from the rows above.
+The 99 files of `Sources` are: 29 + 5 + 1 + 24 + 1 + 3 + 1 + 35 from the rows above.
 
 ### Other files of the package
 
@@ -535,6 +535,19 @@ script log that `Write-SelfXLog` writes, also for *Send logs to support* (`SelfX
 collector `Collect-DeviceLogs.ps1`, which that action starts as a child process, writes no log of its own; its report has
 no run ID.
 
+**Own actions in the report.** For a normal user the collector (`SelfX_Device_CollectLogs.ps1`, SYSTEM) adds two parts that it
+builds from data of the service only (`Sources\SelfXOwnRuns.ps1`) and passes through one privacy filter (`Sources\SelfXPrivacy.ps1`,
+the same basis as the text for Copilot Chat; no second set of address rules). The user comes from `SELFX_CALLER_SID`, which the service sets
+from the pipe client token. Own actions are assigned only by the SID that the service wrote: run files (debug mode) by their head
+(`Caller SID`, head up to the line `Output (`, read first; run ID in the name and in the content must agree); service log lines by the SID
+at the fixed place of the start line, the end line and the refusals, compared exactly; script log lines only for run IDs that one of these
+lines gave to this user. A line without a SID (an older service) is never assigned. Background runs, status checks (`HealthStatus.ps1`), other
+users, links, forged names and text inside a refused line are never assigned. `Logs` and `Logs\Runs` are read only when only SYSTEM and
+administrators own and may change them. Everything is limited by constants (20 actions, 200 lines per action, 1 MB per file, 30 events, 30 s for
+the filter of one report). The problem report (`SelfX-Problembericht.md`) has fixed, escaped fields and puts log lines into an indented code
+block; an elevated administrator gets it for the own account too, and the run files of `Logs\Runs` unfiltered. Details for administrators:
+[Configuration](Configuration.md#device-logs-for-support).
+
 <a id="debug-mode-service"></a>
 **Debug mode.** `Install.ps1` creates the key `HKLM\SOFTWARE\SelfX\Diagnostics` with the rights of the trust anchor (owner
 Administrators; SYSTEM and Administrators full control, users read; not inherited) and leaves a value `DebugUntilUtc` there;
@@ -554,9 +567,15 @@ The log lines of a run also name the times in milliseconds: the rights and file 
 signature check (trust mode Signature) in the start line, then the process start and the run time in the end line:
 
 ```
-Start 'SelfX_Device_SyncTime.ps1' requested by <user> (timeout 900 s, run K7M2QX4P, file check 41 ms).
-End 'SelfX_Device_SyncTime.ps1' requested by <user>: DONE 3 after 4 s (run K7M2QX4P, file check 41 ms, process start 28 ms, run time 4112 ms).
+Start 'SelfX_Device_SyncTime.ps1' for <SID> requested by <user> (timeout 900 s, run K7M2QX4P, file check 41 ms).
+End 'SelfX_Device_SyncTime.ps1' for <SID> requested by <user>: DONE 3 after 4 s (run K7M2QX4P, file check 41 ms, process start 28 ms, run time 4112 ms).
 ```
+
+The start line, the end line and the refusals of a checked script name (`[Rnn] Request for '<script>' from <SID> (<user>) refused: ...`,
+`Rate limit: request for ...`, `Busy: request for ...`) name the SID of the caller from the pipe client token, before the account name;
+`-` when the token gave no SID in the fixed form. Only text of the service and the checked script name stand before the SID, so no
+name and no text of a request can stand in front of it. Background runs have no start line and no SID. The SID is new in
+`SelfXService.log` (only SYSTEM and administrators read it); the script log and the run file already had it.
 
 **Older windows and services.** The client accepts `DONE <code>` and `TIMEOUT` without a run ID (service before 1.3.0)
 and with one; after the code only a run ID in the exact form is allowed, anything else makes the answer an error. A window
@@ -565,7 +584,7 @@ a normal update: `Install.ps1` stops and removes the service and ends every Self
 included, before it copies the new version.
 
 **Reason codes.** Every refusal of a request and every start that the service refuses has a fixed code at the start of its
-log line (`[R15] Request from ... refused: another user is signed in.`). Answers that a window or the status icon compares (`PONG`, `STATUS`,
+log line (`[R15] Request for '<script>' from <SID> (<user>) refused: another user is signed in.`). Answers that a window or the status icon compares (`PONG`, `STATUS`,
 `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`) never change; every other
 `ERROR` text reaches the window as a plain error. A code keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
 limit) are marked with *limited*. The rest is counted and named in one log line about 15 seconds after the minute at the latest and when the

@@ -79,6 +79,7 @@
     3.1.1    2026-12-01  fubu2k               Licence text Licenses/dotnet-library.LICENSE.txt (Microsoft .NET Library License)
     3.1.1    2026-12-01  fubu2k               Licence text Licenses/THIRD-PARTY-NOTICES.txt from the root of the repository (list, root files, payload archive)
     3.1.1    2026-12-02  fubu2k               Invoke-SelfXWindowsPowerShell: child process of Windows PowerShell 5.1 without PSModulePath (B7)
+    3.1.1    2026-12-03  fubu2k               Code files SelfXPrivacy.ps1 and SelfXOwnRuns.ps1 (privacy filter and own actions of the device logs report)
 #>
 
 # Names (relative to the installation folder, '/' as separator) of the settings files.
@@ -122,7 +123,7 @@ $script:SelfXCodeFileNames = @(
     'Scripts_to_run/SelfX_Poste_WSReset.ps1', 'Scripts_to_run/SelfX_Search_ResetIndex.ps1', 'Scripts_to_run/SelfX_Teams_Reboot.ps1',
     'Scripts_to_run/SelfX_Teams_ResetCache.ps1',
     'Scripts_to_run/SelfX_Word_Reboot.ps1', 'Search/SelfXSearch.dll', 'SelfX.exe', 'SelfXAudio.ps1', 'SelfXDefender.ps1',
-    'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXFlow.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXPaths.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',
+    'SelfXDeviceSecurity.ps1', 'SelfXDisturb.ps1', 'SelfXEnvironment.ps1', 'SelfXFlow.ps1', 'SelfXLog.ps1', 'SelfXNative.ps1', 'SelfXNetwork.ps1', 'SelfXOffice.ps1', 'SelfXOwnRuns.ps1', 'SelfXPaths.ps1', 'SelfXPrivacy.ps1', 'SelfXSearch.ps1', 'SelfXService.exe',
     'SelfXServiceClient.ps1', 'SelfXWindows.ps1', 'SelfX_Styles.xaml', 'SelfX_Tray.ps1', 'Self_X.ps1',
     'SupportLinks.ps1', 'SupportReport.ps1', 'SystemInfo.ps1', 'TicketMail.ps1', 'TicketSend.ps1', 'Uninstall.ps1',
     'icon_systray.ico', 'logo.png'
