@@ -929,6 +929,18 @@ else {
 	Assert-Equal ((Test-Path -LiteralPath (Join-Path $device 'App\SelfX.exe')) -and (Test-Path -LiteralPath (Join-Path $device 'Config\Tool_Config.xml'))) $true "R3-R1: after a stop between the moves back, App and Config of the version of before are both there ($state)"
 	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-R1: after a stop between the moves back, the version is 3.0.9'
 	Assert-Equal (Get-WorkLeft) '' 'R3-R1: after a stop between the moves back, no work folder is left (nothing of the version of before in Failed)'
+	# R3-N4: a way back that runs with a safe Done beside it (Done was created, then the check after creating it failed) and then fails at the
+	# service: the next run must not take Done for a complete update.
+	New-Interrupted 'Committed'
+	$script:failRestore = $true
+	$undo = try { $null = Undo-SelfXPayloadExchange -Work $work -SafeDeleteExe 'helper.exe' -Steps $steps -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null; 'finished' } catch { 'failed' }
+	$script:failRestore = $false
+	Assert-Equal $undo 'failed' 'R3-N4: the way back with Done beside it fails at the service'
+	$script:x.Clear()
+	$state = Invoke-Restore
+	Assert-Equal $state 'RolledBack' 'R3-N4: after a way back with Done beside it that failed, the next run finishes the way back (not Completed)'
+	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-N4: after a way back with Done beside it that failed, version 3.0.9 is in the install folder'
+	Assert-Equal (Get-WorkLeft) '' 'R3-N4: after the second run no work folder is left'
 	# Interrupted before the first move of a new installation (Old empty): nothing comes back, nothing is installed.
 	foreach ($path in @($device, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
 	New-Item -ItemType Directory -Path $device | Out-Null
