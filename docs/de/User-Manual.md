@@ -344,9 +344,6 @@ Klicke in SelfX unten in der Navigation auf **Einstellungen** (dort findest du a
   Firma eigene Farben fest, behält das Fenster sie und deine Wahl gilt nur für das Symbol. Bis du wählst, nutzt SelfX die Farbe, die deine IT eingestellt hat (standardmäßig *Pink*).
 - **Symbol neben der Uhr** anzeigen oder verbergen.
 - **Benachrichtigungen über Probleme** ein- oder ausschalten.
-- **Ausführlich protokollieren (24 Stunden):** Darum bittet dich vielleicht dein IT-Support. SelfX schreibt dann mehr
-  Details in deine eigenen Protokolldateien. Sonst ändert sich nichts, und nach 24 Stunden schaltet es sich von selbst aus.
-  Solange es an ist, stehen Datum und Uhrzeit des Endes darunter.
 
 Unter **i** findest du die Version von SelfX.
 

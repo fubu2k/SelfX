@@ -49,7 +49,6 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
-	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -238,9 +237,6 @@ Mô tả sự cố:</Report_Mail_Body_Manual>
 		<Settings_Tray_Hint>Biểu tượng cạnh đồng hồ cho biết trạng thái thiết bị và thông báo khi phát hiện sự cố.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Hiển thị thông báo khi có sự cố</Settings_Notify_Text>
 		<Settings_Notify_Hint>Ngoài biểu tượng SelfX có màu, Windows hiển thị thông báo khi phát hiện sự cố mới, ví dụ dung lượng đĩa thấp.</Settings_Notify_Hint>
-		<Settings_Verbose_Text>Ghi nhật ký chi tiết (24 giờ)</Settings_Verbose_Text>
-		<Settings_Verbose_Hint>SelfX ghi thêm chi tiết vào các tệp nhật ký của riêng bạn. Bộ phận hỗ trợ CNTT có thể yêu cầu bạn làm việc này. Tính năng sẽ tự tắt sau 24 giờ.</Settings_Verbose_Hint>
-		<Settings_Verbose_Until>Bật đến {0}. Chỉ các tệp nhật ký của riêng bạn nhận thêm chi tiết.</Settings_Verbose_Until>
 		<Support_Intro_Text>Chúng tôi sẵn sàng hỗ trợ bạn. Bạn có thể liên hệ với chúng tôi qua:</Support_Intro_Text>
 		<Support_Hours_Label>Giờ hỗ trợ</Support_Hours_Label>
 		<Support_Teams_Label>Trò chuyện Teams</Support_Teams_Label>

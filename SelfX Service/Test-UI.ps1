@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.13
+    Version: 3.1.12
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -111,7 +111,6 @@
                                        UI Automation), with entries like those of Get-SelfXLanguageChoices.
     3.1.12 2026-12-03  fubu2k          B57: the status icon passes the right to come to the front on as soon as a new window process is ready
                                        (Invoke-SelfXForegroundGrant, bounded); the window activates itself once at its first rendering.
-    3.1.13 2026-12-03  fubu2k          R1: the settings show the switch "Detailed logging (24 hours)" with its hint (helpers of the window loaded).
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1176,18 +1175,12 @@ try {
         $settingsText = (Get-FunctionText $gui 'Show-SelfXSettingsDialog').Replace('[void]$Dialog.ShowDialog()', '& $script:onShow $Dialog')
         Assert-Equal ($settingsText.Contains('& $script:onShow $Dialog')) $true 'Settings test: the dialog is never shown'
         . ([scriptblock]::Create($settingsText))
-        # R1: the helpers of the switch "Detailed logging (24 hours)" (they read the switch of the user, nothing is written here).
-        . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXVerboseHint')))
-        . ([scriptblock]::Create((Get-FunctionText $gui 'Set-SelfXUserVerbose')))
         $clickAbout = { param($d) $d.FindName('SettingsAbout').RaiseEvent((New-Object System.Windows.RoutedEventArgs ([System.Windows.Controls.Button]::ClickEvent))) }
         $Global:SelfX_RestartPage = ''
         $Global:SelfX_Show_About = $false
         $script:onShow = { param($d) $script:aboutState = "$($d.FindName('SettingsAbout').Visibility)" }
         Show-SelfXSettingsDialog
         Assert-Equal $script:aboutState 'Collapsed' 'Settings: Show_About_Button False hides the information'
-        $script:onShow = { param($d) $script:verboseState = "$($null -ne $d.FindName('VerboseSwitch'))/$($d.FindName('VerbosePanel').Visibility)/$(-not [string]::IsNullOrEmpty($d.FindName('VerboseLabel').Text))/$(-not [string]::IsNullOrEmpty($d.FindName('VerboseHint').Text))" }
-        Show-SelfXSettingsDialog
-        Assert-Equal $script:verboseState 'True/Visible/True/True' 'R1: the settings show the switch for detailed logging with its label and hint'
         $Global:SelfX_Show_About = $true
         $script:onShow = { param($d) $script:aboutState = "$($d.FindName('SettingsAbout').Visibility)/$($d.FindName('SettingsAbout').IsEnabled)"; & $clickAbout $d }
         Show-SelfXSettingsDialog

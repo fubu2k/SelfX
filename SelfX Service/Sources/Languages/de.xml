@@ -53,7 +53,6 @@
 	  3.1.1    2026-12-03  fubu2k               Mail_Cut_Text in the formal form (Sie): the note stands in the e-mail text that goes to the support; the texts of the window stay in the Du form
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
-	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -244,9 +243,6 @@ Beschreibung des Problems:</Report_Mail_Body_Manual>
 		<Settings_Tray_Hint>Das Symbol neben der Uhr zeigt den Zustand deines Geräts und meldet sich, wenn SelfX ein Problem findet.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Bei Problemen benachrichtigen</Settings_Notify_Text>
 		<Settings_Notify_Hint>Windows zeigt zusätzlich eine Meldung, wenn SelfX ein neues Problem findet, zum Beispiel zu wenig Speicherplatz.</Settings_Notify_Hint>
-		<Settings_Verbose_Text>Ausführlich protokollieren (24 Stunden)</Settings_Verbose_Text>
-		<Settings_Verbose_Hint>SelfX schreibt mehr Details in deine eigenen Protokolldateien. Dein IT-Support bittet dich vielleicht darum. Nach 24 Stunden schaltet es sich von selbst aus.</Settings_Verbose_Hint>
-		<Settings_Verbose_Until>An bis {0}. Nur deine eigenen Protokolldateien bekommen mehr Details.</Settings_Verbose_Until>
 		<Support_Intro_Text>Wir helfen dir gern. So erreichst du uns:</Support_Intro_Text>
 		<Support_Hours_Label>Supportzeiten</Support_Hours_Label>
 		<Support_Teams_Label>Teams-Chat</Support_Teams_Label>

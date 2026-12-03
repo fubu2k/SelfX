@@ -49,7 +49,6 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
-	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="sw" Name="Swahili" NativeName="Kiswahili" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -238,9 +237,6 @@ Maelezo ya tatizo:</Report_Mail_Body_Manual>
 		<Settings_Tray_Hint>Ikoni iliyo karibu na saa huonyesha hali ya kifaa na hukujulisha tatizo linapopatikana.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Onyesha arifa kuhusu matatizo</Settings_Notify_Text>
 		<Settings_Notify_Hint>Mbali na ikoni ya rangi ya SelfX, Windows huonyesha ujumbe tatizo jipya linapopatikana, kwa mfano nafasi ndogo ya diski.</Settings_Notify_Hint>
-		<Settings_Verbose_Text>Kumbukumbu za kina (saa 24)</Settings_Verbose_Text>
-		<Settings_Verbose_Hint>SelfX huandika maelezo zaidi kwenye faili zako mwenyewe za kumbukumbu. Huduma yako ya TEHAMA inaweza kukuomba ufanye hivi. Huzimika yenyewe baada ya saa 24.</Settings_Verbose_Hint>
-		<Settings_Verbose_Until>Imewashwa hadi {0}. Faili zako mwenyewe za kumbukumbu pekee ndizo hupata maelezo zaidi.</Settings_Verbose_Until>
 		<Support_Intro_Text>Tunafurahi kukusaidia. Unaweza kuwasiliana nasi hivi:</Support_Intro_Text>
 		<Support_Hours_Label>Saa za usaidizi</Support_Hours_Label>
 		<Support_Teams_Label>Gumzo la Teams</Support_Teams_Label>

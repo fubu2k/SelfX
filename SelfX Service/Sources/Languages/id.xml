@@ -49,7 +49,6 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
-	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -238,9 +237,6 @@ Deskripsi masalah:</Report_Mail_Body_Manual>
 		<Settings_Tray_Hint>Ikon di samping jam menunjukkan status perangkat dan memberi tahu Anda saat masalah ditemukan.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Tampilkan pemberitahuan tentang masalah</Settings_Notify_Text>
 		<Settings_Notify_Hint>Selain ikon SelfX berwarna, Windows menampilkan pesan saat masalah baru ditemukan, misalnya ruang disk hampir penuh.</Settings_Notify_Hint>
-		<Settings_Verbose_Text>Pencatatan terperinci (24 jam)</Settings_Verbose_Text>
-		<Settings_Verbose_Hint>SelfX menulis lebih banyak detail ke file log Anda sendiri. Dukungan TI Anda mungkin meminta Anda melakukan ini. Fitur ini mati sendiri setelah 24 jam.</Settings_Verbose_Hint>
-		<Settings_Verbose_Until>Aktif hingga {0}. Hanya file log Anda sendiri yang mendapat lebih banyak detail.</Settings_Verbose_Until>
 		<Support_Intro_Text>Kami siap membantu Anda. Anda dapat menghubungi kami melalui:</Support_Intro_Text>
 		<Support_Hours_Label>Jam dukungan</Support_Hours_Label>
 		<Support_Teams_Label>Obrolan Teams</Support_Teams_Label>

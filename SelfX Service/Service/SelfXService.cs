@@ -2523,6 +2523,10 @@ namespace SelfX
         string diagnosticsKeyForTest;
         string[] diagnosticsWritersForTest;
         DateTime? debugClockForTest;
+        // Tests only (R1-R): a pause between the reading of the key and its evaluation in RefreshDebugModeOnce, so a test can let a
+        // second reading start while the first one waits (proof that one reading at a time is evaluated). Null in the service.
+        ManualResetEventSlim debugReadReachedForTest;
+        ManualResetEventSlim debugReadResumeForTest;
 
         /// <summary>The result of one reading of the diagnostics key (ReadDebugSetting).</summary>
         sealed class DebugSetting
@@ -2617,9 +2621,13 @@ namespace SelfX
         /// <summary>
         /// Reads the diagnostics key and reports every change: on (log line and 4016), a new end time (log line and 4016), off (log
         /// line and 4017 with the reason), a key that is not protected (log line and 4018, once until it is protected again) and another
-        /// problem of the value (log line, once). Called by IsDebugActive, by the timer of B50 (so the end comes without a request) and
-        /// when the service starts and stops. R1-A2: one reading at a time (debugRefreshLock), reading and reporting together, so two
-        /// threads (timer and a request) cannot report a change twice or in the wrong order.
+        /// problem of the value (log line, once). Called when the service starts (StartListening), by IsDebugActive (a request, a start
+        /// of a script) and by the timer of B50 every 15 s (so the end comes without a request). R1-A2: one reading at a time
+        /// (debugRefreshLock), reading, evaluating and reporting together, so the timer and a request can neither report a change twice
+        /// nor report an older reading after a newer one.
+        /// Lock order: debugRefreshLock, then debugLock only for the comparison. Log lines (logLock) and events (eventLock) are written
+        /// after debugLock is released, still under debugRefreshLock. No code takes debugRefreshLock while it holds logLock, eventLock
+        /// or debugLock (WriteLogEntry reads only the field debugActive), so the order cannot turn around.
         /// </summary>
         void RefreshDebugMode()
         {
@@ -2636,6 +2644,13 @@ namespace SelfX
             DebugSetting setting = diagnosticsKeyForTest == null
                 ? ReadDebugSetting(RegistryHive.LocalMachine, DiagnosticsKeyPath, TrustAnchorWriterSids, now)
                 : ReadDebugSetting(RegistryHive.CurrentUser, diagnosticsKeyForTest, diagnosticsWritersForTest ?? TrustAnchorWriterSids, now);
+            ManualResetEventSlim reached = debugReadReachedForTest;
+            if (reached != null)
+            {
+                reached.Set();
+                ManualResetEventSlim resume = debugReadResumeForTest;
+                if (resume != null) resume.Wait(30000);
+            }
             List<string> lines = new List<string>();
             bool reportOn = false, reportOff = false, reportUnsafe = false;
             string offReason = null;

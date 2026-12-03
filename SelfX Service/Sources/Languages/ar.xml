@@ -49,7 +49,6 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
-	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -238,9 +237,6 @@
 		<Settings_Tray_Hint>تعرض الأيقونة بجانب الساعة حالة الجهاز وتُعلمك عند العثور على مشكلة.</Settings_Tray_Hint>
 		<Settings_Notify_Text>إظهار الإشعارات عند وجود مشكلات</Settings_Notify_Text>
 		<Settings_Notify_Hint>بالإضافة إلى أيقونة SelfX الملونة، يعرض Windows رسالة عند اكتشاف مشكلة جديدة، مثل انخفاض مساحة القرص.</Settings_Notify_Hint>
-		<Settings_Verbose_Text>تسجيل مفصّل (24 ساعة)</Settings_Verbose_Text>
-		<Settings_Verbose_Hint>يكتب SelfX مزيدًا من التفاصيل في ملفات السجل الخاصة بك. قد يطلب منك فريق دعم تقنية المعلومات ذلك. يتوقف تلقائيًا بعد 24 ساعة.</Settings_Verbose_Hint>
-		<Settings_Verbose_Until>مفعّل حتى {0}. ملفات السجل الخاصة بك فقط تحصل على مزيد من التفاصيل.</Settings_Verbose_Until>
 		<Support_Intro_Text>يسعدنا مساعدتك. يمكنك التواصل معنا كما يلي:</Support_Intro_Text>
 		<Support_Hours_Label>ساعات الدعم</Support_Hours_Label>
 		<Support_Teams_Label>دردشة Teams</Support_Teams_Label>

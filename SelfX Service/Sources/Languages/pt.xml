@@ -49,7 +49,6 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
-	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -238,9 +237,6 @@ Descrição do problema:</Report_Mail_Body_Manual>
 		<Settings_Tray_Hint>O ícone junto ao relógio mostra o estado do dispositivo e informa-o quando é encontrado um problema.</Settings_Tray_Hint>
 		<Settings_Notify_Text>Mostrar notificações sobre problemas</Settings_Notify_Text>
 		<Settings_Notify_Hint>Além do ícone colorido do SelfX, o Windows mostra uma mensagem quando é detetado um novo problema, por exemplo pouco espaço em disco.</Settings_Notify_Hint>
-		<Settings_Verbose_Text>Registo detalhado (24 horas)</Settings_Verbose_Text>
-		<Settings_Verbose_Hint>O SelfX escreve mais detalhes nos seus próprios ficheiros de registo. O seu suporte de TI pode pedir-lhe isto. Desliga-se sozinho após 24 horas.</Settings_Verbose_Hint>
-		<Settings_Verbose_Until>Ativo até {0}. Apenas os seus próprios ficheiros de registo recebem mais detalhes.</Settings_Verbose_Until>
 		<Support_Intro_Text>Teremos todo o gosto em ajudar. Pode contactar-nos assim:</Support_Intro_Text>
 		<Support_Hours_Label>Horário do suporte</Support_Hours_Label>
 		<Support_Teams_Label>Chat do Teams</Support_Teams_Label>

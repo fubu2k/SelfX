@@ -321,9 +321,6 @@ Click **Settings** at the bottom of the navigation in SelfX (*About SelfX Servic
   sets its own colors, the window keeps them and your choice applies only to the icon. Until you choose, SelfX uses the color your IT department set (*Pink* by default).
 - **Show or hide** the icon next to the clock.
 - **Switch notifications about problems** on or off.
-- **Detailed logging (24 hours):** your IT support may ask you to switch this on. SelfX then writes more details into
-  your own log files. Nothing else changes, and it switches off by itself after 24 hours. While it is on, the date
-  and time of the end are shown below it.
 
 Under **i** you find the version of SelfX.
 

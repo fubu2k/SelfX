@@ -49,7 +49,6 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
-	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -238,9 +237,6 @@
 		<Settings_Tray_Hint>ไอคอนข้างนาฬิกาแสดงสถานะอุปกรณ์และแจ้งให้คุณทราบเมื่อพบปัญหา</Settings_Tray_Hint>
 		<Settings_Notify_Text>แสดงการแจ้งเตือนเมื่อพบปัญหา</Settings_Notify_Text>
 		<Settings_Notify_Hint>นอกจากไอคอน SelfX ที่มีสีแล้ว Windows จะแสดงข้อความเมื่อพบปัญหาใหม่ เช่น พื้นที่ดิสก์เหลือน้อย</Settings_Notify_Hint>
-		<Settings_Verbose_Text>บันทึกแบบละเอียด (24 ชั่วโมง)</Settings_Verbose_Text>
-		<Settings_Verbose_Hint>SelfX จะเขียนรายละเอียดเพิ่มเติมลงในไฟล์บันทึกของคุณเอง ฝ่ายสนับสนุนไอทีของคุณอาจขอให้คุณทำเช่นนี้ ระบบจะปิดเองหลังจาก 24 ชั่วโมง</Settings_Verbose_Hint>
-		<Settings_Verbose_Until>เปิดอยู่จนถึง {0} เฉพาะไฟล์บันทึกของคุณเองเท่านั้นที่ได้รับรายละเอียดเพิ่มเติม</Settings_Verbose_Until>
 		<Support_Intro_Text>เรายินดีช่วยเหลือคุณ คุณสามารถติดต่อเราได้ดังนี้:</Support_Intro_Text>
 		<Support_Hours_Label>เวลาให้บริการ</Support_Hours_Label>
 		<Support_Teams_Label>แชท Teams</Support_Teams_Label>

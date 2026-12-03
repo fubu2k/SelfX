@@ -49,7 +49,6 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
-	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="fa" Name="Persian" NativeName="فارسی" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -238,9 +237,6 @@
 		<Settings_Tray_Hint>نماد کنار ساعت وضعیت دستگاه را نشان می‌دهد و هنگام یافتن مشکل به شما اطلاع می‌دهد.</Settings_Tray_Hint>
 		<Settings_Notify_Text>نمایش اعلان‌ها هنگام بروز مشکل</Settings_Notify_Text>
 		<Settings_Notify_Hint>علاوه بر نماد رنگی SelfX، Windows هنگام یافتن مشکل جدید، مثلاً کمبود فضای دیسک، پیامی نمایش می‌دهد.</Settings_Notify_Hint>
-		<Settings_Verbose_Text>ثبت گزارش مفصل (۲۴ ساعت)</Settings_Verbose_Text>
-		<Settings_Verbose_Hint>SelfX جزئیات بیشتری را در فایل‌های گزارش خود شما می‌نویسد. ممکن است پشتیبانی فناوری اطلاعات از شما این را بخواهد. پس از ۲۴ ساعت خودبه‌خود خاموش می‌شود.</Settings_Verbose_Hint>
-		<Settings_Verbose_Until>روشن تا {0}. فقط فایل‌های گزارش خود شما جزئیات بیشتری می‌گیرند.</Settings_Verbose_Until>
 		<Support_Intro_Text>خوشحال می‌شویم کمک کنیم. از این راه‌ها با ما تماس بگیرید:</Support_Intro_Text>
 		<Support_Hours_Label>ساعات پشتیبانی</Support_Hours_Label>
 		<Support_Teams_Label>گفتگوی Teams</Support_Teams_Label>

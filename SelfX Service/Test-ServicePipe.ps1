@@ -2647,6 +2647,53 @@ try {
 	Assert-True (-not (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.2.old')) -and (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.3.old')) -and (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.old'))) 'R1-A1: after debug mode .2.old (15 days) goes, .3.old (13 days) stays, .old stays with Log_Retention_Days'
 	Assert-True ((Get-R1Log $r1f) -match 'Log housekeeping: 1 older file\(s\) of the debug mode deleted \(14 days after their last change\)\.') 'R1-A1: the housekeeping names the deleted debug files'
 
+	# l) F3: a last change of the key in the future (the clock was turned back after the value was set) is invalid: off, the problem
+	#    logged once, no 4016 at every reading. Within 5 minutes it still counts (small clock differences).
+	$read = Read-R1 -Now ([datetime]::UtcNow.AddHours(-1))
+	Assert-True ((-not $read.Active) -and $read.Problem -eq 'the time of the last change of the key is in the future') "F3: a last change one hour after the clock is off ($($read.Problem))"
+	$read = Read-R1 -Now ([datetime]::UtcNow.AddMinutes(-4))
+	Assert-True ($read.Active) "F3: a last change 4 minutes after the clock still counts ($($read.Problem))"
+	Assert-True ($sourceText.Contains('static readonly TimeSpan MaxDebugChangeAhead = TimeSpan.FromMinutes(5);')) 'F3: the tolerance of 5 minutes is a named constant'
+	$r1g = New-R1Service
+	Set-R1Value ([datetime]::UtcNow.AddHours(100).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	$r1gClock = [datetime]::UtcNow.AddHours(-1)
+	$debugClock = [SelfX.SelfXService].GetField('debugClockForTest', $instanceFlags)
+	$debugClock.SetValue($r1g.Service, [Nullable[datetime]]$r1gClock)
+	$first = Update-R1 $r1g
+	$debugClock.SetValue($r1g.Service, [Nullable[datetime]]$r1gClock.AddSeconds(15))
+	$second = Update-R1 $r1g
+	$debugClock.SetValue($r1g.Service, [Nullable[datetime]]$r1gClock.AddSeconds(30))
+	$third = Update-R1 $r1g
+	Assert-True ((-not $first) -and (-not $second) -and (-not $third) -and (Get-R1Events $r1g 4016).Count -eq 0) "F3: with the clock before the last change debug mode stays off, no 4016 at every reading (got $((Get-R1Events $r1g 4016).Count) x 4016)"
+	Assert-True (([regex]::Matches((Get-R1Log $r1g), 'is not used \(the time of the last change of the key is in the future\)')).Count -eq 1) 'F3: the problem is logged once'
+
+	# m) R1-A2 with a forced order: reading A sees "on" and waits; the value is removed; reading B sees "off". B must wait for A, so
+	#    the result is 4016 and then 4017 and debug mode ends off. Without one reading at a time B would finish first and A would
+	#    switch debug mode on from an old reading.
+	$r1h = New-R1Service
+	Set-R1Value ([datetime]::UtcNow.AddHours(1).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	$reachedField = [SelfX.SelfXService].GetField('debugReadReachedForTest', $instanceFlags)
+	$resumeField = [SelfX.SelfXService].GetField('debugReadResumeForTest', $instanceFlags)
+	$reached = [Threading.ManualResetEventSlim]::new($false)
+	$resume = [Threading.ManualResetEventSlim]::new($false)
+	$reachedField.SetValue($r1h.Service, $reached)
+	$resumeField.SetValue($r1h.Service, $resume)
+	$refreshH = [Delegate]::CreateDelegate([Threading.ThreadStart], $r1h.Service, $r1Refresh)
+	$threadA = New-Object Threading.Thread ($refreshH); $threadA.IsBackground = $true
+	$threadB = New-Object Threading.Thread ($refreshH); $threadB.IsBackground = $true
+	$threadA.Start()
+	$aWaits = $reached.Wait(30000)
+	$reachedField.SetValue($r1h.Service, $null)
+	$resumeField.SetValue($r1h.Service, $null)
+	Set-R1Value $null
+	$threadB.Start()
+	Start-Sleep -Milliseconds 700
+	$resume.Set()
+	[void]$threadA.Join(30000); [void]$threadB.Join(30000)
+	$orderH = @(@($r1h.Events.ToArray()) | Where-Object { [int]$_[0] -in 4016, 4017 } | ForEach-Object { [int]$_[0] })
+	$activeH = [bool][SelfX.SelfXService].GetField('debugActive', $instanceFlags).GetValue($r1h.Service)
+	Assert-True ($aWaits -and ($orderH -join ',') -ceq '4016,4017' -and -not $activeH) "R1-A2: an older reading is never evaluated after a newer one (got $($orderH -join ','), debug mode on: $activeH)"
+
 	# i) D4: rotation in debug mode with three older files; normal mode unchanged.
 	$rotRoot = Join-Path $dataRoot ('R1Rotate' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 	New-Item -ItemType Directory -Path $rotRoot -Force | Out-Null
