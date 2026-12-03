@@ -14,12 +14,13 @@
 .NOTES
     Name    : Test-LogSingleLine.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.0.0
+    Version : 1.0.1
 
     History:
     Version  Date        Author  Change
     -------  ----------  ------  ------------------------------------------------------------
     1.0.0    2026-12-03  fubu2k  First version (B39)
+    1.0.1    2026-12-03  fubu2k  B39 review: status text through the log; reason for plain ASCII
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -86,10 +87,10 @@ try {
 	$noConfig = Join-Path $root 'none.xml'
 	Initialize-SelfXLog -Component 'LineTest' -DataRoot $root -ConfigPath $noConfig -Mode User
 	$userLog = Get-SelfXLogPath
-	# SelfXLog.ps1 is also dot-sourced by Windows PowerShell 5.1, which reads a file without a byte order mark as ANSI: a literal U+2028 in the
-	# pattern would then not match. The file must stay plain ASCII (the pattern uses \u escapes).
+	# SelfXLog.ps1 stays plain ASCII: the pattern needs \u escapes, because an editor can put U+2028 and U+2029 in as literal characters,
+	# and Windows PowerShell 5.1 (a test run there, a later caller) reads a file without a byte order mark as ANSI.
 	$logBytes = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1'))
-	Assert-Equal @($logBytes | Where-Object { $_ -gt 127 }).Count 0 'SelfXLog.ps1 is plain ASCII (Windows PowerShell 5.1 reads it without a byte order mark)'
+	Assert-Equal @($logBytes | Where-Object { $_ -gt 127 }).Count 0 'SelfXLog.ps1 is plain ASCII'
 	Assert-Equal ($userLog -and $userLog.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) $true 'the log file is in the test folder'
 
 	# 1. Every control character, DEL, every C1 character (U+0085 too) and U+2028 / U+2029 become "?". Only the tab stays,
@@ -146,6 +147,18 @@ try {
 		Assert-Equal (ConvertTo-SelfXLogText ('plain text, umlauts: ' + [string][char]0xE4)) ('plain text, umlauts: ' + [string][char]0xE4) 'function: plain text is unchanged'
 		Assert-Equal (ConvertTo-SelfXLogText "a`nb") ("a`r`n" + $indent + 'b') 'function: LF'
 		Assert-Equal (ConvertTo-SelfXLogText ("a" + [char]0x2028 + "b")) 'a?b' 'function: U+2028'
+	}
+
+	# 6b. The status text of the window (ConvertTo-SelfXStatusMessage, SystemInfo.ps1) goes through Write-SelfXLog. That function keeps the
+	#     C1 characters (U+0080-U+009F, except U+0085) and replaces the line and paragraph separators by a space; the log function
+	#     catches the rest. The result is one entry without U+009B (CSI) and without a faked line.
+	. (Join-Path $PSScriptRoot 'Sources\SystemInfo.ps1')
+	if (-not (Get-Command -Name ConvertTo-SelfXStatusMessage -CommandType Function -ErrorAction SilentlyContinue)) { $script:errors.Add('ConvertTo-SelfXStatusMessage is not defined in SystemInfo.ps1') }
+	else {
+		$statusText = 'failed ' + [char]0x9B + '31m' + [char]0x2028 + $fake + ' in C:\Users\someone\folder'
+		$statusMessage = ConvertTo-SelfXStatusMessage $statusText
+		Test-Message 'status text with U+009B, U+2028 and a faked line, through the log' $statusMessage @('failed ?31m ' + $fake + ' in <path>')
+		Assert-Equal ([regex]::IsMatch((Get-LogText), '[\u0080-\u009F\u2028\u2029]')) $false 'the log file has no C1 character and no separator after the status text'
 	}
 
 	# 7. In a log of the machine folder the run ID stands once, before the cleaned text.
