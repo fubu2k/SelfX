@@ -4516,14 +4516,18 @@ Function Update-SelfXFixAllButton
 		$Btn_FixAll.IsEnabled = -not ((Test-SelfXCheckRunning) -or $Global:SvcAction_Running -or $Global:FixAll_Active -or $Global:FreeSpace_Active -or $Global:SelfX_FixAllConfirm)
 	}
 
-# How far the device status can be trusted (pure function; all times UTC). Down = the service does not answer: whatever rows are
-# left from earlier are not a state any more. Stale = the service answers but the data is older than three intervals of the
-# background check (at least 30 minutes; 60 minutes when the background check is paused or has no interval): the state is shown
-# only with its time. Current = everything else, also data without a readable time (the rows always come with a time).
+# How far the device status can be trusted (pure function; all times UTC).
+# Down    = the service does not answer: Unavailable (the last read failed) and not ServiceUp (the last PING failed). Whatever rows
+#           are left from earlier are not a state any more. ServiceUp that is not a Boolean $True (unknown, $null) counts as not
+#           reachable (fail closed); an omitted ServiceUp counts as reachable.
+#           A check that failed while the service answers (BUSY, ERROR, TIMEOUT, a too long answer) is not Down.
+# Stale   = the service answers but the data is older than three intervals of the background check (at least 30 minutes; 60 minutes
+#           when the background check is paused or has no interval): the state is shown only with its time.
+# Current = everything else, also data without a readable time (the rows always come with a time).
 Function Get-SelfXStatusFreshness
 	{
-		param([bool]$Unavailable, [AllowNull()][object]$CollectedAt = $null, [int]$IntervalMinutes = 0, [string]$State = '', [datetime]$Now = [datetime]::UtcNow)
-		If($Unavailable) { return 'Down' }
+		param([bool]$Unavailable, [AllowNull()][object]$ServiceUp = $True, [AllowNull()][object]$CollectedAt = $null, [int]$IntervalMinutes = 0, [string]$State = '', [datetime]$Now = [datetime]::UtcNow)
+		If($Unavailable -and -not (($ServiceUp -is [bool]) -and $ServiceUp)) { return 'Down' }
 		If($CollectedAt -isnot [datetime]) { return 'Current' }
 		$Time = $CollectedAt
 		If($Time.Kind -eq [System.DateTimeKind]::Local) { $Time = $Time.ToUniversalTime() }
@@ -4550,17 +4554,20 @@ Function Get-SelfXStatusBadge
 # status). Data only from the status cards of the cache (STATUS, the same as the device status page): no request of its own to the
 # service. Without a device status (terminal server, Show_Status_Page False) a neutral sentence without a symbol and without a color.
 # Returns the kind, the text, the symbol (0 = none), the resource keys of area and symbol and whether the recommendation is shown.
-# Unavailable (the service does not answer): only "I cannot get the device status right now", whatever old rows exist. AsOf (the time of
-# old data, empty for current data) goes in front of the sentence about the rows.
+# ServiceDown (the service does not answer, Get-SelfXStatusFreshness = Down): only "I cannot get the device status right now", whatever
+# old rows exist. Unavailable (a check failed, the service answers) behaves as before: with old rows the sentence about them ("... that
+# you should look at", never "that I can fix"), without rows "I cannot read the state". AsOf (the time of old data, empty for current
+# data) goes in front of the sentence about the rows.
 Function Get-SelfXStatusHead
 	{
-		param([bool]$Shown, [bool]$Unavailable, [object[]]$Cards, [string]$AsOf = '')
+		param([bool]$Shown, [bool]$Unavailable, [object[]]$Cards, [string]$AsOf = '', [bool]$ServiceDown = $False)
 		$Cards = @($Cards | Where-Object { $null -ne $_ })
 		$WithTime = { param([string]$Sentence) If($AsOf) { return [string](Get-SelfXString 'StatusHead_AsOf' $AsOf $Sentence) }; return $Sentence }
 		If(-not $Shown) { return [pscustomobject]@{ Kind = 'Neutral'; Text = [string](Get-SelfXString 'StatusHead_Neutral'); Glyph = 0; Background = 'SurfaceAlt'; Foreground = 'TextPrimary'; Action = $False } }
-		If($Unavailable) { return [pscustomobject]@{ Kind = 'Unavailable'; Text = [string](Get-SelfXString 'StatusHead_ServiceDown'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
+		If($ServiceDown) { return [pscustomobject]@{ Kind = 'ServiceDown'; Text = [string](Get-SelfXString 'StatusHead_ServiceDown'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
 		If(-not $Cards.Count)
 			{
+				If($Unavailable) { return [pscustomobject]@{ Kind = 'Unavailable'; Text = [string](Get-SelfXString 'StatusHead_Unavailable'); Glyph = 0xE9CE; Background = 'NeutralBg'; Foreground = 'NeutralFg'; Action = $False } }
 				return [pscustomobject]@{ Kind = 'Checking'; Text = [string](Get-SelfXString 'StatusHead_Checking'); Glyph = 0xE916; Background = 'InfoBg'; Foreground = 'AccentText'; Action = $False }
 			}
 		$Issues = @($Cards | Where-Object { "$($_.Status)" -cin @('Error', 'Pending') })
@@ -4569,9 +4576,9 @@ Function Get-SelfXStatusHead
 		If($Errors)
 			{
 				# "... that I can fix" only when every problem has a repair that SelfX can start now (not blocked, not only a page of the
-				# Settings app); otherwise "... that you should look at".
+				# Settings app) and the check did not fail; otherwise "... that you should look at".
 				$Fixable = @($Issues | Where-Object { $_.HasFix -and -not $_.HasBlock -and -not $_.IsSettings }).Count
-				$Key = $(If($Fixable -eq $Issues.Count) { "StatusHead_Fix_$Number" } Else { "StatusHead_Look_$Number" })
+				$Key = $(If(($Fixable -eq $Issues.Count) -and -not $Unavailable) { "StatusHead_Fix_$Number" } Else { "StatusHead_Look_$Number" })
 				return [pscustomobject]@{ Kind = 'Error'; Text = (& $WithTime ([string](Get-SelfXString $Key $Issues.Count))); Glyph = 0xEA39; Background = 'ErrBg'; Foreground = 'ErrFg'; Action = $True }
 			}
 		If($Issues.Count) { return [pscustomobject]@{ Kind = 'Warning'; Text = (& $WithTime ([string](Get-SelfXString "StatusHead_Soon_$Number" $Issues.Count))); Glyph = 0xE7BA; Background = 'WarnBg'; Foreground = 'WarnFg'; Action = $True } }
@@ -4585,8 +4592,8 @@ Function Get-SelfXStatusHead
 
 Function Update-SelfXStatusHead
 	{
-		param([object[]]$Cards, [string]$AsOf = '')
-		$Head = Get-SelfXStatusHead -Shown ($Nav_Status.Visibility -eq 'Visible') -Unavailable ([bool]$Global:Health_Unavailable) -Cards $Cards -AsOf $AsOf
+		param([object[]]$Cards, [string]$AsOf = '', [bool]$ServiceDown = $False)
+		$Head = Get-SelfXStatusHead -Shown ($Nav_Status.Visibility -eq 'Visible') -Unavailable ([bool]$Global:Health_Unavailable) -ServiceDown $ServiceDown -Cards $Cards -AsOf $AsOf
 		$StatusHead.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $Head.Background)
 		If($Head.Glyph)
 			{
@@ -4740,7 +4747,7 @@ Function Update-SelfXStatusView
 
 		# Counter in the navigation: number of problems and warnings of the rows. While the service does not answer the old rows are not a
 		# state: no counter (B52). Data older than a few intervals is counted with its time in the tooltip and for screen readers.
-		$Freshness = Get-SelfXStatusFreshness -Unavailable ([bool]$Global:Health_Unavailable) -CollectedAt $Global:Health_CollectedAt -IntervalMinutes $Global:Health_Interval -State $Global:Health_State
+		$Freshness = Get-SelfXStatusFreshness -Unavailable ([bool]$Global:Health_Unavailable) -ServiceUp ([bool]$Global:SelfX_ServiceUp) -CollectedAt $Global:Health_CollectedAt -IntervalMinutes $Global:Health_Interval -State $Global:Health_State
 		$AsOf = $(If($Freshness -ceq 'Stale') { Format-SelfXTime $Global:Health_CollectedAt } Else { '' })
 		$Badge = Get-SelfXStatusBadge -Cards $Cards -Freshness $Freshness
 		$NavBadge.Visibility = $(If($Badge.Visible) { 'Visible' } Else { 'Collapsed' })
@@ -4802,7 +4809,7 @@ Function Update-SelfXStatusView
 		$Status_BannerTitle.Text = $Banner[3]
 		$Status_BannerText.Text = $Banner[4]
 		$Status_BannerText.Visibility = $(If($Banner[4]) { 'Visible' } Else { 'Collapsed' })
-		Update-SelfXStatusHead -Cards $Cards -AsOf $AsOf
+		Update-SelfXStatusHead -Cards $Cards -AsOf $AsOf -ServiceDown ($Freshness -ceq 'Down')
 	}
 
 $StatusCards.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent, [System.Windows.RoutedEventHandler]{
