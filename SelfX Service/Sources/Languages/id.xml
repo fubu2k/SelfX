@@ -536,6 +536,51 @@ Deskripsi masalah:</Report_Mail_Body>
 		<AppError_80070070>Ruang disk tidak cukup. Kosongkan ruang disk dan coba lagi.</AppError_80070070>
 		<AppError_80070005>Akses ditolak saat instalasi. Hubungi dukungan.</AppError_80070005>
 		<AppStalled_Note>Sebuah unduhan sudah lama tidak berlanjut. "Coba lagi" memulainya lagi untuk aplikasi ini.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>Sudah sesuai.</HealthText_OK>
+		<HealthText_Pending>Belum selesai.</HealthText_Pending>
+		<HealthText_Error>Ada masalah. Detail teknisnya ada di informasi sistem.</HealthText_Error>
+		<HealthText_Unknown>Ini belum dapat diperiksa saat ini.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Drive {0} terisi {1} %, {2} GB masih kosong.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Drive {0} hampir penuh (terisi {1} %, {2} GB kosong). Ruang penyimpanan perlu dikosongkan.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Ukuran drive {0} tidak dapat dibaca.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Drive {0} sudah terenkripsi.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Drive {0} belum terenkripsi.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Enkripsi drive {0} dijeda.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Drive {0} sedang dienkripsi atau didekripsi.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Tidak perlu restart.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Pembaruan memerlukan restart.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Nama komputer baru memerlukan restart.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Perubahan Windows memerlukan restart.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Restart terakhir: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Pembaruan yang menunggu untuk dipasang: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Pembaruan yang sudah terpasang dan menunggu restart: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Tidak ada pembaruan yang menunggu (pemeriksaan terakhir: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Belum diketahui apakah ada pembaruan yang menunggu: pemeriksaan terakhir sudah terlalu lama.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Windows Defender aktif dan mutakhir (pembaruan terakhir: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Perlindungan real-time nonaktif.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Signature virus sudah usang.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Windows Defender nonaktif.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Layanan sedang berjalan.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Layanan dihentikan.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Layanan belum terpasang.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Perangkat ini memenuhi aturan perusahaan.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Aturan perusahaan belum terpenuhi. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Perangkat ini belum terdaftar di Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Drive belum terenkripsi.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot nonaktif.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Chip keamanan (TPM) belum siap.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Firewall nonaktif.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Windows Defender nonaktif atau sudah usang.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Versi Windows lebih lama dari yang disyaratkan.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Beberapa aturan perusahaan tidak dapat diperiksa.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Aturan diperiksa di cloud. Portal Perusahaan menampilkan statusnya.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Belum ada aplikasi Intune di perangkat ini.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Semua {0} aplikasi sudah terpasang.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Aplikasi yang tidak dapat dipasang: {0} dari {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Terdampak: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Unduhan yang macet: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Aplikasi yang belum terpasang: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

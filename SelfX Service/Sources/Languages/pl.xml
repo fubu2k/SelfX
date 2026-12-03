@@ -536,6 +536,51 @@ Opis problemu:</Report_Mail_Body>
 		<AppError_80070070>Na dysku jest za mało miejsca. Zwolnij miejsce na dysku i spróbuj ponownie.</AppError_80070070>
 		<AppError_80070005>Podczas instalacji odmówiono dostępu. Skontaktuj się z pomocą techniczną.</AppError_80070005>
 		<AppStalled_Note>Pobieranie od dłuższego czasu nie postępuje. „Spróbuj ponownie” uruchamia je od nowa dla tej aplikacji.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>W porządku.</HealthText_OK>
+		<HealthText_Pending>Jeszcze nie zakończono.</HealthText_Pending>
+		<HealthText_Error>Wystąpił problem. Szczegóły techniczne znajdują się w informacjach o systemie.</HealthText_Error>
+		<HealthText_Unknown>Nie udało się tego teraz sprawdzić.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Dysk {0} jest zapełniony w {1} %, wolne jest {2} GB.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Dysk {0} jest prawie pełny (zajęte {1} %, wolne {2} GB). Trzeba zwolnić miejsce.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Nie udało się odczytać rozmiaru dysku {0}.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Dysk {0} jest zaszyfrowany.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Dysk {0} nie jest zaszyfrowany.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Szyfrowanie dysku {0} jest wstrzymane.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Dysk {0} jest właśnie szyfrowany lub odszyfrowywany.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Ponowne uruchomienie nie jest potrzebne.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Aktualizacje wymagają ponownego uruchomienia.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Nowa nazwa komputera wymaga ponownego uruchomienia.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Zmiana w systemie Windows wymaga ponownego uruchomienia.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Ostatnie uruchomienie: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Aktualizacje oczekujące na instalację: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Zainstalowane aktualizacje oczekujące na ponowne uruchomienie: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Brak oczekujących aktualizacji (ostatnie sprawdzenie: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Nie wiadomo, czy są oczekujące aktualizacje: ostatnie sprawdzenie było zbyt dawno.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Windows Defender jest włączony i aktualny (ostatnia aktualizacja: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Ochrona w czasie rzeczywistym jest wyłączona.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Definicje wirusów są nieaktualne.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Windows Defender jest wyłączony.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Usługa działa.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Usługa jest zatrzymana.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Usługa nie jest zainstalowana.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Urządzenie spełnia zasady firmy.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Zasady firmy nie są jeszcze spełnione. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Urządzenie nie jest zarejestrowane w Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Dysk nie jest zaszyfrowany.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot jest wyłączony.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Układ zabezpieczeń (TPM) nie jest gotowy.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Zapora sieciowa jest wyłączona.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Windows Defender jest wyłączony lub nieaktualny.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>System Windows jest starszy, niż wymagany.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Nie udało się sprawdzić niektórych zasad firmy.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Zasady są sprawdzane w chmurze. Stan pokazuje Portal firmowy.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Na tym urządzeniu nie ma jeszcze aplikacji Intune.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Wszystkie aplikacje ({0}) są zainstalowane.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Aplikacje, których nie udało się zainstalować: {0} z {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Dotyczy: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Zawieszone pobierania: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Aplikacje, które nie są jeszcze zainstalowane: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

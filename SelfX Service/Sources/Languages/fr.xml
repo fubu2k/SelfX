@@ -536,6 +536,51 @@ Description du problème :</Report_Mail_Body>
 		<AppError_80070070>L'espace disque est insuffisant. Libérez de l'espace disque et réessayez.</AppError_80070070>
 		<AppError_80070005>L'accès a été refusé pendant l'installation. Contactez le support.</AppError_80070005>
 		<AppStalled_Note>Un téléchargement n’avance plus depuis longtemps. « Réessayer » le relance pour cette application.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>En ordre.</HealthText_OK>
+		<HealthText_Pending>Pas encore terminé.</HealthText_Pending>
+		<HealthText_Error>Un problème est survenu. Les détails techniques figurent dans les informations système.</HealthText_Error>
+		<HealthText_Unknown>Impossible de vérifier pour le moment.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Le lecteur {0} est utilisé à {1} %, {2} Go sont libres.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Le lecteur {0} est presque plein ({1} % utilisé, {2} Go libres). Il est recommandé de libérer de la place.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Impossible de lire la taille du lecteur {0}.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Le lecteur {0} est chiffré.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Le lecteur {0} ne dispose pas de chiffrement.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Le chiffrement du lecteur {0} est suspendu.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Le lecteur {0} est en cours de chiffrement ou de déchiffrement.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Aucun redémarrage nécessaire.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Les mises à jour nécessitent un redémarrage.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Le nouveau nom du poste nécessite un redémarrage.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Une modification de Windows nécessite un redémarrage.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Dernier redémarrage : {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Mises à jour à installer : {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Mises à jour installées qui attendent un redémarrage : {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Aucune mise à jour en attente (dernière vérification : {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>On ne sait pas si des mises à jour sont en attente, car la dernière vérification remonte à trop longtemps.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Windows Defender est actif et à jour (dernière mise à jour : {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>La protection en temps réel est désactivée.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Les signatures antivirus sont périmées.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Windows Defender est désactivé.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Le service fonctionne.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Le service est arrêté.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Le service est absent.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Le poste respecte les règles de la société.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Les règles de la société ne sont pas encore respectées. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Le poste ne figure pas dans Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Le lecteur ne dispose pas de chiffrement.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot est désactivé.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>La puce de sécurité (TPM) est indisponible.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Le pare-feu est désactivé.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Windows Defender est désactivé ou périmé.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows est plus ancien que la version exigée.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Impossible de vérifier certaines règles de la société.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Les règles sont vérifiées dans le cloud. Company Portal affiche le statut.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Aucune application Intune sur ce poste pour le moment.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Les {0} applications sont installées.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Applications non installées : {0} sur {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Concernées : {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Téléchargements bloqués : {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Applications pas encore installées : {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

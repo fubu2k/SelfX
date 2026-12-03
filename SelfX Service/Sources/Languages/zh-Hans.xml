@@ -536,6 +536,51 @@
 		<AppError_80070070>磁盘空间不足。请释放磁盘空间后重试。</AppError_80070070>
 		<AppError_80070005>安装过程中访问被拒绝。请联系支持人员。</AppError_80070005>
 		<AppStalled_Note>某个下载已长时间没有进展。“重试”会为此应用重新开始下载。</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>正常。</HealthText_OK>
+		<HealthText_Pending>尚未完成。</HealthText_Pending>
+		<HealthText_Error>出现问题。技术详情请查看系统信息。</HealthText_Error>
+		<HealthText_Unknown>目前无法检查。</HealthText_Unknown>
+		<HealthText_Disk_Ok>驱动器 {0} 已使用 {1} %，剩余 {2} GB。</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>驱动器 {0} 快满了（已使用 {1} %，剩余 {2} GB）。请释放空间。</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>无法读取驱动器 {0} 的大小。</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>驱动器 {0} 已加密。</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>驱动器 {0} 未加密。</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>驱动器 {0} 的加密已暂停。</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>驱动器 {0} 正在加密或解密。</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>无需重新启动。</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>更新需要重新启动。</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>新的计算机名称需要重新启动。</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Windows 的一项更改需要重新启动。</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>上次重新启动：{0}。</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>等待安装的更新：{0}。</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>已安装并等待重新启动的更新：{0}。</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>没有等待中的更新（上次检查：{0}）。</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>无法确定是否有等待中的更新：上次检查时间太久以前。</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Windows Defender 已开启且为最新版本（上次更新：{0}）。</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>实时保护已关闭。</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>病毒特征码已过期。</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Windows Defender 已关闭。</HealthText_Defender_Off>
+		<HealthText_Service_Running>服务正在运行。</HealthText_Service_Running>
+		<HealthText_Service_Stopped>服务已停止。</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>服务未安装。</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>设备符合公司规定。</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>尚未符合公司规定。{0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>设备未注册到 Intune。</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>驱动器未加密。</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot 已关闭。</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>安全芯片（TPM）未就绪。</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>防火墙已关闭。</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Windows Defender 已关闭或已过期。</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows 版本低于要求。</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>部分公司规定无法检查。</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>规定在云端检查。状态会在公司门户中显示。</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>此设备上暂无 Intune 应用。</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>全部 {0} 个应用已安装。</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>无法安装的应用：{1} 个中的 {0} 个。</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>受影响：{0}。</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>停滞的下载：{0}。</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>尚未安装的应用：{0}。</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->
