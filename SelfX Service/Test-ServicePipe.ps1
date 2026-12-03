@@ -2540,7 +2540,7 @@ try {
 	$answer = Invoke-R1Script $r1b 'Ev_DebugSlow.ps1'
 	Assert-True ((Test-Done $answer '0') -and (Get-R1Log $r1b) -match '(?m)^    slowdebug=1;\r?$' -and (Get-R1RunFiles $r1b).Count -eq $before + 1) "R1: the end of debug mode during a run changes neither SELFX_DEBUG nor the run file of that run ($answer)"
 	Assert-True (-not (Update-R1 $r1b)) 'R1: after the time debug mode is off'
-	$expired = @(Get-R1Events $r1b 4016 | Where-Object { [string]$_[2][1] -ceq 'Expired' })
+	$expired = @((Get-R1Events $r1b 4016) | Where-Object { [string]$_[2][1] -ceq 'Expired' })
 	Assert-True ($expired.Count -eq 1) 'R1 events: 4016 with the reason Expired'
 	$before = (Get-R1RunFiles $r1b).Count
 	$answer = Invoke-R1Script $r1b 'Ev_Debug.ps1'
