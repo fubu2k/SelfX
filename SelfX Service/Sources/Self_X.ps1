@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.19
+    Version : 3.1.20
 
     History:
     Version  Date        Author               Change
@@ -278,6 +278,8 @@
     3.1.19   2026-12-03  fubu2k               B23: the button of the row "Company rules" is named "Update virus signatures" (Health_Signatures_Button) and exists only when the
                                               service reported a cause that the repair fixes (Health_Config.xml, Remediation Causes); for the other causes the card shows
                                               what to do (field Advice, Get-SelfXComplianceAdvice) under its text, without a button
+    3.1.20   2026-12-03  fubu2k               B56: every language of the language list in the settings is named by its visible text for screen readers
+                                              (AutomationProperties.Name from Text), not by the text of its data object
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -6265,6 +6267,8 @@ Function Show-SelfXSettingsDialog
                  Padding="2" ScrollViewer.HorizontalScrollBarVisibility="Disabled" DisplayMemberPath="Text">
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem">
+              <!-- Name for screen readers (B56): the visible text, not the text of the data object ("@{Culture=en; Text=English}"). -->
+              <Setter Property="AutomationProperties.Name" Value="{Binding Text}"/>
               <Setter Property="Cursor" Value="Hand"/>
               <Setter Property="FocusVisualStyle" Value="{StaticResource SelfXFocus}"/>
               <!-- 4 pixels around every language: the list cuts the focus ring at its edge. -->
