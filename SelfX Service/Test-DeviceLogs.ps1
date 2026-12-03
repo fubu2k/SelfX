@@ -22,6 +22,7 @@
                                        the calls; Report_Mail is set by the test).
     3.1.2  2026-12-03  fubu2k          B43: old copies are deleted after 14 days only; the MailReport step passes the folder of the user, the text for
                                        mailto and the note; the result names the file and the folder, not the whole path, and the run ID.
+    3.1.2  2026-12-03  fubu2k          R2: the zip of a normal user holds the own actions and the problem report (3 entries); the administrator zip stays at 5.
     3.1.2  2026-12-03  fubu2k          B-2-R: the copies whose age is checked get the own SID as owner (Set-TestOwner), so the test passes
                                        in an elevated run too; Send logs without a folder (NoFolder); the message bar shows <path> instead of a path.
 #>
@@ -317,7 +318,10 @@ try {
         $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
         try {
             $names = @($zip.Entries | ForEach-Object { $_.FullName })
-            Assert-Equal $names.Count 1 'User view: zip holds only the report, no machine logs (the GUI adds the own user logs)'
+            Assert-Equal $names.Count 3 'User view: zip holds the report, the own actions and the problem report, no machine logs (the GUI adds the own user logs)'
+            Assert-Equal (@($names | Where-Object { $_ -eq 'SelfX-Logs\Own-Actions.txt' -or $_ -eq 'SelfX-Logs/Own-Actions.txt' }).Count) 1 'User view: the own actions are in the zip'
+            Assert-Equal (@($names | Where-Object { $_ -eq 'SelfX-Logs\SelfX-Problembericht.md' -or $_ -eq 'SelfX-Logs/SelfX-Problembericht.md' -or $_ -eq 'SelfX-Problembericht.md' }).Count) 1 'User view: the problem report is in the zip'
+            Assert-Equal (@($names | Where-Object { $_ -like '*SelfXService*' -or $_ -like '*Runs*' }).Count) 0 'User view: no service log and no run file of the machine in the zip'
         } finally { $zip.Dispose() }
         Remove-Item -LiteralPath $meFolder -Recurse -Force
     }
