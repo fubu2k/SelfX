@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -68,7 +69,7 @@
 		<Health_Apps_Gone>{0}은(는) 더 이상 다시 시도할 필요가 없습니다. 설치되었거나 상태가 바뀌었습니다. SelfX가 상태를 다시 확인합니다.</Health_Apps_Gone>
 		<Health_FreeSpace_Button>공간 확보</Health_FreeSpace_Button>
 		<Health_FreeSpace_Title>공간 확보</Health_FreeSpace_Title>
-		<Health_FreeSpace_Confirm>SelfX가 드라이브 {0}의 공간을 확보합니다. 다음 항목이 삭제됩니다:&#10;• 휴지통의 내용 (되돌릴 수 없음)&#10;• 사용자의 임시 파일&#10;• Teams 캐시, Teams가 닫혀 있을 때만 (Teams에 다시 로그인해야 할 수 있음)&#10;• 더 이상 필요 없는 Windows 파일: 오래된 업데이트 구성 요소, 다운로드 캐시, 오래된 임시 시스템 파일, 회사 앱의 오래된 설치 파일&#10;&#10;문서, 설정, 프로그램은 그대로 유지됩니다. 최대 1시간이 걸릴 수 있으며, 계속 작업할 수 있습니다.&#10;&#10;지금 공간을 확보할까요?</Health_FreeSpace_Confirm>
+		<Health_FreeSpace_Confirm>SelfX가 드라이브 {0}의 공간을 확보합니다. 다음 항목이 삭제됩니다:&#10;• 휴지통의 내용 (되돌릴 수 없음)&#10;• 사용자의 임시 파일&#10;• Teams 캐시, Teams가 닫혀 있을 때만 (Teams에 다시 로그인해야 할 수 있음)&#10;• 더 이상 필요 없는 Windows 파일: 오래된 업데이트 구성 요소, 다운로드 캐시, 오래된 임시 시스템 파일, 회사 앱의 오래된 설치 파일&#10;&#10;문서, 설정, 프로그램은 그대로 유지됩니다. 최대 1시간이 걸릴 수 있으며, 계속 작업할 수 있습니다.&#10;&#10;지금 공간을 확보하시겠습니까?</Health_FreeSpace_Confirm>
 		<Health_FreeSpace_Done>공간 확보가 완료되었습니다. {0}의 여유 공간: 이전 {1}GB, 현재 {2}GB.</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>공간 확보가 완료되었지만 일부 단계가 성공하지 못했습니다. {0}의 여유 공간: 이전 {1}GB, 현재 {2}GB. 문제가 계속되면 IT 지원팀에 문의하세요.</Health_FreeSpace_Partial>
 		<Health_FreeSpace_TeamsSkipped>Teams가 열려 있어 캐시를 유지했습니다. 공간을 더 확보하려면 Teams를 닫고 공간 확보를 다시 실행하세요.</Health_FreeSpace_TeamsSkipped>
@@ -91,7 +92,7 @@
 		<Health_Pending_Button>보류 중</Health_Pending_Button>
 		<Health_Check_Tooltip>이 항목만 다시 확인합니다. 아무것도 변경되지 않습니다.</Health_Check_Tooltip>
 		<!-- Main window -->
-		<Main_Title_Text>장치에 문제가 있으신가요?</Main_Title_Text>
+		<Main_Title_Text>장치에 문제가 있으십니까?</Main_Title_Text>
 		<Subtitle_Text>아래 작업에서 문제를 해결할 방법을 찾아보세요.</Subtitle_Text>
 		<Run_solution_Text>작업 실행</Run_solution_Text>
 		<Issue_filter_KeyWord_Text>키워드 입력</Issue_filter_KeyWord_Text>
@@ -110,7 +111,7 @@
 		<Button_Yes>예</Button_Yes>
 		<Button_No>아니요</Button_No>
 		<Close_Button_Text>닫기</Close_Button_Text>
-		<Reboot_Alert>장치를 안정적으로 정상 작동시키려면 최소 일주일에 한 번 다시 시작하세요.</Reboot_Alert>
+		<Reboot_Alert>기기를 매일 다시 시작해 주세요. 그러면 업데이트와 프로그램이 더 안정적으로 작동합니다.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>지원 팀 정보</Support_Window_Title>
@@ -175,13 +176,13 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Status_CheckAll_Tooltip>지금 모두 다시 확인합니다. 최대 1분 정도 걸릴 수 있습니다.</Status_CheckAll_Tooltip>
 		<Status_FixAll>모든 문제 해결</Status_FixAll>
 		<Status_FixAll_Tooltip>각 문제에 대해 구성된 복구를 차례로 실행합니다. 그런 다음 모든 항목을 다시 확인합니다.</Status_FixAll_Tooltip>
-		<Flow_FixAll_Intro_One>이 문제를 해결할게요:</Flow_FixAll_Intro_One>
-		<Flow_FixAll_Intro_Other>이 문제 {0}개를 차례대로 해결할게요:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Intro_One>이 문제를 해결하겠습니다:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>이 문제 {0}개를 차례대로 해결하겠습니다:</Flow_FixAll_Intro_Other>
 		<Flow_FixAll_Yes_One>예, 문제 1개 해결</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>예, 문제 {0}개 해결</Flow_FixAll_Yes_Other>
-		<Flow_FixAll_Blocked_Label>지금은 이 항목을 건너뛸게요:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>그다음 모든 것을 다시 확인할게요. 기기는 다시 시작되지 않아요.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>IT 팀이 이를 위해 준비해 둔 복구를 실행해요.</Flow_FixAll_What_Company>
+		<Flow_FixAll_Blocked_Label>지금은 이 항목을 건너뛰겠습니다:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>그다음 모든 것을 다시 확인하겠습니다. 기기는 다시 시작되지 않습니다.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>IT 팀이 이를 위해 준비해 둔 복구를 실행합니다.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1}개 중 {0}개 복구가 완료되었습니다. 상태를 다시 확인하는 중입니다.</Status_FixAll_Done>
 		<Status_FixAll_Failed>실패: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>이 문제를 자동으로 해결합니다. 먼저 확인을 요청합니다.</Tooltip_Fix>
@@ -244,7 +245,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Help_Ticket_Tooltip>IT 지원팀에 보낼 메일을 엽니다. 설명과 장치 정보가 미리 입력되어 있으며, '보내기'를 누르기 전에는 아무것도 전송되지 않습니다.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>티켓 만들기</Ticket_Window_Title>
 		<Ticket_Intro_Text>작동하지 않는 내용을 설명해 주세요. SelfX가 IT 지원팀에 보낼 메일을 준비합니다.</Ticket_Intro_Text>
-		<Ticket_Description_Label>내 설명</Ticket_Description_Label>
+		<Ticket_Description_Label>사용자 설명</Ticket_Description_Label>
 		<Ticket_Info_Text>메일에는 이 PC의 장치 정보(시스템 정보 및 장치 상태)가 본문과 첨부 파일로 항상 포함됩니다. 보내기 전에 모두 확인할 수 있습니다. 자동으로 전송되는 것은 없습니다.</Ticket_Info_Text>
 		<Ticket_Open_Button>메일 열기</Ticket_Open_Button>
 		<Ticket_Kind_Text>인시던트</Ticket_Kind_Text>
@@ -276,7 +277,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Copilot_Button>텍스트 준비</Copilot_Button>
 		<Copilot_Window_Title>Copilot Chat에 문의</Copilot_Window_Title>
 		<Copilot_Intro_Text>SelfX가 Copilot Chat용 짧은 텍스트를 준비합니다. 텍스트에는 사용자의 설명과 기본 장치 정보가 포함됩니다. 이메일 주소, 네트워크 주소, 사용자 폴더, 공유, 장치 이름, 사용자의 계정과 도메인은 자리 표시자로 바뀝니다. 직접 입력한 이름은 바뀌지 않습니다.</Copilot_Intro_Text>
-		<Copilot_Description_Label>무엇이 작동하지 않나요? (선택 사항)</Copilot_Description_Label>
+		<Copilot_Description_Label>무엇이 작동하지 않습니까? (선택 사항)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Copilot Chat용 텍스트 (수정할 수 있음)</Copilot_Preview_Label>
 		<Copilot_Preview_Button>텍스트 만들기</Copilot_Preview_Button>
 		<Copilot_Target_Text>SelfX가 텍스트를 복사하고 {0}을(를) 엽니다. 텍스트를 그곳에 붙여넣고 직접 보내세요. SelfX는 아무것도 보내지 않습니다.</Copilot_Target_Text>
@@ -298,21 +299,21 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Copilot_Guide_CopyAgain_Button>텍스트 다시 복사</Copilot_Guide_CopyAgain_Button>
 		<Copilot_Guide_Reopen_Button>Copilot 다시 열기</Copilot_Guide_Reopen_Button>
 		<Copilot_Guide_Copied_Text>텍스트가 다시 클립보드에 있습니다.</Copilot_Guide_Copied_Text>
-		<Copilot_Guide_Helped_Label>도움이 되었나요?</Copilot_Guide_Helped_Label>
+		<Copilot_Guide_Helped_Label>도움이 되었습니까?</Copilot_Guide_Helped_Label>
 		<Copilot_Guide_Yes_Button>예, 문제가 해결되었습니다</Copilot_Guide_Yes_Button>
 		<Copilot_Guide_NoTicket_Button>아니요, 티켓 만들기</Copilot_Guide_NoTicket_Button>
 		<Copilot_Guide_NoSupport_Button>아니요, 지원팀에 문의</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>지원팀에 문의하세요: {0}</Copilot_Guide_Support_Text>
-		<Copilot_Guide_What_Button>여기서 무슨 일이 일어나나요?</Copilot_Guide_What_Button>
+		<Copilot_Guide_What_Button>여기서 무슨 일이 일어납니까?</Copilot_Guide_What_Button>
 		<Copilot_Guide_What_Text>SelfX는 사용자의 설명과 몇 가지 장치 정보를 전달합니다. 주소와 장치·계정·도메인의 이름은 자리 표시자로 바뀝니다. 직접 입력한 이름은 바뀌지 않습니다. Copilot은 틀릴 수 있습니다.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>문제가 있을 때 도움말</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot이 열리지 않음: 기본 브라우저를 확인하세요. 텍스트는 아직 클립보드에 있습니다.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot이 로그인을 요구하거나 사용할 수 없음: 회사 계정을 사용하세요. 접근할 수 없으면 티켓을 만드세요.</Copilot_Guide_Trouble_2>
 		<Copilot_Guide_Trouble_3>붙여넣기가 안 됨: "텍스트 다시 복사"를 선택한 다음 Ctrl+V를 누르세요.</Copilot_Guide_Trouble_3>
-		<Copilot_Guide_Entry_Failed>해결되지 않았나요? Copilot에 문의</Copilot_Guide_Entry_Failed>
+		<Copilot_Guide_Entry_Failed>해결되지 않았습니까? Copilot에 문의</Copilot_Guide_Entry_Failed>
 		<Copilot_Guide_Row_Hint>티켓을 만들기 전의 빠른 도움말입니다.</Copilot_Guide_Row_Hint>
 		<Copilot_Guide_Ticket_Tried>티켓에 기록: Copilot Chat을 시도함</Copilot_Guide_Ticket_Tried>
-		<Copilot_Guide_Ticket_UseDescription>내 설명 포함</Copilot_Guide_Ticket_UseDescription>
+		<Copilot_Guide_Ticket_UseDescription>사용자 설명 포함</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>설명에 이름, 비밀번호, 고객 데이터를 쓰지 마세요. Copilot은 틀릴 수 있습니다. 이해하지 못하는 명령은 실행하지 마세요.</Copilot_Warning_Text>
 		<Version_Text>버전 {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: 모두 정상</Tray_Tooltip_OK>
@@ -328,9 +329,9 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Tray_Hidden_Text>아이콘이 숨겨졌습니다. SelfX의 설정에서 다시 표시할 수 있습니다.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service가 업데이트되었습니다. 필요하면 다시 열어 주세요.</Tray_Updated_Text>
 		<Tray_Checking_Text>장치 상태를 확인하는 중 ...</Tray_Checking_Text>
-		<Plain_Explain_Button>이 해결 방법은 무엇을 하나요?</Plain_Explain_Button>
+		<Plain_Explain_Button>이 해결 방법은 무엇을 합니까?</Plain_Explain_Button>
 		<!-- Guided start page -->
-		<Search_Label>무엇이 작동하지 않나요?</Search_Label>
+		<Search_Label>무엇이 작동하지 않습니까?</Search_Label>
 		<Problem_Chips_Label>자주 있는 문제:</Problem_Chips_Label>
 		<Problem_Chip_Teams>Teams가 시작되지 않음</Problem_Chip_Teams>
 		<Problem_Chip_Outlook>Outlook이 멈춤</Problem_Chip_Outlook>
@@ -356,7 +357,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<More_Solutions_Hint>개별 문제를 위한 더 구체적인 해결 방법입니다. 검색하면 항상 찾을 수 있습니다.</More_Solutions_Hint>
 		<Solution_Info_Hide>설명 숨기기</Solution_Info_Hide>
 		<Action_Run_Named>{0}: 시작</Action_Run_Named>
-		<Action_Info_Show_Named>{0}: 이 해결 방법은 무엇을 하나요?</Action_Info_Show_Named>
+		<Action_Info_Show_Named>{0}: 이 해결 방법은 무엇을 합니까?</Action_Info_Show_Named>
 		<Action_Info_Hide_Named>{0}: 설명 숨기기</Action_Info_Hide_Named>
 		<Card_Item_Named>{0}: {1}</Card_Item_Named>
 		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
@@ -373,7 +374,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Search_Status_Text>이 내용은 "장치 상태" 페이지에서 확인할 수 있습니다.</Search_Status_Text>
 		<Search_Status_Button>장치 상태 열기</Search_Status_Button>
 		<!-- Guided run -->
-		<Flow_Confirm_Question>지금 진행할까요?</Flow_Confirm_Question>
+		<Flow_Confirm_Question>지금 진행하시겠습니까?</Flow_Confirm_Question>
 		<Flow_Confirm_EscHint>[b]Esc[/b]를 누르면 취소됩니다. “[b]예[/b]”를 누르기 전에는 아무 일도 일어나지 않습니다.</Flow_Confirm_EscHint>
 		<Flow_System_Note>이 기기의 확장된 권한으로 실행됩니다. 한 번 시작되면 끝까지 실행되며 중간에 멈출 수 없습니다.</Flow_System_Note>
 		<Flow_Yes_Default>예, 시작</Flow_Yes_Default>
@@ -402,8 +403,8 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Flow_FreeSpace_Before>이전 여유 공간: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>현재 여유 공간: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB 여유 공간 확보</Flow_FreeSpace_Gained>
-		<Device_Slow_Freed>{0}의 여유 공간을 확보했어요.</Device_Slow_Freed>
-		<Flow_Chain_Title>모든 곳에 연결되나요?</Flow_Chain_Title>
+		<Device_Slow_Freed>{0}의 여유 공간을 확보했습니다.</Device_Slow_Freed>
+		<Flow_Chain_Title>모든 곳에 연결됩니까?</Flow_Chain_Title>
 		<Flow_Chain_Recheck>연결 다시 확인</Flow_Chain_Recheck>
 		<Flow_Chain_Local>로컬</Flow_Chain_Local>
 		<Flow_Chain_Local_Text>Wi-Fi 또는 네트워크 케이블과 라우터입니다.</Flow_Chain_Local_Text>

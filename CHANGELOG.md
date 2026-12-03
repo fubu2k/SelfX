@@ -165,6 +165,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   das nur die Empfehlung, wie bisher. Die zwei neuen Texte liegen in allen 24 Sprachdateien; die Texte *Stand* in
   Spanisch, Italienisch und Französisch enthalten keine Präposition mehr, die nur zu einer Uhrzeit passt. Nicht auf einem Gerät geprüft: Dienst stoppen und
   starten bei offenem Fenster (manuelle Testanleitung im Pull Request).
+- Der Hinweis in der Leiste des Fensters bittet in allen 24 Sprachen um einen täglichen Neustart. Vorher stand in
+  Deutsch täglich und in den anderen 23 Sprachen einmal pro Woche. Jede Sprache bleibt jetzt in allen Texten bei einer
+  Anrede (höfliche Form in den meisten Sprachen, vertraute Form in Polnisch und Deutsch; die Regeln stehen im
+  Konfigurationsleitfaden unter *Sprachen*), und `Test-LanguageFiles.ps1` meldet eine Mischung.
 
 ### Paket-Assistent
 
@@ -337,6 +341,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   `%LOCALAPPDATA%\Packages`: Läuft es nicht, meldet die Aktion „nicht installiert“ (sie hätte dort nichts gelöscht).
 - Ohne den Intune-Dienst behält das Ereignis 4012 des Dienstes Exit-Code 3. Exit-Code 3 einer System-Aktion bedeutet
   „nichts zu tun“ (siehe [Überwachung](docs/de/Monitoring.md)).
+- Nicht auf einem Gerät geprüft: die geänderten Texte in anderen Sprachen als Deutsch und Englisch (Hinweisleiste,
+  Anrede). Die Übersetzungen sind maschinell und nicht von Muttersprachlern geprüft.
 - Nicht auf einem Gerät geprüft: der Weg „die App fehlt“ (*Nicht mehr nötig*, B3-1 bis B3-4 des Gerätetests) und die
   Erkennung der installierten Apps (neues Teams, Chrome, Firefox, OneDrive, Neustart einer App, die nicht läuft).
 - Nicht auf einem Gerät geprüft: der Windows-Name auf Windows Server und auf einem Domänen-PC; dieselbe Adresse in

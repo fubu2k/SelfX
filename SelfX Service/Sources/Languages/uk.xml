@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,7 +111,7 @@
 		<Button_Yes>Так</Button_Yes>
 		<Button_No>Ні</Button_No>
 		<Close_Button_Text>Закрити</Close_Button_Text>
-		<Reboot_Alert>Щоб пристрій працював стабільно й належно, перезавантажуйте його принаймні раз на тиждень.</Reboot_Alert>
+		<Reboot_Alert>Перезавантажуйте пристрій щодня. Тоді оновлення й програми працюють надійніше.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Відомості про службу підтримки</Support_Window_Title>
@@ -180,8 +181,8 @@
 		<Flow_FixAll_Yes_One>Так, виправити 1 проблему</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Так, виправити проблеми: {0}</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Ці поки пропускаю:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Після цього я ще раз усе перевірю. Твій пристрій не перезавантажиться.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Я запускаю виправлення, яке твоя ІТ-служба налаштувала для цього.</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>Після цього я ще раз усе перевірю. Ваш пристрій не перезавантажиться.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Я запускаю виправлення, яке ваша ІТ-служба налаштувала для цього.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>Успішно виконано виправлень: {0} з {1}. Стан перевіряється знову.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Не вдалося: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Автоматично усуває цю проблему. Спершу потрібне підтвердження.</Tooltip_Fix>
