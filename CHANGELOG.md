@@ -108,9 +108,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Symbol hängt an einem versteckten Fenster von `SelfX.exe` mit einer festen GUID; die Wahl „anzeigen“ bleibt so nach
   Updates erhalten. Je angemeldetem Nutzer läuft ein Prozess `SelfX.exe` mehr. Nach dem Update auf diese Version legt
   Windows den Eintrag *SelfX Service* einmal neu an: `Tray_Pin_Icon` setzt ihn wie bisher neben die Uhr, eine eigene
-  Wahl unter *PowerShell 7* wird nicht übernommen. Das Menü öffnet sich auch per Tastatur (Umschalt+F10 oder
-  Menütaste). Wird das Statussymbol direkt über PowerShell gestartet oder lehnt die Prüfung das Fenster ab, gehört es
-  wie bisher PowerShell (Logzeile). Die Deinstallation beendet auch `SelfX.exe`. Nicht auf einem Gerät mit dem
+  Wahl unter *PowerShell 7* wird nicht übernommen. Ein Klick, die Eingabetaste oder die Leertaste auf dem Symbol
+  öffnen jetzt den Gerätestatus (bisher nur ein Doppelklick; ein Doppelklick öffnet ihn einmal), das Menü öffnet sich
+  auch per Tastatur (Umschalt+F10 oder Menütaste). Wird das Statussymbol direkt über PowerShell gestartet oder lehnt
+  die Prüfung das Fenster ab, gehört es wie bisher PowerShell (Logzeile; dort öffnet weiter nur der Doppelklick).
+  `Tray_Pin_Icon` findet den Eintrag des Symbols jetzt auch, wenn Windows den Pfad mit einem bekannten Ordner davor
+  speichert, und schreibt eine Logzeile, wenn es keinen fand. Die Deinstallation beendet auch `SelfX.exe`, erkannt
+  an Befehlszeile oder Programmdatei. Nicht auf einem Gerät mit dem
   installierten Paket geprüft: Name in den Einstellungen, Menü, Doppelklick, Benachrichtigung mit Klick, Neustart der
   Taskleiste, Update und Sprachausgabe am Symbol.
 - Die Protokollzeile „Status not available“ des Statussymbols nennt immer einen Grund. Direkt nach der Anmeldung,

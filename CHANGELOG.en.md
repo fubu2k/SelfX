@@ -101,9 +101,13 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   26300). `SelfX.exe /tray` therefore keeps running while the status icon runs, and the icon belongs to a hidden window
   of `SelfX.exe` with a fixed GUID, so the choice "show" stays after updates. One more `SelfX.exe` process runs per
   signed-in user. After the update to this version Windows creates the entry *SelfX Service* once: `Tray_Pin_Icon`
-  puts it next to the clock as before, an own choice under *PowerShell 7* is not taken over. The menu also opens by
-  keyboard (Shift+F10 or the menu key). When the status icon is started directly through PowerShell or the check
-  refuses the window, it belongs to PowerShell as before (log line). The uninstallation also ends `SelfX.exe`. Not
+  puts it next to the clock as before, an own choice under *PowerShell 7* is not taken over. A click, Enter or Space on
+  the icon now open the device status (before only a double click; a double click opens it once), and the menu also
+  opens by keyboard (Shift+F10 or the menu key). When the status icon is started directly through PowerShell or the
+  check refuses the window, it belongs to PowerShell as before (log line; there only a double click opens it).
+  `Tray_Pin_Icon` now also finds the entry of the icon when Windows stores its path with a known folder in front, and
+  writes a log line when it found none. The uninstallation also ends `SelfX.exe`, found by command line or program
+  file. Not
   tried on a device with the installed package: name in Settings, menu, double click, notification with a click,
   restart of the taskbar, update and a screen reader on the icon.
 - The status icon's log line "Status not available" always gives a reason. Right after sign-in, before the first

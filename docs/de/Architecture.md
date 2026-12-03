@@ -605,13 +605,18 @@ und endet mit PowerShell. `SelfX_Tray.ps1` liest die Zahl (`Get-TrayHostHandle`:
 seiner Umgebung und legt `SelfX.SelfXTrayIcon` aus `SelfXNative.dll` an. Die Klasse nimmt das Fenster nur an, wenn es zu einem
 anderen Prozess derselben Sitzung gehört, dessen Programmdatei `SelfX.exe` neben dem Skript ist (`QueryFullProcessImageName` mit
 `PROCESS_QUERY_LIMITED_INFORMATION`), und nur, wenn der Wirt das versteckte Fenster der Klasse innerhalb von 2 Sekunden annimmt
-(`WM_APP + 0x101`). Der Wirt nimmt nur ein Fenster des PowerShell-Prozesses an, den er gestartet hat (Prozess-ID verglichen), und
+(`WM_APP + 0x101`). Der Wirt nimmt nur ein Fenster des PowerShell-Prozesses an, den er gestartet hat (Prozess-ID verglichen, bei der Anmeldung und
+vor jedem Rückruf erneut; ein Fenster eines anderen Prozesses wird verworfen), und
 reicht nur die Rückrufnachricht des Symbols (`WM_APP + 0x102`) daran weiter, nachdem er genau diesem Prozess erlaubt hat, das
 Vordergrundfenster zu setzen (`AllowSetForegroundWindow`; Windows gibt dieses Recht für einen Klick dem Besitzer des Symbols, das
 Statussymbol braucht es für sein Menü und gibt es an das SelfX-Fenster weiter). Das Symbol nutzt die feste GUID
-`ffccf327-d3be-4f96-9dfe-ac1c914393b6` und `NOTIFYICON_VERSION_4` (Menü auch per Tastatur, `WM_CONTEXTMENU`); Windows behält die
+`ffccf327-d3be-4f96-9dfe-ac1c914393b6` und `NOTIFYICON_VERSION_4` (Menü auch per Tastatur, `WM_CONTEXTMENU`). Enter und Leertaste auf dem Symbol und ein einfacher Klick
+senden `WM_LBUTTONDOWN`, `WM_LBUTTONUP` und `NIN_SELECT` (`0x400`); ein Doppelklick sendet `NIN_SELECT`, `WM_LBUTTONDBLCLK` und noch
+einmal `NIN_SELECT` (gemessen auf Windows 11 26H2, Build 26300; `NIN_KEYSELECT` kam nie). Jedes davon öffnet den Gerätestatus, einmal
+innerhalb der Doppelklickzeit des Nutzers bzw. mindestens 1 Sekunde (Ereignis `Select`). Die Handler des Symbols loggen den Typ eines
+Fehlers; Windows behält die
 Wahl des Nutzers, solange Pfad und GUID gleich bleiben (`NOTIFYICONDATA`, Microsoft Learn), sie bleibt also nach einem Update.
-`Tray_Pin_Icon` findet den Eintrag über seine GUID. Hat es einen neuen Eintrag gerade auf „anzeigen“ gesetzt, verschiebt Windows das Symbol neben die Uhr und benennt den neuen Knopf nach dem Tooltip dieses Augenblicks, gefolgt vom aktuellen (gemessen auf Build 26300, erster Start nach dem Update); das Statussymbol legt das Symbol dann einmal neu an, zuerst mit leerem Tooltip. Neustarts des Symbols (Update, neue Sprache) und der Schalter in SelfX >
+`Tray_Pin_Icon` findet den Eintrag über seine GUID; ohne GUID über die Programmdatei, auch wenn Windows sie mit der GUID eines bekannten Ordners davor speichert (`{6D809377-…}\…` = `FOLDERID_ProgramFilesX64`; `ConvertTo-TrayEntryPath` kennt Program Files, Program Files (x86), Windows und System32, KNOWNFOLDERID in Microsoft Learn). Ohne passenden Eintrag nach 20 Sekunden schreibt es eine Infozeile. Hat es einen neuen Eintrag gerade auf „anzeigen“ gesetzt, verschiebt Windows das Symbol neben die Uhr und benennt den neuen Knopf nach dem Tooltip dieses Augenblicks, gefolgt vom aktuellen (gemessen auf Build 26300, erster Start nach dem Update); das Statussymbol legt das Symbol dann einmal neu an, zuerst mit leerem Tooltip. Neustarts des Symbols (Update, neue Sprache) und der Schalter in SelfX >
 Einstellungen gehen über `SelfX.exe /tray`; `Install.ps1` und `Uninstall.ps1` beenden `SelfX.exe` aus dem Installationsordner
 zusammen mit Fenstern und Symbolen.
 

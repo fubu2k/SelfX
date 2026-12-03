@@ -579,12 +579,16 @@ PowerShell ends. `SelfX_Tray.ps1` reads the number (`Get-TrayHostHandle`: a posi
 environment and creates `SelfX.SelfXTrayIcon` of `SelfXNative.dll`. The class accepts the window only when it belongs to another
 process of the same session whose program file is `SelfX.exe` next to the script (`QueryFullProcessImageName` with
 `PROCESS_QUERY_LIMITED_INFORMATION`), and only when the host accepts the hidden window of the class within 2 seconds
-(`WM_APP + 0x101`). The host accepts only a window of the PowerShell process it started (process ID compared) and passes only the
+(`WM_APP + 0x101`). The host accepts only a window of the PowerShell process it started (process ID compared, on registration and again before
+every callback; a window of another process is dropped) and passes only the
 callback message of the icon (`WM_APP + 0x102`) on to it, after it let exactly that process set the foreground window
 (`AllowSetForegroundWindow`; Windows gives that right to the owner of the icon for a click, the status icon needs it for its menu
 and passes it on to the SelfX window). The icon uses the fixed GUID `ffccf327-d3be-4f96-9dfe-ac1c914393b6` and
-`NOTIFYICON_VERSION_4` (menu also by keyboard, `WM_CONTEXTMENU`); Windows keeps the choice of the user as long as path and GUID
-stay the same (`NOTIFYICONDATA`, Microsoft Learn), so it stays after an update. `Tray_Pin_Icon` finds the entry by its GUID. When it has just set a new entry to "shown", Windows moves the icon next to the clock and names the new button after the tooltip of that moment, followed by the current one (measured on build 26300, first start after the update); the status icon then adds the icon again once, with an empty tooltip first.
+`NOTIFYICON_VERSION_4` (menu also by keyboard, `WM_CONTEXTMENU`). Enter and Space on the icon and a single click send
+`WM_LBUTTONDOWN`, `WM_LBUTTONUP` and `NIN_SELECT` (`0x400`); a double click sends `NIN_SELECT`, `WM_LBUTTONDBLCLK` and `NIN_SELECT`
+again (measured on Windows 11 26H2, build 26300; `NIN_KEYSELECT` never came). Each of them opens the device status, once within the
+double-click time of the user or at least 1 second (event `Select`). The handlers of the icon log the type of an error; Windows keeps the choice of the user as long as path and GUID
+stay the same (`NOTIFYICONDATA`, Microsoft Learn), so it stays after an update. `Tray_Pin_Icon` finds the entry by its GUID; without the GUID by the program file, also when Windows stores it with the GUID of a known folder in front (`{6D809377-…}\…` = `FOLDERID_ProgramFilesX64`; `ConvertTo-TrayEntryPath` knows Program Files, Program Files (x86), Windows and System32, KNOWNFOLDERID in Microsoft Learn). Without a matching entry after 20 seconds it writes one information line. When it has just set a new entry to "shown", Windows moves the icon next to the clock and names the new button after the tooltip of that moment, followed by the current one (measured on build 26300, first start after the update); the status icon then adds the icon again once, with an empty tooltip first.
 Restarts of the icon (update, new language) and the switch in SelfX > Settings go through `SelfX.exe /tray`; `Install.ps1` and
 `Uninstall.ps1` end `SelfX.exe` of the install folder with the windows and icons.
 

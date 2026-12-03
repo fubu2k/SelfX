@@ -298,8 +298,11 @@ Wird ein Problem gefunden, zeigt Windows einmal eine Benachrichtigung. Ein Klick
 Gerätestatus. Möchtest du keine Benachrichtigungen, schalte sie unter **Einstellungen** oder im Menü
 des Symbols aus. Das farbige Symbol zeigt den Status trotzdem.
 
-**Rechtsklick auf das Symbol:** SelfX öffnen, Status jetzt prüfen, Protokolle senden oder das Symbol
-verbergen. Wieder anzeigen kannst du es über **Einstellungen** in SelfX.
+**Klick auf das Symbol** öffnet den Gerätestatus. **Rechtsklick auf das Symbol:** SelfX öffnen, Status jetzt prüfen,
+Protokolle senden oder das Symbol verbergen. Wieder anzeigen kannst du es über **Einstellungen** in SelfX.
+
+**Mit der Tastatur:** Drück die Windows-Logo-Taste + B und geh mit den Pfeiltasten zum Symbol. Eingabetaste oder
+Leertaste öffnen den Gerätestatus, Umschalt+F10 öffnet das Menü.
 
 ![Menü des Statussymbols neben der Uhr](../images/selfx-tray-icon-de.png)
 

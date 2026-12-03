@@ -603,7 +603,8 @@ code 1 and the existing installation stays unchanged. Then:
    console window that starts SelfX or the status icon with a hidden PowerShell 7) into `App`.
    For the status icon `SelfX.exe` keeps running as long as the icon runs: the icon belongs to its
    hidden window, so Windows calls it *SelfX Service* in the taskbar settings (one process per
-   signed-in user).
+   signed-in user, about 7 MB private memory and 26 MB working set, measured on Windows 11 26H2;
+   on a terminal server multiply by the users with the status icon).
    It checks the installed files against both lists once more; besides `App` and `Config`
    nothing may be left in `%ProgramFiles%\SelfX`.
 4. It registers and starts the service `SelfXService` (LocalSystem, automatic start, restart

@@ -277,8 +277,11 @@ When a problem is found, Windows shows a notification once. Clicking it opens th
 want notifications, switch them off under **Settings** or in the menu of the icon. The colored icon still
 shows the status.
 
-**Right-click the icon:** open SelfX, check the status now, send logs or hide the icon. To show it again, use
-**Settings** in SelfX.
+**Click the icon** to open the device status. **Right-click the icon:** open SelfX, check the status now, send logs or
+hide the icon. To show it again, use **Settings** in SelfX.
+
+**With the keyboard:** press the Windows logo key + B and move to the icon with the arrow keys. Enter or Space opens
+the device status, Shift+F10 opens the menu.
 
 ![Menu of the status icon next to the clock](images/selfx-tray-icon-en.png)
 
