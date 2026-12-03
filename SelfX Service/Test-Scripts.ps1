@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.3
+    Version: 3.1.4
     History:
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
     3.1.2  2026-12-02  fubu2k          B1: with SelfX installed the detection check is reported as skipped instead of ending the run; the
@@ -46,6 +46,8 @@
     3.1.1  2026-12-02  fubu2k          Fix_IME: the text group of the repair of the Intune service row has a NotNeeded text, because the script has exit 3.
     3.1.1  2026-12-03  fubu2k          B45: Device slow reports the freed bytes of the whole TEMP tree (folder tree, file in use, empty folder, empty TEMP)
                                        in exactly one output line.
+    3.1.4  2026-12-03  fubu2k          B62: the app retry without the Intune service ends with exit 3 (no registry read or change, no restart; the
+                                       IME cache is hidden from the script); group Fix_Applications needs a NotNeeded text
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
 $ErrorActionPreference = 'Stop'

@@ -52,6 +52,7 @@
     3.1.1    2026-12-03  fubu2k               B43: the result of "Send logs" shows the run ID for every outcome of the e-mail; the text for mailto names the file
                                               and the folder of the user, not the whole path
     3.1.1    2026-12-03  fubu2k               B-2-R: the message of a report e-mail that was not prepared is logged without its path (ConvertTo-SelfXStatusMessage)
+    3.1.1    2026-12-03  fubu2k               B62: exit code 3 of the app retry with the group Fix_Applications is not needed (no ticket, no retry, no run ID)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
