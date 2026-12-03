@@ -184,11 +184,14 @@ function Get-SelfXOwnServiceEvents {
                     if ($Matches['user'] -ieq $UserName) { $starts[$Matches['id']] = $stamp }
                 } elseif ($message -cmatch $endPattern) {
                     if ($Matches['user'] -ieq $UserName) {
+                        # Read the groups first: the next -cmatch replaces $Matches.
                         $result = $Matches['result']
+                        $endScript = $Matches['script']
+                        $endId = $Matches['id']
                         $exit = $null
                         if ($result -cmatch '^DONE (-?\d+)$') { $exit = [int]$Matches[1] }
-                        $current = [pscustomobject]@{ Kind = 'Run'; Time = $stamp; Script = $Matches['script']; Result = $result; ExitCode = $exit; RunId = $Matches['id']
-                            StartTime = $(if ($starts.ContainsKey($Matches['id'])) { $starts[$Matches['id']] } else { '' }); ReasonCode = ''; Output = (New-Object System.Collections.Generic.List[string]) }
+                        $current = [pscustomobject]@{ Kind = 'Run'; Time = $stamp; Script = $endScript; Result = $result; ExitCode = $exit; RunId = $endId
+                            StartTime = $(if ($starts.ContainsKey($endId)) { $starts[$endId] } else { '' }); ReasonCode = ''; Output = (New-Object System.Collections.Generic.List[string]) }
                         $events.Add($current)
                     }
                 } elseif ($message -cmatch $refusedPattern) {
