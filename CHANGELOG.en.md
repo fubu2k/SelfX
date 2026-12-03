@@ -119,13 +119,15 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   recycle bin is emptied as before but not counted, because Windows reports no size for it. Below 1 MB the result
   has no size. The log line gives the size of all deleted files instead of the first level only. A file in use no
   longer stops the removal of the other files in the same folder. The new text exists in all 24 language files.
-- When the SelfX service does not answer, the sentence at the top of the start page says *I cannot get the device
+- When the SelfX service does not answer (the check of the service fails), the sentence at the top of the start page says *I cannot get the device
   status right now* (like the status icon) and offers no *Have a look now*, and the counter at *Device status* is
   gone. Before, the rows of the last successful check stayed and the old result was shown as if it were current. The
   rows stay on the device status page with their *Last checked* time. When the service answers again, the real
   state counts again. Data that is older than three intervals of the background check (at least 30 minutes; 60
   minutes when the background check is paused) is shown with its time (*As of 10:15: …*), also in the tooltip of the
-  counter. The two new texts exist in all 24 language files. Not tried on a device: stopping and starting the
+  counter. A check that fails while the service answers (for example a refused *Check all*) only changes the
+  recommendation, as before. The two new texts exist in all 24 language files; the Spanish, Italian and French
+  *As of* texts no longer contain a preposition that only fits a time of day. Not tried on a device: stopping and starting the
   service with a window open (manual test in the pull request).
 
 ### Package wizard

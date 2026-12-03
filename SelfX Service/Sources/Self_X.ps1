@@ -233,6 +233,8 @@
                                               on the status page with their time. Data older than a few intervals carries its time in the status
                                               head and in the tooltip of the counter. When the service is back, the real state counts again
                                               (Get-SelfXStatusFreshness, Get-SelfXStatusBadge)
+    3.1.8    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
+                                              Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
