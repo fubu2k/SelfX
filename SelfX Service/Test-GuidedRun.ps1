@@ -729,14 +729,16 @@ try {
         $Btn_FixAll | Add-Member ScriptMethod Focus { $true }
         $script:dispatched = 0; $script:focused = 0; $script:nextFix = 0; $script:warned = 0
         $Form = [pscustomobject]@{ Dispatcher = [pscustomobject]@{} }
-        $Form.Dispatcher | Add-Member ScriptMethod BeginInvoke { param($Action, $Priority) $script:dispatched++ }
+        $script:queue = New-Object System.Collections.Generic.List[object]
+        $Form.Dispatcher | Add-Member ScriptMethod BeginInvoke { param($Action, $Priority) $script:dispatched++; $script:queue.Add($Action) }
+        $runQueue = { $items = @($script:queue); $script:queue.Clear(); foreach ($item in $items) { $item.Invoke() } }
         $msgbar = [pscustomobject]@{}
         $msgbar | Add-Member ScriptMethod SetWarningAlert { param($Text) $script:warned++ }
         $Service_Busy_Text = 'busy'
         function Test-SelfXCheckRunning { $false }
         function Set-SelfXFixAllFocus { $script:focused++ }
         function Update-SelfXFixAllButton {}
-        function Start-SelfXNextFixAll { $script:nextFix++ }
+        function Start-SelfXNextFixAll { $script:nextFix++; $script:views.Add('next-fix') }
         $Global:FixAll_Queue = New-Object System.Collections.Queue
         $Global:FixAll_Active = $false; $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false
         $Global:SelfX_FixAllConfirm = $null
@@ -757,7 +759,14 @@ try {
         Open-SelfXFixAllConfirm
         Assert-Equal "$($script:log.Count)/$script:focused" '0/2' 'Fix all: a second request shows the question again (focus), nothing is logged twice'
         Assert-Equal (Close-SelfXStaleFixAllConfirm -Keys @('H:Defender|', 'H:Applications|')) $false 'Fix all: the same repairs keep the question open'
+        $script:views.Clear(); $script:queue.Clear()
         Assert-Equal (Close-SelfXStaleFixAllConfirm -Keys @('H:Defender|')) $true 'Fix all: other repairs close the question'
+        # B44-R: the status view that closes the question draws the rows only afterwards (no Update-SelfXFlowView inside Update-SelfXStatusView): the start buttons are free again.
+        Assert-Equal $script:views.Count 0 'Fix all: closing inside the status view does not draw the rows inside it (no loop)'
+        & $runQueue
+        Assert-Equal (@($script:views | Where-Object { $_ -eq '//False' }).Count) 1 'Fix all: the rows are drawn once after the question was closed because the repairs changed (start buttons free again)'
+        $locked = [pscustomobject]@{ Context = 'User' }; Set-SelfXRowFlowView -Row $locked -Flow $null
+        Assert-Equal $locked.StartLocked $false 'Fix all: no question open - the start buttons of the list are not locked'
         Assert-Equal "$($FixAllConfirm.Visibility)/$($null -eq $Global:SelfX_FixAllConfirm)/$($null -eq $FixAll_Items.ItemsSource)" 'Collapsed/True/True' 'Fix all: closed, nothing kept'
         Assert-Equal (@($script:log | Where-Object { $_ -like "*Confirmation of 'Fix all problems' closed (Lose); nothing was started.*" }).Count) 1 'Fix all: closing because of other repairs is in the user log'
         Assert-Equal (Close-SelfXFixAllConfirm -Reason Cancel) $false 'Fix all: nothing open, nothing to close'
@@ -767,10 +776,13 @@ try {
         Assert-Equal "$($FixAllConfirm.Visibility)/$($Global:FixAll_Queue.Count)/$($Global:FixAll_Active)/$script:nextFix/$script:dispatched" 'Collapsed/0/False/0/1' 'Fix all: Cancel starts nothing and gives the focus back to the button'
         Assert-Equal (@($script:log | Where-Object { $_ -like "*Confirmation of 'Fix all problems' closed (Cancel); nothing was started.*" }).Count) 1 'Fix all: Cancel is in the user log'
         Open-SelfXFixAllConfirm
-        $script:log.Clear()
+        $script:log.Clear(); $script:views.Clear(); $script:queue.Clear()
         Confirm-SelfXFixAll
         Assert-Equal "$($FixAllConfirm.Visibility)/$($null -eq $Global:SelfX_FixAllConfirm)/$($Global:FixAll_Queue.Count)/$($Global:FixAll_Total)/$($Global:FixAll_Active)/$script:nextFix" 'Collapsed/True/2/2/True/1' 'Fix all: Yes queues the repairs of the question and starts the first'
         Assert-Equal (@($script:log | Where-Object { $_ -like '*Fix all problems: confirmed by the user, 2 repair(s) start one after another.*' }).Count) 1 'Fix all: the start is in the user log'
+        # B44-R: after "Yes" the rows are drawn again before the first repair starts: the start buttons of the list are free, the lists of the question are empty.
+        Assert-Equal ($script:views -join ',') '//False,next-fix' 'Fix all: Yes draws the rows again (start buttons free) before the first repair starts'
+        Assert-Equal "$($null -eq $FixAll_Items.ItemsSource)/$($null -eq $FixAll_Cons.ItemsSource)/$($null -eq $FixAll_Blocked.ItemsSource)" 'True/True/True' 'Fix all: Yes empties the lists of the question'
         $Global:FixAll_Active = $false; $Global:FixAll_Queue.Clear()
         Open-SelfXFixAllConfirm
         $Global:SvcAction_Running = $true; $script:nextFix = 0
