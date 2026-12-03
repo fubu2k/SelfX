@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -325,6 +326,7 @@
 		<Tray_Menu_Hide>隐藏此图标</Tray_Menu_Hide>
 		<Tray_Notify_Click>单击此处查看详细信息。</Tray_Notify_Click>
 		<Tray_Hidden_Text>图标已隐藏。您可以在 SelfX 的“设置”中重新显示它。</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service 已更新。如有需要，请重新打开。</Tray_Updated_Text>
 		<Tray_Checking_Text>正在检查设备状态 ...</Tray_Checking_Text>
 		<Plain_Explain_Button>此解决方案有什么作用？</Plain_Explain_Button>
 		<!-- Guided start page -->

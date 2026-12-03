@@ -44,6 +44,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -371,6 +372,7 @@ Die Daten stammen vom Diagnose-Werkzeug SelfX. Namen und Adressen sind absichtli
 		<Tray_Menu_Hide>Dieses Symbol ausblenden</Tray_Menu_Hide>
 		<Tray_Notify_Click>Klicke hier, um die Details zu sehen.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Das Symbol ist ausgeblendet. In SelfX unter Einstellungen kannst du es wieder einblenden.</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service wurde aktualisiert. Öffne es bei Bedarf erneut.</Tray_Updated_Text>
 		<Tray_Checking_Text>SelfX prüft den Gerätestatus …</Tray_Checking_Text>
 		<Plain_What_Label>Das passiert</Plain_What_Label>
 		<Plain_Why_Label>Warum das hilft</Plain_Why_Label>

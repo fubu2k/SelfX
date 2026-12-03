@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -325,6 +326,7 @@
 		<Tray_Menu_Hide>Приховати цей значок</Tray_Menu_Hide>
 		<Tray_Notify_Click>Натисніть тут, щоб побачити подробиці.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Значок приховано. Його можна знову показати в SelfX у розділі «Параметри».</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service оновлено. За потреби відкрийте його знову.</Tray_Updated_Text>
 		<Tray_Checking_Text>Перевірка стану пристрою ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Що робить це рішення?</Plain_Explain_Button>
 		<!-- Guided start page -->
