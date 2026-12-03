@@ -153,10 +153,24 @@ try {
 	# 6. Static rules over the installed scripts.
 	$installed = @(Get-ChildItem -LiteralPath $sources -Recurse -File -Include '*.ps1', '*.psm1')
 	Assert-True ($installed.Count -gt 30) "the installed scripts are found ($($installed.Count))"
-	$transcript = @($installed | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '(?im)^[^#\r\n]*\bStart-Transcript\b' })
-	Assert-True ($transcript.Count -eq 0) "no installed script uses Start-Transcript ($(($transcript | ForEach-Object Name) -join ', '))"
-	$verbose = @($installed | Where-Object { $_.Name -ne 'SelfXLog.ps1' -and [IO.File]::ReadAllText($_.FullName) -match '(?im)^[^#\r\n]*\$(Global:|Script:)?VerbosePreference\s*=' })
-	Assert-True ($verbose.Count -eq 0) "no installed script sets `$VerbosePreference itself, only through Set-SelfXVerbosePreference ($(($verbose | ForEach-Object Name) -join ', '))"
+	# Through the parser of PowerShell: only real commands and assignments count, not a word in a comment or a text.
+	$transcript = New-Object System.Collections.Generic.List[string]
+	$verbose = New-Object System.Collections.Generic.List[string]
+	foreach ($file in $installed) {
+		$tokens = $null; $parseErrors = $null
+		$ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
+		$commands = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-Transcript' }, $true))
+		if ($commands.Count -gt 0) { $transcript.Add($file.Name) }
+		if ($file.Name -eq 'SelfXLog.ps1') { continue }
+		$assignments = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left -is [System.Management.Automation.Language.VariableExpressionAst] -and $node.Left.VariablePath.UserPath -match '^(global:|script:|local:)?VerbosePreference$' }, $true))
+		$setVariable = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -in 'Set-Variable', 'New-Variable' -and $node.Extent.Text -match 'VerbosePreference' }, $true))
+		if ($assignments.Count + $setVariable.Count -gt 0) { $verbose.Add($file.Name) }
+	}
+	Assert-True ($transcript.Count -eq 0) "no installed script uses Start-Transcript ($($transcript -join ', '))"
+	Assert-True ($verbose.Count -eq 0) "no installed script sets `$VerbosePreference itself, only through Set-SelfXVerbosePreference ($($verbose -join ', '))"
+	# The check itself finds both forms (a test of the test).
+	$probe = [System.Management.Automation.Language.Parser]::ParseInput("Start-Transcript -Path x`n`$VerbosePreference = 'Continue'", [ref]$null, [ref]$null)
+	Assert-True (@($probe.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-Transcript' }, $true)).Count -eq 1 -and @($probe.FindAll({ param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left.VariablePath.UserPath -eq 'VerbosePreference' }, $true)).Count -eq 1) 'the static check finds Start-Transcript and an assignment of $VerbosePreference'
 	$logText = [IO.File]::ReadAllText((Join-Path $sources 'SelfXLog.ps1'))
 	Assert-True ($logText -match "if \(\`$system\) \{ \`$debug = \(\[Environment\]::GetEnvironmentVariable\('SELFX_DEBUG', 'Process'\) -ceq '1'\) \}") 'SelfXLog.ps1 reads SELFX_DEBUG only for the machine folder and only the exact value 1'
 
