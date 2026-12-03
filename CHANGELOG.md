@@ -259,6 +259,15 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Analytics.
 - Update und Deinstallation schließen vorher die offenen Fenster und Statussymbole; die Deinstallation entfernt alle
   Verknüpfungen von SelfX.
+- Nach einem Update zeigt das Statussymbol jedem Nutzer einen kurzen Hinweis: *SelfX Service wurde aktualisiert. Öffne es
+  bei Bedarf erneut.* (B55). Ein Update beendet ein offenes Fenster und öffnet es nicht wieder. Das Symbol vergleicht seine
+  Version mit der, die der Nutzer zuletzt gesehen hat (`HKCU\Software\SelfX\LastSeenVersion`), und zeigt den Hinweis etwa
+  eine halbe Minute nach dem Start, einmal pro Update. Nach einer Neuinstallation oder dem ersten Start einer Version, die
+  den Wert kennt, kommt keiner, ebenso nicht bei ausgeschalteten Benachrichtigungen (die Version wird trotzdem gemerkt).
+  Das Fenster wird nicht geöffnet. Neuer Text `Tray_Updated_Text` in allen 24 Sprachdateien. Bei einer manuellen
+  Installation als Administrator startet das Symbol bei der nächsten Anmeldung und zeigt den Hinweis dann. Nicht auf einem
+  Gerät geprüft: das Update als SYSTEM bei offenem Fenster (Gerätetest des Schritts), die Verteilung eines Updates über
+  Intune, der Hinweis mit mehreren angemeldeten Nutzern und in anderen Sprachen.
 - Releases baut der Release-Workflow mit `tools\SelfXRelease.Common.ps1`: das Nutzlast-Archiv
   `SelfX-Service-<Version>-payload.zip`, `SHA256SUMS.txt` und die Versionshinweise aus dem englischen
   Änderungsprotokoll.

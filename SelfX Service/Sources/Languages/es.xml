@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -325,6 +326,7 @@ Descripción del problema:</Report_Mail_Body>
 		<Tray_Menu_Hide>Ocultar este icono</Tray_Menu_Hide>
 		<Tray_Notify_Click>Haga clic aquí para ver los detalles.</Tray_Notify_Click>
 		<Tray_Hidden_Text>El icono está oculto. Puede volver a mostrarlo en SelfX, en Configuración.</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service se ha actualizado. Ábralo de nuevo si lo necesita.</Tray_Updated_Text>
 		<Tray_Checking_Text>Comprobando el estado del dispositivo ...</Tray_Checking_Text>
 		<Plain_Explain_Button>¿Qué hace esta solución?</Plain_Explain_Button>
 		<!-- Guided start page -->

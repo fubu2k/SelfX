@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -325,6 +326,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Tray_Menu_Hide>Ẩn biểu tượng này</Tray_Menu_Hide>
 		<Tray_Notify_Click>Bấm vào đây để xem chi tiết.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Biểu tượng đã bị ẩn. Bạn có thể hiển thị lại trong SelfX tại mục Cài đặt.</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service đã được cập nhật. Hãy mở lại khi bạn cần.</Tray_Updated_Text>
 		<Tray_Checking_Text>Đang kiểm tra trạng thái thiết bị ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Giải pháp này làm gì?</Plain_Explain_Button>
 		<!-- Guided start page -->

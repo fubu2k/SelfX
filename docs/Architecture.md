@@ -610,6 +610,16 @@ stay the same (`NOTIFYICONDATA`, Microsoft Learn), so it stays after an update. 
 Restarts of the icon (update, new language) and the switch in SelfX > Settings go through `SelfX.exe /tray`; `Install.ps1` and
 `Uninstall.ps1` end `SelfX.exe` of the install folder with the windows and icons.
 
+**Notice after an update (B55).** `Install.ps1` ends an open window and starts only the icon again, so the window does not
+come back. On tick 25 after its start (after the last possible new adding of the icon on tick 22) the icon compares `ToolVersion`
+of `SelfX.Code.json` (`Get-TrayToolVersion`: plain text of at most 30 characters `0-9 A-Z a-z . -`, a file of more than 1 MB or
+invalid JSON gives nothing) with `HKCU\Software\SelfX\LastSeenVersion` (`Get-TrayUpdateNotice`, a pure function). Another
+version: one notification with the text `Tray_Updated_Text`, nothing else; the window is never opened, no process is started.
+Nothing stored: no notice, the version is stored (new installation). Unreadable version: nothing is changed. Notifications
+off (`Tray_Notifications` or the user): no notice, the version is stored. The version is stored before the notification, so a
+restart of the icon cannot show the notice twice. The value is written and read by the user himself and decides about this one
+notification only. Tests: `Test-TrayUpdateNotice.ps1`.
+
 Everything runs as the signed-in user; there is no new boundary of rights. Another process of the same user can send messages
 to the hidden windows, as to every window of that user; it gains nothing it could not do itself.
 

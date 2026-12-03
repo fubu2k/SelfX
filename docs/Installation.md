@@ -623,6 +623,11 @@ and status icons of all users, checks and actions that the service started; a ru
 instead of deleting it and retries locked files for 20 seconds. Delete code follows no junction: a junction in the folder is
 removed as a link, its target stays.
 
+A SelfX window that was open is not opened again after the update. The status icon that the installer starts again (as SYSTEM
+in every active session) tells each user once, in a short notification, that SelfX Service was updated (details in the
+Configuration guide, section *Notice after an update*); there is none after a new installation. With a manual installation
+the icon starts at the next sign-in and shows the notice then.
+
 **Licence texts on the device.** `%ProgramFiles%\SelfX\App\Licenses` holds the licence texts of SelfX (`LICENSE.md`,
 `NOTICE.en.md`, `NOTICE.md`, `THIRD-PARTY-NOTICES.txt`) and of the third-party code inside `SelfXService.exe` and `SelfX.exe` (.NET runtime with its
 third-party notices and the Microsoft .NET Library License, `System.ServiceProcess.ServiceController`,

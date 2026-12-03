@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -325,6 +326,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Tray_Menu_Hide>এই আইকন লুকান</Tray_Menu_Hide>
 		<Tray_Notify_Click>বিস্তারিত দেখতে এখানে ক্লিক করুন।</Tray_Notify_Click>
 		<Tray_Hidden_Text>আইকনটি লুকানো হয়েছে। আপনি SelfX-এর সেটিংসে এটি আবার দেখাতে পারেন।</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service আপডেট করা হয়েছে। প্রয়োজনে আবার খুলুন।</Tray_Updated_Text>
 		<Tray_Checking_Text>ডিভাইসের অবস্থা পরীক্ষা করা হচ্ছে ...</Tray_Checking_Text>
 		<Plain_Explain_Button>এই সমাধানটি কী করে?</Plain_Explain_Button>
 		<!-- Guided start page -->
