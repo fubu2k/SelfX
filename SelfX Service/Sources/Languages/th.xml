@@ -539,6 +539,51 @@
 		<AppError_80070070>พื้นที่ในดิสก์ไม่เพียงพอ เพิ่มพื้นที่ว่างในดิสก์แล้วลองอีกครั้ง</AppError_80070070>
 		<AppError_80070005>การเข้าถึงถูกปฏิเสธระหว่างการติดตั้ง โปรดติดต่อฝ่ายสนับสนุน</AppError_80070005>
 		<AppStalled_Note>การดาวน์โหลดไม่คืบหน้ามานานแล้ว "ลองอีกครั้ง" จะเริ่มการดาวน์โหลดใหม่สำหรับแอปนี้</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>ปกติ</HealthText_OK>
+		<HealthText_Pending>ยังไม่เสร็จสมบูรณ์</HealthText_Pending>
+		<HealthText_Error>พบปัญหา รายละเอียดทางเทคนิคอยู่ในข้อมูลระบบ</HealthText_Error>
+		<HealthText_Unknown>ไม่สามารถตรวจสอบได้ในขณะนี้</HealthText_Unknown>
+		<HealthText_Disk_Ok>ดิสก์ {0} ใช้งานไปแล้ว {1} % เหลือพื้นที่ {2} GB</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>ดิสก์ {0} เกือบเต็มแล้ว (ใช้ไป {1} % เหลือ {2} GB) ขอแนะนำให้เพิ่มพื้นที่ว่าง</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>ไม่สามารถอ่านขนาดของดิสก์ {0} ได้</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>ดิสก์ {0} ถูกเข้ารหัสแล้ว</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>ดิสก์ {0} ยังไม่ได้เข้ารหัส</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>การเข้ารหัสของดิสก์ {0} ถูกหยุดชั่วคราว</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>ขณะนี้ดิสก์ {0} กำลังเข้ารหัสหรือถอดรหัสอยู่</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>ไม่ต้องรีสตาร์ท</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>การอัปเดตต้องรีสตาร์ท</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>ชื่อคอมพิวเตอร์ใหม่ต้องรีสตาร์ท</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>การเปลี่ยนแปลงของ Windows ต้องรีสตาร์ท</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>รีสตาร์ทครั้งล่าสุด: {0}</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>การอัปเดตที่รอการติดตั้ง: {0}</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>การอัปเดตที่ติดตั้งแล้วและรอการรีสตาร์ท: {0}</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>ไม่มีการอัปเดตที่รออยู่ (ตรวจสอบครั้งล่าสุด: {0})</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>ยังไม่ทราบว่ามีการอัปเดตรออยู่หรือไม่ เพราะการตรวจสอบครั้งล่าสุดผ่านมานานแล้ว</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender เปิดใช้งานและเป็นปัจจุบัน (อัปเดตล่าสุด: {0})</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>การป้องกันแบบเรียลไทม์ถูกปิดอยู่</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>ฐานข้อมูลไวรัสล้าสมัยแล้ว</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender ถูกปิดอยู่</HealthText_Defender_Off>
+		<HealthText_Service_Running>บริการกำลังทำงาน</HealthText_Service_Running>
+		<HealthText_Service_Stopped>บริการหยุดทำงานแล้ว</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>ยังไม่ได้ติดตั้งบริการ</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>อุปกรณ์เป็นไปตามกฎของบริษัท</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>ยังไม่เป็นไปตามกฎของบริษัท {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>อุปกรณ์ยังไม่ได้ลงทะเบียนใน Intune</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>ดิสก์ยังไม่ได้เข้ารหัส</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot ถูกปิดอยู่</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>ชิปรักษาความปลอดภัย (TPM) ยังไม่พร้อมใช้งาน</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>ไฟร์วอลล์ถูกปิดอยู่</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender ถูกปิดอยู่หรือล้าสมัย</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows เก่ากว่าที่กำหนด</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>ไม่สามารถตรวจสอบกฎของบริษัทบางข้อได้</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>กฎจะถูกตรวจสอบบนคลาวด์ Company Portal จะแสดงสถานะ</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>ยังไม่มีแอป Intune บนอุปกรณ์นี้</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>แอปที่ติดตั้งแล้ว: {0} แอป ทุกแอปเป็นปกติ</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>แอปที่ติดตั้งไม่สำเร็จ: {0} จาก {1}</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>ได้รับผลกระทบ: {0}</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>การดาวน์โหลดที่ค้างอยู่: {0}</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>แอปที่ยังไม่ได้ติดตั้ง: {0}</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

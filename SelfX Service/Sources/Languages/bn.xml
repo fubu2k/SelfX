@@ -539,6 +539,51 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<AppError_80070070>ডিস্কে যথেষ্ট জায়গা নেই। ডিস্কে জায়গা খালি করে আবার চেষ্টা করুন।</AppError_80070070>
 		<AppError_80070005>ইনস্টলেশনের সময় অ্যাক্সেস প্রত্যাখ্যান করা হয়েছে। সাপোর্টে যোগাযোগ করুন।</AppError_80070005>
 		<AppStalled_Note>একটি ডাউনলোড অনেকক্ষণ ধরে এগোচ্ছে না। "আবার চেষ্টা করুন" এই অ্যাপের জন্য এটি আবার শুরু করে।</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>ঠিক আছে।</HealthText_OK>
+		<HealthText_Pending>এখনও শেষ হয়নি।</HealthText_Pending>
+		<HealthText_Error>একটি সমস্যা আছে। প্রযুক্তিগত বিবরণ সিস্টেম তথ্যে রয়েছে।</HealthText_Error>
+		<HealthText_Unknown>এখনই এটি পরীক্ষা করা যায়নি।</HealthText_Unknown>
+		<HealthText_Disk_Ok>ড্রাইভ {0}-এর {1} % ভরা, {2} GB খালি আছে।</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>ড্রাইভ {0} প্রায় ভরে গেছে ({1} % ব্যবহৃত, {2} GB খালি)। জায়গা খালি করা ভালো।</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>ড্রাইভ {0}-এর আকার পড়া যায়নি।</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>ড্রাইভ {0} এনক্রিপ্টেড।</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>ড্রাইভ {0} এনক্রিপ্টেড নয়।</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>ড্রাইভ {0}-এর এনক্রিপশন থামানো আছে।</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>ড্রাইভ {0} এখন এনক্রিপ্ট বা ডিক্রিপ্ট হচ্ছে।</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>পুনরায় চালু করার প্রয়োজন নেই।</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>আপডেটের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>নতুন কম্পিউটারের নামের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Windows-এর একটি পরিবর্তনের জন্য পুনরায় চালু করা দরকার।</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>শেষবার পুনরায় চালু: {0}।</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>ইনস্টলের অপেক্ষায় আপডেট: {0}।</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>ইনস্টল হয়েছে কিন্তু পুনরায় চালুর অপেক্ষায় আছে এমন আপডেট: {0}।</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>কোনো আপডেট অপেক্ষায় নেই (শেষ পরীক্ষা: {0})।</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>আপডেট অপেক্ষায় আছে কি না জানা যাচ্ছে না, শেষ পরীক্ষা অনেক আগের।</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender চালু ও আপ টু ডেট আছে (শেষ আপডেট: {0})।</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>রিয়েল-টাইম সুরক্ষা বন্ধ আছে।</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>ভাইরাস সিগনেচার পুরোনো।</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender বন্ধ আছে।</HealthText_Defender_Off>
+		<HealthText_Service_Running>সার্ভিসটি চালু আছে।</HealthText_Service_Running>
+		<HealthText_Service_Stopped>সার্ভিসটি বন্ধ আছে।</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>সার্ভিসটি ইনস্টল করা নেই।</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>এই ডিভাইস কোম্পানির নিয়ম মেনে চলে।</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>কোম্পানির নিয়ম এখনও মানা হয়নি। {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>এই ডিভাইস Intune-এ যুক্ত নয়।</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>ড্রাইভ এনক্রিপ্টেড নয়।</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot বন্ধ আছে।</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>নিরাপত্তা চিপ (TPM) প্রস্তুত নয়।</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>ফায়ারওয়াল বন্ধ আছে।</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender বন্ধ আছে বা পুরোনো।</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows প্রয়োজনের চেয়ে পুরোনো।</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>কিছু কোম্পানির নিয়ম পরীক্ষা করা যায়নি।</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>নিয়মগুলি ক্লাউডে পরীক্ষা করা হয়। অবস্থা কোম্পানি পোর্টালে দেখানো হয়।</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>এই ডিভাইসে এখনও কোনো Intune অ্যাপ নেই।</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>ইনস্টল করা অ্যাপ: {0}। সবগুলো ঠিক আছে।</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>যেসব অ্যাপ ইনস্টল করা যায়নি: {1}টির মধ্যে {0}।</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>প্রভাবিত: {0}।</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>আটকে থাকা ডাউনলোড: {0}।</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>যেসব অ্যাপ এখনও ইনস্টল হয়নি: {0}।</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

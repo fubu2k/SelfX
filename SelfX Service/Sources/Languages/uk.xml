@@ -539,6 +539,51 @@
 		<AppError_80070070>На диску недостатньо місця. Звільніть місце на диску й спробуйте ще раз.</AppError_80070070>
 		<AppError_80070005>Під час встановлення доступ було заборонено. Зверніться до служби підтримки.</AppError_80070005>
 		<AppStalled_Note>Завантаження вже довго не просувається. «Повторити» запускає його знову для цієї програми.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>У порядку.</HealthText_OK>
+		<HealthText_Pending>Ще не завершено.</HealthText_Pending>
+		<HealthText_Error>Виникла проблема. Технічні відомості є в системній інформації.</HealthText_Error>
+		<HealthText_Unknown>Зараз це не вдалося перевірити.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Диск {0} заповнений на {1} %, вільно {2} ГБ.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Диск {0} майже заповнений (зайнято {1} %, вільно {2} ГБ). Будь ласка, звільніть місце.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Не вдалося визначити розмір диска {0}.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Диск {0} зашифровано.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Диск {0} не зашифровано.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Шифрування диска {0} призупинено.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Диск {0} зараз шифрується або розшифровується.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Перезавантаження не потрібне.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Для оновлень потрібне перезавантаження.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Нова назва пристрою потребує перезавантаження.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Зміна у Windows потребує перезавантаження.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Останнє перезавантаження: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Оновлення, які очікують на встановлення: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Встановлені оновлення, що очікують на перезавантаження: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Оновлень немає в черзі (остання перевірка: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Невідомо, чи є оновлення. Остання перевірка була дуже давно.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender увімкнено та оновлено (останнє оновлення: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Захист у реальному часі вимкнено.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Антивірусні сигнатури застаріли.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender вимкнено.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Служба працює.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Службу зупинено.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Службу не встановлено.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Пристрій відповідає правилам компанії.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Правила компанії ще не виконано. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Пристрій не підключено до Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Диск не зашифровано.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot вимкнено.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Чип безпеки (TPM) не готовий.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Брандмауер вимкнено.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender вимкнено або застарів.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Версія Windows старіша за вимогу.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Деякі правила компанії не вдалося перевірити.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Правила перевіряються в хмарі. Стан показує Портал компанії.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>На цьому пристрої ще немає застосунків Intune.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Встановлені застосунки: {0}. Усі в порядку.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Застосунки, які не вдалося встановити: {0} із {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Ідеться про: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Завантаження, що зависли: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Застосунки, які ще не встановлено: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

@@ -539,6 +539,51 @@
 		<AppError_80070070>磁碟空間不足。請釋放磁碟空間後再試一次。</AppError_80070070>
 		<AppError_80070005>安裝期間存取遭拒。請聯絡支援人員。</AppError_80070005>
 		<AppStalled_Note>某個下載已長時間沒有進展。「重試」會為此應用程式重新開始下載。</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>正常。</HealthText_OK>
+		<HealthText_Pending>尚未完成。</HealthText_Pending>
+		<HealthText_Error>發生問題。技術細節請查看系統資訊。</HealthText_Error>
+		<HealthText_Unknown>目前無法檢查。</HealthText_Unknown>
+		<HealthText_Disk_Ok>磁碟機 {0} 已使用 {1} %，剩餘 {2} GB。</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>磁碟機 {0} 快滿了（已使用 {1} %，剩餘 {2} GB）。請釋放空間。</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>無法讀取磁碟機 {0} 的大小。</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>磁碟機 {0} 已加密。</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>磁碟機 {0} 未加密。</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>磁碟機 {0} 的加密已暫停。</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>磁碟機 {0} 正在加密或解密。</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>不需要重新啟動。</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>更新需要重新啟動。</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>新的電腦名稱需要重新啟動。</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Windows 的一項變更需要重新啟動。</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>上次重新啟動：{0}。</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>等待安裝的更新：{0}。</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>已安裝並等待重新啟動的更新：{0}。</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>沒有等待中的更新（上次檢查：{0}）。</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>無法確定是否有等待中的更新：上次檢查時間太久以前。</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender 已開啟且為最新版本（上次更新：{0}）。</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>即時防護已關閉。</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>病毒特徵碼已過期。</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender 已關閉。</HealthText_Defender_Off>
+		<HealthText_Service_Running>服務正在執行。</HealthText_Service_Running>
+		<HealthText_Service_Stopped>服務已停止。</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>服務未安裝。</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>裝置符合公司規定。</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>尚未符合公司規定。{0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>裝置未註冊到 Intune。</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>磁碟機未加密。</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot 已關閉。</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>安全晶片（TPM）尚未就緒。</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>防火牆已關閉。</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender 已關閉或已過期。</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows 版本低於要求。</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>部分公司規定無法檢查。</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>規定在雲端檢查。狀態會在公司入口網站中顯示。</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>此裝置上暫無 Intune 應用程式。</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>已安裝的應用程式：{0} 個。全部正常。</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>無法安裝的應用程式：{1} 個中的 {0} 個。</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>受影響：{0}。</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>停滯的下載：{0}。</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>尚未安裝的應用程式：{0}。</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

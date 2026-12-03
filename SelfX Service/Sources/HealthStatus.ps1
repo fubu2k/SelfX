@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.3
+    Version: 3.1.4
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -44,10 +44,11 @@
     3.1.0  2026-11-29  fubu2k          Row SearchIndex: while the catalog is rebuilt after a rebuild by SelfX (state 2 or 3, valid LastResetUtc
                                        inside the cooldown), the row is Pending (IndexBusy) also with low memory
     3.1.1  2026-12-01  fubu2k          Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
-    3.1.2  2026-12-03  fubu2k          The checks IME, Defender and BitLocker can be switched off (<IME Enabled="false" /> and so on in Health_Config.xml):
+    3.1.2  2026-12-03  fubu2k          B22: the detail text of Disk and BitLocker names the drive once ("C:" instead of "C::"); no other change of the checks.
+    3.1.3  2026-12-03  fubu2k          The checks IME, Defender and BitLocker can be switched off (<IME Enabled="false" /> and so on in Health_Config.xml):
                                        no row, so no repair, not counted by the tray, empty in the inventory; missing = on, an invalid value
                                        = on with one warning in the log (Test-SelfXHealthSwitchOn)
-    3.1.3  2026-12-03  fubu2k          B54 review: more than one element of a switch = on, with one fixed warning (no values)
+    3.1.4  2026-12-03  fubu2k          B54 review: more than one element of a switch = on, with one fixed warning (no values)
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -92,7 +93,7 @@ function Get-SelfXDiskHealth {
             $used = 100 * (1 - $disk.FreeSpace / $disk.Size)
             $free = $disk.FreeSpace / 1GB
             $status = if ($used -ge $UsedPercentError -or $free -lt $MinimumFreeGB) { 'Error' } else { 'OK' }
-            New-SelfXHealthResult Disk $status ('{0}: {1:N1}% used; {2:N1} GB free' -f $disk.DeviceID, $used, $free) $disk.DeviceID
+            New-SelfXHealthResult Disk $status ('{0} {1:N1}% used; {2:N1} GB free' -f $disk.DeviceID, $used, $free) $disk.DeviceID
         }
     } catch { New-SelfXHealthResult Disk Unknown $_.Exception.Message }
 }
@@ -140,7 +141,7 @@ function Get-SelfXBitLockerHealth {
                 continue
             }
             $status = if ("$($volume.ProtectionStatus)" -eq 'On' -and "$($volume.VolumeStatus)" -eq 'FullyEncrypted') { 'OK' } else { 'Error' }
-            New-SelfXHealthResult BitLocker $status ("{0}: Protection={1}; Encryption={2}" -f
+            New-SelfXHealthResult BitLocker $status ("{0} Protection={1}; Encryption={2}" -f
                 $volume.MountPoint, $volume.ProtectionStatus, $volume.VolumeStatus) $volume.MountPoint
         }
     } catch { New-SelfXHealthResult BitLocker Unknown $_.Exception.Message }

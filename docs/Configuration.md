@@ -516,6 +516,14 @@ you build with the wizard, set the switches there: the wizard overwrites the val
 answer uses the default. A changed configuration shows on the device with the next background check (`IntervalMinutes`): until then
 the status icon and the window show the old rows, and a full check within 60 seconds of the last one returns the cached result.
 
+**Texts on the status cards:** the service writes a technical English detail for every row (status cache, log, support
+page, Intune detection). The window and the tray notice show a sentence in the language of the user instead (texts
+`HealthText_*` in the language files, section `SystemInfo`). Technical raw values (for example the BitLocker state)
+stay in *System information*, in the support page and in the log. A value that SelfX does not know gives a neutral
+sentence for the status. The text of a script check of your own (`Script`, `Compliance`) is shown as the script wrote
+it (at most 400 characters), so write it for the user. A text with an absolute path (a drive such as `D:\` or a
+UNC path) and the error messages of SelfX itself are not shown; the card shows the neutral sentence instead.
+
 **Example `Health_Config.xml`:**
 
 ```xml

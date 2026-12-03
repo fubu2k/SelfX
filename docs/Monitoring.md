@@ -45,6 +45,9 @@ Per check type the worst status of its rows (`Error`, `Pending`, `Unknown`, `OK`
 with their error code (`Stalled` for a download without progress). The line has no names, no detail texts, no user
 names and no paths. It also has no time, so it only changes when the status changes.
 
+The sentences that the window shows on the status cards are not part of this line, the status cache or the log: they
+are built in the window from the technical detail, in the language of the user.
+
 The check types stand in the order of the check script: `IME`, `Defender`, `Compliance`, `Applications`, `Disk`,
 `BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (own services) and `Custom` (own checks) follow, but only
 when `Health_Config.xml` lists any; the example above has none. A type without a row is not in the line, for example

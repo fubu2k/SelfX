@@ -536,6 +536,15 @@ Antwortdatei ohne die Antwort nimmt den Standard. Eine geänderte Konfiguration 
 Hintergrundprüfung (`IntervalMinutes`): Bis dahin zeigen Statussymbol und Fenster die alten Zeilen, und eine vollständige Prüfung
 innerhalb von 60 Sekunden nach der letzten liefert das zwischengespeicherte Ergebnis.
 
+**Texte auf den Statuskarten:** Der Dienst schreibt für jede Zeile ein technisches englisches Detail (Status-Cache,
+Protokoll, Supportseite, Intune-Erkennung). Das Fenster und der Hinweis im Tray zeigen stattdessen einen Satz in der
+Sprache des Nutzers (Texte `HealthText_*` in den Sprachdateien, Abschnitt `SystemInfo`). Technische Rohwerte (zum
+Beispiel der BitLocker-Zustand) bleiben in den *Systeminformationen*, auf der Supportseite und im Protokoll. Ein Wert,
+den SelfX nicht kennt, ergibt einen neutralen Satz zum Status. Der Text einer eigenen Skriptprüfung (`Script`,
+`Compliance`) erscheint so, wie das Skript ihn schreibt (höchstens 400 Zeichen); er sollte also für Nutzer
+geschrieben sein. Ein Text mit einem absoluten Pfad (ein Laufwerk wie `D:\` oder ein UNC-Pfad) und die
+Fehlermeldungen von SelfX selbst erscheinen nicht; die Karte zeigt stattdessen den neutralen Satz.
+
 **Beispiel `Health_Config.xml`:**
 
 ```xml
