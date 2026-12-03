@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.9
+    Version: 3.1.10
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -102,6 +102,11 @@
                                        checks the layout, stops after a fixed number of tries and skips a minimized window; a maximized window is checked first;
                                        the size saved on closing after a change comes from Get-SelfXClosingBounds.
     3.1.9  2026-12-03  fubu2k          B40: stub for Update-SelfXWindowIcon; the automatic theme tick and the design change redraw the window icon.
+    3.1.10 2026-12-03  fubu2k          B35, B36: no word of the navigation breaks inside itself at 100, 150 and 200 % text size in every language with spaces
+                                       between words (measured with a probe, all texts of the navigation and its buttons); sizes of the symbols; Get-SelfXScaledSize; width of the
+                                       navigation with a needed width, narrow navigation grows with the symbol box.
+                                       B35/B36 review: narrow navigation measured at 100, 150, 200 and 225 % (every symbol whole); Thai, Japanese and Chinese texts; counter of the
+                                       device status (Italian at 225 %) and the call of the layout in the status view; Get-SelfXNavNarrowNeededWidth.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -714,8 +719,20 @@ try {
     Assert-Equal ($guiText.Contains('$Form.Add_PreviewKeyDown({') -and $guiText.Contains("'FocusSearch'  { If(`$Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]`$FilterTextBox.Focus(); `$FilterTextBox.SelectAll(); `$SearchBox.BringIntoView() }")) $true 'Ctrl+F goes to the search, selects its text and scrolls it into view'
     # Width of the navigation grows with the text size (texts wrap inside it).
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
-    foreach ($case in @(100, $false, 220), @(150, $false, 250), @(200, $false, 280), @(225, $false, 280), @(999, $false, 220), @(200, $true, 60)) {
+    foreach ($case in @(100, $false, 220), @(150, $false, 250), @(200, $false, 280), @(225, $false, 280), @(999, $false, 220), @(100, $true, 60), @(150, $true, 66), @(200, $true, 76), @(225, $true, 81)) {
         Assert-Equal (Get-SelfXNavWidth -TextScale $case[0] -Narrow $case[1]) $case[2] "Navigation width at $($case[0]) % (narrow $($case[1]))"
+    }
+    # The width follows the longest word: never below the old width, at least as wide as needed, rounded up.
+    foreach ($case in @(@(100, 150, 220), @(100, 230.2, 231), @(150, 200, 250), @(150, 300, 300), @(200, 0, 280), @(200, 340.5, 341))) {
+        Assert-Equal (Get-SelfXNavWidth -TextScale $case[0] -Narrow $false -NeededWidth $case[1]) $case[2] "Navigation width at $($case[0]) % with a needed width of $($case[1])"
+    }
+    # Narrow: the buttons need more than the items (margin 16, padding, border 2 and the symbol): never below 60 and 36 plus the box.
+    foreach ($case in @(@(100, 0, 60), @(100, 62, 62), @(150, 72, 72), @(200, 82, 82), @(225, 87, 87), @(200, 40, 76), @(100, 61.2, 62))) {
+        Assert-Equal (Get-SelfXNavWidth -TextScale $case[0] -Narrow $true -NarrowNeededWidth $case[1]) $case[2] "Narrow navigation width at $($case[0]) % with a needed width of $($case[1])"
+    }
+    # Sizes of the symbols and the text: 16 pixels are 16, 24 and 32 at 100, 150 and 200 %.
+    foreach ($case in @(@(16, 100, 16), @(16, 150, 24), @(16, 200, 32), @(20, 150, 30), @(20, 200, 40), @(13, 150, 19.5), @(16, 999, 16), @(16, 0, 16))) {
+        Assert-Equal (Get-SelfXScaledSize -Base $case[0] -TextScale $case[1]) $case[2] "Size $($case[0]) at a text size of $($case[1]) %"
     }
     # The search shows Ctrl+F in its placeholder; the button that empties it says so.
     Assert-Equal ([string](Get-SelfXString 'Search_Hint_Shortcut' 'X')) 'X (Ctrl+F)' 'Placeholder of the search names Ctrl+F'
@@ -909,14 +926,18 @@ try {
         }
         $script:config.Clear()
         $Show_Theme_Setting = $true; $Show_Tray_Setting = $true
+        Set-SelfXNavButtons
         # Narrow window (below 900): the navigation shows only icons, also for help and settings.
         $Brand_Logo_Image = $null
         . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXLayout')))
         . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXLongestWordWidth')))
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavNeededWidth')))
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavNarrowNeededWidth')))
         $Global:SelfX_TextScale = 100
         $Form = [pscustomobject]@{ ActualWidth = 899; FlowDirection = 'LeftToRight' }
         Update-SelfXLayout
-        Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Collapsed/Collapsed/60' 'Narrow navigation hides the texts of help and settings'
+        Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Collapsed/Collapsed/62' 'Narrow navigation hides the texts of help and settings'
         $Form.ActualWidth = 900
         Update-SelfXLayout
         Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Visible/Visible/220' 'Wide navigation shows the texts of help and settings'
@@ -953,6 +974,143 @@ try {
                 }
             }
         }
+        # B35: no word of the navigation breaks inside the word at 100, 150 and 200 % text size, in every language that separates words with
+        # spaces (the widest real words: "Systeminformationen", "Probleemoplossing"); a probe measures each word without wrapping, the
+        # text of the item must be at least as wide. The window is measured and arranged, not shown.
+        $Form.ActualWidth = 1100
+        $buttons = foreach ($name in 'Btn_Ticket', 'Btn_Copilot', 'Btn_Wiki', 'Btn_Help', 'Btn_Settings') { $win.FindName($name) }
+        foreach ($button in $buttons) { $button.Visibility = 'Visible'; Set-Variable -Name $button.Name -Value $button }
+        $Btn_SendLogs = $win.FindName('Btn_SendLogs'); $NavBadgeText = $win.FindName('NavBadgeText')
+        $navTexts = [ordered]@{
+            NavText1 = 'Troubleshooting_Tab_Text'; NavText2 = 'Nav_Status_Text'; NavText3 = 'SystemInfo_Tab_Text'; NavText4 = 'SystemInfo_SendLogs_Text'
+            NavText5 = 'Help_Ticket_Text'; NavText6 = 'Copilot_Row_Label'; NavText7 = 'Wiki_Row_Label'; NavTextHelp = 'Nav_Help_Text'; NavTextSettings = 'Settings_Title'
+        }
+        function Get-TestWordWidth($Element, [string]$Word) {
+            $probe = [System.Windows.Controls.TextBlock]::new()
+            $probe.Text = $Word; $probe.FontFamily = $Element.FontFamily; $probe.FontSize = $Element.FontSize; $probe.FontWeight = [System.Windows.FontWeights]::SemiBold
+            $probe.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+            return $probe.DesiredSize.Width
+        }
+        # Languages without spaces between the words: WPF breaks Japanese and Chinese between characters, so the unit is the widest character
+        # (text element); Thai is broken at any character by WPF (also inside a syllable), its unit stays the whole word (remaining risk).
+        function Get-TestUnits([string]$Text) {
+            foreach ($word in ($Text -split '\s+')) {
+                if (-not $word) { continue }
+                if ($word -match '^[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+$') { $e = [System.Globalization.StringInfo]::GetTextElementEnumerator($word); while ($e.MoveNext()) { [string]$e.Current } } else { $word }
+            }
+        }
+        $allLanguages = @(Get-ChildItem "$sources\Languages" -Filter '*.xml' | ForEach-Object { $_.BaseName })
+        # B35 review: Japanese and Chinese text without spaces counts per character, Thai as a whole word.
+        $probeBlock = [System.Windows.Controls.TextBlock]::new(); $probeBlock.FontSize = 20
+        $whole = Get-TestWordWidth $probeBlock 'トラブルシューティング'
+        $unit = (@('ト', 'ラ', 'ブ', 'ル', 'シ', 'ュ', 'ー', 'テ', 'ィ', 'ン', 'グ') | ForEach-Object { Get-TestWordWidth $probeBlock $_ } | Measure-Object -Maximum).Maximum
+        Assert-Equal ([Math]::Abs((Get-SelfXLongestWordWidth $probeBlock 'トラブルシューティング') - $unit) -lt 0.5) $true "Longest unit of Japanese text without spaces is its widest character ($unit, not $whole)"
+        Assert-Equal ([Math]::Abs((Get-SelfXLongestWordWidth $probeBlock '设备状态 Copilot 设置') - [Math]::Max((Get-TestWordWidth $probeBlock 'Copilot'), (Get-TestWordWidth $probeBlock '备'))) -lt 0.5) $true 'Longest unit of mixed Chinese and Latin text'
+        $thai = Get-TestWordWidth $probeBlock 'การแก้ไขปัญหา'
+        Assert-Equal ([Math]::Abs((Get-SelfXLongestWordWidth $probeBlock 'การแก้ไขปัญหา') - $thai) -lt 0.5) $true "Longest unit of Thai text stays the whole word ($thai)"
+        $wrapLanguages = @($allLanguages | Where-Object { $_ -notmatch '^(th|ja|zh)' })
+        Assert-Equal ($wrapLanguages.Count -ge 18) $true "Navigation words: $($wrapLanguages.Count) languages with spaces between the words"
+        Assert-Equal (($allLanguages | Where-Object { $_ -match '^(th|ja|zh)' }).Count) 4 'Navigation words: Thai, Japanese and two Chinese files have their own expectation'
+        foreach ($scale in 100, 150, 200) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $Global:SelfX_TextScale = $scale
+            foreach ($language in $allLanguages) {
+                [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language $language)
+                foreach ($pair in $navTexts.GetEnumerator()) { (Get-Variable -Name $pair.Key -ValueOnly).Text = Get-SelfXString $pair.Value }
+                Update-SelfXLayout
+                foreach ($pair in $navTexts.GetEnumerator()) {
+                    $invalid = Get-Variable -Name $pair.Key -ValueOnly
+                    while ($invalid) { if ($invalid -is [System.Windows.UIElement]) { $invalid.InvalidateMeasure() }; $invalid = [System.Windows.Media.VisualTreeHelper]::GetParent($invalid) }
+                }
+                $win.Content.Measure([System.Windows.Size]::new(1100, 680))
+                $win.Content.Arrange([System.Windows.Rect]::new(0, 0, 1100, 680))
+                # Thai at 200 % may need more than 40 % of the window: then the navigation shows only the symbols (nothing is cut off).
+                $mayShrink = ($language -eq 'th') -and ($scale -eq 200)
+                if (-not $mayShrink) { Assert-Equal "$($NavTextHelp.Visibility)" 'Visible' "Navigation at $scale % and 1100 pixels ($language) stays wide" }
+                if ($NavTextHelp.Visibility -ne 'Visible') { continue }
+                foreach ($pair in $navTexts.GetEnumerator()) {
+                    $element = Get-Variable -Name $pair.Key -ValueOnly
+                    $widest = (@(Get-TestUnits $element.Text) | ForEach-Object { Get-TestWordWidth $element $_ } | Measure-Object -Maximum).Maximum
+                    Assert-Equal ($element.ActualWidth -ge $widest - 0.5) $true "Navigation at $scale % ($language, $($pair.Key)): longest word of '$($element.Text)' stays in one piece ($([Math]::Round($widest, 1)) of $([Math]::Round($element.ActualWidth, 1)))"
+                }
+            }
+        }
+        [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language 'en')
+        # B35 review: the narrow navigation (icons only) shows the whole symbol of every item and button, at 100, 150, 200 and 225 % text
+        # size: not cut off (no layout clip, as wide as the symbol alone) and inside its element and inside its content row.
+        $Form.ActualWidth = 800
+        $narrowElements = foreach ($name in 'Nav_Actions', 'Nav_Status', 'Nav_Info', 'Btn_Ticket', 'Btn_Copilot', 'Btn_Wiki', 'Btn_SendLogs', 'Btn_Help', 'Btn_Settings') { $win.FindName($name) }
+        foreach ($scale in 100, 150, 200, 225) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $Global:SelfX_TextScale = $scale
+            Update-SelfXLayout
+            foreach ($element in $narrowElements) {
+                $invalid = $element
+                while ($invalid) { if ($invalid -is [System.Windows.UIElement]) { $invalid.InvalidateMeasure() }; $invalid = [System.Windows.Media.VisualTreeHelper]::GetParent($invalid) }
+            }
+            $win.Content.Measure([System.Windows.Size]::new(800, 680))
+            $win.Content.Arrange([System.Windows.Rect]::new(0, 0, 800, 680))
+            Assert-Equal "$($NavTextHelp.Visibility)" 'Collapsed' "Narrow navigation at $scale %: icons only"
+            foreach ($element in $narrowElements) {
+                $row = $element.Content
+                $glyph = @($row.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] -and $_.Text.Length -eq 1 })[0]
+                $label = "Narrow navigation at $scale % ($($element.Name))"
+                $probe = [System.Windows.Controls.TextBlock]::new()
+                $probe.Text = $glyph.Text; $probe.FontFamily = $glyph.FontFamily; $probe.FontSize = $glyph.FontSize
+                $probe.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+                Assert-Equal ($null -eq [System.Windows.Controls.Primitives.LayoutInformation]::GetLayoutClip($glyph)) $true "$label`: symbol not cut off (no layout clip)"
+                Assert-Equal ($glyph.ActualWidth -ge $probe.DesiredSize.Width - 0.5) $true "$label`: symbol as wide as it needs ($($glyph.ActualWidth) of $($probe.DesiredSize.Width))"
+                $glyphRect = $glyph.TransformToAncestor($element).TransformBounds([System.Windows.Rect]::new(0, 0, $glyph.ActualWidth, $glyph.ActualHeight))
+                $rowRect = $row.TransformToAncestor($element).TransformBounds([System.Windows.Rect]::new(0, 0, $row.ActualWidth, $row.ActualHeight))
+                $elementRect = [System.Windows.Rect]::new(0, 0, $element.ActualWidth, $element.ActualHeight)
+                Assert-Equal ($glyphRect.Right -le $rowRect.Right + 0.5) $true "$label`: symbol inside its row ($glyphRect in $rowRect)"
+                Assert-Equal ($elementRect.Contains($glyphRect)) $true "$label`: symbol inside the element ($glyphRect in $elementRect)"
+            }
+        }
+        $Form.ActualWidth = 1100
+        # B35 review: the counter of the device status appears (or gets a second digit) after the layout was made. The width made without it is
+        # too narrow for it in some languages (measured: Italian, Portuguese, Indonesian and Bengali at 225 %), so the word next to it breaks; the status view therefore lays out again when the counter changes (checked below).
+        [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language 'it')
+        Set-SelfXTypeResources -Dictionary $dictionary -TextScale 225
+        $Global:SelfX_TextScale = 225
+        $Form.ActualWidth = 1100
+        foreach ($pair in $navTexts.GetEnumerator()) { (Get-Variable -Name $pair.Key -ValueOnly).Text = Get-SelfXString $pair.Value }
+        $NavBadge.Visibility = 'Collapsed'
+        Update-SelfXLayout
+        $widthWithoutCounter = $NavColumn.Width.Value
+        $NavBadge.Visibility = 'Visible'; $NavBadgeText.Text = '12'
+        $counterWidths = @{}
+        foreach ($mode in 'WithoutLayout', 'WithLayout') {
+            if ($mode -eq 'WithLayout') { Update-SelfXLayout }
+            $invalid = $NavText2
+            while ($invalid) { if ($invalid -is [System.Windows.UIElement]) { $invalid.InvalidateMeasure() }; $invalid = [System.Windows.Media.VisualTreeHelper]::GetParent($invalid) }
+            $win.Content.Measure([System.Windows.Size]::new(1100, 680))
+            $win.Content.Arrange([System.Windows.Rect]::new(0, 0, 1100, 680))
+            $widestCounter = (@(Get-TestUnits $NavText2.Text) | ForEach-Object { Get-TestWordWidth $NavText2 $_ } | Measure-Object -Maximum).Maximum
+            $counterWidths[$mode] = $NavText2.ActualWidth -ge $widestCounter - 0.5
+        }
+        Assert-Equal $counterWidths['WithoutLayout'] $false "Counter (it, 225 %): the width made without the counter ($widthWithoutCounter) is too narrow for the word next to it, so the layout has to be made again"
+        Assert-Equal $counterWidths['WithLayout'] $true 'Counter (it, 225 %): after a new layout the word next to the counter is whole'
+        # The status view lays the navigation out again when the counter appears, goes away or changes its number of digits, and only then.
+        $statusViewText = Get-FunctionText $gui 'Update-SelfXStatusView'
+        Assert-Equal ([regex]::Matches($statusViewText, '\{ Update-SelfXLayout \}').Count) 1 'Counter: the status view calls Update-SelfXLayout once'
+        Assert-Equal ($statusViewText -match '(?s)\$BadgeDigitsBefore\s*=.*\$NavBadgeText\.Text\s*=.*-ne\s+\$BadgeDigitsBefore.*Update-SelfXLayout') $true 'Counter: the layout is made again only when the visibility or the number of digits changed (no call for each query)'
+        $NavBadge.Visibility = 'Collapsed'
+        [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language 'en')
+        Set-SelfXTypeResources -Dictionary $dictionary -TextScale 100
+        $Global:SelfX_TextScale = 100
+        $Form.ActualWidth = 1100
+        foreach ($button in $buttons) { $button.Visibility = 'Collapsed' }
+        # B36: the symbols of the navigation, the search and the information follow the text size (16 pixels and a box of 20 at 100 %).
+        foreach ($scale in 100, 150, 200) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $Global:SelfX_TextScale = $scale
+            $navGlyph = $win.FindName('Nav_Actions').Content.Children[0]
+            Assert-Equal "$($navGlyph.FontSize)/$($navGlyph.Width)" "$([Math]::Round(16 * $scale / 100, 1))/$([Math]::Round(20 * $scale / 100, 1))" "Symbol of the navigation at $scale %: size and box"
+            $searchGlyph = $win.FindName('SearchBox').Child.Children[0]
+            Assert-Equal "$($searchGlyph.FontSize)" "$([Math]::Round(13 * $scale / 100, 1))" "Symbol of the search at $scale %"
+        }
+        Assert-Equal ($main -match 'Text="&#xE946;" FontSize="14" Foreground="\{DynamicResource InfoIcon\}"') $false 'Symbol of the information button has no fixed size'
         Set-SelfXTypeResources -Dictionary $dictionary -TextScale 100
         $Global:SelfX_TextScale = 100
         $win.Close()

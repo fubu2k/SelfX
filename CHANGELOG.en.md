@@ -211,6 +211,17 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   keep the default icon Repair.ico; a pinned taskbar button may also show it. Without SelfX_Styles.xaml the file icon stays.
   Not tried on a device yet: change of the accent while the window is open, Alt+Tab, 100 and 150 % scaling, light and dark taskbar,
   the pinned taskbar button and high contrast.
+- With a larger text size (for example 150 % or 200 %) the navigation no longer breaks a word in the middle (before, German
+  *Systeminformationen* became *Systeminformation-en* at 150 %). Its width follows the longest word of each text with the
+  space around it, in every language; when it would take more than 40 % of the window, it shows only the symbols, as it
+  does below 900 pixels. The symbols of the navigation, the search and the information buttons grow with the text size
+  (16 pixels become 24 at 150 % and 32 at 200 %); the other symbols keep their size. The narrow navigation (symbols only) shows the whole symbol of every button; before, the
+  symbols of ticket, help and settings were cut off (2 pixels at 100 %, 6 pixels at 200 %). Japanese and Chinese text
+  without spaces counts per character; Thai, which Windows breaks at any character, may show only the symbols at a large
+  text size. The navigation lays itself out again when the counter of the device status appears or gets a second digit
+  (before, a word next to it could break in Italian, Portuguese, Indonesian and Bengali at 225 %). No new texts. Not tried on a device:
+  the window at 150 % and 200 % text size in German and in a language with long words, and the photos for the
+  documentation (manual test in the pull request).
 
 ### Package wizard
 

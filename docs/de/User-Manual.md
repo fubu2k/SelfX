@@ -63,7 +63,7 @@ drückt sie. Ein dunkler oder heller Rahmen zeigt, wo du gerade bist.
 In einer Bestätigung startet **Enter** allein nichts. Wähle die Schaltfläche vorher mit **Tab**.
 
 SelfX folgt diesen Windows-Einstellungen: **Textgröße** (Einstellungen > Barrierefreiheit > Textgröße), den
-**Kontrastdesigns** und den **Animationseffekten**. Screenreader wie die Sprachausgabe lesen Schaltflächen und Ergebnisse vor. Jede Schaltfläche nennt ihre Lösung (zum Beispiel *Teams: starten*), und Einträge im Gerätestatus werden mit ihrem Zustand vorgelesen (zum Beispiel *BitLocker (C:): Fehler*).
+**Kontrastdesigns** und den **Animationseffekten**. Bei größerer Textgröße wachsen die Navigation und ihre Symbole mit dem Text, und kein Wort wird mitten im Wort umgebrochen. Screenreader wie die Sprachausgabe lesen Schaltflächen und Ergebnisse vor. Jede Schaltfläche nennt ihre Lösung (zum Beispiel *Teams: starten*), und Einträge im Gerätestatus werden mit ihrem Zustand vorgelesen (zum Beispiel *BitLocker (C:): Fehler*).
 
 ## Ein Problem lösen
 

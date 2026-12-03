@@ -225,6 +225,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Akzent). Verknüpfungen und SelfX.exe behalten das Standardsymbol Repair.ico; eine angeheftete Taskleistenschaltfläche kann es
   ebenfalls zeigen. Ohne SelfX_Styles.xaml bleibt das Dateisymbol. Noch nicht auf einem Gerät geprüft: Akzentwechsel bei offenem
   Fenster, Alt+Tab, 100 und 150 % Skalierung, helle und dunkle Taskleiste, die angeheftete Taskleistenschaltfläche und hoher Kontrast.
+- Bei größerer Textgröße (zum Beispiel 150 % oder 200 %) bricht die Navigation kein Wort mehr mitten im Wort um (vorher
+  wurde *Systeminformationen* bei 150 % zu *Systeminformation-en*). Ihre Breite folgt dem längsten Wort jedes Textes samt
+  dem Platz darum, in jeder Sprache; würde sie mehr als 40 % des Fensters belegen, zeigt sie nur die Symbole, wie unter
+  900 Pixeln. Die Symbole der Navigation, der Suche und der Info-Schaltflächen wachsen mit der Textgröße (aus 16 Pixeln
+  werden bei 150 % 24 und bei 200 % 32); die übrigen Symbole behalten ihre Größe. Die schmale Navigation (nur Symbole) zeigt das ganze Symbol jeder Schaltfläche; vorher
+  waren die Symbole von Ticket, Hilfe und Einstellungen abgeschnitten (2 Pixel bei 100 %, 6 Pixel bei 200 %). Japanischer und
+  chinesischer Text ohne Leerzeichen zählt je Zeichen; Thai, das Windows an jedem Zeichen umbricht, kann bei großer Textgröße
+  nur die Symbole zeigen. Die Navigation ordnet sich neu an, wenn der Zähler des Gerätestatus erscheint oder eine zweite Ziffer
+  bekommt (vorher konnte ein Wort daneben brechen, in Italienisch, Portugiesisch, Indonesisch und Bengalisch bei 225 %). Keine neuen Texte. Nicht auf einem Gerät
+  geprüft: das Fenster bei 150 % und 200 % Textgröße in Deutsch und in einer Sprache mit langen Wörtern sowie die Fotos
+  für die Dokumentation (manuelle Testanleitung im Pull Request).
 
 ### Paket-Assistent
 

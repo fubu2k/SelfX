@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.16
+    Version : 3.1.17
 
     History:
     Version  Date        Author               Change
@@ -267,6 +267,12 @@
     3.1.16   2026-12-03  fubu2k               B40: the icon of the window (title bar, taskbar, Alt+Tab) is the wrench in the accent like the status icon, at 16 to 256
                                               pixels, and changes with the accent while the window is open and with the tone of the taskbar (Update-SelfXWindowIcon); only the delivered
                                               Brand_Icon (Repair.ico) is replaced, another icon of the company stays; shortcuts and the pinned button keep the file icon
+    3.1.17   2026-12-03  fubu2k               B35, B36: the navigation is as wide as the longest word of its texts needs (Get-SelfXNavNeededWidth, Get-SelfXLongestWordWidth,
+                                              Get-SelfXNavWidth -NeededWidth), so no word breaks inside itself at a larger text size; icons only when it would take more than 40 %
+                                              of the window; the symbols of the navigation, the search and the information buttons come from the type ramp (IconNav ...)
+                                              B35/B36 review: the narrow navigation is as wide as the symbols of its shown buttons need (Get-SelfXNavNarrowNeededWidth, Get-SelfXNavWidth
+                                              -NarrowNeededWidth); Japanese and Chinese text without spaces counts per character, Thai as a whole word (Get-SelfXLongestWordWidth); the status
+                                              view lays the navigation out again when the counter appears or changes its digits; the widths take the symbol sizes from the type ramp
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -1064,7 +1070,7 @@ $Global:SelfX_TemplatesXaml = @'
             <!-- "What does this solution do?": opens the plain explanation in the row (no dialog). Texts only from the language files. -->
             <Button Name="InfoButton" Tag="Info" Style="{StaticResource LinkButton}" Margin="-8,4,0,0" AutomationProperties.Name="{Binding InfoShowName}">
               <StackPanel Orientation="Horizontal">
-                <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="14" Foreground="{DynamicResource InfoIcon}"/>
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="{DynamicResource IconSmall}" Foreground="{DynamicResource InfoIcon}"/>
                 <TextBlock Name="InfoButtonText" Text="{DynamicResource Str_Info_Show}" Margin="8,0,0,0" TextWrapping="Wrap"/>
               </StackPanel>
             </Button>
@@ -1527,7 +1533,7 @@ __TEMPLATES__
           <!-- Texts wrap inside the navigation (no width limit of their own); the name for screen readers is the visible text. -->
           <RadioButton Name="Nav_Actions" Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="True" AutomationProperties.Name="{Binding Text, ElementName=NavText1}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE90F;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE90F;" FontSize="{DynamicResource IconNav}" Width="{DynamicResource IconNavBox}" VerticalAlignment="Top" Margin="0,2,0,0"/>
               <TextBlock Name="NavText1" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
           </RadioButton>
@@ -1539,13 +1545,13 @@ __TEMPLATES__
                       VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed">
                 <TextBlock Name="NavBadgeText" FontSize="{DynamicResource FontCaption}" FontWeight="Bold" Foreground="{DynamicResource ErrSolidFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xEB51;" FontSize="{DynamicResource IconNav}" Width="{DynamicResource IconNavBox}" VerticalAlignment="Top" Margin="0,2,0,0"/>
               <TextBlock Name="NavText2" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
           </RadioButton>
           <RadioButton Name="Nav_Info" Style="{StaticResource NavItem}" GroupName="Nav" AutomationProperties.Name="{Binding Text, ElementName=NavText3}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE7F4;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE7F4;" FontSize="{DynamicResource IconNav}" Width="{DynamicResource IconNavBox}" VerticalAlignment="Top" Margin="0,2,0,0"/>
               <TextBlock Name="NavText3" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
           </RadioButton>
@@ -1554,48 +1560,48 @@ __TEMPLATES__
           <Button Name="Btn_Ticket" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed"
                   AutomationProperties.Name="{Binding Text, ElementName=NavText5}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE7C3;" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource RunButtonFg}"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE7C3;" FontSize="{DynamicResource IconNav}" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource RunButtonFg}"/>
               <TextBlock Name="NavText5" Margin="10,0,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource RunButtonFg}"/>
             </DockPanel>
           </Button>
           <Button Name="Btn_Copilot" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed"
                   AutomationProperties.Name="{Binding Text, ElementName=NavText6}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE8F2;" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource AccentText}"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE8F2;" FontSize="{DynamicResource IconNav}" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource AccentText}"/>
               <TextBlock Name="NavText6" Margin="10,0,0,0" TextWrapping="Wrap"/>
             </DockPanel>
           </Button>
           <Button Name="Btn_Wiki" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8" Padding="14,10" Visibility="Collapsed"
                   AutomationProperties.Name="{Binding Text, ElementName=NavText7}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE736;" FontSize="16" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource AccentText}"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE736;" FontSize="{DynamicResource IconNav}" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource AccentText}"/>
               <TextBlock Name="NavText7" Margin="10,0,0,0" TextWrapping="Wrap"/>
             </DockPanel>
           </Button>
           <Button Name="Btn_SendLogs" Style="{StaticResource BaseButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,10" Padding="12,8"
                   AutomationProperties.Name="{Binding Text, ElementName=NavText4}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE724;" FontSize="14" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE724;" FontSize="{DynamicResource IconSmall}" VerticalAlignment="Top" Margin="0,2,0,0"/>
               <TextBlock Name="NavText4" Margin="10,0,0,0" TextWrapping="Wrap"/>
             </DockPanel>
           </Button>
           <!-- Help and settings with a word next to the symbol: a symbol alone is not understood by everybody -->
           <Button Name="Btn_Help" Style="{StaticResource NavButton}" Margin="0,0,0,2" AutomationProperties.Name="{Binding Text, ElementName=NavTextHelp}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="{DynamicResource IconNav}" Width="{DynamicResource IconNavBox}" VerticalAlignment="Top" Margin="0,2,0,0"/>
               <TextBlock Name="NavTextHelp" Margin="10,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </DockPanel>
           </Button>
           <Button Name="Btn_Settings" Style="{StaticResource NavButton}" Margin="0,0,0,10" AutomationProperties.Name="{Binding Text, ElementName=NavTextSettings}">
             <DockPanel>
-              <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" FontSize="16" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"/>
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" FontSize="{DynamicResource IconNav}" Width="{DynamicResource IconNavBox}" VerticalAlignment="Top" Margin="0,2,0,0"/>
               <TextBlock Name="NavTextSettings" Margin="10,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </DockPanel>
           </Button>
           <!-- State of the service: color, symbol and text (Update-SelfXServiceStatus). -->
           <Border Name="ServicePill" CornerRadius="{StaticResource RadiusControl}" Background="{DynamicResource SurfaceAlt}" Padding="10,7">
             <DockPanel>
-              <TextBlock Name="ServiceDot" Style="{StaticResource Glyph}" Text="&#xE9CE;" FontSize="12" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{DynamicResource NeutralFg}"/>
+              <TextBlock Name="ServiceDot" Style="{StaticResource Glyph}" Text="&#xE9CE;" FontSize="{DynamicResource IconDot}" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{DynamicResource NeutralFg}"/>
               <StackPanel Name="ServiceText" Margin="10,0,0,0">
                 <TextBlock Name="ServiceLabel" Style="{StaticResource Caption}"/>
                 <TextBlock Name="VersionLabel" Style="{StaticResource Caption}" Foreground="{DynamicResource TextSecondary}"/>
@@ -1675,13 +1681,13 @@ __TEMPLATES__
                 </Border.Style>
                 <Grid Margin="10,0,4,0">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="13" Foreground="{DynamicResource TextSecondary}"/>
+                  <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="{DynamicResource IconSearch}" Foreground="{DynamicResource TextSecondary}"/>
                   <TextBlock Name="SearchHint" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" IsHitTestVisible="False"/>
                   <TextBox Name="FilterTextBox" Grid.Column="1" Margin="6,0,0,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" FocusVisualStyle="{x:Null}" MaxLength="100"
                            Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}" AutomationProperties.Name="{Binding Text, ElementName=SearchLabel}"
                            AutomationProperties.HelpText="{Binding Text, ElementName=SearchHint}"/>
                   <Button Name="Btn_ClearSearch" Grid.Column="2" Style="{StaticResource IconButton}" Visibility="Collapsed" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
-                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="10"/>
+                    <TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="{DynamicResource IconClear}"/>
                   </Button>
                 </Grid>
               </Border>
@@ -1696,7 +1702,7 @@ __TEMPLATES__
                 <StackPanel>
                   <StackPanel Name="NoResultsPanel">
                     <DockPanel>
-                      <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="16" VerticalAlignment="Top" Margin="0,2,12,0" Foreground="{DynamicResource TextSecondary}"/>
+                      <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="{DynamicResource IconNav}" VerticalAlignment="Top" Margin="0,2,12,0" Foreground="{DynamicResource TextSecondary}"/>
                       <TextBlock Name="NoResults_Text" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                     </DockPanel>
                     <WrapPanel Margin="0,10,0,0">
@@ -1921,7 +1927,7 @@ __SPIN_INFO__
           <!-- Message bar: results of actions and the reboot reminder -->
           <Border Grid.Row="2" Name="InfoBar" CornerRadius="{StaticResource RadiusCard}" Background="{DynamicResource InfoBg}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="12,4" Margin="0,10,12,0" Visibility="Collapsed">
             <DockPanel>
-              <Button Name="InfoBar_Close" DockPanel.Dock="Right" Style="{StaticResource IconButton}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="10"/></Button>
+              <Button Name="InfoBar_Close" DockPanel.Dock="Right" Style="{StaticResource IconButton}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"><TextBlock Style="{StaticResource Glyph}" Text="&#xE711;" FontSize="{DynamicResource IconClear}"/></Button>
               <Button Name="InfoBar_Copilot" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Padding="12,4" Margin="10,0,10,0" VerticalAlignment="Center" Visibility="Collapsed"/>
               <TextBlock Name="InfoBar_Glyph" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
               <!-- Results of actions: read out by screen readers when they change (Send-SelfXLiveRegion). -->
@@ -5029,8 +5035,13 @@ Function Update-SelfXStatusView
 		# The banner of the page names the time of old rows as well, also when the service does not answer (the head has its own sentence then).
 		$BannerTime = $(If((($Freshness -ceq 'Down') -or ($Freshness -ceq 'Stale')) -and ($Global:Health_CollectedAt -is [datetime])) { Format-SelfXTime $Global:Health_CollectedAt } Else { '' })
 		$Badge = Get-SelfXStatusBadge -Cards $Cards -Freshness $Freshness
+		# The counter changes the width the navigation needs (Get-SelfXNavNeededWidth): lay it out again when the counter appears, goes away or gets another
+		# number of digits (not for each query), so the word next to it does not break.
+		$BadgeDigitsBefore = $(If($NavBadge.Visibility -eq 'Visible') { "$($NavBadgeText.Text)".Length } Else { 0 })
 		$NavBadge.Visibility = $(If($Badge.Visible) { 'Visible' } Else { 'Collapsed' })
 		$NavBadgeText.Text = "$($Badge.Issues)"
+		$BadgeDigitsNow = $(If($NavBadge.Visibility -eq 'Visible') { "$($NavBadgeText.Text)".Length } Else { 0 })
+		If(($BadgeDigitsNow -ne $BadgeDigitsBefore) -and ($Form.ActualWidth -gt 0) -and (Get-Command Update-SelfXLayout -ErrorAction SilentlyContinue)) { Update-SelfXLayout }
 		$NavBadge.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $(If($Badge.Errors) { 'ErrSolid' } Else { 'WarnSolid' }))
 		$NavBadgeText.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(If($Badge.Errors) { 'ErrSolidFg' } Else { 'WarnSolidFg' }))
 		# The badge is a number and a color only: screen readers hear the sentence of the status page with the page name.
@@ -6527,20 +6538,106 @@ $Nav_Actions.ToolTip = $NavText1.Text
 $Nav_Status.ToolTip = $NavText2.Text
 $Nav_Info.ToolTip = $NavText3.Text
 
-# Width of the navigation: 220 at a text size of 100 %, wider with a larger text size, at most 280 (from 200 %); the texts wrap inside.
+# Width of the navigation. Wide: at least 220 at a text size of 100 %, 280 from 200 %, and at least NeededWidth (the longest word of a text
+# with its symbol and padding, Get-SelfXNavNeededWidth), so no word breaks inside itself. Narrow (icons only): 60, wider when the symbol box
+# grows with the text size and the buttons need it (NarrowNeededWidth, Get-SelfXNavNarrowNeededWidth).
 Function Get-SelfXNavWidth
 	{
-		param([int]$TextScale = 100, [bool]$Narrow)
-		If($Narrow) { return [double]60 }
+		param([int]$TextScale = 100, [bool]$Narrow, [double]$NeededWidth = 0, [double]$NarrowNeededWidth = 0)
 		$Scale = ConvertTo-SelfXTextScale $TextScale
-		return [double][Math]::Min(280, 220 + ($Scale - 100) * 0.6)
+		If($Narrow) { return [double][Math]::Max([Math]::Max(60, 36 + (Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNavBox -TextScale $Scale)), [Math]::Ceiling($NarrowNeededWidth)) }
+		return [double][Math]::Max([Math]::Min(280, 220 + ($Scale - 100) * 0.6), [Math]::Ceiling($NeededWidth))
 	}
 
-# Below 900 pixels the navigation shows only icons; cards reflow into 1-3 columns of the available width.
+# Width of the longest word of a text in the font of the element (semi bold, the widest state of a navigation item). WPF breaks a word that
+# is wider than the line inside the word; hyphenation does not exist, so the column has to be as wide as this word. Japanese and Chinese
+# text without spaces is broken by WPF between characters: its unit is the widest character (text element), not the whole text. Thai has no
+# spaces either, but WPF breaks it at any character, also inside a syllable: the unit stays the whole word (remaining risk, the navigation
+# then shows only the symbols when the word needs more than 40 % of the window).
+Function Get-SelfXLongestWordWidth
+	{
+		param([System.Windows.Controls.TextBlock]$Element, [string]$Text)
+		$Widest = [double]0
+		If(-not $Element -or [string]::IsNullOrWhiteSpace($Text)) { return $Widest }
+		$Typeface = [System.Windows.Media.Typeface]::new($Element.FontFamily, $Element.FontStyle, [System.Windows.FontWeights]::SemiBold, $Element.FontStretch)
+		$PixelsPerDip = [System.Windows.Media.VisualTreeHelper]::GetDpi($Element).PixelsPerDip
+		foreach($Word in ($Text -split '\s+'))
+			{
+				If(-not $Word) { continue }
+				$Units = @($Word)
+				If($Word -match '^[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+$')
+					{
+						$Units = @()
+						$Enumerator = [System.Globalization.StringInfo]::GetTextElementEnumerator($Word)
+						while($Enumerator.MoveNext()) { $Units += [string]$Enumerator.Current }
+					}
+				foreach($Unit in $Units)
+					{
+						$Formatted = [System.Windows.Media.FormattedText]::new($Unit, [System.Globalization.CultureInfo]::InvariantCulture, [System.Windows.FlowDirection]::LeftToRight,
+							$Typeface, $Element.FontSize, [System.Windows.Media.Brushes]::Black, $PixelsPerDip)
+						$Widest = [Math]::Max($Widest, $Formatted.WidthIncludingTrailingWhitespace)
+					}
+			}
+		return $Widest
+	}
+
+# Width the navigation needs so that no word of its items and buttons breaks inside itself: the longest word plus what surrounds the text
+# (margin of the grid, padding, symbol box, gap, the badge of the device status). Buttons that are not shown count nothing.
+Function Get-SelfXNavNeededWidth
+	{
+		param([int]$TextScale = 100)
+		$Box = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNavBox -TextScale $TextScale
+		$Symbol = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNav -TextScale $TextScale
+		$Small = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconSmall -TextScale $TextScale
+		$Badge = [double]0
+		If($NavBadge -and ($NavBadge.Visibility -eq 'Visible')) { $Badge = 8 + [Math]::Max(18, (Get-SelfXLongestWordWidth $NavBadgeText $NavBadgeText.Text) + 10) }
+		# The margins mirror the XAML: item = Margin="8,6,8,10" of the grid (16) + Margin 12 and 8 of the content in NavItem (20) + symbol box + gap Margin="12,0,0,0"
+		# (12); button = the same 16 + Padding left and right (28 for Ticket, Copilot and Wiki, 24 for Send logs, Help and Settings) + border 2 + symbol + gap
+		# Margin="10,0,0,0" (10). Test-UI measures the result.
+		$Rows = @(
+			@($NavText1, $null, (48 + $Box)), @($NavText2, $null, (48 + $Box + $Badge)), @($NavText3, $null, (48 + $Box)),
+			@($NavText5, $Btn_Ticket, (16 + 28 + 2 + $Symbol + 10)), @($NavText6, $Btn_Copilot, (16 + 28 + 2 + $Symbol + 10)), @($NavText7, $Btn_Wiki, (16 + 28 + 2 + $Symbol + 10)),
+			@($NavText4, $Btn_SendLogs, (16 + 24 + 2 + $Small + 10)),
+			@($NavTextHelp, $Btn_Help, (16 + 24 + 2 + $Box + 10)), @($NavTextSettings, $Btn_Settings, (16 + 24 + 2 + $Box + 10)))
+		$Needed = [double]0
+		foreach($Row in $Rows)
+			{
+				If(-not $Row[0]) { continue }
+				If($Row[1] -and ($Row[1].Visibility -ne 'Visible')) { continue }
+				# 4 pixels of reserve for rounding of the layout.
+				$Needed = [Math]::Max($Needed, (Get-SelfXLongestWordWidth $Row[0] $Row[0].Text) + $Row[2] + 4)
+			}
+		return $Needed
+	}
+
+# Width the narrow navigation (icons only) needs so that the whole symbol of every shown button is visible: margin of the grid 16, padding,
+# border 2 and the symbol (Help and Settings: padding 12 and the symbol box; Ticket, Copilot, Wiki: padding 14; Send logs: padding 12 and the
+# small symbol). The items of the navigation need 36 and the box (Get-SelfXNavWidth). Buttons that are not shown count nothing.
+Function Get-SelfXNavNarrowNeededWidth
+	{
+		param([int]$TextScale = 100)
+		$Box = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNavBox -TextScale $TextScale
+		$Symbol = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconNav -TextScale $TextScale
+		$Small = Get-SelfXScaledSize -Base $Script:SelfXTypeRamp.IconSmall -TextScale $TextScale
+		$Rows = @(
+			@($Btn_Ticket, (16 + 28 + 2 + $Symbol)), @($Btn_Copilot, (16 + 28 + 2 + $Symbol)), @($Btn_Wiki, (16 + 28 + 2 + $Symbol)),
+			@($Btn_SendLogs, (16 + 24 + 2 + $Small)), @($Btn_Help, (16 + 24 + 2 + $Box)), @($Btn_Settings, (16 + 24 + 2 + $Box)))
+		$Needed = [double]0
+		foreach($Row in $Rows)
+			{
+				If(-not $Row[0]) { continue }
+				If($Row[0].Visibility -ne 'Visible') { continue }
+				$Needed = [Math]::Max($Needed, $Row[1])
+			}
+		return $Needed
+	}
+# Below 900 pixels, or when the navigation would take more than 40 % of the window, it shows only icons; cards reflow into 1-3 columns of
+# the available width.
 Function Update-SelfXLayout
 	{
-		$Narrow = $Form.ActualWidth -lt 900
-		$NavColumn.Width = [System.Windows.GridLength]::new((Get-SelfXNavWidth -TextScale $Global:SelfX_TextScale -Narrow $Narrow))
+		$Needed = Get-SelfXNavNeededWidth -TextScale $Global:SelfX_TextScale
+		$Narrow = ($Form.ActualWidth -lt 900) -or ($Needed -gt 0.4 * $Form.ActualWidth)
+		$NavColumn.Width = [System.Windows.GridLength]::new((Get-SelfXNavWidth -TextScale $Global:SelfX_TextScale -Narrow $Narrow -NeededWidth $Needed -NarrowNeededWidth (Get-SelfXNavNarrowNeededWidth -TextScale $Global:SelfX_TextScale)))
 		foreach($Element in $NavText1, $NavText2, $NavText3, $NavText4, $NavText5, $NavText6, $NavText7, $NavTextHelp, $NavTextSettings, $ServiceText) { $Element.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		If($Brand_Logo_Image -ne $null) { $Brand_Logo.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		# Badge: wide = right of the text. Narrow = below the symbol, centered in the item; the side margins take back the content

@@ -26,7 +26,7 @@
     Name    : Test-GuidedStart.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -39,6 +39,7 @@
     3.1.0    2026-11-30  fubu2k               Guided run (26c-3): a chip closes an open confirmation (Close-SelfXConfirm mocked)
     3.1.1    2026-12-02  fubu2k               A7 review: loads Get-SelfXActionAutomationNames (Initialize-SelfXActionDetails names the buttons of a row);
                                               the info button is named by its solution (InfoShowName, InfoHideName)
+    3.1.2    2026-12-03  fubu2k               B36: the glyph of the info button takes its size from the type ramp (IconSmall)
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -422,7 +423,7 @@ try {
     Assert-True ($guiText.Contains("'Info' { Switch-SelfXActionInfo -Row `$Row }") -and $guiText -notmatch 'See_Details|Run_Explanation_Text') 'Info opens the explanation in the row, no dialog'
     $templates = Get-AssignedText '$Global:SelfX_TemplatesXaml'
     Assert-True ($templates -match '<Button Name="InfoButton" Tag="Info" Style="\{StaticResource LinkButton\}"[^>]*AutomationProperties\.Name="\{Binding InfoShowName\}"') 'Info button with text and a name for screen readers (the name of its solution, A7)'
-    Assert-True ($templates -match '(?s)Text="&#xE946;" FontSize="14" Foreground="\{DynamicResource InfoIcon\}"') 'Info glyph in InfoIcon'
+    Assert-True ($templates -match '(?s)Text="&#xE946;" FontSize="\{DynamicResource IconSmall\}" Foreground="\{DynamicResource InfoIcon\}"') 'Info glyph in InfoIcon'
     Assert-True ($templates -match '(?s)Binding="\{Binding InfoOpen\}" Value="True">\s*<Setter TargetName="InfoPanel" Property="Visibility" Value="Visible"/>\s*<Setter TargetName="InfoButtonText" Property="Text" Value="\{DynamicResource Str_Info_Hide\}"/>\s*<Setter TargetName="InfoButton" Property="AutomationProperties\.Name" Value="\{Binding InfoHideName\}"/>') 'Open explanation: panel visible, button says "Hide the explanation" (for screen readers with the name of its solution, A7)'
     $switch = Get-FunctionText 'Switch-SelfXActionInfo'
     Assert-True ($switch.Contains("FindName('InfoButton', `$Container)") -and $switch.Contains('.Focus()')) 'After opening or closing the keyboard focus goes back to the button of the row'
