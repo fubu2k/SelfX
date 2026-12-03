@@ -215,6 +215,13 @@ Notes:
                                               (ReportRejectedLogs), each count once. Limits, event IDs, texts and answers unchanged
     3.1.1    2026-12-03  fubu2k               B62: When="NotOK" of the row Applications counts only Error or Pending in the status cache (as the
                                               window): with Unknown a normal user gets ERROR NotNeeded for the app retry. Other rows unchanged
+    3.1.1    2026-12-03  fubu2k               R1 (D3, D4): debug mode. Switched on only by an administrator with DebugUntilUtc in HKLM\SOFTWARE\SelfX\
+                                              Diagnostics (read only when the key is protected like the trust anchor, IsKeyProtected now shared
+                                              with ReadTrustAnchor; at most 72 hours after the last change of the key; ends by itself). Events 4015
+                                              (on), 4016 (off), 4017 (key not protected). While on: SELFX_DEBUG=1 for every start except the
+                                              background check (after RemoveServiceVariables), a run file per action in Logs\Runs (1 MB, 200 files,
+                                              14 days, SafeTree.CleanRunFiles), a pipe trace (20 lines per minute, no request text) and
+                                              SelfXService.log with 16 MB and three older files. No pipe request, limit or answer changed
 */
 
 using System;
@@ -691,6 +698,8 @@ namespace SelfX
             suppressedEventTimer = new Timer(OnSuppressedEventTimer, null, SuppressedEventTimerInterval, SuppressedEventTimerInterval);
             Log("Service started. Version " + Version + ", pipe '" + pipeName + "', code '" + installRoot + "', configuration '" + configRoot + "'.");
             LogEnvironmentMode();
+            // R1: debug mode that an administrator switched on before the start is reported at once (log line and 4015).
+            RefreshDebugMode();
         }
 
         /// <summary>
@@ -709,6 +718,8 @@ namespace SelfX
             ReportSuppressedEvents(true);
             // B60: the same for the rejected requests that SelfXService.log left out (summary line, each count once).
             ReportRejectedLogs(true);
+            // R1: and for the trace lines of debug mode.
+            ReportTraceLogs(true);
             // N6: end every running PowerShell child with its descendants (RUN, HEALTH and background), so that an update or
             // an uninstall does not find a SYSTEM process that still holds files. New starts are refused (stopping).
             ChildJob job = childJob;
@@ -755,6 +766,7 @@ namespace SelfX
             // report is not reported (SelfXService.log keeps rejected requests with its own limit).
             ReportSuppressedEvents(true);
             ReportRejectedLogs(true);
+            ReportTraceLogs(true);
             Log("Service stopped.");
         }
 
@@ -1071,6 +1083,10 @@ namespace SelfX
                     try { uint sessionId; if (GetNamedPipeClientSessionId(pipe.SafePipeHandle, out sessionId)) callerSession = sessionId; } catch { }
 
                     string response;
+                    // R1: the pipe trace of debug mode (decided before the request, so one request is traced or not as a whole).
+                    bool trace = IsDebugActive();
+                    Stopwatch traceWatch = trace ? Stopwatch.StartNew() : null;
+                    lastRefusalCode = null;
                     try
                     {
                         response = ProcessRequest(request, user, callerSid, callerIsAdmin, callerSession);
@@ -1081,6 +1097,11 @@ namespace SelfX
                         // the log has the type and the cleaned message, never the request content.
                         Log(ReasonTag(ReasonInternalError) + "Request error (" + CleanLogText(user) + "): " + ex.GetType().Name + ": " + CleanLogText(ex.Message));
                         response = "ERROR Internal error";
+                        lastRefusalCode = ReasonInternalError;
+                    }
+                    if (trace)
+                    {
+                        LogTrace(TraceLine(request, response, lastRefusalCode, traceWatch.ElapsedMilliseconds));
                     }
                     // A client that does not read the answer must not block this thread.
                     if (WriteResponse(pipe, response, ResponseWriteTimeoutMs))
@@ -1163,6 +1184,7 @@ namespace SelfX
         string Refuse(string reasonCode, string answer, string message, RefusalLog log, int eventId = EventRejected, string eventText = null)
         {
             string line = ReasonTag(reasonCode) + message;
+            lastRefusalCode = reasonCode;
             if (log == RefusalLog.Busy) Log(line);
             else LogRejected(line, log == RefusalLog.Rejected ? eventId : 0, eventText);
             return answer;
@@ -2432,6 +2454,232 @@ namespace SelfX
             return audit;
         }
 
+        // --- R1: debug mode (docs\Configuration.md, section "Debug mode"). Only an administrator switches it on, by writing the value
+        // DebugUntilUtc in HKLM\SOFTWARE\SelfX\Diagnostics (for example with an Intune script). No pipe request, no file of the package
+        // and no environment variable reaches it. The service reads the key only when it is protected like the trust anchor (owner
+        // and every identity that may change it: SYSTEM or Administrators, IsKeyProtected); otherwise debug mode is off and event 4017
+        // is written once. The value is a text in the fixed form yyyy-MM-ddTHH:mm:ssZ (UTC). It counts at most MaxDebugDuration after
+        // the last change of the key (time of the registry, survives a restart of the service) and never longer than MaxDebugDuration
+        // from now; a later time is cut. When the time is over, debug mode ends by itself (checked every DebugCheckInterval).
+        // While it is on: SELFX_DEBUG=1 for every started script except the background check (Write-SelfXLog then writes the level
+        // Debug), a run file per action in Logs\Runs, one trace line per pipe request and a larger SelfXService.log with more
+        // generations (D4). It never changes what is allowed: no limit, no check and no answer of the pipe depends on it.
+        const string DiagnosticsKeyPath = @"SOFTWARE\SelfX\Diagnostics";
+        const string DebugUntilValueName = "DebugUntilUtc";
+        const string DebugUntilFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
+        static readonly TimeSpan MaxDebugDuration = TimeSpan.FromHours(72);
+        static readonly TimeSpan DebugCheckInterval = TimeSpan.FromSeconds(15);
+        // The variable for the scripts: a fixed value, set after every inherited SELFX_* variable is removed (RemoveServiceVariables).
+        const string DebugVariable = "SELFX_DEBUG";
+        const string DebugVariableValue = "1";
+        // Events of the log SelfX: debug mode on (fields: message, end time UTC, cut True/False), off (fields: message, reason) and the
+        // diagnostics key is not protected (one field). 4015 and 4016 count as operational events, 4017 as a security event.
+        const int EventDebugOn = 4015;
+        const int EventDebugOff = 4016;
+        const int EventDiagnosticsUnsafe = 4017;
+        // D4: SelfXService.log in debug mode. Normal mode keeps MaxLogBytes (5 MB) and one .old file. A run in the log takes about
+        // 1.5 KB (start and end line, about ten output lines); the trace adds at most MaxTraceLogsPerWindow lines of about 130 bytes per
+        // minute, that is 2.6 KB per minute, 3.7 MB per day and 11.2 MB in the longest debug time of 72 hours. With 16 MB per file and
+        // three older files (SelfXService.log.old, .2.old, .3.old) the log holds 64 MB: the whole debug time with the trace at its
+        // limit and about 10,000 runs (650 runs per MB) besides, and the 5 MB from before debug mode are not rotated out by the trace.
+        const long MaxDebugLogBytes = 16 * 1024 * 1024;
+        const int DebugLogOldFiles = 3;
+        // Run files (Logs\Runs\<yyyyMMddTHHmmssZ>-<run id>-<script>.log): one per action (RUN, APPRETRY) in debug mode. Every file is at
+        // most MaxRunFileBytes; at most MaxRunFiles files and MaxRunFileDays days are kept (checked before every new file and in the
+        // daily housekeeping, link-safe through SafeTree.CleanRunFiles). Worst case on the disk: 200 MB.
+        const string RunFolderName = "Runs";
+        const int MaxRunFileBytes = 1024 * 1024;
+        const int MaxRunFiles = 200;
+        const int MaxRunFileDays = 14;
+        // One output line in a run file is cut at this length (the service log cuts at MaxOutputLineLength).
+        const int MaxRunFileLineLength = 4000;
+        // Pipe trace in debug mode: at most MaxTraceLogsPerWindow lines per minute in SelfXService.log; the rest is counted and named
+        // in one summary line (like the rejected requests of B60). A trace line holds the kind of request (a fixed word), its
+        // length, the kind of answer (a fixed word), the reason code of a refusal and the time; never the text of a request.
+        const int MaxTraceLogsPerWindow = 20;
+        static readonly TimeSpan TraceLogWindow = TimeSpan.FromMinutes(1);
+        static readonly string[] TraceRequestKinds = { "PING", "STATUS", "HEALTH", "RUN", "APPRETRY" };
+        static readonly string[] TraceAnswerKinds = { "PONG", "STATUS", "HEALTH", "UNAVAILABLE", "DONE", "TIMEOUT", "BUSY", "ERROR" };
+        DateTime traceWindowStart = DateTime.MinValue;
+        int traceInWindow;
+        int traceSuppressed;
+        // The reason code of the last refusal on this thread (Refuse); read by the trace of HandleConnection.
+        [ThreadStatic] static string lastRefusalCode;
+
+        readonly object debugLock = new object();
+        volatile bool debugActive;
+        DateTime debugUntilUtc = DateTime.MinValue;
+        DateTime lastDebugCheck = DateTime.MinValue;
+        // The last problem of the key that was logged (null = none), so a lasting problem is logged and reported once.
+        string debugProblemLogged;
+        bool debugUnsafeReported;
+        // Tests only (Test-ServicePipe.ps1 sets them through reflection on a test instance): a key below HKCU with the current user
+        // as a further writer, and a clock. No request, file or environment variable reaches these fields; in the service they are null.
+        string diagnosticsKeyForTest;
+        string[] diagnosticsWritersForTest;
+        DateTime? debugClockForTest;
+
+        /// <summary>The result of one reading of the diagnostics key (ReadDebugSetting).</summary>
+        sealed class DebugSetting
+        {
+            public bool Active;
+            public DateTime UntilUtc;
+            // The end time was cut to MaxDebugDuration.
+            public bool Capped;
+            // The key is not protected (event 4017).
+            public bool Unsafe;
+            // Why debug mode is off although a value is there (unsafe key, wrong type or form, time over); null when there is no value.
+            public string Problem;
+        }
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+        static extern int RegQueryInfoKeyW(Microsoft.Win32.SafeHandles.SafeRegistryHandle key, IntPtr className, IntPtr classLength, IntPtr reserved,
+            IntPtr subKeys, IntPtr maxSubKeyLength, IntPtr maxClassLength, IntPtr values, IntPtr maxValueNameLength, IntPtr maxValueLength,
+            IntPtr securityDescriptorLength, out long lastWriteTime);
+
+        /// <summary>
+        /// Reads the diagnostics key (64-bit view). Off without a problem: no key, no value. Off with a problem: the key is not
+        /// protected (Unsafe), the value is not a text (REG_SZ), not in the form yyyy-MM-ddTHH:mm:ssZ, the time of the last change cannot
+        /// be read, or the time is over. On: UntilUtc = the earliest of the value, last change + MaxDebugDuration and now +
+        /// MaxDebugDuration (Capped when the value was cut). Anything that cannot be read is off (fail closed). hive, subKey and
+        /// writerSids are parameters for the tests only; the service passes HKLM, DiagnosticsKeyPath and TrustAnchorWriterSids.
+        /// </summary>
+        static DebugSetting ReadDebugSetting(RegistryHive hive, string subKey, string[] writerSids, DateTime nowUtc)
+        {
+            DebugSetting setting = new DebugSetting();
+            try
+            {
+                using (RegistryKey baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+                using (RegistryKey key = baseKey.OpenSubKey(subKey, false))
+                {
+                    if (key == null) return setting;
+                    string problem;
+                    if (!IsKeyProtected(key, writerSids, out problem)) { setting.Unsafe = true; setting.Problem = problem; return setting; }
+                    object raw = key.GetValue(DebugUntilValueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                    if (raw == null) return setting;
+                    if (key.GetValueKind(DebugUntilValueName) != RegistryValueKind.String || !(raw is string))
+                    {
+                        setting.Problem = DebugUntilValueName + " is not a text (REG_SZ)";
+                        return setting;
+                    }
+                    DateTime until;
+                    if (!DateTime.TryParseExact((string)raw, DebugUntilFormat, CultureInfo.InvariantCulture,
+                        DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out until))
+                    {
+                        setting.Problem = DebugUntilValueName + " is not a time in the form yyyy-MM-ddTHH:mm:ssZ";
+                        return setting;
+                    }
+                    long fileTime;
+                    if (RegQueryInfoKeyW(key.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero,
+                        IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, out fileTime) != 0 || fileTime <= 0)
+                    {
+                        setting.Problem = "the time of the last change of the key cannot be read";
+                        return setting;
+                    }
+                    DateTime changed = DateTime.FromFileTimeUtc(fileTime);
+                    DateTime limit = changed + MaxDebugDuration;
+                    if (nowUtc + MaxDebugDuration < limit) limit = nowUtc + MaxDebugDuration;
+                    DateTime effective = until <= limit ? until : limit;
+                    setting.Capped = until > limit;
+                    if (effective <= nowUtc)
+                    {
+                        setting.Problem = "the time is over";
+                        return setting;
+                    }
+                    setting.Active = true;
+                    setting.UntilUtc = effective;
+                    return setting;
+                }
+            }
+            catch (Exception ex)
+            {
+                setting.Active = false;
+                setting.Problem = "the key cannot be read (" + ex.GetType().Name + ")";
+                return setting;
+            }
+        }
+
+        /// <summary>True while debug mode is on. Reads the key again when the last reading is DebugCheckInterval old.</summary>
+        bool IsDebugActive()
+        {
+            DateTime now = debugClockForTest ?? DateTime.UtcNow;
+            bool due;
+            lock (debugLock) { due = now - lastDebugCheck >= DebugCheckInterval || now < lastDebugCheck; }
+            if (due) RefreshDebugMode();
+            return debugActive;
+        }
+
+        /// <summary>
+        /// Reads the diagnostics key and reports every change: on (log line and 4015), a new end time (log line and 4015), off (log
+        /// line and 4016 with the reason), a key that is not protected (log line and 4017, once until it is protected again) and another
+        /// problem of the value (log line, once). Called by IsDebugActive, by the timer of B50 (so the end comes without a request) and
+        /// when the service starts and stops.
+        /// </summary>
+        void RefreshDebugMode()
+        {
+            DateTime now = debugClockForTest ?? DateTime.UtcNow;
+            DebugSetting setting = diagnosticsKeyForTest == null
+                ? ReadDebugSetting(RegistryHive.LocalMachine, DiagnosticsKeyPath, TrustAnchorWriterSids, now)
+                : ReadDebugSetting(RegistryHive.CurrentUser, diagnosticsKeyForTest, diagnosticsWritersForTest ?? TrustAnchorWriterSids, now);
+            List<string> lines = new List<string>();
+            bool reportOn = false, reportOff = false, reportUnsafe = false;
+            string offReason = null;
+            lock (debugLock)
+            {
+                lastDebugCheck = now;
+                if (setting.Unsafe && !debugUnsafeReported)
+                {
+                    debugUnsafeReported = true;
+                    reportUnsafe = true;
+                }
+                else if (!setting.Unsafe && debugUnsafeReported)
+                {
+                    debugUnsafeReported = false;
+                    lines.Add("The diagnostics key HKLM\\" + DiagnosticsKeyPath + " is protected again.");
+                }
+                // A problem of the value (not the end of the time, that is the line "off") is logged once.
+                string problem = setting.Unsafe || setting.Problem == "the time is over" ? null : setting.Problem;
+                if (problem != debugProblemLogged)
+                {
+                    debugProblemLogged = problem;
+                    if (problem != null) lines.Add("Debug mode: " + DebugUntilValueName + " in HKLM\\" + DiagnosticsKeyPath + " is not used (" + problem + ").");
+                }
+                if (setting.Active && (!debugActive || setting.UntilUtc != debugUntilUtc))
+                {
+                    lines.Add("Debug mode is on until " + setting.UntilUtc.ToString(DebugUntilFormat, CultureInfo.InvariantCulture) +
+                        (setting.Capped ? " (the value was cut to " + (int)MaxDebugDuration.TotalHours + " hours after the last change of the key)" : "") + ".");
+                    debugUntilUtc = setting.UntilUtc;
+                    debugActive = true;
+                    reportOn = true;
+                }
+                else if (!setting.Active && debugActive)
+                {
+                    offReason = setting.Unsafe ? "Unsafe" : setting.Problem == "the time is over" ? "Expired" : setting.Problem != null ? "Invalid" : "Removed";
+                    lines.Add("Debug mode is off (" + offReason + ").");
+                    debugActive = false;
+                    debugUntilUtc = DateTime.MinValue;
+                    reportOff = true;
+                }
+            }
+            if (reportUnsafe)
+            {
+                Log("The diagnostics key HKLM\\" + DiagnosticsKeyPath + " is not used (" + setting.Problem + "); debug mode stays off.");
+                SecurityEvent(EventDiagnosticsUnsafe, EventLogEntryType.Warning, "The SelfX diagnostics key HKLM\\" + DiagnosticsKeyPath + " can be changed by an account other than SYSTEM or Administrators; debug mode stays off. See the SelfX log.");
+            }
+            foreach (string line in lines) Log(line);
+            if (reportOn)
+            {
+                WriteEventRecord(EventDebugOn, EventLogEntryType.Information, new string[] {
+                    "SelfX debug mode is on: more details are logged in the protected log folder.",
+                    setting.UntilUtc.ToString(DebugUntilFormat, CultureInfo.InvariantCulture),
+                    setting.Capped ? "True" : "False" });
+            }
+            if (reportOff)
+            {
+                WriteEventRecord(EventDebugOff, EventLogEntryType.Information, new string[] { "SelfX debug mode is off.", offReason });
+            }
+        }
+
         // --- Trust mode (docs\Architecture.md). Install.ps1 writes the anchor; the service only reads it. ---
         const string TrustKeyPath = @"SOFTWARE\SelfX\Trust";
         const string CodeCatalogName = "SelfX.Code.cat";
@@ -2471,18 +2719,7 @@ namespace SelfX
                 using (RegistryKey key = baseKey.OpenSubKey(subKey, false))
                 {
                     if (key == null) { problem = "the key is missing"; return null; }
-                    RegistrySecurity security = key.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
-                    SecurityIdentifier owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-                    if (owner == null || Array.IndexOf(writerSids, owner.Value) < 0) { problem = "the key is owned by " + (owner == null ? "an unknown identity" : owner.Value); return null; }
-                    const int write = (int)(RegistryRights.SetValue | RegistryRights.CreateSubKey | RegistryRights.CreateLink | RegistryRights.Delete | RegistryRights.ChangePermissions | RegistryRights.TakeOwnership) | 0x10000000 | 0x40000000;
-                    foreach (RegistryAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
-                    {
-                        if (rule.AccessControlType != AccessControlType.Allow) continue;
-                        if (((int)rule.RegistryRights & write) == 0) continue;
-                        if (Array.IndexOf(writerSids, rule.IdentityReference.Value) >= 0) continue;
-                        problem = "the key can be changed by " + rule.IdentityReference.Value;
-                        return null;
-                    }
+                    if (!IsKeyProtected(key, writerSids, out problem)) return null;
                     string mode = key.GetValue("Mode", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
                     if (mode == null || key.GetValueKind("Mode") != RegistryValueKind.String) { problem = "Mode is missing or not a text"; return null; }
                     TrustAnchor anchor = new TrustAnchor();
@@ -2506,6 +2743,31 @@ namespace SelfX
                 problem = "the key cannot be read (" + ex.GetType().Name + ")";
                 return null;
             }
+        }
+
+        /// <summary>
+        /// The rights check of a registry key that the service trusts (the trust anchor and, R1, the diagnostics key): the owner is
+        /// one of writerSids and no other identity has an Allow rule that may change the key (set a value, create a sub key or a link,
+        /// delete, change rights, take ownership; generic write and generic all count too). Deny rules and read rights do not matter.
+        /// problem names the owner or the identity that may change the key. Throws when the rights cannot be read (the callers catch
+        /// it and fail closed).
+        /// </summary>
+        static bool IsKeyProtected(RegistryKey key, string[] writerSids, out string problem)
+        {
+            problem = null;
+            RegistrySecurity security = key.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
+            SecurityIdentifier owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            if (owner == null || Array.IndexOf(writerSids, owner.Value) < 0) { problem = "the key is owned by " + (owner == null ? "an unknown identity" : owner.Value); return false; }
+            const int write = (int)(RegistryRights.SetValue | RegistryRights.CreateSubKey | RegistryRights.CreateLink | RegistryRights.Delete | RegistryRights.ChangePermissions | RegistryRights.TakeOwnership) | 0x10000000 | 0x40000000;
+            foreach (RegistryAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+            {
+                if (rule.AccessControlType != AccessControlType.Allow) continue;
+                if (((int)rule.RegistryRights & write) == 0) continue;
+                if (Array.IndexOf(writerSids, rule.IdentityReference.Value) >= 0) continue;
+                problem = "the key can be changed by " + rule.IdentityReference.Value;
+                return false;
+            }
+            return true;
         }
 
         /// <summary>
@@ -3187,6 +3449,17 @@ namespace SelfX
             {
                 startInfo.EnvironmentVariables[AppIdVariable] = appId;
             }
+            // R1: debug mode is decided once at the start of a run: its end during the run changes neither SELFX_DEBUG nor the run file
+            // of this run. The fixed value 1, set after every inherited SELFX_* variable was removed above, so a SELFX_DEBUG of the service
+            // environment never reaches a script. The background check never gets it (it runs every interval and would fill the logs).
+            bool debug = !background && IsDebugActive();
+            if (debug)
+            {
+                startInfo.EnvironmentVariables[DebugVariable] = DebugVariableValue;
+            }
+            // A run file only for an action (RUN, APPRETRY), not for HEALTH: the answer of HEALTH is the status JSON.
+            StringBuilder runOutput = debug && !health ? new StringBuilder() : null;
+            bool runOutputCut = false;
             if (!health && callerSid != null)
             {
                 startInfo.EnvironmentVariables["SELFX_CALLER_SID"] = callerSid;
@@ -3219,6 +3492,12 @@ namespace SelfX
                         output.AppendLine(data);
                     }
                     else { outputOverflow = true; }
+                    // R1: the run file keeps both streams apart (out / err) and in their order, up to the size of a run file.
+                    if (runOutput != null)
+                    {
+                        if (runOutput.Length + data.Length + 5 <= MaxRunFileBytes) runOutput.Append(isError ? "err " : "out ").Append(data).Append('\n');
+                        else runOutputCut = true;
+                    }
                 }
             };
             DataReceivedEventHandler collectOutput = delegate(object sender, DataReceivedEventArgs e) { collectLine(e.Data, false); };
@@ -3239,6 +3518,17 @@ namespace SelfX
                     ActionEventFields(EventActionStarted, scriptName, null, null, 0, eventSid, callerIsAdmin, runId));
             }
             Stopwatch watch = Stopwatch.StartNew();
+            DateTime runStartedUtc = DateTime.UtcNow;
+            // R1: writes the run file of this run once (debug mode, action only); never throws.
+            Action<string, long, long> finishRunFile = delegate(string runResult, long startMs, long timeMs)
+            {
+                if (runOutput == null) return;
+                string collected;
+                bool cut;
+                lock (outputLock) { readingStopped = true; collected = runOutput.ToString(); cut = runOutputCut; }
+                WriteRunFile(runId, scriptName, callerSid, callerIsAdmin, runStartedUtc, runResult, checkNote, startMs, timeMs, collected, cut);
+                runOutput = null;
+            };
             // Time of Process.Start (creating the process) and run time from the start to the end of PowerShell, in milliseconds.
             long processStartMs = 0;
             long runTimeMs = 0;
@@ -3260,6 +3550,7 @@ namespace SelfX
                             ActionEventFields(EventActionFailed, scriptName, "StartError", EventNoValue, (long)watch.Elapsed.TotalSeconds, eventSid, callerIsAdmin, runId));
                     }
                     Log("Run " + runId + " of '" + scriptName + "': PowerShell could not be started (after " + watch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms).");
+                    finishRunFile("StartError", watch.ElapsedMilliseconds, 0);
                     throw;
                 }
                 processStartMs = watch.ElapsedMilliseconds;
@@ -3281,6 +3572,7 @@ namespace SelfX
                     Log(ended
                         ? "Run " + runId + " of '" + scriptName + "': PowerShell ended before " + LoadDriverPrivilege + " could be removed; the run failed."
                         : "Run " + runId + " of '" + scriptName + "': " + LoadDriverPrivilege + " could not be removed from PowerShell; the run was ended.");
+                    finishRunFile(ended ? "StartError" : PrivilegeErrorResult, watch.ElapsedMilliseconds, 0);
                     throw new InvalidOperationException(LoadDriverPrivilege + " could not be removed from the child process.");
                 }
                 AttachToJob(process, scriptName);
@@ -3359,6 +3651,7 @@ namespace SelfX
             // Times of the run in milliseconds: the checks of RunScript (in the start line), process start, run time.
             string times = "run " + runId + (string.IsNullOrEmpty(checkNote) ? "" : ", " + checkNote) +
                 ", process start " + processStartMs.ToString(CultureInfo.InvariantCulture) + " ms, run time " + runTimeMs.ToString(CultureInfo.InvariantCulture) + " ms";
+            finishRunFile(result, processStartMs, runTimeMs);
             if (background)
             {
                 // Only a summary: the result is in the status cache and would fill the log every interval.
@@ -3500,6 +3793,8 @@ namespace SelfX
                     VerifyDataFolder();
                     CleanupLogs();
                     CleanupReports();
+                    // R1: run files of debug mode (14 days, 200 files), also after debug mode has ended.
+                    CleanupRunFiles(MaxRunFiles);
                 }
                 try
                 {
@@ -3594,6 +3889,159 @@ namespace SelfX
                 Log("Log retention not readable, " + DefaultLogRetentionDays + " days are used: " + ex.Message);
             }
             return DefaultLogRetentionDays;
+        }
+
+        // R1: the identities that may hold rights on Logs\Runs (the rights of Logs: SYSTEM and Administrators only, inherited).
+        static readonly string[] RunFolderSids = { "S-1-5-18", "S-1-5-32-544" };
+        static readonly Regex RunFileNamePattern = new Regex(@"^[0-9]{8}T[0-9]{6}Z-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}-[A-Za-z0-9_\-\.]{1,100}\.log\z", RegexOptions.CultureInvariant);
+        static readonly Regex SidFormPattern = new Regex(@"^S-1-[0-9]+(-[0-9]+){1,14}\z", RegexOptions.CultureInvariant);
+        // The last problem of Logs\Runs that was logged, so a lasting problem is logged once.
+        string runFolderProblemLogged;
+
+        /// <summary>
+        /// R1: Logs\Runs, created when missing (it inherits the rights of Logs). Returns null when the data folder is not safe or the
+        /// folder is a link, has an owner outside SYSTEM, Administrators and the service account, or gives any other identity a right
+        /// (also read: run files hold the output of SYSTEM scripts and the SID of the caller). Nothing is written then.
+        /// </summary>
+        string PrepareRunFolder(bool create)
+        {
+            if (!dataFolderSafe) return null;
+            string folder = Path.Combine(logDirectory, RunFolderName);
+            string problem = null;
+            try
+            {
+                if (create) Directory.CreateDirectory(folder);
+                DirectoryInfo info = new DirectoryInfo(folder);
+                if (!info.Exists) return null;
+                if ((info.Attributes & FileAttributes.ReparsePoint) != 0) problem = "the folder is a link";
+                else
+                {
+                    DirectorySecurity security = info.GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
+                    SecurityIdentifier owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+                    string current = WindowsIdentity.GetCurrent().User.Value;
+                    if (owner == null || (owner.Value != current && Array.IndexOf(TrustedOwnerSids, owner.Value) < 0)) problem = "the folder is owned by an account that is not trusted";
+                    else
+                    {
+                        foreach (FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+                        {
+                            if (rule.AccessControlType != AccessControlType.Allow) continue;
+                            string sid = rule.IdentityReference.Value;
+                            if (sid == current || Array.IndexOf(RunFolderSids, sid) >= 0) continue;
+                            problem = "the folder gives " + sid + " a right";
+                            break;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                problem = "the folder cannot be checked (" + ex.GetType().Name + ")";
+            }
+            if (problem != runFolderProblemLogged)
+            {
+                runFolderProblemLogged = problem;
+                if (problem != null) Log("Debug mode: no run file is written to Logs\\" + RunFolderName + " (" + problem + ").");
+            }
+            return problem == null ? folder : null;
+        }
+
+        /// <summary>
+        /// R1: deletes run files older than MaxRunFileDays and the oldest beyond keep (SafeTree.CleanRunFiles, link-safe). Called before
+        /// every new run file (keep = MaxRunFiles - 1) and by the daily housekeeping (keep = MaxRunFiles), also when debug mode is off.
+        /// </summary>
+        public int CleanupRunFiles(int keep)
+        {
+            string folder = PrepareRunFolder(false);
+            if (folder == null) return 0;
+            DateTime now = debugClockForTest ?? DateTime.UtcNow;
+            int removed = SafeTree.CleanRunFiles(folder, now.AddDays(-MaxRunFileDays), keep);
+            if (removed < 0) Log("Debug mode: Logs\\" + RunFolderName + " could not be cleaned (not a real folder at its path).");
+            return removed;
+        }
+
+        /// <summary>
+        /// R1: cuts text so that its UTF-8 form has at most maxBytes bytes (never inside a surrogate pair). Returns the text unchanged
+        /// when it fits.
+        /// </summary>
+        static string CutToUtf8Bytes(string text, int maxBytes)
+        {
+            if (Encoding.UTF8.GetByteCount(text) <= maxBytes) return text;
+            int bytes = 0;
+            int index = 0;
+            while (index < text.Length)
+            {
+                int length = char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]) ? 2 : 1;
+                int size = Encoding.UTF8.GetByteCount(text.ToCharArray(index, length));
+                if (bytes + size > maxBytes) break;
+                bytes += size;
+                index += length;
+            }
+            return text.Substring(0, index);
+        }
+
+        /// <summary>
+        /// R1: the run file of one action in debug mode: Logs\Runs\&lt;start yyyyMMddTHHmmssZ&gt;-&lt;run id&gt;-&lt;script&gt;.log. The name
+        /// comes from values of the service only (start time, run ID of NewRunId, the checked script name of the catalog); it is checked
+        /// against RunFileNamePattern before use. Content: run ID, script, caller SID (only in the form of a SID), elevated, times,
+        /// result, the checks of RunScript, and every output line with "out" or "err", each line cleaned like the service log
+        /// (CleanLogLine: control characters, ESC, U+0085, U+2028 and U+2029 become '?') and indented, so no output can fake a line of
+        /// the header. At most MaxRunFileBytes (UTF-8 with byte order mark); a cut file says so in its last line. FileMode.CreateNew
+        /// (an existing file or link is never opened). Never throws; a failure is one log line.
+        /// </summary>
+        void WriteRunFile(string runId, string scriptName, string callerSid, bool callerIsAdmin, DateTime startedUtc, string result, string checkNote,
+            long processStartMs, long runTimeMs, string output, bool outputCut)
+        {
+            try
+            {
+                string script = Path.GetFileNameWithoutExtension(scriptName ?? "");
+                string name = startedUtc.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture) + "-" + runId + "-" + script + ".log";
+                if (!RunFileNamePattern.IsMatch(name)) { Log("Debug mode: run " + runId + " has no run file (the name does not have the fixed form)."); return; }
+                string folder = PrepareRunFolder(true);
+                if (folder == null) return;
+                CleanupRunFiles(MaxRunFiles - 1);
+                DateTime ended = DateTime.UtcNow;
+                StringBuilder text = new StringBuilder();
+                text.Append("SelfX run file (debug mode)\r\n");
+                text.Append("Run ID: ").Append(runId).Append("\r\n");
+                text.Append("Script: ").Append(scriptName).Append("\r\n");
+                text.Append("Caller SID: ").Append(callerSid != null && SidFormPattern.IsMatch(callerSid) ? callerSid : EventNoValue).Append("\r\n");
+                text.Append("Caller elevated: ").Append(callerIsAdmin ? "True" : "False").Append("\r\n");
+                text.Append("Started (UTC): ").Append(startedUtc.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append("\r\n");
+                text.Append("Ended (UTC): ").Append(ended.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture)).Append("\r\n");
+                text.Append("Result: ").Append(CleanLogLine(result, 64)).Append("\r\n");
+                text.Append("Checks: ").Append(string.IsNullOrEmpty(checkNote) ? EventNoValue : CleanLogLine(checkNote, 200)).Append("\r\n");
+                text.Append("Process start: ").Append(processStartMs.ToString(CultureInfo.InvariantCulture)).Append(" ms\r\n");
+                text.Append("Run time: ").Append(runTimeMs.ToString(CultureInfo.InvariantCulture)).Append(" ms\r\n");
+                text.Append("Output (out = standard output, err = error output):\r\n");
+                foreach (string line in (output ?? "").Split('\n'))
+                {
+                    if (line.Length < 4) continue;
+                    text.Append("    ").Append(line, 0, 4).Append("| ").Append(CleanLogLine(line.Substring(4), MaxRunFileLineLength)).Append("\r\n");
+                }
+                const string cutLine = "[run file cut at its size limit]\r\n";
+                string content = text.ToString();
+                // The byte order mark (3 bytes) and the cut line count against the limit.
+                int room = MaxRunFileBytes - 3 - Encoding.UTF8.GetByteCount(cutLine);
+                if (outputCut || Encoding.UTF8.GetByteCount(content) > MaxRunFileBytes - 3)
+                {
+                    content = CutToUtf8Bytes(content, room);
+                    int lastBreak = content.LastIndexOf('\n');
+                    if (lastBreak >= 0) content = content.Substring(0, lastBreak + 1);
+                    content += cutLine;
+                }
+                byte[] bytes = new UTF8Encoding(true).GetPreamble();
+                byte[] body = Encoding.UTF8.GetBytes(content);
+                using (FileStream stream = new FileStream(Path.Combine(folder, name), FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Write(body, 0, body.Length);
+                }
+                Log("Debug mode: run file of run " + runId + " written (" + (bytes.Length + body.Length).ToString(CultureInfo.InvariantCulture) + " bytes).");
+            }
+            catch (Exception ex)
+            {
+                Log("Debug mode: the run file of run " + runId + " was not written (" + ex.GetType().Name + ").");
+            }
         }
 
         /// <summary>
@@ -4105,6 +4553,85 @@ namespace SelfX
             if (eventId != 0) SecurityEvent(eventId, EventLogEntryType.Warning, eventText ?? "A request or connection to the SelfX service was rejected. Details are in SelfXService.log in the protected log folder.");
         }
 
+        /// <summary>
+        /// R1: one trace line of a pipe request in debug mode. Only fixed words go into it: the kind of request (the first word when it
+        /// is a known command, otherwise "other"), the length of the request, the kind of answer (the first word when it is a known
+        /// answer, otherwise "other"), the reason code of a refusal and the time in milliseconds. Never the text of a request (also
+        /// not of an accepted one: the script name of RUN is in the start line of the run).
+        /// </summary>
+        static string TraceLine(string request, string response, string reasonCode, long milliseconds)
+        {
+            string requestKind = FirstWordOf(request, TraceRequestKinds);
+            string answerKind = FirstWordOf(response, TraceAnswerKinds);
+            return "Trace: request " + requestKind + ", " + (request == null ? 0 : request.Length).ToString(CultureInfo.InvariantCulture) +
+                " characters, answer " + answerKind + (string.IsNullOrEmpty(reasonCode) ? "" : ", reason " + reasonCode) + ", " +
+                milliseconds.ToString(CultureInfo.InvariantCulture) + " ms.";
+        }
+
+        /// <summary>The first word of text when it is one of the known words (exact case), otherwise "other".</summary>
+        static string FirstWordOf(string text, string[] known)
+        {
+            if (string.IsNullOrEmpty(text)) return "other";
+            int space = text.IndexOf(' ');
+            string word = space < 0 ? text : text.Substring(0, space);
+            return Array.IndexOf(known, word) >= 0 ? word : "other";
+        }
+
+        /// <summary>
+        /// R1: write a trace line, at most MaxTraceLogsPerWindow per minute (own window, so the trace neither uses up nor goes around
+        /// the limit of the rejected requests of B60); the rest is counted and named in one summary line by the next trace line after
+        /// the minute, by the timer (ReportTraceLogs) or when the service stops.
+        /// </summary>
+        void LogTrace(string line)
+        {
+            string summary = null;
+            bool write = false;
+            lock (logLock)
+            {
+                DateTime now = eventClockForTest ?? DateTime.UtcNow;
+                if (now - traceWindowStart >= TraceLogWindow)
+                {
+                    if (traceSuppressed > 0) summary = TraceSummary(traceSuppressed);
+                    traceWindowStart = now;
+                    traceInWindow = 0;
+                    traceSuppressed = 0;
+                }
+                if (traceInWindow < MaxTraceLogsPerWindow)
+                {
+                    traceInWindow++;
+                    write = true;
+                }
+                else
+                {
+                    traceSuppressed++;
+                }
+            }
+            if (summary != null) Log(summary);
+            if (write) Log(line);
+        }
+
+        /// <summary>The summary line for the trace lines that SelfXService.log left out.</summary>
+        static string TraceSummary(int count)
+        {
+            return "Trace: " + count.ToString(CultureInfo.InvariantCulture) + " further request(s) in the last minute were not traced (limit).";
+        }
+
+        /// <summary>R1: the summary line of LogTrace without a further request (as ReportRejectedLogs). Returns true when a line was written.</summary>
+        bool ReportTraceLogs(bool all)
+        {
+            string summary;
+            lock (logLock)
+            {
+                if (traceSuppressed <= 0) return false;
+                DateTime now = eventClockForTest ?? DateTime.UtcNow;
+                if (!all && now - traceWindowStart < TraceLogWindow) return false;
+                summary = TraceSummary(traceSuppressed);
+                traceSuppressed = 0;
+            }
+            Log(summary);
+            return true;
+        }
+
         /// <summary>The summary line for the rejected requests that SelfXService.log left out.</summary>
         static string RejectedSummary(int count)
         {
@@ -4205,10 +4732,11 @@ namespace SelfX
             WriteEventRecord(id, type, new string[] { message });
         }
 
-        /// <summary>True for the operational events 4010-4014 (own rate limit), false for the security events.</summary>
+        /// <summary>True for the operational events 4010-4014 and (R1) 4015-4016 (own rate limit), false for the security events
+        /// (4001-4008, 4017).</summary>
         static bool IsOperationalEvent(int id)
         {
-            return id >= EventActionStarted && id <= EventAppInstallFailed;
+            return (id >= EventActionStarted && id <= EventAppInstallFailed) || id == EventDebugOn || id == EventDebugOff;
         }
 
         /// <summary>
@@ -4353,10 +4881,20 @@ namespace SelfX
             try
             {
                 ReportRejectedLogs(false);
+                ReportTraceLogs(false);
             }
             catch (Exception ex)
             {
                 Log("Warning: the rate limit report of the rejected requests failed (" + ex.GetType().Name + ").");
+            }
+            // R1: the end of debug mode (time over, value removed) is noticed without a request.
+            try
+            {
+                IsDebugActive();
+            }
+            catch (Exception ex)
+            {
+                Log("Warning: the debug mode check failed (" + ex.GetType().Name + ").");
             }
         }
 
@@ -4710,6 +5248,32 @@ namespace SelfX
         }
 
         /// <summary>
+        /// D4: the name of the older file number n of SelfXService.log: 1 = SelfXService.log.old, n = SelfXService.log.n.old. Every name
+        /// ends in .old, so the housekeeping (CleanupLogs, Log_Retention_Days) deletes them like the .old of the normal mode.
+        /// </summary>
+        static string DebugLogOldName(string path, int number)
+        {
+            return number <= 1 ? path + ".old" : path + "." + number.ToString(CultureInfo.InvariantCulture) + ".old";
+        }
+
+        /// <summary>
+        /// D4: rotation in debug mode, called under logLock: the oldest file (number DebugLogOldFiles) is deleted, every other older file
+        /// moves one number up, the current file becomes SelfXService.log.old. A link is never followed: File.Move and File.Delete act
+        /// on the name, and the log folder is checked before (dataFolderSafe).
+        /// </summary>
+        static void RotateDebugLog(string path)
+        {
+            string oldest = DebugLogOldName(path, DebugLogOldFiles);
+            if (File.Exists(oldest)) File.Delete(oldest);
+            for (int number = DebugLogOldFiles - 1; number >= 1; number--)
+            {
+                string from = DebugLogOldName(path, number);
+                if (File.Exists(from)) File.Move(from, DebugLogOldName(path, number + 1));
+            }
+            File.Move(path, DebugLogOldName(path, 1));
+        }
+
+        /// <summary>
         /// Append a timestamped entry (already cleaned by the caller) with serialized size-based log rotation.
         /// </summary>
         void WriteLogEntry(string message)
@@ -4722,14 +5286,23 @@ namespace SelfX
                     Directory.CreateDirectory(logDirectory);
                     string path = Path.Combine(logDirectory, "SelfXService.log");
                     FileInfo info = new FileInfo(path);
-                    if (info.Exists && info.Length > MaxLogBytes)
+                    // D4: in debug mode a larger file and DebugLogOldFiles older files; otherwise one .old as before.
+                    bool debug = debugActive;
+                    if (info.Exists && info.Length > (debug ? MaxDebugLogBytes : MaxLogBytes))
                     {
-                        string old = path + ".old";
-                        if (File.Exists(old))
+                        if (debug)
                         {
-                            File.Delete(old);
+                            RotateDebugLog(path);
                         }
-                        File.Move(path, old);
+                        else
+                        {
+                            string old = path + ".old";
+                            if (File.Exists(old))
+                            {
+                                File.Delete(old);
+                            }
+                            File.Move(path, old);
+                        }
                     }
                     // The service runs for days: refresh the cached time zone (for example after the automatic
                     // time zone change during the OOBE) so the log shows the current local time of the device.
@@ -5174,6 +5747,76 @@ namespace SelfX
                     else result.Kept++;
                 }
             }
+        }
+
+        /// <summary>
+        /// R1: cleans the folder of the run files (Logs\Runs) in the service process: every file whose newest time is before cutoff is
+        /// deleted, then the oldest files until at most keep files are left. A link (to a file or a folder) is deleted itself and never
+        /// followed; a real folder in it is left alone (the service creates none). Every entry is opened once relative to the handle of
+        /// the root (OpenChild) and deleted through that handle; all handles of one cleaning stay open until the end, so no entry can be
+        /// replaced between the decision and the delete. The root must be a real folder at its path (no link in the path). Returns the
+        /// number of deleted entries, -1 when the root is not usable; a missing root is 0.
+        /// </summary>
+        internal static int CleanRunFiles(string root, DateTime cutoff, int keep)
+        {
+            int removed = 0;
+            List<KeyValuePair<DateTime, SafeFileHandle>> files = new List<KeyValuePair<DateTime, SafeFileHandle>>();
+            try
+            {
+                using (SafeFileHandle folder = Open(root, FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY))
+                {
+                    uint attributes;
+                    if (folder.IsInvalid)
+                    {
+                        int error = Marshal.GetLastWin32Error();
+                        return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND ? 0 : -1;
+                    }
+                    if (!PathMatches(folder, root)) return -1;
+                    if (!GetAttributes(folder, out attributes) || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0 || (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) return -1;
+                    List<Entry> children = new List<Entry>();
+                    int listError;
+                    if (!ListChildren(folder, children, out listError)) return -1;
+                    foreach (Entry entry in children)
+                    {
+                        string child;
+                        bool listable, redirected;
+                        int error;
+                        SafeFileHandle handle = OpenChild(folder, root, entry, DELETE | FILE_READ_ATTRIBUTES, out child, out listable, out redirected, out error);
+                        if (redirected || handle.IsInvalid) { handle.Dispose(); continue; }
+                        DateTime newest;
+                        uint childAttributes;
+                        if (!GetNewestTime(handle, out newest, out childAttributes)) { handle.Dispose(); continue; }
+                        bool isLink = (childAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+                        if (isLink)
+                        {
+                            int linkError;
+                            if (DeleteByHandle(handle, out linkError)) removed++;
+                            handle.Dispose();
+                            continue;
+                        }
+                        if ((childAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) { handle.Dispose(); continue; }
+                        files.Add(new KeyValuePair<DateTime, SafeFileHandle>(newest, handle));
+                    }
+                    // Oldest first: the old ones go, then the oldest until keep files are left.
+                    files.Sort((a, b) => a.Key.CompareTo(b.Key));
+                    int left = files.Count;
+                    foreach (KeyValuePair<DateTime, SafeFileHandle> file in files)
+                    {
+                        if (file.Key >= cutoff && left <= keep) break;
+                        int deleteError;
+                        if (DeleteByHandle(file.Value, out deleteError)) { removed++; left--; }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                return -1;
+            }
+            finally
+            {
+                foreach (KeyValuePair<DateTime, SafeFileHandle> file in files) file.Value.Dispose();
+            }
+            return removed;
         }
 
         /// <summary>The fixed folders of /cleanold:, resolved through known folders of Windows (never from an argument, an

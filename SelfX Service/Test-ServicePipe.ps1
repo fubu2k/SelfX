@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.5
+    Version : 3.1.6
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -116,6 +116,11 @@
                                               stop without a further rejection, once; Quiet refusals and rejected connections unchanged
     3.1.5    2026-12-03  fubu2k               B62: When="NotOK" of the row Applications counts only Error or Pending (Unknown is refused with
                                               ERROR NotNeeded), the same rule as the window; other rows keep "not OK"
+    3.1.6    2026-12-03  fubu2k               R1: debug mode: the diagnostics key (protected like the trust anchor, one rights check, values, 72 hours
+                                              after the last change, unsafe key), events 4015-4017, SELFX_DEBUG only in debug mode (an inherited value
+                                              never), run files (name, content, cleaning of control characters, 1 MB, Logs\Runs as a link or readable
+                                              by Users, end during a run), SafeTree.CleanRunFiles (200 files, 14 days, links), pipe trace (no request
+                                              text, 20 lines per minute), rotation with three older files
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2332,6 +2337,295 @@ for ($i = 0; $i -lt 5; $i++) { [void]$logRejectedC16.Invoke($c16f.Service, [obje
 $connLines = @((Get-C16Log $c16f) | Where-Object { $_ -match 'Connection limit \(32\) reached' })
 Assert-True ($connLines.Count -eq 5 -and (Get-C16EventCount $c16f 4002) -eq 5) "B60 d: a rejected connection writes its log line and 4002 as before (got $($connLines.Count) lines, $(Get-C16EventCount $c16f 4002) events)"
 Assert-True ($sourceText.Contains('LogRejected("Connection limit (" + MaxConnections + ") reached; a connection was refused.");') -and $sourceText.Contains('LogRejected("Rate limit: more than " + MaxConnectionsPerUser + " open connections from " + clientKey + "; a connection was refused.");') -and $sourceText.Contains('LogRejected("No complete request within " + (RequestReadTimeoutMs / 1000) + " s from " + clientKey + "; the connection was closed.");')) 'B60 d: the connection limits still go through LogRejected with the default event (4002)'
+
+# --- R1: debug mode (D3, D4). Switch HKLM\SOFTWARE\SelfX\Diagnostics\DebugUntilUtc (tested in a key of the current user), SELFX_DEBUG,
+# run files in Logs\Runs, pipe trace, rotation of SelfXService.log with three older files. Fresh test instances with an own log folder.
+$r1Flags = [Reflection.BindingFlags]'NonPublic,Static'
+$r1Read = [SelfX.SelfXService].GetMethod('ReadDebugSetting', $r1Flags)
+$r1Refresh = [SelfX.SelfXService].GetMethod('RefreshDebugMode', $instanceFlags)
+$r1IsActive = [SelfX.SelfXService].GetMethod('IsDebugActive', $instanceFlags)
+$r1Operational = [SelfX.SelfXService].GetMethod('IsOperationalEvent', $r1Flags)
+$r1Rotate = [SelfX.SelfXService].GetMethod('RotateDebugLog', $r1Flags)
+$r1TraceLine = [SelfX.SelfXService].GetMethod('TraceLine', $r1Flags)
+$r1LogTrace = [SelfX.SelfXService].GetMethod('LogTrace', $instanceFlags)
+$r1ReportTrace = [SelfX.SelfXService].GetMethod('ReportTraceLogs', $instanceFlags)
+$r1Clean = [SelfX.SafeTree].GetMethod('CleanRunFiles', $r1Flags)
+Assert-True ($null -ne $r1Read -and $null -ne $r1Refresh -and $null -ne $r1IsActive -and $null -ne $r1Rotate -and $null -ne $r1TraceLine -and $null -ne $r1LogTrace -and $null -ne $r1ReportTrace -and $null -ne $r1Clean) 'R1: the service has the functions of debug mode'
+
+# Static: one rights check of a trusted key, the fixed key, no pipe command, the variable after the removal, never in Tool_Config.xml.
+Assert-True (([regex]::Matches($sourceText, 'IsKeyProtected\(key, writerSids, out problem\)')).Count -eq 2 -and ([regex]::Matches($sourceText, 'foreach \(RegistryAccessRule rule in')).Count -eq 1) 'R1: the trust anchor and the diagnostics key share one rights check (IsKeyProtected, no second version)'
+Assert-True ($sourceText.Contains('const string DiagnosticsKeyPath = @"SOFTWARE\SelfX\Diagnostics";') -and $sourceText.Contains('ReadDebugSetting(RegistryHive.LocalMachine, DiagnosticsKeyPath, TrustAnchorWriterSids, now)')) 'R1: the service reads only HKLM\SOFTWARE\SelfX\Diagnostics with the writers of the trust anchor (SYSTEM, Administrators)'
+Assert-True ($sourceText.Contains('static readonly TimeSpan MaxDebugDuration = TimeSpan.FromHours(72);')) 'R1: at most 72 hours'
+$r1ProcessText = $sourceText.Substring($sourceText.IndexOf('string ProcessRequest('), $sourceText.IndexOf('static bool IsRetryableAppState(') - $sourceText.IndexOf('string ProcessRequest('))
+Assert-True ($r1ProcessText -notmatch '(?i)debug|diagnostics|trace') 'R1: no pipe request reads or switches debug mode (no new command)'
+$r1StartText = $sourceText.Substring($sourceText.IndexOf('string StartScript('), $sourceText.IndexOf('StringBuilder output = new StringBuilder();') - $sourceText.IndexOf('string StartScript('))
+Assert-True ($sourceText.Contains('const string DebugVariable = "SELFX_DEBUG";') -and $sourceText.Contains('const string DebugVariableValue = "1";') -and ([regex]::Matches($sourceText, 'EnvironmentVariables\[DebugVariable\]')).Count -eq 1) 'R1: SELFX_DEBUG is a named constant with the fixed value 1, set at one place'
+Assert-True ($r1StartText.IndexOf('RemoveServiceVariables(startInfo.EnvironmentVariables);') -ge 0 -and $r1StartText.IndexOf('RemoveServiceVariables(startInfo.EnvironmentVariables);') -lt $r1StartText.IndexOf('startInfo.EnvironmentVariables[DebugVariable] = DebugVariableValue;')) 'R1: SELFX_DEBUG is set after every inherited SELFX_* variable was removed'
+Assert-True ($r1StartText.Contains('bool debug = !background && IsDebugActive();')) 'R1: the background check never gets debug mode'
+Assert-True (-not ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Tool_Config.xml')) -match '(?i)DebugUntil|Diagnostics')) 'R1: the switch is not in Tool_Config.xml'
+Assert-True ($sourceText.Contains('const int EventDebugOn = 4015;') -and $sourceText.Contains('const int EventDebugOff = 4016;') -and $sourceText.Contains('const int EventDiagnosticsUnsafe = 4017;')) 'R1: events 4015, 4016, 4017 (4009 stays free)'
+Assert-True ([bool]$r1Operational.Invoke($null, [object[]]@(4015)) -and [bool]$r1Operational.Invoke($null, [object[]]@(4016)) -and -not [bool]$r1Operational.Invoke($null, [object[]]@(4017)) -and [bool]$r1Operational.Invoke($null, [object[]]@(4012)) -and -not [bool]$r1Operational.Invoke($null, [object[]]@(4008))) 'R1: 4015 and 4016 have the rate limit of the operational events, 4017 the one of the security events'
+
+# The key of the tests: below HKCU, rights like the trust anchor plus full control for the current user.
+$r1Root = 'Software\SelfXServiceTest_' + [guid]::NewGuid().ToString('N')
+$r1Key = "$r1Root\Diagnostics"
+$r1Writers = [string[]]@('S-1-5-18', 'S-1-5-32-544', $currentSid)
+$r1Hkcu = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Registry64)
+$r1Format = "yyyy-MM-dd'T'HH:mm:ss'Z'"
+function Set-R1Value($Value, [Microsoft.Win32.RegistryValueKind]$Kind = [Microsoft.Win32.RegistryValueKind]::String) {
+	$key = $r1Hkcu.CreateSubKey($r1Key)
+	try {
+		if ($key.GetValueNames() -contains 'DebugUntilUtc') { $key.DeleteValue('DebugUntilUtc') }
+		if ($null -ne $Value) { $key.SetValue('DebugUntilUtc', $Value, $Kind) }
+	} finally { $key.Dispose() }
+}
+function Set-R1Rights([hashtable]$Extra = @{}) {
+	$security = New-Object System.Security.AccessControl.RegistrySecurity
+	$security.SetAccessRuleProtection($true, $false)
+	foreach ($sid in 'S-1-5-18', 'S-1-5-32-544', $currentSid) {
+		$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]::FullControl, 'ContainerInherit', 'None', 'Allow')))
+	}
+	$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), [System.Security.AccessControl.RegistryRights]::ReadKey, 'ContainerInherit', 'None', 'Allow')))
+	foreach ($sid in $Extra.Keys) {
+		$security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), [System.Security.AccessControl.RegistryRights]$Extra[$sid], 'ContainerInherit', 'None', 'Allow')))
+	}
+	$key = $r1Hkcu.OpenSubKey($r1Key, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]'ChangePermissions, ReadKey')
+	try { $key.SetAccessControl($security) } finally { $key.Dispose() }
+}
+function Read-R1([datetime]$Now = [datetime]::UtcNow) {
+	$setting = $r1Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r1Key, $r1Writers, $Now))
+	$type = $setting.GetType()
+	return [pscustomobject]@{ Active = [bool]$type.GetField('Active').GetValue($setting); Until = [datetime]$type.GetField('UntilUtc').GetValue($setting); Capped = [bool]$type.GetField('Capped').GetValue($setting); Unsafe = [bool]$type.GetField('Unsafe').GetValue($setting); Problem = [string]$type.GetField('Problem').GetValue($setting) }
+}
+function New-R1Service {
+	$folder = Join-Path $dataRoot ('R1Logs' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+	New-Item -ItemType Directory -Path $folder -Force | Out-Null
+	$svc = New-Object SelfX.SelfXService(('SelfX.R1Test.' + [guid]::NewGuid().ToString('N')), $folder)
+	[SelfX.SelfXService].GetField('scriptsRoot', $instanceFlags).SetValue($svc, [string]$evScripts)
+	[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($svc, $evConfig)
+	$events = [System.Collections.Generic.List[object[]]]::new()
+	[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($svc, $events)
+	[SelfX.SelfXService].GetField('diagnosticsKeyForTest', $instanceFlags).SetValue($svc, [string]$r1Key)
+	[SelfX.SelfXService].GetField('diagnosticsWritersForTest', $instanceFlags).SetValue($svc, $r1Writers)
+	return [pscustomobject]@{ Service = $svc; Events = $events; Folder = $folder; Log = (Join-Path $folder 'SelfXService.log'); Runs = (Join-Path $folder 'Runs') }
+}
+function Get-R1Log($Test) { if (Test-Path -LiteralPath $Test.Log) { return [IO.File]::ReadAllText($Test.Log, [Text.Encoding]::UTF8) } return '' }
+function Get-R1Events($Test, [int]$Id) { return , @(@($Test.Events.ToArray()) | Where-Object { [int]$_[0] -eq $Id }) }
+function Get-R1RunFiles($Test) { if (Test-Path -LiteralPath $Test.Runs) { return , @(Get-ChildItem -LiteralPath $Test.Runs -File) } return , @() }
+# Reads the key again at once (as after DebugCheckInterval).
+function Update-R1($Test) { [SelfX.SelfXService].GetField('lastDebugCheck', $instanceFlags).SetValue($Test.Service, [datetime]::MinValue); return [bool]$r1IsActive.Invoke($Test.Service, $null) }
+function Invoke-R1Script($Test, [string]$Name, [int]$Timeout = 60) {
+	return [string]$startScript.Invoke($Test.Service, [object[]]@($pwshPath, [string](Join-Path $evScripts $Name), $Name, [int]$Timeout, 'TEST\user', $false, '', 'S-1-5-21-1-2-3-1001', $false, $false, $null, 'file check 3 ms'))
+}
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_Debug.ps1') -Encoding UTF8 -Value @'
+Write-Output ('debug=' + "$env:SELFX_DEBUG" + ';')
+Write-Output ('ctl:' + [char]0x1B + '[31mred' + [char]0x2028 + 'x' + [char]0x85 + 'y')
+Write-Output "2099-01-01 00:00:00  forged line"
+[Console]::Error.WriteLine('err-line')
+exit 3
+'@
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_DebugSlow.ps1') -Encoding UTF8 -Value @'
+Start-Sleep -Seconds 9
+Write-Output ('slowdebug=' + "$env:SELFX_DEBUG" + ';')
+exit 0
+'@
+Set-Content -LiteralPath (Join-Path $evScripts 'Ev_DebugBig.ps1') -Encoding UTF8 -Value @'
+foreach ($i in 1..3000) { Write-Output ('line ' + $i + ' ' + ('x' * 800)) }
+exit 0
+'@
+$r1SavedDebug = $env:SELFX_DEBUG
+try {
+	# a) The value: missing key or value = off without a problem; valid times; cut to 72 hours after the last change; invalid values.
+	$read = Read-R1
+	Assert-True ((-not $read.Active) -and (-not $read.Problem)) "R1 key: a missing key is off without a problem ($($read.Problem))"
+	Set-R1Value $null
+	Set-R1Rights
+	$read = Read-R1
+	Assert-True ((-not $read.Active) -and (-not $read.Problem) -and (-not $read.Unsafe)) "R1 key: a protected key without a value is off without a problem ($($read.Problem))"
+	$now = [datetime]::UtcNow
+	Set-R1Value ($now.AddHours(2).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	$read = Read-R1
+	Assert-True ($read.Active -and (-not $read.Capped) -and [math]::Abs(($read.Until - $now.AddHours(2)).TotalSeconds) -lt 2) "R1 key: a time in 2 hours switches debug mode on until then ($($read.Until.ToString('o')) $($read.Problem))"
+	Set-R1Value ($now.AddMinutes(-1).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	$read = Read-R1
+	Assert-True ((-not $read.Active) -and $read.Problem -eq 'the time is over') "R1 key: a time in the past is off ($($read.Problem))"
+	Set-R1Value ($now.AddHours(100).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	$written = [datetime]::UtcNow
+	$read = Read-R1
+	Assert-True ($read.Active -and $read.Capped -and $read.Until -le $written.AddHours(72).AddSeconds(2) -and $read.Until -ge $written.AddHours(72).AddSeconds(-5)) "R1 key: a time 100 hours ahead is cut to 72 hours after the last change ($($read.Until.ToString('o')))"
+	$read = Read-R1 -Now ([datetime]::UtcNow.AddHours(71))
+	Assert-True ($read.Active -and $read.Until -le $written.AddHours(72).AddSeconds(2)) 'R1 key: the cut is fixed by the last change of the key, not by the time of the reading (71 hours later still the same end)'
+	$read = Read-R1 -Now ([datetime]::UtcNow.AddHours(73))
+	Assert-True ((-not $read.Active) -and $read.Problem -eq 'the time is over') "R1 key: 73 hours after the last change debug mode is off, although the value is later ($($read.Problem))"
+	$invalid = [ordered]@{
+		'no date'                = @('tomorrow', 'String')
+		'local time without Z'   = @($now.AddHours(2).ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture), 'String')
+		'another form of a date' = @($now.AddHours(2).ToString('dd.MM.yyyy HH:mm', [Globalization.CultureInfo]::InvariantCulture), 'String')
+		'a number (DWORD)'       = @(1, 'DWord')
+		'an expandable text'     = @($now.AddHours(2).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture), 'ExpandString')
+		'a list (REG_MULTI_SZ)'  = @([string[]]@($now.AddHours(2).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture)), 'MultiString')
+		'an empty text'          = @('', 'String')
+	}
+	foreach ($case in $invalid.Keys) {
+		Set-R1Value $invalid[$case][0] ([Microsoft.Win32.RegistryValueKind]$invalid[$case][1])
+		$read = Read-R1
+		Assert-True ((-not $read.Active) -and $read.Problem -and -not $read.Unsafe) "R1 key: $case is off with a problem ($($read.Problem))"
+	}
+	# Unsafe keys: a normal account may change the key (also Users = S-1-5-32-545 with SetValue).
+	Set-R1Value ($now.AddHours(2).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	foreach ($unsafe in @(@('S-1-5-32-545', 'SetValue'), @('S-1-5-11', 'FullControl'), @('S-1-1-0', 'CreateSubKey'), @('S-1-5-32-545', 'ChangePermissions'))) {
+		Set-R1Rights -Extra @{ $unsafe[0] = $unsafe[1] }
+		$read = Read-R1
+		Assert-True ((-not $read.Active) -and $read.Unsafe -and $read.Problem -eq "the key can be changed by $($unsafe[0])") "R1 key: $($unsafe[0]) with $($unsafe[1]) makes the key unsafe, debug mode stays off ($($read.Problem))"
+	}
+	$hkcuOwnerTest = $r1Read.Invoke($null, [object[]]@([Microsoft.Win32.RegistryHive]::CurrentUser, [string]$r1Key, [string[]]@('S-1-5-18', 'S-1-5-32-544'), [datetime]::UtcNow))
+	Assert-True ([bool]$hkcuOwnerTest.GetType().GetField('Unsafe').GetValue($hkcuOwnerTest)) 'R1 key: a key owned by a normal account is unsafe'
+	Set-R1Rights
+
+	# b) Events and log lines of the switch: on once (4015), off with the reason (4016), unsafe once (4017), a bad value logged once.
+	$r1a = New-R1Service
+	Assert-True ((Update-R1 $r1a) -and (Get-R1Events $r1a 4015).Count -eq 1) 'R1 events: debug mode on writes 4015'
+	$on = (Get-R1Events $r1a 4015)[0]
+	Assert-True (@($on[2]).Count -eq 3 -and [string]$on[2][1] -cmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$' -and [string]$on[2][2] -ceq 'False') "R1 events: 4015 = message, end time UTC, cut ($(@($on[2]) -join ' | '))"
+	[void](Update-R1 $r1a)
+	Assert-True ((Get-R1Events $r1a 4015).Count -eq 1) 'R1 events: a second reading without change writes no further 4015'
+	Assert-True ((Get-R1Log $r1a) -match 'Debug mode is on until \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\.') 'R1 log: the start of debug mode is in SelfXService.log'
+	Set-R1Value $null
+	Assert-True (-not (Update-R1 $r1a)) 'R1: a removed value switches debug mode off'
+	$off = Get-R1Events $r1a 4016
+	Assert-True ($off.Count -eq 1 -and [string]$off[0][2][1] -ceq 'Removed') 'R1 events: 4016 with the reason Removed'
+	Set-R1Value ($now.AddHours(2).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	Set-R1Rights -Extra @{ 'S-1-5-32-545' = 'SetValue' }
+	[void](Update-R1 $r1a); [void](Update-R1 $r1a)
+	Assert-True ((Get-R1Events $r1a 4017).Count -eq 1 -and (Get-R1Events $r1a 4015).Count -eq 1) 'R1 events: an unsafe key writes 4017 once (two readings) and switches nothing on'
+	Set-R1Rights
+	Set-R1Value 'tomorrow'
+	[void](Update-R1 $r1a); [void](Update-R1 $r1a)
+	Assert-True (([regex]::Matches((Get-R1Log $r1a), 'is not used \(DebugUntilUtc is not a time')).Count -eq 1) 'R1 log: a value that is not a time is logged once'
+	Assert-True ((Get-R1Log $r1a) -match 'is protected again') 'R1 log: the key protected again is logged'
+
+	# c) SELFX_DEBUG and the run file: only in debug mode; a SELFX_DEBUG of the service environment never reaches a script.
+	$env:SELFX_DEBUG = 'outside'
+	Set-R1Value $null
+	$r1b = New-R1Service
+	[void](Update-R1 $r1b)
+	$answer = Invoke-R1Script $r1b 'Ev_Debug.ps1'
+	Assert-True ((Test-Done $answer '3') -and (Get-R1Log $r1b) -match '(?m)^    debug=;\r?$') "R1: without debug mode a SELFX_DEBUG of the service environment does not reach the script ($answer)"
+	Assert-True ((Get-R1RunFiles $r1b).Count -eq 0) 'R1: without debug mode no run file is written'
+	Assert-True ((Get-R1Log $r1b) -notmatch 'Trace:') 'R1: without debug mode no trace line'
+	Set-R1Value ([datetime]::UtcNow.AddHours(1).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	[void](Update-R1 $r1b)
+	$answer = Invoke-R1Script $r1b 'Ev_Debug.ps1'
+	$runId = Get-RunId $answer
+	Assert-True ((Test-Done $answer '3') -and (Get-R1Log $r1b) -match '(?m)^    debug=1;\r?$') "R1: in debug mode the script gets SELFX_DEBUG=1, not the value of the service environment ($answer)"
+	$files = Get-R1RunFiles $r1b
+	Assert-True ($files.Count -eq 1 -and $files[0].Name -cmatch ('^\d{8}T\d{6}Z-' + $runId + '-Ev_Debug\.log$')) "R1: one run file named <time>-<run id>-<script>.log ($(($files | ForEach-Object Name) -join ', '))"
+	if ($files.Count -eq 1) {
+		$bytes = [IO.File]::ReadAllBytes($files[0].FullName)
+		$runText = [Text.Encoding]::UTF8.GetString($bytes)
+		Assert-True ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) 'R1 run file: UTF-8 with byte order mark'
+		Assert-True ($runText.Contains("Run ID: $runId`r`n") -and $runText.Contains("Script: Ev_Debug.ps1`r`n") -and $runText.Contains("Caller SID: S-1-5-21-1-2-3-1001`r`n") -and $runText.Contains("Caller elevated: False`r`n") -and $runText.Contains("Result: DONE 3`r`n") -and $runText.Contains("Checks: file check 3 ms`r`n")) 'R1 run file: run ID, script, caller SID, elevated, result and checks'
+		Assert-True ($runText -match 'Started \(UTC\): \d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}\r\nEnded \(UTC\): ' -and $runText -match 'Process start: \d+ ms\r\nRun time: \d+ ms\r\n') 'R1 run file: start, end, process start and run time'
+		Assert-True ($runText.Contains("    out | debug=1;`r`n") -and $runText.Contains("    err | err-line`r`n")) 'R1 run file: standard output and error output, marked out and err'
+		Assert-True ($runText.Contains("    out | ctl:?[31mred?x?y`r`n")) 'R1 run file: ESC, U+2028 and U+0085 of the output are replaced by ? (log injection, C7)'
+		Assert-True ($runText.Contains("    out | 2099-01-01 00:00:00  forged line`r`n") -and -not [regex]::IsMatch($runText, '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u2028\u2029]') -and -not [regex]::IsMatch($runText, '\r(?!\n)|(?<!\r)\n')) 'R1 run file: a forged line is indented, no control character, only CRLF'
+		Assert-True ((Get-Acl -LiteralPath $r1b.Runs).AreAccessRulesProtected -eq $false) 'R1 run file: Logs\Runs inherits the rights of the log folder'
+	}
+	Assert-True ((Get-R1Log $r1b) -match ('Debug mode: run file of run ' + $runId + ' written \(\d+ bytes\)\.')) 'R1 log: the run file is named in SelfXService.log'
+
+	# d) The end of debug mode during a run: the run keeps SELFX_DEBUG and its run file; the next run has neither.
+	Set-R1Value ([datetime]::UtcNow.AddSeconds(5).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	[void](Update-R1 $r1b)
+	$before = (Get-R1RunFiles $r1b).Count
+	$answer = Invoke-R1Script $r1b 'Ev_DebugSlow.ps1'
+	Assert-True ((Test-Done $answer '0') -and (Get-R1Log $r1b) -match '(?m)^    slowdebug=1;\r?$' -and (Get-R1RunFiles $r1b).Count -eq $before + 1) "R1: the end of debug mode during a run changes neither SELFX_DEBUG nor the run file of that run ($answer)"
+	Assert-True (-not (Update-R1 $r1b)) 'R1: after the time debug mode is off'
+	$expired = @(Get-R1Events $r1b 4016 | Where-Object { [string]$_[2][1] -ceq 'Expired' })
+	Assert-True ($expired.Count -eq 1) 'R1 events: 4016 with the reason Expired'
+	$before = (Get-R1RunFiles $r1b).Count
+	$answer = Invoke-R1Script $r1b 'Ev_Debug.ps1'
+	Assert-True ((Get-R1RunFiles $r1b).Count -eq $before -and ([regex]::Matches((Get-R1Log $r1b), '(?m)^    debug=;\r?$')).Count -eq 2) 'R1: the next run after the end has no run file and no SELFX_DEBUG'
+
+	# e) Limit of one run file: 1 MB with the line that says it was cut.
+	Set-R1Value ([datetime]::UtcNow.AddHours(1).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	[void](Update-R1 $r1b)
+	$answer = Invoke-R1Script $r1b 'Ev_DebugBig.ps1'
+	$big = @(Get-R1RunFiles $r1b | Where-Object { $_.Name -like ('*-' + (Get-RunId $answer) + '-Ev_DebugBig.log') })
+	Assert-True ($big.Count -eq 1 -and $big[0].Length -le 1048576 -and $big[0].Length -gt 900000) "R1 run file: at most 1 MB ($(if ($big.Count) { $big[0].Length }))"
+	if ($big.Count -eq 1) { Assert-True ([IO.File]::ReadAllText($big[0].FullName).EndsWith("[run file cut at its size limit]`r`n")) 'R1 run file: a cut file says so in its last line' }
+
+	# f) Logs\Runs that is a link or gives a normal account a right: no run file, one log line.
+	$r1c = New-R1Service
+	[void](Update-R1 $r1c)
+	$linkTarget = Join-Path $dataRoot ('R1Target' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+	New-Item -ItemType Directory -Path $linkTarget -Force | Out-Null
+	New-Item -ItemType Junction -Path $r1c.Runs -Target $linkTarget | Out-Null
+	[void](Invoke-R1Script $r1c 'Ev_Debug.ps1')
+	[void](Invoke-R1Script $r1c 'Ev_Debug.ps1')
+	Assert-True (@(Get-ChildItem -LiteralPath $linkTarget -Force).Count -eq 0 -and ([regex]::Matches((Get-R1Log $r1c), 'no run file is written to Logs\\Runs \(the folder is a link\)')).Count -eq 1) 'R1: a junction Logs\Runs gets no run file (nothing in its target), logged once'
+	[IO.Directory]::Delete($r1c.Runs)
+	New-Item -ItemType Directory -Path $r1c.Runs -Force | Out-Null
+	$acl = Get-Acl -LiteralPath $r1c.Runs
+	$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), 'Read', 'Allow')))
+	Set-Acl -LiteralPath $r1c.Runs -AclObject $acl
+	[void](Invoke-R1Script $r1c 'Ev_Debug.ps1')
+	Assert-True ((Get-R1RunFiles $r1c).Count -eq 0 -and (Get-R1Log $r1c) -match 'no run file is written to Logs\\Runs \(the folder gives S-1-5-32-545 a right\)') 'R1: Logs\Runs readable by Users gets no run file (only SYSTEM and Administrators)'
+
+	# g) Cleaning of Logs\Runs (SafeTree.CleanRunFiles): 200 files, 14 days, links deleted itself, never followed.
+	$cleanRoot = Join-Path $dataRoot ('R1Clean' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+	New-Item -ItemType Directory -Path $cleanRoot -Force | Out-Null
+	foreach ($i in 1..205) { [IO.File]::WriteAllText((Join-Path $cleanRoot ('f{0:D3}.log' -f $i)), 'x') }
+	$keepTarget = Join-Path $dataRoot ('R1Keep' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+	New-Item -ItemType Directory -Path $keepTarget -Force | Out-Null
+	[IO.File]::WriteAllText((Join-Path $keepTarget 'keep.txt'), 'keep')
+	New-Item -ItemType Junction -Path (Join-Path $cleanRoot 'link') -Target $keepTarget | Out-Null
+	$removed = [int]$r1Clean.Invoke($null, [object[]]@([string]$cleanRoot, [datetime]::UtcNow.AddDays(-14), [int]200))
+	$left = @(Get-ChildItem -LiteralPath $cleanRoot -Force)
+	Assert-True ($removed -eq 6 -and $left.Count -eq 200 -and -not (Test-Path -LiteralPath (Join-Path $cleanRoot 'link')) -and (Test-Path -LiteralPath (Join-Path $keepTarget 'keep.txt'))) "R1 cleaning: 205 files and a junction: the junction itself and 5 files go, 200 stay, the target of the junction is untouched (removed $removed, left $($left.Count))"
+	Assert-True ((Test-Path -LiteralPath (Join-Path $cleanRoot 'f205.log')) -and -not (Test-Path -LiteralPath (Join-Path $cleanRoot 'f001.log'))) 'R1 cleaning: the oldest files go first'
+	$removed = [int]$r1Clean.Invoke($null, [object[]]@([string]$cleanRoot, [datetime]::UtcNow.AddMinutes(1), [int]200))
+	Assert-True ($removed -eq 200 -and @(Get-ChildItem -LiteralPath $cleanRoot -Force).Count -eq 0) "R1 cleaning: files older than the limit go (here: 14 days simulated by a cutoff in the future; removed $removed)"
+	Assert-True ([int]$r1Clean.Invoke($null, [object[]]@([string](Join-Path $dataRoot 'R1Missing'), [datetime]::UtcNow, [int]200)) -eq 0) 'R1 cleaning: a missing folder is not an error'
+	$linkRoot = Join-Path $dataRoot ('R1LinkRoot' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+	New-Item -ItemType Junction -Path $linkRoot -Target $keepTarget | Out-Null
+	Assert-True ([int]$r1Clean.Invoke($null, [object[]]@([string]$linkRoot, [datetime]::UtcNow.AddMinutes(1), [int]0)) -eq -1 -and (Test-Path -LiteralPath (Join-Path $keepTarget 'keep.txt'))) 'R1 cleaning: a root that is a link is refused, its target is untouched'
+	[IO.Directory]::Delete($linkRoot)
+	Assert-True ($sourceText.Contains('CleanupRunFiles(MaxRunFiles - 1);') -and $sourceText.Contains('CleanupRunFiles(MaxRunFiles);') -and $sourceText.Contains('const int MaxRunFiles = 200;') -and $sourceText.Contains('const int MaxRunFileDays = 14;') -and $sourceText.Contains('const int MaxRunFileBytes = 1024 * 1024;')) 'R1 cleaning: before every new run file (199 left) and in the daily housekeeping (200); 1 MB, 200 files, 14 days are named constants'
+	Assert-True ($sourceText -match 'FileMode\.CreateNew, FileAccess\.Write, FileShare\.None' -and $sourceText.Contains('if (!RunFileNamePattern.IsMatch(name))')) 'R1 run file: CreateNew (an existing file or link is never opened) and a name in the fixed form only'
+
+	# h) Pipe trace: fixed words only, never the text of a request; its own limit of 20 lines per minute with a summary.
+	$trace = [string]$r1TraceLine.Invoke($null, [object[]]@('RUN ..\..\secret-path.ps1 token=abc', 'ERROR Invalid script name', 'R11', [long]12))
+	Assert-True ($trace -ceq 'Trace: request RUN, 35 characters, answer ERROR, reason R11, 12 ms.') "R1 trace: kind, length, answer, reason, time ($trace)"
+	$trace = [string]$r1TraceLine.Invoke($null, [object[]]@("HELLO`r`n2099-01-01 forged", "garbage`nline", $null, [long]0))
+	Assert-True ($trace -ceq 'Trace: request other, 24 characters, answer other, 0 ms.') "R1 trace: an unknown request and answer are 'other', no text of them ($trace)"
+	$trace = [string]$r1TraceLine.Invoke($null, [object[]]@('STATUS', 'STATUS NONE 15 Active -', $null, [long]3))
+	Assert-True ($trace -ceq 'Trace: request STATUS, 6 characters, answer STATUS, 3 ms.') "R1 trace: an accepted request has no reason ($trace)"
+	$r1d = New-R1Service
+	$evClock.SetValue($r1d.Service, [Nullable[datetime]][datetime]::new(2026, 12, 3, 18, 0, 0, [DateTimeKind]::Utc))
+	for ($i = 0; $i -lt 25; $i++) { [void]$r1LogTrace.Invoke($r1d.Service, [object[]]@("Trace: request PING, 4 characters, answer PONG, 1 ms.")) }
+	[void]$r1ReportTrace.Invoke($r1d.Service, [object[]]@($true))
+	$traceText = Get-R1Log $r1d
+	Assert-True (([regex]::Matches($traceText, 'Trace: request PING')).Count -eq 20 -and $traceText.Contains('Trace: 5 further request(s) in the last minute were not traced (limit).')) 'R1 trace: at most 20 lines per minute, the rest in one summary line (no way around the limits of C16)'
+	$handleText = $sourceText.Substring($sourceText.IndexOf('void HandleConnection('), $sourceText.IndexOf('static bool GetCallerIsAdmin(') - $sourceText.IndexOf('void HandleConnection('))
+	Assert-True ($handleText.Contains('LogTrace(TraceLine(request, response, lastRefusalCode, traceWatch.ElapsedMilliseconds));') -and ([regex]::Matches($sourceText, 'LogTrace\(')).Count -eq 2) 'R1 trace: written only in HandleConnection, through TraceLine'
+
+	# i) D4: rotation in debug mode with three older files; normal mode unchanged.
+	$rotRoot = Join-Path $dataRoot ('R1Rotate' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+	New-Item -ItemType Directory -Path $rotRoot -Force | Out-Null
+	$rotLog = Join-Path $rotRoot 'SelfXService.log'
+	foreach ($name in @('SelfXService.log', 'SelfXService.log.old', 'SelfXService.log.2.old', 'SelfXService.log.3.old')) { [IO.File]::WriteAllText((Join-Path $rotRoot $name), $name) }
+	[void]$r1Rotate.Invoke($null, [object[]]@([string]$rotLog))
+	Assert-True (-not (Test-Path -LiteralPath $rotLog) -and [IO.File]::ReadAllText("$rotLog.old") -ceq 'SelfXService.log' -and [IO.File]::ReadAllText("$rotRoot\SelfXService.log.2.old") -ceq 'SelfXService.log.old' -and [IO.File]::ReadAllText("$rotRoot\SelfXService.log.3.old") -ceq 'SelfXService.log.2.old' -and @(Get-ChildItem -LiteralPath $rotRoot).Count -eq 3) 'R1 rotation: three generations, every file one number up, the oldest goes'
+	[IO.File]::WriteAllText($rotLog, 'new')
+	[void]$r1Rotate.Invoke($null, [object[]]@([string]$rotLog))
+	Assert-True ([IO.File]::ReadAllText("$rotRoot\SelfXService.log.3.old") -ceq 'SelfXService.log.old' -and @(Get-ChildItem -LiteralPath $rotRoot).Count -eq 3) 'R1 rotation: never more than three older files'
+	Assert-True ($sourceText.Contains('const long MaxDebugLogBytes = 16 * 1024 * 1024;') -and $sourceText.Contains('const int DebugLogOldFiles = 3;') -and $sourceText.Contains('const long MaxLogBytes = 5 * 1024 * 1024;') -and $sourceText.Contains('info.Length > (debug ? MaxDebugLogBytes : MaxLogBytes)')) 'R1 rotation: 16 MB and three older files in debug mode, 5 MB and one .old otherwise (named constants)'
+}
+finally {
+	if ($null -eq $r1SavedDebug) { Remove-Item Env:\SELFX_DEBUG -ErrorAction SilentlyContinue } else { $env:SELFX_DEBUG = $r1SavedDebug }
+	try { $r1Hkcu.DeleteSubKeyTree($r1Root, $false) } catch { }
+	$r1Hkcu.Dispose()
+}
 
 # --- S1: only SYSTEM, Administrators and TrustedInstaller may change the installation (checked before every start) -------------
 # Test layout <S1>\Parent\SelfX\App and Config with the rights that Install.ps1 sets (inheritance off, SYSTEM and Administrators

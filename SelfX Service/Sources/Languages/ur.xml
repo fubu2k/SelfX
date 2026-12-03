@@ -49,6 +49,7 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
+	  3.1.1    2026-12-03  fubu2k               R1: UI keys Settings_Verbose_Text, Settings_Verbose_Hint, Settings_Verbose_Until (switch "Detailed logging (24 hours)" in the settings)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -237,6 +238,9 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Settings_Tray_Hint>گھڑی کے ساتھ والا آئیکن ڈیوائس کی حالت دکھاتا ہے اور مسئلہ ملنے پر آپ کو مطلع کرتا ہے۔</Settings_Tray_Hint>
 		<Settings_Notify_Text>مسائل کی اطلاعات دکھائیں</Settings_Notify_Text>
 		<Settings_Notify_Hint>رنگین SelfX آئیکن کے علاوہ، کوئی نیا مسئلہ ملنے پر (مثلاً ڈسک کی کم جگہ) Windows ایک پیغام دکھاتا ہے۔</Settings_Notify_Hint>
+		<Settings_Verbose_Text>تفصیلی لاگنگ (24 گھنٹے)</Settings_Verbose_Text>
+		<Settings_Verbose_Hint>SelfX آپ کی اپنی لاگ فائلوں میں مزید تفصیلات لکھتا ہے۔ آپ کی آئی ٹی سپورٹ آپ سے یہ کرنے کو کہہ سکتی ہے۔ یہ 24 گھنٹے کے بعد خود بند ہو جاتا ہے۔</Settings_Verbose_Hint>
+		<Settings_Verbose_Until>{0} تک آن ہے۔ صرف آپ کی اپنی لاگ فائلوں کو مزید تفصیلات ملتی ہیں۔</Settings_Verbose_Until>
 		<Support_Intro_Text>ہمیں آپ کی مدد کر کے خوشی ہوگی۔ آپ ہم سے یوں رابطہ کر سکتے ہیں:</Support_Intro_Text>
 		<Support_Hours_Label>سپورٹ کے اوقات</Support_Hours_Label>
 		<Support_Teams_Label>Teams چیٹ</Support_Teams_Label>
