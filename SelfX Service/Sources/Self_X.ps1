@@ -290,7 +290,8 @@
     3.1.23   2026-12-03  fubu2k               B64: comments of the taskbar identity corrected (with the relaunch icon the button shows Repair.ico, now the pink
                                               tile). B66: closing the window empties the Copilot text from the clipboard like the timer (Clear-SelfXClipboardOnClose,
                                               also when the window ends with an error). B68: high contrast mode: title text and title bar icon in the caption
-                                              text color of Windows, active and inactive (Update-SelfXCaptionColors, redraw on activation). B69: symbols of the
+                                              text color of Windows, active and inactive (Update-SelfXCaptionColors, redraw on activation); a change to another
+                                              contrast theme while the window is open applies its colors (Get-SelfXHighContrastKey). B69: symbols of the
                                               status head (IconStatusHead), the hint bar (IconBar) and the button "Help and support" (IconSmall) follow the text size.
                                               B67: a maximized window that does not fit its layout after a change of the scaling gets its own WM_SIZE
                                               (Invoke-SelfXMaximizedResync) and stays maximized
@@ -2048,6 +2049,8 @@ Function Set-SelfXTheme
 		$Effective = Resolve-SelfXTheme $Theme
 		$Global:SelfX_CurrentTheme = $Effective
 		$Global:SelfX_HighContrast = [bool][System.Windows.SystemParameters]::HighContrast
+		# B68: the colors of the contrast theme in use, so a change to another contrast theme is noticed (Update-SelfXAutoTheme).
+		$Global:SelfX_HighContrastKey = $(If($Global:SelfX_HighContrast) { Get-SelfXHighContrastKey } Else { '' })
 		$Global:SelfX_TextScale = Get-SelfXTextScale
 		If($Global:SelfX_HighContrast) { $Colors = New-SelfXHighContrastColors }
 		Else
@@ -2190,10 +2193,12 @@ Function Get-SelfXMaximizedMargin
 # effects and a remote session while the window is open; the colors follow the high contrast mode and the sizes the text size of Windows.
 Function Update-SelfXAutoTheme
 	{
-		If(([bool][System.Windows.SystemParameters]::HighContrast -ne $Global:SelfX_HighContrast) -or ((Get-SelfXTextScale) -ne $Global:SelfX_TextScale))
+		# B68: also a change from one contrast theme to another (the high contrast mode stays on, its colors change).
+		$OtherContrastTheme = $Global:SelfX_HighContrast -and [bool][System.Windows.SystemParameters]::HighContrast -and ((Get-SelfXHighContrastKey) -ne $Global:SelfX_HighContrastKey)
+		If(([bool][System.Windows.SystemParameters]::HighContrast -ne $Global:SelfX_HighContrast) -or ((Get-SelfXTextScale) -ne $Global:SelfX_TextScale) -or $OtherContrastTheme)
 			{
 				Set-SelfXTheme $Global:SelfX_ThemeChoice
-				Write-SelfXLog "Display of Windows changed: high contrast $Global:SelfX_HighContrast, text size $Global:SelfX_TextScale %."
+				Write-SelfXLog "Display of Windows changed: high contrast $Global:SelfX_HighContrast$(If($OtherContrastTheme) { ' (other contrast theme)' }), text size $Global:SelfX_TextScale %."
 				If(Get-Command Update-SelfXLayout -ErrorAction SilentlyContinue) { Update-SelfXLayout }
 				return
 			}

@@ -506,6 +506,17 @@ try {
         Assert-True ($opaque -gt 200 -and $other -eq 0) "B68 $theme`: the wrench of the title bar is drawn in the caption text color only ($opaque opaque pixels, $other in another color)"
     }
     Assert-True ($themeIconText -match '(?s)Function Update-SelfXWindowIcon.*?Get-SelfXHighContrastCaption') 'B68: Update-SelfXWindowIcon uses the caption text color in the contrast mode'
+    # B68: a change from one contrast theme to another (high contrast stays on) is noticed by the colors of the theme.
+    $keys = @{}
+    foreach ($theme in $hcThemes.Keys) {
+        $system = @{}
+        foreach ($k in $hcThemes[$theme].Keys) { $system[$k] = ConvertTo-SelfXColor $hcThemes[$theme][$k] }
+        $keys[$theme] = Get-SelfXHighContrastKey -System $system
+    }
+    Assert-True (@($keys.Values | Sort-Object -Unique).Count -eq $hcThemes.Count) 'B68: every contrast theme gives another key (Get-SelfXHighContrastKey)'
+    Assert-True ((Get-SelfXHighContrastKey -System @{}) -eq (@('-') * 10 -join ',')) 'B68: missing colors give a fixed key, no exception'
+    Assert-True ($themeIconText -match '(?s)Function Update-SelfXAutoTheme.*?Get-SelfXHighContrastKey.*?-ne \$Global:SelfX_HighContrastKey') 'B68: Update-SelfXAutoTheme applies a change to another contrast theme'
+    Assert-True ($themeIconText -match '(?s)Function Set-SelfXTheme.*?\$Global:SelfX_HighContrastKey = ') 'B68: Set-SelfXTheme remembers the colors of the contrast theme in use'
     Assert-True ($themeIconText -match '(?s)\$Form\.Add_Activated\(.*?Update-SelfXWindowIcon' -and $themeIconText -match '(?s)\$Form\.Add_Deactivated\(.*?Update-SelfXWindowIcon') 'B68: activating and deactivating the window redraws the title bar icon (active and inactive caption)'
 
     # --- B14-R: the icon follows the accent only when Brand_Icon is the delivered Repair.ico (decided by the resolved path) -----------

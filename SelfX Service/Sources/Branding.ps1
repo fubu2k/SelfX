@@ -62,7 +62,8 @@
     3.1.3    2026-12-03  fubu2k               New-SelfXKeyIconBytes: the wrench in a given color, optionally on a rounded tile (pink default icon, made by
                                               tools\New-SelfXDefaultIcon.ps1); New-SelfXWindowIconBytes draws through it (same bytes as before). B68:
                                               Get-SelfXHighContrastCaption (caption colors of the contrast theme, active and inactive); in the contrast mode
-                                              TitleBarBg and TitleBarFg are the caption colors. B69: IconBar (15) and IconStatusHead (18) in the type ramp
+                                              TitleBarBg and TitleBarFg are the caption colors; Get-SelfXHighContrastKey (a change of the contrast theme).
+                                              B69: IconBar (15) and IconStatusHead (18) in the type ramp
 #>
 
 # Named accent colors of the former MahApps themes (Tool_Color), so existing configurations keep their color.
@@ -745,6 +746,21 @@ Function New-SelfXHighContrastColors
 	$Colors['TitleBarBg'] = $(If($null -ne $Caption) { $Caption.Background } Else { $Window })
 	$Colors['TitleBarFg'] = $(If($null -ne $Caption) { $Caption.Foreground } Else { $Text })
 	return $Colors
+}
+
+# B68: the system colors that a contrast theme sets, as one text (#RRGGBB per color). A change of the contrast theme while the window
+# is open (for example from Night sky to Desert) changes this text while the high contrast mode stays on; the window then takes the new
+# colors. System = name -> Color (tests); default: the current system colors of Windows.
+$Script:SelfXHighContrastKeyColors = @('Window', 'WindowText', 'Highlight', 'HighlightText', 'HotTrack', 'GrayText', 'ActiveCaption', 'ActiveCaptionText', 'InactiveCaption', 'InactiveCaptionText')
+Function Get-SelfXHighContrastKey
+{
+	param([hashtable]$System)
+	$Parts = foreach($Name in $Script:SelfXHighContrastKeyColors)
+		{
+			$Color = $(If($System) { $System[$Name] } Else { [System.Windows.SystemColors]::"$($Name)Color" })
+			If($Color -is [System.Windows.Media.Color]) { '#{0:X2}{1:X2}{2:X2}' -f $Color.R, $Color.G, $Color.B } Else { '-' }
+		}
+	return ($Parts -join ',')
 }
 
 # B68: the caption colors of the contrast theme of Windows for an active or inactive window (ActiveCaption / ActiveCaptionText,
