@@ -1696,7 +1696,7 @@ __SPIN_STATUS__
                 </Button>
               </StackPanel>
               <StackPanel>
-                <TextBlock Name="Status_Title" Style="{StaticResource PageTitle}"/>
+                <TextBlock Name="Status_Title" Style="{StaticResource PageTitle}" Focusable="True" KeyboardNavigation.IsTabStop="False" FocusVisualStyle="{StaticResource SelfXFocus}"/>
                 <TextBlock Name="Status_Subtitle" Style="{StaticResource SubText}" Margin="0,4,0,0"/>
               </StackPanel>
             </DockPanel>
@@ -4854,43 +4854,60 @@ Function Open-SelfXFixAllConfirm
 		Set-SelfXFixAllFocus
 	}
 
-# Keyboard focus on the question of "Fix all problems" and the whole block in view (after the layout of the page).
+# Keyboard focus around the question of "Fix all problems", after the layout of the page. Target: Question (the question, whole block
+# in view), Button (the button "Fix all problems"; when it is hidden or locked: the page title) or Title (the title of the device
+# status: it is always in view, so the focus does not fall into a collapsed element after "Yes"). A target that is not drawn yet is tried
+# again after the next render (Get-SelfXFlowFocusStep, as the rows of the guided run); then one log line without names. On another page
+# there is nothing to focus (no retry, no line).
 Function Set-SelfXFixAllFocus
 	{
+		param([ValidateSet('Question', 'Button', 'Title')][string]$Target = 'Question', [int]$Attempt = 0)
+		$Priority = $(If($Attempt -gt 0) { [System.Windows.Threading.DispatcherPriority]::ContextIdle } Else { [System.Windows.Threading.DispatcherPriority]::Loaded })
 		$Form.Dispatcher.BeginInvoke([Action]{
 			Try
 				{
-					If($Global:SelfX_FixAllConfirm -and $FixAllConfirm.IsVisible)
+					If(($Target -ceq 'Question') -and -not $Global:SelfX_FixAllConfirm) { return }
+					If(($Target -ceq 'Button') -and -not ($Btn_FixAll.IsVisible -and $Btn_FixAll.IsEnabled)) { Set-SelfXFixAllFocus -Target Title; return }
+					$Element = Switch($Target) { 'Question' { $FixAll_Question } 'Button' { $Btn_FixAll } Default { $Status_Title } }
+					$Ready = [bool]($Element.IsVisible -and (($Target -cne 'Question') -or ($FixAllConfirm.ActualHeight -gt 0)))
+					Switch(Get-SelfXFlowFocusStep -Attempt $Attempt -Ready $Ready -Expected ([bool]$Page_Status.IsVisible))
 						{
-							$FixAllConfirm.BringIntoView()
-							[void]$FixAll_Question.Focus()
+							'Retry' { Set-SelfXFixAllFocus -Target $Target -Attempt ($Attempt + 1); return }
+							'Fail' { Write-SelfXLog "Fix all problems: the focus was not set ($Target not visible) after $($Attempt + 1) tries." Warning; return }
+							'Skip' { return }
 						}
+					If($Target -ceq 'Question') { $FixAllConfirm.BringIntoView() }
+					[void]$Element.Focus()
 				}
 			Catch { Write-SelfXLog "Fix all problems: the focus was not set ($($_.Exception.GetType().Name))." Warning }
-		}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+		}, $Priority) | Out-Null
 	}
 
 # Closes the question without starting anything: Cancel (Escape, "Cancel": the focus goes back to the button "Fix all problems") or Lose
-# (another page, another confirmation, the repairs changed). Returns $True when one was open.
+# (another page, another confirmation, the repairs changed). NoView: the caller draws the rows itself; Deferred: the caller is inside
+# Update-SelfXStatusView (rows afterwards, focus back to the button when it was in the question). Returns $True when one was open.
 Function Close-SelfXFixAllConfirm
 	{
-		param([ValidateSet('Cancel', 'Lose')][string]$Reason, [switch]$NoView)
+		param([ValidateSet('Cancel', 'Lose')][string]$Reason, [switch]$NoView, [switch]$Deferred)
 		If(-not $Global:SelfX_FixAllConfirm) { return $False }
+		$FocusInside = [bool]$FixAllConfirm.IsKeyboardFocusWithin
 		$Global:SelfX_FixAllConfirm = $null
 		$FixAllConfirm.Visibility = 'Collapsed'
 		$FixAll_Items.ItemsSource = $null
 		$FixAll_Cons.ItemsSource = $null
 		$FixAll_Blocked.ItemsSource = $null
 		Write-SelfXLog "Confirmation of 'Fix all problems' closed ($Reason); nothing was started."
-		If(-not $NoView)
+		If($Deferred)
+			{
+				# Called inside Update-SelfXStatusView, which Update-SelfXFlowView calls itself: the rows are drawn afterwards (queue of the window,
+				# Loaded), not inside, so there is no loop. The question is $null by then, so the check is False and nothing closes again.
+				$Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXFlowView }, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
+				If($FocusInside) { Set-SelfXFixAllFocus -Target Button }
+			}
+		ElseIf(-not $NoView)
 			{
 				Update-SelfXFlowView
-				If($Reason -eq 'Cancel')
-					{
-						$Form.Dispatcher.BeginInvoke([Action]{
-							If($Btn_FixAll.IsVisible -and $Btn_FixAll.IsEnabled) { [void]$Btn_FixAll.Focus() }
-						}, [System.Windows.Threading.DispatcherPriority]::Loaded) | Out-Null
-					}
+				If($Reason -eq 'Cancel') { Set-SelfXFixAllFocus -Target Button }
 			}
 		return $True
 	}
@@ -4902,7 +4919,7 @@ Function Close-SelfXStaleFixAllConfirm
 		param([string[]]$Keys)
 		If(-not $Global:SelfX_FixAllConfirm) { return $False }
 		If((@($Keys) -join ';') -ceq $Global:SelfX_FixAllConfirm.Keys) { return $False }
-		return (Close-SelfXFixAllConfirm -Reason Lose -NoView)
+		return (Close-SelfXFixAllConfirm -Reason Lose -Deferred)
 	}
 
 # "Yes, ...": the repairs of the question run one after another (Start-SelfXNextFixAll); afterwards everything is checked again.
@@ -4918,6 +4935,9 @@ Function Confirm-SelfXFixAll
 		$Cards = @($Global:SelfX_FixAllConfirm.Model.Cards)
 		$Global:SelfX_FixAllConfirm = $null
 		$FixAllConfirm.Visibility = 'Collapsed'
+		$FixAll_Items.ItemsSource = $null
+		$FixAll_Cons.ItemsSource = $null
+		$FixAll_Blocked.ItemsSource = $null
 		Write-SelfXLog "Fix all problems: confirmed by the user, $($Cards.Count) repair(s) start one after another."
 		$Global:FixAll_Queue.Clear()
 		foreach($Card in $Cards) { $Global:FixAll_Queue.Enqueue($Card) }
@@ -4926,6 +4946,10 @@ Function Confirm-SelfXFixAll
 		$Global:FixAll_Failed = New-Object System.Collections.Generic.List[string]
 		$Global:FixAll_Active = $True
 		Update-SelfXFixAllButton
+		# The question is gone: the start buttons of the list are free again (the rows are drawn again). The focus goes to the title of the
+		# page (always in view; the button is locked during the run and the block is collapsed). Then the first repair starts.
+		Update-SelfXFlowView
+		Set-SelfXFixAllFocus -Target Title
 		Start-SelfXNextFixAll
 	}
 

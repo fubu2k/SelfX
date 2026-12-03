@@ -448,6 +448,11 @@ try {
     Assert-True ($guiText.Contains('Name="FixAllConfirm"') -and $guiText.Contains('Name="FixAll_Yes"') -and $guiText.Contains('Name="FixAll_No"')) 'Fix all: the confirmation block has Yes and Cancel'
     Assert-True ($guiText -notmatch 'Name="(FixAll_Yes|FixAll_No)"[^>]*IsDefault') 'Fix all: no default button'
     Assert-True ((& $fn 'Get-SelfXKeyAction').Contains('CancelConfirm') -and $guiText.Contains('Close-SelfXFixAllConfirm -Reason Cancel')) 'Fix all: Escape cancels the confirmation'
+    # B44-R: closing inside the status view draws the rows afterwards (no Update-SelfXFlowView inside Update-SelfXStatusView: it calls it); the card list is drawn again at once.
+    Assert-True ((& $fn 'Close-SelfXStaleFixAllConfirm').Contains('Close-SelfXFixAllConfirm -Reason Lose -Deferred')) 'Fix all: the stale close of the status view is deferred'
+    Assert-True ((& $fn 'Close-SelfXFixAllConfirm').Contains('$Form.Dispatcher.BeginInvoke([Action]{ Update-SelfXFlowView }, [System.Windows.Threading.DispatcherPriority]::Loaded)')) 'Fix all: the rows are drawn again through the queue of the window, not inside the status view'
+    Assert-True ((& $fn 'Update-SelfXStatusView') -match '(?s)If\(Close-SelfXStaleFixAllConfirm[^\n]*\n\s*\{\s*Update-SelfXStatusView\s*return') 'Fix all: after the stale close the status view draws its cards again (repair buttons of the cards free)'
+    Assert-True ($guiText -match 'Name="Status_Title"[^>]*Focusable="True"[^>]*KeyboardNavigation.IsTabStop="False"') 'Fix all: the title of the status page can take the focus (not a tab stop)'
     Assert-True ($guiText -notmatch '(?i)\bCANCEL\b[^\r\n]*Invoke-SelfXService|Cancellable') 'No CANCEL request and no Cancellable'
     Assert-True ($guiText -notmatch 'Name="(FlowStop|FlowCancelRun|StopButton)"') 'No stop button'
     Assert-True ((& $fn 'Start-SelfXSystemAction').Contains("SetVariable('SelfXRunScript', `$Script)") -and (& $fn 'Start-SelfXSystemAction').Contains('Invoke-SelfXSystemAction -Script $SelfXRunScript')) 'The name of a System script goes into the runspace as a variable'
@@ -736,7 +741,9 @@ try {
         $msgbar | Add-Member ScriptMethod SetWarningAlert { param($Text) $script:warned++ }
         $Service_Busy_Text = 'busy'
         function Test-SelfXCheckRunning { $false }
-        function Set-SelfXFixAllFocus { $script:focused++ }
+        $script:focusTargets = New-Object System.Collections.Generic.List[string]
+        function Set-SelfXFixAllFocus { param($Target = 'Question', $Attempt = 0) $script:focused++; $script:focusTargets.Add("$Target/$Attempt") }
+        $FixAllConfirm | Add-Member NoteProperty IsKeyboardFocusWithin $false -Force
         function Update-SelfXFixAllButton {}
         function Start-SelfXNextFixAll { $script:nextFix++; $script:views.Add('next-fix') }
         $Global:FixAll_Queue = New-Object System.Collections.Queue
@@ -759,8 +766,11 @@ try {
         Open-SelfXFixAllConfirm
         Assert-Equal "$($script:log.Count)/$script:focused" '0/2' 'Fix all: a second request shows the question again (focus), nothing is logged twice'
         Assert-Equal (Close-SelfXStaleFixAllConfirm -Keys @('H:Defender|', 'H:Applications|')) $false 'Fix all: the same repairs keep the question open'
-        $script:views.Clear(); $script:queue.Clear()
+        $script:views.Clear(); $script:queue.Clear(); $script:focusTargets.Clear()
+        $FixAllConfirm.IsKeyboardFocusWithin = $true
         Assert-Equal (Close-SelfXStaleFixAllConfirm -Keys @('H:Defender|')) $true 'Fix all: other repairs close the question'
+        # B44-R: the focus was in the question (a button of it): after the close it goes to the button "Fix all problems", the rows are drawn afterwards.
+        Assert-Equal ($script:focusTargets -join ',') 'Button/0' 'Fix all: closed because the repairs changed while the focus was in the question - focus back to the button'
         # B44-R: the status view that closes the question draws the rows only afterwards (no Update-SelfXFlowView inside Update-SelfXStatusView): the start buttons are free again.
         Assert-Equal $script:views.Count 0 'Fix all: closing inside the status view does not draw the rows inside it (no loop)'
         & $runQueue
@@ -769,18 +779,26 @@ try {
         Assert-Equal $locked.StartLocked $false 'Fix all: no question open - the start buttons of the list are not locked'
         Assert-Equal "$($FixAllConfirm.Visibility)/$($null -eq $Global:SelfX_FixAllConfirm)/$($null -eq $FixAll_Items.ItemsSource)" 'Collapsed/True/True' 'Fix all: closed, nothing kept'
         Assert-Equal (@($script:log | Where-Object { $_ -like "*Confirmation of 'Fix all problems' closed (Lose); nothing was started.*" }).Count) 1 'Fix all: closing because of other repairs is in the user log'
+        $FixAllConfirm.IsKeyboardFocusWithin = $false
         Assert-Equal (Close-SelfXFixAllConfirm -Reason Cancel) $false 'Fix all: nothing open, nothing to close'
+        # The focus was elsewhere (the user works on another part of the window): closing because of changed repairs takes no focus.
         Open-SelfXFixAllConfirm
-        $script:log.Clear(); $script:dispatched = 0
+        $script:focusTargets.Clear()
+        Assert-Equal (Close-SelfXStaleFixAllConfirm -Keys @('H:Defender|')) $true 'Fix all: closed again because the repairs changed'
+        Assert-Equal $script:focusTargets.Count 0 'Fix all: the focus was not in the question - no change of the focus'
+        Open-SelfXFixAllConfirm
+        $script:log.Clear(); $script:dispatched = 0; $script:focusTargets.Clear()
         Assert-Equal (Close-SelfXFixAllConfirm -Reason Cancel) $true 'Fix all: Cancel closes the question'
-        Assert-Equal "$($FixAllConfirm.Visibility)/$($Global:FixAll_Queue.Count)/$($Global:FixAll_Active)/$script:nextFix/$script:dispatched" 'Collapsed/0/False/0/1' 'Fix all: Cancel starts nothing and gives the focus back to the button'
+        Assert-Equal ($script:focusTargets -join ',') 'Button/0' 'Fix all: Cancel gives the focus to the button "Fix all problems"'
+        Assert-Equal "$($FixAllConfirm.Visibility)/$($Global:FixAll_Queue.Count)/$($Global:FixAll_Active)/$script:nextFix/$script:dispatched" 'Collapsed/0/False/0/0' 'Fix all: Cancel starts nothing and gives the focus back to the button'
         Assert-Equal (@($script:log | Where-Object { $_ -like "*Confirmation of 'Fix all problems' closed (Cancel); nothing was started.*" }).Count) 1 'Fix all: Cancel is in the user log'
         Open-SelfXFixAllConfirm
-        $script:log.Clear(); $script:views.Clear(); $script:queue.Clear()
+        $script:log.Clear(); $script:views.Clear(); $script:queue.Clear(); $script:focusTargets.Clear()
         Confirm-SelfXFixAll
         Assert-Equal "$($FixAllConfirm.Visibility)/$($null -eq $Global:SelfX_FixAllConfirm)/$($Global:FixAll_Queue.Count)/$($Global:FixAll_Total)/$($Global:FixAll_Active)/$script:nextFix" 'Collapsed/True/2/2/True/1' 'Fix all: Yes queues the repairs of the question and starts the first'
         Assert-Equal (@($script:log | Where-Object { $_ -like '*Fix all problems: confirmed by the user, 2 repair(s) start one after another.*' }).Count) 1 'Fix all: the start is in the user log'
         # B44-R: after "Yes" the rows are drawn again before the first repair starts: the start buttons of the list are free, the lists of the question are empty.
+        Assert-Equal ($script:focusTargets -join ',') 'Title/0' 'Fix all: after Yes the focus goes to the title of the page (the block is collapsed, the button is locked)'
         Assert-Equal ($script:views -join ',') '//False,next-fix' 'Fix all: Yes draws the rows again (start buttons free) before the first repair starts'
         Assert-Equal "$($null -eq $FixAll_Items.ItemsSource)/$($null -eq $FixAll_Cons.ItemsSource)/$($null -eq $FixAll_Blocked.ItemsSource)" 'True/True/True' 'Fix all: Yes empties the lists of the question'
         $Global:FixAll_Active = $false; $Global:FixAll_Queue.Clear()
@@ -796,6 +814,43 @@ try {
         Open-SelfXFixAllConfirm
         Assert-Equal "$($null -eq $Global:SelfX_FixAllConfirm)/$(@($script:log | Where-Object { $_ -like '*Fix all problems: no repair to confirm*' }).Count)" 'True/1' 'Fix all: only blocked repairs - nothing opens, a log line'
         $Global:SelfX_FixAllConfirm = $null; $Global:Health_StatusCards = @()
+
+        # B44-R: the real Set-SelfXFixAllFocus (targets, retry after the next render, one log line, nothing on another page).
+        . ([scriptblock]::Create(((& $fn 'Set-SelfXFixAllFocus') -replace 'Function Set-SelfXFixAllFocus', 'function Invoke-RealFixAllFocus')))
+        $script:focusedBy = New-Object System.Collections.Generic.List[string]
+        $mkElement = { param($name, $visible = $true, $enabled = $true) $e = [pscustomobject]@{ IsVisible = $visible; IsEnabled = $enabled; ActualHeight = 50 }; $e | Add-Member ScriptMethod Focus { $script:focusedBy.Add($name); $true }.GetNewClosure(); $e }
+        $FixAll_Question = & $mkElement 'Question'
+        $Status_Title = & $mkElement 'Title'
+        $Btn_FixAll = & $mkElement 'Button'
+        $FixAllConfirm | Add-Member NoteProperty ActualHeight 80 -Force
+        $FixAllConfirm | Add-Member ScriptMethod BringIntoView { $script:focusedBy.Add('Reveal') } -Force
+        $Page_Status = [pscustomobject]@{ IsVisible = $true }
+        $runFocus = { param($target, $attempt = 0) $script:queue.Clear(); $script:focusedBy.Clear(); $script:focusTargets.Clear(); $script:log.Clear(); Invoke-RealFixAllFocus -Target $target -Attempt $attempt; & $runQueue }
+        & $runFocus 'Title'
+        Assert-Equal ($script:focusedBy -join ',') 'Title' 'Focus after Yes: the title of the page'
+        & $runFocus 'Button'
+        Assert-Equal ($script:focusedBy -join ',') 'Button' 'Focus after Cancel: the button when it is visible and free'
+        $Btn_FixAll = & $mkElement 'Button' $true $false
+        & $runFocus 'Button'
+        Assert-Equal "$($script:focusedBy -join ',')|$($script:focusTargets -join ',')" '|Title/0' 'Focus: a locked button - the title instead'
+        $Btn_FixAll = & $mkElement 'Button'
+        $Global:SelfX_FixAllConfirm = [pscustomobject]@{ Keys = '' }
+        & $runFocus 'Question'
+        Assert-Equal ($script:focusedBy -join ',') 'Reveal,Question' 'Focus: the question comes into view whole and takes the focus'
+        $Global:SelfX_FixAllConfirm = $null
+        & $runFocus 'Question'
+        Assert-Equal $script:focusedBy.Count 0 'Focus: no open question - nothing is focused'
+        $Status_Title = & $mkElement 'Title' $false
+        & $runFocus 'Title'
+        Assert-Equal "$($script:focusedBy.Count)|$($script:focusTargets -join ',')|$($script:log.Count)" '0|Title/1|0' 'Focus: an element not drawn yet is tried again after the next render'
+        & $runFocus 'Title' 4
+        Assert-Equal "$($script:focusTargets.Count)|$(@($script:log | Where-Object { $_ -like 'Warning|*Fix all problems: the focus was not set (Title not visible) after 5 tries.*' }).Count)" '0|1' 'Focus: after the last try one log line (no names), no more retries'
+        $Page_Status = [pscustomobject]@{ IsVisible = $false }
+        & $runFocus 'Title'
+        Assert-Equal "$($script:focusedBy.Count)|$($script:focusTargets.Count)|$($script:log.Count)" '0|0|0' 'Focus: another page is shown - no retry, no log line'
+        $Page_Status = [pscustomobject]@{ IsVisible = $true }
+        $Status_Title = & $mkElement 'Title'
+        $script:log.Clear(); $script:focusTargets.Clear(); $script:queue.Clear(); $script:views.Clear()
 
         # H5: no language change while something runs.
         $Global:FixAll_Active = $false; $Global:FreeSpace_Active = $false; $Global:SvcAction_Running = $false
