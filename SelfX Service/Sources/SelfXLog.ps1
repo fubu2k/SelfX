@@ -55,7 +55,7 @@ function ConvertTo-SelfXLogText {
 	param([Parameter(Position = 0)][AllowEmptyString()][AllowNull()][string]$Text = '')
 	if ([string]::IsNullOrEmpty($Text)) { return '' }
 	$clean = [regex]::Replace($Text, '\r\n?', "`n")
-	$clean = [regex]::Replace($clean, '[\x00-\x08\x0B-\x1F\x7F-\x9F  ]', '?')
+	$clean = [regex]::Replace($clean, '[\x00-\x08\x0B-\x1F\x7F-\x9F\u2028\u2029]', '?')
 	return $clean.Replace("`n", "`r`n" + (' ' * 49))
 }
 

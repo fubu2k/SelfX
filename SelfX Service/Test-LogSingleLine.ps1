@@ -86,6 +86,10 @@ try {
 	$noConfig = Join-Path $root 'none.xml'
 	Initialize-SelfXLog -Component 'LineTest' -DataRoot $root -ConfigPath $noConfig -Mode User
 	$userLog = Get-SelfXLogPath
+	# SelfXLog.ps1 is also dot-sourced by Windows PowerShell 5.1, which reads a file without a byte order mark as ANSI: a literal U+2028 in the
+	# pattern would then not match. The file must stay plain ASCII (the pattern uses \u escapes).
+	$logBytes = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'Sources\SelfXLog.ps1'))
+	Assert-Equal @($logBytes | Where-Object { $_ -gt 127 }).Count 0 'SelfXLog.ps1 is plain ASCII (Windows PowerShell 5.1 reads it without a byte order mark)'
 	Assert-Equal ($userLog -and $userLog.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) $true 'the log file is in the test folder'
 
 	# 1. Every control character, DEL, every C1 character (U+0085 too) and U+2028 / U+2029 become "?". Only the tab stays,
