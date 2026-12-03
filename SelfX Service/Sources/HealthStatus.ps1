@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.6
+    Version: 3.1.7
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -53,6 +53,8 @@
                                        (Get-SelfXCustomHealth); messages of SelfX (exit code, errors) do not. The window shows company text only with it.
     3.1.6  2026-12-03  fubu2k          B23: the row Compliance carries Causes (fixed ids) from the line "SELFX-CAUSES: ..." of the check script; the attribute Causes
                                        of a Remediation (only Id Compliance, only with Script) offers the repair only when one of its causes is there.
+    3.1.7  2026-12-03  fubu2k          B62: When="NotOK" of the row Applications offers the app retry only while the row is Error or Pending (a failed
+                                       or stalled app); Unknown (no IME cache, installations running) offers none. Other rows unchanged.
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -884,6 +886,11 @@ function Get-SelfXHealth {
                     $causesWanted = $wanted
                 }
             }
+            # When="NotOK": the repair is offered while the row is not OK. B62: the app retry of the row Applications fits only a failed
+            # or stalled app (Error) or a warning (Pending); Unknown (no IME cache yet, installations still running) offers no repair.
+            # The service applies the same rule before it starts the repair for a normal user (IsRemediationNeeded).
+            $repairFits = $result.Status -ne 'OK'
+            if ($result.Id -ceq 'Applications') { $repairFits = $result.Status -cin @('Error', 'Pending') }
             if ($matches.Count -eq 1 -and $hasSettings) {
                 # Repair that only opens a page of the Settings app in the window of the user: no script, nothing runs as SYSTEM.
                 # Only a page of the fixed list (SelfXEnvironment.ps1); never together with Script or UserScript.
@@ -892,7 +899,7 @@ function Get-SelfXHealth {
                 }
                 $script = ''
                 $settingsPage = $settingsValue
-                if ($when -eq 'NotOK' -and $result.Status -eq 'OK') { $settingsPage = '' }
+                if ($when -eq 'NotOK' -and -not $repairFits) { $settingsPage = '' }
                 if (-not (Test-SelfXShownInEnvironment $environment.Mode $terminalServer)) { $settingsPage = '' }
             }
             elseif ($matches.Count -eq 1) {
@@ -903,7 +910,7 @@ function Get-SelfXHealth {
                 if ($userScript -and ($userScript -notmatch '^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,90}\.ps1$' -or $userScript.Contains('..') -or $userScript -eq $script)) {
                     throw "Invalid remediation UserScript for $($result.Id)."
                 }
-                if ($when -eq 'NotOK' -and $result.Status -eq 'OK') { $script = ''; $userScript = '' }
+                if ($when -eq 'NotOK' -and -not $repairFits) { $script = ''; $userScript = '' }
                 # B23: without one of the wanted causes in the result the repair does not fit (no field Causes = no cause known = no repair).
                 if ($causesWanted.Count) {
                     $resultCauses = @()
