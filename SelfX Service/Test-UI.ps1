@@ -105,6 +105,8 @@
     3.1.10 2026-12-03  fubu2k          B35, B36: no word of the navigation breaks inside itself at 100, 150 and 200 % text size in every language with spaces
                                        between words (measured with a probe, all texts of the navigation and its buttons); sizes of the symbols; Get-SelfXScaledSize; width of the
                                        navigation with a needed width, narrow navigation grows with the symbol box.
+                                       B35/B36 review: narrow navigation measured at 100, 150, 200 and 225 % (every symbol whole); Thai, Japanese and Chinese texts; counter of the
+                                       device status (Italian at 225 %) and the call of the layout in the status view; Get-SelfXNavNarrowNeededWidth.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

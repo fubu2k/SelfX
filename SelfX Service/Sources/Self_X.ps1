@@ -270,6 +270,9 @@
     3.1.17   2026-12-03  fubu2k               B35, B36: the navigation is as wide as the longest word of its texts needs (Get-SelfXNavNeededWidth, Get-SelfXLongestWordWidth,
                                               Get-SelfXNavWidth -NeededWidth), so no word breaks inside itself at a larger text size; icons only when it would take more than 40 %
                                               of the window; the symbols of the navigation, the search and the information buttons come from the type ramp (IconNav ...)
+                                              B35/B36 review: the narrow navigation is as wide as the symbols of its shown buttons need (Get-SelfXNavNarrowNeededWidth, Get-SelfXNavWidth
+                                              -NarrowNeededWidth); Japanese and Chinese text without spaces counts per character, Thai as a whole word (Get-SelfXLongestWordWidth); the status
+                                              view lays the navigation out again when the counter appears or changes its digits; the widths take the symbol sizes from the type ramp
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
