@@ -625,7 +625,8 @@ removed as a link, its target stays.
 
 A SelfX window that was open is not opened again after the update. The status icon that the installer starts again (as SYSTEM
 in every active session) tells each user once, in a short notification, that SelfX Service was updated (details in the
-Configuration guide, section *Notice after an update*); there is none when nothing is stored for the user yet (a user who never used SelfX). With a manual installation
+Configuration guide, section *Notice after an update*); there is none when nothing is stored for the user yet (a user who never used SelfX; the uninstaller keeps the settings of the
+users, so the notice can also come after an uninstall and a new installation). With a manual installation
 the icon starts at the next sign-in and shows the notice then.
 
 **Licence texts on the device.** `%ProgramFiles%\SelfX\App\Licenses` holds the licence texts of SelfX (`LICENSE.md`,

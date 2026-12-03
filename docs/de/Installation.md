@@ -657,7 +657,8 @@ Junction: Eine Junction im Ordner wird als Verweis entfernt, ihr Ziel bleibt.
 Ein SelfX-Fenster, das offen war, wird nach dem Update nicht wieder geöffnet. Das Statussymbol, das der Installer wieder
 startet (als SYSTEM in jeder aktiven Sitzung), sagt jedem Nutzer einmal in einem kurzen Hinweis, dass SelfX Service
 aktualisiert wurde (Einzelheiten im Konfigurationsleitfaden, Abschnitt *Hinweis nach einem Update*); keiner, wenn
-für den Nutzer noch nichts gespeichert ist (ein Nutzer, der SelfX nie benutzt hat). Bei einer manuellen Installation startet das Symbol bei der nächsten Anmeldung und zeigt
+für den Nutzer noch nichts gespeichert ist (ein Nutzer, der SelfX nie benutzt hat; die Deinstallation lässt die Einstellungen
+der Nutzer stehen, der Hinweis kann also auch nach einer Deinstallation und Neuinstallation kommen). Bei einer manuellen Installation startet das Symbol bei der nächsten Anmeldung und zeigt
 den Hinweis dann.
 
 **Lizenztexte auf dem Gerät.** `%ProgramFiles%\SelfX\App\Licenses` enthält die Lizenztexte von SelfX (`LICENSE.md`,
