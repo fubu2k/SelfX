@@ -61,6 +61,7 @@
     3.1.0    2026-11-29  fubu2k               Checks Catalog/Plain and Catalog/Search (plain-language texts, search words); new switch -RequireComplete
     3.1.0    2026-11-30  fubu2k               Optional field Yes of a text group (confirmation button): no < or >, at most 40 characters in en and de; a group with only Yes gives one warning
     3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (word list per language)
+    3.1.1    2026-12-03  fubu2k               B38 review: suffix -mu without hyphen, self-test of the patterns, Japanese marked as not checked
 #>
 param(
 	[string]$SourcesFolder = (Join-Path $PSScriptRoot 'Sources'),
@@ -208,6 +209,38 @@ Function Get-AddressPattern($Rule)
 	return ($Parts -join '|')
 }
 
+# B38 review: self-test of the patterns. Each case is a short text and what the rule of its language must say about it
+# (Error = the check of the files reports it, Clean = it does not). It uses the same function and options as the check of the files.
+$Address_SelfTest = @(
+	@{ Culture = 'id'; Expect = 'Error'; Text = 'Mulai ulang perangkatmu.' }
+	@{ Culture = 'id'; Expect = 'Error'; Text = 'Tanyakan ke TI-mu.' }
+	@{ Culture = 'id'; Expect = 'Clean'; Text = 'Mulai ulang perangkat Anda.' }
+	@{ Culture = 'id'; Expect = 'Clean'; Text = 'Hasilnya temu kangen dan ilmu baru.' }
+	@{ Culture = 'fr'; Expect = 'Error'; Text = 'Je peux t''aider.' }
+	@{ Culture = 'fr'; Expect = 'Error'; Text = ('Je peux t' + [char]0x2019 + 'aider.') }
+	@{ Culture = 'fr'; Expect = 'Error'; Text = 'Ouvre ton appareil.' }
+	@{ Culture = 'fr'; Expect = 'Clean'; Text = 'Ouvrez l''appareil.' }
+	@{ Culture = 'es'; Expect = 'Error'; Text = 'Abre tu archivo.' }
+	@{ Culture = 'es'; Expect = 'Clean'; Text = 'Llame a TI si necesita ayuda.' }
+	@{ Culture = 'de'; Expect = 'Error'; Text = 'Öffnen Sie Ihre Datei.' }
+	@{ Culture = 'de'; Expect = 'Clean'; Text = 'Öffne deine Datei.' }
+	@{ Culture = 'pl'; Expect = 'Error'; Text = 'Pan może otworzyć plik.' }
+	@{ Culture = 'pl'; Expect = 'Clean'; Text = 'Otwórz plik.' }
+)
+$SelfTest_Failed = 0
+foreach($Case in $Address_SelfTest)
+	{
+		$Case_Rule = $Address_Rules[$Case.Culture]
+		If($Case_Rule.CaseSensitive) { $Case_Options = 'None' } Else { $Case_Options = 'IgnoreCase' }
+		$Case_Hit = [regex]::IsMatch($Case.Text, (Get-AddressPattern $Case_Rule), $Case_Options)
+		If($Case_Hit -ne ($Case.Expect -eq 'Error'))
+			{
+				Write-Host "[self-test] ERROR $($Case.Culture): '$($Case.Text)' must be $($Case.Expect)"
+				$SelfTest_Failed++
+			}
+	}
+Write-Host "Self-test of the address patterns: $($Address_SelfTest.Count) cases, $SelfTest_Failed failed"
+
 $Reference = Read-Xml (Join-Path $LanguageFolder 'en.xml')
 $Catalog = Read-Xml (Join-Path $SourcesFolder 'Issues_List.xml')
 
@@ -224,7 +257,7 @@ $Plain_OptionalFields = 'What_TerminalServer', 'Finding', 'NotNeeded', 'Yes'
 $Files = Get-ChildItem -LiteralPath $LanguageFolder -Filter '*.xml' | Sort-Object Name
 If($Culture) { $Files = $Files | Where-Object { $Culture -contains $_.BaseName } }
 
-$Total_Errors = 0
+$Total_Errors = $SelfTest_Failed
 $Results = foreach($File in $Files)
 	{
 		$Errors = New-Object System.Collections.Generic.List[string]
