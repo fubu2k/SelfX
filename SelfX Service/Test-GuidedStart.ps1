@@ -260,11 +260,18 @@ try {
     $down = Get-SelfXString 'StatusHead_ServiceDown'
     Assert-True ($down -and $down -notmatch '^StatusHead_') 'Status head: the text "the device status cannot be read now" exists in en.xml'
     foreach ($cards in @(@(), @((New-Card Error)), @((New-Card Pending), (New-Card OK)), @((New-Card OK)), @((New-Card Unknown)))) {
-        $head = Get-SelfXStatusHead -Shown $true -Unavailable $true -Cards $cards
-        Assert-True ($head.Kind -eq 'Unavailable' -and $head.Text -eq $down -and -not $head.Action -and $head.Glyph -eq 0xE9CE -and $head.Background -eq 'NeutralBg') "Status head: service not reachable ($(@($cards).Count) old rows): the sentence of the tray, no 'look now', no old state"
+        $head = Get-SelfXStatusHead -Shown $true -Unavailable $true -ServiceDown $true -Cards $cards
+        Assert-True ($head.Kind -eq 'ServiceDown' -and $head.Text -eq $down -and -not $head.Action -and $head.Glyph -eq 0xE9CE -and $head.Background -eq 'NeutralBg') "Status head: service not reachable ($(@($cards).Count) old rows): the sentence of the tray, no 'look now', no old state"
     }
-    $head = Get-SelfXStatusHead -Shown $false -Unavailable $true -Cards @((New-Card Error))
+    $head = Get-SelfXStatusHead -Shown $false -Unavailable $true -ServiceDown $true -Cards @((New-Card Error))
     Assert-True ($head.Kind -eq 'Neutral' -and -not $head.Action) 'Status head: without a device status the neutral text stays, also when the service is down'
+    # B52-R: a check that failed while the service answers (Unavailable, no ServiceDown) only changes the recommendation, as before B52.
+    $head = Get-SelfXStatusHead -Shown $true -Unavailable $true -ServiceDown $false -Cards @()
+    Assert-True ($head.Kind -eq 'Unavailable' -and $head.Text -eq (Get-SelfXString 'StatusHead_Unavailable') -and -not $head.Action -and $head.Glyph -eq 0xE9CE) 'Status head: a failed check, service answers, no rows: "I cannot read the state of your device right now"'
+    $head = Get-SelfXStatusHead -Shown $true -Unavailable $true -ServiceDown $false -Cards @((New-Card Error))
+    Assert-True ($head.Kind -eq 'Error' -and $head.Text -eq (Get-SelfXString 'StatusHead_Look_One' 1) -and $head.Action) 'Status head: a failed check, service answers, old rows: "... that you should look at", not "I can fix", not the service-down sentence'
+    $head = Get-SelfXStatusHead -Shown $true -Unavailable $true -ServiceDown $false -Cards @((New-Card Pending), (New-Card OK))
+    Assert-True ($head.Kind -eq 'Warning' -and $head.Action -and $head.Text -ne $down) 'Status head: a failed check, service answers, old warning: the warning sentence stays'
     # An old state is never shown as current without a time: with AsOf the sentence starts with the time, the state stays.
     $head = Get-SelfXStatusHead -Shown $true -Unavailable $false -Cards @((New-Card Error)) -AsOf '10:15'
     Assert-True ($head.Kind -eq 'Error' -and $head.Text -eq (Get-SelfXString 'StatusHead_AsOf' '10:15' (Get-SelfXString 'StatusHead_Fix_One' 1)) -and $head.Text.Contains('10:15') -and $head.Action) 'Status head: old data with a time: "As of 10:15: ...", state and recommendation stay'
@@ -279,7 +286,7 @@ try {
     $now = [datetime]::new(2026, 12, 3, 12, 0, 0, [DateTimeKind]::Utc)
     function Get-Fresh([bool]$Down, $Age, [int]$Interval = 15, [string]$State = 'Active') {
         $at = $(If($null -eq $Age) { $null } Else { $now.AddMinutes(-$Age) })
-        return (Get-SelfXStatusFreshness -Unavailable $Down -CollectedAt $at -IntervalMinutes $Interval -State $State -Now $now)
+        return (Get-SelfXStatusFreshness -Unavailable $Down -ServiceUp (-not $Down) -CollectedAt $at -IntervalMinutes $Interval -State $State -Now $now)
     }
     Assert-True ((Get-Fresh $false 2) -ceq 'Current') 'Freshness: service answers, data 2 min old: current'
     Assert-True ((Get-Fresh $true 2) -ceq 'Down') 'Freshness: service does not answer, data only 2 min old: down'
@@ -295,6 +302,48 @@ try {
     Assert-True ((Get-SelfXStatusFreshness -Unavailable $false -CollectedAt 'garbage' -IntervalMinutes 15 -State 'Active' -Now $now) -ceq 'Current') 'Freshness: an unreadable time is not stale and throws nothing'
     $localTime = [datetime]::SpecifyKind($now.AddMinutes(-90).ToLocalTime(), [DateTimeKind]::Local)
     Assert-True ((Get-SelfXStatusFreshness -Unavailable $false -CollectedAt $localTime -IntervalMinutes 15 -State 'Active' -Now $now) -ceq 'Stale') 'Freshness: a local time is converted before the comparison'
+    # B52-R: 'Down' only when the service really does not answer (Unavailable and not ServiceUp). Unavailable alone (a failed
+    # check, BUSY, ERROR, TIMEOUT while the service answers) is not 'Down'; an unknown reachability counts as not reachable.
+    foreach ($case in @(
+        @{ Name = 'Unavailable, service answers'; Unavailable = $true; ServiceUp = $true; Expect = 'Current' },
+        @{ Name = 'Unavailable, service does not answer'; Unavailable = $true; ServiceUp = $false; Expect = 'Down' },
+        @{ Name = 'Unavailable, reachability unknown ($null)'; Unavailable = $true; ServiceUp = $null; Expect = 'Down' },
+        @{ Name = 'Unavailable, reachability not a Boolean'; Unavailable = $true; ServiceUp = 'yes'; Expect = 'Down' },
+        @{ Name = 'not Unavailable, service answers'; Unavailable = $false; ServiceUp = $true; Expect = 'Current' },
+        @{ Name = 'not Unavailable, service does not answer (PING lags)'; Unavailable = $false; ServiceUp = $false; Expect = 'Current' },
+        @{ Name = 'not Unavailable, reachability unknown ($null)'; Unavailable = $false; ServiceUp = $null; Expect = 'Current' })) {
+        $got = Get-SelfXStatusFreshness -Unavailable $case.Unavailable -ServiceUp $case.ServiceUp -CollectedAt $now.AddMinutes(-2) -IntervalMinutes 15 -State 'Active' -Now $now
+        Assert-True ($got -ceq $case.Expect) "Freshness, $($case.Name): $got"
+    }
+    $got = Get-SelfXStatusFreshness -Unavailable $true -CollectedAt $now.AddMinutes(-2) -IntervalMinutes 15 -State 'Active' -Now $now
+    Assert-True ($got -ceq 'Current') 'Freshness: without -ServiceUp the service counts as answering (default $true), so a failed check alone is not down'
+    $got = Get-SelfXStatusFreshness -Unavailable $true -ServiceUp $true -CollectedAt $now.AddMinutes(-90) -IntervalMinutes 15 -State 'Active' -Now $now
+    Assert-True ($got -ceq 'Stale') 'Freshness: a failed check while the service answers and old data: stale (with its time), not down'
+    # What the window shows for each combination (the same calls as Update-SelfXStatusView): head and counter together.
+    function Get-WindowView($Unavailable, $ServiceUp, $Cards, $Age = 2) {
+        $fresh = Get-SelfXStatusFreshness -Unavailable $Unavailable -ServiceUp $ServiceUp -CollectedAt $now.AddMinutes(-$Age) -IntervalMinutes 15 -State 'Active' -Now $now
+        $asOf = $(If ($fresh -ceq 'Stale') { '10:15' } Else { '' })
+        return [pscustomobject]@{
+            Fresh = $fresh
+            Head = (Get-SelfXStatusHead -Shown $true -Unavailable ([bool]$Unavailable) -ServiceDown ($fresh -ceq 'Down') -Cards $Cards -AsOf $asOf)
+            Badge = (Get-SelfXStatusBadge -Cards $Cards -Freshness $fresh) }
+    }
+    $rows = @((New-Card Error), (New-Card Error), (New-Card Pending), (New-Card OK))
+    $view = Get-WindowView $true $true $rows
+    Assert-True ($view.Fresh -ceq 'Current' -and $view.Head.Kind -eq 'Error' -and $view.Head.Text -eq (Get-SelfXString 'StatusHead_Look_Many' 3) -and $view.Head.Action -and $view.Badge.Visible -and $view.Badge.Issues -eq 3) 'Window: "Check all" fails while the service answers: the sentence for the rows ("... look at", no "fix"), "Look now", the counter stays'
+    $view = Get-WindowView $true $false $rows
+    Assert-True ($view.Fresh -ceq 'Down' -and $view.Head.Kind -eq 'ServiceDown' -and $view.Head.Text -eq $down -and -not $view.Head.Action -and -not $view.Badge.Visible) 'Window: the service does not answer: the service-down sentence, no "Look now", no counter'
+    $view = Get-WindowView $true $null $rows
+    Assert-True ($view.Fresh -ceq 'Down' -and $view.Head.Kind -eq 'ServiceDown' -and -not $view.Badge.Visible) 'Window: reachability unknown: like the service does not answer (fail closed)'
+    $view = Get-WindowView $false $true $rows
+    Assert-True ($view.Fresh -ceq 'Current' -and $view.Head.Text -eq (Get-SelfXString 'StatusHead_Fix_Many' 3) -and $view.Badge.Issues -eq 3) 'Window: all fine with the service: "I can fix" and the counter'
+    # Sequences: there -> Check all fails -> there; there -> service gone -> back.
+    $seq = @(@($false, $true, 'Current', 'StatusHead_Fix_Many'), @($true, $true, 'Current', 'StatusHead_Look_Many'), @($false, $true, 'Current', 'StatusHead_Fix_Many'))
+    $out = foreach ($step in $seq) { $v = Get-WindowView $step[0] $step[1] $rows; "$($v.Fresh)|$($v.Head.Text -eq (Get-SelfXString $step[3] 3))|$($v.Badge.Visible)" }
+    Assert-True (($out -join ',') -ceq 'Current|True|True,Current|True|True,Current|True|True') 'Window sequence: there, "Check all" fails, there: the head never says "cannot get", the counter never disappears'
+    $seq = @(@($false, $true), @($true, $false), @($true, $false), @($false, $true))
+    $out = foreach ($step in $seq) { $v = Get-WindowView $step[0] $step[1] $rows; "$($v.Head.Kind)|$($v.Badge.Visible)" }
+    Assert-True (($out -join ',') -ceq 'Error|True,ServiceDown|False,ServiceDown|False,Error|True') 'Window sequence: there, service gone, gone, back: the real state again'
     # The sequence the window goes through: service there -> gone -> back.
     $steps = @(@($false, 1, 'Current'), @($true, 1, 'Down'), @($true, 2, 'Down'), @($false, 1, 'Current'))
     Assert-True ((($steps | ForEach-Object { Get-Fresh $_[0] $_[1] }) -join ',') -ceq (($steps | ForEach-Object { $_[2] }) -join ',')) 'Freshness: sequence there, gone, gone, back'
@@ -316,7 +365,7 @@ try {
     $badge = Get-SelfXStatusBadge -Cards @((New-Card OK), (New-Card Unknown)) -Freshness 'Current'
     Assert-True (-not $badge.Visible) 'Badge: OK and unknown rows are no problem'
     $viewText = Get-FunctionText 'Update-SelfXStatusView'
-    Assert-True ($viewText.Contains('Get-SelfXStatusFreshness') -and $viewText.Contains('Get-SelfXStatusBadge') -and $viewText.Contains('Update-SelfXStatusHead -Cards $Cards -AsOf $AsOf')) 'Status view: head and counter use the freshness of the data'
+    Assert-True ($viewText.Contains('Get-SelfXStatusFreshness') -and $viewText.Contains('Get-SelfXStatusBadge') -and $viewText.Contains('-ServiceUp ([bool]$Global:SelfX_ServiceUp)') -and $viewText.Contains("Update-SelfXStatusHead -Cards `$Cards -AsOf `$AsOf -ServiceDown (`$Freshness -ceq 'Down')")) 'Status view: head and counter use the freshness of the data'
     Assert-True ($viewText -cnotmatch '\$NavBadgeText\.Text = "\$Issues"') 'Status view: the counter no longer takes the old rows'
 
     # Place of the recommendation: below the sentence when it would take more than half of the width.
