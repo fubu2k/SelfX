@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -63,6 +64,7 @@
 		<Health_Updates_Opened>Windows Update is geopend in Instellingen. Het zoekt naar updates en installeert ze. U kunt doorwerken.</Health_Updates_Opened>
 		<Health_Settings_Failed>Instellingen kon niet worden geopend. Open zelf Instellingen &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Opnieuw proberen</Health_Apps_Button>
+		<Health_Signatures_Button>Virusdefinities bijwerken</Health_Signatures_Button>
 		<Health_Apps_Started>De installatie van de mislukte apps wordt opnieuw gestart. Dit kan enkele minuten duren; u kunt het volgen in de Bedrijfsportal.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Eén app opnieuw proberen</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Kies de app die SelfX opnieuw moet installeren. SelfX zet alleen het resultaat van deze app terug en start de Intune-service opnieuw. De installatie begint dan binnen enkele minuten opnieuw.</Health_Apps_Choose_Text>
@@ -593,6 +595,9 @@ Beschrijving van het probleem:</Report_Mail_Body_Manual>
 		<HealthText_Compliance_OsVersion>Windows is ouder dan vereist.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Sommige bedrijfsregels konden niet worden gecontroleerd.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>De regels worden in de cloud gecontroleerd. De Bedrijfsportal toont de status.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Open de Bedrijfsportal en registreer dit apparaat daar. Werkt dat niet, neem dan contact op met de ondersteuning.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Uw IT-afdeling stelt dit in via Intune. Open de Bedrijfsportal en controleer daar de status. Blijft het zo, neem dan contact op met de ondersteuning.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>De overige punten kan ik niet zelf oplossen.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>Er zijn nog geen Intune-apps op dit apparaat.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Geïnstalleerde apps: {0}. Alles is in orde.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Apps die niet konden worden geïnstalleerd: {0} van {1}.</HealthText_Apps_Failed>

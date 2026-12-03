@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -63,6 +64,7 @@
 		<Health_Updates_Opened>已在「設定」中開啟 Windows Update。它會搜尋並安裝更新。您可以繼續工作。</Health_Updates_Opened>
 		<Health_Settings_Failed>無法開啟「設定」。請自行開啟「設定」&gt;「Windows Update」。</Health_Settings_Failed>
 		<Health_Apps_Button>重試</Health_Apps_Button>
+		<Health_Signatures_Button>更新病毒簽章</Health_Signatures_Button>
 		<Health_Apps_Started>正在重新開始安裝失敗的應用程式。這可能需要幾分鐘；您可以在公司入口網站中查看進度。</Health_Apps_Started>
 		<Health_Apps_Choose_Title>重試單一應用程式</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>請選擇 SelfX 需要重新安裝的應用程式。SelfX 只會重設此應用程式的結果，並重新啟動 Intune 服務。幾分鐘內安裝會重新開始。</Health_Apps_Choose_Text>
@@ -593,6 +595,9 @@
 		<HealthText_Compliance_OsVersion>Windows 版本低於要求。</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>部分公司規定無法檢查。</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>規定在雲端檢查。狀態會在公司入口網站中顯示。</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>請開啟公司入口網站，並在那裡註冊此裝置。如果不行，請聯絡支援人員。</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>此設定由您的 IT 部門透過 Intune 完成。請開啟公司入口網站查看狀態。如果沒有變化，請聯絡支援人員。</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>其餘幾項我無法自行修復。</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>此裝置上暫無 Intune 應用程式。</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>已安裝的應用程式：{0} 個。全部正常。</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>無法安裝的應用程式：{1} 個中的 {0} 個。</HealthText_Apps_Failed>

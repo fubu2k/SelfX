@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.18
+    Version : 3.1.19
 
     History:
     Version  Date        Author               Change
@@ -275,6 +275,9 @@
                                               view lays the navigation out again when the counter appears or changes its digits; the widths take the symbol sizes from the type ramp
     3.1.18   2026-12-03  fubu2k               B18: the solution count has its own texts for no hit and for one hit (Get-SelfXActionCountText; keys Available_Actions_None and
                                               Available_Actions_One); the number text is used from two hits
+    3.1.19   2026-12-03  fubu2k               B23: the button of the row "Company rules" is named "Update virus signatures" (Health_Signatures_Button) and exists only when the
+                                              service reported a cause that the repair fixes (Health_Config.xml, Remediation Causes); for the other causes the card shows
+                                              what to do (field Advice, Get-SelfXComplianceAdvice) under its text, without a button
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4038,6 +4041,8 @@ $Global:SvcAction_FlowKey = ''
 $Global:SelfX_RestartScript = 'SelfX_Device_Restart.ps1'
 $Global:SelfX_AppsScript = 'SelfX_Apps_RetryInstall.ps1'
 $Global:SelfX_FreeSpaceScript = 'SelfX_Device_FreeSpace.ps1'
+# Signature update (Defender): the repair of the rows Defender and Compliance. The button of the row Compliance is named after what it does.
+$Global:SelfX_SignatureScript = 'SelfX_Defender_UpdateSignature.ps1'
 # "Your device is running slow": the only user script whose output the window reads (one line with the freed bytes, Get-SelfXFreedBytes).
 $Global:SelfX_DeviceSlowScript = 'SelfX_Device_DeviceSlow.ps1'
 # Rebuild of the Windows search (row SearchIndex): own button, own confirmation, own texts per exit code; never in "Fix all problems".
@@ -4980,6 +4985,8 @@ Function Update-SelfXStatusView
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_AppsScript)) { $Fix_Text = Get-SelfXString 'Health_Apps_Button'; $Fix_Glyph = 0xE896 }
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_FreeSpaceScript)) { $Fix_Text = Get-SelfXString 'Health_FreeSpace_Button'; $Fix_Glyph = 0xE74D }
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_SearchIndexScript)) { $Fix_Text = Get-SelfXString 'Health_SearchIndex_Button'; $Fix_Glyph = 0xE721 }
+			# B23: the row of the company rules offers only the signature update (when a cause of its area was reported): "Update virus signatures".
+			ElseIf("$($_.Remediation)" -and ("$($_.HealthId)" -ceq 'Compliance') -and ("$($_.Remediation)" -ieq $Global:SelfX_SignatureScript)) { $Fix_Text = Get-SelfXString 'Health_Signatures_Button'; $Fix_Glyph = 0xE896 }
 			# Opens a page of the Settings app: symbol "opens outside" (E8A7) and the second line "opens the Settings" (FixHint).
 			ElseIf($SettingsPage) { $Fix_Text = Get-SelfXString 'Health_Updates_Button'; $Fix_Glyph = 0xE8A7 }
 			# The repair of this card runs right now (Fix button with rotating icon and "Running ..."), also its part of the user.
@@ -5011,6 +5018,9 @@ Function Update-SelfXStatusView
 				}
 			$Card_Key = "H:$($_.HealthId)|$($_.HealthName)"
 			$Card_Detail = Get-SelfXStatusCardDetail $_
+			# B23: what to do about the causes that the repair does not fix (row Compliance), under the text of the card; read by screen readers with it.
+			$Card_Advice = "$($_.Advice)"
+			If($Card_Advice) { $Card_Detail = $Card_Detail + "`n" + $Card_Advice }
 			$Card_Automation = Get-SelfXCardAutomationNames -Property "$($_.Property)" -Status "$($_.Status)" -Detail $Card_Detail -FixText $Fix_Text
 			$Card_Flow = $Global:SelfX_Flows[$Card_Key]
 			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))

@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -63,6 +64,7 @@
 		<Health_Updates_Opened>已在“设置”中打开 Windows 更新。它会查找并安装更新。您可以继续工作。</Health_Updates_Opened>
 		<Health_Settings_Failed>无法打开“设置”。请自行打开“设置”&gt;“Windows 更新”。</Health_Settings_Failed>
 		<Health_Apps_Button>重试</Health_Apps_Button>
+		<Health_Signatures_Button>更新病毒签名</Health_Signatures_Button>
 		<Health_Apps_Started>正在重新开始安装失败的应用。这可能需要几分钟；您可以在公司门户中查看进度。</Health_Apps_Started>
 		<Health_Apps_Choose_Title>重试单个应用</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>请选择 SelfX 需要重新安装的应用。SelfX 只重置此应用的结果，并重新启动 Intune 服务。几分钟内安装会重新开始。</Health_Apps_Choose_Text>
@@ -593,6 +595,9 @@
 		<HealthText_Compliance_OsVersion>Windows 版本低于要求。</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>部分公司规定无法检查。</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>规定在云端检查。状态会在公司门户中显示。</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>请打开公司门户，在那里注册此设备。如果不行，请联系支持人员。</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>此设置由您的 IT 部门通过 Intune 完成。请打开公司门户查看状态。如果没有变化，请联系支持人员。</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>其余几项我无法自行修复。</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>此设备上暂无 Intune 应用。</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>已安装的应用：{0} 个。全部正常。</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>无法安装的应用：{1} 个中的 {0} 个。</HealthText_Apps_Failed>

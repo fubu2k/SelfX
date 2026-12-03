@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -63,6 +64,7 @@
 		<Health_Updates_Opened>設定で Windows Update を開きました。更新プログラムを検索してインストールします。作業を続けられます。</Health_Updates_Opened>
 		<Health_Settings_Failed>設定を開けませんでした。[設定] &gt; [Windows Update] をご自身で開いてください。</Health_Settings_Failed>
 		<Health_Apps_Button>再試行</Health_Apps_Button>
+		<Health_Signatures_Button>ウイルス定義を更新</Health_Signatures_Button>
 		<Health_Apps_Started>失敗したアプリのインストールを再度開始します。数分かかることがあります。進行状況はポータル サイトで確認できます。</Health_Apps_Started>
 		<Health_Apps_Choose_Title>1 つのアプリを再試行</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>SelfX でもう一度インストールするアプリを選んでください。SelfX はこのアプリの結果だけをリセットし、Intune サービスを再起動します。インストールは数分以内にもう一度始まります。</Health_Apps_Choose_Text>
@@ -593,6 +595,9 @@ SelfX Service が {1} に収集した {0} のデバイス ログを、ファイ�
 		<HealthText_Compliance_OsVersion>Windows が必要なバージョンより古くなっています。</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>一部の会社のルールを確認できませんでした。</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>ルールはクラウドで確認されます。状態は会社のポータルに表示されます。</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>会社のポータルを開き、このデバイスを登録してください。うまくいかない場合は、サポートに連絡してください。</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>この設定は IT 部門が Intune で行います。会社のポータルを開き、状態を確認してください。変わらない場合は、サポートに連絡してください。</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>ほかの項目は私では修正できません。</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>このデバイスにはまだ Intune のアプリがありません。</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>インストール済みのアプリ: {0}。すべて問題ありません。</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>インストールできなかったアプリ: {1} 件中 {0} 件。</HealthText_Apps_Failed>

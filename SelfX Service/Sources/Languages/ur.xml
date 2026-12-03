@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -63,6 +64,7 @@
 		<Health_Updates_Opened>ترتیبات میں Windows Update کھل گیا ہے۔ یہ اپ ڈیٹس تلاش کرتا اور انسٹال کرتا ہے۔ آپ کام جاری رکھ سکتے ہیں۔</Health_Updates_Opened>
 		<Health_Settings_Failed>ترتیبات نہیں کھل سکیں۔ خود ترتیبات &gt; Windows Update کھولیں۔</Health_Settings_Failed>
 		<Health_Apps_Button>دوبارہ کوشش کریں</Health_Apps_Button>
+		<Health_Signatures_Button>وائرس سگنیچر اپ ڈیٹ کریں</Health_Signatures_Button>
 		<Health_Apps_Started>ناکام ایپس کی انسٹالیشن دوبارہ شروع ہو رہی ہے۔ اس میں چند منٹ لگ سکتے ہیں؛ آپ اسے کمپنی پورٹل میں دیکھ سکتے ہیں۔</Health_Apps_Started>
 		<Health_Apps_Choose_Title>ایک ایپ کے لیے دوبارہ کوشش کریں</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>وہ ایپ منتخب کریں جسے SelfX دوبارہ انسٹال کرے۔ SelfX صرف اس ایپ کا نتیجہ ری سیٹ کرتا ہے اور Intune سروس دوبارہ شروع کرتا ہے۔ اس کے بعد چند منٹ میں انسٹالیشن دوبارہ شروع ہوتی ہے۔</Health_Apps_Choose_Text>
@@ -593,6 +595,9 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<HealthText_Compliance_OsVersion>Windows مطلوبہ ورژن سے پرانا ہے۔</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>کمپنی کے کچھ قواعد کی جانچ نہیں ہو سکی۔</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>قواعد کلاؤڈ میں جانچے جاتے ہیں۔ حالت Company Portal میں دکھائی جاتی ہے۔</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Company Portal کھولیں اور اس آلے کو وہاں رجسٹر کریں۔ اگر یہ نہ ہو سکے تو سپورٹ سے رابطہ کریں۔</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>آپ کا آئی ٹی شعبہ اسے Intune کے ذریعے ترتیب دیتا ہے۔ Company Portal کھولیں اور وہاں حالت دیکھیں۔ اگر حالت یہی رہے تو سپورٹ سے رابطہ کریں۔</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>میں باقی نکات خود درست نہیں کر سکتا۔</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>اس آلے پر ابھی تک کوئی Intune ایپ نہیں ہے۔</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>انسٹال شدہ ایپس: {0}۔ سب ٹھیک ہیں۔</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>انسٹال نہیں ہو سکیں: {0} از {1}۔</HealthText_Apps_Failed>

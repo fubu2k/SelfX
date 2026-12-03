@@ -12,8 +12,9 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.2
+    Version: 3.1.3
     History:
+    3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
     3.1.2  2026-12-02  fubu2k          B1: with SelfX installed the detection check is reported as skipped instead of ending the run; the
                                        other checks run. Parameter -SelfXInstallFolder simulates the installed state (not used by CI).
     3.1.0  2026-11-27  fubu2k          Free up space: part of the user (recycle bin, TEMP, Teams cache only while Teams is closed) and SYSTEM
@@ -1438,6 +1439,77 @@ try {
 	Assert-Equal ($LASTEXITCODE -in 0, 1) $true 'Check-Compliance runs (exit 0 or 1)'
 	Assert-Equal ("$($output[-1])" -match '^(Not met|Local compliance criteria met):') $true 'Check-Compliance: result is the last output line'
 	Assert-Equal ((Get-SandboxLog 'Check-Compliance') -match '(Not met|criteria met)') $true 'Check-Compliance: result logged'
+
+	# B23: Check-Compliance.ps1 writes the causes of the criteria that are not met as one line "SELFX-CAUSES: <ids>" before the result line
+	# (HealthStatus.ps1 reads it; a criterion that cannot be read is the id Unreadable). Run in a child process with the system probes
+	# replaced by stubs: the real device is not looked at.
+	$b23Dir = Join-Path ([IO.Path]::GetTempPath()) ('SelfXCompliance-' + [guid]::NewGuid().ToString('N'))
+	try {
+		[void][IO.Directory]::CreateDirectory((Join-Path $b23Dir 'HealthChecks'))
+		Copy-Item -LiteralPath (Join-Path $sources 'HealthChecks\Check-Compliance.ps1') -Destination (Join-Path $b23Dir 'HealthChecks\Check-Compliance.ps1')
+		[IO.File]::WriteAllText((Join-Path $b23Dir 'SelfXDeviceSecurity.ps1'), @'
+function Get-SelfXBitLockerVolumes { if ($env:B23_UNREADABLE -eq 'BitLocker') { throw 'Stub denied' }; [pscustomobject]@{ MountPoint = $env:SystemDrive; ProtectionStatus = $(if ($env:B23_FAIL -match 'BitLocker') { 'Off' } else { 'On' }) } }
+function Get-SelfXSecureBootEnabled { $env:B23_FAIL -notmatch 'SecureBoot' }
+function Get-SelfXTpmStatus { [pscustomobject]@{ TpmPresent = $true; TpmReady = ($env:B23_FAIL -notmatch 'Tpm') } }
+'@)
+		[IO.File]::WriteAllText((Join-Path $b23Dir 'SelfXDefender.ps1'), @'
+function Get-SelfXDefenderStatus {
+	if ($env:B23_UNREADABLE -eq 'Defender') { throw 'Stub denied' }
+	$off = $env:B23_FAIL -match 'Defender,|Defender$'
+	[pscustomobject]@{ AMServiceEnabled = -not $off; AntivirusEnabled = -not $off; AntispywareEnabled = -not $off; RealTimeProtectionEnabled = -not $off
+		DefenderSignaturesOutOfDate = [bool]($env:B23_FAIL -match 'Signatures'); AntivirusSignatureAge = 9 }
+}
+'@)
+		[IO.File]::WriteAllText((Join-Path $b23Dir 'Run.ps1'), @'
+function Get-ChildItem { param($LiteralPath, $ErrorAction)
+	if ($env:B23_FAIL -match 'Enrollment') { return @() }
+	[pscustomobject]@{ PSPath = 'Stub\Enrollment' } }
+function Get-ItemProperty { param($LiteralPath, $ErrorAction) [pscustomobject]@{ ProviderID = 'MS DM Server'; EnrollmentState = 1 } }
+function Get-NetFirewallProfile { param($PolicyStore, $ErrorAction)
+	[pscustomobject]@{ Name = 'Domain'; Enabled = ($env:B23_FAIL -notmatch 'Firewall') } }
+# Called (not dot-sourced): an exit of the dot-sourced script would end only that script and the process would report 0.
+& (Join-Path $PSScriptRoot 'HealthChecks\Check-Compliance.ps1')
+exit $LASTEXITCODE
+'@)
+		$runCompliance = {
+			param([string]$Fail, [string]$Unreadable = '')
+			$env:B23_FAIL = $Fail; $env:B23_UNREADABLE = $Unreadable
+			try { $lines = @(& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $b23Dir 'Run.ps1') 2>&1 | ForEach-Object { "$_" }) }
+			finally { $env:B23_FAIL = ''; $env:B23_UNREADABLE = '' }
+			[pscustomobject]@{ Code = $LASTEXITCODE; Lines = $lines }
+		}
+		$cases = @(
+			@('', '', 0, $null, 'every criterion met'),
+			@('Enrollment', '', 1, 'Enrollment', 'not enrolled'),
+			@('BitLocker', '', 1, 'BitLocker', 'BitLocker off'),
+			@('SecureBoot', '', 1, 'SecureBoot', 'Secure Boot off'),
+			@('Tpm', '', 1, 'Tpm', 'TPM not ready'),
+			@('Firewall', '', 1, 'Firewall', 'firewall off'),
+			@('Defender', '', 1, 'Defender', 'Defender off'),
+			@('Signatures', '', 1, 'Signatures', 'signatures out of date'),
+			@('Enrollment,BitLocker', '', 1, 'Enrollment,BitLocker', 'not enrolled and BitLocker off (the finding B23)'),
+			@('Signatures,Enrollment', '', 1, 'Enrollment,Signatures', 'several causes: fixed order, not the order of the text'),
+			@('Enrollment,BitLocker,SecureBoot,Tpm,Firewall,Defender,Signatures', '', 1, 'Enrollment,BitLocker,SecureBoot,Tpm,Firewall,Defender,Signatures', 'every cause'),
+			@('', 'BitLocker', 1, 'Unreadable', 'BitLocker cannot be read: Unreadable, not BitLocker'),
+			@('', 'Defender', 1, 'Unreadable', 'Defender cannot be read: Unreadable'),
+			@('Signatures', 'BitLocker', 1, 'Signatures,Unreadable', 'signatures and an unreadable criterion'))
+		foreach ($case in $cases) {
+			$run = & $runCompliance $case[0] $case[1]
+			$marker = @($run.Lines | Where-Object { $_ -match '^SELFX-CAUSES: ' })
+			Assert-Equal $run.Code $case[2] "B23 Check-Compliance ($($case[4])): exit code"
+			if ($null -eq $case[3]) {
+				Assert-Equal $marker.Count 0 "B23 Check-Compliance ($($case[4])): no marker line"
+				Assert-Equal ("$($run.Lines[-1])" -match '^Local compliance criteria met: ') $true "B23 Check-Compliance ($($case[4])): result line"
+			} else {
+				Assert-Equal $marker.Count 1 "B23 Check-Compliance ($($case[4])): one marker line"
+				Assert-Equal ($marker[0] -replace '^SELFX-CAUSES: ', '') $case[3] "B23 Check-Compliance ($($case[4])): the causes"
+				Assert-Equal ($run.Lines.IndexOf($marker[0]) -lt ($run.Lines.Count - 1)) $true "B23 Check-Compliance ($($case[4])): the marker line comes before the result line"
+				Assert-Equal ("$($run.Lines[-1])" -match '^Not met: .*Status in Intune: see Company Portal\.$') $true "B23 Check-Compliance ($($case[4])): the result line is last and unchanged"
+			}
+		}
+	} finally {
+		if ([IO.Directory]::Exists($b23Dir)) { [IO.Directory]::Delete($b23Dir, $true) }
+	}
 
 	# With SelfX installed, Detection.ps1 reports "installed" and reads ProgramFiles itself (no parameter): the check is skipped
 	# and shown as such, the other checks run. Not installed (CI): the check stays active.

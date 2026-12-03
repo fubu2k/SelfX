@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.5
+    Version: 3.1.6
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -51,6 +51,8 @@
     3.1.4  2026-12-03  fubu2k          B54 review: more than one element of a switch = on, with one fixed warning (no values)
     3.1.5  2026-12-03  fubu2k          B22-S: a result whose detail is the line that a health script wrote itself carries DetailSource = 'Script'
                                        (Get-SelfXCustomHealth); messages of SelfX (exit code, errors) do not. The window shows company text only with it.
+    3.1.6  2026-12-03  fubu2k          B23: the row Compliance carries Causes (fixed ids) from the line "SELFX-CAUSES: ..." of the check script; the attribute Causes
+                                       of a Remediation (only Id Compliance, only with Script) offers the repair only when one of its causes is there.
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -691,12 +693,30 @@ function Invoke-SelfXHealthScript {
     } finally { $process.Dispose() }
 }
 
+# Ids of the causes that Check-Compliance.ps1 reports (line "SELFX-CAUSES: <id>,<id>"). Fixed list: the ids decide only which button the
+# window shows, they grant nothing. Unreadable = a criterion could not be read (no repair of the list fits it).
+$script:SelfXComplianceCauseIds = @('Enrollment', 'BitLocker', 'SecureBoot', 'Tpm', 'Firewall', 'Defender', 'Signatures', 'OsVersion', 'Unreadable')
+
 function Get-SelfXHealthScriptText {
-    # Last non-empty stdout line of a health script, without control characters, at most 400 characters.
+    # Last non-empty stdout line of a health script, without control characters, at most 400 characters. The line of the causes is not a text.
     param([string]$Output)
-    $line = @("$Output" -split "`r?`n" | ForEach-Object { ($_ -replace '[\x00-\x1F\x7F]', ' ').Trim() } | Where-Object { $_ }) | Select-Object -Last 1
+    $line = @("$Output" -split "`r?`n" | ForEach-Object { ($_ -replace '[\x00-\x1F\x7F]', ' ').Trim() } | Where-Object { $_ -and $_ -cnotmatch '^SELFX-CAUSES: ' }) | Select-Object -Last 1
     if (-not $line) { return '' }
     return $line.Substring(0, [Math]::Min(400, $line.Length))
+}
+
+function Get-SelfXHealthScriptCauses {
+    # B23: the causes of a compliance script, from the last output line "SELFX-CAUSES: <id>,<id>" (at most nine ids, no space, no duplicate).
+    # One id that is not on the fixed list makes the whole line invalid: no causes, so no repair that depends on them (fail closed).
+    param([string]$Output)
+    $line = @("$Output" -split "`r?`n" | ForEach-Object { ($_ -replace '[\x00-\x1F\x7F]', ' ').Trim() } | Where-Object { $_ -cmatch '^SELFX-CAUSES: ' }) | Select-Object -Last 1
+    if (-not $line -or -not ($line -cmatch '^SELFX-CAUSES: ([A-Za-z]{1,20}(?:,[A-Za-z]{1,20}){0,8})$')) { return @() }
+    $ids = @($Matches[1].Split(','))
+    foreach ($id in $ids) {
+        if ($id -cnotin $script:SelfXComplianceCauseIds) { return @() }
+    }
+    if (@($ids | Select-Object -Unique).Count -ne $ids.Count) { return @() }
+    return $ids
 }
 
 function Get-SelfXCustomHealth {
@@ -726,7 +746,13 @@ function Get-SelfXCustomHealth {
         # Only a line that the script wrote itself is marked; "Exit code" and every error text come from SelfX.
         $fromScript = [bool]$text
         if (-not $text) { $text = "Exit code: $code" }
-        New-SelfXHealthResult $Id $status $text $name -FromScript:$fromScript
+        $made = New-SelfXHealthResult $Id $status $text $name -FromScript:$fromScript
+        # B23: only the row Compliance, only when something is not met. The ids come from the fixed list above or the field is not there.
+        if ($Id -ceq 'Compliance' -and $status -ne 'OK') {
+            $causes = @(Get-SelfXHealthScriptCauses $run.Output)
+            if ($causes.Count) { $made | Add-Member -NotePropertyName Causes -NotePropertyValue ([string[]]$causes) }
+        }
+        $made
     } catch { New-SelfXHealthResult $Id Error $_.Exception.Message $name }
 }
 
@@ -832,6 +858,8 @@ function Get-SelfXHealth {
             $script = ''
             $userScript = ''
             $settingsPage = ''
+            $hasSettings = $false
+            $causesWanted = @()
             if ($matches.Count -gt 1) { throw "Ambiguous remediation for $($result.Id) / $($result.Name)." }
             if ($matches.Count -eq 1) {
                 $when = 'Always'
@@ -843,6 +871,18 @@ function Get-SelfXHealth {
                 $terminalServer = $matches[0].GetAttribute('TerminalServer')
                 $hasSettings = $matches[0].HasAttribute('Settings')
                 $settingsValue = $matches[0].GetAttribute('Settings')
+                # B23: Causes="<id>,<id>" offers the repair only when one of these causes is reported by the check (only the row Compliance, only with Script).
+                if ($matches[0].HasAttribute('Causes')) {
+                    $causesValue = $matches[0].GetAttribute('Causes')
+                    $wanted = @($causesValue.Split(','))
+                    # [regex]::IsMatch: -match would overwrite $matches (the variable of this loop is the automatic $Matches).
+                    if ($result.Id -cne 'Compliance' -or $hasSettings -or -not [regex]::IsMatch($causesValue, '^[A-Za-z]{1,20}(,[A-Za-z]{1,20}){0,8}$') -or
+                        @($wanted | Where-Object { $_ -cnotin $script:SelfXComplianceCauseIds -or $_ -ceq 'Unreadable' }).Count -or
+                        @($wanted | Select-Object -Unique).Count -ne $wanted.Count) {
+                        throw "Invalid remediation Causes value for $($result.Id)."
+                    }
+                    $causesWanted = $wanted
+                }
             }
             if ($matches.Count -eq 1 -and $hasSettings) {
                 # Repair that only opens a page of the Settings app in the window of the user: no script, nothing runs as SYSTEM.
@@ -864,6 +904,12 @@ function Get-SelfXHealth {
                     throw "Invalid remediation UserScript for $($result.Id)."
                 }
                 if ($when -eq 'NotOK' -and $result.Status -eq 'OK') { $script = ''; $userScript = '' }
+                # B23: without one of the wanted causes in the result the repair does not fit (no field Causes = no cause known = no repair).
+                if ($causesWanted.Count) {
+                    $resultCauses = @()
+                    if ($null -ne $result.PSObject.Properties['Causes']) { $resultCauses = @($result.Causes) }
+                    if (-not @($resultCauses | Where-Object { $_ -cin $causesWanted }).Count) { $script = ''; $userScript = '' }
+                }
                 # Terminal server: a repair that is not classified Show is not offered (the service refuses it as well).
                 if (-not (Test-SelfXShownInEnvironment $environment.Mode $terminalServer)) { $script = ''; $userScript = '' }
             }

@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -63,6 +64,7 @@
 		<Health_Updates_Opened>Windows Update, Ayarlar'da açıldı. Güncelleştirmeleri arar ve yükler. Çalışmaya devam edebilirsiniz.</Health_Updates_Opened>
 		<Health_Settings_Failed>Ayarlar açılamadı. Ayarlar &gt; Windows Update'i kendiniz açın.</Health_Settings_Failed>
 		<Health_Apps_Button>Yeniden deneyin</Health_Apps_Button>
+		<Health_Signatures_Button>Virüs imzalarını güncelleyin</Health_Signatures_Button>
 		<Health_Apps_Started>Yüklenemeyen uygulamaların yüklemesi yeniden başlatılıyor. Bu birkaç dakika sürebilir; Şirket Portalı’nda izleyebilirsiniz.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Bir uygulamayı yeniden deneyin</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>SelfX’in yeniden yüklemesi gereken uygulamayı seçin. SelfX yalnızca bu uygulamanın sonucunu sıfırlar ve Intune hizmetini yeniden başlatır. Yükleme birkaç dakika içinde yeniden başlar.</Health_Apps_Choose_Text>
@@ -593,6 +595,9 @@ Sorunun açıklaması:</Report_Mail_Body_Manual>
 		<HealthText_Compliance_OsVersion>Windows gereken sürümden daha eski.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Bazı şirket kuralları kontrol edilemedi.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Kurallar bulutta kontrol edilir. Durum Şirket Portalında gösterilir.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Şirket Portalını açın ve bu cihazı orada kaydedin. Olmazsa destekle iletişime geçin.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>BT biriminiz bunu Intune ile ayarlar. Şirket Portalını açın ve durumu orada kontrol edin. Böyle kalırsa destekle iletişime geçin.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Diğer maddeleri ben düzeltemiyorum.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>Bu cihazda henüz Intune uygulaması yok.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Yüklü uygulamalar: {0}. Hepsi yolunda.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Yüklenemeyen uygulamalar: {0} / {1}.</HealthText_Apps_Failed>

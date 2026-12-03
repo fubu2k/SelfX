@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -63,6 +64,7 @@
 		<Health_Updates_Opened>Windows Update jest otwarte w Ustawieniach. Wyszukuje i instaluje aktualizacje. Możesz dalej pracować.</Health_Updates_Opened>
 		<Health_Settings_Failed>Nie udało się otworzyć Ustawień. Otwórz samodzielnie Ustawienia &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Spróbuj ponownie</Health_Apps_Button>
+		<Health_Signatures_Button>Zaktualizuj sygnatury antywirusowe</Health_Signatures_Button>
 		<Health_Apps_Started>Instalacja aplikacji, których nie udało się zainstalować, rozpoczyna się ponownie. Może to potrwać kilka minut; postęp widać w Portalu firmy.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Spróbuj ponownie dla jednej aplikacji</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Wybierz aplikację, którą SelfX ma zainstalować ponownie. SelfX resetuje tylko wynik tej aplikacji i uruchamia ponownie usługę Intune. Instalacja zaczyna się wtedy od nowa w ciągu kilku minut.</Health_Apps_Choose_Text>
@@ -593,6 +595,9 @@ Opis problemu:</Report_Mail_Body_Manual>
 		<HealthText_Compliance_OsVersion>System Windows jest starszy, niż wymagany.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Nie udało się sprawdzić niektórych zasad firmy.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Zasady są sprawdzane w chmurze. Stan pokazuje Portal firmowy.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Otwórz Portal firmowy i zarejestruj tam to urządzenie. Jeśli to nie pomoże, skontaktuj się z pomocą techniczną.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Twój dział IT konfiguruje to przez Intune. Otwórz Portal firmowy i sprawdź tam stan. Jeśli nic się nie zmieni, skontaktuj się z pomocą techniczną.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Pozostałych punktów nie mogę naprawić samodzielnie.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>Na tym urządzeniu nie ma jeszcze aplikacji Intune.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Zainstalowane aplikacje: {0}. Wszystkie są w porządku.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Aplikacje, których nie udało się zainstalować: {0} z {1}.</HealthText_Apps_Failed>

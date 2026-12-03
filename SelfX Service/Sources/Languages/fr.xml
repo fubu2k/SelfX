@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -63,6 +64,7 @@
 		<Health_Updates_Opened>Windows Update est ouvert dans Paramètres. Il recherche les mises à jour et les installe. Vous pouvez continuer à travailler.</Health_Updates_Opened>
 		<Health_Settings_Failed>Impossible d'ouvrir Paramètres. Ouvrez vous-même Paramètres &gt; Windows Update.</Health_Settings_Failed>
 		<Health_Apps_Button>Réessayer</Health_Apps_Button>
+		<Health_Signatures_Button>Charger les signatures antivirus</Health_Signatures_Button>
 		<Health_Apps_Started>L’installation des applications en échec redémarre. Cela peut prendre quelques minutes ; vous pouvez la suivre dans le Portail d’entreprise.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Réessayer une application</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Choisissez l’application que SelfX doit installer à nouveau. SelfX réinitialise uniquement le résultat de cette application et redémarre le service Intune. L’installation redémarre ensuite en quelques minutes.</Health_Apps_Choose_Text>
@@ -593,6 +595,9 @@ Description du problème :</Report_Mail_Body_Manual>
 		<HealthText_Compliance_OsVersion>Windows est plus ancien que la version exigée.</HealthText_Compliance_OsVersion>
 		<HealthText_Compliance_Unreadable>Impossible de vérifier certaines règles de la société.</HealthText_Compliance_Unreadable>
 		<HealthText_Compliance_NoCheck>Les règles sont vérifiées dans le cloud. Company Portal affiche le statut.</HealthText_Compliance_NoCheck>
+		<HealthAdvice_Compliance_Enrollment>Ouvrez Company Portal et inscrivez-y ce poste. Si cela ne fonctionne pas, contactez l'assistance.</HealthAdvice_Compliance_Enrollment>
+		<HealthAdvice_Compliance_Policy>Votre service informatique le configure via Intune. Ouvrez Company Portal et vérifiez-y l'état. Si rien ne change, contactez l'assistance.</HealthAdvice_Compliance_Policy>
+		<HealthAdvice_Compliance_Rest>Je ne peux pas corriger moi-même les autres points.</HealthAdvice_Compliance_Rest>
 		<HealthText_Apps_None>Aucune application Intune sur ce poste pour le moment.</HealthText_Apps_None>
 		<HealthText_Apps_AllOk>Applications installées : {0}. Toutes sont en ordre.</HealthText_Apps_AllOk>
 		<HealthText_Apps_Failed>Applications non installées : {0} sur {1}.</HealthText_Apps_Failed>
