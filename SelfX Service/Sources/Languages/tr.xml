@@ -539,6 +539,51 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<AppError_80070070>Diskte yeterli alan yok. Disk alanı boşaltın ve tekrar deneyin.</AppError_80070070>
 		<AppError_80070005>Yükleme sırasında erişim reddedildi. Desteğe başvurun.</AppError_80070005>
 		<AppStalled_Note>Bir indirme uzun süredir ilerlemiyor. “Yeniden deneyin” bu uygulama için indirmeyi yeniden başlatır.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>Sorun yok.</HealthText_OK>
+		<HealthText_Pending>Henüz tamamlanmadı.</HealthText_Pending>
+		<HealthText_Error>Bir sorun var. Teknik ayrıntılar sistem bilgilerinde yer alıyor.</HealthText_Error>
+		<HealthText_Unknown>Şu anda kontrol edilemedi.</HealthText_Unknown>
+		<HealthText_Disk_Ok>{0} sürücüsü {1} % dolu, {2} GB boş alan var.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>{0} sürücüsü neredeyse dolu ({1} % kullanımda, {2} GB boş). Depolama alanının boşaltılması önerilir.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>{0} sürücüsünün boyutu okunamadı.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>{0} sürücüsü şifrelenmiş.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>{0} sürücüsü şifrelenmemiş.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>{0} sürücüsünün şifrelemesi duraklatıldı.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>{0} sürücüsü şu anda şifreleniyor veya şifresi çözülüyor.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Yeniden başlatma gerekmiyor.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Güncellemeler için yeniden başlatma gerekiyor.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Yeni bilgisayar adı için yeniden başlatma gerekiyor.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Bir Windows değişikliği için yeniden başlatma gerekiyor.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Son yeniden başlatma: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Yüklenmeyi bekleyen güncellemeler: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Yüklenmiş ve yeniden başlatma bekleyen güncellemeler: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Bekleyen güncelleme yok (son kontrol: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Bekleyen güncelleme olup olmadığı bilinmiyor: son kontrol çok eski.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender açık ve güncel (son güncelleme: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Gerçek zamanlı koruma kapalı.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Virüs imza dosyaları eski.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender kapalı.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Hizmet çalışıyor.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Hizmet durduruldu.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Hizmet yüklü değil.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Cihaz şirket kurallarını karşılıyor.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Şirket kuralları henüz karşılanmadı. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Cihaz Intune içinde kayıtlı değil.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Sürücü şifrelenmemiş.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot kapalı.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Güvenlik çipi (TPM) hazır değil.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Güvenlik duvarı kapalı.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender kapalı veya güncel değil.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows gereken sürümden daha eski.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Bazı şirket kuralları kontrol edilemedi.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Kurallar bulutta kontrol edilir. Durum Şirket Portalında gösterilir.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>Bu cihazda henüz Intune uygulaması yok.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Yüklü uygulamalar: {0}. Hepsi yolunda.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Yüklenemeyen uygulamalar: {0} / {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Etkilenenler: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Takılı kalan indirmeler: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Henüz yüklenmemiş uygulamalar: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

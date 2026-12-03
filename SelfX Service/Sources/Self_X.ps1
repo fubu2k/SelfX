@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.12
+    Version : 3.1.15
 
     History:
     Version  Date        Author               Change
@@ -250,7 +250,14 @@
                                               skipped (Request-SelfXDpiResync, Invoke-SelfXDpiResyncStep); a maximized window is only checked
                                               (Windows sizes it itself); after such a change the size saved on closing comes from the real
                                               pixels (Get-SelfXClosingBounds), the size of a maximized window is then not saved
-    3.1.12   2026-12-03  fubu2k               B40: the icon of the window (title bar, taskbar, Alt+Tab) is the wrench in the accent like the status icon, at 16 to 256
+    3.1.12   2026-12-03  fubu2k               B22: the status cards (and their names for screen readers) show DetailText, the sentence in the language of the user
+                                              (SystemInfo.ps1); Detail stays the technical text for the log
+    3.1.13   2026-12-03  fubu2k               B54: a single recheck that returns no row of the check (only the placeholder Collection, for example the check was
+                                              switched off in Health_Config.xml since the last full check) starts a full check instead of merging
+    3.1.14   2026-12-03  fubu2k               B54 review: the full check after such a single recheck waits for the pause of the service per user
+                                              ($Global:SelfX_HealthRetryDelayMs, longer than HealthCooldownSeconds) instead of getting BUSY (R05, event 4002);
+                                              meanwhile the check counts as running; the decision is Get-SelfXSingleCheckFollowUp
+    3.1.15   2026-12-03  fubu2k               B40: the icon of the window (title bar, taskbar, Alt+Tab) is the wrench in the accent like the status icon, at 16 to 256
                                               pixels, and changes with the accent while the window is open and with the tone of the taskbar (Update-SelfXWindowIcon); only the delivered
                                               Brand_Icon (Repair.ico) is replaced, another icon of the company stays; shortcuts and the pinned button keep the file icon
 #>
@@ -4511,6 +4518,10 @@ $Global:Health_Message = ''
 $Global:Health_Unavailable = $False
 $Global:Health_PendingCheck = $null
 $Global:Health_AutoFull = $False
+# B54 review: after a single check the service refuses a new HEALTH of the same user for a short pause (HealthCooldownSeconds = 3 in
+# SelfXService.cs: BUSY with R05 and a security event 4002). A full check that follows a single check waits this long plus a reserve.
+$Global:SelfX_HealthRetryDelayMs = 4000
+$Global:Health_FullPending = $False
 
 # Runs Get-SelfXStatusData (SystemInfo.ps1) in a background runspace: Cached, Full or Single.
 Function Start-SelfXHealthJob
@@ -4519,6 +4530,8 @@ Function Start-SelfXHealthJob
 		# Terminal server without the device status for this user: no request to the service (it would refuse it).
 		If(-not $Global:SelfX_View.Health) { return $False }
 		If($Global:Health_Busy) { return $False }
+		# A full check waits for the pause of the service (Health_Full_Timer): no other request starts meanwhile.
+		If($Global:Health_FullPending) { return $False }
 		$Global:Health_Busy = $True
 		$Global:Health_Job = $Mode
 		$Global:Health_PS = [PowerShell]::Create()
@@ -4531,15 +4544,26 @@ Function Start-SelfXHealthJob
 
 # A check runs (all or one status). Reading the cached status every minute takes only a moment and blocks nothing:
 # the service answers STATUS without a lock, so a repair can start meanwhile.
-Function Test-SelfXCheckRunning { return [bool]($Global:Health_Busy -and ($Global:Health_Job -ne 'Cached')) }
+# A full check that waits for the pause of the service counts as running (buttons locked, spinner shown).
+Function Test-SelfXCheckRunning { return [bool](($Global:Health_Busy -and ($Global:Health_Job -ne 'Cached')) -or $Global:Health_FullPending) }
 
 # Re-checks a single health status (card button and after a remediation). Unknown ids trigger a full check.
 Function Start-SysInfoHealthCheck
 	{
 		param([string]$Id, [string]$Name)
-		If($Global:Health_Busy) { $Global:Health_PendingCheck = @{ Id = $Id; Name = $Name }; return }
+		If($Global:Health_Busy -or $Global:Health_FullPending) { $Global:Health_PendingCheck = @{ Id = $Id; Name = $Name }; return }
 		If($Id -notin @('IME','Defender','Compliance','Applications','Disk','BitLocker','PendingReboot','Updates','Service','Custom')) { [void](Start-SelfXHealthJob -Mode Full); return }
 		[void](Start-SelfXHealthJob -Mode Single -Id $Id -Name $Name)
+	}
+
+# What follows a single check (pure, tested in Test-HealthStatus.ps1): 'Merge' when a row of the check came back (also Unknown when the
+# service was not reachable), 'FullLater' when only the placeholder Collection or nothing came back (the check is no longer configured,
+# for example switched off in Health_Config.xml since the last full check, or the collection failed).
+Function Get-SelfXSingleCheckFollowUp
+	{
+		param([object[]]$Items)
+		If(@(@($Items) | Where-Object { $_ -and "$($_.Status)" -and "$($_.HealthId)" -ne 'Collection' }).Count) { return 'Merge' }
+		return 'FullLater'
 	}
 
 # Replaces the row(s) of one health check in place; all other rows stay unchanged.
@@ -4562,6 +4586,23 @@ Function Merge-SysInfoHealthItems
 		return $Merged.ToArray()
 	}
 
+# One full check after the pause of the service per user (B54 review). No second automatic try: when the service still answers BUSY
+# (for example an action runs), the window shows the failed check as for any other check.
+$Health_Full_Timer = New-Object System.Windows.Threading.DispatcherTimer
+$Health_Full_Timer.Interval = [TimeSpan]::FromMilliseconds($Global:SelfX_HealthRetryDelayMs)
+$Health_Full_Timer.Add_Tick({
+	$Health_Full_Timer.Stop()
+	If(-not $Global:Health_FullPending) { return }
+	$Global:Health_FullPending = $False
+	If(-not (Start-SelfXHealthJob -Mode Full))
+		{
+			# Not started (no device status for this user): the flows that wait for a check show their result, a queued check runs.
+			Update-SelfXStatusView
+			If($Global:Health_PendingCheck) { $Next = $Global:Health_PendingCheck; $Global:Health_PendingCheck = $null; Start-SysInfoHealthCheck -Id $Next.Id -Name $Next.Name }
+			Else { Complete-SelfXFlowChecks }
+		}
+})
+
 $Health_Timer = New-Object System.Windows.Threading.DispatcherTimer
 $Health_Timer.Interval = [TimeSpan]::FromMilliseconds(300)
 $Health_Timer.Add_Tick({
@@ -4572,6 +4613,7 @@ $Health_Timer.Add_Tick({
 	$Global:Health_PS.Dispose()
 	$Global:Health_Busy = $False
 	$Start_Full = $False
+	$Start_FullLater = $False
 	# Checks started by the user are logged with their result (not the cached status read every minute).
 	If("$($Data.Mode)" -ne 'Cached')
 		{
@@ -4610,15 +4652,28 @@ $Health_Timer.Add_Tick({
 						$Global:Health_CollectedAt = $Data.CollectedAt
 					}
 					'Single' {
-						$Global:Health_Items = @(Merge-SysInfoHealthItems -Items $Global:Health_Items -Id $Data.Id -Name $Data.Name -Results @($Data.Items))
+						If((Get-SelfXSingleCheckFollowUp -Items @($Data.Items)) -eq 'Merge')
+							{ $Global:Health_Items = @(Merge-SysInfoHealthItems -Items $Global:Health_Items -Id $Data.Id -Name $Data.Name -Results @($Data.Items)) }
+						Else
+							{
+								# Only the placeholder "Collection" came back (HealthStatus.ps1: the check is no longer configured, for example
+								# switched off in Health_Config.xml since the last full check, B54, or the collection failed). A full check replaces
+								# all rows, so neither the old row of this check nor the placeholder stays in its place. It starts after the pause
+								# of the service per user (Health_Full_Timer); started now it would get BUSY.
+								Write-SelfXLog "Status check (Single $($Data.Id)) returned no row of this check; a full check follows in $($Global:SelfX_HealthRetryDelayMs) ms."
+								$Start_FullLater = $True
+								$Global:Health_FullPending = $True
+							}
 					}
 				}
 		}
 	Update-SelfXStatusView
 	# A check started by a repair (or the user) has ended: a guided run waiting for it shows its result. A check that is still queued
 	# (Health_PendingCheck) is waited for.
-	If(("$($Data.Mode)" -ne 'Cached') -and -not $Global:Health_PendingCheck) { Complete-SelfXFlowChecks }
+	# A full check that still follows (Start_FullLater) is waited for as well.
+	If(("$($Data.Mode)" -ne 'Cached') -and -not $Global:Health_PendingCheck -and -not $Start_FullLater) { Complete-SelfXFlowChecks }
 	If($Start_Full) { [void](Start-SelfXHealthJob -Mode Full) }
+	ElseIf($Start_FullLater) { $Health_Full_Timer.Start() }
 	ElseIf($Global:Health_PendingCheck)
 		{
 			$Next = $Global:Health_PendingCheck
@@ -4857,7 +4912,7 @@ Function Update-SelfXStatusView
 					$Blocked_Text = Get-SelfXString 'Health_FixBlocked_Line' (Get-SelfXString 'Service_Short_Unavailable')
 				}
 			$Card_Key = "H:$($_.HealthId)|$($_.HealthName)"
-			$Card_Detail = $(If("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" })
+			$Card_Detail = Get-SelfXStatusCardDetail $_
 			$Card_Automation = Get-SelfXCardAutomationNames -Property "$($_.Property)" -Status "$($_.Status)" -Detail $Card_Detail -FixText $Fix_Text
 			$Card_Flow = $Global:SelfX_Flows[$Card_Key]
 			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))
@@ -6503,6 +6558,7 @@ $Form.Add_Closing({
 	Remove-SelfXUserSetting 'WindowProcessId'
 	Remove-SelfXUserSetting 'WindowProcessStart'
 	$Status_Refresh_Timer.Stop()
+	$Health_Full_Timer.Stop()
 	$Show_Request_Timer.Stop()
 	$Theme_Timer.Stop()
 	Write-SelfXLog 'SelfX closed.'

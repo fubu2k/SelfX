@@ -539,6 +539,51 @@
 		<AppError_80070070>На диске недостаточно места. Освободите место на диске и повторите попытку.</AppError_80070070>
 		<AppError_80070005>Во время установки доступ был запрещён. Обратитесь в службу поддержки.</AppError_80070005>
 		<AppStalled_Note>Загрузка уже долго не продвигается. «Повторить» запускает её заново для этого приложения.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>В порядке.</HealthText_OK>
+		<HealthText_Pending>Ещё не завершено.</HealthText_Pending>
+		<HealthText_Error>Возникла проблема. Технические подробности указаны в сведениях о системе.</HealthText_Error>
+		<HealthText_Unknown>Сейчас это не удалось проверить.</HealthText_Unknown>
+		<HealthText_Disk_Ok>Диск {0} заполнен на {1} %, свободно {2} ГБ.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>Диск {0} почти заполнен (занято {1} %, свободно {2} ГБ). Рекомендуется освободить место.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>Не удалось определить размер диска {0}.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>Диск {0} зашифрован.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>Диск {0} не зашифрован.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>Шифрование диска {0} приостановлено.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>Диск {0} сейчас шифруется или расшифровывается.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>Перезагрузка не требуется.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>Для обновлений нужна перезагрузка.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>Для нового имени компьютера нужна перезагрузка.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Для одного из изменений Windows нужна перезагрузка.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>Последняя перезагрузка: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>Обновления, ожидающие установки: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>Установленные обновления, ожидающие перезагрузки: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>Обновления не ожидают установки (последняя проверка: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>Неизвестно, есть ли ожидающие обновления: последняя проверка была слишком давно.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender включен и актуален (последнее обновление: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>Защита в реальном времени отключена.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>Вирусные сигнатуры устарели.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender отключен.</HealthText_Defender_Off>
+		<HealthText_Service_Running>Служба работает.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>Служба остановлена.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>Служба не установлена.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>Устройство соответствует правилам компании.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>Правила компании пока не выполнены. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>Устройство не зарегистрировано в Intune.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>Диск не зашифрован.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot отключен.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>Чип безопасности (TPM) не готов.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>Брандмауэр отключен.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender отключен или устарел.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Версия Windows старее требуемой.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>Некоторые правила компании не удалось проверить.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>Правила проверяются в облаке. Состояние показывает Портал компании.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>На этом устройстве пока нет приложений Intune.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>Установленные приложения: {0}. Все в порядке.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>Приложения, которые не удалось установить: {0} из {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>Затронуты: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>Зависшие загрузки: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>Приложения, которые ещё не установлены: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

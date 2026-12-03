@@ -539,6 +539,51 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<AppError_80070070>ディスクの空き領域が不足しています。空き領域を増やして、もう一度お試しください。</AppError_80070070>
 		<AppError_80070005>インストール中にアクセスが拒否されました。サポートに連絡してください。</AppError_80070005>
 		<AppStalled_Note>ダウンロードが長い間進んでいません。「再試行」でこのアプリのダウンロードをもう一度開始します。</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>問題ありません。</HealthText_OK>
+		<HealthText_Pending>まだ完了していません。</HealthText_Pending>
+		<HealthText_Error>問題があります。技術的な詳細はシステム情報に記載されています。</HealthText_Error>
+		<HealthText_Unknown>現在は確認できませんでした。</HealthText_Unknown>
+		<HealthText_Disk_Ok>ドライブ {0} の使用率は {1} %、空き容量は {2} GB です。</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>ドライブ {0} はほぼ満杯です（使用率 {1} %、空き容量 {2} GB）。空き容量の確保が必要です。</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>ドライブ {0} の容量を読み取れませんでした。</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>ドライブ {0} は暗号化されています。</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>ドライブ {0} は暗号化されていません。</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>ドライブ {0} の暗号化は一時停止中です。</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>ドライブ {0} は現在、暗号化または復号の処理中です。</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>再起動は不要です。</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>更新プログラムには再起動が必要です。</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>新しいコンピューター名の適用には再起動が必要です。</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>Windows の変更には再起動が必要です。</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>前回の再起動: {0}。</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>インストールを待っている更新プログラム: {0} 件。</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>インストール済みで再起動を待っている更新プログラム: {0} 件。</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>保留中の更新プログラムはありません（最終確認: {0}）。</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>保留中の更新プログラムがあるかはわかりません。最終確認から時間が経ちすぎています。</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender は有効で最新です（最終更新: {0}）。</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>リアルタイム保護は無効です。</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>ウイルス定義ファイルが古くなっています。</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender は無効です。</HealthText_Defender_Off>
+		<HealthText_Service_Running>サービスは実行中です。</HealthText_Service_Running>
+		<HealthText_Service_Stopped>サービスは停止しています。</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>サービスはインストールされていません。</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>このデバイスは会社のルールを満たしています。</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>会社のルールをまだ満たしていません。{0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>このデバイスは Intune に登録されていません。</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>ドライブが暗号化されていません。</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot は無効です。</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>セキュリティチップ（TPM）の準備ができていません。</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>ファイアウォールは無効です。</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender が無効か、古くなっています。</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>Windows が必要なバージョンより古くなっています。</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>一部の会社のルールを確認できませんでした。</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>ルールはクラウドで確認されます。状態は会社のポータルに表示されます。</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>このデバイスにはまだ Intune のアプリがありません。</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>インストール済みのアプリ: {0}。すべて問題ありません。</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>インストールできなかったアプリ: {1} 件中 {0} 件。</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>対象: {0}。</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>止まっているダウンロード: {0}。</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>まだインストールされていないアプリ: {0}。</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->

@@ -539,6 +539,51 @@
 		<AppError_80070070>فضای کافی روی دیسک نیست. فضای دیسک را آزاد کنید و دوباره امتحان کنید.</AppError_80070070>
 		<AppError_80070005>هنگام نصب دسترسی رد شد. با پشتیبانی تماس بگیرید.</AppError_80070005>
 		<AppStalled_Note>یک بارگیری مدت زیادی است که پیش نمی‌رود. «تلاش دوباره» آن را برای این برنامه دوباره آغاز می‌کند.</AppStalled_Note>
+		<!-- B22: plain sentences of the device status (ConvertTo-SelfXHealthPlainText) -->
+		<HealthText_OK>مرتب است.</HealthText_OK>
+		<HealthText_Pending>هنوز تمام نشده است.</HealthText_Pending>
+		<HealthText_Error>مشکلی وجود دارد. جزئیات فنی در اطلاعات سیستم است.</HealthText_Error>
+		<HealthText_Unknown>در حال حاضر نمی‌توان بررسی کرد.</HealthText_Unknown>
+		<HealthText_Disk_Ok>درایو {0} به میزان {1} % پر است و {2} GB فضای خالی دارد.</HealthText_Disk_Ok>
+		<HealthText_Disk_Full>درایو {0} تقریبا پر است ({1} % اشغال، {2} GB خالی). آزاد کردن فضا توصیه می‌شود.</HealthText_Disk_Full>
+		<HealthText_Disk_Unreadable>اندازه درایو {0} خوانده نشد.</HealthText_Disk_Unreadable>
+		<HealthText_BitLocker_On>درایو {0} رمزگذاری شده است.</HealthText_BitLocker_On>
+		<HealthText_BitLocker_Off>درایو {0} رمزگذاری نشده است.</HealthText_BitLocker_Off>
+		<HealthText_BitLocker_Suspended>رمزگذاری درایو {0} متوقف شده است.</HealthText_BitLocker_Suspended>
+		<HealthText_BitLocker_Busy>درایو {0} در حال حاضر در حال رمزگذاری یا رمزگشایی است.</HealthText_BitLocker_Busy>
+		<HealthText_Reboot_None>نیازی به راه‌اندازی مجدد نیست.</HealthText_Reboot_None>
+		<HealthText_Reboot_Updates>به‌روزرسانی‌ها به راه‌اندازی مجدد نیاز دارند.</HealthText_Reboot_Updates>
+		<HealthText_Reboot_Rename>نام جدید رایانه به راه‌اندازی مجدد نیاز دارد.</HealthText_Reboot_Rename>
+		<HealthText_Reboot_Servicing>یک تغییر در Windows به راه‌اندازی مجدد نیاز دارد.</HealthText_Reboot_Servicing>
+		<HealthText_Reboot_LastRestart>آخرین راه‌اندازی مجدد: {0}.</HealthText_Reboot_LastRestart>
+		<HealthText_Updates_Pending>به‌روزرسانی‌های منتظر نصب: {0}.</HealthText_Updates_Pending>
+		<HealthText_Updates_WaitRestart>به‌روزرسانی‌های نصب‌شده که منتظر راه‌اندازی مجدد هستند: {0}.</HealthText_Updates_WaitRestart>
+		<HealthText_Updates_None>هیچ به‌روزرسانی‌ای در انتظار نیست (آخرین بررسی: {0}).</HealthText_Updates_None>
+		<HealthText_Updates_Unknown>معلوم نیست به‌روزرسانی‌ای در انتظار است یا نه، زیرا آخرین بررسی خیلی قدیمی است.</HealthText_Updates_Unknown>
+		<HealthText_Defender_OK>Microsoft Defender روشن و به‌روز است (آخرین به‌روزرسانی: {0}).</HealthText_Defender_OK>
+		<HealthText_Defender_NoRealTime>حفاظت بی‌درنگ خاموش است.</HealthText_Defender_NoRealTime>
+		<HealthText_Defender_Stale>امضاهای ویروس قدیمی هستند.</HealthText_Defender_Stale>
+		<HealthText_Defender_Off>Microsoft Defender خاموش است.</HealthText_Defender_Off>
+		<HealthText_Service_Running>سرویس در حال اجراست.</HealthText_Service_Running>
+		<HealthText_Service_Stopped>سرویس متوقف شده است.</HealthText_Service_Stopped>
+		<HealthText_Service_NotFound>سرویس نصب نشده است.</HealthText_Service_NotFound>
+		<HealthText_Compliance_Met>این دستگاه قوانین شرکت را رعایت می‌کند.</HealthText_Compliance_Met>
+		<HealthText_Compliance_NotMet>قوانین شرکت هنوز رعایت نشده‌اند. {0}</HealthText_Compliance_NotMet>
+		<HealthText_Compliance_Enrollment>این دستگاه در Intune ثبت نشده است.</HealthText_Compliance_Enrollment>
+		<HealthText_Compliance_BitLocker>درایو رمزگذاری نشده است.</HealthText_Compliance_BitLocker>
+		<HealthText_Compliance_SecureBoot>Secure Boot خاموش است.</HealthText_Compliance_SecureBoot>
+		<HealthText_Compliance_Tpm>تراشه امنیتی (TPM) آماده نیست.</HealthText_Compliance_Tpm>
+		<HealthText_Compliance_Firewall>فایروال خاموش است.</HealthText_Compliance_Firewall>
+		<HealthText_Compliance_Defender>Microsoft Defender خاموش یا قدیمی است.</HealthText_Compliance_Defender>
+		<HealthText_Compliance_OsVersion>نسخه Windows قدیمی‌تر از حد لازم است.</HealthText_Compliance_OsVersion>
+		<HealthText_Compliance_Unreadable>برخی از قوانین شرکت بررسی نشدند.</HealthText_Compliance_Unreadable>
+		<HealthText_Compliance_NoCheck>قوانین در ابر بررسی می‌شوند. وضعیت را پرتال شرکت نشان می‌دهد.</HealthText_Compliance_NoCheck>
+		<HealthText_Apps_None>هنوز برنامه Intune روی این دستگاه نیست.</HealthText_Apps_None>
+		<HealthText_Apps_AllOk>برنامه‌های نصب‌شده: {0}. همه سالم‌اند.</HealthText_Apps_AllOk>
+		<HealthText_Apps_Failed>برنامه‌هایی که نصب نشدند: {0} از {1}.</HealthText_Apps_Failed>
+		<HealthText_Apps_Names>تحت تأثیر: {0}.</HealthText_Apps_Names>
+		<HealthText_Apps_Stalled>دانلودهای متوقف‌شده: {0}.</HealthText_Apps_Stalled>
+		<HealthText_Apps_Waiting>برنامه‌هایی که هنوز نصب نشده‌اند: {0}.</HealthText_Apps_Waiting>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->
