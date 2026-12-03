@@ -1308,7 +1308,8 @@ English is the reference and the fallback. The other languages were machine-tran
 | No difference | English, Thai, Arabic, Swahili |
 
 `Test-LanguageFiles.ps1` checks the rule with a word list per language (pronouns, possessives and the verb forms that
-were found). It does not understand grammar: a new text can still be wrong. Write a text override of your own in the
+were found). It does not understand grammar: a new text can still be wrong. Japanese is not checked: its politeness is in
+the verb endings, which a word list cannot judge. Write a text override of your own in the
 form of its language. The notice in the bar of the window (`Reboot_Alert`) says the same in every language: restart the
 device every day.
 

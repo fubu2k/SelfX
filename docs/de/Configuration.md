@@ -1368,7 +1368,8 @@ bleibt in allen Texten bei einer Form, damit ein Text nie zwei Formen mischt:
 | Kein Unterschied | Englisch, Thai, Arabisch, Suaheli |
 
 `Test-LanguageFiles.ps1` prüft die Regel mit einer Wortliste je Sprache (Pronomen, Possessiva und die gefundenen
-Verbformen). Grammatik versteht der Test nicht: Ein neuer Text kann trotzdem falsch sein. Schreibe einen eigenen
+Verbformen). Grammatik versteht der Test nicht: Ein neuer Text kann trotzdem falsch sein. Japanisch prüft der Test nicht:
+Die Höflichkeit steckt dort in den Verbendungen, die eine Wortliste nicht beurteilen kann. Schreibe einen eigenen
 Textersatz in der Form seiner Sprache. Der Hinweis in der Leiste des Fensters (`Reboot_Alert`) sagt in jeder Sprache
 dasselbe: das Gerät täglich neu starten.
 
