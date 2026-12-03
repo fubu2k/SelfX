@@ -87,6 +87,17 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   SelfX determines the address again each time the help window, the ticket or the device logs e-mail opens, so a group
   tag set later through Intune applies without a restart. Changed compared with 3.1.0: without a matching assignment
   the help window and the device logs e-mail used `Support_Mail` there, now they use `Ticket_Mail`.
+- The ticket e-mail is written in the language of the window: the labels of the fields (for example *Time*,
+  *Computer*, *Windows build*, *SelfX version*, *Run ID*), the headings *Description of the user* and *Device
+  information*, the sentence for an address set on this device (field *Assignment*) and the type in the subject exist in all 24 languages. The time is the local time of the PC with its
+  offset from UTC in the date format of the window language, for example `01.12.2026 19:52 Uhr (UTC+01:00)` in German;
+  there is no setting for it. The subject is `[<Ticket_Subject_Tag> <type>] <device>` (for example
+  `[SelfX Incident] PC-0815`) instead of `[SelfX][Incident] PC-0815`. The description of the user and the device
+  information no longer stand in Markdown fences: each block is between two lines with the same random code, which a
+  typed text cannot rebuild, and every line of the text is indented by four spaces after an empty line, so a ticket
+  system that shows Markdown shows the block as it is (no link, image or HTML from the text or from the name of a Wi-Fi).
+  Changed compared with 3.1.0: filters or rules of a ticket system that read the English
+  labels, the subject `[<tag>][<type>]` or the time in UTC must be adapted.
 - The text for Copilot Chat names Windows with its edition the same way as *System information* (for example
   "Windows 11 Pro", also where the registry still says "Windows 10"), keeps version numbers and drive letters, and
   replaces only real IPv4 and IPv6 addresses, also next to a colon ("fe80::1:" becomes "<ip>:"). On a PC without a
@@ -149,6 +160,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   The explanation of the Defender exclusion names five files, like the wizard. A test with repeated *Next* and *Back* on
   the page of the network targets keeps all targets; the loss that was reported could not be reproduced.
   Not tried on a device yet: the complete walk through the window with these changes.
+
+- Console wizard: error lines start with `Error:` (German `Fehler:`) and are yellow, also when the language files cannot be loaded. Red is hard to read on the blue of Windows PowerShell 5.1 (3.8 to 3.9:1), so no error line in the tools is red any more; this includes the error line of `Get-SelfXAsrEvents.ps1`. The hint after a duplicate assignment is part of its error line, and the line no longer starts with "This value is not valid". A broken answer file is reported with the line of the error and a short hint, without the technical text of the JSON reader (it was partly English and showed a piece of the file). Checked in the console of Windows PowerShell 5.1, in the console of PowerShell 7 and in Windows Terminal with both (prefix visible, line yellow). Not checked yet: a screen reader.
 
 ### Service and security
 
@@ -255,6 +268,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   (the test checks the list and the ticket dialog with a UI Automation client).
 - Not tried on a device: the freed space of *Your device is running slow* with a large temporary folder, a file in
   use and in English.
+- Not tried on a device: the ticket e-mail in the 22 languages other than German and English in a mail program, and the
+  look of the indented blocks in a ticket system that shows the e-mail as Markdown.
 
 ### Origin
 

@@ -39,6 +39,7 @@
 	  3.1.1    2026-12-02  fubu2k               New UI keys Action_Run_Named, Action_Info_Show_Named, Action_Info_Hide_Named, Card_Item_Named, Card_Fix_Named,
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
+	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -244,6 +245,22 @@
 		<Ticket_Manual_Text>เปิดโปรแกรมอีเมลของคุณแล้ว แนบไฟล์ {0} (ที่เลือกไว้ใน File Explorer) ไปกับอีเมล ตรวจสอบ แล้วส่ง</Ticket_Manual_Text>
 		<Ticket_Error_Text>ไม่สามารถเตรียมอีเมลได้: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>อีเมลจะถูกส่งไปที่: {0}</Ticket_Recipient_Text>
+		<Ticket_Label_Time>เวลา</Ticket_Label_Time>
+		<Ticket_Label_Computer>คอมพิวเตอร์</Ticket_Label_Computer>
+		<Ticket_Label_Assignment>การมอบหมาย</Ticket_Label_Assignment>
+		<Ticket_Label_GroupTag>แท็กกลุ่ม</Ticket_Label_GroupTag>
+		<Ticket_Label_Category>ประเภทอุปกรณ์</Ticket_Label_Category>
+		<Ticket_Label_WindowsBuild>บิลด์ Windows</Ticket_Label_WindowsBuild>
+		<Ticket_Label_SelfXVersion>เวอร์ชัน SelfX</Ticket_Label_SelfXVersion>
+		<Ticket_Label_Action>การดำเนินการ</Ticket_Label_Action>
+		<Ticket_Label_ActionResult>ผลของการดำเนินการ</Ticket_Label_ActionResult>
+		<Ticket_Label_RunId>หมายเลขการทำงาน</Ticket_Label_RunId>
+		<Ticket_Label_DeviceStatus>สถานะอุปกรณ์</Ticket_Label_DeviceStatus>
+		<Ticket_Label_UserDescription>คำอธิบายของผู้ใช้</Ticket_Label_UserDescription>
+		<Ticket_Label_DeviceInformation>ข้อมูลอุปกรณ์</Ticket_Label_DeviceInformation>
+		<Ticket_Value_CopilotTried>ลองแล้ว</Ticket_Value_CopilotTried>
+		<Ticket_Value_AssignmentDevice>ที่อยู่ที่ตั้งไว้บนอุปกรณ์นี้</Ticket_Value_AssignmentDevice>
+		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
 		<Copilot_Row_Label>ถาม Copilot Chat</Copilot_Row_Label>
 		<Copilot_Row_Text>เตรียมข้อความสั้น ๆ เกี่ยวกับพีซีเครื่องนี้สำหรับ Microsoft 365 Copilot Chat เพื่อให้อธิบายปัญหาด้วยภาษาที่เข้าใจง่าย</Copilot_Row_Text>
 		<Wiki_Row_Label>วิกิองค์กร</Wiki_Row_Label>
