@@ -143,7 +143,7 @@ file a user can write and every environment variable as hostile.
 - `SELFX_DEBUG` = `1` is set only while an administrator switched the debug mode on (`DebugUntilUtc` in
   `HKLM\SOFTWARE\SelfX\Diagnostics`, read only when the key is protected like the trust anchor, at most 72 hours). It
   only makes logs more detailed (level `Debug`, run files in `Logs\Runs`); no script decides anything else with it,
-  and no request can switch it. The user switch in `HKCU` (`VerboseLogUntilUtc`) affects only the logs of that user.
+  and no request can switch it. A user log never writes the level `Debug`.
 - Every System action can be started by every user. Add one only when it is safe for everyone and on devices
   with several users. One script has one context: never list a script as `User` and as `System`.
 - Configuration never contains executable code; it only selects which listed script runs. A file without a class
@@ -202,6 +202,9 @@ pull request. They are constants in `SelfXService.cs`:
   never taken from the package, read by the service before every start. Missing or unsafe anchor = nothing
   starts (event 4006); failed signature check = nothing starts, also with `Service_FileCheck` = `Audit`
   (event 4007); file differences = event 4005. An empty or malformed signer list is an error, never "allow all".
+- Diagnostics key `HKLM\SOFTWARE\SelfX\Diagnostics` (value `DebugUntilUtc` of the debug mode): created by `Install.ps1` with the
+  rights of the trust anchor (`Set-SelfXDiagnosticsKey`), removed by `Uninstall.ps1`, only read by the service (`IsKeyProtected`,
+  the same check as for the anchor). An unprotected key keeps the debug mode off (event 4018).
 - No `Invoke-Expression`, no string-built command lines, no plain-text passwords (the PSScriptAnalyzer rules in
   `.github\PSScriptAnalyzerSettings.psd1` fail the CI). Start processes with an argument list. Passwords stay
   `SecureString` and never reach a log, an output or an error message.

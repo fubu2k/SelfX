@@ -1393,17 +1393,21 @@ but only in the logs, never in a ticket. It does not replace the device logs tha
 <a id="debug-mode"></a>
 ## Debug mode
 
-When an error cannot be found with the normal logs, an administrator can switch on a debug mode for a limited time.
-Each user can also switch on more detailed logs of their own.
+When an error cannot be found with the normal logs, an administrator can switch on a debug mode of the service for a
+limited time.
 
-**For administrators: the debug mode of the service.** Set the value `DebugUntilUtc` (text, `REG_SZ`) in
-`HKLM\SOFTWARE\SelfX\Diagnostics` to a time in UTC in the form `yyyy-MM-ddTHH:mm:ssZ`, for example
-`2026-12-05T16:00:00Z`. Example script for Intune: [Debug mode with Intune](Installation.md#debug-mode-with-intune).
+**Switch it on.** Set the value `DebugUntilUtc` (text, `REG_SZ`) in `HKLM\SOFTWARE\SelfX\Diagnostics` to a time in UTC in
+the form `yyyy-MM-ddTHH:mm:ssZ`, for example `2026-12-05T16:00:00Z`. Example script for Intune:
+[Debug mode with Intune](Installation.md#debug-mode-with-intune).
 
+- The installation creates the key with the rights of the trust anchor (owner Administrators; SYSTEM and Administrators may
+  change it, users may read it; rights not inherited); the uninstallation removes it. Only the value needs to be set.
 - The service uses the key only when SYSTEM and Administrators are the only accounts that own it or may change it (the same
   check as for the trust anchor). Otherwise debug mode stays off and the service writes event 4018.
-- It lasts at most 72 hours after the last change of the key; a later time is cut. After the time it ends by itself.
-  To end it earlier, delete the value.
+- It lasts at most 72 hours after the last change of the key; a later time is cut. After the time it ends by itself. To end
+  it earlier, delete the value. An update of SelfX leaves a key that is as expected untouched; when the installation has to
+  repair the key (rights, foreign values), the 72 hours start again from that moment. A last change of the key that lies more
+  than 5 minutes after the clock of the device (the clock was turned back) is invalid: debug mode stays off.
 - On and off are the events 4016 and 4017 in the log *SelfX* ([Windows event log](Installation.md#windows-event-log)).
 - No request to the service and no file of the package can switch it. It is not a setting of `Tool_Config.xml`.
 
@@ -1413,24 +1417,24 @@ While it is on:
 |---|---|---|
 | One run file per action as SYSTEM: standard and error output, exit code, SID of the caller, times | `Logs\Runs\<time>-<run id>-<script>.log` | 1 MB per file, 200 files, 14 days |
 | One trace line per request to the service: kind of request, length, answer, reason code, time | `SelfXService.log` | 20 lines per minute, the rest in one summary line |
-| The level `Debug` in the script logs of actions as SYSTEM (the service sets `SELFX_DEBUG` = `1`) | `Logs\<script>_<date>.log` | as every log |
+| The service sets `SELFX_DEBUG` = `1` for the scripts, and `Write-SelfXLog` knows the level `Debug`. The scripts that come with SelfX write no lines of this level yet; own scripts of the company can use it. | `Logs\<script>_<date>.log` | as every log |
 | A larger service log | `SelfXService.log` with `.old`, `.2.old`, `.3.old` | 16 MB per file instead of 5 MB |
 
 The background check gets no debug mode. A run that started in debug mode keeps it until it ends. Old run files are
 deleted once a day, also after the debug mode has ended. The older service log files of the debug mode (`.2.old`, `.3.old`)
 are deleted 14 days after their last change once the debug mode is off; `SelfXService.log.old` stays with
-`Log_Retention_Days`. Only SYSTEM and Administrators can read `Logs\Runs`; when the
-folder is a link or another account has a right on it, no run file is written (one line in `SelfXService.log`).
+`Log_Retention_Days`. Only SYSTEM and Administrators can read `Logs\Runs`; when the folder is a link or another account has
+a right on it, no run file is written (one line in `SelfXService.log`).
+
+The limit of 200 run files counts all runs, from every user: many runs push older files out. The start and the end of every
+run stay in `SelfXService.log`.
+
+*Send logs to support* takes only the last 2 MB of each log file and neither `.2.old`, `.3.old` nor `Logs\Runs`. Read the
+data of the debug mode as administrator directly in `%ProgramData%\SelfX\Logs`.
 
 Size: a run takes about 1.5 KB in the service log, so about 650 runs fit into 1 MB. The trace adds at most 2.6 KB per
 minute, 11.2 MB in 72 hours. 16 MB per file and three older files hold that and the log from before the debug mode. On
 the disk that is at most 64 MB for the service log and 200 MB for run files.
-
-**For users: detailed logging.** In *Settings* every user can switch on *Detailed logging (24 hours)*. Then the window,
-the status icon and the user actions of this user also write the level `Debug` into the user's own logs in
-`Logs\Users\<SID>`, which the user can read anyway. The switch is stored in `HKCU\Software\SelfX` (`VerboseLogUntilUtc`)
-and ends by itself after 24 hours. It never switches the service, writes nothing to `HKLM` and changes nothing in
-`Logs\Runs`. On a terminal server it works the same way.
 
 **Never in a log, also not in debug mode:** contents of user files, the clipboard, tokens, passwords and the text of a
 rejected request. New fields: a run file holds the run ID, the script, the SID of the caller, elevated or not, start and

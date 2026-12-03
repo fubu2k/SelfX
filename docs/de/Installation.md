@@ -623,23 +623,20 @@ eine weitere Möglichkeit. Das wurde mit SelfX nicht erprobt.
 
 Der Debug-Modus des Dienstes schreibt je Aktion eine Lauf-Datei und mehr Zeilen in die Protokolle, höchstens 72 Stunden
 lang (Details: [Debug-Modus](Configuration.md#debug-mode)). Schalte ihn mit einem Plattformskript für die Geräte ein, die du
-untersuchst, nicht für alle Geräte:
+untersuchst, nicht für alle Geräte. Die Installation von SelfX legt den Schlüssel `HKLM\SOFTWARE\SelfX\Diagnostics` mit den
+richtigen Rechten an; das Skript setzt nur den Wert und ändert auf einem Gerät ohne SelfX nichts:
 
 ```powershell
 # Switches the debug mode of SelfX on for 24 hours. Intune: Devices > Scripts, run as SYSTEM (not with the
 # credentials of the user), "Run script in 64 bit PowerShell Host" = Yes. Windows PowerShell 5.1.
+# The installation of SelfX creates the key with its rights; this script only sets the value.
 $ErrorActionPreference = 'Stop'
 $hours = 24    # at most 72; the service cuts a later time
 $key = 'HKLM:\SOFTWARE\SelfX\Diagnostics'
-if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
-# Only SYSTEM and Administrators may change the key, users may read it. Otherwise the service ignores it (event 4018).
-$acl = New-Object System.Security.AccessControl.RegistrySecurity
-$acl.SetAccessRuleProtection($true, $false)
-foreach ($sid in 'S-1-5-18', 'S-1-5-32-544') {
-    $acl.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), 'FullControl', 'ContainerInherit', 'None', 'Allow')))
+if (-not (Test-Path -LiteralPath $key)) {
+    Write-Output 'SelfX is not installed on this device (no key HKLM\SOFTWARE\SelfX\Diagnostics). Nothing was changed.'
+    exit 0
 }
-$acl.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), 'ReadKey', 'ContainerInherit', 'None', 'Allow')))
-Set-Acl -LiteralPath $key -AclObject $acl
 $until = [datetime]::UtcNow.AddHours($hours).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture)
 New-ItemProperty -LiteralPath $key -Name 'DebugUntilUtc' -PropertyType String -Value $until -Force | Out-Null
 Write-Output "SelfX debug mode on until $until (UTC)."
