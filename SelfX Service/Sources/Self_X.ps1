@@ -2193,7 +2193,8 @@ If(Test-Path -LiteralPath $Global:SelfX_Icon_Path -PathType Leaf)
 	{
 		Try { $Form.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $Global:SelfX_Icon_Path)) }
 		Catch { Write-SelfXLog "Window icon not loaded ($($_.Exception.GetType().Name)): the icon of the brand image stays." Warning }
-	}# The icon of the window (title bar, taskbar, Alt+Tab) is the wrench in the accent like the status icon (same drawing source, 16 to 256
+	}
+# The icon of the window (title bar, taskbar, Alt+Tab) is the wrench in the accent like the status icon (same drawing source, 16 to 256
 # pixels) and follows the choice of the accent while the window is open and the tone of the taskbar. Only the delivered Brand_Icon
 # (Repair.ico) is replaced; another icon of the company stays. Shortcuts, SelfX.exe and a pinned taskbar button cannot change while
 # SelfX runs: they keep the file icon (SetWindowIdentity below). Without SelfX_Styles.xaml the file icon stays as well.

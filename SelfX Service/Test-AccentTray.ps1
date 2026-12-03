@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Checks the accents Pink and Blue, the choice of the accent and the status icon (wrench with a ring of the state).
 .DESCRIPTION
@@ -23,7 +23,7 @@
     Name    : Test-AccentTray.ps1
     Package : SelfX Service
     Context : Test (any user; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
@@ -35,6 +35,8 @@
                                               taskbar theme (Update-TrayTaskbarTheme); ConvertTo-SelfXTaskbarTheme; markup extension and unknown
                                               key in x:Key refused before the XAML parser
     3.1.1    2026-12-03  fubu2k               B32: the redrawn icon goes through Set-TrayIconImage of SelfX_Tray.ps1 (no host: the icon of PowerShell)
+    3.1.2    2026-12-03  fubu2k               B40: window icon per accent and taskbar tone (ICO, sizes, pixels like the status icon); tone of the title bar icon by contrast
+                                              against the title bar background; decision by the resolved icon path; redraw on a change of the design
 #>
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing, System.Windows.Forms

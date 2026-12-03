@@ -10,7 +10,8 @@
       - Brand_TitleBar_Color    : background of the title bar (text color is chosen automatically)
       - Brand_Run_Button_Color  : color of the "run" and "fix" buttons
       - Brand_Info_Button_Color : color of the "more information" icons
-      - Brand_Logo, Brand_Icon  : images loaded from the local install folder (window and taskbar; not the status icon). The delivered\n                                  Brand_Icon (Repair.ico) is replaced in the window by the wrench in the accent (New-SelfXWindowIconFrame)
+      - Brand_Logo, Brand_Icon  : images loaded from the local install folder (window and taskbar; not the status icon). The delivered
+                                  Brand_Icon (Repair.ico) is replaced in the window by the wrench in the accent (New-SelfXWindowIconFrame)
     The accents Pink and Blue and the shapes and colors of the status icon come from SelfX_Styles.xaml next to this file
     (Get-SelfXStyleResources; fixed path, checked before it is parsed, read once). The status icon (Get-SelfXTrayIconSpec,
     New-SelfXTrayIconImage) uses only the accent and the fixed status colors of that file, never a company color.
@@ -31,7 +32,7 @@
     Name    : Branding.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1 as the signed-in user)
-    Version : 3.1.12
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -53,7 +54,9 @@
                                               block list on the text, exactly the expected keys, no merged dictionaries, messages without file
                                               content; the error state draws Pattern.Ring.Dot (gap around the free dot); ConvertTo-SelfXTaskbarTheme;
                                               x:Key only with a key of $Script:SelfXStyleKeys (no markup extension in a key)
-    3.1.12   2026-12-03  fubu2k               B40: the window icon in the accent (New-SelfXWindowIconBytes, New-SelfXWindowIconFrame): the wrench of the status icon without a\n                                              ring at 16 to 256 pixels as an .ico in memory
+    3.1.1    2026-12-03  fubu2k               B40: the window icon in the accent (New-SelfXWindowIconBytes, New-SelfXWindowIconFrame): the wrench of the status icon without a
+                                              ring at 16 to 256 pixels as an .ico in memory; Get-SelfXWindowIconTone (the tone of the wrench in the title bar by contrast
+                                              against the title bar background); Test-SelfXIconFollowsAccent (decision by the resolved icon path)
 #>
 
 # Named accent colors of the former MahApps themes (Tool_Color), so existing configurations keep their color.
