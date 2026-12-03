@@ -52,7 +52,7 @@
     Name    : Get-SelfXAsrEvents.ps1
     Package : tools
     Context : Test or pilot device (administrator if the log cannot be read otherwise; not installed, not shipped)
-    Version : 3.1.0
+    Version : 3.1.1
 
     The field names of the events (ID, Path, Process Name) are not described in the documentation of Microsoft; they come from the
     event XML of a real event 1121 of this rule. An event without a readable field ID is not assigned to a rule: it is not shown
@@ -62,6 +62,7 @@
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-27  fubu2k               Initial version
+    3.1.1    2026-12-03  fubu2k               B-9b: the error line is Yellow ($script:AsrErrorColor); Red reaches only 3.8 to 3.9:1 on the blue of Windows PowerShell 5.1
 #>
 [CmdletBinding()]
 param(
@@ -73,6 +74,9 @@ param(
 # Fixed on purpose: no parameter names a log, a computer or a file.
 $script:AsrRuleId = [guid]'01443614-cd74-433a-b99e-2ecdc07bfc25'
 $script:AsrLogName = 'Microsoft-Windows-Windows Defender/Operational'
+# Color of the error line. Yellow, not Red: Red reaches only 3.8 to 3.9:1 on the blue of Windows PowerShell 5.1 (4.5:1 needed). A constant here and
+# not the color table of the wizard, because this tool does not load the wizard. Test-SelfXPackageWizard.ps1 checks its contrast.
+$script:AsrErrorColor = 'Yellow'
 # Upper limit of the events that are read from the log (events of both IDs, all rules), protects memory and time.
 $script:AsrRawLimit = 5000
 
@@ -213,7 +217,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         else { $events }
     }
     catch {
-        Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor $script:AsrErrorColor
         exit 1
     }
 }

@@ -17,7 +17,10 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.33.0
+    Version : 1.36.0
+    History : 1.36.0 (2026-12-03, fubu2k) B-9b review: line of a broken answer file without the text of the parser (Get-WizardJsonErrorLine, console run), an error of the list of assignments without "not valid"
+    History : 1.35.0 (2026-12-03, fubu2k) B-9b review: red check for both palettes, contrast of the error color of Get-SelfXAsrEvents.ps1, static check over all of tools\ (all spellings, self-test, no exceptions), Get-WizardErrorPrefix and Write-WizardError never fail
+    History : 1.34.0 (2026-12-03, fubu2k) B-9b: error color of the console lines (Yellow; Red fails 4.5:1 on the 5.1 blue), red check, static check of direct colors in tools\
     History : 1.33.0 (2026-12-02, fubu2k) The summary is sorted by the label of the language
     History : 1.32.0 (2026-12-02, fubu2k) B-7 review: choice texts of all choice questions, answer file errors in both languages (also through New-SelfXPackage.ps1), summary labels
     History : 1.31.0 (2026-12-02, fubu2k) B-7: tests for choice texts, summary, answer file errors in both languages, copy button names, ASR count in the docs
@@ -491,7 +494,7 @@ $consoleColorTable = $script:WizardConsoleColors
 Assert ($consoleColorError -eq '') "the help and the question lines are written without an error $consoleColorError"
 Assert ($consoleColorsUsed.Count -gt 0) 'the help and the question lines set a console color'
 Assert (@($consoleColorsUsed | Where-Object { $_ -notin @($consoleColorTable.Values) }).Count -eq 0) "the colors written by the help and the question lines all come from WizardConsoleColors (written: $($consoleColorsUsed -join ', '))"
-Assert (@('Heading', 'Recommendation', 'Explanation', 'Ask', 'Warning' | Where-Object { -not $consoleColorTable.ContainsKey($_) }).Count -eq 0) 'WizardConsoleColors has Heading, Recommendation, Explanation, Ask and Warning'
+Assert (@('Heading', 'Recommendation', 'Explanation', 'Ask', 'Warning', 'Error' | Where-Object { -not $consoleColorTable.ContainsKey($_) }).Count -eq 0) 'WizardConsoleColors has Heading, Recommendation, Explanation, Ask, Warning and Error'
 Assert ($consoleColorTable.Explanation -ne 'Gray') 'WizardConsoleColors: the explanation color is not Gray (too close to the body text)'
 foreach ($combo in $consoleContrastCombos) {
     foreach ($role in @($consoleColorTable.Keys | Sort-Object)) {
@@ -502,6 +505,103 @@ foreach ($combo in $consoleContrastCombos) {
         Assert ($ratio -ge 4.5) ("console color $role = $color on $($combo.Name): $([math]::Round($ratio, 2)):1, 4.5:1 needed")
     }
 }
+# Red must fail this check (B-9b): on the blue of Windows PowerShell 5.1 neither red of the two palettes reaches 4.5:1, so no error line is red.
+Assert ((Get-ConsoleContrastRatio -Foreground '#E74856' -Background '#012456') -lt 4.5) 'red of the Campbell palette #E74856 is below 4.5:1 on the 5.1 blue: errors are not red'
+Assert ((Get-ConsoleContrastRatio -Foreground '#FF0000' -Background '#012456') -lt 4.5) 'red of the legacy palette #FF0000 is below 4.5:1 on the 5.1 blue: errors are not red'
+# Get-SelfXAsrEvents.ps1 does not load the wizard: its error color is its own constant and must reach 4.5:1 on the four backgrounds too.
+$asrSource = Get-Content -LiteralPath (Join-Path $ScriptFolder 'Get-SelfXAsrEvents.ps1') -Raw
+$asrColorMatch = [regex]::Match($asrSource, '(?m)^\$script:AsrErrorColor\s*=\s*''([A-Za-z]+)''')
+Assert $asrColorMatch.Success 'Get-SelfXAsrEvents.ps1 names its error color in $script:AsrErrorColor'
+if ($asrColorMatch.Success) {
+    foreach ($combo in $consoleContrastCombos) {
+        $asrHex = Get-ConsoleColorHex -Combo $combo -Color $asrColorMatch.Groups[1].Value
+        $asrRatio = $(if ($asrHex) { Get-ConsoleContrastRatio -Foreground $asrHex -Background $combo.Background } else { 0 })
+        Assert ($asrRatio -ge 4.5) ("Get-SelfXAsrEvents.ps1 error color $($asrColorMatch.Groups[1].Value) on $($combo.Name): $([math]::Round($asrRatio, 2)):1, 4.5:1 needed")
+    }
+}
+# Static check (B-9b): no script in tools\ (all folders, also tools\Intune and tools\Wizard) names an error or warning color of its own: Red, Yellow,
+# DarkRed, DarkYellow, Magenta or DarkMagenta as -ForegroundColor or -BackgroundColor (also quoted or with a colon), as [ConsoleColor]::<color> or as
+# ForegroundColor = / BackgroundColor = (RawUI). The color table of the wizard is the place for these colors; Get-SelfXAsrEvents.ps1 uses its
+# constant. Test scripts (their FAIL lines) are not checked. There is no exception.
+$directColorPattern = '(?i)(-(?:Foreground|Background)Color(?:\s*:\s*|\s+)[''"]?|\[(?:System\.)?ConsoleColor\]::|(?:Foreground|Background)Color\s*=\s*[''"]?)(?:Red|Yellow|DarkRed|DarkYellow|Magenta|DarkMagenta)\b'
+$directColorFound = @(
+    'Write-Host "x" -ForegroundColor Red', "Write-Host 'x' -ForegroundColor 'Yellow'", 'Write-Host x -ForegroundColor "DarkRed"', 'Write-Host x -ForegroundColor:Magenta',
+    'Write-Host x -ForegroundColor: DarkYellow', 'Write-Host x -BackgroundColor DarkMagenta', 'Write-Host x -BackgroundColor:"Red"', '$c = [ConsoleColor]::Red',
+    '$c = [System.ConsoleColor]::Yellow', '$Host.UI.RawUI.ForegroundColor = ''Red''', '$Host.UI.RawUI.BackgroundColor = "DarkRed"', '$raw.ForegroundColor = Magenta',
+    'Write-Host x -foregroundcolor red')
+foreach ($sample in $directColorFound) { Assert ($sample -match $directColorPattern) "the direct color check finds: $sample" }
+$directColorNotFound = @('Write-Host x -ForegroundColor $script:WizardConsoleColors.Error', 'Write-Host x -ForegroundColor $script:AsrErrorColor', 'Write-Host x -ForegroundColor $color',
+    'Write-Host x -ForegroundColor Green', 'Write-Host x -ForegroundColor Cyan', 'Write-Host x -ForegroundColor Redish')
+foreach ($sample in $directColorNotFound) { Assert ($sample -notmatch $directColorPattern) "the direct color check does not find: $sample" }
+$directColorHits = @()
+$directColorFiles = @(Get-ChildItem -LiteralPath $ScriptFolder -Recurse -File | Where-Object { $_.Extension -in '.ps1', '.psm1' -and $_.Name -notlike 'Test-*' })
+foreach ($file in $directColorFiles) {
+    foreach ($hit in @(Select-String -LiteralPath $file.FullName -Pattern $directColorPattern)) { $directColorHits += "$($file.Name):$($hit.LineNumber)" }
+}
+Assert ($directColorFiles.Count -gt 10 -and @($directColorFiles | Where-Object { $_.Name -eq 'Detect-SelfXHealth.ps1' }).Count -eq 1) "the direct color check reads all scripts of tools\, also tools\Intune ($($directColorFiles.Count) files)"
+Assert ($directColorHits.Count -eq 0) "no script in tools\ names an error or warning color of its own (found: $($directColorHits -join ', '))"
+# Error lines never fail themselves (B-9b review): Get-WizardErrorPrefix gives the prefix of the texts, and 'Error:' when the texts cannot be loaded,
+# have no error.prefix or Get-WText fails; Write-WizardError writes prefix and message in the error color, Yellow without the color table.
+$savedWizardTexts = $script:WizardTexts
+$savedGetWText = ${function:Get-WText}
+$savedInitializeTexts = ${function:Initialize-WizardTexts}
+$savedConsoleColors = $script:WizardConsoleColors
+$prefixResults = [ordered]@{}
+$script:ErrorLinesWritten = New-Object System.Collections.Generic.List[string]
+$prefixRunError = ''
+try {
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+    $prefixResults.German = Get-WizardErrorPrefix
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'en'
+    $prefixResults.English = Get-WizardErrorPrefix
+    $withoutPrefix = @{}
+    foreach ($key in @($script:WizardTexts.Keys)) { if ($key -ne 'error.prefix') { $withoutPrefix[$key] = $script:WizardTexts[$key] } }
+    $script:WizardTexts = $withoutPrefix
+    $prefixResults.UnknownId = Get-WizardErrorPrefix
+    Set-Item -Path Function:\Get-WText -Value { throw 'texts not loadable' }
+    try { $prefixResults.GetWTextThrows = Get-WizardErrorPrefix } catch { $prefixResults.GetWTextThrows = "exception: $($_.Exception.Message)" }
+    Set-Item -Path Function:\Get-WText -Value $savedGetWText
+    $script:WizardTexts = @{}
+    Set-Item -Path Function:\Initialize-WizardTexts -Value { throw 'language file not loadable' }
+    try { $prefixResults.InitializeThrows = Get-WizardErrorPrefix } catch { $prefixResults.InitializeThrows = "exception: $($_.Exception.Message)" }
+    Set-Item -Path Function:\Initialize-WizardTexts -Value $savedInitializeTexts
+    Initialize-WizardTexts -Folder $WizardFolder -Culture 'de'
+    function Write-Host { param([Parameter(Position = 0)]$Object, $ForegroundColor, [switch]$NoNewline) $script:ErrorLinesWritten.Add("$ForegroundColor|$Object") }
+    Write-WizardError 'broken answer file'
+    $script:WizardConsoleColors = $null
+    Write-WizardError 'no color table'
+} catch { $prefixRunError = "$($_.Exception.Message) [line $($_.InvocationInfo.ScriptLineNumber)]" }
+finally {
+    Remove-Item -Path Function:\Write-Host -ErrorAction SilentlyContinue
+    Set-Item -Path Function:\Get-WText -Value $savedGetWText
+    Set-Item -Path Function:\Initialize-WizardTexts -Value $savedInitializeTexts
+    $script:WizardConsoleColors = $savedConsoleColors
+    $script:WizardTexts = $savedWizardTexts
+}
+Assert ($prefixRunError -eq '') "the error prefix checks run without an error $prefixRunError"
+Assert ($prefixResults.German -eq 'Fehler:') "error prefix with the German texts: Fehler: (got $($prefixResults.German))"
+Assert ($prefixResults.English -eq 'Error:') "error prefix with the English texts: Error: (got $($prefixResults.English))"
+Assert ($prefixResults.UnknownId -eq 'Error:') "error prefix without the text error.prefix: Error:, not [error.prefix] (got $($prefixResults.UnknownId))"
+Assert ($prefixResults.GetWTextThrows -eq 'Error:') "error prefix when Get-WText fails: Error:, no exception (got $($prefixResults.GetWTextThrows))"
+Assert ($prefixResults.InitializeThrows -eq 'Error:') "error prefix when the language file cannot be loaded: Error:, no exception (got $($prefixResults.InitializeThrows))"
+Assert ($script:ErrorLinesWritten.Count -eq 2 -and $script:ErrorLinesWritten[0] -eq "$($savedConsoleColors.Error)|Fehler: broken answer file") "Write-WizardError writes prefix and message in the error color of the table (got $($script:ErrorLinesWritten -join ' / '))"
+Assert ($script:ErrorLinesWritten.Count -eq 2 -and $script:ErrorLinesWritten[1] -eq 'Yellow|Fehler: no color table') 'Write-WizardError without the color table: Yellow'
+# Every error line of the wizard goes through Write-WizardError (B-9b review): no Write-Host writes invalid, error.prefix or Assignment.duplicate itself,
+# and the hint after a duplicate assignment is in the same error line (one error, not an error and a separate warning).
+$wizardErrorSource = Get-Content -LiteralPath (Join-Path $WizardFolder 'SelfXWizard.ps1') -Raw
+Assert (-not ($wizardErrorSource -match 'Write-Host\s*\(\s*\(?\s*Get-WText\s+''(invalid|error\.prefix|Assignment\.duplicate)''')) 'the wizard writes invalid, error.prefix and Assignment.duplicate only through Write-WizardError'
+Assert ($wizardErrorSource.Contains('Write-WizardError ($_.Exception.Message + '' '' + (Get-WText ''Assignment.duplicate''))')) 'the hint after a duplicate assignment is in the same error line, without "not valid" (the error concerns the whole assignment)'
+# Line of a broken answer file (B-9b review): from the message of PowerShell 7 ("line n, position m") or of Windows PowerShell 5.1 ("(offset):"),
+# clamped to the last line; $null when the message names neither. The technical text itself is never shown.
+$jsonText = "{`r`n  ""OrgName"": ""Contoso"",`r`n  this is not json`r`n}"
+Assert ((Get-WizardJsonErrorLine -Message "Conversion from JSON failed with error: Unexpected character. Path 'OrgName', line 3, position 2." -Text $jsonText) -eq 3) 'JSON error line from the PowerShell 7 message'
+Assert ((Get-WizardJsonErrorLine -Message "Unexpected end when deserializing object. Path 'OrgName', line 9, position 0." -Text $jsonText) -eq 4) 'JSON error line past the end of the text: the last line'
+$offset5 = $jsonText.IndexOf('this')
+Assert ((Get-WizardJsonErrorLine -Message ("Invalid object passed in, ':' or '}}' expected. ({0}): {{ ""OrgName""" -f $offset5) -Text $jsonText) -eq 3) 'JSON error line from the Windows PowerShell 5.1 message (character position)'
+Assert ($null -eq (Get-WizardJsonErrorLine -Message 'Invalid JSON primitive: x. (999):' -Text $jsonText)) 'JSON error: a position past the end of the text gives no line'
+Assert ($null -eq (Get-WizardJsonErrorLine -Message 'something else' -Text $jsonText)) 'JSON error: a message without a line or position gives no line'
+Assert ($null -eq (Get-WizardJsonErrorLine -Message 'Invalid object passed in. (3):' -Text $null)) 'JSON error: no text, no line from a position'
+Assert ((Get-WText 'err.answerfile.json' @(3)) -notmatch '\{0\}' -and (Get-WText 'err.answerfile.json.noline') -notmatch '\[err') 'the texts of a broken answer file exist'
 # Static check: the help and the question path name no color of its own. A Write-Host there takes its -ForegroundColor (and -BackgroundColor)
 # only from $script:WizardConsoleColors.<role>.
 $wizardTokens = $null; $wizardParseErrors = $null
@@ -867,6 +967,9 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
         }
     }
 
+    # A broken answer file (B-9b review): one error line with the line of the error, no technical text of the parser and no piece of the file.
+    $jsonRun = Invoke-Wizard -RawText "{`n  ""OrgName"": ""Contoso"",`n  this is not json`n}" -Folder (Join-Path $work 'json-line') -Language de
+    Assert ($jsonRun.Exit -eq 1 -and $jsonRun.Output.Contains('Die Antwortdatei ist kein gültiges JSON (Zeile 3)') -and $jsonRun.Output -notmatch 'Fehler:.*Fehler:' -and -not $jsonRun.Output.Contains('this is not json') -and $jsonRun.Output -notmatch 'Unexpected|ungültiges Objekt|Konvertierung|Invalid object') "console -AnswerFile: a broken file names line 3, once Fehler:, no parser text, no piece of the file ($("$($jsonRun.Output)".Trim()))"
     $bad.Assignments = @([ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk 1'; Mail = 'a@contoso.example' }, [ordered]@{ Kind = 'GroupTag'; Value = 'Kiosk_1'; Mail = 'b@contoso.example' })
     $collision = Invoke-Wizard -Answers $bad -Folder (Join-Path $work 'asg-collision')
     Assert ($collision.Exit -eq 1 -and $collision.Output -match 'Zuordnung 2: Der Group Tag ergibt denselben Skriptnamen wie Zuordnung 1' -and $collision.Output -notmatch 'Kiosk[ _]1') 'two group tags that give the same script name stop the run before the build (rows, no values)'

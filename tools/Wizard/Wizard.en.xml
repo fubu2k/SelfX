@@ -806,7 +806,8 @@
 	<T Id="err.targets.duplicate">The label '{0}' is used twice.</T>
 	<T Id="err.retired">The answer file uses the support units of an earlier wizard ({0}). Write the mailboxes as 'Assignments' instead: one entry per group tag or OU with Kind (GroupTag or OU), Value, optional Category, Mail (required) and optional Cc, Phone, Hours. A category alone is no assignment.</T>
 	<T Id="err.answerfile.missing">Answer file not found: {0}</T>
-	<T Id="err.answerfile.json">The answer file is not valid JSON: {0}</T>
+	<T Id="err.answerfile.json">The answer file is not valid JSON (line {0}). Check the brackets, commas and quotation marks there.</T>
+	<T Id="err.answerfile.json.noline">The answer file is not valid JSON. Check the brackets, commas and quotation marks.</T>
 	<T Id="err.assignments.needs">Answer 'Assignments' needs 'TicketEnabled' and 'MultiOrg' = true.</T>
 	<T Id="err.assignments.atleast">Answer 'Assignments': at least one assignment is needed when 'MultiOrg' is yes.</T>
 	<T Id="err.timestamp.text">Answer 'TimestampServer' is not valid: one address as text.</T>
@@ -830,4 +831,5 @@
 	<T Id="gui.copy.folder.rules">Copy path of the folder with the rule files</T>
 	<T Id="gui.copy.folder.monitoring">Copy path of the folder with the monitoring files</T>
 	<T Id="gui.copy.folder.routing">Copy path of the folder with the platform scripts</T>
+	<T Id="error.prefix">Error:</T>
 </Wizard_Language>

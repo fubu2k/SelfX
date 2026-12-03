@@ -161,6 +161,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   the page of the network targets keeps all targets; the loss that was reported could not be reproduced.
   Not tried on a device yet: the complete walk through the window with these changes.
 
+- Console wizard: error lines start with `Error:` (German `Fehler:`) and are yellow, also when the language files cannot be loaded. Red is hard to read on the blue of Windows PowerShell 5.1 (3.8 to 3.9:1), so no error line in the tools is red any more; this includes the error line of `Get-SelfXAsrEvents.ps1`. The hint after a duplicate assignment is part of its error line, and the line no longer starts with "This value is not valid". A broken answer file is reported with the line of the error and a short hint, without the technical text of the JSON reader (it was partly English and showed a piece of the file). Checked in the console of Windows PowerShell 5.1, in the console of PowerShell 7 and in Windows Terminal with both (prefix visible, line yellow). Not checked yet: a screen reader.
+
 ### Service and security
 
 - The service runs only scripts that are listed as system actions in the installed catalogue. Users can never pass
