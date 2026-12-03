@@ -1500,6 +1500,14 @@ Größe: Ein Lauf belegt im Dienstprotokoll etwa 1,5 KB, also passen etwa 650 L�
 pro Minute hinzu, 11,2 MB in 72 Stunden. 16 MB je Datei und drei ältere Dateien fassen das und das Protokoll von vor dem
 Debug-Modus. Auf der Platte sind das höchstens 64 MB für das Dienstprotokoll und 200 MB für Lauf-Dateien.
 
+**Für Nutzer: ausführlich protokollieren.** In den *Einstellungen* kann jeder Nutzer *Ausführlich protokollieren (24 Stunden)*
+einschalten. Dann schreiben Fenster und Statussymbol dieses Nutzers zusätzlich die Stufe `Debug` in seine eigenen Protokolle in
+`Logs\Users\<SID>`, die er ohnehin lesen darf: je Anfrage an den Dienst eine Zeile (Art der Anfrage, Skript einer Aktion, Art
+der Antwort, Exitcode, Dauer), den Wechsel einer Seite und die Antwort einer Aktion (Status, Exitcode, Dauer). Die Werte einer
+Anfrage (Name einer Prüfung, ID einer App) und der Text einer Antwort werden nie geschrieben. Der Schalter liegt in
+`HKCU\Software\SelfX` (`VerboseLogUntilUtc`) und endet nach 24 Stunden von selbst. Er schaltet nie den Dienst, schreibt nichts
+nach `HKLM` und ändert nichts in `Logs\Runs`. Auf einem Terminalserver gilt dasselbe.
+
 **Nie im Protokoll, auch nicht im Debug-Modus:** Inhalte von Nutzerdateien, die Zwischenablage, Tokens, Kennwörter und der
 Text einer abgelehnten Anfrage. Neue Felder: Eine Lauf-Datei enthält Vorgangsnummer, Skript, SID des Aufrufers, erhöht oder
 nicht, Start- und Endzeit (UTC), Ergebnis, Dauer der Prüfungen, Prozessstart, Laufzeit und die Ausgabe (`out` und `err`,
