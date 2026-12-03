@@ -20,6 +20,9 @@
     information of the user in the background (SystemInfo.ps1, read-only) and stores it in the user cache,
     so SelfX shows it immediately.
 
+    Started by SelfX.exe /tray, the icon belongs to the hidden window of SelfX.exe (environment variable SELFX_TRAY_HOST, checked
+    by SelfXNative.dll): Windows names it "SelfX Service" in Settings > Personalization > Taskbar and keeps the choice of the user
+    for it (fixed GUID). Otherwise the icon belongs to PowerShell as before.
     The user can hide the icon (menu "Hide this icon" or SelfX > Settings). This is stored per user in
     HKCU\Software\SelfX\TrayIcon = 0; SelfX > Settings shows it again. Only one icon runs per user session.
     After an update of SelfX the icon restarts itself with the new version; after an uninstall it closes.
@@ -31,7 +34,7 @@
     Name    : SelfX_Tray.ps1
     Package : SelfX Service
     Context : User (started at sign-in, HKLM Run entry)
-    Version : 3.1.3
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -68,6 +71,15 @@
                                               of the icon otherwise, so a screen reader read the old and the new text); the same text is not set again
     3.1.3    2026-12-02  fubu2k               A7 review: B31 without hiding the icon (the keyboard focus moved to the next icon): Show-TrayIcon shows
                                               the icon once with an empty tooltip, Set-TrayText only sets a new text
+    3.1.4    2026-12-03  fubu2k               B32: started by SelfX.exe /tray, the icon is added on the hidden window of SelfX.exe with a fixed
+                                              GUID (SelfXTrayIcon of SelfXNative.dll): Windows shows it as "SelfX Service" with a setting of its
+                                              own that stays after updates. Without the host (or when it is refused or ends) the former
+                                              NotifyIcon of PowerShell is used and logged. Restarts after an update or a change of the language
+                                              go through SelfX.exe /tray; IsPromoted is set for the entry with the GUID. When IsPromoted was
+                                              just set, the icon is added again once (Reset-TrayIcon), so a screen reader reads only the current text
+    3.1.5    2026-12-03  fubu2k               B32 review: Enter, Space and a click on the icon of SelfX.exe open the device status (event Select,
+                                              once per double click); every handler of that icon logs its errors; Tray_Pin_Icon also finds an entry
+                                              stored with a known folder GUID (ConvertTo-TrayEntryPath) and logs once when it found none (Update-TrayPin)
 #>
 
 $Global:Tray_Folder = Split-Path $MyInvocation.MyCommand.Path
@@ -146,6 +158,22 @@ $Global:Tray_Dpi = Initialize-SelfXDpi
 . (Join-Path $Global:Tray_Folder 'SelfXLog.ps1')
 Initialize-SelfXLog -Component 'SelfX_Tray'
 If(-not $Global:Tray_Native) { Write-SelfXLog 'SelfXNative.dll was not loaded (missing, changed or blocked): icon handles are kept until the end, and actions through the service cannot be sent.' Warning }
+# B32: SelfX.exe /tray passes the handle of its hidden window. The icon is added on that window, so Windows names it after SelfX.exe
+# ("SelfX Service") and keeps one setting for it. The GUID never changes: Windows keeps the choice of the user ("show the icon") as
+# long as path and GUID stay the same (NOTIFYICONDATA, guidItem). The value is only a number; SelfXNative.dll checks that the window
+# belongs to SelfX.exe next to this script in the same session and that it accepts this process. It is removed from the environment
+# so that the SelfX window and other processes started by the icon do not get it.
+$Global:Tray_Icon_Guid = 'ffccf327-d3be-4f96-9dfe-ac1c914393b6'
+Function Get-TrayHostHandle
+	{
+		param([string]$Value)
+		$Handle = [long]0
+		If(($Value -match '^[1-9][0-9]{0,18}$') -and [long]::TryParse($Value, [ref]$Handle)) { return $Handle }
+		return [long]0
+	}
+$Global:Tray_Host_Handle = Get-TrayHostHandle "$env:SELFX_TRAY_HOST"
+If("$env:SELFX_TRAY_HOST" -and ($Global:Tray_Host_Handle -eq 0)) { Write-SelfXLog 'SELFX_TRAY_HOST is not a window handle: the icon belongs to PowerShell.' Warning }
+$env:SELFX_TRAY_HOST = $null
 Write-SelfXLog "DPI awareness of the status icon thread: $($Global:Tray_Dpi.Before) -> $($Global:Tray_Dpi.After) ($($Global:Tray_Dpi.Result))." $(If($Global:Tray_Dpi.Result -eq 'PerMonitorV2') { 'Info' } Else { 'Warning' })
 # Same language as SelfX: choice of the user (SelfX > Settings) or Tool_Language / Windows display language.
 Function Get-TrayLanguageSetting
@@ -170,25 +198,56 @@ Function Test-TrayNotificationsOn
 	{
 		return ($Global:Tray_Notify -and ([int](Get-TrayUserSetting 'TrayNotifications' 1) -ne 0))
 	}
+# The value ExecutablePath of an entry in HKCU\Control Panel\NotifyIconSettings as a plain path. Windows may store it with the GUID of a
+# known folder in front (measured: "{6D809377-6AF0-444B-8957-A3773F02200E}\PowerShell\7\pwsh.exe"). Only these known folders are turned
+# into their path (KNOWNFOLDERID, Microsoft Learn); the folder comes from .NET, never from an environment variable. Any other value, an
+# unknown GUID or broken braces, is returned unchanged. Pure: reads nothing else.
+Function ConvertTo-TrayEntryPath
+	{
+		param([string]$Value)
+		If(-not $Value) { return $Value }
+		$Found = [regex]::Match($Value, '^\{([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\}\\(.+)$')
+		If(-not $Found.Success) { return $Value }
+		$Id = $Found.Groups[1].Value.ToUpperInvariant()
+		$Rest = $Found.Groups[2].Value
+		$Folder = ''
+		# FOLDERID_ProgramFilesX64 exists only for a 64-bit process; the status icon runs in 64-bit PowerShell.
+		If(($Id -eq '6D809377-6AF0-444B-8957-A3773F02200E') -and [Environment]::Is64BitProcess) { $Folder = [Environment]::GetFolderPath('ProgramFiles') }
+		ElseIf($Id -eq '905E63B6-C1BF-494E-B29C-65B732D3D21A') { $Folder = [Environment]::GetFolderPath('ProgramFiles') }
+		ElseIf($Id -eq '7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E') { $Folder = [Environment]::GetFolderPath('ProgramFilesX86') }
+		ElseIf($Id -eq 'F38BF404-1D43-42F2-9305-67DE0B28FC23') { $Folder = [Environment]::GetFolderPath('Windows') }
+		ElseIf($Id -eq '1AC14E77-02E7-4E5D-B744-2EB1AE5198B7') { $Folder = [Environment]::GetFolderPath('System') }
+		If(-not $Folder) { return $Value }
+		return (Join-Path $Folder $Rest)
+	}
+
 # Windows 11 hides new notification area icons in the overflow flyout. Windows keeps one entry per icon under
 # HKCU\Control Panel\NotifyIconSettings\<id> (value ExecutablePath); IsPromoted = 1 shows the icon next to the clock.
-# The key is not documented by Microsoft, so a failure only means the icon stays in the overflow. All entries of this
-# program file are set: the icon belongs to the process that runs this script (PowerShell). Returns the number of
-# matching entries (0 = Windows has not created the entry yet).
+# The key is not documented by Microsoft, so a failure only means the icon stays in the overflow. With the icon on the window
+# of SelfX.exe (B32) the entry is found by its GUID (value IconGuid, "{...}"); otherwise all entries of the program file of the
+# process are set (a value with a known folder GUID in front is turned into its path first, ConvertTo-TrayEntryPath). Returns the number
+# of matching entries (0 = Windows has not created the entry yet).
 Function Set-TrayIconPromoted
 	{
-		param([string]$ExecutablePath, [string]$SettingsKey = 'HKCU:\Control Panel\NotifyIconSettings')
+		param([string]$ExecutablePath, [string]$IconGuid, [string]$SettingsKey = 'HKCU:\Control Panel\NotifyIconSettings')
 		$Found = 0
-		If(-not $ExecutablePath -or -not (Test-Path -LiteralPath $SettingsKey)) { return 0 }
+		# Entries that this call set to 1 (they were not shown next to the clock before); read by the timer (Reset-TrayIcon).
+		$Global:Tray_Promoted_Changed = 0
+		$Guid = [guid]::Empty
+		If($IconGuid -and -not [guid]::TryParse($IconGuid, [ref]$Guid)) { return 0 }
+		If((-not $ExecutablePath -and ($Guid -eq [guid]::Empty)) -or -not (Test-Path -LiteralPath $SettingsKey)) { return 0 }
 		ForEach($Entry in @(Get-ChildItem -LiteralPath $SettingsKey -ErrorAction SilentlyContinue))
 			{
 				Try
 					{
 						$Path = [string]$Entry.GetValue('ExecutablePath')
-						If($Path -and ($Path -ieq $ExecutablePath))
+						$EntryGuid = [guid]::Empty
+						$ByGuid = ($Guid -ne [guid]::Empty) -and [guid]::TryParse([string]$Entry.GetValue('IconGuid'), [ref]$EntryGuid) -and ($EntryGuid -eq $Guid)
+						$ByPath = $ExecutablePath -and $Path -and ((ConvertTo-TrayEntryPath $Path) -ieq $ExecutablePath)
+						If($ByGuid -or $ByPath)
 							{
 								$Found++
-								If([int]$Entry.GetValue('IsPromoted', 0) -ne 1) { Set-ItemProperty -LiteralPath $Entry.PSPath -Name 'IsPromoted' -Value 1 -Type DWord }
+								If([int]$Entry.GetValue('IsPromoted', 0) -ne 1) { Set-ItemProperty -LiteralPath $Entry.PSPath -Name 'IsPromoted' -Value 1 -Type DWord; $Global:Tray_Promoted_Changed++ }
 							}
 					}
 				Catch { Write-SelfXLog "Status icon: IsPromoted not set for '$($Entry.PSChildName)': $($_.Exception.Message)" Warning }
@@ -303,7 +362,7 @@ Function Update-TrayTaskbarTheme
 		$Theme = Get-SelfXTaskbarTheme
 		If($Theme -eq $Global:Tray_Taskbar) { return }
 		Write-SelfXLog "Theme of the taskbar changed to $($Theme): status icon drawn again."
-		$Global:Tray.Icon = New-TrayIcon $Global:Tray_State
+		Set-TrayIconImage (New-TrayIcon $Global:Tray_State)
 	}
 
 # Tooltip text of a NotifyIcon is limited to 63 characters.
@@ -315,17 +374,144 @@ Function Set-TrayText
 	{
 		param([string]$Text)
 		If($Text.Length -gt 63) { $Text = $Text.Substring(0, 60) + '...' }
-		If($Global:Tray.Text -ceq $Text) { return }
-		$Global:Tray.Text = $Text
+		If($Global:Tray_Text -ceq $Text) { return }
+		$Global:Tray_Text = $Text
+		If($Global:Tray_Shell) { [void]$Global:Tray_Shell.SetText($Text) }
+		ElseIf($Global:Tray) { $Global:Tray.Text = $Text }
 	}
 
-# Shows the status icon with an empty tooltip and then sets its text (B31, see Set-TrayText).
+# The icon of the current state (New-TrayIcon) on the icon that is in use.
+Function Set-TrayIconImage
+	{
+		param([System.Drawing.Icon]$Icon)
+		$Global:Tray_Icon_Image = $Icon
+		If($Global:Tray_Shell) { [void]$Global:Tray_Shell.SetIcon($Icon.Handle) }
+		ElseIf($Global:Tray) { $Global:Tray.Icon = $Icon }
+	}
+
+# B32: the icon on the window of SelfX.exe (SelfXTrayIcon), or $null when there is no host or it is refused (logged once).
+Function New-TrayShellIcon
+	{
+		If($Global:Tray_Host_Handle -le 0) { Write-SelfXLog 'Status icon without SelfX.exe as host (not started by SelfX.exe /tray): Windows names it after PowerShell.'; return $null }
+		If(-not $Global:Tray_Native) { Write-SelfXLog 'Status icon without SelfX.exe as host: SelfXNative.dll is not loaded.' Warning; return $null }
+		$Shell = $null
+		Try { $Shell = [SelfX.SelfXTrayIcon]::Create($Global:Tray_Host_Handle, (Join-Path $Global:Tray_Folder 'SelfX.exe'), $Global:Tray_Icon_Guid) }
+		Catch { Write-SelfXLog "Status icon without SelfX.exe as host ($($_.Exception.GetType().Name))." Warning; return $null }
+		If(-not $Shell) { Write-SelfXLog 'Status icon without SelfX.exe as host: the window was refused (not SelfX.exe of this folder, another session, or no answer).' Warning; return $null }
+		# The handlers run inside the window procedure of SelfXTrayIcon, which drops an exception without a trace: each one logs its own
+		# error (only the type, never the text, which can hold paths). Select: Enter or Space on the icon, a click or a double click.
+		$Shell.Add_Select({ Try { Open-SelfX 'Status' } Catch { Write-SelfXLog "Status icon: SelfX not opened after a click or key ($($_.Exception.GetType().Name))." Warning } })
+		$Shell.Add_BalloonClick({ Try { Open-SelfX 'Status' } Catch { Write-SelfXLog "Status icon: SelfX not opened after a click on the notification ($($_.Exception.GetType().Name))." Warning } })
+		$Shell.Add_ContextMenu({ Try { Show-TrayMenu } Catch { Write-SelfXLog "Status icon: menu not shown ($($_.Exception.GetType().Name))." Warning } })
+		$Shell.Add_Restored({ Try { Write-SelfXLog 'Status icon added again after a restart of the taskbar.' } Catch { Write-SelfXLog "Status icon: restart of the taskbar not logged ($($_.Exception.GetType().Name))." Warning } })
+		return $Shell
+	}
+
+# Shortcut menu of the icon on the window of SelfX.exe: the hidden window of the icon becomes the foreground window first, so the menu
+# closes on a click elsewhere; the menu opens above and left of the anchor, like the menus of Windows.
+Function Show-TrayMenu
+	{
+		If(-not $Global:Tray_Shell) { return }
+		[void]$Global:Tray_Shell.PrepareMenu()
+		$Global:Tray_Menu.Show((New-Object System.Drawing.Point($Global:Tray_Shell.MenuX, $Global:Tray_Shell.MenuY)), [System.Windows.Forms.ToolStripDropDownDirection]::AboveLeft)
+	}
+
+# The former icon of PowerShell (Windows Forms), when there is no host.
+Function New-TrayNotifyIcon
+	{
+		$Icon = New-Object System.Windows.Forms.NotifyIcon
+		If($Global:Tray_Icon_Image) { $Icon.Icon = $Global:Tray_Icon_Image }
+		$Icon.ContextMenuStrip = $Global:Tray_Menu
+		$Icon.Add_MouseDoubleClick({ Open-SelfX 'Status' })
+		$Icon.Add_BalloonTipClicked({ Open-SelfX 'Status' })
+		return $Icon
+	}
+
+# Shows the status icon with an empty tooltip and then sets its text (B31, see Set-TrayText). The icon on the window of SelfX.exe does
+# the same inside SelfXTrayIcon.Show. When Windows refuses it, the former icon of PowerShell is used.
 Function Show-TrayIcon
 	{
-		$Text = [string]$Global:Tray.Text
+		If($Global:Tray_Shell)
+			{
+				If($Global:Tray_Shell.Show($Global:Tray_Icon_Image.Handle, $Global:Tray_Text))
+					{
+						Write-SelfXLog "Status icon on the window of SelfX.exe (identity $($Global:Tray_Shell.Identity))."
+						return
+					}
+				Write-SelfXLog 'Windows refused the status icon on the window of SelfX.exe: the icon belongs to PowerShell.' Warning
+				$Global:Tray_Shell.Dispose()
+				$Global:Tray_Shell = $null
+			}
+		If(-not $Global:Tray) { $Global:Tray = New-TrayNotifyIcon }
 		$Global:Tray.Text = ''
 		$Global:Tray.Visible = $true
-		$Global:Tray.Text = $Text
+		$Global:Tray.Text = $Global:Tray_Text
+	}
+
+# A notification of the icon (Windows 11 shows it as a banner).
+Function Show-TrayBalloon
+	{
+		param([int]$Timeout, [string]$Title, [string]$Text, [switch]$Warning)
+		If($Global:Tray_Shell) { [void]$Global:Tray_Shell.ShowBalloon($Title, $Text, [bool]$Warning); return }
+		If($Global:Tray) { $Global:Tray.ShowBalloonTip($Timeout, $Title, $Text, $(If($Warning) { [System.Windows.Forms.ToolTipIcon]::Warning } Else { [System.Windows.Forms.ToolTipIcon]::Info })) }
+	}
+
+# Removes the icon (end of the status icon).
+Function Close-TrayIcon
+	{
+		If($Global:Tray_Shell) { $Global:Tray_Shell.Dispose(); $Global:Tray_Shell = $null }
+		If($Global:Tray) { $Global:Tray.Visible = $false; $Global:Tray.Dispose(); $Global:Tray = $null }
+	}
+
+# The window of SelfX.exe ended while the status icon runs (SelfX.exe was ended from outside): the icon is shown again as the icon
+# of PowerShell, so it does not disappear.
+Function Test-TrayHost
+	{
+		If(-not $Global:Tray_Shell -or $Global:Tray_Shell.HostAlive) { return }
+		Write-SelfXLog 'The window of SelfX.exe ended: the status icon belongs to PowerShell from now on.' Warning
+		$Global:Tray_Shell.Dispose()
+		$Global:Tray_Shell = $null
+		Show-TrayIcon
+	}
+
+# One try of Tray_Pin_Icon per tick of the timer: Windows creates the entry of the icon shortly after it appears, so it is tried on the
+# ticks 2 to 20. Without a matching entry after the last try one information line is written (the icon may then stay in the overflow).
+Function Update-TrayPin
+	{
+		param([string]$SettingsKey = 'HKCU:\Control Panel\NotifyIconSettings')
+		If(-not $Global:Tray_Pin -or $Global:Tray_Pinned -or ($Global:Tray_Ticks -lt 2) -or ($Global:Tray_Ticks -gt 20)) { return }
+		If($Global:Tray_Shell -and ($Global:Tray_Shell.Identity -eq 'Guid')) { $Pin = Set-TrayIconPromoted -IconGuid $Global:Tray_Icon_Guid -SettingsKey $SettingsKey }
+		ElseIf($Global:Tray_Shell) { $Pin = Set-TrayIconPromoted -ExecutablePath (Join-Path $Global:Tray_Folder 'SelfX.exe') -SettingsKey $SettingsKey }
+		Else { $Pin = Set-TrayIconPromoted -ExecutablePath $Global:Tray_Process_Path -SettingsKey $SettingsKey }
+		If($Pin -gt 0)
+			{
+				$Global:Tray_Pinned = $true
+				Write-SelfXLog 'Status icon is shown permanently in the notification area (IsPromoted).'
+				# Windows moves the icon after the change: add it again on the second tick after that (Reset-TrayIcon).
+				If($Global:Tray_Promoted_Changed -gt 0) { $Global:Tray_Reset_Tick = $Global:Tray_Ticks + 2 }
+			}
+		ElseIf($Global:Tray_Ticks -eq 20) { Write-SelfXLog 'Status icon: no entry of it found in the settings of the notification area (Tray_Pin_Icon); it may stay in the overflow.' }
+	}
+
+# B31/B32: when Set-TrayIconPromoted just set the entry to "shown", Windows moves the icon from the overflow next to the clock and names
+# the new button after the tooltip of that moment, followed by the current one (measured on Windows 11 26H2, build 26300: first start
+# with a new entry, which every user gets once after the update that moved the icon to SelfX.exe). The icon is added again once, with an
+# empty tooltip first, so its name is only the current text. A brand new icon has no keyboard focus that could move.
+Function Reset-TrayIcon
+	{
+		If($Global:Tray_Shell) { [void]$Global:Tray_Shell.Hide() }
+		ElseIf($Global:Tray) { $Global:Tray.Visible = $false }
+		Show-TrayIcon
+		Write-SelfXLog 'Status icon added again after it was moved next to the clock (name for screen readers).'
+	}
+
+# Starts the status icon again (update, new language): through SelfX.exe /tray when it is next to this script, so the icon keeps its
+# host; otherwise PowerShell directly as before.
+Function Start-TrayAgain
+	{
+		$Launcher = Join-Path $Global:Tray_Folder 'SelfX.exe'
+		If(Test-Path -LiteralPath $Launcher -PathType Leaf) { Start-Process -FilePath $Launcher -ArgumentList '/tray' -WorkingDirectory $env:SystemRoot; return }
+		Start-SelfXHiddenPowerShell -Path $Global:Tray_Script
 	}
 
 #******************************************************************************
@@ -433,8 +619,7 @@ Function Stop-Tray
 		param([string]$Reason = 'closed')
 		Write-SelfXLog "Status icon stops: $Reason."
 		$Global:Tray_Timer.Stop()
-		$Global:Tray.Visible = $false
-		$Global:Tray.Dispose()
+		Close-TrayIcon
 		Try { $Global:Tray_Mutex.ReleaseMutex() } Catch {}
 		[System.Windows.Forms.Application]::Exit()
 	}
@@ -493,7 +678,7 @@ Function Update-TrayStatus
 						Write-SelfXLog "Status not available: $Reason" Warning
 						$Global:Tray_LastState = 'Unknown'
 					}
-				$Global:Tray.Icon = New-TrayIcon Unknown
+				Set-TrayIconImage (New-TrayIcon Unknown)
 				Set-TrayText (Get-SelfXString 'Tray_Tooltip_Unknown')
 				$Global:Tray_Status_Item.Text = Get-SelfXString 'Tray_Tooltip_Unknown'
 				return
@@ -509,7 +694,7 @@ Function Update-TrayStatus
 				Write-SelfXLog ("Status {0}: {1} error(s), {2} warning(s) {3}" -f $State, $Errors.Count, $Warnings.Count, $(If($Errors.Count + $Warnings.Count) { '(' + (($Errors + $Warnings | ForEach-Object { "$($_.Property)" }) -join ', ') + ')' } Else { '' }))
 				$Global:Tray_LastState = $Signature
 			}
-		$Global:Tray.Icon = New-TrayIcon $State
+		Set-TrayIconImage (New-TrayIcon $State)
 		If($State -eq 'OK') { $Summary = Get-SelfXString 'Tray_Tooltip_OK' }
 		ElseIf($State -eq 'Warning') { $Summary = Get-SelfXString 'Tray_Tooltip_Soon' $Warnings.Count }
 		Else { $Summary = Get-SelfXString 'Tray_Tooltip_Issues' $Errors.Count $Warnings.Count }
@@ -519,7 +704,7 @@ Function Update-TrayStatus
 		If($Global:Tray_Show_Result)
 			{
 				$Global:Tray_Show_Result = $false
-				$Global:Tray.ShowBalloonTip(5000, $Global:Tray_Tool_Name, $Summary, [System.Windows.Forms.ToolTipIcon]::Info)
+				Show-TrayBalloon 5000 $Global:Tray_Tool_Name $Summary
 				return
 			}
 		If(-not $Global:Tray_Notify) { return }
@@ -540,7 +725,7 @@ Function Update-TrayStatus
 				$Detail = "$($New[0].Detail)"
 				If($Detail.Length -gt 180) { $Detail = $Detail.Substring(0, 177) + '...' }
 				$Title = $(If($New.Count -gt 1) { Get-SelfXString 'Tray_Tooltip_Issues' $Errors.Count $Warnings.Count } Else { "$($New[0].Property)" })
-				$Global:Tray.ShowBalloonTip(10000, $Title, ($Detail + "`r`n" + (Get-SelfXString 'Tray_Notify_Click')), [System.Windows.Forms.ToolTipIcon]::Warning)
+				Show-TrayBalloon 10000 $Title ($Detail + "`r`n" + (Get-SelfXString 'Tray_Notify_Click')) -Warning
 				Write-SelfXLog "Notification shown: $Title - $Detail"
 			}
 	}
@@ -558,12 +743,17 @@ Function Start-TraySystemInfoCache
 #******************************************************************************
 # Icon and menu
 #******************************************************************************
-$Global:Tray = New-Object System.Windows.Forms.NotifyIcon
+# $Global:Tray_Shell: the icon on the window of SelfX.exe (B32); $Global:Tray: the former icon of PowerShell, only without a host.
+$Global:Tray = $null
+$Global:Tray_Text = ''
+$Global:Tray_Icon_Image = $null
+$Global:Tray_Shell = New-TrayShellIcon
 # Terminal server without the device status for this user: the wrench without a ring (there is no state to show).
-If($Global:Tray_View.Health) { $Global:Tray.Icon = New-TrayIcon Unknown } Else { $Global:Tray.Icon = New-TrayIcon None }
+If($Global:Tray_View.Health) { Set-TrayIconImage (New-TrayIcon Unknown) } Else { Set-TrayIconImage (New-TrayIcon None) }
 Set-TrayText (Get-SelfXString 'Tray_Tooltip_Unknown')
 If(-not $Global:Tray_View.Health) { Set-TrayText $Global:Tray_Tool_Name }
 $Menu = New-Object System.Windows.Forms.ContextMenuStrip
+$Global:Tray_Menu = $Menu
 $Open_Item = $Menu.Items.Add((Get-SelfXString 'Tray_Menu_Open'), $null, { Open-SelfX })
 $Open_Item.Font = New-Object System.Drawing.Font($Open_Item.Font, [System.Drawing.FontStyle]::Bold)
 $Global:Tray_Status_Item = $Menu.Items.Add((Get-SelfXString 'Tray_Tooltip_Unknown'), $null, { Open-SelfX 'Status' })
@@ -572,7 +762,7 @@ $Tray_Status_Separator = New-Object System.Windows.Forms.ToolStripSeparator
 $Tray_Status_Open = $Menu.Items.Add((Get-SelfXString 'Tray_Menu_Status'), $null, { Open-SelfX 'Status' })
 $Tray_Status_Check = $Menu.Items.Add((Get-SelfXString 'Tray_Menu_Check'), $null, {
 	$Global:Tray_Show_Result = $true
-	$Global:Tray.ShowBalloonTip(3000, $Global:Tray_Tool_Name, (Get-SelfXString 'Tray_Checking_Text'), [System.Windows.Forms.ToolTipIcon]::Info)
+	Show-TrayBalloon 3000 $Global:Tray_Tool_Name (Get-SelfXString 'Tray_Checking_Text')
 	Start-TrayStatusJob Full
 })
 # Terminal server without the device status for this user (TerminalServer_Health): no status entries in the menu.
@@ -606,12 +796,9 @@ If($Global:Tray_Notify)
 	}
 [void]$Menu.Items.Add((Get-SelfXString 'Tray_Menu_Hide'), $null, {
 	Set-TrayUserSetting 'TrayIcon' 0
-	$Global:Tray.ShowBalloonTip(4000, $Global:Tray_Tool_Name, (Get-SelfXString 'Tray_Hidden_Text'), [System.Windows.Forms.ToolTipIcon]::Info)
+	Show-TrayBalloon 4000 $Global:Tray_Tool_Name (Get-SelfXString 'Tray_Hidden_Text')
 	$Global:Tray_Exit_At = (Get-Date).AddSeconds(5)
 })
-$Global:Tray.ContextMenuStrip = $Menu
-$Global:Tray.Add_MouseDoubleClick({ Open-SelfX 'Status' })
-$Global:Tray.Add_BalloonTipClicked({ Open-SelfX 'Status' })
 Show-TrayIcon
 
 #******************************************************************************
@@ -620,14 +807,18 @@ Show-TrayIcon
 $Global:Tray_Ticks = 0
 $Global:Tray_Missing = 0
 $Global:Tray_Exit_At = $null
+$Global:Tray_Reset_Tick = 0
+$Global:Tray_Promoted_Changed = 0
 $Global:Tray_Timer = New-Object System.Windows.Forms.Timer
 $Global:Tray_Timer.Interval = 1000
 $Global:Tray_Timer.Add_Tick({
 	$Global:Tray_Ticks++
 	# Windows creates the entry of the icon shortly after it appears: try for the first 20 seconds.
-	If($Global:Tray_Pin -and -not $Global:Tray_Pinned -and $Global:Tray_Ticks -ge 2 -and $Global:Tray_Ticks -le 20)
+	Update-TrayPin
+	If($Global:Tray_Reset_Tick -and ($Global:Tray_Ticks -ge $Global:Tray_Reset_Tick))
 		{
-			If((Set-TrayIconPromoted -ExecutablePath $Global:Tray_Process_Path) -gt 0) { $Global:Tray_Pinned = $true; Write-SelfXLog 'Status icon is shown permanently in the notification area (IsPromoted).' }
+			$Global:Tray_Reset_Tick = 0
+			Reset-TrayIcon
 		}
 	If($Global:Tray_Exit_At -and ((Get-Date) -ge $Global:Tray_Exit_At)) { Stop-Tray 'hidden by the user'; return }
 	If($Global:Tray_Command.WaitOne(0))
@@ -638,13 +829,13 @@ $Global:Tray_Timer.Add_Tick({
 			If((Get-TrayLanguageSetting) -ne $Global:Tray_Language_Setting)
 				{
 					Stop-Tray 'restart in the new language'
-					Try { Start-SelfXHiddenPowerShell -Path $Global:Tray_Script } Catch {}
+					Try { Start-TrayAgain } Catch { Write-SelfXLog "Status icon not started again ($($_.Exception.GetType().Name))." Warning }
 					return
 				}
-			If($Global:Tray_State) { $Global:Tray.Icon = New-TrayIcon $Global:Tray_State }
+			If($Global:Tray_State) { Set-TrayIconImage (New-TrayIcon $Global:Tray_State) }
 		}
 
-	If(($Global:Tray_Ticks % 10) -eq 0) { Update-TrayTaskbarTheme }
+	If(($Global:Tray_Ticks % 10) -eq 0) { Update-TrayTaskbarTheme; Test-TrayHost }
 	If(($Global:Tray_Ticks % 10) -eq 0)
 		{
 			$Config_File = $Global:Tray_Config_File
@@ -661,7 +852,7 @@ $Global:Tray_Timer.Add_Tick({
 				{
 					# SelfX was updated: start the new version of the icon and close this one.
 					Stop-Tray 'SelfX was updated, the new version starts'
-					Try { Start-SelfXHiddenPowerShell -Path $Global:Tray_Script } Catch {}
+					Try { Start-TrayAgain } Catch { Write-SelfXLog "Status icon not started again ($($_.Exception.GetType().Name))." Warning }
 					return
 				}
 		}

@@ -630,7 +630,11 @@ und die bisherige Installation bleibt unverändert. Danach:
    Rechte wie bisher).
 3. Es installiert `SelfXService.exe` (den Dienst) und `SelfX.exe` (einen kleinen Starter
    ohne Konsolenfenster, der SelfX oder das Statussymbol mit einem versteckten
-   PowerShell 7 startet) nach `App`. Es prüft die installierten Dateien noch einmal gegen
+   PowerShell 7 startet) nach `App`. Für das Statussymbol läuft `SelfX.exe` weiter, solange
+   das Symbol läuft: Das Symbol gehört zu seinem versteckten Fenster, deshalb nennt Windows es
+   in den Einstellungen der Taskleiste *SelfX Service* (ein Prozess je angemeldetem Nutzer,
+   etwa 7 MB privater Speicher und 26 MB Arbeitssatz, gemessen auf Windows 11 26H2; auf einem
+   Terminalserver mal der Zahl der Nutzer mit Statussymbol). Es prüft die installierten Dateien noch einmal gegen
    beide Listen; außer `App` und `Config` darf in `%ProgramFiles%\SelfX` nichts übrig sein.
 4. Es registriert und startet den Dienst `SelfXService` (LocalSystem, automatischer Start,
    Neustart nach einem Fehler) und begrenzt seine Rechte.

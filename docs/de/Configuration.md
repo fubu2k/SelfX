@@ -462,7 +462,7 @@ eine Windows-Benachrichtigung. Ein Klick darauf öffnet den Gerätestatus. Das R
 | `Show_Tray_Icon` | `True` | Das Symbol startet bei jeder Anmeldung. `False` entfernt diesen Start. |
 | `Tray_Notifications` | `True` | Benachrichtigung bei einem Fehler. `False` schaltet sie für alle aus. |
 | `Tray_Poll_Seconds` | `60` | Wie oft das Symbol den Zwischenspeicher liest (15 bis 3600). Es führt selbst keine Prüfung aus. |
-| `Tray_Pin_Icon` | `True` | Windows 11 blendet neue Symbole im Überlauf (Pfeil) aus. `True` setzt das Symbol dauerhaft neben die Uhr. Ein Nutzer kann das mit `HKCU\Software\SelfX\TrayPin = 0` abschalten. |
+| `Tray_Pin_Icon` | `True` | Windows 11 blendet neue Symbole im Überlauf (Pfeil) aus. `True` setzt das Symbol dauerhaft neben die Uhr (der Eintrag *SelfX Service*, gefunden über die feste GUID des Symbols). Ein Nutzer kann das mit `HKCU\Software\SelfX\TrayPin = 0` abschalten. |
 
 **Pro Nutzer:** Jeder Nutzer kann Benachrichtigungen ausschalten
 (`HKCU\Software\SelfX\TrayNotifications`) und das Symbol verbergen (`HKCU\Software\SelfX\TrayIcon`).

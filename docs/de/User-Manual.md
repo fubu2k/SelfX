@@ -292,14 +292,18 @@ Das Symbol neben der Uhr zeigt den Gerätestatus auf einen Blick:
 - **grau**: noch kein Ergebnis
 
 Bewege die Maus darüber, um eine Zusammenfassung zu sehen. Das Symbol bleibt unter Windows 11
-dauerhaft neben der Uhr. Es verschwindet also nicht im Überlaufmenü (Pfeil).
+dauerhaft neben der Uhr. Es verschwindet also nicht im Überlaufmenü (Pfeil). In den Windows-Einstellungen
+(**Personalisierung > Taskleiste > Andere Taskleistensymbole**) heißt das Symbol *SelfX Service*.
 
 Wird ein Problem gefunden, zeigt Windows einmal eine Benachrichtigung. Ein Klick darauf öffnet den
 Gerätestatus. Möchtest du keine Benachrichtigungen, schalte sie unter **Einstellungen** oder im Menü
 des Symbols aus. Das farbige Symbol zeigt den Status trotzdem.
 
-**Rechtsklick auf das Symbol:** SelfX öffnen, Status jetzt prüfen, Protokolle senden oder das Symbol
-verbergen. Wieder anzeigen kannst du es über **Einstellungen** in SelfX.
+**Klick auf das Symbol** öffnet den Gerätestatus. **Rechtsklick auf das Symbol:** SelfX öffnen, Status jetzt prüfen,
+Protokolle senden oder das Symbol verbergen. Wieder anzeigen kannst du es über **Einstellungen** in SelfX.
+
+**Mit der Tastatur:** Drück die Windows-Logo-Taste + B und geh mit den Pfeiltasten zum Symbol. Eingabetaste oder
+Leertaste öffnen den Gerätestatus, Umschalt+F10 öffnet das Menü.
 
 ![Menü des Statussymbols neben der Uhr](../images/selfx-tray-icon-de.png)
 
