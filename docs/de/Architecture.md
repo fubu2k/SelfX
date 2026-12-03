@@ -494,7 +494,8 @@ keinen Zähler. Sie steht in der Start- und der Endzeile von `SelfXService.log`,
 4012 (siehe [Installation](Installation.md#felder-für-ein-siem)) und in der Antwort auf `RUN` und `APPRETRY`.
 `HEALTH`-Antworten und die Hintergrundprüfung tragen sie nicht (nur im Log). Die Nummer geht nur vom Dienst zum Client:
 Keine Anfrage enthält eine, der Dienst liest nie eine, und sie berechtigt zu nichts. Das Fenster schreibt sie in seine
-eigene Logzeile und ins Ticket (Feld `Run ID`), damit der Support den Lauf in `SelfXService.log` findet.
+eigene Logzeile und ins Ticket (Feld *Vorgangsnummer*, im englischen Ticket *Run ID*), damit der Support den Lauf in
+`SelfXService.log` findet.
 
 Die Logzeilen eines Laufs nennen außerdem die Zeiten in Millisekunden: die Rechte- und Dateiprüfung (Vertrauensmodus
 Hash) oder die Rechte- und Signaturprüfung (Vertrauensmodus Signatur) in der Startzeile, dann Prozessstart und Laufzeit in
