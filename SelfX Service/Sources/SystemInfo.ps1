@@ -135,12 +135,12 @@ $Script:SelfXInfoDefaultText = @{
 	HealthText_Updates_WaitRestart = 'Updates that are installed and wait for a restart: {0}.'
 	HealthText_Updates_None = 'No updates are waiting (last check: {0}).'
 	HealthText_Updates_Unknown = 'It is not known whether updates are waiting: the last check is too long ago.'
-	HealthText_Defender_OK = 'Windows Defender is on and up to date (last update: {0}).'
+	HealthText_Defender_OK = 'Microsoft Defender is on and up to date (last update: {0}).'
 	HealthText_Defender_NoRealTime = 'Real-time protection is off.'
 	HealthText_Defender_Stale = 'The virus signatures are out of date.'
-	HealthText_Defender_Off = 'Windows Defender is off.'
+	HealthText_Defender_Off = 'Microsoft Defender is off.'
 	HealthText_Service_Running = 'The service is running.'
-	HealthText_Service_Stopped = 'The service is stopped.'
+	HealthText_Service_Stopped = 'The service is not running.'
 	HealthText_Service_NotFound = 'The service is not installed.'
 	HealthText_Compliance_Met = 'The device meets the company rules.'
 	HealthText_Compliance_NotMet = 'The company rules are not met yet. {0}'
@@ -149,12 +149,12 @@ $Script:SelfXInfoDefaultText = @{
 	HealthText_Compliance_SecureBoot = 'Secure Boot is off.'
 	HealthText_Compliance_Tpm = 'The security chip (TPM) is not ready.'
 	HealthText_Compliance_Firewall = 'The firewall is off.'
-	HealthText_Compliance_Defender = 'Windows Defender is off or out of date.'
+	HealthText_Compliance_Defender = 'Microsoft Defender is off or out of date.'
 	HealthText_Compliance_OsVersion = 'Windows is older than required.'
 	HealthText_Compliance_Unreadable = 'Some company rules could not be checked.'
 	HealthText_Compliance_NoCheck = 'The rules are checked in the cloud. The Company Portal shows the status.'
 	HealthText_Apps_None = 'No Intune apps on this device yet.'
-	HealthText_Apps_AllOk = 'All {0} apps are installed.'
+	HealthText_Apps_AllOk = 'Installed apps: {0}. All are in order.'
 	HealthText_Apps_Failed = 'Apps that could not be installed: {0} of {1}.'
 	HealthText_Apps_Names = 'Affected: {0}.'
 	HealthText_Apps_Stalled = 'Downloads that are stuck: {0}.'
@@ -329,15 +329,54 @@ function Add-SelfXAppErrorText {
 }
 
 function ConvertTo-SelfXHealthNumber {
-    # A number that the service wrote with the format N1 in its own culture ("1.234,5" or "1,234.5"): the last separator is
-    # the decimal one (N1 always writes one decimal digit). Returns $null when the text is not a number.
+    # A number that the service wrote with the format N1 in its own culture ("1.234,5", "1,234.5", "1'234.5", Arabic separators U+066B/U+066C):
+    # N1 always writes exactly one decimal digit, so the last separator is the decimal sign and every other one is a group separator
+    # (groups of three digits). Anything else is not a number and returns $null.
     param([string]$Text)
-    $clean = ("$Text" -replace '[\s\u00A0\u202F]', '')
-    if ($clean -match '^([\d.,]*)[.,](\d)$') { $clean = ($Matches[1] -replace '[.,]', '') + '.' + $Matches[2] }
-    else { $clean = $clean -replace '[.,]', '' }
+    $clean = ("$Text" -replace '\s', '')
+    if ($clean -notmatch '^([0-9]+|[0-9]{1,3}(?:[.,''\u2019\u066C][0-9]{3})+)[.,\u066B]([0-9])$') { return $null }
     $number = 0.0
-    if ([double]::TryParse($clean, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)) { return $number }
+    $whole = $Matches[1] -replace '[.,''\u2019\u066C]', ''
+    if ([double]::TryParse("$whole.$($Matches[2])", [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)) { return $number }
     return $null
+}
+
+# The service keeps at most 400 characters of a health script (Get-SelfXHealthScriptText); the card shows as many.
+$Script:SelfXCompanyTextLimit = 400
+# Messages of SelfX itself that the service puts into the detail of a script check (HealthStatus.ps1, SelfXPaths.ps1): never company text.
+$Script:SelfXOwnHealthMessage = '^(Exit code: |Invalid health script filename|Health script not found or not listed in SelfX\.Config\.json|Health script reparse points|Health check timeout|Health check exceeded |TimeoutSeconds must be|PowerShell 7 is not installed|The code folder of SelfX|The folder App has no parent|''[^'']*'' is (outside the configuration folder|not a configuration file of SelfX)\.)'
+# An absolute drive path or a UNC path: defence in depth, a text with a path is never shown (it may come from an exception).
+$Script:SelfXAbsolutePath = '(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\\\\[^\\\s]'
+
+function ConvertTo-SelfXCompanyHealthText {
+    # The text of a script check of the company, shown as written; not the messages of SelfX and not a text with an absolute path.
+    # The time markers are replaced first, then the text is cut at the limit and ends with an ellipsis.
+    param([string]$Detail, [string]$Neutral)
+    if (-not $Detail -or $Detail -cmatch $Script:SelfXOwnHealthMessage -or $Detail -match $Script:SelfXAbsolutePath) { return $Neutral }
+    $text = (Format-SelfXUserTimeText $Detail) -creplace '\{utc:[^}]*$', ''
+    if ($text.Length -gt $Script:SelfXCompanyTextLimit) { $text = $text.Substring(0, $Script:SelfXCompanyTextLimit) + [char]0x2026 }
+    if (-not $text.Trim()) { return $Neutral }
+    return $text
+}
+
+function Get-SelfXStatusCardDetail {
+    # The text on a status card: the sentence in the language of the user, else the technical detail, else the value.
+    param([object]$Row)
+    foreach ($name in @('DetailText', 'Detail', 'Value')) {
+        if ($Row.PSObject.Properties[$name] -and "$($Row.$name)") { return "$($Row.$name)" }
+    }
+    return ''
+}
+
+function Get-SelfXTrayNoticeDetail {
+    # The text of the notice of the tray: the sentence, else the technical detail, at most 180 characters.
+    param([object]$Row, [int]$Limit = 180)
+    $text = ''
+    foreach ($name in @('DetailText', 'Detail')) {
+        if ($Row.PSObject.Properties[$name] -and "$($Row.$name)") { $text = "$($Row.$name)"; break }
+    }
+    if ($text.Length -gt $Limit) { $text = $text.Substring(0, $Limit - 3) + '...' }
+    return $text
 }
 
 function ConvertTo-SelfXHealthPlainText {
@@ -363,8 +402,8 @@ function ConvertTo-SelfXHealthPlainText {
             return $neutral
         }
         'Disk' {
-            if ($detail -cmatch '^(\S+) ([\d.,\s]+)% used; ([\d.,\s]+) GB free$') {
-                $drive = $Matches[1]
+            if ($detail -cmatch '^(\S+) ([\d.,\s''\u2019\u066B\u066C]+)% used; ([\d.,\s''\u2019\u066B\u066C]+) GB free$') {
+                $drive = $Matches[1] -replace '::$', ':'
                 $percent = ConvertTo-SelfXHealthNumber $Matches[2]
                 $free = ConvertTo-SelfXHealthNumber $Matches[3]
                 if ($null -ne $percent -and $null -ne $free -and $status -in @('OK', 'Error')) {
@@ -377,7 +416,7 @@ function ConvertTo-SelfXHealthPlainText {
         }
         'BitLocker' {
             if ($detail -cmatch '^(\S+) Protection=(\w+); Encryption=(\w+)$') {
-                $drive = $Matches[1]
+                $drive = $Matches[1] -replace '::$', ':'
                 $protection = $Matches[2]
                 $encryption = $Matches[3]
                 $key = ''
@@ -452,7 +491,8 @@ function ConvertTo-SelfXHealthPlainText {
             if ($status -eq 'Unknown' -and $detail -ceq 'No Intune app results in the local cache yet.') { return (Get-SelfXInfoText 'HealthText_Apps_None') }
             if ($status -eq 'OK' -and $detail -cmatch '^All (\d+) app\(s\) installed\.$') { return (Get-SelfXInfoText 'HealthText_Apps_AllOk' $Matches[1]) }
             $parts = New-Object System.Collections.Generic.List[string]
-            if ($detail -cmatch '(\d+) of (\d+) app\(s\) could not be installed') { $parts.Add((Get-SelfXInfoText 'HealthText_Apps_Failed' $Matches[1] $Matches[2])) }
+            $failed = 0
+            if ($detail -cmatch '(\d+) of (\d+) app\(s\) could not be installed') { $failed = [int]$Matches[1]; $parts.Add((Get-SelfXInfoText 'HealthText_Apps_Failed' $Matches[1] $Matches[2])) }
             $stalled = 0
             if ($detail -cmatch '(\d+) app\(s\) stalled in the download') { $stalled = [int]$Matches[1]; $parts.Add((Get-SelfXInfoText 'HealthText_Apps_Stalled' $Matches[1])) }
             if ($detail -cmatch '(\d+) app\(s\) not installed yet or status unknown') { $parts.Add((Get-SelfXInfoText 'HealthText_Apps_Waiting' $Matches[1])) }
@@ -461,7 +501,7 @@ function ConvertTo-SelfXHealthPlainText {
             if ($apps.Count) {
                 $names = @($apps | Select-Object -First 5 | ForEach-Object { "$($_.Name)" })
                 $nameText = $names -join ', '
-                if ($apps.Count -gt 5) { $nameText += ', ' + [char]0x2026 }
+                if ($apps.Count -gt 5 -or $apps.Count -lt ($failed + $stalled)) { $nameText += ', ' + [char]0x2026 }
                 $parts.Add((Get-SelfXInfoText 'HealthText_Apps_Names' $nameText))
             }
             # A known error code of a failed app gets its explanation once (texts AppError_<code>); an unknown code adds nothing.
@@ -480,17 +520,20 @@ function ConvertTo-SelfXHealthPlainText {
             return ($parts -join ' ')
         }
         'Compliance' {
-            if ($status -eq 'OK' -and $detail -cmatch '^Local compliance criteria met: ') { return (Get-SelfXInfoText 'HealthText_Compliance_Met') }
+            if ($detail -cmatch '^Local compliance criteria met: ') {
+                if ($status -eq 'OK') { return (Get-SelfXInfoText 'HealthText_Compliance_Met') }
+                return $neutral
+            }
             if ($status -eq 'Unknown' -and $detail -cmatch '^Intune evaluates compliance in the cloud;') { return (Get-SelfXInfoText 'HealthText_Compliance_NoCheck') }
-            if ($detail -cmatch '^Not met: (.+)\. Status in Intune: see Company Portal\.$') {
+            if ($detail -cmatch '^Not met: (.*)$') {
+                # Output of Check-Compliance.ps1. The service keeps only 400 characters of it, so the end may be missing: the criteria
+                # are looked for by their names at the start of an item, never by the whole sentence. An unknown criterion is left out.
+                $body = $Matches[1]
                 $criteria = New-Object System.Collections.Generic.List[string]
                 $unreadable = $false
-                foreach ($item in ($Matches[1] -split '; ')) {
-                    $name = $item
-                    $inner = ''
-                    if ($item -cmatch '^(.+?) \((.*)\)$') { $name = $Matches[1]; $inner = $Matches[2] }
-                    if ($inner -cmatch '^not readable') { $unreadable = $true; continue }
-                    $key = switch -CaseSensitive ($name) {
+                foreach ($found in [regex]::Matches($body, '(?:^|; )(Intune enrollment|BitLocker|Secure Boot|TPM|Firewall|Defender signatures|Defender|OS version) \((not readable)?')) {
+                    if ($found.Groups[2].Success) { $unreadable = $true; continue }
+                    $key = switch -CaseSensitive ($found.Groups[1].Value) {
                         'Intune enrollment' { 'HealthText_Compliance_Enrollment' }
                         'BitLocker' { 'HealthText_Compliance_BitLocker' }
                         'Secure Boot' { 'HealthText_Compliance_SecureBoot' }
@@ -499,25 +542,20 @@ function ConvertTo-SelfXHealthPlainText {
                         'Defender' { 'HealthText_Compliance_Defender' }
                         'Defender signatures' { 'HealthText_Compliance_Defender' }
                         'OS version' { 'HealthText_Compliance_OsVersion' }
-                        default { '' }
                     }
-                    if (-not $key) { return $neutral }
                     $text = Get-SelfXInfoText $key
                     if (-not $criteria.Contains($text)) { $criteria.Add($text) }
                 }
                 $result = ''
                 if ($criteria.Count) { $result = Get-SelfXInfoText 'HealthText_Compliance_NotMet' ($criteria -join ' ') }
-                if ($unreadable) { $result = (($result + ' ' + (Get-SelfXInfoText 'HealthText_Compliance_Unreadable')).Trim()) }
-                if ($result) { return $result }
-                return $neutral
+                if ($unreadable -or -not $criteria.Count) { $result = (($result + ' ' + (Get-SelfXInfoText 'HealthText_Compliance_Unreadable')).Trim()) }
+                return $result
             }
-            if ($detail -cmatch '^(Exit code: |Health script |Health check |Invalid health |TimeoutSeconds |Cannot )' -or -not $detail) { return $neutral }
-            # A script of the company writes this text for the user: it is shown as written.
-            return (Format-SelfXUserTimeText $detail.Substring(0, [Math]::Min(300, $detail.Length)))
+            # A script of the company writes this text for the user: it is shown as written (ConvertTo-SelfXCompanyHealthText).
+            return (ConvertTo-SelfXCompanyHealthText $detail $neutral)
         }
         'Custom' {
-            if ($detail -cmatch '^(Exit code: |Health script |Health check |Invalid health |TimeoutSeconds |Cannot )' -or -not $detail) { return $neutral }
-            return (Format-SelfXUserTimeText $detail.Substring(0, [Math]::Min(300, $detail.Length)))
+            return (ConvertTo-SelfXCompanyHealthText $detail $neutral)
         }
     }
     return $neutral

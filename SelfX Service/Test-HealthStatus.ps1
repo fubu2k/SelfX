@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Run isolated health-check regression tests without querying or changing this computer.
 .DESCRIPTION
@@ -1917,7 +1917,7 @@ try {
         $text = Get-PlainText (& $rowOf 'Compliance' 'Pending' $cut)
         $known = ((T 'HealthText_Compliance_Enrollment'), (T 'HealthText_Compliance_BitLocker'), (T 'HealthText_Compliance_SecureBoot'), (T 'HealthText_Compliance_Tpm'), (T 'HealthText_Compliance_Firewall')) -join ' '
         Assert-Equal $text ((T 'HealthText_Compliance_NotMet' $known) + ' ' + (T 'HealthText_Compliance_Unreadable')) "$tag compliance: output cut by the service names the readable criteria"
-        Assert-Equal ($text -match 'Not met|xxxx|\(|Company Portal\.$') $false "$tag compliance: the cut output is not shown as written"
+        Assert-Equal ($text -cmatch 'Not met:|x{4}|Company Portal\.$') $false "$tag compliance: the cut output is not shown as written"
         Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'OK' 'Local compliance criteria met: Intune enrollment, BitLocker, Secure Bo')) (T 'HealthText_Compliance_Met') "$tag compliance: met, cut"
         Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' 'Not met: Own rule (x). Status in Intune: see Company Portal.')) (T 'HealthText_Compliance_Unreadable') "$tag compliance: only unknown criteria give the sentence without a list"
         Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' 'Not met: TPM (not ready); Own rule (x). Status in Intune: see Company Portal.')) (T 'HealthText_Compliance_NotMet' (T 'HealthText_Compliance_Tpm')) "$tag compliance: known criteria are named, unknown ones are left out"
@@ -2027,9 +2027,9 @@ try {
     $plainBody = $plainBody.Substring(0, $plainBody.IndexOf("`nfunction ConvertTo-SelfXHealthInfo"))
     Assert-Equal ($plainBody -notmatch 'Start-Process|Invoke-|Get-Item|Set-|Remove-|New-Item|Write-SelfXLog|Out-File|Get-Service|Get-Cim|Get-Wmi|Invoke-Expression') $true 'B22: the plain text reads nothing, starts nothing and writes nothing'
     $windowSource = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-    Assert-Equal $windowSource.Contains('$_.DetailText') $true 'B22: the status cards show DetailText'
+    Assert-Equal $windowSource.Contains('Get-SelfXStatusCardDetail') $true 'B22: the status cards show DetailText (Get-SelfXStatusCardDetail)'
     $traySource = [IO.File]::ReadAllText("$sources\SelfX_Tray.ps1")
-    Assert-Equal $traySource.Contains('.DetailText') $true 'B22: the notice of the tray shows DetailText'
+    Assert-Equal $traySource.Contains('Get-SelfXTrayNoticeDetail') $true 'B22: the notice of the tray shows DetailText (Get-SelfXTrayNoticeDetail)'
 
     # Every key of the plain texts is in the English defaults and in en.xml with the same text and the same placeholders.
     $plainKeys = @($Script:SelfXInfoDefaultText.Keys | Where-Object { $_ -like 'HealthText_*' })

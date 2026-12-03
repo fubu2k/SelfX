@@ -794,8 +794,7 @@ Function Update-TrayStatus
 			}
 		If($New.Count)
 			{
-				$Detail = $(if ("$($New[0].DetailText)") { "$($New[0].DetailText)" } else { "$($New[0].Detail)" })
-				If($Detail.Length -gt 180) { $Detail = $Detail.Substring(0, 177) + '...' }
+				$Detail = Get-SelfXTrayNoticeDetail $New[0]
 				$Title = $(If($New.Count -gt 1) { Get-SelfXString 'Tray_Tooltip_Issues' $Errors.Count $Warnings.Count } Else { "$($New[0].Property)" })
 				Show-TrayBalloon 10000 $Title ($Detail + "`r`n" + (Get-SelfXString 'Tray_Notify_Click')) -Warning
 				Write-SelfXLog "Notification shown: $Title - $Detail"

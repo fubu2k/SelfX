@@ -4733,7 +4733,7 @@ Function Update-SelfXStatusView
 					$Blocked_Text = Get-SelfXString 'Health_FixBlocked_Line' (Get-SelfXString 'Service_Short_Unavailable')
 				}
 			$Card_Key = "H:$($_.HealthId)|$($_.HealthName)"
-			$Card_Detail = $(If("$($_.DetailText)") { "$($_.DetailText)" } ElseIf("$($_.Detail)") { "$($_.Detail)" } Else { "$($_.Value)" })
+			$Card_Detail = Get-SelfXStatusCardDetail $_
 			$Card_Automation = Get-SelfXCardAutomationNames -Property "$($_.Property)" -Status "$($_.Status)" -Detail $Card_Detail -FixText $Fix_Text
 			$Card_Flow = $Global:SelfX_Flows[$Card_Key]
 			$Flow_Busy = [bool]($Card_Flow -and ("$($Card_Flow.State.Phase)" -cin @('Running', 'Checking')))
