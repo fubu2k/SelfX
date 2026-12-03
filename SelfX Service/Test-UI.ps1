@@ -1065,6 +1065,38 @@ try {
             }
         }
         $Form.ActualWidth = 1100
+        # B35 review: the counter of the device status appears (or gets a second digit) after the layout was made. The width made without it is
+        # too narrow for it in some languages (measured: Italian, Portuguese, Indonesian and Bengali at 225 %), so the word next to it breaks; the status view therefore lays out again when the counter changes (checked below).
+        [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language 'it')
+        Set-SelfXTypeResources -Dictionary $dictionary -TextScale 225
+        $Global:SelfX_TextScale = 225
+        $Form.ActualWidth = 1100
+        foreach ($pair in $navTexts.GetEnumerator()) { (Get-Variable -Name $pair.Key -ValueOnly).Text = Get-SelfXString $pair.Value }
+        $NavBadge.Visibility = 'Collapsed'
+        Update-SelfXLayout
+        $widthWithoutCounter = $NavColumn.Width.Value
+        $NavBadge.Visibility = 'Visible'; $NavBadgeText.Text = '12'
+        $counterWidths = @{}
+        foreach ($mode in 'WithoutLayout', 'WithLayout') {
+            if ($mode -eq 'WithLayout') { Update-SelfXLayout }
+            $invalid = $NavText2
+            while ($invalid) { if ($invalid -is [System.Windows.UIElement]) { $invalid.InvalidateMeasure() }; $invalid = [System.Windows.Media.VisualTreeHelper]::GetParent($invalid) }
+            $win.Content.Measure([System.Windows.Size]::new(1100, 680))
+            $win.Content.Arrange([System.Windows.Rect]::new(0, 0, 1100, 680))
+            $widestCounter = (@(Get-TestUnits $NavText2.Text) | ForEach-Object { Get-TestWordWidth $NavText2 $_ } | Measure-Object -Maximum).Maximum
+            $counterWidths[$mode] = $NavText2.ActualWidth -ge $widestCounter - 0.5
+        }
+        Assert-Equal $counterWidths['WithoutLayout'] $false "Counter (it, 225 %): the width made without the counter ($widthWithoutCounter) is too narrow for the word next to it, so the layout has to be made again"
+        Assert-Equal $counterWidths['WithLayout'] $true 'Counter (it, 225 %): after a new layout the word next to the counter is whole'
+        # The status view lays the navigation out again when the counter appears, goes away or changes its number of digits, and only then.
+        $statusViewText = Get-FunctionText $gui 'Update-SelfXStatusView'
+        Assert-Equal ([regex]::Matches($statusViewText, '\{ Update-SelfXLayout \}').Count) 1 'Counter: the status view calls Update-SelfXLayout once'
+        Assert-Equal ($statusViewText -match '(?s)\$BadgeDigitsBefore\s*=.*\$NavBadgeText\.Text\s*=.*-ne\s+\$BadgeDigitsBefore.*Update-SelfXLayout') $true 'Counter: the layout is made again only when the visibility or the number of digits changed (no call for each query)'
+        $NavBadge.Visibility = 'Collapsed'
+        [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language 'en')
+        Set-SelfXTypeResources -Dictionary $dictionary -TextScale 100
+        $Global:SelfX_TextScale = 100
+        $Form.ActualWidth = 1100
         foreach ($button in $buttons) { $button.Visibility = 'Collapsed' }
         # B36: the symbols of the navigation, the search and the information follow the text size (16 pixels and a box of 20 at 100 %).
         foreach ($scale in 100, 150, 200) {

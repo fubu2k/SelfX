@@ -5032,8 +5032,13 @@ Function Update-SelfXStatusView
 		# The banner of the page names the time of old rows as well, also when the service does not answer (the head has its own sentence then).
 		$BannerTime = $(If((($Freshness -ceq 'Down') -or ($Freshness -ceq 'Stale')) -and ($Global:Health_CollectedAt -is [datetime])) { Format-SelfXTime $Global:Health_CollectedAt } Else { '' })
 		$Badge = Get-SelfXStatusBadge -Cards $Cards -Freshness $Freshness
+		# The counter changes the width the navigation needs (Get-SelfXNavNeededWidth): lay it out again when the counter appears, goes away or gets another
+		# number of digits (not for each query), so the word next to it does not break.
+		$BadgeDigitsBefore = $(If($NavBadge.Visibility -eq 'Visible') { "$($NavBadgeText.Text)".Length } Else { 0 })
 		$NavBadge.Visibility = $(If($Badge.Visible) { 'Visible' } Else { 'Collapsed' })
 		$NavBadgeText.Text = "$($Badge.Issues)"
+		$BadgeDigitsNow = $(If($NavBadge.Visibility -eq 'Visible') { "$($NavBadgeText.Text)".Length } Else { 0 })
+		If(($BadgeDigitsNow -ne $BadgeDigitsBefore) -and ($Form.ActualWidth -gt 0) -and (Get-Command Update-SelfXLayout -ErrorAction SilentlyContinue)) { Update-SelfXLayout }
 		$NavBadge.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, $(If($Badge.Errors) { 'ErrSolid' } Else { 'WarnSolid' }))
 		$NavBadgeText.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty, $(If($Badge.Errors) { 'ErrSolidFg' } Else { 'WarnSolidFg' }))
 		# The badge is a number and a color only: screen readers hear the sentence of the status page with the page name.
