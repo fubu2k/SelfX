@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -109,7 +110,7 @@
 		<Button_Yes>جی ہاں</Button_Yes>
 		<Button_No>نہیں</Button_No>
 		<Close_Button_Text>بند کریں</Close_Button_Text>
-		<Reboot_Alert>اپنے آلے کو مستحکم رکھنے اور صحیح طریقے سے کام کرنے کے لیے، اسے ہفتے میں کم از کم ایک بار دوبارہ شروع کریں۔</Reboot_Alert>
+		<Reboot_Alert>براہِ کرم اپنے آلے کو ہر روز دوبارہ شروع کریں۔ اس طرح اپڈیٹس اور پروگرام زیادہ قابلِ اعتماد طریقے سے چلتے ہیں۔</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>سپورٹ ٹیم کی معلومات</Support_Window_Title>
@@ -179,7 +180,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Flow_FixAll_Yes_One>ہاں، 1 مسئلہ ٹھیک کریں</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>ہاں، {0} مسائل ٹھیک کریں</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>انہیں ابھی چھوڑ رہا ہوں:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>اس کے بعد میں سب کچھ دوبارہ جانچتا ہوں۔ تمہارا آلہ دوبارہ شروع نہیں ہوگا۔</Flow_FixAll_After>
+		<Flow_FixAll_After>اس کے بعد میں سب کچھ دوبارہ جانچتا ہوں۔ آپ کا آلہ دوبارہ شروع نہیں ہوگا۔</Flow_FixAll_After>
 		<Flow_FixAll_What_Company>آپ کی آئی ٹی ٹیم نے اس کے لیے جو مرمت مقرر کی ہے، وہ چلائی جائے گی۔</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} میں سے {0} مرمتیں کامیابی سے مکمل ہوئیں۔ حالت دوبارہ چیک کی جا رہی ہے۔</Status_FixAll_Done>
 		<Status_FixAll_Failed>ناکام: {0}</Status_FixAll_Failed>

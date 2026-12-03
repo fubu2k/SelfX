@@ -146,6 +146,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   recommendation, as before. The two new texts exist in all 24 language files; the Spanish, Italian and French
   *As of* texts no longer contain a preposition that only fits a time of day. Not tried on a device: stopping and starting the
   service with a window open (manual test in the pull request).
+- The notice in the bar of the window asks for a restart every day in all 24 languages. Before, German said every
+  day and the other 23 languages said once a week. Every language now keeps one form of address in all texts
+  (polite form in most languages, informal form in Polish and German; the rules are in the configuration guide under
+  *Languages*), and `Test-LanguageFiles.ps1` reports a mix.
 
 ### Package wizard
 
@@ -291,6 +295,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   run, the action reports "not installed" (it would have removed nothing there).
 - Without the Intune service the event 4012 of the service keeps exit code 3. Exit code 3 of a System action means
   "nothing to do" (see [Monitoring](docs/Monitoring.md)).
+- Not tried on a device: the changed texts in a language other than German and English (notice bar, form of address). The
+  translations are machine-made and have not been checked by native speakers.
 - Not tried on a device: the way "the app is missing" (*Not needed any more*, B3-1 to B3-4 of the device test) and the
   recognition of the apps that are installed (new Teams, Chrome, Firefox, OneDrive, restart of an app that does not run).
 - Not tried on a device: the Windows name on Windows Server and on a domain-joined PC; the same address in the help

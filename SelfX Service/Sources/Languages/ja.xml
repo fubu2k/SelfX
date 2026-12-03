@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -109,7 +110,7 @@
 		<Button_Yes>はい</Button_Yes>
 		<Button_No>いいえ</Button_No>
 		<Close_Button_Text>閉じる</Close_Button_Text>
-		<Reboot_Alert>デバイスを安定して正常に動作させるため、少なくとも週に 1 回は再起動してください。</Reboot_Alert>
+		<Reboot_Alert>デバイスは毎日再起動してください。そうすると、更新プログラムやアプリがより安定して動作します。</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>サポート チームの連絡先</Support_Window_Title>

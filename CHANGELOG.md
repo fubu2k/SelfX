@@ -154,8 +154,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   das nur die Empfehlung, wie bisher. Die zwei neuen Texte liegen in allen 24 Sprachdateien; die Texte *Stand* in
   Spanisch, Italienisch und Französisch enthalten keine Präposition mehr, die nur zu einer Uhrzeit passt. Nicht auf einem Gerät geprüft: Dienst stoppen und
   starten bei offenem Fenster (manuelle Testanleitung im Pull Request).
+- Der Hinweis in der Leiste des Fensters bittet in allen 24 Sprachen um einen täglichen Neustart. Vorher stand in
+  Deutsch täglich und in den anderen 23 Sprachen einmal pro Woche. Jede Sprache bleibt jetzt in allen Texten bei einer
+  Anrede (höfliche Form in den meisten Sprachen, vertraute Form in Polnisch und Deutsch; die Regeln stehen im
+  Konfigurationsleitfaden unter *Sprachen*), und `Test-LanguageFiles.ps1` meldet eine Mischung.
 
-### Paket-Assistent
 
 - Ein Fenster (und eine Konsolenfassung für die Automatisierung), das das ganze Paket in einem Lauf baut:
   `.intunewin`, Erkennungsskript und eine kurze Anleitung für Intune oder für einen Server.

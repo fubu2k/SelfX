@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -109,7 +110,7 @@
 		<Button_Yes>Да</Button_Yes>
 		<Button_No>Нет</Button_No>
 		<Close_Button_Text>Закрыть</Close_Button_Text>
-		<Reboot_Alert>Для стабильной и правильной работы перезагружайте устройство не реже одного раза в неделю.</Reboot_Alert>
+		<Reboot_Alert>Перезагружайте устройство каждый день. Тогда обновления и программы работают надёжнее.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Сведения о службе поддержки</Support_Window_Title>
@@ -179,8 +180,8 @@
 		<Flow_FixAll_Yes_One>Да, исправить 1 проблему</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Да, исправить проблемы: {0}</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Эти пока пропускаю:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>После этого я ещё раз всё проверю. Твоё устройство не перезагрузится.</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>Я запускаю исправление, которое твоя ИТ-служба настроила для этого.</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>После этого я ещё раз всё проверю. Ваше устройство не перезагрузится.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Я запускаю исправление, которое ваша ИТ-служба настроила для этого.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>Успешно выполнено исправлений: {0} из {1}. Состояние проверяется заново.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Не удалось: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Автоматически устраняет эту проблему. Сначала потребуется подтверждение.</Tooltip_Fix>

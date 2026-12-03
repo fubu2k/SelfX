@@ -80,7 +80,7 @@ and changing the settings does not change the version.
 | `Show_Status_Page` | `True` | Show the *Device status* page. |
 | `Show_SystemInfo_Tab` | `True` | Show the *System information* page. |
 | `Show_Support_Button` | `True` | Show the help button (?) with your contacts. |
-| `Show_Reboot_Warning` | `True` | Show a reminder about a pending restart. |
+| `Show_Reboot_Warning` | `True` | Show the notice "restart your device every day" in the bar of the window (text `Reboot_Alert`). |
 | `Show_Computer_Name_MainGUI` | — | Show the computer name in the window. |
 | `Show_Computer_Name_title_bar` | `False` | Show the computer name in the title bar. |
 | `Show_About_Button` | `True` | Show the button *About SelfX Service* in the settings. |
@@ -1286,6 +1286,20 @@ Italian, Dutch, Polish, Turkish, Arabic (right to left) and Chinese.
 
 English is the reference and the fallback. The other languages were machine-translated.
 **Have them checked by native speakers before a rollout.**
+
+**Form of address.** German addresses the user with *Du*, and SelfX speaks about itself in the first person
+("I"). Every other language keeps one form in all of its texts, so that a text never mixes two forms:
+
+| Rule | Languages |
+|---|---|
+| Polite form | French (*vous*), Spanish (*usted*), Italian (*Lei*), Portuguese (the third person, *o seu*), Dutch (*u*), Russian (*вы*), Ukrainian (*ви*), Turkish (*siz*), Indonesian (*Anda*, and *saya* for SelfX), Hindi (*आप*), Urdu (*آپ*), Persian (*شما*), Bengali (*আপনি*), Chinese (*您*), Korean (ending *-ㅂ니다*, not *-해요*), Vietnamese (*bạn* for the user, *tôi* for SelfX), Japanese (*です/ます*) |
+| Informal form | Polish (*ty*). The Polish files use it in all texts, as Polish business software usually does. |
+| No difference | English, Thai, Arabic, Swahili |
+
+`Test-LanguageFiles.ps1` checks the rule with a word list per language (pronouns, possessives and the verb forms that
+were found). It does not understand grammar: a new text can still be wrong. Write a text override of your own in the
+form of its language. The notice in the bar of the window (`Reboot_Alert`) says the same in every language: restart the
+device every day.
 
 **Which language applies?** SelfX checks in this order:
 

@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -109,7 +110,7 @@
 		<Button_Yes>হ্যাঁ</Button_Yes>
 		<Button_No>না</Button_No>
 		<Close_Button_Text>বন্ধ করুন</Close_Button_Text>
-		<Reboot_Alert>আপনার ডিভাইসকে স্থিতিশীল রাখতে এবং সঠিকভাবে কাজ করতে, সপ্তাহে অন্তত একবার এটি পুনরায় চালু করুন।</Reboot_Alert>
+		<Reboot_Alert>অনুগ্রহ করে প্রতিদিন আপনার ডিভাইস রিস্টার্ট করুন। তাহলে আপডেট ও প্রোগ্রাম আরও নির্ভরযোগ্যভাবে চলবে।</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>সমর্থন দলের তথ্য</Support_Window_Title>
@@ -176,10 +177,10 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Status_FixAll_Tooltip>প্রতিটি সমস্যার জন্য কনফিগার করা মেরামত একের পর এক চালায়। এরপর সবকিছু আবার পরীক্ষা করা হয়।</Status_FixAll_Tooltip>
 		<Flow_FixAll_Intro_One>আমি এই সমস্যাটি ঠিক করছি:</Flow_FixAll_Intro_One>
 		<Flow_FixAll_Intro_Other>আমি এই {0}টি সমস্যা একে একে ঠিক করছি:</Flow_FixAll_Intro_Other>
-		<Flow_FixAll_Yes_One>হ্যাঁ, 1টি সমস্যা ঠিক করো</Flow_FixAll_Yes_One>
-		<Flow_FixAll_Yes_Other>হ্যাঁ, {0}টি সমস্যা ঠিক করো</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Yes_One>হ্যাঁ, 1টি সমস্যা ঠিক করুন</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>হ্যাঁ, {0}টি সমস্যা ঠিক করুন</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>এগুলো আপাতত বাদ দিচ্ছি:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>এরপর আমি সবকিছু আবার যাচাই করি। তোমার ডিভাইস রিস্টার্ট হবে না।</Flow_FixAll_After>
+		<Flow_FixAll_After>এরপর আমি সবকিছু আবার যাচাই করি। আপনার ডিভাইস রিস্টার্ট হবে না।</Flow_FixAll_After>
 		<Flow_FixAll_What_Company>আপনার আইটি দল এর জন্য যে মেরামত ঠিক করে রেখেছে, আমি সেটি চালাব।</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1}টির মধ্যে {0}টি মেরামত সফলভাবে সম্পন্ন হয়েছে। অবস্থা আবার পরীক্ষা করা হচ্ছে।</Status_FixAll_Done>
 		<Status_FixAll_Failed>সফল হয়নি: {0}</Status_FixAll_Failed>

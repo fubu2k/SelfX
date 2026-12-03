@@ -151,7 +151,7 @@ $Reboot_Daily = @{
 
 # B38: one form of address per language. Words = the forms the language must NOT use (a simple word list: pronouns, possessives and the
 # verb forms that were found in the files; it does not understand grammar). Boundary = match whole words only (not for Chinese, Japanese,
-# Thai, Korean). Extra = a pattern that is used as written (elision, suffix). Rule: de = Du (the source language), the others with a
+# Thai, Korean). "(?-i:ti)" = this word only in lower case ("TI" is the abbreviation for IT in es, it, pt). Extra = a pattern that is used as written (elision, suffix). Rule: de = Du (the source language), the others with a
 # difference between the forms = polite (vous, usted, Lei, u, Sie-like), pl = the informal form (Polish business software uses it, and
 # the files use it throughout), en, ja, th, ar, sw = no difference in the pronoun, nothing to check.
 $Address_Rules = @{
@@ -159,17 +159,17 @@ $Address_Rules = @{
 	'bn' = @{ Rule = 'polite (আপনি)'; Boundary = $true; Words = 'তুমি|তোমার|তোমাকে|তোমরা|তোমাদের|তুই|তোর|তোকে' }
 	'de' = @{ Rule = 'Du'; Boundary = $true; CaseSensitive = $true; Words = 'Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Sie (können|möchten|sollten|müssen|dürfen|bitte)' }
 	'en' = @{ Rule = 'no distinction'; Words = $null }
-	'es' = @{ Rule = 'polite (usted)'; Boundary = $true; Words = 'tú|tu|tus|ti|te|contigo|tuyo|tuya|vos' }
+	'es' = @{ Rule = 'polite (usted)'; Boundary = $true; Words = 'tú|tu|tus|(?-i:ti)|te|contigo|tuyo|tuya|vos' }
 	'fa' = @{ Rule = 'polite (شما)'; Boundary = $true; Words = 'تو|توست' }
 	'fr' = @{ Rule = 'polite (vous)'; Boundary = $true; Words = 'tu|toi|ton|ta|tes|te'; Extra = '(?<![\p{L}\p{M}])t[''\u2019](?=\p{L})' }
 	'hi' = @{ Rule = 'polite (आप)'; Boundary = $true; Words = 'तुम|तुम्हारा|तुम्हारे|तुम्हारी|तुम्हें|तू|तेरा|तेरे|तेरी|तुझे|तुझको' }
 	'id' = @{ Rule = 'polite (Anda, saya)'; Boundary = $true; Words = 'kamu|kau|engkau|aku'; Extra = '-mu(?![\p{L}\p{M}])' }
-	'it' = @{ Rule = 'polite (Lei)'; Boundary = $true; Words = 'tu|tuo|tua|tuoi|tue|ti' }
+	'it' = @{ Rule = 'polite (Lei)'; Boundary = $true; Words = 'tu|tuo|tua|tuoi|tue|(?-i:ti)' }
 	'ja' = @{ Rule = 'no distinction'; Words = $null }
 	'ko' = @{ Rule = 'polite (-ㅂ니다, -세요; not -해요, -게요)'; Boundary = $false; Words = '(?:게요|이에요|예요|해요|돼요|아요|어요)(?![가-힣])' }
 	'nl' = @{ Rule = 'polite (u)'; Boundary = $true; Words = 'je|jij|jouw|jou|jezelf|jullie' }
 	'pl' = @{ Rule = 'informal (ty), no Pan or Pani'; Boundary = $true; CaseSensitive = $true; Words = 'Pan|Pani|Panu|Panią|Państwo|Państwa' }
-	'pt' = @{ Rule = 'polite (o senhor, third person)'; Boundary = $true; Words = 'tu|teu|tua|teus|tuas|te|ti|contigo' }
+	'pt' = @{ Rule = 'polite (o senhor, third person)'; Boundary = $true; Words = 'tu|teu|tua|teus|tuas|te|(?-i:ti)|contigo' }
 	'ru' = @{ Rule = 'polite (вы)'; Boundary = $true; Words = 'ты|тебя|тебе|тобой|тобою|твой|твоя|твоё|твое|твои|твоих|твоего|твоей|твоим|твоему|твоими|твою' }
 	'sw' = @{ Rule = 'no distinction'; Words = $null }
 	'th' = @{ Rule = 'no distinction'; Words = $null }

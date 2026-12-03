@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -109,7 +110,7 @@
 		<Button_Yes>是</Button_Yes>
 		<Button_No>否</Button_No>
 		<Close_Button_Text>關閉</Close_Button_Text>
-		<Reboot_Alert>為確保裝置穩定並正常執行，請至少每週重新啟動一次。</Reboot_Alert>
+		<Reboot_Alert>請您每天重新啟動裝置。這樣更新和程式會運作得更可靠。</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>支援團隊資訊</Support_Window_Title>
@@ -179,8 +180,8 @@
 		<Flow_FixAll_Yes_One>是，修復 1 個問題</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>是，修復 {0} 個問題</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>以下項目目前先跳過：</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>之後我會再檢查一遍。你的裝置不會重新啟動。</Flow_FixAll_After>
-		<Flow_FixAll_What_Company>我會執行你的 IT 團隊為此設定的修復。</Flow_FixAll_What_Company>
+		<Flow_FixAll_After>之後我會再檢查一遍。您的裝置不會重新啟動。</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>我會執行您的 IT 團隊為此設定的修復。</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} 項修復中有 {0} 項已成功完成。正在重新檢查狀態。</Status_FixAll_Done>
 		<Status_FixAll_Failed>未成功: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>自動修復此問題。會先請您確認。</Tooltip_Fix>
