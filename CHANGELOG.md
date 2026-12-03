@@ -344,6 +344,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   der Dienst stoppt oder Windows herunterfährt. Vorher kam die Zahl erst mit dem nächsten Ereignis derselben ID und
   ging beim Stoppen verloren. Grenzen und Ereignis-IDs bleiben gleich. Noch nicht auf einem Gerät geprüft: der
   Zeitgeber, der Neustart des Dienstes und das Herunterfahren von Windows.
+- Abgelehnte Anfragen im Monitoring: 4099 zählt jede abgelehnte Anfrage, auch die, die `SelfXService.log` wegen seiner
+  Grenze von 20 Zeilen je Minute nicht einzeln schreibt (25 abgelehnte Anfragen ergeben 10× 4002 und ein 4099 mit 15
+  statt 10). Die Zeile `Rate limit: n further rejected request(s) ...` im Log kommt spätestens etwa 15 Sekunden nach
+  dem Ende der Minute und beim Stoppen des Dienstes, nicht erst mit der nächsten Ablehnung, und geht beim Neustart
+  nicht mehr verloren. Grenzen, Ereignis-IDs, Texte und Antworten bleiben gleich; das Ereignisprotokoll bekommt nicht
+  mehr Einträge als vorher. Noch nicht auf einem Gerät mit installiertem Paket geprüft.
 - `SelfXService.log` ist lesbar: Der Dienst startet jede PowerShell mit `NO_COLOR=1` und ohne geerbtes `TERM`, `COLORTERM`,
   `FORCE_COLOR` oder `CLICOLOR_FORCE`; Fehler und Ausgabe von PowerShell stehen als Klartext im Protokoll und nicht mehr als
   `?[31;1m` und `?[0m`. Ein Programm, das ein Skript startet, erbt `NO_COLOR` ebenfalls; eines, das es ignoriert, kann weiter

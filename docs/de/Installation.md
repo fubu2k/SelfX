@@ -728,6 +728,9 @@ für jedes Zeitfenster, das noch eine Zahl hat; ein Eintrag, der während des St
 4099 dieser ID (die Summe ist die Zahl der ausgelassenen). Jede Zahl wird einmal gemeldet. Beim Herunterfahren von
 Windows ist die Meldung nicht garantiert: Windows gibt Diensten nur kurz Zeit zum Beenden und hat das
 Ereignisprotokoll unter Umständen schon beendet. Auf Windows 11 und auf einem Terminalserver entstehen dieselben Ereignisse.
+Jede abgelehnte Anfrage zählt für 4002 und 4099, auch wenn `SelfXService.log` ihre Zeile auslässt: Das Log hält höchstens
+20 abgelehnte Anfragen je Minute fest und nennt den Rest in einer Zeile (`Rate limit: n further rejected request(s) ...`),
+spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des Dienstes.
 
 | ID | Stufe | Bedeutung |
 |---|---|---|

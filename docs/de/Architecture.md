@@ -540,7 +540,9 @@ und beendet alle SelfX-Prozesse aller Nutzer, auch offene Fenster, bevor es die 
 seiner Logzeile (`[R15] Request from ... refused: another user is signed in.`). Antworten, die ein Fenster oder das Statussymbol vergleicht (`PONG`,
 `STATUS`, `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`), ändern sich nie;
 jeder andere `ERROR`-Text kommt im Fenster als allgemeiner Fehler an. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste freie Nummer. Ablehnungen, die höchstens
-20-mal je Minute ins Log kommen (Drosselung), sind mit *gedrosselt* markiert.
+20-mal je Minute ins Log kommen (Drosselung), sind mit *gedrosselt* markiert. Der Rest wird gezählt und spätestens etwa 15 Sekunden nach der Minute und beim
+Stoppen des Dienstes in einer Logzeile genannt; eine Ablehnung mit Ereignis (4002) schreibt es auch, wenn ihre Zeile ausgelassen wird (das Ereignisprotokoll hat
+eine eigene Grenze, danach 4099).
 
 | Code | Antwort | Grund |
 |---|---|---|

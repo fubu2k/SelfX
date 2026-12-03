@@ -514,7 +514,8 @@ included, before it copies the new version.
 log line (`[R15] Request from ... refused: another user is signed in.`). Answers that a window or the status icon compares (`PONG`, `STATUS`,
 `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`) never change; every other
 `ERROR` text reaches the window as a plain error. A code keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
-limit) are marked with *limited*.
+limit) are marked with *limited*. The rest is counted and named in one log line about 15 seconds after the minute at the latest and when the
+service stops; a refusal with an event (4002) writes it also when its line is left out (the event log has its own limit, then 4099).
 
 | Code | Answer | Reason |
 |---|---|---|

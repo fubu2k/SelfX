@@ -89,7 +89,10 @@ Das Ergebnis steht im Paket unter *Gerätestatus*, Spalte *Erkennungsausgabe vor
   Lösung aus der Liste und beim Knopf *Beheben* an der Zeile Intune-Dienst *Nicht mehr nötig*, das Ereignis bleibt 4012 mit Exit-Code 3.
 - Viele abgelehnte Anfragen in kurzer Zeit (4002) werden begrenzt: Nach 10 Einträgen in 10 Minuten schreibt der Dienst
   4099 mit der Ereignis-ID und der Zahl der ausgelassenen, etwa 15 Sekunden nach dem Ende des Zeitfensters und
-  auch beim Stoppen des Dienstes. Eine SIEM-Regel auf 4002 sollte deshalb auch Feld 3 von 4099 mit Feld 2 = `4002` zählen.
+  auch beim Stoppen des Dienstes. Jede abgelehnte Anfrage zählt, auch eine, deren Zeile `SelfXService.log` auslässt
+  (das Log hält höchstens 20 abgelehnte Anfragen je Minute fest und nennt den Rest in einer Zeile
+  `Rate limit: n further rejected request(s) ...`, spätestens etwa 15 Sekunden nach dieser Minute und beim Stoppen des
+  Dienstes). Eine SIEM-Regel auf 4002 sollte deshalb auch Feld 3 von 4099 mit Feld 2 = `4002` zählen.
 - Die Datei ist reines ASCII; Intune liest sie deshalb auch mit erzwungener Signaturprüfung als UTF-8.
 - Microsoft Learn: [Remediations](https://learn.microsoft.com/intune/device-management/tools/deploy-remediations)
   (Lizenzen, Einstellungen, die Grenze von 2048 Zeichen).

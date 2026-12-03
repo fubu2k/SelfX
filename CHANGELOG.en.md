@@ -324,6 +324,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   Windows shuts down. Before, the count was written only with the next event of the same ID and was lost on a stop.
   Limits and event IDs are unchanged. Not yet tried on a device: the timer, the restart of the service and the
   shutdown of Windows.
+- Rejected requests in monitoring: 4099 counts every rejected request, also those that `SelfXService.log` does not
+  write one by one because of its limit of 20 lines per minute (25 rejected requests give 10 x 4002 and one 4099 with
+  15 instead of 10). The line `Rate limit: n further rejected request(s) ...` in the log comes about 15 seconds after
+  the end of the minute at the latest and when the service stops, not only with the next rejection, and is no longer
+  lost on a restart. Limits, event IDs, texts and answers are unchanged; the event log gets no more entries than
+  before. Not yet tried on a device with the installed package.
 - `SelfXService.log` is readable: the service starts every PowerShell it runs with `NO_COLOR=1` and without an inherited
   `TERM`, `COLORTERM`, `FORCE_COLOR` or `CLICOLOR_FORCE`, so errors and other output of PowerShell are plain text and no
   longer show up as `?[31;1m` and `?[0m`. A program that a script starts inherits `NO_COLOR` too; one that ignores it can
