@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائس لاگز منسلک ہیں۔
 
 مسئلے کی تفصیل:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>السلام علیکم،
+
+{1} کو SelfX Service کے ذریعے جمع کیے گئے {0} کے ڈیوائس لاگز میں فائل کے طور پر منسلک کر رہا ہوں۔
+
+مسئلے کی تفصیل:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>ڈیوائس لاگز کے ساتھ ایک ای میل کھول دی گئی ہے۔ اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>ڈیوائس لاگز کے ساتھ ایک ای میل کھول دی گئی ہے۔ وصول کنندہ ({0}) درج کریں، اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>ڈیوائس لاگز {0} میں محفوظ کر دیے گئے ہیں۔ اس فائل کو ایک ای میل (وصول کنندہ: {1}) کے ساتھ منسلک کریں اور اپنا مسئلہ بیان کریں۔</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>میں نے لاگز جمع کر لیے ہیں اور آپ کا میل پروگرام کھول دیا ہے۔ ای میل میں ابھی کوئی منسلکہ نہیں ہے: فائل "{0}" منسلک کریں۔ یہ {1} میں ہے؛ فولڈر پہلے سے کھلا ہے اور فائل منتخب ہے۔ اپنا مسئلہ بیان کریں اور ای میل {2} کو بھیجیں۔</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>ڈیوائس لاگز جمع کر لیے گئے، لیکن ای میل تیار نہیں کی جا سکی: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>میں نے ڈیوائس کے لاگز جمع کر لیے، لیکن ای میل تیار نہیں کر سکا۔</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>آپ کی سپورٹ ٹیم</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX رپورٹس</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>آپ کے صارف پروفائل میں ایک SelfX فولڈر</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>نوٹ: یہ متن آپ کے میل پروگرام کے لیے بہت طویل تھا، اس لیے اسے مختصر کر دیا گیا ہے۔ فائل "{0}" منسلک کریں، اس میں تمام تفصیلات موجود ہیں۔</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>میں فائل کے لیے فولڈر نہیں بنا سکا۔ سپورٹ سے رابطہ کریں۔</Report_Folder_Failed_Text>
 		<Nav_Status_Text>ڈیوائس کی حالت</Nav_Status_Text>
 		<Status_LastChecked_Text>آخری جانچ: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>ڈیوائس کی حالت ابھی تک نہیں جانچی گئی۔</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Tooltip_QuickAssist>فوری مدد کھولتا ہے تاکہ سپورٹ کا فرد آپ کی اسکرین دیکھ کر مدد کر سکے – صرف آپ کی اجازت سے۔</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Remote Help کھولتا ہے تاکہ سپورٹ کا فرد آپ کی اسکرین دیکھ کر مدد کر سکے – صرف آپ کی اجازت سے۔</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>ڈیوائس مینجمنٹ کے لاگز سپورٹ ٹیم کے لیے ایک فولڈر میں جمع کرتا ہے۔</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>آپ کی ڈیوائس کے تمام لاگز جمع کرتا ہے اور رپورٹ منسلک کر کے سپورٹ ٹیم کے لیے ای میل کھولتا ہے۔</Tooltip_SendLogs>
+		<Tooltip_SendLogs>آپ کی ڈیوائس کے لاگز ایک رپورٹ میں جمع کرتا ہے اور سپورٹ ٹیم کے لیے ای میل کھولتا ہے۔ کلاسک Outlook میں رپورٹ خودبخود منسلک ہو جاتی ہے، ورنہ فائل آپ خود منسلک کریں۔ "بھیجیں" پر کلک کرنے تک کچھ نہیں بھیجا جاتا۔</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>ترتیبات (زبان، ظاہری شکل اور حالت کا آئیکن)</Settings_Button_ToolTip>
 		<Settings_Title>ترتیبات</Settings_Title>
 		<Settings_Language_Text>زبان</Settings_Language_Text>
@@ -239,19 +250,19 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Service_Short_Running>SelfX سروس چل رہی ہے</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX سروس دستیاب نہیں</Service_Short_Unavailable>
 		<Ticket_Row_Label>مسئلے کی اطلاع دیں</Ticket_Row_Label>
-		<Ticket_Row_Text>IT سپورٹ کو ایک ای میل کھولتا ہے جس میں آپ کی وضاحت اور اس پی سی کی معلومات ہوں گی۔</Ticket_Row_Text>
+		<Ticket_Row_Text>IT سپورٹ کو ایک ای میل کھولتا ہے۔ آپ کی وضاحت اور اس پی سی کی ڈیوائس کی معلومات ہمیشہ ساتھ جاتی ہیں، ای میل میں یا فائل کی صورت میں۔</Ticket_Row_Text>
 		<Ticket_Button>ٹکٹ بنائیں</Ticket_Button>
 		<Help_Ticket_Text>آئی ٹی سپورٹ کے ساتھ ٹکٹ کھولیں</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>آئی ٹی سپورٹ کے لیے ایک ای میل کھلتی ہے جس میں تفصیل اور ڈیوائس کی معلومات پہلے سے تیار ہوتی ہیں۔ جب تک آپ "بھیجیں" پر کلک نہ کریں کچھ نہیں بھیجا جاتا۔</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>ٹکٹ بنائیں</Ticket_Window_Title>
 		<Ticket_Intro_Text>بتائیں کہ کیا کام نہیں کر رہا۔ SelfX IT سپورٹ کے لیے ایک ای میل تیار کرتا ہے۔</Ticket_Intro_Text>
 		<Ticket_Description_Label>آپ کی وضاحت</Ticket_Description_Label>
-		<Ticket_Info_Text>ای میل میں ہمیشہ اس پی سی کی معلومات (سسٹم کی معلومات اور آلے کی حالت) متن میں اور منسلک فائل کے طور پر شامل ہوتی ہیں۔ بھیجنے سے پہلے آپ سب کچھ جانچ سکتے ہیں۔ کچھ بھی خود بخود نہیں بھیجا جاتا۔</Ticket_Info_Text>
+		<Ticket_Info_Text>ٹکٹ میں ہمیشہ اس پی سی کی ڈیوائس کی معلومات (سسٹم کی معلومات اور ڈیوائس کی حالت) شامل ہوتی ہیں۔ پورا متن میں ایک فائل کے طور پر محفوظ کرتا ہوں۔ کلاسک Outlook میں معلومات ای میل میں ہوتی ہیں اور فائل خودبخود منسلک ہو جاتی ہے۔ کسی اور ای میل پروگرام میں معلومات صرف فائل میں ہوتی ہیں، جسے آپ خود منسلک کرتے ہیں۔ ای میل بھیجنے سے پہلے آپ سب کچھ جانچ سکتے ہیں۔ کچھ بھی خودکار طور پر نہیں بھیجا جاتا۔</Ticket_Info_Text>
 		<Ticket_Open_Button>ای میل کھولیں</Ticket_Open_Button>
 		<Ticket_Kind_Text>واقعہ</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>آلے کی معلومات ابھی جمع نہیں ہوئیں۔</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>آلے کی معلومات کے ساتھ ای میل کھل گئی ہے۔ اسے جانچیں اور بھیجیں۔</Ticket_Opened_Text>
-		<Ticket_Manual_Text>آپ کا میل پروگرام کھل گیا ہے۔ فائل {0} (فائل ایکسپلورر میں منتخب) کو ای میل کے ساتھ منسلک کریں، جانچیں اور بھیجیں۔</Ticket_Manual_Text>
+		<Ticket_Manual_Text>آپ کا میل پروگرام کھل گیا ہے۔ ای میل میں ابھی کوئی منسلکہ نہیں ہے: فائل "{0}" منسلک کریں۔ یہ {1} میں ہے؛ فولڈر پہلے سے کھلا ہے اور فائل منتخب ہے۔ ای میل جانچیں اور بھیجیں۔</Ticket_Manual_Text>
 		<Ticket_Error_Text>ای میل تیار نہیں ہو سکی: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ای میل اس پتے پر جاتی ہے: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>وقت</Ticket_Label_Time>
@@ -619,10 +630,10 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 			<Message Id="Msg_Chkdsk">آپ کے آلے کے اگلے ری سٹارٹ کے لیے ایک ڈسک چیک شیڈول کیا جائے گا۔ اس کے بعد اپنا آلہ دوبارہ شروع کریں۔ چیک میں کئی منٹ لگ سکتے ہیں۔
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Message>
-			<Message Id="Msg_SendLogs_Explanation">کسی مسئلے کا تجزیہ کرنے کے لیے سپورٹ ٹیم کو آپ کے ڈیوائس کے لاگز درکار ہیں، مثلاً کسی ایپ کی ناکام انسٹالیشن، ناکام سیٹ اپ یا کوئی خرابی کا پیغام۔ یہ کارروائی مقامی SelfX سروس کے ذریعے منتظم کے حقوق کے ساتھ تمام متعلقہ لاگز اور سسٹم کی معلومات جمع کرتی ہے اور رپورٹ منسلک کر کے سپورٹ ٹیم کے لیے ایک نئی ای میل کھولتی ہے۔ کچھ بھی خودکار طور پر نہیں بھیجا جاتا۔</Message>
-			<Message Id="Msg_SendLogs">SelfX اب آپ کے ڈیوائس کے لاگز جمع کر رہا ہے۔ اس میں کئی منٹ لگ سکتے ہیں۔ آپ کے ڈیوائس پر کچھ بھی تبدیل نہیں کیا جاتا۔
+			<Message Id="Msg_SendLogs_Explanation">سپورٹ ٹیم کو کسی مسئلے کا پتا چلانے کے لیے کبھی کبھی آپ کی ڈیوائس کے لاگز درکار ہوتے ہیں، مثلاً کسی ایپ کی ناکام انسٹالیشن، ناکام سیٹ اپ یا خرابی کا پیغام۔ یہ کارروائی لاگز کو ایک رپورٹ میں جمع کرتی ہے اور سپورٹ ٹیم کے لیے ایک نئی ای میل کھولتی ہے۔ کلاسک Outlook میں رپورٹ خودبخود منسلک ہو جاتی ہے۔ کسی دوسرے میل پروگرام میں رپورٹ والا فولڈر کھلتا ہے اور فائل آپ خود منسلک کرتے ہیں۔ جب تک آپ خود "بھیجیں" پر کلک نہ کریں، کچھ نہیں بھیجا جاتا۔ جمع کرنا مقامی SelfX سروس کے ذریعے منتظم کے حقوق کے ساتھ ہوتا ہے۔</Message>
+			<Message Id="Msg_SendLogs">SelfX اب آپ کی ڈیوائس کے لاگز جمع کر رہا ہے۔ اس میں کئی منٹ لگ سکتے ہیں۔ نئی رپورٹ کے علاوہ آپ کی ڈیوائس پر کچھ بھی تبدیل نہیں کیا جاتا۔
 
-رپورٹ میں آپ کے ڈیوائس کا نام اور آپ کا صارف نام شامل ہے۔ تیار ہونے پر رپورٹ کے ساتھ ایک نئی ای میل کھل جائے گی۔ اپنا مسئلہ بیان کریں اور ای میل سپورٹ ٹیم کو بھیجیں۔
+رپورٹ میں آپ کی ڈیوائس کا نام اور آپ کا صارف نام شامل ہے۔ اس کے بعد سپورٹ ٹیم کے لیے ایک نئی ای میل کھل جائے گی۔ کلاسک Outlook میں رپورٹ خودبخود منسلک ہو جاتی ہے۔ کسی دوسرے میل پروگرام میں رپورٹ والا فولڈر بھی کھل جائے گا: فائل خود منسلک کریں۔ اپنا مسئلہ بیان کریں اور ای میل بھیجیں۔
 
 کیا آپ جاری رکھنا چاہتے ہیں؟</Message>
 		</Messages>

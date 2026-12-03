@@ -45,6 +45,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37: Reboot_Alert asks for a daily restart like de.xml
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -161,12 +163,21 @@
 Please find attached the device logs of {0}, collected by SelfX Service on {1}.
 
 Description of the issue:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Hello,
+
+I am adding the device logs of {0} as a file, collected by SelfX Service on {1}.
+
+Description of the issue:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>An e-mail with the device logs attached has been opened. Describe your issue and send the e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>An e-mail with the device logs attached has been opened. Enter the recipient ({0}), describe your issue and send the e-mail.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>The device logs have been saved to {0}. Attach this file to an e-mail (recipient: {1}) and describe your issue.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>I collected the logs and opened your mail program. The e-mail has no attachment yet: attach the file "{0}". It is in {1}; the folder is already open with the file selected. Describe your issue and send the e-mail to {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>The device logs were collected, but the e-mail could not be prepared: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>I collected the device logs, but I could not prepare the e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>your support</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Reports</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>a SelfX folder in your user profile</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Note: this text was too long for your mail program and has been shortened. Attach the file "{0}"; it has all the details.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>I could not create a folder for the file. Contact the support.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Device status</Nav_Status_Text>
 		<Status_LastChecked_Text>Last checked: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>The device status has not been checked yet.</Status_NotChecked_Text>
@@ -202,7 +213,7 @@ Description of the issue:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Opens Quick Assist so that a support person can see your screen and help you – only with your consent.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Opens Remote Help so that a support person can see your screen and help you – only with your consent.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Collects the device management logs into a folder for the support team.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Collects all logs of your device and opens an e-mail to the support team with the report attached.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Collects the logs of your device into a report and opens an e-mail to the support team. With classic Outlook the report is attached for you; otherwise you attach the file yourself. Nothing is sent until you click "Send".</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Settings (language, appearance and status icon)</Settings_Button_ToolTip>
 		<Settings_Title>Settings</Settings_Title>
 		<Settings_Language_Text>Language</Settings_Language_Text>
@@ -241,19 +252,19 @@ Description of the issue:</Report_Mail_Body>
 		<Provider_Text>Provided by {0}</Provider_Text>
 		<Provider_Button>Open website</Provider_Button>
 		<Ticket_Row_Label>Report an issue</Ticket_Row_Label>
-		<Ticket_Row_Text>Opens an e-mail to the IT support with your description and the device information of this PC.</Ticket_Row_Text>
+		<Ticket_Row_Text>Opens an e-mail to the IT support. Your description and the device information of this PC always go with it, in the e-mail or as a file.</Ticket_Row_Text>
 		<Ticket_Button>Create ticket</Ticket_Button>
 		<Help_Ticket_Text>Open a ticket with IT support</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Opens an e-mail to the IT support. Your description and the device information are already prepared. Nothing is sent until you click "Send".</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Create a ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Describe what does not work. SelfX prepares an e-mail to the IT support.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Your description</Ticket_Description_Label>
-		<Ticket_Info_Text>The e-mail always contains the device information of this PC (system information and device status), in the text and as an attached file. You can check everything before you send it. Nothing is sent automatically.</Ticket_Info_Text>
+		<Ticket_Info_Text>Your ticket always includes the device information of this PC (system information and device status). I save the whole text as a file. With classic Outlook the information is in the e-mail and the file is attached for you. With another mail program it is only in the file, which you attach yourself. You can check everything before you send it. Nothing is sent automatically.</Ticket_Info_Text>
 		<Ticket_Open_Button>Open e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incident</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>The device information has not been collected yet.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>The e-mail has been opened with the device information attached. Check it and send it.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Your mail program has been opened. Attach the file {0} (selected in Explorer) to the e-mail, check it and send it.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Your mail program is open. The e-mail has no attachment yet: attach the file "{0}". It is in {1}; the folder is already open with the file selected. Check the e-mail and send it.</Ticket_Manual_Text>
 		<Ticket_Error_Text>The e-mail could not be prepared: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>The e-mail goes to: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Time</Ticket_Label_Time>
@@ -829,7 +840,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<What>I collect the logs of your device in a report. Then I open an e-mail to the support.</What>
 				<Why>The support finds a problem much faster with the logs.</Why>
 				<Keeps>I change none of your settings or programs. I do not send the e-mail myself.</Keeps>
-				<Loses>Earlier reports of yours are replaced by the new one.</Loses>
+				<Loses>I delete SelfX reports that are older than 14 days. Nothing else is lost.</Loses>
 				<Duration>This takes a few minutes.</Duration>
 				<Running>I am collecting the logs of your device.</Running>
 				<Success>The e-mail with the report is open. Describe your problem and send it.</Success>

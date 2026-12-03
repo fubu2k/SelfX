@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="vi" Name="Vietnamese" NativeName="Tiếng Việt" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 Đính kèm là nhật ký thiết bị của {0}, được SelfX Service thu thập vào {1}.
 
 Mô tả sự cố:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Xin chào,
+
+Tôi đính kèm nhật ký thiết bị của {0} dưới dạng tệp, được SelfX Service thu thập vào {1}.
+
+Mô tả sự cố:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Một email có đính kèm nhật ký thiết bị đã được mở. Hãy mô tả sự cố của bạn và gửi email.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Một email có đính kèm nhật ký thiết bị đã được mở. Hãy nhập người nhận ({0}), mô tả sự cố của bạn và gửi email.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Nhật ký thiết bị đã được lưu vào {0}. Hãy đính kèm tệp này vào email (người nhận: {1}) và mô tả sự cố của bạn.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Tôi đã thu thập nhật ký và mở chương trình thư của bạn. Thư chưa có tệp đính kèm: hãy đính kèm tệp "{0}". Tệp nằm trong {1}; thư mục đã mở sẵn và tệp đã được chọn. Hãy mô tả sự cố và gửi thư đến {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Đã thu thập nhật ký thiết bị nhưng không thể chuẩn bị email: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Tôi đã thu thập nhật ký thiết bị, nhưng không thể chuẩn bị email.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>bộ phận hỗ trợ của bạn</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Báo cáo</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>một thư mục SelfX trong hồ sơ người dùng của bạn</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Lưu ý: nội dung này quá dài đối với chương trình thư của bạn nên đã được rút gọn. Hãy đính kèm tệp "{0}"; tệp này có đầy đủ chi tiết.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Tôi không thể tạo thư mục cho tệp. Vui lòng liên hệ bộ phận hỗ trợ.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Trạng thái thiết bị</Nav_Status_Text>
 		<Status_LastChecked_Text>Kiểm tra lần cuối: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Trạng thái thiết bị chưa được kiểm tra.</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Mở Hỗ trợ nhanh để nhân viên hỗ trợ có thể xem màn hình và giúp bạn – chỉ khi bạn đồng ý.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Mở Remote Help để nhân viên hỗ trợ có thể xem màn hình và giúp bạn – chỉ khi bạn đồng ý.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Thu thập nhật ký quản lý thiết bị vào một thư mục cho bộ phận hỗ trợ.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Thu thập toàn bộ nhật ký của thiết bị và mở email gửi bộ phận hỗ trợ có đính kèm báo cáo.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Thu thập nhật ký của thiết bị thành một báo cáo và mở thư gửi bộ phận hỗ trợ. Với Outlook cổ điển, báo cáo được đính kèm tự động; nếu không, bạn tự đính kèm tệp. Sẽ không có gì được gửi cho đến khi bạn nhấn "Gửi".</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Cài đặt (ngôn ngữ, giao diện và biểu tượng trạng thái)</Settings_Button_ToolTip>
 		<Settings_Title>Cài đặt</Settings_Title>
 		<Settings_Language_Text>Ngôn ngữ</Settings_Language_Text>
@@ -239,19 +250,19 @@ Mô tả sự cố:</Report_Mail_Body>
 		<Service_Short_Running>Dịch vụ SelfX đang chạy</Service_Short_Running>
 		<Service_Short_Unavailable>Dịch vụ SelfX không khả dụng</Service_Short_Unavailable>
 		<Ticket_Row_Label>Báo cáo sự cố</Ticket_Row_Label>
-		<Ticket_Row_Text>Mở thư gửi bộ phận hỗ trợ CNTT kèm mô tả của bạn và thông tin của máy tính này.</Ticket_Row_Text>
+		<Ticket_Row_Text>Mở thư gửi bộ phận hỗ trợ CNTT. Mô tả của bạn và thông tin thiết bị của máy tính này luôn đi kèm, trong thư hoặc dưới dạng tệp.</Ticket_Row_Text>
 		<Ticket_Button>Tạo phiếu yêu cầu</Ticket_Button>
 		<Help_Ticket_Text>Mở yêu cầu hỗ trợ CNTT</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Mở một email tới bộ phận hỗ trợ CNTT, đã có sẵn mô tả và thông tin thiết bị. Chỉ khi bạn nhấp "Gửi" thì email mới được gửi đi.</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Tạo phiếu yêu cầu</Ticket_Window_Title>
 		<Ticket_Intro_Text>Hãy mô tả điều gì không hoạt động. SelfX sẽ soạn sẵn thư gửi bộ phận hỗ trợ CNTT.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Mô tả của bạn</Ticket_Description_Label>
-		<Ticket_Info_Text>Thư luôn chứa thông tin của máy tính này (thông tin hệ thống và trạng thái thiết bị), trong nội dung và dưới dạng tệp đính kèm. Bạn có thể kiểm tra mọi thứ trước khi gửi. Không có gì được gửi tự động.</Ticket_Info_Text>
+		<Ticket_Info_Text>Yêu cầu hỗ trợ luôn bao gồm thông tin thiết bị của máy tính này (thông tin hệ thống và trạng thái thiết bị). Tôi cũng lưu toàn bộ nội dung thành một tệp. Với Outlook cổ điển, thông tin nằm trong thư và tệp được đính kèm tự động. Với chương trình thư khác, thông tin chỉ có trong tệp mà bạn tự đính kèm. Bạn có thể kiểm tra mọi thứ trước khi gửi thư. Không có gì được gửi tự động.</Ticket_Info_Text>
 		<Ticket_Open_Button>Mở thư</Ticket_Open_Button>
 		<Ticket_Kind_Text>Sự cố</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Thông tin thiết bị chưa được thu thập.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Thư đã được mở kèm thông tin thiết bị. Hãy kiểm tra và gửi thư.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Chương trình thư của bạn đã được mở. Hãy đính kèm tệp {0} (được chọn trong File Explorer) vào thư, kiểm tra rồi gửi.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Chương trình thư của bạn đã được mở. Thư chưa có tệp đính kèm: hãy đính kèm tệp "{0}". Tệp nằm trong {1}; thư mục đã mở sẵn và tệp đã được chọn. Hãy kiểm tra thư rồi gửi.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Không thể chuẩn bị thư: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>Thư được gửi đến: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Thời điểm</Ticket_Label_Time>
@@ -629,10 +640,10 @@ Bạn có muốn tiếp tục không?</Message>
 			<Message Id="Msg_Chkdsk">Lệnh kiểm tra đĩa sẽ được lên lịch chạy vào lần khởi động lại thiết bị tiếp theo. Sau đó, hãy khởi động lại thiết bị. Quá trình kiểm tra có thể mất vài phút.
 
 Bạn có muốn tiếp tục không?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Bộ phận hỗ trợ cần nhật ký của thiết bị để phân tích sự cố, ví dụ cài đặt ứng dụng không thành công, thiết lập không thành công hoặc thông báo lỗi. Thao tác này thu thập tất cả nhật ký và thông tin hệ thống liên quan với quyền quản trị viên thông qua dịch vụ SelfX cục bộ và mở một email mới gửi bộ phận hỗ trợ với báo cáo được đính kèm. Không có gì được gửi tự động.</Message>
-			<Message Id="Msg_SendLogs">SelfX đang thu thập nhật ký của thiết bị. Quá trình này có thể mất vài phút. Không có gì trên thiết bị của bạn bị thay đổi.
+			<Message Id="Msg_SendLogs_Explanation">Bộ phận hỗ trợ đôi khi cần nhật ký của thiết bị để tìm ra sự cố, ví dụ cài đặt ứng dụng không thành công, thiết lập không thành công hoặc thông báo lỗi. Thao tác này thu thập nhật ký thành một báo cáo và mở thư mới gửi bộ phận hỗ trợ. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo sẽ mở và bạn tự đính kèm tệp. Sẽ không có gì được gửi cho đến khi chính bạn nhấn "Gửi". Việc thu thập được thực hiện qua dịch vụ SelfX cục bộ với quyền quản trị viên.</Message>
+			<Message Id="Msg_SendLogs">SelfX đang thu thập nhật ký của thiết bị. Quá trình này có thể mất vài phút. Ngoài báo cáo mới, không có gì trên thiết bị của bạn bị thay đổi.
 
-Báo cáo chứa tên thiết bị và tên người dùng của bạn. Khi báo cáo sẵn sàng, một email mới có đính kèm báo cáo sẽ mở ra. Hãy mô tả sự cố của bạn và gửi email cho bộ phận hỗ trợ.
+Báo cáo chứa tên thiết bị và tên người dùng của bạn. Sau đó, một thư mới gửi bộ phận hỗ trợ sẽ mở ra. Với Outlook cổ điển, báo cáo được đính kèm tự động. Với chương trình thư khác, thư mục chứa báo cáo cũng sẽ mở: hãy tự đính kèm tệp. Hãy mô tả sự cố và gửi thư.
 
 Bạn có muốn tiếp tục không?</Message>
 		</Messages>

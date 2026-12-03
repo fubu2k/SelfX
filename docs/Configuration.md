@@ -528,8 +528,11 @@ page, Intune detection). The window and the tray notice show a sentence in the l
 `HealthText_*` in the language files, section `SystemInfo`). Technical raw values (for example the BitLocker state)
 stay in *System information*, in the support page and in the log. A value that SelfX does not know gives a neutral
 sentence for the status. The text of a script check of your own (`Script`, `Compliance`) is shown as the script wrote
-it (at most 400 characters), so write it for the user. A text with an absolute path (a drive such as `D:\` or a
-UNC path) and the error messages of SelfX itself are not shown; the card shows the neutral sentence instead.
+it (at most 400 characters), so write it for the user. The service marks the last output line of such a script in the status
+cache (field `DetailSource` = `Script`); only a marked text is shown. A text with an absolute path (a drive such as `D:\`
+or a UNC path), the error messages of SelfX itself and of .NET, and the exit code are not shown; the card shows the
+neutral sentence instead. A status cache written before this field existed has no mark; until the next check the card
+shows the neutral sentence.
 
 **Example `Health_Config.xml`:**
 
@@ -747,8 +750,9 @@ checks only the affected row again. The result of that check counts, not the exi
 ## Device logs for support
 
 With *Send device logs to support*, SelfX collects all logs needed to analyze a device problem. Then an
-e-mail to support opens with the report attached. **Nothing is sent automatically.** The user describes
-the problem and sends the e-mail themselves.
+e-mail to support opens. Classic Outlook attaches the report; with another mail program the folder with the report
+opens and the user attaches the file (a `mailto:` link cannot carry a file). **Nothing is sent automatically.** The user
+describes the problem and sends the e-mail themselves.
 
 **Process:**
 
@@ -757,9 +761,41 @@ the problem and sends the e-mail themselves.
    (`DeviceLogs_Compress`).
 3. The folder is protected: full control for SYSTEM and administrators, read only for the requesting user.
    The service deletes reports older than 7 days once a day.
-4. The user interface copies the report and opens the e-mail. With the ticket on, the recipient is the address the
-   ticket goes to (the matching assignment, otherwise `Ticket_Mail`); with the ticket off it is `Support_Mail` (see
-   [Help window](#help-window)).
+4. The user interface copies the report into the [folder of the user](#folder-of-the-user) and opens the e-mail. With
+   the ticket on, the recipient is the address the ticket goes to (the matching assignment, otherwise `Ticket_Mail`);
+   with the ticket off it is `Support_Mail` (see [Help window](#help-window)).
+5. Which mail program opens:
+   - *Classic Outlook:* recipient, subject, text and the report as attachment.
+   - *`outlook.exe /a`* (classic Outlook without its programming interface): the report as attachment; the user adds the
+     recipient.
+   - *New Outlook or another mail program:* recipient, subject and a text that does not claim an attachment. Explorer
+     opens the folder with the report selected; the user attaches it. A text that is too long for the link is shortened
+     by whole lines and ends with a note that names the file.
+6. The result shows the [run ID](#run-id) of the collection for every outcome; the support finds the report of that run
+   with it.
+
+<a id="folder-of-the-user"></a>
+**Folder of the user (ticket file and copy of the report).** SelfX puts the file of the ticket
+(`TicketInfo-<device>-<time>.txt`, the whole text of the ticket) and the copy of the report
+(`DeviceLogs-<device>-<time>.zip` or `.txt`) into a folder in the user's own *Downloads* folder: `SelfX Reports` in English,
+`SelfX-Berichte` in German (UI key `Report_Folder_Name` of the window language). The result names only the file and
+*Downloads › SelfX Reports*, never the whole path of the profile.
+
+- The folder is used only when the *Downloads* folder is a local folder on a fixed drive (no network path, no network
+  or removable drive), when neither *Downloads* nor the folder below it is a junction or a link, when *Downloads* is not
+  inside a OneDrive folder (the report holds logs and should not be synchronized) and when the user owns the folder.
+  Otherwise SelfX uses `%LOCALAPPDATA%\SelfX\Reports`, says "a SelfX folder in your user profile" and writes the reason
+  (not the path) to the user log.
+- Rights: the folder inherits the rights of the profile (the user, SYSTEM, administrators). Everything runs with the
+  rights of the signed-in user; no SYSTEM process writes there.
+- Files are written as new files; SelfX never follows a link there. When the user creates the next ticket or report, SelfX
+  deletes its own files of these two name patterns that are older than 14 days, in this folder and in the former folder
+  `%LOCALAPPDATA%\SelfX\Reports`; never other files, folders or files of another account, and nothing through a link.
+  There is no timer and no cleanup at start. A folder with the name of a language chosen earlier stays as it is.
+- The ticket file holds the whole text of the ticket, with the description of the user.
+- When neither *Downloads* nor the fallback can be used, the mail program is not opened: the result says that SelfX could not
+  create a folder for the file, the user log names the reason. Error messages are shown and logged without paths.
+- Uninstall does not remove the folder: it is data of the user.
 
 **What a normal user sees:** The report is shortened per user. Administrators with elevated rights get the
 complete report. Normal users see:
@@ -877,9 +913,14 @@ the row *Report a problem* with the button *Create ticket*.
 
 **Handover to the mail program:**
 
-- *Classic Outlook:* recipient, subject, text and the file `TicketInfo-<device>-<time>.txt` as attachment.
-- *New Outlook or another mail program:* recipient, subject and text. The text is length-limited and
-  shortened if needed. SelfX marks the complete file in Explorer. The user attaches it themselves.
+- *Classic Outlook:* recipient, subject, text and the file `TicketInfo-<device>-<time>.txt` (the whole text of the
+  ticket) as attachment.
+- *New Outlook or another mail program:* recipient, subject and text, no attachment (a `mailto:` link cannot carry a
+  file). Explorer opens the [folder of the user](#folder-of-the-user) with the file selected; the user attaches it. Some
+  mail programs do not open a link of more than about 1,800 characters. Then SelfX leaves out the device information as a
+  whole, then shortens the description by whole lines from the end (a single long line at the last word boundary that
+  fits); the description stays a closed block and the fixed fields always stay. A note at the end of the text
+  says that it was shortened and names the file with the whole text.
 
 **Subject structure:** `[<Ticket_Subject_Tag> <type>] <device>`, for example `[SelfX Incident] PC-0815`. With a device
 category it is `[<Ticket_Subject_Tag> <type>] <category> - <device>`. The type is one word in the language of the window
@@ -910,7 +951,7 @@ indented inside the text, too, and is easy to see in the block. A ticket system 
 literally as code: a link, an image or HTML in the text, for example in the name of a Wi-Fi from the device
 information, is not run. There are no Markdown fences. The indentation costs about 150 characters for a device block of
 about 40 lines. The mail with the file as attachment (classic Outlook) is not limited by it; with a mail program that
-shortens the text, the device block is cut first. Filters of a ticket system that read the English labels must be
+needs a shorter text, the device block is left out as a whole first. Filters of a ticket system that read the English labels must be
 adapted for the other languages.
 
 **Who receives the e-mail.** The order, from highest priority:
@@ -1295,7 +1336,8 @@ counter and holds no name, no SID, no time and no device. It grants nothing: no 
 never reads one. The window only gets it back for `RUN` and `APPRETRY`. User actions have none. Technical details:
 [Architecture](Architecture.md#pipe-protocol).
 
-**Where the user sees it.** After a failure or a time-out the row of the result shows it. A ticket that the user
+**Where the user sees it.** After a failure or a time-out the row of the result shows it. *Send device logs to support*
+shows it for every outcome, so the support can find the report of that run. A ticket that the user
 opens from this result (also through *Ask Copilot*, then *No, create a ticket*) carries it in the field `Run ID`, with
 the name of the solution or of the line of the device status, for example `Run ID: K7M2QX4P (Restart the network connection)`.
 A ticket from the help window or the navigation, or after a user action, carries none.

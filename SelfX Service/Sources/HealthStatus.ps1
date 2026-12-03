@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.4
+    Version: 3.1.5
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -49,18 +49,23 @@
                                        no row, so no repair, not counted by the tray, empty in the inventory; missing = on, an invalid value
                                        = on with one warning in the log (Test-SelfXHealthSwitchOn)
     3.1.4  2026-12-03  fubu2k          B54 review: more than one element of a switch = on, with one fixed warning (no values)
+    3.1.5  2026-12-03  fubu2k          B22-S: a result whose detail is the line that a health script wrote itself carries DetailSource = 'Script'
+                                       (Get-SelfXCustomHealth); messages of SelfX (exit code, errors) do not. The window shows company text only with it.
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
     function New-SelfXHealthResult {
         # Pending is a warning (action outstanding, e.g. updates to install), not an error.
         param([string]$Id, [ValidateSet('OK','Pending','Error','Unknown')][string]$Status,
-        [string]$Detail, [string]$Name = '')
-    [pscustomobject]@{
+        [string]$Detail, [string]$Name = '', [switch]$FromScript)
+    $result = [pscustomobject]@{
         Id = $Id; Name = $Name; Status = $Status
         Detail = $Detail.Substring(0, [Math]::Min(600, $Detail.Length))
         CheckedAt = [datetime]::UtcNow.ToString('o')
     }
+    # Only the output of a health script is marked. The window uses the mark to decide what is a text of the company (it is display only, it grants nothing).
+    if ($FromScript) { $result | Add-Member -NotePropertyName DetailSource -NotePropertyValue 'Script' }
+    $result
 }
 
 function Format-SelfXHealthTime {
@@ -718,8 +723,10 @@ function Get-SelfXCustomHealth {
         $status = if ($code -eq 0) { 'OK' } else { $FailStatus }
         # The exit code defines the status; the last output line of the script is shown as detail.
         $text = Get-SelfXHealthScriptText $run.Output
+        # Only a line that the script wrote itself is marked; "Exit code" and every error text come from SelfX.
+        $fromScript = [bool]$text
         if (-not $text) { $text = "Exit code: $code" }
-        New-SelfXHealthResult $Id $status $text $name
+        New-SelfXHealthResult $Id $status $text $name -FromScript:$fromScript
     } catch { New-SelfXHealthResult $Id Error $_.Exception.Message $name }
 }
 

@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="fr" Name="French" NativeName="français" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 Vous trouverez en pièce jointe les journaux de l’appareil {0}, collectés par SelfX Service le {1}.
 
 Description du problème :</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Bonjour,
+
+Je joins sous forme de fichier les journaux de l’appareil {0}, collectés par SelfX Service le {1}.
+
+Description du problème :</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Un e-mail contenant les journaux de l’appareil en pièce jointe a été ouvert. Décrivez votre problème et envoyez l’e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Un e-mail contenant les journaux de l’appareil en pièce jointe a été ouvert. Saisissez le destinataire ({0}), décrivez votre problème et envoyez l’e-mail.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Les journaux de l’appareil ont été enregistrés dans {0}. Joignez ce fichier à un e-mail (destinataire : {1}) et décrivez votre problème.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>J’ai collecté les journaux et ouvert votre programme de messagerie. L’e-mail ne contient pas encore de pièce jointe : joignez le fichier « {0} ». Il se trouve dans {1} ; le dossier est déjà ouvert et le fichier sélectionné. Décrivez votre problème et envoyez l’e-mail à {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Les journaux de l’appareil ont été collectés, mais l’e-mail n’a pas pu être préparé : {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>J'ai collecté les journaux de l'appareil, mais je n'ai pas pu préparer l'e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>votre support</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Rapports</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>un dossier SelfX dans votre profil utilisateur</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Remarque : ce texte était trop long pour votre programme de messagerie et a été raccourci. Joignez le fichier « {0} », il contient toutes les informations.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Je n’ai pas pu créer de dossier pour le fichier. Contactez le support.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>État de l’appareil</Nav_Status_Text>
 		<Status_LastChecked_Text>Dernière vérification : {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>L’état de l’appareil n’a pas encore été vérifié.</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ Description du problème :</Report_Mail_Body>
 		<Tooltip_QuickAssist>Ouvrez l’Assistance rapide afin qu’une personne du support puisse voir votre écran et vous aider – uniquement avec votre accord.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Ouvrez l’Remote Help afin qu’une personne du support puisse voir votre écran et vous aider – uniquement avec votre accord.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Collectez les journaux de gestion de l’appareil dans un dossier pour le support.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Collectez tous les journaux de votre appareil et ouvrez un e-mail au support avec le rapport en pièce jointe.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Rassemble les journaux de votre appareil dans un rapport et ouvre un e-mail au support. Avec l’Outlook classique, le rapport est joint automatiquement ; sinon, vous joignez le fichier vous-même. Rien n’est envoyé avant que vous cliquiez sur « Envoyer ».</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Paramètres (langue, apparence et icône d’état)</Settings_Button_ToolTip>
 		<Settings_Title>Paramètres</Settings_Title>
 		<Settings_Language_Text>Langue</Settings_Language_Text>
@@ -239,19 +250,19 @@ Description du problème :</Report_Mail_Body>
 		<Service_Short_Running>Service SelfX actif</Service_Short_Running>
 		<Service_Short_Unavailable>Service SelfX indisponible</Service_Short_Unavailable>
 		<Ticket_Row_Label>Signaler un problème</Ticket_Row_Label>
-		<Ticket_Row_Text>Ouvrez un e-mail au support informatique avec votre description et les informations de cet ordinateur.</Ticket_Row_Text>
+		<Ticket_Row_Text>Ouvre un e-mail au support informatique. Votre description et les informations de cet ordinateur sont toujours jointes, dans l’e-mail ou sous forme de fichier.</Ticket_Row_Text>
 		<Ticket_Button>Créer un ticket</Ticket_Button>
 		<Help_Ticket_Text>Ouvrir un ticket auprès du support informatique</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Ouvrez un e-mail au support informatique, déjà préparé avec votre description et les informations de l'appareil. Rien n'est envoyé avant que vous cliquiez sur « Envoyer ».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Créer un ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Décrivez ce qui ne fonctionne pas. SelfX prépare un e-mail pour le support informatique.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Votre description</Ticket_Description_Label>
-		<Ticket_Info_Text>L’e-mail contient toujours les informations de cet ordinateur (informations système et état de l’appareil), dans le texte et en pièce jointe. Vous pouvez tout vérifier avant l’envoi. Rien n’est envoyé automatiquement.</Ticket_Info_Text>
+		<Ticket_Info_Text>Le ticket contient toujours les informations de cet ordinateur (informations système et état de l’appareil). J’enregistre aussi le texte complet dans un fichier. Avec l’Outlook classique, les informations figurent dans l’e-mail et le fichier est joint automatiquement ; sinon, vous le joignez vous-même. Vous pouvez tout vérifier avant d’envoyer l’e-mail. Rien n’est envoyé automatiquement.</Ticket_Info_Text>
 		<Ticket_Open_Button>Ouvrir l’e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incident</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Les informations de l’appareil n’ont pas encore été collectées.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>L’e-mail a été ouvert avec les informations de l’appareil en pièce jointe. Vérifiez-le et envoyez-le.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Votre programme de messagerie a été ouvert. Joignez le fichier {0} (sélectionné dans l’Explorateur) à l’e-mail, vérifiez-le et envoyez-le.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Votre programme de messagerie a été ouvert. L’e-mail ne contient pas encore de pièce jointe : joignez le fichier « {0} ». Il se trouve dans {1} ; le dossier est déjà ouvert et le fichier sélectionné. Vérifiez l’e-mail et envoyez-le.</Ticket_Manual_Text>
 		<Ticket_Error_Text>L’e-mail n’a pas pu être préparé : {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>L’e-mail est envoyé à : {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Date et heure</Ticket_Label_Time>
@@ -629,10 +640,10 @@ Voulez-vous continuer ?</Message>
 			<Message Id="Msg_Chkdsk">Une vérification du disque sera planifiée au prochain redémarrage de votre appareil. Redémarrez ensuite l’appareil. La vérification peut prendre plusieurs minutes.
 
 Voulez-vous continuer ?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Le support a besoin des journaux de votre appareil pour analyser un problème, par exemple l’échec de l’installation d’une application, l’échec d’une configuration ou un message d’erreur. Cette action collecte tous les journaux et informations système pertinents avec des droits d’administrateur via le service SelfX local et ouvre un nouvel e-mail au support avec le rapport en pièce jointe. Rien n’est envoyé automatiquement.</Message>
-			<Message Id="Msg_SendLogs">SelfX collecte maintenant les journaux de votre appareil. Cela peut prendre plusieurs minutes. Rien n’est modifié sur votre appareil.
+			<Message Id="Msg_SendLogs_Explanation">Le support a parfois besoin des journaux de votre appareil pour trouver un problème, par exemple l’échec d’une installation d’application, d’une configuration ou un message d’erreur. Cette action rassemble les journaux dans un rapport et ouvre un nouvel e-mail au support. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre et vous joignez le fichier vous-même. Rien n’est envoyé avant que vous cliquiez vous-même sur « Envoyer ». La collecte passe par le service SelfX local, avec des droits d’administrateur.</Message>
+			<Message Id="Msg_SendLogs">SelfX collecte maintenant les journaux de votre appareil. Cela peut prendre plusieurs minutes. Hormis le nouveau rapport, rien n’est modifié sur votre appareil.
 
-Le rapport contient le nom de votre appareil et votre nom d’utilisateur. Lorsqu’il est prêt, un nouvel e-mail avec le rapport en pièce jointe s’ouvre. Décrivez votre problème et envoyez l’e-mail au support.
+Le rapport contient le nom de votre appareil et votre nom d’utilisateur. Ensuite, un nouvel e-mail au support s’ouvre. Avec l’Outlook classique, le rapport est joint automatiquement. Avec un autre programme de messagerie, le dossier du rapport s’ouvre aussi : joignez vous-même le fichier. Décrivez votre problème et envoyez l’e-mail.
 
 Voulez-vous continuer ?</Message>
 		</Messages>

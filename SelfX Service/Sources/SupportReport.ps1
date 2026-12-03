@@ -8,7 +8,10 @@
     Post_Action MailReport) has written the report to ProgramData\SelfX\Reports\<SID of the
     user>, Send-SelfXSupportReport:
       1. takes the newest DeviceLogs-* file of the current user (only that user can read it),
-      2. copies it to %LOCALAPPDATA%\SelfX\Reports (older copies there are deleted),
+      2. copies it to the folder of the user that the window names (Resolve-SelfXUserReportFolder: Downloads\<name of the
+         language>, for example Downloads\SelfX-Berichte; %LOCALAPPDATA%\SelfX\Reports when that folder cannot be used).
+         SelfX files there that are older than 14 days are deleted (Remove-SelfXOldReportFiles); a copy of the same report
+         is replaced,
       3. adds the user's own SelfX logs (ProgramData\SelfX\Logs\Users\<own SID>, last DeviceLogs_Days
          days) to the copy with the rights of the user. They are not read by the System
          action: the folder is user-writable, so a read as SYSTEM could be redirected to protected
@@ -18,7 +21,9 @@
          - classic Outlook through COM (recipient, subject and text filled in), else
          - outlook.exe /a <file> (Outlook fills in nothing, the user adds the recipient), else
          - the default mail app through mailto: and an Explorer window with the file selected,
-           so the user can attach the file (for example new Outlook, which has no COM interface).
+           so the user can attach the file (for example new Outlook, which has no COM interface). A mailto link cannot carry a
+           file: the text for this way (ManualBody) does not say that a file is attached, and the window tells the user to
+           attach it. A link that is too long is shortened by whole lines and ends with a note (ConvertTo-SelfXMailtoLink).
     The e-mail is only displayed, never sent: the user describes the issue and sends it.
     Nothing runs elevated and nothing is sent automatically.
 
@@ -26,7 +31,7 @@
     Name    : SupportReport.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -34,7 +39,234 @@
     3.1.0    2026-11-29  fubu2k               Own user logs: owner check also on Windows PowerShell 5.1 (File.GetAccessControl);
                                               still fails closed when the owner cannot be read
     3.1.1    2026-12-01  fubu2k               Empty catch blocks write one fixed line to the log (the type of the exception, never its text) when the log function exists.
+    3.1.2    2026-12-03  fubu2k               B27/B43: folder of the user Downloads\<name> with checks and fallback (Resolve-SelfXUserReportFolder,
+                                              Get-SelfXReportFolderName, Get-SelfXDownloadsFolder, Get-SelfXItemOwnerSid), cleanup of own SelfX
+                                              files older than 14 days (Remove-SelfXOldReportFiles), Explorer with a checked path
+                                              (Show-SelfXFileInFolder), mailto link that leaves out whole lines and adds a note
+                                              (ConvertTo-SelfXMailtoLink), Send-SelfXSupportReport -ManualBody -CutNote
+    3.1.2    2026-12-03  fubu2k               B-2-R: ConvertTo-SelfXMailtoLink tries the whole text with the note before it takes lines away; the former folder
+                                              %LOCALAPPDATA%\SelfX\Reports is cleaned like the folder of the user (Clear-SelfXLegacyReportFolder);
+                                              comment on the second copy of the address pattern
 #>
+
+function ConvertTo-SelfXMailtoLink {
+    # mailto link for the default mail app. To and Cc are empty or one plain address (from the configuration; never from the user).
+    # Some mail apps do not open a link longer than MaxLength. Then the text is shortened, never inside a line:
+    #   1. each of ShorterBodies in turn (the caller gives them in order, for example the ticket without the device block, then the
+    #      fixed fields only), each followed by an empty line and CutNote;
+    #   2. whole lines from the end of the shortest text, then CutNote;
+    #   3. CutNote alone.
+    # CutNote tells the user where the whole text is (the window puts the name of the file in it). It is encoded like the body.
+    param(
+        [AllowEmptyString()][string]$To = '',
+        [AllowEmptyString()][string]$Subject = '',
+        [AllowEmptyString()][string]$Body = '',
+        [AllowEmptyString()][string]$Cc = '',
+        [string[]]$ShorterBodies = @(),
+        [AllowEmptyString()][string]$CutNote = '',
+        [int]$MaxLength = 1800
+    )
+    # Same pattern as Test-SelfXTicketAddress of TicketMail.ps1 (this file also runs as text in the background runspace, without
+    # TicketMail.ps1); change both together (Test-ReportMail.ps1 checks it).
+    $addressPattern = '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}\z'
+    if ($To -and $To -notmatch $addressPattern) { throw 'Invalid recipient address.' }
+    if ($Cc -and $Cc -notmatch $addressPattern) { throw 'Invalid Cc address.' }
+    $note = "$CutNote".Trim()
+    # Without a note of the window an English one (like every other fallback text).
+    if (-not $note) { $note = '[The text was too long for the mail program and was shortened.]' }
+    $prefix = 'mailto:{0}?subject={1}' -f $To, [uri]::EscapeDataString("$Subject")
+    if ($Cc) { $prefix += "&cc=$Cc" }
+    $prefix += '&body='
+    $encode = { param([string]$Text) [uri]::EscapeDataString($Text) }
+    $fits = { param([string]$Text) (($prefix.Length + (& $encode $Text).Length) -le $MaxLength) }
+    $withNote = {
+        param([string]$Text)
+        $kept = "$Text".TrimEnd()
+        if ($kept) { return ($kept + "`r`n`r`n" + $note) }
+        return $note
+    }
+    if (& $fits $Body) { return ($prefix + (& $encode $Body)) }
+    $shorter = @($ShorterBodies | Where-Object { $null -ne $_ })
+    if (-not $shorter.Count) {
+        # The whole text with the note first (a text that ends with empty lines or spaces can fit then).
+        $text = & $withNote $Body
+        if (& $fits $text) { return ($prefix + (& $encode $text)) }
+    }
+    foreach ($candidate in $shorter) {
+        $text = & $withNote $candidate
+        if (& $fits $text) { return ($prefix + (& $encode $text)) }
+    }
+    $base = if ($shorter.Count) { $shorter[$shorter.Count - 1] } else { $Body }
+    $lines = New-Object System.Collections.Generic.List[string]
+    foreach ($line in ("$base" -split "\r?\n")) { $lines.Add($line) }
+    while ($lines.Count -gt 0) {
+        $lines.RemoveAt($lines.Count - 1)
+        $text = & $withNote ($lines -join "`r`n")
+        if (& $fits $text) { return ($prefix + (& $encode $text)) }
+    }
+    if (& $fits $note) { return ($prefix + (& $encode $note)) }
+    return $prefix
+}
+
+function Get-SelfXReportFolderName {
+    # Name of the folder in Downloads, from the language file (UI key Report_Folder_Name). A name that is not one plain folder name
+    # (path characters, control characters, leading or trailing space, trailing dot, a reserved device name, more than 64
+    # characters) gives the English default, so the language file can never point outside the folder of the user.
+    param([AllowNull()][AllowEmptyString()][string]$Name)
+    $default = 'SelfX Reports'
+    $text = "$Name"
+    if ($text -cnotmatch '^[^\x00-\x1F\x7F\\/:*?"<>| ][^\x00-\x1F\x7F\\/:*?"<>|]{0,63}\z') { return $default }
+    if ($text -match '[. ]\z') { return $default }
+    if ($text -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?\z') { return $default }
+    return $text
+}
+
+function Get-SelfXDownloadsFolder {
+    # The Downloads folder of the signed-in user, as the Windows shell knows it (known folder Downloads, also when it was moved).
+    # Empty when it cannot be read; the caller then uses the fallback.
+    $shell = $null
+    try {
+        $shell = New-Object -ComObject Shell.Application
+        $space = $shell.NameSpace('shell:Downloads')
+        if ($space) { return "$($space.Self.Path)" }
+    } catch {
+        if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Report folder: the Downloads folder could not be read ({0}).') -f $_.Exception.GetType().Name) 'Warning' }
+    } finally {
+        if ($shell -and [Runtime.InteropServices.Marshal]::IsComObject($shell)) { $null = [Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+    }
+    return ''
+}
+
+function Get-SelfXItemOwnerSid {
+    # SID of the owner of a file or folder (the link itself is not followed: callers refuse reparse points before).
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $item = Get-Item -LiteralPath $Path -Force
+    $sections = [Security.AccessControl.AccessControlSections]::Owner
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        $acl = [IO.FileSystemAclExtensions]::GetAccessControl($item, $sections)
+    } elseif ($item.PSIsContainer) {
+        $acl = [IO.Directory]::GetAccessControl($item.FullName, $sections)
+    } else {
+        $acl = [IO.File]::GetAccessControl($item.FullName, $sections)
+    }
+    return $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+}
+
+function Initialize-SelfXOwnFolder {
+    # Makes the folder when it is missing and checks it: a folder, no junction or link, owned by Sid (when Sid is given).
+    # Returns '' when the folder can be used, otherwise the reason (ReparsePoint, NotFolder, CreateFailed, NotOwner).
+    param([Parameter(Mandatory = $true)][string]$Path, [string]$Sid = '')
+    $info = New-Object IO.DirectoryInfo $Path
+    if ([int]$info.Attributes -eq -1) {
+        try { $info = [IO.Directory]::CreateDirectory($Path) } catch { return 'CreateFailed' }
+        $info.Refresh()
+    }
+    if ($info.Attributes -band [IO.FileAttributes]::ReparsePoint) { return 'ReparsePoint' }
+    if (-not ($info.Attributes -band [IO.FileAttributes]::Directory)) { return 'NotFolder' }
+    if ($Sid) {
+        $owner = ''
+        try { $owner = Get-SelfXItemOwnerSid -Path $info.FullName } catch { $owner = '' }
+        if ($owner -ne $Sid) { return 'NotOwner' }
+    }
+    return ''
+}
+
+function Resolve-SelfXUserReportFolder {
+    # Folder of the user for the ticket file and the copy of the device logs report: <Downloads>\<Name> (Name from the language file,
+    # checked by Get-SelfXReportFolderName). Everything is in the profile of the signed-in user and runs with the rights of the user.
+    # The folder is used only when
+    #   - the Downloads folder is a local folder on a fixed drive (no UNC path, no \?\ path, no network or removable drive),
+    #   - neither the Downloads folder nor the folder below it is a junction or a link,
+    #   - the Downloads folder is not inside a OneDrive folder (CloudRoots; the report holds logs and should not be synchronized),
+    #   - the folder below it belongs to the user (Sid).
+    # Otherwise the fallback %LOCALAPPDATA%\SelfX\Reports is used (Fallback = $true, Reason says why; not a junction there either).
+    # Returns Path ('' when no folder can be used), Display (Downloads > <name>, without the profile path), Fallback, Reason.
+    param(
+        [AllowNull()][AllowEmptyString()][string]$Name,
+        [AllowNull()][AllowEmptyString()][string]$KnownFolder = (Get-SelfXDownloadsFolder),
+        [string]$Fallback = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
+        [string[]]$CloudRoots = @($env:OneDrive, $env:OneDriveCommercial, $env:OneDriveConsumer)
+    )
+    $folderName = Get-SelfXReportFolderName $Name
+    $known = "$KnownFolder".Trim()
+    $reason = ''
+    $full = ''
+    if (-not $known) { $reason = 'KnownFolderMissing' }
+    elseif ($known -notmatch '^[A-Za-z]:\\') { $reason = 'NotLocal' }
+    elseif (-not [IO.Directory]::Exists($known)) { $reason = 'KnownFolderMissing' }
+    else {
+        $full = [IO.Path]::GetFullPath($known).TrimEnd('\')
+        $drive = $null
+        try { $drive = New-Object IO.DriveInfo ($full.Substring(0, 3)) } catch { $drive = $null }
+        if (-not $drive -or $drive.DriveType -ne [IO.DriveType]::Fixed) { $reason = 'NotLocal' }
+        elseif ((New-Object IO.DirectoryInfo $full).Attributes -band [IO.FileAttributes]::ReparsePoint) { $reason = 'ReparsePoint' }
+        else {
+            foreach ($cloud in @($CloudRoots | Where-Object { "$_" -match '^[A-Za-z]:\\' })) {
+                $cloudFull = [IO.Path]::GetFullPath("$cloud").TrimEnd('\')
+                if ($full.Equals($cloudFull, [StringComparison]::OrdinalIgnoreCase) -or $full.StartsWith($cloudFull + '\', [StringComparison]::OrdinalIgnoreCase)) { $reason = 'CloudFolder'; break }
+            }
+        }
+    }
+    if (-not $reason) {
+        $target = Join-Path $full $folderName
+        $reason = Initialize-SelfXOwnFolder -Path $target -Sid $Sid
+        if (-not $reason) {
+            return [pscustomobject]@{ Path = $target; Display = ('{0} {1} {2}' -f (Split-Path -Leaf $full), [char]0x203A, $folderName); Fallback = $false; Reason = '' }
+        }
+    }
+    $fallbackPath = ''
+    if ("$Fallback" -match '^[A-Za-z]:\\' -and -not (Initialize-SelfXOwnFolder -Path $Fallback)) { $fallbackPath = $Fallback }
+    return [pscustomobject]@{ Path = $fallbackPath; Display = ''; Fallback = $true; Reason = $reason }
+}
+
+function Remove-SelfXOldReportFiles {
+    # Deletes the own SelfX files of the folder that are older than Days: ticket files (TicketInfo-<device>-<time>.txt) and copies of
+    # the device logs report (DeviceLogs-<device>-<time>.zip or .txt). Never other files, folders, links or files of another owner;
+    # nothing when the folder itself is a junction or a link. Returns the number of deleted files.
+    param([Parameter(Mandatory = $true)][string]$Folder, [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value), [int]$Days = 14, [datetime]$Now = [datetime]::Now)
+    if ($Days -lt 1) { $Days = 1 }
+    $info = New-Object IO.DirectoryInfo $Folder
+    if (-not $info.Exists -or ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return 0 }
+    $limit = $Now.AddDays(-$Days)
+    $deleted = 0
+    foreach ($file in $info.GetFiles()) {
+        if ($file.Name -notmatch '^(TicketInfo-[A-Za-z0-9-]{1,63}-\d{8}-\d{6}\.txt|DeviceLogs-[A-Za-z0-9-]{1,63}-\d{8}-\d{6}\.(zip|txt))\z') { continue }
+        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+        if ($file.LastWriteTime -ge $limit) { continue }
+        $owner = ''
+        try { $owner = Get-SelfXItemOwnerSid -Path $file.FullName } catch { $owner = '' }
+        if ($owner -ne $Sid) { continue }
+        try { $file.Delete(); $deleted++ } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Report folder: an old SelfX file could not be deleted ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
+    }
+    return $deleted
+}
+
+function Clear-SelfXLegacyReportFolder {
+    # The folder that SelfX used before Downloads (%LOCALAPPDATA%\SelfX\Reports, the same place as the fallback): when the files now go
+    # elsewhere, own SelfX files older than 14 days are deleted there too, with the same rules (Remove-SelfXOldReportFiles: name
+    # pattern, own SID, no links, no folders, nothing through a junction). A missing folder is not created. A problem here never stops
+    # the ticket or the report: one log line with the type of the exception.
+    param([string]$Folder, [string]$Destination, [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
+    if (-not $Folder -or $Folder -notmatch '^[A-Za-z]:\\') { return }
+    try {
+        $legacy = [IO.Path]::GetFullPath($Folder).TrimEnd('\')
+        if ($Destination -and $legacy.Equals([IO.Path]::GetFullPath($Destination).TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)) { return }
+        $null = Remove-SelfXOldReportFiles -Folder $legacy -Sid $Sid
+    } catch {
+        if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Report folder: the former SelfX folder could not be cleaned up ({0}).') -f $_.Exception.GetType().Name) 'Warning' }
+    }
+}
+
+function Show-SelfXFileInFolder {
+    # Opens Explorer with the file selected. Only a local file that SelfX wrote (absolute path on a drive, no quote, no link).
+    param([Parameter(Mandatory = $true)][string]$Path)
+    if ($Path -notmatch '^[A-Za-z]:\\' -or $Path.Contains('"')) { throw 'The file is not a local file.' }
+    $info = New-Object IO.FileInfo $Path
+    if (-not $info.Exists) { throw 'The file does not exist.' }
+    if ($info.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The file is a link.' }
+    Start-Process -FilePath ([IO.Path]::Combine($env:SystemRoot, 'explorer.exe')) -ArgumentList "/select,`"$($info.FullName)`""
+}
 
 function Get-SelfXReportFolder {
     # Report folder of the current user, written by the System action and readable only by this user.
@@ -51,15 +283,26 @@ function Get-SelfXLatestReport {
 }
 
 function Copy-SelfXReport {
-    # A copy in the user profile stays available after the next run replaces the System copy.
+    # A copy in the folder of the user stays available after the next run replaces the System copy. Own SelfX files older than
+    # 14 days are deleted first, also in the former folder (Clear-SelfXLegacyReportFolder); a copy of the same report is replaced.
+    # The copy is written as a new file (no link is followed).
     param(
         [Parameter(Mandatory = $true)][string]$Path,
-        [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports')
+        [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value),
+        [string]$LegacyFolder = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports')
     )
-    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
-    Get-ChildItem -LiteralPath $Destination -File -Filter 'DeviceLogs-*' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    $target = Join-Path $Destination (Split-Path -Leaf $Path)
-    Copy-Item -LiteralPath $Path -Destination $target -Force
+    $folder = [IO.Directory]::CreateDirectory($Destination)
+    if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The report folder is a link.' }
+    $null = Remove-SelfXOldReportFiles -Folder $folder.FullName -Sid $Sid
+    Clear-SelfXLegacyReportFolder -Folder $LegacyFolder -Destination $folder.FullName -Sid $Sid
+    $target = Join-Path $folder.FullName (Split-Path -Leaf $Path)
+    $existing = New-Object IO.FileInfo $target
+    if ([int]$existing.Attributes -ne -1) {
+        if ($existing.Attributes -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Directory)) { throw 'The copy cannot be written.' }
+        $existing.Delete()
+    }
+    [IO.File]::Copy($Path, $target, $false)
     return $target
 }
 
@@ -219,15 +462,16 @@ function Start-SelfXOutlookCommandLine {
 }
 
 function Start-SelfXManualMail {
-    # Default mail app with recipient, subject and text, plus the file selected in Explorer.
-    param([string]$To, [string]$Subject, [string]$Body, [string]$Attachment)
+    # Default mail app with recipient, subject and text, plus the file selected in Explorer. mailto cannot attach a file: the user
+    # attaches it from the Explorer window. CutNote ({0} = name of the file) ends a text that was too long for the link.
+    param([string]$To, [string]$Subject, [string]$Body, [string]$Attachment, [string]$CutNote = '')
     try {
         # The address keeps its @ readable; some mail apps do not decode %40 in the recipient.
-        $mailto = 'mailto:{0}?subject={1}&body={2}' -f ([uri]::EscapeDataString("$To") -replace '%40', '@'),
-            [uri]::EscapeDataString("$Subject"), [uri]::EscapeDataString("$Body")
+        $note = "$CutNote".Replace('{0}', (Split-Path -Leaf "$Attachment"))
+        $mailto = ConvertTo-SelfXMailtoLink -To "$To" -Subject "$Subject" -Body "$Body" -CutNote $note
         Start-Process -FilePath $mailto
     } catch { if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) { Write-SelfXLog (('Support report: the mail program could not be started with the prepared mail ({0}).') -f $_.Exception.GetType().Name) 'Warning' } }
-    Start-Process -FilePath ([IO.Path]::Combine($env:SystemRoot, 'explorer.exe')) -ArgumentList "/select,`"$Attachment`""
+    Show-SelfXFileInFolder -Path $Attachment
 }
 
 function Send-SelfXSupportReport {
@@ -237,11 +481,16 @@ function Send-SelfXSupportReport {
         OutlookCommandLine, Manual, NotFound or Error), Path (attached copy), Message and
         UserLogs (number of own user logs added to the copy).
         Days is DeviceLogs_Days of Tool_Config.xml (1-60, otherwise 7). UsersRoot is only for tests.
+        Body is the text for Outlook (the report is attached there); ManualBody the text for mailto (the user attaches the file;
+        empty = Body); CutNote the note when the mailto text is too long ({0} = name of the file). Destination is the folder of the
+        user (Resolve-SelfXUserReportFolder).
     #>
     param(
         [string]$To,
         [string]$Subject,
         [string]$Body,
+        [string]$ManualBody = '',
+        [string]$CutNote = '',
         [string]$ReportFolder = (Get-SelfXReportFolder),
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
         $Days = 7,
@@ -269,7 +518,7 @@ function Send-SelfXSupportReport {
         return [pscustomobject]@{ Status = 'OutlookCommandLine'; Path = $copy; Message = ($errors -join ' / '); UserLogs = $userLogs }
     } catch { $errors += "outlook.exe: $($_.Exception.Message)" }
     try {
-        Start-SelfXManualMail -To $To -Subject $Subject -Body $Body -Attachment $copy
+        Start-SelfXManualMail -To $To -Subject $Subject -Body $(if ($ManualBody) { $ManualBody } else { $Body }) -Attachment $copy -CutNote $CutNote
         return [pscustomobject]@{ Status = 'Manual'; Path = $copy; Message = ($errors -join ' / '); UserLogs = $userLogs }
     } catch {
         $errors += "Explorer: $($_.Exception.Message)"

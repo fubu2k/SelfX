@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 SelfX Service द्वारा {1} को एकत्र किए गए {0} के डिवाइस लॉग संलग्न हैं।
 
 समस्या का विवरण:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>नमस्ते,
+
+SelfX Service द्वारा {1} को एकत्र किए गए {0} के डिवाइस लॉग मैं एक फ़ाइल के रूप में संलग्न कर रहा/रही हूँ।
+
+समस्या का विवरण:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>डिवाइस लॉग संलग्न एक ईमेल खोला गया है। अपनी समस्या का वर्णन करें और ईमेल भेजें।</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>डिवाइस लॉग संलग्न एक ईमेल खोला गया है। प्राप्तकर्ता ({0}) दर्ज करें, अपनी समस्या का वर्णन करें और ईमेल भेजें।</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>डिवाइस लॉग {0} में सहेजे गए हैं। इस फ़ाइल को एक ईमेल (प्राप्तकर्ता: {1}) में संलग्न करें और अपनी समस्या का वर्णन करें।</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>मैंने लॉग एकत्र कर लिए हैं और आपका मेल प्रोग्राम खोल दिया है। ईमेल में अभी कोई अटैचमेंट नहीं है: फ़ाइल "{0}" संलग्न करें। यह {1} में है; फ़ोल्डर पहले से खुला है और फ़ाइल चुनी हुई है। अपनी समस्या लिखें और ईमेल {2} को भेजें।</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>डिवाइस लॉग एकत्र किए गए, लेकिन ईमेल तैयार नहीं किया जा सका: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>डिवाइस के लॉग एकत्र कर लिए हैं, लेकिन ईमेल तैयार नहीं कर सका।</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>आपकी सहायता टीम</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX रिपोर्ट</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>आपकी उपयोगकर्ता प्रोफ़ाइल में एक SelfX फ़ोल्डर</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>ध्यान दें: यह टेक्स्ट आपके मेल प्रोग्राम के लिए बहुत लंबा था, इसलिए इसे छोटा कर दिया गया है। फ़ाइल "{0}" संलग्न करें, उसमें सारी जानकारी है।</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>मैं फ़ाइल के लिए फ़ोल्डर नहीं बना सका। सहायता से संपर्क करें।</Report_Folder_Failed_Text>
 		<Nav_Status_Text>डिवाइस की स्थिति</Nav_Status_Text>
 		<Status_LastChecked_Text>अंतिम जाँच: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>डिवाइस की स्थिति अभी तक जाँची नहीं गई है।</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Tooltip_QuickAssist>क्विक असिस्ट खोलता है ताकि सहायता कर्मी आपकी स्क्रीन देखकर मदद कर सके – केवल आपकी सहमति से।</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Remote Help खोलता है ताकि सहायता कर्मी आपकी स्क्रीन देखकर मदद कर सके – केवल आपकी सहमति से।</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>डिवाइस प्रबंधन लॉग सहायता टीम के लिए एक फ़ोल्डर में एकत्र करता है।</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>आपके डिवाइस के सभी लॉग एकत्र करता है और रिपोर्ट संलग्न करके सहायता टीम के लिए ईमेल खोलता है।</Tooltip_SendLogs>
+		<Tooltip_SendLogs>आपके डिवाइस के लॉग एक रिपोर्ट में एकत्र करता है और सहायता टीम के लिए एक ईमेल खोलता है। क्लासिक Outlook में रिपोर्ट अपने-आप जुड़ जाती है, नहीं तो फ़ाइल आपको खुद संलग्न करनी होगी। "भेजें" पर क्लिक करने तक कुछ नहीं भेजा जाता।</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>सेटिंग्स (भाषा, रूप और स्थिति आइकन)</Settings_Button_ToolTip>
 		<Settings_Title>सेटिंग्स</Settings_Title>
 		<Settings_Language_Text>भाषा</Settings_Language_Text>
@@ -239,19 +250,19 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<Service_Short_Running>SelfX सेवा चल रही है</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX सेवा उपलब्ध नहीं</Service_Short_Unavailable>
 		<Ticket_Row_Label>समस्या की सूचना दें</Ticket_Row_Label>
-		<Ticket_Row_Text>आपके विवरण और इस पीसी की डिवाइस जानकारी के साथ IT सहायता को ईमेल खोलता है।</Ticket_Row_Text>
+		<Ticket_Row_Text>IT सहायता को एक ईमेल खोलता है। आपका विवरण और इस पीसी की डिवाइस जानकारी हमेशा साथ जाती है, ईमेल में या फ़ाइल के रूप में।</Ticket_Row_Text>
 		<Ticket_Button>टिकट बनाएँ</Ticket_Button>
 		<Help_Ticket_Text>आईटी सपोर्ट के साथ टिकट खोलें</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>आईटी सपोर्ट के लिए एक ईमेल खुलता है, जिसमें विवरण और डिवाइस की जानकारी पहले से तैयार होती है। "भेजें" पर क्लिक करने तक कुछ भी नहीं भेजा जाता।</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>टिकट बनाएँ</Ticket_Window_Title>
 		<Ticket_Intro_Text>बताएँ कि क्या काम नहीं कर रहा है। SelfX IT सहायता के लिए एक ईमेल तैयार करता है।</Ticket_Intro_Text>
 		<Ticket_Description_Label>आपका विवरण</Ticket_Description_Label>
-		<Ticket_Info_Text>ईमेल में इस पीसी की डिवाइस जानकारी (सिस्टम जानकारी और डिवाइस की स्थिति) हमेशा टेक्स्ट में और संलग्न फ़ाइल के रूप में होती है। भेजने से पहले आप सब कुछ जाँच सकते हैं। कुछ भी अपने-आप नहीं भेजा जाता।</Ticket_Info_Text>
+		<Ticket_Info_Text>टिकट में हमेशा इस पीसी की डिवाइस जानकारी (सिस्टम जानकारी और डिवाइस की स्थिति) शामिल होती है। पूरा टेक्स्ट मैं एक फ़ाइल के रूप में सहेजता हूँ। क्लासिक Outlook में जानकारी ईमेल में होती है और फ़ाइल अपने-आप संलग्न हो जाती है। किसी दूसरे मेल प्रोग्राम में जानकारी केवल फ़ाइल में होती है, जिसे आप खुद संलग्न करते हैं। ईमेल भेजने से पहले आप सब कुछ जाँच सकते हैं। कुछ भी अपने-आप नहीं भेजा जाता।</Ticket_Info_Text>
 		<Ticket_Open_Button>ईमेल खोलें</Ticket_Open_Button>
 		<Ticket_Kind_Text>घटना</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>डिवाइस जानकारी अभी एकत्र नहीं की गई है।</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>डिवाइस जानकारी संलग्न करके ईमेल खोल दिया गया है। इसे जाँचें और भेजें।</Ticket_Opened_Text>
-		<Ticket_Manual_Text>आपका मेल प्रोग्राम खोल दिया गया है। फ़ाइल {0} (फ़ाइल एक्सप्लोरर में चयनित) को ईमेल में संलग्न करें, जाँचें और भेजें।</Ticket_Manual_Text>
+		<Ticket_Manual_Text>आपका मेल प्रोग्राम खुल गया है। ईमेल में अभी कोई अटैचमेंट नहीं है: फ़ाइल "{0}" संलग्न करें। यह {1} में है; फ़ोल्डर पहले से खुला है और फ़ाइल चुनी हुई है। ईमेल जाँचें और भेजें।</Ticket_Manual_Text>
 		<Ticket_Error_Text>ईमेल तैयार नहीं किया जा सका: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ईमेल यहाँ भेजा जाएगा: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>समय</Ticket_Label_Time>
@@ -629,10 +640,10 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 			<Message Id="Msg_Chkdsk">आपके डिवाइस के अगले पुनरारंभ के लिए एक डिस्क जांच निर्धारित की जाएगी। बाद में अपने डिवाइस को पुनः प्रारंभ करें. जाँच में कई मिनट लग सकते हैं.
 
 क्या आप जारी रखना चाहते हैं?</Message>
-			<Message Id="Msg_SendLogs_Explanation">किसी समस्या का विश्लेषण करने के लिए सहायता टीम को आपके डिवाइस के लॉग की आवश्यकता है, उदाहरण के लिए किसी ऐप का विफल इंस्टॉलेशन, विफल सेटअप या कोई त्रुटि संदेश। यह क्रिया स्थानीय SelfX सेवा के माध्यम से व्यवस्थापक अधिकारों के साथ सभी प्रासंगिक लॉग और सिस्टम जानकारी एकत्र करती है और रिपोर्ट संलग्न करके सहायता टीम के लिए एक नया ईमेल खोलती है। कुछ भी अपने आप नहीं भेजा जाता।</Message>
-			<Message Id="Msg_SendLogs">SelfX अब आपके डिवाइस के लॉग एकत्र कर रहा है। इसमें कई मिनट लग सकते हैं। आपके डिवाइस पर कुछ भी नहीं बदला जाता।
+			<Message Id="Msg_SendLogs_Explanation">किसी समस्या को जाँचने के लिए सहायता टीम को कभी-कभी आपके डिवाइस के लॉग चाहिए होते हैं, जैसे किसी ऐप का इंस्टॉल न होना, सेटअप का विफल होना या कोई त्रुटि संदेश। यह कार्य लॉग को एक रिपोर्ट में एकत्र करता है और सहायता टीम के लिए एक नया ईमेल खोलता है। क्लासिक Outlook में रिपोर्ट अपने-आप जुड़ जाती है। किसी दूसरे मेल प्रोग्राम में रिपोर्ट वाला फ़ोल्डर खुलता है, और फ़ाइल आपको खुद संलग्न करनी होती है। जब तक आप खुद "भेजें" पर क्लिक नहीं करते, कुछ नहीं भेजा जाता। एकत्र करना स्थानीय SelfX सेवा के माध्यम से व्यवस्थापक अधिकारों से होता है।</Message>
+			<Message Id="Msg_SendLogs">SelfX अब आपके डिवाइस के लॉग एकत्र कर रहा है। इसमें कई मिनट लग सकते हैं। नई रिपोर्ट के अलावा आपके डिवाइस पर कुछ भी नहीं बदला जाता।
 
-रिपोर्ट में आपके डिवाइस का नाम और आपका उपयोगकर्ता नाम शामिल है। तैयार होने पर, रिपोर्ट संलग्न एक नया ईमेल खुलेगा। अपनी समस्या का वर्णन करें और ईमेल सहायता टीम को भेजें।
+रिपोर्ट में आपके डिवाइस का नाम और आपका उपयोगकर्ता नाम होता है। इसके बाद सहायता टीम के लिए एक नया ईमेल खुलेगा। क्लासिक Outlook में रिपोर्ट अपने-आप जुड़ जाती है। किसी दूसरे मेल प्रोग्राम में रिपोर्ट वाला फ़ोल्डर भी खुलेगा: फ़ाइल आप खुद संलग्न करें। अपनी समस्या लिखें और ईमेल भेजें।
 
 क्या आप जारी रखना चाहते हैं?</Message>
 		</Messages>

@@ -43,6 +43,7 @@ The most important tests:
 | `Test-Detection.ps1` | The file list digests of the detection: `Detection.ps1` and `tools\SelfXPackage.Common.ps1` compute the same value; a changed, missing or damaged list is reported. |
 | `Test-UserView.ps1`, `Test-CollectorOutput.ps1` | The user view of `Collect-DeviceLogs.ps1` (data of other users is removed) and the safe creation of the report file. |
 | `Test-DeviceLogs.ps1`, `Test-HealthStatus.ps1`, `Test-UI.ps1`, `Test-Scripts.ps1` | Device logs, health checks, user interface and every action and repair script in a sandbox with mocked commands. |
+| `Test-ReportMail.ps1` | Ticket file and device logs copy without classic Outlook: folder of the user in Downloads (links, network paths, OneDrive, owner, fallback, cleanup after 14 days), Explorer with the file selected, mailto shortened by whole lines with a note, texts of the 24 language files. |
 | `Test-LanguageFiles.ps1`, `Test-TextOverrides.ps1` | The language files against `en.xml` and the catalogue, and the text overrides `Texts\<culture>.xml`. |
 | `Test-OfficeHelper.ps1`, `Test-SupportLinks.ps1` | The Office helper (program paths, own session only) and the links of the help dialog (https only, mailto with one address, Teams chat). |
 
@@ -123,7 +124,9 @@ variables of the service environment do not reach the script.
   administrators; users and the status icon get the validated result through the `STATUS` request of the pipe.
 - Device logs reports are stored in `%ProgramData%\SelfX\Reports\<user SID>`. Only SYSTEM, administrators and that
   user can read them; they are replaced at the next run and deleted after 7 days. The report contains device, user
-  and tenant names; it is sent only when the user sends the e-mail.
+  and tenant names; it is sent only when the user sends the e-mail. The window copies it with the rights of the user into
+  *Downloads\SelfX Reports* of that user (checked: local, no link, not in OneDrive; own SelfX files there are deleted
+  after 14 days).
 
 ## Quick start
 
