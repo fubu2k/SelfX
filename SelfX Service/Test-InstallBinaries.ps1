@@ -726,9 +726,11 @@ else {
 		param([string]$Exe, [string[]]$Arguments)
 		$Target = ($Arguments[0] -replace '^/removetree:', '')
 		if ($Target -notlike "$root*") { throw "test: delete outside the temporary folder: $Target" }
+		if ($script:deleteFails -and ($Target -eq $script:deleteFails)) { return }
 		if (Test-Path -LiteralPath $Target) { Remove-Item -LiteralPath $Target -Recurse -Force }
 	}
 	$work = Get-SelfXUpdateWorkFolder -InstallFolder $device
+	$script:deleteFails = ''
 	$script:x = New-Object System.Collections.Generic.List[string]
 	$script:fail = ''
 	$script:service = 'None'
@@ -944,6 +946,15 @@ else {
 	Assert-Equal $state 'RolledBack' 'R3-N4: after a way back with Done beside it that failed, the next run finishes the way back (not Completed)'
 	Assert-Equal (Get-DeviceVersion) '3.0.9' 'R3-N4: after a way back with Done beside it that failed, version 3.0.9 is in the install folder'
 	Assert-Equal (Get-WorkLeft) '' 'R3-N4: after the second run no work folder is left'
+	# R3-R2 review: the clean-up after a complete update stops at the first work folder it cannot remove, so Done stays while Old is there
+	# (Old without Done would make the next run take the new version out again).
+	New-Device
+	$script:deleteFails = $work.Old
+	$cleanup = Invoke-Update
+	$script:deleteFails = ''
+	Assert-Equal "$cleanup|$(Test-Path -LiteralPath $work.Old)|$(Test-Path -LiteralPath $work.Done)" "installed $packageCount|True|True" 'R3-R2 review: Old cannot be removed after a complete update: installed, Done stays beside Old'
+	$script:x.Clear()
+	Assert-Equal "$(Invoke-Restore)|$(Get-DeviceVersion)|$(Get-WorkLeft)|$($script:x.Count)" 'Completed|3.1.0||0' 'R3-R2 review: the next run finishes the clean-up (Completed), the new version stays, the service is not touched'
 	# Interrupted before the first move of a new installation (Old empty): nothing comes back, nothing is installed.
 	foreach ($path in @($device, $work.Stage, $work.Old, $work.Done, $work.Failed)) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
 	New-Item -ItemType Directory -Path $device | Out-Null
