@@ -1405,8 +1405,9 @@ the form `yyyy-MM-ddTHH:mm:ssZ`, for example `2026-12-05T16:00:00Z`. Example scr
 - The service uses the key only when SYSTEM and Administrators are the only accounts that own it or may change it (the same
   check as for the trust anchor). Otherwise debug mode stays off and the service writes event 4018.
 - It lasts at most 72 hours after the last change of the key; a later time is cut. After the time it ends by itself. To end
-  it earlier, delete the value. An update of SelfX leaves a key that is as expected untouched; when the installation has to
-  repair the key (rights, foreign values), the 72 hours start again from that moment. A last change of the key that lies more
+  it earlier, delete the value. An update of SelfX leaves a key that is as expected untouched. When the installation removes foreign
+  values or a sub key, the value stays and the 72 hours start again from that moment. When it has to repair the owner or the
+  rights, it also deletes the value (debug mode off): another account could have written it. A last change of the key that lies more
   than 5 minutes after the clock of the device (the clock was turned back) is invalid: debug mode stays off.
 - On and off are the events 4016 and 4017 in the log *SelfX* ([Windows event log](Installation.md#windows-event-log)).
 - No request to the service and no file of the package can switch it. It is not a setting of `Tool_Config.xml`.

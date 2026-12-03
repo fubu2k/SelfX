@@ -384,7 +384,8 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   nuget.org mit Pflicht-Signatur des Repositorys.
 - Debug-Modus auf Zeit. Ein Administrator schaltet ihn mit `DebugUntilUtc` in `HKLM\SOFTWARE\SelfX\Diagnostics`
   ein (ein Zeitpunkt in UTC, zum Beispiel per Intune-Skript). Die Installation legt diesen Schlüssel mit den Rechten des
-  Vertrauensankers an und die Deinstallation entfernt ihn; es muss also nur der Wert gesetzt werden. Der Dienst nutzt den
+  Vertrauensankers an (eine Reparatur unsicherer Rechte löscht auch den Wert) und die Deinstallation entfernt ihn; es muss also
+  nur der Wert gesetzt werden. Der Dienst nutzt den
   Schlüssel nur, wenn ausschließlich SYSTEM und Administratoren ihn ändern dürfen, und höchstens 72 Stunden nach seiner
   letzten Änderung; danach endet er von selbst. Solange er an ist, bekommt jede Aktion als SYSTEM eine Lauf-Datei in
   `Logs\Runs` (Ausgabe, Exitcode, Aufrufer, Zeiten; 1 MB, 200 Dateien für alle Läufe, 14 Tage; nur SYSTEM und

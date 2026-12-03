@@ -1466,8 +1466,10 @@ UTC im Format `yyyy-MM-ddTHH:mm:ssZ`, zum Beispiel `2026-12-05T16:00:00Z`. Beisp
 - Der Dienst nutzt den Schlüssel nur, wenn ausschließlich SYSTEM und Administratoren ihn besitzen oder ändern dürfen (dieselbe
   Prüfung wie beim Vertrauensanker). Sonst bleibt der Debug-Modus aus, und der Dienst schreibt Ereignis 4018.
 - Er gilt höchstens 72 Stunden nach der letzten Änderung des Schlüssels; ein späterer Zeitpunkt wird gekappt. Danach endet er
-  von selbst. Früher beenden: Wert löschen. Ein Update von SelfX lässt einen Schlüssel, der wie erwartet ist, unverändert; muss
-  die Installation den Schlüssel reparieren (Rechte, fremde Werte), beginnen die 72 Stunden ab diesem Zeitpunkt neu. Liegt die
+  von selbst. Früher beenden: Wert löschen. Ein Update von SelfX lässt einen Schlüssel, der wie erwartet ist, unverändert. Entfernt
+  die Installation fremde Werte oder einen Unterschlüssel, bleibt der Wert, und die 72 Stunden beginnen ab diesem Zeitpunkt neu.
+  Muss sie Eigentümer oder Rechte reparieren, löscht sie auch den Wert (Debug-Modus aus): Ein anderes Konto könnte ihn
+  geschrieben haben. Liegt die
   letzte Änderung des Schlüssels mehr als 5 Minuten nach der Uhr des Geräts (die Uhr wurde zurückgestellt), ist sie ungültig:
   Der Debug-Modus bleibt aus.
 - Ein und Aus sind die Ereignisse 4016 und 4017 im Protokoll *SelfX* ([Windows-Ereignisprotokoll](Installation.md#windows-ereignisprotokoll)).

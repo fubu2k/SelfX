@@ -360,7 +360,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   nuget.org with a required repository signature.
 - Debug mode for a limited time. An administrator switches it on with `DebugUntilUtc` in
   `HKLM\SOFTWARE\SelfX\Diagnostics` (a time in UTC, for example with an Intune script). The installation creates this key with
-  the rights of the trust anchor and the uninstallation removes it, so only the value has to be set. The service uses the key
+  the rights of the trust anchor (a repair of unsafe rights also deletes the value) and the uninstallation removes it, so only
+  the value has to be set. The service uses the key
   only when SYSTEM and Administrators are the only accounts that may change it, and for at most 72 hours after its last
   change; then it ends by itself. While it is on, every action as SYSTEM gets a run file in `Logs\Runs` (output, exit code,
   caller, times; 1 MB, 200 files for all runs, 14 days; only SYSTEM and Administrators can read it), every request to the

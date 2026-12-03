@@ -132,6 +132,7 @@
                                               installation and update; the service removes it from every other script
     3.1.1    2026-12-03  fubu2k               R1-R: creates HKLM\SOFTWARE\SelfX\Diagnostics with the rights of the trust anchor and checks it
                                               (Set-SelfXDiagnosticsKey, Test-SelfXDiagnosticsKeyState); DebugUntilUtc stays; a clean key is not touched
+    3.1.1    2026-12-03  fubu2k               R1-R review: a repair of an unsafe or inherited owner or rights also deletes DebugUntilUtc
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -1048,8 +1049,9 @@ function Test-SelfXDiagnosticsKeyState {
 function Set-SelfXDiagnosticsKey {
 	# R1: creates HKLM\SOFTWARE\SelfX\Diagnostics, the key of the debug mode that the service reads (64-bit view). Owner Administrators
 	# (S-1-5-32-544); rights not inherited: SYSTEM (S-1-5-18) and Administrators full control, users (S-1-5-32-545) read. Every sub key and
-	# every value except DebugUntilUtc is removed; a value DebugUntilUtc stays (an update during a search for an error). All accounts by
-	# SID. A key that already passes Test-SelfXDiagnosticsKeyState is not touched: setting the rights or deleting a value changes the last
+	# every value except DebugUntilUtc is removed; a value DebugUntilUtc stays (an update during a search for an error), except when the
+	# owner or the rights were unsafe or inherited: then another account could have written it, and the repair would give it a new last
+	# write time, so it is deleted too (debug mode off). All accounts by SID. A key that already passes Test-SelfXDiagnosticsKeyState is not touched: setting the rights or deleting a value changes the last
 	# write time of the key, from which the service counts the 72 hours, so a clean update leaves a running debug mode as it was. Afterwards
 	# the key is read back (Test-SelfXDiagnosticsKeyState); a difference throws. Returns 'created', 'repaired' or 'unchanged'. Hive,
 	# SubKey, OwnerSid and FullControlSids are parameters for the tests only.
@@ -1081,7 +1083,8 @@ function Set-SelfXDiagnosticsKey {
 		{
 			$Key.SetAccessControl($Security)
 			ForEach($Child in @($Key.GetSubKeyNames())) { $Key.DeleteSubKeyTree($Child, $false) }
-			ForEach($Name in @($Key.GetValueNames())) { If($Name -cne 'DebugUntilUtc') { $Key.DeleteValue($Name, $false) } }
+			$KeepValue = ($Before -eq 'the key has a sub key') -or ($Before -like 'the key holds the value *')
+			ForEach($Name in @($Key.GetValueNames())) { If(($Name -cne 'DebugUntilUtc') -or (-not $KeepValue)) { $Key.DeleteValue($Name, $false) } }
 			$Key.Flush()
 		}
 		Finally { $Key.Dispose() }
