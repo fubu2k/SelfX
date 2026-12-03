@@ -49,6 +49,9 @@
     Creates the Windows event log SelfX (Applications and Services Logs, source SelfXService, 20 MB, oldest entries overwritten)
     and moves the source of older versions out of the Application log; a failure there is a warning and does not stop the installation.
     Registers and starts an automatic LOCAL SYSTEM service with recovery restart actions.
+    Creates the key of the debug mode HKLM\SOFTWARE\SelfX\Diagnostics with the rights of the trust anchor (owner Administrators,
+    SYSTEM and Administrators full control, users read, not inherited); a value DebugUntilUtc stays, every other value and sub key
+    is removed; a key that is already as expected is not touched (its last write time starts the 72 hours of the debug mode).
     Restricts installed files against user modification and ProgramData\SelfX logs and the
     status cache to SYSTEM/administrators. Creates ProgramData\SelfX\Logs\Users, in which users
     may only create their own log folder (CREATOR OWNER) and cannot list or read other folders
@@ -127,6 +130,8 @@
     3.1.0    2026-11-30  fubu2k               An empty Shortcut_Name does not stop the cleanup of the old shortcut (empty string allowed)
     3.1.1    2026-12-02  fubu2k               B47: SeLoadDriverPrivilege in the list of the service (restart of the network adapters); set on every
                                               installation and update; the service removes it from every other script
+    3.1.1    2026-12-03  fubu2k               R1-R: creates HKLM\SOFTWARE\SelfX\Diagnostics with the rights of the trust anchor and checks it
+                                              (Set-SelfXDiagnosticsKey, Test-SelfXDiagnosticsKeyState); DebugUntilUtc stays; a clean key is not touched
 #>
 
 # Parameters are bound by name only: a thumbprint that is separated by a space instead of a comma must not become the install folder.
@@ -999,6 +1004,95 @@ function Test-SelfXTrustAnchorState {
 	Return $null
 }
 
+function Test-SelfXDiagnosticsKeyState {
+	# Reads the diagnostics key back with the rule of the service (IsKeyProtected in SelfXService.cs): the owner is one of TrustedSids, the
+	# rights are not inherited, no identity other than TrustedSids has an Allow rule that may change the key (set a value, create a sub key
+	# or a link, delete, change rights, take ownership, generic write or generic all; a rule that is only inherited further, such as the one
+	# of CREATOR OWNER below HKLM\SOFTWARE, counts too), and the key holds no sub key and no value other than DebugUntilUtc. Rules and the
+	# owner are read as SIDs. Returns $null or the problem.
+	param(
+		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
+		[string]$SubKey = 'SOFTWARE\SelfX\Diagnostics',
+		[string[]]$TrustedSids = @('S-1-5-18', 'S-1-5-32-544')
+	)
+	# SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership, GENERIC_ALL (0x10000000), GENERIC_WRITE (0x40000000).
+	$Write = [int][System.Security.AccessControl.RegistryRights]'SetValue, CreateSubKey, CreateLink, Delete, ChangePermissions, TakeOwnership'
+	$Write = $Write -bor 0x10000000 -bor 0x40000000
+	$Base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]$Hive, [Microsoft.Win32.RegistryView]::Registry64)
+	Try
+	{
+		$Key = $Base.OpenSubKey($SubKey, $false)
+		If($null -eq $Key) { return 'the key is missing' }
+		Try
+		{
+			$Acl = $Key.GetAccessControl([System.Security.AccessControl.AccessControlSections]'Access, Owner')
+			$Owner = $Acl.GetOwner([System.Security.Principal.SecurityIdentifier])
+			If(($null -eq $Owner) -or ($TrustedSids -notcontains $Owner.Value)) { return "the key is owned by $(If($Owner) { $Owner.Value } Else { 'an unknown identity' })" }
+			If(-not $Acl.AreAccessRulesProtected) { return 'the rights are inherited' }
+			ForEach($Rule in $Acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]))
+			{
+				If($Rule.AccessControlType -ne 'Allow') { continue }
+				If(-not ([int]$Rule.RegistryRights -band $Write)) { continue }
+				If($TrustedSids -contains $Rule.IdentityReference.Value) { continue }
+				Return "the key can be changed by $($Rule.IdentityReference.Value)"
+			}
+			If(@($Key.GetSubKeyNames()).Count -gt 0) { return 'the key has a sub key' }
+			ForEach($Name in @($Key.GetValueNames())) { If($Name -cne 'DebugUntilUtc') { return "the key holds the value '$Name'" } }
+		}
+		Finally { $Key.Dispose() }
+	}
+	Finally { $Base.Dispose() }
+	Return $null
+}
+
+function Set-SelfXDiagnosticsKey {
+	# R1: creates HKLM\SOFTWARE\SelfX\Diagnostics, the key of the debug mode that the service reads (64-bit view). Owner Administrators
+	# (S-1-5-32-544); rights not inherited: SYSTEM (S-1-5-18) and Administrators full control, users (S-1-5-32-545) read. Every sub key and
+	# every value except DebugUntilUtc is removed; a value DebugUntilUtc stays (an update during a search for an error). All accounts by
+	# SID. A key that already passes Test-SelfXDiagnosticsKeyState is not touched: setting the rights or deleting a value changes the last
+	# write time of the key, from which the service counts the 72 hours, so a clean update leaves a running debug mode as it was. Afterwards
+	# the key is read back (Test-SelfXDiagnosticsKeyState); a difference throws. Returns 'created', 'repaired' or 'unchanged'. Hive,
+	# SubKey, OwnerSid and FullControlSids are parameters for the tests only.
+	param(
+		[ValidateSet('LocalMachine', 'CurrentUser')][string]$Hive = 'LocalMachine',
+		[string]$SubKey = 'SOFTWARE\SelfX\Diagnostics',
+		[string]$OwnerSid = 'S-1-5-32-544',
+		[string[]]$FullControlSids = @('S-1-5-18', 'S-1-5-32-544')
+	)
+	$Before = Test-SelfXDiagnosticsKeyState -Hive $Hive -SubKey $SubKey -TrustedSids $FullControlSids
+	If($null -eq $Before) { return 'unchanged' }
+	$Security = New-Object System.Security.AccessControl.RegistrySecurity
+	$Security.SetAccessRuleProtection($true, $false)
+	$Security.SetOwner((New-Object System.Security.Principal.SecurityIdentifier($OwnerSid)))
+	$Inherit = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit
+	$Propagate = [System.Security.AccessControl.PropagationFlags]::None
+	$Allow = [System.Security.AccessControl.AccessControlType]::Allow
+	ForEach($Sid in $FullControlSids)
+	{
+		$Security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier($Sid)), [System.Security.AccessControl.RegistryRights]::FullControl, $Inherit, $Propagate, $Allow)))
+	}
+	$Security.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), [System.Security.AccessControl.RegistryRights]::ReadKey, $Inherit, $Propagate, $Allow)))
+	$Base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]$Hive, [Microsoft.Win32.RegistryView]::Registry64)
+	Try
+	{
+		$Key = $Base.CreateSubKey($SubKey, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree)
+		If($null -eq $Key) { throw 'The diagnostics key could not be created.' }
+		Try
+		{
+			$Key.SetAccessControl($Security)
+			ForEach($Child in @($Key.GetSubKeyNames())) { $Key.DeleteSubKeyTree($Child, $false) }
+			ForEach($Name in @($Key.GetValueNames())) { If($Name -cne 'DebugUntilUtc') { $Key.DeleteValue($Name, $false) } }
+			$Key.Flush()
+		}
+		Finally { $Key.Dispose() }
+	}
+	Finally { $Base.Dispose() }
+	$Problem = Test-SelfXDiagnosticsKeyState -Hive $Hive -SubKey $SubKey -TrustedSids $FullControlSids
+	If($Problem) { throw "The diagnostics key was written but is not as expected: $Problem." }
+	If($Before -eq 'the key is missing') { return 'created' }
+	Return 'repaired'
+}
+
 # ------------------------------------------------------------------------------------------------ mode -ConfigOnly
 # A package of the assistant with only Install.ps1, Config and Detection.ps1 (not run, not installed) replaces the folder Config of an existing installation. The functions
 # below are called by Invoke-SelfXConfigOnly (Test-InstallConfigOnly.ps1 takes them out of this file and runs them in a temporary folder).
@@ -1667,6 +1761,8 @@ Try
 	# The trust anchor, before the service is registered and started (the service reads it).
 	Set-SelfXTrustAnchor -Mode $TrustMode -Signers $AllowedSigners
 	Write-Output "Trust anchor written: HKLM\SOFTWARE\SelfX\Trust, Mode = $TrustMode."
+	# R1: the key of the debug mode, protected like the anchor (the service reads it only then). A value DebugUntilUtc stays.
+	Write-Output ("Diagnostics key HKLM\SOFTWARE\SelfX\Diagnostics: " + (Set-SelfXDiagnosticsKey) + ".")
 
 	New-Service -Name $ServiceName -DisplayName $ServiceDisplayName -BinaryPathName "`"$ServiceExe`"" -StartupType Automatic | Out-Null
 	# Description and restart after a failure: a failure does not stop the installation (the service works without them), but is written to the log.

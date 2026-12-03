@@ -56,6 +56,7 @@
     3.1.0    2026-11-30  fubu2k               An empty name in the list of shortcut names does not stop the uninstall (empty string allowed)
     3.1.1    2026-12-03  fubu2k               Also ends SelfX.exe of the install folder: with the status icon it keeps running as the host of the icon (B32)
     3.1.1    2026-12-03  fubu2k               B32 review: the processes are chosen by Select-SelfXUninstallProcess; SelfX.exe also by its program file
+    3.1.1    2026-12-03  fubu2k               R1-R: removes HKLM\SOFTWARE\SelfX\Diagnostics (key of the debug mode, created by Install.ps1)
                                               (App\SelfX.exe or SelfX.exe of the old layout, whole path, without case)
 #>
 
@@ -251,6 +252,13 @@ Try
 	Try { $SearchBase.DeleteSubKeyTree('SOFTWARE\SelfX\SearchIndex', $false) } Finally { $SearchBase.Dispose() }
 }
 Catch { Write-Output "HKLM\SOFTWARE\SelfX\SearchIndex could not be removed: $($_.Exception.GetType().Name)" }
+# The key of the debug mode (DebugUntilUtc, created by Install.ps1; 64-bit view).
+Try
+{
+	$DiagnosticsBase = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+	Try { $DiagnosticsBase.DeleteSubKeyTree('SOFTWARE\SelfX\Diagnostics', $false) } Finally { $DiagnosticsBase.Dispose() }
+}
+Catch { Write-Output "HKLM\SOFTWARE\SelfX\Diagnostics could not be removed: $($_.Exception.GetType().Name)" }
 
 # Close open SelfX windows and status icons of all signed-in users: they use the install folder (working
 # directory, scripts) and would otherwise make the uninstallation fail. SelfX.exe /tray runs as long as the status icon runs
