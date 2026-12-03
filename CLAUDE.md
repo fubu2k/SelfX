@@ -96,8 +96,9 @@ installed catalogue and the files -> `pwsh.exe -File <script>.ps1` as SYSTEM. Pi
 `RunIdAlphabet`) is made by the service only and goes only outwards: to the client (answer) and to the started script
 (`SELFX_RUN_ID`, for its log only); no request carries one and the service never reads one; it grants nothing;
 the client accepts answers with and without it and refuses any other text after the code. Every refusal has a fixed reason
-code (`R01` ...) in its log line only; the answer texts do not change (older windows rely on them). List of codes and
-protocol: `docs\Architecture.md`, section "Pipe protocol".
+code (`R01` ...) in its log line only. Answers that a window or the status icon compares (`PONG`, `STATUS`, `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`,
+`ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`) never change (older windows rely on them); every other
+`ERROR` text is shown as a plain error and may change. List of codes and protocol: `docs\Architecture.md`, section "Pipe protocol".
 
 ### Layout
 

@@ -511,8 +511,9 @@ a normal update: `Install.ps1` stops and removes the service and ends every Self
 included, before it copies the new version.
 
 **Reason codes.** Every refusal of a request and every start that the service refuses has a fixed code at the start of its
-log line (`[R15] Request from ... refused: another user is signed in.`). The answers to the client do not change. A code
-keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
+log line (`[R15] Request from ... refused: another user is signed in.`). Answers that a window or the status icon compares (`PONG`, `STATUS`,
+`HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`) never change; every other
+`ERROR` text reaches the window as a plain error. A code keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
 limit) are marked with *limited*.
 
 | Code | Answer | Reason |

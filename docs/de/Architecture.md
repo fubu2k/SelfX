@@ -537,8 +537,9 @@ Zeitüberschreitung. Bei einem normalen Update kommt diese Mischung nicht vor: `
 und beendet alle SelfX-Prozesse aller Nutzer, auch offene Fenster, bevor es die neue Version kopiert.
 
 **Grundcodes.** Jede Ablehnung einer Anfrage und jeder Start, den der Dienst verweigert, hat einen festen Code am Anfang
-seiner Logzeile (`[R15] Request from ... refused: another user is signed in.`). Die Antworten an den Client ändern sich
-nicht. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste freie Nummer. Ablehnungen, die höchstens
+seiner Logzeile (`[R15] Request from ... refused: another user is signed in.`). Antworten, die ein Fenster oder das Statussymbol vergleicht (`PONG`,
+`STATUS`, `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`), ändern sich nie;
+jeder andere `ERROR`-Text kommt im Fenster als allgemeiner Fehler an. Ein Code behält seine Bedeutung; ein neuer Grund bekommt die nächste freie Nummer. Ablehnungen, die höchstens
 20-mal je Minute ins Log kommen (Drosselung), sind mit *gedrosselt* markiert.
 
 | Code | Antwort | Grund |

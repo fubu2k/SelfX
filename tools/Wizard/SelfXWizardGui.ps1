@@ -1,4 +1,4 @@
-<#<#
+<#
 .SYNOPSIS
     Window of the SelfX package wizard: the same questions as tools\New-SelfXPackage.ps1 on pages, then one click builds the Intune package.
 
