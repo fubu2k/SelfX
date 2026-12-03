@@ -14,7 +14,7 @@
     -CacheFile (set by the service) also stores the result for the background status cache:
     a full collection replaces the file, a single check replaces only its own rows.
 .NOTES
-    Version: 3.1.2
+    Version: 3.1.3
     History:
     3.1.0  2026-11-27  fubu2k          Health_Config.xml from the configuration folder; own health scripts of the company only from
                                        Config\HealthChecks with an entry in SelfX.Config.json (SelfXPaths.ps1)
@@ -47,6 +47,7 @@
     3.1.2  2026-12-03  fubu2k          The checks IME, Defender and BitLocker can be switched off (<IME Enabled="false" /> and so on in Health_Config.xml):
                                        no row, so no repair, not counted by the tray, empty in the inventory; missing = on, an invalid value
                                        = on with one warning in the log (Test-SelfXHealthSwitchOn)
+    3.1.3  2026-12-03  fubu2k          B54 review: more than one element of a switch = on, with one fixed warning (no values)
 #>
     param([switch]$Collect, [string]$OnlyId = '', [string]$OnlyName = '', [string]$CacheFile = '')
 
@@ -739,9 +740,18 @@ function Read-SelfXHealthConfig {
 
 function Test-SelfXHealthSwitchOn {
     # Element <IME|Defender|BitLocker Enabled="true|false" /> of Health_Config.xml. A missing element or attribute = on. Any other value
-    # than exactly true or false = on with one warning in the log: a wrong value never hides a check (the value itself is not logged).
+    # than exactly true or false, or more than one element, = on with one warning in the log: a wrong value never hides a check (the value
+    # itself is not logged).
     param([System.Xml.XmlDocument]$Config, [ValidateSet('IME', 'Defender', 'BitLocker')][string]$Id)
-    $node = $Config.SelectSingleNode("/HealthConfig/$Id")
+    $nodes = @($Config.SelectNodes("/HealthConfig/$Id"))
+    if ($nodes.Count -gt 1) {
+        # More than one element: the file is ambiguous, so the check runs (one fixed warning, no values).
+        if (Get-Command -Name Write-SelfXLog -ErrorAction SilentlyContinue) {
+            Write-SelfXLog "Health_Config.xml: the element $Id is there more than once; the check runs." 'Warning'
+        }
+        return $true
+    }
+    $node = $(if ($nodes.Count) { $nodes[0] } else { $null })
     if (-not $node -or -not $node.HasAttribute('Enabled')) { return $true }
     $text = $node.GetAttribute('Enabled')
     if ($text -ceq 'false') { return $false }
