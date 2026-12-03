@@ -409,16 +409,17 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Installation and operation
 
-- **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the
-  service stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its
-  service and status icon, and the installation ends with exit code 1. A run that stopped in the middle (power loss) is undone
-  or finished by the next run; while it is unfinished, the detection reports "not installed". The path of `SelfX.exe` stays the
-  same, so the taskbar entry of the status icon and "always show" stay. The service stays registered when its path is the same.
-  A way back that stops (for example at the service) is continued by the next run without taking the old files for new ones; a
-  state file that cannot be read never counts as "no installation". The update counts as complete once the protected folder
-  `SelfX.UpdateDone` exists. After an interrupted update the package is compared with the trust mode the device goes back to. Every
-  check that changes nothing runs before `%ProgramData%\SelfX` is prepared. A configuration package is refused while an update did
-  not finish. Uninstall removes the work folders.
+- **Update with a way back.** An update copies and checks the new version next to the installed one first; only then the service
+  stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its service and
+  status icon, and the installation ends with exit code 1. A run that stopped in the middle (power loss) is undone or finished by
+  the next run; while it is unfinished, the detection reports "not installed". The path of `SelfX.exe` stays the same, so the
+  taskbar entry of the status icon and "always show" stay. The service stays registered when its path is the same and it runs as
+  LocalSystem in its own process; another account or type registers it anew. A way back that stops (for example at the service) is
+  continued by the next run without taking the old files for new ones; a state file that cannot be read never counts as "no
+  installation". The update counts as complete once the protected folder `SelfX.UpdateDone` exists. After an interrupted update the
+  package is compared with the trust mode the device goes back to. Every check that changes nothing runs before
+  `%ProgramData%\SelfX` is prepared. A configuration package is refused while an update did not finish. Uninstall removes the work
+  folders.
 - The status icon shows no "updated" notice when the installed version is older than the one the user saw last (an older
   package, or the version of before after a failed update).
 - The configuration package resets the rights of the folder `Config` only, no longer of everything below it.

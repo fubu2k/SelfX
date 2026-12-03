@@ -185,10 +185,12 @@ pull request. They are constants in `SelfXService.cs`:
   `Service_FileCheck` = `Audit`). `Install.ps1` resets the rights of the install folder, `App` and `Config` one folder
   at a time: never `icacls /reset /T` or `/T` on a folder a user could have written to as SYSTEM (`/T` follows junctions).
 - Work folders of an update (`Install.ps1`): fixed names next to the install folder (`<InstallFolder>.UpdateStage`, `.UpdateOld`,
-  `.UpdateDone`, `.UpdateFailed`; `-ConfigOnly`: `.ConfigStage`, `.ConfigOld`), created with SYSTEM and administrators full control
-  and users read and execute from the first moment, never below `%TEMP%` or `%ProgramData%`. A work folder that is a link, a file,
+  `.UpdateDone`, `.UpdateFailed`), never below `%TEMP%` or `%ProgramData%`. They are created with SYSTEM and administrators full
+  control and users read and execute from the first moment, and checked before every use: a work folder that is a link, a file,
   owned by someone else, inheriting rights or writable for others is never used or followed; it is removed with the delete helper.
-  Nothing runs from a work folder.
+  `-ConfigOnly` uses `<InstallFolder>.ConfigStage` and `.ConfigOld` without these checks: the stage folder is created and then given
+  its rights; a left-over `.ConfigOld` is renamed back to `Config` only when `Config` is missing (a `Config` that is then a link stops
+  the run), and every other rest is removed with the delete helper (no link is followed). Nothing runs from a work folder.
 - Accounts and groups **always by SID**, never by name (names are localized: "Everyone" is "Jeder" on German
   Windows): `S-1-1-0`, `S-1-5-18`, `S-1-5-32-544`, `S-1-5-32-545`. This holds for ACLs, icacls, AppLocker, pipe
   rights and group comparisons, in PowerShell and in C#.

@@ -671,8 +671,9 @@ failure, and when a second run is needed, is listed below. The order:
    Locked entries are retried for 20 seconds. The folder `%ProgramFiles%\SelfX` itself stays, so `App\SelfX.exe` keeps its path:
    the entry of the status icon in the taskbar settings and the choice "always show" stay.
 4. **Finish.** Rights, a second check of the installed files, event log, trust anchor, debug key, service, shortcuts, Apps &
-   features, autostart of the status icon. The service stays registered when it already points to `App\SelfXService.exe`; it is
-   registered anew only for another path or when `Service_Privileges` changes to `Default`. Then the empty protected folder
+   features, autostart of the status icon. The service stays registered when it already points to `App\SelfXService.exe` and runs as
+   LocalSystem in its own process; it is registered anew for another path, another account or type, or when `Service_Privileges`
+   changes to `Default`. Then the empty protected folder
    `SelfX.UpdateDone` is created: from this moment the new version counts. The work folders are deleted and the status icon
    starts again in every active session.
 
@@ -708,7 +709,9 @@ package with the trust mode in the state file, the mode it goes back to; otherwi
 
 The work folders lie next to the install folder. With `-InstallFolder` set to another folder, the folder above it must not be
 writable for normal users. Delete code follows no junction: a junction in the install folder is moved with the rest and removed
-as a link, its target stays.
+as a link, its target stays. A link that was in the install folder before the update makes `SelfX.UpdateOld` unsafe: after an
+interrupted update that folder is discarded, so the version of before does not come back (the service refuses such an installation
+anyway).
 
 A SelfX window that was open is not opened again after the update. The status icon that the installer starts again (as SYSTEM
 in every active session) tells each user once, in a short notification, that SelfX Service was updated (details in the

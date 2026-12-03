@@ -438,16 +438,16 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 ### Installation und Betrieb
 
 - **Update mit Rückweg.** Ein Update kopiert und prüft die neue Version zuerst neben der installierten; erst dann stoppt der
-  Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit
-  ihrem Dienst und Statussymbol zurück, und die Installation endet mit Exitcode 1. Ein Lauf, der mittendrin stoppte (Strom weg),
-  wird beim nächsten Lauf zurückgenommen oder fertiggestellt; solange er nicht fertig ist, meldet die Erkennung „nicht
-  installiert“. Der Pfad von `SelfX.exe` bleibt gleich, damit bleiben der Taskleisten-Eintrag des Statussymbols und „immer
-  anzeigen“. Der Dienst bleibt angemeldet, wenn sein Pfad gleich ist. Ein Rückweg, der stoppt (zum Beispiel am Dienst), setzt der
-  nächste Lauf fort, ohne die alten Dateien für neue zu halten; eine nicht lesbare Zustandsdatei gilt nie als „keine Installation“.
-  Das Update gilt als vollständig, sobald der geschützte Ordner `SelfX.UpdateDone` existiert. Nach einem abgebrochenen Update wird
-  das Paket mit dem Vertrauensmodus verglichen, zu dem das Gerät zurückkehrt. Jede Prüfung, die nichts ändert, läuft, bevor
-  `%ProgramData%\SelfX` vorbereitet wird. Ein Konfigurationspaket wird abgelehnt, solange ein Update nicht fertig ist. Die
-  Deinstallation entfernt die Arbeitsordner.
+  Dienst, und die Dateien werden durch Umbenennen getauscht. Scheitert ein späterer Schritt, kommt die Version von vorher mit ihrem
+  Dienst und Statussymbol zurück, und die Installation endet mit Exitcode 1. Ein Lauf, der mittendrin stoppte (Strom weg), wird
+  beim nächsten Lauf zurückgenommen oder fertiggestellt; solange er nicht fertig ist, meldet die Erkennung „nicht installiert“. Der
+  Pfad von `SelfX.exe` bleibt gleich, damit bleiben der Taskleisten-Eintrag des Statussymbols und „immer anzeigen“. Der Dienst
+  bleibt angemeldet, wenn sein Pfad gleich ist und er als LocalSystem in einem eigenen Prozess läuft; ein anderes Konto oder ein
+  anderer Typ legt ihn neu an. Ein Rückweg, der stoppt (zum Beispiel am Dienst), setzt der nächste Lauf fort, ohne die alten
+  Dateien für neue zu halten; eine nicht lesbare Zustandsdatei gilt nie als „keine Installation“. Das Update gilt als vollständig,
+  sobald der geschützte Ordner `SelfX.UpdateDone` existiert. Nach einem abgebrochenen Update wird das Paket mit dem Vertrauensmodus
+  verglichen, zu dem das Gerät zurückkehrt. Jede Prüfung, die nichts ändert, läuft, bevor `%ProgramData%\SelfX` vorbereitet wird.
+  Ein Konfigurationspaket wird abgelehnt, solange ein Update nicht fertig ist. Die Deinstallation entfernt die Arbeitsordner.
 - Das Statussymbol zeigt keinen Hinweis „aktualisiert“, wenn die installierte Version älter ist als die, die der Nutzer zuletzt
   gesehen hat (ein älteres Paket oder die Version von vorher nach einem gescheiterten Update).
 - Das Konfigurationspaket setzt die Rechte nur noch für den Ordner `Config` zurück, nicht mehr für alles darunter.

@@ -704,8 +704,8 @@ einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die
    Taskleisten-Einstellungen und die Wahl „immer anzeigen“ bleiben.
 4. **Abschließen.** Rechte, eine zweite Prüfung der installierten Dateien, Ereignisprotokoll, Vertrauensanker, Debug-Schlüssel,
    Dienst, Verknüpfungen, Apps & Features, Autostart des Statussymbols. Der Dienst bleibt angemeldet, wenn er schon auf
-   `App\SelfXService.exe` zeigt; neu angelegt wird er nur bei einem anderen Pfad oder wenn `Service_Privileges` auf `Default`
-   wechselt. Dann entsteht der leere geschützte Ordner `SelfX.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
+   `App\SelfXService.exe` zeigt und als LocalSystem in einem eigenen Prozess läuft; neu angelegt wird er bei einem anderen Pfad,
+   einem anderen Konto oder Typ oder wenn `Service_Privileges` auf `Default` wechselt. Dann entsteht der leere geschützte Ordner `SelfX.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
    werden gelöscht, und das Statussymbol startet in jeder aktiven Sitzung neu.
 
 **Scheitert ein Schritt aus 3 oder 4** (auch wenn `SelfX.UpdateDone` nicht angelegt werden kann), kommt die Version von vorher in zwei
@@ -743,7 +743,9 @@ Vertrauensanker des Geräts.
 
 Die Arbeitsordner liegen neben dem Installationsordner. Wird mit `-InstallFolder` ein anderer Ordner gewählt, darf der Ordner darüber
 für normale Nutzer nicht beschreibbar sein. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
-Rest und wird als Verweis entfernt, ihr Ziel bleibt.
+Rest und wird als Verweis entfernt, ihr Ziel bleibt. Ein Link, der schon vor dem Update im Installationsordner lag, macht
+`SelfX.UpdateOld` unsicher: Nach einem abgebrochenen Update wird dieser Ordner verworfen, die Version von vorher kommt also nicht
+zurück (eine solche Installation lehnt der Dienst ohnehin ab).
 
 Ein SelfX-Fenster, das offen war, wird nach dem Update nicht wieder geöffnet. Das Statussymbol, das der Installer wieder
 startet (als SYSTEM in jeder aktiven Sitzung), sagt jedem Nutzer einmal in einem kurzen Hinweis, dass SelfX Service

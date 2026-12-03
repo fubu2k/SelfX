@@ -21,7 +21,7 @@
     Name    : Test-InstallBinaries.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -75,6 +75,9 @@
                                               RestoreService twice, layout before 3.1.0, Tool_Config.xml unreadable, tray restart truth table), mark UpdateDone,
                                               missing states (Failed rest, Done with Old, Old writable for users, link below Old, Done as junction), a junction
                                               below a work folder is not entered, trust mode after an interrupted update, checks before the data folder
+    3.1.7    2026-12-03  fubu2k               R3-R2: a way back with UpdateDone beside it that fails (red before the fix), account and type of a kept service,
+                                              Restore-SelfXInterruptedUpdate inside the Try of the status icon, Done as a file or with inherited rights, Z10
+                                              as the start state
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1084,6 +1087,24 @@ else {
 		Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf) $true "R3-R6: Done as a junction (Old: $withOld): not followed"
 		Assert-Equal (Get-WorkLeft) '' "R3-R6: Done as a junction (Old: $withOld): no work folder is left"
 	}
+	# Z4: Done as a file or with inherited rights (no Old) is no mark either: removed, nothing else happens.
+	foreach ($kind in @('File', 'Inherited')) {
+		New-Device
+		if ($kind -eq 'File') { [IO.File]::WriteAllText($work.Done, 'planted') } else { New-Item -ItemType Directory -Path $work.Done | Out-Null }
+		$script:x.Clear()
+		Assert-Equal (Invoke-Restore) 'Clean' "Z4: Done as $kind without Old is no mark: Clean"
+		Assert-Equal "$(Get-DeviceVersion)|$(Get-WorkLeft)|$($script:x.Count)" '3.0.9||0' "Z4: Done as ${kind}: removed, the installation and the service are not touched"
+	}
+	# Z10 as the start state: Old with the content of before and an empty SelfX.Undo.json (phase 1 was finished with a missing state file).
+	New-Interrupted 'AllIn'
+	New-SelfXProtectedFolder -Path $work.Failed
+	foreach ($name in 'App', 'Config') { Move-SelfXFolderWithRetry -From (Join-Path $device $name) -To (Join-Path $work.Failed $name) -Attempts 1 -DelaySeconds 0 }
+	Remove-Item -LiteralPath (Join-Path $work.Old 'SelfX.Update.json') -Force
+	[IO.File]::WriteAllText((Join-Path $work.Old 'SelfX.Undo.json'), '')
+	$script:x.Clear()
+	$state = Restore-SelfXInterruptedUpdate -InstallFolder $device -SafeDeleteExe 'helper.exe' -Steps $stepsSpy -Attempts 1 -DelaySeconds 0 -MaxBytes $maxBytes 3>$null 6>$null
+	Assert-Equal "$state|$(Get-DeviceVersion)|$(Get-WorkLeft)" 'RolledBack|3.0.9|' 'Z10: Old with an empty SelfX.Undo.json: the rest comes back, no work folder is left'
+	Assert-Equal (($script:x -join ';') -replace 'stage=\w+', 'stage') 'StopService stage;StopProcesses;Revert readable=False;RestoreService readable=False 3.0.9' 'Z10: Revert and RestoreService get an unreadable state'
 	# R3-R16: a junction below a work folder is reported without reading anything behind it (the target cannot be listed by the test account).
 	$denied = Join-Path $layoutRoot 'denied'
 	New-Item -ItemType Directory -Path $denied -Force | Out-Null
@@ -1124,14 +1145,14 @@ else {
 		if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
 	}
 	$svc = @{}
-	function Reset-Svc([string]$Path = '', [string]$Status = 'Running') { $script:svc = @{ Exists = ($Path -ne ''); Path = $Path; Status = $Status; Stays = $false; PrivList = $false; NewFails = $false; StartFails = $false; Log = (New-Object System.Collections.Generic.List[string]) } }
+	function Reset-Svc([string]$Path = '', [string]$Status = 'Running') { $script:svc = @{ Exists = ($Path -ne ''); Path = $Path; Status = $Status; Stays = $false; PrivList = $false; Account = 'LocalSystem'; Type = 16; NewFails = $false; StartFails = $false; Log = (New-Object System.Collections.Generic.List[string]) } }
 	function Get-Service { [CmdletBinding()] param([string]$Name) if ($script:svc.Exists) { return [pscustomobject]@{ Name = $Name; Status = $script:svc.Status } } }
 	function Stop-Service { [CmdletBinding()] param([string]$Name, [switch]$Force) $script:svc.Log.Add('Stop'); $script:svc.Status = 'Stopped' }
 	function Start-Service { [CmdletBinding()] param([string]$Name) $script:svc.Log.Add('Start'); if ($script:svc.StartFails) { throw 'Start-Service failed (test)' }; $script:svc.Status = 'Running' }
 	function Set-Service { [CmdletBinding()] param([string]$Name, [string]$DisplayName, [string]$StartupType) $script:svc.Log.Add("Set $DisplayName $StartupType") }
-	function New-Service { [CmdletBinding()] param([string]$Name, [string]$DisplayName, [string]$BinaryPathName, [string]$StartupType) $script:svc.Log.Add("New $BinaryPathName"); if ($script:svc.NewFails -or $script:svc.Exists) { throw 'New-Service failed (test)' }; $script:svc.Exists = $true; $script:svc.Path = $BinaryPathName; $script:svc.Status = 'Stopped'; $script:svc.PrivList = $false; [pscustomobject]@{ Name = $Name } }
+	function New-Service { [CmdletBinding()] param([string]$Name, [string]$DisplayName, [string]$BinaryPathName, [string]$StartupType) $script:svc.Log.Add("New $BinaryPathName"); if ($script:svc.NewFails -or $script:svc.Exists) { throw 'New-Service failed (test)' }; $script:svc.Exists = $true; $script:svc.Path = $BinaryPathName; $script:svc.Status = 'Stopped'; $script:svc.PrivList = $false; $script:svc.Account = 'LocalSystem'; $script:svc.Type = 16; [pscustomobject]@{ Name = $Name } }
 	function Invoke-SelfXServiceTool { param([string[]]$Arguments) $script:svc.Log.Add("sc $($Arguments[0])"); if ($Arguments[0] -eq 'delete' -and -not $script:svc.Stays) { $script:svc.Exists = $false; $script:svc.Path = '' }; return [pscustomobject]@{ ExitCode = 0; Output = '' } }
-	function Get-SelfXServicePath { param([string]$Name) if ($script:svc.Exists) { return $script:svc.Path } return $null }
+	function Get-SelfXServiceConfig { param([string]$Name) if ($script:svc.Exists) { return [pscustomobject]@{ Path = $script:svc.Path; Account = $script:svc.Account; Type = $script:svc.Type } } return $null }
 	function Test-SelfXServicePrivilegeList { param([string]$Name) return [bool]$script:svc.PrivList }
 	function Set-SelfXServicePrivileges { param([string]$Name, [string]$Mode) $script:svc.Log.Add("Privileges $Mode"); if ($Mode -eq 'Restricted') { $script:svc.PrivList = $true }; return $Mode }
 	function Start-Sleep { [CmdletBinding()] param([int]$Seconds) }
@@ -1168,6 +1189,21 @@ else {
 	Reset-Svc $quoted; $script:svc.PrivList = $false
 	$null = Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Default' -WaitSeconds 1 3>$null
 	Assert-Equal ((Get-Log) -like 'Stop;Set SelfX Service Automatic;*') $true 'R3-R5: Default without a privilege list: kept'
+	# R3-N2: a kept service must run as LocalSystem in its own process; another account, another type or a value that cannot be read
+	# registers it anew (fail closed), and the log line names the reason without the name of the account.
+	foreach ($case in @(@('LocalSystem', 16, 'kept'), @('localsystem', 16, 'kept'), @('.\svcuser', 16, 'another account'), @('NT AUTHORITY\NetworkService', 16, 'another account'), @('', 16, 'another account'), @('LocalSystem', 32, 'another type'), @('LocalSystem', 272, 'another type'), @('LocalSystem', -1, 'another type'))) {
+		Reset-Svc $quoted; $script:svc.Account = $case[0]; $script:svc.Type = $case[1]
+		$lines = @(Set-SelfXServiceRegistration -Name 'SelfXService' -DisplayName 'SelfX Service' -ServiceExe $exe -PrivilegeMode 'Restricted' -WaitSeconds 1 3>$null)
+		if ($case[2] -eq 'kept') {
+			Assert-Equal (Get-Log) 'Stop;Set SelfX Service Automatic;sc description;sc failure;Privileges Restricted;Start' "R3-N2: account '$($case[0])', type $($case[1]): kept"
+		}
+		else {
+			Assert-Equal (Get-Log) "Stop;sc delete;New $quoted;sc description;sc failure;Privileges Restricted;Start" "R3-N2: account '$($case[0])', type $($case[1]): registered anew"
+			Assert-Equal ($lines -contains "Service SelfXService registered ($($case[2]))." ) $true "R3-N2: account '$($case[0])', type $($case[1]): the log line says $($case[2])"
+			Assert-Equal "$($script:svc.Account)|$($script:svc.Type)" 'LocalSystem|16' "R3-N2: account '$($case[0])', type $($case[1]): LocalSystem, own process afterwards"
+			if ($case[0] -ne '') { Assert-Equal (@($lines | Where-Object { "$_" -like "*$($case[0])*" -and $case[0] -ne 'LocalSystem' }).Count) 0 "R3-N2: account '$($case[0])': the log line does not name the account" }
+		}
+	}
 
 	# Restore-SelfXRegistration (Revert): readable state writes the anchor and the version; Layout None removes the entry; unreadable changes nothing. Twice.
 	foreach ($round in 1, 2) {
@@ -1296,7 +1332,7 @@ else {
 	Assert-Equal "$(Invoke-RealUpdate)|$(Test-Path -LiteralPath (Join-Path $outside 'keep.txt') -PathType Leaf)|$(Get-TopEntries)" "installed $packageCount|True|App,Config" 'R3-R4 real steps, junction in the install folder: not followed, removed with the old content'
 	if (Test-Path -LiteralPath $testKey) { Remove-Item -LiteralPath $testKey -Recurse -Force }
 	Remove-Item -LiteralPath $shortcutFolder -Recurse -Force -ErrorAction SilentlyContinue
-	Remove-Item -Path Function:\Get-Service, Function:\Stop-Service, Function:\Start-Service, Function:\Set-Service, Function:\New-Service, Function:\Start-Sleep, Function:\Invoke-SelfXServiceTool, Function:\Get-SelfXServicePath, Function:\Test-SelfXServicePrivilegeList, Function:\Initialize-SelfXEventLog, Function:\Set-SelfXTrustAnchor, Function:\Set-SelfXDiagnosticsKey, Function:\Set-SelfXServicePrivileges
+	Remove-Item -Path Function:\Get-Service, Function:\Stop-Service, Function:\Start-Service, Function:\Set-Service, Function:\New-Service, Function:\Start-Sleep, Function:\Invoke-SelfXServiceTool, Function:\Get-SelfXServiceConfig, Function:\Test-SelfXServicePrivilegeList, Function:\Initialize-SelfXEventLog, Function:\Set-SelfXTrustAnchor, Function:\Set-SelfXDiagnosticsKey, Function:\Set-SelfXServicePrivileges
 
 	if (Test-Path -LiteralPath $work.Old) { Remove-Item -LiteralPath $work.Old -Force -Recurse -ErrorAction SilentlyContinue }
 	Remove-Item -LiteralPath $outside -Recurse -Force
@@ -1863,6 +1899,15 @@ else {
 		Assert-Equal ($found -gt $position) $true "Install.ps1: '$step' comes after the step before it (mode and signatures before any change, anchor before the service)"
 		if ($found -gt $position) { $position = $found }
 	}
+	# R3-N3: the run that finishes an interrupted update ends SelfX processes; it stands inside the Try whose Finally starts the status icon again.
+	$restoreCalls = @($ast.FindAll({ param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Restore-SelfXInterruptedUpdate' }, $true))
+	$insideTray = $false
+	foreach ($call in $restoreCalls) {
+		for ($parent = $call.Parent; $null -ne $parent; $parent = $parent.Parent) {
+			if (($parent -is [Management.Automation.Language.TryStatementAst]) -and $parent.Finally -and $parent.Finally.Extent.Text.Contains('Start-SelfXTrayInSession') -and ($call.Extent.StartOffset -ge $parent.Body.Extent.StartOffset) -and ($call.Extent.EndOffset -le $parent.Body.Extent.EndOffset)) { $insideTray = $true }
+		}
+	}
+	Assert-Equal "$($restoreCalls.Count)|$insideTray" '1|True' 'R3-N3: Restore-SelfXInterruptedUpdate is called once, inside the Try whose Finally starts the status icon again'
 	Assert-Equal $installText.Contains('$SignatureRequested = $PSBoundParameters.ContainsKey(''TrustedSigner'')') $true 'Install.ps1: a given but empty -TrustedSigner is not the mode Hash'
 	Assert-Equal $installText.Contains('Test-SelfXFileManifest -PackageFolder $PackageFolder -SignedPackage:($TrustMode -eq ''Signature'')') $true 'Install.ps1: the lists are checked in both modes'
 	Assert-Equal ($installText -match '(?i)BUILTIN\\|NT AUTHORITY|Administratoren|''Everyone''|''Jeder''') $false 'Install.ps1 names accounts by SID only'
