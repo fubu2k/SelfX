@@ -61,7 +61,8 @@
                                               retry and no log line for a card without its repair button).
     3.1.1    2026-12-02  fubu2k               B41: comment of Get-SelfXFlowFocusStep names Update-SelfXActionRows (no Items.Refresh)
     3.1.1    2026-12-02  fubu2k               B45: Get-SelfXFreedBytes and Format-SelfXFreedSize (freed space in the result of "Your device is running slow").
-    3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm (list and texts of the inline confirmation of "Fix all problems")    3.1.2    2026-12-03  fubu2k               B43: Get-SelfXFlowResult shows the run ID in the result of "Send logs" for every outcome of the e-mail
+    3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm (list and texts of the inline confirmation of "Fix all problems")
+    3.1.2    2026-12-03  fubu2k               B43: Get-SelfXFlowResult shows the run ID in the result of "Send logs" for every outcome of the e-mail
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
