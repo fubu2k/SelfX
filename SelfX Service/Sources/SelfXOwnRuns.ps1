@@ -222,7 +222,7 @@ function Get-SelfXOwnScriptLogLines {
     #>
     param(
         [Parameter(Mandatory = $true)][string]$LogRoot,
-        [Parameter(Mandatory = $true)][string[]]$RunIds,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][string[]]$RunIds,
         [int]$Days = 7,
         [int]$MaxLinesPerRun = $Script:SelfXOwnMaxLinesPerRun
     )
