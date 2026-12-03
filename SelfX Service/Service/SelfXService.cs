@@ -224,6 +224,8 @@ Notes:
                                               SelfXService.log with 16 MB and three older files. No pipe request, limit or answer changed
     3.1.1    2026-12-03  fubu2k               R1-A1: SelfXService.log.2.old and .3.old are deleted 14 days after their last change once debug mode
                                               is off (CleanupDebugLogFiles). R1-A2: RefreshDebugMode runs one at a time (debugRefreshLock)
+    3.1.1    2026-12-03  fubu2k               R1-R: a last change of the diagnostics key more than 5 minutes in the future is invalid (F3, no
+                                              sliding cut); lock order of RefreshDebugMode named; comment on its callers; pause for the tests
 */
 
 using System;
@@ -2470,6 +2472,8 @@ namespace SelfX
         const string DebugUntilValueName = "DebugUntilUtc";
         const string DebugUntilFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
         static readonly TimeSpan MaxDebugDuration = TimeSpan.FromHours(72);
+        // F3: how far the last change of the key may lie after the clock of the service (clock differences); more is invalid.
+        static readonly TimeSpan MaxDebugChangeAhead = TimeSpan.FromMinutes(5);
         static readonly TimeSpan DebugCheckInterval = TimeSpan.FromSeconds(15);
         // The variable for the scripts: a fixed value, set after every inherited SELFX_* variable is removed (RemoveServiceVariables).
         const string DebugVariable = "SELFX_DEBUG";
@@ -2549,7 +2553,7 @@ namespace SelfX
         /// <summary>
         /// Reads the diagnostics key (64-bit view). Off without a problem: no key, no value. Off with a problem: the key is not
         /// protected (Unsafe), the value is not a text (REG_SZ), not in the form yyyy-MM-ddTHH:mm:ssZ, the time of the last change cannot
-        /// be read, or the time is over. On: UntilUtc = the earliest of the value, last change + MaxDebugDuration and now +
+        /// be read or lies more than MaxDebugChangeAhead in the future, or the time is over. On: UntilUtc = the earliest of the value, last change + MaxDebugDuration and now +
         /// MaxDebugDuration (Capped when the value was cut). Anything that cannot be read is off (fail closed). hive, subKey and
         /// writerSids are parameters for the tests only; the service passes HKLM, DiagnosticsKeyPath and TrustAnchorWriterSids.
         /// </summary>
@@ -2586,6 +2590,13 @@ namespace SelfX
                         return setting;
                     }
                     DateTime changed = DateTime.FromFileTimeUtc(fileTime);
+                    // F3: a last change in the future (the clock was turned back after the value was set) would let the cut slide with
+                    // "now + 72 hours" at every reading. Beyond MaxDebugChangeAhead it is invalid (off); a small difference still counts.
+                    if (changed > nowUtc + MaxDebugChangeAhead)
+                    {
+                        setting.Problem = "the time of the last change of the key is in the future";
+                        return setting;
+                    }
                     DateTime limit = changed + MaxDebugDuration;
                     if (nowUtc + MaxDebugDuration < limit) limit = nowUtc + MaxDebugDuration;
                     DateTime effective = until <= limit ? until : limit;
