@@ -52,6 +52,7 @@
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               Mail_Cut_Text in the formal form (Sie): the note stands in the e-mail text that goes to the support; the texts of the window stay in the Du form
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
+	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1483,6 +1484,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<Running>Ich setze die Apps zurück und starte den Intune-Dienst neu.</Running>
 				<Success>Die Installation startet gleich neu. Den Fortschritt siehst du im Unternehmensportal.</Success>
 				<Failure>Ich konnte die Installation nicht neu anstoßen. Starte dein Gerät neu. Hilft das nicht, wende dich an den Support.</Failure>
+				<NotNeeded>Der Intune-Dienst ist auf diesem Gerät nicht installiert.</NotNeeded>
 				<Yes>Ja, App-Installation wiederholen</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
