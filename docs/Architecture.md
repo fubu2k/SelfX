@@ -485,7 +485,10 @@ sets itself reach a script (`SELFX_CALLER_SID`, `SELFX_CALLER_ADMIN`, `SELFX_APP
 The logger takes the value only in the fixed form and only for a log of the machine folder (`%ProgramData%\SelfX\Logs`,
 SYSTEM and administrators). A value in another form is ignored with one warning line; the value itself is not written.
 User logs never carry a run ID, because a user controls the own environment. The variable only labels log lines: no
-script decides anything with it.
+script decides anything with it. Every script that the service starts gets the variable; the prefix appears in every
+script log that `Write-SelfXLog` writes, also for *Send logs to support* (`SelfX_Device_CollectLogs.ps1`). Only the
+collector `Collect-DeviceLogs.ps1`, which that action starts as a child process, writes no log of its own; its report has
+no run ID.
 
 The log lines of a run also name the times in milliseconds: the rights and file check (trust mode Hash) or the rights and
 signature check (trust mode Signature) in the start line, then the process start and the run time in the end line:

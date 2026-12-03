@@ -182,8 +182,9 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   still write colour codes, which show up as `?[...`. An escape character in a script's output is still replaced by `?`. Not
   yet tried on a device: a failing action (for example restarting the Intune service) in the log of an installed service.
 - The run ID is in the script logs too: every script that the service starts gets it in `SELFX_RUN_ID`, and every line
-  of its log in `%ProgramData%\SelfX\Logs` starts its message with `[Run <run id>]`. A script log now belongs to its
-  run without comparing times. The service first removes every `SELFX_*` variable of its own environment, so only its
+  of a script log that `Write-SelfXLog` writes in `%ProgramData%\SelfX\Logs` starts its message with `[Run <run id>]`, also
+  for *Send logs to support*. Only the collector `Collect-DeviceLogs.ps1`, which that action starts as a child process,
+  writes no log of its own; its report has no run ID. A script log now belongs to its run without comparing times. The service first removes every `SELFX_*` variable of its own environment, so only its
   own values reach a script; a value in another form is ignored with a warning line. User logs stay as they were. Not
   yet tried on a device: an action and the background check with an installed service.
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft

@@ -509,7 +509,10 @@ die Werte ein Skript erreichen, die er selbst setzt (`SELFX_CALLER_SID`, `SELFX_
 Der Logger übernimmt den Wert nur in der festen Form und nur für ein Log im Maschinenordner (`%ProgramData%\SelfX\Logs`,
 SYSTEM und Administratoren). Ein Wert in anderer Form wird mit einer Warnzeile ignoriert; der Wert selbst wird nicht
 geschrieben. Nutzerlogs tragen nie eine Vorgangsnummer, weil ein Nutzer seine eigene Umgebung bestimmt. Die Variable
-beschriftet nur Logzeilen: Kein Skript entscheidet damit etwas.
+beschriftet nur Logzeilen: Kein Skript entscheidet damit etwas. Jedes Skript, das der Dienst startet, bekommt die
+Variable; das Präfix steht in jedem Skriptlog, das `Write-SelfXLog` schreibt, auch bei *Protokolle an den Support senden*
+(`SelfX_Device_CollectLogs.ps1`). Nur der Sammler `Collect-DeviceLogs.ps1`, den diese Aktion als Unterprozess startet,
+schreibt kein eigenes Log; sein Bericht trägt keine Nummer.
 
 Die Logzeilen eines Laufs nennen außerdem die Zeiten in Millisekunden: die Rechte- und Dateiprüfung (Vertrauensmodus
 Hash) oder die Rechte- und Signaturprüfung (Vertrauensmodus Signatur) in der Startzeile, dann Prozessstart und Laufzeit in
