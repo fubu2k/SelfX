@@ -2538,6 +2538,14 @@ try {
 		Assert-True ($runText.Contains("    out | ctl:?[31mred?x?y`r`n")) 'R1 run file: ESC, U+2028 and U+0085 of the output are replaced by ? (log injection, C7)'
 		Assert-True ($runText.Contains("    out | 2099-01-01 00:00:00  forged line`r`n") -and -not [regex]::IsMatch($runText, '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u2028\u2029]') -and -not [regex]::IsMatch($runText, '\r(?!\n)|(?<!\r)\n')) 'R1 run file: a forged line is indented, no control character, only CRLF'
 		Assert-True ((Get-Acl -LiteralPath $r1b.Runs).AreAccessRulesProtected -eq $false) 'R1 run file: Logs\Runs inherits the rights of the log folder'
+		# R2-R: the report of "Send device logs" reads exactly this file of the service (SelfXOwnRuns.ps1, WriteRunFile format "    out | ").
+		. (Join-Path $PSScriptRoot 'Sources\SelfXPrivacy.ps1')
+		. (Join-Path $PSScriptRoot 'Sources\SelfXOwnRuns.ps1')
+		$ownRuns = @(Get-SelfXOwnRunFiles -RunsRoot $r1b.Runs -Sid 'S-1-5-21-1-2-3-1001')
+		Assert-True ($ownRuns.Count -eq 1 -and $ownRuns[0].RunId -ceq $runId -and $ownRuns[0].Script -ceq 'Ev_Debug.ps1' -and $ownRuns[0].ExitCode -eq 3 -and $ownRuns[0].Result -ceq 'DONE 3') "R2-R: the report reads the header of the real run file ($(@($ownRuns).Count))"
+		$ownOutput = @(@($ownRuns | Select-Object -First 1).Output)
+		Assert-True (($ownOutput -contains 'debug=1;') -and ($ownOutput -contains 'err-line') -and ($ownOutput -contains '2099-01-01 00:00:00  forged line')) "R2-R: the report reads the out and err lines of the real run file ($($ownOutput.Count) lines)"
+		Assert-True (@(Get-SelfXOwnRunFiles -RunsRoot $r1b.Runs -Sid 'S-1-5-21-1-2-3-1002').Count -eq 0) 'R2-R: another SID gets nothing of the real run file'
 	}
 	Assert-True ((Get-R1Log $r1b) -match ('Debug mode: run file of run ' + $runId + ' written \(\d+ bytes\)\.')) 'R1 log: the run file is named in SelfXService.log'
 

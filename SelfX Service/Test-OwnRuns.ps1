@@ -146,6 +146,33 @@ Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $logRoot -UserName 'backgroun
 Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $logRoot -UserName $nameA -MaxEvents 2).Count) 2 'service log: at most MaxEvents (the newest)'
 Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $logRoot -UserName $nameA -Days 1)[0].Script) 'SelfX_Device_SyncTime.ps1' 'service log: the days limit (a line 600 minutes ago is inside one day)'
 
+# --- R2-R2: the SID that the service wrote decides, never the account name -------------------------------------------------
+$sidLog = Join-Path $temp 'SidLog'
+$null = New-Item -ItemType Directory -Path $sidLog
+$same = 'CONTOSO\sameuser'
+$sidLines = @(
+	"$(Stamp 90)  Start 'SelfX_Device_SyncTime.ps1' for $sidA requested by $same (timeout 900 s, run $idA2).",
+	"$(Stamp 89)  End 'SelfX_Device_SyncTime.ps1' for $sidA requested by $same`: DONE 4 after 3 s (run $idA2, process start 5 ms, run time 3000 ms).",
+	"    output of the first account",
+	"$(Stamp 80)  [R18] Rate limit: request for 'SelfX_Device_SyncTime.ps1' from $sidA ($same) refused.",
+	"$(Stamp 70)  End 'SelfX_Device_GpUpdate.ps1' for - requested by $same`: DONE 1 after 3 s (run $idB1, process start 5 ms, run time 3000 ms).",
+	"$(Stamp 69)  End 'SelfX_Device_GpUpdate.ps1' requested by $same`: DONE 1 after 3 s (run $idBg, process start 5 ms, run time 3000 ms).",
+	"$(Stamp 68)  End 'SelfX_Device_GpUpdate.ps1' for $($sidB.ToLowerInvariant()) requested by $same`: DONE 1 after 3 s (run CDEFGHJK, process start 5 ms).",
+	"$(Stamp 67)  End 'SelfX_Device_GpUpdate.ps1' for - requested by $same for $sidB`: DONE 1 after 3 s (run MNPQRSTV, process start 5 ms).",
+	"$(Stamp 66)  Start 'SelfX_Device_Restart.ps1' for $sidB requested by $same (timeout 900 s, run WXYZ2345",
+	"$(Stamp 65)  End 'SelfX_Device_Restart.ps1' for $sidB requested by $same`: DONE 2 after 3 s (run WXYZ2345, process start 5 ms).",
+	"$(Stamp 64)  [R11] Rejected invalid request from $same`: 'x'. for $sidB requested by $same`: DONE 0 after 1 s (run GHJKMNPQ, process start 1 ms)"
+) -join "`r`n"
+[IO.File]::WriteAllText((Join-Path $sidLog 'SelfXService.log'), $sidLines + "`r`n", $utf8)
+$eventsSidA = @(Get-SelfXOwnServiceEvents -LogRoot $sidLog -Sid $sidA)
+$eventsSidB = @(Get-SelfXOwnServiceEvents -LogRoot $sidLog -Sid $sidB)
+Assert-Equal (($eventsSidA | ForEach-Object { "$($_.Kind):$($_.RunId)" }) -join ';') "Run:$idA2;Refused:" 'SID: the first account gets its end line and its refusal'
+Assert-Equal ($eventsSidA[0].Output -join '|') 'output of the first account' 'SID: the output below the own end line'
+Assert-Equal (($eventsSidB | ForEach-Object { "$($_.RunId)" }) -join ';') 'WXYZ2345' 'SID: the second account with the SAME name gets nothing of the first; not a line with -, without SID, with s-1 in small letters, with the SID behind the name or inside a refused request'
+Assert-Equal $eventsSidB[0].StartTime '' 'SID: a broken start line gives no start time, the end line still counts'
+Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $sidLog -Sid '-').Count) 0 'SID: the marker - is no user'
+Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $sidLog -Sid $sidB.ToLowerInvariant()).Count) 0 'SID: a SID in small letters is no user'
+
 # --- script logs -------------------------------------------------------------------------------------------------------
 $pad = ' ' * 49
 $scriptLog = @(

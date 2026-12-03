@@ -138,6 +138,21 @@ try {
     $sid = 'S-1-12-1-1111111111-2222222222-333333333-444444444'
     $root = Join-Path $temp 'Reports'
     $collector = Join-Path $temp 'Collect-DeviceLogs.ps1'
+
+    # --- R2-R3: the version of the problem report is ToolVersion of SelfX.Code.json (rules of Get-SelfXToolVersion) ---------
+    $codeRoot = Join-Path $temp 'App'
+    [void][IO.Directory]::CreateDirectory($codeRoot)
+    $codeList = Join-Path $codeRoot 'SelfX.Code.json'
+    [IO.File]::WriteAllText($codeList, '{ "ManifestVersion": 1, "ToolVersion": "3.1.1", "Files": [] }')
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version '3.1.1' 'Problem report: the version is ToolVersion of SelfX.Code.json'
+    [IO.File]::WriteAllText($codeList, '{ "ToolVersion": "3.1.1; <b>", "Files": [] }')
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a version outside the pattern is unknown'
+    [IO.File]::WriteAllText($codeList, '{ "ToolVersion": "3.1.1", ')
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a broken SelfX.Code.json gives unknown'
+    [IO.File]::WriteAllText($codeList, '{ "ToolVersion": "3.1.1", "Pad": "' + ('x' * 1048576) + '" }')
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a SelfX.Code.json over 1 MB gives unknown'
+    Remove-Item -LiteralPath $codeList -Force
+    Assert-Equal (Get-SelfXProblemReportFacts -CodeRoot $codeRoot).Version 'unknown' 'Problem report: a missing SelfX.Code.json gives unknown'
     Set-Content -LiteralPath $collector -Value '# mock collector, never started'
     $config = Join-Path $temp 'Tool_Config.xml'
     function Set-TestConfig($Days, $Compress) {
