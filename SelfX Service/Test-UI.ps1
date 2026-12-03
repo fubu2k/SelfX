@@ -724,6 +724,10 @@ try {
     foreach ($case in @(@(100, 150, 220), @(100, 230.2, 231), @(150, 200, 250), @(150, 300, 300), @(200, 0, 280), @(200, 340.5, 341))) {
         Assert-Equal (Get-SelfXNavWidth -TextScale $case[0] -Narrow $false -NeededWidth $case[1]) $case[2] "Navigation width at $($case[0]) % with a needed width of $($case[1])"
     }
+    # Narrow: the buttons need more than the items (margin 16, padding, border 2 and the symbol): never below 60 and 36 plus the box.
+    foreach ($case in @(@(100, 0, 60), @(100, 62, 62), @(150, 72, 72), @(200, 82, 82), @(225, 87, 87), @(200, 40, 76), @(100, 61.2, 62))) {
+        Assert-Equal (Get-SelfXNavWidth -TextScale $case[0] -Narrow $true -NarrowNeededWidth $case[1]) $case[2] "Narrow navigation width at $($case[0]) % with a needed width of $($case[1])"
+    }
     # Sizes of the symbols and the text: 16 pixels are 16, 24 and 32 at 100, 150 and 200 %.
     foreach ($case in @(@(16, 100, 16), @(16, 150, 24), @(16, 200, 32), @(20, 150, 30), @(20, 200, 40), @(13, 150, 19.5), @(16, 999, 16), @(16, 0, 16))) {
         Assert-Equal (Get-SelfXScaledSize -Base $case[0] -TextScale $case[1]) $case[2] "Size $($case[0]) at a text size of $($case[1]) %"
@@ -919,16 +923,18 @@ try {
         }
         $script:config.Clear()
         $Show_Theme_Setting = $true; $Show_Tray_Setting = $true
+        Set-SelfXNavButtons
         # Narrow window (below 900): the navigation shows only icons, also for help and settings.
         $Brand_Logo_Image = $null
         . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXLayout')))
         . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
         . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXLongestWordWidth')))
         . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavNeededWidth')))
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavNarrowNeededWidth')))
         $Global:SelfX_TextScale = 100
         $Form = [pscustomobject]@{ ActualWidth = 899; FlowDirection = 'LeftToRight' }
         Update-SelfXLayout
-        Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Collapsed/Collapsed/60' 'Narrow navigation hides the texts of help and settings'
+        Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Collapsed/Collapsed/62' 'Narrow navigation hides the texts of help and settings'
         $Form.ActualWidth = 900
         Update-SelfXLayout
         Assert-Equal "$($NavTextHelp.Visibility)/$($NavTextSettings.Visibility)/$($NavColumn.Width)" 'Visible/Visible/220' 'Wide navigation shows the texts of help and settings'
@@ -1007,6 +1013,38 @@ try {
             }
         }
         [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language 'en')
+        # B35 review: the narrow navigation (icons only) shows the whole symbol of every item and button, at 100, 150, 200 and 225 % text
+        # size: not cut off (no layout clip, as wide as the symbol alone) and inside its element and inside its content row.
+        $Form.ActualWidth = 800
+        $narrowElements = foreach ($name in 'Nav_Actions', 'Nav_Status', 'Nav_Info', 'Btn_Ticket', 'Btn_Copilot', 'Btn_Wiki', 'Btn_SendLogs', 'Btn_Help', 'Btn_Settings') { $win.FindName($name) }
+        foreach ($scale in 100, 150, 200, 225) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $Global:SelfX_TextScale = $scale
+            Update-SelfXLayout
+            foreach ($element in $narrowElements) {
+                $invalid = $element
+                while ($invalid) { if ($invalid -is [System.Windows.UIElement]) { $invalid.InvalidateMeasure() }; $invalid = [System.Windows.Media.VisualTreeHelper]::GetParent($invalid) }
+            }
+            $win.Content.Measure([System.Windows.Size]::new(800, 680))
+            $win.Content.Arrange([System.Windows.Rect]::new(0, 0, 800, 680))
+            Assert-Equal "$($NavTextHelp.Visibility)" 'Collapsed' "Narrow navigation at $scale %: icons only"
+            foreach ($element in $narrowElements) {
+                $row = $element.Content
+                $glyph = @($row.Children | Where-Object { $_ -is [System.Windows.Controls.TextBlock] -and $_.Text.Length -eq 1 })[0]
+                $label = "Narrow navigation at $scale % ($($element.Name))"
+                $probe = [System.Windows.Controls.TextBlock]::new()
+                $probe.Text = $glyph.Text; $probe.FontFamily = $glyph.FontFamily; $probe.FontSize = $glyph.FontSize
+                $probe.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+                Assert-Equal ($null -eq [System.Windows.Controls.Primitives.LayoutInformation]::GetLayoutClip($glyph)) $true "$label`: symbol not cut off (no layout clip)"
+                Assert-Equal ($glyph.ActualWidth -ge $probe.DesiredSize.Width - 0.5) $true "$label`: symbol as wide as it needs ($($glyph.ActualWidth) of $($probe.DesiredSize.Width))"
+                $glyphRect = $glyph.TransformToAncestor($element).TransformBounds([System.Windows.Rect]::new(0, 0, $glyph.ActualWidth, $glyph.ActualHeight))
+                $rowRect = $row.TransformToAncestor($element).TransformBounds([System.Windows.Rect]::new(0, 0, $row.ActualWidth, $row.ActualHeight))
+                $elementRect = [System.Windows.Rect]::new(0, 0, $element.ActualWidth, $element.ActualHeight)
+                Assert-Equal ($glyphRect.Right -le $rowRect.Right + 0.5) $true "$label`: symbol inside its row ($glyphRect in $rowRect)"
+                Assert-Equal ($elementRect.Contains($glyphRect)) $true "$label`: symbol inside the element ($glyphRect in $elementRect)"
+            }
+        }
+        $Form.ActualWidth = 1100
         foreach ($button in $buttons) { $button.Visibility = 'Collapsed' }
         # B36: the symbols of the navigation, the search and the information follow the text size (16 pixels and a box of 20 at 100 %).
         foreach ($scale in 100, 150, 200) {

@@ -6532,12 +6532,12 @@ $Nav_Info.ToolTip = $NavText3.Text
 
 # Width of the navigation. Wide: at least 220 at a text size of 100 %, 280 from 200 %, and at least NeededWidth (the longest word of a text
 # with its symbol and padding, Get-SelfXNavNeededWidth), so no word breaks inside itself. Narrow (icons only): 60, wider when the symbol box
-# grows with the text size.
+# grows with the text size and the buttons need it (NarrowNeededWidth, Get-SelfXNavNarrowNeededWidth).
 Function Get-SelfXNavWidth
 	{
-		param([int]$TextScale = 100, [bool]$Narrow, [double]$NeededWidth = 0)
+		param([int]$TextScale = 100, [bool]$Narrow, [double]$NeededWidth = 0, [double]$NarrowNeededWidth = 0)
 		$Scale = ConvertTo-SelfXTextScale $TextScale
-		If($Narrow) { return [double][Math]::Max(60, 36 + (Get-SelfXScaledSize -Base 20 -TextScale $Scale)) }
+		If($Narrow) { return [double][Math]::Max([Math]::Max(60, 36 + (Get-SelfXScaledSize -Base 20 -TextScale $Scale)), [Math]::Ceiling($NarrowNeededWidth)) }
 		return [double][Math]::Max([Math]::Min(280, 220 + ($Scale - 100) * 0.6), [Math]::Ceiling($NeededWidth))
 	}
 
@@ -6587,13 +6587,34 @@ Function Get-SelfXNavNeededWidth
 		return $Needed
 	}
 
+# Width the narrow navigation (icons only) needs so that the whole symbol of every shown button is visible: margin of the grid 16, padding,
+# border 2 and the symbol (Help and Settings: padding 12 and the symbol box; Ticket, Copilot, Wiki: padding 14; Send logs: padding 12 and the
+# small symbol). The items of the navigation need 36 and the box (Get-SelfXNavWidth). Buttons that are not shown count nothing.
+Function Get-SelfXNavNarrowNeededWidth
+	{
+		param([int]$TextScale = 100)
+		$Box = Get-SelfXScaledSize -Base 20 -TextScale $TextScale
+		$Symbol = Get-SelfXScaledSize -Base 16 -TextScale $TextScale
+		$Small = Get-SelfXScaledSize -Base 14 -TextScale $TextScale
+		$Rows = @(
+			@($Btn_Ticket, (16 + 28 + 2 + $Symbol)), @($Btn_Copilot, (16 + 28 + 2 + $Symbol)), @($Btn_Wiki, (16 + 28 + 2 + $Symbol)),
+			@($Btn_SendLogs, (16 + 24 + 2 + $Small)), @($Btn_Help, (16 + 24 + 2 + $Box)), @($Btn_Settings, (16 + 24 + 2 + $Box)))
+		$Needed = [double]0
+		foreach($Row in $Rows)
+			{
+				If(-not $Row[0]) { continue }
+				If($Row[0].Visibility -ne 'Visible') { continue }
+				$Needed = [Math]::Max($Needed, $Row[1])
+			}
+		return $Needed
+	}
 # Below 900 pixels, or when the navigation would take more than 40 % of the window, it shows only icons; cards reflow into 1-3 columns of
 # the available width.
 Function Update-SelfXLayout
 	{
 		$Needed = Get-SelfXNavNeededWidth -TextScale $Global:SelfX_TextScale
 		$Narrow = ($Form.ActualWidth -lt 900) -or ($Needed -gt 0.4 * $Form.ActualWidth)
-		$NavColumn.Width = [System.Windows.GridLength]::new((Get-SelfXNavWidth -TextScale $Global:SelfX_TextScale -Narrow $Narrow -NeededWidth $Needed))
+		$NavColumn.Width = [System.Windows.GridLength]::new((Get-SelfXNavWidth -TextScale $Global:SelfX_TextScale -Narrow $Narrow -NeededWidth $Needed -NarrowNeededWidth (Get-SelfXNavNarrowNeededWidth -TextScale $Global:SelfX_TextScale)))
 		foreach($Element in $NavText1, $NavText2, $NavText3, $NavText4, $NavText5, $NavText6, $NavText7, $NavTextHelp, $NavTextSettings, $ServiceText) { $Element.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		If($Brand_Logo_Image -ne $null) { $Brand_Logo.Visibility = $(If($Narrow) { 'Collapsed' } Else { 'Visible' }) }
 		# Badge: wide = right of the text. Narrow = below the symbol, centered in the item; the side margins take back the content
