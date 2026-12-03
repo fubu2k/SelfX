@@ -190,6 +190,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   keep the default icon Repair.ico; a pinned taskbar button may also show it. Without SelfX_Styles.xaml the file icon stays.
   Not tried on a device yet: change of the accent while the window is open, Alt+Tab, 100 and 150 % scaling, light and dark taskbar,
   the pinned taskbar button and high contrast.
+
 ### Package wizard
 
 - A window (and a console version for automation) that builds the whole package in one run: `.intunewin`, detection

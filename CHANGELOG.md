@@ -201,6 +201,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Akzent). Verknüpfungen und SelfX.exe behalten das Standardsymbol Repair.ico; eine angeheftete Taskleistenschaltfläche kann es
   ebenfalls zeigen. Ohne SelfX_Styles.xaml bleibt das Dateisymbol. Noch nicht auf einem Gerät geprüft: Akzentwechsel bei offenem
   Fenster, Alt+Tab, 100 und 150 % Skalierung, helle und dunkle Taskleiste, die angeheftete Taskleistenschaltfläche und hoher Kontrast.
+
 ### Paket-Assistent
 
 - Ein Fenster (und eine Konsolenfassung für die Automatisierung), das das ganze Paket in einem Lauf baut:
