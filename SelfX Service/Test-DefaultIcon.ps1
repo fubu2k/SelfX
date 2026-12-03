@@ -48,7 +48,8 @@ function Read-TestIcon([byte[]]$Bytes) {
         Assert-True ($frame.PixelWidth -eq $size -and $frame.PixelHeight -eq $size) "Picture $size has $size x $size pixels"
         $pixels = New-Object byte[] ($size * $size * 4)
         (New-Object System.Windows.Media.Imaging.FormatConvertedBitmap($frame, [System.Windows.Media.PixelFormats]::Bgra32, $null, 0)).CopyPixels($pixels, $size * 4, 0)
-        $result[$size] = $pixels
+        # String keys: an [ordered] dictionary takes an int as a position, not as a key.
+        $result["$size"] = $pixels
     }
     return $result
 }
@@ -90,8 +91,9 @@ try {
 
     $pictures = Read-TestIcon $made
     Assert-True ((@($pictures.Keys) -join ',') -eq '16,20,24,32,40,48,64,128,256') "Sizes 16 to 256 ($(@($pictures.Keys) -join ', '))"
-    foreach ($size in $pictures.Keys) {
-        $p = $pictures[$size]
+    foreach ($key in $pictures.Keys) {
+        $size = [int]$key
+        $p = $pictures[$key]
         foreach ($corner in @(@(0, 0), @(($size - 1), 0), @(0, ($size - 1)), @(($size - 1), ($size - 1)))) {
             Assert-True ((Get-TestPixel $p $size $corner[0] $corner[1]).A -eq 0) "Size $size`: corner $($corner -join ',') is transparent"
         }
