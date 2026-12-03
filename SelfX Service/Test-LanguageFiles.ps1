@@ -11,7 +11,7 @@
       - placeholders ({0}, {1:D2} ...) that differ from the English text
       - a different number of "|" separators in SystemInfo_Export_Filter
       - the same content in every language for Reboot_Alert (B37: a restart every day, as in de.xml) and one form of address per language
-        (B38: the rule of each language is in $Address_Rules; docs: "Form of address" in Configuration.md)
+        (B38: the rule of each language is in $Address_Rules; docs: Configuration.md, section Languages (Form of address))
       - the plain-language texts (Catalog/Plain/Group) and search words (Catalog/Search/Entry/Keyword): missing groups, entries and fields,
         other placeholders than en.xml, a different Loses/Nothing meaning, invalid or duplicate search words, a wrong number of search words
         (6 to 40 per entry; valid = Get-SelfXPlainKeywordProblem of Localization.ps1, the function that SelfX uses), and in en.xml and de.xml a
@@ -155,6 +155,11 @@ $Reboot_Daily = @{
 # Thai, Korean). "(?-i:ti)" = this word only in lower case ("TI" is the abbreviation for IT in es, it, pt). Extra = a pattern that is used as written (elision, suffix). Rule: de = Du (the source language), the others with a
 # difference between the forms = polite (vous, usted, Lei, u, Sie-like), pl = the informal form (Polish business software uses it, and
 # the files use it throughout), en, ja, th, ar, sw = no difference in the pronoun, nothing to check.
+# Indonesian: the possessive -mu is a suffix (perangkatmu, TI-mu), so the Extra pattern takes a whole word that ends in -mu with or without a hyphen.
+# Real words that end in "mu" are excluded by name: temu, ilmu, jamu, tamu (common words; id.xml holds none of them in a text today; add a word
+# here when the test reports a word that is no possessive). These lists can also report a text that is correct (de: "Ihre" or "Sie können" at the start
+# of a sentence can be the plural "ihre" or "sie können", the check is case sensitive; fr: "ton" can be the noun). Then the text is reworded;
+# the lists are not loosened.
 $Address_Rules = @{
 	'ar' = @{ Rule = 'no distinction'; Words = $null }
 	'bn' = @{ Rule = 'polite (আপনি)'; Boundary = $true; Words = 'তুমি|তোমার|তোমাকে|তোমরা|তোমাদের|তুই|তোর|তোকে' }
@@ -164,9 +169,9 @@ $Address_Rules = @{
 	'fa' = @{ Rule = 'polite (شما)'; Boundary = $true; Words = 'تو|توست' }
 	'fr' = @{ Rule = 'polite (vous)'; Boundary = $true; Words = 'tu|toi|ton|ta|tes|te'; Extra = '(?<![\p{L}\p{M}])t[''\u2019](?=\p{L})' }
 	'hi' = @{ Rule = 'polite (आप)'; Boundary = $true; Words = 'तुम|तुम्हारा|तुम्हारे|तुम्हारी|तुम्हें|तू|तेरा|तेरे|तेरी|तुझे|तुझको' }
-	'id' = @{ Rule = 'polite (Anda, saya)'; Boundary = $true; Words = 'kamu|kau|engkau|aku'; Extra = '-mu(?![\p{L}\p{M}])' }
+	'id' = @{ Rule = 'polite (Anda, saya)'; Boundary = $true; Words = 'kamu|kau|engkau|aku'; Extra = '(?<![\p{L}\p{M}])(?!(?:temu|ilmu|jamu|tamu)(?![\p{L}\p{M}]))\p{L}+?-?mu(?![\p{L}\p{M}])' }
 	'it' = @{ Rule = 'polite (Lei)'; Boundary = $true; Words = 'tu|tuo|tua|tuoi|tue|(?-i:ti)' }
-	'ja' = @{ Rule = 'no distinction'; Words = $null }
+	'ja' = @{ Rule = 'polite (です/ます), not checked'; Words = $null }
 	'ko' = @{ Rule = 'polite (-ㅂ니다, -세요; not -해요, -게요)'; Boundary = $false; Words = '(?:게요|이에요|예요|해요|돼요|아요|어요)(?![가-힣])' }
 	'nl' = @{ Rule = 'polite (u)'; Boundary = $true; Words = 'je|jij|jouw|jou|jezelf|jullie' }
 	'pl' = @{ Rule = 'informal (ty), no Pan or Pani'; Boundary = $true; CaseSensitive = $true; Words = 'Pan|Pani|Panu|Panią|Państwo|Państwa' }
