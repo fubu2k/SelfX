@@ -32,6 +32,8 @@
     3.1.0    2026-11-29  fubu2k               HKLM\SOFTWARE\SelfX\SearchIndex (LastResetUtc) is removed in the 64-bit view; Support stays (static check).
     3.1.1    2026-12-03  fubu2k               B32: SelfX.exe of the install folder (host of the status icon) is ended too; SelfX.exe of another folder
                                               or of Config is not.
+    3.1.1    2026-12-03  fubu2k               B32 review: Select-SelfXUninstallProcess with a process list (program file of SelfX.exe, Config, other
+                                              folder, SelfX2, no path, own process).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -110,6 +112,32 @@ if ($patternAssignment) {
 		Assert-Equal ($case[0] -match $pattern) $case[1] "Window pattern: $($case[0])"
 	}
 }
+# B32 review: the processes to end, chosen by a pure function (Stop-Process is never called here). SelfX.exe also by its program file,
+# compared as a whole path without case; never the own process, never a process without a readable path or command line.
+$selectNode = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Select-SelfXUninstallProcess' }, $true)
+Assert-Equal ($null -ne $selectNode) $true 'Uninstall.ps1 defines Select-SelfXUninstallProcess'
+if ($selectNode) {
+	. ([scriptblock]::Create($selectNode.Extent.Text))
+	$folder = 'C:\Program Files\SelfX'
+	$list = @(
+		[pscustomobject]@{ ProcessId = 11; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'c:\program files\selfx\app\SELFX.EXE' },
+		[pscustomobject]@{ ProcessId = 12; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe'; ExecutablePath = 'C:\Program Files\SelfX\SelfX.exe' },
+		[pscustomobject]@{ ProcessId = 13; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Program Files\SelfX\Config\SelfX.exe' },
+		[pscustomobject]@{ ProcessId = 14; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Other\SelfX.exe' },
+		[pscustomobject]@{ ProcessId = 15; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Program Files\SelfX2\App\SelfX.exe' },
+		[pscustomobject]@{ ProcessId = 16; Name = 'SelfX.exe'; CommandLine = ''; ExecutablePath = '' },
+		[pscustomobject]@{ ProcessId = 17; Name = 'SelfX.exe'; CommandLine = 'SelfX.exe /tray'; ExecutablePath = 'C:\Program Files\SelfX\App\SelfX.exe.bak' },
+		[pscustomobject]@{ ProcessId = 18; Name = 'pwsh.exe'; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfX\App\SelfX_Tray.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+		[pscustomobject]@{ ProcessId = 19; Name = 'pwsh.exe'; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfX2\App\SelfX_Tray.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+		[pscustomobject]@{ ProcessId = 20; Name = 'pwsh.exe'; CommandLine = 'pwsh.exe -File "C:\Program Files\SelfX\App\Self_X.ps1"'; ExecutablePath = 'C:\Program Files\PowerShell\7\pwsh.exe' },
+		[pscustomobject]@{ ProcessId = 21; Name = 'notepad.exe'; CommandLine = 'notepad.exe "C:\Program Files\SelfX\App\SelfX.exe"'; ExecutablePath = 'C:\Windows\notepad.exe' },
+		$null)
+	$chosen = @(Select-SelfXUninstallProcess -InstallFolder $folder -OwnId 20 -Processes $list | ForEach-Object ProcessId)
+	Assert-Equal ($chosen -join ',') '11,12,18' 'Select-SelfXUninstallProcess: SelfX.exe of App and of the old layout by program file, the status icon by command line; not Config, another folder, SelfX2, no path, a longer name, another program or the own process'
+	Assert-Equal @(Select-SelfXUninstallProcess -InstallFolder ($folder + '\') -Processes $list | ForEach-Object ProcessId).Count 4 'Select-SelfXUninstallProcess: a trailing backslash of the install folder changes nothing (the window counts when it is not the own process)'
+}
+Assert-Equal ([regex]::IsMatch($uninstallText, '\$SelfXProcesses = @\(Select-SelfXUninstallProcess -InstallFolder \$InstallFolder -OwnId \$PID -Processes @\(Get-CimInstance')) $true 'Uninstall.ps1 ends the processes chosen by Select-SelfXUninstallProcess'
+
 # The uninstallation removes the whole install folder (both layouts) in one step.
 Assert-Equal $uninstallText.Contains('Remove-Item -LiteralPath $InstallFolder -Recurse -Force') $true 'Both layouts: the whole install folder is removed'
 

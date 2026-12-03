@@ -14,13 +14,15 @@
 .NOTES
     Name    : Test-TrayPin.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.1.0
+    Version : 1.2.0
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     1.1.0    2026-12-03  fubu2k               B32: entry by IconGuid, Get-TrayHostHandle, identity of the icon (static checks), count of the
                                               entries set now and the one new adding of the icon after that.
+    1.2.0    2026-12-03  fubu2k               B32 review: ConvertTo-TrayEntryPath (known folder table), Update-TrayPin (pinned through the known folder
+                                              form, "no entry" once), Select instead of DoubleClick, handlers with Try/Catch, host checks the child twice.
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -42,7 +44,10 @@ function Get-FunctionText($Path, $Name) {
 $trayPath = Join-Path $PSScriptRoot 'Sources\SelfX_Tray.ps1'
 . ([scriptblock]::Create((Get-FunctionText $trayPath 'Set-TrayIconPromoted')))
 . ([scriptblock]::Create((Get-FunctionText $trayPath 'Get-TrayHostHandle')))
-function Write-SelfXLog { param([string]$Message, [string]$Level = 'Info') }
+. ([scriptblock]::Create((Get-FunctionText $trayPath 'ConvertTo-TrayEntryPath')))
+. ([scriptblock]::Create((Get-FunctionText $trayPath 'Update-TrayPin')))
+$script:logLines = New-Object System.Collections.Generic.List[string]
+function Write-SelfXLog { param([string]$Message, [string]$Level = 'Info') $script:logLines.Add("$Level|$Message") }
 
 $root = 'HKCU:\Software\SelfXTrayPinTest_' + [guid]::NewGuid().ToString('N')
 try {
@@ -121,7 +126,6 @@ foreach ($name in 'RegisterMessage', 'CallbackMessage') {
 	Assert-Equal ($inLauncher.Success -and $inNative.Success) $true "B32: $name is defined in SelfXLauncher.cs and SelfXNative.cs"
 	Assert-Equal $inLauncher.Groups[1].Value $inNative.Groups[1].Value "B32: $name has the same value in SelfX.exe and SelfXNative.dll"
 }
-Assert-Equal ([int]($launcherText -match 'owner == childProcessId')) 1 'B32: the host accepts only a window of its own PowerShell process'
 Assert-Equal ($launcherText.Contains('AllowSetForegroundWindow(childProcessId)')) $true 'B32: the host passes the foreground right only to its own PowerShell process'
 Assert-Equal ($launcherText -match 'AllowSetForegroundWindow\(\s*(0xFFFFFFFF|uint\.MaxValue|unchecked)') $false 'B32: the host never uses ASFW_ANY'
 Assert-Equal ($launcherText.Contains('start.Environment.Remove(TrayHost.EnvironmentName);')) $true 'B32: SelfX.exe never passes SELFX_TRAY_HOST of its caller on'
@@ -132,6 +136,60 @@ Assert-Equal ($trayText.Contains('If($Global:Tray_Promoted_Changed -gt 0) { $Glo
 Assert-Equal ([regex]::IsMatch($trayText, '(?s)Function Reset-TrayIcon\s*\{.*?Hide\(\).*?\$Global:Tray\.Visible = \$false.*?Show-TrayIcon')) $true 'B32: Reset-TrayIcon hides the icon and shows it through Show-TrayIcon'
 $guiText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Sources\Self_X.ps1'))
 Assert-Equal ($guiText.Contains("Start-Process -FilePath `$Tray_Launcher -ArgumentList '/tray'")) $true 'B32: SelfX > Settings starts the icon through SelfX.exe /tray'
+
+# --- B32 review: entries that Windows stores with a known folder GUID in front (measured: "{6D809377-...}\PowerShell\7\pwsh.exe") ---
+$pf = [Environment]::GetFolderPath('ProgramFiles'); $pf86 = [Environment]::GetFolderPath('ProgramFilesX86')
+$win = [Environment]::GetFolderPath('Windows'); $sys = [Environment]::GetFolderPath('System')
+foreach ($case in @(
+		@('{6D809377-6AF0-444B-8957-A3773F02200E}\SelfX\App\SelfX.exe', (Join-Path $pf 'SelfX\App\SelfX.exe'), 'FOLDERID_ProgramFilesX64'),
+		@('{6d809377-6af0-444b-8957-a3773f02200e}\PowerShell\7\pwsh.exe', (Join-Path $pf 'PowerShell\7\pwsh.exe'), 'lower case GUID'),
+		@('{905E63B6-C1BF-494E-B29C-65B732D3D21A}\SelfX\App\SelfX.exe', (Join-Path $pf 'SelfX\App\SelfX.exe'), 'FOLDERID_ProgramFiles'),
+		@('{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}\Tool\tool.exe', (Join-Path $pf86 'Tool\tool.exe'), 'FOLDERID_ProgramFilesX86'),
+		@('{F38BF404-1D43-42F2-9305-67DE0B28FC23}\explorer.exe', (Join-Path $win 'explorer.exe'), 'FOLDERID_Windows'),
+		@('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\SecurityHealthSystray.exe', (Join-Path $sys 'SecurityHealthSystray.exe'), 'FOLDERID_System'),
+		@('{11111111-2222-3333-4444-555555555555}\x\y.exe', '{11111111-2222-3333-4444-555555555555}\x\y.exe', 'unknown GUID: unchanged'),
+		@('{6D809377-6AF0-444B-8957-A3773F02200E\SelfX.exe', '{6D809377-6AF0-444B-8957-A3773F02200E\SelfX.exe', 'broken braces: unchanged'),
+		@('6D809377-6AF0-444B-8957-A3773F02200E}\SelfX.exe', '6D809377-6AF0-444B-8957-A3773F02200E}\SelfX.exe', 'missing first brace: unchanged'),
+		@('{6D809377-6AF0-444B-8957-A3773F02200E}', '{6D809377-6AF0-444B-8957-A3773F02200E}', 'GUID without a rest: unchanged'),
+		@('C:\Program Files\SelfX\App\SelfX.exe', 'C:\Program Files\SelfX\App\SelfX.exe', 'plain path: unchanged'),
+		@('', '', 'empty value: unchanged'))) {
+	Assert-Equal (ConvertTo-TrayEntryPath $case[0]) $case[1] "B32 review: ConvertTo-TrayEntryPath, $($case[2])"
+}
+$root2 = 'HKCU:\Software\SelfXTrayPinTest_' + [guid]::NewGuid().ToString('N')
+try {
+	$exe2 = Join-Path $pf 'SelfX\App\SelfX.exe'
+	New-Item -Path "$root2\1" -Force | Out-Null
+	New-ItemProperty -Path "$root2\1" -Name ExecutablePath -Value '{6D809377-6AF0-444B-8957-A3773F02200E}\SelfX\App\SelfX.exe' -PropertyType String | Out-Null
+	New-ItemProperty -Path "$root2\1" -Name UID -Value 1 -PropertyType DWord | Out-Null
+	Assert-Equal (Set-TrayIconPromoted -ExecutablePath $exe2.ToUpperInvariant() -SettingsKey $root2) 1 'B32 review: an entry in known folder form is found by -ExecutablePath (case-insensitive)'
+	Assert-Equal ([int](Get-ItemProperty -Path "$root2\1").IsPromoted) 1 'B32 review: the entry in known folder form is promoted'
+	# Update-TrayPin: tries on ticks 2 to 20; nothing found writes exactly one information line after the last try.
+	$Global:Tray_Pin = $true; $Global:Tray_Pinned = $false; $Global:Tray_Shell = $null; $Global:Tray_Reset_Tick = 0
+	$Global:Tray_Process_Path = 'C:\Missing\none.exe'; $Global:Tray_Folder = 'C:\Missing'
+	$script:logLines.Clear()
+	for ($tick = 1; $tick -le 30; $tick++) { $Global:Tray_Ticks = $tick; Update-TrayPin -SettingsKey $root2 }
+	Assert-Equal @($script:logLines | Where-Object { $_ -like 'Info|*no entry*' }).Count 1 'B32 review: "no entry found" is logged exactly once'
+	Assert-Equal $Global:Tray_Pinned $false 'B32 review: nothing found leaves the icon not pinned'
+	$Global:Tray_Process_Path = $exe2; $Global:Tray_Pinned = $false; $script:logLines.Clear()
+	Set-ItemProperty -Path "$root2\1" -Name IsPromoted -Value 0 -Type DWord
+	for ($tick = 1; $tick -le 30; $tick++) { $Global:Tray_Ticks = $tick; Update-TrayPin -SettingsKey $root2 }
+	Assert-Equal "$Global:Tray_Pinned|$(@($script:logLines | Where-Object { $_ -like '*no entry*' }).Count)|$Global:Tray_Reset_Tick" 'True|0|4' 'B32 review: the fallback icon is pinned through the known folder form (tick 2), no "no entry" line, adding again on tick 4'
+}
+finally { Remove-Item -LiteralPath $root2 -Recurse -Force -ErrorAction SilentlyContinue }
+
+# --- B32 review: keyboard and click (measured: Enter, Space and a single click give NIN_SELECT) ---
+$shellText = Get-FunctionText $trayPath 'New-TrayShellIcon'
+Assert-Equal ([regex]::IsMatch($shellText, "\`$Shell\.Add_Select\(\{\s*Try\s*\{\s*Open-SelfX 'Status'")) $true 'B32 review: New-TrayShellIcon binds Select (Enter, Space, click, double click) to Open-SelfX Status'
+Assert-Equal ($shellText -match 'Add_DoubleClick') $false 'B32 review: no separate double click event any more (it would open twice)'
+# Every handler on the icon of SelfX.exe catches its errors and logs the type (an error must not vanish in the window procedure).
+$handlers = @([regex]::Matches($shellText, '\$Shell\.Add_(\w+)\(\{(.*?)\}\)\s*$', [Text.RegularExpressions.RegexOptions]'Multiline'))
+Assert-Equal $handlers.Count 4 'B32 review: four handlers on the icon (Select, BalloonClick, ContextMenu, Restored)'
+foreach ($h in $handlers) {
+	Assert-Equal ([regex]::IsMatch($h.Groups[2].Value, '^\s*Try\s*\{.*\}\s*Catch\s*\{\s*Write-SelfXLog\s*"[^"]*\(\$\(\$_\.Exception\.GetType\(\)\.Name\)\)[^"]*"\s*Warning\s*\}\s*$')) $true "B32 review: handler $($h.Groups[1].Value) has Try/Catch with a warning of the exception type"
+}
+# B32 review: the host checks the process of the window when it registers and again before it passes a callback on.
+Assert-Equal ([regex]::Matches($launcherText, 'owner == childProcessId').Count) 2 'B32 review: the host checks the child process on registration and before every callback'
+Assert-Equal ($launcherText -match '(?s)if \(message == CallbackMessage\).*?owner == childProcessId.*?AllowSetForegroundWindow\(childProcessId\).*?else \{ target = IntPtr\.Zero; \}') $true 'B32 review: a target of another process is dropped and gets nothing'
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
