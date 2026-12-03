@@ -226,6 +226,8 @@ Notes:
                                               is off (CleanupDebugLogFiles). R1-A2: RefreshDebugMode runs one at a time (debugRefreshLock)
     3.1.1    2026-12-03  fubu2k               R1-R: a last change of the diagnostics key more than 5 minutes in the future is invalid (F3, no
                                               sliding cut); lock order of RefreshDebugMode named; comment on its callers; pause for the tests
+    3.1.1    2026-12-03  fubu2k               R1-R review: the end of the debug mode comes from the last change of the key only (no end that
+                                              moves with the clock within the 5 minutes of F3)
 */
 
 using System;
@@ -2597,8 +2599,9 @@ namespace SelfX
                         setting.Problem = "the time of the last change of the key is in the future";
                         return setting;
                     }
+                    // The end comes from the last change only, so it does not move with the clock (one 4016, not one per reading
+                    // while the last change lies up to MaxDebugChangeAhead ahead); at most 72 hours plus that tolerance from now.
                     DateTime limit = changed + MaxDebugDuration;
-                    if (nowUtc + MaxDebugDuration < limit) limit = nowUtc + MaxDebugDuration;
                     DateTime effective = until <= limit ? until : limit;
                     setting.Capped = until > limit;
                     if (effective <= nowUtc)
