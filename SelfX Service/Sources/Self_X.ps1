@@ -275,7 +275,7 @@
                                               view lays the navigation out again when the counter appears or changes its digits; the widths take the symbol sizes from the type ramp
     3.1.18   2026-12-03  fubu2k               B18: the solution count has its own texts for no hit and for one hit (Get-SelfXActionCountText; keys Available_Actions_None and
                                               Available_Actions_One); the number text is used from two hits
-    3.1.19   2026-12-03  fubu2k               B23: the button of the row "Company rules" is named "Load virus signatures" (Health_Signatures_Button) and exists only when the
+    3.1.19   2026-12-03  fubu2k               B23: the button of the row "Company rules" is named "Update virus signatures" (Health_Signatures_Button) and exists only when the
                                               service reported a cause that the repair fixes (Health_Config.xml, Remediation Causes); for the other causes the card shows
                                               what to do (field Advice, Get-SelfXComplianceAdvice) under its text, without a button
 #>
@@ -4985,7 +4985,7 @@ Function Update-SelfXStatusView
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_AppsScript)) { $Fix_Text = Get-SelfXString 'Health_Apps_Button'; $Fix_Glyph = 0xE896 }
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_FreeSpaceScript)) { $Fix_Text = Get-SelfXString 'Health_FreeSpace_Button'; $Fix_Glyph = 0xE74D }
 			ElseIf("$($_.Remediation)" -and ("$($_.Remediation)" -eq $Global:SelfX_SearchIndexScript)) { $Fix_Text = Get-SelfXString 'Health_SearchIndex_Button'; $Fix_Glyph = 0xE721 }
-			# B23: the row of the company rules offers only the signature update (when a cause of its area was reported): "Load virus signatures".
+			# B23: the row of the company rules offers only the signature update (when a cause of its area was reported): "Update virus signatures".
 			ElseIf("$($_.Remediation)" -and ("$($_.HealthId)" -ceq 'Compliance') -and ("$($_.Remediation)" -ieq $Global:SelfX_SignatureScript)) { $Fix_Text = Get-SelfXString 'Health_Signatures_Button'; $Fix_Glyph = 0xE896 }
 			# Opens a page of the Settings app: symbol "opens outside" (E8A7) and the second line "opens the Settings" (FixHint).
 			ElseIf($SettingsPage) { $Fix_Text = Get-SelfXString 'Health_Updates_Button'; $Fix_Glyph = 0xE8A7 }

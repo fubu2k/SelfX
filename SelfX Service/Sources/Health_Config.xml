@@ -128,7 +128,7 @@
     <!-- Defender signature update (Update-MpSignature): offered on the Defender and Compliance rows
          only while they are not OK, because outdated signatures after a longer absence are a frequent
          cause of non-compliance.
-         Causes (row Compliance only): the button "Load virus signatures" appears only when Check-Compliance.ps1 reports one of these
+         Causes (row Compliance only): the button "Update virus signatures" appears only when Check-Compliance.ps1 reports one of these
          causes (line "SELFX-CAUSES: ..." of its output). For every other cause (not enrolled, BitLocker, Secure Boot, TPM, firewall,
          Defender off, old Windows) the card shows what to do and has no button, because the signature update does not fix them.
          Values: Enrollment, BitLocker, SecureBoot, Tpm, Firewall, Defender, Signatures, OsVersion (a list with commas, no spaces).

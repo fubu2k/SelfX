@@ -2406,6 +2406,34 @@ try {
         Assert-Equal (& $advice @('Signatures', 'BitLocker', 'Tpm') $fix) ($restText + ' ' + $policyText) 'B23 advice: signatures and settings of the IT: the button and the text for the rest'
         Assert-Equal (& $advice @('Enrollment') '' 'OK') '' 'B23 advice: status OK: no text'
         Assert-Equal (& $advice @('Enrollment') '' 'Unknown') '' 'B23 advice: status Unknown: no text'
+        # B-12-R: a health script that crashed or timed out (Status Error, no causes, no button) did not check anything: no advice.
+        Assert-Equal (& $advice $null '' 'Error') '' 'B23 advice: status Error without causes and without a button: no text'
+        Assert-Equal (& $advice @('Enrollment') '' 'Error') '' 'B23 advice: status Error: no text, the row did not report a result'
+        # B-12-R: the three lists of the cause ids (check script, service, client) are checked on each side on their own; this test reads them
+        # from the files (parser, no line pattern) and compares content and order.
+        $getIdList = {
+            param([string]$Path, [string]$Marker)
+            $parsed = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$null, [ref]$null)
+            $lists = @($parsed.FindAll({ param($n) $n -is [System.Management.Automation.Language.ArrayLiteralAst] -and
+                        @($n.Elements | Where-Object { $_ -isnot [System.Management.Automation.Language.StringConstantExpressionAst] }).Count -eq 0 -and
+                        @($n.Elements | Where-Object { $_.Value -ceq $Marker }).Count -eq 1 }, $true))
+            if ($lists.Count -ne 1) { throw "$Path : expected one list of strings with '$Marker', found $($lists.Count)." }
+            return @($lists[0].Elements | ForEach-Object { $_.Value })
+        }
+        $compareIdLists = {
+            param($Reference, $Other)
+            return ((@($Reference) -join ',') -ceq (@($Other) -join ','))
+        }
+        $checkIds = & $getIdList "$sources\HealthChecks\Check-Compliance.ps1" 'SecureBoot'
+        $serviceIds = & $getIdList "$sources\HealthStatus.ps1" 'SecureBoot'
+        $clientIds = & $getIdList "$sources\SelfXServiceClient.ps1" 'SecureBoot'
+        Assert-Equal $checkIds.Count 9 'B23 ids: the check script lists nine cause ids'
+        Assert-Equal (& $compareIdLists $checkIds $serviceIds) $true 'B23 ids: Check-Compliance.ps1 and HealthStatus.ps1 list the same ids in the same order'
+        Assert-Equal (& $compareIdLists $checkIds $clientIds) $true 'B23 ids: Check-Compliance.ps1 and SelfXServiceClient.ps1 list the same ids in the same order'
+        # The comparison itself reports a difference (changed in memory only): a missing id, another order, an extra id.
+        Assert-Equal (& $compareIdLists $checkIds @($serviceIds | Where-Object { $_ -cne 'Tpm' })) $false 'B23 ids: a missing id is reported'
+        Assert-Equal (& $compareIdLists $checkIds (@($clientIds[1], $clientIds[0]) + @($clientIds[2..8]))) $false 'B23 ids: another order is reported'
+        Assert-Equal (& $compareIdLists $checkIds @($serviceIds + 'Foo')) $false 'B23 ids: an extra id is reported'
         Assert-Equal (& $advice @('Enrollment') '' 'Pending' 'Disk') '' 'B23 advice: only the row Compliance has the text'
         $infoRow = @(ConvertTo-SelfXHealthInfo -Results @([pscustomobject]@{ Id = 'Compliance'; Name = ''; Status = 'Pending'; Detail = 'Not met: Intune enrollment (not enrolled). Status in Intune: see Company Portal.'; DetailSource = 'Script'; Remediation = ''; UserRemediation = ''; SettingsPage = ''; FixBlocked = ''; FixBlockedUntil = ''; Causes = @('Enrollment') }))[0]
         Assert-Equal $infoRow.Advice $enrollmentText 'B23: the row of the window carries the advice'
@@ -2415,10 +2443,10 @@ try {
         foreach ($key in @('HealthAdvice_Compliance_Enrollment', 'HealthAdvice_Compliance_Policy', 'HealthAdvice_Compliance_Rest')) {
             Assert-Equal ($englishAdvice.SelfX_Language.SystemInfo.$key -ceq $Script:SelfXInfoDefaultText[$key]) $true "B23: en.xml has $key like the default"
         }
-        Assert-Equal ([string]$englishAdvice.SelfX_Language.UI.Health_Signatures_Button) 'Load virus signatures' 'B23: the button of the compliance row is named by what it does'
+        Assert-Equal ([string]$englishAdvice.SelfX_Language.UI.Health_Signatures_Button) 'Update virus signatures' 'B23: the button of the compliance row is named by what it does'
         # Window (static): the button of the compliance row has its own name, the advice stands under the detail text of the card.
         $windowB23 = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-        Assert-Equal $windowB23.Contains("Get-SelfXString 'Health_Signatures_Button'") $true 'B23: the window names the button "Load virus signatures"'
+        Assert-Equal $windowB23.Contains("Get-SelfXString 'Health_Signatures_Button'") $true 'B23: the window names the button "Update virus signatures"'
         Assert-Equal $windowB23.Contains('$Card_Detail + "`n" + $Card_Advice') $true 'B23: the window shows the advice under the detail text'
     }
 

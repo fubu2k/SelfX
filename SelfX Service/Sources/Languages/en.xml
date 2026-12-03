@@ -65,7 +65,7 @@
 		<Health_Updates_Opened>Windows Update is open in Settings. It looks for updates and installs them. You can keep working.</Health_Updates_Opened>
 		<Health_Settings_Failed>Settings could not be opened. Open Settings &gt; Windows Update yourself.</Health_Settings_Failed>
 		<Health_Apps_Button>Try again</Health_Apps_Button>
-		<Health_Signatures_Button>Load virus signatures</Health_Signatures_Button>
+		<Health_Signatures_Button>Update virus signatures</Health_Signatures_Button>
 		<Health_Apps_Started>The installation of the failed apps starts again. This can take a few minutes; you can follow it in the Company Portal.</Health_Apps_Started>
 		<Health_Apps_Choose_Title>Try one app again</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>Choose the app that SelfX should install again. SelfX resets only the result of this app and restarts the Intune service. The installation then starts again within a few minutes.</Health_Apps_Choose_Text>
