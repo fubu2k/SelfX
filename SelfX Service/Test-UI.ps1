@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.8
+    Version: 3.1.9
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -101,6 +101,9 @@
     3.1.8  2026-12-03  fubu2k          B34: the DpiChanged handler plans a re-sync of the window size; the re-sync sets no Width or Height,
                                        checks the layout, stops after a fixed number of tries and skips a minimized window; a maximized window is checked first;
                                        the size saved on closing after a change comes from Get-SelfXClosingBounds.
+    3.1.9  2026-12-03  fubu2k          B35, B36: no word of the navigation breaks inside itself at 100, 150 and 200 % text size in every language with spaces
+                                       between words (measured with a probe, all texts of the navigation and its buttons); sizes of the symbols; Get-SelfXScaledSize; width of the
+                                       navigation with a needed width, narrow navigation grows with the symbol box.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -713,10 +716,17 @@ try {
     Assert-Equal ($guiText.Contains('$Form.Add_PreviewKeyDown({') -and $guiText.Contains("'FocusSearch'  { If(`$Page_Actions.Visibility -ne 'Visible') { Show-SelfXPage 'Troubleshooting' }; [void]`$FilterTextBox.Focus(); `$FilterTextBox.SelectAll(); `$SearchBox.BringIntoView() }")) $true 'Ctrl+F goes to the search, selects its text and scrolls it into view'
     # Width of the navigation grows with the text size (texts wrap inside it).
     . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
-    foreach ($case in @(100, $false, 220), @(150, $false, 250), @(200, $false, 280), @(225, $false, 280), @(999, $false, 220), @(200, $true, 60)) {
+    foreach ($case in @(100, $false, 220), @(150, $false, 250), @(200, $false, 280), @(225, $false, 280), @(999, $false, 220), @(100, $true, 60), @(150, $true, 66), @(200, $true, 76), @(225, $true, 81)) {
         Assert-Equal (Get-SelfXNavWidth -TextScale $case[0] -Narrow $case[1]) $case[2] "Navigation width at $($case[0]) % (narrow $($case[1]))"
     }
-    # The search shows Ctrl+F in its placeholder; the button that empties it says so.
+    # The width follows the longest word: never below the old width, at least as wide as needed, rounded up.
+    foreach ($case in @(@(100, 150, 220), @(100, 230.2, 231), @(150, 200, 250), @(150, 300, 300), @(200, 0, 280), @(200, 340.5, 341))) {
+        Assert-Equal (Get-SelfXNavWidth -TextScale $case[0] -Narrow $false -NeededWidth $case[1]) $case[2] "Navigation width at $($case[0]) % with a needed width of $($case[1])"
+    }
+    # Sizes of the symbols and the text: 16 pixels are 16, 24 and 32 at 100, 150 and 200 %.
+    foreach ($case in @(@(16, 100, 16), @(16, 150, 24), @(16, 200, 32), @(20, 150, 30), @(20, 200, 40), @(13, 150, 19.5), @(16, 999, 16), @(16, 0, 16))) {
+        Assert-Equal (Get-SelfXScaledSize -Base $case[0] -TextScale $case[1]) $case[2] "Size $($case[0]) at a text size of $($case[1]) %"
+    }    # The search shows Ctrl+F in its placeholder; the button that empties it says so.
     Assert-Equal ([string](Get-SelfXString 'Search_Hint_Shortcut' 'X')) 'X (Ctrl+F)' 'Placeholder of the search names Ctrl+F'
     Assert-Equal ([bool](Get-SelfXString 'Search_Clear_Name')) $true 'Name of the button that empties the search'
 
@@ -908,6 +918,8 @@ try {
         $Brand_Logo_Image = $null
         . ([scriptblock]::Create((Get-FunctionText $gui 'Update-SelfXLayout')))
         . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavWidth')))
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXLongestWordWidth')))
+        . ([scriptblock]::Create((Get-FunctionText $gui 'Get-SelfXNavNeededWidth')))
         $Global:SelfX_TextScale = 100
         $Form = [pscustomobject]@{ ActualWidth = 899; FlowDirection = 'LeftToRight' }
         Update-SelfXLayout
@@ -948,6 +960,59 @@ try {
                 }
             }
         }
+        # B35: no word of the navigation breaks inside the word at 100, 150 and 200 % text size, in every language that separates words with
+        # spaces (the widest real words: "Systeminformationen", "Probleemoplossing"); a probe measures each word without wrapping, the
+        # text of the item must be at least as wide. The window is measured and arranged, not shown.
+        $Form.ActualWidth = 1100
+        $buttons = foreach ($name in 'Btn_Ticket', 'Btn_Copilot', 'Btn_Wiki', 'Btn_Help', 'Btn_Settings') { $win.FindName($name) }
+        foreach ($button in $buttons) { $button.Visibility = 'Visible'; Set-Variable -Name $button.Name -Value $button }
+        $Btn_SendLogs = $win.FindName('Btn_SendLogs'); $NavBadgeText = $win.FindName('NavBadgeText')
+        $navTexts = [ordered]@{
+            NavText1 = 'Troubleshooting_Tab_Text'; NavText2 = 'Nav_Status_Text'; NavText3 = 'SystemInfo_Tab_Text'; NavText4 = 'SystemInfo_SendLogs_Text'
+            NavText5 = 'Help_Ticket_Text'; NavText6 = 'Copilot_Row_Label'; NavText7 = 'Wiki_Row_Label'; NavTextHelp = 'Nav_Help_Text'; NavTextSettings = 'Settings_Title'
+        }
+        function Get-TestWordWidth($Element, [string]$Word) {
+            $probe = [System.Windows.Controls.TextBlock]::new()
+            $probe.Text = $Word; $probe.FontFamily = $Element.FontFamily; $probe.FontSize = $Element.FontSize; $probe.FontWeight = [System.Windows.FontWeights]::SemiBold
+            $probe.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+            return $probe.DesiredSize.Width
+        }
+        $wrapLanguages = @(Get-ChildItem "$sources\Languages" -Filter '*.xml' | Where-Object { $_.BaseName -notmatch '^(th|ja|zh)' } | ForEach-Object { $_.BaseName })
+        Assert-Equal ($wrapLanguages.Count -ge 18) $true "Navigation words: $($wrapLanguages.Count) languages with spaces between the words"
+        foreach ($scale in 100, 150, 200) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $Global:SelfX_TextScale = $scale
+            foreach ($language in $wrapLanguages) {
+                [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language $language)
+                foreach ($pair in $navTexts.GetEnumerator()) { (Get-Variable -Name $pair.Key -ValueOnly).Text = Get-SelfXString $pair.Value }
+                $NavText7.Text = Get-SelfXString 'Wiki_Row_Label'
+                Update-SelfXLayout
+                foreach ($pair in $navTexts.GetEnumerator()) {
+                    $invalid = Get-Variable -Name $pair.Key -ValueOnly
+                    while ($invalid) { if ($invalid -is [System.Windows.UIElement]) { $invalid.InvalidateMeasure() }; $invalid = [System.Windows.Media.VisualTreeHelper]::GetParent($invalid) }
+                }
+                $win.Content.Measure([System.Windows.Size]::new(1100, 680))
+                $win.Content.Arrange([System.Windows.Rect]::new(0, 0, 1100, 680))
+                Assert-Equal "$($NavTextHelp.Visibility)" 'Visible' "Navigation at $scale % and 1100 pixels ($language) stays wide"
+                foreach ($pair in $navTexts.GetEnumerator()) {
+                    $element = Get-Variable -Name $pair.Key -ValueOnly
+                    $widest = ($element.Text -split '\s+' | ForEach-Object { Get-TestWordWidth $element $_ } | Measure-Object -Maximum).Maximum
+                    Assert-Equal ($element.ActualWidth -ge $widest - 0.5) $true "Navigation at $scale % ($language, $($pair.Key)): longest word of '$($element.Text)' stays in one piece ($([Math]::Round($widest, 1)) of $([Math]::Round($element.ActualWidth, 1)))"
+                }
+            }
+        }
+        [void](Initialize-SelfXLanguage -LanguageFolder "$sources\Languages" -Language 'en')
+        foreach ($button in $buttons) { $button.Visibility = 'Collapsed' }
+        # B36: the symbols of the navigation, the search and the information follow the text size (16 pixels and a box of 20 at 100 %).
+        foreach ($scale in 100, 150, 200) {
+            Set-SelfXTypeResources -Dictionary $dictionary -TextScale $scale
+            $Global:SelfX_TextScale = $scale
+            $navGlyph = $win.FindName('Nav_Actions').Content.Children[0]
+            Assert-Equal "$($navGlyph.FontSize)/$($navGlyph.Width)" "$([Math]::Round(16 * $scale / 100, 1))/$([Math]::Round(20 * $scale / 100, 1))" "Symbol of the navigation at $scale %: size and box"
+            $searchGlyph = $win.FindName('SearchBox').Child.Children[0]
+            Assert-Equal "$($searchGlyph.FontSize)" "$([Math]::Round(13 * $scale / 100, 1))" "Symbol of the search at $scale %"
+        }
+        Assert-Equal ($main -match 'Text="&#xE946;" FontSize="14" Foreground="\{DynamicResource InfoIcon\}"') $false 'Symbol of the information button has no fixed size'
         Set-SelfXTypeResources -Dictionary $dictionary -TextScale 100
         $Global:SelfX_TextScale = 100
         $win.Close()

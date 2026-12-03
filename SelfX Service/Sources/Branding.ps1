@@ -31,7 +31,7 @@
     Name    : Branding.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1 as the signed-in user)
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -53,6 +53,8 @@
                                               block list on the text, exactly the expected keys, no merged dictionaries, messages without file
                                               content; the error state draws Pattern.Ring.Dot (gap around the free dot); ConvertTo-SelfXTaskbarTheme;
                                               x:Key only with a key of $Script:SelfXStyleKeys (no markup extension in a key)
+    3.1.1    2026-12-03  fubu2k               B36: Get-SelfXScaledSize; the type ramp has the sizes of the symbols of the navigation, the search and the
+                                              information buttons (IconNav, IconNavBox, IconSmall, IconSearch, IconClear, IconDot), multiplied with the text size
 #>
 
 # Named accent colors of the former MahApps themes (Tool_Color), so existing configurations keep their color.
@@ -125,10 +127,12 @@ $Script:SelfXContrastText = 4.5
 $Script:SelfXContrastGraphic = 3.0
 
 # Type ramp of Windows 11 and the minimum sizes of controls (device independent pixels at a text size of 100 %). Set-SelfXTypeResources
-# multiplies them with the text size of Windows; symbols (glyphs) keep their size, like in Windows.
+# multiplies them with the text size of Windows. The symbols of the navigation, the search and the information buttons (Icon...) grow with the text;
+# the other symbols keep their size.
 $Script:SelfXTypeRamp = [ordered]@{
 	FontCaption = 12; FontBody = 14; FontSubtitle = 20; FontTitle = 28
 	HitMin = 40; HitComfort = 44; SearchMinHeight = 48; ToolTileWidth = 136; ToolTileMaxWidth = 220; ToolTileMinHeight = 84
+	IconNav = 16; IconNavBox = 20; IconSmall = 14; IconSearch = 13; IconClear = 10; IconDot = 12
 }
 
 # Converts "#RRGGBB" or "#AARRGGBB" into a WPF color; returns $null for empty or invalid values.
@@ -628,6 +632,14 @@ Function Get-SelfXTextScale
 	Finally { If($Key) { $Key.Dispose() } }
 }
 
+# A size in device independent pixels at a text size of 100 %, multiplied with the text size of Windows (100 to 225, else 100) and rounded to
+# one decimal: 16 gives 16, 24 and 32 pixels at 100, 150 and 200 %.
+Function Get-SelfXScaledSize
+{
+	param([double]$Base, [int]$TextScale = 100)
+	return [double][Math]::Round($Base * (ConvertTo-SelfXTextScale $TextScale) / 100, 1)
+}
+
 # Puts the type ramp and the minimum sizes, multiplied with TextScale, as numbers into the dictionary (DynamicResource FontBody ...).
 # WPF does not follow the text size of Windows by itself. The short explanation of an action is cut after two lines only at 100 %;
 # with a larger text size it wraps without a limit (ShortTextMaxHeight).
@@ -635,7 +647,7 @@ Function Set-SelfXTypeResources
 {
 	param([System.Windows.ResourceDictionary]$Dictionary, [int]$TextScale = 100)
 	$Scale = (ConvertTo-SelfXTextScale $TextScale) / 100
-	foreach($Key in $Script:SelfXTypeRamp.Keys) { $Dictionary[$Key] = [double]([Math]::Round($Script:SelfXTypeRamp[$Key] * $Scale, 1)) }
+	foreach($Key in $Script:SelfXTypeRamp.Keys) { $Dictionary[$Key] = (Get-SelfXScaledSize -Base $Script:SelfXTypeRamp[$Key] -TextScale $TextScale) }
 	$Dictionary['ShortTextMaxHeight'] = $(If($Scale -le 1) { [double]40 } Else { [double]::PositiveInfinity })
 }
 

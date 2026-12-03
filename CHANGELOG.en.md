@@ -182,6 +182,13 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   native library. Tried on a device (one monitor): 100, 150 and 200 % in both directions, maximized, snapped,
   minimized, an open confirmation and closing and opening again. Not tried on a device: a second monitor with another
   scaling, a terminal server or a reconnected remote session.
+- With a larger text size (for example 150 % or 200 %) the navigation no longer breaks a word in the middle (before, German
+  *Systeminformationen* became *Systeminformation-en* at 150 %). Its width follows the longest word of each text with the
+  space around it, in every language; when it would take more than 40 % of the window, it shows only the symbols, as it
+  does below 900 pixels. The symbols of the navigation, the search and the information buttons grow with the text size
+  (16 pixels become 24 at 150 % and 32 at 200 %); the other symbols keep their size. No new texts. Not tried on a device:
+  the window at 150 % and 200 % text size in German and in a language with long words, and the photos for the
+  documentation (manual test in the pull request).
 
 ### Package wizard
 

@@ -193,6 +193,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   150 und 200 % in beide Richtungen, maximiert, angedockt, minimiert, mit offener Bestätigung sowie Schließen und
   erneutes Öffnen. Nicht auf einem Gerät geprüft: ein zweiter Bildschirm mit anderer Skalierung, ein Terminalserver
   oder eine neu verbundene Remotesitzung.
+- Bei größerer Textgröße (zum Beispiel 150 % oder 200 %) bricht die Navigation kein Wort mehr mitten im Wort um (vorher
+  wurde *Systeminformationen* bei 150 % zu *Systeminformation-en*). Ihre Breite folgt dem längsten Wort jedes Textes samt
+  dem Platz darum, in jeder Sprache; würde sie mehr als 40 % des Fensters belegen, zeigt sie nur die Symbole, wie unter
+  900 Pixeln. Die Symbole der Navigation, der Suche und der Info-Schaltflächen wachsen mit der Textgröße (aus 16 Pixeln
+  werden bei 150 % 24 und bei 200 % 32); die übrigen Symbole behalten ihre Größe. Keine neuen Texte. Nicht auf einem Gerät
+  geprüft: das Fenster bei 150 % und 200 % Textgröße in Deutsch und in einer Sprache mit langen Wörtern sowie die Fotos
+  für die Dokumentation (manuelle Testanleitung im Pull Request).
 
 ### Paket-Assistent
 
