@@ -302,10 +302,11 @@ foreach ($p in $promises) {
 	Assert-Equal $text.Contains($p[2]) $false "texts: $($p[1]) does not promise '$($p[2])'"
 }
 foreach ($key in 'Report_Mail_Body', 'Report_Mail_Body_Manual') {
-	Assert-Equal ("$($de.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)" -match 'Guten Tag|\bSie\b|\bIhnen\b|\bIhr(e|en|em)?\b') $false "de: $key without the Sie form"
+	Assert-Equal ("$($de.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)" -cmatch 'Guten Tag|\bSie\b|\bIhnen\b|\bIhr(e|en|em|er)?\b') $false "de: $key without the Sie form"
 }
 foreach ($key in 'Ticket_Manual_Text', 'Report_Mail_Manual_Text', 'Mail_Cut_Text', 'Tooltip_SendLogs', 'Ticket_Info_Text') {
-	Assert-Equal ("$($de.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)" -match '\bSie\b|\bIhnen\b') $false "de: $key in the du form"
+	# The Sie form shows in the pronouns of address and in the verb before Sie ("Senden Sie"); "Sie liegt" means the file.
+	Assert-Equal ("$($de.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)" -cmatch '\bIhnen\b|\bIhr(e|en|em|er)?\b|\b\w+en Sie\b') $false "de: $key in the du form"
 }
 Assert-Equal "$($de.SelectSingleNode('/SelfX_Language/UI/Report_Folder_Name').InnerText)" 'SelfX-Berichte' 'de: folder name SelfX-Berichte'
 Assert-Equal "$($en.SelectSingleNode('/SelfX_Language/UI/Report_Folder_Name').InnerText)" 'SelfX Reports' 'en: folder name SelfX Reports'

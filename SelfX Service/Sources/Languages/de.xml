@@ -45,6 +45,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="de" Name="German" NativeName="Deutsch" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,17 +157,25 @@
 		<SystemInfo_MdmDiagnostics_Text>MDM-Protokolle sammeln</SystemInfo_MdmDiagnostics_Text>
 		<SystemInfo_SendLogs_Text>Protokolle an Support senden</SystemInfo_SendLogs_Text>
 		<Report_Mail_Subject>Geräteprotokolle von {0}</Report_Mail_Subject>
-		<Report_Mail_Body>Guten Tag
+		<Report_Mail_Body>Hallo,
 
-Im Anhang findest du die Geräteprotokolle von {0}, erfasst durch SelfX Service am {1}.
+im Anhang sind die Geräteprotokolle von {0}, gesammelt mit SelfX Service am {1}.
 
 Beschreibung des Problems:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Hallo,
+
+die Geräteprotokolle von {0}, gesammelt mit SelfX Service am {1}, hänge ich als Datei an.
+
+Beschreibung des Problems:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Eine neue E-Mail mit den Protokollen im Anhang ist geöffnet. Beschreibe dein Problem und sende die E-Mail ab.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Eine neue E-Mail mit den Protokollen im Anhang ist geöffnet. Trage als Empfänger „{0}“ ein, beschreibe dein Problem und sende die E-Mail ab.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Die Protokolle sind unter {0} gespeichert. Hänge diese Datei an eine E-Mail an {1} an und beschreibe dein Problem.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Ich habe die Protokolle gesammelt und dein Mailprogramm geöffnet. Die E-Mail hat noch keinen Anhang: Hänge die Datei „{0}“ an. Sie liegt in {1}, der Ordner ist schon geöffnet und die Datei markiert. Beschreibe dein Problem und sende die E-Mail an {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Die Protokolle wurden gesammelt, aber die E-Mail ließ sich nicht vorbereiten: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Ich habe die Protokolle gesammelt, konnte die E-Mail aber nicht vorbereiten.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>Dein Support</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX-Berichte</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>einem SelfX-Ordner deines Benutzerprofils</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Hinweis: Der Text war für dein Mailprogramm zu lang und ist gekürzt. Hänge die Datei „{0}“ an, sie enthält alle Angaben.</Mail_Cut_Text>
 		<Nav_Status_Text>Gerätestatus</Nav_Status_Text>
 		<Status_LastChecked_Text>Zuletzt geprüft: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Der Gerätestatus wurde noch nicht geprüft.</Status_NotChecked_Text>
@@ -202,7 +211,7 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Öffnet die Remotehilfe. Eine Person vom Support kann dann deinen Bildschirm sehen und dir helfen. Das geht nur mit deiner Zustimmung.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Öffnet Remote Help. Eine Person vom Support kann dann deinen Bildschirm sehen und dir helfen. Das geht nur mit deiner Zustimmung.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Sammelt die Protokolle der Geräteverwaltung (MDM) in einem Ordner. Der Support kann sie auswerten.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Sammelt die Protokolle deines Geräts und öffnet eine E-Mail an den Support. Der Bericht hängt schon an. Gesendet wird erst, wenn du auf „Senden“ klickst.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Sammelt die Protokolle deines Geräts in einem Bericht und öffnet eine E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an, sonst hängst du die Datei selbst an. Gesendet wird erst, wenn du auf „Senden“ klickst.</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Einstellungen: Sprache, Darstellung und Statussymbol</Settings_Button_ToolTip>
 		<Settings_Title>Einstellungen</Settings_Title>
 		<Settings_Language_Text>Sprache</Settings_Language_Text>
@@ -248,12 +257,12 @@ Beschreibung des Problems:</Report_Mail_Body>
 		<Ticket_Window_Title>Ticket erstellen</Ticket_Window_Title>
 		<Ticket_Intro_Text>Beschreibe, was nicht funktioniert. SelfX bereitet eine E-Mail an den IT-Support vor.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Deine Beschreibung</Ticket_Description_Label>
-		<Ticket_Info_Text>Die E-Mail enthält immer die Geräteinformationen dieses PCs (Systeminformationen und Gerätestatus), im Text und als angehängte Datei. Du kannst alles prüfen, bevor du die E-Mail sendest. Es wird nichts automatisch gesendet.</Ticket_Info_Text>
+		<Ticket_Info_Text>Die E-Mail enthält immer die Geräteinformationen dieses PCs (Systeminformationen und Gerätestatus). Den ganzen Text speichere ich zusätzlich als Datei. Mit dem klassischen Outlook hängt die Datei gleich an, sonst hängst du sie selbst an. Du kannst alles prüfen, bevor du die E-Mail sendest. Es wird nichts automatisch gesendet.</Ticket_Info_Text>
 		<Ticket_Open_Button>E-Mail öffnen</Ticket_Open_Button>
 		<Ticket_Kind_Text>Störung</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Die Geräteinformationen wurden noch nicht erfasst.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Die E-Mail wurde mit den Geräteinformationen als Anhang geöffnet. Prüfe sie und sende sie ab.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Dein Mailprogramm wurde geöffnet. Hänge die Datei {0} (im Explorer markiert) an die E-Mail an, prüfe sie und sende sie ab.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Dein Mailprogramm ist geöffnet. Die E-Mail hat noch keinen Anhang: Hänge die Datei „{0}“ an. Sie liegt in {1}, der Ordner ist schon geöffnet und die Datei markiert. Prüfe die E-Mail und sende sie ab.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Die E-Mail konnte nicht vorbereitet werden: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>Die E-Mail geht an: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Zeitpunkt</Ticket_Label_Time>
@@ -652,10 +661,10 @@ Möchtest du fortfahren?</Message>
 Das Gerät wird jetzt nicht neu gestartet. Starte es selbst neu, wenn es für dich passt, und speichere vorher deine Arbeit.
 
 Möchtest du fortfahren?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Der Support braucht manchmal die Protokolle deines Geräts, um ein Problem zu finden, zum Beispiel bei einer App, die sich nicht installieren lässt, oder bei einer Fehlermeldung. Die Aktion sammelt diese Protokolle in einem Bericht und öffnet eine neue E-Mail an den Support. Der Bericht hängt schon an. Gesendet wird erst, wenn du selbst auf „Senden“ klickst. Das Sammeln geschieht über den SelfX-Dienst mit Administratorrechten.</Message>
+			<Message Id="Msg_SendLogs_Explanation">Der Support braucht manchmal die Protokolle deines Geräts, um ein Problem zu finden, zum Beispiel bei einer App, die sich nicht installieren lässt, oder bei einer Fehlermeldung. Die Aktion sammelt diese Protokolle in einem Bericht und öffnet eine neue E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich der Ordner mit dem Bericht, und du hängst die Datei selbst an. Gesendet wird erst, wenn du selbst auf „Senden“ klickst. Das Sammeln geschieht über den SelfX-Dienst mit Administratorrechten.</Message>
 			<Message Id="Msg_SendLogs">SelfX sammelt jetzt die Protokolle deines Geräts. Das kann einige Minuten dauern. Außer dem neuen Bericht wird auf deinem Gerät nichts verändert.
 
-Der Bericht enthält den Namen deines Geräts und deinen Benutzernamen. Danach öffnet sich eine neue E-Mail mit dem Bericht im Anhang. Beschreibe darin dein Problem und sende die E-Mail an den Support.
+Der Bericht enthält den Namen deines Geräts und deinen Benutzernamen. Danach öffnet sich eine neue E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht gleich an. Mit einem anderen Mailprogramm öffnet sich zusätzlich der Ordner mit dem Bericht: Hänge die Datei dann selbst an. Beschreibe dein Problem und sende die E-Mail ab.
 
 Möchtest du fortfahren?</Message>
 		</Messages>
@@ -1192,7 +1201,7 @@ Möchtest du fortfahren?</Alerte_MSG>
 				<What>Ich sammle die Protokolle deines Geräts in einem Bericht. Danach öffne ich eine E-Mail an den Support.</What>
 				<Why>Der Support findet ein Problem mit den Protokollen viel schneller.</Why>
 				<Keeps>Deine Einstellungen und Programme ändere ich nicht. Ich sende die E-Mail nicht selbst ab.</Keeps>
-				<Loses>Frühere Berichte von dir ersetze ich durch den neuen.</Loses>
+				<Loses>Den letzten Bericht ersetze ich durch den neuen. Berichte von SelfX im Ordner Downloads, die älter als 14 Tage sind, lösche ich.</Loses>
 				<Duration>Das dauert einige Minuten.</Duration>
 				<Running>Ich sammle die Protokolle deines Geräts.</Running>
 				<Success>Die E-Mail mit dem Bericht ist geöffnet. Beschreibe dein Problem und sende sie ab.</Success>

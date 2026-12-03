@@ -10,7 +10,7 @@
     Module autoloading is disabled and SystemRoot points to a non-existent folder.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-DeviceLogs.ps1
 .NOTES
-    Version: 3.1.1
+    Version: 3.1.2
     History:
     3.1.0  2026-11-28  fubu2k          The e-mail of the device logs goes to Report_Mail (address of the own support unit, otherwise
                                        Support_Mail); an address that is not one plain address is not used.
@@ -20,6 +20,8 @@
     3.1.1  2026-12-01  fubu2k          Comment and check text: the address of the assignment of the device.
     3.1.1  2026-12-02  fubu2k          Follow-up to B24: the MailReport step asks Update-SelfXHelpContact for the recipient first (stub that counts
                                        the calls; Report_Mail is set by the test).
+    3.1.2  2026-12-03  fubu2k          B43: old copies are deleted after 14 days only; the MailReport step passes the folder of the user, the text for
+                                       mailto and the note; the result names the file and the folder, not the whole path, and the run ID.
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -49,6 +51,7 @@ function Assert-Throws([scriptblock]$Action, $Message) {
 . "$sources\Localization.ps1"
 # Logger functions without Initialize-SelfXLog: they write nothing during the tests.
 . "$sources\SelfXLog.ps1"
+. "$sources\SelfXFlow.ps1"   # Get-SelfXFlowRunIdText (run ID in the result of the MailReport step)
 $realSetReportAcl = (Get-Command Set-ReportAcl).ScriptBlock
 $realStartManualMail = (Get-Command Start-SelfXManualMail).ScriptBlock
 
@@ -340,7 +343,10 @@ try {
     (Get-Item -LiteralPath (Join-Path $reports 'Other.zip')).LastWriteTime = (Get-Date).AddMinutes(5)
     Assert-Equal (Get-SelfXLatestReport -Folder $reports).Name 'DeviceLogs-PC-2.zip' 'Newest DeviceLogs zip/txt selected'
     [void][IO.Directory]::CreateDirectory($dest)
-    Set-Content -LiteralPath (Join-Path $dest 'DeviceLogs-OLD.zip') -Value 'old copy'
+    # B43: an own copy older than 14 days is deleted, a younger one stays (the user may still attach it).
+    Set-Content -LiteralPath (Join-Path $dest 'DeviceLogs-PC-9-20261001-101010.zip') -Value 'old copy'
+    (Get-Item -LiteralPath (Join-Path $dest 'DeviceLogs-PC-9-20261001-101010.zip')).LastWriteTime = (Get-Date).AddDays(-20)
+    Set-Content -LiteralPath (Join-Path $dest 'DeviceLogs-PC-8-20261201-101010.zip') -Value 'younger copy'
     Set-Content -LiteralPath (Join-Path $dest 'notes.txt') -Value 'user file'
 
     # --- Classic Outlook through COM -------------------------------------------------------------
@@ -352,7 +358,8 @@ try {
     Assert-Equal $result.Status 'Outlook' 'Outlook COM used'
     Assert-Equal $result.Path $copy 'Attached copy path'
     Assert-Equal (Get-Content -LiteralPath $copy -Raw).Trim() 'newest' 'Copy content'
-    Assert-Equal (Test-Path -LiteralPath (Join-Path $dest 'DeviceLogs-OLD.zip')) $false 'Older copy removed'
+    Assert-Equal (Test-Path -LiteralPath (Join-Path $dest 'DeviceLogs-PC-9-20261001-101010.zip')) $false 'Copy older than 14 days removed'
+    Assert-Equal (Test-Path -LiteralPath (Join-Path $dest 'DeviceLogs-PC-8-20261201-101010.zip')) $true 'Younger copy kept'
     Assert-Equal (Test-Path -LiteralPath (Join-Path $dest 'notes.txt')) $true 'Other user files kept'
     Assert-Equal $script:fakeMail.To 'help@contoso.com' 'Recipient'
     Assert-Equal $script:fakeMail.Subject 'Device logs from PC' 'Subject'
@@ -521,7 +528,7 @@ try {
 
     # --- GUI: MailReport step in the background runspace (functions taken from Self_X.ps1) ---------------
     $ast = [System.Management.Automation.Language.Parser]::ParseFile("$sources\Self_X.ps1", [ref]$null, [ref]$null)
-    foreach ($fn in @('Start-SelfXSystemAction', 'New-SelfXActionRunspace', 'Show-SelfXReportMailResult')) {
+    foreach ($fn in @('Start-SelfXSystemAction', 'New-SelfXActionRunspace', 'Show-SelfXReportMailResult', 'Get-SelfXReportFolderText')) {
         $def = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $fn }, $true)
         Assert-Equal ($def -ne $null) $true "$fn found in Self_X.ps1"
         . ([scriptblock]::Create($def.Extent.Text))
@@ -531,6 +538,8 @@ try {
     $script:helpContactUpdates = 0
     function Update-SelfXHelpContact { $script:helpContactUpdates++ }
     function Update-SelfXStatusView {}
+    # Folder of the user (Get-SelfXUserReportFolder in Self_X.ps1, Resolve-SelfXUserReportFolder is tested in Test-ReportMail.ps1).
+    function Get-SelfXUserReportFolder { [pscustomobject]@{ Path = 'C:\Users\x\Downloads\SelfX-Berichte'; Display = 'Downloads > SelfX-Berichte'; Fallback = $false; Reason = '' } }
     function Set-SelfXActionRunning { param($Row, $Running) if ($Row) { $Row.Running = $Running } }
     function ConvertTo-SelfXUserTime { param([datetime]$Time) $Time.ToLocalTime() }
     function Get-SelfXConfigValue { param([string]$Name, [string]$Default) $Default }
@@ -547,7 +556,7 @@ try {
     $Global:SvcAction_Running = $false
     # Stubs instead of the real pipe client and e-mail helper: they only echo what they receive.
     $Global:SelfXClient_Script = 'function Invoke-SelfXSystemAction { param($Script) [pscustomobject]@{ Status = "Success"; ExitCode = 0; Message = "DONE 0"; Script = $Script } }'
-    $Global:SelfXSupportReport_Script = 'function Send-SelfXSupportReport { param($To, $Subject, $Body) [pscustomobject]@{ Status = "Outlook"; To = $To; Subject = $Subject; Body = $Body; Apartment = [Threading.Thread]::CurrentThread.GetApartmentState().ToString() } }'
+    $Global:SelfXSupportReport_Script = 'function Send-SelfXSupportReport { param($To, $Subject, $Body, $ManualBody, $CutNote, $Destination, $Days) [pscustomobject]@{ Status = "Outlook"; To = $To; Subject = $Subject; Body = $Body; ManualBody = $ManualBody; CutNote = $CutNote; Destination = $Destination; Apartment = [Threading.Thread]::CurrentThread.GetApartmentState().ToString() } }'
     Start-SelfXSystemAction -Script "Selfx_O'Test.ps1" -ActionName 'Send logs' -PostAction 'MailReport'
     $result = @($Global:SvcAction_PS.EndInvoke($Global:SvcAction_Handle)) | Select-Object -Last 1
     $Global:SvcAction_PS.Dispose(); $Global:SvcAction_Runspace.Dispose(); $Global:SvcAction_Running = $false
@@ -567,7 +576,11 @@ try {
     Assert-Equal $result.Report.To '' 'A recipient that is not one plain address is not used'
     $Report_Mail = 'help@contoso.com'
     Assert-Equal $result.Report.Subject ("Geräteprotokolle von $env:COMPUTERNAME") 'Localized subject with computer name'
-    Assert-Equal ($result.Report.Body -like "Guten Tag*$env:COMPUTERNAME*Beschreibung des Problems:`r`n`r`n") $true 'Localized body ends with an empty line for the user'
+    Assert-Equal ($result.Report.Body -like "Hallo,*im Anhang*$env:COMPUTERNAME*Beschreibung des Problems:`r`n`r`n") $true 'Localized body (Outlook, attached) ends with an empty line for the user'
+    Assert-Equal ($result.Report.ManualBody -like "Hallo,*$env:COMPUTERNAME*als Datei an.*Beschreibung des Problems:`r`n`r`n") $true 'Localized body for mailto says that the file is added by the user'
+    Assert-Equal ($result.Report.ManualBody -match 'Anhang') $false 'Body for mailto does not say that the file is attached'
+    Assert-Equal ($result.Report.CutNote -like 'Hinweis:*{0}*') $true 'Note for a shortened mailto text with the place of the file name'
+    Assert-Equal $result.Report.Destination 'C:\Users\x\Downloads\SelfX-Berichte' 'The copy goes to the folder of the user'
     Assert-Equal $result.Report.Apartment 'STA' 'Background runspace is STA for Outlook COM'
     Assert-Equal $Global:SvcAction_PostAction 'MailReport' 'Post action remembered for the result message'
 
@@ -590,7 +603,7 @@ try {
     foreach ($case in @(
         @('Outlook', 'SetSuccessAlert', 'Eine neue E-Mail mit den Protokollen im Anhang ist geöffnet*'),
         @('OutlookCommandLine', 'SetSuccessAlert', '*Empfänger „help@contoso.com“ ein*'),
-        @('Manual', 'SetWarningAlert', 'Die Protokolle sind unter C:\x.zip gespeichert*help@contoso.com*'),
+        @('Manual', 'SetWarningAlert', '*„x.zip“*einem SelfX-Ordner deines Benutzerprofils*help@contoso.com*'),
         @('NotFound', 'SetDangerAlert', '*sich nicht vorbereiten: C:\r'),
         @('Error', 'SetDangerAlert', '*sich nicht vorbereiten: C:\r'))) {
         $script:alerts = @()
@@ -598,6 +611,19 @@ try {
         Assert-Equal $script:alerts[0][0] $case[1] "Alert type for $($case[0])"
         Assert-Equal ($script:alerts[0][1] -like $case[2]) $true "Alert text for $($case[0]): $($script:alerts[0][1])"
     }
+    # B43: the run ID of the collection follows the text; only one of the fixed format.
+    $script:alerts = @()
+    Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'Outlook' }) -RunId 'K7M2QX4P'
+    Assert-Equal ($script:alerts[0][1] -like '*Vorgangsnummer für den Support: K7M2QX4P') $true 'Run ID after the text'
+    $script:alerts = @()
+    Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'Outlook' }) -RunId 'bad id'
+    Assert-Equal ($script:alerts[0][1] -like '*Vorgangsnummer*') $false 'No run ID of another format'
+    $Global:SelfX_ReportFolder = [pscustomobject]@{ Path = 'C:\Users\x\Downloads\SelfX-Berichte'; Display = 'Downloads > SelfX-Berichte'; Fallback = $false }
+    $script:alerts = @()
+    Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'Manual'; Path = 'C:\Users\x\Downloads\SelfX-Berichte\x.zip' })
+    Assert-Equal ($script:alerts[0][1] -like '*„x.zip“*Downloads > SelfX-Berichte*') $true 'Manual: file name and folder of the user'
+    Assert-Equal ($script:alerts[0][1] -like '*C:\Users*') $false 'Manual: no profile path'
+    $Global:SelfX_ReportFolder = $null
     $Report_Mail = ''
     $script:alerts = @()
     Show-SelfXReportMailResult -Report ([pscustomobject]@{ Status = 'OutlookCommandLine' })
