@@ -363,7 +363,7 @@ try {
     Set-TestConfig 7 True
     $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
     Assert-Equal ($output | Select-Object -Last 1) 0 'Administrator with run files: report created'
-    Assert-Equal (@($output) -contains 'Run files of the debug mode added: 1 file(s)') $true 'Administrator: one run file added (not the old one, not a wrong name, not over 1 MB, not a link)'
+    Assert-Equal (@($output) -contains 'Run files of the debug mode added: 1 file(s)') $true "Administrator: one run file added (not the old one, not a wrong name, not over 1 MB, not a link) ($(@($output) -join ' | '))"
     $zip = [IO.Compression.ZipFile]::OpenRead(@(Get-ChildItem -LiteralPath $meFolder -Filter '*.zip')[0].FullName)
     try {
         $names = @($zip.Entries | ForEach-Object { $_.FullName })

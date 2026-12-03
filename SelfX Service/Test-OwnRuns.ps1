@@ -336,7 +336,7 @@ $null = New-RunFile -Id 'ABCDEFGH' -Sid $sidA -Result 'DONE 7' -Folder $onlyRuns
 $null = New-RunFile -Id 'JKMNPQRS' -Sid $sidA -Result 'DONE 0' -Folder $onlyRunsFolder -Stamp '20261203T100000Z' -Ended '2026-12-03 10:00:05.000' -Output @('the success')
 $null = New-RunFile -Id 'HJKMNPQR' -Sid $sidA -Result 'DONE 9' -ScriptName 'HealthStatus.ps1' -Folder $onlyRunsFolder -Stamp '20261203T110000Z' -Ended '2026-12-03 11:00:05.000'
 $only = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $onlyRuns -Context (New-SelfXPrivacyContext -OwnSid $sidA) -Fields $fields
-Assert-Equal ($only.ProblemReport.Contains('- Run ID: ABCDEFGH') -and $only.ProblemReport.Contains('- Exit code: 7') -and $only.ProblemReport.Contains('    the failure') -and $only.ProblemReport.Contains('(UTC)')) $true 'problem report: with run files only, the newest failure (not the newest run, not a status check)'
+Assert-Equal ($only.ProblemReport.Contains('- Run ID: ABCDEFGH') -and $only.ProblemReport.Contains('- Exit code: 7') -and $only.ProblemReport.Contains('    the failure') -and $only.ProblemReport.Contains('\(UTC\)')) $true 'problem report: with run files only, the newest failure (not the newest run, not a status check)'
 # A run file without output: the problem report takes the output below the end line and the script log lines.
 $emptyRun = New-LogRoot 'EmptyRun'
 $emptyLog = @(
