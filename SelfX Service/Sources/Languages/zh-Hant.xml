@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="zh-Hant" Name="Chinese (Traditional)" NativeName="繁體中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 附件是 SelfX Service 於 {1} 收集的 {0} 的裝置記錄。
 
 問題描述：</Report_Mail_Body>
+		<Report_Mail_Body_Manual>您好：
+
+我將 SelfX Service 於 {1} 收集的 {0} 的裝置記錄以檔案形式附上。
+
+問題描述：</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>已開啟一封附有裝置記錄的電子郵件。請描述您的問題並傳送電子郵件。</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>已開啟一封附有裝置記錄的電子郵件。請輸入收件者 ({0})，描述您的問題並傳送電子郵件。</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>裝置記錄已儲存至 {0}。請將此檔案附加至電子郵件 (收件者: {1})，並描述您的問題。</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>我已收集記錄並開啟了您的郵件程式。郵件中還沒有附件：請附加檔案「{0}」。該檔案位於 {1}，資料夾已開啟，檔案已選取。請描述您的問題，並將郵件傳送至 {2}。</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>已收集裝置記錄，但無法準備電子郵件: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>我已收集裝置記錄，但無法準備電子郵件。</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>您的支援人員</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX 報告</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>您使用者設定檔中的一個 SelfX 資料夾</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>注意：此文字對您的郵件程式來說太長，已被縮短。請附加檔案「{0}」，其中包含完整資訊。</Mail_Cut_Text>
 		<Nav_Status_Text>裝置狀態</Nav_Status_Text>
 		<Status_LastChecked_Text>上次檢查: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>尚未檢查裝置狀態。</Status_NotChecked_Text>
@@ -197,7 +206,7 @@
 		<Tooltip_QuickAssist>開啟快速協助，讓支援人員查看您的畫面並提供協助 – 僅在您同意時。</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>開啟Remote Help，讓支援人員查看您的畫面並提供協助 – 僅在您同意時。</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>將裝置管理記錄收集到資料夾中，供支援人員使用。</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>收集裝置的所有記錄，並開啟一封附有報告的寄給支援人員的電子郵件。</Tooltip_SendLogs>
+		<Tooltip_SendLogs>收集裝置的所有記錄，並開啟一封附有報告的寄給支援人員的電子郵件。使用傳統版 Outlook 時，報告會自動附加；否則請您自行附加檔案。按下「傳送」前不會傳送任何內容。</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>設定(語言、外觀與狀態圖示)</Settings_Button_ToolTip>
 		<Settings_Title>設定</Settings_Title>
 		<Settings_Language_Text>語言</Settings_Language_Text>
@@ -245,12 +254,12 @@
 		<Ticket_Window_Title>建立工單</Ticket_Window_Title>
 		<Ticket_Intro_Text>請說明哪裡出了問題。SelfX 會為 IT 支援準備一封電子郵件。</Ticket_Intro_Text>
 		<Ticket_Description_Label>您的說明</Ticket_Description_Label>
-		<Ticket_Info_Text>電子郵件一律包含這台電腦的裝置資訊（系統資訊和裝置狀態），內容在本文中並作為附件。傳送前您可以檢查所有內容。不會自動傳送任何內容。</Ticket_Info_Text>
+		<Ticket_Info_Text>電子郵件一律包含這台電腦的裝置資訊（系統資訊和裝置狀態），內容在本文中並作為附件。我也會將完整文字另存為一個檔案。使用傳統版 Outlook 時，檔案會自動附加；否則請您自行附加。傳送前您可以檢查所有內容。不會自動傳送任何內容。</Ticket_Info_Text>
 		<Ticket_Open_Button>開啟電子郵件</Ticket_Open_Button>
 		<Ticket_Kind_Text>事件</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>尚未收集裝置資訊。</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>已開啟電子郵件，並附上裝置資訊。請檢查後傳送。</Ticket_Opened_Text>
-		<Ticket_Manual_Text>已開啟您的郵件程式。請將檔案 {0}（已在檔案總管中選取）附加到電子郵件，檢查後傳送。</Ticket_Manual_Text>
+		<Ticket_Manual_Text>已開啟您的郵件程式。郵件中還沒有附件：請附加檔案「{0}」。該檔案位於 {1}，資料夾已開啟，檔案已選取。請檢查郵件後傳送。</Ticket_Manual_Text>
 		<Ticket_Error_Text>無法準備電子郵件：{0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>電子郵件將傳送至：{0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>時間</Ticket_Label_Time>
@@ -583,10 +592,10 @@
 			<Message Id="Msg_Chkdsk">將在下次重新啟動裝置時安排磁碟檢查。之後請重新啟動裝置。檢查可能需要幾分鐘。
 
 是否要繼續？</Message>
-			<Message Id="Msg_SendLogs_Explanation">支援人員需要您的裝置記錄來分析問題，例如應用程式安裝失敗、設定失敗或錯誤訊息。此操作透過本地 SelfX 服務以管理員權限收集所有相關記錄和系統資訊，並開啟一封寄給支援人員的新電子郵件，其中附有報告。不會自動傳送任何內容。</Message>
-			<Message Id="Msg_SendLogs">SelfX 現在將收集您的裝置記錄。這可能需要幾分鐘。不會變更裝置上的任何內容。
+			<Message Id="Msg_SendLogs_Explanation">支援人員有時需要您的裝置記錄來找出問題，例如應用程式安裝失敗、設定失敗或錯誤訊息。此操作會將記錄收集成一份報告，並開啟一封寄給支援人員的新電子郵件。使用傳統版 Outlook 時，報告會自動附加。使用其他郵件程式時，會開啟存放報告的資料夾，檔案需要您自行附加。只有您自己按下「傳送」後才會傳送。收集工作透過本機的 SelfX 服務以系統管理員權限進行。</Message>
+			<Message Id="Msg_SendLogs">SelfX 現在將收集您的裝置記錄。這可能需要幾分鐘。除了新報告外，不會變更裝置上的任何內容。
 
-報告包含您的裝置名稱和使用者名稱。準備就緒後，將開啟一封附有報告的新電子郵件。請描述您的問題並將電子郵件傳送給支援人員。
+報告包含您的裝置名稱和使用者名稱。之後將開啟一封寄給支援人員的新電子郵件。使用傳統版 Outlook 時，報告會自動附加。使用其他郵件程式時，還會開啟存放報告的資料夾：請您自行附加檔案。請描述您的問題並傳送郵件。
 
 是否要繼續？</Message>
 		</Messages>

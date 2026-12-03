@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 تجدون مرفقًا سجلات الجهاز {0} التي جمعها SelfX Service في {1}.
 
 وصف المشكلة:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>مرحبًا،
+
+أرفق سجلات الجهاز {0} كملف، وقد جمعها SelfX Service في {1}.
+
+وصف المشكلة:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>تم فتح رسالة بريد إلكتروني مرفق بها سجلات الجهاز. صف مشكلتك وأرسل الرسالة.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>تم فتح رسالة بريد إلكتروني مرفق بها سجلات الجهاز. أدخل المستلم ({0})، وصف مشكلتك، وأرسل الرسالة.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>تم حفظ سجلات الجهاز في {0}. أرفق هذا الملف برسالة بريد إلكتروني (المستلم: {1}) وصف مشكلتك.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>جمعت السجلات وفتحت برنامج البريد لديك. الرسالة لا تحتوي على مرفق بعد: أرفق الملف «{0}». يوجد في {1}، والمجلد مفتوح والملف محدد. صف مشكلتك وأرسل الرسالة إلى {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>تم جمع سجلات الجهاز، ولكن تعذر إعداد رسالة البريد الإلكتروني: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>جمعتُ سجلات الجهاز، لكنني لم أتمكن من تحضير البريد الإلكتروني.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>فريق الدعم لديك</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX تقارير</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>مجلد SelfX في ملف تعريف المستخدم لديك</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>ملاحظة: كان النص طويلًا جدًا على برنامج البريد لديك، لذلك تم اختصاره. أرفق الملف «{0}»، فهو يحتوي على جميع التفاصيل.</Mail_Cut_Text>
 		<Nav_Status_Text>حالة الجهاز</Nav_Status_Text>
 		<Status_LastChecked_Text>آخر فحص: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>لم يتم فحص حالة الجهاز بعد.</Status_NotChecked_Text>
@@ -197,7 +206,7 @@
 		<Tooltip_QuickAssist>يفتح المساعدة السريعة حتى يتمكن موظف الدعم من رؤية شاشتك ومساعدتك – بموافقتك فقط.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>يفتح Remote Help حتى يتمكن موظف الدعم من رؤية شاشتك ومساعدتك – بموافقتك فقط.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>يجمع سجلات إدارة الجهاز في مجلد لفريق الدعم.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>يجمع جميع سجلات جهازك ويفتح رسالة بريد إلكتروني إلى فريق الدعم مرفق بها التقرير.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>يجمع سجلات جهازك في تقرير ويفتح رسالة بريد إلكتروني إلى الدعم. مع Outlook الكلاسيكي يُرفق التقرير تلقائيًا، وإلا فعليك إرفاق الملف بنفسك. لا يتم الإرسال إلا بعد أن تنقر على «إرسال».</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>الإعدادات (اللغة والمظهر وأيقونة الحالة)</Settings_Button_ToolTip>
 		<Settings_Title>الإعدادات</Settings_Title>
 		<Settings_Language_Text>اللغة</Settings_Language_Text>
@@ -245,12 +254,12 @@
 		<Ticket_Window_Title>إنشاء تذكرة</Ticket_Window_Title>
 		<Ticket_Intro_Text>صف ما لا يعمل. يقوم SelfX بإعداد رسالة بريد إلى دعم تقنية المعلومات.</Ticket_Intro_Text>
 		<Ticket_Description_Label>وصفك</Ticket_Description_Label>
-		<Ticket_Info_Text>تتضمن الرسالة دائمًا معلومات هذا الكمبيوتر (معلومات النظام وحالة الجهاز) في النص وكملف مرفق. يمكنك مراجعة كل شيء قبل الإرسال. لا يتم إرسال أي شيء تلقائيًا.</Ticket_Info_Text>
+		<Ticket_Info_Text>تتضمن الرسالة دائمًا معلومات هذا الكمبيوتر (معلومات النظام وحالة الجهاز). كما أحفظ النص كاملًا كملف. مع Outlook الكلاسيكي يُرفق الملف تلقائيًا، وإلا فعليك إرفاقه بنفسك. يمكنك مراجعة كل شيء قبل إرسال الرسالة. لا يتم إرسال أي شيء تلقائيًا.</Ticket_Info_Text>
 		<Ticket_Open_Button>فتح الرسالة</Ticket_Open_Button>
 		<Ticket_Kind_Text>حادثة</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>لم يتم جمع معلومات الجهاز بعد.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>تم فتح الرسالة مع إرفاق معلومات الجهاز. راجعها ثم أرسلها.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>تم فتح برنامج البريد لديك. أرفق الملف {0} (المحدد في مستكشف الملفات) بالرسالة، ثم راجعها وأرسلها.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>تم فتح برنامج البريد لديك. الرسالة لا تحتوي على مرفق بعد: أرفق الملف «{0}». يوجد في {1}، والمجلد مفتوح والملف محدد. راجع الرسالة وأرسلها.</Ticket_Manual_Text>
 		<Ticket_Error_Text>تعذر إعداد الرسالة: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ترسل الرسالة إلى: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>الوقت</Ticket_Label_Time>
@@ -583,10 +592,10 @@
 			<Message Id="Msg_Chkdsk">سيتم جدولة فحص القرص لإعادة التشغيل التالية لجهازك. أعد تشغيل جهازك بعد ذلك. قد يستغرق التحقق عدة دقائق.
 
 هل تريد المتابعة؟</Message>
-			<Message Id="Msg_SendLogs_Explanation">يحتاج فريق الدعم إلى سجلات جهازك لتحليل مشكلة، مثل فشل تثبيت تطبيق أو فشل الإعداد أو ظهور رسالة خطأ. يجمع هذا الإجراء جميع السجلات ومعلومات النظام ذات الصلة باستخدام حقوق المسؤول من خلال خدمة SelfX المحلية، ويفتح رسالة بريد إلكتروني جديدة إلى فريق الدعم مرفقًا بها التقرير. لا يتم إرسال أي شيء تلقائيًا.</Message>
-			<Message Id="Msg_SendLogs">يجمع SelfX الآن سجلات جهازك. قد يستغرق ذلك عدة دقائق. لن يتم تغيير أي شيء على جهازك.
+			<Message Id="Msg_SendLogs_Explanation">يحتاج الدعم أحيانًا إلى سجلات جهازك لتحديد مشكلة، مثل فشل تثبيت تطبيق أو فشل إعداد أو ظهور رسالة خطأ. يجمع هذا الإجراء السجلات في تقرير ويفتح رسالة بريد إلكتروني جديدة إلى الدعم. مع Outlook الكلاسيكي يُرفق التقرير تلقائيًا. مع برنامج بريد آخر يفتح مجلد التقرير، وعليك إرفاق الملف بنفسك. لا يتم الإرسال إلا بعد أن تنقر أنت على «إرسال». يتم الجمع عبر خدمة SelfX بصلاحيات المسؤول.</Message>
+			<Message Id="Msg_SendLogs">يجمع SelfX الآن سجلات جهازك. قد يستغرق ذلك عدة دقائق. لن يتغير أي شيء على جهازك باستثناء التقرير الجديد.
 
-يحتوي التقرير على اسم جهازك واسم المستخدم الخاص بك. عندما يصبح جاهزًا، ستُفتح رسالة بريد إلكتروني جديدة مرفق بها التقرير. صف مشكلتك وأرسل الرسالة إلى فريق الدعم.
+يحتوي التقرير على اسم جهازك واسم المستخدم لديك. بعد ذلك تُفتح رسالة بريد إلكتروني جديدة إلى الدعم. مع Outlook الكلاسيكي يُرفق التقرير تلقائيًا. مع برنامج بريد آخر يُفتح أيضًا مجلد التقرير، فأرفق الملف بنفسك. صف مشكلتك وأرسل الرسالة.
 
 هل تريد المتابعة؟</Message>
 		</Messages>

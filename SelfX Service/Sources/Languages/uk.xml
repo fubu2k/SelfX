@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="uk" Name="Ukrainian" NativeName="Українська" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 У вкладенні журнали пристрою {0}, зібрані SelfX Service {1}.
 
 Опис проблеми:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Добрий день!
+
+Додаю журнали пристрою {0}, зібрані SelfX Service {1}, як файл.
+
+Опис проблеми:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Відкрито лист із журналами пристрою у вкладенні. Опишіть проблему та надішліть лист.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Відкрито лист із журналами пристрою у вкладенні. Вкажіть одержувача ({0}), опишіть проблему та надішліть лист.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Журнали пристрою збережено в {0}. Вкладіть цей файл у лист (одержувач: {1}) та опишіть проблему.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Я зібрав журнали та відкрив вашу поштову програму. У листі ще немає вкладення: додайте файл «{0}». Він у {1}; папка вже відкрита, а файл вибраний. Опишіть проблему та надішліть лист на адресу {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Журнали пристрою зібрано, але не вдалося підготувати лист: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Я зібрав журнали пристрою, але не зміг підготувати електронного листа.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>служба підтримки</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Звіти</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>папці SelfX у вашому профілі користувача</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Примітка: текст був задовгим для вашої поштової програми, тому його скорочено. Вкладіть файл «{0}», у ньому є всі відомості.</Mail_Cut_Text>
 		<Nav_Status_Text>Стан пристрою</Nav_Status_Text>
 		<Status_LastChecked_Text>Остання перевірка: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Стан пристрою ще не перевірявся.</Status_NotChecked_Text>
@@ -197,7 +206,7 @@
 		<Tooltip_QuickAssist>Відкриває Швидку допомогу, щоб працівник підтримки міг бачити ваш екран і допомогти – лише з вашої згоди.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Відкриває Remote Help, щоб працівник підтримки міг бачити ваш екран і допомогти – лише з вашої згоди.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Збирає журнали керування пристроєм у папку для підтримки.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Збирає всі журнали пристрою та відкриває лист до підтримки зі звітом у вкладенні.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Збирає журнали пристрою у звіт і відкриває лист до служби підтримки. У класичному Outlook звіт додається автоматично, інакше файл ви додаєте самі. Нічого не надсилається, доки ви не натиснете «Надіслати».</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Параметри (мова, вигляд і значок стану)</Settings_Button_ToolTip>
 		<Settings_Title>Параметри</Settings_Title>
 		<Settings_Language_Text>Мова</Settings_Language_Text>
@@ -245,12 +254,12 @@
 		<Ticket_Window_Title>Створення заявки</Ticket_Window_Title>
 		<Ticket_Intro_Text>Опишіть, що не працює. SelfX підготує лист до ІТ-підтримки.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Ваш опис</Ticket_Description_Label>
-		<Ticket_Info_Text>Лист завжди містить відомості про цей комп’ютер (відомості про систему та стан пристрою) у тексті та у вкладеному файлі. Перед надсиланням усе можна перевірити. Автоматично нічого не надсилається.</Ticket_Info_Text>
+		<Ticket_Info_Text>Лист завжди містить відомості про цей комп’ютер (відомості про систему та стан пристрою) у тексті та у вкладеному файлі. Повний текст я також зберігаю як файл. У класичному Outlook файл додається автоматично, інакше ви додаєте його самі. Перед надсиланням усе можна перевірити. Автоматично нічого не надсилається.</Ticket_Info_Text>
 		<Ticket_Open_Button>Відкрити лист</Ticket_Open_Button>
 		<Ticket_Kind_Text>Інцидент</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Відомості про пристрій ще не зібрано.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Лист відкрито, відомості про пристрій додано. Перевірте його й надішліть.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Відкрито вашу поштову програму. Додайте до листа файл {0} (вибраний у Провіднику), перевірте лист і надішліть його.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Відкрито вашу поштову програму. У листі ще немає вкладення: додайте до листа файл «{0}». Він у {1}; папка вже відкрита, а файл вибраний. Перевірте лист і надішліть його.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Не вдалося підготувати лист: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>Лист буде надіслано на адресу: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Час</Ticket_Label_Time>
@@ -583,10 +592,10 @@
 			<Message Id="Msg_Chkdsk">Перевірку диска буде заплановано на наступний перезапуск пристрою. Після цього перезапустіть пристрій. Перевірка може тривати кілька хвилин.
 
 Продовжити?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Службі підтримки потрібні журнали вашого пристрою для аналізу проблеми, наприклад невдалого встановлення програми, невдалого налаштування або повідомлення про помилку. Ця дія збирає всі потрібні журнали та відомості про систему з правами адміністратора через локальну службу SelfX і відкриває новий лист до служби підтримки зі звітом у вкладенні. Нічого не надсилається автоматично.</Message>
-			<Message Id="Msg_SendLogs">SelfX збирає журнали вашого пристрою. Це може тривати кілька хвилин. На пристрої нічого не змінюється.
+			<Message Id="Msg_SendLogs_Explanation">Службі підтримки іноді потрібні журнали вашого пристрою, щоб знайти проблему, наприклад невдале встановлення програми, невдале налаштування або повідомлення про помилку. Ця дія збирає журнали у звіт і відкриває новий лист до служби підтримки. У класичному Outlook звіт додається автоматично. В іншій поштовій програмі відкривається папка зі звітом, і файл ви додаєте самі. Нічого не надсилається, доки ви самі не натиснете «Надіслати». Збирання виконується через локальну службу SelfX з правами адміністратора.</Message>
+			<Message Id="Msg_SendLogs">SelfX збирає журнали вашого пристрою. Це може тривати кілька хвилин. Окрім нового звіту, на пристрої нічого не змінюється.
 
-Звіт містить ім’я вашого пристрою та ваше ім’я користувача. Коли він буде готовий, відкриється новий лист зі звітом у вкладенні. Опишіть проблему та надішліть лист до служби підтримки.
+Звіт містить ім’я вашого пристрою та ваше ім’я користувача. Потім відкриється новий лист до служби підтримки. У класичному Outlook звіт додається автоматично. В іншій поштовій програмі також відкриється папка зі звітом: файл додайте самі. Опишіть проблему та надішліть лист.
 
 Продовжити?</Message>
 		</Messages>

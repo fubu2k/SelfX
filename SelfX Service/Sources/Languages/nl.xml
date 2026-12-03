@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text changed (Incident to Storing)
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="nl" Name="Dutch" NativeName="Nederlands" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 In de bijlage vindt u de apparaatlogboeken van {0}, verzameld door SelfX Service op {1}.
 
 Beschrijving van het probleem:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Hallo,
+
+Ik voeg de apparaatlogboeken van {0} als bestand toe, verzameld door SelfX Service op {1}.
+
+Beschrijving van het probleem:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Er is een e-mail geopend met de apparaatlogboeken als bijlage. Beschrijf uw probleem en verstuur de e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Er is een e-mail geopend met de apparaatlogboeken als bijlage. Vul de ontvanger in ({0}), beschrijf uw probleem en verstuur de e-mail.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>De apparaatlogboeken zijn opgeslagen in {0}. Voeg dit bestand toe aan een e-mail (ontvanger: {1}) en beschrijf uw probleem.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Ik heb de logboeken verzameld en uw e-mailprogramma geopend. De e-mail heeft nog geen bijlage: voeg het bestand "{0}" toe. Het staat in {1}; de map is al geopend en het bestand is geselecteerd. Beschrijf uw probleem en verstuur de e-mail naar {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>De apparaatlogboeken zijn verzameld, maar de e-mail kon niet worden voorbereid: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Ik heb de apparaatlogboeken verzameld, maar kon de e-mail niet voorbereiden.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>uw support</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Rapporten</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>een SelfX-map in uw gebruikersprofiel</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Let op: deze tekst was te lang voor uw e-mailprogramma en is ingekort. Voeg het bestand "{0}" toe; het bevat alle gegevens.</Mail_Cut_Text>
 		<Nav_Status_Text>Apparaatstatus</Nav_Status_Text>
 		<Status_LastChecked_Text>Laatst gecontroleerd: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>De apparaatstatus is nog niet gecontroleerd.</Status_NotChecked_Text>
@@ -197,7 +206,7 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Opent Snelle hulp zodat een supportmedewerker uw scherm kan zien en u kan helpen – alleen met uw toestemming.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Opent Remote Help zodat een supportmedewerker uw scherm kan zien en u kan helpen – alleen met uw toestemming.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Verzamelt de logboeken van apparaatbeheer in een map voor de support.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Verzamelt alle logboeken van uw apparaat en opent een e-mail aan de support met het rapport als bijlage.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Verzamelt de logboeken van uw apparaat in een rapport en opent een e-mail aan de support. Met de klassieke Outlook wordt het rapport automatisch bijgevoegd; anders voegt u het bestand zelf toe. Er wordt niets verzonden voordat u op "Verzenden" klikt.</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Instellingen (taal, weergave en statuspictogram)</Settings_Button_ToolTip>
 		<Settings_Title>Instellingen</Settings_Title>
 		<Settings_Language_Text>Taal</Settings_Language_Text>
@@ -245,12 +254,12 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<Ticket_Window_Title>Een ticket maken</Ticket_Window_Title>
 		<Ticket_Intro_Text>Beschrijf wat niet werkt. SelfX bereidt een e-mail voor de IT-support voor.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Uw beschrijving</Ticket_Description_Label>
-		<Ticket_Info_Text>De e-mail bevat altijd de apparaatgegevens van deze pc (systeeminformatie en apparaatstatus), in de tekst en als bijgevoegd bestand. U kunt alles controleren voordat u het verzendt. Er wordt niets automatisch verzonden.</Ticket_Info_Text>
+		<Ticket_Info_Text>De e-mail bevat altijd de apparaatgegevens van deze pc (systeeminformatie en apparaatstatus). De volledige tekst sla ik ook op als bestand. Met de klassieke Outlook wordt het bestand automatisch bijgevoegd; anders voegt u het zelf toe. U kunt alles controleren voordat u de e-mail verstuurt. Er wordt niets automatisch verzonden.</Ticket_Info_Text>
 		<Ticket_Open_Button>E-mail openen</Ticket_Open_Button>
 		<Ticket_Kind_Text>Storing</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>De apparaatgegevens zijn nog niet verzameld.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>De e-mail is geopend met de apparaatgegevens als bijlage. Controleer de e-mail en verzend deze.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Uw e-mailprogramma is geopend. Voeg het bestand {0} (geselecteerd in Verkenner) toe aan de e-mail, controleer de e-mail en verzend deze.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Uw e-mailprogramma is geopend. De e-mail heeft nog geen bijlage: voeg het bestand "{0}" toe. Het staat in {1}; de map is al geopend en het bestand is geselecteerd. Controleer de e-mail en verstuur hem.</Ticket_Manual_Text>
 		<Ticket_Error_Text>De e-mail kon niet worden voorbereid: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>De e-mail wordt verzonden naar: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Tijdstip</Ticket_Label_Time>
@@ -583,10 +592,10 @@ Wilt u doorgaan?</Message>
 			<Message Id="Msg_Chkdsk">Er wordt een schijfcontrole gepland voor de volgende keer dat u uw apparaat opnieuw opstart. Start uw apparaat daarna opnieuw op. De controle kan enkele minuten duren.
 
 Wilt u doorgaan?</Message>
-			<Message Id="Msg_SendLogs_Explanation">De support heeft de logboeken van uw apparaat nodig om een probleem te analyseren, bijvoorbeeld een mislukte app-installatie, een mislukte configuratie of een foutmelding. Deze actie verzamelt alle relevante logboeken en systeemgegevens met beheerdersrechten via de lokale SelfX-service en opent een nieuwe e-mail aan de support met het rapport als bijlage. Er wordt niets automatisch verzonden.</Message>
-			<Message Id="Msg_SendLogs">SelfX verzamelt nu de logboeken van uw apparaat. Dit kan enkele minuten duren. Er wordt niets gewijzigd op uw apparaat.
+			<Message Id="Msg_SendLogs_Explanation">De support heeft soms de logboeken van uw apparaat nodig om een probleem te vinden, bijvoorbeeld een mislukte app-installatie, een mislukte installatie of een foutmelding. Deze actie verzamelt de logboeken in een rapport en opent een nieuwe e-mail aan de support. Met de klassieke Outlook wordt het rapport automatisch bijgevoegd. Met een ander e-mailprogramma wordt de map met het rapport geopend en voegt u het bestand zelf toe. Er wordt niets verzonden voordat u zelf op "Verzenden" klikt. Het verzamelen gebeurt via de lokale SelfX-service met beheerdersrechten.</Message>
+			<Message Id="Msg_SendLogs">SelfX verzamelt nu de logboeken van uw apparaat. Dit kan enkele minuten duren. Behalve het nieuwe rapport wordt er niets op uw apparaat gewijzigd.
 
-Het rapport bevat de naam van uw apparaat en uw gebruikersnaam. Zodra het klaar is, wordt een nieuwe e-mail geopend met het rapport als bijlage. Beschrijf uw probleem en verstuur de e-mail naar de support.
+Het rapport bevat de naam van uw apparaat en uw gebruikersnaam. Daarna wordt een nieuwe e-mail aan de support geopend. Met de klassieke Outlook wordt het rapport automatisch bijgevoegd. Met een ander e-mailprogramma wordt ook de map met het rapport geopend: voeg het bestand zelf toe. Beschrijf uw probleem en verstuur de e-mail.
 
 Wilt u doorgaan?</Message>
 		</Messages>

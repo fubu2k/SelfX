@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 Terlampir log perangkat {0} yang dikumpulkan oleh SelfX Service pada {1}.
 
 Deskripsi masalah:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Halo,
+
+Saya melampirkan log perangkat {0} sebagai file, yang dikumpulkan oleh SelfX Service pada {1}.
+
+Deskripsi masalah:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Email dengan log perangkat terlampir telah dibuka. Jelaskan masalah Anda dan kirim email tersebut.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Email dengan log perangkat terlampir telah dibuka. Masukkan penerima ({0}), jelaskan masalah Anda, dan kirim email tersebut.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Log perangkat telah disimpan di {0}. Lampirkan file ini ke email (penerima: {1}) dan jelaskan masalah Anda.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Saya telah mengumpulkan log dan membuka program email Anda. Email belum memiliki lampiran: lampirkan file "{0}". File tersebut ada di {1}; folder sudah terbuka dan file sudah dipilih. Jelaskan masalah Anda dan kirim email ke {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Log perangkat telah dikumpulkan, tetapi email tidak dapat disiapkan: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Saya sudah mengumpulkan log perangkat, tetapi tidak dapat menyiapkan e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>tim dukungan Anda</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Laporan</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>folder SelfX di profil pengguna Anda</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Catatan: teks ini terlalu panjang untuk program email Anda, jadi telah dipotong. Lampirkan file "{0}"; file tersebut berisi semua detailnya.</Mail_Cut_Text>
 		<Nav_Status_Text>Status perangkat</Nav_Status_Text>
 		<Status_LastChecked_Text>Terakhir diperiksa: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Status perangkat belum diperiksa.</Status_NotChecked_Text>
@@ -197,7 +206,7 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Membuka Bantuan Cepat agar petugas dukungan dapat melihat layar Anda dan membantu – hanya dengan persetujuan Anda.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Membuka Remote Help agar petugas dukungan dapat melihat layar Anda dan membantu – hanya dengan persetujuan Anda.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Mengumpulkan log manajemen perangkat ke dalam folder untuk tim dukungan.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Mengumpulkan semua log perangkat Anda dan membuka email ke tim dukungan dengan laporan terlampir.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Mengumpulkan log perangkat Anda ke dalam laporan dan membuka email ke tim dukungan. Dengan Outlook klasik, laporan dilampirkan otomatis; jika tidak, Anda melampirkan file sendiri. Tidak ada yang dikirim sampai Anda mengklik "Kirim".</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Pengaturan (bahasa, tampilan dan ikon status)</Settings_Button_ToolTip>
 		<Settings_Title>Pengaturan</Settings_Title>
 		<Settings_Language_Text>Bahasa</Settings_Language_Text>
@@ -245,12 +254,12 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Ticket_Window_Title>Buat tiket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Jelaskan apa yang tidak berfungsi. SelfX menyiapkan e-mail untuk dukungan TI.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Deskripsi Anda</Ticket_Description_Label>
-		<Ticket_Info_Text>E-mail selalu berisi informasi PC ini (informasi sistem dan status perangkat), di dalam teks dan sebagai file terlampir. Anda dapat memeriksa semuanya sebelum mengirim. Tidak ada yang dikirim secara otomatis.</Ticket_Info_Text>
+		<Ticket_Info_Text>Email selalu berisi informasi perangkat PC ini (informasi sistem dan status perangkat). Saya juga menyimpan seluruh teks sebagai file. Dengan Outlook klasik, file dilampirkan otomatis; jika tidak, Anda melampirkannya sendiri. Anda dapat memeriksa semuanya sebelum mengirim email. Tidak ada yang dikirim secara otomatis.</Ticket_Info_Text>
 		<Ticket_Open_Button>Buka e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Insiden</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Informasi perangkat belum dikumpulkan.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>E-mail telah dibuka dengan informasi perangkat terlampir. Periksa lalu kirim.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Program e-mail Anda telah dibuka. Lampirkan file {0} (dipilih di File Explorer) ke e-mail, periksa, lalu kirim.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Program email Anda telah dibuka. Email belum memiliki lampiran: lampirkan file "{0}". File tersebut ada di {1}; folder sudah terbuka dan file sudah dipilih. Periksa email lalu kirim.</Ticket_Manual_Text>
 		<Ticket_Error_Text>E-mail tidak dapat disiapkan: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>E-mail dikirim ke: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Waktu</Ticket_Label_Time>
@@ -583,10 +592,10 @@ Lanjutkan?</Message>
 			<Message Id="Msg_Chkdsk">Pemeriksaan disk akan dijadwalkan saat perangkat dimulai ulang berikutnya. Setelah itu, mulai ulang perangkat. Pemeriksaan dapat berlangsung beberapa menit.
 
 Lanjutkan?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Tim dukungan memerlukan log perangkat Anda untuk menganalisis masalah, misalnya instalasi aplikasi yang gagal, penyiapan yang gagal, atau pesan kesalahan. Tindakan ini mengumpulkan semua log dan informasi sistem yang relevan dengan hak administrator melalui layanan SelfX lokal dan membuka email baru ke tim dukungan dengan laporan terlampir. Tidak ada yang dikirim secara otomatis.</Message>
-			<Message Id="Msg_SendLogs">SelfX sekarang mengumpulkan log perangkat Anda. Ini dapat memakan waktu beberapa menit. Tidak ada yang diubah di perangkat Anda.
+			<Message Id="Msg_SendLogs_Explanation">Tim dukungan kadang memerlukan log perangkat Anda untuk menemukan masalah, misalnya instalasi aplikasi yang gagal, penyiapan yang gagal, atau pesan kesalahan. Tindakan ini mengumpulkan log ke dalam laporan dan membuka email baru ke tim dukungan. Dengan Outlook klasik, laporan dilampirkan otomatis. Dengan program email lain, folder laporan akan terbuka dan Anda melampirkan file sendiri. Tidak ada yang dikirim sampai Anda sendiri mengklik "Kirim". Pengumpulan dilakukan melalui layanan SelfX lokal dengan hak administrator.</Message>
+			<Message Id="Msg_SendLogs">SelfX sekarang mengumpulkan log perangkat Anda. Ini dapat memakan waktu beberapa menit. Selain laporan baru, tidak ada yang diubah di perangkat Anda.
 
-Laporan berisi nama perangkat dan nama pengguna Anda. Setelah siap, email baru dengan laporan terlampir akan terbuka. Jelaskan masalah Anda dan kirim email tersebut ke tim dukungan.
+Laporan berisi nama perangkat dan nama pengguna Anda. Setelah itu, email baru ke tim dukungan akan terbuka. Dengan Outlook klasik, laporan dilampirkan otomatis. Dengan program email lain, folder laporan juga akan terbuka: lampirkan file sendiri. Jelaskan masalah Anda lalu kirim email.
 
 Lanjutkan?</Message>
 		</Messages>

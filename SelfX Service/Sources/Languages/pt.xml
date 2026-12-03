@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 Em anexo encontra os registos do dispositivo {0}, recolhidos pelo SelfX Service em {1}.
 
 Descrição do problema:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Olá,
+
+Anexo como ficheiro os registos do dispositivo {0}, recolhidos pelo SelfX Service em {1}.
+
+Descrição do problema:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Foi aberto um e-mail com os registos do dispositivo em anexo. Descreva o problema e envie o e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Foi aberto um e-mail com os registos do dispositivo em anexo. Introduza o destinatário ({0}), descreva o problema e envie o e-mail.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Os registos do dispositivo foram guardados em {0}. Anexe este ficheiro a um e-mail (destinatário: {1}) e descreva o problema.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Recolhi os registos e abri o seu programa de e-mail. O e-mail ainda não tem anexo: anexe o ficheiro «{0}». Está em {1}; a pasta já está aberta e o ficheiro selecionado. Descreva o problema e envie o e-mail para {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Os registos do dispositivo foram recolhidos, mas não foi possível preparar o e-mail: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Coletei os logs do dispositivo, mas não consegui preparar o e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>o seu suporte</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Relatórios</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>uma pasta SelfX no seu perfil de utilizador</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Nota: o texto era demasiado longo para o seu programa de e-mail e foi encurtado. Anexe o ficheiro «{0}», que contém todos os detalhes.</Mail_Cut_Text>
 		<Nav_Status_Text>Estado do dispositivo</Nav_Status_Text>
 		<Status_LastChecked_Text>Última verificação: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>O estado do dispositivo ainda não foi verificado.</Status_NotChecked_Text>
@@ -197,7 +206,7 @@ Descrição do problema:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Abre a Assistência Rápida para que uma pessoa do suporte possa ver o seu ecrã e ajudá-lo – apenas com o seu consentimento.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Abre a Remote Help para que uma pessoa do suporte possa ver o seu ecrã e ajudá-lo – apenas com o seu consentimento.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Recolhe os registos de gestão do dispositivo numa pasta para o suporte.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Recolhe todos os registos do seu dispositivo e abre um e-mail para o suporte com o relatório em anexo.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Recolhe os registos do seu dispositivo num relatório e abre um e-mail para o suporte. Com o Outlook clássico, o relatório é anexado automaticamente; caso contrário, anexa o ficheiro você mesmo. Nada é enviado até clicar em «Enviar».</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Definições (idioma, aspeto e ícone de estado)</Settings_Button_ToolTip>
 		<Settings_Title>Definições</Settings_Title>
 		<Settings_Language_Text>Idioma</Settings_Language_Text>
@@ -245,12 +254,12 @@ Descrição do problema:</Report_Mail_Body>
 		<Ticket_Window_Title>Criar um ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Descreva o que não funciona. O SelfX prepara um e-mail para o suporte de TI.</Ticket_Intro_Text>
 		<Ticket_Description_Label>A sua descrição</Ticket_Description_Label>
-		<Ticket_Info_Text>O e-mail contém sempre as informações deste computador (informações do sistema e estado do dispositivo), no texto e como ficheiro anexado. Pode verificar tudo antes de enviar. Nada é enviado automaticamente.</Ticket_Info_Text>
+		<Ticket_Info_Text>O e-mail contém sempre as informações deste computador (informações do sistema e estado do dispositivo), no texto e como ficheiro anexado. Guardo também o texto completo como ficheiro. Com o Outlook clássico, o ficheiro é anexado automaticamente; caso contrário, anexe-o você mesmo. Pode verificar tudo antes de enviar o e-mail. Nada é enviado automaticamente.</Ticket_Info_Text>
 		<Ticket_Open_Button>Abrir e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incidente</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>As informações do dispositivo ainda não foram recolhidas.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>O e-mail foi aberto com as informações do dispositivo em anexo. Verifique-o e envie-o.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>O seu programa de e-mail foi aberto. Anexe ao e-mail o ficheiro {0} (selecionado no Explorador), verifique-o e envie-o.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>O seu programa de e-mail foi aberto. O e-mail ainda não tem anexo: anexe o ficheiro «{0}». Está em {1}; a pasta já está aberta e o ficheiro selecionado. Verifique o e-mail e envie-o.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Não foi possível preparar o e-mail: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>O e-mail é enviado para: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Data e hora</Ticket_Label_Time>
@@ -583,10 +592,10 @@ Pretende continuar?</Message>
 			<Message Id="Msg_Chkdsk">Será agendada uma verificação do disco para o próximo reinício do dispositivo. Reinicie o dispositivo depois. A verificação pode demorar vários minutos.
 
 Pretende continuar?</Message>
-			<Message Id="Msg_SendLogs_Explanation">O suporte precisa dos registos do seu dispositivo para analisar um problema, por exemplo, uma instalação de aplicação falhada, uma configuração falhada ou uma mensagem de erro. Esta ação recolhe todos os registos e informações do sistema relevantes com direitos de administrador através do serviço SelfX local e abre um novo e-mail para o suporte com o relatório em anexo. Nada é enviado automaticamente.</Message>
-			<Message Id="Msg_SendLogs">O SelfX está a recolher os registos do seu dispositivo. Isto pode demorar vários minutos. Nada é alterado no seu dispositivo.
+			<Message Id="Msg_SendLogs_Explanation">O suporte precisa, por vezes, dos registos do seu dispositivo para encontrar um problema, por exemplo, uma instalação de aplicação falhada, uma configuração falhada ou uma mensagem de erro. Esta ação recolhe os registos num relatório e abre um novo e-mail para o suporte. Com o Outlook clássico, o relatório é anexado automaticamente. Com outro programa de e-mail, abre-se a pasta com o relatório e é você que anexa o ficheiro. Nada é enviado até clicar você mesmo em «Enviar». A recolha é feita através do serviço SelfX local, com direitos de administrador.</Message>
+			<Message Id="Msg_SendLogs">O SelfX está a recolher agora os registos do seu dispositivo. Isto pode demorar vários minutos. Além do novo relatório, nada é alterado no seu dispositivo.
 
-O relatório contém o nome do seu dispositivo e o seu nome de utilizador. Quando estiver pronto, abre-se um novo e-mail com o relatório em anexo. Descreva o problema e envie o e-mail ao suporte.
+O relatório contém o nome do seu dispositivo e o seu nome de utilizador. Depois abre-se um novo e-mail para o suporte. Com o Outlook clássico, o relatório é anexado automaticamente. Com outro programa de e-mail, abre-se também a pasta com o relatório: anexe o ficheiro você mesmo. Descreva o problema e envie o e-mail.
 
 Pretende continuar?</Message>
 		</Messages>

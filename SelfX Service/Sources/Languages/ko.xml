@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="ko" Name="Korean" NativeName="한국어" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 
 문제 설명:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>안녕하세요.
+
+SelfX Service가 {1}에 수집한 {0}의 장치 로그를 파일로 첨부합니다.
+
+문제 설명:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>장치 로그가 첨부된 전자 메일이 열렸습니다. 문제를 설명하고 전자 메일을 보내세요.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>장치 로그가 첨부된 전자 메일이 열렸습니다. 받는 사람({0})을 입력하고 문제를 설명한 후 전자 메일을 보내세요.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>장치 로그가 {0}에 저장되었습니다. 이 파일을 전자 메일(받는 사람: {1})에 첨부하고 문제를 설명하세요.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>로그를 수집하고 메일 프로그램을 열었습니다. 이메일에 아직 첨부 파일이 없습니다. 파일 "{0}"을(를) 첨부하세요. 파일은 {1}에 있으며, 폴더는 이미 열려 있고 파일이 선택되어 있습니다. 문제를 설명하고 {2}(으)로 이메일을 보내세요.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>장치 로그를 수집했지만 전자 메일을 준비할 수 없습니다: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>기기 로그는 수집했지만 이메일을 준비하지 못했습니다.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>지원팀</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX 보고서</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>사용자 프로필의 SelfX 폴더</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>참고: 이 텍스트가 메일 프로그램에 비해 너무 길어서 줄였습니다. 파일 "{0}"을(를) 첨부하세요. 모든 세부 정보가 들어 있습니다.</Mail_Cut_Text>
 		<Nav_Status_Text>장치 상태</Nav_Status_Text>
 		<Status_LastChecked_Text>마지막 확인: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>장치 상태를 아직 확인하지 않았습니다.</Status_NotChecked_Text>
@@ -197,7 +206,7 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Tooltip_QuickAssist>지원 담당자가 화면을 보고 도울 수 있도록 빠른 지원을 엽니다(동의한 경우에만).</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>지원 담당자가 화면을 보고 도울 수 있도록 Remote Help을 엽니다(동의한 경우에만).</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>장치 관리 로그를 지원팀용 폴더에 수집합니다.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>장치의 모든 로그를 수집하고 보고서가 첨부된 지원팀 앞 전자 메일을 엽니다.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>장치의 로그를 보고서로 수집하고 지원팀에 보낼 이메일을 엽니다. 기존 Outlook에서는 보고서가 자동으로 첨부되며, 그렇지 않으면 직접 파일을 첨부해야 합니다. "보내기"를 클릭하기 전까지는 아무것도 전송되지 않습니다.</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>설정(언어, 모양 및 상태 아이콘)</Settings_Button_ToolTip>
 		<Settings_Title>설정</Settings_Title>
 		<Settings_Language_Text>언어</Settings_Language_Text>
@@ -245,12 +254,12 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<Ticket_Window_Title>티켓 만들기</Ticket_Window_Title>
 		<Ticket_Intro_Text>작동하지 않는 내용을 설명해 주세요. SelfX가 IT 지원팀에 보낼 메일을 준비합니다.</Ticket_Intro_Text>
 		<Ticket_Description_Label>내 설명</Ticket_Description_Label>
-		<Ticket_Info_Text>메일에는 이 PC의 장치 정보(시스템 정보 및 장치 상태)가 본문과 첨부 파일로 항상 포함됩니다. 보내기 전에 모두 확인할 수 있습니다. 자동으로 전송되는 것은 없습니다.</Ticket_Info_Text>
+		<Ticket_Info_Text>이메일에는 항상 이 PC의 장치 정보(시스템 정보 및 장치 상태)가 들어갑니다. 전체 텍스트도 파일로 저장합니다. 기존 Outlook에서는 파일이 자동으로 첨부되며, 그렇지 않으면 직접 첨부해야 합니다. 보내기 전에 모든 내용을 확인할 수 있습니다. 자동으로 전송되는 것은 없습니다.</Ticket_Info_Text>
 		<Ticket_Open_Button>메일 열기</Ticket_Open_Button>
 		<Ticket_Kind_Text>인시던트</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>장치 정보가 아직 수집되지 않았습니다.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>장치 정보가 첨부된 메일이 열렸습니다. 확인한 후 보내세요.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>메일 프로그램이 열렸습니다. 파일 {0}(파일 탐색기에서 선택됨)을 메일에 첨부하고 확인한 후 보내세요.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>메일 프로그램이 열렸습니다. 이메일에 아직 첨부 파일이 없습니다. 파일 "{0}"을(를) 첨부하세요. 파일은 {1}에 있으며, 폴더는 이미 열려 있고 파일이 선택되어 있습니다. 이메일을 확인한 후 보내세요.</Ticket_Manual_Text>
 		<Ticket_Error_Text>메일을 준비하지 못했습니다: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>메일 받는 사람: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>시각</Ticket_Label_Time>
@@ -583,10 +592,10 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 			<Message Id="Msg_Chkdsk">장치를 다음에 다시 시작할 때 디스크 검사가 실행되도록 예약됩니다. 이후 장치를 다시 시작하세요. 검사에는 몇 분 정도 걸릴 수 있습니다.
 
 계속하시겠습니까?</Message>
-			<Message Id="Msg_SendLogs_Explanation">지원팀에서 문제(예: 앱 설치 실패, 설정 실패 또는 오류 메시지)를 분석하려면 장치 로그가 필요합니다. 이 작업은 로컬 SelfX 서비스를 통해 관리자 권한으로 관련된 모든 로그와 시스템 정보를 수집하고 보고서가 첨부된 새 전자 메일을 지원팀 앞으로 엽니다. 자동으로 전송되는 것은 없습니다.</Message>
-			<Message Id="Msg_SendLogs">이제 SelfX가 장치 로그를 수집합니다. 몇 분 정도 걸릴 수 있습니다. 장치에서 변경되는 내용은 없습니다.
+			<Message Id="Msg_SendLogs_Explanation">지원팀은 문제(예: 앱 설치 실패, 설정 실패 또는 오류 메시지)를 찾기 위해 장치 로그가 필요한 경우가 있습니다. 이 작업은 로그를 보고서로 수집하고 지원팀에 보낼 새 이메일을 엽니다. 기존 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서가 있는 폴더가 열리며 파일은 직접 첨부해야 합니다. 직접 "보내기"를 클릭하기 전까지는 아무것도 전송되지 않습니다. 수집은 로컬 SelfX 서비스를 통해 관리자 권한으로 이루어집니다.</Message>
+			<Message Id="Msg_SendLogs">이제 SelfX가 장치 로그를 수집합니다. 몇 분 정도 걸릴 수 있습니다. 새 보고서 외에는 장치에서 아무것도 변경되지 않습니다.
 
-보고서에는 장치 이름과 사용자 이름이 포함됩니다. 준비가 되면 보고서가 첨부된 새 전자 메일이 열립니다. 문제를 설명하고 전자 메일을 지원팀에 보내세요.
+보고서에는 장치 이름과 사용자 이름이 들어 있습니다. 그다음 지원팀에 보낼 새 이메일이 열립니다. 기존 Outlook에서는 보고서가 자동으로 첨부됩니다. 다른 메일 프로그램에서는 보고서 폴더도 열리므로 파일을 직접 첨부하세요. 문제를 설명하고 이메일을 보내세요.
 
 계속하시겠습니까?</Message>
 		</Messages>

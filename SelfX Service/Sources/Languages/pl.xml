@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 w załączniku przesyłam dzienniki urządzenia {0} zebrane przez SelfX Service w dniu {1}.
 
 Opis problemu:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Dzień dobry,
+
+dzienniki urządzenia {0} zebrane przez SelfX Service w dniu {1} przesyłam jako plik.
+
+Opis problemu:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Otwarto wiadomość e-mail z dziennikami urządzenia w załączniku. Opisz problem i wyślij wiadomość.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Otwarto wiadomość e-mail z dziennikami urządzenia w załączniku. Wpisz adresata ({0}), opisz problem i wyślij wiadomość.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Dzienniki urządzenia zapisano w {0}. Dołącz ten plik do wiadomości e-mail (adresat: {1}) i opisz problem.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Zebrałem dzienniki i otworzyłem Twój program pocztowy. Wiadomość nie ma jeszcze załącznika: dołącz plik „{0}”. Znajduje się w {1}, folder jest już otwarty, a plik zaznaczony. Opisz problem i wyślij wiadomość na adres {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Dzienniki urządzenia zostały zebrane, ale nie można przygotować wiadomości e-mail: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Zebrałem dzienniki urządzenia, ale nie udało mi się przygotować wiadomości e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>pomoc techniczna</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Raporty</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>folder SelfX w profilu użytkownika</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Uwaga: ten tekst był za długi dla Twojego programu pocztowego, dlatego został skrócony. Dołącz plik „{0}”, zawiera on wszystkie szczegóły.</Mail_Cut_Text>
 		<Nav_Status_Text>Stan urządzenia</Nav_Status_Text>
 		<Status_LastChecked_Text>Ostatnie sprawdzenie: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Stan urządzenia nie został jeszcze sprawdzony.</Status_NotChecked_Text>
@@ -197,7 +206,7 @@ Opis problemu:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Otwiera Szybką pomoc, aby pracownik pomocy technicznej mógł zobaczyć Twój ekran i pomóc – tylko za Twoją zgodą.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Otwiera Remote Help, aby pracownik pomocy technicznej mógł zobaczyć Twój ekran i pomóc – tylko za Twoją zgodą.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Zbiera dzienniki zarządzania urządzeniem w folderze dla pomocy technicznej.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Zbiera wszystkie dzienniki urządzenia i otwiera wiadomość e-mail do pomocy technicznej z raportem w załączniku.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Zbiera dzienniki urządzenia w raporcie i otwiera wiadomość e-mail do pomocy technicznej. W klasycznym programie Outlook raport jest dołączany automatycznie, w przeciwnym razie dołączasz plik sam. Nic nie zostanie wysłane, dopóki nie klikniesz „Wyślij”.</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Ustawienia (język, wygląd i ikona stanu)</Settings_Button_ToolTip>
 		<Settings_Title>Ustawienia</Settings_Title>
 		<Settings_Language_Text>Język</Settings_Language_Text>
@@ -245,12 +254,12 @@ Opis problemu:</Report_Mail_Body>
 		<Ticket_Window_Title>Utwórz zgłoszenie</Ticket_Window_Title>
 		<Ticket_Intro_Text>Opisz, co nie działa. SelfX przygotuje e-mail do pomocy technicznej IT.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Twój opis</Ticket_Description_Label>
-		<Ticket_Info_Text>E-mail zawsze zawiera informacje o tym komputerze (informacje o systemie i stan urządzenia), w treści oraz jako załącznik. Przed wysłaniem możesz wszystko sprawdzić. Nic nie jest wysyłane automatycznie.</Ticket_Info_Text>
+		<Ticket_Info_Text>E-mail zawsze zawiera informacje o tym komputerze (informacje o systemie i stan urządzenia), w treści oraz jako załącznik. Cały tekst zapisuję dodatkowo jako plik. W klasycznym programie Outlook plik jest dołączany automatycznie, w przeciwnym razie dołączasz go sam. Przed wysłaniem możesz wszystko sprawdzić. Nic nie jest wysyłane automatycznie.</Ticket_Info_Text>
 		<Ticket_Open_Button>Otwórz e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Incydent</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Informacje o urządzeniu nie zostały jeszcze zebrane.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>E-mail został otwarty z załączonymi informacjami o urządzeniu. Sprawdź go i wyślij.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Otwarto Twój program pocztowy. Dołącz do e-maila plik {0} (zaznaczony w Eksploratorze plików), sprawdź e-mail i wyślij go.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Otwarto Twój program pocztowy. Wiadomość nie ma jeszcze załącznika: dołącz plik „{0}”. Znajduje się w {1}, folder jest już otwarty, a plik zaznaczony. Sprawdź wiadomość i wyślij ją.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Nie udało się przygotować e-maila: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>E-mail zostanie wysłany do: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Czas</Ticket_Label_Time>
@@ -583,10 +592,10 @@ Czy chcesz kontynuować?</Message>
 			<Message Id="Msg_Chkdsk">Sprawdzenie dysku zostanie zaplanowane na następne ponowne uruchomienie urządzenia. Następnie uruchom urządzenie ponownie. Sprawdzanie może potrwać kilka minut.
 
 Czy chcesz kontynuować?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Pomoc techniczna potrzebuje dzienników urządzenia, aby przeanalizować problem, na przykład nieudaną instalację aplikacji, nieudaną konfigurację lub komunikat o błędzie. To działanie zbiera wszystkie istotne dzienniki i informacje o systemie z uprawnieniami administratora przez lokalną usługę SelfX i otwiera nową wiadomość e-mail do pomocy technicznej z raportem w załączniku. Nic nie jest wysyłane automatycznie.</Message>
-			<Message Id="Msg_SendLogs">SelfX zbiera teraz dzienniki urządzenia. Może to potrwać kilka minut. Na urządzeniu nic nie jest zmieniane.
+			<Message Id="Msg_SendLogs_Explanation">Pomoc techniczna czasem potrzebuje dzienników urządzenia, aby znaleźć problem, na przykład nieudaną instalację aplikacji, nieudaną konfigurację lub komunikat o błędzie. Ta akcja zbiera dzienniki w raporcie i otwiera nową wiadomość e-mail do pomocy technicznej. W klasycznym programie Outlook raport jest dołączany automatycznie. W innym programie pocztowym otworzy się folder z raportem, a plik dołączasz sam. Nic nie zostanie wysłane, dopóki sam nie klikniesz „Wyślij”. Zbieranie odbywa się przez lokalną usługę SelfX z uprawnieniami administratora.</Message>
+			<Message Id="Msg_SendLogs">SelfX zbiera teraz dzienniki urządzenia. Może to potrwać kilka minut. Poza nowym raportem na urządzeniu nic nie zostanie zmienione.
 
-Raport zawiera nazwę urządzenia i Twoją nazwę użytkownika. Gdy będzie gotowy, otworzy się nowa wiadomość e-mail z raportem w załączniku. Opisz problem i wyślij wiadomość do pomocy technicznej.
+Raport zawiera nazwę urządzenia i nazwę użytkownika. Następnie otworzy się nowa wiadomość e-mail do pomocy technicznej. W klasycznym programie Outlook raport jest dołączany automatycznie. W innym programie pocztowym otworzy się także folder z raportem: plik dołącz sam. Opisz problem i wyślij wiadomość.
 
 Czy chcesz kontynuować?</Message>
 		</Messages>

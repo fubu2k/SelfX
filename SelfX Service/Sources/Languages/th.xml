@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 แนบบันทึกอุปกรณ์ของ {0} ที่ SelfX Service รวบรวมเมื่อ {1}
 
 คำอธิบายปัญหา:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>สวัสดี
+
+ฉันกำลังแนบบันทึกอุปกรณ์ของ {0} เป็นไฟล์ ซึ่ง SelfX Service รวบรวมเมื่อ {1}
+
+คำอธิบายปัญหา:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>เปิดอีเมลที่แนบบันทึกอุปกรณ์แล้ว โปรดอธิบายปัญหาของคุณแล้วส่งอีเมล</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>เปิดอีเมลที่แนบบันทึกอุปกรณ์แล้ว โปรดป้อนผู้รับ ({0}) อธิบายปัญหาของคุณ แล้วส่งอีเมล</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>บันทึกอุปกรณ์ถูกบันทึกไว้ที่ {0} โปรดแนบไฟล์นี้ในอีเมล (ผู้รับ: {1}) และอธิบายปัญหาของคุณ</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>ฉันรวบรวมบันทึกแล้วและเปิดโปรแกรมอีเมลของคุณ อีเมลยังไม่มีไฟล์แนบ โปรดแนบไฟล์ "{0}" ไฟล์อยู่ใน {1} โฟลเดอร์เปิดอยู่แล้วและเลือกไฟล์ไว้แล้ว โปรดอธิบายปัญหาของคุณแล้วส่งอีเมลไปที่ {2}</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>รวบรวมบันทึกอุปกรณ์แล้ว แต่ไม่สามารถเตรียมอีเมลได้: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>ฉันรวบรวมบันทึกของอุปกรณ์แล้ว แต่ไม่สามารถเตรียมอีเมลได้</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>ฝ่ายสนับสนุนของคุณ</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX รายงาน</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>โฟลเดอร์ SelfX ในโปรไฟล์ผู้ใช้ของคุณ</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>หมายเหตุ: ข้อความนี้ยาวเกินไปสำหรับโปรแกรมอีเมลของคุณ จึงถูกย่อให้สั้นลง โปรดแนบไฟล์ "{0}" ซึ่งมีรายละเอียดครบถ้วน</Mail_Cut_Text>
 		<Nav_Status_Text>สถานะอุปกรณ์</Nav_Status_Text>
 		<Status_LastChecked_Text>ตรวจสอบล่าสุด: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>ยังไม่ได้ตรวจสอบสถานะอุปกรณ์</Status_NotChecked_Text>
@@ -197,7 +206,7 @@
 		<Tooltip_QuickAssist>เปิดความช่วยเหลือด่วนเพื่อให้เจ้าหน้าที่สนับสนุนเห็นหน้าจอและช่วยเหลือคุณ – เฉพาะเมื่อคุณยินยอม</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>เปิดRemote Helpเพื่อให้เจ้าหน้าที่สนับสนุนเห็นหน้าจอและช่วยเหลือคุณ – เฉพาะเมื่อคุณยินยอม</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>รวบรวมบันทึกการจัดการอุปกรณ์ไว้ในโฟลเดอร์สำหรับฝ่ายสนับสนุน</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>รวบรวมบันทึกทั้งหมดของอุปกรณ์และเปิดอีเมลถึงฝ่ายสนับสนุนพร้อมแนบรายงาน</Tooltip_SendLogs>
+		<Tooltip_SendLogs>รวบรวมบันทึกของอุปกรณ์เป็นรายงานและเปิดอีเมลถึงฝ่ายสนับสนุน ใน Outlook แบบคลาสสิก รายงานจะถูกแนบให้อัตโนมัติ มิฉะนั้นคุณแนบไฟล์เอง จะไม่มีการส่งจนกว่าคุณจะคลิก "ส่ง"</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>การตั้งค่า (ภาษา ลักษณะและไอคอนสถานะ)</Settings_Button_ToolTip>
 		<Settings_Title>การตั้งค่า</Settings_Title>
 		<Settings_Language_Text>ภาษา</Settings_Language_Text>
@@ -245,12 +254,12 @@
 		<Ticket_Window_Title>สร้างตั๋ว</Ticket_Window_Title>
 		<Ticket_Intro_Text>อธิบายว่าอะไรใช้งานไม่ได้ SelfX จะเตรียมอีเมลถึงฝ่ายสนับสนุนไอทีให้</Ticket_Intro_Text>
 		<Ticket_Description_Label>คำอธิบายของคุณ</Ticket_Description_Label>
-		<Ticket_Info_Text>อีเมลจะมีข้อมูลอุปกรณ์ของพีซีเครื่องนี้ (ข้อมูลระบบและสถานะอุปกรณ์) เสมอ ทั้งในข้อความและเป็นไฟล์แนบ คุณตรวจสอบทุกอย่างได้ก่อนส่ง ไม่มีสิ่งใดถูกส่งโดยอัตโนมัติ</Ticket_Info_Text>
+		<Ticket_Info_Text>อีเมลจะมีข้อมูลอุปกรณ์ของพีซีเครื่องนี้ (ข้อมูลระบบและสถานะอุปกรณ์) เสมอ ทั้งในข้อความและเป็นไฟล์แนบ ฉันบันทึกข้อความทั้งหมดเป็นไฟล์ด้วย ใน Outlook แบบคลาสสิก ไฟล์จะถูกแนบให้อัตโนมัติ มิฉะนั้นคุณต้องแนบเอง คุณตรวจสอบทุกอย่างได้ก่อนส่งอีเมล ไม่มีสิ่งใดถูกส่งโดยอัตโนมัติ</Ticket_Info_Text>
 		<Ticket_Open_Button>เปิดอีเมล</Ticket_Open_Button>
 		<Ticket_Kind_Text>เหตุการณ์</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>ยังไม่ได้รวบรวมข้อมูลอุปกรณ์</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>เปิดอีเมลพร้อมแนบข้อมูลอุปกรณ์แล้ว โปรดตรวจสอบและส่ง</Ticket_Opened_Text>
-		<Ticket_Manual_Text>เปิดโปรแกรมอีเมลของคุณแล้ว แนบไฟล์ {0} (ที่เลือกไว้ใน File Explorer) ไปกับอีเมล ตรวจสอบ แล้วส่ง</Ticket_Manual_Text>
+		<Ticket_Manual_Text>เปิดโปรแกรมอีเมลของคุณแล้ว อีเมลยังไม่มีไฟล์แนบ โปรดแนบไฟล์ "{0}" ไฟล์อยู่ใน {1} โฟลเดอร์เปิดอยู่แล้วและเลือกไฟล์ไว้แล้ว โปรดตรวจสอบอีเมลแล้วส่ง</Ticket_Manual_Text>
 		<Ticket_Error_Text>ไม่สามารถเตรียมอีเมลได้: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>อีเมลจะถูกส่งไปที่: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>เวลา</Ticket_Label_Time>
@@ -583,10 +592,10 @@
 			<Message Id="Msg_Chkdsk">การตรวจสอบดิสก์จะถูกกำหนดไว้สำหรับการรีสตาร์ทอุปกรณ์ของคุณครั้งถัดไป รีสตาร์ทอุปกรณ์ของคุณในภายหลัง การตรวจสอบอาจใช้เวลาหลายนาที
 
 คุณต้องการดำเนินการต่อหรือไม่</Message>
-			<Message Id="Msg_SendLogs_Explanation">ฝ่ายสนับสนุนต้องใช้บันทึกของอุปกรณ์เพื่อวิเคราะห์ปัญหา เช่น การติดตั้งแอปล้มเหลว การตั้งค่าล้มเหลว หรือข้อความแสดงข้อผิดพลาด การดำเนินการนี้จะรวบรวมบันทึกและข้อมูลระบบที่เกี่ยวข้องทั้งหมดโดยใช้สิทธิ์ผู้ดูแลระบบผ่านบริการ SelfX ในเครื่อง และเปิดอีเมลใหม่ถึงฝ่ายสนับสนุนพร้อมแนบรายงาน ไม่มีสิ่งใดถูกส่งโดยอัตโนมัติ</Message>
-			<Message Id="Msg_SendLogs">SelfX กำลังรวบรวมบันทึกของอุปกรณ์ ซึ่งอาจใช้เวลาหลายนาที จะไม่มีการเปลี่ยนแปลงใดๆ บนอุปกรณ์ของคุณ
+			<Message Id="Msg_SendLogs_Explanation">ฝ่ายสนับสนุนบางครั้งต้องใช้บันทึกของอุปกรณ์เพื่อหาสาเหตุของปัญหา เช่น การติดตั้งแอปล้มเหลว การตั้งค่าล้มเหลว หรือข้อความแสดงข้อผิดพลาด การดำเนินการนี้จะรวบรวมบันทึกเป็นรายงานและเปิดอีเมลใหม่ถึงฝ่ายสนับสนุน ใน Outlook แบบคลาสสิก รายงานจะถูกแนบให้อัตโนมัติ ในโปรแกรมอีเมลอื่น โฟลเดอร์ที่มีรายงานจะเปิดขึ้นและคุณต้องแนบไฟล์เอง จะไม่มีการส่งจนกว่าคุณจะคลิก "ส่ง" ด้วยตนเอง การรวบรวมทำผ่านบริการ SelfX ในเครื่องด้วยสิทธิ์ผู้ดูแลระบบ</Message>
+			<Message Id="Msg_SendLogs">SelfX กำลังรวบรวมบันทึกของอุปกรณ์ ซึ่งอาจใช้เวลาหลายนาที นอกจากรายงานใหม่แล้ว จะไม่มีการเปลี่ยนแปลงใดๆ บนอุปกรณ์ของคุณ
 
-รายงานมีชื่ออุปกรณ์และชื่อผู้ใช้ของคุณ เมื่อพร้อมแล้ว อีเมลใหม่ที่แนบรายงานจะเปิดขึ้น โปรดอธิบายปัญหาของคุณแล้วส่งอีเมลไปยังฝ่ายสนับสนุน
+รายงานมีชื่ออุปกรณ์และชื่อผู้ใช้ของคุณ หลังจากนั้นอีเมลใหม่ถึงฝ่ายสนับสนุนจะเปิดขึ้น ใน Outlook แบบคลาสสิก รายงานจะถูกแนบให้อัตโนมัติ ในโปรแกรมอีเมลอื่น โฟลเดอร์รายงานจะเปิดขึ้นด้วย โปรดแนบไฟล์เอง อธิบายปัญหาของคุณแล้วส่งอีเมล
 
 คุณต้องการดำเนินการต่อหรือไม่</Message>
 		</Messages>

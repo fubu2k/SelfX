@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text changed (Incidente to Guasto)
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -156,12 +157,20 @@
 in allegato i log del dispositivo {0}, raccolti da SelfX Service il {1}.
 
 Descrizione del problema:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Buongiorno,
+
+allego come file i log del dispositivo {0}, raccolti da SelfX Service il {1}.
+
+Descrizione del problema:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>È stata aperta un'e-mail con i log del dispositivo in allegato. Descrivere il problema e inviare l'e-mail.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>È stata aperta un'e-mail con i log del dispositivo in allegato. Inserire il destinatario ({0}), descrivere il problema e inviare l'e-mail.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>I log del dispositivo sono stati salvati in {0}. Allegare questo file a un'e-mail (destinatario: {1}) e descrivere il problema.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Ho raccolto i log e aperto il tuo programma di posta. L’e-mail non ha ancora allegati: allega il file «{0}». Si trova in {1}, la cartella è già aperta e il file è selezionato. Descrivi il problema e invia l’e-mail a {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>I log del dispositivo sono stati raccolti, ma non è stato possibile preparare l'e-mail: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Ho raccolto i log del dispositivo, ma non sono riuscito a preparare l'e-mail.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>il supporto</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Report</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>una cartella SelfX nel tuo profilo utente</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Nota: il testo era troppo lungo per il tuo programma di posta ed è stato abbreviato. Allega il file «{0}», che contiene tutti i dettagli.</Mail_Cut_Text>
 		<Nav_Status_Text>Stato del dispositivo</Nav_Status_Text>
 		<Status_LastChecked_Text>Ultimo controllo: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Lo stato del dispositivo non è ancora stato controllato.</Status_NotChecked_Text>
@@ -197,7 +206,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Tooltip_QuickAssist>Apre Assistenza rapida affinché una persona del supporto possa vedere lo schermo e aiutare – solo con il consenso dell’utente.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Apre Remote Help affinché una persona del supporto possa vedere lo schermo e aiutare – solo con il consenso dell’utente.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Raccoglie i log di gestione del dispositivo in una cartella per il supporto.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Raccoglie tutti i log del dispositivo e apre un’e-mail al supporto con il report in allegato.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Raccoglie i log del dispositivo in un report e apre un’e-mail al supporto. Con Outlook classico il report viene allegato automaticamente, altrimenti alleghi tu il file. Non viene inviato nulla finché non clicchi su «Invia».</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Impostazioni (lingua, aspetto e icona di stato)</Settings_Button_ToolTip>
 		<Settings_Title>Impostazioni</Settings_Title>
 		<Settings_Language_Text>Lingua</Settings_Language_Text>
@@ -245,12 +254,12 @@ Descrizione del problema:</Report_Mail_Body>
 		<Ticket_Window_Title>Crea un ticket</Ticket_Window_Title>
 		<Ticket_Intro_Text>Descrivi cosa non funziona. SelfX prepara un’e-mail per il supporto IT.</Ticket_Intro_Text>
 		<Ticket_Description_Label>La tua descrizione</Ticket_Description_Label>
-		<Ticket_Info_Text>L’e-mail contiene sempre le informazioni di questo PC (informazioni di sistema e stato del dispositivo), nel testo e come file allegato. Puoi controllare tutto prima di inviarla. Non viene inviato nulla automaticamente.</Ticket_Info_Text>
+		<Ticket_Info_Text>L’e-mail contiene sempre le informazioni di questo PC (informazioni di sistema e stato del dispositivo). Salvo anche tutto il testo come file. Con Outlook classico il file viene allegato automaticamente, altrimenti lo alleghi tu. Puoi controllare tutto prima di inviare l’e-mail. Non viene inviato nulla automaticamente.</Ticket_Info_Text>
 		<Ticket_Open_Button>Apri e-mail</Ticket_Open_Button>
 		<Ticket_Kind_Text>Guasto</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Le informazioni del dispositivo non sono ancora state raccolte.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>L’e-mail è stata aperta con le informazioni del dispositivo allegate. Controllala e inviala.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Il programma di posta è stato aperto. Allega all’e-mail il file {0} (selezionato in Esplora file), controllala e inviala.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Il tuo programma di posta è stato aperto. L’e-mail non ha ancora allegati: allega il file «{0}». Si trova in {1}, la cartella è già aperta e il file è selezionato. Controlla l’e-mail e inviala.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Impossibile preparare l’e-mail: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>L’e-mail viene inviata a: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Data e ora</Ticket_Label_Time>
@@ -583,10 +592,10 @@ Continuare?</Message>
 			<Message Id="Msg_Chkdsk">Il controllo del disco verrà pianificato al prossimo riavvio del dispositivo. Riavviare il dispositivo in seguito. Il controllo può richiedere alcuni minuti.
 
 Continuare?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Il supporto ha bisogno dei log del dispositivo per analizzare un problema, ad esempio un'installazione di app non riuscita, una configurazione non riuscita o un messaggio di errore. Questa azione raccoglie tutti i log e le informazioni di sistema rilevanti con diritti di amministratore tramite il servizio SelfX locale e apre una nuova e-mail al supporto con il report in allegato. Non viene inviato nulla automaticamente.</Message>
-			<Message Id="Msg_SendLogs">SelfX sta raccogliendo i log del dispositivo. L'operazione può richiedere alcuni minuti. Sul dispositivo non viene modificato nulla.
+			<Message Id="Msg_SendLogs_Explanation">Il supporto a volte ha bisogno dei log del dispositivo per trovare un problema, ad esempio un’installazione di un’app non riuscita, una configurazione non riuscita o un messaggio di errore. Questa azione raccoglie i log in un report e apre una nuova e-mail al supporto. Con Outlook classico il report viene allegato automaticamente. Con un altro programma di posta si apre la cartella con il report e sei tu ad allegare il file. Non viene inviato nulla finché non clicchi tu su «Invia». La raccolta avviene tramite il servizio SelfX locale con diritti di amministratore.</Message>
+			<Message Id="Msg_SendLogs">SelfX sta raccogliendo i log del dispositivo. L’operazione può richiedere alcuni minuti. A parte il nuovo report, non viene modificato nulla sul dispositivo.
 
-Il report contiene il nome del dispositivo e il nome utente. Quando è pronto, si apre una nuova e-mail con il report in allegato. Descrivere il problema e inviare l'e-mail al supporto.
+Il report contiene il nome del dispositivo e il nome utente. Poi si apre una nuova e-mail al supporto. Con Outlook classico il report viene allegato automaticamente. Con un altro programma di posta si apre anche la cartella con il report: allega tu il file. Descrivi il problema e invia l’e-mail.
 
 Continuare?</Message>
 		</Messages>
