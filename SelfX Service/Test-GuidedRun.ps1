@@ -465,6 +465,13 @@ try {
     Assert-True ((& $fn 'Start-SelfXSystemAction').Contains("SetVariable('SelfXRunScript', `$Script)") -and (& $fn 'Start-SelfXSystemAction').Contains('Invoke-SelfXSystemAction -Script $SelfXRunScript')) 'The name of a System script goes into the runspace as a variable'
     Assert-True (-not (& $fn 'Start-SelfXSystemAction').Contains("-replace `"'`"")) 'The script name is not quoted into the command text'
     Assert-True ($guiText -notmatch 'StepText[123]|Step[123]_Text') 'The step tiles are removed'
+    # B46: no number of the session; the ticket dialog gets the number only from the result of a System run (FlowTicket), never from the help
+    # dialog, the navigation button or Copilot Chat; the ticket takes it from the dialog, not from a global that lives on.
+    Assert-True ($guiText -notmatch 'SelfX_LastRunId') 'B46: no run ID that lives on for the whole session'
+    $ticketCalls = @([regex]::Matches($guiText, 'Show-SelfXTicketDialog[^\r\n}]*') | Where-Object { $_.Value -notmatch '^Show-SelfXTicketDialog\s*$' })
+    Assert-True (@($ticketCalls | Where-Object { $_.Value -match '-RunId' }).Count -eq 1) 'B46: exactly one call hands a run ID to the ticket dialog (FlowTicket)'
+    Assert-True ((& $fn 'Invoke-SelfXFlowButton') -match "'FlowTicket'[^\r\n]*Show-SelfXTicketDialog -RunId") 'B46: the run ID comes from the result of the flow (FlowTicket)'
+    Assert-True ((& $fn 'Show-SelfXTicketDialog') -match '-RunId \$Global:SelfX_TicketRun\.RunId' -and (& $fn 'Show-SelfXTicketDialog') -match '-RunActionName') 'B46: the ticket takes the number and the name from the dialog'
     # The answer of the service is never shown: the default branch of the message bar logs it only.
     Assert-True (-not ((& $fn 'Complete-SelfXFlow') -match '\.Message')) 'The result text never contains the text of the answer'
     # No empty catch in the window (also not in the text of a background runspace).
@@ -605,6 +612,55 @@ try {
         $text = $flow.ResultText
         Complete-SelfXFlow -Key 'H:Disk|C:' -Status 'Success' -RunId 'K7M2Q9XP' -Text 'other'
         Assert-Equal "$($flow.State.Phase)/$($flow.Result.Kind)/$($flow.ResultText)/$($flow.RunIdText)" "Result/Failed/$text/" 'A second answer changes nothing'
+
+        # B46: the ticket of a result carries the run ID of the System run of that result, with the name of the action; a ticket from the
+        # help dialog, the navigation or Copilot Chat, or after a user action, carries none. The number is dropped with the ticket and
+        # when the result is closed.
+        $script:ticketCalls = New-Object System.Collections.Generic.List[string]
+        $script:ticketPrepared = $false
+        function Show-SelfXTicketDialog {
+            param([string]$RunId = '', [string]$RunActionName = '', [switch]$FromCopilot, [string]$Description = '')
+            $script:ticketCalls.Add("$RunId|$RunActionName")
+            $Global:SelfX_TicketRun = [pscustomobject]@{ RunId = $RunId; Name = $RunActionName; Prepared = $script:ticketPrepared }
+        }
+        $ticketFrom = { param($key) $script:ticketCalls.Clear(); [void](Invoke-SelfXFlowButton -Tag 'FlowTicket' -Key $key); ($script:ticketCalls -join ',') }
+        $makeResult = { param($key, $name, $status, $runId)
+            $f = & $newFlow $key '' $false
+            $f.Name = $name
+            Complete-SelfXFlow -Key $key -Status $status -ExitCode 1 -RunId $runId
+            $f
+        }
+        $Global:SelfX_Flows = @{}
+        # a) System run: the number and the name of the action.
+        $net = & $makeResult 'Q:Network' 'Restart the network connection' 'Failed' 'W7JXMG8E'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'W7JXMG8E|Restart the network connection' 'B46: ticket from the result of a System run: run ID with the name of the action'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'W7JXMG8E|Restart the network connection' 'B46: opening the ticket without sending it keeps the number (second try)'
+        # b) user action after it: no number of another run.
+        $one = & $makeResult 'Q:OneDrive' 'Restart OneDrive' 'Failed' ''
+        Assert-Equal (& $ticketFrom 'Q:OneDrive') '|' 'B46: ticket after a user action carries no run ID (not the one of the System run before)'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'W7JXMG8E|Restart the network connection' 'B46: the System run keeps its own number'
+        # c) two runs: each ticket has the number of its own run.
+        $intune = & $makeResult 'Q:Intune' 'Restart the Intune service' 'Failed' 'NHQVVNZK'
+        Assert-Equal (& $ticketFrom 'Q:Intune') 'NHQVVNZK|Restart the Intune service' 'B46: second run: its own number and name'
+        Assert-Equal (& $ticketFrom 'Q:Network') 'W7JXMG8E|Restart the network connection' 'B46: two runs: the first result still has the first number'
+        Assert-Equal (& $ticketFrom 'Q:OneDrive') '|' 'B46: two runs: the user action still has none'
+        # an answer that is not a run ID (protocol 1.3.0) is not kept.
+        $bad = & $makeResult 'Q:Bad' 'Bad run ID' 'Failed' "K7M2QX4P`r`nBcc: a@b.de"
+        Assert-Equal (& $ticketFrom 'Q:Bad') '|' 'B46: a run ID that does not have the format is not kept'
+        # d) after the ticket was prepared the number is dropped.
+        $script:ticketPrepared = $true
+        Assert-Equal (& $ticketFrom 'Q:Network') 'W7JXMG8E|Restart the network connection' 'B46: the ticket that is prepared still gets the number'
+        $script:ticketPrepared = $false
+        Assert-Equal (& $ticketFrom 'Q:Network') '|' 'B46: after a prepared ticket the number is gone'
+        Assert-Equal (& $ticketFrom 'Q:Intune') 'NHQVVNZK|Restart the Intune service' 'B46: a prepared ticket drops only the number of its own result'
+        # e) closing the result drops the number.
+        [void](Invoke-SelfXFlowButton -Tag 'FlowClose' -Key 'Q:Intune')
+        Assert-Equal (& $ticketFrom 'Q:Intune') '|' 'B46: closing the result drops the number'
+        # f) a new run of the same solution does not take over the number of the one before.
+        $again = New-SelfXFlowRecord -Key 'Q:Network' -Page 'Troubleshooting' -Name 'Restart the network connection' -Group '' -Start 'System'
+        Assert-Equal "$($again.RunId)" '' 'B46: a new flow record starts without a number'
+        Remove-Item Function:\Show-SelfXTicketDialog
+        $Global:SelfX_TicketRun = $null
         # S1: after the part of the user, BUSY and "not needed" are Partial with the numbers; the disk is checked again.
         foreach ($status in 'Busy', 'NotNeeded', 'NotStarted') {
             $flow = & $newFlow 'H:Disk|C:' 'FreeSpace'
