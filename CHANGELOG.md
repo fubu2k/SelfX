@@ -179,6 +179,12 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   150 und 200 % in beide Richtungen, maximiert, angedockt, minimiert, mit offener Bestätigung sowie Schließen und
   erneutes Öffnen. Nicht auf einem Gerät geprüft: ein zweiter Bildschirm mit anderer Skalierung, ein Terminalserver
   oder eine neu verbundene Remotesitzung.
+- Das Fenstersymbol (Titelleiste, Taskleiste, Alt+Tab) ist jetzt der Schraubenschlüssel im Akzent, gezeichnet aus derselben Quelle
+  wie das Statussymbol (16 bis 256 Pixel, Ton nach der Taskleiste), statt des festen blauen Symbols. Ein Wechsel von *Pink* und
+  *Blau* unter *Einstellungen* ändert das Symbol bei offenem Fenster sofort, ebenso ein Wechsel des Windows-Modus der Taskleiste.
+  Nur das mitgelieferte Brand_Icon (Repair.ico) wird ersetzt; ein eigenes Symbol deiner Firma bleibt. Verknüpfungen,
+  SelfX.exe und eine angeheftete Taskleistenschaltfläche können sich nicht ändern, solange SelfX läuft, und behalten das
+  Standardsymbol. Ohne SelfX_Styles.xaml bleibt das Dateisymbol.
 
 ### Paket-Assistent
 

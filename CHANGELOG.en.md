@@ -169,6 +169,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   native library. Tried on a device (one monitor): 100, 150 and 200 % in both directions, maximized, snapped,
   minimized, an open confirmation and closing and opening again. Not tried on a device: a second monitor with another
   scaling, a terminal server or a reconnected remote session.
+- The window icon (title bar, taskbar, Alt+Tab) is now the wrench in the accent, drawn from the same source as the status icon
+  (16 to 256 pixels, tone after the taskbar), instead of the fixed blue icon. Switching between *Pink* and *Blue* under
+  *Settings* changes the icon at once while the window is open, and so does a change of the Windows mode of the taskbar.
+  Only the delivered Brand_Icon (Repair.ico) is replaced; an icon of your own company stays. Shortcuts, SelfX.exe and a
+  pinned taskbar button cannot change while SelfX runs and keep the default icon. Without SelfX_Styles.xaml the file icon stays.
 
 ### Package wizard
 

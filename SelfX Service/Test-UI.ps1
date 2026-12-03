@@ -809,6 +809,9 @@ try {
             [pscustomobject]@{ AppsUseLightTheme = $script:appsLight }
         }
         foreach ($name in 'Get-SelfXSystemTheme', 'Resolve-SelfXTheme', 'Set-SelfXTheme', 'Update-SelfXAutoTheme', 'Update-SelfXWindowMaterial', 'Update-SelfXTitleBar') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
+        # B40: the tick of the timer also asks for the window icon (its drawing is tested in Test-AccentTray.ps1); here only counted.
+        $script:iconTicks = 0
+        function Update-SelfXWindowIcon { $script:iconTicks++ }
         $Global:SelfX_Accent = [System.Windows.Media.ColorConverter]::ConvertFromString('#003366')
         $script:appsLight = 0
         Assert-Equal (Resolve-SelfXTheme 'Auto') 'Dark' 'Automatic: Windows app mode dark'
@@ -824,6 +827,7 @@ try {
         $script:appsLight = 1
         Update-SelfXAutoTheme
         Assert-Equal "$Global:SelfX_ThemeChoice/$Global:SelfX_CurrentTheme" 'Auto/Light' 'Automatic follows a change of Windows while SelfX is open'
+        Assert-Equal ($script:iconTicks -ge 1) $true 'B40: the tick of the timer asks for the window icon (accent and tone of the taskbar)'
         Assert-Equal ($Global:SelfX_Theme['Surface'].Color.ToString() -ne $darkSurface) $true 'Colors change with the Windows app mode'
         Set-SelfXTheme 'Dark'
         Update-SelfXAutoTheme

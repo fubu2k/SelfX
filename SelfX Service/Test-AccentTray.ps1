@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Checks the accents Pink and Blue, the choice of the accent and the status icon (wrench with a ring of the state).
 .DESCRIPTION
@@ -379,6 +379,61 @@ try {
     Assert-True ($guiText.Contains("`$AccentPink.Add_Checked({ Set-SelfXUserAccent 'Pink' })") -and $guiText.Contains("`$AccentBlue.Add_Checked({ Set-SelfXUserAccent 'Blue' })")) 'Window: the switch saves the choice and applies it at once'
     Assert-True ($guiText -match "(?s)Function Set-SelfXUserAccent.*?Set-SelfXTheme \`$Global:SelfX_ThemeChoice.*?OpenExisting\('Local\\SelfX\.Tray\.Command'\)") 'Window: a new accent redraws the window and asks the status icon to redraw'
 
+    # --- B40: the icon of the window (title bar, taskbar, Alt+Tab) follows the accent like the status icon ------------------------------
+    Assert-True ($null -ne (Get-Command New-SelfXWindowIconBytes -ErrorAction SilentlyContinue) -and $null -ne (Get-Command New-SelfXWindowIconFrame -ErrorAction SilentlyContinue)) 'B40: Branding.ps1 draws the window icon (New-SelfXWindowIconBytes, New-SelfXWindowIconFrame)'
+    $expectedSizes = @(16, 20, 24, 32, 40, 48, 64, 128, 256)
+    Assert-True ((@($Script:SelfXWindowIconSizes) -join ',') -eq ($expectedSizes -join ',')) 'B40: the window icon has the sizes 16 to 256 pixels'
+    $windowIconKeys = @{}
+    foreach ($accent in 'Pink', 'Blue') {
+        foreach ($taskbar in 'Light', 'Dark') {
+            $label = "B40 window icon $accent/$taskbar"
+            $bytes = New-SelfXWindowIconBytes -AccentName $accent -Taskbar $taskbar
+            Assert-True ($bytes -is [byte[]] -and $bytes.Length -gt 22) "$label`: bytes of an .ico file"
+            Assert-True ($bytes[0] -eq 0 -and $bytes[1] -eq 0 -and $bytes[2] -eq 1 -and $bytes[3] -eq 0) "$label`: header of an .ico file"
+            $count = [BitConverter]::ToUInt16($bytes, 4)
+            Assert-True ($count -eq $expectedSizes.Count) "$label`: $($expectedSizes.Count) sizes"
+            $spec = Get-SelfXTrayIconSpec -AccentName $accent -State None -Taskbar $taskbar
+            for ($i = 0; $i -lt $count; $i++) {
+                $entry = 6 + 16 * $i
+                $width = $(if ($bytes[$entry] -eq 0) { 256 } else { [int]$bytes[$entry] })
+                $height = $(if ($bytes[$entry + 1] -eq 0) { 256 } else { [int]$bytes[$entry + 1] })
+                $length = [BitConverter]::ToUInt32($bytes, $entry + 8)
+                $offset = [BitConverter]::ToUInt32($bytes, $entry + 12)
+                Assert-True ($width -eq $expectedSizes[$i] -and $height -eq $expectedSizes[$i]) "$label`: entry $i is $($expectedSizes[$i]) pixels"
+                Assert-True ($offset + $length -le $bytes.Length) "$label`: entry $i lies inside the file"
+                $stream = New-Object System.IO.MemoryStream(, $bytes[$offset..($offset + $length - 1)])
+                $image = [System.Drawing.Bitmap]::FromStream($stream)
+                try {
+                    Assert-True ($image.Width -eq $width -and $image.Height -eq $height) "$label`: picture $width px has its size"
+                    $middle = [int]($width / 2)
+                    Assert-True ($image.GetPixel(0, 0).A -eq 0) "$label`: $width px has a transparent corner"
+                    # The wrench alone (no ring) in the accent color of the status icon: same drawing source.
+                    if ($width -eq 32) { Assert-True (Test-SamePixel $image.GetPixel(16, 16) (Format-TestColor $spec.Key)) "$label`: wrench in the accent color of the status icon" }
+                    $same = New-SelfXTrayIconImage -Spec $spec -Size $width
+                    try { Assert-True ($same.GetPixel($middle, $middle).ToArgb() -eq $image.GetPixel($middle, $middle).ToArgb()) "$label`: $width px equals the drawing of the status icon" } finally { $same.Dispose() }
+                }
+                finally { $image.Dispose(); $stream.Dispose() }
+            }
+            $windowIconKeys["$accent|$taskbar"] = [Convert]::ToBase64String($bytes)
+            $frame = New-SelfXWindowIconFrame -AccentName $accent -Taskbar $taskbar
+            Assert-True ($frame -is [System.Windows.Media.Imaging.BitmapFrame] -and $frame.Decoder.Frames.Count -eq $expectedSizes.Count) "$label`: window frame with all sizes"
+            Assert-True ($frame.IsFrozen) "$label`: frame is frozen (usable by the window)"
+        }
+    }
+    Assert-True ($windowIconKeys['Pink|Light'] -ne $windowIconKeys['Blue|Light'] -and $windowIconKeys['Pink|Dark'] -ne $windowIconKeys['Blue|Dark']) 'B40: Pink and Blue give different window icons'
+    Assert-True ($windowIconKeys['Pink|Light'] -ne $windowIconKeys['Pink|Dark']) 'B40: the tone follows the taskbar'
+    Reset-TestStyles
+    $savedFile = $Script:SelfXStylesFile
+    $Script:SelfXStylesFile = Join-Path $temp 'does-not-exist.xaml'
+    Assert-True ($null -eq (New-SelfXWindowIconBytes -AccentName Pink -Taskbar Light) -and $null -eq (New-SelfXWindowIconFrame -AccentName Pink -Taskbar Light)) 'B40: without the shared file there is no window icon (the former icon stays), no exception'
+    $Script:SelfXStylesFile = $savedFile
+    Reset-TestStyles
+    $guiIconText = [IO.File]::ReadAllText((Join-Path $sources 'Self_X.ps1'))
+    Assert-True ($guiIconText -match '(?s)Function Update-SelfXWindowIcon.*?\$Form\.Icon = .*?\$AppIcon\.Source = ') 'B40: Update-SelfXWindowIcon sets the icon of the window and of the title bar'
+    Assert-True ($guiIconText -match '(?s)Function Set-SelfXUserAccent.*?Update-SelfXWindowAccent.*?Update-SelfXWindowIcon.*?OpenExisting\(''Local\\SelfX\.Tray\.Command''\)') 'B40: a new accent changes the window icon at once (before the status icon is asked)'
+    Assert-True ($guiIconText -match '(?s)Function Update-SelfXAutoTheme.*?Update-SelfXWindowIcon') 'B40: a change of the taskbar tone redraws the window icon'
+    Assert-True ($guiIconText.Contains('$Global:SelfX_IconFollowsAccent') -and $guiIconText -match "(?s)SelfX_IconFollowsAccent = .*?Repair\.ico") 'B40: only the delivered Brand_Icon (Repair.ico) follows the accent; another icon of the company stays'
+    Assert-True ($guiIconText.Contains('SetWindowIdentity($Handle, $Global:SelfX_AppId, $Command, $Tool_Name, "$Global:SelfX_Icon_Path,0")')) 'B40: shortcuts and the pinned taskbar button keep the file icon (they cannot change while running)'
     # --- Delivered Tool_Config.xml: Pink is the delivered look -------------------------------------------
     $toolConfig = New-Object System.Xml.XmlDocument
     $toolConfig.Load((Join-Path $sources 'Tool_Config.xml'))

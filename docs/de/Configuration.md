@@ -74,7 +74,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `TerminalServer_Health` | `Off` | Nur auf Windows Server (Modus `TerminalServer`, siehe [Terminalserver](#terminalserver-windows-server)): wer den Gerätestatus bekommt. `Off`: niemand. `AdminOnly`: nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben. Jeder andere Wert gilt als `Off`. |
 | `TerminalServer_RemoteHelp` | `Off` | Nur auf Windows Server (Modus `TerminalServer`): Fernhilfe (die Kachel in den Werkzeugen und die Zeile im Hilfe-Fenster). `Off`: beides nicht sichtbar. `On`: beides wie auf Windows 11, wenn `Show_SystemInfo_Intune_Actions` auf `True` steht und Remote Help oder Quick Assist auf dem Server installiert ist. Jeder andere Wert gilt als `Off` und schreibt eine Warnung ins Protokoll. Auf Windows 11 ohne Wirkung. Siehe [Fernwartung](#fernwartung-remote-help-oder-quick-assist). |
 | `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. |
-| `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Der Paketassistent setzt ihn auf der Seite *Branding*. Siehe [Branding](#branding). |
+| `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol sowie (mit dem mitgelieferten `Brand_Icon`) das Fenstersymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Der Paketassistent setzt ihn auf der Seite *Branding*. Siehe [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Nutzer können das Design und die Farbe (*Pink* oder *Blau*) selbst wählen. `False` blendet beide Auswahlen aus; eine vorher gespeicherte Wahl gilt weiter. |
 | `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Du bist anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
 | `Default_Solution_Mode` | `Simplified` | Startseite der Fehlerbehebung: `Simplified` zeigt die einfachen Lösungen, `Detailed` klappt *Mehr Lösungen anzeigen* beim Start auf. Die Suche findet immer alle Lösungen. |
@@ -385,8 +385,9 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
   `Show_Theme_Button` = `True` kann jeder Nutzer *Automatisch*, *Dunkel* oder *Hell* wählen.
 - Zwei Akzente, *Pink* (Standard) und *Blau*. `Ui_Accent` legt den Standard fest, jeder Nutzer kann unter *Einstellungen*
   wählen. Mit *Blau* hat das dunkle Design nachtblaue Flächen. Eine Firmenfarbe (`Brand_Accent_Color`, `Tool_Color`) färbt
-  weiter das Fenster; die Wahl des Nutzers färbt dann nur das Statussymbol.
-- Eigenes App-Symbol für Fenster und Taskleiste.
+  weiter das Fenster; die Wahl des Nutzers färbt dann nur das Statussymbol und das Fenstersymbol.
+- Eigenes App-Symbol für Fenster und Taskleiste. Das mitgelieferte Symbol (`Repair.ico`) ist der Schraubenschlüssel im Akzent wie
+  beim Statussymbol; ein eigenes Symbol deiner Firma ersetzt es und wechselt nicht mit dem Akzent.
 
 **Bereiche des Fensters:**
 
@@ -456,6 +457,11 @@ Personalisierung > Farben*). Firmenfarben und `Brand_Icon` ändern das Symbol ni
 und Warnungen. Wechselt eine Prüfung auf *Fehler*, erscheint einmal
 eine Windows-Benachrichtigung. Ein Klick darauf öffnet den Gerätestatus. Das Rechtsklick-Menü
 öffnet SelfX, prüft den Status, sendet Protokolle oder verbirgt das Symbol.
+
+Das Symbol des Fensters (Titelleiste, Taskleiste, Alt+Tab) ist derselbe Schlüssel ohne Ring, aus derselben Quelle mit 16 bis 256 Pixeln
+gezeichnet. Es folgt bei offenem Fenster dem Akzent und dem Ton der Taskleiste. Verknüpfungen, `SelfX.exe` und eine vom Nutzer
+angeheftete Taskleistenschaltfläche behalten das Standardsymbol `Repair.ico`, weil Windows sie aus der Datei liest, solange SelfX
+nicht läuft.
 
 | Einstellung in `Tool_Config.xml` | Standard | Bedeutung |
 |---|---|---|
@@ -1365,7 +1371,7 @@ um sie auszublenden. Die Firmenfarben und `Tool_Color` sind leer: SelfX zeigt se
 |---|---|---|
 | `Brand_Logo` | leer (kein Logo) | Logo oben in der Navigation. PNG, JPG, BMP, GIF oder ICO. Ein transparentes PNG passt zu beiden Designs am besten. |
 | `Brand_Logo_Height` | `40` | Höhe in der Navigation (16 bis 120 Pixel). |
-| `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Verknüpfungen. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. Das Statussymbol zeigt immer den SelfX-Schlüssel. |
+| `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Verknüpfungen. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. Mit dem mitgelieferten Wert `Repair.ico` ist das Fenstersymbol der SelfX-Schlüssel im Akzent (es wechselt mit dem Akzent); jeder andere Wert wird unverändert gezeigt. Das Statussymbol zeigt immer den SelfX-Schlüssel. |
 | `Brand_Accent_Color` | leer (nutzt `Tool_Color`, dann `Ui_Accent`) | Firmenfarbe als `#RRGGBB` für Schaltflächen und Auswahl im Fenster. Die Textfarbe wählt SelfX automatisch. Nie für das Statussymbol. |
 | `Brand_TitleBar_Color` | Mica | Farbe der Titelleiste als `#RRGGBB`. Windows zeichnet sie hinter den Fensterknöpfen und wählt helle oder dunkle Symbole der Knöpfe selbst. Leer = Mica, oder der Fensterhintergrund, wo Mica aus ist (Kontrastmodus, Transparenzeffekte aus, Remotesitzung). Auf Windows ohne `DWMWA_CAPTION_COLOR` (Windows Server 2022) und ohne `SelfXNative.dll` malt das Fenster die Farbe selbst; sie reicht dann nicht unter die Fensterknöpfe. |
 | `Brand_Run_Button_Color` | Akzentfarbe | Farbe der Start-Schaltflächen und von *Beheben*. |
