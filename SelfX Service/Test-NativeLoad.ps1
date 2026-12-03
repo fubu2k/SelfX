@@ -649,6 +649,7 @@ catch { [IO.File]::WriteAllText($out, "error=$($_.Exception.GetType().Name)") }
 			Assert-Equal (Invoke-SelfXWindowResync -Handle $own) $true 'Invoke-SelfXWindowResync: true with the library and a window of this thread'
 			$clientSize = Get-SelfXClientSize -Handle $own
 			Assert-Equal "$($clientSize.Width)x$($clientSize.Height)" "$($probe.ClientSize.Width)x$($probe.ClientSize.Height)" 'built library: GetClientSize gives the client size of a window of this process'
+			Assert-Equal ([SelfX.SelfXNative]::GetThreadDpiLevel()) 'PerMonitorV2' 'built library: ResyncWindowSize and GetClientSize set the DPI awareness of the thread back'
 			# A window of another thread of this process (a runspace on its own thread): refused, it keeps its size.
 			# ReuseThread: the runspace keeps one thread of its own, so the window lives on while the test calls the library.
 			$otherSpace = [runspacefactory]::CreateRunspace()

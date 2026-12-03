@@ -43,7 +43,9 @@
                                          (SetWindowPos with SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_NOOWNERZORDER, user32.dll): the
                                          size of the window stays, but WPF gets a real WM_SIZE and lays the content out again. A call with
                                          the same size sends no WM_SIZE (measured). GetClientSize returns the client size in physical
-                                         pixels (GetClientRect) for the check of the layout.
+                                         pixels (GetClientRect) for the check of the layout. Both run in the DPI awareness of the window
+                                         (SetThreadDpiAwarenessContext, set back afterwards): in a callback of WPF the UI thread runs
+                                         system aware (measured), and sizes would otherwise be scaled to the system DPI of the process.
     SelfXTrayIcon (class)                The status icon in the notification area on the hidden window of SelfX.exe /tray (B32): Windows
                                          names the icon in Settings > Taskbar after the program that owns its window ("SelfX Service"
                                          instead of "PowerShell 7"). Shell_NotifyIcon with a fixed GUID (shell32.dll), a hidden window of
@@ -596,6 +598,18 @@ namespace SelfX
             return threadId != 0 && processId == GetCurrentProcessId() && threadId == GetCurrentThreadId();
         }
 
+        // Runs a size call in the DPI awareness of the window. Measured on Windows 11 build 26300: in a callback of WPF (DispatcherTimer)
+        // the UI thread runs system aware, although it was set to Per Monitor v2 before the window was created; GetWindowRect,
+        // GetClientRect and SetWindowPos then use the system DPI of the process (virtualized sizes) instead of physical pixels. The
+        // awareness of the thread is set back afterwards.
+        private static T InWindowDpiContext<T>(IntPtr hwnd, Func<T> action)
+        {
+            IntPtr windowContext = GetWindowDpiAwarenessContext(hwnd);
+            IntPtr previous = windowContext == IntPtr.Zero ? IntPtr.Zero : SetThreadDpiAwarenessContext(windowContext);
+            try { return action(); }
+            finally { if (previous != IntPtr.Zero) SetThreadDpiAwarenessContext(previous); }
+        }
+
         private static bool TryGetWindowSize(IntPtr hwnd, out int width, out int height)
         {
             width = 0; height = 0;
@@ -616,21 +630,27 @@ namespace SelfX
             try
             {
                 if (!IsOwnThreadWindow(hwnd) || IsIconic(hwnd)) return false;
-                int width, height;
-                if (!TryGetWindowSize(hwnd, out width, out height) || width <= ResyncStepPx) return false;
-                bool changed = false;
-                foreach (int step in new[] { -ResyncStepPx, ResyncStepPx })
-                {
-                    if (!SetWindowPos(hwnd, IntPtr.Zero, 0, 0, width + step, height, SwpResizeOnly)) continue;
-                    int stepWidth, stepHeight;
-                    if (TryGetWindowSize(hwnd, out stepWidth, out stepHeight) && stepWidth != width) { changed = true; break; }
-                }
-                bool back = SetWindowPos(hwnd, IntPtr.Zero, 0, 0, width, height, SwpResizeOnly);
-                int endWidth, endHeight;
-                return changed && back && TryGetWindowSize(hwnd, out endWidth, out endHeight) && endWidth == width && endHeight == height;
+                return InWindowDpiContext(hwnd, () => ResyncInPixels(hwnd));
             }
             catch (DllNotFoundException) { return false; }
             catch (EntryPointNotFoundException) { return false; }
+        }
+
+        // Physical pixels (the caller set the DPI awareness of the window): one step narrower, else wider, then the old size again.
+        private static bool ResyncInPixels(IntPtr hwnd)
+        {
+            int width, height;
+            if (!TryGetWindowSize(hwnd, out width, out height) || width <= ResyncStepPx) return false;
+            bool changed = false;
+            foreach (int step in new[] { -ResyncStepPx, ResyncStepPx })
+            {
+                if (!SetWindowPos(hwnd, IntPtr.Zero, 0, 0, width + step, height, SwpResizeOnly)) continue;
+                int stepWidth, stepHeight;
+                if (TryGetWindowSize(hwnd, out stepWidth, out stepHeight) && stepWidth != width) { changed = true; break; }
+            }
+            bool back = SetWindowPos(hwnd, IntPtr.Zero, 0, 0, width, height, SwpResizeOnly);
+            int endWidth, endHeight;
+            return changed && back && TryGetWindowSize(hwnd, out endWidth, out endHeight) && endWidth == width && endHeight == height;
         }
 
         /// <summary>Client size of a window of this process in physical pixels (GetClientRect). False (both zero) for a window of
@@ -641,8 +661,8 @@ namespace SelfX
             try
             {
                 if (!IsOwnWindow(hwnd)) return false;
-                Rect rect;
-                if (!GetClientRect(hwnd, out rect)) return false;
+                Rect rect = new Rect();
+                if (!InWindowDpiContext(hwnd, () => GetClientRect(hwnd, out rect))) return false;
                 int w = rect.Right - rect.Left, h = rect.Bottom - rect.Top;
                 if (w < 0 || h < 0 || w > MaxWindowSize || h > MaxWindowSize) return false;
                 width = w; height = h;
