@@ -25,6 +25,8 @@
                                               file; links in Logs\Runs; service log over 2 MB cut inside a foreign output block; a foreign run ID
                                               of the alphabet; protected log folders; status checks left out; one rule for the problem report;
                                               empty run file output falls back to the logs; problem lines cut to 80 before they are filtered
+    3.1.1    2026-12-03  fubu2k               R2-R review: CR-1 output at the start of the newer log never added to the last run of the older one;
+                                              CR-2 an empty or invalid ExcludeRunId keeps the refusals
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -203,6 +205,8 @@ $serviceLog = @(
 ) -join "`r`n"
 [IO.File]::WriteAllText((Join-Path $logRoot 'SelfXService.log'), $serviceLog + "`r`n", $utf8)
 [IO.File]::WriteAllText((Join-Path $logRoot 'SelfXService.log.old'), "2020-01-01 00:00:00  End 'Old.ps1' for $sidA requested by $nameA`: DONE 9 after 1 s (run $idForged, x)`r`n", $utf8)
+$noDebugForExclude = New-LogRoot 'NoDebugExclude'
+Copy-Item -LiteralPath (Join-Path $logRoot 'SelfXService.log') -Destination $noDebugForExclude
 $stats = @{}
 $events = @(Get-SelfXOwnServiceEvents -LogRoot $logRoot -Sid $sidA -Stats $stats)
 $summary = ($events | ForEach-Object { "$($_.Kind):$($_.Script):$($_.Result):$($_.RunId)" }) -join ';'
@@ -255,6 +259,25 @@ while ($cutText.Length -lt 2.2MB) { [void]$cutText.Append("    private output of
 [IO.File]::WriteAllText((Join-Path $cutLog 'SelfXService.log'), $cutText.ToString(), $utf8)
 Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $cutLog -Sid $sidA).Count) 0 'service log over 2 MB: the output of a foreign run after the cut is assigned to nobody'
 Assert-Equal (@(Get-SelfXOwnServiceEvents -LogRoot $cutLog -Sid $sidB).Count) 0 'service log over 2 MB: also not to the user of the cut end line'
+
+# Code review CR-1: .old ends with an end line of A; the tail of the newer log starts inside the output of a run of B whose end line was cut.
+$crossLog = New-LogRoot 'CrossLog'
+[IO.File]::WriteAllText((Join-Path $crossLog 'SelfXService.log.old'), "$(Stamp 60)  End 'SelfX_Device_SyncTime.ps1' for $sidA requested by $nameA`: DONE 1 after 3 s (run $idA1, process start 5 ms).`r`n    last own line`r`n", $utf8)
+$crossText = New-Object System.Text.StringBuilder
+[void]$crossText.Append("$(Stamp 30)  End 'SelfX_Device_GpUpdate.ps1' for $sidB requested by $nameB`: DONE 1 after 3 s (run $idB1, process start 5 ms).`r`n")
+while ($crossText.Length -lt 2.2MB) { [void]$crossText.Append("    secret output of the other user`r`n") }
+[IO.File]::WriteAllText((Join-Path $crossLog 'SelfXService.log'), $crossText.ToString(), $utf8)
+$cross = @(Get-SelfXOwnServiceEvents -LogRoot $crossLog -Sid $sidA)
+Assert-Equal (($cross | ForEach-Object { "$($_.RunId):$($_.Output -join '|')" }) -join ';') "${idA1}:last own line" 'CR-1: the output at the start of the newer log is never added to the last run of the older log'
+$crossShort = New-LogRoot 'CrossShort'
+[IO.File]::WriteAllText((Join-Path $crossShort 'SelfXService.log.old'), "$(Stamp 60)  End 'SelfX_Device_SyncTime.ps1' for $sidA requested by $nameA`: DONE 1 after 3 s (run $idA1, process start 5 ms).`r`n", $utf8)
+[IO.File]::WriteAllText((Join-Path $crossShort 'SelfXService.log'), "    output without its end line`r`n$(Stamp 10)  Service started.`r`n", $utf8)
+Assert-Equal ((@(Get-SelfXOwnServiceEvents -LogRoot $crossShort -Sid $sidA)[0].Output) -join '|') '' 'CR-1: indented lines at the start of a file are never added (also without a cut)'
+# Code review CR-2: an empty run ID to leave out leaves out nothing; refusals stay.
+$noExclude = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $noDebugForExclude -Context (New-SelfXPrivacyContext -OwnSid $sidA) -ExcludeRunId ''
+Assert-Equal ($noExclude.Section.Contains('SelfX_Device_Restart.ps1  refused, reason R18')) $true 'CR-2: an empty ExcludeRunId keeps the refusals'
+$badExclude = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $noDebugForExclude -Context (New-SelfXPrivacyContext -OwnSid $sidA) -ExcludeRunId 'not-an-id'
+Assert-Equal ($badExclude.Section.Contains('refused, reason R18')) $true 'CR-2: an invalid ExcludeRunId keeps the refusals'
 
 # --- script logs -------------------------------------------------------------------------------------------------------
 $pad = ' ' * 49

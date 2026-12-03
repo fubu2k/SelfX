@@ -44,6 +44,8 @@
                                               checked (owner, write rights); status checks left out; one rule for the problem report for both
                                               sources, said in the report; empty run file output falls back to the service and script logs; the
                                               problem lines are cut to 80 before they are filtered
+    3.1.1    2026-12-03  fubu2k               R2-R review: every log file starts without a current run (indented lines at the start of a file are never added
+                                              to a run of this user); an empty or invalid ExcludeRunId leaves out nothing (refusals have no run ID)
 #>
 
 # The alphabet of the run IDs of the service (RunIdAlphabet in SelfXService.cs): 8 characters without 0, 1, I, L, O and U.
@@ -263,6 +265,9 @@ function Get-SelfXOwnServiceEvents {
     $starts = @{}
     $current = $null
     foreach ($name in @('SelfXService.log.old', 'SelfXService.log')) {
+        # Every file starts without a current run: indented lines at the start of a file (or of its cut tail) belong to an end line
+        # that is not in what was read, maybe of another user, and are never added to a run of this user.
+        $current = $null
         $path = Join-Path $LogRoot $name
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
         try { $lines = @(Read-SelfXOwnLogTail -Path $path) } catch { continue }
@@ -487,8 +492,10 @@ function Get-SelfXOwnRunsReport {
     $runs = @()
     $events = @()
     $stats = @{ OldForm = 0 }
-    if ($runsSafe) { $runs = @(Get-SelfXOwnRunFiles -RunsRoot $runsRoot -Sid $Sid -Days $Days | Where-Object { $_.RunId -cne $ExcludeRunId }) }
-    if ($logSafe) { $events = @(Get-SelfXOwnServiceEvents -LogRoot $LogRoot -Sid $Sid -Days $Days -Stats $stats | Where-Object { $_.RunId -cne $ExcludeRunId }) }
+    # Only a run ID in the fixed form is left out; an empty value leaves out nothing (a refusal has no run ID).
+    $exclude = $(if ("$ExcludeRunId" -cmatch $Script:SelfXOwnRunIdPattern) { $ExcludeRunId } else { $null })
+    if ($runsSafe) { $runs = @(Get-SelfXOwnRunFiles -RunsRoot $runsRoot -Sid $Sid -Days $Days | Where-Object { $null -eq $exclude -or $_.RunId -cne $exclude }) }
+    if ($logSafe) { $events = @(Get-SelfXOwnServiceEvents -LogRoot $LogRoot -Sid $Sid -Days $Days -Stats $stats | Where-Object { $null -eq $exclude -or $_.RunId -cne $exclude }) }
     $ids = New-Object System.Collections.Generic.List[string]
     foreach ($item in $events) { if ($item.RunId -and -not $ids.Contains($item.RunId)) { $ids.Add($item.RunId) } }
     foreach ($run in $runs) { if (-not $ids.Contains($run.RunId)) { $ids.Add($run.RunId) } }
