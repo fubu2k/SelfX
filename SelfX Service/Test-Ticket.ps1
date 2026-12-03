@@ -9,7 +9,7 @@
     Name    : Test-Ticket.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.2
+    Version : 3.1.3
 
     History:
     Version  Date        Author               Change
@@ -36,6 +36,7 @@
                                               that the text cannot rebuild, mailto encoding
     3.1.2    2026-12-03  fubu2k               B26 review: blocks indented after an empty line (shape, forgery, Wi-Fi name, mailto), assignment text of the
                                               registry address translated, place for the assignment accepts letters of all scripts
+    3.1.3    2026-12-03  fubu2k               B46: -RunActionName, run ID with the name of the line; example numbers from the alphabet of the service
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -136,6 +137,21 @@ foreach ($badRun in @('', $null, 'K7M2QX4', 'K7M2QX4PZ', 'k7m2qx4p', 'K7M2QX40',
 	Assert-Equal ($t.Body -match '(?m)^Bcc') $false "run ID: '$shown' adds no line"
 }
 
+# --- B46: the run ID with the name of the action it belongs to ------------------------------------
+$named = New-SelfXTicket -DeviceName 'PC-1' -RunId 'K7M2QX4P' -RunActionName 'Restart the network connection' -Timestamp $time
+Assert-Equal ($named.Body -match '(?m)^Run ID: K7M2QX4P \(Restart the network connection\)\r?$') $true 'B46: run ID with the name of the action in brackets'
+Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -RunId 'K7M2QX4P' -Timestamp $time).Body -match '(?m)^Run ID: K7M2QX4P\r?$') $true 'B46: without a name only the run ID'
+foreach ($noName in @('', '   ', $null)) {
+	Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -RunId 'K7M2QX4P' -RunActionName $noName -Timestamp $time).Body -match '(?m)^Run ID: K7M2QX4P\r?$') $true 'B46: an empty name adds no brackets'
+}
+Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -RunActionName 'Restart the network connection' -Timestamp $time).Body -match 'Run ID|Restart the network') $false 'B46: a name without a valid run ID adds nothing'
+Assert-Equal ((New-SelfXTicket -DeviceName 'PC-1' -RunId 'k7m2qx4p' -RunActionName 'Restart' -Timestamp $time).Body -match 'Run ID|Restart') $false 'B46: an invalid run ID leaves the name out as well'
+$evilName = New-SelfXTicket -DeviceName 'PC-1' -RunId 'K7M2QX4P' -RunActionName "Restart`r`nBcc: a@b.de`tnow" -Timestamp $time
+Assert-Equal ($evilName.Body -match '(?m)^Bcc') $false 'B46: the name adds no line'
+Assert-Equal ($evilName.Body -match '(?m)^Run ID: K7M2QX4P \([^\r\n]*\)\r?$') $true 'B46: the name stays on the line of the run ID'
+$longName = New-SelfXTicket -DeviceName 'PC-1' -RunId 'K7M2QX4P' -RunActionName ('N' * 300) -Timestamp $time
+Assert-Equal (([regex]::Match($longName.Body, '(?m)^Run ID: (.*?)\r?$').Groups[1].Value.Length) -le 80) $true 'B46: a long name is cut'
+
 # --- mailto -------------------------------------------------------------------------------------
 $link = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject '[SelfX] A b' -Body "Line 1`r`nLine 2"
 Assert-Equal $link 'mailto:service-desk@example.com?subject=%5BSelfX%5D%20A%20b&body=Line%201%0D%0ALine%202' 'mailto: address readable, subject and body escaped'
@@ -229,6 +245,8 @@ foreach ($english in 'Run ID', 'Time (UTC)', 'Windows build', 'SelfX version', '
 	Assert-Equal ($deTicket.Body.Contains($english)) $false "German ticket has no English label '$english'"
 }
 Assert-Equal ($deTicket.Body -match '`{3}') $false 'German ticket: no Markdown fence'
+$deName = New-SelfXTicket -KindText $script:uiTexts['Ticket_Kind_Text'] -DeviceName 'PC-0815' -RunId 'K7M2QX4P' -RunActionName 'Netzwerkverbindung neu starten' -Timestamp $timeUtc -TimeZone $berlin -Culture 'de' -Texts $deTexts
+Assert-Equal ($deName.Body -match '(?m)^Vorgangsnummer: K7M2QX4P \(Netzwerkverbindung neu starten\)\r?$') $true 'B46: German ticket: Vorgangsnummer with the name of the action'
 # A text from a text override cannot bring a line break or a long label into the body.
 $odd = New-SelfXTicket -DeviceName 'PC-1' -Timestamp $timeUtc -Texts @{ Computer = "Rechner`r`nBcc: a@b.de"; RunId = ('x' * 200); TimeFormat = '{0} {2} {' }
 Assert-Equal ($odd.Body -match '(?m)^Bcc') $false 'texts: a label with a line break adds no line'
