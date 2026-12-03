@@ -10,7 +10,10 @@
 
     Security rules:
       - The recipient address comes only from the package configuration, never from the user.
-        ConvertTo-SelfXTicketMailto accepts exactly one plain address and rejects everything else.
+        ConvertTo-SelfXTicketMailto accepts exactly one plain address and rejects everything else. It builds the link with
+        ConvertTo-SelfXMailtoLink (SupportReport.ps1, loaded by the window before this file is used): a link that is too long
+        for some mail apps leaves out whole blocks (device information first, then the description), never part of a line,
+        and ends with a note that names the file with the whole text.
       - Every field is cleaned: control characters and line breaks are removed from single-line
         fields (no header or line injection), lengths are limited, the computer name must look
         like a NetBIOS name.
@@ -38,7 +41,7 @@
     Name    : TicketMail.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user), functions only
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -63,6 +66,8 @@
     3.1.2    2026-12-03  fubu2k               B26 review: blocks indented after an empty line (Markdown shows them as code), assignment text of the registry
                                               address translated (-DeviceText, key AssignmentDevice), place for the assignment accepts letters of all scripts
     3.1.3    2026-12-03  fubu2k               B46: New-SelfXTicket -RunActionName: the run ID is followed by the name of the action it belongs to, "<run ID> (<name>)"
+    3.1.4    2026-12-03  fubu2k               B27: New-SelfXTicket returns BodyWithoutDevice and HeadBody; ConvertTo-SelfXTicketMailto -ShorterBodies -CutNote
+                                              leaves out whole blocks and adds a note (ConvertTo-SelfXMailtoLink) instead of cutting inside a line with [...]
 #>
 
 function ConvertTo-SelfXTicketAssignmentText {
@@ -277,12 +282,14 @@ function New-SelfXTicket {
     foreach ($row in $rows) {
         if ($row[1]) { $lines.Add("$($row[0]): $($row[1])") }
     }
+    $headCount = $lines.Count
     $freeText = ConvertTo-SelfXTicketFreeText $UserText
     if ($freeText) {
         $lines.Add('')
         $lines.Add("$($t['UserDescription']):")
         $lines.Add($freeText)
     }
+    $userCount = $lines.Count
     # Device information (all rows of System information and Device status) comes last, so a cut mailto link loses it first.
     $deviceBlock = ConvertTo-SelfXTicketFreeText $DeviceInfoText 20000
     if ($deviceBlock) {
@@ -291,9 +298,14 @@ function New-SelfXTicket {
         $lines.Add($deviceBlock)
     }
     # One kind of line break in the whole body: the blocks are joined with LF inside, the mail wants CR LF.
+    # BodyWithoutDevice and HeadBody are the same body without the device block, and with the fixed fields only: a mailto link that
+    # is too long takes the next shorter one, so a block is always left out as a whole and never stays open (ConvertTo-SelfXTicketMailto).
+    $join = { param([int]$Count) [regex]::Replace(($lines.GetRange(0, $Count) -join "`r`n"), '(?<!\r)\n', "`r`n") }
     return [pscustomobject]@{
-        Subject = $subject
-        Body    = [regex]::Replace(($lines -join "`r`n"), '(?<!\r)\n', "`r`n")
+        Subject           = $subject
+        Body              = & $join $lines.Count
+        BodyWithoutDevice = & $join $userCount
+        HeadBody          = & $join $headCount
     }
 }
 
@@ -305,26 +317,21 @@ function Test-SelfXTicketAddress {
 
 function ConvertTo-SelfXTicketMailto {
     # mailto link for the default mail app. The address must be one plain address (from the configuration).
-    # Too long a link is not opened by some mail apps: then the body is cut and says so.
+    # Too long a link is not opened by some mail apps: then the next of ShorterBodies is taken (New-SelfXTicket: without the device
+    # block, then the fixed fields only) and CutNote is added (it names the file with the whole text). Lines are never cut in the
+    # middle (ConvertTo-SelfXMailtoLink in SupportReport.ps1).
     param(
         [Parameter(Mandatory = $true)][string]$To,
         [Parameter(Mandatory = $true)][string]$Subject,
-        [Parameter(Mandatory = $true)][string]$Body,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Body,
         [int]$MaxLength = 1800,
-        [string]$Cc = ''
+        [string]$Cc = '',
+        [string[]]$ShorterBodies = @(),
+        [string]$CutNote = ''
     )
     if (-not (Test-SelfXTicketAddress $To)) { throw 'Invalid recipient address.' }
     if ($Cc -and -not (Test-SelfXTicketAddress $Cc)) { throw 'Invalid Cc address.' }
-    $subjectPart = [uri]::EscapeDataString($Subject)
-    $ccPart = if ($Cc) { "&cc=$Cc" } else { '' }
-    $build = { param($text) 'mailto:{0}?subject={1}{2}&body={3}' -f $To, $subjectPart, $ccPart, [uri]::EscapeDataString($text) }
-    $link = & $build $Body
-    $text = $Body
-    while ($link.Length -gt $MaxLength -and $text.Length -gt 50) {
-        $text = $text.Substring(0, [int]($text.Length * 0.8)).TrimEnd()
-        $link = & $build ($text + "`r`n[...]")
-    }
-    return $link
+    return (ConvertTo-SelfXMailtoLink -To $To -Cc $Cc -Subject $Subject -Body $Body -ShorterBodies $ShorterBodies -CutNote $CutNote -MaxLength $MaxLength)
 }
 
 function ConvertTo-SelfXTicketDeviceValue {

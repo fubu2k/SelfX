@@ -7,13 +7,14 @@
     Loaded by the SelfX GUI in the signed-in user session; defining these functions alone performs no
     action. Send-SelfXTicket:
       1. checks the recipient and the Cc address (they come from the package configuration, never from the user),
-      2. saves the device information as a text file in %LOCALAPPDATA%\SelfX\Reports (older
-         TicketInfo-* files there are deleted; the file name is fixed, nothing the user typed is in it),
+      2. saves the whole text of the ticket as a text file in the folder of the user that the window names
+         (Resolve-SelfXUserReportFolder in SupportReport.ps1: Downloads\<name of the language>, else %LOCALAPPDATA%\SelfX\Reports).
+         Own TicketInfo-* files there older than 14 days are deleted; the file name is fixed, nothing the user typed is in it,
       3. opens a new e-mail with subject, text and the file attached:
          - classic Outlook through COM (everything filled in, file attached), else
-         - the default mail app through a mailto link (new Outlook or any other program; the text is
-           cut to the link limit) and an Explorer window with the file selected, so the user can
-           attach it.
+         - the default mail app through a mailto link (new Outlook or any other program) and an Explorer window with the
+           file selected, so the user can attach it: a mailto link cannot carry a file. A text too long for the link leaves
+           out whole blocks (device information first) and ends with CutNote, which names the file.
     The e-mail is only displayed, never sent: the user checks it and sends it. Nothing runs
     elevated and nothing is sent automatically.
 
@@ -21,7 +22,7 @@
     Name    : TicketSend.ps1
     Package : SelfX Service
     Context : GUI helper (signed-in user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -42,6 +43,10 @@
                                               default recipient (group tag and category stay); Get-SelfXHelpContact returns the whole target
                                               (Target) and the device logs e-mail goes to the same address as the ticket (ReportMail = Mail with
                                               the ticket on)
+    3.1.2    2026-12-03  fubu2k               B27: the file holds the whole text of the ticket and is written as a new file into the folder of the user
+                                              (-Destination from Resolve-SelfXUserReportFolder); own files older than 14 days are deleted instead of all
+                                              older ones; mailto leaves out whole blocks and ends with -CutNote; Explorer through Show-SelfXFileInFolder;
+                                              -DeviceInfoText removed
 #>
 
 function Get-SelfXTicketDeviceValues {
@@ -207,34 +212,48 @@ function Get-SelfXHelpContact {
 }
 
 function Save-SelfXTicketAttachment {
-    # Device information as a file for the attachment. Returns the path.
+    # Whole text of the ticket as a file for the attachment. Returns the path. Own ticket files older than 14 days are deleted first
+    # (Remove-SelfXOldReportFiles, SupportReport.ps1). The file is created as a new file: an existing file or link of the same name
+    # (same second) gets the next free number, nothing is overwritten and no link is followed.
     param(
         [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Text,
         [string]$DeviceName,
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
-        [datetime]$Timestamp = [datetime]::Now
+        [datetime]$Timestamp = [datetime]::Now,
+        [string]$Sid = ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
     )
     $name = if ($DeviceName -match '^[A-Za-z0-9-]{1,63}\z') { $DeviceName } else { 'device' }
-    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
-    Get-ChildItem -LiteralPath $Destination -File -Filter 'TicketInfo-*.txt' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    $path = Join-Path $Destination ('TicketInfo-{0}-{1}.txt' -f $name, $Timestamp.ToString('yyyyMMdd-HHmmss'))
-    [IO.File]::WriteAllText($path, $Text, (New-Object Text.UTF8Encoding($true)))
-    return $path
+    $folder = [IO.Directory]::CreateDirectory($Destination)
+    if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The report folder is a link.' }
+    $null = Remove-SelfXOldReportFiles -Folder $folder.FullName -Sid $Sid
+    $stamp = $Timestamp.ToString('yyyyMMdd-HHmmss')
+    $bytes = [byte[]]((New-Object Text.UTF8Encoding($true)).GetPreamble() + [Text.Encoding]::UTF8.GetBytes($Text))
+    for ($n = 1; $n -le 20; $n++) {
+        $suffix = if ($n -eq 1) { '' } else { "-$n" }
+        $path = Join-Path $folder.FullName ('TicketInfo-{0}{1}-{2}.txt' -f $name, $suffix, $stamp)
+        try {
+            $stream = New-Object IO.FileStream($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        } catch [IO.IOException] { continue }
+        try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+        return $path
+    }
+    throw 'No free file name for the ticket file.'
 }
 
 function Send-SelfXTicket {
     <#
     .SYNOPSIS
         Opens the ticket e-mail. Returns Status (Outlook, Manual or Error), Path (attached file) and Message.
-        Ticket is the result of New-SelfXTicket, To the address from the configuration.
+        Ticket is the result of New-SelfXTicket, To the address from the configuration. Destination is the folder of the user
+        (Resolve-SelfXUserReportFolder); CutNote the note at the end of a mailto text that was too long ({0} = name of the file).
     #>
     param(
         [Parameter(Mandatory = $true)][string]$To,
         [Parameter(Mandatory = $true)]$Ticket,
-        [AllowEmptyString()][string]$DeviceInfoText = '',
         [string]$DeviceName = $env:COMPUTERNAME,
         [string]$Destination = (Join-Path $env:LOCALAPPDATA 'SelfX\Reports'),
-        [string]$Cc = ''
+        [string]$Cc = '',
+        [string]$CutNote = ''
     )
     if (-not (Test-SelfXTicketAddress $To)) {
         return [pscustomobject]@{ Status = 'Error'; Path = $null; Message = 'Invalid recipient address.' }
@@ -243,7 +262,7 @@ function Send-SelfXTicket {
         return [pscustomobject]@{ Status = 'Error'; Path = $null; Message = 'Invalid Cc address.' }
     }
     try {
-        $file = Save-SelfXTicketAttachment -Text $DeviceInfoText -DeviceName $DeviceName -Destination $Destination
+        $file = Save-SelfXTicketAttachment -Text "$($Ticket.Body)" -DeviceName $DeviceName -Destination $Destination
     } catch {
         return [pscustomobject]@{ Status = 'Error'; Path = $null; Message = $_.Exception.Message }
     }
@@ -253,9 +272,12 @@ function Send-SelfXTicket {
         return [pscustomobject]@{ Status = 'Outlook'; Path = $file; Message = '' }
     } catch { $errors += "Outlook: $($_.Exception.Message)" }
     try {
-        $link = ConvertTo-SelfXTicketMailto -To $To -Cc $Cc -Subject $Ticket.Subject -Body $Ticket.Body
+        # Shorter bodies of the ticket, longest first; a ticket object without them is used as it is.
+        $shorter = @(foreach ($property in 'BodyWithoutDevice', 'HeadBody') { if ($Ticket.PSObject.Properties[$property]) { "$($Ticket.$property)" } })
+        $note = "$CutNote".Replace('{0}', (Split-Path -Leaf $file))
+        $link = ConvertTo-SelfXTicketMailto -To $To -Cc $Cc -Subject $Ticket.Subject -Body $Ticket.Body -ShorterBodies $shorter -CutNote $note
         Start-Process -FilePath $link
-        Start-Process -FilePath ([IO.Path]::Combine($env:SystemRoot, 'explorer.exe')) -ArgumentList "/select,`"$file`""
+        Show-SelfXFileInFolder -Path $file
         return [pscustomobject]@{ Status = 'Manual'; Path = $file; Message = ($errors -join ' / ') }
     } catch {
         $errors += "mailto: $($_.Exception.Message)"

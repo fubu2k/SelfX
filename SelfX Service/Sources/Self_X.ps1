@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.10
+    Version : 3.1.11
 
     History:
     Version  Date        Author               Change
@@ -243,6 +243,10 @@
                                               ("<run ID> (<name>)"), directly or through "Ask Copilot" of that result; the number lives in the flow of that
                                               result (Flow.RunId) and is dropped when the result is closed; a ticket from the help window, the navigation or
                                               Copilot Chat from another place carries none (no run ID variable for the whole session; the dialog drops its copy when closed)
+    3.1.11   2026-12-03  fubu2k               B27/B43: ticket file and copy of the device logs report in the folder of the user (Downloads\<Report_Folder_Name>,
+                                              Resolve-SelfXUserReportFolder); the result names the file and that folder, not the whole path; the device logs
+                                              e-mail has its own text for mailto (Report_Mail_Body_Manual) and both mailto texts end with Mail_Cut_Text when
+                                              shortened; the result of "Send logs" shows the run ID (also in the message bar)
 #>
 param(
 	[ValidateSet('', 'Troubleshooting', 'Status', 'SystemInfo', 'SendLogs')]
@@ -4111,7 +4115,7 @@ $SvcAction_Timer.Add_Tick({
 			'Success'     {
 				If($Global:FreeSpace_Pending) { $msgbar.SetSuccessAlert((Get-SelfXFreeSpaceResultText 'Health_FreeSpace_Done')) }
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_SearchIndexScript)) { $msgbar.SetSuccessAlert((Get-SelfXString 'Health_SearchIndex_Done')) }
-				ElseIf($Global:SvcAction_PostAction -eq 'MailReport') { Show-SelfXReportMailResult -Report $Result.Report }
+				ElseIf($Global:SvcAction_PostAction -eq 'MailReport') { Show-SelfXReportMailResult -Report $Result.Report -RunId $Run_Id }
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_RestartScript)) { $msgbar.SetWarningAlert((Get-SelfXString 'Health_Restart_Started')) }
 				ElseIf($Global:SvcAction_AppId) { $msgbar.SetSuccessAlert((Get-SelfXString 'Health_Apps_One_Started' "$Global:SvcAction_AppName")) }
 				ElseIf($Global:SvcAction_Script -and ($Global:SvcAction_Script -eq $Global:SelfX_AppsScript) -and -not $Global:FixAll_Active) { $msgbar.SetSuccessAlert((Get-SelfXString 'Health_Apps_Started')) }
@@ -4246,13 +4250,20 @@ Function Start-SelfXSystemAction
 					{
 						# Recipient determined again now, the same address as in the help window and the ticket ($Report_Mail).
 						$null = Update-SelfXHelpContact
+						# Folder of the user for the copy of the report (Downloads\<name>, checked; fallback LOCALAPPDATA). The result names it.
+						$Global:SelfX_ReportFolder = Get-SelfXUserReportFolder
+						$Mail_Time = (ConvertTo-SelfXUserTime ([datetime]::UtcNow)).ToString('g')
 						# Texts are prepared here in the language of the user; the background runspace only opens the e-mail.
+						# Body says that the report is attached (Outlook attaches it); ManualBody is for mailto, where the user attaches it.
 						$Global:SvcAction_Runspace.SessionStateProxy.SetVariable('SelfXMail', @{
-							To      = $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' })
-							Subject = Get-SelfXString 'Report_Mail_Subject' $env:COMPUTERNAME
-							Body    = (Get-SelfXString 'Report_Mail_Body' $env:COMPUTERNAME (ConvertTo-SelfXUserTime ([datetime]::UtcNow)).ToString('g')) + "`r`n`r`n"
+							To          = $(If(Test-SelfXTicketAddress ("$Report_Mail".Trim())) { "$Report_Mail".Trim() } Else { '' })
+							Subject     = Get-SelfXString 'Report_Mail_Subject' $env:COMPUTERNAME
+							Body        = (Get-SelfXString 'Report_Mail_Body' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n"
+							ManualBody  = (Get-SelfXString 'Report_Mail_Body_Manual' $env:COMPUTERNAME $Mail_Time) + "`r`n`r`n"
+							CutNote     = [string](Get-SelfXString 'Mail_Cut_Text')
+							Destination = "$($Global:SelfX_ReportFolder.Path)"
 							# Days of the own user logs added to the report (SupportReport.ps1 checks 1-60, default 7).
-							Days    = Get-SelfXConfigValue 'DeviceLogs_Days' '7'
+							Days        = Get-SelfXConfigValue 'DeviceLogs_Days' '7'
 						})
 						$Run_Command = $Global:SelfXSupportReport_Script + "`r`n" +
 							"`$Result = $Run_Command`r`n" +
@@ -4294,8 +4305,26 @@ Function Start-SelfXSystemAction
 		Update-SelfXStatusView
 	}
 
-# Text of the MailReport step for the guided run (kind and next steps: Get-SelfXFlowResult -Report). The path of the report of the user
-# is shown (the user attaches it); the message of a failure is only logged, the text is a sentence of its own without it.
+# Folder of the user for the ticket file and the copy of the device logs report (B27, B43): Downloads\<Report_Folder_Name>, checked by
+# Resolve-SelfXUserReportFolder (SupportReport.ps1). The log names only whether the fallback is used and why, never a path of the profile.
+Function Get-SelfXUserReportFolder
+	{
+		$Folder = Resolve-SelfXUserReportFolder -Name (Get-SelfXString 'Report_Folder_Name')
+		If($Folder.Fallback) { Write-SelfXLog "Report folder: the folder in Downloads cannot be used ($($Folder.Reason)); the folder of SelfX in the profile is used." Warning }
+		return $Folder
+	}
+
+# Where the file is, for the result: "Downloads > <name>" or, for the fallback, a short description (never the whole path).
+Function Get-SelfXReportFolderText
+	{
+		param($Folder)
+		If($Folder -and -not $Folder.Fallback -and "$($Folder.Display)") { return "$($Folder.Display)" }
+		return [string](Get-SelfXString 'Report_Folder_Fallback_Text')
+	}
+
+# Text of the MailReport step for the guided run (kind and next steps: Get-SelfXFlowResult -Report). For mailto the text names the file
+# and the folder (the user attaches the file from the Explorer window that is open); the message of a failure is only logged, the text is
+# a sentence of its own without it.
 Function Get-SelfXReportMailText
 	{
 		param($Report)
@@ -4304,7 +4333,7 @@ Function Get-SelfXReportMailText
 			{
 				'Outlook'            { return [string](Get-SelfXString 'Report_Mail_Opened_Text') }
 				'OutlookCommandLine' { return [string](Get-SelfXString 'Report_Mail_Recipient_Text' $Support_Address) }
-				'Manual'             { return [string](Get-SelfXString 'Report_Mail_Manual_Text' $Report.Path $Support_Address) }
+				'Manual'             { return [string](Get-SelfXString 'Report_Mail_Manual_Text' (Split-Path -Leaf "$($Report.Path)") (Get-SelfXReportFolderText $Global:SelfX_ReportFolder) $Support_Address) }
 				Default
 					{
 						Write-SelfXLog "Report e-mail not prepared: $($Report.Message)" Warning
@@ -4313,17 +4342,20 @@ Function Get-SelfXReportMailText
 			}
 	}
 
-# Result of the MailReport step (Send-SelfXSupportReport in SupportReport.ps1) for the user
+# Result of the MailReport step (Send-SelfXSupportReport in SupportReport.ps1) for the user, with the run ID of the collection (B43;
+# only a run ID of the fixed format, Get-SelfXFlowRunIdText).
 Function Show-SelfXReportMailResult
 	{
-		param($Report)
+		param($Report, [string]$RunId = '')
 		$Support_Address = If([string]::IsNullOrWhiteSpace($Report_Mail)) { Get-SelfXString 'Report_Support_Fallback' } Else { $Report_Mail.Trim() }
+		$Run_Id = Get-SelfXFlowRunIdText $RunId
+		$Run_Text = $(If($Run_Id) { ' ' + [string](Get-SelfXString 'Flow_RunId_Text' $Run_Id) } Else { '' })
 		Switch("$($Report.Status)")
 			{
-				'Outlook'            { $msgbar.SetSuccessAlert((Get-SelfXString 'Report_Mail_Opened_Text')) }
-				'OutlookCommandLine' { $msgbar.SetSuccessAlert((Get-SelfXString 'Report_Mail_Recipient_Text' $Support_Address)) }
-				'Manual'             { $msgbar.SetWarningAlert((Get-SelfXString 'Report_Mail_Manual_Text' $Report.Path $Support_Address)) }
-				Default              { $msgbar.SetDangerAlert((Get-SelfXString 'Report_Not_Found_Text' "$($Report.Message)")) }
+				'Outlook'            { $msgbar.SetSuccessAlert((Get-SelfXString 'Report_Mail_Opened_Text') + $Run_Text) }
+				'OutlookCommandLine' { $msgbar.SetSuccessAlert((Get-SelfXString 'Report_Mail_Recipient_Text' $Support_Address) + $Run_Text) }
+				'Manual'             { $msgbar.SetWarningAlert((Get-SelfXString 'Report_Mail_Manual_Text' (Split-Path -Leaf "$($Report.Path)") (Get-SelfXReportFolderText $Global:SelfX_ReportFolder) $Support_Address) + $Run_Text) }
+				Default              { $msgbar.SetDangerAlert((Get-SelfXString 'Report_Not_Found_Text' "$($Report.Message)") + $Run_Text) }
 			}
 	}
 
@@ -5336,14 +5368,16 @@ Function Show-SelfXTicketDialog
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
 					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
-					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -DeviceInfoText $Info_Text
+					# The file with the whole text goes into the folder of the user (Downloads\<name>, checked); mailto ends a shortened text with a note.
+					$Folder = Get-SelfXUserReportFolder
+					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -Destination "$($Folder.Path)" -CutNote (Get-SelfXString 'Mail_Cut_Text')
 					# The log names the result only, never the text of the user or the device information.
 					Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $($Items.Count)"
 					If($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible') { Write-SelfXLog "Ticket from Copilot Chat: note set: $([bool]$Dlg.FindName('TicketCopilotTried').IsChecked)" }
 					Switch("$($Sent.Status)")
 						{
 							'Outlook' { $Result.Text = Get-SelfXString 'Ticket_Opened_Text' }
-							'Manual'  { $Result.Text = Get-SelfXString 'Ticket_Manual_Text' $Sent.Path }
+							'Manual'  { $Result.Text = Get-SelfXString 'Ticket_Manual_Text' (Split-Path -Leaf "$($Sent.Path)") (Get-SelfXReportFolderText $Folder) }
 							Default   { $Result.Text = Get-SelfXString 'Ticket_Error_Text' "$($Sent.Message)" }
 						}
 				}
