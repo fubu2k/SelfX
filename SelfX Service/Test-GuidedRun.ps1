@@ -778,9 +778,9 @@ try {
         $locked = [pscustomobject]@{ Context = 'User' }
         Set-SelfXRowFlowView -Row $locked -Flow $null
         Assert-Equal $locked.StartLocked $true 'Fix all: the start buttons of the list are locked while the question is open'
-        $script:log.Clear()
+        $script:log.Clear(); $script:focused = 0
         Open-SelfXFixAllConfirm
-        Assert-Equal "$($script:log.Count)/$script:focused" '0/2' 'Fix all: a second request shows the question again (focus), nothing is logged twice'
+        Assert-Equal "$($script:log.Count)/$script:focused" '0/1' 'Fix all: a second request shows the question again (focus), nothing is logged twice'
         Assert-Equal (Close-SelfXStaleFixAllConfirm -Keys @('H:Defender|', 'H:Applications|')) $false 'Fix all: the same repairs keep the question open'
         $script:views.Clear(); $script:queue.Clear(); $script:focusTargets.Clear()
         $FixAllConfirm.IsKeyboardFocusWithin = $true
