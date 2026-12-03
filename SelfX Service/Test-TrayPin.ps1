@@ -14,7 +14,7 @@
 .NOTES
     Name    : Test-TrayPin.ps1
     Package : SelfX Service (build and test only; not shipped)
-    Version : 1.2.1
+    Version : 1.3.0
 
     History:
     Version  Date        Author               Change
@@ -24,6 +24,8 @@
     1.2.0    2026-12-03  fubu2k               B32 review: ConvertTo-TrayEntryPath (known folder table), Update-TrayPin (pinned through the known folder
                                               form, "no entry" once), Select instead of DoubleClick, handlers with Try/Catch, host checks the child twice.
     1.2.1    2026-12-03  fubu2k               B32 review: every NIM_MODIFY of SelfXTrayIcon sends the tooltip along (name for screen readers).
+    1.3.0    2026-12-03  fubu2k               B58: a move of the icon by the user (IsPromoted of its own entry) adds it again once; B59: after the fallback
+                                              to the icon of PowerShell Tray_Pin_Icon tries again for 20 ticks.
 #>
 $ErrorActionPreference = 'Stop'
 $script:errors = New-Object System.Collections.Generic.List[string]
@@ -199,6 +201,121 @@ Assert-Equal ($modifyText -match 'NewData\(flags \| NifTip \| NifShowTip\)') $tr
 $balloonText = [regex]::Match($nativeText, '(?s)public bool ShowBalloon\(.*?\n        \}').Value
 Assert-Equal (($balloonText -match 'NewData\(NifInfo \| NifTip \| NifShowTip\)') -and ($balloonText -match 'data\.Tip = tip;')) $true 'B32 review: the notification sends the tooltip along'
 Assert-Equal ([regex]::Matches($nativeText, 'ShellNotifyIcon\(NimModify').Count) 2 'B32 review: NIM_MODIFY only in Modify and ShowBalloon'
+
+# --- B58, B59: functions of the timer that need the settings of the notification area (temporary key, stubs for the icon) ---
+# Loaded without stopping the test when a function is missing, so every missing part is reported.
+function Import-TrayFunction($Name) {
+	$parseErrors = $null
+	$ast = [Management.Automation.Language.Parser]::ParseFile($trayPath, [ref]$null, [ref]$parseErrors)
+	$definition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $Name }.GetNewClosure(), $true)
+	Assert-Equal ($null -ne $definition) $true "SelfX_Tray.ps1 defines $Name"
+	if ($definition) { return $definition.Extent.Text }
+	return ''
+}
+foreach ($name in 'Test-TrayHost', 'Get-TrayIconPromoted', 'Update-TrayPromotedWatch') {
+	$text = Import-TrayFunction $name
+	if ($text) { . ([scriptblock]::Create($text)) }
+}
+$script:resets = New-Object System.Collections.Generic.List[string]
+function Show-TrayIcon { }
+function Reset-TrayIcon { param([string]$Reason = 'promoted') $script:resets.Add($Reason) }
+function New-TrayShellStub([bool]$Alive) {
+	$stub = [pscustomobject]@{ HostAlive = $Alive; Identity = 'Guid' }
+	$stub | Add-Member -MemberType ScriptMethod -Name Dispose -Value { }
+	return $stub
+}
+
+# B59: SelfX.exe ends after the first 20 seconds; the icon of PowerShell gets a new window of 20 tries for Tray_Pin_Icon, from the
+# tick of the fallback, and the same adding again as at the start (Reset-TrayIcon two ticks after the entry was set).
+$root3 = 'HKCU:\Software\SelfXTrayPinTest_' + [guid]::NewGuid().ToString('N')
+try {
+	$pwshPath = 'C:\Program Files\PowerShell\7\pwsh.exe'
+	New-Item -Path "$root3\1" -Force | Out-Null
+	New-ItemProperty -Path "$root3\1" -Name ExecutablePath -Value '{6D809377-6AF0-444B-8957-A3773F02200E}\PowerShell\7\pwsh.exe' -PropertyType String | Out-Null
+	$Global:Tray_Pin = $true; $Global:Tray_Pinned = $true; $Global:Tray_Reset_Tick = 0; $Global:Tray_Process_Path = $pwshPath
+	$Global:Tray_Folder = 'C:\Missing'; $Global:Tray_Shell = New-TrayShellStub $true
+	$script:logLines.Clear()
+	# Host alive: nothing after tick 20.
+	for ($tick = 21; $tick -le 30; $tick++) { $Global:Tray_Ticks = $tick; if (($tick % 10) -eq 0 -and (Get-Command Test-TrayHost -ErrorAction SilentlyContinue)) { Test-TrayHost }; Update-TrayPin -SettingsKey $root3 }
+	Assert-Equal ($null -eq (Get-ItemProperty -Path "$root3\1").PSObject.Properties['IsPromoted']) $true 'B59: while the host lives, nothing is pinned after tick 20'
+	# Tick 40: the host ended (Test-TrayHost every 10 ticks), then 30 more ticks.
+	$Global:Tray_Shell.HostAlive = $false
+	for ($tick = 31; $tick -le 70; $tick++) {
+		$Global:Tray_Ticks = $tick
+		if (($tick % 10) -eq 0 -and (Get-Command Test-TrayHost -ErrorAction SilentlyContinue)) { Test-TrayHost }
+		Update-TrayPin -SettingsKey $root3
+	}
+	$promoted = (Get-ItemProperty -Path "$root3\1").PSObject.Properties['IsPromoted']
+	Assert-Equal $(if ($promoted) { [int]$promoted.Value } else { -1 }) 1 'B59: after the fallback the entry of pwsh.exe is set to shown next to the clock'
+	Assert-Equal $Global:Tray_Pinned $true 'B59: the fallback icon counts as pinned'
+	Assert-Equal @($script:logLines | Where-Object { $_ -like 'Info|*IsPromoted*' }).Count 1 'B59: one line "shown permanently ... (IsPromoted)" after the fallback'
+	Assert-Equal $Global:Tray_Reset_Tick 44 'B59: the icon is added again two ticks after the entry was set (tick 42 + 2), as at the start'
+	# No entry for the fallback: one information line, 20 ticks after the fallback, never earlier, never twice.
+	Remove-Item -LiteralPath "$root3\1" -Recurse -Force
+	$Global:Tray_Pinned = $true; $Global:Tray_Reset_Tick = 0; $Global:Tray_Shell = New-TrayShellStub $false
+	$script:logLines.Clear()
+	$noEntryTick = 0
+	for ($tick = 101; $tick -le 160; $tick++) {
+		$Global:Tray_Ticks = $tick
+		if (($tick % 10) -eq 0 -and (Get-Command Test-TrayHost -ErrorAction SilentlyContinue)) { Test-TrayHost }
+		Update-TrayPin -SettingsKey $root3
+		if (-not $noEntryTick -and @($script:logLines | Where-Object { $_ -like '*no entry*' }).Count) { $noEntryTick = $tick }
+	}
+	Assert-Equal @($script:logLines | Where-Object { $_ -like 'Info|*no entry*' }).Count 1 'B59: without an entry after the fallback "no entry found" is logged exactly once'
+	Assert-Equal $noEntryTick 130 'B59: the line comes after the last of the 20 tries from the fallback (tick 110 + 20)'
+}
+finally { Remove-Item -LiteralPath $root3 -Recurse -Force -ErrorAction SilentlyContinue }
+
+# B58: the user moves the icon between the overflow and the place next to the clock (IsPromoted of its own entry changes): the icon is
+# added again exactly once per change, so a screen reader reads only the current text. No change, no entry: nothing. Nothing is written.
+$root4 = 'HKCU:\Software\SelfXTrayPinTest_' + [guid]::NewGuid().ToString('N')
+try {
+	$guid = 'ffccf327-d3be-4f96-9dfe-ac1c914393b6'
+	$Global:Tray_Icon_Guid = $guid
+	New-Item -Path "$root4\1" -Force | Out-Null
+	New-ItemProperty -Path "$root4\1" -Name ExecutablePath -Value '{6D809377-6AF0-444B-8957-A3773F02200E}\SelfX\App\SelfX.exe' -PropertyType String | Out-Null
+	New-ItemProperty -Path "$root4\1" -Name IconGuid -Value ('{' + $guid.ToUpperInvariant() + '}') -PropertyType String | Out-Null
+	New-ItemProperty -Path "$root4\1" -Name IsPromoted -Value 1 -PropertyType DWord | Out-Null
+	New-Item -Path "$root4\2" -Force | Out-Null
+	New-ItemProperty -Path "$root4\2" -Name ExecutablePath -Value 'C:\Other\other.exe' -PropertyType String | Out-Null
+	New-ItemProperty -Path "$root4\2" -Name IsPromoted -Value 0 -PropertyType DWord | Out-Null
+	if (Get-Command Get-TrayIconPromoted -ErrorAction SilentlyContinue) {
+		Assert-Equal (Get-TrayIconPromoted -IconGuid $guid -SettingsKey $root4) 1 'B58: IsPromoted of the own entry is read by its GUID'
+		Assert-Equal (Get-TrayIconPromoted -ExecutablePath 'C:\Other\other.exe' -SettingsKey $root4) 0 'B58: IsPromoted is read by the path in the fallback'
+		Assert-Equal (Get-TrayIconPromoted -IconGuid ([guid]::NewGuid().ToString()) -SettingsKey $root4) -1 'B58: no own entry gives -1'
+		Assert-Equal (Get-TrayIconPromoted -IconGuid 'no guid' -SettingsKey $root4) -1 'B58: an invalid GUID gives -1'
+		Assert-Equal (Get-TrayIconPromoted -IconGuid $guid -SettingsKey ($root4 + '_missing')) -1 'B58: a missing settings key gives -1'
+	}
+	$Global:Tray_Shell = New-TrayShellStub $true
+	$Global:Tray_Promoted_Last = -1
+	$script:resets.Clear(); $script:logLines.Clear()
+	$sequence = @(1, 1, 0, 0, 0, 1, 1, $null, 1)
+	$resetsAfter = @()
+	foreach ($value in $sequence) {
+		if ($null -eq $value) { Remove-ItemProperty -LiteralPath "$root4\1" -Name IsPromoted }
+		else { Set-ItemProperty -LiteralPath "$root4\1" -Name IsPromoted -Value $value -Type DWord }
+		if (Get-Command Update-TrayPromotedWatch -ErrorAction SilentlyContinue) { Update-TrayPromotedWatch -SettingsKey $root4 }
+		$resetsAfter += $script:resets.Count
+	}
+	# First read only takes the state; 1 -> 0 and 0 -> 1 add the icon again; no IsPromoted (Windows: in the overflow) counts as 0.
+	Assert-Equal ($resetsAfter -join ',') '0,0,1,1,1,2,2,3,4' 'B58: one Reset-TrayIcon per change of IsPromoted, none without a change'
+	Assert-Equal @($script:logLines | Where-Object { $_ -like 'Info|Status icon moved by the user*' }).Count 4 'B58: one log line per change'
+	Assert-Equal ([int](Get-ItemProperty -Path "$root4\2").IsPromoted) 0 'B58: the watch writes nothing (other entry unchanged)'
+	Assert-Equal ([int](Get-ItemProperty -Path "$root4\1").IsPromoted) 1 'B58: the watch writes nothing (own entry keeps the choice of the user)'
+	# The change made by Tray_Pin_Icon itself is not a move by the user: Update-TrayPin takes the new state, Reset-TrayIcon runs once (tick + 2).
+	$Global:Tray_Pin = $true; $Global:Tray_Pinned = $false; $Global:Tray_Reset_Tick = 0; $Global:Tray_Pin_Start = 0
+	Set-ItemProperty -LiteralPath "$root4\1" -Name IsPromoted -Value 0 -Type DWord
+	if (Get-Command Update-TrayPromotedWatch -ErrorAction SilentlyContinue) { Update-TrayPromotedWatch -SettingsKey $root4 }
+	$script:resets.Clear()
+	$Global:Tray_Ticks = 2; Update-TrayPin -SettingsKey $root4
+	if (Get-Command Update-TrayPromotedWatch -ErrorAction SilentlyContinue) { Update-TrayPromotedWatch -SettingsKey $root4 }
+	Assert-Equal "$($script:resets.Count)|$Global:Tray_Reset_Tick" '0|4' 'B58: the pin of SelfX itself is no move by the user (only the reset of Update-TrayPin)'
+	# The fallback starts a new watch (another entry): the first read only takes the state.
+	$Global:Tray_Shell = New-TrayShellStub $false; $Global:Tray_Pinned = $true; $Global:Tray_Ticks = 50
+	if (Get-Command Test-TrayHost -ErrorAction SilentlyContinue) { Test-TrayHost }
+	Assert-Equal $Global:Tray_Promoted_Last -1 'B58/B59: the fallback forgets the state of the entry of SelfX.exe'
+}
+finally { Remove-Item -LiteralPath $root4 -Recurse -Force -ErrorAction SilentlyContinue }
 
 if ($script:errors.Count -gt 0) {
 	$script:errors | ForEach-Object { Write-Output "FAIL: $_" }
