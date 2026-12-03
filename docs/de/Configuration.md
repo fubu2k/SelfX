@@ -1275,13 +1275,7 @@ gelöscht:
 
 `Uninstall.ps1` behält die Protokolle. Mit `-RemoveLogs` werden sie gelöscht.
 
-**Eine Aktion als SYSTEM wiederfinden:** Jeder Lauf des Dienstes hat eine Vorgangsnummer mit 8 Zeichen (zum Beispiel
-`K7M2QX4P`). Sie steht in der Start- und Endzeile von `SelfXService.log` (mit den Zeiten der Datei- oder
-Signaturprüfung, des Prozessstarts und der Laufzeit in Millisekunden), in der Logzeile des Fensters in
-`Logs\Users\<SID>`, in den Ereignissen 4010 bis 4012 und im Feld *Vorgangsnummer* eines Tickets, das aus dem Ergebnis dieses Laufs geöffnet wurde (im englischen Ticket
-*Run ID*, mit dem Namen der Aktion; ein Ticket aus dem Hilfe-Dialog oder nach einer Nutzeraktion hat keine). Eine abgelehnte Anfrage hat
-am Anfang ihrer Zeile in `SelfXService.log` einen Grundcode (`[R15] ...`). Liste der Codes:
-[Architektur](Architecture.md#pipe-protokoll).
+**Eine Aktion als SYSTEM wiederfinden:** über die Vorgangsnummer. Was sie ist und wie sie vom Ticket zum Lauf führt: [Vorgangsnummer](#vorgangsnummer). Eine abgelehnte Anfrage hat am Anfang ihrer Zeile in `SelfXService.log` einen Grundcode (`[R15] ...`). Liste der Codes: [Architektur](Architecture.md#pipe-protokoll).
 
 **Windows-Ereignisprotokoll:** Der Dienst schreibt außerdem Ereignisse in ein eigenes Protokoll *SelfX*
 (Ereignisanzeige: *Anwendungs- und Dienstprotokolle*): Sicherheitsereignisse, Aktionen als SYSTEM (gestartet,
@@ -1290,6 +1284,55 @@ kann dieses Protokoll lesen; es enthält deshalb keine Nutzernamen und keine Det
 der eine Aktion gestartet hat, steht nur mit `EventLog_CallerSid` = `True` darin; schalte das nur ein, wenn
 dein SIEM sie braucht und deine Regeln für personenbezogene Daten es erlauben. `Uninstall.ps1` entfernt das
 Protokoll. IDs und Felder: [Installationsanleitung](Installation.md#windows-ereignisprotokoll).
+
+<a id="vorgangsnummer"></a>
+## Vorgangsnummer
+
+Die Vorgangsnummer verbindet einen Lauf eines Skripts als SYSTEM mit allem, was er hinterlässt: dem Ticket des Nutzers,
+den Logs und den Windows-Ereignissen. Mit ihr findest du genau diesen Lauf, auch wenn mehrere Nutzer oder mehrere
+Läufe desselben Tages im Log stehen. Uhrzeiten musst du nicht vergleichen.
+
+**Was sie ist.** Der Dienst vergibt eine Vorgangsnummer mit 8 Zeichen (zum Beispiel `K7M2QX4P`), jedes Mal wenn er
+ein Skript als SYSTEM startet. Er zieht die Zeichen zufällig aus `23456789ABCDEFGHJKMNPQRSTVWXYZ` (ohne 0, 1, I, L, O, U).
+Sie ist kein Zähler und enthält weder Namen noch SID, Zeit oder Gerät. Sie berechtigt zu nichts: Keine Anfrage enthält
+eine, und der Dienst liest nie eine. Das Fenster bekommt sie nur für `RUN` und `APPRETRY` zurück. Nutzeraktionen haben keine.
+Technische Einzelheiten: [Architektur](Architecture.md#pipe-protokoll).
+
+**Wo der Nutzer sie sieht.** Nach einem Fehlschlag oder einem Zeitlimit zeigt die Zeile des Ergebnisses sie. Ein Ticket,
+das der Nutzer aus diesem Ergebnis öffnet (auch über *Copilot fragen* und dann *Nein, Ticket erstellen*), trägt sie im
+Feld *Vorgangsnummer* (im englischen Ticket `Run ID`), mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel
+`Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu starten)`. Ein Ticket aus dem Hilfe-Fenster oder der Navigation oder nach
+einer Nutzeraktion trägt keine.
+
+**Vom Ticket zum Lauf.** Nimm die Nummer aus dem Ticket, dann:
+
+1. `SelfXService.log` in `%ProgramData%\SelfX\Logs` hat eine Start- und eine Endzeile des Laufs. Sie nennen das Skript,
+   wer es angefordert hat, die Zeit, den Exitcode und die Laufzeit sowie die Zeiten der Datei- bzw. Signaturprüfung.
+2. Jede Zeile, die das Skript selbst geschrieben hat, beginnt mit `[Run K7M2QX4P]`. Sie stehen im Skriptlog
+   `<Skript>_<Datum>.log` im selben Ordner und zeigen, was das Skript getan hat und wo es scheiterte.
+3. Die Ereignisse 4010 (Start), 4011 (Erfolg) und 4012 (Fehlschlag) im Windows-Protokoll *SelfX* tragen die Nummer in
+   ihrem letzten Feld. Im SIEM filterst du auf dieses Feld (Felder: [Installation](Installation.md#felder-für-ein-siem)).
+4. Das Fenster hat zum Ergebnis eine eigene Logzeile in `Logs\Users\<SID>` geschrieben; sie endet genauso, mit `run K7M2QX4P`.
+
+Die Maschinenlogs in `Logs` kannst du nur als Administrator lesen. Die Ereignisse kann jeder Nutzer lesen.
+
+```powershell
+# Start- und Endzeile des Laufs im Dienstlog (als Administrator).
+$runId = 'K7M2QX4P'
+Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.log') -Pattern "run $runId" -SimpleMatch
+
+# Was das Skript geschrieben hat: alle Skriptlogs des Ordners (als Administrator).
+Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs') -Filter '*.log' -File |
+    Select-String -Pattern "[Run $runId]" -SimpleMatch
+
+# Die drei Ereignisse des Laufs.
+Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4010, 4011, 4012 } |
+    Where-Object { $_.Properties[$_.Properties.Count - 1].Value -ceq $runId } |
+    Select-Object TimeCreated, Id, @{ Name = 'Script'; Expression = { $_.Properties[1].Value } }
+```
+
+**Was sie nicht ist.** Sie ist nicht die Nummer deines Ticketsystems. Die Hintergrundprüfung und `HEALTH` haben auch
+Vorgangsnummern, aber nur in den Logs, nie in einem Ticket. Sie ersetzt nicht die Geräteprotokolle, die *Protokolle an den Support senden* sammelt.
 
 <a id="branding"></a>
 ## Branding

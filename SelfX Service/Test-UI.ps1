@@ -97,7 +97,7 @@
                                        text at 200 % text size in a narrow page
     3.1.6  2026-12-03  fubu2k          B32: tray tests load Set-TrayIconImage and Show-TrayBalloon (no host: the icon of PowerShell); B31 checks of
                                        Show-TrayIcon on its own text and of the empty first tooltip in SelfXTrayIcon
-    3.1.7  2026-12-03  fubu2k          B46: the run ID of the ticket comes from the flow of the result (no session-wide variable)
+    3.1.7  2026-12-03  fubu2k          B46: the run ID of the ticket comes from the flow of the result (no session-wide variable); Copilot Chat hands it on
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

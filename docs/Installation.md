@@ -722,7 +722,7 @@ a fixed English text; the order of the fields does not change: a new field is on
 | 4099 | fixed text | event ID that was limited (for example `4002`) | number of entries left out in that window | - | - | - | - |
 
 The run ID (8 characters such as `K7M2QX4P`) is the same value as in the start and end line of `SelfXService.log`, in
-every line of the script log (`[Run <run id>]`), in the answer to the window and in the ticket that is opened from the result of the run (see [Architecture](Architecture.md#pipe-protocol)). 4010 and its 4011 or 4012
+every line of the script log (`[Run <run id>]`), in the answer to the window and in the ticket that is opened from the result of the run (see [Architecture](Architecture.md#pipe-protocol); what it is and how to use it: [Run ID](Configuration.md#run-id)). 4010 and its 4011 or 4012
 carry the same run ID; `-` when there is none. A query on 4012 that reads field 7 finds the run in the log.
 
 Example (PowerShell, as administrator or user):

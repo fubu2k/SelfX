@@ -106,12 +106,16 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   dem Text oder aus dem Namen eines WLANs). Geändert gegenüber 3.1.0: Filter oder Regeln eines Ticketsystems, die die
   englischen Bezeichnungen, den Betreff `[<Kennzeichen>][<Art>]` oder die Zeit in UTC lesen, müssen angepasst werden.
 - Das Ticket trägt nur dann eine Vorgangsnummer, wenn es aus dem Ergebnis eines Laufs als SYSTEM geöffnet wird, und dann
-  mit dem Namen der Aktion, zum Beispiel `Vorgangsnummer: W7JXMG8E (Netzwerkverbindung neu starten)`. Ein Ticket aus dem
-  Hilfe-Dialog, der Navigation oder Copilot Chat, oder nach einer Nutzeraktion, trägt keine. Vorher hängte das Fenster
-  jedem Ticket die Vorgangsnummer der letzten Aktion als SYSTEM der Sitzung an; ein Ticket zu einer fehlgeschlagenen
-  Nutzeraktion konnte so die Nummer eines anderen Laufs nennen. Das Fenster vergisst die Nummer, wenn das Ergebnis
-  geschlossen wird und nachdem das Ticket vorbereitet wurde. Nicht auf einem Gerät ausprobiert: ein Ticket mit dem
-  Mailprogramm (Entwurf) nach einer Aktion als SYSTEM und nach einer Nutzeraktion.
+  mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu
+  starten)`. Das gilt auch für das Ticket, das aus *Copilot fragen* dieses Ergebnisses entsteht, und für ein Ergebnis, dessen
+  Zeile die Nummer nicht zeigt. Ein Ticket aus dem Hilfe-Dialog, der Navigation oder Copilot Chat von einer anderen Stelle, oder
+  nach einer Nutzeraktion, trägt keine. Vorher hängte das Fenster jedem Ticket die Vorgangsnummer der letzten Aktion als SYSTEM
+  der Sitzung an; ein Ticket zu einer fehlgeschlagenen Nutzeraktion konnte so die Nummer eines anderen Laufs nennen. Das
+  Fenster vergisst die Nummer, wenn das Ergebnis geschlossen oder die Lösung neu gestartet wird. Nicht auf einem Gerät
+  ausprobiert: ein Ticket mit dem Mailprogramm (Entwurf) nach einer Aktion als SYSTEM und nach einer Nutzeraktion sowie das
+  Ticket nach *Copilot fragen*.
+- Neuer Abschnitt *Vorgangsnummer* in der Konfigurationsanleitung: was die Nummer ist und wie sie vom Ticket zum Lauf im
+  Dienstlog, im Skriptlog, in den Ereignissen 4010 bis 4012 und im Log des Fensters führt (mit PowerShell-Beispielen).
 - Der Text für Copilot Chat nennt Windows mit Edition so wie die *Systeminformationen* (zum Beispiel
   „Windows 11 Pro“, auch dort, wo die Registry noch „Windows 10“ sagt), lässt Versionsnummern und
   Laufwerksbuchstaben stehen und ersetzt nur echte IPv4- und IPv6-Adressen, auch neben einem Doppelpunkt

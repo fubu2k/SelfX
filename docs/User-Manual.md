@@ -97,9 +97,9 @@ While a question is open in one row, the other start buttons are locked; their t
 The result stays in the row: **That worked**, **Partly done**, **That did not work**, **That took too long**,
 **Something else is running right now**, **Not possible right now** or **Not needed any more**. When it did not
 work, **Create a ticket** is the first next step (on a client also **Not solved? Ask Copilot**) and
-**Try again** opens the confirmation again. After a failure or a time-out the row shows a **run ID**; give it to
-the support team, it helps them find the run. A ticket that you open from this result already carries it, with the name of
-the solution; a ticket from the help window does not. If SelfX could not start the solution at all (for example because
+**Try again** opens the confirmation again. After a failure or a time-out the row shows a **run ID**. It is a short code for exactly
+this attempt; give it to the support team and they find it at once. A ticket that you open from this result (also through
+**Not solved? Ask Copilot**) already carries it, with the name of the solution; a ticket from the help window does not. If SelfX could not start the solution at all (for example because
 another solution runs or another person is signed in), it says **I changed nothing.** **Try again** on the device
 status appears only when the repair can start right now; otherwise the card shows why it cannot.
 

@@ -495,11 +495,14 @@ keinen Zähler. Sie steht in der Start- und der Endzeile von `SelfXService.log`,
 `HEALTH`-Antworten und die Hintergrundprüfung tragen sie nicht (nur im Log). Die Nummer entsteht nur im Dienst und geht
 nur nach außen: an den Client (Antwort) und an das gestartete Skript (`SELFX_RUN_ID`, nur für dessen Log, siehe unten).
 Keine Anfrage enthält eine, der Dienst liest nie eine, und sie berechtigt zu nichts. Das Fenster schreibt sie in seine
-eigene Logzeile. Ein Ticket, das aus dem Ergebnis dieses Laufs geöffnet wird (Knopf einer fehlgeschlagenen Lösung), trägt sie
-im Feld *Vorgangsnummer* (im englischen Ticket *Run ID*) mit dem Namen der Aktion, zum Beispiel
-`Vorgangsnummer: W7JXMG8E (Netzwerkverbindung neu starten)`, damit der Support den Lauf in `SelfXService.log` findet. Ein Ticket aus
-dem Hilfe-Dialog, der Navigation oder Copilot Chat, oder nach einer Nutzeraktion, trägt keine Vorgangsnummer. Das Fenster vergisst
-die Nummer, wenn das Ergebnis geschlossen wird und nachdem das Ticket vorbereitet wurde.
+eigene Logzeile. Ein Ticket, das aus dem Ergebnis dieses Laufs geöffnet wird (Knopf einer fehlgeschlagenen Lösung oder *Copilot fragen* dieses
+Ergebnisses und dann *Nein, Ticket erstellen*), trägt sie im Feld *Vorgangsnummer* (im englischen Ticket *Run ID*) mit dem Namen
+der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu starten)`, damit der
+Support den Lauf in `SelfXService.log` findet. Das Ticket trägt die Nummer auch dann, wenn die Zeile sie nicht zeigt (Schnellscan
+mit Fund, *Protokolle senden* ohne vorbereitete E-Mail). Ein Ticket aus dem Hilfe-Dialog, der Navigation oder Copilot Chat von
+einer anderen Stelle, oder nach einer Nutzeraktion, trägt keine Vorgangsnummer. Das Fenster vergisst die Nummer, wenn das
+Ergebnis geschlossen oder die Lösung neu gestartet wird. Was eine Vorgangsnummer ist und wie sie vom Ticket zum Lauf führt:
+[Konfiguration](Configuration.md#vorgangsnummer).
 
 Jede PowerShell, die der Dienst startet (auch für `HEALTH` und die Hintergrundprüfung), bekommt die Vorgangsnummer in der
 Umgebungsvariablen `SELFX_RUN_ID`. Vorher entfernt der Dienst jede `SELFX_*`-Variable aus seiner eigenen Umgebung, damit nur
