@@ -736,9 +736,10 @@ erneut. Das Ergebnis dieser Prüfung zählt, nicht der Exitcode des Skripts.
 ## Geräteprotokolle für den Support
 
 Mit *Geräteprotokolle an den Support senden* sammelt SelfX alle Protokolle, die für eine
-Fehleranalyse nötig sind. Danach öffnet sich eine E-Mail an den Support mit dem Bericht im
-Anhang. **Nichts wird automatisch gesendet.** Der Nutzer beschreibt das Problem und sendet die
-E-Mail selbst.
+Fehleranalyse nötig sind. Danach öffnet sich eine E-Mail an den Support. Das klassische Outlook hängt den
+Bericht an; mit einem anderen Mailprogramm öffnet sich der Ordner mit dem Bericht und der Nutzer hängt die
+Datei selbst an (ein `mailto:`-Link kann keine Datei mitnehmen). **Nichts wird automatisch gesendet.** Der
+Nutzer beschreibt das Problem und sendet die E-Mail selbst.
 
 **Ablauf:**
 
@@ -747,9 +748,36 @@ E-Mail selbst.
    (Standard) oder `.txt` (`DeviceLogs_Compress`).
 3. Der Ordner ist geschützt: Vollzugriff für SYSTEM und Administratoren, Lesen nur für den
    anfragenden Nutzer. Berichte, die älter als 7 Tage sind, löscht der Dienst einmal am Tag.
-4. Die Oberfläche kopiert den Bericht und öffnet die E-Mail. Bei eingeschaltetem Ticket ist der Empfänger die
-   Adresse, an die auch das Ticket geht (die passende Zuordnung, sonst `Ticket_Mail`); bei ausgeschaltetem Ticket
-   ist es `Support_Mail` (siehe [Hilfe-Fenster](#hilfe-fenster)).
+4. Die Oberfläche kopiert den Bericht in den [Ordner des Nutzers](#ordner-des-nutzers) und öffnet die E-Mail. Bei
+   eingeschaltetem Ticket ist der Empfänger die Adresse, an die auch das Ticket geht (die passende Zuordnung, sonst
+   `Ticket_Mail`); bei ausgeschaltetem Ticket ist es `Support_Mail` (siehe [Hilfe-Fenster](#hilfe-fenster)).
+5. Welches Mailprogramm sich öffnet:
+   - *Klassisches Outlook:* Empfänger, Betreff, Text und der Bericht als Anhang.
+   - *`outlook.exe /a`* (klassisches Outlook ohne Programmierschnittstelle): der Bericht als Anhang; den Empfänger trägt
+     der Nutzer ein.
+   - *Neues Outlook oder anderes Mailprogramm:* Empfänger, Betreff und ein Text, der keinen Anhang behauptet. Der Explorer
+     öffnet den Ordner mit markiertem Bericht; der Nutzer hängt ihn an. Ein Text, der für den Link zu lang ist, wird um
+     ganze Zeilen gekürzt und endet mit einem Hinweis, der die Datei nennt.
+6. Das Ergebnis zeigt bei jedem Ausgang die [Vorgangsnummer](#vorgangsnummer) des Sammelns; damit findet der Support den
+   Bericht dieses Laufs.
+
+<a id="ordner-des-nutzers"></a>
+**Ordner des Nutzers (Ticket-Datei und Kopie des Berichts).** SelfX legt die Datei des Tickets
+(`TicketInfo-<Gerät>-<Zeit>.txt`, der ganze Text des Tickets) und die Kopie des Berichts
+(`DeviceLogs-<Gerät>-<Zeit>.zip` oder `.txt`) in einen Ordner im eigenen *Downloads*-Ordner des Nutzers: `SelfX-Berichte`
+auf Deutsch, `SelfX Reports` auf Englisch (UI-Schlüssel `Report_Folder_Name` der Fenstersprache). Das Ergebnis nennt nur
+die Datei und *Downloads › SelfX-Berichte*, nie den ganzen Pfad des Profils.
+
+- Der Ordner wird nur genutzt, wenn *Downloads* ein lokaler Ordner auf einem festen Laufwerk ist (kein Netzwerkpfad, kein
+  Netz- oder Wechsellaufwerk), wenn weder *Downloads* noch der Ordner darunter eine Junction oder ein Link ist, wenn
+  *Downloads* nicht in einem OneDrive-Ordner liegt (der Bericht enthält Protokolle und soll nicht synchronisiert werden)
+  und wenn der Ordner dem Nutzer gehört. Sonst nimmt SelfX `%LOCALAPPDATA%\SelfX\Reports`, nennt „einem SelfX-Ordner
+  deines Benutzerprofils“ und schreibt den Grund (nicht den Pfad) ins Nutzerlog.
+- Rechte: Der Ordner erbt die Rechte des Profils (der Nutzer, SYSTEM, Administratoren). Alles läuft mit den Rechten des
+  angemeldeten Nutzers; kein SYSTEM-Prozess schreibt dort.
+- Dateien werden als neue Dateien geschrieben; SelfX folgt dort nie einem Link. SelfX löscht nur eigene Dateien dieser
+  beiden Namensmuster, die älter als 14 Tage sind, nie andere Dateien oder Ordner.
+- Die Deinstallation entfernt den Ordner nicht: Er gehört zu den Daten des Nutzers.
 
 **Was ein normaler Nutzer sieht:** Der Bericht wird pro Nutzer gekürzt. Administratoren mit
 erhöhten Rechten erhalten den vollständigen Bericht. Normale Nutzer sehen:
@@ -871,10 +899,12 @@ Hilfe-Dialog die Zeile *Problem melden* mit der Schaltfläche *Ticket erstellen*
 **Übergabe an das Mailprogramm:**
 
 - *Klassisches Outlook:* Empfänger, Betreff, Text und die Datei `TicketInfo-<Gerät>-<Zeit>.txt`
-  als Anhang.
-- *Neues Outlook oder anderes Mailprogramm:* Empfänger, Betreff und Text. Der Text ist begrenzt
-  und wird bei Bedarf gekürzt. Die vollständige Datei markiert SelfX im Explorer. Der Nutzer
-  hängt sie selbst an.
+  (der ganze Text des Tickets) als Anhang.
+- *Neues Outlook oder anderes Mailprogramm:* Empfänger, Betreff und Text, kein Anhang (ein `mailto:`-Link kann keine
+  Datei mitnehmen). Der Explorer öffnet den [Ordner des Nutzers](#ordner-des-nutzers) mit markierter Datei; der Nutzer
+  hängt sie an. Manche Mailprogramme öffnen keinen Link mit mehr als etwa 1.800 Zeichen. Dann lässt SelfX ganze Teile
+  weg, nie einen Teil einer Zeile: zuerst die Geräteinformation, dann die Beschreibung; die festen Felder bleiben immer.
+  Ein Hinweis am Ende des Textes sagt, dass er gekürzt ist, und nennt die Datei mit dem ganzen Text.
 
 **Aufbau des Betreffs:** `[<Ticket_Subject_Tag> <Art>] <Gerät>`, zum Beispiel `[SelfX Störung] PC-0815`. Mit einer
 Gerätekategorie ist es `[<Ticket_Subject_Tag> <Art>] <Kategorie> - <Gerät>`. Die Art ist ein Wort in der Sprache des
@@ -904,8 +934,8 @@ falsches Feld wie `Computer: EVIL` steht im Text ebenfalls eingerückt und ist i
 Ticketsystem, das Markdown darstellt, zeigt den Block wörtlich als Code: Ein Link, ein Bild oder HTML im Text, zum
 Beispiel im Namen eines WLANs aus den Geräteinformationen, wird nicht ausgeführt. Es gibt keine Markdown-Zäune. Die
 Einrückung kostet bei einem Geräteblock mit rund 40 Zeilen etwa 150 Zeichen. Die E-Mail mit der Datei als Anhang
-(klassisches Outlook) ist davon nicht begrenzt; bei einem Mailprogramm mit gekürztem Text fällt der Geräteblock zuerst
-weg. Filter eines Ticketsystems, die die englischen Bezeichnungen lesen, müssen für die anderen Sprachen angepasst werden.
+(klassisches Outlook) ist davon nicht begrenzt; braucht ein Mailprogramm einen kürzeren Text, fällt der Geräteblock
+zuerst als Ganzes weg. Filter eines Ticketsystems, die die englischen Bezeichnungen lesen, müssen für die anderen Sprachen angepasst werden.
 
 **Wer die E-Mail erhält.** Die Reihenfolge, von der höchsten Priorität:
 
@@ -1310,7 +1340,8 @@ Sie ist kein Zähler und enthält weder Namen noch SID, Zeit oder Gerät. Sie be
 eine, und der Dienst liest nie eine. Das Fenster bekommt sie nur für `RUN` und `APPRETRY` zurück. Nutzeraktionen haben keine.
 Technische Einzelheiten: [Architektur](Architecture.md#pipe-protokoll).
 
-**Wo der Nutzer sie sieht.** Nach einem Fehlschlag oder einem Zeitlimit zeigt die Zeile des Ergebnisses sie. Ein Ticket,
+**Wo der Nutzer sie sieht.** Nach einem Fehlschlag oder einem Zeitlimit zeigt die Zeile des Ergebnisses sie.
+*Geräteprotokolle an den Support senden* zeigt sie bei jedem Ausgang, damit der Support den Bericht dieses Laufs findet. Ein Ticket,
 das der Nutzer aus diesem Ergebnis öffnet (auch über *Copilot fragen* und dann *Nein, Ticket erstellen*), trägt sie im
 Feld *Vorgangsnummer* (im englischen Ticket `Run ID`), mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel
 `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu starten)`. Ein Ticket aus dem Hilfe-Fenster oder der Navigation oder nach

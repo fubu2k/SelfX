@@ -242,8 +242,10 @@ Zeile **Problem melden**. So geht es:
 3. Du siehst die E-Mail vor dem Senden. Der Empfänger steht im Dialog.
 4. Du sendest die E-Mail selbst. **SelfX sendet nie von selbst.**
 
-Öffnet sich dein E-Mail-Programm nicht mit der Datei, markiert SelfX die Datei im Explorer. Hänge
-sie dann selbst an.
+Mit dem klassischen Outlook hängt die Datei mit allen Angaben schon an. Mit einem anderen Mailprogramm (zum Beispiel
+dem neuen Outlook) hat die E-Mail noch keinen Anhang: SelfX öffnet den Ordner *Downloads › SelfX-Berichte* und markiert
+die Datei. Zieh die Datei in die E-Mail oder hänge sie an. War der Text für dein Mailprogramm zu lang, steht am Ende der
+E-Mail ein Hinweis; die Datei enthält trotzdem alles. Nach 14 Tagen löscht SelfX seine Dateien in diesem Ordner.
 
 **Fernhilfe:** Unter dem Ticket zeigt der Hilfe-Dialog die Zeile „Der Support kann sich mit deiner Zustimmung auf deinen
 Bildschirm schalten.“ mit **Remote Help öffnen** bzw. **Remotehilfe (Quick Assist) öffnen**. Sie öffnet dasselbe Werkzeug
@@ -280,9 +282,12 @@ Menü des SelfX-Symbols auf **Protokolle an Support senden**. Die Bestätigung �
 
 1. Bestätige. SelfX sammelt die Protokolle über seinen Dienst. Das dauert einige Minuten.
    Auf deinem Gerät wird nichts verändert.
-2. Danach öffnet sich eine E-Mail an den Support mit dem Bericht als `.zip`-Datei im Anhang. Der
-   Bericht enthält auch die Protokolle von SelfX, damit der Support sieht, was du schon versucht hast.
-3. Beschreibe dein Problem und sende die E-Mail ab.
+2. Danach öffnet sich eine E-Mail an den Support. Mit dem klassischen Outlook hängt der Bericht (eine `.zip`-Datei)
+   schon an. Mit einem anderen Mailprogramm öffnet sich der Ordner *Downloads › SelfX-Berichte* mit markiertem Bericht:
+   Hänge ihn an die E-Mail an. Der Bericht enthält auch die Protokolle von SelfX, damit der Support sieht, was du schon
+   versucht hast.
+3. Beschreibe dein Problem und sende die E-Mail ab. Das Ergebnis in SelfX zeigt eine Vorgangsnummer. Fragt der Support
+   danach, nenne sie ihm.
 
 Der Bericht enthält Gerätename, Benutzername und Protokolle. Nur du und Administratoren können ihn auf
 dem Gerät lesen. Sende ihn nur an dein Support-Team.

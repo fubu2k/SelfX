@@ -107,6 +107,22 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   ticket about a failed user action could name the run of another action. The window forgets the number when the result
   is closed or the solution is started again. Not tried on a device: a ticket with the e-mail program (draft) after a
   System action and after a user action, and the ticket after *Ask Copilot*.
+- Without classic Outlook, the ticket and *Send logs to support* no longer promise an attachment that the mail program
+  cannot add: a `mailto:` link cannot carry a file. The texts of the solution, its confirmation, the tooltip, the ticket
+  dialog and the e-mail now say that classic Outlook attaches the file and that with another mail program the user
+  attaches it; the result names the file and opens the folder with the file selected. The device logs e-mail starts
+  with "Hello," and, for mailto, does not say "attached". In all 24 languages.
+- The ticket file and the copy of the device logs report are in a folder of the user's own *Downloads* folder,
+  *Downloads › SelfX Reports* (*SelfX-Berichte* in German), instead of `%LOCALAPPDATA%\SelfX\Reports`; the result shows
+  that name, not the path of the profile. SelfX uses the folder only when it is local, not a link, not inside OneDrive
+  and owned by the user; otherwise it keeps `%LOCALAPPDATA%\SelfX\Reports`. Its own files there are deleted after 14
+  days (before, every older file was deleted at once). The ticket file now holds the whole text of the ticket.
+- A ticket text that is too long for the mail program is no longer cut in the middle of a line with `[...]`: SelfX
+  leaves out the device information as a whole, then the description, and ends the text with a note that names the
+  file. The result of *Send logs to support* shows the run ID for every outcome.
+  Changed compared with 3.1.0: files in `%LOCALAPPDATA%\SelfX\Reports` are no longer used when the Downloads folder
+  can be used. Not tried on a device: Thunderbird and the new Outlook as mail program, a Downloads folder in OneDrive or on
+  a network share.
 - New section *Run ID* in the configuration guide: what the number is and how it leads from a ticket to the run in the
   service log, the script log, the events 4010 to 4012 and the log of the window (with PowerShell examples).
 - The text for Copilot Chat names Windows with its edition the same way as *System information* (for example

@@ -264,7 +264,8 @@ windows and status icons are closed first. If another program keeps a file open,
 tries again for up to 90 seconds.
 
 - The logs are kept. With `-RemoveLogs`, `%ProgramData%\SelfX` is deleted as well.
-- Settings of single users (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) are not removed.
+- Settings of single users (`HKCU\Software\SelfX`, `%LOCALAPPDATA%\SelfX`) and the folder of the user in *Downloads*
+  (`SelfX Reports`, `SelfX-Berichte` ...) are not removed.
 - The result is in `%ProgramData%\SelfX\Logs\Uninstall.log`.
 
 ## Optional building blocks
