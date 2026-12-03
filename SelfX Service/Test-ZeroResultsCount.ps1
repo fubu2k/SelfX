@@ -52,7 +52,7 @@ $Script:SelfX_Language = [xml]'<SelfX_Language><UI><T_One>Value: {0}.</T_One><T_
 Assert-Check ((Get-SelfXString 'T_One' 0) -ceq 'Value: 0.') 'Get-SelfXString: the argument 0 is formatted (B18)'
 Assert-Check ((Get-SelfXString 'T_One' '') -ceq 'Value: .') "Get-SelfXString: the argument '' is formatted"
 Assert-Check ((Get-SelfXString 'T_One' $null) -ceq 'Value: .') 'Get-SelfXString: a single $null is an argument'
-Assert-Check ((Get-SelfXString 'T_One' 0.0) -ceq 'Value: 0.') 'Get-SelfXString: the argument 0.0 is formatted'
+Assert-Check ((Get-SelfXString 'T_One' ([double]0)) -ceq 'Value: 0.') 'Get-SelfXString: the argument [double]0 is formatted'
 Assert-Check ((Get-SelfXString 'T_One' 7) -ceq 'Value: 7.') 'Get-SelfXString: the argument 7 is formatted'
 Assert-Check ((Get-SelfXString 'T_Two' 3 0) -ceq 'First 3 second 0.') 'Get-SelfXString: several arguments, 0 in the second place'
 Assert-Check ((Get-SelfXString 'T_Two' 0 0) -ceq 'First 0 second 0.') 'Get-SelfXString: several arguments, 0 in both places'
