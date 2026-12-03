@@ -204,6 +204,8 @@ Notes:
                                               SELFX_CALLER_SID is back above the line it belongs to
     3.1.1    2026-12-03  fubu2k               B48: every PowerShell of StartScript gets its run ID in SELFX_RUN_ID (set after every inherited
                                               SELFX_* variable is removed, RemoveServiceVariables), so the script log carries the run ID
+    3.1.1    2026-12-03  fubu2k               B48 review: a log line when the run ID does not have the fixed form; comment on the
+                                              run ID names the script as second receiver
 */
 
 using System;
@@ -239,9 +241,10 @@ namespace SelfX
 
         // Run ID: every run (RUN, APPRETRY, HEALTH, background check) gets an ID of RunIdLength characters from RunIdAlphabet, drawn
         // from the cryptographic random number generator (NewRunId). The alphabet has no characters that are easy to mix up (0/O,
-        // 1/I/L, U/V). The ID is a value from the service to the client only: it is in the start and end line of the log, in the
-        // events 4010-4012 and in the answers "DONE <code> <run id>" and "TIMEOUT <run id>" (not in HEALTH answers). No request
-        // carries a run ID and the service never reads one; it grants nothing. It holds no SID, no time and no counter.
+        // 1/I/L, U/V). The ID is made by the service only and goes only outwards: to the client (the answers "DONE <code> <run id>"
+        // and "TIMEOUT <run id>", not HEALTH answers) and to the started script (SELFX_RUN_ID, for its log only). It is in the start
+        // and end line of the log and in the events 4010-4012. No request carries a run ID and the service never reads one; it
+        // grants nothing. It holds no SID, no time and no counter.
         const string RunIdAlphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
         const int RunIdLength = 8;
         static readonly Regex RunIdPattern = new Regex(@"^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}\z", RegexOptions.CultureInvariant);
@@ -3139,10 +3142,15 @@ namespace SelfX
             // the app ID of the own reading of the IME cache and the run ID of this start.
             RemoveServiceVariables(startInfo.EnvironmentVariables);
             // B48: the run ID of this start for the script log, for every start (RUN, APPRETRY, HEALTH, background check). It comes
-            // from NewRunId above; the check of its form only guards this place against a later change.
+            // from NewRunId above; the check of its form only guards this place against a later change. Without the fixed form the
+            // script log gets no run ID; the start goes on (the ID grants nothing), and one line without the value says why.
             if (RunIdPattern.IsMatch(runId))
             {
                 startInfo.EnvironmentVariables[RunIdVariable] = runId;
+            }
+            else
+            {
+                Log("Warning: the run ID does not have the fixed form; the script log gets none.");
             }
             // The app of APPRETRY: only the ID that the service read itself from the IME cache, and only for an action; every other start
             // (RUN, health, background) has no value, also not an inherited one.
