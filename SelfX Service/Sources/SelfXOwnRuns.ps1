@@ -92,7 +92,10 @@ function Test-SelfXProtectedLogFolder {
     if (-not (Test-SelfXOwnFolder -Path $Path)) { return $false }
     try {
         $trusted = @($Script:SelfXLogWriterSids) + @([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
-        $acl = Get-Acl -LiteralPath $Path -ErrorAction Stop
+        # .NET directly (owner and rules only), the same in PowerShell 7 and 5.1, without the module of Get-Acl.
+        $sections = [Security.AccessControl.AccessControlSections]'Owner, Access'
+        if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [IO.FileSystemAclExtensions]::GetAccessControl([IO.DirectoryInfo]::new($Path), $sections) }
+        else { $acl = [IO.Directory]::GetAccessControl($Path, $sections) }
         $ownerSid = $acl.GetOwner([Security.Principal.SecurityIdentifier])
         if ($null -eq $ownerSid -or $trusted -notcontains $ownerSid.Value) { return $false }
         $write = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, WriteExtendedAttributes, WriteAttributes, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'

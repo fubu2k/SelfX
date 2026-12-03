@@ -49,9 +49,9 @@ $utf8 = New-Object System.Text.UTF8Encoding($true)
 
 # Explicit rights: SYSTEM, administrators and this account full control, nothing inherited, owner this account (Extra: SID -> rights).
 function Set-TestLogRights([string]$Path, [hashtable]$Extra = @{}) {
-	# The ACL of the folder itself (Get-Acl reads owner and rules only); a new, empty ACL object would also write the audit part,
-	# which needs SeSecurityPrivilege.
-	$acl = Get-Acl -LiteralPath $Path
+	$info = New-Object System.IO.DirectoryInfo($Path)
+	# .NET directly (owner and rules only): Set-Acl may also write the audit part, which needs SeSecurityPrivilege.
+	if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($info) } else { $acl = [System.IO.Directory]::GetAccessControl($Path) }
 	$acl.SetAccessRuleProtection($true, $false)
 	foreach ($old in @($acl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier]))) { [void]$acl.RemoveAccessRuleSpecific($old) }
 	$acl.SetOwner($me)
@@ -61,7 +61,15 @@ function Set-TestLogRights([string]$Path, [hashtable]$Extra = @{}) {
 	foreach ($sid in $Extra.Keys) {
 		$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier($sid)), $Extra[$sid], 'Allow')))
 	}
-	Set-Acl -LiteralPath $Path -AclObject $acl
+	if ($PSVersionTable.PSEdition -eq 'Core') { [System.IO.FileSystemAclExtensions]::SetAccessControl($info, $acl) } else { [System.IO.Directory]::SetAccessControl($Path, $acl) }
+}
+# Adds one rule to the rules a folder has (inherited ones stay).
+function Add-TestRule([string]$Path, [string]$Sid, [string]$Rights) {
+	$info = New-Object System.IO.DirectoryInfo($Path)
+	# .NET directly (owner and rules only): Set-Acl may also write the audit part, which needs SeSecurityPrivilege.
+	if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($info) } else { $acl = [System.IO.Directory]::GetAccessControl($Path) }
+	$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier($Sid)), $Rights, 'Allow')))
+	if ($PSVersionTable.PSEdition -eq 'Core') { [System.IO.FileSystemAclExtensions]::SetAccessControl($info, $acl) } else { [System.IO.Directory]::SetAccessControl($Path, $acl) }
 }
 function New-LogRoot([string]$Name) {
 	$path = Join-Path $temp $Name
@@ -284,9 +292,7 @@ Set-TestLogRights $unsafeLog
 $unsafeRuns = Join-Path $unsafeLog 'Runs'
 $null = New-Item -ItemType Directory -Path $unsafeRuns
 $null = New-RunFile -Id $idA1 -Sid $sidA -Folder $unsafeRuns -Output @('run output in an unsafe folder')
-$acl = Get-Acl -LiteralPath $unsafeRuns
-$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), 'Modify', 'Allow')))
-Set-Acl -LiteralPath $unsafeRuns -AclObject $acl
+Add-TestRule $unsafeRuns 'S-1-5-32-545' 'Modify'
 $unsafe = Get-SelfXOwnRunsReport -Sid $sidA -LogRoot $unsafeLog -Context (New-SelfXPrivacyContext -OwnSid $sidA)
 Assert-Equal ($unsafe.Section.Contains('run output in an unsafe folder')) $false 'protected folder: Logs\Runs that Users may change is not read'
 Assert-Equal ($unsafe.Section.Contains($idA1)) $true 'protected folder: the service log of the protected log folder is still read'

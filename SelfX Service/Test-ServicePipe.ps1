@@ -1951,14 +1951,25 @@ Assert-True (@(Get-SelfXOwnServiceEvents -LogRoot $logDirectory -Sid 'S-1-5-21-1
 # rejected requests keeps 20 lines per minute and instance).
 $sidLogs = Join-Path $dataRoot ('SidLogs' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $sidLogs -Force | Out-Null
+# A catalogue of its own (an earlier block put the shipped catalogue into the environment test folder).
+$sidApp = Join-Path $sidLogs 'App'
+$sidConfig = Join-Path $sidLogs 'Config'
+New-Item -ItemType Directory -Path (Join-Path $sidApp 'Scripts_to_run'), $sidConfig -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $sidApp 'Scripts_to_run\Ts_Block.ps1') -Value 'exit 0'
+Set-Content -LiteralPath (Join-Path $sidConfig 'Issues_List.xml') -Value @'
+<Actions><Quick_Solution>
+<Action Id="S_Hide"><Script>Ts_Hide.ps1</Script><Context>System</Context><TerminalServer>Hide</TerminalServer></Action>
+<Action Id="S_Block"><Script>Ts_Block.ps1</Script><Context>System</Context><OtherSessions>Block</OtherSessions><TerminalServer>Show</TerminalServer></Action>
+</Quick_Solution></Actions>
+'@
 $sidService = New-Object SelfX.SelfXService(('SelfX.SidTest.' + [guid]::NewGuid().ToString('N')), $sidLogs)
-[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($sidService, $envApp)
-[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($sidService, $envConfig)
-[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($sidService, (Join-Path $envConfig 'Issues_List.xml'))
+[SelfX.SelfXService].GetField('installRoot', $instanceFlags).SetValue($sidService, $sidApp)
+[SelfX.SelfXService].GetField('configRoot', $instanceFlags).SetValue($sidService, $sidConfig)
+[SelfX.SelfXService].GetField('catalogPath', $instanceFlags).SetValue($sidService, (Join-Path $sidConfig 'Issues_List.xml'))
 function Invoke-SidRequest([string]$Request, [string]$User = 'TEST\user', [string]$Sid = 'S-1-5-21-1-2-3-1001') {
 	return [string]$processMethod.Invoke($sidService, [object[]]@($Request, $User, $Sid, $false, [long]-1))
 }
-$tsHide = Join-Path $envApp 'Scripts_to_run\Ts_Hide.ps1'
+$tsHide = Join-Path $sidApp 'Scripts_to_run\Ts_Hide.ps1'
 Set-Content -LiteralPath $tsHide -Value 'exit 0'
 $terminalField.SetValue($sidService, [Nullable[bool]]$true)
 [void](Invoke-SidRequest 'RUN Ts_Hide.ps1')

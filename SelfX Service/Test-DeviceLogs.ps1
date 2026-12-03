@@ -70,16 +70,23 @@ function Set-TestOwner([string]$Path) {
 # so the check of the log folders (SelfXOwnRuns.ps1) does not depend on who owns a new folder (an elevated CI runner).
 function Set-TestLogRights([string]$Path) {
     $self = [Security.Principal.WindowsIdentity]::GetCurrent().User
-    # The ACL of the folder itself (Get-Acl reads owner and rules only); a new, empty ACL object would also write the audit part,
-    # which needs SeSecurityPrivilege.
-    $acl = Get-Acl -LiteralPath $Path
+    $info = New-Object System.IO.DirectoryInfo($Path)
+    # .NET directly (owner and rules only): Set-Acl may also write the audit part, which needs SeSecurityPrivilege.
+    if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($info) } else { $acl = [System.IO.Directory]::GetAccessControl($Path) }
     $acl.SetAccessRuleProtection($true, $false)
     foreach ($old in @($acl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier]))) { [void]$acl.RemoveAccessRuleSpecific($old) }
     $acl.SetOwner($self)
     foreach ($ruleSid in @('S-1-5-18', 'S-1-5-32-544', $self.Value)) {
         $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier($ruleSid)), 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')))
     }
-    Set-Acl -LiteralPath $Path -AclObject $acl
+    if ($PSVersionTable.PSEdition -eq 'Core') { [System.IO.FileSystemAclExtensions]::SetAccessControl($info, $acl) } else { [System.IO.Directory]::SetAccessControl($Path, $acl) }
+}
+function Add-TestRule([string]$Path, [string]$Sid, [string]$Rights) {
+    $info = New-Object System.IO.DirectoryInfo($Path)
+    # .NET directly (owner and rules only): Set-Acl may also write the audit part, which needs SeSecurityPrivilege.
+    if ($PSVersionTable.PSEdition -eq 'Core') { $acl = [System.IO.FileSystemAclExtensions]::GetAccessControl($info) } else { $acl = [System.IO.Directory]::GetAccessControl($Path) }
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier($Sid)), $Rights, 'Allow')))
+    if ($PSVersionTable.PSEdition -eq 'Core') { [System.IO.FileSystemAclExtensions]::SetAccessControl($info, $acl) } else { [System.IO.Directory]::SetAccessControl($Path, $acl) }
 }
 
 # Function definitions of the code under test (dot-sourcing the wrapper only defines functions).
@@ -391,9 +398,7 @@ try {
     Assert-Equal (@($output | Where-Object { "$_" -like 'Run files of the debug mode added*' }).Count) 0 'Administrator: no run file through the junction'
     [IO.Directory]::Delete($runsDir)
     [IO.Directory]::Move($runsMoved, $runsDir)
-    $runsAcl = Get-Acl -LiteralPath $runsDir
-    $runsAcl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule((New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')), 'Modify', 'Allow')))
-    Set-Acl -LiteralPath $runsDir -AclObject $runsAcl
+    Add-TestRule $runsDir 'S-1-5-32-545' 'Modify'
     $output = @(Invoke-SelfXCollectLogs -ReportRoot $root -CollectorPath $collector -ConfigPath $config -LogRoot $logRoot)
     Assert-Equal (@($output) -contains 'Run files not added: Logs\Runs is a link or can be changed by an account other than SYSTEM and administrators.') $true 'Administrator: Logs\Runs with a write right for Users (S-1-5-32-545) is not read'
     Set-TestLogRights $runsDir
