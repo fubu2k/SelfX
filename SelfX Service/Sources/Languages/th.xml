@@ -42,6 +42,7 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -110,7 +111,7 @@
 		<Button_Yes>ใช่</Button_Yes>
 		<Button_No>เลขที่</Button_No>
 		<Close_Button_Text>ปิด</Close_Button_Text>
-		<Reboot_Alert>เพื่อให้อุปกรณ์ของคุณมีเสถียรภาพและทำงานได้อย่างถูกต้อง ให้รีสตาร์ทอย่างน้อยสัปดาห์ละครั้ง</Reboot_Alert>
+		<Reboot_Alert>โปรดรีสตาร์ตอุปกรณ์ของคุณทุกวัน เพื่อให้การอัปเดตและโปรแกรมทำงานได้เสถียรยิ่งขึ้น</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>ข้อมูลทีมสนับสนุน</Support_Window_Title>

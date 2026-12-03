@@ -80,7 +80,7 @@ and changing the settings does not change the version.
 | `Show_Status_Page` | `True` | Show the *Device status* page. |
 | `Show_SystemInfo_Tab` | `True` | Show the *System information* page. |
 | `Show_Support_Button` | `True` | Show the help button (?) with your contacts. |
-| `Show_Reboot_Warning` | `True` | Show a reminder about a pending restart. |
+| `Show_Reboot_Warning` | `True` | Show the notice "restart your device every day" in the bar of the window (text `Reboot_Alert`). |
 | `Show_Computer_Name_MainGUI` | — | Show the computer name in the window. |
 | `Show_Computer_Name_title_bar` | `False` | Show the computer name in the title bar. |
 | `Show_About_Button` | `True` | Show the button *About SelfX Service* in the settings. |
@@ -1232,11 +1232,7 @@ window, the status icon and every script.
 
 `Uninstall.ps1` keeps the logs. With `-RemoveLogs` they are deleted.
 
-**Finding an action as SYSTEM:** every run of the service has a run ID of 8 characters (for example `K7M2QX4P`). It is
-in the start and end line of `SelfXService.log` (with the times of the file or signature check, the process start and
-the run time in milliseconds), in the log line of the window in `Logs\Users\<SID>`, in the events 4010 to 4012 and in
-the field `Run ID` of a ticket. A refused request has a reason code at the start of its line in `SelfXService.log`
-(`[R15] ...`). List of the codes: [Architecture](Architecture.md#pipe-protocol).
+**Finding an action as SYSTEM:** use the run ID. What it is and how it leads from a ticket to the run: [Run ID](#run-id). A refused request has a reason code at the start of its line in `SelfXService.log` (`[R15] ...`). List of the codes: [Architecture](Architecture.md#pipe-protocol).
 
 **Windows event log:** The service also writes events to its own log *SelfX* (Event Viewer: *Applications and
 Services Logs*): security events, actions as SYSTEM (started, succeeded, failed) and health rows that change to
@@ -1244,6 +1240,54 @@ Services Logs*): security events, actions as SYSTEM (started, succeeded, failed)
 the user who started an action is written only with `EventLog_CallerSid` = `True`; switch it on only when your
 SIEM needs it and your rules for personal data allow it. `Uninstall.ps1` removes the log. IDs and fields:
 [installation guide](Installation.md#windows-event-log).
+
+<a id="run-id"></a>
+## Run ID
+
+A run ID is the number that ties one run of a script as SYSTEM to everything it left behind: the ticket of the
+user, the logs and the Windows events. With it you find that one run, even when several users or several runs
+of the same day are in the log. You do not have to compare times.
+
+**What it is.** The service makes a run ID of 8 characters (for example `K7M2QX4P`) every time it starts a script
+as SYSTEM. It draws the characters at random from `23456789ABCDEFGHJKMNPQRSTVWXYZ` (no 0, 1, I, L, O, U). It is not a
+counter and holds no name, no SID, no time and no device. It grants nothing: no request carries one and the service
+never reads one. The window only gets it back for `RUN` and `APPRETRY`. User actions have none. Technical details:
+[Architecture](Architecture.md#pipe-protocol).
+
+**Where the user sees it.** After a failure or a time-out the row of the result shows it. A ticket that the user
+opens from this result (also through *Ask Copilot*, then *No, create a ticket*) carries it in the field `Run ID`, with
+the name of the solution or of the line of the device status, for example `Run ID: K7M2QX4P (Restart the network connection)`.
+A ticket from the help window or the navigation, or after a user action, carries none.
+
+**From the ticket to the run.** Take the number from the ticket, then:
+
+1. `SelfXService.log` in `%ProgramData%\SelfX\Logs` has a start line and an end line of the run. They name the script,
+   who asked, the time, the exit code and the run time, and the times of the file or signature check.
+2. Every line that the script itself wrote starts with `[Run K7M2QX4P]`. They are in the script log
+   `<script>_<date>.log` in the same folder and show what the script did and where it failed.
+3. The events 4010 (start), 4011 (success) and 4012 (failure) in the Windows log *SelfX* carry the number in their
+   last field. In a SIEM, filter on that field (fields: [Installation](Installation.md#fields-for-a-siem)).
+4. The window wrote its own log line for the result in `Logs\Users\<SID>`; it ends the same way, with `run K7M2QX4P`.
+
+The machine logs in `Logs` need an administrator. The events can be read by every user.
+
+```powershell
+# Start and end line of the run in the service log (as administrator).
+$runId = 'K7M2QX4P'
+Select-String -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs\SelfXService.log') -Pattern "run $runId" -SimpleMatch
+
+# What the script wrote: every script log of the folder (as administrator).
+Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'SelfX\Logs') -Filter '*.log' -File |
+    Select-String -Pattern "[Run $runId]" -SimpleMatch
+
+# The three events of the run.
+Get-WinEvent -FilterHashtable @{ LogName = 'SelfX'; Id = 4010, 4011, 4012 } |
+    Where-Object { $_.Properties[$_.Properties.Count - 1].Value -ceq $runId } |
+    Select-Object TimeCreated, Id, @{ Name = 'Script'; Expression = { $_.Properties[1].Value } }
+```
+
+**What it is not.** It is not the number of your ticket system. The background check and `HEALTH` have run IDs too,
+but only in the logs, never in a ticket. It does not replace the device logs that *Send logs to support* collects.
 
 <a id="branding"></a>
 ## Branding
@@ -1297,6 +1341,21 @@ Italian, Dutch, Polish, Turkish, Arabic (right to left) and Chinese.
 
 English is the reference and the fallback. The other languages were machine-translated.
 **Have them checked by native speakers before a rollout.**
+
+**Form of address.** German addresses the user with *Du*, and SelfX speaks about itself in the first person
+("I"). Every other language keeps one form in all of its texts, so that a text never mixes two forms:
+
+| Rule | Languages |
+|---|---|
+| Polite form | French (*vous*), Spanish (*usted*), Italian (*Lei*), Portuguese (the third person, *o seu*), Dutch (*u*), Russian (*вы*), Ukrainian (*ви*), Turkish (*siz*), Indonesian (*Anda*, and *saya* for SelfX), Hindi (*आप*), Urdu (*آپ*), Persian (*شما*), Bengali (*আপনি*), Chinese (*您*), Korean (ending *-ㅂ니다*, not *-해요*), Vietnamese (*bạn* for the user, *tôi* for SelfX), Japanese (*です/ます*) |
+| Informal form | Polish (*ty*). The Polish files use it in all texts, as Polish business software usually does. |
+| No difference | English, Thai, Arabic, Swahili |
+
+`Test-LanguageFiles.ps1` checks the rule with a word list per language (pronouns, possessives and the verb forms that
+were found). It does not understand grammar: a new text can still be wrong. Japanese is not checked: its politeness is in
+the verb endings, which a word list cannot judge. Write a text override of your own in the
+form of its language. The notice in the bar of the window (`Reboot_Alert`) says the same in every language: restart the
+device every day.
 
 **Which language applies?** SelfX checks in this order:
 

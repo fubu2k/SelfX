@@ -37,7 +37,7 @@
     Name    : Self_X.ps1
     Package : SelfX Service
     Context : User (started from the SelfX shortcut or the tray icon)
-    Version : 3.1.10
+    Version : 3.1.11
 
     History:
     Version  Date        Author               Change
@@ -239,7 +239,11 @@
     3.1.9    2026-12-03  fubu2k               B52 review: "service does not answer" only when the PING fails (Get-SelfXStatusFreshness -ServiceUp, fail closed;
                                               Get-SelfXStatusHead -ServiceDown); a failed check while the service answers only changes the recommendation
     3.1.9    2026-12-03  fubu2k               B55 review: the version reader keeps the rules of Get-TrayToolVersion (comment only)
-    3.1.10   2026-12-03  fubu2k               B34: after a change of the display scaling while the window is open, the content fills the window
+    3.1.10   2026-12-03  fubu2k               B46: the ticket carries a run ID only when it is opened from the result of a System run, with the name of the line
+                                              ("<run ID> (<name>)"), directly or through "Ask Copilot" of that result; the number lives in the flow of that
+                                              result (Flow.RunId) and is dropped when the result is closed; a ticket from the help window, the navigation or
+                                              Copilot Chat from another place carries none (no run ID variable for the whole session; the dialog drops its copy when closed)
+    3.1.11   2026-12-03  fubu2k               B34: after a change of the display scaling while the window is open, the content fills the window
                                               again: once WPF is done, the window is re-synced (Invoke-SelfXWindowResync, one pixel and back),
                                               the title bar is measured again and the layout is checked against the client size (at most two more
                                               tries, then a warning in the log); several changes in a row give one run, a minimized window is
@@ -3174,6 +3178,8 @@ Function New-SelfXFlowRecord
 			Key = $Key; Page = $Page; Name = $Name; Group = $Group; Start = $Start; Row = $Row; Card = $Card
 			State = $(If($Old) { $Old.State } Else { New-SelfXFlowState }); Plain = @{}; Confirm = $null; System = $False; Checks = $False; Special = ''
 			Started = $null; CheckStarted = $null; RunText = ''; Expected = ''; Result = $null; ResultText = ''; RunIdText = ''; ExitCodeText = ''
+			# Run ID of the System run of this result (B46): only the ticket opened from this result takes it, with the name of the action.
+			RunId = ''
 			FreeBefore = $null; FreeAfter = $null; FreeTotal = $null; AppId = ''; AppName = ''; FreedBytes = $null
 			# "Free up space": its part of the user has run (it deleted files); "I changed nothing" is not true any more then.
 			UserPartRan = $False
@@ -3201,6 +3207,7 @@ Function Open-SelfXFlow
 		If("$($Next.Phase)" -cne 'Confirm') { return }
 		$Flow.State = $Next
 		$Flow.Result = $null
+		$Flow.RunId = ''
 		$Global:SelfX_Flows[$Flow.Key] = $Flow
 		$Global:SelfX_ConfirmKey = $Flow.Key
 		Write-SelfXLog "Confirmation of '$($Flow.Name)' opened."
@@ -3366,6 +3373,8 @@ Function Complete-SelfXFlow
 		$Flow.ResultText = $(If($Text) { $Text } Else { Get-SelfXFlowText -Flow $Flow -TextKey $Result.TextKey })
 		$Run_Id = $(If($Result.ShowRunId) { Get-SelfXFlowRunIdText $RunId } Else { '' })
 		$Flow.RunIdText = $(If($Run_Id) { [string](Get-SelfXString 'Flow_RunId_Text' $Run_Id) } Else { '' })
+		# The number of this run for the ticket opened from this result (B46); an answer without a valid one (a user action) leaves it empty.
+		$Flow.RunId = Get-SelfXFlowRunIdText $RunId
 		$Flow.ExitCodeText = $(If($Result.ShowExitCode -and ("$ExitCode" -match '^-?\d{1,10}$')) { [string](Get-SelfXString 'Flow_ExitCode_Text' "$ExitCode") } Else { '' })
 		$Flow.State = $Next
 		If("$($Next.Phase)" -ceq 'Checking') { $Flow.CheckStarted = [datetime]::UtcNow }
@@ -3900,6 +3909,7 @@ Function Invoke-SelfXFlowButton
 				'FlowClose'
 					{
 						$Flow.State = Step-SelfXFlow -State $Flow.State -Trigger Dismiss
+						$Flow.RunId = ''
 						Update-SelfXFlowView -Key $Key -Focus $Flow.State.Focus
 					}
 				'FlowRetry'
@@ -3917,8 +3927,10 @@ Function Invoke-SelfXFlowButton
 							}
 						Else { Run_Remediation $Flow.Row }
 					}
-				'FlowTicket'  { If($Ticket_Available) { Show-SelfXTicketDialog } Else { Show-SelfXHelpDialog } }
-				'FlowCopilot' { Show-SelfXCopilotDialog }
+				# B46: the ticket opened from the result of a System run, directly or through "Ask Copilot" of that result, carries its run ID with the name
+				# of the line; the number stays with the result (also after a ticket was prepared) and is dropped when the result is closed.
+				'FlowTicket'  { If($Ticket_Available) { $Run_Id = "$($Flow.RunId)"; Show-SelfXTicketDialog -RunId $Run_Id -RunActionName $(If($Run_Id) { "$($Flow.Name)" } Else { '' }) } Else { Show-SelfXHelpDialog } }
+				'FlowCopilot' { $Run_Id = "$($Flow.RunId)"; Show-SelfXCopilotDialog -RunId $Run_Id -RunActionName $(If($Run_Id) { "$($Flow.Name)" } Else { '' }) }
 				Default       { return $False }
 			}
 		return $True
@@ -3942,9 +3954,9 @@ $ActionsList.AddHandler([System.Windows.Controls.Primitives.ButtonBase]::ClickEv
 #******************************************************************************
 $Global:SvcAction_Running = $False
 $Global:SvcAction_FlowKey = ''
-# Run ID of the last System action that the service answered with one (DONE <code> <run id>, TIMEOUT <run id>); it goes into the
-# ticket, so the support finds the run in SelfXService.log. Only a value checked by ConvertFrom-SelfXActionResponse is kept.
-$Global:SelfX_LastRunId = ''
+# The run ID of a System run (DONE <code> <run id>, TIMEOUT <run id>) is kept with the flow of its result (Flow.RunId, B46) and goes into
+# the ticket opened from that result only, so the support finds that run in SelfXService.log. Only a value checked by
+# ConvertFrom-SelfXActionResponse and Get-SelfXFlowRunIdText is kept.
 # Repairs that SelfX treats specially (Health_Config.xml): the restart needs its own warning and never runs in
 # "Fix all problems"; the app repair reports that it continues in the background.
 $Global:SelfX_RestartScript = 'SelfX_Device_Restart.ps1'
@@ -4155,7 +4167,6 @@ $SvcAction_Timer.Add_Tick({
 
 	# The run ID was checked by ConvertFrom-SelfXActionResponse (8 characters of the fixed alphabet or empty).
 	$Run_Id = "$($Result.RunId)"
-	If($Run_Id) { $Global:SelfX_LastRunId = $Run_Id }
 	Write-SelfXLog ("Service action '{0}' ({1}): {2}, exit code {3}, run {4}. {5}" -f $Global:SvcAction_Name, $Global:SvcAction_Script, $Result.Status, $Result.ExitCode, $(If($Run_Id) { $Run_Id } Else { '-' }), $Result.Message) $(If($Result.Status -eq 'Success') { 'Info' } Else { 'Warning' })
 	If($Result.Status -eq 'Unavailable') { Update-SelfXServiceStatus }
 	$Flow_Key = $Global:SvcAction_FlowKey
@@ -5341,7 +5352,11 @@ Function Show-SelfXTicketDialog
 	{
 		# FromCopilot: the user comes from the Copilot Chat dialog ("No, create a ticket"). The note "Copilot Chat was tried" is set (can be switched off)
 		# and the description of step 1 is offered (check mark, on). The answer of Copilot is never part of the ticket.
-		param([switch]$FromCopilot, [string]$Description = '')
+		# RunId and RunActionName (B46): the System run of the result the ticket was opened from and the name of its line; every other way in
+		# (help window, navigation, Copilot Chat from another place) has none. The number is kept for this dialog only (SelfX_TicketRun) and
+		# dropped when the dialog is closed.
+		param([switch]$FromCopilot, [string]$Description = '', [string]$RunId = '', [string]$RunActionName = '')
+		$Global:SelfX_TicketRun = [pscustomobject]@{ RunId = (Get-SelfXFlowRunIdText $RunId); Name = "$RunActionName" }
 		$Dialog = New-SelfXDialog -Title (Get-SelfXString 'Ticket_Window_Title') -Width 560 -ContentXaml @'
       <TextBlock Name="TicketIntro" Style="{StaticResource SubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
       <TextBlock Name="TicketLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -5404,7 +5419,7 @@ Function Show-SelfXTicketDialog
 				{
 					$Items = @(Get-SelfXReportItems)
 					$Info_Text = If($Items.Count) { ConvertTo-SelfXSystemInfoText -Items $Items } Else { Get-SelfXString 'Ticket_No_Info_Text' }
-					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_LastRunId -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
+					$Ticket = New-SelfXTicket -Tag $Ticket_Tag -KindText (Get-SelfXString 'Ticket_Kind_Text') -DeviceName $env:COMPUTERNAME -Unit $Global:SelfX_TicketTarget.Unit -RoutingSource $Global:SelfX_TicketTarget.Source -GroupTag $Global:SelfX_TicketTarget.GroupTag -Category $Global:SelfX_TicketTarget.Category -WindowsBuild $(If($Global:SelfX_View.ServerRows) { [string][Environment]::OSVersion.Version.Build } Else { '' }) -SelfXVersion "$Tool_Version" -RunId $Global:SelfX_TicketRun.RunId -RunActionName $Global:SelfX_TicketRun.Name -Texts (Get-SelfXTicketTexts) -Culture "$($SelfX_UI_Language.Culture)" -UserText $Dlg.FindName('TicketText').Text -DeviceInfoText $Info_Text -CopilotTried:([bool]($Dlg.FindName('TicketCopilotTried').Visibility -eq 'Visible' -and $Dlg.FindName('TicketCopilotTried').IsChecked))
 					$Sent = Send-SelfXTicket -To $Global:SelfX_TicketTarget.To -Cc $Global:SelfX_TicketTarget.Cc -Ticket $Ticket -DeviceInfoText $Info_Text
 					# The log names the result only, never the text of the user or the device information.
 					Write-SelfXLog "Ticket e-mail prepared: $($Sent.Status), information rows: $($Items.Count)"
@@ -5425,6 +5440,7 @@ Function Show-SelfXTicketDialog
 			$Result.Visibility = 'Visible'
 		})
 		[void]$Dialog.ShowDialog()
+		$Global:SelfX_TicketRun = $null
 	}
 
 # Copilot Chat hand-over in three steps (1 describe, 2 check, 3 paste into Copilot). The user sees the prompt (descriptions and device facts, names and
@@ -5561,7 +5577,8 @@ Function Open-SelfXCopilot
 
 Function Show-SelfXCopilotDialog
 	{
-		param([string]$Description = '')
+		# RunId and RunActionName (B46): only handed on to the ticket of the follow-up "No, create a ticket"; never shown, never part of the text for Copilot.
+		param([string]$Description = '', [string]$RunId = '', [string]$RunActionName = '')
 		# Never on a terminal server and only with a valid address: the same condition as every entry point.
 		If(-not $Copilot_Available) { return }
 		$Script:SelfXCopilotFollowUp = ''
@@ -5729,7 +5746,7 @@ Function Show-SelfXCopilotDialog
 		# into the ticket with the check mark there; the answer of Copilot is never taken over.
 		$Follow = $Script:SelfXCopilotFollowUp
 		$Script:SelfXCopilotFollowUp = ''
-		If($Follow -eq 'Ticket') { Show-SelfXTicketDialog -FromCopilot -Description $Text_Box.Text }
+		If($Follow -eq 'Ticket') { Show-SelfXTicketDialog -FromCopilot -Description $Text_Box.Text -RunId $RunId -RunActionName $RunActionName }
 		ElseIf($Follow -eq 'Help') { Show-SelfXHelpDialog }
 	}
 

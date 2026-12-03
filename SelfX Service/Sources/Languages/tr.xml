@@ -42,36 +42,37 @@
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
+	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="tr" Name="Turkish" NativeName="Türkçe" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
-		<Health_Fix>Düzelt</Health_Fix>
+		<Health_Fix>Düzeltin</Health_Fix>
 		<Health_Fix_Confirm>{0} için yapılandırılan onarım çalıştırılsın mı? Çalışmanızı kaydedin: uygulamalar, hizmetler veya bağlantılar kesilebilir. Ardından durum yeniden denetlenecek.</Health_Fix_Confirm>
-		<Health_Restart_Button>Yeniden başlat</Health_Restart_Button>
-		<Health_Restart_Title>Cihazı yeniden başlat</Health_Restart_Title>
+		<Health_Restart_Button>Yeniden başlatın</Health_Restart_Button>
+		<Health_Restart_Title>Cihazı yeniden başlatın</Health_Restart_Title>
 		<Health_Restart_Confirm>Bekleyen güncelleştirmeleri ve değişiklikleri tamamlamak için Windows yeniden başlatılacak.&#10;&#10;Önce çalışmanızı kaydedin ve tüm programları kapatın. Yeniden başlatma, onayınızdan yaklaşık 30 saniye sonra başlar.&#10;&#10;Şimdi yeniden başlatılsın mı?</Health_Restart_Confirm>
-		<Button_Restart_Now>Şimdi yeniden başlat</Button_Restart_Now>
+		<Button_Restart_Now>Şimdi yeniden başlatın</Button_Restart_Now>
 		<Health_Restart_Started>Windows yaklaşık 30 saniye içinde yeniden başlatılacak. Çalışmanızı şimdi kaydedin.</Health_Restart_Started>
 		<Disturb_Warning_Text>Bir toplantıda veya sunumda olduğunuz anlaşılıyor. Bu eylem onu kesintiye uğratabilir.</Disturb_Warning_Text>
 		<Greeting_Neutral>Hoş geldiniz.</Greeting_Neutral>
-		<Health_Updates_Button>Windows Update'i aç</Health_Updates_Button>
+		<Health_Updates_Button>Windows Update'i açın</Health_Updates_Button>
 		<Health_Updates_Opened>Windows Update, Ayarlar'da açıldı. Güncelleştirmeleri arar ve yükler. Çalışmaya devam edebilirsiniz.</Health_Updates_Opened>
 		<Health_Settings_Failed>Ayarlar açılamadı. Ayarlar &gt; Windows Update'i kendiniz açın.</Health_Settings_Failed>
-		<Health_Apps_Button>Yeniden dene</Health_Apps_Button>
+		<Health_Apps_Button>Yeniden deneyin</Health_Apps_Button>
 		<Health_Apps_Started>Yüklenemeyen uygulamaların yüklemesi yeniden başlatılıyor. Bu birkaç dakika sürebilir; Şirket Portalı’nda izleyebilirsiniz.</Health_Apps_Started>
-		<Health_Apps_Choose_Title>Bir uygulamayı yeniden dene</Health_Apps_Choose_Title>
+		<Health_Apps_Choose_Title>Bir uygulamayı yeniden deneyin</Health_Apps_Choose_Title>
 		<Health_Apps_Choose_Text>SelfX’in yeniden yüklemesi gereken uygulamayı seçin. SelfX yalnızca bu uygulamanın sonucunu sıfırlar ve Intune hizmetini yeniden başlatır. Yükleme birkaç dakika içinde yeniden başlar.</Health_Apps_Choose_Text>
 		<Health_Apps_Failed_Label>{0} – yükleme başarısız oldu</Health_Apps_Failed_Label>
 		<Health_Apps_Stalled_Label>{0} – indirme takıldı</Health_Apps_Stalled_Label>
 		<Health_Apps_One_Confirm>SelfX, {0} uygulamasını yeniden yüklemeyi deneyecek. Yalnızca bu uygulamanın sonucu sıfırlanır, ardından Intune hizmeti yeniden başlar. Devam eden yüklemeler kısa bir süre durur. Yükleme birkaç dakika içinde yeniden başlar.</Health_Apps_One_Confirm>
 		<Health_Apps_One_Started>SelfX, {0} yüklemesini yeniden başlatıyor. Bu birkaç dakika sürebilir; Şirket Portalı’nda izleyebilirsiniz.</Health_Apps_One_Started>
 		<Health_Apps_Gone>{0} için yeni bir denemeye gerek yok: uygulama yüklü veya durumu değişti. SelfX durumu yeniden denetliyor.</Health_Apps_Gone>
-		<Health_FreeSpace_Button>Yer aç</Health_FreeSpace_Button>
-		<Health_FreeSpace_Title>Yer aç</Health_FreeSpace_Title>
+		<Health_FreeSpace_Button>Yer açın</Health_FreeSpace_Button>
+		<Health_FreeSpace_Title>Yer açın</Health_FreeSpace_Title>
 		<Health_FreeSpace_Confirm>SelfX {0} sürücüsünde yer açar. Şunlar silinir:&#10;• Geri Dönüşüm Kutunuzun içeriği (geri alınamaz)&#10;• geçici dosyalarınız&#10;• Teams önbelleği, yalnızca Teams kapalıysa (Teams'e yeniden oturum açmanız gerekebilir)&#10;• artık gerekmeyen Windows dosyaları: eski güncelleme bileşenleri, indirme önbelleği, eski geçici sistem dosyaları ve şirket uygulamalarının eski kurulum dosyaları&#10;&#10;Belgeleriniz, ayarlarınız ve programlarınız korunur. Bu işlem bir saate kadar sürebilir; çalışmaya devam edebilirsiniz.&#10;&#10;Şimdi yer açılsın mı?</Health_FreeSpace_Confirm>
 		<Health_FreeSpace_Done>Yer açma tamamlandı. {0} üzerindeki boş alan: önce {1} GB, şimdi {2} GB.</Health_FreeSpace_Done>
 		<Health_FreeSpace_Partial>Yer açma tamamlandı ancak her adım başarılı olmadı. {0} üzerindeki boş alan: önce {1} GB, şimdi {2} GB. Sorun devam ederse BT desteğine başvurun.</Health_FreeSpace_Partial>
-		<Health_FreeSpace_TeamsSkipped>Teams açıktı, bu yüzden önbelleği korundu. Daha fazla yer açmak için Teams'i kapatıp Yer aç işlemini yeniden çalıştırın.</Health_FreeSpace_TeamsSkipped>
+		<Health_FreeSpace_TeamsSkipped>Teams açıktı, bu yüzden önbelleği korundu. Daha fazla yer açmak için Teams'i kapatıp Yer açın işlemini yeniden çalıştırın.</Health_FreeSpace_TeamsSkipped>
 		<Health_FixBlocked_IndexBusy>Arama şu anda dizinini oluşturuyor. Daha sonra yeniden denetleyeceğim.</Health_FixBlocked_IndexBusy>
 		<Health_FixBlocked_OnBattery>Cihazınızı güç kaynağına bağlayın. Yeniden oluşturma biraz sürer ve güç gerektirir.</Health_FixBlocked_OnBattery>
 		<Health_FixBlocked_Cooldown>Aramayı çok kısa süre önce yeniden oluşturdum. {0} saatine kadar bekleyin.</Health_FixBlocked_Cooldown>
@@ -89,7 +90,7 @@
 		<Health_Check_Button>Tamam</Health_Check_Button>
 		<Health_Error_Button>Hata</Health_Error_Button>
 		<Health_Pending_Button>Bekliyor</Health_Pending_Button>
-		<Health_Check_Tooltip>Yalnızca bu öğeyi yeniden denetle. Hiçbir şey değiştirilmez.</Health_Check_Tooltip>
+		<Health_Check_Tooltip>Yalnızca bu öğeyi yeniden denetleyin. Hiçbir şey değiştirilmez.</Health_Check_Tooltip>
 		<!-- Main window -->
 		<Main_Title_Text>Cihazınızda bir sorun mu var?</Main_Title_Text>
 		<Subtitle_Text>Çözüm önerilerini görmek için listeden seçim yapın</Subtitle_Text>
@@ -97,7 +98,7 @@
 		<Issue_filter_KeyWord_Text>Anahtar sözcük yazın</Issue_filter_KeyWord_Text>
 		<Available_Actions_Count>Kullanılabilir işlem: {0}</Available_Actions_Count>
 		<Troubleshooting_Tab_Text>Sorun giderme</Troubleshooting_Tab_Text>
-		<Theme_Button_ToolTip>Açık ve koyu tema arasında geçiş yap</Theme_Button_ToolTip>
+		<Theme_Button_ToolTip>Açık ve koyu tema arasında geçiş yapın</Theme_Button_ToolTip>
 		<Support_Button_ToolTip>Destek ekibinizle iletişime geçin</Support_Button_ToolTip>
 		<Nav_Help_Text>Yardım ve destek</Nav_Help_Text>
 		<About_Button_ToolTip>SelfX Service hakkında</About_Button_ToolTip>
@@ -109,8 +110,8 @@
 		<Button_Cancel>İptal</Button_Cancel>
 		<Button_Yes>Evet</Button_Yes>
 		<Button_No>Hayır</Button_No>
-		<Close_Button_Text>Kapat</Close_Button_Text>
-		<Reboot_Alert>Cihazınızın kararlı ve düzgün çalışması için haftada en az bir kez yeniden başlatın.</Reboot_Alert>
+		<Close_Button_Text>Kapatın</Close_Button_Text>
+		<Reboot_Alert>Lütfen cihazınızı her gün yeniden başlatın. Böylece güncelleştirmeler ve programlar daha güvenilir çalışır.</Reboot_Alert>
 
 		<!-- Support and About dialogs -->
 		<Support_Window_Title>Destek ekibi bilgileri</Support_Window_Title>
@@ -139,17 +140,17 @@
 		<SystemInfo_Hint_Text>Değerini kopyalamak için satıra çift tıklayın.</SystemInfo_Hint_Text>
 		<SystemInfo_Loading_Text>Sistem bilgileri toplanıyor...</SystemInfo_Loading_Text>
 		<SystemInfo_Copied_Text>Panoya kopyalandı: {0}</SystemInfo_Copied_Text>
-		<SystemInfo_Refresh_Text>Yenile</SystemInfo_Refresh_Text>
-		<SystemInfo_Copy_Text>Tümünü kopyala</SystemInfo_Copy_Text>
-		<SystemInfo_Export_Text>Dışarı aktar</SystemInfo_Export_Text>
+		<SystemInfo_Refresh_Text>Yenileyin</SystemInfo_Refresh_Text>
+		<SystemInfo_Copy_Text>Tümünü kopyalayın</SystemInfo_Copy_Text>
+		<SystemInfo_Export_Text>Dışarı aktarın</SystemInfo_Export_Text>
 		<SystemInfo_Export_Filter>Metin dosyası (*.txt)|*.txt|HTML dosyası (*.html)|*.html|CSV dosyası (*.csv)|*.csv|JSON dosyası (*.json)|*.json</SystemInfo_Export_Filter>
-		<SystemInfo_SyncApps_Text>Intune uygulamalarını eşitle</SystemInfo_SyncApps_Text>
-		<SystemInfo_SyncCompliance_Text>Uyumluluğu denetle</SystemInfo_SyncCompliance_Text>
+		<SystemInfo_SyncApps_Text>Intune uygulamalarını eşitleyin</SystemInfo_SyncApps_Text>
+		<SystemInfo_SyncCompliance_Text>Uyumluluğu denetleyin</SystemInfo_SyncCompliance_Text>
 		<SystemInfo_CompanyPortal_Text>Şirket Portalı</SystemInfo_CompanyPortal_Text>
 		<SystemInfo_QuickAssist_Text>Hızlı Yardım</SystemInfo_QuickAssist_Text>
 		<SystemInfo_RemoteHelp_Text>Remote Help</SystemInfo_RemoteHelp_Text>
-		<SystemInfo_MdmDiagnostics_Text>MDM günlüklerini topla</SystemInfo_MdmDiagnostics_Text>
-		<SystemInfo_SendLogs_Text>Günlükleri desteğe gönder</SystemInfo_SendLogs_Text>
+		<SystemInfo_MdmDiagnostics_Text>MDM günlüklerini toplayın</SystemInfo_MdmDiagnostics_Text>
+		<SystemInfo_SendLogs_Text>Günlükleri desteğe gönderin</SystemInfo_SendLogs_Text>
 		<Report_Mail_Subject>{0} cihaz günlükleri</Report_Mail_Subject>
 		<Report_Mail_Body>Merhaba,
 
@@ -171,16 +172,16 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Status_AllOk_Title>Her şey yolunda</Status_AllOk_Title>
 		<Status_AllOk_Text>Cihazınızda sorun bulunamadı.</Status_AllOk_Text>
 		<Status_Issues_Title>{0} öğe ilginizi gerektiriyor</Status_Issues_Title>
-		<Status_Issues_Text>Sorunlar önce gösterilir. Bir sorunu onarmak için “Düzelt” düğmesine, yeniden denetlemek için oklara tıklayın.</Status_Issues_Text>
-		<Status_CheckAll_Tooltip>Şimdi her şeyi yeniden denetle. Bu bir dakika kadar sürebilir.</Status_CheckAll_Tooltip>
-		<Status_FixAll>Tüm sorunları düzelt</Status_FixAll>
+		<Status_Issues_Text>Sorunlar önce gösterilir. Bir sorunu onarmak için “Düzeltin” düğmesine, yeniden denetlemek için oklara tıklayın.</Status_Issues_Text>
+		<Status_CheckAll_Tooltip>Şimdi her şeyi yeniden denetleyin. Bu bir dakika kadar sürebilir.</Status_CheckAll_Tooltip>
+		<Status_FixAll>Tüm sorunları düzeltin</Status_FixAll>
 		<Status_FixAll_Tooltip>Her sorun için yapılandırılmış onarımı sırayla çalıştırır. Ardından her şey yeniden denetlenir.</Status_FixAll_Tooltip>
 		<Flow_FixAll_Intro_One>Bu sorunu gideriyorum:</Flow_FixAll_Intro_One>
 		<Flow_FixAll_Intro_Other>Bu {0} sorunu sırayla gideriyorum:</Flow_FixAll_Intro_Other>
 		<Flow_FixAll_Yes_One>Evet, 1 sorunu gider</Flow_FixAll_Yes_One>
 		<Flow_FixAll_Yes_Other>Evet, {0} sorunu gider</Flow_FixAll_Yes_Other>
 		<Flow_FixAll_Blocked_Label>Şimdilik bunları atlıyorum:</Flow_FixAll_Blocked_Label>
-		<Flow_FixAll_After>Ardından her şeyi yeniden kontrol ederim. Cihazın yeniden başlatılmaz.</Flow_FixAll_After>
+		<Flow_FixAll_After>Ardından her şeyi yeniden kontrol ederim. Cihazınız yeniden başlatılmaz.</Flow_FixAll_After>
 		<Flow_FixAll_What_Company>BT ekibinin bunun için hazırladığı onarımı çalıştırırım.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{1} onarımdan {0} tanesi başarıyla tamamlandı. Durum yeniden denetleniyor.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Başarısız: {0}</Status_FixAll_Failed>
@@ -214,39 +215,39 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Settings_Accent_Blue>Mavi</Settings_Accent_Blue>
 		<Settings_Accent_Hint>Bu rengi pencerede ve saatin yanındaki simgem için kullanıyorum.</Settings_Accent_Hint>
 		<Settings_Accent_Hint_Brand>Pencerenin renklerini şirketiniz belirler. Seçiminiz saatin yanındaki simgem için geçerli olur.</Settings_Accent_Hint_Brand>
-		<Settings_Tray_Text>SelfX simgesini bildirim alanında göster</Settings_Tray_Text>
+		<Settings_Tray_Text>SelfX simgesini bildirim alanında gösterin</Settings_Tray_Text>
 		<Settings_Tray_Hint>Saatin yanındaki simge cihaz durumunu gösterir ve bir sorun bulunduğunda sizi bilgilendirir.</Settings_Tray_Hint>
-		<Settings_Notify_Text>Sorunlarla ilgili bildirimleri göster</Settings_Notify_Text>
+		<Settings_Notify_Text>Sorunlarla ilgili bildirimleri gösterin</Settings_Notify_Text>
 		<Settings_Notify_Hint>Renkli SelfX simgesine ek olarak, yeni bir sorun bulunduğunda (ör. az disk alanı) Windows bir ileti gösterir.</Settings_Notify_Hint>
 		<Support_Intro_Text>Size yardımcı olmaktan memnuniyet duyarız. Bize şöyle ulaşabilirsiniz:</Support_Intro_Text>
 		<Support_Hours_Label>Destek saatleri</Support_Hours_Label>
 		<Support_Teams_Label>Teams sohbeti</Support_Teams_Label>
 		<Support_Website_Label>Web sitesi / talep sistemi</Support_Website_Label>
-		<Support_Teams_Button>Sohbeti başlat</Support_Teams_Button>
-		<Support_Website_Button>Aç</Support_Website_Button>
-		<Support_Mail_Button>E-posta yaz</Support_Mail_Button>
+		<Support_Teams_Button>Sohbeti başlatın</Support_Teams_Button>
+		<Support_Website_Button>Açın</Support_Website_Button>
+		<Support_Mail_Button>E-posta yazın</Support_Mail_Button>
 		<Support_None_Text>İletişim bilgisi yapılandırılmamış. Lütfen BT bölümünüze başvurun.</Support_None_Text>
 		<Support_Responsible_Text>Destek ekibiniz: {0}</Support_Responsible_Text>
 		<Support_SelfX_Label>{0} ile ilgili sorunlar</Support_SelfX_Label>
 		<Support_Intro_Ticket_Text>Destek talebi, yardım almanın en hızlı yoludur. Sizin için hazırlıyorum.</Support_Intro_Ticket_Text>
 		<Support_Remote_Text>Onayınızla destek ekibi ekranınıza bağlanabilir.</Support_Remote_Text>
-		<Support_Remote_Button>{0} uygulamasını aç</Support_Remote_Button>
+		<Support_Remote_Button>{0} uygulamasını açın</Support_Remote_Button>
 		<Support_Contacts_Title>Destek ekibine ulaşmanın diğer yolları</Support_Contacts_Title>
 		<Support_Remote_Failed>{0} açılamadı. Lütfen destek ekibiyle iletişime geçin.</Support_Remote_Failed>
 		<Provider_Text>Sağlayan: {0}</Provider_Text>
-		<Provider_Button>Web sitesini aç</Provider_Button>
+		<Provider_Button>Web sitesini açın</Provider_Button>
 		<Service_Short_Running>SelfX hizmeti çalışıyor</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX hizmeti kullanılamıyor</Service_Short_Unavailable>
 		<Ticket_Row_Label>Sorun bildir</Ticket_Row_Label>
 		<Ticket_Row_Text>Açıklamanız ve bu bilgisayarın bilgileriyle BT desteğine bir e-posta açar.</Ticket_Row_Text>
-		<Ticket_Button>Talep oluştur</Ticket_Button>
+		<Ticket_Button>Talep oluşturun</Ticket_Button>
 		<Help_Ticket_Text>BT desteğiyle talep açın</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>BT desteğine, açıklamanız ve cihaz bilgileri hazır bir e-posta açar. "Gönder"e tıklamadan hiçbir şey gönderilmez.</Help_Ticket_Tooltip>
-		<Ticket_Window_Title>Talep oluştur</Ticket_Window_Title>
+		<Ticket_Window_Title>Talep oluşturun</Ticket_Window_Title>
 		<Ticket_Intro_Text>Neyin çalışmadığını açıklayın. SelfX, BT desteği için bir e-posta hazırlar.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Açıklamanız</Ticket_Description_Label>
 		<Ticket_Info_Text>E-posta her zaman bu bilgisayarın bilgilerini (sistem bilgileri ve cihaz durumu) metinde ve ek dosya olarak içerir. Göndermeden önce her şeyi kontrol edebilirsiniz. Hiçbir şey otomatik olarak gönderilmez.</Ticket_Info_Text>
-		<Ticket_Open_Button>E-postayı aç</Ticket_Open_Button>
+		<Ticket_Open_Button>E-postayı açın</Ticket_Open_Button>
 		<Ticket_Kind_Text>Olay</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Cihaz bilgileri henüz toplanmadı.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>E-posta, cihaz bilgileri ekli olarak açıldı. Kontrol edip gönderin.</Ticket_Opened_Text>
@@ -269,21 +270,21 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Ticket_Value_CopilotTried>denendi</Ticket_Value_CopilotTried>
 		<Ticket_Value_AssignmentDevice>bu cihazda ayarlanmış adres</Ticket_Value_AssignmentDevice>
 		<Ticket_Time_Format>{0} (UTC{1})</Ticket_Time_Format>
-		<Copilot_Row_Label>Copilot Chat’e sor</Copilot_Row_Label>
+		<Copilot_Row_Label>Copilot Chat’e sorun</Copilot_Row_Label>
 		<Copilot_Row_Text>Bu bilgisayar hakkında Microsoft 365 Copilot Chat için kısa bir metin hazırlar; böylece sorunu basit bir dille açıklayabilir.</Copilot_Row_Text>
 		<Wiki_Row_Label>Şirket wikisi</Wiki_Row_Label>
 		<Wiki_Row_Text>Kuruluşunuzun ipuçları ve püf noktaları içeren wikisini web tarayıcısında açar.</Wiki_Row_Text>
-		<Copilot_Button>Metni hazırla</Copilot_Button>
-		<Copilot_Window_Title>Copilot Chat’e sor</Copilot_Window_Title>
+		<Copilot_Button>Metni hazırlayın</Copilot_Button>
+		<Copilot_Window_Title>Copilot Chat’e sorun</Copilot_Window_Title>
 		<Copilot_Intro_Text>SelfX, Copilot Chat için kısa bir metin hazırlar. Metin açıklamanızı ve temel cihaz bilgilerini içerir. E-posta adresleri, ağ adresleri, kullanıcı klasörleri, paylaşımlar, cihaz adı, hesabınız ve etki alanı yer tutucularla değiştirilir. Kendinizin yazdığı adlar değiştirilmez.</Copilot_Intro_Text>
 		<Copilot_Description_Label>Ne çalışmıyor? (isteğe bağlı)</Copilot_Description_Label>
 		<Copilot_Preview_Label>Copilot Chat için metin (değiştirebilirsiniz)</Copilot_Preview_Label>
-		<Copilot_Preview_Button>Metin oluştur</Copilot_Preview_Button>
+		<Copilot_Preview_Button>Metin oluşturun</Copilot_Preview_Button>
 		<Copilot_Target_Text>SelfX metni kopyalar ve {0} adresini açar. Metni orada siz yapıştırır ve kendiniz gönderirsiniz. SelfX hiçbir şey göndermez.</Copilot_Target_Text>
-		<Copilot_Open_Button>Kopyala ve Copilot’u aç</Copilot_Open_Button>
+		<Copilot_Open_Button>Kopyalayın ve Copilot’u açın</Copilot_Open_Button>
 		<Copilot_Opened_Text>Metin panoda ve Copilot Chat açıldı. Metni oraya yapıştırın (Ctrl+V) ve gönderin.</Copilot_Opened_Text>
 		<Copilot_Clear_Text>Bu süre içinde başka bir şey kopyalamazsanız pano {0} saniye sonra boşaltılır. Metni önceden yapıştırın.</Copilot_Clear_Text>
-		<Copilot_Cleared_Text>Pano boşaltıldı. Metni yeniden kopyalamak için “Kopyala ve Copilot’u aç” seçeneğini seçin.</Copilot_Cleared_Text>
+		<Copilot_Cleared_Text>Pano boşaltıldı. Metni yeniden kopyalamak için “Kopyalayın ve Copilot’u açın” seçeneğini seçin.</Copilot_Cleared_Text>
 		<Copilot_Error_Text>Metin hazırlanamadı: {0}</Copilot_Error_Text>
 		<Copilot_Guide_Step_Text>Adım {0} / 3</Copilot_Guide_Step_Text>
 		<Copilot_Guide_Next_Button>İleri</Copilot_Guide_Next_Button>
@@ -295,35 +296,35 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Copilot_Guide_Do_3>Ctrl+V tuşlarına basın.</Copilot_Guide_Do_3>
 		<Copilot_Guide_Do_4>Gönder’e tıklayın ve yanıtı bekleyin.</Copilot_Guide_Do_4>
 		<Copilot_Guide_Do_5>Yalnızca anladığınız adımları uygulayın. Komut yazmayın.</Copilot_Guide_Do_5>
-		<Copilot_Guide_CopyAgain_Button>Metni yeniden kopyala</Copilot_Guide_CopyAgain_Button>
-		<Copilot_Guide_Reopen_Button>Copilot’ı yeniden aç</Copilot_Guide_Reopen_Button>
+		<Copilot_Guide_CopyAgain_Button>Metni yeniden kopyalayın</Copilot_Guide_CopyAgain_Button>
+		<Copilot_Guide_Reopen_Button>Copilot’ı yeniden açın</Copilot_Guide_Reopen_Button>
 		<Copilot_Guide_Copied_Text>Metin yeniden panoda.</Copilot_Guide_Copied_Text>
 		<Copilot_Guide_Helped_Label>Bu yardımcı oldu mu?</Copilot_Guide_Helped_Label>
 		<Copilot_Guide_Yes_Button>Evet, sorun çözüldü</Copilot_Guide_Yes_Button>
-		<Copilot_Guide_NoTicket_Button>Hayır, bilet oluştur</Copilot_Guide_NoTicket_Button>
-		<Copilot_Guide_NoSupport_Button>Hayır, destekle iletişime geç</Copilot_Guide_NoSupport_Button>
+		<Copilot_Guide_NoTicket_Button>Hayır, bilet oluşturun</Copilot_Guide_NoTicket_Button>
+		<Copilot_Guide_NoSupport_Button>Hayır, destekle iletişime geçin</Copilot_Guide_NoSupport_Button>
 		<Copilot_Guide_Support_Text>Lütfen desteğinizle iletişime geçin: {0}</Copilot_Guide_Support_Text>
 		<Copilot_Guide_What_Button>Burada ne oluyor?</Copilot_Guide_What_Button>
 		<Copilot_Guide_What_Text>SelfX açıklamanızı ve birkaç cihaz bilgisini iletir. Adresler ile cihazın, hesabın ve etki alanının adları yer tutucularla değiştirilir. Kendinizin yazdığı adlar değiştirilmez. Copilot yanılabilir.</Copilot_Guide_What_Text>
 		<Copilot_Guide_Trouble_Button>Sorunlarda yardım</Copilot_Guide_Trouble_Button>
 		<Copilot_Guide_Trouble_1>Copilot açılmıyor: varsayılan tarayıcınızı kontrol edin. Metin hâlâ panoda.</Copilot_Guide_Trouble_1>
 		<Copilot_Guide_Trouble_2>Copilot oturum açmanızı istiyor ya da kullanılamıyor: şirket hesabınızı kullanın. Erişim yoksa bilet oluşturun.</Copilot_Guide_Trouble_2>
-		<Copilot_Guide_Trouble_3>Yapıştırma çalışmıyor: “Metni yeniden kopyala” seçeneğini seçin, sonra Ctrl+V tuşlarına basın.</Copilot_Guide_Trouble_3>
+		<Copilot_Guide_Trouble_3>Yapıştırma çalışmıyor: “Metni yeniden kopyalayın” seçeneğini seçin, sonra Ctrl+V tuşlarına basın.</Copilot_Guide_Trouble_3>
 		<Copilot_Guide_Entry_Failed>Çözülmedi mi? Copilot’a sorun</Copilot_Guide_Entry_Failed>
 		<Copilot_Guide_Row_Hint>Bilet oluşturmadan önce hızlı yardım.</Copilot_Guide_Row_Hint>
-		<Copilot_Guide_Ticket_Tried>Bilette belirt: Copilot Chat denendi</Copilot_Guide_Ticket_Tried>
-		<Copilot_Guide_Ticket_UseDescription>Açıklamamı ekle</Copilot_Guide_Ticket_UseDescription>
+		<Copilot_Guide_Ticket_Tried>Bilette belirtin: Copilot Chat denendi</Copilot_Guide_Ticket_Tried>
+		<Copilot_Guide_Ticket_UseDescription>Açıklamamı ekleyin</Copilot_Guide_Ticket_UseDescription>
 		<Copilot_Warning_Text>Açıklamaya ad, parola veya müşteri verisi yazmayın. Copilot yanılabilir: anlamadığınız komutları çalıştırmayın.</Copilot_Warning_Text>
 		<Version_Text>Sürüm {0}</Version_Text>
 		<Tray_Tooltip_OK>SelfX Service: her şey yolunda</Tray_Tooltip_OK>
 		<Tray_Tooltip_Issues>SelfX Service: {0} sorun, {1} uyarı</Tray_Tooltip_Issues>
 		<Tray_Tooltip_Soon>SelfX Service: yakında yapılacak {0} şey</Tray_Tooltip_Soon>
 		<Tray_Tooltip_Unknown>SelfX Service: durum henüz kullanılamıyor</Tray_Tooltip_Unknown>
-		<Tray_Menu_Open>SelfX Service’i aç</Tray_Menu_Open>
-		<Tray_Menu_Status>Cihaz durumunu göster</Tray_Menu_Status>
-		<Tray_Menu_Check>Durumu şimdi denetle</Tray_Menu_Check>
-		<Tray_Menu_Notify>Bildirimleri göster</Tray_Menu_Notify>
-		<Tray_Menu_Hide>Bu simgeyi gizle</Tray_Menu_Hide>
+		<Tray_Menu_Open>SelfX Service’i açın</Tray_Menu_Open>
+		<Tray_Menu_Status>Cihaz durumunu gösterin</Tray_Menu_Status>
+		<Tray_Menu_Check>Durumu şimdi denetleyin</Tray_Menu_Check>
+		<Tray_Menu_Notify>Bildirimleri gösterin</Tray_Menu_Notify>
+		<Tray_Menu_Hide>Bu simgeyi gizleyin</Tray_Menu_Hide>
 		<Tray_Notify_Click>Ayrıntıları görmek için buraya tıklayın.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Simge gizlendi. SelfX’te Ayarlar bölümünden yeniden gösterebilirsiniz.</Tray_Hidden_Text>
 		<Tray_Updated_Text>SelfX Service güncellendi. Gerekirse yeniden açın.</Tray_Updated_Text>
@@ -351,16 +352,16 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<StatusHead_AsOf>{0} itibarıyla: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Neyin çalışmadığını söyleyin. Uygun çözümleri göstereceğim.</StatusHead_Neutral>
 		<StatusHead_Action>Şimdi bakın</StatusHead_Action>
-		<More_Solutions_Show>Daha fazla çözüm göster ({0})</More_Solutions_Show>
-		<More_Solutions_Hide>Daha az çözüm göster</More_Solutions_Hide>
+		<More_Solutions_Show>Daha fazla çözüm gösterin ({0})</More_Solutions_Show>
+		<More_Solutions_Hide>Daha az çözüm gösterin</More_Solutions_Hide>
 		<More_Solutions_Hint>Tek tek sorunlar için daha özel çözümler. Arama bunları her zaman bulur.</More_Solutions_Hint>
-		<Solution_Info_Hide>Açıklamayı gizle</Solution_Info_Hide>
-		<Action_Run_Named>{0}: başlat</Action_Run_Named>
+		<Solution_Info_Hide>Açıklamayı gizleyin</Solution_Info_Hide>
+		<Action_Run_Named>{0}: başlatın</Action_Run_Named>
 		<Action_Info_Show_Named>{0}: bu çözüm ne yapar?</Action_Info_Show_Named>
-		<Action_Info_Hide_Named>{0}: açıklamayı gizle</Action_Info_Hide_Named>
+		<Action_Info_Hide_Named>{0}: açıklamayı gizleyin</Action_Info_Hide_Named>
 		<Card_Item_Named>{0}: {1}</Card_Item_Named>
 		<Card_Fix_Named>{0}: {1}</Card_Fix_Named>
-		<Card_Check_Named>{0}: tekrar kontrol et</Card_Check_Named>
+		<Card_Check_Named>{0}: tekrar kontrol edin</Card_Check_Named>
 		<Help_Value_Name>İletişim bilgisi</Help_Value_Name>
 		<Help_Note_Name>Not</Help_Note_Name>
 		<Health_FixBlocked_Line>Şu anda yapılamıyor: {0}</Health_FixBlocked_Line>
@@ -369,14 +370,14 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<StatusHead_Partial_Many>Cihazınız çalışıyor. {0} öğeyi kontrol edemedim.</StatusHead_Partial_Many>
 		<Problem_Chip_Selected>seçili</Problem_Chip_Selected>
 		<Search_NoResults_Text>Bunun için bir çözüm bulamadım. Başka bir kelime deneyin, örneğin programın adını. Bu da yardımcı olmazsa "Yardım ve destek" bölümünü açın.</Search_NoResults_Text>
-		<Search_Clear_Button>Aramayı temizle</Search_Clear_Button>
+		<Search_Clear_Button>Aramayı temizleyin</Search_Clear_Button>
 		<Search_Status_Text>Bunu Cihaz durumu sayfasında bulabilirsiniz.</Search_Status_Text>
-		<Search_Status_Button>Cihaz durumunu aç</Search_Status_Button>
+		<Search_Status_Button>Cihaz durumunu açın</Search_Status_Button>
 		<!-- Guided run -->
 		<Flow_Confirm_Question>Bunu şimdi yapayım mı?</Flow_Confirm_Question>
 		<Flow_Confirm_EscHint>[b]Esc[/b] iptal eder. “[b]Evet[/b]” demeden hiçbir şey olmaz.</Flow_Confirm_EscHint>
 		<Flow_System_Note>Bu, cihazın genişletilmiş haklarıyla çalışır. Başlatıldıktan sonra sonuna kadar çalışır ve durdurulamaz.</Flow_System_Note>
-		<Flow_Yes_Default>Evet, başlat</Flow_Yes_Default>
+		<Flow_Yes_Default>Evet, başlatın</Flow_Yes_Default>
 		<Flow_Phase_Confirmed>Onaylandı</Flow_Phase_Confirmed>
 		<Flow_Phase_Running>Çalışıyor</Flow_Phase_Running>
 		<Flow_Phase_Checking>Sonucu kontrol ediyorum</Flow_Phase_Checking>
@@ -398,7 +399,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<Flow_ExitCode_Text>Hata kodu: {0}</Flow_ExitCode_Text>
 		<Flow_RunBar_Running>Çalışıyor: {0}</Flow_RunBar_Running>
 		<Flow_RunBar_Done>Tamamlandı: {0}</Flow_RunBar_Done>
-		<Flow_RunBar_Show>Göster</Flow_RunBar_Show>
+		<Flow_RunBar_Show>Gösterin</Flow_RunBar_Show>
 		<Flow_FreeSpace_Before>Önce boş: {0} GB</Flow_FreeSpace_Before>
 		<Flow_FreeSpace_After>Şimdi boş: {0} GB</Flow_FreeSpace_After>
 		<Flow_FreeSpace_Gained>+{0} GB boş alan</Flow_FreeSpace_Gained>
@@ -537,7 +538,7 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<AppError_80070BC2>Yükleme için yeniden başlatma gerekiyor. Cihazı yeniden başlatın.</AppError_80070BC2>
 		<AppError_80070070>Diskte yeterli alan yok. Disk alanı boşaltın ve tekrar deneyin.</AppError_80070070>
 		<AppError_80070005>Yükleme sırasında erişim reddedildi. Desteğe başvurun.</AppError_80070005>
-		<AppStalled_Note>Bir indirme uzun süredir ilerlemiyor. “Yeniden dene” bu uygulama için indirmeyi yeniden başlatır.</AppStalled_Note>
+		<AppStalled_Note>Bir indirme uzun süredir ilerlemiyor. “Yeniden deneyin” bu uygulama için indirmeyi yeniden başlatır.</AppStalled_Note>
 	</SystemInfo>
 
 	<!-- Action catalogue (Issues_List.xml). The English base texts are in Issues_List.xml, so en.xml only lists the categories. -->
@@ -566,7 +567,7 @@ Devam etmek istiyor musunuz?</Message>
 Devam etmek istiyor musunuz?</Message>
 			<Message Id="Msg_OneDrive_Restart_Step1">Bu ilk adım OneDrive’ı yeniden başlatır. OneDrive otomatik olarak kapanıp yeniden açılacak.
 
-Sorun devam ederse “OneDrive istemcisini sıfırla” eylemini çalıştırın.
+Sorun devam ederse “OneDrive istemcisini sıfırlayın” eylemini çalıştırın.
 
 Devam etmek istiyor musunuz?</Message>
 			<Message Id="Msg_OneDrive_Reset">OneDrive istemciniz sıfırlanacak. OneDrive istemcisini sıfırlamak veri kaybına neden olmaz.
@@ -882,10 +883,10 @@ Bu adım OneDrive istemcinizi sıfırlar. OneDrive istemcisini sıfırlamak veri
 				<Name>0x80071129 hatası</Name>
 			</Action>
 			<Action Id="Q_Device_SendLogs">
-				<Name>Cihaz günlüklerini destek ekibine gönder</Name>
+				<Name>Cihaz günlüklerini destek ekibine gönderin</Name>
 			</Action>
 			<Action Id="D_Defender_QuickScan">
-				<Name>Bu bilgisayarda virüs taraması yap (Microsoft Defender hızlı tarama)</Name>
+				<Name>Bu bilgisayarda virüs taraması yapın (Microsoft Defender hızlı tarama)</Name>
 				<Explanation>Bir virüsten şüpheleniyorsunuz, şüpheli bir dosya açıldı veya Windows Güvenliği bir uyarı gösteriyor. Eylem, Microsoft Defender ile hızlı bir tarama çalıştırır ve sonunda tehdit bulunup bulunmadığını bildirir.</Explanation>
 				<Alerte_MSG>Microsoft Defender ile hızlı bir tarama başlar. Tehditlerin en sık bulunduğu yerleri kontrol eder ve genellikle 5 ila 30 dakika sürer. Çalışmaya devam edebilirsiniz ancak bu sırada bilgisayar yavaşlayabilir. SelfX, tarama bittiğinde sonucu gösterir.
 
@@ -894,7 +895,7 @@ SelfX hiçbir dosyayı silmez veya değiştirmez. Defender bir tehdit bulursa bu
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_GpUpdate">
-				<Name>Bu bilgisayarın şirket ayarlarını (Grup İlkesi) yenile</Name>
+				<Name>Bu bilgisayarın şirket ayarlarını (Grup İlkesi) yenileyin</Name>
 				<Explanation>Şirketinizin ağ sürücüleri, yazıcılar veya güvenlik kuralları gibi ayarları gelmiyor veya güncel değil. Eylem, Windows'tan grup ilkelerini yeniden uygulamasını ister. Yalnızca bir etki alanına katılmış cihazlarda (hibrit katılmış cihazlar dahil) çalışır.</Explanation>
 				<Alerte_MSG>Windows, şirketinizin grup ilkelerini yeniden denetler ve uygular. Bu birkaç dakika sürebilir. Oturumunuz kapatılmaz ve Windows yeniden başlamaz; yeniden başlatma veya yeniden oturum açma gerektiren bir ayar ancak bundan sonra etkili olur. Cihazınız bir etki alanına katılmamışsa eylem 3 çıkış koduyla biter ve hiçbir şey değiştirmez. Terminal sunucusunda (Windows Server) yalnızca kendi kullanıcı ayarlarınız güncellenir, bilgisayarın ayarları güncellenmez.
 
@@ -922,14 +923,14 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Edge_Cache">
-				<Name>Microsoft Edge: önbelleği temizle</Name>
+				<Name>Microsoft Edge: önbelleği temizleyin</Name>
 				<Explanation>Web siteleri Microsoft Edge'de yüklenmiyor veya doğru görüntülenmiyor. Eylem yalnızca varsayılan profilin önbelleğini temizler.</Explanation>
 				<Alerte_MSG>Microsoft Edge hemen kapatılacak; web sitelerinde kaydedilmemiş girdiler kaybolur. Ardından varsayılan profilin önbelleği temizlenir. Çerezler, geçmiş, kayıtlı parolalar, yer işaretleri ve diğer profiller etkilenmez; web sitelerinde oturumunuz açık kalır.
 
 Devam etmek istiyor musunuz?</Alerte_MSG>
 			</Action>
 			<Action Id="D_Device_SendLogs">
-				<Name>Cihaz günlüklerini topla ve e-postayla destek ekibine gönder</Name>
+				<Name>Cihaz günlüklerini toplayın ve e-postayla destek ekibine gönderin</Name>
 			</Action>
 			<Action Id="D_Account_PasswordReset">
 				<Name>Parolayı unuttum veya süresi doldu: kendiniz sıfırlayın</Name>
@@ -950,129 +951,129 @@ Devam etmek istiyor musunuz?</Alerte_MSG>
 		<Plain>
 			<Group Id="Teams_ResetCache">
 				<NotNeeded>Teams bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Teams önbelleğini temizle</Yes>
+				<Yes>Evet, Teams önbelleğini temizleyin</Yes>
 			</Group>
 			<Group Id="Word_Reboot">
 				<NotNeeded>Word bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Word'ü yeniden başlat</Yes>
+				<Yes>Evet, Word'ü yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Excel_Reboot">
 				<NotNeeded>Excel bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Excel'i yeniden başlat</Yes>
+				<Yes>Evet, Excel'i yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Outlook_Reboot">
 				<NotNeeded>Klasik Outlook bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Outlook'u yeniden başlat</Yes>
+				<Yes>Evet, Outlook'u yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Store_Reset">
-				<Yes>Evet, Store önbelleğini sıfırla</Yes>
+				<Yes>Evet, Store önbelleğini sıfırlayın</Yes>
 			</Group>
 			<Group Id="OneDrive_Restart">
 				<NotNeeded>OneDrive bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, OneDrive'ı yeniden başlat</Yes>
+				<Yes>Evet, OneDrive'ı yeniden başlatın</Yes>
 			</Group>
 			<Group Id="OneDrive_Reset">
 				<NotNeeded>OneDrive bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, OneDrive'ı sıfırla</Yes>
+				<Yes>Evet, OneDrive'ı sıfırlayın</Yes>
 			</Group>
 			<Group Id="Outlook_TeamsAddIn">
 				<NotNeeded>Klasik Outlook bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Teams eklentisini aç</Yes>
+				<Yes>Evet, Teams eklentisini açın</Yes>
 			</Group>
 			<Group Id="Device_ClearCache">
-				<Yes>Evet, ad önbelleğini temizle</Yes>
+				<Yes>Evet, ad önbelleğini temizleyin</Yes>
 			</Group>
 			<Group Id="Device_Slow">
-				<Yes>Evet, geçici dosyaları ve çöpü sil</Yes>
+				<Yes>Evet, geçici dosyaları ve çöpü silin</Yes>
 			</Group>
 			<Group Id="Device_SyncTime">
-				<Yes>Evet, saati eşitle</Yes>
+				<Yes>Evet, saati eşitleyin</Yes>
 			</Group>
 			<Group Id="Intune_Restart">
 				<NotNeeded>Intune hizmeti bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Intune hizmetini yeniden başlat</Yes>
+				<Yes>Evet, Intune hizmetini yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Network_Restart">
-				<Yes>Evet, ağ kartlarını yeniden başlat</Yes>
+				<Yes>Evet, ağ kartlarını yeniden başlatın</Yes>
 			</Group>
 			<Group Id="OneDrive_Chkdsk">
-				<Yes>Evet, disk denetimini planla</Yes>
+				<Yes>Evet, disk denetimini planlayın</Yes>
 			</Group>
 			<Group Id="Device_SendLogs">
-				<Yes>Evet, günlükleri topla</Yes>
+				<Yes>Evet, günlükleri toplayın</Yes>
 			</Group>
 			<Group Id="Chrome_Cache">
 				<NotNeeded>Chrome bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Chrome verilerini sil</Yes>
+				<Yes>Evet, Chrome verilerini silin</Yes>
 			</Group>
 			<Group Id="Edge_Cache">
-				<Yes>Evet, Edge önbelleğini temizle</Yes>
+				<Yes>Evet, Edge önbelleğini temizleyin</Yes>
 			</Group>
 			<Group Id="Firefox_Cache">
 				<NotNeeded>Firefox bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Firefox verilerini sil</Yes>
+				<Yes>Evet, Firefox verilerini silin</Yes>
 			</Group>
 			<Group Id="Outlook_AutoComplete">
 				<NotNeeded>Klasik Outlook bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, adres önerilerini temizle</Yes>
+				<Yes>Evet, adres önerilerini temizleyin</Yes>
 			</Group>
 			<Group Id="Excel_NewInstance">
 				<NotNeeded>Excel bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, ikinci Excel penceresini aç</Yes>
+				<Yes>Evet, ikinci Excel penceresini açın</Yes>
 			</Group>
 			<Group Id="Device_BringWindowsBack">
-				<Yes>Evet, pencereleri geri getir</Yes>
+				<Yes>Evet, pencereleri geri getirin</Yes>
 			</Group>
 			<Group Id="Citrix_Restart">
-				<Yes>Evet, Citrix uygulamasını yeniden başlat</Yes>
+				<Yes>Evet, Citrix uygulamasını yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Office_ResetLicence">
 				<NotNeeded>Bu cihazda kayıtlı Office lisans verisi yok. Kaldırılacak bir şey yok.</NotNeeded>
-				<Yes>Evet, Office lisans verilerini kaldır</Yes>
+				<Yes>Evet, Office lisans verilerini kaldırın</Yes>
 			</Group>
 			<Group Id="OneDrive_Start">
 				<NotNeeded>OneDrive bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, OneDrive'ı başlat</Yes>
+				<Yes>Evet, OneDrive'ı başlatın</Yes>
 			</Group>
 			<Group Id="Defender_QuickScan">
-				<Yes>Evet, hızlı taramayı başlat</Yes>
+				<Yes>Evet, hızlı taramayı başlatın</Yes>
 			</Group>
 			<Group Id="Device_GpUpdate">
-				<Yes>Evet, ilkeleri güncelle</Yes>
+				<Yes>Evet, ilkeleri güncelleyin</Yes>
 			</Group>
 			<Group Id="Device_NoSound">
-				<Yes>Evet, sesi aç</Yes>
+				<Yes>Evet, sesi açın</Yes>
 			</Group>
 			<Group Id="Account_PasswordReset">
-				<Yes>Evet, parola sayfasını aç</Yes>
+				<Yes>Evet, parola sayfasını açın</Yes>
 			</Group>
 			<Group Id="Account_SecurityInfo">
-				<Yes>Evet, güvenlik bilgilerini aç</Yes>
+				<Yes>Evet, güvenlik bilgilerini açın</Yes>
 			</Group>
 			<Group Id="Fix_Defender">
-				<Yes>Evet, virüs imzalarını güncelle</Yes>
+				<Yes>Evet, virüs imzalarını güncelleyin</Yes>
 			</Group>
 			<Group Id="Fix_Compliance">
-				<Yes>Evet, virüs imzalarını güncelle</Yes>
+				<Yes>Evet, virüs imzalarını güncelleyin</Yes>
 			</Group>
 			<Group Id="Fix_Updates">
-				<Yes>Evet, Windows Update'i aç</Yes>
+				<Yes>Evet, Windows Update'i açın</Yes>
 			</Group>
 			<Group Id="Fix_PendingReboot">
-				<Yes>Evet, Windows'u yeniden başlat</Yes>
+				<Yes>Evet, Windows'u yeniden başlatın</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
-				<Yes>Evet, uygulama kurulumunu yeniden dene</Yes>
+				<Yes>Evet, uygulama kurulumunu yeniden deneyin</Yes>
 			</Group>
 			<Group Id="Fix_Disk">
-				<Yes>Evet, yer aç</Yes>
+				<Yes>Evet, yer açın</Yes>
 			</Group>
 			<Group Id="Fix_SearchIndex">
-				<Yes>Evet, Windows aramasını yeniden oluştur</Yes>
+				<Yes>Evet, Windows aramasını yeniden oluşturun</Yes>
 			</Group>
 			<Group Id="Fix_IME">
 				<NotNeeded>Intune hizmeti bu cihazda yüklü değil.</NotNeeded>
-				<Yes>Evet, Intune hizmetini yeniden başlat</Yes>
+				<Yes>Evet, Intune hizmetini yeniden başlatın</Yes>
 			</Group>
 		</Plain>
 		<Search>
