@@ -346,7 +346,18 @@ $Script:SelfXCompanyTextLimit = 400
 # Messages of SelfX itself that the service puts into the detail of a script check (HealthStatus.ps1, SelfXPaths.ps1): never company text.
 $Script:SelfXOwnHealthMessage = '^(Exit code: |Invalid health script filename|Health script not found or not listed in SelfX\.Config\.json|Health script reparse points|Health check timeout|Health check exceeded |TimeoutSeconds must be|PowerShell 7 is not installed|The code folder of SelfX|The folder App has no parent|''[^'']*'' is (outside the configuration folder|not a configuration file of SelfX)\.)'
 # An absolute drive path or a UNC path: defence in depth, a text with a path is never shown (it may come from an exception).
-$Script:SelfXAbsolutePath = '(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\\\\[^\\\s]'
+$Script:SelfXAbsolutePath = '(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\\\\[^\\\s]|(?<![:\w])//[^/\s]|%[A-Za-z_]+%[\\/]'
+# A card never shows more than this (the fixed sentences are short; the limit only guards the fallback to the raw detail).
+$Script:SelfXCardTextLimit = 1000
+
+function Limit-SelfXText {
+    # Cuts a text to Length characters without splitting a surrogate pair; the suffix is added after the cut.
+    param([string]$Text, [int]$Length, [string]$Suffix = '')
+    if ($Text.Length -le $Length) { return $Text }
+    $cut = [Math]::Max(0, $Length)
+    if ($cut -gt 0 -and [char]::IsHighSurrogate($Text[$cut - 1])) { $cut-- }
+    return ($Text.Substring(0, $cut) + $Suffix)
+}
 
 function ConvertTo-SelfXCompanyHealthText {
     # The text of a script check of the company, shown as written; not the messages of SelfX and not a text with an absolute path.
@@ -354,7 +365,7 @@ function ConvertTo-SelfXCompanyHealthText {
     param([string]$Detail, [string]$Neutral)
     if (-not $Detail -or $Detail -cmatch $Script:SelfXOwnHealthMessage -or $Detail -match $Script:SelfXAbsolutePath) { return $Neutral }
     $text = (Format-SelfXUserTimeText $Detail) -creplace '\{utc:[^}]*$', ''
-    if ($text.Length -gt $Script:SelfXCompanyTextLimit) { $text = $text.Substring(0, $Script:SelfXCompanyTextLimit) + [char]0x2026 }
+    $text = Limit-SelfXText $text $Script:SelfXCompanyTextLimit ([string][char]0x2026)
     if (-not $text.Trim()) { return $Neutral }
     return $text
 }
@@ -362,8 +373,9 @@ function ConvertTo-SelfXCompanyHealthText {
 function Get-SelfXStatusCardDetail {
     # The text on a status card: the sentence in the language of the user, else the technical detail, else the value.
     param([object]$Row)
+    if ($null -eq $Row) { return '' }
     foreach ($name in @('DetailText', 'Detail', 'Value')) {
-        if ($Row.PSObject.Properties[$name] -and "$($Row.$name)") { return "$($Row.$name)" }
+        if ($Row.PSObject.Properties[$name] -and "$($Row.$name)") { return (Limit-SelfXText "$($Row.$name)" $Script:SelfXCardTextLimit) }
     }
     return ''
 }
@@ -371,12 +383,14 @@ function Get-SelfXStatusCardDetail {
 function Get-SelfXTrayNoticeDetail {
     # The text of the notice of the tray: the sentence, else the technical detail, at most 180 characters.
     param([object]$Row, [int]$Limit = 180)
+    if ($null -eq $Row) { return '' }
+    $Limit = [Math]::Max(4, $Limit)
     $text = ''
     foreach ($name in @('DetailText', 'Detail')) {
         if ($Row.PSObject.Properties[$name] -and "$($Row.$name)") { $text = "$($Row.$name)"; break }
     }
-    if ($text.Length -gt $Limit) { $text = $text.Substring(0, $Limit - 3) + '...' }
-    return $text
+    if ($text.Length -le $Limit) { return $text }
+    return (Limit-SelfXText $text ($Limit - 3) '...')
 }
 
 function ConvertTo-SelfXHealthPlainText {
@@ -529,10 +543,13 @@ function ConvertTo-SelfXHealthPlainText {
                 # Output of Check-Compliance.ps1. The service keeps only 400 characters of it, so the end may be missing: the criteria
                 # are looked for by their names at the start of an item, never by the whole sentence. An unknown criterion is left out.
                 $body = $Matches[1]
+                if ($body.Length -gt 1000) { $body = $body.Substring(0, 1000) }
                 $criteria = New-Object System.Collections.Generic.List[string]
                 $unreadable = $false
                 foreach ($found in [regex]::Matches($body, '(?:^|; )(Intune enrollment|BitLocker|Secure Boot|TPM|Firewall|Defender signatures|Defender|OS version) \((not readable)?')) {
-                    if ($found.Groups[2].Success) { $unreadable = $true; continue }
+                    # An item cut inside "(not readable" ("BitLocker (not rea") is unreadable, not "not met".
+                    $tail = $body.Substring($found.Index + $found.Length)
+                    if ($found.Groups[2].Success -or ($tail.Length -lt 12 -and 'not readable'.StartsWith($tail, [StringComparison]::Ordinal))) { $unreadable = $true; continue }
                     $key = switch -CaseSensitive ($found.Groups[1].Value) {
                         'Intune enrollment' { 'HealthText_Compliance_Enrollment' }
                         'BitLocker' { 'HealthText_Compliance_BitLocker' }

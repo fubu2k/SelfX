@@ -2003,6 +2003,23 @@ try {
         $trayLong = Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText = ('a' * 200); Detail='B' })
         Assert-Equal $trayLong (('a' * 177) + '...') "$tag tray: 180 characters at most"
         Assert-Equal (Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText = ('a' * 180) })).Length 180 "$tag tray: 180 characters stay whole"
+        # Review B22-R: more paths, a cut inside "(not readable", a cap on every card text, no split of a surrogate pair.
+        foreach ($message in @('//fileserver/share/x.log', '%ProgramData%\SelfX\x.log', 'Backup copied to \\nas\backup')) {
+            Assert-Equal (Get-PlainText (& $rowOf 'Custom' 'OK' $message)) (T 'HealthText_OK') "$tag path-like text gives the neutral sentence ($message)"
+        }
+        Assert-Equal (Get-PlainText (& $rowOf 'Custom' 'OK' 'Report: https://intranet.example/status')) 'Report: https://intranet.example/status' "$tag a web address is no path"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' 'Not met: BitLocker (not rea')) (T 'HealthText_Compliance_Unreadable') "$tag compliance: cut inside (not readable is unreadable, not not met"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' 'Not met: TPM (not ready); BitLocker (')) ((T 'HealthText_Compliance_NotMet' (T 'HealthText_Compliance_Tpm')) + ' ' + (T 'HealthText_Compliance_Unreadable')) "$tag compliance: cut right after the bracket is unreadable"
+        Assert-Equal (Get-PlainText (& $rowOf 'Compliance' 'Pending' ('Not met: ' + ('Firewall (; ' * 30000)))).Length ((T 'HealthText_Compliance_NotMet' (T 'HealthText_Compliance_Firewall')).Length) "$tag compliance: a very long text is read only up to its first 1000 characters"
+        Assert-Equal (Get-SelfXStatusCardDetail ([pscustomobject]@{ Detail = ('a' * 2000) })).Length 1000 "$tag card: the fallback to the raw detail is capped"
+        Assert-Equal (Get-SelfXStatusCardDetail $null) '' "$tag card: no row gives an empty text"
+        Assert-Equal (Get-SelfXTrayNoticeDetail $null) '' "$tag tray: no row gives an empty text"
+        Assert-Equal (Get-SelfXTrayNoticeDetail ([pscustomobject]@{ Detail = 'abcdefgh' }) 2) 'a...' "$tag tray: a tiny limit does not throw"
+        $emoji = [char]::ConvertFromUtf32(0x1F600)
+        $pairText = Get-PlainText (& $rowOf 'Custom' 'Error' (('x' * 399) + $emoji + ('y' * 10)))
+        Assert-Equal $pairText (('x' * 399) + $ellipsis) "$tag company text: a surrogate pair is not split"
+        $trayPair = Get-SelfXTrayNoticeDetail ([pscustomobject]@{ DetailText = (('x' * 176) + $emoji + ('y' * 10)) })
+        Assert-Equal $trayPair (('x' * 176) + '...') "$tag tray: a surrogate pair is not split"
     }
     [Threading.Thread]::CurrentThread.CurrentCulture = $b22Culture
     $windowSourceR = [IO.File]::ReadAllText("$sources\Self_X.ps1")
