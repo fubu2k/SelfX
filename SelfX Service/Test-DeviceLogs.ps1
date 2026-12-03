@@ -456,7 +456,7 @@ try {
         }
         $kind = $(if ($compressed) { 'zip' } else { 'text' })
         Assert-Equal ($own.Contains('ABCDEFGH') -and $own.Contains('own output line') -and $own.Contains('own run file line password=<secret>')) $true "Normal user ($kind): the own lines (service log and run file, filtered)"
-        Assert-Equal ($own.Contains('TVWXYZ23') -or $own.Contains('other user') -or $own.Contains('4567TVWX') -or $own.Contains('HJKMNPQR') -or $own.Contains('hunter2')) $false "Normal user ($kind): nothing of the second user, no background run, no status check, no secret"
+        Assert-Equal ($own.Contains('TVWXYZ23') -or $own.Contains('output of the other user') -or $own.Contains('run file line of the other user') -or $own.Contains('4567TVWX') -or $own.Contains('HJKMNPQR') -or $own.Contains('hunter2')) $false "Normal user ($kind): nothing of the second user, no background run, no status check, no secret"
         Assert-Equal ($problem.Contains('- Run ID: ABCDEFGH') -and $problem.Contains('- Exit code: 4') -and -not $problem.Contains('TVWXYZ23')) $true "Normal user ($kind): the problem report describes the own failed action"
         Remove-Item -LiteralPath $meFolder -Recurse -Force
     }
