@@ -347,6 +347,8 @@
 		<StatusHead_Soon_Many>Я бачу, що пристрій працює. Незабаром варто зайнятися кількома пунктами ({0}).</StatusHead_Soon_Many>
 		<StatusHead_Checking>Перевіряю ваш пристрій.</StatusHead_Checking>
 		<StatusHead_Unavailable>Зараз я не можу визначити стан вашого пристрою.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Зараз я не можу отримати стан пристрою.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Станом на {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Скажіть, що не працює. Я покажу відповідні рішення.</StatusHead_Neutral>
 		<StatusHead_Action>Переглянути зараз</StatusHead_Action>
 		<More_Solutions_Show>Показати більше рішень ({0})</More_Solutions_Show>

@@ -347,6 +347,8 @@
 		<StatusHead_Soon_Many>您的裝置運作正常。您應該儘快處理 {0} 項內容。</StatusHead_Soon_Many>
 		<StatusHead_Checking>我正在檢查您的裝置。</StatusHead_Checking>
 		<StatusHead_Unavailable>我現在無法讀取您的裝置狀態。</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>我現在無法取得裝置狀態。</StatusHead_ServiceDown>
+		<StatusHead_AsOf>截至 {0}：{1}</StatusHead_AsOf>
 		<StatusHead_Neutral>請告訴我什麼不能正常運作，我會顯示相符的解決方法。</StatusHead_Neutral>
 		<StatusHead_Action>立即查看</StatusHead_Action>
 		<More_Solutions_Show>顯示更多解決方法（{0}）</More_Solutions_Show>

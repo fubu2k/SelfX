@@ -347,6 +347,8 @@ Descrição do problema:</Report_Mail_Body>
 		<StatusHead_Soon_Many>O seu dispositivo funciona. Deve tratar de {0} coisas em breve.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Estou a verificar o seu dispositivo.</StatusHead_Checking>
 		<StatusHead_Unavailable>Neste momento não consigo ler o estado do seu dispositivo.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Neste momento não consigo obter o estado do dispositivo.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Estado de {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Diga-me o que não funciona. Vou mostrar-lhe as soluções adequadas.</StatusHead_Neutral>
 		<StatusHead_Action>Ver agora</StatusHead_Action>
 		<More_Solutions_Show>Mostrar mais soluções ({0})</More_Solutions_Show>

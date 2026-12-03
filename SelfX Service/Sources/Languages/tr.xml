@@ -347,6 +347,8 @@ Sorunun açıklaması:</Report_Mail_Body>
 		<StatusHead_Soon_Many>Cihazınız çalışıyor. Yakında {0} şeyle ilgilenmeniz gerekir.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Cihazınızı kontrol ediyorum.</StatusHead_Checking>
 		<StatusHead_Unavailable>Şu anda cihazınızın durumunu okuyamıyorum.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Şu anda cihaz durumunu alamıyorum.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>{0} itibarıyla: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Neyin çalışmadığını söyleyin. Uygun çözümleri göstereceğim.</StatusHead_Neutral>
 		<StatusHead_Action>Şimdi bakın</StatusHead_Action>
 		<More_Solutions_Show>Daha fazla çözüm göster ({0})</More_Solutions_Show>

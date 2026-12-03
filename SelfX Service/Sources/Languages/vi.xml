@@ -347,6 +347,8 @@ Mô tả sự cố:</Report_Mail_Body>
 		<StatusHead_Soon_Many>Thiết bị của bạn đang hoạt động. Bạn nên xử lý {0} mục sớm.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Tôi đang kiểm tra thiết bị của bạn.</StatusHead_Checking>
 		<StatusHead_Unavailable>Hiện giờ tôi không đọc được trạng thái thiết bị của bạn.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Hiện giờ tôi không lấy được trạng thái thiết bị.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Tính đến {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Hãy cho tôi biết cái gì không hoạt động. Tôi sẽ hiện các giải pháp phù hợp.</StatusHead_Neutral>
 		<StatusHead_Action>Xem ngay</StatusHead_Action>
 		<More_Solutions_Show>Hiện thêm giải pháp ({0})</More_Solutions_Show>

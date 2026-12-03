@@ -347,6 +347,8 @@ SelfX Service द्वारा {1} को एकत्र किए गए {0}
 		<StatusHead_Soon_Many>आपका डिवाइस चल रहा है। आपको जल्द ही {0} चीज़ों का ध्यान रखना चाहिए।</StatusHead_Soon_Many>
 		<StatusHead_Checking>मैं आपका डिवाइस जाँच रहा हूँ।</StatusHead_Checking>
 		<StatusHead_Unavailable>मैं अभी आपके डिवाइस की स्थिति नहीं पढ़ पा रहा हूँ।</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>मैं अभी डिवाइस की स्थिति प्राप्त नहीं कर पा रहा हूँ।</StatusHead_ServiceDown>
+		<StatusHead_AsOf>{0} तक की स्थिति: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>बताइए क्या काम नहीं कर रहा है। मैं मिलते-जुलते समाधान दिखाऊँगा।</StatusHead_Neutral>
 		<StatusHead_Action>अभी देखें</StatusHead_Action>
 		<More_Solutions_Show>और समाधान दिखाएँ ({0})</More_Solutions_Show>

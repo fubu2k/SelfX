@@ -347,6 +347,8 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<StatusHead_Soon_Many>آپ کا آلہ چل رہا ہے۔ آپ کو جلد ہی {0} چیزوں کا خیال رکھنا چاہیے۔</StatusHead_Soon_Many>
 		<StatusHead_Checking>میں آپ کا آلہ چیک کر رہا ہوں۔</StatusHead_Checking>
 		<StatusHead_Unavailable>میں اس وقت آپ کے آلے کی حالت نہیں پڑھ سکتا۔</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>میں اس وقت آلے کی حالت حاصل نہیں کر سکتا۔</StatusHead_ServiceDown>
+		<StatusHead_AsOf>{0} تک کی حالت: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>بتائیں کیا کام نہیں کر رہا۔ میں مناسب حل دکھاؤں گا۔</StatusHead_Neutral>
 		<StatusHead_Action>ابھی دیکھیں</StatusHead_Action>
 		<More_Solutions_Show>مزید حل دکھائیں ({0})</More_Solutions_Show>

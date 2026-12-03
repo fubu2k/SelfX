@@ -347,6 +347,8 @@ Beschrijving van het probleem:</Report_Mail_Body>
 		<StatusHead_Soon_Many>Uw apparaat werkt. U moet binnenkort {0} dingen aanpakken.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Ik controleer uw apparaat.</StatusHead_Checking>
 		<StatusHead_Unavailable>Ik kan de toestand van uw apparaat nu niet lezen.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Ik kan de apparaatstatus nu niet ophalen.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Stand van {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Vertel me wat niet werkt. Ik laat u passende oplossingen zien.</StatusHead_Neutral>
 		<StatusHead_Action>Nu bekijken</StatusHead_Action>
 		<More_Solutions_Show>Meer oplossingen tonen ({0})</More_Solutions_Show>

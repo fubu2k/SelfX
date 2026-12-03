@@ -347,6 +347,8 @@
 		<StatusHead_Soon_Many>دستگاه شما کار می‌کند. باید به زودی به {0} مورد رسیدگی کنید.</StatusHead_Soon_Many>
 		<StatusHead_Checking>دستگاه شما را بررسی می‌کنم.</StatusHead_Checking>
 		<StatusHead_Unavailable>الان نمی‌توانم وضعیت دستگاه شما را بخوانم.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>الان نمی‌توانم وضعیت دستگاه را دریافت کنم.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>وضعیت {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>بگویید چه چیزی کار نمی‌کند. راه‌حل‌های مناسب را نشان می‌دهم.</StatusHead_Neutral>
 		<StatusHead_Action>همین حالا نگاه کنید</StatusHead_Action>
 		<More_Solutions_Show>نمایش راه‌حل‌های بیشتر ({0})</More_Solutions_Show>

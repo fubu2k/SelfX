@@ -136,6 +136,16 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   recycle bin is emptied as before but not counted, because Windows reports no size for it. Below 1 MB the result
   has no size. The log line gives the size of all deleted files instead of the first level only. A file in use no
   longer stops the removal of the other files in the same folder. The new text exists in all 24 language files.
+- When the SelfX service does not answer (the check of the service fails), the sentence at the top of the start page says *I cannot get the device
+  status right now* (like the status icon) and offers no *Have a look now*, and the counter at *Device status* is
+  gone. Before, the rows of the last successful check stayed and the old result was shown as if it were current. The
+  rows stay on the device status page with their *Last checked* time. When the service answers again, the real
+  state counts again. Data that is older than three intervals of the background check (at least 30 minutes; 60
+  minutes when the background check is paused) is shown with its time (*As of 10:15: …*), also in the tooltip of the
+  counter. The banner of the *Device status* page names the time of old rows in the same way. A check that fails while the service answers (for example a refused *Check all*) only changes the
+  recommendation, as before. The two new texts exist in all 24 language files; the Spanish, Italian and French
+  *As of* texts no longer contain a preposition that only fits a time of day. Not tried on a device: stopping and starting the
+  service with a window open (manual test in the pull request).
 
 ### Package wizard
 
@@ -221,6 +231,12 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   writes no log of its own; its report has no run ID. A script log now belongs to its run without comparing times. The service first removes every `SELFX_*` variable of its own environment, so only its
   own values reach a script; a value in another form is ignored with a warning line. User logs stay as they were. Not
   yet tried on a device: an action and the background check with an installed service.
+- One message is one entry in the logs of the window, the status icon and the scripts (`Write-SelfXLog`). Like in
+  `SelfXService.log`, ESC, every other control character, U+0085, U+2028 and U+2029 are replaced by `?`, so a text with
+  one of them can no longer break an entry or fake one of its own (before, a viewer could show it as a new line with its
+  own time). A line break (also a CR alone, which was dropped before) still continues on an indented line. The tab stays
+  and the length is not cut. One function does this for all of them. Not yet tried on a device: the window and an
+  installed service with a message that holds such characters (for example the French restart hint).
 - Licence texts on every device in `App\Licenses`. The .NET runtime inside the two single-file programs is under the Microsoft
   .NET Library License; its text is shipped and the notice files explain which parts are MIT and which are Microsoft's terms.
   `THIRD-PARTY-NOTICES.txt` in the repository holds the licenses of the third-party parts with their texts. It is installed into `App\Licenses` and is part of the payload archive. Whoever downloads,

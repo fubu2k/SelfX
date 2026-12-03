@@ -347,6 +347,8 @@ Maelezo ya tatizo:</Report_Mail_Body>
 		<StatusHead_Soon_Many>Kifaa chako kinafanya kazi. Unapaswa kushughulikia {0} vitu hivi karibuni.</StatusHead_Soon_Many>
 		<StatusHead_Checking>Ninakagua kifaa chako.</StatusHead_Checking>
 		<StatusHead_Unavailable>Sasa hivi siwezi kusoma hali ya kifaa chako.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Sasa hivi siwezi kupata hali ya kifaa.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Hali ya {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Niambie nini hakifanyi kazi. Nitakuonyesha suluhisho zinazofaa.</StatusHead_Neutral>
 		<StatusHead_Action>Angalia sasa</StatusHead_Action>
 		<More_Solutions_Show>Onyesha suluhisho zaidi ({0})</More_Solutions_Show>

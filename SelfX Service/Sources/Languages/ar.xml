@@ -347,6 +347,8 @@
 		<StatusHead_Soon_Many>جهازك يعمل. ما يجب أن تهتم به قريبًا ({0}).</StatusHead_Soon_Many>
 		<StatusHead_Checking>أنا أفحص جهازك.</StatusHead_Checking>
 		<StatusHead_Unavailable>لا أستطيع قراءة حالة جهازك الآن.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>لا أستطيع جلب حالة الجهاز الآن.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>حتى {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>أخبرني بما لا يعمل. سأعرض لك الحلول المناسبة.</StatusHead_Neutral>
 		<StatusHead_Action>ألقِ نظرة الآن</StatusHead_Action>
 		<More_Solutions_Show>أظهر حلولًا أخرى ({0})</More_Solutions_Show>

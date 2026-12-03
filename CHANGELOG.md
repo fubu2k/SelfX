@@ -144,6 +144,16 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   1 MB nennt das Ergebnis keine Größe. Die Protokollzeile nennt die Größe aller gelöschten Dateien statt nur der ersten
   Ebene. Eine Datei in Benutzung hält die Löschung der übrigen Dateien im selben Ordner nicht mehr auf. Der neue Text
   liegt in allen 24 Sprachdateien.
+- Antwortet der SelfX-Dienst nicht (die Prüfung des Dienstes schlägt fehl), sagt der Satz oben auf der Startseite *Den Gerätestatus kann ich gerade nicht
+  abrufen* (wie das Statussymbol) und bietet kein *Jetzt ansehen* an; der Zähler am *Gerätestatus* verschwindet.
+  Bisher blieben die Zeilen der letzten erfolgreichen Prüfung stehen, und das alte Ergebnis erschien wie ein aktuelles.
+  Die Zeilen bleiben auf der Seite Gerätestatus mit ihrer Zeit *Zuletzt geprüft* sichtbar. Antwortet der Dienst wieder,
+  gilt wieder der echte Stand. Daten, die älter sind als drei Intervalle der Hintergrundprüfung (mindestens 30 Minuten;
+  60 Minuten, wenn die Hintergrundprüfung pausiert), erscheinen mit ihrer Zeit (*Stand 10:15: …*), auch im Tooltip des
+  Zählers. Das Banner der Seite *Gerätestatus* nennt die Zeit alter Zeilen ebenso. Scheitert eine Prüfung, während der Dienst antwortet (zum Beispiel ein abgelehntes *Alle prüfen*), ändert
+  das nur die Empfehlung, wie bisher. Die zwei neuen Texte liegen in allen 24 Sprachdateien; die Texte *Stand* in
+  Spanisch, Italienisch und Französisch enthalten keine Präposition mehr, die nur zu einer Uhrzeit passt. Nicht auf einem Gerät geprüft: Dienst stoppen und
+  starten bei offenem Fenster (manuelle Testanleitung im Pull Request).
 
 ### Paket-Assistent
 
@@ -235,6 +245,13 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   seiner eigenen Umgebung, damit nur seine eigenen Werte ein Skript erreichen; ein Wert in anderer Form wird mit einer
   Warnzeile ignoriert. Nutzerlogs bleiben, wie sie sind. Noch nicht auf einem Gerät geprüft: eine Aktion und die
   Hintergrundprüfung mit installiertem Dienst.
+- Eine Meldung ist ein Eintrag in den Logs des Fensters, des Statussymbols und der Skripte (`Write-SelfXLog`). Wie in
+  `SelfXService.log` werden ESC, jedes andere Steuerzeichen, U+0085, U+2028 und U+2029 durch `?` ersetzt. Ein Text mit
+  einem davon kann dadurch keinen Eintrag mehr zerreißen oder einen eigenen vortäuschen (vorher konnte ein Anzeigeprogramm
+  ihn als neue Zeile mit eigener Uhrzeit zeigen). Ein Zeilenumbruch (auch ein einzelnes CR, das vorher weggelassen wurde)
+  geht weiter in einer eingerückten Zeile. Der Tabulator bleibt, die Länge wird nicht gekürzt. Eine Funktion erledigt das
+  für alle. Noch nicht auf einem Gerät geprüft: das Fenster und ein installierter Dienst mit einer Meldung, die solche
+  Zeichen enthält (zum Beispiel der französische Neustart-Hinweis).
 - Lizenztexte auf jedem Gerät in `App\Licenses`. Die .NET-Laufzeit in den beiden Single-File-Programmen steht unter der
   Microsoft .NET Library License; ihr Text wird mitgeliefert, und die Hinweisdateien erklären, welche Teile MIT sind und welche
   unter den Bedingungen von Microsoft stehen. `THIRD-PARTY-NOTICES.txt` im Repository enthält die Lizenzen der Teile anderer

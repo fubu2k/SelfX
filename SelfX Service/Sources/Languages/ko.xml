@@ -347,6 +347,8 @@ SelfX Service가 {1}에 수집한 {0}의 장치 로그를 첨부합니다.
 		<StatusHead_Soon_Many>장치는 작동하고 있습니다. 곧 {0}개 항목을 살펴보셔야 합니다.</StatusHead_Soon_Many>
 		<StatusHead_Checking>장치를 확인하고 있습니다.</StatusHead_Checking>
 		<StatusHead_Unavailable>지금은 장치 상태를 읽을 수 없습니다.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>지금은 장치 상태를 가져올 수 없습니다.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>{0} 기준: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>작동하지 않는 것을 알려 주세요. 맞는 해결 방법을 보여 드리겠습니다.</StatusHead_Neutral>
 		<StatusHead_Action>지금 확인하기</StatusHead_Action>
 		<More_Solutions_Show>해결 방법 더 보기 ({0})</More_Solutions_Show>
