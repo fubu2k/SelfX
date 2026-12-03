@@ -1499,7 +1499,7 @@ Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch, Türki
 Englisch ist die Referenz und der Rückfall. Die übrigen Sprachen wurden maschinell übersetzt.
 **Lass sie vor einem Rollout von Muttersprachlern prüfen.**
 
-**Anrede.** Deutsch spricht den Nutzer mit *Du* an, und SelfX redet von sich in der Ich-Form. Jede andere Sprache
+**Anrede.** Deutsch spricht den Nutzer mit *Du* an, und SelfX redet von sich in der Ich-Form. Ein deutscher Text ist die Ausnahme: der Hinweis am Ende einer gekürzten Ticket- oder Bericht-E-Mail (`Mail_Cut_Text`) steht in der *Sie*-Form, weil er in der E-Mail an den Support steht. Jede andere Sprache
 bleibt in allen Texten bei einer Form, damit ein Text nie zwei Formen mischt:
 
 | Regel | Sprachen |

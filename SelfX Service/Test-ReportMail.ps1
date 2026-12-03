@@ -26,6 +26,7 @@
                                               Ticket_Info_Text, Ticket_Row_Text and Loses (R6, R10); Report_Folder_Failed_Text
     3.1.1    2026-12-03  fubu2k               B-2-R: passes in an elevated run too (Set-TestOwner, Test-ElevatedRun by the owner SID of a new file;
                                               the folder created by an elevated window gives NotOwner and the fallback, checked)
+    3.1.1    2026-12-03  fubu2k               de: Mail_Cut_Text is in the Sie form (checked here instead of the Du check)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -499,10 +500,14 @@ foreach ($p in $promises) {
 foreach ($key in 'Report_Mail_Body', 'Report_Mail_Body_Manual') {
 	Assert-Equal ("$($de.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)" -cmatch 'Guten Tag|\bSie\b|\bIhnen\b|\bIhr(e|en|em|er)?\b') $false "de: $key without the Sie form"
 }
-foreach ($key in 'Ticket_Manual_Text', 'Report_Mail_Manual_Text', 'Mail_Cut_Text', 'Tooltip_SendLogs', 'Ticket_Info_Text') {
+foreach ($key in 'Ticket_Manual_Text', 'Report_Mail_Manual_Text', 'Tooltip_SendLogs', 'Ticket_Info_Text') {
 	# The Sie form shows in the pronouns of address and in the verb before Sie ("Senden Sie"); "Sie liegt" means the file.
 	Assert-Equal ("$($de.SelectSingleNode("/SelfX_Language/UI/$key").InnerText)" -cmatch '\bIhnen\b|\bIhr(e|en|em|er)?\b|\b\w+en Sie\b') $false "de: $key in the du form"
 }
+# The note at the end of a shortened mail stands in the e-mail to the support: Sie form, no Du word.
+$cutDe = "$($de.SelectSingleNode('/SelfX_Language/UI/Mail_Cut_Text').InnerText)"
+Assert-Equal ($cutDe -cmatch '\bIhr Mailprogramm\b') $true 'de: Mail_Cut_Text in the Sie form'
+Assert-Equal ($cutDe -cmatch '\b(dein|deine|deinem|deiner|H.nge|dir|dich)\b') $false 'de: Mail_Cut_Text without a Du word'
 Assert-Equal "$($de.SelectSingleNode('/SelfX_Language/UI/Report_Folder_Name').InnerText)" 'SelfX-Berichte' 'de: folder name SelfX-Berichte'
 Assert-Equal "$($en.SelectSingleNode('/SelfX_Language/UI/Report_Folder_Name').InnerText)" 'SelfX Reports' 'en: folder name SelfX Reports'
 
