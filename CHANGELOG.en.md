@@ -413,7 +413,11 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   service stops and the files are exchanged by renames. When a later step fails, the version of before comes back with its
   service and status icon, and the installation ends with exit code 1. A run that stopped in the middle (power loss) is undone
   or finished by the next run; while it is unfinished, the detection reports "not installed". The path of `SelfX.exe` stays the
-  same, so the taskbar entry of the status icon and "always show" stay. A configuration package is refused while an update did
+  same, so the taskbar entry of the status icon and "always show" stay. The service stays registered when its path is the same.
+  A way back that stops (for example at the service) is continued by the next run without taking the old files for new ones; a
+  state file that cannot be read never counts as "no installation". The update counts as complete once the protected folder
+  `SelfX.UpdateDone` exists. After an interrupted update the package is compared with the trust mode the device goes back to. Every
+  check that changes nothing runs before `%ProgramData%\SelfX` is prepared. A configuration package is refused while an update did
   not finish. Uninstall removes the work folders.
 - The status icon shows no "updated" notice when the installed version is older than the one the user saw last (an older
   package, or the version of before after a failed update).
@@ -473,6 +477,8 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
 
 ### Known limits
 
+- Update from a version before 3.1.0 that fails after the exchange: the files come back, but the installer does not register
+  their service again; a service that is still registered for that program is started.
 - Update with a way back: tried with the automatic tests; not yet tried on a device (update with an open window and status icon,
   a locked file, an update ended in the middle), not with Autopilot / ESP and not on Windows Server.
 - Terminal server mode is a preview until it has been tested on a server.

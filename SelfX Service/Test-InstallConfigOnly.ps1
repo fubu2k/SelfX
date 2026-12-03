@@ -17,7 +17,7 @@
     Name    : Test-InstallConfigOnly.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -29,6 +29,7 @@
                                               a folder named Detection.ps1 and files with similar names are refused
     3.1.1    2026-12-03  fubu2k               R3: refused while an update did not finish (InstallFolder.UpdateOld); Reset-SelfXConfigFolderRights without /T and /C;
                                               Uninstall.ps1 removes the work folders of an interrupted update
+    3.1.2    2026-12-03  fubu2k               R3-R: with UpdateDone next to UpdateOld the configuration package runs
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -304,7 +305,10 @@ try {
 	New-Item -ItemType Directory -Path ($install + '.UpdateOld') | Out-Null
 	Assert-Equal (Invoke-Config) 'refused: An update of SelfX did not finish on this device. Install the full package first. Nothing was changed.' 'R3: an unfinished update: refused'
 	Test-NothingChanged 'Unfinished update'
-	Remove-Item -LiteralPath ($install + '.UpdateOld') -Recurse -Force
+	# R3-R6: with the mark of a complete update (UpdateDone) the update counts as finished: the configuration package runs.
+	New-Item -ItemType Directory -Path ($install + '.UpdateDone') | Out-Null
+	Assert-Equal (Invoke-Config) 'accepted' 'R3-R6: UpdateOld with UpdateDone: the configuration package runs'
+	Remove-Item -LiteralPath ($install + '.UpdateOld'), ($install + '.UpdateDone') -Recurse -Force
 	# ---- the reset of the rights of Config never uses /T (it would follow a junction below Config as SYSTEM) nor /C (errors would be hidden)
 	$resetText = ($ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Reset-SelfXConfigFolderRights' }, $true).Extent.Text -split "`r?`n" | Where-Object { $_ -notmatch '^\s*#' }) -join ' '
 	Assert-Equal ($resetText -match '(?i)\s/T\b') $false 'Reset-SelfXConfigFolderRights: no /T'

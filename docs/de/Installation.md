@@ -685,45 +685,65 @@ und die bisherige Installation bleibt unverändert. Danach:
 
 ### Update mit Rückweg
 
-Ein Update lässt ein Gerät nie ohne SelfX zurück. Die Reihenfolge:
+Ein Update lässt ein Gerät nicht ohne SelfX zurück, solange der Installer Dateien verschieben und den Dienst anlegen kann. Was bei
+einem Fehler zurückkommt und wann ein zweiter Lauf nötig ist, steht unten. Die Reihenfolge:
 
-1. **Prüfen ohne Änderung.** Windows, PowerShell 7, die Programme in `Bin`, beide Listen und im Vertrauensmodus Signatur die
-   Signaturen. Ein Fehler endet mit Exitcode 1; nichts wurde geändert.
+1. **Prüfen ohne Änderung.** Windows, im Vertrauensmodus Signatur die Signaturen, die Programme in `Bin`, beide Listen des Pakets,
+   die Version, `Tool_Config.xml` und PowerShell 7. Ein Fehler endet mit Exitcode 1, bevor `%ProgramData%\SelfX` oder der
+   Installationsordner berührt wird; den Grund zeigt die Konsole, nicht `Install.log` (das Log beginnt nach diesen Prüfungen).
 2. **Bereitstellen.** Das neue `App` und `Config` werden nach `%ProgramFiles%\SelfX.UpdateStage` kopiert (neben dem
    Installationsordner, dasselbe Laufwerk) und dort geprüft. Der Ordner bekommt seine Rechte schon beim Anlegen: SYSTEM und
    Administratoren Vollzugriff, Benutzer lesen und ausführen. Die installierte Version und ihr Dienst laufen weiter. Ein Fehler hier
    ändert an der installierten Version nichts.
 3. **Tauschen.** Erst jetzt stoppt der Dienst, und jeder SelfX-Prozess endet (Fenster und Statussymbole aller Nutzer, Prüfungen und
-   Aktionen des Dienstes; auch eine laufende Aktion wird beendet). Der Inhalt von `%ProgramFiles%\SelfX` wandert nach
-   `%ProgramFiles%\SelfX.UpdateOld`, das neue `App` und `Config` wandern hinein. Das sind Umbenennungen auf demselben Laufwerk und
-   dauern Augenblicke. Gesperrte Einträge werden 20 Sekunden lang wiederholt. Der Ordner `%ProgramFiles%\SelfX` selbst bleibt, damit
-   behält `App\SelfX.exe` seinen Pfad: Der Eintrag des Statussymbols in den Taskleisten-Einstellungen und die Wahl „immer anzeigen“
-   bleiben.
+   Aktionen des Dienstes; auch eine laufende Aktion wird beendet). Der Stand von vorher (Aufbau, Vertrauensanker, Version in Apps &
+   Features) wird nach `%ProgramFiles%\SelfX.UpdateOld\SelfX.Update.json` geschrieben und auf die Platte gebracht. Dann wandert der
+   Inhalt von `%ProgramFiles%\SelfX` nach `SelfX.UpdateOld`, das neue `App` und `Config` wandern hinein. Das sind Umbenennungen auf
+   demselben Laufwerk und dauern Augenblicke. Gesperrte Einträge werden 20 Sekunden lang wiederholt. Der Ordner
+   `%ProgramFiles%\SelfX` selbst bleibt, damit behält `App\SelfX.exe` seinen Pfad: Der Eintrag des Statussymbols in den
+   Taskleisten-Einstellungen und die Wahl „immer anzeigen“ bleiben.
 4. **Abschließen.** Rechte, eine zweite Prüfung der installierten Dateien, Ereignisprotokoll, Vertrauensanker, Debug-Schlüssel,
-   Dienst (angelegt und gestartet), Verknüpfungen, Apps & Features, Autostart des Statussymbols. Dann wird `SelfX.UpdateOld` in
-   einem Schritt in `SelfX.UpdateDone` umbenannt und gelöscht, und das Statussymbol startet in jeder aktiven Sitzung neu.
+   Dienst, Verknüpfungen, Apps & Features, Autostart des Statussymbols. Der Dienst bleibt angemeldet, wenn er schon auf
+   `App\SelfXService.exe` zeigt; neu angelegt wird er nur bei einem anderen Pfad oder wenn `Service_Privileges` auf `Default`
+   wechselt. Dann entsteht der leere geschützte Ordner `SelfX.UpdateDone`: Ab diesem Moment gilt die neue Version. Die Arbeitsordner
+   werden gelöscht, und das Statussymbol startet in jeder aktiven Sitzung neu.
 
-Scheitert ein Schritt aus 3 oder 4, kommt die Version von vorher zurück: ihre Dateien, ihr Vertrauensanker, ihre Version in
-Apps & Features und ihr Dienst; das Statussymbol startet wieder. Die Installation endet mit Exitcode 1, den Grund nennt
-`Install.log`. Einen Hinweis „aktualisiert“ zeigt das Statussymbol in diesem Fall nicht.
+**Scheitert ein Schritt aus 3 oder 4** (auch wenn `SelfX.UpdateDone` nicht angelegt werden kann), kommt die Version von vorher in zwei
+Phasen zurück. Zuerst wird jeder neue Eintrag aus dem Installationsordner genommen; dann wird aus `SelfX.Update.json`
+`SelfX.Undo.json`. Danach kommen die Dateien von vorher zurück, dann ihr Vertrauensanker, ihre Version in Apps & Features und ihr
+Dienst; das Statussymbol startet wieder. Die Installation endet mit Exitcode 1, den Grund nennt `Install.log`, und das Statussymbol
+zeigt keinen Hinweis „aktualisiert“.
 
-Ohne laufenden Dienst ist das Gerät nur während Tauschen und Abschließen (Schritt 3 und 4), nicht mehr während des Kopierens und der
+- Scheitert auch das Anlegen des Dienstes von vorher (zum Beispiel ein Dienst, den Windows „zum Löschen markiert“ hält), sind die
+  Dateien von vorher schon zurück. `SelfX.UpdateOld` bleibt mit `SelfX.Undo.json`; der nächste Lauf wiederholt nur das Anmelden.
+- Ist die Zustandsdatei nicht lesbar, kommen die Dateien trotzdem zurück. Der Vertrauensanker wird nicht zurückgeschrieben, Apps &
+  Features und der Autostart bleiben, und `App\SelfXService.exe` entscheidet über den Dienst: Ist sie da, wird der Dienst angelegt
+  und gestartet; fehlt sie, wird ein angemeldeter Dienst nur gestartet, wenn sein Programm existiert, und nie gelöscht.
+- Versionen vor 3.1.0 (alles direkt in `%ProgramFiles%\SelfX`): Die Dateien kommen zurück, ihren Dienst meldet der Installer aber
+  nicht an. Ein Dienst, der für dieses Programm noch angemeldet ist, wird gestartet; sonst diese Version neu installieren. Das Log
+  nennt den Fall vor dem Tausch.
+
+Ohne laufenden Dienst ist das Gerät nur während Tauschen und Abschließen (Schritt 3 und 4), nicht während des Kopierens und der
 Prüfung aller Dateien.
 
 **Strom weg mittendrin.** Der nächste Lauf des Pakets findet zuerst die Arbeitsordner und räumt auf:
 
-| Gefunden | Bedeutung | Was der Installer macht |
-|---|---|---|
-| nur `SelfX.UpdateStage` | der Lauf stoppte beim Kopieren | löscht ihn, installiert |
-| `SelfX.UpdateOld` | der Tausch wurde nicht fertig | stellt die Version von vorher her, installiert dann |
-| `SelfX.UpdateDone` | die neue Version war vollständig | löscht ihn, installiert (erneut) |
-| ein Arbeitsordner, der eine Junction, ein Link, eine Datei oder nicht geschützt ist | stammt nicht vom Installer | benutzt und verfolgt ihn nie; entfernt ihn mit dem Löschhelfer (ohne Links zu folgen) |
+| Gefunden | Bedeutung | Was der Installer macht | Erkennungsskript |
+|---|---|---|---|
+| nichts oder nur `SelfX.UpdateStage` / `SelfX.UpdateFailed` | der Lauf stoppte beim Kopieren, oder ein Rest | löscht sie, installiert | prüft die Dateien |
+| `SelfX.UpdateDone` (geschützt) | die neue Version war vollständig | löscht `SelfX.UpdateOld` ohne Rückweg, dann den Rest, installiert | prüft die Dateien |
+| `SelfX.UpdateOld` mit `SelfX.Update.json` (oder einer nicht lesbaren Datei) | der Tausch wurde nicht fertig | nimmt die neuen Einträge heraus, stellt die Version von vorher her, installiert dann | „nicht installiert“ |
+| `SelfX.UpdateOld` mit `SelfX.Undo.json` | der Rückweg wurde nicht fertig | holt zurück, was noch darin liegt, meldet die Version von vorher wieder an, installiert dann | „nicht installiert“ |
+| ein Arbeitsordner, der eine Junction, ein Link, eine Datei oder nicht geschützt ist, auch ein solches `SelfX.UpdateDone` | stammt nicht vom Installer | benutzt und verfolgt ihn nie; entfernt ihn mit dem Löschhelfer (ohne Links zu folgen) | wie die anderen Zeilen |
 
-Solange `SelfX.UpdateOld` existiert, meldet das Erkennungsskript „nicht installiert“, Intune führt das Paket also erneut aus. Ein
-Konfigurationspaket (`-ConfigOnly`) wird abgelehnt, solange ein Update nicht fertig ist.
+Solange `SelfX.UpdateOld` ohne `SelfX.UpdateDone` existiert, meldet das Erkennungsskript „nicht installiert“, Intune führt das Paket
+also erneut aus. Ein Konfigurationspaket (`-ConfigOnly`) wird in diesem Zustand abgelehnt. Nach einem abgebrochenen Update vergleicht
+der Installer das Paket mit dem Vertrauensmodus aus der Zustandsdatei, also dem Modus, zu dem er zurückkehrt; sonst gilt der
+Vertrauensanker des Geräts.
 
-Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem Rest und wird als Verweis entfernt, ihr
-Ziel bleibt.
+Die Arbeitsordner liegen neben dem Installationsordner. Wird mit `-InstallFolder` ein anderer Ordner gewählt, darf der Ordner darüber
+für normale Nutzer nicht beschreibbar sein. Der Löschcode folgt keiner Junction: Eine Junction im Installationsordner wandert mit dem
+Rest und wird als Verweis entfernt, ihr Ziel bleibt.
 
 Ein SelfX-Fenster, das offen war, wird nach dem Update nicht wieder geöffnet. Das Statussymbol, das der Installer wieder
 startet (als SYSTEM in jeder aktiven Sitzung), sagt jedem Nutzer einmal in einem kurzen Hinweis, dass SelfX Service
@@ -948,8 +968,8 @@ einmal auf einem Testgerät.
 | Meldung oder Lage | Bedeutung und Lösung |
 |---|---|
 | Installation endet mit Exitcode 1 | Den Grund nennt die letzte Zeile von `Install.log`. Die bisherige Installation bleibt unverändert oder kommt zurück, wenn das Update nach dem Tausch scheiterte (`The update failed, the version of before was put back and runs again: …`). |
-| `The update failed (…) and the version of before could not be put back (…)` | Selten: Auch der Rückweg scheiterte (zum Beispiel eine Datei, die ein anderes Programm sperrt). Die Version von vorher liegt in `%ProgramFiles%\SelfX.UpdateOld`; das Paket erneut ausführen (Intune macht das von selbst, die Erkennung meldet „nicht installiert“). |
-| `Work folders of an interrupted update found: RolledBack` in `Install.log` | Ein früherer Lauf stoppte mittendrin (Strom weg, beendete Aufgabe). Erst kam die Version von vorher zurück, dann wurde das Paket installiert. Nichts zu tun. |
+| `The update failed (…) and the way back did not finish (…)` | Selten: Auch der Rückweg scheiterte (zum Beispiel ein Dienst, den Windows zum Löschen markiert hält, oder eine Datei, die ein anderes Programm sperrt). Die Meldung sagt, ob die Dateien von vorher schon wieder im Installationsordner liegen oder noch in `%ProgramFiles%\SelfX.UpdateOld`. Das Paket erneut ausführen (Intune macht das von selbst, die Erkennung meldet „nicht installiert“); es schließt zuerst den Rückweg ab. Bleibt der Dienst zum Löschen markiert, vorher die Dienste-Konsole schließen oder das Gerät neu starten. |
+| `Work folders of an interrupted update found: …` in `Install.log` | Ein früherer Lauf stoppte mittendrin (Strom weg, beendete Aufgabe). `RolledBack`: Erst kam die Version von vorher zurück, dann wurde das Paket installiert. `Completed`: Der frühere Lauf war vollständig, nur die Arbeitsordner wurden entfernt. `Discarded`: Ein Arbeitsordner, den der Installer nicht angelegt hat, wurde entfernt, ohne ihn zu benutzen. Nichts zu tun. |
 | `Trust mode Signature: … have no valid signature of an allowed signer` | Ein Programm oder Skript des Pakets ist nicht signiert, wurde nach dem Signieren geändert, ist von einem Zertifikat signiert, das nicht in `-TrustedSigner` steht, oder seine Zertifikatskette ist auf dem Gerät nicht vertrauenswürdig (Grund in Klammern: `NotSigned`, `HashMismatch`, `SignerNotAllowed`, `NotTrusted`). Diese Meldung steht nicht in `Install.log`: zum Lesen den Installationsbefehl in einer Konsole mit erhöhten Rechten ausführen. |
 | `The package is signed … but -TrustedSigner was not given` | Ein signiertes Paket wurde ohne `-TrustedSigner` installiert. Den Parameter im Installationsbefehl ergänzen. |
 | Intune erkennt ein Update nicht | Du hast nicht das Erkennungsskript dieser Version hochgeladen. Lade `build\SelfX-Service-<Version>.Detection.ps1` hoch, nicht eine Kopie aus dem Repository. |

@@ -16,7 +16,7 @@
     Name    : Test-Uninstall.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator before building the package; not installed)
-    Version : 3.1.3
+    Version : 3.1.4
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -36,6 +36,7 @@
                                               folder, SelfX2, no path, own process).
     3.1.2    2026-12-03  fubu2k               R1-R: HKLM\SOFTWARE\SelfX\Diagnostics is removed in the 64-bit view (static check).
     3.1.3    2026-12-03  fubu2k               R3: the work folders of an interrupted update are removed with the delete helper (static check).
+    3.1.4    2026-12-03  fubu2k               R3-R: Remove-SelfXInstallWorkFolder runs in the temporary folder (folder, file, junction: target stays).
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -147,7 +148,10 @@ Assert-Equal $uninstallText.Contains('Remove-Item -LiteralPath $InstallFolder -R
 # R3: the work folders of an interrupted update are removed with the delete helper (no link is followed), before the install folder.
 foreach ($suffix in '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal $uninstallText.Contains("'$suffix'") $true "R3: Uninstall.ps1 removes the work folder $suffix" }
 Assert-Equal ($uninstallText.IndexOf("'.UpdateOld'") -lt $uninstallText.IndexOf('Remove-Item -LiteralPath $InstallFolder -Recurse -Force')) $true 'R3: the work folders are removed before the install folder'
-Assert-Equal ($uninstallText.Contains('If(Test-Path -LiteralPath $WorkFolder) { $null = Remove-SelfXTreeSafe -Exe $SafeDeleteExe -Path $WorkFolder }')) $true 'R3: the work folders are removed by the delete helper'
+Assert-Equal ($uninstallText.Contains('$null = @(Remove-SelfXInstallWorkFolder -InstallFolder $InstallFolder -SafeDeleteExe $SafeDeleteExe)')) $true 'R3-R9: Uninstall.ps1 removes the work folders with Remove-SelfXInstallWorkFolder'
+$workDefinition = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Remove-SelfXInstallWorkFolder' }, $true)
+Assert-Equal ($null -ne $workDefinition) $true 'R3-R9: Uninstall.ps1 defines Remove-SelfXInstallWorkFolder'
+if ($workDefinition) { . ([scriptblock]::Create($workDefinition.Extent.Text)) }
 
 # The AI help was removed: nothing of it is ended, and the wait after closing windows and status icons stays.
 Assert-Equal $uninstallText.Contains('If($SelfXProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }') $true 'the uninstall waits after closing windows and status icons'
@@ -184,6 +188,20 @@ try {
 	Remove-SelfXTree -Path $linkRoot
 	Assert-Equal (Test-Path -LiteralPath $linkRoot) $false 'A junction as the folder itself is removed'
 	Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'secret.log')) $true 'Its target is untouched'
+
+	# R3-R9: the work folders next to the install folder, run in the temporary folder: a folder, a file and a junction to a folder outside are
+	# removed; the target of the junction stays. The delete helper is replaced by Remove-SelfXTree of Uninstall.ps1 (link-safe as well).
+	function Remove-SelfXTreeSafe { param([string]$Exe, [string]$Path) if (Test-Path -LiteralPath $Path -PathType Leaf) { Remove-Item -LiteralPath $Path -Force } else { Remove-SelfXTree -Path $Path }; return $true }
+	$install = Join-Path $temp 'SelfX'
+	New-Item -ItemType Directory -Path $install, ($install + '.UpdateOld\App'), ($install + '.ConfigStage') -Force | Out-Null
+	[IO.File]::WriteAllText(($install + '.UpdateOld\App\SelfX.exe'), 'old')
+	[IO.File]::WriteAllText(($install + '.UpdateDone'), 'a file at the place of the folder')
+	New-Item -ItemType Junction -Path ($install + '.UpdateStage') -Value $outside | Out-Null
+	$found = @(Remove-SelfXInstallWorkFolder -InstallFolder $install -SafeDeleteExe 'helper.exe')
+	Assert-Equal $found.Count 4 'R3-R9: the four work folders that were there are found'
+	foreach ($suffix in '.ConfigStage', '.ConfigOld', '.ConfigStage.Failed', '.UpdateStage', '.UpdateOld', '.UpdateDone', '.UpdateFailed') { Assert-Equal (Test-Path -LiteralPath ($install + $suffix)) $false "R3-R9: $suffix is gone" }
+	Assert-Equal (Test-Path -LiteralPath (Join-Path $outside 'secret.log')) $true 'R3-R9: the target of a junction at the place of a work folder is untouched'
+	Assert-Equal (Test-Path -LiteralPath $install) $true 'R3-R9: the install folder itself is not touched by this step'
 
 	# Missing folder: no error.
 	Remove-SelfXTree -Path (Join-Path $temp 'DoesNotExist')

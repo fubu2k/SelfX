@@ -52,6 +52,8 @@
     3.1.0    2026-11-28  fubu2k               "Not detected" ends with exit code 0 and no output (was 1), so the script also works as the detection
                                               method of Configuration Manager (Windows Server); for Intune the result is the same
     3.1.0    2026-12-03  fubu2k               R3: not detected while ProgramFiles\SelfX.UpdateOld exists (an update that did not finish)
+    3.1.0    2026-12-03  fubu2k               R3-R: the check is part of Test-SelfXInstalledPackage; SelfX.UpdateDone (mark of a complete update) next to
+                                              SelfX.UpdateOld means the update finished
 #>
 
 $ExpectedVersion = '3.1.0'
@@ -128,7 +130,8 @@ function Test-SelfXFilesList {
 }
 
 # Checks the installed package against what this script expects and returns an object with Reason (the first problem, $null when all
-# checks pass) and Notes (messages for the log). The three checks are independent of each other:
+# checks pass) and Notes (messages for the log). First: an update that did not finish (work folder UpdateOld without UpdateDone next to the
+# install folder) is never detected. The three checks are independent of each other:
 #   1. the code version: ToolVersion of SelfX.Code.json must equal ExpectedVersion (Tool_Config.xml is not read for it),
 #   2. the code files: SelfX.Code.json must have the digest ExpectedCodeHash,
 #   3. the configuration files: SelfX.Config.json must have the digest ExpectedConfigHash.
@@ -144,6 +147,10 @@ function Test-SelfXInstalledPackage {
 	)
 	$notes = New-Object System.Collections.Generic.List[string]
 	If(@('Full', 'FullWithoutConfig', 'ConfigOnly') -cnotcontains $Kind) { return [pscustomobject]@{ Reason = 'invalid package kind in this script'; Notes = $notes.ToArray() } }
+	# R3: while the work folder of an update with the version of before exists and the mark of a complete update does not, the update did not
+	# finish (Install.ps1 finishes or undoes it at its next run): not installed, whatever the install folder holds at this moment.
+	$UpdateRoot = [IO.Path]::GetFullPath($InstallFolder).TrimEnd('\')
+	If((Test-Path -LiteralPath ($UpdateRoot + '.UpdateOld')) -and -not (Test-Path -LiteralPath ($UpdateRoot + '.UpdateDone'))) { return [pscustomobject]@{ Reason = 'an update did not finish (SelfX.UpdateOld exists)'; Notes = $notes.ToArray() } }
 	# Compare the package catalog version, not the service protocol version. The configuration package does not check the code.
 	If($Kind -ne 'ConfigOnly')
 	{
@@ -206,9 +213,6 @@ function Exit-Detection {
 	exit 0
 }
 
-# R3: while the work folder of an update with the version of before exists, the update did not finish (Install.ps1 finishes or undoes it at
-# its next run): the device counts as not installed, whatever the install folder holds at this moment.
-If(Test-Path -LiteralPath ($InstallFolder + '.UpdateOld')) { Exit-Detection 1 'not detected (an update did not finish: SelfX.UpdateOld exists)' }
 If(-not (Test-Path -LiteralPath (Join-Path $AppFolder 'SelfXService.exe'))) { Exit-Detection 1 'not detected (App\SelfXService.exe missing)' }
 If(-not (Test-Path -LiteralPath (Join-Path $AppFolder 'SelfX.exe'))) { Exit-Detection 1 'not detected (App\SelfX.exe missing)' }
 If(-not (Test-Path -LiteralPath $ToolConfigFile)) { Exit-Detection 1 'not detected (Config\Tool_Config.xml missing)' }

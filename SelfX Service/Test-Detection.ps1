@@ -28,6 +28,7 @@
     3.1.0    2026-11-27  fubu2k               Trust anchor: Test-SelfXTrustAnchor against a test key in HKCU (missing, Hash, Signature, other values).
     3.1.0    2026-11-28  fubu2k               "Not detected" ends with exit code 0 and no output (Intune and Configuration Manager).
     3.1.0    2026-12-03  fubu2k               R3: not detected while SelfX.UpdateOld exists (static check of the order).
+    3.1.0    2026-12-03  fubu2k               R3-R: the check is part of Test-SelfXInstalledPackage and runs in the test folder for every row of the state table
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -166,6 +167,24 @@ try {
 	}
 	$installedOk = New-InstalledFolder '3.0.2' $codeInstalled $configInstalled
 	Assert-Equal $null (Test-Installed $installedOk).Reason 'installed: the expected version and both digests are accepted'
+	# R3-R9: the work folders of an update next to the install folder, one case per row of the state table that Detection can see.
+	$updateBase = [IO.Path]::GetFullPath($installedOk).TrimEnd('\')
+	foreach ($case in @(
+			@(@(), $null, 'no work folder'),
+			@(@('.UpdateStage'), $null, 'only Stage (copy stopped)'),
+			@(@('.UpdateFailed'), $null, 'only Failed (rest of a way back)'),
+			@(@('.UpdateOld'), 'an update did not finish (SelfX.UpdateOld exists)', 'Old without Done (exchange or way back not finished)'),
+			@(@('.UpdateOld', '.UpdateStage'), 'an update did not finish (SelfX.UpdateOld exists)', 'Old and Stage'),
+			@(@('.UpdateOld', '.UpdateDone'), $null, 'Old and Done (complete, clean-up open)'),
+			@(@('.UpdateDone'), $null, 'only Done'))) {
+		foreach ($suffix in $case[0]) { New-Item -ItemType Directory -Path ($updateBase + $suffix) -Force | Out-Null }
+		Assert-Equal (Test-Installed $installedOk).Reason $case[1] "R3-R9 detection, $($case[2])"
+		foreach ($suffix in $case[0]) { Remove-Item -LiteralPath ($updateBase + $suffix) -Recurse -Force }
+	}
+	# Old without Done also wins over a wrong version (never a false "installed", never another reason first).
+	New-Item -ItemType Directory -Path ($updateBase + '.UpdateOld') -Force | Out-Null
+	Assert-Equal (Test-Installed $installedOk -ExpectedVersion '9.9.9').Reason 'an update did not finish (SelfX.UpdateOld exists)' 'R3-R9 detection: an unfinished update is reported before the version'
+	Remove-Item -LiteralPath ($updateBase + '.UpdateOld') -Recurse -Force
 	# Package kinds (Full, FullWithoutConfig, ConfigOnly): the two Intune packages of a setup with a configuration package.
 	function Test-InstalledKind([string]$Dir, [string]$Kind, [string]$ExpectedVersion = '3.0.2', [string]$CodeDigest = $digestCode, [string]$ConfigDigest = $digestConfig) {
 		return (Det_Test-SelfXInstalledPackage -InstallFolder $Dir -ExpectedVersion $ExpectedVersion -ExpectedCodeHash $CodeDigest -ExpectedConfigHash $ConfigDigest -Kind $Kind)
@@ -287,8 +306,6 @@ try {
 	Assert-Equal ($repoText -match 'GUI_Config\.Tool_Version|Tool_Config\.xml\s*-Raw') $false 'Detection.ps1: the version is not read from Tool_Config.xml'
 	Assert-Equal ($repoText.Contains("'^[0-9A-Za-z.\-]{1,30}\z'")) $true 'Detection.ps1: the version pattern is the one of the package tools'
 	# R3: while the work folder of an update with the version of before exists, the device is not detected (checked before the files).
-	$unfinishedAt = $repoText.IndexOf("If(Test-Path -LiteralPath (`$InstallFolder + '.UpdateOld')) { Exit-Detection 1")
-	Assert-Equal ($unfinishedAt -gt 0 -and $unfinishedAt -lt $repoText.IndexOf("If(-not (Test-Path -LiteralPath (Join-Path `$AppFolder 'SelfXService.exe')))")) $true 'R3: Detection.ps1 reports not installed while SelfX.UpdateOld exists, before any other check'
 	# Layout App/Config: programs in App, Tool_Config.xml in Config.
 	foreach ($expected in @("`$AppFolder = Join-Path `$InstallFolder 'App'", "(Join-Path `$AppFolder 'SelfXService.exe')", "(Join-Path `$AppFolder 'SelfX.exe')", "`$ToolConfigFile = Join-Path `$InstallFolder 'Config\Tool_Config.xml'")) {
 		Assert-Equal $repoText.Contains($expected) $true "Detection.ps1 contains: $expected"
