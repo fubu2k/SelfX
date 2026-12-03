@@ -1417,7 +1417,9 @@ While it is on:
 | A larger service log | `SelfXService.log` with `.old`, `.2.old`, `.3.old` | 16 MB per file instead of 5 MB |
 
 The background check gets no debug mode. A run that started in debug mode keeps it until it ends. Old run files are
-deleted once a day, also after the debug mode has ended. Only SYSTEM and Administrators can read `Logs\Runs`; when the
+deleted once a day, also after the debug mode has ended. The older service log files of the debug mode (`.2.old`, `.3.old`)
+are deleted 14 days after their last change once the debug mode is off; `SelfXService.log.old` stays with
+`Log_Retention_Days`. Only SYSTEM and Administrators can read `Logs\Runs`; when the
 folder is a link or another account has a right on it, no run file is written (one line in `SelfXService.log`).
 
 Size: a run takes about 1.5 KB in the service log, so about 650 runs fit into 1 MB. The trace adds at most 2.6 KB per

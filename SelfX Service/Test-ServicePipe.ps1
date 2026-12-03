@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.6
+    Version : 3.1.7
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -121,6 +121,8 @@
                                               never), run files (name, content, cleaning of control characters, 1 MB, Logs\Runs as a link or readable
                                               by Users, end during a run), SafeTree.CleanRunFiles (200 files, 14 days, links), pipe trace (no request
                                               text, 20 lines per minute), rotation with three older files; events 4016-4018 (4015 belongs to SelfX_Search_ResetIndex.ps1)
+    3.1.7    2026-12-03  fubu2k               R1-A1: older debug files .2.old and .3.old go 14 days after debug mode; R1-A2: eight parallel readings
+                                              of the key give one 4016 and one 4017 in order
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -2610,6 +2612,40 @@ try {
 	Assert-True (([regex]::Matches($traceText, 'Trace: request PING')).Count -eq 20 -and $traceText.Contains('Trace: 5 further request(s) in the last minute were not traced (limit).')) 'R1 trace: at most 20 lines per minute, the rest in one summary line (no way around the limits of C16)'
 	$handleText = $sourceText.Substring($sourceText.IndexOf('void HandleConnection('), $sourceText.IndexOf('static bool GetCallerIsAdmin(') - $sourceText.IndexOf('void HandleConnection('))
 	Assert-True ($handleText.Contains('LogTrace(TraceLine(request, response, lastRefusalCode, traceWatch.ElapsedMilliseconds));') -and ([regex]::Matches($sourceText, 'LogTrace\(')).Count -eq 2) 'R1 trace: written only in HandleConnection, through TraceLine'
+
+	# j) R1-A2: one reading of the key at a time. Eight threads (plain .NET delegates, no runspace) read at the same time: one 4016 when
+	#    the value is set, one 4017 when it is removed, never two and never in the wrong order.
+	$refreshText = $sourceText.Substring($sourceText.IndexOf('void RefreshDebugMode()'), $sourceText.IndexOf('void RefreshDebugModeOnce()') - $sourceText.IndexOf('void RefreshDebugMode()'))
+	Assert-True ($refreshText -match 'lock \(debugRefreshLock\)\s*\{\s*RefreshDebugModeOnce\(\);\s*\}' -and ([regex]::Matches($sourceText, 'RefreshDebugModeOnce\(\);')).Count -eq 1) 'R1-A2: RefreshDebugMode reads and reports under one lock, the body is called nowhere else'
+	$r1e = New-R1Service
+	$refreshDelegate = [Delegate]::CreateDelegate([Threading.ThreadStart], $r1e.Service, $r1Refresh)
+	function Invoke-R1Parallel($Action) {
+		$threads = @(1..8 | ForEach-Object { $t = New-Object Threading.Thread ($Action); $t.IsBackground = $true; $t })
+		foreach ($t in $threads) { $t.Start() }
+		foreach ($t in $threads) { [void]$t.Join(30000) }
+	}
+	Set-R1Value ([datetime]::UtcNow.AddHours(1).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	Invoke-R1Parallel $refreshDelegate
+	Set-R1Value $null
+	Invoke-R1Parallel $refreshDelegate
+	$order = @(@($r1e.Events.ToArray()) | Where-Object { [int]$_[0] -in 4016, 4017 } | ForEach-Object { [int]$_[0] })
+	Assert-True (($order -join ',') -ceq '4016,4017') "R1-A2: eight parallel readings write one 4016 and then one 4017 (got $($order -join ','))"
+
+	# k) R1-A1: SelfXService.log.2.old and .3.old go 14 days after their last change once debug mode is off; .old stays with the retention.
+	$r1f = New-R1Service
+	foreach ($name in 'SelfXService.log.old', 'SelfXService.log.2.old', 'SelfXService.log.3.old') { [IO.File]::WriteAllText((Join-Path $r1f.Folder $name), $name) }
+	foreach ($name in 'SelfXService.log.old', 'SelfXService.log.2.old') { [IO.File]::SetLastWriteTimeUtc((Join-Path $r1f.Folder $name), [datetime]::UtcNow.AddDays(-15)) }
+	[IO.File]::SetLastWriteTimeUtc((Join-Path $r1f.Folder 'SelfXService.log.3.old'), [datetime]::UtcNow.AddDays(-13))
+	$cleanupLogs = [SelfX.SelfXService].GetMethod('CleanupLogs')
+	Set-R1Value ([datetime]::UtcNow.AddHours(1).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
+	[void](Update-R1 $r1f)
+	[void]$cleanupLogs.Invoke($r1f.Service, $null)
+	Assert-True ((Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.2.old')) -and (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.3.old'))) 'R1-A1: while debug mode is on, its older files stay'
+	Set-R1Value $null
+	[void](Update-R1 $r1f)
+	[void]$cleanupLogs.Invoke($r1f.Service, $null)
+	Assert-True (-not (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.2.old')) -and (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.3.old')) -and (Test-Path -LiteralPath (Join-Path $r1f.Folder 'SelfXService.log.old'))) 'R1-A1: after debug mode .2.old (15 days) goes, .3.old (13 days) stays, .old stays with Log_Retention_Days'
+	Assert-True ((Get-R1Log $r1f) -match 'Log housekeeping: 1 older file\(s\) of the debug mode deleted \(14 days after their last change\)\.') 'R1-A1: the housekeeping names the deleted debug files'
 
 	# i) D4: rotation in debug mode with three older files; normal mode unchanged.
 	$rotRoot = Join-Path $dataRoot ('R1Rotate' + [guid]::NewGuid().ToString('N').Substring(0, 8))

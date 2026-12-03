@@ -1477,7 +1477,9 @@ Solange er an ist:
 | Ein größeres Dienstprotokoll | `SelfXService.log` mit `.old`, `.2.old`, `.3.old` | 16 MB je Datei statt 5 MB |
 
 Die Hintergrundprüfung bekommt keinen Debug-Modus. Ein Lauf, der im Debug-Modus begonnen hat, behält ihn bis zu seinem Ende.
-Alte Lauf-Dateien werden einmal am Tag gelöscht, auch nach dem Ende des Debug-Modus. Nur SYSTEM und Administratoren können
+Alte Lauf-Dateien werden einmal am Tag gelöscht, auch nach dem Ende des Debug-Modus. Die älteren Dienstprotokolle des
+Debug-Modus (`.2.old`, `.3.old`) werden 14 Tage nach ihrer letzten Änderung gelöscht, sobald der Debug-Modus aus ist;
+`SelfXService.log.old` bleibt bei `Log_Retention_Days`. Nur SYSTEM und Administratoren können
 `Logs\Runs` lesen; ist der Ordner eine Verknüpfung oder hat ein anderes Konto ein Recht darauf, entsteht keine Lauf-Datei
 (eine Zeile in `SelfXService.log`).
 

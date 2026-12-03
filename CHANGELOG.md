@@ -388,7 +388,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   selbst. Solange er an ist, bekommt jede Aktion als SYSTEM eine Lauf-Datei in `Logs\Runs` (Ausgabe, Exitcode,
   Aufrufer, Zeiten; 1 MB, 200 Dateien, 14 Tage; nur SYSTEM und Administratoren können sie lesen), jede Anfrage an den
   Dienst eine Trace-Zeile ohne ihren Text (20 pro Minute), die Skripte schreiben die Stufe `Debug`, und
-  `SelfXService.log` hält 16 MB mit drei älteren Dateien. Ereignisse 4016 (ein), 4017 (aus) und 4018 (Schlüssel nicht
+  `SelfXService.log` hält 16 MB mit drei älteren Dateien (die zwei zusätzlichen werden 14 Tage nach dem Debug-Modus gelöscht). Ereignisse 4016 (ein), 4017 (aus) und 4018 (Schlüssel nicht
   geschützt). Keine Anfrage an den Dienst kann ihn schalten, und an dem, was erlaubt ist, ändert sich nichts. Nutzer
   können in den Einstellungen *Ausführlich protokollieren (24 Stunden)* einschalten: Nur ihre eigenen Protokolle bekommen
   mehr Details, in allen 24 Sprachen; der Dienst wird nie geschaltet. Noch nicht auf einem Gerät geprüft: das Einschalten

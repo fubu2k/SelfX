@@ -222,6 +222,8 @@ Notes:
                                               background check (after RemoveServiceVariables), a run file per action in Logs\Runs (1 MB, 200 files,
                                               14 days, SafeTree.CleanRunFiles), a pipe trace (20 lines per minute, no request text) and
                                               SelfXService.log with 16 MB and three older files. No pipe request, limit or answer changed
+    3.1.1    2026-12-03  fubu2k               R1-A1: SelfXService.log.2.old and .3.old are deleted 14 days after their last change once debug mode
+                                              is off (CleanupDebugLogFiles). R1-A2: RefreshDebugMode runs one at a time (debugRefreshLock)
 */
 
 using System;
@@ -2508,6 +2510,8 @@ namespace SelfX
         [ThreadStatic] static string lastRefusalCode;
 
         readonly object debugLock = new object();
+        // R1-A2: serializes RefreshDebugMode (reading the key, comparing and reporting). Never taken under logLock or eventLock.
+        readonly object debugRefreshLock = new object();
         volatile bool debugActive;
         DateTime debugUntilUtc = DateTime.MinValue;
         DateTime lastDebugCheck = DateTime.MinValue;
@@ -2614,9 +2618,19 @@ namespace SelfX
         /// Reads the diagnostics key and reports every change: on (log line and 4016), a new end time (log line and 4016), off (log
         /// line and 4017 with the reason), a key that is not protected (log line and 4018, once until it is protected again) and another
         /// problem of the value (log line, once). Called by IsDebugActive, by the timer of B50 (so the end comes without a request) and
-        /// when the service starts and stops.
+        /// when the service starts and stops. R1-A2: one reading at a time (debugRefreshLock), reading and reporting together, so two
+        /// threads (timer and a request) cannot report a change twice or in the wrong order.
         /// </summary>
         void RefreshDebugMode()
+        {
+            lock (debugRefreshLock)
+            {
+                RefreshDebugModeOnce();
+            }
+        }
+
+        /// <summary>The body of RefreshDebugMode; called only under debugRefreshLock.</summary>
+        void RefreshDebugModeOnce()
         {
             DateTime now = debugClockForTest ?? DateTime.UtcNow;
             DebugSetting setting = diagnosticsKeyForTest == null
@@ -4074,11 +4088,44 @@ namespace SelfX
                     catch { }
                 }
                 if (deleted > 0) Log("Log housekeeping: " + deleted + " log file(s) older than " + days + " days deleted.");
+                deleted += CleanupDebugLogFiles();
             }
             catch (Exception ex)
             {
                 Log("Log housekeeping error: " + ex.Message);
             }
+            return deleted;
+        }
+
+        /// <summary>
+        /// R1-A1: the older files that only debug mode makes (SelfXService.log.2.old up to the number DebugLogOldFiles) are deleted
+        /// MaxRunFileDays after their last change once debug mode is off, like the run files; the normal rotation never touches them
+        /// and Log_Retention_Days (default 90) would keep them much longer. SelfXService.log.old is the file of the normal mode and
+        /// stays with the retention. Only plain files (no link), under logLock (no rotation meanwhile). Returns the number deleted.
+        /// </summary>
+        int CleanupDebugLogFiles()
+        {
+            if (!dataFolderSafe || debugActive) return 0;
+            DateTime limit = (debugClockForTest ?? DateTime.UtcNow).AddDays(-MaxRunFileDays);
+            string path = Path.Combine(logDirectory, "SelfXService.log");
+            int deleted = 0;
+            lock (logLock)
+            {
+                for (int number = 2; number <= DebugLogOldFiles; number++)
+                {
+                    try
+                    {
+                        FileInfo file = new FileInfo(DebugLogOldName(path, number));
+                        if (!file.Exists || (file.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                        if (file.LastWriteTimeUtc >= limit) continue;
+                        file.Delete();
+                        deleted++;
+                    }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+            if (deleted > 0) Log("Log housekeeping: " + deleted + " older file(s) of the debug mode deleted (" + MaxRunFileDays + " days after their last change).");
             return deleted;
         }
 

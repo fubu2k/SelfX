@@ -364,7 +364,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   change; then it ends by itself. While it is on, every action as SYSTEM gets a run file in `Logs\Runs` (output, exit
   code, caller, times; 1 MB, 200 files, 14 days; only SYSTEM and Administrators can read it), every request to the
   service gets a trace line without its text (20 per minute), the scripts write the level `Debug`, and
-  `SelfXService.log` keeps 16 MB with three older files. Events 4016 (on), 4017 (off) and 4018 (key not protected). No
+  `SelfXService.log` keeps 16 MB with three older files (the two extra ones are deleted 14 days after the debug mode). Events 4016 (on), 4017 (off) and 4018 (key not protected). No
   request to the service can switch it, and nothing that is allowed changes. Users can switch on *Detailed logging
   (24 hours)* in the settings: only their own logs get more details, in all 24 languages; it never switches the
   service. Not yet tried on a device: the switch with an Intune script, a failing action with its run file, the end
