@@ -47,6 +47,7 @@
 	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
+	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
 -->
 <SelfX_Language Culture="es" Name="Spanish" NativeName="español" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>

@@ -24,7 +24,7 @@
     Name    : SystemInfo.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1, run in a background runspace)
-    Version : 3.1.4
+    Version : 3.1.5
 
     History:
     Version  Date        Author               Change
@@ -51,6 +51,7 @@
                                               the list of SelfX messages that was used to guess it is removed
     3.1.4    2026-12-03  fubu2k               B23: the row Compliance carries Advice (Get-SelfXComplianceAdvice, texts HealthAdvice_Compliance_*): what to do for the
                                               causes that the repair "load virus signatures" cannot fix; row, Causes and Remediation are read only
+    3.1.5    2026-12-03  fubu2k               B23 review: Get-SelfXComplianceAdvice gives a text for the status Pending only; with Error (check script crashed or timed out) nothing was checked
 #>
 
 # English default labels. Keys are identical to the <SystemInfo> section of Languages\en.xml.
@@ -591,9 +592,9 @@ function Get-SelfXComplianceAdvice {
     # signatures" does not fix. A pure function: it reads the row (Id, Status, Remediation, Causes) and picks a text of the language files.
     # With the repair button and only the signatures (or a criterion that could not be read) as causes there is no text; without a button
     # (no cause of the signatures, or no list of causes at all) the text stands alone. Not enrolled comes first: the other settings
-    # reach the device only after the enrollment.
+    # reach the device only after the enrollment. Status Error (the check script crashed or timed out) gives no text: nothing was checked.
     param([object]$Result)
-    if ($null -eq $Result -or "$($Result.Id)" -cne 'Compliance' -or "$($Result.Status)" -cnotin @('Pending', 'Error')) { return '' }
+    if ($null -eq $Result -or "$($Result.Id)" -cne 'Compliance' -or "$($Result.Status)" -cne 'Pending') { return '' }
     $causes = @()
     if ($Result.PSObject.Properties['Causes']) { $causes = @($Result.Causes | ForEach-Object { "$_" }) }
     $button = [bool]"$($Result.Remediation)"

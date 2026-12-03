@@ -533,8 +533,20 @@ oder aus) oder ohne BitLocker-Pflicht würden dauerhaft einen Fehler zeigen. Sch
 | `Enabled` | `true` | `false` schaltet die Prüfung ab: keine Zeile auf der Seite *Gerätestatus*, kein Reparatur-Knopf, das Statussymbol zählt sie nicht, das Feld in der Inventardatei bleibt leer, und in der Zeile von `Detect-SelfXHealth.ps1` fehlt die Art (= nicht geprüft). Fehlendes Element oder Attribut = `true`. Jeder andere Wert als genau `true` oder `false` oder ein mehrfach vorhandenes Element lässt die Prüfung an und schreibt eine Warnung ins Log der Prüfung (ein falscher Wert versteckt nie eine Prüfung). |
 
 `Check-Compliance.ps1` prüft die Registrierung (Enrollment), BitLocker und Defender selbst: Schaltest du diese Zeilen ab, passe
-dort auch `$Require` an, sonst bleibt die Zeile Firmenregeln auf *Bald erledigen*. Ihre Reparatur *Virensignaturen laden* bleibt
-an der Zeile Firmenregeln, solange ihre `Remediation` in `Health_Config.xml` steht.
+dort auch `$Require` an, sonst bleibt die Zeile Firmenregeln auf *Bald erledigen*. Der Knopf *Virensignaturen laden* erscheint an
+der Zeile Firmenregeln nur, wenn `Check-Compliance.ps1` veraltete Signaturen meldet (`Causes="Signatures"` in ihrer `Remediation`).
+Bei jeder anderen Ursache (nicht angemeldet, BitLocker, Secure Boot, TPM, Firewall, Defender, altes Windows) zeigt die Karte, was
+zu tun ist (Unternehmensportal öffnen), und hat keinen Knopf, weil das Laden der Signaturen diese Ursachen nicht behebt. Sind
+veraltete Signaturen eine von mehreren Ursachen, bleibt der Knopf, und die Karte ergänzt *Die übrigen Punkte kann ich nicht selbst
+beheben.*
+
+Die Ursachen kommen über eine zusätzliche Zeile der Skriptausgabe ins Fenster: `SELFX-CAUSES: <Kennungen>`. Die Kennungen stehen
+mit Komma und ohne Leerzeichen in der festen Reihenfolge `Enrollment`, `BitLocker`, `SecureBoot`, `Tpm`, `Firewall`, `Defender`,
+`Signatures`, `OsVersion`, `Unreadable` (`Unreadable` = ein Kriterium war nicht lesbar). Die Zeile steht vor der Ergebniszeile
+(`Not met: ...`); diese bleibt die letzte Zeile und ist der Text der Karte. Eine Zeile mit unbekannter oder doppelter Kennung gilt
+als keine Ursache. Ein eigenes Prüfskript für die Firmenregeln muss diese Zeile schreiben, sonst bleibt der Knopf weg, solange die
+`Remediation` `Causes` hat. Ohne das Attribut `Causes` wird die Reparatur bei jeder Ursache angeboten. Die Kennungen entscheiden nur,
+ob das Fenster den Knopf zeigt: Sie gewähren nichts, und der Dienst kennt sie nicht.
 
 Der Paket-Assistent fragt die drei Schalter ab (Standard ja; bei einem Paket für Windows Server ist der Intune-Dienst standardmäßig
 nein). Baust du mit dem Assistenten, stell die Schalter dort ein: Der Assistent überschreibt die Werte der Datei, und eine
@@ -699,7 +711,7 @@ es in `Health_Config.xml` ein:
 <Remediations>
   <Remediation Id="IME" Script="SelfX_Intune_RestartService.ps1" />
   <Remediation Id="Service" Name="Spooler" Script="Repair-Spooler.ps1" />
-  <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" />
+  <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" Causes="Signatures" />
 </Remediations>
 ```
 
@@ -710,6 +722,7 @@ es in `Health_Config.xml` ein:
 | `Script` | Skript in `Scripts_to_run`. Pflicht, außer `Settings` ist gesetzt. |
 | `Settings` | Statt `Script`: Der Button öffnet nur eine Seite der Einstellungen-App **als angemeldeter Nutzer**. Nichts läuft als SYSTEM, der Dienst wird nicht gefragt. Der Wert ist eine Seite aus einer festen Liste im Code von SelfX (heute nur `windowsupdate-action`, die Seite *Nach Updates suchen*); die Adresse `ms-settings:<Seite>` baut SelfX selbst. Jeder andere Wert lässt die Statusprüfung mit einem Fehler enden. Nie zusammen mit `Script`, `UserScript`, `TimeoutSeconds` oder `OtherSessions`; nie Teil von *Alle Probleme beheben*. |
 | `When` | `NotOK`: nur anbieten, solange die Zeile nicht in Ordnung ist. `Always` (Standard): immer anbieten. Bei `NotOK` lehnt auch der Dienst die Reparatur für einen normalen Nutzer ab (Antwort `ERROR NotNeeded`, Hinweis im Fenster), außer der Status-Cache der letzten 60 Minuten führt die Zeile als nicht in Ordnung; Administratoren mit erhöhten Rechten und ein Skript, das zugleich `System`-Aktion des Katalogs ist, sind nicht eingeschränkt. |
+| `Causes` | Optional, nur für `Id="Compliance"`, nur mit `Script`, nie mit `Settings`. Die Reparatur wird nur angeboten, wenn `Check-Compliance.ps1` mindestens eine dieser Ursachen meldet (Zeile `SELFX-CAUSES`). Werte: `Enrollment`, `BitLocker`, `SecureBoot`, `Tpm`, `Firewall`, `Defender`, `Signatures`, `OsVersion`, mit Komma ohne Leerzeichen, keine Doppelten. Mitgeliefert: `Signatures`. Ein ungültiger Wert stoppt die Statussammlung wie bei den anderen Attributen. Ohne das Attribut wird die Reparatur bei jeder Ursache angeboten. |
 | `TimeoutSeconds` | Zeitlimit, 1 bis 7200 Sekunden. Standard 900. |
 | `OtherSessions` | `Block` wie bei Aktionen. Die mitgelieferte Konfiguration setzt es für `PendingReboot`, `Applications` und `SearchIndex`. |
 | `TerminalServer` | Pflicht: `Show` oder `Hide` wie bei Aktionen. `Hide` blendet auch den Teil `UserScript` aus. Alle mitgelieferten Reparaturen sind `Hide`. |

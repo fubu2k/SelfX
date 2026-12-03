@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.5
+    Version: 3.1.6
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -52,6 +52,7 @@
     3.1.4    2026-12-03  fubu2k               B54 review: two elements of a switch (both orders) keep the check on; Get-SelfXSingleCheckFollowUp of the
                                               window with data; the delay of the full check is longer than HealthCooldownSeconds; text check of the window code gone
     3.1.5    2026-12-03  fubu2k               B22-S: the service marks the text of a health script (DetailSource); the client checks the mark; the window shows company text only with it
+    3.1.6    2026-12-03  fubu2k               B23: the repair of the compliance row only for a cause of its area (Causes, SELFX-CAUSES line, Advice); review: no advice with the status Error, the three cause id lists are compared from the files, button text 'Update virus signatures'
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility

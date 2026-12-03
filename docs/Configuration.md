@@ -515,8 +515,19 @@ without a BitLocker requirement would always show an error. Switch such a check 
 | `Enabled` | `true` | `false` switches the check off: no row on the *Device status* page, no repair button, the status icon does not count it, the field stays empty in the inventory file, and the type is missing in the line of `Detect-SelfXHealth.ps1` (= not checked). A missing element or attribute = `true`. Any other value than exactly `true` or `false`, or the element more than once, keeps the check on and writes a warning to the log of the check (a wrong value never hides a check). |
 
 `Check-Compliance.ps1` checks the enrollment, BitLocker and Defender itself: when you switch these rows off, adjust `$Require`
-there as well, otherwise the compliance row stays *Pending*. Its repair *Update virus signatures* stays on the compliance row as
-long as its `Remediation` is in `Health_Config.xml`.
+there as well, otherwise the compliance row stays *Pending*. The button *Update virus signatures* appears on the compliance row
+only when `Check-Compliance.ps1` reports outdated signatures (`Causes="Signatures"` in its `Remediation`). For every other cause
+(not enrolled, BitLocker, Secure Boot, TPM, firewall, Defender, old Windows) the card shows what to do (open the Company Portal)
+and has no button, because the signature update does not fix these causes. If outdated signatures are one cause among several, the
+button stays and the card adds *I cannot fix the other points myself.*
+
+The causes reach the window through one extra line of the script output: `SELFX-CAUSES: <ids>`. The ids are comma-separated, without
+spaces, in the fixed order `Enrollment`, `BitLocker`, `SecureBoot`, `Tpm`, `Firewall`, `Defender`, `Signatures`, `OsVersion`,
+`Unreadable` (`Unreadable` = a criterion could not be read). The line comes before the result line (`Not met: ...`), which stays
+the last line and is the text of the card. A line with an unknown or duplicate id counts as no causes. A script of your own for the
+company rules must write this line; otherwise the button stays away as long as the `Remediation` has `Causes`. Without the attribute
+`Causes` the repair is offered for every cause. The ids only decide whether the window shows the button: they grant nothing, and the
+service does not know them.
 
 The package wizard asks for the three switches (default yes; for a Windows Server package the Intune service is no by default). If
 you build with the wizard, set the switches there: the wizard overwrites the values of the file, and an answer file without the
@@ -674,7 +685,7 @@ The checks only read. For a row to show the *Fix* button, store a repair script 
 <Remediations>
   <Remediation Id="IME" Script="SelfX_Intune_RestartService.ps1" />
   <Remediation Id="Service" Name="Spooler" Script="Repair-Spooler.ps1" />
-  <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" />
+  <Remediation Id="Compliance" Script="SelfX_Defender_UpdateSignature.ps1" When="NotOK" Causes="Signatures" />
 </Remediations>
 ```
 
@@ -685,6 +696,7 @@ The checks only read. For a row to show the *Fix* button, store a repair script 
 | `Script` | Script in `Scripts_to_run`. Required unless `Settings` is set. |
 | `Settings` | Instead of `Script`: the button only opens a page of the Settings app **as the signed-in user**. Nothing runs as SYSTEM and the service is not asked. The value is a page of a fixed list in the code of SelfX (today only `windowsupdate-action`, the page *Check for updates*); SelfX builds the address `ms-settings:<page>` itself. Any other value stops the status collection with an error. Never together with `Script`, `UserScript`, `TimeoutSeconds` or `OtherSessions`; never part of *Fix all problems*. |
 | `When` | `NotOK`: offer only while the row is not OK. `Always` (default): always offer. With `NotOK` the service also refuses the repair for a normal user (answer `ERROR NotNeeded`, message in the window) unless the status cache of the last 60 minutes lists the row as not OK; elevated administrators and a script that is also a `System` action of the catalogue are not restricted. |
+| `Causes` | Optional, only for `Id="Compliance"`, only with `Script`, never with `Settings`. The repair is offered only when `Check-Compliance.ps1` reports at least one of these causes (line `SELFX-CAUSES`). Values: `Enrollment`, `BitLocker`, `SecureBoot`, `Tpm`, `Firewall`, `Defender`, `Signatures`, `OsVersion`, comma-separated without spaces, no duplicates. Bundled: `Signatures`. An invalid value stops the collection of the device status, as with the other attributes. Without the attribute the repair is offered for every cause. |
 | `TimeoutSeconds` | Time limit, 1 to 7200 seconds. Default 900. |
 | `OtherSessions` | `Block` as for actions. The bundled configuration sets it for `PendingReboot`, `Applications` and `SearchIndex`. |
 | `TerminalServer` | Required: `Show` or `Hide` as for actions. `Hide` also hides the `UserScript` part. All bundled repairs are `Hide`. |
