@@ -154,7 +154,7 @@ function Get-SelfXOwnServiceEvents {
     #>
     param(
         [Parameter(Mandatory = $true)][string]$LogRoot,
-        [Parameter(Mandatory = $true)][string]$UserName,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$UserName,
         [int]$Days = 7,
         [int]$MaxEvents = $Script:SelfXOwnMaxEvents
     )
