@@ -48,6 +48,7 @@
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
+	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 -->
 <SelfX_Language Culture="hi" Name="Hindi" NativeName="हिन्दी" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1128,6 +1129,7 @@ SelfX कोई फ़ाइल नहीं हटाता या बदलत
 				<Yes>हाँ, Windows पुनः आरंभ करें</Yes>
 			</Group>
 			<Group Id="Fix_Applications">
+				<NotNeeded>इस डिवाइस पर Intune सेवा इंस्टॉल नहीं है।</NotNeeded>
 				<Yes>हाँ, ऐप इंस्टॉल फिर से करें</Yes>
 			</Group>
 			<Group Id="Fix_Disk">

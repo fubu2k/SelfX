@@ -50,6 +50,7 @@
 	  3.1.1    2026-12-03  fubu2k               B18: new UI keys Available_Actions_None (short text, no advice; the search hint gives it) and Available_Actions_One;
 	                                            Available_Actions_Count only for two or more hits
 	  3.1.1    2026-12-03  fubu2k               B23: UI key Health_Signatures_Button, SystemInfo keys HealthAdvice_Compliance_*
+	  3.1.1    2026-12-03  fubu2k               B62: NotNeeded text of the group Fix_Applications (app retry on a device without the Intune service)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -1073,6 +1074,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 				<Running>I am resetting the apps and restarting the Intune service.</Running>
 				<Success>The installation starts again shortly. You see the progress in the Company Portal.</Success>
 				<Failure>I could not start the installation again. Restart your device. If that does not help, contact the support.</Failure>
+				<NotNeeded>The Intune service is not installed on this device.</NotNeeded>
 				<Yes>Yes, retry app installation</Yes>
 			</Group>
 			<Group Id="Fix_Disk">

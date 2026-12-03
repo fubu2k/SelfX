@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.6
+    Version: 3.1.7
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -53,6 +53,7 @@
                                               window with data; the delay of the full check is longer than HealthCooldownSeconds; text check of the window code gone
     3.1.5    2026-12-03  fubu2k               B22-S: the service marks the text of a health script (DetailSource); the client checks the mark; the window shows company text only with it
     3.1.6    2026-12-03  fubu2k               B23: the repair of the compliance row only for a cause of its area (Causes, SELFX-CAUSES line, Advice); review: no advice with the status Error, the three cause id lists are compared from the files, button text 'Update virus signatures'
+    3.1.7    2026-12-03  fubu2k               B62: row Applications with When="NotOK": the app retry only for a failed or stalled app (Error), none on Unknown (no IME cache, installation running); When="Always" unchanged
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -663,6 +664,39 @@ try {
     $remConfig.Save("$temp\Health_Config.xml")
     Assert-Equal (@(Get-SelfXHealth -Root $temp)[0].Detail.Contains('When')) $true 'Invalid When value rejected'
     $notOk.RemoveAttribute('When')
+    # B62: the app retry of the row Applications with When="NotOK" only for a failed or stalled app (status Error). Unknown (no
+    # IME cache yet, or installations still running) offers no repair; other rows and When="Always" are unchanged.
+    $savedReports = $script:reports
+    $savedDownloads = $script:downloads
+    $script:downloads = @{}
+    $appsNode = $remConfig.SelectSingleNode("/HealthConfig/Remediations/Remediation[@Id='Applications']")
+    Assert-Equal "$($appsNode.GetAttribute('Script'))|$($appsNode.GetAttribute('When'))" 'SelfX_Apps_RetryInstall.ps1|NotOK' 'Shipped app retry: SelfX_Apps_RetryInstall.ps1 with When="NotOK"'
+    $remConfig.Save("$temp\Health_Config.xml")
+    $appsCases = @(
+        @{ Reports = @(); Status = 'Unknown'; Fix = ''; Name = 'no IME cache' },
+        @{ Reports = @([pscustomobject]@{ Id = '0675cabb-3d3d-4c3f-abfd-349fb022d5cc'; Name = 'Slow app'; State = 2000 }); Status = 'Unknown'; Fix = ''; Name = 'installation still running' },
+        @{ Reports = @([pscustomobject]@{ Id = '046f98d8-667e-4463-b776-d69d48a632d3'; Name = 'Good app'; State = 1000 }); Status = 'OK'; Fix = ''; Name = 'all apps installed' },
+        @{ Reports = @([pscustomobject]@{ Id = '046f98d8-667e-4463-b776-d69d48a632d3'; Name = 'Bad app'; State = 5000 }); Status = 'Error'; Fix = 'SelfX_Apps_RetryInstall.ps1'; Name = 'failed app' })
+    foreach ($case in $appsCases) {
+        $script:reports = $case.Reports
+        $appsRow = @(Get-SelfXHealth -Root $temp -OnlyId Applications)[0]
+        Assert-Equal "$($appsRow.Status)|$($appsRow.Remediation)|$($appsRow.UserRemediation)" "$($case.Status)|$($case.Fix)|" "App retry with When=NotOK: $($case.Name)"
+    }
+    $script:reports = @()
+    $script:downloads = @{ '0675cabb-3d3d-4c3f-abfd-349fb022d5cc' = [datetime]::UtcNow.AddHours(-5) }
+    $script:reports = @([pscustomobject]@{ Id = '0675cabb-3d3d-4c3f-abfd-349fb022d5cc'; Name = 'Slow app'; State = 2000 })
+    $appsRow = @(Get-SelfXHealth -Root $temp -OnlyId Applications)[0]
+    Assert-Equal "$($appsRow.Status)|$($appsRow.Remediation)" 'Error|SelfX_Apps_RetryInstall.ps1' 'App retry with When=NotOK: download stalled'
+    $script:downloads = @{}
+    $script:reports = @()
+    $appsNode.SetAttribute('When', 'Always')
+    $remConfig.Save("$temp\Health_Config.xml")
+    $appsRow = @(Get-SelfXHealth -Root $temp -OnlyId Applications)[0]
+    Assert-Equal "$($appsRow.Status)|$($appsRow.Remediation)" 'Unknown|SelfX_Apps_RetryInstall.ps1' 'App retry with When=Always: offered also on Unknown'
+    $appsNode.SetAttribute('When', 'NotOK')
+    $remConfig.Save("$temp\Health_Config.xml")
+    $script:reports = $savedReports
+    $script:downloads = $savedDownloads
     $repair.SetAttribute('Name','Another service')
     $remConfig.Save("$temp\Health_Config.xml")
     Assert-Equal (@(Get-SelfXHealth -Root $temp | Where-Object Id -eq IME)[0].Remediation) '' 'Remediation exact name matching'

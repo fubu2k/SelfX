@@ -23,14 +23,16 @@
     changed; no app is uninstalled and Windows is not restarted. When the installation fails
     again, the error is a problem of the app or its assignment: the support team sees it in Intune.
     Logs to ProgramData\SelfX\Logs (SelfXLog.ps1).
-    Exit 0 = IME restarted (retry started); exit 1 = error; exit 4 = the app of SELFX_APP_ID needs no retry
-    any more (nothing changed).
+    Exit 0 = IME restarted (retry started); exit 1 = error; exit 3 = the Intune Management Extension service is
+    not installed (device not enrolled yet): nothing is read or changed (the window shows "Not needed any more" with
+    the NotNeeded text of the group Fix_Applications); exit 4 = the app of SELFX_APP_ID needs no retry any more
+    (nothing changed).
 
 .NOTES
     Name    : SelfX_Apps_RetryInstall.ps1
     Package : SelfX Service
     Context : System
-    Version : 3.1.0
+    Version : 3.1.1
 
     History:
     Version  Date        Author               Change
@@ -38,6 +40,8 @@
     3.1.0    2026-11-28  fubu2k               Retry of one app: SELFX_APP_ID (set by the service from its own reading of the IME cache) limits
                                               the reset to the entries of this app while it failed or its download stalled; otherwise exit 4
                                               without a change. No parameter
+    3.1.1    2026-12-03  fubu2k               B62: without the IntuneManagementExtension service exit 3 (not needed) before any access to
+                                              the registry, nothing changed and nothing restarted (instead of the error exit 1)
 #>
 
 # Removes the cached result and the retry schedule (GRS) of one failed app. Returns the number of removed keys.
@@ -93,6 +97,14 @@ if ($MyInvocation.InvocationName -ne '.') {
 	if (Test-Path -LiteralPath $SelfXLogScript) { . $SelfXLogScript; Initialize-SelfXLog -Component ([IO.Path]::GetFileNameWithoutExtension($PSCommandPath)) }
 	else { function Write-SelfXLog { param($Message, $Level) } }
 	try {
+		# B62: without the Intune Management Extension (device not enrolled yet) there is nothing to retry. Checked before any access
+		# to the registry: nothing is deleted and nothing is restarted.
+		if (-not (Get-Service -Name IntuneManagementExtension -ErrorAction SilentlyContinue)) {
+			$text = 'The Intune Management Extension service is not installed; nothing was changed.'
+			Write-SelfXLog $text Warning
+			Write-Output $text
+			exit 3
+		}
 		# The cache reader and the name lookup are the same as for the status row.
 		. (Join-Path $root 'HealthStatus.ps1')
 		$reports = @(Get-SelfXAppReports)

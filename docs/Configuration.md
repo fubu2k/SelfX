@@ -695,7 +695,7 @@ The checks only read. For a row to show the *Fix* button, store a repair script 
 | `Name` | Optional. The exact technical name of the row. Without `Name` the repair applies to all rows of this kind. |
 | `Script` | Script in `Scripts_to_run`. Required unless `Settings` is set. |
 | `Settings` | Instead of `Script`: the button only opens a page of the Settings app **as the signed-in user**. Nothing runs as SYSTEM and the service is not asked. The value is a page of a fixed list in the code of SelfX (today only `windowsupdate-action`, the page *Check for updates*); SelfX builds the address `ms-settings:<page>` itself. Any other value stops the status collection with an error. Never together with `Script`, `UserScript`, `TimeoutSeconds` or `OtherSessions`; never part of *Fix all problems*. |
-| `When` | `NotOK`: offer only while the row is not OK. `Always` (default): always offer. With `NotOK` the service also refuses the repair for a normal user (answer `ERROR NotNeeded`, message in the window) unless the status cache of the last 60 minutes lists the row as not OK; elevated administrators and a script that is also a `System` action of the catalogue are not restricted. |
+| `When` | `NotOK`: offer only while the row is not OK. `Always` (default): always offer. With `NotOK` the service also refuses the repair for a normal user (answer `ERROR NotNeeded`, message in the window) unless the status cache of the last 60 minutes lists the row as not OK; elevated administrators and a script that is also a `System` action of the catalogue are not restricted. For the row `Applications`, "not OK" means only `Error` (a failed app or a stalled download) or `Pending`: with `Unknown` (no IME cache yet, installations still running) neither the window nor the service offers the app retry. |
 | `Causes` | Optional, only for `Id="Compliance"`, only with `Script`, never with `Settings`. The repair is offered only when `Check-Compliance.ps1` reports at least one of these causes (line `SELFX-CAUSES`). Values: `Enrollment`, `BitLocker`, `SecureBoot`, `Tpm`, `Firewall`, `Defender`, `Signatures`, `OsVersion`, comma-separated without spaces, no duplicates. Bundled: `Signatures`. An invalid value stops the collection of the device status, as with the other attributes. Without the attribute the repair is offered for every cause. |
 | `TimeoutSeconds` | Time limit, 1 to 7200 seconds. Default 900. |
 | `OtherSessions` | `Block` as for actions. The bundled configuration sets it for `PendingReboot`, `Applications` and `SearchIndex`. |
@@ -727,6 +727,10 @@ checks only the affected row again. The result of that check counts, not the exi
   when its own reading of the local IME cache lists the app as not installed, and the script resets only
   the entries of this app while it is still failed or stalled (otherwise it changes nothing and does not
   restart the Intune Management Extension). *Fix all problems* still retries all failed apps.
+  With the bundled `When="NotOK"` the button appears only for a failed app or a stalled download, not while the
+  row is *Unknown*. Without the Intune Management Extension service (device not enrolled yet) the script changes
+  nothing and ends with exit code 3: the window shows *Not needed any more* with "The Intune service is not
+  installed on this device.", without a ticket offer.
   `TerminalServer="Hide"`: Intune installs no apps on Windows Server.
 - **Free up space** (`SelfX_Device_FreeSpaceUser.ps1`, then `SelfX_Device_FreeSpace.ps1`): on the row of drive
   `C:` while it is not OK. The user sees one confirmation that lists what is deleted. Then:

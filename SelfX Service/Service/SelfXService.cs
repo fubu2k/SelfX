@@ -213,6 +213,8 @@ Notes:
                                               limit of SelfXService.log (20 lines per minute), so 4099 names the real number; the line "Rate limit: n
                                               further rejected request(s) ..." comes through the timer of B50 once the minute is over and at the stop
                                               (ReportRejectedLogs), each count once. Limits, event IDs, texts and answers unchanged
+    3.1.1    2026-12-03  fubu2k               B62: When="NotOK" of the row Applications counts only Error or Pending in the status cache (as the
+                                              window): with Unknown a normal user gets ERROR NotNeeded for the app retry. Other rows unchanged
 */
 
 using System;
@@ -347,6 +349,8 @@ namespace SelfX
         const int HealthCacheReuseSeconds = 60;
         // A repair with When="NotOK" starts for a normal user only while a status cache of at most this age lists its row as not OK.
         const int RemediationCacheMaxAgeMinutes = 60;
+        // The row of the Intune apps: When="NotOK" counts only its states Error and Pending (AnyHealthRowNotOk).
+        const string ApplicationsRowId = "Applications";
         readonly object limitLock = new object();
         readonly Dictionary<string, int> connectionsPerUser = new Dictionary<string, int>();
         readonly Dictionary<string, DateTime> cooldowns = new Dictionary<string, DateTime>();
@@ -1834,7 +1838,8 @@ namespace SelfX
 
         /// <summary>
         /// True when the health JSON (array of rows with Id, Name, Status) has a row whose Id is one of ids (and whose Name is the
-        /// name at the same position, when that is not null) and whose Status is not OK. Invalid JSON = false (tested by
+        /// name at the same position, when that is not null) and whose Status is not OK; for the row Applications only Error or
+        /// Pending counts (ApplicationsRowId). Invalid JSON = false (tested by
         /// Test-ServicePipe.ps1).
         /// </summary>
         static bool AnyHealthRowNotOk(string json, string[] ids, string[] names)
@@ -1851,6 +1856,10 @@ namespace SelfX
                         string status = JsonText(row, "Status");
                         if (status.Length == 0 || status == "OK") continue;
                         string id = JsonText(row, "Id");
+                        // The app retry fits only a failed or stalled app (Error) or a warning (Pending): Unknown means no IME cache
+                        // yet or installations still running, and a restart of the IME would only interrupt them. The window
+                        // (HealthStatus.ps1) offers the button under the same rule, so a request through the pipe gets no more.
+                        if (string.Equals(id, ApplicationsRowId, StringComparison.Ordinal) && status != "Error" && status != "Pending") continue;
                         string name = JsonText(row, "Name");
                         for (int i = 0; i < ids.Length; i++)
                         {

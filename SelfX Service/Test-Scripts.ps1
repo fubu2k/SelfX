@@ -12,7 +12,7 @@
     Also checks the headers, the logging and the catalog / Health_Config references of all scripts.
     Run in Windows PowerShell 5.1: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-Scripts.ps1
 .NOTES
-    Version: 3.1.3
+    Version: 3.1.4
     History:
     3.1.3  2026-12-03  fubu2k          B23: stubbed run of Check-Compliance.ps1 (Windows PowerShell 5.1): the line SELFX-CAUSES, its order and its place before the result line.
     3.1.2  2026-12-02  fubu2k          B1: with SelfX installed the detection check is reported as skipped instead of ending the run; the
@@ -46,6 +46,8 @@
     3.1.1  2026-12-02  fubu2k          Fix_IME: the text group of the repair of the Intune service row has a NotNeeded text, because the script has exit 3.
     3.1.1  2026-12-03  fubu2k          B45: Device slow reports the freed bytes of the whole TEMP tree (folder tree, file in use, empty folder, empty TEMP)
                                        in exactly one output line.
+    3.1.4  2026-12-03  fubu2k          B62: the app retry without the Intune service ends with exit 3 (no registry read or change, no restart; the
+                                       IME cache is hidden from the script); group Fix_Applications needs a NotNeeded text
 #>
 param([string]$SelfXInstallFolder = (Join-Path $env:ProgramFiles 'SelfX'))
 $ErrorActionPreference = 'Stop'
@@ -331,7 +333,8 @@ try {
 		@{ Group = 'OneDrive_Start'; Script = 'SelfX_OneDrive_Run.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
 		@{ Group = 'OneDrive_Reset'; Script = 'SelfX_OneDrive_Reset.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
 		@{ Group = 'Intune_Restart'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
-		@{ Group = 'Fix_IME'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') }
+		@{ Group = 'Fix_IME'; Script = 'SelfX_Intune_RestartService.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') },
+		@{ Group = 'Fix_Applications'; Script = 'SelfX_Apps_RetryInstall.ps1'; Needs = @('NotNeeded'); Code = @('exit 3') }
 	)
 	foreach ($culture in 'en', 'de') {
 		foreach ($group in $plainDocs[$culture].SelectNodes('/SelfX_Language/Catalog/Plain/Group')) {
@@ -907,6 +910,19 @@ try {
 	$global:FakeServiceMissing = $false
 	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' "IME restart: service not installed = exit 3 and no restart ($($run.Error))"
 	Assert-Equal ((Get-SandboxLog 'SelfX_Intune_RestartService') -match 'not installed') $true 'IME restart: not installed is logged'
+	# B62: the app retry without the Intune service (device not enrolled yet) is exit 3 (not needed): nothing is changed in the
+	# registry and nothing is restarted. The IME cache is hidden from the script, so a developer PC with the IME is never touched.
+	function global:Test-Path {
+		param([Parameter(Position = 0)][string[]]$Path, [string[]]$LiteralPath, $PathType)
+		if ("$LiteralPath$Path" -like 'HKLM:\SOFTWARE\Microsoft\IntuneManagementExtension*') { $global:SelfXTestCalls.Add("Test-Path $LiteralPath$Path"); return $false }
+		Microsoft.PowerShell.Management\Test-Path @PSBoundParameters
+	}
+	$global:FakeServiceMissing = $true
+	try { $run = Invoke-TestScript 'SelfX_Apps_RetryInstall.ps1' }
+	finally { $global:FakeServiceMissing = $false; Microsoft.PowerShell.Management\Remove-Item Function:\Test-Path }
+	Assert-Equal "$($run.ExitCode)|$($script:calls.Count)" '3|0' "App retry: Intune service not installed = exit 3, no registry read or change and no restart ($($run.Error); $($script:calls -join ';'))"
+	Assert-Equal ((Get-SandboxLog 'SelfX_Apps_RetryInstall') -match 'The Intune Management Extension service is not installed; nothing was changed\.') $true 'App retry: not installed is logged'
+	Assert-Equal ("$($run.Output -join ' ')" -match 'not installed; nothing was changed') $true 'App retry: not installed is the output'
 
 	# Free up space, SYSTEM part. Static: no parameter, DISM only with the three fixed arguments (never /ResetBase), the delete
 	# helper only with the fixed folder names, nothing from the caller or the environment.

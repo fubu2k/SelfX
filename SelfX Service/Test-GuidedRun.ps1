@@ -52,6 +52,7 @@
     3.1.1    2026-12-03  fubu2k               B43: the result of "Send logs" shows the run ID for every outcome of the e-mail; the text for mailto names the file
                                               and the folder of the user, not the whole path
     3.1.1    2026-12-03  fubu2k               B-2-R: the message of a report e-mail that was not prepared is logged without its path (ConvertTo-SelfXStatusMessage)
+    3.1.1    2026-12-03  fubu2k               B62: exit code 3 of the app retry with the group Fix_Applications is not needed (no ticket, no retry, no run ID)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -760,6 +761,16 @@ try {
             Assert-True (($null -ne $notNeeded) -and -not [string]::IsNullOrWhiteSpace($notNeeded.InnerText)) "$culture.xml group Fix_IME has a NotNeeded text"
             $res = Get-SelfXFlowResult -Status Failed -ExitCode 3 -Special '' -PlainNotNeeded ($null -ne $notNeeded)
             Assert-Equal "$($res.Kind)/$($res.TextKey)/$($res.Ticket)/$($res.Retry)" 'NotNeeded/Plain:NotNeeded/False/False' "$culture.xml: repair Fix_IME with exit code 3 is not needed"
+        }
+        # B62: exit code 3 of SelfX_Apps_RetryInstall.ps1 (Intune service not installed) with the group Fix_Applications is "Not needed
+        # any more": no failure, no ticket, no retry and no run ID in the text. Exit code 4 (retry of one app) stays AppGone.
+        Assert-Equal (Get-SelfXRepairTextGroup -HealthId 'Applications' -Remediation 'SelfX_Apps_RetryInstall.ps1') 'Fix_Applications' 'Text group of the app retry'
+        foreach ($culture in 'en', 'de') {
+            $languageDocument = [xml][IO.File]::ReadAllText((Join-Path $sources "Languages\$culture.xml"))
+            $notNeeded = $languageDocument.SelectSingleNode("/SelfX_Language/Catalog/Plain/Group[@Id='Fix_Applications']/NotNeeded")
+            Assert-True (($null -ne $notNeeded) -and -not [string]::IsNullOrWhiteSpace($notNeeded.InnerText)) "$culture.xml group Fix_Applications has a NotNeeded text"
+            $res = Get-SelfXFlowResult -Status Failed -ExitCode 3 -Special '' -PlainNotNeeded ($null -ne $notNeeded)
+            Assert-Equal "$($res.Kind)/$($res.NoChange)/$($res.TextKey)/$($res.Ticket)/$($res.Retry)/$($res.ShowRunId)" 'NotNeeded/True/Plain:NotNeeded/False/False/False' "$culture.xml: app retry with exit code 3 is not needed (no ticket, no run ID)"
         }
 
         # S4: "Try again" on the device status only when the card can start now.
