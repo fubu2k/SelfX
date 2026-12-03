@@ -345,6 +345,8 @@
 		<StatusHead_Soon_Many>อุปกรณ์ของคุณทำงานอยู่ คุณควรดูแลอีก {0} รายการเร็ว ๆ นี้</StatusHead_Soon_Many>
 		<StatusHead_Checking>ฉันกำลังตรวจสอบอุปกรณ์ของคุณ</StatusHead_Checking>
 		<StatusHead_Unavailable>ตอนนี้ฉันไม่สามารถอ่านสถานะอุปกรณ์ของคุณได้</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>ตอนนี้ฉันไม่สามารถดึงสถานะอุปกรณ์ได้</StatusHead_ServiceDown>
+		<StatusHead_AsOf>ณ {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>บอกฉันว่าอะไรใช้งานไม่ได้ ฉันจะแสดงวิธีแก้ที่ตรงกัน</StatusHead_Neutral>
 		<StatusHead_Action>ดูตอนนี้</StatusHead_Action>
 		<More_Solutions_Show>แสดงวิธีแก้เพิ่มเติม ({0})</More_Solutions_Show>

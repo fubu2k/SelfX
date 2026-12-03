@@ -345,6 +345,8 @@ Opis problemu:</Report_Mail_Body>
 		<StatusHead_Soon_Many>Widzę, że urządzenie działa. Wkrótce warto zająć się sprawami ({0}).</StatusHead_Soon_Many>
 		<StatusHead_Checking>Sprawdzam Twoje urządzenie.</StatusHead_Checking>
 		<StatusHead_Unavailable>Nie mogę teraz odczytać stanu urządzenia.</StatusHead_Unavailable>
+		<StatusHead_ServiceDown>Nie mogę teraz pobrać stanu urządzenia.</StatusHead_ServiceDown>
+		<StatusHead_AsOf>Stan z {0}: {1}</StatusHead_AsOf>
 		<StatusHead_Neutral>Powiedz, co nie działa. Pokażę pasujące rozwiązania.</StatusHead_Neutral>
 		<StatusHead_Action>Zobacz teraz</StatusHead_Action>
 		<More_Solutions_Show>Pokaż więcej rozwiązań ({0})</More_Solutions_Show>
