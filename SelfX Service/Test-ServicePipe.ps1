@@ -2550,7 +2550,7 @@ try {
 	Set-R1Value ([datetime]::UtcNow.AddHours(1).ToString($r1Format, [Globalization.CultureInfo]::InvariantCulture))
 	[void](Update-R1 $r1b)
 	$answer = Invoke-R1Script $r1b 'Ev_DebugBig.ps1'
-	$big = @(Get-R1RunFiles $r1b | Where-Object { $_.Name -like ('*-' + (Get-RunId $answer) + '-Ev_DebugBig.log') })
+	$big = @((Get-R1RunFiles $r1b) | Where-Object { $_.Name -like ('*-' + (Get-RunId $answer) + '-Ev_DebugBig.log') })
 	Assert-True ($big.Count -eq 1 -and $big[0].Length -le 1048576 -and $big[0].Length -gt 900000) "R1 run file: at most 1 MB ($(if ($big.Count) { $big[0].Length }))"
 	if ($big.Count -eq 1) { Assert-True ([IO.File]::ReadAllText($big[0].FullName).EndsWith("[run file cut at its size limit]`r`n")) 'R1 run file: a cut file says so in its last line' }
 
