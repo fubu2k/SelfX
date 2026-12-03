@@ -30,7 +30,7 @@
     Name    : Test-ServicePipe.ps1
     Package : SelfX Service
     Context : Packaging test (run by the administrator or the CI before building the package; not installed)
-    Version : 3.1.1
+    Version : 3.1.2
     Exit code: 0 = all checks passed, 1 = errors found
 
     History:
@@ -107,6 +107,8 @@
     3.1.1    2026-12-03  fubu2k               B48 review: number of warning lines per case, start with health, environment restored
     3.1.1    2026-12-03  fubu2k               B48 CI: the logger cases read the file the logger chose (an elevated runner writes the user log
                                               to the LOCALAPPDATA fallback); LOCALAPPDATA points into the test folder during these cases
+    3.1.2    2026-12-03  fubu2k               B54 review: two HEALTH of the same user within the pause (HealthCooldownSeconds): the second is BUSY
+                                              with R05 and event 4002, also a full request with an old cache; after the pause it runs again
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1259,6 +1261,28 @@ Assert-True ((Invoke-WhenRequest 'HEALTH') -ceq $expected) 'HEALTH: a full reque
 Assert-True ((Invoke-WhenRequest 'HEALTH Disk') -cne $expected) 'HEALTH: a request with a filter runs the check (not the cache)'
 Set-WhenCache $cacheJson 2
 Assert-True ((Invoke-WhenRequest 'HEALTH') -cne $expected) 'HEALTH: an older status cache is not used for the answer'
+# B54 review: the pause per user after a check (HealthCooldownSeconds). A second HEALTH of the same user within the pause is BUSY
+# with the code R05 and a security event 4002, also a full request when the cache is older than 60 s; after the pause it runs again.
+# The window therefore starts the full check after a single check only after this pause ($Global:SelfX_HealthRetryDelayMs).
+$cooldownEvents = [System.Collections.Generic.List[object[]]]::new()
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $cooldownEvents)
+$whenLog = Join-Path $whenLogs 'SelfXService.log'
+$cooldownCaller = 'S-1-5-21-1-2-3-2999'
+function Invoke-CooldownRequest([string]$Request) { return [string]$processMethod.Invoke($whenService, [object[]]@($Request, 'TEST\cooldown', $cooldownCaller, $false, [long]-1)) }
+$first = Invoke-CooldownRequest 'HEALTH Disk'
+$logBefore = if (Test-Path -LiteralPath $whenLog) { [IO.File]::ReadAllText($whenLog).Length } else { 0 }
+$cooldownEvents.Clear()
+$second = Invoke-CooldownRequest 'HEALTH'
+$logAdded = if (Test-Path -LiteralPath $whenLog) { [IO.File]::ReadAllText($whenLog).Substring($logBefore) } else { '' }
+Assert-True ($first -cne 'BUSY') "B54 review: the first HEALTH of a user is not refused (got '$first')"
+Assert-True ($second -ceq 'BUSY') "B54 review: a full HEALTH of the same user within the pause is BUSY (got '$second')"
+Assert-True ($logAdded -match '\[R05\] ') 'B54 review: the refusal within the pause is logged with the code R05'
+Assert-True (@($cooldownEvents | Where-Object { [int]$_[0] -eq 4002 }).Count -eq 1) "B54 review: the refusal within the pause writes the security event 4002 ($($cooldownEvents.Count) event(s))"
+$pauseSeconds = [int]([SelfX.SelfXService].GetField('HealthCooldownSeconds', $staticFlags).GetValue($null))
+Start-Sleep -Milliseconds (($pauseSeconds + 1) * 1000)
+$third = Invoke-CooldownRequest 'HEALTH'
+Assert-True ($third -cne 'BUSY') "B54 review: after the pause ($pauseSeconds s + 1 s) the same user gets HEALTH again (got '$third')"
+[SelfX.SelfXService].GetField('eventsForTest', $instanceFlags).SetValue($whenService, $null)
 
 # --- TerminalServer_Health: HEALTH and STATUS in the mode TerminalServer (Off = nobody, AdminOnly = elevated administrators) ---------
 $accessMethod = [SelfX.SelfXService].GetMethod('GetHealthAccess', $staticFlags)

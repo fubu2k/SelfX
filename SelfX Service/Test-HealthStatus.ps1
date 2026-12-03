@@ -5,7 +5,7 @@
     All system data and external process calls are mocked. No service is installed, no task
     is registered and no extension script is executed. Module autoloading is disabled.
 .NOTES
-    Version: 3.1.2
+    Version: 3.1.3
     History:
         3.1.0  2026-11-27  fubu2k          Repairs with two parts (UserScript / UserRemediation): collection, client check, service whitelist,
                                            "Free up space" in SelfX (user part, then SYSTEM part, result text, never in "Fix all problems").
@@ -47,6 +47,8 @@
     3.1.2    2026-12-03  fubu2k               B54: switches IME, Defender and BitLocker (on, off, missing, invalid with a warning, single recheck), no
                                               repair for a check that is off, status icon OK and Warning with test data, full check after a single
                                               recheck without a row (static)
+    3.1.3    2026-12-03  fubu2k               B54 review: two elements of a switch (both orders) keep the check on; Get-SelfXSingleCheckFollowUp of the
+                                              window with data; the delay of the full check is longer than HealthCooldownSeconds; text check of the window code gone
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -528,6 +530,16 @@ try {
         Save-SwitchConfig '<IME Enabled="false" /><Defender Enabled="true" /><BitLocker Enabled="false" />'
         $only = @(Get-SelfXHealth -Root $temp -OnlyId Defender)
         Assert-Equal "$($only.Count)/$($only[0].Id)" '1/Defender' 'B54: single recheck of a check that is on'
+        # B54 review: more than one element of a switch keeps the check on, in both orders, with one fixed warning (no values).
+        foreach ($order in @('<{0} Enabled="false" /><{0} Enabled="true" />', '<{0} Enabled="true" /><{0} Enabled="false" />', '<{0} Enabled="false" /><{0} Enabled="false" />')) {
+            foreach ($id in 'IME', 'Defender', 'BitLocker') {
+                Save-SwitchConfig ($order -f $id)
+                $switchLog.Clear()
+                $rows = @(Get-SelfXHealth -Root $temp -OnlyId $id)
+                Assert-Equal "$(@($rows | Where-Object Id -eq $id).Count)" '1' "B54 review: two elements $id ($($order -f $id)) = the check runs"
+                Assert-Equal (@($switchLog | Where-Object { $_ -ceq "Warning|Health_Config.xml: the element $id is there more than once; the check runs." }).Count) 1 "B54 review: two elements $id = one fixed warning"
+            }
+        }
     } finally {
         Set-Item -Path Function:\Write-SelfXLog -Value $realLogger
         $script:serviceMissing = $false
@@ -568,6 +580,36 @@ try {
             Update-TrayStatus ([pscustomobject]@{ Ok = $true; Message = ''; Items = $items })
             Assert-Equal ($trayStates -join ',') $case[0] $case[2]
         }
+    }
+
+    # B54 review: what the window does after a single recheck (Get-SelfXSingleCheckFollowUp of Self_X.ps1, a pure function): a row of the
+    # check is merged; only the placeholder Collection (the check is no longer configured, or the collection failed) or nothing means a
+    # full check later. A row Unknown with the Id of the check (service not reachable) is merged as before.
+    & {
+        $windowAst = [Management.Automation.Language.Parser]::ParseFile("$sources\Self_X.ps1", [ref]$null, [ref]$null)
+        $followUp = $windowAst.Find({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-SelfXSingleCheckFollowUp' }, $true)
+        Assert-Equal ($null -ne $followUp) $true 'B54 review: Self_X.ps1 defines Get-SelfXSingleCheckFollowUp'
+        if ($followUp) {
+            . ([scriptblock]::Create($followUp.Extent.Text))
+            $cases = @(
+                @('Merge', @([pscustomobject]@{ HealthId = 'IME'; HealthName = 'IntuneManagementExtension'; Status = 'Error' }), 'a row of the check'),
+                @('FullLater', @([pscustomobject]@{ HealthId = 'Collection'; HealthName = ''; Status = 'Unknown' }), 'only the placeholder Unknown'),
+                @('FullLater', @([pscustomobject]@{ HealthId = 'Collection'; HealthName = ''; Status = 'Error' }), 'only the placeholder Error'),
+                @('FullLater', @(), 'an empty list'),
+                @('Merge', @([pscustomobject]@{ HealthId = 'IME'; HealthName = ''; Status = 'Unknown' }), 'a row Unknown with the Id of the check (service not reachable)'))
+            foreach ($case in $cases) { Assert-Equal (Get-SelfXSingleCheckFollowUp -Items $case[1]) $case[0] "B54 review: single recheck with $($case[2]) = $($case[0])" }
+        }
+        # The full check after a single check waits longer than the pause of the service per user (HealthCooldownSeconds).
+        $windowText = [IO.File]::ReadAllText("$sources\Self_X.ps1")
+        $serviceText = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Service\SelfXService.cs'))
+        $delayMatch = [regex]::Match($windowText, '(?m)^\$Global:SelfX_HealthRetryDelayMs = (\d+)\b')
+        $pauseMatch = [regex]::Match($serviceText, 'const int HealthCooldownSeconds = (\d+);')
+        Assert-Equal ($delayMatch.Success -and $pauseMatch.Success) $true 'B54 review: delay of the window and pause of the service are found'
+        if ($delayMatch.Success -and $pauseMatch.Success) {
+            Assert-Equal ([int]$delayMatch.Groups[1].Value -gt ([int]$pauseMatch.Groups[1].Value * 1000)) $true "B54 review: the delay ($($delayMatch.Groups[1].Value) ms) is longer than the pause of the service ($($pauseMatch.Groups[1].Value) s)"
+        }
+        Assert-Equal ($windowText.Contains('$Health_Full_Timer.Interval = [TimeSpan]::FromMilliseconds($Global:SelfX_HealthRetryDelayMs)')) $true 'B54 review: the timer of the full check uses the delay'
+        Assert-Equal ($windowText.Contains('$Health_Full_Timer.Stop()')) $true 'B54 review: closing the window stops the timer of the full check'
     }
     [xml]$remConfig = [IO.File]::ReadAllText("$sources\Health_Config.xml")
     $repair = $remConfig.CreateElement('Remediation')
@@ -1286,10 +1328,6 @@ try {
         # "Fix all problems" never contains a repair with a part of the user.
         $selfx = [IO.File]::ReadAllText("$sources\Self_X.ps1")
         $flowText = [IO.File]::ReadAllText("$sources\SelfXFlow.ps1")
-        # B54: a single recheck of a check that is switched off returns only the placeholder Collection (HealthStatus.ps1); the window
-        # then runs a full check instead of putting the placeholder in the place of the old row.
-        Assert-Equal ($selfx.Contains('If(@(@($Data.Items) | Where-Object { $_ -and "$($_.Status)" -and "$($_.HealthId)" -ne ''Collection'' }).Count)') -and
-            $selfx.Contains('returned no row of this check; a full check follows."')) $true 'B54: a single recheck without a row of the check starts a full check'
         Assert-Equal ($flowText.Contains('$_.Remediation -ne $RestartScript -and -not $_.UserRemediation -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $SearchIndexScript') -and $flowText.Contains('Where-Object { -not $_.FixBlocked }')) $true 'Fix all excludes repairs with a part of the user, blocked repairs and the rebuild of the Windows search'
         Assert-Equal $selfx.Contains('Get-SelfXFixAllConfirm -Cards $Cards -Plain @{} -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript') $true 'The window takes the list of "Fix all problems" from Get-SelfXFixAllConfirm (also its confirmation)'
         $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false; $Global:FreeSpace_Pending = $false
