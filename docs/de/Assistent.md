@@ -51,7 +51,7 @@ die die Module nennt, und baut nichts. Schließe ihn und starte `Start-SelfXPack
 | Branding | Logo (Dateiauswahl, Vorschau), die Farbvariante *Pink* oder *Blau* (`Ui_Accent`) und optional eine Firmenfarbe; das Fenster und die Vorschau zeigen die Wahl sofort |
 | Ticket | Ticket-E-Mail und, bei mehreren Organisationen, Zuordnungen: je Zeile ein Group Tag oder eine OU, optional mit Kategorie, jede mit eigenem Postfach |
 | Verbindungstest | Verbindungstest einschalten, die mitgelieferten Microsoft-Ziele ein oder aus, Hostnamen im Bericht ein oder aus und eigene Ziele (Name, Host, Port, Gruppe, Art; bis zu 8 eigene Ziele). Siehe [Netzwerk-Messungen](Configuration.md#netzwerk-messungen) |
-| Weitere Einstellungen | Copilot Chat, Firmen-Wiki, Statussymbol, Hinweis vor störenden Aktionen, Überwachung (Intune-Remediations, Inventardatei), Verknüpfungen, Experteneinstellungen, AppLocker und App Control (empfohlene Werte vorbelegt) |
+| Weitere Einstellungen | Copilot Chat, Firmen-Wiki, Statussymbol, Hinweis vor störenden Aktionen, Überwachung (Intune-Remediations, Inventardatei), Prüfungen des Gerätestatus (Intune-Dienst, Defender, BitLocker), Verknüpfungen, Experteneinstellungen, AppLocker und App Control (empfohlene Werte vorbelegt) |
 | Signatur | Kein Zertifikat (Vertrauensmodus Hash), Zertifikat aus dem Speicher (nur geeignete, gültige) oder PFX-Datei mit Kennwort; Zeitstempeldienst; weitere Signierer für einen Zertifikatswechsel. Zeigt Antragsteller, Aussteller, Ablauf, Fingerabdruck und die Sperrlisten-Adressen mit Warnungen. Siehe [Codesignatur-Zertifikat](Zertifikat.md) |
 | Zusammenfassung | Deine Antworten, Paketordner, Ausgabeordner, `IntuneWinAppUtil.exe` (nicht für Windows Server), „Nur die Konfiguration schreiben“ |
 | Intune-Paket bauen | Ein Klick; eine Liste zeigt jeden Schritt; **Abbrechen** beendet den Bau, der Ausgabeordner bleibt unverändert |
@@ -153,6 +153,8 @@ In der Konsole gibst du bei einer Frage `?` ein und drückst die Eingabetaste: D
    Vertrauensmodus Signatur signiert); *Inventardatei* schaltet `Inventory` in `Health_Config.xml` ein und legt die
    Beispiel-Datensammlungsregel `SelfX-Inventory-DCR.json` in den Ausgabeordner. Die Anleitung bekommt dafür einen Schritt. Siehe
    [Überwachung](Monitoring.md).
+   Prüfungen des Gerätestatus (alle Standard ja): Intune-Dienst, Defender, BitLocker. *Nein* schreibt `Enabled="false"` in
+   `Health_Config.xml`: Die Zeile entfällt, und das Statussymbol zählt sie nicht. Siehe [Gerätestatus](Configuration.md#gerätestatus).
 8. **AppLocker und App Control:** ob AppLocker-Regeln erzeugt werden (Standard ja) und, wenn du App Control for Business (WDAC)
    einsetzen, die ID deiner Basisrichtlinie. Ohne ID entsteht keine App-Control-Datei. Die Regelskripte brauchen Windows PowerShell 5.1;
    AppLocker zusätzlich die AppLocker-Cmdlets, App Control das Modul ConfigCI. Fehlen sie, endet der Lauf mit einem klaren Text:

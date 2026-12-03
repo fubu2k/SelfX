@@ -48,7 +48,7 @@ names and no paths. It also has no time, so it only changes when the status chan
 The check types stand in the order of the check script: `IME`, `Defender`, `Compliance`, `Applications`, `Disk`,
 `BitLocker`, `PendingReboot`, `Updates`, `SearchIndex`. `Service` (own services) and `Custom` (own checks) follow, but only
 when `Health_Config.xml` lists any; the example above has none. A type without a row is not in the line, for example
-`SearchIndex` when the row is switched off with `Enabled="false"`. `FailedApps` appears only when at least one app failed
+`SearchIndex`, `IME`, `Defender` or `BitLocker` when the check is switched off with `Enabled="false"`. `FailedApps` appears only when at least one app failed
 or stalled; without such an app the line ends after the last check type.
 
 | Exit code | Meaning | Intune shows |

@@ -500,10 +500,30 @@ Stelle `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie ni
 | Zusätzliche Dienste | Ein Dienst mit dem erwarteten Zustand (`Running` oder `Stopped`). |
 | Skriptprüfungen | Exitcode `0` = In Ordnung, `1` = Fehler. Alles andere ist ebenfalls ein Fehler. |
 
+**Eine Prüfung abschalten (`IME`, `Defender`, `BitLocker`):** Nicht jede Prüfung passt zu jeder Organisation. Geräte vor der
+Installation der Intune Management Extension, Geräte mit dem Virenschutz eines anderen Herstellers (Defender läuft dann passiv
+oder aus) oder ohne BitLocker-Pflicht würden dauerhaft einen Fehler zeigen. Schalte eine solche Prüfung ab:
+
+```xml
+<IME Enabled="false" />
+<Defender Enabled="true" />
+<BitLocker Enabled="false" />
+```
+
+| Attribut | Standard | Bedeutung |
+|---|---|---|
+| `Enabled` | `true` | `false` schaltet die Prüfung ab: keine Zeile auf der Seite *Gerätestatus*, kein Reparatur-Knopf, das Statussymbol zählt sie nicht, und in der Inventardatei und in `Detect-SelfXHealth.ps1` bleibt das Feld leer (= nicht geprüft). Fehlendes Element oder Attribut = `true`. Jeder andere Wert als genau `true` oder `false` lässt die Prüfung an und schreibt eine Warnung ins Log der Prüfung (ein falscher Wert versteckt nie eine Prüfung). |
+
+`Check-Compliance.ps1` prüft BitLocker und Defender selbst: Schaltest du diese Zeilen ab, passe dort auch `$Require` an, sonst
+bleibt die Zeile Firmenregeln auf *Bald erledigen*. Der Paket-Assistent fragt die drei Schalter ab (Standard ja).
+
 **Beispiel `Health_Config.xml`:**
 
 ```xml
 <HealthConfig>
+  <IME Enabled="true" />
+  <Defender Enabled="true" />
+  <BitLocker Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
   <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />

@@ -257,6 +257,14 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   offers only actions for the own session and can use one fixed support address. Installed without Intune.
 - Device status in Intune Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) and an inventory file for Log
   Analytics.
+- The checks Intune service (IME), Defender and BitLocker can be switched off in `Health_Config.xml`
+  (`<IME Enabled="false" />` and so on; the package wizard asks for them, default on). A check that is off has no row in
+  the device status and no repair button, the status icon does not count it, and it stays empty in the inventory file and
+  in the detection script. Before, devices without the Intune Management Extension, without a BitLocker requirement or
+  with the antivirus of another vendor always had a red status icon. A missing or invalid value keeps the check on (an
+  invalid value writes a warning to the log). A recheck of a row whose check was switched off meanwhile starts a full
+  check. Not tried on a device yet: the status icon *OK* and *Warning* with a configuration package that switches the
+  checks off (automatic tests only).
 - An update or uninstall closes the open windows and status icons first; the uninstall removes all SelfX
   shortcuts.
 - Releases are built by the release workflow with `tools\SelfXRelease.Common.ps1`: the payload archive

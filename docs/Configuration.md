@@ -482,10 +482,30 @@ Set `Sources\Health_Config.xml` before packaging. Users cannot change it.
 | Additional services | A service with the expected state (`Running` or `Stopped`). |
 | Script checks | Exit code `0` = OK, `1` = error. Anything else is also an error. |
 
+**Switching a check off (`IME`, `Defender`, `BitLocker`):** Not every check fits every organization. Devices before the
+Intune Management Extension is installed, devices with the antivirus of another vendor (Defender then runs passive or off) or
+without a BitLocker requirement would always show an error. Switch such a check off:
+
+```xml
+<IME Enabled="false" />
+<Defender Enabled="true" />
+<BitLocker Enabled="false" />
+```
+
+| Attribute | Default | Meaning |
+|---|---|---|
+| `Enabled` | `true` | `false` switches the check off: no row on the *Device status* page, no repair button, the status icon does not count it, and the field stays empty in the inventory file and in `Detect-SelfXHealth.ps1` (= not checked). A missing element or attribute = `true`. Any other value than exactly `true` or `false` keeps the check on and writes a warning to the log of the check (a wrong value never hides a check). |
+
+`Check-Compliance.ps1` checks BitLocker and Defender itself: when you switch these rows off, adjust `$Require` there as well,
+otherwise the compliance row stays *Pending*. The package wizard asks for the three switches (default yes).
+
 **Example `Health_Config.xml`:**
 
 ```xml
 <HealthConfig>
+  <IME Enabled="true" />
+  <Defender Enabled="true" />
+  <BitLocker Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
   <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />
