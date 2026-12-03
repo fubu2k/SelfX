@@ -467,11 +467,50 @@ Mit `Service_Privileges` = `Restricted` behält der Dienst zehn Rechte (Liste un
 der Neustart der Netzwerkadapter (`MSFT_NetAdapter.Restart` läuft über Plug and Play). Direkt nach
 jedem Start entfernt der Dienst es dauerhaft aus dem Token des neuen PowerShell-Prozesses
 (`AdjustTokenPrivileges` mit `SE_PRIVILEGE_REMOVED`, danach zurückgelesen), außer bei einem
-Aktionslauf von `SelfX_Device_AirePlaneMode.ps1`. Ein Prozess, der es noch hat, wird beendet,
-bevor er ins Job-Objekt kommt, und der Lauf scheitert (Ereignis 4012 mit dem Ergebnis
-`PrivilegeError`; `StartError`, wenn PowerShell schon beendet war). Prüfläufe behalten es nie. Im
+Aktionslauf von `SelfX_Device_AirePlaneMode.ps1`. Der neue Prozess kommt zuerst ins Job-Objekt seines
+Laufs; ein Prozess, der das Recht danach noch hat, wird mit diesem Job beendet, und der Lauf scheitert
+(Ereignis 4012 mit dem Ergebnis `PrivilegeError`; `StartError`, wenn PowerShell schon beendet war). Prüfläufe behalten es nie. Im
 Token des Dienstes ist das Recht vorhanden, aber nicht aktiviert (Attribute 0), und so ist es auch
 in einem neuen Prozess bis zum Entfernen; so früh läuft noch keine Zeile des geprüften Skripts.
+
+### Job-Objekt je Lauf
+
+Jeder Lauf (`RUN`, `APPRETRY`, `HEALTH`, Hintergrundprüfung) bekommt ein eigenes Job-Objekt ohne Namen. Der Dienst legt es
+an, bevor PowerShell startet; lehnt Windows das ab, startet nichts (`R32`). Direkt nach dem Start, vor allem anderen, kommt
+der neue PowerShell-Prozess in den Job; ein Prozess, der nicht hineinkommt, wird beendet, und der Lauf scheitert (`R32`,
+Ereignis 4012 mit `StartError`). Jeder Prozess, den das Skript startet, und jeder, den diese starten, gehört zum selben Job.
+Der Job erlaubt kein Verlassen (`JOB_OBJECT_LIMIT_BREAKAWAY_OK` und `JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK` sind nicht
+gesetzt): Ein Prozess kommt auch mit `CREATE_BREAKAWAY_FROM_JOB` nicht heraus, auch nicht über einen eigenen Job darunter.
+Seine einzige Grenze ist `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: Endet der Dienstprozess aus irgendeinem Grund, beendet
+Windows alle Prozesse der offenen Jobs.
+
+In drei Fällen beendet der Dienst den ganzen Job und damit jeden Prozess des Laufs:
+
+| Fall | Was der Dienst tut | Ergebnis und Log |
+|---|---|---|
+| Zeitüberschreitung | beendet den Job | `TIMEOUT <Vorgangsnummer>`, Ereignis 4012 `Timeout` (unverändert) |
+| PowerShell beendet, Prozesse des Skripts laufen noch | beendet den Job | Ergebnis bleibt der Exitcode (4011 oder 4012 unverändert); Logzeile `[R33] Run <Vorgangsnummer> of '<Skript>': <n> process(es) started by the script still ran after PowerShell had ended; the service ended them (job object).`; im Debug-Modus zusätzlich die Zeile `Processes ended: <n> (R33, ...)` in der Lauf-Datei |
+| Dienst stoppt | beendet die Jobs aller laufenden Läufe; neue Läufe werden abgelehnt (`R21`) | wie bisher |
+
+Ein Dienst, den ein Skript neu startet (`Restart-Service`), oder eine geplante Aufgabe gehört zum Dienststeuerungs-Manager
+bzw. zur Aufgabenplanung, nicht zum Job; er läuft weiter. Ein eigenes Skript der Firma, das nach seinem Ende einen eigenen
+Prozess als SYSTEM weiterlaufen lassen will, muss ihn auf diesem Weg starten; sonst beendet der Dienst ihn (`R33`).
+
+Windows verschachtelt Jobs seit Windows 8 und Windows Server 2012. Der Job funktioniert deshalb auch, wenn der Dienst selbst
+in einem Job läuft, und ein Skript darf einen eigenen Job darunter nutzen (`Start-Process -Wait` von PowerShell 7 tut das;
+getestet). Quellen:
+[AssignProcessToJobObject](https://learn.microsoft.com/windows/win32/api/jobapi2/nf-jobapi2-assignprocesstojobobject),
+[Nested Jobs](https://learn.microsoft.com/windows/win32/procthread/nested-jobs),
+[JOBOBJECT_BASIC_LIMIT_INFORMATION](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_basic_limit_information).
+
+**Zeit bis zur Aufnahme in den Job.** .NET startet den Prozess ohne `CREATE_SUSPENDED`; PowerShell läuft also kurz außerhalb
+des Jobs. Ein Prozess, den PowerShell in dieser Zeit startet, wäre nicht darin. Gemessen unter Windows 11 (Build 26300,
+PowerShell 7.6, je 20 Starts): Die Aufnahme kommt 0,1 bis 5,4 ms nach dem Start (die 5,4 ms beim ersten Aufruf); die erste
+Zeile eines Skripts läuft 240 bis 277 ms nach dem Anlegen des Prozesses. PowerShell startet keinen eigenen Prozess: Fünf
+Läufe eines leeren Skripts in einem Job zählten je zwei Prozesse, PowerShell und den Konsolenhost (`conhost.exe`), den Windows
+für jedes Konsolenprogramm startet und der mit ihm endet. Die Lücke ist damit etwa 45-mal kürzer als der früheste Zeitpunkt, an dem ein Skript einen Prozess starten könnte.
+Ein Start mit `PROC_THREAD_ATTRIBUTE_JOB_LIST` würde sie ganz schließen, braucht aber ein eigenes `CreateProcess` mit eigener
+Behandlung der Ausgabe-Pipes statt `System.Diagnostics.Process`; das ist nicht umgesetzt.
 
 ## Pipe-Protokoll
 
@@ -593,6 +632,8 @@ eine eigene Grenze, danach 4099).
 | R29 | `ERROR Installed files are not intact` | Vertrauensmodus Signatur: Signaturprüfung fehlgeschlagen (Ereignis 4007) |
 | R30 | `ERROR Installed files are not intact` | Dateien weichen von `SelfX.Code.json` / `SelfX.Config.json` ab (Ereignis 4005) |
 | R31 | `ERROR Internal error` | unerwarteter Fehler bei der Bearbeitung einer Anfrage (Typ und gesäuberte Meldung im Log) |
+| R32 | `ERROR Process control is not available` | das Job-Objekt des Laufs ließ sich nicht anlegen, oder PowerShell kam nicht hinein (der Lauf startet nicht oder wird beendet; [Job-Objekt je Lauf](#job-objekt-je-lauf)) |
+| R33 | wie der Lauf (`DONE <Code> <Vorgangsnummer>`) | keine Ablehnung: Prozesse des Skripts liefen nach dem Ende von PowerShell noch und wurden mit dem Job beendet (Logzeile mit der Vorgangsnummer) |
 
 `STATUS` antwortet `UNAVAILABLE TerminalServer` ohne Code und ohne Logzeile: Das ist die normale Zustandsantwort auf einem
 Terminalserver, und das Status-Symbol jedes Nutzers fragt regelmäßig.

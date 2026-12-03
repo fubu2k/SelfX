@@ -435,6 +435,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   selbst und schaltet nie den Dienst. Noch nicht auf einem Gerät geprüft: der Schalter als normaler Nutzer und auf einem
   Terminalserver, das Ende nach 24 Stunden in einem offenen Fenster.
 - Die Statusmeldung des Fensters und des Tray-Symbols (Fehlertext des Statusjobs) ersetzt U+0080 bis U+009F wie die übrigen Steuerzeichen. Vorher ging alles außer U+0085 durch. Normaler Text bleibt unverändert.
+- Kein Prozess einer System-Aktion überlebt ihren Lauf. Jeder Lauf (Aktion, erneute App-Installation, Prüfung,
+  Hintergrundprüfung) hat ein eigenes Job-Objekt; Prozesse, die ein Skript startet, gehören dazu und können es nicht
+  verlassen. Bei einer Zeitüberschreitung und beim Stoppen des Dienstes beendet der Dienst den Job und damit jeden Prozess
+  des Laufs, auch einen, dessen Elternprozess schon beendet ist (vorher fand `taskkill` nur Prozesse unter einem noch
+  laufenden Elternprozess). Geändertes Verhalten: Prozesse, die ein Skript beim Ende von PowerShell weiterlaufen lässt,
+  werden sofort beendet; die Logzeile hat den Grundcode `R33` und die Vorgangsnummer, das Ergebnis bleibt der Exitcode. Ein
+  Dienst, den ein Skript neu startet, und eine geplante Aufgabe sind nicht betroffen. Ein Lauf, dessen Job-Objekt sich nicht
+  anlegen lässt, startet nicht (`R32`, Antwort *Process control is not available*). `taskkill` wird nicht mehr genutzt.
+  Details: [Architektur](docs/de/Architecture.md#job-objekt-je-lauf). Noch nicht auf einem Gerät geprüft: der installierte
+  Dienst mit dem Defender-Schnellscan und *Speicher freigeben* mit kurzem Zeitlimit und das Stoppen des Dienstes während
+  einer Aktion.
 
 ### Installation und Betrieb
 

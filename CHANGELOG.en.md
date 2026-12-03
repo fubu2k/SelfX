@@ -407,6 +407,15 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   service. Not yet tried on a device: the switch as a normal user and on a terminal server, the end after 24 hours in an open
   window.
 - The status message of the window and the tray (error text of the status job) replaces U+0080 to U+009F like the other control characters. Before, all of them passed except U+0085. Plain text is unchanged.
+- No process of a System action outlives its run. Every run (action, app retry, health check, background check) has its own
+  job object; processes that a script starts belong to it and cannot leave it. At a timeout and when the service stops, the
+  service ends the job and with it every process of the run, also one whose parent has already ended (before, `taskkill`
+  found only processes below a living parent). Changed behaviour: processes that a script leaves running when PowerShell
+  ends are ended at once; the log line has the reason code `R33` and the run ID, the result stays the exit code. A service
+  that a script restarts and a scheduled task are not affected. A run whose job object cannot be created does not start
+  (`R32`, answer *Process control is not available*). `taskkill` is no longer used. Details:
+  [Architecture](docs/Architecture.md#job-object-per-run). Not yet tried on a device: the installed service with the Defender
+  quick scan and *Free up space* with a short time limit, and the stop of the service during an action.
 
 ### Installation and operation
 

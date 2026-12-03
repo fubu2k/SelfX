@@ -60,7 +60,13 @@ Description:
     bounded output in ProgramData\SelfX\Logs by default, rotating SelfXService.log. The output of an action is
     written below its end line, one cleaned and indented line per output line, so it cannot look like an entry of
     its own. After PowerShell has ended, the service waits at most OutputDrainTimeoutMs for the rest of the output
-    (a process started by the script may hold the inherited handles) and then frees the run slot.
+    (a process that still holds the inherited handles) and then frees the run slot.
+    Every run (RUN, APPRETRY, HEALTH, background check) gets its own job object without a name, created before PowerShell
+    starts (a run whose job cannot be created does not start, R32). PowerShell joins it right after the start; a PowerShell
+    that cannot join is ended and the run fails (R32). Breakaway is not allowed (no BREAKAWAY_OK, no SILENT_BREAKAWAY_OK),
+    so every process that the script starts belongs to the job. At a timeout, when the service stops and when processes of
+    the script still run after PowerShell ended (R33, log line and run file), the service ends the job and with it every
+    process of the run; KILL_ON_JOB_CLOSE ends them also when the service process itself ends.
     Once a day (also while the background checks are disabled) the log housekeeping deletes
     *.log and *.old files in that folder that are older than Log_Retention_Days of
     Tool_Config.xml (1-3650, default 90). Subfolders such as Logs\Users are never cleaned by
@@ -69,7 +75,7 @@ Description:
     Runs one action at a time; concurrent requests return BUSY. The default timeout is
     900 seconds, with positive catalog overrides (and TimeoutSeconds on a Health_Config
     Remediation) capped at 7200 seconds. A timeout
-    attempts to kill the child process tree and returns TIMEOUT <run id>; completed actions
+    ends the job object of the run (PowerShell and every process it started) and returns TIMEOUT <run id>; completed actions
     return DONE <exit code> <run id>. ERROR reports request/authorization failures.
     Run ID (protocol 1.3.0): every run gets 8 characters from a fixed alphabet without characters that are easy to mix up,
     drawn from the cryptographic random number generator. It is in the start and end line of SelfXService.log, in the last
@@ -228,6 +234,13 @@ Notes:
                                               sliding cut); lock order of RefreshDebugMode named; comment on its callers; pause for the tests
     3.1.1    2026-12-03  fubu2k               R1-R review: the end of the debug mode comes from the last change of the key only (no end that
                                               moves with the clock within the 5 minutes of F3)
+    3.1.1    2026-12-04  fubu2k               R6a (S3): one job object per run instead of one for the service (RunJob). Created before the start
+                                              (fail closed, R32), PowerShell joins it right after the start and before the privilege rule of B47;
+                                              timeout and stop end the job (TerminateJobObject) and so every descendant; processes still running
+                                              after PowerShell ended are ended (R33, log line, run file). No breakaway. taskkill and
+                                              KillProcessTree removed; EndChild ends through the job, Kill(true) only for a child outside it.
+                                              backgroundProcessId removed (the background check has its own job). Protocol, limits and event
+                                              IDs unchanged
 */
 
 using System;
@@ -312,6 +325,11 @@ namespace SelfX
         const string ReasonSignature = "R29";
         const string ReasonFilesDiffer = "R30";
         const string ReasonInternalError = "R31";
+        // R6a: the job object of a run could not be created, or PowerShell could not join it (the run does not start or is ended).
+        const string ReasonJobUnavailable = "R32";
+        // R6a: processes started by the script still ran after PowerShell had ended; the service ended them with the job (log only,
+        // the result of the run stays the exit code).
+        const string ReasonDescendantsEnded = "R33";
 
         /// <summary>How a refusal is logged (Refuse).</summary>
         enum RefusalLog
@@ -465,8 +483,10 @@ namespace SelfX
         const string LoadDriverPrivilege = "SeLoadDriverPrivilege";
         // Result field of event 4012 when the privilege could not be removed from a child (the run is ended, fail closed).
         const string PrivilegeErrorResult = "PrivilegeError";
-        // Longest wait for a child to end after Kill and after the taskkill fallback (EndChild).
+        // Longest wait for a child to end after its job was ended or after Kill (EndChild).
         const int ChildEndWaitMs = 10000;
+        // R6a: answer when the job object of a run cannot be created or PowerShell cannot join it (R32). A plain error for the window.
+        const string JobUnavailableAnswer = "ERROR Process control is not available";
         static readonly Regex AppRetryRequestPattern = new Regex(
             @"^APPRETRY ([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\z", RegexOptions.CultureInvariant);
         static readonly Regex AppIdPattern = new Regex(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z", RegexOptions.CultureInvariant);
@@ -513,8 +533,13 @@ namespace SelfX
         readonly SemaphoreSlim runLock = new SemaphoreSlim(1, 1);
         // Positive results of the signature check (trust mode Signature), see SignatureCache.
         readonly SignatureCache signatureCache = new SignatureCache();
-        // Job object of the PowerShell children (N6); created in StartListening, ended in StopListening.
-        volatile ChildJob childJob;
+        // R6a: the job objects of the runs in progress (one per run, see StartScript). StopListening ends them all; a run adds its
+        // job only while the service is not stopping (both under runJobsLock), so no job is created after the stop ended them.
+        readonly HashSet<ChildJob> runJobs = new HashSet<ChildJob>();
+        readonly object runJobsLock = new object();
+        // Tests only (Test-ServicePipe.ps1 sets it through reflection on a test instance): 1 = the job of a run cannot be created,
+        // 2 = PowerShell cannot join it. No request, file or environment variable reaches this field; in the service it is always 0.
+        int jobFailureForTest;
         // Serializes all health runs, because each of them writes the status cache.
         readonly SemaphoreSlim healthLock = new SemaphoreSlim(1, 1);
         readonly ManualResetEvent stopEvent = new ManualResetEvent(false);
@@ -590,7 +615,6 @@ namespace SelfX
         const int MaxHealthRowsTracked = 200;
         volatile string backgroundState = "Active";
         volatile int backgroundInterval = 15;
-        volatile int backgroundProcessId;
         DateTime lastBackgroundAttempt = DateTime.MinValue;
         DateTime lastHousekeeping = DateTime.MinValue;
         string lastBackgroundNote = "";
@@ -687,11 +711,6 @@ namespace SelfX
             {
                 try { Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)); } catch { }
             }
-            childJob = ChildJob.Create();
-            if (childJob == null)
-            {
-                Log("Warning: the job object for the action processes could not be created (error " + Marshal.GetLastWin32Error() + "); running actions will not end with the service.");
-            }
             listener = new Thread(ListenLoop);
             listener.IsBackground = true;
             listener.Name = "SelfXPipeListener";
@@ -726,20 +745,9 @@ namespace SelfX
             ReportRejectedLogs(true);
             // R1: and for the trace lines of debug mode.
             ReportTraceLogs(true);
-            // N6: end every running PowerShell child with its descendants (RUN, HEALTH and background), so that an update or
-            // an uninstall does not find a SYSTEM process that still holds files. New starts are refused (stopping).
-            ChildJob job = childJob;
-            childJob = null;
-            if (job != null)
-            {
-                job.Terminate();
-            }
-            // A running background collection is only reading; stop it with the service (fallback without a job).
-            int pid = backgroundProcessId;
-            if (pid != 0)
-            {
-                KillProcessTree(pid);
-            }
+            // N6, R6a: end every run in progress with all its processes (RUN, APPRETRY, HEALTH and background), so that an update
+            // or an uninstall does not find a SYSTEM process that still holds files. New runs are refused (stopping).
+            EndRunJobs();
             // The thread of an ended action releases the run slot right after the process ended.
             if (runLock.Wait(3000))
             {
@@ -3444,6 +3452,37 @@ namespace SelfX
         string StartScript(string powershell, string scriptPath, string scriptName, int timeoutSeconds, string user, bool health, string healthFilter, string callerSid, bool background, bool callerIsAdmin, string appId, string checkNote)
         {
             string runId = NewRunId();
+            // R6a: the job object of this run, before anything starts. Without it nothing starts (fail closed): processes of the
+            // script could not be ended at a timeout or a stop.
+            bool refusedStopping;
+            ChildJob runJob = OpenRunJob(out refusedStopping);
+            if (runJob == null)
+            {
+                if (refusedStopping)
+                {
+                    Log(ReasonTag(ReasonServiceStopping) + "The service is stopping; '" + scriptName + "' was not started (run " + runId + ").");
+                    return "ERROR Service is stopping";
+                }
+                Log(ReasonTag(ReasonJobUnavailable) + "The job object for run " + runId + " could not be created; '" + scriptName + "' was not started.");
+                return JobUnavailableAnswer;
+            }
+            try
+            {
+                return StartScriptInJob(runJob, runId, powershell, scriptPath, scriptName, timeoutSeconds, user, health, healthFilter, callerSid, background, callerIsAdmin, appId, checkNote);
+            }
+            finally
+            {
+                // Removes the job from the list and closes it; KILL_ON_JOB_CLOSE ends whatever might still be in it.
+                CloseRunJob(runJob);
+            }
+        }
+
+        /// <summary>
+        /// StartScript after the job object of the run exists: starts PowerShell, puts it into the job, waits for the end or the
+        /// timeout and returns the protocol answer.
+        /// </summary>
+        string StartScriptInJob(ChildJob runJob, string runId, string powershell, string scriptPath, string scriptName, int timeoutSeconds, string user, bool health, string healthFilter, string callerSid, bool background, bool callerIsAdmin, string appId, string checkNote)
+        {
             // Health runs also update the status cache; the path contains no quotes.
             ProcessStartInfo startInfo = new ProcessStartInfo(powershell,
                 "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + scriptPath + "\"" +
@@ -3564,13 +3603,15 @@ namespace SelfX
             Stopwatch watch = Stopwatch.StartNew();
             DateTime runStartedUtc = DateTime.UtcNow;
             // R1: writes the run file of this run once (debug mode, action only); never throws.
+            // R6a: processes of the run that the service ended after PowerShell had ended (R33); 0 = none.
+            int descendantsEnded = 0;
             Action<string, long, long> finishRunFile = delegate(string runResult, long startMs, long timeMs)
             {
                 if (runOutput == null) return;
                 string collected;
                 bool cut;
                 lock (outputLock) { readingStopped = true; collected = runOutput.ToString(); cut = runOutputCut; }
-                WriteRunFile(runId, scriptName, callerSid, callerIsAdmin, runStartedUtc, runResult, checkNote, startMs, timeMs, collected, cut);
+                WriteRunFile(runId, scriptName, callerSid, callerIsAdmin, runStartedUtc, runResult, checkNote, startMs, timeMs, collected, cut, descendantsEnded);
                 runOutput = null;
             };
             // Time of Process.Start (creating the process) and run time from the start to the end of PowerShell, in milliseconds.
@@ -3598,13 +3639,35 @@ namespace SelfX
                     throw;
                 }
                 processStartMs = watch.ElapsedMilliseconds;
-                // B47: only the network script keeps SeLoadDriverPrivilege. Removed right after the start. The privilege is present
-                // but disabled in the token of the service and therefore of the child (measured on Windows 11 26H2, attributes 0):
-                // until the removal, pwsh would have to enable it itself, and no line of the checked script runs that early.
+                // R6a: into the job of the run first, before anything else. Until this call a process that PowerShell starts would not
+                // be in the job; PowerShell needs far longer before the first line of the script runs (measured, docs\Architecture.md,
+                // section "Job object per run"). A PowerShell that cannot join is ended and the run fails (fail closed).
+                if (!AttachToJob(runJob, process))
+                {
+                    bool joinStopping = stopping;
+                    bool joinEnded = HasEnded(process);
+                    if (!EndChild(process, null))
+                    {
+                        Log("Run " + runId + " of '" + scriptName + "': PowerShell could not be ended after it could not join the job object; it may still run (process " + process.Id.ToString(CultureInfo.InvariantCulture) + ").");
+                    }
+                    if (!health)
+                    {
+                        WriteEventRecord(EventActionFailed, EventLogEntryType.Error,
+                            ActionEventFields(EventActionFailed, scriptName, "StartError", EventNoValue, (long)watch.Elapsed.TotalSeconds, eventSid, callerIsAdmin, runId));
+                    }
+                    Log(joinStopping
+                        ? ReasonTag(ReasonServiceStopping) + "Run " + runId + " of '" + scriptName + "' was ended because the service is stopping."
+                        : ReasonTag(ReasonJobUnavailable) + "Run " + runId + " of '" + scriptName + "': PowerShell could not join the job object" + (joinEnded ? " (it had already ended)" : "") + "; the run was ended.");
+                    finishRunFile("StartError", watch.ElapsedMilliseconds, 0);
+                    return joinStopping ? "ERROR Service is stopping" : JobUnavailableAnswer;
+                }
+                // B47: only the network script keeps SeLoadDriverPrivilege. Removed right after the start (and the join). The privilege
+                // is present but disabled in the token of the service and therefore of the child (measured on Windows 11 26H2,
+                // attributes 0): until the removal, pwsh would have to enable it itself, and no line of the checked script runs that early.
                 if (!ApplyChildPrivilegeRule(process, scriptName, health, LoadDriverPrivilege))
                 {
                     bool ended = HasEnded(process);
-                    if (!EndChild(process))
+                    if (!EndChild(process, runJob))
                     {
                         Log("Run " + runId + " of '" + scriptName + "': PowerShell could not be ended after the failed removal of " + LoadDriverPrivilege + "; it may still run (process " + process.Id.ToString(CultureInfo.InvariantCulture) + ").");
                     }
@@ -3619,10 +3682,8 @@ namespace SelfX
                     finishRunFile(ended ? "StartError" : PrivilegeErrorResult, watch.ElapsedMilliseconds, 0);
                     throw new InvalidOperationException(LoadDriverPrivilege + " could not be removed from the child process.");
                 }
-                AttachToJob(process, scriptName);
                 if (background)
                 {
-                    backgroundProcessId = process.Id;
                     // Background checks must not slow down the user's work.
                     try { process.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
                 }
@@ -3633,13 +3694,33 @@ namespace SelfX
                 if (!process.WaitForExit(timeoutSeconds * 1000))
                 {
                     runTimeMs = watch.ElapsedMilliseconds - processStartMs;
-                    // Descendants may outlive PowerShell; attempt tree termination on timeout.
-                    KillProcessTree(process.Id);
+                    // R6a: the job ends PowerShell and every process it started, also one whose parent has already ended.
+                    if (!EndChild(process, runJob))
+                    {
+                        Log("Run " + runId + " of '" + scriptName + "': PowerShell did not end after the timeout (process " + process.Id.ToString(CultureInfo.InvariantCulture) + ").");
+                    }
                     result = "TIMEOUT";
                 }
                 else
                 {
                     runTimeMs = watch.ElapsedMilliseconds - processStartMs;
+                    // R6a: no project script leaves a process running as SYSTEM (a service or a scheduled task it starts belongs to the
+                    // Service Control Manager or the Task Scheduler, not to the job). What still runs in the job now was started by the
+                    // script and is ended. The result stays the exit code; the log line has R33 and the run ID.
+                    int left = runJob.ActiveProcesses();
+                    if (left > 0)
+                    {
+                        runJob.Terminate();
+                        descendantsEnded = left;
+                        Log(ReasonTag(ReasonDescendantsEnded) + "Run " + runId + " of '" + scriptName + "': " + left.ToString(CultureInfo.InvariantCulture) +
+                            " process(es) started by the script still ran after PowerShell had ended; the service ended them (job object).");
+                    }
+                    else if (left < 0 && !stopping)
+                    {
+                        // The count cannot be read: end the job anyway (fail closed); nothing is claimed about processes.
+                        runJob.Terminate();
+                        Log("Run " + runId + " of '" + scriptName + "': the processes of the job object could not be counted after PowerShell had ended; the job was ended.");
+                    }
                     // Finish the asynchronous output callbacks before the captured output is read. WaitForExit() without a limit
                     // would wait for the end of both streams, which a process started by the script can delay without end (S2).
                     // The null line of each stream is its last callback, so streamsClosed means all output has been handled.
@@ -3653,10 +3734,6 @@ namespace SelfX
                 }
                 // Late callbacks (after a timeout or a stopped read) change nothing any more.
                 lock (outputLock) { readingStopped = true; }
-                if (background)
-                {
-                    backgroundProcessId = 0;
-                }
             }
             if (outputStillOpen)
             {
@@ -4033,7 +4110,7 @@ namespace SelfX
         /// (an existing file or link is never opened). Never throws; a failure is one log line.
         /// </summary>
         void WriteRunFile(string runId, string scriptName, string callerSid, bool callerIsAdmin, DateTime startedUtc, string result, string checkNote,
-            long processStartMs, long runTimeMs, string output, bool outputCut)
+            long processStartMs, long runTimeMs, string output, bool outputCut, int descendantsEnded = 0)
         {
             try
             {
@@ -4056,6 +4133,8 @@ namespace SelfX
                 text.Append("Checks: ").Append(string.IsNullOrEmpty(checkNote) ? EventNoValue : CleanLogLine(checkNote, 200)).Append("\r\n");
                 text.Append("Process start: ").Append(processStartMs.ToString(CultureInfo.InvariantCulture)).Append(" ms\r\n");
                 text.Append("Run time: ").Append(runTimeMs.ToString(CultureInfo.InvariantCulture)).Append(" ms\r\n");
+                // R6a: only when the service had to end processes of the script after PowerShell ended.
+                if (descendantsEnded > 0) text.Append("Processes ended: ").Append(descendantsEnded.ToString(CultureInfo.InvariantCulture)).Append(" (").Append(ReasonDescendantsEnded).Append(", still running after PowerShell ended)\r\n");
                 text.Append("Output (out = standard output, err = error output):\r\n");
                 foreach (string line in (output ?? "").Split('\n'))
                 {
@@ -4246,21 +4325,25 @@ namespace SelfX
         }
 
         /// <summary>
-        /// B47: ends a started child and its descendants and waits for the end; true when the child has ended. Used before the
-        /// child joins the job object, so the job cannot end it. Kill(true) first; taskkill only as a fallback.
+        /// Ends a started child and every process of its run and waits for the end; true when the child has ended. With the job of
+        /// the run (R6a) the job is ended (TerminateJobObject), which also ends a process whose parent has already ended. Without a
+        /// job (the child could not join it) Kill(true) ends the child and the descendants that Windows still lists below it. No
+        /// taskkill: the job covers every case it covered.
         /// </summary>
-        static bool EndChild(Process process)
+        static bool EndChild(Process process, ChildJob job)
         {
+            if (job != null && job.Terminate())
+            {
+                try { if (process.WaitForExit(ChildEndWaitMs)) return true; }
+                catch (InvalidOperationException) { return true; }
+                catch (System.ComponentModel.Win32Exception) { }
+            }
             // Kill(true) throws AggregateException when not every process of the tree could be ended; the wait below decides.
             try { process.Kill(true); }
             catch (AggregateException) { }
             catch (InvalidOperationException) { }
             catch (System.ComponentModel.Win32Exception) { }
             catch (NotSupportedException) { }
-            try { if (process.WaitForExit(ChildEndWaitMs)) return true; }
-            catch (InvalidOperationException) { return true; }
-            catch (System.ComponentModel.Win32Exception) { }
-            KillProcessTree(process.Id);
             try { return process.WaitForExit(ChildEndWaitMs); }
             catch (InvalidOperationException) { return true; }
             catch (System.ComponentModel.Win32Exception) { return false; }
@@ -4401,11 +4484,15 @@ namespace SelfX
         }
 
         /// <summary>
-        /// Job object for the PowerShell children of the service (N6). The job ends all its processes when it is
-        /// terminated or when its last handle is closed (KILL_ON_JOB_CLOSE, also if the service process itself dies).
-        /// Processes started by a child join the job automatically. The job has no name (nothing to open or squat).
-        /// A child that spawns a process before it is added to the job is a small gap: pwsh needs far longer for its
-        /// start than this call; the timeout path and the taskkill fallback still cover that case.
+        /// Job object of one run (N6, R6a: one per run). The job ends all its processes when it is terminated or when its last
+        /// handle is closed (KILL_ON_JOB_CLOSE, also if the service process itself dies). Processes started by a process of the job
+        /// belong to it automatically; breakaway is not allowed (neither BREAKAWAY_OK nor SILENT_BREAKAWAY_OK), so a process that
+        /// asks for CREATE_BREAKAWAY_FROM_JOB stays in it (Nested Jobs: a job without breakaway keeps the child also when a job
+        /// below it allows breakaway). The job has no name (nothing to open or squat) and no UI limits (a script may nest its own
+        /// job below it, as Start-Process -Wait of PowerShell 7 does; AssignProcessToJobObject allows that since Windows 8).
+        /// The only gap is the time between the start of PowerShell and AssignProcessToJobObject: a process that PowerShell
+        /// started before would not be in the job. StartScript joins first, before anything else; PowerShell needs far longer
+        /// before the first line of a script runs (measured, docs\Architecture.md).
         /// </summary>
         internal sealed class ChildJob
         {
@@ -4457,6 +4544,13 @@ namespace SelfX
             [DllImport("kernel32.dll", SetLastError = true)]
             static extern bool TerminateJobObject(IntPtr job, uint exitCode);
             [DllImport("kernel32.dll", SetLastError = true)]
+            static extern bool QueryInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint infoLength, IntPtr returnLength);
+            const int JobObjectBasicAccountingInformationClass = 1;
+            // JOBOBJECT_BASIC_ACCOUNTING_INFORMATION: four LARGE_INTEGER times (32 bytes), then TotalPageFaultCount,
+            // TotalProcesses, ActiveProcesses and TotalTerminatedProcesses (DWORD each).
+            const int AccountingInformationLength = 48;
+            const int ActiveProcessesOffset = 40;
+            [DllImport("kernel32.dll", SetLastError = true)]
             static extern bool CloseHandle(IntPtr handle);
 
             readonly object sync = new object();
@@ -4465,8 +4559,8 @@ namespace SelfX
             ChildJob(IntPtr jobHandle) { handle = jobHandle; }
 
             /// <summary>
-            /// Create the job with KILL_ON_JOB_CLOSE. Returns null when Windows refuses (the caller logs it and goes on
-            /// without the job, as before).
+            /// Create the job with KILL_ON_JOB_CLOSE as its only limit (no breakaway). Returns null when Windows refuses; the run
+            /// then does not start (R32).
             /// </summary>
             public static ChildJob Create()
             {
@@ -4503,53 +4597,108 @@ namespace SelfX
             }
 
             /// <summary>
-            /// End all processes of the job at once and close the handle. Safe to call more than once.
+            /// Number of processes in the job now (ActiveProcesses of JobObjectBasicAccountingInformation); -1 when the job is
+            /// closed or the number cannot be read.
             /// </summary>
-            public void Terminate()
+            public int ActiveProcesses()
             {
                 lock (sync)
                 {
-                    if (handle == IntPtr.Zero) return;
-                    TerminateJobObject(handle, 1);
+                    if (handle == IntPtr.Zero) return -1;
+                    IntPtr buffer = Marshal.AllocHGlobal(AccountingInformationLength);
+                    try
+                    {
+                        if (!QueryInformationJobObject(handle, JobObjectBasicAccountingInformationClass, buffer, AccountingInformationLength, IntPtr.Zero)) return -1;
+                        return Marshal.ReadInt32(buffer, ActiveProcessesOffset);
+                    }
+                    finally { Marshal.FreeHGlobal(buffer); }
+                }
+            }
+
+            /// <summary>
+            /// End all processes of the job at once and close the handle. Safe to call more than once. True when this call ended
+            /// the job (TerminateJobObject succeeded); false when it was already closed or Windows refused (the handle is closed in
+            /// both cases, so KILL_ON_JOB_CLOSE still applies).
+            /// </summary>
+            public bool Terminate()
+            {
+                lock (sync)
+                {
+                    if (handle == IntPtr.Zero) return false;
+                    bool ended = TerminateJobObject(handle, 1);
                     CloseHandle(handle);
                     handle = IntPtr.Zero;
+                    return ended;
                 }
             }
         }
 
         /// <summary>
-        /// Put a started child into the job object. While the service is stopping, a child that cannot be added is ended
-        /// at once; otherwise the failure is logged and the child runs as before (timeout handling still applies).
+        /// R6a: creates the job object of a run and lists it for StopListening. Null when the job cannot be created (stoppingRefused =
+        /// false) or the service is stopping (stoppingRefused = true; a job is never listed after EndRunJobs ended the list).
         /// </summary>
-        void AttachToJob(Process process, string scriptName)
+        ChildJob OpenRunJob(out bool stoppingRefused)
         {
-            ChildJob job = childJob;
-            if (job != null && job.Add(process)) return;
-            if (stopping)
+            stoppingRefused = false;
+            ChildJob job = jobFailureForTest == 1 ? null : ChildJob.Create();
+            if (job == null) return null;
+            lock (runJobsLock)
             {
-                KillProcessTree(process.Id);
-                Log("'" + scriptName + "' was ended because the service is stopping.");
-                return;
-            }
-            Log("Warning: '" + scriptName + "' is not in the job object; it would keep running if the service stopped.");
-        }
-
-        /// <summary>
-        /// Attempt to terminate the timed-out action and its descendants by process ID.
-        /// </summary>
-        static void KillProcessTree(int processId)
-        {
-            try
-            {
-                ProcessStartInfo kill = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"), "/PID " + processId + " /T /F");
-                kill.UseShellExecute = false;
-                kill.CreateNoWindow = true;
-                using (Process killer = Process.Start(kill))
+                if (!stopping)
                 {
-                    killer.WaitForExit(10000);
+                    runJobs.Add(job);
+                    return job;
                 }
             }
-            catch { }
+            job.Terminate();
+            stoppingRefused = true;
+            return null;
+        }
+
+        /// <summary>R6a: takes the job of a finished run off the list and closes it (KILL_ON_JOB_CLOSE ends what is left).</summary>
+        void CloseRunJob(ChildJob job)
+        {
+            lock (runJobsLock)
+            {
+                runJobs.Remove(job);
+            }
+            job.Terminate();
+        }
+
+        /// <summary>
+        /// R6a: ends the job of every run in progress (StopListening, after stopping = true). The thread of each run sees its
+        /// PowerShell end, logs the end of the run and takes its job off the list.
+        /// </summary>
+        void EndRunJobs()
+        {
+            List<ChildJob> jobs;
+            lock (runJobsLock)
+            {
+                jobs = new List<ChildJob>(runJobs);
+            }
+            foreach (ChildJob job in jobs)
+            {
+                job.Terminate();
+            }
+        }
+
+        /// <summary>Number of runs whose job is open (tests: no job stays listed after a run).</summary>
+        int OpenRunJobCount()
+        {
+            lock (runJobsLock)
+            {
+                return runJobs.Count;
+            }
+        }
+
+        /// <summary>
+        /// R6a: puts a started PowerShell into the job of its run. False when the job is already ended (service stopping) or Windows
+        /// refuses; the caller then ends the child and the run fails (fail closed).
+        /// </summary>
+        bool AttachToJob(ChildJob job, Process process)
+        {
+            if (jobFailureForTest == 2) return false;
+            return job.Add(process);
         }
 
         /// <summary>
