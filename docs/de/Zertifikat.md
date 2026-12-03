@@ -98,11 +98,11 @@ Fenster (`tools\Start-SelfXPackageWizard.cmd`), Seite **Signatur**:
 - **Zertifikatsdatei (PFX):** Datei wählen und Kennwort eingeben. Die Datei wird nur im
   Arbeitsspeicher geöffnet (nicht importiert); das Kennwort wird einmal verwendet, danach wird das
   Feld geleert. Das Kennwort wird nie angezeigt, gespeichert, protokolliert oder in
-  `selfx-answers.json` geschrieben.
+  die Antwortdatei (`selfx-answers-<Version>.json`) geschrieben.
 - **Zeitstempeldienst:** die Adresse des Zeitstempeldienstes des Anbieters deines Zertifikats oder
   deiner PKI (`http://` oder `https://`, kein Benutzername oder Kennwort in der Adresse, höchstens 300
   Zeichen). Lass das Feld nur zusammen mit dem Schalter „Ohne Zeitstempel signieren“ leer; der
-  ist für Tests gedacht (siehe [Zeitstempel](#zeitstempel)). Die Adresse wird in `selfx-answers.json`
+  ist für Tests gedacht (siehe [Zeitstempel](#zeitstempel)). Die Adresse wird in der Antwortdatei
   gespeichert und beim Laden dieser Datei wieder vorgeschlagen.
 - **Weitere erlaubte Signierer:** nur für einen Zertifikatswechsel (unten).
 

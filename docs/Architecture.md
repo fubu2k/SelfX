@@ -511,8 +511,9 @@ a normal update: `Install.ps1` stops and removes the service and ends every Self
 included, before it copies the new version.
 
 **Reason codes.** Every refusal of a request and every start that the service refuses has a fixed code at the start of its
-log line (`[R15] Request from ... refused: another user is signed in.`). The answers to the client do not change. A code
-keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
+log line (`[R15] Request from ... refused: another user is signed in.`). Answers that a window or the status icon compares (`PONG`, `STATUS`,
+`HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`, `ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`) never change; every other
+`ERROR` text reaches the window as a plain error. A code keeps its meaning; a new reason gets the next free number. Refusals that are logged at most 20 times per minute (rate
 limit) are marked with *limited*.
 
 | Code | Answer | Reason |
@@ -541,7 +542,7 @@ limit) are marked with *limited*.
 | R22 | `ERROR Data folder is not protected` | `%ProgramData%\SelfX` is not protected (nothing is written to the log then; event 4004) |
 | R23 | `ERROR PowerShell 7 is not installed` | `pwsh.exe` missing |
 | R24 | `ERROR PowerShell 7 is not protected` | normal users may change PowerShell 7 (event 4003) |
-| R25 | `ERROR PowerShell 7.6 or newer is required` | PowerShell 7 older than 7.6 |
+| R25 | `ERROR Your PowerShell 7 is too old` | PowerShell 7 older than the minimum version ([Installation, 3.2](Installation.md#32-powershell-7-as-its-own-win32-app)); the log line names the found and the minimum version |
 | R26 | `ERROR Installed files are not intact` | normal users may change the installation (event 4005) |
 | R27 | `ERROR Installed files are not intact` | installation incomplete, for example `Config` during an update |
 | R28 | `ERROR Installed files are not intact` | trust anchor missing, invalid or not protected (event 4006) |

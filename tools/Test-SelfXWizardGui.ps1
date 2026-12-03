@@ -24,7 +24,7 @@
     Name    : Test-SelfXWizardGui.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.24.0
+    Version : 1.25.0
     History : 1.0.0 (2026-11-27, fubu2k) Initial version
               1.1.0 (2026-11-27, fubu2k) Page Signature (store list without expired certificates, PFX file, password never in a text, the
                                          state, the answers or the window title; time stamp; additional signers), instructions as steps
@@ -62,6 +62,9 @@
               1.24.0 (2026-12-02, fubu2k) B-8 review: loader negatives with the check of the window (foreign file and sub folder in Native, Native,
                                          Bin and App as junctions, list and DLL as symbolic links or a visible "skipped:" line, list too large, wrong
                                          ManifestVersion, no section), payload layout with a stand-in and with the built library (own process)
+              1.25.0 (2026-12-03, fubu2k) W1: every yes/no question is a wrapping text block with the whole question as its name, more than one line
+                                         at 700 px (HealthRemediation, de and en), the same block after a change of the language; the answer file
+                                         selfx-answers-<version>.json of the window, on the result page and in the save dialog (after and before a build)
     Exit code: 0 = all tests passed, 1 = at least one failed
 #>
 $ErrorActionPreference = 'Stop'
@@ -697,6 +700,43 @@ try {
     Assert ($switchField.Control -is [System.Windows.Controls.CheckBox] -and $switchField.Hint.Margin.Bottom -ge 4) "B2: the hint under a switch keeps room for the focus frame (bottom margin $($switchField.Hint.Margin.Bottom), frame 4)"
     $context.Window.Close()
 
+    # W1: a yes/no question wraps instead of being cut off. The content of every switch is a text block with wrapping, the switch takes the
+    # width of its column, the name for screen readers is the whole question; at 700 px the long question HealthRemediation takes more than
+    # one line. A change of the language puts the new question into the same text block.
+    foreach ($culture in 'de', 'en') {
+        $context = New-WizardGuiWindow -Culture $culture -Theme 'Light'
+        $switches = @($context.Fields.Values | Where-Object { $_.Control -is [System.Windows.Controls.CheckBox] })
+        $notWrapped = @($switches | Where-Object {
+                $ask = Get-WText "$($_.Id).ask"
+                $content = $_.Control.Content
+                -not ($content -is [System.Windows.Controls.TextBlock] -and $content.TextWrapping -eq [System.Windows.TextWrapping]::Wrap -and $content.Text -ceq $ask -and
+                    [System.Windows.Automation.AutomationProperties]::GetName($_.Control) -ceq $ask -and $_.Control.HorizontalAlignment -eq [System.Windows.HorizontalAlignment]::Stretch -and
+                    [double]::IsNaN($_.Control.Width))
+            } | ForEach-Object { $_.Id })
+        Assert ($switches.Count -ge 5 -and $notWrapped.Count -eq 0) "W1 ($culture): every yes/no question ($($switches.Count)) is a wrapping text block in a switch of full width, named with the whole question (not so: $($notWrapped -join ', '))"
+        $remediation = $context.Fields['HealthRemediation'].Control
+        $remediation.Measure([System.Windows.Size]::new(700, [double]::PositiveInfinity))
+        $lineProbe = New-Object System.Windows.Controls.TextBlock
+        $lineProbe.Text = 'Xg'
+        $wrappedHeight = 0
+        if ($remediation.Content -is [System.Windows.Controls.TextBlock]) {
+            $lineProbe.FontFamily = $remediation.Content.FontFamily
+            $lineProbe.FontSize = $remediation.Content.FontSize
+            $wrappedHeight = $remediation.Content.DesiredSize.Height
+        }
+        $lineProbe.Measure([System.Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity))
+        $lineHeight = $lineProbe.DesiredSize.Height
+        Assert ($lineHeight -gt 0 -and $wrappedHeight -gt ($lineHeight * 1.5) -and $remediation.DesiredSize.Width -le 700) "W1 ($culture): at 700 px the question HealthRemediation takes more than one line (height $wrappedHeight, one line $lineHeight)"
+        $block = $remediation.Content
+        $other = $(if ($culture -eq 'de') { 'en' } else { 'de' })
+        Initialize-WizardTexts -Folder $WizardFolder -Culture $other
+        Set-WizardGuiTexts
+        $askOther = Get-WText 'HealthRemediation.ask'
+        Assert ([object]::ReferenceEquals($remediation.Content, $block) -and $block -is [System.Windows.Controls.TextBlock] -and $block.Text -ceq $askOther -and [System.Windows.Automation.AutomationProperties]::GetName($remediation) -ceq $askOther) "W1 ($culture to $other): a change of the language puts the new question into the same text block and the name"
+        Initialize-WizardTexts -Folder $WizardFolder -Culture $culture
+        $context.Window.Close()
+    }
+
     # B13: the three buttons that copy the output folder have three different names, in both languages.
     foreach ($culture in 'de', 'en') {
         $context = New-WizardGuiWindow -Culture $culture -Theme 'Light'
@@ -981,7 +1021,9 @@ try {
         Wait-GuiBuild -Build $build
         Assert ($null -ne $build.Sync.Result -and -not $build.Sync.Error) ("$($case.Name): build of the window in the background runspace succeeded" + $(if ($build.Sync.Error) { ': ' + $build.Sync.Error }))
         Assert ((@($build.Steps) -join ',') -eq 'check,copy,config,guide,finish') "$($case.Name): the window received every step of the progress"
-        foreach ($name in 'selfx-answers.json', 'package\Config\Tool_Config.xml', 'package\Config\Ticket_Config.xml', 'package\Config\Network_Test_Config.xml', 'SelfX-Intune-Guide.de.txt') {
+        $answersName = 'selfx-answers-' + (Get-SelfXVersionFromFile -Path (Join-Path $RepositoryRoot 'SelfX Service\Version.txt')) + '.json'
+        Assert ("$($build.Sync.Result.AnswersFile)" -ceq $answersName -and -not (Test-Path -LiteralPath (Join-Path $context.State.Build.Output 'selfx-answers.json'))) "$($case.Name): W1: the answer file of the window carries the version ($($build.Sync.Result.AnswersFile))"
+        foreach ($name in $answersName, 'package\Config\Tool_Config.xml', 'package\Config\Ticket_Config.xml', 'package\Config\Network_Test_Config.xml', 'SelfX-Intune-Guide.de.txt') {
             $a = Join-Path $consoleOut $name; $b = Join-Path $context.State.Build.Output $name
             Assert ((Test-Path -LiteralPath $a) -and (Test-Path -LiteralPath $b) -and (Get-FileHash $a).Hash -eq (Get-FileHash $b).Hash) "$($case.Name): $name of the window is identical to the console"
         }
@@ -992,8 +1034,37 @@ try {
             $routingStep = @($build.Sync.Result.GuideSteps.Steps | Where-Object { $_.Id -eq 'routing' })[0]
             Assert (@($routingStep.Copies | Where-Object { $_.Label -eq 'gui.copy.rule' }).Count -eq 2 -and (Get-WText 'gui.copy.rule' @('x')) -match 'x') "$($case.Name): the guide offers the group rule of each script to copy"
         }
-        $saved = Get-Content -LiteralPath (Join-Path $context.State.Build.Output 'selfx-answers.json') -Raw
-        Assert ($saved -notmatch '(?i)password|pfx|secret|privatekey|thumbprint') "$($case.Name): selfx-answers.json of the window has no password, key or certificate"
+        $saved = Get-Content -LiteralPath (Join-Path $context.State.Build.Output $answersName) -Raw
+        Assert ($saved -notmatch '(?i)password|pfx|secret|privatekey|thumbprint') "$($case.Name): the answer file of the window has no password, key or certificate"
+        if ($caseIndex -eq 0) {
+            # W1: the result page lists the answer file with the version; the save dialog suggests that name, after a build (version of the
+            # result) and before one (version of the payload folder); without a readable version the old name.
+            $script:Gui.Result = $build.Sync.Result
+            Show-WizardGuiResult
+            $listed = @($context.Ui.ResultFilesBox.Text -split '\r?\n')
+            Assert ($listed -ccontains $answersName -and $listed -notcontains 'selfx-answers.json') "W1: the result page lists $answersName"
+            $originalSelect = ${function:Select-WizardGuiFile}
+            $script:DialogCalls = New-Object System.Collections.Generic.List[object]
+            try {
+                Set-Item -Path Function:\Select-WizardGuiFile -Value { param([string]$FilterTextId, [string]$Current, [switch]$Save, [string]$FileName) $script:DialogCalls.Add([pscustomobject]@{ Filter = $FilterTextId; Current = $Current; Save = [bool]$Save; FileName = $FileName }); return $null }
+                Invoke-WizardGuiSave
+                Assert ($script:DialogCalls.Count -eq 1 -and $script:DialogCalls[0].Save -and $script:DialogCalls[0].FileName -ceq $answersName -and $script:DialogCalls[0].Current -ceq "$($context.State.Build.Output)\$answersName") "W1: after a build the save dialog suggests $answersName in the output folder"
+                $script:Gui.Result = $null
+                $script:DialogCalls.Clear()
+                Invoke-WizardGuiSave
+                Assert ($script:DialogCalls.Count -eq 1 -and $script:DialogCalls[0].FileName -ceq $answersName) 'W1: before a build the save dialog suggests the name with the version of the payload folder'
+                $context.State.Build.Payload = Join-Path $work 'no-payload-here'
+                Assert ((Get-WizardGuiAnswersFileName) -ceq 'selfx-answers.json') 'W1: without a readable version the save dialog suggests selfx-answers.json'
+                $script:Gui.Result = [pscustomobject]@{ Version = '9.9.9' }
+                Assert ((Get-WizardGuiAnswersFileName) -ceq 'selfx-answers-9.9.9.json') 'W1: without a readable payload folder the version of the last build is used'
+                $script:Gui.Result = $null
+                $context.State.Build.Payload = $payload
+                $script:DialogCalls.Clear()
+                Invoke-WizardGuiLoad
+                Assert ($script:DialogCalls.Count -eq 1 -and -not $script:DialogCalls[0].Save -and -not $script:DialogCalls[0].FileName -and (Get-WText $script:DialogCalls[0].Filter) -match '\|\*\.json$') 'W1: loading offers every *.json file (no fixed name)'
+            }
+            finally { Set-Item -Path Function:\Select-WizardGuiFile -Value $originalSelect }
+        }
         $context.Window.Close()
     }
 
@@ -1165,7 +1236,7 @@ try {
     Stop-WizardGuiBuild -Build $build
     Wait-GuiBuild -Build $build
     $leftovers = @(Get-ChildItem -LiteralPath (Join-Path $work 'cancelled') -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '.selfx-*' })
-    $complete = (Test-Path -LiteralPath (Join-Path $cancelOut 'selfx-answers.json'))
+    $complete = (Test-Path -LiteralPath (Join-Path $cancelOut $answersName))
     Assert ($build.Cancelled -and $leftovers.Count -eq 0) 'a cancelled build leaves no work folder'
     Assert ((-not (Test-Path -LiteralPath $cancelOut)) -or $complete) 'a cancelled build leaves no half-finished output folder'
 

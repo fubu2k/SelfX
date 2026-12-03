@@ -289,6 +289,14 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 
 - Konsolen-Assistent: Fehlerzeilen beginnen mit „Fehler:“ (englisch `Error:`) und sind gelb, auch wenn die Sprachdateien nicht geladen werden können. Rot ist auf dem Blau von Windows PowerShell 5.1 kaum lesbar (3,8 bis 3,9:1), deshalb ist keine Fehlerzeile der Werkzeuge mehr rot; das gilt auch für die Fehlerzeile von `Get-SelfXAsrEvents.ps1`. Der Hinweis nach einer doppelten Zuordnung gehört zu ihrer Fehlerzeile, und die Zeile beginnt nicht mehr mit „Dieser Wert ist nicht gültig“. Eine kaputte Antwortdatei wird mit der Zeile des Fehlers und einem kurzen Hinweis gemeldet, ohne den technischen Text des JSON-Lesers (der war teils englisch und zeigte ein Stück der Datei). Geprüft in der Konsole von Windows PowerShell 5.1, in der Konsole von PowerShell 7 und im Windows Terminal mit beiden (Präfix sichtbar, Zeile gelb). Noch nicht geprüft: ein Screenreader.
 
+- Ja/Nein-Fragen im Fenster des Paket-Assistenten brechen in die nächste Zeile um, statt abgeschnitten zu werden (zum
+  Beispiel die Fragen zu Intune-Remediations und zur Inventardatei); Screenreader lesen weiter die ganze Frage. Die
+  Antwortdatei eines Laufs heißt jetzt `selfx-answers-<Version>.json` wie die anderen Dateien des Laufs, auch auf der
+  Ergebnisseite und als Vorschlag von *Antworten speichern*. *Antworten laden* und `-AnswerFile` nehmen jede JSON-Datei; ein
+  Ausgabeordner eines älteren Laufs mit `selfx-answers.json` wird weiter erkannt und ersetzt, andere Namen nicht. Noch nicht auf
+  einem Gerät probiert: das Fenster schmal und breit, ein Screenreader, Speichern, Laden und ein neuer Bau in einen alten
+  Ausgabeordner.
+
 ### Dienst und Sicherheit
 
 - Der Dienst startet nur Skripte, die im installierten Katalog als Systemaktion stehen. Nutzer können nie einen
@@ -398,6 +406,11 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
 - Die Überwachungsanleitung zeigt die Ausgabe der Erkennung mit allen Prüfungsarten in der Reihenfolge des Skripts und nennt,
   wann `FailedApps` erscheint. Die deutsche Konfigurationsanleitung zitiert den Hinweis vor störenden Aktionen so, wie ihn das
   Fenster zeigt.
+- Texte für Menschen sagen *PowerShell 7* (die aktuelle Version, MSI von Microsoft) statt einer Versionsnummer: README,
+  Installation, die Intune-Anleitung des Assistenten. Die Mindestversion steht einmal, in der Installationsanleitung,
+  Kapitel 3.2, mit ihrem Grund. Sie ist unverändert: Eine ältere PowerShell 7 startet nichts als SYSTEM. Der Dienst
+  antwortet in diesem Fall jetzt `ERROR Your PowerShell 7 is too old` (kein Fenster vergleicht diesen Text; der Grundcode bleibt
+  R25), und seine Logzeile nennt die gefundene und die Mindestversion.
 
 ### Bekannte Grenzen
 

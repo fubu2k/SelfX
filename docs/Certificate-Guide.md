@@ -91,11 +91,11 @@ Window (`tools\Start-SelfXPackageWizard.cmd`), page **Signature**:
   certificates are not offered.
 - **Certificate file (PFX):** choose the file and type the password. The file is opened in memory
   only (not imported); the password is used once and the field is emptied. The password is never
-  shown, saved, logged or written to `selfx-answers.json`.
+  shown, saved, logged or written to the answer file (`selfx-answers-<version>.json`).
 - **Time stamp service:** the address of the time stamp service of the vendor of your certificate or
   of your PKI (`http://` or `https://`, no user name or password in the address, at most 300
   characters). Leave it empty only together with the switch "Sign without a time stamp", which is
-  meant for tests (see [Time stamp](#time-stamp)). The address is saved in `selfx-answers.json` and
+  meant for tests (see [Time stamp](#time-stamp)). The address is saved in the answer file and
   suggested again when you load that file.
 - **Additional allowed signers:** only for a change of the certificate (below).
 

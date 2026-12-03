@@ -24,7 +24,7 @@ on a row, and say so when a needed tool is missing instead of working around it.
 
 | Tool / plugin / skill | Kind | Use in this repository |
 |---|---|---|
-| `Windows-MCP` (`PowerShell`, `FileSystem`, `Registry`, `Process`, `Snapshot`/`Screenshot`) | local MCP server on the Windows development PC | The terminal of this project: git, all `Test-*.ps1`, PSScriptAnalyzer, `dotnet` build, package build. PowerShell 7.6, Windows PowerShell 5.1, .NET SDK 10 and git are installed there. |
+| `Windows-MCP` (`PowerShell`, `FileSystem`, `Registry`, `Process`, `Snapshot`/`Screenshot`) | local MCP server on the Windows development PC | The terminal of this project: git, all `Test-*.ps1`, PSScriptAnalyzer, `dotnet` build, package build. PowerShell 7, Windows PowerShell 5.1, .NET SDK 10 and git are installed there. |
 | `Microsoft Learn` (`microsoft_docs_search`, `microsoft_docs_fetch`, `microsoft_code_sample_search`) | connector | Official documentation: .NET 10, named pipes, `WinVerifyTrust`, Authenticode, AppLocker, App Control (WDAC), Defender ASR, Intune Win32 apps, Autopilot / ESP. |
 | `microsoft-docs:microsoft-docs`, `microsoft-docs:microsoft-code-reference` | skills | The first for concepts, limits and configuration; the second before writing or reviewing C# / .NET / Win32 API calls (signatures, deprecated patterns). |
 | `claude-security:claude-security`, `:threat-model`, `:attack-surface-analysis`, `:ci-review` | skills (plugin Claude Security) | Scan of a branch or diff, threat model, audit of what a normal user can reach through the pipe. |
@@ -96,8 +96,9 @@ installed catalogue and the files -> `pwsh.exe -File <script>.ps1` as SYSTEM. Pi
 `RunIdAlphabet`) is made by the service only and goes only outwards: to the client (answer) and to the started script
 (`SELFX_RUN_ID`, for its log only); no request carries one and the service never reads one; it grants nothing;
 the client accepts answers with and without it and refuses any other text after the code. Every refusal has a fixed reason
-code (`R01` ...) in its log line only; the answer texts do not change (older windows rely on them). List of codes and
-protocol: `docs\Architecture.md`, section "Pipe protocol".
+code (`R01` ...) in its log line only. Answers that a window or the status icon compares (`PONG`, `STATUS`, `HEALTH`, `UNAVAILABLE`, `DONE`, `TIMEOUT`, `BUSY`,
+`ERROR OtherSessions`, `ERROR TerminalServer`, `ERROR NotNeeded`, `ERROR Unknown app`) never change (older windows rely on them); every other
+`ERROR` text is shown as a plain error and may change. List of codes and protocol: `docs\Architecture.md`, section "Pipe protocol".
 
 ### Layout
 

@@ -27,8 +27,8 @@ Intune and check it. It is written for administrators. You do not need programmi
 - SelfX Service is installed **once per device** and runs on-premises.
 - You do not need the .NET SDK or NuGet packages. The payload archive of a release contains the finished programs.
   Nothing is compiled on the devices.
-- The devices need **Windows 11 25H2** (build 26200 or newer) and **PowerShell 7.6 or
-  newer**. Terminal servers with **Windows Server 2022 or 2025** are supported too; they are
+- The devices need **Windows 11 25H2** (build 26200 or newer) and **PowerShell 7** (the current
+  version, minimum version in [3.2](#32-powershell-7-as-its-own-win32-app))). Terminal servers with **Windows Server 2022 or 2025** are supported too; they are
   installed without Intune (see [Windows Server](#windows-server-terminal-server)).
 - Always deploy the **whole package**, never single files.
 - The version number in `SelfX Service\Version.txt` and the value `$ExpectedVersion` in
@@ -44,7 +44,7 @@ Intune and check it. It is written for administrators. You do not need programmi
 | Requirement | Details |
 |---|---|
 | Windows 11 25H2 (build 26200) or newer, 64-bit, or Windows Server 2022 or 2025 with Desktop Experience (build 20348 or newer) | On older versions, on Server Core, on a domain controller and on Windows Enterprise multi-session the installer stops before it changes anything. On Windows Server SelfX works as on a terminal server. |
-| PowerShell 7.6 or newer | Installed for all users (MSI from Microsoft), path `%ProgramFiles%\PowerShell\7\pwsh.exe`. The Store version (MSIX) does not work. |
+| PowerShell 7 (current version; minimum version in [3.2](#32-powershell-7-as-its-own-win32-app)) | Installed for all users (MSI from Microsoft), path `%ProgramFiles%\PowerShell\7\pwsh.exe`. The Store version (MSIX) does not work. |
 | Windows PowerShell 5.1 | Part of Windows. SelfX uses it only for `Install.ps1`, `Uninstall.ps1`, `Detection.ps1` and `Collect-DeviceLogs.ps1`. |
 | .NET | **Not needed.** The service and the starter bring everything with them. |
 
@@ -162,19 +162,23 @@ thumbprint of the signing certificate to the install command:
 
 ### 3.2 PowerShell 7 as its own Win32 app
 
-1. Download the MSI file (`PowerShell-7.6.x-win-x64.msi`) from Microsoft and package it as a
+Use the current version of PowerShell 7 (MSI from Microsoft). **Minimum version: 7.6.0.** It is the first
+release on .NET 10 LTS; with an older 7.x SelfX does not start anything as SYSTEM (the installation writes a
+warning, the service refuses every start and says why).
+
+1. Download the MSI file (`PowerShell-7.x.y-win-x64.msi`) from Microsoft and package it as a
    **Win32 app**, not as a line-of-business (MSI) app. Mixing both types can fail with
    Autopilot.
 2. Install command, for example:
 
    ```text
-   msiexec.exe /package PowerShell-7.6.x-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=0 ENABLE_MU=0
+   msiexec.exe /package PowerShell-7.x.y-win-x64.msi /quiet DISABLE_TELEMETRY=1 USE_MU=0 ENABLE_MU=0
    ```
 
    Do not change the installation folder. `ADD_PATH` is not needed. Test the command on a
    test device first.
 3. Detection rule: file `%ProgramFiles%\PowerShell\7\pwsh.exe`, file version greater than or
-   equal to 7.6.0.
+   equal to the minimum version above.
 4. Deploy new PowerShell versions as a new version of this app.
 5. In the SelfX app under *Dependencies*, add the app "PowerShell 7" with *Automatically
    install* = Yes. Intune then installs PowerShell 7 first.
@@ -204,7 +208,7 @@ Autopilot installs apps in any order and must never fail because of SelfX. There
 | Situation on the device | Installer | Service |
 |---|---|---|
 | Windows older than 25H2 | Stops before any change, exit code 1. An existing installation stays unchanged. | not affected |
-| PowerShell 7 is missing or older than 7.6 | **Warning** in the installation log, the installation continues. | starts no script and reports the reason |
+| PowerShell 7 is missing or older than the minimum version ([3.2](#32-powershell-7-as-its-own-win32-app)) | **Warning** in the installation log, the installation continues. | starts no script and reports the reason |
 | The folder `%ProgramFiles%\PowerShell\7` or `pwsh.exe` can be changed by normal users | Stops before any change, exit code 1. | starts nothing |
 
 ### 3.5 Assignment
@@ -284,7 +288,7 @@ enrolled in Intune; production servers cannot. Install SelfX by hand or with Con
    shown (`TerminalServer_RemoteHelp`) and
    writes the instructions `SelfX-Server-Guide.<language>.txt` instead of the Intune guide. No
    `.intunewin` file is built for it and `IntuneWinAppUtil.exe` is not needed.
-2. Install PowerShell 7.6 or newer (MSI, machine-wide) on the server.
+2. Install PowerShell 7 (MSI, machine-wide; minimum version in [3.2](#32-powershell-7-as-its-own-win32-app)) on the server.
 3. Copy the folder `package` of the output folder unchanged to the server or to a share that only
    administrators can change. Users may only read it: `Install.ps1` checks every file against the file
    lists, but whoever can change the share can also change the lists.
@@ -831,7 +835,7 @@ deployment.
 | `The package is signed … but -TrustedSigner was not given` | A signed package was installed without `-TrustedSigner`. Add the parameter to the install command. |
 | Intune does not detect an update | You did not upload the detection script of this version. Upload `build\SelfX-Service-<version>.Detection.ps1`, not a copy from the repository. |
 | Defender blocks a SelfX program (Defender notification, event 1121 for the rule `01443614-cd74-433a-b99e-2ecdc07bfc25`) | The ASR rule for executable files decided against the file. Find the file with `tools\Get-SelfXAsrEvents.ps1` and follow [Defender ASR: rule for executable files](#defender-asr-rule-for-executable-files). |
-| SelfX starts no action | PowerShell 7.6 is missing (warning in `Install.log`). Install PowerShell 7.6. |
+| SelfX starts no action | PowerShell 7 is missing or too old (warning in `Install.log`). Install the current PowerShell 7 ([3.2](#32-powershell-7-as-its-own-win32-app))). |
 
 ## Deployment checklist
 

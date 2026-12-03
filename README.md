@@ -76,7 +76,8 @@ More pictures are in the [user manual](docs/User-Manual.md) and in the [package 
    (`IntuneWinAppUtil.exe`). For a first test you can also use `SelfX-Service-<version>.intunewin` from the
    release; it contains the sample company *Contoso*.
 
-3. **Deploy with Intune.** Deploy PowerShell 7.6 as its own Win32 app, then upload the SelfX package with its
+3. **Deploy with Intune.** Deploy PowerShell 7 (current version, MSI from Microsoft; minimum version in
+   [Installation, 3.2](docs/Installation.md#32-powershell-7-as-its-own-win32-app)) as its own Win32 app, then upload the SelfX package with its
    detection script. Devices need Windows 11 25H2 (build 26200) or newer.
 
 Step by step: [Installation](docs/Installation.md) and [Package wizard](docs/Guided-Setup.md).

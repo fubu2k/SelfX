@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.23.0">
+<Wizard_Language Culture="en" Name="English" Version="1.24.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -167,7 +167,7 @@
 	<T Id="guide.s2c">   Install behavior: System. Device restart behavior: no specific action.</T>
 	<T Id="guide.s3">3. Requirements: 64-bit, Windows 11 25H2 (build 26200 or newer). If the portal does not offer 25H2, add a script requirement: integer, greater than or equal to 26200, script: [int](Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name CurrentBuildNumber)</T>
 	<T Id="guide.s4">4. Detection rule: custom script. Upload {0} (not the file in the repository). Run script as 32-bit process: No. Enforce script signature check: No.</T>
-	<T Id="guide.s5">5. Dependency: PowerShell 7.6 or newer as its own Win32 app (MSI of Microsoft), Automatically install: Yes. Details: docs\Installation.md, chapter 3.2.</T>
+	<T Id="guide.s5">5. Dependency: PowerShell 7 (current version, MSI of Microsoft) as its own Win32 app, Automatically install: Yes. Minimum version and details: docs\Installation.md, chapter 3.2.</T>
 	<T Id="guide.s6">6. Assignment: assign the app as Required to a pilot device group. Do not add SelfX or PowerShell 7 to the blocking apps of the Autopilot status page (ESP).</T>
 	<T Id="guide.s7">7. Ticket routing: SelfX reads the group tag and the category of the device from the registry. Create one platform script per file below (Devices &gt; Scripts and remediations &gt; Platform scripts). Run this script using the logged on credentials: No. Run script in 64-bit PowerShell: Yes. Each script sets only its own value. Assign each script to a dynamic Entra device group with the rule shown below it.</T>
 	<T Id="guide.trust">{0}. Trust mode Signature: the install command above contains -TrustedSigner with the thumbprint of your signing certificate. Do not remove it: without it Install.ps1 refuses the signed package, and a device that is in this mode refuses an unsigned one. The package carries the catalogs SelfX.Code.cat and Config\SelfX.Config.cat.</T>
@@ -203,7 +203,7 @@
 	<T Id="guide.srv.intro">Intune cannot install apps on Windows Server (only Windows Server Insider Preview builds can be enrolled in Intune). Install SelfX by hand or with Configuration Manager. Always start with one pilot server.</T>
 	<T Id="guide.srv.c.intro">This is the configuration package. It replaces only the settings of a SelfX that is already installed (install the full package first). Intune cannot install apps on Windows Server: install it by hand or with Configuration Manager. Start with one pilot server.</T>
 	<T Id="guide.srv1">1. Requirements: Windows Server 2022 or 2025 with Desktop Experience (build 20348 or newer), 64-bit. Install.ps1 stops without a change on Server Core, on a domain controller and on Windows Enterprise multi-session.</T>
-	<T Id="guide.srv1b">   PowerShell 7.6 or newer (MSI of Microsoft, machine-wide) must be installed too; until it is there, SelfX is installed but starts no action. Details: docs\Installation.md, chapter 3.2.</T>
+	<T Id="guide.srv1b">   PowerShell 7 (current version, MSI of Microsoft, machine-wide) must be installed too; until it is there, SelfX is installed but starts no action. Minimum version and details: docs\Installation.md, chapter 3.2.</T>
 	<T Id="guide.srv2">2. Files: the folder {0} in the output folder is the installation. Copy it unchanged to the server or to a share that only administrators can change (users may only read). Install.ps1 checks every file before it changes anything.</T>
 	<T Id="guide.srv3">3. Install: open an elevated 64-bit Windows PowerShell as administrator (or run as SYSTEM), change to the copied package folder and run: {0}</T>
 	<T Id="guide.srv3b">   Uninstall: {0}</T>
