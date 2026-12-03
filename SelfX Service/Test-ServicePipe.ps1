@@ -105,6 +105,8 @@
                                               log in the machine folder; a value in another form and every value in a user log are
                                               ignored; end to end with an inherited ID and a foreign SELFX_* variable
     3.1.1    2026-12-03  fubu2k               B48 review: number of warning lines per case, start with health, environment restored
+    3.1.1    2026-12-03  fubu2k               B48 CI: the logger cases read the file the logger chose (an elevated runner writes the user log
+                                              to the LOCALAPPDATA fallback); LOCALAPPDATA points into the test folder during these cases
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -1533,12 +1535,17 @@ $logTestRoot = Join-Path $dataRoot 'LogRunId'
 New-Item -ItemType Directory -Path (Join-Path $logTestRoot 'Logs\Users') -Force | Out-Null
 $noConfig = Join-Path $logTestRoot 'none.xml'
 $savedRunId = $env:SELFX_RUN_ID
+# A user log falls back to %LOCALAPPDATA%\SelfX\Logs when Logs\Users\<SID> cannot be used (for example when an elevated
+# runner creates the folder and the owner is then the Administrators group). The test points LOCALAPPDATA into its own
+# folder, so even that fallback stays inside the test data.
+$savedLocalAppData = $env:LOCALAPPDATA
 function Get-LogLines([string]$Folder, [string]$Component) {
 	$file = @(Get-ChildItem -LiteralPath $Folder -Filter ($Component + '_*.log') -File -ErrorAction SilentlyContinue)
 	if ($file.Count -eq 0) { return @() }
 	return @([IO.File]::ReadAllLines($file[0].FullName, [Text.Encoding]::UTF8))
 }
 try {
+	$env:LOCALAPPDATA = Join-Path $logTestRoot 'LocalAppData'
 	$caseNumber = 0
 	# Fields: value of SELFX_RUN_ID, log folder, expected run ID, name, expected warning lines of the logger. An empty value removes
 	# the variable (SetEnvironmentVariable), so that case is the same as "no variable". A user log never reads the variable.
@@ -1561,8 +1568,12 @@ try {
 		Initialize-SelfXLog -Component $component -DataRoot $logTestRoot -ConfigPath $noConfig -Mode $case[1]
 		Write-SelfXLog "first message`nsecond line of it"
 		Write-SelfXLog 'a warning' 'Warning'
-		$folder = if ($case[1] -eq 'System') { Join-Path $logTestRoot 'Logs' } else { Join-Path (Join-Path $logTestRoot 'Logs\Users') ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value) }
-		$lines = @(Get-LogLines $folder $component)
+		# The file the logger chose: machine folder, Logs\Users\<SID> or the LOCALAPPDATA fallback, always below the test folder.
+		$logFile = Get-SelfXLogPath
+		$insideTest = $logFile -and $logFile.StartsWith($logTestRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+		$expectedFolder = if ($case[1] -eq 'System') { Join-Path $logTestRoot 'Logs' } else { $null }
+		Assert-True ($insideTest -and ($null -eq $expectedFolder -or (Split-Path -Parent $logFile) -eq $expectedFolder)) "B48 logger ($($case[3])): the log file is in the test folder (got '$logFile')"
+		$lines = if ($insideTest -and (Test-Path -LiteralPath $logFile -PathType Leaf)) { @([IO.File]::ReadAllLines($logFile, [Text.Encoding]::UTF8)) } else { @() }
 		$entries = @($lines | Where-Object { $_ -match '^\uFEFF?\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} \| ' })
 		$continuation = @($lines | Where-Object { $_ -notmatch '^\uFEFF?\d{4}-' })
 		Assert-True ($entries.Count -ge 3 -and $continuation.Count -eq 1 -and $continuation[0] -ceq ((' ' * 49) + 'second line of it')) "B48 logger ($($case[3])): one line per entry, the continuation line keeps its indent (got $($lines.Count) lines)"
@@ -1582,6 +1593,7 @@ try {
 }
 finally {
 	if ($null -eq $savedRunId) { Remove-Item Env:\SELFX_RUN_ID -ErrorAction SilentlyContinue } else { $env:SELFX_RUN_ID = $savedRunId }
+	$env:LOCALAPPDATA = $savedLocalAppData
 	$Script:SelfXLogState = $null
 }
 
