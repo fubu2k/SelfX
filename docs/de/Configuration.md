@@ -512,6 +512,30 @@ Stelle `Sources\Health_Config.xml` vor dem Paketieren ein. Nutzer können sie ni
 | Zusätzliche Dienste | Ein Dienst mit dem erwarteten Zustand (`Running` oder `Stopped`). |
 | Skriptprüfungen | Exitcode `0` = In Ordnung, `1` = Fehler. Alles andere ist ebenfalls ein Fehler. |
 
+**Eine Prüfung abschalten (`IME`, `Defender`, `BitLocker`):** Nicht jede Prüfung passt zu jeder Organisation. Geräte vor der
+Installation der Intune Management Extension, Geräte mit dem Virenschutz eines anderen Herstellers (Defender läuft dann passiv
+oder aus) oder ohne BitLocker-Pflicht würden dauerhaft einen Fehler zeigen. Schalte eine solche Prüfung ab:
+
+```xml
+<IME Enabled="false" />
+<Defender Enabled="true" />
+<BitLocker Enabled="false" />
+```
+
+| Attribut | Standard | Bedeutung |
+|---|---|---|
+| `Enabled` | `true` | `false` schaltet die Prüfung ab: keine Zeile auf der Seite *Gerätestatus*, kein Reparatur-Knopf, das Statussymbol zählt sie nicht, das Feld in der Inventardatei bleibt leer, und in der Zeile von `Detect-SelfXHealth.ps1` fehlt die Art (= nicht geprüft). Fehlendes Element oder Attribut = `true`. Jeder andere Wert als genau `true` oder `false` oder ein mehrfach vorhandenes Element lässt die Prüfung an und schreibt eine Warnung ins Log der Prüfung (ein falscher Wert versteckt nie eine Prüfung). |
+
+`Check-Compliance.ps1` prüft die Registrierung (Enrollment), BitLocker und Defender selbst: Schaltest du diese Zeilen ab, passe
+dort auch `$Require` an, sonst bleibt die Zeile Firmenregeln auf *Bald erledigen*. Ihre Reparatur *Virensignaturen laden* bleibt
+an der Zeile Firmenregeln, solange ihre `Remediation` in `Health_Config.xml` steht.
+
+Der Paket-Assistent fragt die drei Schalter ab (Standard ja; bei einem Paket für Windows Server ist der Intune-Dienst standardmäßig
+nein). Baust du mit dem Assistenten, stell die Schalter dort ein: Der Assistent überschreibt die Werte der Datei, und eine
+Antwortdatei ohne die Antwort nimmt den Standard. Eine geänderte Konfiguration zeigt sich auf dem Gerät mit der nächsten
+Hintergrundprüfung (`IntervalMinutes`): Bis dahin zeigen Statussymbol und Fenster die alten Zeilen, und eine vollständige Prüfung
+innerhalb von 60 Sekunden nach der letzten liefert das zwischengespeicherte Ergebnis.
+
 **Texte auf den Statuskarten:** Der Dienst schreibt für jede Zeile ein technisches englisches Detail (Status-Cache,
 Protokoll, Supportseite, Intune-Erkennung). Das Fenster und der Hinweis im Tray zeigen stattdessen einen Satz in der
 Sprache des Nutzers (Texte `HealthText_*` in den Sprachdateien, Abschnitt `SystemInfo`). Technische Rohwerte (zum
@@ -525,6 +549,9 @@ Fehlermeldungen von SelfX selbst erscheinen nicht; die Karte zeigt stattdessen d
 
 ```xml
 <HealthConfig>
+  <IME Enabled="true" />
+  <Defender Enabled="true" />
+  <BitLocker Enabled="true" />
   <Disk UsedPercentError="90" MinimumFreeGB="20" />
   <Updates MaxSearchAgeDays="14" />
   <SearchIndex Enabled="true" MemoryThresholdGB="4" CooldownHours="72" MinimumFreeGB="2" />

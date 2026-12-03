@@ -312,6 +312,17 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   ohne Intune.
 - Gerätestatus in Intune-Remediations (`tools\Intune\Detect-SelfXHealth.ps1`) und eine Inventardatei für Log
   Analytics.
+- Die Prüfungen Intune-Dienst (IME), Defender und BitLocker lassen sich in `Health_Config.xml` abschalten
+  (`<IME Enabled="false" />` usw.). Der Paket-Assistent fragt danach (Standard an; bei einem Paket für Windows Server ist
+  der Intune-Dienst standardmäßig aus) und legt ein fehlendes Element an. Eine abgeschaltete Prüfung hat keine Zeile im
+  Gerätestatus und keinen Reparatur-Knopf, das Statussymbol zählt sie nicht, ihr Feld in der Inventardatei bleibt leer,
+  und das Erkennungsskript lässt ihre Art weg. Vorher hatten Geräte ohne Intune Management Extension, ohne
+  BitLocker-Pflicht oder mit dem Virenschutz eines anderen Herstellers dauerhaft ein rotes Statussymbol. Ein fehlender oder
+  ungültiger Wert oder ein doppeltes Element lässt die Prüfung an (mit einer Warnung im Log). Die Zeile Firmenregeln prüft
+  Registrierung, BitLocker und Defender selbst und bleibt auf *Bald erledigen*, bis `$Require` in `Check-Compliance.ps1`
+  passt. Eine erneute Prüfung einer Zeile, deren Prüfung inzwischen abgeschaltet ist, startet nach der kurzen Pause des
+  Dienstes eine vollständige Prüfung, damit sie nicht abgelehnt wird. Noch nicht auf einem Gerät probiert: das
+  Statussymbol *OK* und *Warnung* mit einem Konfigurationspaket, das die Prüfungen abschaltet (nur automatische Tests).
 - Update und Deinstallation schließen vorher die offenen Fenster und Statussymbole; die Deinstallation entfernt alle
   Verknüpfungen von SelfX.
 - Nach einem Update zeigt das Statussymbol jedem Nutzer einen kurzen Hinweis: *SelfX Service wurde aktualisiert. Öffne es

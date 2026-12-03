@@ -20,13 +20,14 @@
     Name    : Test-SelfXHealthDetection.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 3.1.0
+    Version : 3.1.1
     Exit code: 0 = all tests passed, 1 = at least one failed
 
     History:
     Version  Date        Author               Change
     -------  ----------  -------------------  ------------------------------------------------------------
     3.1.0    2026-11-28  fubu2k               Initial version
+    3.1.1    2026-12-03  fubu2k               B54: IME, Defender and BitLocker switched off: the line has no such type, OK and Pending with exit 0
 #>
 $ErrorActionPreference = 'Stop'
 $ScriptFolder = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -184,6 +185,18 @@ try {
     Write-TestCache '[{"Id":"Collection","Name":"","Status":"Unknown","Detail":"Invalid Health_Config.xml root."}]'
     $r = Invoke-Test
     Assert ($r.Line -eq 'SelfX Error | Collection=Error' -and $r.ExitCode -eq 1) 'a failed collection is Error, exit 1'
+
+    # B54: IME, Defender and BitLocker switched off in Health_Config.xml. HealthStatus.ps1 writes no row for them, so the line has no
+    # such type (= not checked) and the exit code comes from the other rows only. The switches do not disturb reading the interval.
+    [IO.File]::WriteAllText((Join-Path $config 'Health_Config.xml'), '<HealthConfig><Background IntervalMinutes="15"/><IME Enabled="false"/><Defender Enabled="false"/><BitLocker Enabled="false"/></HealthConfig>')
+    $offBase = '{"Id":"Compliance","Status":"OK"},{"Id":"Applications","Status":"OK"},{"Id":"Disk","Name":"C:","Status":"OK"},{"Id":"PendingReboot","Status":"OK"}'
+    Write-TestCache ('[' + $offBase + ',{"Id":"Updates","Status":"OK"}]')
+    $r = Invoke-Test
+    Assert ($r.Line -eq 'SelfX OK | Compliance=OK; Applications=OK; Disk=OK; PendingReboot=OK; Updates=OK' -and $r.ExitCode -eq 0) "B54: checks switched off: no IME, Defender, BitLocker in the line, OK, exit 0 ($($r.Line))"
+    Write-TestCache ('[' + $offBase + ',{"Id":"Updates","Status":"Pending"}]')
+    $r = Invoke-Test
+    Assert ($r.Line -eq 'SelfX Pending | Compliance=OK; Applications=OK; Disk=OK; PendingReboot=OK; Updates=Pending' -and $r.ExitCode -eq 0) "B54: checks switched off and one warning: Pending, exit 0 ($($r.Line))"
+    Remove-Item -LiteralPath (Join-Path $config 'Health_Config.xml') -Force
 
     # Many apps and many check types: the line stays within 2000 characters.
     $manyApps = @(1..150 | ForEach-Object { [ordered]@{ Id = ('0a1b2c3d-0000-4000-8000-{0:x12}' -f $_); Name = 'n'; Problem = 'Failed'; Code = '0x80070643' } })

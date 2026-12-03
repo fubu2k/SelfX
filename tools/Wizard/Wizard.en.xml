@@ -7,7 +7,7 @@
 	language file is taken from Wizard.en.xml. Test-SelfXPackageWizard.ps1 checks that every file uses known Ids and
 	the same placeholders.
 -->
-<Wizard_Language Culture="en" Name="English" Version="1.21.0">
+<Wizard_Language Culture="en" Name="English" Version="1.23.0">
 	<T Id="title">SelfX package wizard</T>
 	<T Id="intro">This wizard asks a few questions, writes your settings into a copy of the package and builds the Intune package. Your repository files are not changed. Press Enter to accept the value in brackets. Every question has a recommendation.</T>
 	<T Id="rec">Recommendation: </T>
@@ -113,6 +113,12 @@
 	<T Id="HealthRemediation.rec">No, unless you use Intune Remediations (it needs Windows Enterprise E3 or E5 or a similar license). No remediation script is needed: the script only reads the status of SelfX and changes nothing.</T>
 	<T Id="HealthInventory.ask">Inventory file: shall the SelfX service write the device status after every check as one JSON line to %ProgramData%\SelfX\Inventory, for a log collector such as the Azure Monitor Agent?</T>
 	<T Id="HealthInventory.rec">No, unless a collector reads the file (Log Analytics, see docs\Monitoring.md). The file has no names and no detail texts; on Windows Server nothing is written while the device status is off.</T>
+	<T Id="HealthIme.ask">Device status: check the Intune service (Intune Management Extension)?</T>
+	<T Id="HealthIme.rec">Yes when the devices are managed with Intune. No for devices without the Intune Management Extension: otherwise the row always shows an error and the status icon stays red. A package for Windows Server has no as the default. The row Compliance checks the Intune enrollment itself: adjust $Require in Check-Compliance.ps1 to match.</T>
+	<T Id="HealthDefender.ask">Device status: check Microsoft Defender Antivirus?</T>
+	<T Id="HealthDefender.rec">Yes when Microsoft Defender is the antivirus. No when the antivirus of another vendor runs: Defender is then passive or off, and the row always shows an error. The row Compliance checks Defender itself: adjust $Require in Check-Compliance.ps1 to match.</T>
+	<T Id="HealthBitLocker.ask">Device status: check BitLocker on the fixed drives?</T>
+	<T Id="HealthBitLocker.rec">Yes when BitLocker is required. No when your organization does not require BitLocker or encrypts in another way: otherwise the row always shows an error. The row Compliance checks BitLocker itself: adjust $Require in Check-Compliance.ps1 to match.</T>
 	<T Id="ShortcutDesktop.ask">Create a shortcut on the public desktop?</T>
 	<T Id="ShortcutDesktop.rec">Yes for the start, so that users find SelfX. Switch it off later if desktops should stay empty.</T>
 	<T Id="ShortcutStartMenu.ask">Create a shortcut in the Start menu?</T>
@@ -555,6 +561,18 @@
 	<T Id="HealthInventory.help.where">On the device in the folder ProgramData\SelfX\Inventory, file SelfX.Inventory.json. It holds no names and no detail texts. Before a line would take the file above MaxSizeKB (Health_Config.xml, delivered 1024, range 64 to 10240; the wizard does not change it), the file is renamed to SelfX.Inventory.json.old and the older .old file is deleted.</T>
 	<T Id="HealthInventory.help.example">Yes, if you collect the file with the Azure Monitor Agent into Log Analytics.</T>
 	<T Id="HealthInventory.help.empty">The default is no (Enabled=false in Health_Config.xml). On a terminal server nothing is written while its device status is off (TerminalServer_Health).</T>
+	<T Id="HealthIme.help.for">Switches the row "IME service" of the device status on or off. It shows an error when the service IntuneManagementExtension is not running or missing.</T>
+	<T Id="HealthIme.help.where">Health_Config.xml, element IME, attribute Enabled. Off means: no row in the device status, no repair, the status icon does not count it, an empty field in the inventory file, and the type is missing in the line of the detection script. Check-Compliance.ps1 checks the Intune enrollment itself: adjust $Require there. The wizard overwrites the value of the file.</T>
+	<T Id="HealthIme.help.example">No for a package that also goes to devices before Intune is set up.</T>
+	<T Id="HealthIme.help.empty">The default is yes for Windows 11 and no for Windows Server (Enabled=true or false). An answer file without the answer gets this default. Without the element in Health_Config.xml the check runs; an invalid value keeps the check on and writes a warning to the log.</T>
+	<T Id="HealthDefender.help.for">Switches the row Microsoft Defender of the device status on or off. It shows an error when real-time protection is off or the signatures are older than 7 days.</T>
+	<T Id="HealthDefender.help.where">Health_Config.xml, element Defender, attribute Enabled. Off means: no row, no repair, the status icon does not count it, an empty field in the inventory file, and the type is missing in the line of the detection script. Check-Compliance.ps1 checks Defender itself: adjust $Require there. "Update virus signatures" on the row Compliance stays as long as its repair is in Health_Config.xml. The wizard overwrites the value of the file.</T>
+	<T Id="HealthDefender.help.example">No when the devices run the antivirus of another vendor.</T>
+	<T Id="HealthDefender.help.empty">The default is yes (Enabled=true). An answer file without the answer switches the check on. Without the element in Health_Config.xml the check runs; an invalid value keeps the check on and writes a warning to the log.</T>
+	<T Id="HealthBitLocker.help.for">Switches the rows BitLocker (one per fixed drive) of the device status on or off. They show an error when a drive is not protected or not fully encrypted.</T>
+	<T Id="HealthBitLocker.help.where">Health_Config.xml, element BitLocker, attribute Enabled. Off means: no row, the status icon does not count it, an empty field in the inventory file, and the type is missing in the line of the detection script. Check-Compliance.ps1 checks BitLocker itself: adjust $Require there. The wizard overwrites the value of the file.</T>
+	<T Id="HealthBitLocker.help.example">No when your organization has no BitLocker requirement.</T>
+	<T Id="HealthBitLocker.help.empty">The default is yes (Enabled=true). An answer file without the answer switches the check on. Without the element in Health_Config.xml the check runs; an invalid value keeps the check on and writes a warning to the log.</T>
 	<T Id="ShortcutDesktop.help.for">Creates a shortcut to SelfX on the public desktop, so that every user finds it.</T>
 	<T Id="ShortcutDesktop.help.where">Install.ps1 creates it for all users in the folder of the public desktop. The name of the shortcut is the name of the tool.</T>
 	<T Id="ShortcutDesktop.help.example">Yes for the start, so that users find SelfX. Switch it off if desktops should stay empty.</T>
@@ -736,6 +754,9 @@
 	<T Id="DisturbWarning.label">Warning before disturbance</T>
 	<T Id="HealthRemediation.label">Intune remediation</T>
 	<T Id="HealthInventory.label">Inventory file</T>
+	<T Id="HealthIme.label">Check Intune service</T>
+	<T Id="HealthDefender.label">Check Defender</T>
+	<T Id="HealthBitLocker.label">Check BitLocker</T>
 	<T Id="ShortcutDesktop.label">Desktop shortcut</T>
 	<T Id="ShortcutStartMenu.label">Start menu entry</T>
 	<T Id="Expert.label">Expert mode</T>
