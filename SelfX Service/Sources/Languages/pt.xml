@@ -40,6 +40,7 @@
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="pt" Name="Portuguese" NativeName="português" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -173,7 +174,13 @@ Descrição do problema:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Verificar tudo novamente agora. Pode demorar até um minuto.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Corrigir todos os problemas</Status_FixAll>
 		<Status_FixAll_Tooltip>Executa, uma após a outra, a reparação configurada para cada problema. Em seguida, tudo é verificado novamente.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Executar, uma após a outra, as reparações configuradas para estes {0} problemas?&#10;&#10;{1}&#10;&#10;Aplicações podem ser fechadas e serviços ou ligações de rede interrompidos. Guarde primeiro o seu trabalho. Em seguida, tudo é verificado novamente.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Resolvo este problema:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Resolvo estes {0} problemas um a um:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Sim, resolver 1 problema</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Sim, resolver {0} problemas</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Estes eu deixo de fora por agora:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Depois verifico tudo de novo. O teu dispositivo não é reiniciado.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Executo a reparação que a tua equipa de TI preparou para isto.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} de {1} reparações concluídas com êxito. O estado está a ser verificado novamente.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Sem êxito: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Repara este problema automaticamente. É-lhe pedida confirmação primeiro.</Tooltip_Fix>

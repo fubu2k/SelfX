@@ -40,6 +40,7 @@
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="ar" Name="Arabic" NativeName="العربية" FlowDirection="RightToLeft" Version="2.2.0">
 	<UI>
@@ -173,7 +174,13 @@
 		<Status_CheckAll_Tooltip>افحص كل شيء مرة أخرى الآن. قد يستغرق ذلك حتى دقيقة.</Status_CheckAll_Tooltip>
 		<Status_FixAll>إصلاح جميع المشكلات</Status_FixAll>
 		<Status_FixAll_Tooltip>تشغيل الإصلاح المُعدّ لكل مشكلة واحدة تلو الأخرى. بعد ذلك يتم فحص كل شيء مرة أخرى.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>هل تريد تشغيل الإصلاحات المُعدّة لهذه المشكلات ({0}) واحدة تلو الأخرى؟&#10;&#10;{1}&#10;&#10;قد يتم إغلاق التطبيقات وقطع الخدمات أو اتصالات الشبكة. احفظ عملك أولاً. بعد ذلك يتم فحص كل شيء مرة أخرى.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>سأصلح هذه المشكلة:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>سأصلح هذه المشكلات ({0}) واحدة تلو الأخرى:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>نعم، أصلح مشكلة واحدة</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>نعم، أصلح {0} مشكلات</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>أتخطى هذه الآن:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>بعد ذلك أفحص كل شيء مرة أخرى. لن يُعاد تشغيل جهازك.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>سأنفّذ الإصلاح الذي أعدّه فريق تقنية المعلومات لديك لهذا الغرض.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>اكتمل {0} من {1} إصلاحات بنجاح. يتم فحص الحالة مرة أخرى.</Status_FixAll_Done>
 		<Status_FixAll_Failed>لم ينجح: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>يصلح هذه المشكلة تلقائيًا. سيُطلب منك التأكيد أولاً.</Tooltip_Fix>

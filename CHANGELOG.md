@@ -116,6 +116,10 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   die Statusprüfung selbst ab, ist der Grund der Typ des Fehlers (nicht sein Text, der Pfade enthalten kann); liefert
   sie nichts, sagt der Grund das. Einen Fehlertext, den die Statusprüfung selbst meldet, protokolliert SelfX ohne Pfade (Laufwerks- und Netzwerkpfade werden zu „<path>“, höchstens 200 Zeichen); das Banner im Fenster zeigt denselben Text, auch wenn der Statusjob im Fenster selbst abbricht. Wechselt der Zustand von „no data yet“ zu einem echten Problem, steht der Grund
   einmal als Warnung im Protokoll. Derselbe Zustand wird nur einmal protokolliert.
+- *Alle Probleme beheben* im Gerätestatus fragt wie jede Lösung: eine Frage unter dem Banner (kein Dialog) mit den
+  Reparaturen und dem, was jede tut, den Folgen nur dort, wo eine Reparatur welche hat, und den Reparaturen, die gerade
+  nicht möglich sind, mit Begründung. *Ja, 3 Probleme beheben* startet die Reparaturen nacheinander; Esc oder
+  *Abbrechen* ändert nichts. Öffnen, Abbrechen und Start stehen im Nutzerlog.
 - „Dein Gerät ist langsam“ nennt den frei gewordenen Platz im Ergebnis („Ich habe 25,7 GB freigegeben.“). Die Größe zählt
   jede gelöschte Datei unter dem temporären Ordner, in allen Unterordnern; was geblieben ist (Dateien in Benutzung), wird
   abgezogen. Der Papierkorb wird wie bisher geleert, aber nicht mitgezählt, weil Windows dafür keine Größe meldet. Unter
@@ -291,6 +295,7 @@ Firmen-Wiki sind aus. Verknüpfung und Eintrag unter Apps & Features heißen *Se
   Ordner, einer gesperrten Datei und in Englisch.
 - Nicht auf einem Gerät geprüft: die Ticket-E-Mail in den 22 Sprachen außer Deutsch und Englisch in einem Mailprogramm und das
   Aussehen der eingerückten Blöcke in einem Ticketsystem, das die E-Mail als Markdown darstellt.
+- Nicht auf einem Gerät geprüft: die Frage von *Alle Probleme beheben* (Aussehen bei kleinem Fenster und großer Schrift, Fokus, Narrator).
 
 ### Herkunft
 

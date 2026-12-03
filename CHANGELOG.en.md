@@ -110,6 +110,10 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   status check itself breaks off, the reason is the type of the error (not its text, which can contain paths); when
   it returns nothing, the reason says so. An error text that the status check reports itself is logged without paths (drive and network paths become "<path>", at most 200 characters), and the banner in the window shows the same text, also when the status job breaks off in the window itself. If the state changes from "no data yet" to a real problem, the reason is logged once
   as a warning. The same state is logged only once.
+- *Fix all problems* on the device status asks like every solution: a question under the banner (no dialog) with the
+  repairs and what each one does, the consequences only where a repair has them, and repairs that are not possible
+  right now with their reason. *Yes, fix 3 problems* starts the repairs one after another; Escape or *Cancel*
+  changes nothing. Opening, cancelling and starting are in the user log.
 - "Your device is running slow" names the freed space in the result ("I have freed 25.7 GB."). The size counts every
   file that was deleted below the temporary folder, in all subfolders; what stayed (files in use) is subtracted. The
   recycle bin is emptied as before but not counted, because Windows reports no size for it. Below 1 MB the result
@@ -270,6 +274,7 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   use and in English.
 - Not tried on a device: the ticket e-mail in the 22 languages other than German and English in a mail program, and the
   look of the indented blocks in a ticket system that shows the e-mail as Markdown.
+- Not tried on a device: the question of *Fix all problems* (look at a small window with large text, the focus, screen reader).
 
 ### Origin
 

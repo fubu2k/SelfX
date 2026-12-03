@@ -21,6 +21,8 @@
                                row of that solution is not visible and its result was not seen.
     Get-SelfXConfirmModel      texts of the confirmation of one solution, only from the language file (plain texts) or the
                                catalogue; never from a request.
+    Get-SelfXFixAllConfirm     which repairs "Fix all problems" runs and the texts of its inline confirmation (list, consequences only where a
+                               repair has them, blocked repairs with their reason, one or several).
     Get-SelfXFreeSpaceView     free space before and now of "Free up space" as two bars with numbers.
     Get-SelfXConnectionChain   the connection check of the system information as a chain Local, Internet, Microsoft, Company
                                with the verdict.
@@ -59,6 +61,7 @@
                                               retry and no log line for a card without its repair button).
     3.1.1    2026-12-02  fubu2k               B41: comment of Get-SelfXFlowFocusStep names Update-SelfXActionRows (no Items.Refresh)
     3.1.1    2026-12-02  fubu2k               B45: Get-SelfXFreedBytes and Format-SelfXFreedSize (freed space in the result of "Your device is running slow").
+    3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm (list and texts of the inline confirmation of "Fix all problems")
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -359,6 +362,63 @@ function Get-SelfXConfirmModel {
 	}
 	if (-not $model.Yes) { $model.Yes = "$YesDefault".Trim() }
 	return $model
+}
+
+# "Fix all problems" (device status): which repairs run and what the inline confirmation says, from the cards of the device status.
+#   Cards              the cards of the device status (Property, HealthId, HealthName, Status, Remediation, UserRemediation, SettingsPage,
+#                      HasFix, FixBlocked, FixBlockedText).
+#   Plain              texts of the repairs by card key ("H:<HealthId>|<HealthName>"): What (what the repair does) and Loses (what can be
+#                      lost; '' = nothing), only from the language file. A card without an entry gets no claim about what it does.
+#   RestartScript, SearchIndexScript   repairs with their own button and confirmation: never part of it.
+# A card that is part of it: it has a repair that runs through the service, no page of the Settings app, no part of the user, a status
+# Error or Pending, not the restart and not the rebuild of the Windows search, not blocked; one repair per script (several rows can share
+# one). A repair that is blocked right now stays out and is named with its reason (Blocked). A settings row is not named.
+# Returns Open (there is something to confirm), Count, Cards (what runs, in the order of the cards), Repairs (Name, What), Consequences
+# (Name, Text; only repairs that have a consequence: no general warning), Blocked (Name, Reason), and the text keys IntroKey and YesKey
+# for one or several ("Yes, 3 problems: fix them"). The names are one line each.
+function Get-SelfXFixAllConfirm {
+	param(
+		[object[]]$Cards = @(),
+		[hashtable]$Plain = @{},
+		[string]$RestartScript = '',
+		[string]$SearchIndexScript = ''
+	)
+	if ($null -eq $Plain) { $Plain = @{} }
+	$oneLine = { param($text, $max = 120) $t = ("$text" -replace '[\x00-\x1f\x7f\u0085\u2028\u2029]+', ' ').Trim(); if ($t.Length -gt $max) { $t = $t.Substring(0, $max).TrimEnd() }; $t }
+	$eligible = @($Cards | Where-Object {
+			$null -ne $_ -and $_.HasFix -and -not $_.SettingsPage -and $_.Status -in @('Error', 'Pending') -and
+			$_.Remediation -ne $RestartScript -and -not $_.UserRemediation -and $_.HealthId -ne 'SearchIndex' -and $_.Remediation -ne $SearchIndexScript
+		})
+	$seen = @{}
+	$run = @($eligible | Where-Object { -not $_.FixBlocked } | Where-Object {
+			$key = "$($_.Remediation)".ToLowerInvariant()
+			if ($seen.ContainsKey($key)) { $false } else { $seen[$key] = $true; $true }
+		})
+	$blocked = @($eligible | Where-Object { $_.FixBlocked } | Where-Object {
+			$key = "$($_.Remediation)".ToLowerInvariant()
+			if ($seen.ContainsKey($key)) { $false } else { $seen[$key] = $true; $true }
+		})
+	$repairs = @(); $consequences = @()
+	foreach ($card in $run) {
+		$name = & $oneLine $card.Property
+		$texts = $Plain["H:$($card.HealthId)|$($card.HealthName)"]
+		$what = ''
+		if ($texts -is [hashtable]) {
+			$what = & $oneLine $texts['What'] 400
+			$loses = & $oneLine $texts['Loses'] 400
+			if ($loses) { $consequences += [pscustomobject]@{ Name = $name; Text = $loses } }
+		}
+		$repairs += [pscustomobject]@{ Name = $name; What = $what }
+	}
+	$blockedLines = @($blocked | ForEach-Object { [pscustomobject]@{ Name = (& $oneLine $_.Property); Reason = (& $oneLine $_.FixBlockedText 200) } })
+	$single = ($run.Count -eq 1)
+	[pscustomobject]@{
+		Open = [bool]$run.Count; Count = $run.Count; Cards = $run; Repairs = $repairs
+		Consequences = $consequences; HasConsequences = [bool]$consequences.Count
+		Blocked = $blockedLines; HasBlocked = [bool]$blockedLines.Count
+		IntroKey = $(if ($single) { 'Flow_FixAll_Intro_One' } else { 'Flow_FixAll_Intro_Other' })
+		YesKey = $(if ($single) { 'Flow_FixAll_Yes_One' } else { 'Flow_FixAll_Yes_Other' })
+	}
 }
 
 # Free space of "Free up space" before and now (GB) as two bars. Total: size of the drive in GB ($null = unknown; the larger value is

@@ -40,6 +40,7 @@
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -173,7 +174,13 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Periksa semuanya lagi sekarang. Ini dapat memakan waktu hingga satu menit.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Perbaiki semua masalah</Status_FixAll>
 		<Status_FixAll_Tooltip>Menjalankan perbaikan yang dikonfigurasi untuk setiap masalah satu per satu. Setelah itu semuanya diperiksa ulang.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Jalankan perbaikan yang dikonfigurasi untuk {0} masalah ini satu per satu?&#10;&#10;{1}&#10;&#10;Aplikasi dapat ditutup dan layanan atau koneksi jaringan dapat terputus. Simpan pekerjaan Anda terlebih dahulu. Setelah itu semuanya diperiksa ulang.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Aku memperbaiki masalah ini:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Aku memperbaiki {0} masalah ini satu per satu:</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Ya, perbaiki 1 masalah</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Ya, perbaiki {0} masalah</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Yang ini kulewati dulu:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Setelah itu aku memeriksa semuanya lagi. Perangkatmu tidak dimulai ulang.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Aku menjalankan perbaikan yang sudah disiapkan tim TI-mu untuk hal ini.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>{0} dari {1} perbaikan berhasil diselesaikan. Status sedang diperiksa ulang.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Tidak berhasil: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Memperbaiki masalah ini secara otomatis. Anda diminta mengonfirmasi terlebih dahulu.</Tooltip_Fix>

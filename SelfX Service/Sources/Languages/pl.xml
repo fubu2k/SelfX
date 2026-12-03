@@ -40,6 +40,7 @@
 	                                            Card_Check_Named, Help_Value_Name, Help_Note_Name (names of buttons, list items and boxes for screen readers)
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
+	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 -->
 <SelfX_Language Culture="pl" Name="Polish" NativeName="Polski" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -173,7 +174,13 @@ Opis problemu:</Report_Mail_Body>
 		<Status_CheckAll_Tooltip>Sprawdź teraz wszystko ponownie. Może to potrwać do minuty.</Status_CheckAll_Tooltip>
 		<Status_FixAll>Napraw wszystkie problemy</Status_FixAll>
 		<Status_FixAll_Tooltip>Uruchamia po kolei skonfigurowaną naprawę dla każdego problemu. Następnie wszystko jest sprawdzane ponownie.</Status_FixAll_Tooltip>
-		<Health_FixAll_Confirm>Uruchomić po kolei skonfigurowane naprawy dla tych problemów ({0})?&#10;&#10;{1}&#10;&#10;Aplikacje mogą zostać zamknięte, a usługi lub połączenia sieciowe przerwane. Najpierw zapisz swoją pracę. Następnie wszystko jest sprawdzane ponownie.</Health_FixAll_Confirm>
+		<Flow_FixAll_Intro_One>Naprawię ten problem:</Flow_FixAll_Intro_One>
+		<Flow_FixAll_Intro_Other>Naprawię po kolei te problemy ({0}):</Flow_FixAll_Intro_Other>
+		<Flow_FixAll_Yes_One>Tak, napraw 1 problem</Flow_FixAll_Yes_One>
+		<Flow_FixAll_Yes_Other>Tak, napraw problemy: {0}</Flow_FixAll_Yes_Other>
+		<Flow_FixAll_Blocked_Label>Te na razie pomijam:</Flow_FixAll_Blocked_Label>
+		<Flow_FixAll_After>Potem sprawdzę wszystko jeszcze raz. Twoje urządzenie nie zostanie uruchomione ponownie.</Flow_FixAll_After>
+		<Flow_FixAll_What_Company>Uruchamiam naprawę, którą twój dział IT przygotował do tego celu.</Flow_FixAll_What_Company>
 		<Status_FixAll_Done>Pomyślnie zakończono {0} z {1} napraw. Stan jest sprawdzany ponownie.</Status_FixAll_Done>
 		<Status_FixAll_Failed>Nie powiodło się: {0}</Status_FixAll_Failed>
 		<Tooltip_Fix>Naprawia ten problem automatycznie. Najpierw zostaniesz poproszony o potwierdzenie.</Tooltip_Fix>

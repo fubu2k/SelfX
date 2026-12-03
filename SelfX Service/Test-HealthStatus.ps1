@@ -42,6 +42,8 @@
         3.1.1    2026-12-02  fubu2k               Error text of the status job: ConvertTo-SelfXStatusMessage (paths, control characters, length) and the
                                               message of Get-SelfXStatusData
         3.1.1    2026-12-02  fubu2k               Window: the catch of the status timer (EndInvoke) uses ConvertTo-SelfXStatusMessage (static check)
+    3.1.1    2026-12-03  fubu2k               B44: "Fix all problems" takes its list from Get-SelfXFixAllConfirm (SelfXFlow.ps1); the static check reads
+                                              the exclusions there
 #>
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Utility
@@ -1172,7 +1174,9 @@ try {
         $Global:SelfX_Flows = @{}
         # "Fix all problems" never contains a repair with a part of the user.
         $selfx = [IO.File]::ReadAllText("$sources\Self_X.ps1")
-        Assert-Equal ($selfx.Contains('-ne $Global:SelfX_RestartScript -and -not $_.UserRemediation -and -not $_.FixBlocked -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $Global:SelfX_SearchIndexScript }')) $true 'Fix all excludes repairs with a part of the user, blocked repairs and the rebuild of the Windows search'
+        $flowText = [IO.File]::ReadAllText("$sources\SelfXFlow.ps1")
+        Assert-Equal ($flowText.Contains('$_.Remediation -ne $RestartScript -and -not $_.UserRemediation -and $_.HealthId -ne ''SearchIndex'' -and $_.Remediation -ne $SearchIndexScript') -and $flowText.Contains('Where-Object { -not $_.FixBlocked }')) $true 'Fix all excludes repairs with a part of the user, blocked repairs and the rebuild of the Windows search'
+        Assert-Equal $selfx.Contains('Get-SelfXFixAllConfirm -Cards $Cards -Plain @{} -RestartScript $Global:SelfX_RestartScript -SearchIndexScript $Global:SelfX_SearchIndexScript') $true 'The window takes the list of "Fix all problems" from Get-SelfXFixAllConfirm (also its confirmation)'
         $Global:SvcAction_Running = $false; $Global:FreeSpace_Active = $false; $Global:FreeSpace_Pending = $false
     }
     & {
