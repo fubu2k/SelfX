@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text changed (Incidente to Guasto)
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="it" Name="Italian" NativeName="italiano" FlowDirection="LeftToRight" Version="2.2.0">
@@ -326,6 +327,7 @@ Descrizione del problema:</Report_Mail_Body>
 		<Tray_Menu_Hide>Nasconda questa icona</Tray_Menu_Hide>
 		<Tray_Notify_Click>Fare clic qui per vedere i dettagli.</Tray_Notify_Click>
 		<Tray_Hidden_Text>L’icona è nascosta. È possibile mostrarla di nuovo in SelfX in Impostazioni.</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service è stato aggiornato. Riaprirlo se necessario.</Tray_Updated_Text>
 		<Tray_Checking_Text>Controllo dello stato del dispositivo ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Cosa fa questa soluzione?</Plain_Explain_Button>
 		<!-- Guided start page -->

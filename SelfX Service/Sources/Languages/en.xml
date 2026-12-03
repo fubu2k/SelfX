@@ -43,6 +43,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="en" Name="English" NativeName="English" FlowDirection="LeftToRight" Version="2.2.0">
@@ -373,6 +374,7 @@ The data comes from the diagnostic tool SelfX. Names and addresses are replaced 
 		<Tray_Menu_Hide>Hide this icon</Tray_Menu_Hide>
 		<Tray_Notify_Click>Click here to see the details.</Tray_Notify_Click>
 		<Tray_Hidden_Text>The icon is hidden. You can show it again in SelfX under Settings.</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service was updated. Open it again if you need it.</Tray_Updated_Text>
 		<Tray_Checking_Text>Checking the device status ...</Tray_Checking_Text>
 		<Plain_What_Label>What happens</Plain_What_Label>
 		<Plain_Why_Label>Why this helps</Plain_Why_Label>

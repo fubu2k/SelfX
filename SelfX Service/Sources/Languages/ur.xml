@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="ur" Name="Urdu" NativeName="اردو" FlowDirection="RightToLeft" Version="2.2.0">
@@ -326,6 +327,7 @@ SelfX Service کے ذریعے {1} کو جمع کیے گئے {0} کے ڈیوائ�
 		<Tray_Menu_Hide>یہ آئیکن چھپائیں</Tray_Menu_Hide>
 		<Tray_Notify_Click>تفصیلات دیکھنے کے لیے یہاں کلک کریں۔</Tray_Notify_Click>
 		<Tray_Hidden_Text>آئیکن چھپا دیا گیا۔ آپ اسے SelfX میں ترتیبات کے تحت دوبارہ دکھا سکتے ہیں۔</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service اپ ڈیٹ ہو گیا ہے۔ ضرورت ہو تو اسے دوبارہ کھولیں۔</Tray_Updated_Text>
 		<Tray_Checking_Text>ڈیوائس کی حالت جانچی جا رہی ہے ...</Tray_Checking_Text>
 		<Plain_Explain_Button>یہ حل کیا کرتا ہے؟</Plain_Explain_Button>
 		<!-- Guided start page -->

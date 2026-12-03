@@ -263,6 +263,18 @@ are off. The shortcut and the entry under Apps & features are named *SelfX Servi
   Analytics.
 - An update or uninstall closes the open windows and status icons first; the uninstall removes all SelfX
   shortcuts.
+- After an update the status icon shows each user one short notification, *SelfX Service was updated. Open it
+  again if you need it.* (B55). An update ends an open window and does not open it again. The icon compares its version
+  with the one the user saw last (`HKCU\Software\SelfX\LastSeenVersion`) and shows the notice about half a minute after
+  it started, once per update. There is none when nothing is stored for the user (a user who never used SelfX, or the
+  first start of a version that knows the value), so a device updated from a version without this value shows no notice
+  the first time. The uninstaller keeps the settings of the users, so the notice can also come after an uninstall and a
+  new installation of another version. There is none when notifications are switched off (the version is remembered
+  anyway). With the icon hidden (`TrayIcon` = `0`) nothing is remembered and the notice comes late, when the icon is shown
+  again. The window is not opened. New text
+  `Tray_Updated_Text` in all 24 language files. With a manual installation as administrator the icon starts at the next
+  sign-in and shows the notice then. Not tried on a device: the update as SYSTEM with an open window (device test of the
+  step), the roll-out of an update through Intune, the notice with several signed-in users and in other languages.
 - Releases are built by the release workflow with `tools\SelfXRelease.Common.ps1`: the payload archive
   `SelfX-Service-<version>-payload.zip`, `SHA256SUMS.txt` and the release notes from this file.
 

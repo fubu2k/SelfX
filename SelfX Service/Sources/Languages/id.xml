@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="id" Name="Indonesian" NativeName="Bahasa Indonesia" FlowDirection="LeftToRight" Version="2.2.0">
@@ -326,6 +327,7 @@ Deskripsi masalah:</Report_Mail_Body>
 		<Tray_Menu_Hide>Sembunyikan ikon ini</Tray_Menu_Hide>
 		<Tray_Notify_Click>Klik di sini untuk melihat detail.</Tray_Notify_Click>
 		<Tray_Hidden_Text>Ikon disembunyikan. Anda dapat menampilkannya lagi di SelfX pada Pengaturan.</Tray_Hidden_Text>
+		<Tray_Updated_Text>SelfX Service telah diperbarui. Buka kembali jika diperlukan.</Tray_Updated_Text>
 		<Tray_Checking_Text>Memeriksa status perangkat ...</Tray_Checking_Text>
 		<Plain_Explain_Button>Apa yang dilakukan solusi ini?</Plain_Explain_Button>
 		<!-- Guided start page -->

@@ -41,6 +41,7 @@
 	  3.1.1    2026-12-03  fubu2k               B45: UI key Device_Slow_Freed (freed space in the result of "Your device is running slow")
 	  3.1.1    2026-12-03  fubu2k               B26: new UI keys Ticket_Label_* (labels of the ticket e-mail), Ticket_Value_CopilotTried, Ticket_Value_AssignmentDevice and Ticket_Time_Format; Ticket_Kind_Text unchanged
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
+	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
 -->
 <SelfX_Language Culture="th" Name="Thai" NativeName="ไทย" FlowDirection="LeftToRight" Version="2.2.0">
@@ -326,6 +327,7 @@
 		<Tray_Menu_Hide>ซ่อนไอคอนนี้</Tray_Menu_Hide>
 		<Tray_Notify_Click>คลิกที่นี่เพื่อดูรายละเอียด</Tray_Notify_Click>
 		<Tray_Hidden_Text>ไอคอนถูกซ่อนแล้ว คุณสามารถแสดงอีกครั้งได้ใน SelfX ที่การตั้งค่า</Tray_Hidden_Text>
+		<Tray_Updated_Text>อัปเดต SelfX Service แล้ว เปิดอีกครั้งเมื่อต้องการ</Tray_Updated_Text>
 		<Tray_Checking_Text>กำลังตรวจสอบสถานะอุปกรณ์ ...</Tray_Checking_Text>
 		<Plain_Explain_Button>วิธีแก้ปัญหานี้ทำอะไร</Plain_Explain_Button>
 		<!-- Guided start page -->
