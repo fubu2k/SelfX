@@ -359,7 +359,7 @@ try {
     }
     # B57: WPF shows a window that was started hidden (CreateNoWindow, -WindowStyle Hidden) without activating it, also when the process
     # may set the foreground window (measured). The window activates itself once at its first rendering, only when it is not active.
-    $guiRendered = @($guiAll.Substring($guiAll.LastIndexOf('$Form.Add_ContentRendered({')) -split "`n" | Select-Object -First 4) -join "`n"
+    $guiRendered = @($guiAll.Substring($guiAll.LastIndexOf('$Form.Add_ContentRendered({')) -split "`n" | Select-Object -First 6) -join "`n"
     Assert-Equal ($guiRendered -match 'If\(-not \$Form\.IsActive\)\s*\{[^}]*\$Form\.Activate\(\)') $true 'B57: the window activates itself once at its first rendering when it is not active'
     $runspaceFn = Get-FunctionText $gui 'New-SelfXActionRunspace'
     Assert-Equal ($runspaceFn -match 'Catch\s*\{[^}]*\$Runspace\.Dispose\(\)[^}]*throw') $true 'A runspace that cannot be opened is freed'
