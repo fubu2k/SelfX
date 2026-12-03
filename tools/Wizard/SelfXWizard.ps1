@@ -7,7 +7,7 @@
     Name    : SelfXWizard.ps1
     Package : tools
     Context : Build machine (administrator of the package; not installed, not shipped)
-    Version : 3.1.37
+    Version : 3.1.38
     Works in Windows PowerShell 5.1 and PowerShell 7. The file only defines functions; it changes nothing when it is
     dot-sourced. Test-SelfXPackageWizard.ps1 tests it.
 
@@ -114,6 +114,9 @@
                                               fallback); the hint after a duplicate assignment is part of its error line
     3.1.37   2026-12-03  fubu2k               B-9b review: Get-WizardJsonErrorLine (line of a broken answer file, no technical text of the parser); an error of the
                                               list of assignments is shown as it is, not as "This value is not valid"
+    3.1.38   2026-12-03  fubu2k               B54: questions HealthIme, HealthDefender and HealthBitLocker (default yes) write Enabled of the
+                                              elements IME, Defender and BitLocker into Health_Config.xml (Set-SelfXHealthEnabled; a missing element
+                                              stays when the check stays on); Set-SelfXHealthInventory uses the same function
 #>
 
 $script:WizardFolder = $(if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path })
@@ -608,28 +611,39 @@ function Test-WizardTicketConfigFile {
     }
 }
 
-# Switches the inventory file of the service on or off: the attribute Enabled of the element Inventory in Health_Config.xml, without
-# touching the comments or the other attributes (MaxSizeKB stays). The element must exist (the delivered file has it).
-function Set-SelfXHealthInventory {
-    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][bool]$Enabled)
+# Sets the attribute Enabled of one element of Health_Config.xml, without touching the comments or the other attributes (MaxSizeKB of
+# Inventory stays): Inventory (inventory file of the service, default off) and the switches of the checks IME, Defender and BitLocker
+# (default on). The element must exist exactly once; an older settings file without it stays as it is when the value is the default.
+function Set-SelfXHealthEnabled {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][ValidateSet('Inventory', 'IME', 'Defender', 'BitLocker')][string]$Element,
+        [Parameter(Mandatory = $true)][bool]$Enabled
+    )
     $file = Read-WizardFileText -Path $Path
     $text = $file.Text
-    $found = [regex]::Matches($text, '<Inventory\s[^>]*/>|<Inventory\s*/>')
-    # An older settings file without the element stays as it is when the inventory is not switched on.
-    if ($found.Count -eq 0 -and -not $Enabled) { return }
-    if ($found.Count -ne 1) { throw "The element Inventory must exist exactly once in Health_Config.xml (found $($found.Count))." }
-    $element = $found[0].Value
+    $found = [regex]::Matches($text, "<$Element\s[^>]*/>|<$Element\s*/>")
+    $default = ($Element -ne 'Inventory')
+    if ($found.Count -eq 0 -and $Enabled -eq $default) { return }
+    if ($found.Count -ne 1) { throw "The element $Element must exist exactly once in Health_Config.xml (found $($found.Count))." }
+    $node = $found[0].Value
     $value = $(if ($Enabled) { 'true' } else { 'false' })
-    if ([regex]::IsMatch($element, '\bEnabled="[^"]*"')) { $element = [regex]::Replace($element, '\bEnabled="[^"]*"', "Enabled=`"$value`"") }
-    else { $element = $element -replace '\s*/>\z', " Enabled=`"$value`" />" }
-    $text = $text.Substring(0, $found[0].Index) + $element + $text.Substring($found[0].Index + $found[0].Length)
+    if ([regex]::IsMatch($node, '\bEnabled="[^"]*"')) { $node = [regex]::Replace($node, '\bEnabled="[^"]*"', "Enabled=`"$value`"") }
+    else { $node = $node -replace '\s*/>\z', " Enabled=`"$value`" />" }
+    $text = $text.Substring(0, $found[0].Index) + $node + $text.Substring($found[0].Index + $found[0].Length)
     $settings = New-Object System.Xml.XmlReaderSettings
     $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
     $settings.XmlResolver = $null
     $reader = [System.Xml.XmlReader]::Create((New-Object IO.StringReader($text)), $settings)
     try { $check = New-Object System.Xml.XmlDocument; $check.XmlResolver = $null; $check.Load($reader) } finally { $reader.Dispose() }
-    if ("$($check.SelectSingleNode('/HealthConfig/Inventory').GetAttribute('Enabled'))" -ne $value) { throw 'The element Inventory of Health_Config.xml could not be set.' }
+    if ("$($check.SelectSingleNode("/HealthConfig/$Element").GetAttribute('Enabled'))" -cne $value) { throw "The element $Element of Health_Config.xml could not be set." }
     Write-WizardFileText -Path $Path -Text $text -Bom $file.Bom
+}
+
+# Switches the inventory file of the service on or off (element Inventory of Health_Config.xml, default off).
+function Set-SelfXHealthInventory {
+    param([Parameter(Mandatory = $true)][string]$Path, [Parameter(Mandatory = $true)][bool]$Enabled)
+    Set-SelfXHealthEnabled -Path $Path -Element Inventory -Enabled $Enabled
 }
 
 # The files of the monitoring for the output folder (tools\Intune): the detection script of Intune Remediations (HealthRemediation, Windows 11
@@ -1055,6 +1069,10 @@ function Get-WizardQuestions {
     # Monitoring: Intune Remediations only for Windows 11 (Intune does not manage Windows Server), the inventory file on both.
     & $add @{ Id = 'HealthRemediation'; Kind = 'bool'; When = { param($a) $a.TargetOS -ne 'WindowsServer' }; Default = $false; File = 'BuildOnly'; Settings = @() }
     & $add @{ Id = 'HealthInventory'; Kind = 'bool'; Default = $false; File = 'Health_Config.xml'; Settings = @('Inventory (Enabled)') }
+    # Built-in checks of the device status that do not apply to every organization (B54): off = no row, no repair, not counted.
+    & $add @{ Id = 'HealthIme'; Kind = 'bool'; Default = $true; File = 'Health_Config.xml'; Settings = @('IME (Enabled)') }
+    & $add @{ Id = 'HealthDefender'; Kind = 'bool'; Default = $true; File = 'Health_Config.xml'; Settings = @('Defender (Enabled)') }
+    & $add @{ Id = 'HealthBitLocker'; Kind = 'bool'; Default = $true; File = 'Health_Config.xml'; Settings = @('BitLocker (Enabled)') }
     & $add @{ Id = 'ShortcutDesktop'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Shortcut_Desktop'); Doc = 'important-settings' }
     & $add @{ Id = 'ShortcutStartMenu'; Kind = 'bool'; Default = $true; File = 'Tool_Config.xml'; Settings = @('Shortcut_StartMenu'); Doc = 'important-settings' }
     & $add @{ Id = 'Expert'; Kind = 'bool'; Default = $false; File = 'BuildOnly'; Settings = @() }
@@ -1606,6 +1624,11 @@ function Set-WizardPackageConfiguration {
     }
     # The inventory file of the service (Health_Config.xml, element Inventory); an answer file without the answer keeps it off.
     Set-SelfXHealthInventory -Path (Join-Path $sources 'Health_Config.xml') -Enabled ([bool]$Answers.HealthInventory)
+    # The switches of the checks IME, Defender and BitLocker; an answer file without the answer keeps the check on.
+    foreach ($switch in @(@('HealthIme', 'IME'), @('HealthDefender', 'Defender'), @('HealthBitLocker', 'BitLocker'))) {
+        $on = $(if ($null -eq $Answers[$switch[0]]) { $true } else { [bool]$Answers[$switch[0]] })
+        Set-SelfXHealthEnabled -Path (Join-Path $sources 'Health_Config.xml') -Element $switch[1] -Enabled $on
+    }
 }
 
 function Get-WizardSummary {

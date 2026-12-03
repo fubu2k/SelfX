@@ -5,7 +5,7 @@
 	Neue Sprache: Datei nach Wizard.<Kultur>.xml kopieren (fr, pt-BR ...), Culture und Name setzen, Texte uebersetzen.
 	Id-Attribute nicht aendern. Platzhalter wie {0} und {1} behalten. Fehlende Texte kommen aus Wizard.en.xml.
 -->
-<Wizard_Language Culture="de" Name="Deutsch" Version="1.21.0">
+<Wizard_Language Culture="de" Name="Deutsch" Version="1.22.0">
 	<T Id="title">SelfX-Paketassistent</T>
 	<T Id="intro">Der Assistent stellt einige Fragen, schreibt deine Einstellungen in eine Kopie des Pakets und baut das Intune-Paket. Deine Dateien im Repository werden nicht verändert. Mit Enter übernimmst du den Wert in Klammern. Zu jeder Frage gibt es eine Empfehlung.</T>
 	<T Id="rec">Empfehlung: </T>
@@ -111,6 +111,12 @@
 	<T Id="HealthRemediation.rec">Nein, außer du nutzt Intune-Remediations (dafür ist Windows Enterprise E3 oder E5 oder eine ähnliche Lizenz nötig). Ein Wartungsskript ist nicht nötig: Das Skript liest nur den Status von SelfX und ändert nichts.</T>
 	<T Id="HealthInventory.ask">Inventardatei: Soll der SelfX-Dienst den Gerätestatus nach jeder Prüfung als eine JSON-Zeile nach %ProgramData%\SelfX\Inventory schreiben, für einen Protokoll-Sammler wie den Azure Monitor Agent?</T>
 	<T Id="HealthInventory.rec">Nein, außer ein Sammler liest die Datei (Log Analytics, siehe docs\de\Monitoring.md). Die Datei enthält keine Namen und keine Detailtexte; auf Windows Server wird nichts geschrieben, solange der Gerätestatus aus ist.</T>
+	<T Id="HealthIme.ask">Gerätestatus: Den Intune-Dienst (Intune Management Extension) prüfen?</T>
+	<T Id="HealthIme.rec">Ja, wenn die Geräte mit Intune verwaltet werden. Nein für Geräte ohne Intune Management Extension (zum Beispiel Windows Server ohne Intune): Sonst zeigt die Zeile dauerhaft einen Fehler und das Statussymbol bleibt rot.</T>
+	<T Id="HealthDefender.ask">Gerätestatus: Microsoft Defender Antivirus prüfen?</T>
+	<T Id="HealthDefender.rec">Ja, wenn Microsoft Defender der Virenschutz ist. Nein, wenn ein Virenschutz eines anderen Herstellers läuft: Defender ist dann passiv oder aus, und die Zeile zeigt dauerhaft einen Fehler.</T>
+	<T Id="HealthBitLocker.ask">Gerätestatus: BitLocker auf den festen Laufwerken prüfen?</T>
+	<T Id="HealthBitLocker.rec">Ja, wenn BitLocker Pflicht ist. Nein, wenn deine Organisation BitLocker nicht verlangt oder anders verschlüsselt: Sonst zeigt die Zeile dauerhaft einen Fehler.</T>
 	<T Id="ShortcutDesktop.ask">Verknüpfung auf dem öffentlichen Desktop anlegen?</T>
 	<T Id="ShortcutDesktop.rec">Ja zum Start, damit Nutzer SelfX finden. Später abschalten, wenn der Desktop leer bleiben soll.</T>
 	<T Id="ShortcutStartMenu.ask">Verknüpfung im Startmenü anlegen?</T>
@@ -553,6 +559,18 @@
 	<T Id="HealthInventory.help.where">Auf dem Gerät im Ordner ProgramData\SelfX\Inventory, Datei SelfX.Inventory.json. Sie enthält keine Namen und keine Detailtexte. Würde die nächste Zeile die Datei über MaxSizeKB bringen (Health_Config.xml, mitgeliefert 1024, erlaubt 64 bis 10240; der Assistent ändert den Wert nicht), wird sie in SelfX.Inventory.json.old umbenannt und die ältere .old-Datei gelöscht.</T>
 	<T Id="HealthInventory.help.example">Ja, wenn du die Datei mit dem Azure Monitor Agent in Log Analytics sammelst.</T>
 	<T Id="HealthInventory.help.empty">Standard ist Nein (Enabled=false in Health_Config.xml). Auf einem Terminalserver wird nichts geschrieben, solange sein Gerätestatus aus ist (TerminalServer_Health).</T>
+	<T Id="HealthIme.help.for">Schaltet die Zeile „Firmenverwaltung (Intune-Dienst)“ im Gerätestatus ein oder aus. Sie zeigt einen Fehler, wenn der Dienst IntuneManagementExtension nicht läuft oder fehlt.</T>
+	<T Id="HealthIme.help.where">Health_Config.xml, Element IME, Attribut Enabled. Aus heißt: keine Zeile im Gerätestatus, keine Reparatur, das Statussymbol zählt sie nicht, und in der Inventardatei und im Erkennungsskript bleibt das Feld leer (nicht geprüft).</T>
+	<T Id="HealthIme.help.example">Nein für ein Paket, das auch auf Geräte vor der Intune-Einrichtung kommt.</T>
+	<T Id="HealthIme.help.empty">Standard ist Ja (Enabled=true). Fehlt das Element in Health_Config.xml, wird geprüft. Ein ungültiger Wert lässt die Prüfung an und schreibt eine Warnung ins Log.</T>
+	<T Id="HealthDefender.help.for">Schaltet die Zeile Microsoft Defender im Gerätestatus ein oder aus. Sie zeigt einen Fehler, wenn der Echtzeitschutz aus ist oder die Signaturen älter als 7 Tage sind.</T>
+	<T Id="HealthDefender.help.where">Health_Config.xml, Element Defender, Attribut Enabled. Aus heißt: keine Zeile, keine Reparatur, das Statussymbol zählt sie nicht, Feld leer in Inventardatei und Erkennungsskript. Check-Compliance.ps1 prüft Defender selbst: Passe dort $Require an.</T>
+	<T Id="HealthDefender.help.example">Nein, wenn auf den Geräten ein Virenschutz eines anderen Herstellers läuft.</T>
+	<T Id="HealthDefender.help.empty">Standard ist Ja (Enabled=true). Fehlt das Element, wird geprüft. Ein ungültiger Wert lässt die Prüfung an und schreibt eine Warnung ins Log.</T>
+	<T Id="HealthBitLocker.help.for">Schaltet die Zeilen BitLocker (eine je festem Laufwerk) im Gerätestatus ein oder aus. Sie zeigen einen Fehler, wenn ein Laufwerk nicht geschützt oder nicht vollständig verschlüsselt ist.</T>
+	<T Id="HealthBitLocker.help.where">Health_Config.xml, Element BitLocker, Attribut Enabled. Aus heißt: keine Zeile, das Statussymbol zählt sie nicht, Feld leer in Inventardatei und Erkennungsskript. Check-Compliance.ps1 prüft BitLocker selbst: Passe dort $Require an.</T>
+	<T Id="HealthBitLocker.help.example">Nein, wenn deine Organisation keine BitLocker-Pflicht hat.</T>
+	<T Id="HealthBitLocker.help.empty">Standard ist Ja (Enabled=true). Fehlt das Element, wird geprüft. Ein ungültiger Wert lässt die Prüfung an und schreibt eine Warnung ins Log.</T>
 	<T Id="ShortcutDesktop.help.for">Legt eine Verknüpfung zu SelfX auf dem öffentlichen Desktop an, damit jeder Nutzer sie findet.</T>
 	<T Id="ShortcutDesktop.help.where">Install.ps1 legt sie für alle Nutzer im Ordner des öffentlichen Desktops an. Der Name der Verknüpfung ist der Name des Tools.</T>
 	<T Id="ShortcutDesktop.help.example">Ja zum Start, damit Nutzer SelfX finden. Schalte sie ab, wenn die Desktops leer bleiben sollen.</T>
@@ -734,6 +752,9 @@
 	<T Id="DisturbWarning.label">Hinweis vor Störung</T>
 	<T Id="HealthRemediation.label">Intune-Remediation</T>
 	<T Id="HealthInventory.label">Inventardatei</T>
+	<T Id="HealthIme.label">Prüfung Intune-Dienst</T>
+	<T Id="HealthDefender.label">Prüfung Defender</T>
+	<T Id="HealthBitLocker.label">Prüfung BitLocker</T>
 	<T Id="ShortcutDesktop.label">Desktop-Verknüpfung</T>
 	<T Id="ShortcutStartMenu.label">Startmenü-Eintrag</T>
 	<T Id="Expert.label">Expertenmodus</T>

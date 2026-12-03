@@ -17,7 +17,8 @@
     Name    : Test-SelfXPackageWizard.ps1
     Package : tools
     Context : Build machine / CI (any user)
-    Version : 1.36.0
+    Version : 1.37.0
+    History : 1.37.0 (2026-12-03, fubu2k) B54: questions HealthIme, HealthDefender, HealthBitLocker (yes/no, default yes), Set-SelfXHealthEnabled (only the attribute, missing element, two elements, DTD), package with the checks off and an answer file without the answers
     History : 1.36.0 (2026-12-03, fubu2k) B-9b review: line of a broken answer file without the text of the parser (Get-WizardJsonErrorLine, console run), an error of the list of assignments without "not valid"
     History : 1.35.0 (2026-12-03, fubu2k) B-9b review: red check for both palettes, contrast of the error color of Get-SelfXAsrEvents.ps1, static check over all of tools\ (all spellings, self-test, no exceptions), Get-WizardErrorPrefix and Write-WizardError never fail
     History : 1.34.0 (2026-12-03, fubu2k) B-9b: error color of the console lines (Yellow; Red fails 4.5:1 on the 5.1 blue), red check, static check of direct colors in tools\
@@ -1248,16 +1249,47 @@ foreach ($functionName in 'Write-WizardHelp', 'Get-WizardAnswer') {
     [IO.File]::WriteAllText($healthFile, '<!DOCTYPE HealthConfig [<!ENTITY e "x">]><HealthConfig><Inventory Enabled="false" /></HealthConfig>')
     Assert-Throws { Set-SelfXHealthInventory -Path $healthFile -Enabled $true } 'Set-SelfXHealthInventory: a file with DTD is refused'
 
+    # ---- B54: switches of the checks IME, Defender and BitLocker (Health_Config.xml, default on)
+    foreach ($switch in @(@('HealthIme', 'IME'), @('HealthDefender', 'Defender'), @('HealthBitLocker', 'BitLocker'))) {
+        $q = @((Get-WizardQuestions) | Where-Object { $_.Id -eq $switch[0] })
+        Assert ($q.Count -eq 1 -and $q[0].Kind -eq 'bool' -and $q[0].Default -eq $true -and $null -eq $q[0].When -and $q[0].File -eq 'Health_Config.xml' -and (@($q[0].Settings) -join ',') -eq "$($switch[1]) (Enabled)") "B54: $($switch[0]): yes/no, default yes, asked for both systems, writes $($switch[1]) (Enabled)"
+        Copy-Item -LiteralPath (Join-Path $RepositoryRoot 'SelfX Service\Sources\Health_Config.xml') -Destination $healthFile -Force
+        $before = [IO.File]::ReadAllText($healthFile)
+        Assert ($before.Contains("<$($switch[1]) Enabled=`"true`" />")) "B54: the delivered Health_Config.xml has <$($switch[1]) Enabled=`"true`" />"
+        Set-SelfXHealthEnabled -Path $healthFile -Element $switch[1] -Enabled $false
+        $off = [IO.File]::ReadAllText($healthFile)
+        Assert ($off.Replace("<$($switch[1]) Enabled=`"false`" />", "<$($switch[1]) Enabled=`"true`" />") -eq $before -and $off -ne $before) "B54: Set-SelfXHealthEnabled $($switch[1]) false changes only this attribute"
+        Set-SelfXHealthEnabled -Path $healthFile -Element $switch[1] -Enabled $true
+        Assert ([IO.File]::ReadAllText($healthFile) -eq $before) "B54: Set-SelfXHealthEnabled $($switch[1]) true gives the delivered file back"
+        [IO.File]::WriteAllText($healthFile, '<HealthConfig><Background /></HealthConfig>')
+        Set-SelfXHealthEnabled -Path $healthFile -Element $switch[1] -Enabled $true
+        Assert ([IO.File]::ReadAllText($healthFile) -eq '<HealthConfig><Background /></HealthConfig>') "B54: a file without $($switch[1]) stays unchanged while the check stays on (missing = on)"
+        Assert-Throws { Set-SelfXHealthEnabled -Path $healthFile -Element $switch[1] -Enabled $false } "B54: a file without $($switch[1]) cannot switch the check off"
+        [IO.File]::WriteAllText($healthFile, "<HealthConfig><$($switch[1]) /></HealthConfig>")
+        Set-SelfXHealthEnabled -Path $healthFile -Element $switch[1] -Enabled $false
+        Assert ([IO.File]::ReadAllText($healthFile) -eq "<HealthConfig><$($switch[1]) Enabled=`"false`" /></HealthConfig>") "B54: an element without Enabled gets the attribute ($($switch[1]))"
+        [IO.File]::WriteAllText($healthFile, "<HealthConfig><$($switch[1]) Enabled=`"true`" /><$($switch[1]) Enabled=`"true`" /></HealthConfig>")
+        Assert-Throws { Set-SelfXHealthEnabled -Path $healthFile -Element $switch[1] -Enabled $false } "B54: two elements $($switch[1]) are refused"
+        [IO.File]::WriteAllText($healthFile, "<!DOCTYPE HealthConfig [<!ENTITY e `"x`">]><HealthConfig><$($switch[1]) Enabled=`"true`" /></HealthConfig>")
+        Assert-Throws { Set-SelfXHealthEnabled -Path $healthFile -Element $switch[1] -Enabled $false } "B54: a file with DTD is refused ($($switch[1]))"
+    }
+    Assert-Throws { Set-SelfXHealthEnabled -Path $healthFile -Element 'Updates' -Enabled $false } 'B54: Set-SelfXHealthEnabled accepts only Inventory, IME, Defender and BitLocker'
+
     Assert ([IO.File]::ReadAllText((Join-Path $finalOut 'package\Config\Health_Config.xml')) -match '<Inventory Enabled="false"') 'monitoring: the inventory stays off without the answer'
+    $builtHealth = [IO.File]::ReadAllText((Join-Path $finalOut 'package\Config\Health_Config.xml'))
+    Assert ($builtHealth.Contains('<IME Enabled="true" />') -and $builtHealth.Contains('<Defender Enabled="true" />') -and $builtHealth.Contains('<BitLocker Enabled="true" />')) 'B54: an answer file without the answers keeps the checks IME, Defender and BitLocker on'
     Assert (@($result.MonitoringFiles).Count -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $finalOut 'Detect-SelfXHealth.ps1'))) 'monitoring: no files without the answers'
     $withMonitoring = [ordered]@{} ; foreach ($key in $buildAnswers.Keys) { $withMonitoring[$key] = $buildAnswers[$key] }
     $withMonitoring.HealthRemediation = $true; $withMonitoring.HealthInventory = $true
+    $withMonitoring.HealthIme = $false; $withMonitoring.HealthDefender = $true; $withMonitoring.HealthBitLocker = $false
     $monOut = Join-Path $work 'result\monitoring'
     $monResult = Invoke-SelfXPackageBuild -Answers $withMonitoring -PayloadFolder $payload -OutputFolder $monOut -ToolPath $dummyTool
     Assert ((@($monResult.MonitoringFiles) -join ',') -eq 'Detect-SelfXHealth.ps1,SelfX-Inventory-DCR.json') 'monitoring: both files in the result'
     Assert ((Get-FileHash (Join-Path $monOut 'Detect-SelfXHealth.ps1')).Hash -eq (Get-FileHash (Join-Path $ScriptFolder 'Intune\Detect-SelfXHealth.ps1')).Hash) 'monitoring: the detection script is the one of tools\Intune (not signed in the mode Hash)'
     Assert ((Get-FileHash (Join-Path $monOut 'SelfX-Inventory-DCR.json')).Hash -eq (Get-FileHash (Join-Path $ScriptFolder 'Intune\SelfX-Inventory-DCR.json')).Hash) 'monitoring: the sample data collection rule is copied'
     Assert ([IO.File]::ReadAllText((Join-Path $monOut 'package\Config\Health_Config.xml')) -match '<Inventory Enabled="true" MaxSizeKB="1024" />') 'monitoring: Health_Config.xml of the package switches the inventory on'
+    $monHealth = [IO.File]::ReadAllText((Join-Path $monOut 'package\Config\Health_Config.xml'))
+    Assert ($monHealth.Contains('<IME Enabled="false" />') -and $monHealth.Contains('<Defender Enabled="true" />') -and $monHealth.Contains('<BitLocker Enabled="false" />')) 'B54: the package writes the answers HealthIme, HealthDefender and HealthBitLocker into Health_Config.xml'
     $monSteps = @($monResult.GuideSteps.Steps)
     $monStep = @($monSteps | Where-Object { $_.Id -eq 'monitoring' })
     Assert ($monStep.Count -eq 1 -and ($monStep[0].Lines -join ' ') -match 'Detect-SelfXHealth\.ps1' -and ($monStep[0].Lines -join ' ') -match 'SelfX-Inventory-DCR\.json' -and ($monStep[0].Lines -join ' ') -match 'Remediations') 'monitoring: one guide step names both files'
