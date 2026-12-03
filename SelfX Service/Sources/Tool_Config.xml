@@ -30,6 +30,7 @@
 	3.1.0    2026-11-30  fubu2k               Comment only: Default_Solution_Mode Detailed opens "Show more solutions" at the start (no switch of the view any more)
 	3.1.0    2026-11-30  fubu2k               New setting TerminalServer_RemoteHelp (Off or On): remote help (tile and row of the help window) on a terminal server
 	3.1.1    2026-12-02  fubu2k               Comments only: with the ticket on, the device logs e-mail goes to the address of the ticket (assignment, otherwise Ticket_Mail); Support_Mail only with the ticket off
+	3.1.1    2026-12-03  fubu2k               Comment only: with the delivered Brand_Icon (Repair.ico) the icon of the window is the wrench in the accent
 -->
 <GUI_Config>	
 	<!-- Language of the user interface. All texts are in Languages\<culture>.xml (see docs\Configuration.md) -->
@@ -48,7 +49,7 @@
 	<!-- Branding: company logo, icon and colors. Files are relative to the install folder (copy them into Sources before packaging), e.g. Branding\logo.png -->
 	<Brand_Logo>Branding\company_logo.png</Brand_Logo> <!-- Company logo (placeholder: replace Branding\company_logo.png with your logo or change the path) shown at the top of the navigation bar and in the About dialog (png, jpg, bmp, gif or ico). Empty = no logo -->
 	<Brand_Logo_Height>40</Brand_Logo_Height> <!-- Height of the logo in the navigation bar in pixels (16-120, at most 196 pixels wide) -->
-	<Brand_Icon>Repair.ico</Brand_Icon> <!-- Icon of the window, the taskbar and the shortcuts (.ico recommended). The status icon in the notification area always shows the SelfX wrench in the accent (Ui_Accent) -->
+	<Brand_Icon>Repair.ico</Brand_Icon> <!-- Icon of the window, the taskbar and the shortcuts (.ico recommended). With the delivered value Repair.ico the icon of the window is the SelfX wrench in the accent (Ui_Accent, user choice); another icon is shown as it is. The status icon in the notification area always shows the SelfX wrench in the accent (Ui_Accent) -->
 	<Brand_Accent_Color></Brand_Accent_Color> <!-- Company color as #RRGGBB, e.g. #E20074. Used for buttons, selections, links and icons of the window (adjusted automatically when too dark or too light to read), never for the status icon. Empty = use Tool_Color -->
 	<Brand_TitleBar_Color></Brand_TitleBar_Color> <!-- Title bar color as #RRGGBB (text color and the symbols of the window buttons are chosen automatically). Empty = Mica, or the window background where Mica is off -->
 	<Brand_Run_Button_Color></Brand_Run_Button_Color> <!-- Color of the "run" and "fix" buttons as #RRGGBB. Empty = accent color -->

@@ -73,7 +73,7 @@ and changing the settings does not change the version.
 | `TerminalServer_Health` | `Off` | Only on Windows Server (mode `TerminalServer`, see [Terminal server](#terminal-server-windows-server)): who gets the device status. `Off`: nobody. `AdminOnly`: only administrators who started SelfX with elevated rights. Any other value counts as `Off`. |
 | `TerminalServer_RemoteHelp` | `Off` | Only on Windows Server (mode `TerminalServer`): remote help (the tile in the tools and the row in the help window). `Off`: neither is shown. `On`: both, as on Windows 11, when `Show_SystemInfo_Intune_Actions` is `True` and Remote Help or Quick Assist is installed on the server. Any other value counts as `Off` and writes a warning in the log. No effect on Windows 11. See [Remote support](#remote-support-remote-help-or-quick-assist). |
 | `Tool_Theme` | `Auto` | Default color scheme: `Auto` (follows Windows), `Dark` or `Light`. |
-| `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). The package wizard sets it on the page *Branding*. See [Branding](#branding). |
+| `Ui_Accent` | `Pink` | Accent of SelfX: `Pink` or `Blue`. It colors the window when `Brand_Accent_Color` and `Tool_Color` are empty, and always the status icon and (with the delivered `Brand_Icon`) the icon of the window. Each user can choose *Pink* or *Blue* under *Settings* (shown with `Show_Theme_Button`); that choice wins. Any other or a missing value counts as `Pink` (one line in the log). The package wizard sets it on the page *Branding*. See [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Users can choose the design and the color (*Pink* or *Blue*) themselves. `False` hides both choices; a choice saved before stays in effect. |
 | `Disturb_Warning` | `True` | Before an action that closes Teams or Office programs, restarts the network adapters or restarts the device, SelfX adds the hint *You appear to be in a meeting or presentation* to the confirmation when Windows reports presentation settings, a full-screen program or quiet time for the own session of the user. See [Hint before disruptive actions](#hint-before-disruptive-actions). `False`: no hint. |
 | `Default_Solution_Mode` | `Simplified` | Start page of troubleshooting: `Simplified` shows the simple solutions, `Detailed` opens *Show more solutions* at the start. The search always finds all solutions. |
@@ -372,8 +372,9 @@ Only one window runs per user.
   user can choose *Automatic*, *Dark* or *Light*.
 - Two accents, *Pink* (default) and *Blue*. `Ui_Accent` sets the default, every user can choose under *Settings*. With *Blue* the
   dark design uses night blue areas. A company color (`Brand_Accent_Color`, `Tool_Color`) keeps coloring the window; the choice of
-  the user then colors only the status icon.
-- Own app icon for the window and the taskbar.
+  the user then colors only the status icon and the window icon.
+- Own app icon for the window and the taskbar. The delivered icon (`Repair.ico`) is the wrench in the accent, like the status icon;
+  an icon of your own company replaces it and does not change with the accent.
 
 **Parts of the window:**
 
@@ -436,8 +437,14 @@ with a ring that shows the state in color **and** shape:
 The wrench is lighter on a dark taskbar and darker on a light one (Windows mode in *Settings > Personalization > Colors*). Company
 colors and `Brand_Icon` never change the icon: its shapes and colors are code (`SelfX_Styles.xaml`). A new accent chosen in SelfX
 shows at once. The tooltip names the state and the number of problems and warnings.
+
 When a check changes to *Error*, a Windows notification appears once. A click opens the device status.
 The right-click menu opens SelfX, checks the status, sends logs or hides the icon.
+
+The icon of the window (title bar, taskbar, Alt+Tab) is the same wrench without a ring, drawn from the same source at 16 to 256 pixels.
+It follows the accent while the window is open. The wrench in the title bar has the tone with the higher contrast against the background of
+the title bar (the design of the window or `Brand_TitleBar_Color`); taskbar and Alt+Tab keep the tone of the taskbar. Shortcuts and
+`SelfX.exe` keep the default icon `Repair.ico`; a pinned taskbar button may also show it.
 
 | Setting in `Tool_Config.xml` | Default | Meaning |
 |---|---|---|
@@ -743,8 +750,9 @@ checks only the affected row again. The result of that check counts, not the exi
 ## Device logs for support
 
 With *Send device logs to support*, SelfX collects all logs needed to analyze a device problem. Then an
-e-mail to support opens with the report attached. **Nothing is sent automatically.** The user describes
-the problem and sends the e-mail themselves.
+e-mail to support opens. Classic Outlook attaches the report; with another mail program the folder with the report
+opens and the user attaches the file (a `mailto:` link cannot carry a file). **Nothing is sent automatically.** The user
+describes the problem and sends the e-mail themselves.
 
 **Process:**
 
@@ -753,9 +761,41 @@ the problem and sends the e-mail themselves.
    (`DeviceLogs_Compress`).
 3. The folder is protected: full control for SYSTEM and administrators, read only for the requesting user.
    The service deletes reports older than 7 days once a day.
-4. The user interface copies the report and opens the e-mail. With the ticket on, the recipient is the address the
-   ticket goes to (the matching assignment, otherwise `Ticket_Mail`); with the ticket off it is `Support_Mail` (see
-   [Help window](#help-window)).
+4. The user interface copies the report into the [folder of the user](#folder-of-the-user) and opens the e-mail. With
+   the ticket on, the recipient is the address the ticket goes to (the matching assignment, otherwise `Ticket_Mail`);
+   with the ticket off it is `Support_Mail` (see [Help window](#help-window)).
+5. Which mail program opens:
+   - *Classic Outlook:* recipient, subject, text and the report as attachment.
+   - *`outlook.exe /a`* (classic Outlook without its programming interface): the report as attachment; the user adds the
+     recipient.
+   - *New Outlook or another mail program:* recipient, subject and a text that does not claim an attachment. Explorer
+     opens the folder with the report selected; the user attaches it. A text that is too long for the link is shortened
+     by whole lines and ends with a note that names the file.
+6. The result shows the [run ID](#run-id) of the collection for every outcome; the support finds the report of that run
+   with it.
+
+<a id="folder-of-the-user"></a>
+**Folder of the user (ticket file and copy of the report).** SelfX puts the file of the ticket
+(`TicketInfo-<device>-<time>.txt`, the whole text of the ticket) and the copy of the report
+(`DeviceLogs-<device>-<time>.zip` or `.txt`) into a folder in the user's own *Downloads* folder: `SelfX Reports` in English,
+`SelfX-Berichte` in German (UI key `Report_Folder_Name` of the window language). The result names only the file and
+*Downloads › SelfX Reports*, never the whole path of the profile.
+
+- The folder is used only when the *Downloads* folder is a local folder on a fixed drive (no network path, no network
+  or removable drive), when neither *Downloads* nor the folder below it is a junction or a link, when *Downloads* is not
+  inside a OneDrive folder (the report holds logs and should not be synchronized) and when the user owns the folder.
+  Otherwise SelfX uses `%LOCALAPPDATA%\SelfX\Reports`, says "a SelfX folder in your user profile" and writes the reason
+  (not the path) to the user log.
+- Rights: the folder inherits the rights of the profile (the user, SYSTEM, administrators). Everything runs with the
+  rights of the signed-in user; no SYSTEM process writes there.
+- Files are written as new files; SelfX never follows a link there. When the user creates the next ticket or report, SelfX
+  deletes its own files of these two name patterns that are older than 14 days, in this folder and in the former folder
+  `%LOCALAPPDATA%\SelfX\Reports`; never other files, folders or files of another account, and nothing through a link.
+  There is no timer and no cleanup at start. A folder with the name of a language chosen earlier stays as it is.
+- The ticket file holds the whole text of the ticket, with the description of the user.
+- When neither *Downloads* nor the fallback can be used, the mail program is not opened: the result says that SelfX could not
+  create a folder for the file, the user log names the reason. Error messages are shown and logged without paths.
+- Uninstall does not remove the folder: it is data of the user.
 
 **What a normal user sees:** The report is shortened per user. Administrators with elevated rights get the
 complete report. Normal users see:
@@ -873,9 +913,14 @@ the row *Report a problem* with the button *Create ticket*.
 
 **Handover to the mail program:**
 
-- *Classic Outlook:* recipient, subject, text and the file `TicketInfo-<device>-<time>.txt` as attachment.
-- *New Outlook or another mail program:* recipient, subject and text. The text is length-limited and
-  shortened if needed. SelfX marks the complete file in Explorer. The user attaches it themselves.
+- *Classic Outlook:* recipient, subject, text and the file `TicketInfo-<device>-<time>.txt` (the whole text of the
+  ticket) as attachment.
+- *New Outlook or another mail program:* recipient, subject and text, no attachment (a `mailto:` link cannot carry a
+  file). Explorer opens the [folder of the user](#folder-of-the-user) with the file selected; the user attaches it. Some
+  mail programs do not open a link of more than about 1,800 characters. Then SelfX leaves out the device information as a
+  whole, then shortens the description by whole lines from the end (a single long line at the last word boundary that
+  fits); the description stays a closed block and the fixed fields always stay. A note at the end of the text
+  says that it was shortened and names the file with the whole text.
 
 **Subject structure:** `[<Ticket_Subject_Tag> <type>] <device>`, for example `[SelfX Incident] PC-0815`. With a device
 category it is `[<Ticket_Subject_Tag> <type>] <category> - <device>`. The type is one word in the language of the window
@@ -906,7 +951,7 @@ indented inside the text, too, and is easy to see in the block. A ticket system 
 literally as code: a link, an image or HTML in the text, for example in the name of a Wi-Fi from the device
 information, is not run. There are no Markdown fences. The indentation costs about 150 characters for a device block of
 about 40 lines. The mail with the file as attachment (classic Outlook) is not limited by it; with a mail program that
-shortens the text, the device block is cut first. Filters of a ticket system that read the English labels must be
+needs a shorter text, the device block is left out as a whole first. Filters of a ticket system that read the English labels must be
 adapted for the other languages.
 
 **Who receives the e-mail.** The order, from highest priority:
@@ -1291,7 +1336,8 @@ counter and holds no name, no SID, no time and no device. It grants nothing: no 
 never reads one. The window only gets it back for `RUN` and `APPRETRY`. User actions have none. Technical details:
 [Architecture](Architecture.md#pipe-protocol).
 
-**Where the user sees it.** After a failure or a time-out the row of the result shows it. A ticket that the user
+**Where the user sees it.** After a failure or a time-out the row of the result shows it. *Send device logs to support*
+shows it for every outcome, so the support can find the report of that run. A ticket that the user
 opens from this result (also through *Ask Copilot*, then *No, create a ticket*) carries it in the field `Run ID`, with
 the name of the solution or of the line of the device status, for example `Run ID: K7M2QX4P (Restart the network connection)`.
 A ticket from the help window or the navigation, or after a user action, carries none.
@@ -1344,7 +1390,7 @@ and `+1 555 0100`. Replace them with your values before packaging, or empty them
 |---|---|---|
 | `Brand_Logo` | empty (no logo) | Logo at the top of the navigation. PNG, JPG, BMP, GIF or ICO. A transparent PNG suits both designs best. |
 | `Brand_Logo_Height` | `40` | Height in the navigation (16 to 120 pixels). |
-| `Brand_Icon` | `Repair.ico` | Icon of the window, the taskbar and the shortcuts. A 256 × 256 pixel `.ico` gives a sharp image. The status icon always shows the SelfX wrench. |
+| `Brand_Icon` | `Repair.ico` | Icon of the window, the taskbar and the shortcuts. A 256 × 256 pixel `.ico` gives a sharp image. With the delivered value `Repair.ico` the icon of the window is the SelfX wrench in the accent (it changes with the accent); any other value is shown as it is. The status icon always shows the SelfX wrench. |
 | `Brand_Accent_Color` | empty (uses `Tool_Color`, then `Ui_Accent`) | Company color as `#RRGGBB` for buttons and selection of the window. SelfX chooses the text color automatically. Never used for the status icon. |
 | `Brand_TitleBar_Color` | Mica | Color of the title bar as `#RRGGBB`. Windows draws it behind the window buttons and chooses light or dark button symbols itself. Empty = Mica, or the window background where Mica is off (high contrast, transparency effects off, remote session). On Windows without `DWMWA_CAPTION_COLOR` (Windows Server 2022) and without `SelfXNative.dll` the window paints the color itself and it does not reach under the window buttons. |
 | `Brand_Run_Button_Color` | accent color | Color of the start buttons and of *Fix*. |

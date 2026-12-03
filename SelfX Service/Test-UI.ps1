@@ -10,7 +10,7 @@
     files are written only to a temporary folder. Start-Process and the scheduled task cmdlets are mocked.
     Run in PowerShell 7, as the CI does: pwsh -NoProfile -ExecutionPolicy Bypass -File .\Test-UI.ps1
 .NOTES
-    Version: 3.1.9
+    Version: 3.1.10
     History:
     3.1.0  2026-11-27  fubu2k          Environment_Mode: actions not classified Show are hidden with TerminalServer (also the delivered
                                        catalogue), status cards, tray item and the message for a refusal of the service.
@@ -101,7 +101,8 @@
     3.1.8  2026-12-03  fubu2k          B34: the DpiChanged handler plans a re-sync of the window size; the re-sync sets no Width or Height,
                                        checks the layout, stops after a fixed number of tries and skips a minimized window; a maximized window is checked first;
                                        the size saved on closing after a change comes from Get-SelfXClosingBounds.
-    3.1.9  2026-12-03  fubu2k          B35, B36: no word of the navigation breaks inside itself at 100, 150 and 200 % text size in every language with spaces
+    3.1.9  2026-12-03  fubu2k          B40: stub for Update-SelfXWindowIcon; the automatic theme tick and the design change redraw the window icon.
+    3.1.10 2026-12-03  fubu2k          B35, B36: no word of the navigation breaks inside itself at 100, 150 and 200 % text size in every language with spaces
                                        between words (measured with a probe, all texts of the navigation and its buttons); sizes of the symbols; Get-SelfXScaledSize; width of the
                                        navigation with a needed width, narrow navigation grows with the symbol box.
 #>
@@ -819,6 +820,9 @@ try {
             [pscustomobject]@{ AppsUseLightTheme = $script:appsLight }
         }
         foreach ($name in 'Get-SelfXSystemTheme', 'Resolve-SelfXTheme', 'Set-SelfXTheme', 'Update-SelfXAutoTheme', 'Update-SelfXWindowMaterial', 'Update-SelfXTitleBar') { . ([scriptblock]::Create((Get-FunctionText $gui $name))) }
+        # B40: the tick of the timer also asks for the window icon (its drawing is tested in Test-AccentTray.ps1); here only counted.
+        $script:iconTicks = 0
+        function Update-SelfXWindowIcon { $script:iconTicks++ }
         $Global:SelfX_Accent = [System.Windows.Media.ColorConverter]::ConvertFromString('#003366')
         $script:appsLight = 0
         Assert-Equal (Resolve-SelfXTheme 'Auto') 'Dark' 'Automatic: Windows app mode dark'
@@ -834,6 +838,7 @@ try {
         $script:appsLight = 1
         Update-SelfXAutoTheme
         Assert-Equal "$Global:SelfX_ThemeChoice/$Global:SelfX_CurrentTheme" 'Auto/Light' 'Automatic follows a change of Windows while SelfX is open'
+        Assert-Equal ($script:iconTicks -ge 1) $true 'B40: the tick of the timer asks for the window icon (accent and tone of the taskbar)'
         Assert-Equal ($Global:SelfX_Theme['Surface'].Color.ToString() -ne $darkSurface) $true 'Colors change with the Windows app mode'
         Set-SelfXTheme 'Dark'
         Update-SelfXAutoTheme

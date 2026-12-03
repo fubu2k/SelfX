@@ -43,7 +43,7 @@
     Name    : SelfXFlow.ps1
     Package : SelfX Service
     Context : User (dot-sourced by Self_X.ps1; also loaded by Test-GuidedRun.ps1)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -62,6 +62,7 @@
     3.1.1    2026-12-02  fubu2k               B41: comment of Get-SelfXFlowFocusStep names Update-SelfXActionRows (no Items.Refresh)
     3.1.1    2026-12-02  fubu2k               B45: Get-SelfXFreedBytes and Format-SelfXFreedSize (freed space in the result of "Your device is running slow").
     3.1.1    2026-12-03  fubu2k               B44: Get-SelfXFixAllConfirm (list and texts of the inline confirmation of "Fix all problems")
+    3.1.2    2026-12-03  fubu2k               B43: Get-SelfXFlowResult shows the run ID in the result of "Send logs" for every outcome of the e-mail
 #>
 
 # Phases and kinds are fixed lists of the code; a value from outside is never used as a text key.
@@ -157,7 +158,8 @@ function Step-SelfXFlow {
 #             not prepared). Only read for MailReport with Status Success.
 # Returns Kind, NoChange (nothing was changed: "I changed nothing."), SkipCheck (no status check after it), TextKey (a UI key;
 # 'Plain:Success', 'Plain:Failure' and 'Plain:NotNeeded' mean the text of the group when it has one, else Action_Success_Text,
-# Action_Failed_Text or Service_NotNeeded_Text), Ticket, Copilot, Retry (next steps), ShowRunId and ShowExitCode (only for a failure
+# Action_Failed_Text or Service_NotNeeded_Text), Ticket, Copilot, Retry (next steps), ShowRunId (a failure, a timeout and every result of
+# MailReport) and ShowExitCode (only for a failure
 # or a timeout). The window fills the placeholders of the text (name of the solution, drive, app).
 function Get-SelfXFlowResult {
 	param(
@@ -189,7 +191,9 @@ function Get-SelfXFlowResult {
 				# Windows restarts in about 30 seconds: no status check any more.
 				'Restart'     { $result.TextKey = 'Health_Restart_Started'; $result.SkipCheck = $true }
 				'MailReport' {
-					# The report was collected; what counts for the user is whether the e-mail could be prepared.
+					# The report was collected; what counts for the user is whether the e-mail could be prepared. The run ID is shown for
+					# every outcome: the support finds the report of this run with it (B43).
+					$result.ShowRunId = $true
 					switch -CaseSensitive ($Report) {
 						'Outlook'            { $result.TextKey = 'Report_Mail_Opened_Text' }
 						'OutlookCommandLine' { $result.TextKey = 'Report_Mail_Recipient_Text' }

@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="ja" Name="Japanese" NativeName="日本語" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 SelfX Service が {1} に収集した {0} のデバイス ログを添付します。
 
 問題の説明:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>お世話になっております。
+
+SelfX Service が {1} に収集した {0} のデバイス ログを、ファイルとして添付いたします。
+
+問題の説明:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>デバイス ログを添付したメールを開きました。問題を説明してメールを送信してください。</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>デバイス ログを添付したメールを開きました。宛先 ({0}) を入力し、問題を説明してメールを送信してください。</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>デバイス ログを {0} に保存しました。このファイルをメール (宛先: {1}) に添付し、問題を説明してください。</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>ログを収集し、メール プログラムを開きました。メールにはまだ添付ファイルがありません。ファイル「{0}」を添付してください。ファイルは {1} にあり、フォルダーは開いた状態でファイルが選択されています。問題を説明して、{2}宛てにメールを送信してください。</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>デバイス ログは収集されましたが、メールを準備できませんでした: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>デバイスのログは収集しましたが、メールを作成できませんでした。</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>サポート担当者</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX レポート</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>ユーザー プロファイル内の SelfX フォルダー</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>注意: このテキストはメール プログラムには長すぎたため、短縮されました。ファイル「{0}」を添付してください。すべての詳細が含まれています。</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>ファイル用のフォルダーを作成できませんでした。サポートにお問い合わせください。</Report_Folder_Failed_Text>
 		<Nav_Status_Text>デバイスの状態</Nav_Status_Text>
 		<Status_LastChecked_Text>最終確認: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>デバイスの状態はまだ確認されていません。</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Tooltip_QuickAssist>クイック アシストを開き、サポート担当者が画面を見て支援できるようにします (同意した場合のみ)。</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Remote Helpを開き、サポート担当者が画面を見て支援できるようにします (同意した場合のみ)。</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>デバイス管理のログをサポート用のフォルダーに収集します。</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>デバイスのすべてのログを収集し、レポートを添付したサポート宛てのメールを開きます。</Tooltip_SendLogs>
+		<Tooltip_SendLogs>デバイスのログをレポートにまとめ、サポート宛てのメールを開きます。従来の Outlook では、レポートが自動的に添付されます。それ以外の場合は、ご自身でファイルを添付してください。「送信」をクリックするまで送信されません。</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>設定 (言語、外観、状態アイコン)</Settings_Button_ToolTip>
 		<Settings_Title>設定</Settings_Title>
 		<Settings_Language_Text>言語</Settings_Language_Text>
@@ -239,19 +250,19 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 		<Service_Short_Running>SelfX サービス実行中</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX サービス利用不可</Service_Short_Unavailable>
 		<Ticket_Row_Label>問題を報告する</Ticket_Row_Label>
-		<Ticket_Row_Text>あなたの説明とこの PC のデバイス情報を添えて、IT サポート宛てのメールを開きます。</Ticket_Row_Text>
+		<Ticket_Row_Text>IT サポート宛てのメールを開きます。ご自身の説明とこの PC のデバイス情報が、メールまたはファイルとして必ず添えられます。</Ticket_Row_Text>
 		<Ticket_Button>チケットを作成</Ticket_Button>
 		<Help_Ticket_Text>IT サポートにチケットを作成</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>IT サポート宛てのメールを開きます。説明とデバイス情報はあらかじめ入力されます。「送信」を押すまで何も送られません。</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>チケットを作成する</Ticket_Window_Title>
 		<Ticket_Intro_Text>うまくいかないことを説明してください。SelfX が IT サポート宛てのメールを用意します。</Ticket_Intro_Text>
 		<Ticket_Description_Label>あなたの説明</Ticket_Description_Label>
-		<Ticket_Info_Text>メールには、この PC のデバイス情報 (システム情報とデバイスの状態) が本文と添付ファイルとして必ず含まれます。送信前にすべて確認できます。自動的に送信されることはありません。</Ticket_Info_Text>
+		<Ticket_Info_Text>チケットには、このPCのデバイス情報（システム情報とデバイスの状態）が必ず含まれます。テキスト全体もファイルとして保存します。従来のOutlookでは、情報はメールに入り、ファイルは自動的に添付されます。ほかのメールソフトでは、情報はファイルにのみ含まれるため、ご自身で添付してください。送信前にすべて確認できます。自動で送信されるものはありません。</Ticket_Info_Text>
 		<Ticket_Open_Button>メールを開く</Ticket_Open_Button>
 		<Ticket_Kind_Text>インシデント</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>デバイス情報はまだ収集されていません。</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>デバイス情報を添付したメールを開きました。内容を確認して送信してください。</Ticket_Opened_Text>
-		<Ticket_Manual_Text>メール プログラムを開きました。ファイル {0} (エクスプローラーで選択済み) をメールに添付し、内容を確認して送信してください。</Ticket_Manual_Text>
+		<Ticket_Manual_Text>メール プログラムを開きました。メールにはまだ添付ファイルがありません。ファイル「{0}」を添付してください。ファイルは {1} にあり、フォルダーは開いた状態でファイルが選択されています。メールを確認して送信してください。</Ticket_Manual_Text>
 		<Ticket_Error_Text>メールを準備できませんでした: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>メールの宛先: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>日時</Ticket_Label_Time>
@@ -629,10 +640,10 @@ SelfX Service が {1} に収集した {0} のデバイス ログを添付しま�
 			<Message Id="Msg_Chkdsk">デバイスの次回の再起動時にディスク チェックを実行するよう設定します。設定後にデバイスを再起動してください。チェックには数分かかる場合があります。
 
 続行しますか?</Message>
-			<Message Id="Msg_SendLogs_Explanation">サポートが問題 (アプリのインストールの失敗、セットアップの失敗、エラー メッセージなど) を分析するには、デバイスのログが必要です。このアクションは、ローカルの SelfX サービスを通じて管理者権限で関連するすべてのログとシステム情報を収集し、レポートを添付したサポート宛ての新しいメールを開きます。自動的に送信されるものはありません。</Message>
-			<Message Id="Msg_SendLogs">SelfX がデバイスのログを収集します。数分かかる場合があります。デバイスの設定は変更されません。
+			<Message Id="Msg_SendLogs_Explanation">サポートが問題を調べるために、デバイスのログが必要になる場合があります。たとえば、アプリをインストールできない、セットアップが失敗する、エラー メッセージが表示される、といった場合です。このアクションは、ログをレポートにまとめ、サポート宛ての新しいメールを開きます。従来の Outlook では、レポートが自動的に添付されます。別のメール プログラムでは、レポートのフォルダーが開くので、ファイルはご自身で添付してください。ご自身で「送信」をクリックするまで送信されません。収集はローカルの SelfX サービスを通じて管理者権限で行われます。</Message>
+			<Message Id="Msg_SendLogs">SelfX がデバイスのログを収集します。数分かかる場合があります。新しいレポート以外に、デバイス上の設定は変更されません。
 
-レポートにはデバイス名とユーザー名が含まれます。準備ができると、レポートを添付した新しいメールが開きます。問題を説明して、メールをサポートに送信してください。
+レポートにはデバイス名とユーザー名が含まれます。その後、サポート宛ての新しいメールが開きます。従来の Outlook では、レポートが自動的に添付されます。別のメール プログラムでは、レポートのフォルダーも開きますので、ファイルはご自身で添付してください。問題を説明して、メールを送信してください。
 
 続行しますか?</Message>
 		</Messages>

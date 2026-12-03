@@ -74,7 +74,7 @@ Marke: `SelfX.Config.json` enthält `ConfigRevision`, die UTC-Zeit des Paketlauf
 | `TerminalServer_Health` | `Off` | Nur auf Windows Server (Modus `TerminalServer`, siehe [Terminalserver](#terminalserver-windows-server)): wer den Gerätestatus bekommt. `Off`: niemand. `AdminOnly`: nur Administratoren, die SelfX mit erhöhten Rechten gestartet haben. Jeder andere Wert gilt als `Off`. |
 | `TerminalServer_RemoteHelp` | `Off` | Nur auf Windows Server (Modus `TerminalServer`): Fernhilfe (die Kachel in den Werkzeugen und die Zeile im Hilfe-Fenster). `Off`: beides nicht sichtbar. `On`: beides wie auf Windows 11, wenn `Show_SystemInfo_Intune_Actions` auf `True` steht und Remote Help oder Quick Assist auf dem Server installiert ist. Jeder andere Wert gilt als `Off` und schreibt eine Warnung ins Protokoll. Auf Windows 11 ohne Wirkung. Siehe [Fernwartung](#fernwartung-remote-help-oder-quick-assist). |
 | `Tool_Theme` | `Auto` | Standardfarbe: `Auto` (folgt Windows), `Dark` oder `Light`. |
-| `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Der Paketassistent setzt ihn auf der Seite *Branding*. Siehe [Branding](#branding). |
+| `Ui_Accent` | `Pink` | Akzent von SelfX: `Pink` oder `Blue`. Färbt das Fenster, wenn `Brand_Accent_Color` und `Tool_Color` leer sind, und immer das Statussymbol sowie (mit dem mitgelieferten `Brand_Icon`) das Fenstersymbol. Jeder Nutzer kann unter *Einstellungen* *Pink* oder *Blau* wählen (sichtbar mit `Show_Theme_Button`); diese Wahl gewinnt. Jeder andere oder fehlende Wert gilt als `Pink` (eine Zeile im Log). Der Paketassistent setzt ihn auf der Seite *Branding*. Siehe [Branding](#branding). |
 | `Show_Theme_Button` | `True` | Nutzer können das Design und die Farbe (*Pink* oder *Blau*) selbst wählen. `False` blendet beide Auswahlen aus; eine vorher gespeicherte Wahl gilt weiter. |
 | `Disturb_Warning` | `True` | Vor einer Aktion, die Teams oder Office-Programme schließt, die Netzwerkadapter neu startet oder das Gerät neu startet, ergänzt SelfX die Bestätigung um den Hinweis *Du bist anscheinend in einer Besprechung oder Präsentation*, wenn Windows für die eigene Sitzung des Nutzers Präsentationseinstellungen, ein Vollbildprogramm oder die Ruhezeit meldet. Siehe [Hinweis vor störenden Aktionen](#hinweis-vor-störenden-aktionen). `False`: kein Hinweis. |
 | `Default_Solution_Mode` | `Simplified` | Startseite der Fehlerbehebung: `Simplified` zeigt die einfachen Lösungen, `Detailed` klappt *Mehr Lösungen anzeigen* beim Start auf. Die Suche findet immer alle Lösungen. |
@@ -385,8 +385,9 @@ für jeden Nutzer getrennt. Pro Nutzer läuft nur ein Fenster.
   `Show_Theme_Button` = `True` kann jeder Nutzer *Automatisch*, *Dunkel* oder *Hell* wählen.
 - Zwei Akzente, *Pink* (Standard) und *Blau*. `Ui_Accent` legt den Standard fest, jeder Nutzer kann unter *Einstellungen*
   wählen. Mit *Blau* hat das dunkle Design nachtblaue Flächen. Eine Firmenfarbe (`Brand_Accent_Color`, `Tool_Color`) färbt
-  weiter das Fenster; die Wahl des Nutzers färbt dann nur das Statussymbol.
-- Eigenes App-Symbol für Fenster und Taskleiste.
+  weiter das Fenster; die Wahl des Nutzers färbt dann nur das Statussymbol und das Fenstersymbol.
+- Eigenes App-Symbol für Fenster und Taskleiste. Das mitgelieferte Symbol (`Repair.ico`) ist der Schraubenschlüssel im Akzent wie
+  beim Statussymbol; ein eigenes Symbol deiner Firma ersetzt es und wechselt nicht mit dem Akzent.
 
 **Bereiche des Fensters:**
 
@@ -456,6 +457,11 @@ Personalisierung > Farben*). Firmenfarben und `Brand_Icon` ändern das Symbol ni
 und Warnungen. Wechselt eine Prüfung auf *Fehler*, erscheint einmal
 eine Windows-Benachrichtigung. Ein Klick darauf öffnet den Gerätestatus. Das Rechtsklick-Menü
 öffnet SelfX, prüft den Status, sendet Protokolle oder verbirgt das Symbol.
+
+Das Symbol des Fensters (Titelleiste, Taskleiste, Alt+Tab) ist derselbe Schlüssel ohne Ring, aus derselben Quelle mit 16 bis 256 Pixeln
+gezeichnet. Es folgt bei offenem Fenster dem Akzent. Der Schlüssel in der Titelleiste hat den Ton mit dem höheren Kontrast zum Hintergrund
+der Titelleiste (Design des Fensters oder `Brand_TitleBar_Color`); Taskleiste und Alt+Tab behalten den Ton der Taskleiste. Verknüpfungen und
+`SelfX.exe` behalten das Standardsymbol `Repair.ico`; eine angeheftete Taskleistenschaltfläche kann es ebenfalls zeigen.
 
 | Einstellung in `Tool_Config.xml` | Standard | Bedeutung |
 |---|---|---|
@@ -775,9 +781,10 @@ erneut. Das Ergebnis dieser Prüfung zählt, nicht der Exitcode des Skripts.
 ## Geräteprotokolle für den Support
 
 Mit *Geräteprotokolle an den Support senden* sammelt SelfX alle Protokolle, die für eine
-Fehleranalyse nötig sind. Danach öffnet sich eine E-Mail an den Support mit dem Bericht im
-Anhang. **Nichts wird automatisch gesendet.** Der Nutzer beschreibt das Problem und sendet die
-E-Mail selbst.
+Fehleranalyse nötig sind. Danach öffnet sich eine E-Mail an den Support. Das klassische Outlook hängt den
+Bericht an; mit einem anderen Mailprogramm öffnet sich der Ordner mit dem Bericht und der Nutzer hängt die
+Datei selbst an (ein `mailto:`-Link kann keine Datei mitnehmen). **Nichts wird automatisch gesendet.** Der
+Nutzer beschreibt das Problem und sendet die E-Mail selbst.
 
 **Ablauf:**
 
@@ -786,9 +793,43 @@ E-Mail selbst.
    (Standard) oder `.txt` (`DeviceLogs_Compress`).
 3. Der Ordner ist geschützt: Vollzugriff für SYSTEM und Administratoren, Lesen nur für den
    anfragenden Nutzer. Berichte, die älter als 7 Tage sind, löscht der Dienst einmal am Tag.
-4. Die Oberfläche kopiert den Bericht und öffnet die E-Mail. Bei eingeschaltetem Ticket ist der Empfänger die
-   Adresse, an die auch das Ticket geht (die passende Zuordnung, sonst `Ticket_Mail`); bei ausgeschaltetem Ticket
-   ist es `Support_Mail` (siehe [Hilfe-Fenster](#hilfe-fenster)).
+4. Die Oberfläche kopiert den Bericht in den [Ordner des Nutzers](#ordner-des-nutzers) und öffnet die E-Mail. Bei
+   eingeschaltetem Ticket ist der Empfänger die Adresse, an die auch das Ticket geht (die passende Zuordnung, sonst
+   `Ticket_Mail`); bei ausgeschaltetem Ticket ist es `Support_Mail` (siehe [Hilfe-Fenster](#hilfe-fenster)).
+5. Welches Mailprogramm sich öffnet:
+   - *Klassisches Outlook:* Empfänger, Betreff, Text und der Bericht als Anhang.
+   - *`outlook.exe /a`* (klassisches Outlook ohne Programmierschnittstelle): der Bericht als Anhang; den Empfänger trägt
+     der Nutzer ein.
+   - *Neues Outlook oder anderes Mailprogramm:* Empfänger, Betreff und ein Text, der keinen Anhang behauptet. Der Explorer
+     öffnet den Ordner mit markiertem Bericht; der Nutzer hängt ihn an. Ein Text, der für den Link zu lang ist, wird um
+     ganze Zeilen gekürzt und endet mit einem Hinweis, der die Datei nennt.
+6. Das Ergebnis zeigt bei jedem Ausgang die [Vorgangsnummer](#vorgangsnummer) des Sammelns; damit findet der Support den
+   Bericht dieses Laufs.
+
+<a id="ordner-des-nutzers"></a>
+**Ordner des Nutzers (Ticket-Datei und Kopie des Berichts).** SelfX legt die Datei des Tickets
+(`TicketInfo-<Gerät>-<Zeit>.txt`, der ganze Text des Tickets) und die Kopie des Berichts
+(`DeviceLogs-<Gerät>-<Zeit>.zip` oder `.txt`) in einen Ordner im eigenen *Downloads*-Ordner des Nutzers: `SelfX-Berichte`
+auf Deutsch, `SelfX Reports` auf Englisch (UI-Schlüssel `Report_Folder_Name` der Fenstersprache). Das Ergebnis nennt nur
+die Datei und *Downloads › SelfX-Berichte*, nie den ganzen Pfad des Profils.
+
+- Der Ordner wird nur genutzt, wenn *Downloads* ein lokaler Ordner auf einem festen Laufwerk ist (kein Netzwerkpfad, kein
+  Netz- oder Wechsellaufwerk), wenn weder *Downloads* noch der Ordner darunter eine Junction oder ein Link ist, wenn
+  *Downloads* nicht in einem OneDrive-Ordner liegt (der Bericht enthält Protokolle und soll nicht synchronisiert werden)
+  und wenn der Ordner dem Nutzer gehört. Sonst nimmt SelfX `%LOCALAPPDATA%\SelfX\Reports`, nennt „einem SelfX-Ordner
+  deines Benutzerprofils“ und schreibt den Grund (nicht den Pfad) ins Nutzerlog.
+- Rechte: Der Ordner erbt die Rechte des Profils (der Nutzer, SYSTEM, Administratoren). Alles läuft mit den Rechten des
+  angemeldeten Nutzers; kein SYSTEM-Prozess schreibt dort.
+- Dateien werden als neue Dateien geschrieben; SelfX folgt dort nie einem Link. Beim nächsten Ticket oder Bericht löscht
+  SelfX eigene Dateien dieser beiden Namensmuster, die älter als 14 Tage sind, in diesem Ordner und im früheren Ordner
+  `%LOCALAPPDATA%\SelfX\Reports`; nie andere Dateien, Ordner oder Dateien eines anderen Kontos und nichts durch einen Link.
+  Es gibt keinen Zeitgeber und kein Aufräumen beim Start. Ein Ordner mit dem Namen einer früher gewählten Sprache bleibt
+  stehen.
+- Die Ticket-Datei enthält den ganzen Text des Tickets, mit der Beschreibung des Nutzers.
+- Lässt sich weder *Downloads* noch der Rückfallordner nutzen, öffnet sich kein Mailprogramm: Das Ergebnis sagt, dass SelfX
+  keinen Ordner für die Datei anlegen konnte, das Nutzerlog nennt den Grund. Fehlermeldungen erscheinen in Anzeige und Log
+  ohne Pfade.
+- Die Deinstallation entfernt den Ordner nicht: Er gehört zu den Daten des Nutzers.
 
 **Was ein normaler Nutzer sieht:** Der Bericht wird pro Nutzer gekürzt. Administratoren mit
 erhöhten Rechten erhalten den vollständigen Bericht. Normale Nutzer sehen:
@@ -910,10 +951,14 @@ Hilfe-Dialog die Zeile *Problem melden* mit der Schaltfläche *Ticket erstellen*
 **Übergabe an das Mailprogramm:**
 
 - *Klassisches Outlook:* Empfänger, Betreff, Text und die Datei `TicketInfo-<Gerät>-<Zeit>.txt`
-  als Anhang.
-- *Neues Outlook oder anderes Mailprogramm:* Empfänger, Betreff und Text. Der Text ist begrenzt
-  und wird bei Bedarf gekürzt. Die vollständige Datei markiert SelfX im Explorer. Der Nutzer
-  hängt sie selbst an.
+  (der ganze Text des Tickets) als Anhang.
+- *Neues Outlook oder anderes Mailprogramm:* Empfänger, Betreff und Text, kein Anhang (ein `mailto:`-Link kann keine
+  Datei mitnehmen). Der Explorer öffnet den [Ordner des Nutzers](#ordner-des-nutzers) mit markierter Datei; der Nutzer
+  hängt sie an. Manche Mailprogramme öffnen keinen Link mit mehr als etwa 1.800 Zeichen. Dann lässt SelfX die
+  Geräteinformation als Ganzes weg und kürzt danach die Beschreibung von hinten um ganze Zeilen (eine einzelne lange
+  Zeile an der letzten Wortgrenze, die noch passt); die Beschreibung bleibt ein geschlossener Block, die festen Felder
+  bleiben immer.
+  Ein Hinweis am Ende des Textes sagt, dass er gekürzt ist, und nennt die Datei mit dem ganzen Text.
 
 **Aufbau des Betreffs:** `[<Ticket_Subject_Tag> <Art>] <Gerät>`, zum Beispiel `[SelfX Störung] PC-0815`. Mit einer
 Gerätekategorie ist es `[<Ticket_Subject_Tag> <Art>] <Kategorie> - <Gerät>`. Die Art ist ein Wort in der Sprache des
@@ -943,8 +988,8 @@ falsches Feld wie `Computer: EVIL` steht im Text ebenfalls eingerückt und ist i
 Ticketsystem, das Markdown darstellt, zeigt den Block wörtlich als Code: Ein Link, ein Bild oder HTML im Text, zum
 Beispiel im Namen eines WLANs aus den Geräteinformationen, wird nicht ausgeführt. Es gibt keine Markdown-Zäune. Die
 Einrückung kostet bei einem Geräteblock mit rund 40 Zeilen etwa 150 Zeichen. Die E-Mail mit der Datei als Anhang
-(klassisches Outlook) ist davon nicht begrenzt; bei einem Mailprogramm mit gekürztem Text fällt der Geräteblock zuerst
-weg. Filter eines Ticketsystems, die die englischen Bezeichnungen lesen, müssen für die anderen Sprachen angepasst werden.
+(klassisches Outlook) ist davon nicht begrenzt; braucht ein Mailprogramm einen kürzeren Text, fällt der Geräteblock
+zuerst als Ganzes weg. Filter eines Ticketsystems, die die englischen Bezeichnungen lesen, müssen für die anderen Sprachen angepasst werden.
 
 **Wer die E-Mail erhält.** Die Reihenfolge, von der höchsten Priorität:
 
@@ -1349,7 +1394,8 @@ Sie ist kein Zähler und enthält weder Namen noch SID, Zeit oder Gerät. Sie be
 eine, und der Dienst liest nie eine. Das Fenster bekommt sie nur für `RUN` und `APPRETRY` zurück. Nutzeraktionen haben keine.
 Technische Einzelheiten: [Architektur](Architecture.md#pipe-protokoll).
 
-**Wo der Nutzer sie sieht.** Nach einem Fehlschlag oder einem Zeitlimit zeigt die Zeile des Ergebnisses sie. Ein Ticket,
+**Wo der Nutzer sie sieht.** Nach einem Fehlschlag oder einem Zeitlimit zeigt die Zeile des Ergebnisses sie.
+*Geräteprotokolle an den Support senden* zeigt sie bei jedem Ausgang, damit der Support den Bericht dieses Laufs findet. Ein Ticket,
 das der Nutzer aus diesem Ergebnis öffnet (auch über *Copilot fragen* und dann *Nein, Ticket erstellen*), trägt sie im
 Feld *Vorgangsnummer* (im englischen Ticket `Run ID`), mit dem Namen der Lösung bzw. der Zeile des Gerätestatus, zum Beispiel
 `Vorgangsnummer: K7M2QX4P (Netzwerkverbindung neu starten)`. Ein Ticket aus dem Hilfe-Fenster oder der Navigation oder nach
@@ -1404,7 +1450,7 @@ um sie auszublenden. Die Firmenfarben und `Tool_Color` sind leer: SelfX zeigt se
 |---|---|---|
 | `Brand_Logo` | leer (kein Logo) | Logo oben in der Navigation. PNG, JPG, BMP, GIF oder ICO. Ein transparentes PNG passt zu beiden Designs am besten. |
 | `Brand_Logo_Height` | `40` | Höhe in der Navigation (16 bis 120 Pixel). |
-| `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Verknüpfungen. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. Das Statussymbol zeigt immer den SelfX-Schlüssel. |
+| `Brand_Icon` | `Repair.ico` | Symbol von Fenster, Taskleiste und Verknüpfungen. Eine 256 × 256-Pixel-`.ico` ergibt ein scharfes Bild. Mit dem mitgelieferten Wert `Repair.ico` ist das Fenstersymbol der SelfX-Schlüssel im Akzent (es wechselt mit dem Akzent); jeder andere Wert wird unverändert gezeigt. Das Statussymbol zeigt immer den SelfX-Schlüssel. |
 | `Brand_Accent_Color` | leer (nutzt `Tool_Color`, dann `Ui_Accent`) | Firmenfarbe als `#RRGGBB` für Schaltflächen und Auswahl im Fenster. Die Textfarbe wählt SelfX automatisch. Nie für das Statussymbol. |
 | `Brand_TitleBar_Color` | Mica | Farbe der Titelleiste als `#RRGGBB`. Windows zeichnet sie hinter den Fensterknöpfen und wählt helle oder dunkle Symbole der Knöpfe selbst. Leer = Mica, oder der Fensterhintergrund, wo Mica aus ist (Kontrastmodus, Transparenzeffekte aus, Remotesitzung). Auf Windows ohne `DWMWA_CAPTION_COLOR` (Windows Server 2022) und ohne `SelfXNative.dll` malt das Fenster die Farbe selbst; sie reicht dann nicht unter die Fensterknöpfe. |
 | `Brand_Run_Button_Color` | Akzentfarbe | Farbe der Start-Schaltflächen und von *Beheben*. |

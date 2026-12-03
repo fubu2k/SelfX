@@ -9,7 +9,7 @@
     Name    : Test-Ticket.ps1
     Package : SelfX Service
     Context : Build machine / CI (any user)
-    Version : 3.1.3
+    Version : 3.1.4
 
     History:
     Version  Date        Author               Change
@@ -37,6 +37,9 @@
     3.1.2    2026-12-03  fubu2k               B26 review: blocks indented after an empty line (shape, forgery, Wi-Fi name, mailto), assignment text of the
                                               registry address translated, place for the assignment accepts letters of all scripts
     3.1.3    2026-12-03  fubu2k               B46: -RunActionName, run ID with the name of the line; example numbers from the alphabet of the service
+    3.1.4    2026-12-03  fubu2k               B27: a cut mailto text leaves out the device block as a whole and ends with a note (no [...]); the ticket file
+                                              holds the whole text; files younger than 14 days stay; -DeviceInfoText of Send-SelfXTicket removed
+    3.1.4    2026-12-03  fubu2k               B-2-R: the tests never clean the real %LOCALAPPDATA%\SelfX\Reports (LegacyFolder in a temporary folder)
 #>
 $ErrorActionPreference = 'Stop'
 $script:checks = 0
@@ -49,6 +52,11 @@ function Assert-Equal($Actual, $Expected, $Message) {
 . (Join-Path $PSScriptRoot 'Sources\TicketMail.ps1')
 . (Join-Path $PSScriptRoot 'Sources\SupportReport.ps1')
 . (Join-Path $PSScriptRoot 'Sources\TicketSend.ps1')
+
+# The former folder %LOCALAPPDATA%\SelfX\Reports is cleaned by SelfX (B-2-R); the tests never touch the real one of the test machine.
+$legacyTestFolder = Join-Path ([IO.Path]::GetTempPath()) ('SelfXLegacy-' + [guid]::NewGuid().ToString('N'))
+$PSDefaultParameterValues['Save-SelfXTicketAttachment:LegacyFolder'] = $legacyTestFolder
+$PSDefaultParameterValues['Copy-SelfXReport:LegacyFolder'] = $legacyTestFolder
 $time = [datetime]::new(2026, 11, 22, 14, 30, 0, [DateTimeKind]::Utc)
 
 # --- single-line fields -----------------------------------------------------------------------
@@ -162,7 +170,8 @@ foreach ($badAddress in 'a@b.de,c@d.de', 'a@b.de;c@d.de', 'a@b.de?bcc=x@y.de', '
 }
 $long = ConvertTo-SelfXTicketMailto -To 'a@example.com' -Subject 'S' -Body ('word ' * 2000)
 Assert-Equal ($long.Length -le 1800) $true 'mailto: long body is cut to the link limit'
-Assert-Equal $long.EndsWith([uri]::EscapeDataString("`r`n[...]")) $true 'mailto: cut body ends with a marker'
+# B27: never inside a line and never a bare [...]: one line that is too long is left out and the note says so.
+Assert-Equal $long.EndsWith('&body=' + [uri]::EscapeDataString('[The text was too long for the mail program and was shortened.]')) $true 'mailto: a cut body is replaced by the note'
 
 
 # --- device information block ---------------------------------------------------------------------
@@ -390,10 +399,11 @@ Assert-Equal ($mailLink -match '[^\x21-\x7E]') $false 'mailto: the link has only
 Assert-Equal ($mailLink.Length -le 1800) $true 'mailto: the link stays within the limit'
 $bigInfo = (1..60 | ForEach-Object { "Row $($_) : value value value value" }) -join "`n"
 $bigTicket = New-SelfXTicket -DeviceName 'PC-1' -UserText 'Hello user text' -DeviceInfoText $bigInfo -Timestamp $timeUtc
-$bigLink = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject $bigTicket.Subject -Body $bigTicket.Body
+$bigLink = ConvertTo-SelfXTicketMailto -To 'service-desk@example.com' -Subject $bigTicket.Subject -Body $bigTicket.Body -ShorterBodies @($bigTicket.BodyWithoutDevice, $bigTicket.HeadBody) -CutNote 'Shortened, see the file.'
 Assert-Equal ($bigLink.Length -le 1800) $true 'mailto: a long device block is cut and the link stays within the limit'
 Assert-Equal $bigLink.Contains('Hello%20user%20text') $true 'mailto: the cut takes the device block first, the text of the user stays'
-Assert-Equal $bigLink.EndsWith('%5B...%5D') $true 'mailto: a cut body says so'
+Assert-Equal $bigLink.Contains('Row%201%20') $false 'mailto: the device block is left out as a whole (B27)'
+Assert-Equal $bigLink.EndsWith([uri]::EscapeDataString('Shortened, see the file.')) $true 'mailto: a cut body ends with the note'
 Assert-Equal ($bigLink -match '[^\x21-\x7E]') $false 'mailto: the cut link has only ASCII characters'
 
 # --- opening the mail (TicketSend.ps1, mail program and Explorer replaced by stubs) ------------
@@ -402,32 +412,33 @@ $script:outlookCalls = @(); $script:started = @(); $script:outlookFails = $false
 function New-SelfXOutlookMail { param($To, $Subject, $Body, $Attachment, $Cc) if ($script:outlookFails) { throw 'no COM' }; $script:outlookCalls += [pscustomobject]@{ To = $To; Cc = $Cc; Subject = $Subject; Body = $Body; Attachment = $Attachment } }
 function Start-Process { param($FilePath, $ArgumentList) $script:started += [pscustomobject]@{ FilePath = $FilePath; Args = "$ArgumentList" } }
 try {
-	$result = Send-SelfXTicket -To 'service-desk@example.com' -Ticket $withInfo -DeviceInfoText 'Name : PC-1' -DeviceName 'PC-1' -Destination $temp
+	$result = Send-SelfXTicket -To 'service-desk@example.com' -Ticket $withInfo -DeviceName 'PC-1' -Destination $temp
 	Assert-Equal $result.Status 'Outlook' 'send: classic Outlook is used first'
 	Assert-Equal $script:outlookCalls.Count 1 'send: one Outlook mail'
 	Assert-Equal $script:outlookCalls[0].To 'service-desk@example.com' 'send: recipient from the parameter'
 	Assert-Equal $script:outlookCalls[0].Body $withInfo.Body 'send: complete body is used with Outlook (no cut)'
 	Assert-Equal (Test-Path -LiteralPath $result.Path -PathType Leaf) $true 'send: device information file exists'
 	Assert-Equal ((Split-Path -Leaf $result.Path) -match '^TicketInfo-PC-1-\d{8}-\d{6}\.txt$') $true 'send: fixed file name'
-	Assert-Equal ([IO.File]::ReadAllText($result.Path)) 'Name : PC-1' 'send: file contains the device information'
+	Assert-Equal ([IO.File]::ReadAllText($result.Path)) $withInfo.Body 'send: file contains the whole text of the ticket (B27)'
 	Assert-Equal $script:started.Count 0 'send: no other program is started when Outlook works'
 
 	$script:outlookFails = $true; $script:started = @()
-	$result = Send-SelfXTicket -To 'service-desk@example.com' -Ticket $withInfo -DeviceInfoText 'Name : PC-1' -DeviceName 'PC-1' -Destination $temp
+	$result = Send-SelfXTicket -To 'service-desk@example.com' -Ticket $withInfo -DeviceName 'PC-1' -Destination $temp
 	Assert-Equal $result.Status 'Manual' 'send: without classic Outlook the default mail app is used'
 	Assert-Equal $script:started.Count 2 'send: mailto link and Explorer'
 	Assert-Equal ($script:started[0].FilePath -like 'mailto:service-desk@example.com?subject=*') $true 'send: mailto link with the configured address'
 	Assert-Equal ($script:started[1].FilePath -like '*\explorer.exe') $true 'send: Explorer selects the file'
 	Assert-Equal ($script:started[1].Args -like '/select,"*TicketInfo-PC-1-*.txt"') $true 'send: Explorer shows the device information file'
-	Assert-Equal @(Get-ChildItem -LiteralPath $temp -Filter 'TicketInfo-*').Count 1 'send: older device information files are removed'
+	# B27: files younger than 14 days stay (the user may still attach one); each ticket writes a file of its own.
+	Assert-Equal @(Get-ChildItem -LiteralPath $temp -Filter 'TicketInfo-*').Count 2 'send: each ticket has its own file, younger files stay'
 
 	$script:started = @(); $script:outlookCalls = @()
 	foreach ($badTo in 'a@b.de,c@d.de', 'a@b.de?bcc=x@y.de', 'nobody') {
-		$result = Send-SelfXTicket -To $badTo -Ticket $withInfo -DeviceInfoText 'x' -Destination $temp
+		$result = Send-SelfXTicket -To $badTo -Ticket $withInfo -Destination $temp
 		Assert-Equal $result.Status 'Error' "send: address '$badTo' is rejected"
 	}
 	Assert-Equal ($script:started.Count + $script:outlookCalls.Count) 0 'send: nothing is opened for a rejected address'
-	$result = Send-SelfXTicket -To 'a@example.com' -Ticket $withInfo -DeviceInfoText 'x' -DeviceName "PC`r`n..\x" -Destination $temp
+	$result = Send-SelfXTicket -To 'a@example.com' -Ticket $withInfo -DeviceName "PC`r`n..\x" -Destination $temp
 	Assert-Equal ((Split-Path -Leaf $result.Path) -match '^TicketInfo-device-\d{8}-\d{6}\.txt$') $true 'send: invalid device name cannot reach the file name'
 } finally {
 	Remove-Item function:New-SelfXOutlookMail, function:Start-Process -ErrorAction SilentlyContinue
@@ -620,14 +631,14 @@ $script:outlookCalls = @(); $script:started = @(); $script:outlookFails = $false
 function New-SelfXOutlookMail { param($To, $Subject, $Body, $Attachment, $Cc) if ($script:outlookFails) { throw 'no COM' }; $script:outlookCalls += [pscustomobject]@{ To = $To; Cc = $Cc } }
 function Start-Process { param($FilePath, $ArgumentList) $script:started += [pscustomobject]@{ FilePath = $FilePath } }
 try {
-	$result = Send-SelfXTicket -To 'it1@example.com' -Cc 'cc@example.com' -Ticket $withGroup -DeviceInfoText 'x' -DeviceName 'PC-1' -Destination $ccTemp
+	$result = Send-SelfXTicket -To 'it1@example.com' -Cc 'cc@example.com' -Ticket $withGroup -DeviceName 'PC-1' -Destination $ccTemp
 	Assert-Equal $result.Status 'Outlook' 'send: Outlook with Cc'
 	Assert-Equal $script:outlookCalls[0].Cc 'cc@example.com' 'send: Cc is passed to Outlook'
 	$script:outlookFails = $true
-	$result = Send-SelfXTicket -To 'it1@example.com' -Cc 'cc@example.com' -Ticket $withGroup -DeviceInfoText 'x' -DeviceName 'PC-1' -Destination $ccTemp
+	$result = Send-SelfXTicket -To 'it1@example.com' -Cc 'cc@example.com' -Ticket $withGroup -DeviceName 'PC-1' -Destination $ccTemp
 	Assert-Equal ($script:started[0].FilePath -like '*&cc=cc@example.com&body=*') $true 'send: Cc is in the mailto link'
 	$script:started = @()
-	$result = Send-SelfXTicket -To 'it1@example.com' -Cc 'a@b.de,c@d.de' -Ticket $withGroup -DeviceInfoText 'x' -Destination $ccTemp
+	$result = Send-SelfXTicket -To 'it1@example.com' -Cc 'a@b.de,c@d.de' -Ticket $withGroup -Destination $ccTemp
 	Assert-Equal $result.Status 'Error' 'send: invalid Cc is rejected'
 	Assert-Equal $script:started.Count 0 'send: nothing is opened for an invalid Cc'
 } finally {

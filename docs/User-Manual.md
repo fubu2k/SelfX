@@ -229,7 +229,11 @@ address, Teams address and website. Buttons open an e-mail, a Teams chat or the 
 3. You see the e-mail before it is sent. The recipient is shown in the dialog.
 4. You send the e-mail yourself. **SelfX never sends anything by itself.**
 
-If your mail program does not open with the file, SelfX marks the file in Explorer. Then attach it yourself.
+With classic Outlook the file with all details is already attached. With another mail program (for example the new
+Outlook) the e-mail has no attachment yet: SelfX opens the folder *Downloads › SelfX Reports* with the file selected.
+Drag the file into the e-mail or attach it. If the text was too long for your mail program, a note at the end of the
+e-mail says so; the file still has everything. When you create the next ticket or report, SelfX deletes its files in this folder that are older than 14 days.
+The file holds your whole ticket, your description too.
 
 **Remote support:** Below the ticket the help dialog shows the line "With your consent, the support can connect to your
 screen." with **Open Remote Help** or **Open Quick Assist**. It opens the same tool as the tile under *System information*
@@ -263,9 +267,10 @@ SelfX comes to the front first.
 
 1. Confirm. SelfX collects the logs through its service. This takes a few minutes. Nothing on your device
    is changed.
-2. Then an e-mail to support opens with the report as a `.zip` file attached. The report also contains the
-   SelfX logs, so that support can see what you have already tried.
-3. Describe your problem and send the e-mail.
+2. Then an e-mail to support opens. With classic Outlook the report (a `.zip` file) is already attached. With another
+   mail program the folder *Downloads › SelfX Reports* opens with the report selected: attach it to the e-mail. The
+   report also contains the SelfX logs, so that support can see what you have already tried.
+3. Describe your problem and send the e-mail. The result in SelfX shows a run ID. If support asks for it, tell them.
 
 The report contains your device name, your user name and logs. Only you and administrators can read it on the
 device. Send it only to your support team.

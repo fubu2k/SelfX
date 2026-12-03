@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="zh-Hans" Name="Chinese (Simplified)" NativeName="简体中文" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 附件是 SelfX Service 于 {1} 收集的 {0} 的设备日志。
 
 问题描述：</Report_Mail_Body>
+		<Report_Mail_Body_Manual>您好：
+
+我将 SelfX Service 于 {1} 收集的 {0} 的设备日志作为文件附上。
+
+问题描述：</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>已打开一封附有设备日志的电子邮件。请描述您的问题并发送电子邮件。</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>已打开一封附有设备日志的电子邮件。请输入收件人 ({0})，描述您的问题并发送电子邮件。</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>设备日志已保存到 {0}。请将此文件附加到电子邮件 (收件人: {1}) 中，并描述您的问题。</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>我已收集日志并打开了您的邮件程序。邮件中还没有附件：请附加文件“{0}”。该文件位于 {1}，文件夹已打开，文件已选中。请描述您的问题，并将邮件发送至 {2}。</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>已收集设备日志，但无法准备电子邮件: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>我已收集设备日志，但无法准备电子邮件。</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>您的支持人员</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX 报告</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>您用户配置文件中的一个 SelfX 文件夹</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>注意：此文本对您的邮件程序来说太长，已被缩短。请附加文件“{0}”，其中包含全部详细信息。</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>我无法为文件创建文件夹。请联系支持人员。</Report_Folder_Failed_Text>
 		<Nav_Status_Text>设备状态</Nav_Status_Text>
 		<Status_LastChecked_Text>上次检查: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>尚未检查设备状态。</Status_NotChecked_Text>
@@ -198,7 +209,7 @@
 		<Tooltip_QuickAssist>打开快速助手，以便支持人员查看您的屏幕并提供帮助 – 仅在您同意时。</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>打开Remote Help，以便支持人员查看您的屏幕并提供帮助 – 仅在您同意时。</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>将设备管理日志收集到一个文件夹中，供支持人员使用。</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>收集设备的所有日志，并打开一封附有报告的发给支持人员的电子邮件。</Tooltip_SendLogs>
+		<Tooltip_SendLogs>将设备的日志收集到一份报告中，并打开一封发给支持人员的电子邮件。使用经典版 Outlook 时，报告会自动附加；否则请您自行附加文件。点击“发送”之前不会发送任何内容。</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>设置(语言、外观和状态图标)</Settings_Button_ToolTip>
 		<Settings_Title>设置</Settings_Title>
 		<Settings_Language_Text>语言</Settings_Language_Text>
@@ -239,19 +250,19 @@
 		<Service_Short_Running>SelfX 服务正在运行</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX 服务不可用</Service_Short_Unavailable>
 		<Ticket_Row_Label>报告问题</Ticket_Row_Label>
-		<Ticket_Row_Text>打开发送给 IT 支持的电子邮件，其中包含您的描述和这台电脑的设备信息。</Ticket_Row_Text>
+		<Ticket_Row_Text>打开发送给 IT 支持的电子邮件。您的描述和这台电脑的设备信息始终包含在内，在邮件中或作为文件。</Ticket_Row_Text>
 		<Ticket_Button>创建工单</Ticket_Button>
 		<Help_Ticket_Text>向 IT 支持提交工单</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>打开一封发给 IT 支持的邮件，问题描述和设备信息已预先填好。点击“发送”之前不会发送任何内容。</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>创建工单</Ticket_Window_Title>
 		<Ticket_Intro_Text>请描述哪里出了问题。SelfX 会为 IT 支持准备一封电子邮件。</Ticket_Intro_Text>
 		<Ticket_Description_Label>您的描述</Ticket_Description_Label>
-		<Ticket_Info_Text>电子邮件始终包含这台电脑的设备信息（系统信息和设备状态），内容在正文中并作为附件。发送前您可以检查所有内容。不会自动发送任何内容。</Ticket_Info_Text>
+		<Ticket_Info_Text>工单始终包含这台电脑的设备信息（系统信息和设备状态）。我会把全部文本保存为一个文件。使用经典版 Outlook 时，信息在邮件中，文件会自动附加；使用其他邮件程序时，信息只在文件中，需要您自行附加。发送前您可以检查所有内容。不会自动发送任何内容。</Ticket_Info_Text>
 		<Ticket_Open_Button>打开电子邮件</Ticket_Open_Button>
 		<Ticket_Kind_Text>事件</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>尚未收集设备信息。</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>已打开电子邮件，并附上设备信息。请检查后发送。</Ticket_Opened_Text>
-		<Ticket_Manual_Text>已打开您的邮件程序。请将文件 {0}（已在文件资源管理器中选中）附加到电子邮件，检查后发送。</Ticket_Manual_Text>
+		<Ticket_Manual_Text>已打开您的邮件程序。邮件中还没有附件：请附加文件“{0}”。该文件位于 {1}，文件夹已打开，文件已选中。请检查邮件后发送。</Ticket_Manual_Text>
 		<Ticket_Error_Text>无法准备电子邮件：{0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>电子邮件将发送至：{0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>时间</Ticket_Label_Time>
@@ -629,10 +640,10 @@
 			<Message Id="Msg_Chkdsk">将在下次重新启动设备时安排磁盘检查。之后请重新启动设备。检查可能需要几分钟。
 
 是否要继续？</Message>
-			<Message Id="Msg_SendLogs_Explanation">支持人员需要您的设备日志来分析问题，例如应用安装失败、设置失败或错误消息。此操作通过本地 SelfX 服务以管理员权限收集所有相关日志和系统信息，并打开一封发给支持人员的新电子邮件，其中附有报告。不会自动发送任何内容。</Message>
-			<Message Id="Msg_SendLogs">SelfX 现在将收集您的设备日志。这可能需要几分钟。不会更改设备上的任何内容。
+			<Message Id="Msg_SendLogs_Explanation">支持人员有时需要您的设备日志来查找问题，例如应用安装失败、设置失败或出现错误消息。此操作会将日志收集到一份报告中，并打开一封发给支持人员的新电子邮件。使用经典版 Outlook 时，报告会自动附加。使用其他邮件程序时，会打开存放报告的文件夹，需要您自行附加文件。只有您自己点击“发送”后才会发送。收集工作通过本地 SelfX 服务以管理员权限完成。</Message>
+			<Message Id="Msg_SendLogs">SelfX 现在将收集您的设备日志。这可能需要几分钟。除了新报告之外，不会更改设备上的任何内容。
 
-报告包含您的设备名称和用户名。准备就绪后，将打开一封附有报告的新电子邮件。请描述您的问题并将电子邮件发送给支持人员。
+报告包含您的设备名称和用户名。之后将打开一封发给支持人员的新电子邮件。使用经典版 Outlook 时，报告会自动附加。使用其他邮件程序时，还会打开存放报告的文件夹：请您自行附加文件。请描述您的问题并发送邮件。
 
 是否要继续？</Message>
 		</Messages>

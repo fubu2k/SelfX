@@ -49,6 +49,9 @@
     3.1.1    2026-12-03  fubu2k               B46: the ticket gets the run ID and the name of the line from the result it is opened from (also through Copilot Chat from
                                               that result); none from the help window, after a user action or with another result; kept while the result is
                                               open, dropped by Close; numbers the row does not show; name of a device status line
+    3.1.1    2026-12-03  fubu2k               B43: the result of "Send logs" shows the run ID for every outcome of the e-mail; the text for mailto names the file
+                                              and the folder of the user, not the whole path
+    3.1.1    2026-12-03  fubu2k               B-2-R: the message of a report e-mail that was not prepared is logged without its path (ConvertTo-SelfXStatusMessage)
 #>
 $ErrorActionPreference = 'Stop'
 # The functions of the window use WPF types (for example TextBlock.ForegroundProperty in Update-SelfXRunBar): load them explicitly,
@@ -161,7 +164,7 @@ try {
         @('Failed', 4, 'AppRetry', 'NotNeeded', $true, $false, $false, $false, $false, 'Health_Apps_Gone'),
         @('Success', 0, 'AppRetry', 'Success', $false, $false, $false, $false, $false, 'Health_Apps_One_Started'),
         @('Success', 0, 'Restart', 'Success', $false, $false, $false, $false, $false, 'Health_Restart_Started'),
-        @('Success', 0, 'MailReport', 'Failed', $false, $true, $false, $true, $false, 'Report_Mail_Failed_Text')
+        @('Success', 0, 'MailReport', 'Failed', $false, $true, $false, $true, $true, 'Report_Mail_Failed_Text')
     )
     foreach ($r in $results) {
         $res = Get-SelfXFlowResult -Status $r[0] -ExitCode $r[1] -Special $r[2]
@@ -219,7 +222,8 @@ try {
     foreach ($m in $mails) {
         $res = Get-SelfXFlowResult -Status Success -Special MailReport -Report $m[0]
         Assert-Equal "$($res.Kind)/$($res.TextKey)/$($res.Ticket)/$($res.Retry)" "$($m[1])/$($m[2])/$($m[3])/$($m[4])" "Report e-mail '$($m[0])'"
-        Assert-Equal "$($res.Copilot)/$($res.ShowRunId)/$($res.ShowExitCode)/$($res.NoChange)" 'False/False/False/False' "Report e-mail '$($m[0])': no Copilot, run ID or exit code"
+        # B43: the run ID of the collection is shown for every outcome of the e-mail (the support finds the report with it).
+        Assert-Equal "$($res.Copilot)/$($res.ShowRunId)/$($res.ShowExitCode)/$($res.NoChange)" 'False/True/False/False' "Report e-mail '$($m[0])': no Copilot or exit code, the run ID"
     }
     Assert-Equal (Get-SelfXFlowResult -Status Failed -Special MailReport -Report 'Outlook').Kind 'Failed' 'Report e-mail: the status of the e-mail counts only after a successful collection'
     Assert-Equal (Get-SelfXFlowResult -Status Failed -ExitCode 7).ShowExitCode $true 'Failure: the exit code as a number'
@@ -581,7 +585,7 @@ try {
     & {
         foreach ($name in 'Complete-SelfXFlow', 'Get-SelfXFlowText', 'New-SelfXFlowRecord', 'Start-SelfXSystemAction', 'Get-SelfXRepairTextGroup', 'Test-SelfXCardCanStart',
             'Set-SelfXRowFlowView', 'Get-SelfXFlowElapsedText', 'Close-SelfXStaleConfirm', 'Test-SelfXCardKeyPresent', 'Close-SelfXConfirm', 'Test-SelfXRunActive',
-            'Confirm-SelfXFlow', 'Get-SelfXFlowPlain', 'Get-SelfXReportMailText', 'Update-SelfXRunBar', 'Invoke-SelfXFlowButton', 'Get-SelfXCardKey', 'Get-SelfXActionKey',
+            'Confirm-SelfXFlow', 'Get-SelfXFlowPlain', 'Get-SelfXReportMailText', 'Get-SelfXReportFolderText', 'Update-SelfXRunBar', 'Invoke-SelfXFlowButton', 'Get-SelfXCardKey', 'Get-SelfXActionKey',
             'Open-SelfXFixAllConfirm', 'Close-SelfXFixAllConfirm', 'Close-SelfXStaleFixAllConfirm', 'Confirm-SelfXFixAll') {
             . ([scriptblock]::Create((& $fn $name)))
         }
@@ -595,6 +599,9 @@ try {
         $script:views = New-Object System.Collections.Generic.List[string]
         function Write-SelfXLog { param($Message, $Level) $script:log.Add("$Level|$Message") }
         function Get-SelfXString { param($Key) "$Key|$($args -join '|')" }
+        # ConvertTo-SelfXStatusMessage of SystemInfo.ps1 (paths of a message become <path>), as the window has it.
+        $statusDef = ([System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'Sources\SystemInfo.ps1'), [ref]$null, [ref]$null)).Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ConvertTo-SelfXStatusMessage' }, $true)
+        . ([scriptblock]::Create($statusDef.Extent.Text))
         function Update-SelfXFlowView { param($Key, $Focus, [switch]$Announce) $script:views.Add("$Key/$Focus/$Announce") }
         function Get-SelfXDriveFreeGB { param($Drive) [double]30 }
         function Get-SelfXFreeSpaceResultText { param($Key) "$Key|numbers" }
@@ -688,8 +695,9 @@ try {
         $mail = & $newFlow 'Q:Mail' 'MailReport' $false
         $mail.Name = 'Send logs'
         Complete-SelfXFlow -Key 'Q:Mail' -Status 'Success' -ExitCode 0 -RunId 'P4T9WC2H' -Report ''
-        Assert-Equal "$($mail.RunIdText)|$($mail.Result.Ticket)" '|True' 'B46: logs collected, e-mail not prepared: the row shows no run ID, the ticket is offered'
-        Assert-Equal (& $ticketFrom 'Q:Mail') 'P4T9WC2H|Send logs' 'B46: the ticket after "Send logs" carries the number the row does not show'
+        # B43: since the row of "Send logs" shows the run ID for every outcome of the e-mail, it shows it here too.
+        Assert-Equal "$($mail.RunIdText)|$($mail.Result.Ticket)" 'Flow_RunId_Text|P4T9WC2H|True' 'B43: logs collected, e-mail not prepared: the row shows the run ID, the ticket is offered'
+        Assert-Equal (& $ticketFrom 'Q:Mail') 'P4T9WC2H|Send logs' 'B46: the ticket after "Send logs" carries the number of the row'
         # h) device status: the name in brackets is the line of the card (Card.Property), not the name of the repair.
         $card = [pscustomobject]@{ HealthName = 'C:'; Property = 'Company rules'; HealthId = ''; Remediation = ''; UserRemediation = $false }
         $statusFlow = New-SelfXFlowRecord -Key 'Q:Card' -Page 'Status' -Name "$($card.Property)" -Group '' -Start 'Repair' -Card $card
@@ -1011,8 +1019,14 @@ try {
         $Report_Mail = ''
         $mailText = Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Failed'; Message = 'C:\Users\x\secret'; Path = '' })
         Assert-Equal $mailText 'Report_Mail_Failed_Text|' 'Report e-mail not prepared: a sentence of its own'
-        Assert-True (@($script:log | Where-Object { $_ -like '*secret*' }).Count -eq 1) 'Report e-mail not prepared: the message only in the log'
-        Assert-Equal (Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Manual'; Path = 'C:\R.zip' })) 'Report_Mail_Manual_Text|C:\R.zip|Report_Support_Fallback|' 'Report e-mail manual: path and address'
+        # B-2-R: the message is logged without its path (ConvertTo-SelfXStatusMessage).
+        Assert-True (@($script:log | Where-Object { $_ -like '*Report e-mail not prepared: <path>*' }).Count -eq 1 -and @($script:log | Where-Object { $_ -like '*secret*' }).Count -eq 0) 'Report e-mail not prepared: the message only in the log, without the path'
+        # B43: the name of the file and the folder of the user (without a resolved folder: the fallback text), never the whole path.
+        $Global:SelfX_ReportFolder = $null
+        Assert-Equal (Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Manual'; Path = 'C:\Users\x\Downloads\SelfX Reports\R.zip' })) 'Report_Mail_Manual_Text|R.zip|Report_Folder_Fallback_Text||Report_Support_Fallback|' 'Report e-mail manual: file name, folder and address'
+        $Global:SelfX_ReportFolder = [pscustomobject]@{ Path = 'C:\Users\x\Downloads\SelfX Reports'; Display = 'Downloads > SelfX Reports'; Fallback = $false }
+        Assert-Equal (Get-SelfXReportMailText -Report ([pscustomobject]@{ Status = 'Manual'; Path = 'C:\Users\x\Downloads\SelfX Reports\R.zip' })) 'Report_Mail_Manual_Text|R.zip|Downloads > SelfX Reports|Report_Support_Fallback|' 'Report e-mail manual: Downloads > name, no profile path'
+        $Global:SelfX_ReportFolder = $null
         $Global:SelfX_Flows = @{}
 
         # B33: Remove-SelfXUserSetting against a test key of this run below HKCU (never the key of SelfX), in a scope of its own.

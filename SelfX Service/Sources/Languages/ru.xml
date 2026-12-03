@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="ru" Name="Russian" NativeName="Русский" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 Во вложении журналы устройства {0}, собранные SelfX Service {1}.
 
 Описание проблемы:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>Здравствуйте!
+
+Вкладываю журналы устройства {0}, собранные SelfX Service {1}, в виде файла.
+
+Описание проблемы:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>Открыто письмо с журналами устройства во вложении. Опишите проблему и отправьте письмо.</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>Открыто письмо с журналами устройства во вложении. Укажите получателя ({0}), опишите проблему и отправьте письмо.</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>Журналы устройства сохранены в {0}. Вложите этот файл в письмо (получатель: {1}) и опишите проблему.</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>Я собрал журналы и открыл вашу почтовую программу. В письме пока нет вложения: приложите файл «{0}». Он находится в {1}, папка уже открыта и файл выбран. Опишите проблему и отправьте письмо на адрес {2}.</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>Журналы устройства собраны, но подготовить письмо не удалось: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>Я собрал журналы устройства, но не смог подготовить письмо.</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>служба поддержки</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX Отчёты</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>папке SelfX в вашем профиле пользователя</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>Примечание: текст оказался слишком длинным для вашей почтовой программы и был сокращён. Вложите файл «{0}», в нём есть все сведения.</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>Я не смог создать папку для файла. Обратитесь в поддержку.</Report_Folder_Failed_Text>
 		<Nav_Status_Text>Состояние устройства</Nav_Status_Text>
 		<Status_LastChecked_Text>Последняя проверка: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>Состояние устройства ещё не проверялось.</Status_NotChecked_Text>
@@ -198,7 +209,7 @@
 		<Tooltip_QuickAssist>Открывает Быструю помощь, чтобы сотрудник поддержки мог видеть ваш экран и помочь – только с вашего согласия.</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Открывает Remote Help, чтобы сотрудник поддержки мог видеть ваш экран и помочь – только с вашего согласия.</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>Собирает журналы управления устройством в папку для поддержки.</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>Собирает все журналы устройства и открывает письмо в поддержку с отчётом во вложении.</Tooltip_SendLogs>
+		<Tooltip_SendLogs>Собирает журналы устройства в отчёт и открывает письмо в службу поддержки. В классическом Outlook отчёт прикрепляется автоматически, иначе файл вы прикрепляете сами. Ничего не отправляется, пока вы не нажмёте «Отправить».</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>Параметры (язык, оформление и значок состояния)</Settings_Button_ToolTip>
 		<Settings_Title>Параметры</Settings_Title>
 		<Settings_Language_Text>Язык</Settings_Language_Text>
@@ -239,19 +250,19 @@
 		<Service_Short_Running>Служба SelfX работает</Service_Short_Running>
 		<Service_Short_Unavailable>Служба SelfX недоступна</Service_Short_Unavailable>
 		<Ticket_Row_Label>Сообщить о проблеме</Ticket_Row_Label>
-		<Ticket_Row_Text>Открывает письмо в ИТ-поддержку с вашим описанием и сведениями об этом компьютере.</Ticket_Row_Text>
+		<Ticket_Row_Text>Открывает письмо в ИТ-поддержку. Ваше описание и сведения об устройстве этого компьютера всегда добавляются: в письмо или в виде файла.</Ticket_Row_Text>
 		<Ticket_Button>Создать заявку</Ticket_Button>
 		<Help_Ticket_Text>Открыть заявку в ИТ-поддержку</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>Открывает письмо в ИТ-поддержку с готовым описанием и сведениями об устройстве. Ничего не отправляется, пока вы не нажмёте «Отправить».</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>Создание заявки</Ticket_Window_Title>
 		<Ticket_Intro_Text>Опишите, что не работает. SelfX подготовит письмо в ИТ-поддержку.</Ticket_Intro_Text>
 		<Ticket_Description_Label>Ваше описание</Ticket_Description_Label>
-		<Ticket_Info_Text>Письмо всегда содержит сведения об этом компьютере (сведения о системе и состояние устройства) в тексте и во вложенном файле. Перед отправкой всё можно проверить. Автоматически ничего не отправляется.</Ticket_Info_Text>
+		<Ticket_Info_Text>Обращение всегда содержит сведения об устройстве этого компьютера (сведения о системе и состояние устройства). Полный текст я также сохраняю в виде файла. В классическом Outlook сведения находятся в письме, а файл прикрепляется автоматически. В другой почтовой программе сведения есть только в файле, который вы прикрепляете сами. Перед отправкой всё можно проверить. Ничего не отправляется автоматически.</Ticket_Info_Text>
 		<Ticket_Open_Button>Открыть письмо</Ticket_Open_Button>
 		<Ticket_Kind_Text>Инцидент</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>Сведения об устройстве ещё не собраны.</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>Письмо открыто, сведения об устройстве вложены. Проверьте его и отправьте.</Ticket_Opened_Text>
-		<Ticket_Manual_Text>Открыта ваша почтовая программа. Приложите к письму файл {0} (выбран в проводнике), проверьте письмо и отправьте его.</Ticket_Manual_Text>
+		<Ticket_Manual_Text>Открыта ваша почтовая программа. В письме пока нет вложения: приложите файл «{0}». Он находится в {1}, папка уже открыта и файл выбран. Проверьте письмо и отправьте его.</Ticket_Manual_Text>
 		<Ticket_Error_Text>Не удалось подготовить письмо: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>Письмо будет отправлено по адресу: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>Время</Ticket_Label_Time>
@@ -629,10 +640,10 @@
 			<Message Id="Msg_Chkdsk">Проверка диска будет запланирована на следующий перезапуск устройства. После этого перезапустите устройство. Проверка может занять несколько минут.
 
 Продолжить?</Message>
-			<Message Id="Msg_SendLogs_Explanation">Службе поддержки нужны журналы вашего устройства для анализа проблемы, например неудачной установки приложения, неудачной настройки или сообщения об ошибке. Это действие собирает все необходимые журналы и сведения о системе с правами администратора через локальную службу SelfX и открывает новое письмо в службу поддержки с отчетом во вложении. Ничего не отправляется автоматически.</Message>
-			<Message Id="Msg_SendLogs">SelfX собирает журналы вашего устройства. Это может занять несколько минут. На устройстве ничего не изменяется.
+			<Message Id="Msg_SendLogs_Explanation">Службе поддержки иногда нужны журналы вашего устройства, чтобы найти проблему, например неудачную установку приложения, неудачную настройку или сообщение об ошибке. Это действие собирает журналы в отчёт и открывает новое письмо в службу поддержки. В классическом Outlook отчёт прикрепляется автоматически. В другой почтовой программе открывается папка с отчётом, и файл вы прикрепляете сами. Ничего не отправляется, пока вы сами не нажмёте «Отправить». Сбор выполняется через локальную службу SelfX с правами администратора.</Message>
+			<Message Id="Msg_SendLogs">SelfX собирает журналы вашего устройства. Это может занять несколько минут. Кроме нового отчёта, на устройстве ничего не изменяется.
 
-Отчет содержит имя вашего устройства и ваше имя пользователя. Когда он будет готов, откроется новое письмо с отчетом во вложении. Опишите проблему и отправьте письмо в службу поддержки.
+Отчёт содержит имя вашего устройства и имя пользователя. Затем откроется новое письмо в службу поддержки. В классическом Outlook отчёт прикрепляется автоматически. В другой почтовой программе также откроется папка с отчётом: файл прикрепите сами. Опишите проблему и отправьте письмо.
 
 Продолжить?</Message>
 		</Messages>

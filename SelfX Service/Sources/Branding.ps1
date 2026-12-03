@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Branding and themes of the SelfX window and the tray icon: company logo, icon and colors.
 
@@ -10,7 +10,8 @@
       - Brand_TitleBar_Color    : background of the title bar (text color is chosen automatically)
       - Brand_Run_Button_Color  : color of the "run" and "fix" buttons
       - Brand_Info_Button_Color : color of the "more information" icons
-      - Brand_Logo, Brand_Icon  : images loaded from the local install folder (window and taskbar; not the status icon)
+      - Brand_Logo, Brand_Icon  : images loaded from the local install folder (window and taskbar; not the status icon). The delivered
+                                  Brand_Icon (Repair.ico) is replaced in the window by the wrench in the accent (New-SelfXWindowIconFrame)
     The accents Pink and Blue and the shapes and colors of the status icon come from SelfX_Styles.xaml next to this file
     (Get-SelfXStyleResources; fixed path, checked before it is parsed, read once). The status icon (Get-SelfXTrayIconSpec,
     New-SelfXTrayIconImage) uses only the accent and the fixed status colors of that file, never a company color.
@@ -31,7 +32,7 @@
     Name    : Branding.ps1
     Package : SelfX Service
     Context : GUI helper (dot-sourced by Self_X.ps1 and SelfX_Tray.ps1 as the signed-in user)
-    Version : 3.1.1
+    Version : 3.1.2
 
     History:
     Version  Date        Author               Change
@@ -53,7 +54,10 @@
                                               block list on the text, exactly the expected keys, no merged dictionaries, messages without file
                                               content; the error state draws Pattern.Ring.Dot (gap around the free dot); ConvertTo-SelfXTaskbarTheme;
                                               x:Key only with a key of $Script:SelfXStyleKeys (no markup extension in a key)
-    3.1.1    2026-12-03  fubu2k               B36: Get-SelfXScaledSize; the type ramp has the sizes of the symbols of the navigation, the search and the
+    3.1.1    2026-12-03  fubu2k               B40: the window icon in the accent (New-SelfXWindowIconBytes, New-SelfXWindowIconFrame): the wrench of the status icon without a
+                                              ring at 16 to 256 pixels as an .ico in memory; Get-SelfXWindowIconTone (the tone of the wrench in the title bar by contrast
+                                              against the title bar background); Test-SelfXIconFollowsAccent (decision by the resolved icon path)
+    3.1.2    2026-12-03  fubu2k               B36: Get-SelfXScaledSize; the type ramp has the sizes of the symbols of the navigation, the search and the
                                               information buttons (IconNav, IconNavBox, IconSmall, IconSearch, IconClear, IconDot), multiplied with the text size
 #>
 
@@ -496,6 +500,96 @@ Function New-SelfXTrayIconImage
 	Finally { $Stream.Dispose() }
 }
 
+# Sizes (pixels) of the window icon: the small ones for the title bar and the taskbar at every display scaling, 128 and 256 for Alt+Tab
+# and large views. Every size is drawn from the vectors of SelfX_Styles.xaml, like the status icon.
+$Script:SelfXWindowIconSizes = @(16, 20, 24, 32, 40, 48, 64, 128, 256)
+
+# The window icon as the bytes of an .ico file (one PNG picture per size of $Script:SelfXWindowIconSizes): the wrench alone in the accent
+# (Pink or Blue) in the tone for the taskbar, drawn by New-SelfXTrayIconImage with the same specification as the status icon without a
+# ring (Get-SelfXTrayIconSpec, state None). $null when SelfX_Styles.xaml is not usable, so the caller keeps the former icon.
+Function New-SelfXWindowIconBytes
+{
+	param([ValidateSet('Pink', 'Blue')][string]$AccentName = 'Pink', [ValidateSet('Light', 'Dark')][string]$Taskbar = 'Light')
+	$Spec = Get-SelfXTrayIconSpec -AccentName $AccentName -State 'None' -Taskbar $Taskbar
+	If($null -eq $Spec) { return $null }
+	$Pictures = New-Object 'System.Collections.Generic.List[byte[]]'
+	foreach($Size in $Script:SelfXWindowIconSizes)
+		{
+			$Bitmap = New-SelfXTrayIconImage -Spec $Spec -Size $Size
+			$Png = New-Object System.IO.MemoryStream
+			Try
+				{
+					$Bitmap.Save($Png, [System.Drawing.Imaging.ImageFormat]::Png)
+					$Pictures.Add($Png.ToArray())
+				}
+			Finally { $Png.Dispose(); $Bitmap.Dispose() }
+		}
+	$Out = New-Object System.IO.MemoryStream
+	$Writer = New-Object System.IO.BinaryWriter($Out)
+	Try
+		{
+			# ICONDIR: reserved, type 1 (icon), number of pictures; then one ICONDIRENTRY of 16 bytes per picture (width and height 0 = 256).
+			$Writer.Write([uint16]0); $Writer.Write([uint16]1); $Writer.Write([uint16]$Pictures.Count)
+			$Offset = 6 + (16 * $Pictures.Count)
+			For($Index = 0; $Index -lt $Pictures.Count; $Index++)
+				{
+					$Size = [int]$Script:SelfXWindowIconSizes[$Index]
+					$Writer.Write([byte]($Size % 256)); $Writer.Write([byte]($Size % 256)); $Writer.Write([byte]0); $Writer.Write([byte]0)
+					$Writer.Write([uint16]1); $Writer.Write([uint16]32)
+					$Writer.Write([uint32]$Pictures[$Index].Length); $Writer.Write([uint32]$Offset)
+					$Offset += $Pictures[$Index].Length
+				}
+			foreach($Picture in $Pictures) { $Writer.Write($Picture) }
+			$Writer.Flush()
+			# The comma keeps the array whole (a byte[] would be unrolled into the pipeline).
+			return ,$Out.ToArray()
+		}
+	Finally { $Writer.Dispose(); $Out.Dispose() }
+}
+
+# The window icon as a frozen WPF frame with all sizes (Window.Icon picks the size for the title bar, the taskbar and Alt+Tab from the
+# frames of its decoder). $null when SelfX_Styles.xaml is not usable.
+Function New-SelfXWindowIconFrame
+{
+	param([ValidateSet('Pink', 'Blue')][string]$AccentName = 'Pink', [ValidateSet('Light', 'Dark')][string]$Taskbar = 'Light')
+	$Bytes = New-SelfXWindowIconBytes -AccentName $AccentName -Taskbar $Taskbar
+	If($null -eq $Bytes) { return $null }
+	$Stream = New-Object System.IO.MemoryStream(, $Bytes)
+	Try
+		{
+			$Frame = [System.Windows.Media.Imaging.BitmapFrame]::Create($Stream, [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+			If($Frame.CanFreeze) { $Frame.Freeze() }
+			return $Frame
+		}
+	Finally { $Stream.Dispose() }
+}
+
+# B14-R: the tone of the wrench in the title bar. The icon of the taskbar has the tone of the taskbar; the title bar has its own background
+# (Brand_TitleBar_Color, else the window color of the theme), so the tone with the higher contrast against that background is chosen.
+# Fallback (a missing drawing source): the given tone.
+Function Get-SelfXWindowIconTone
+{
+	param(
+		[ValidateSet('Pink', 'Blue')][string]$AccentName = 'Pink',
+		[Parameter(Mandatory = $True)][System.Windows.Media.Color]$TitleBarBg,
+		[ValidateSet('Light', 'Dark')][string]$Fallback = 'Light'
+	)
+	$LightSpec = Get-SelfXTrayIconSpec -AccentName $AccentName -State 'None' -Taskbar 'Light'
+	$DarkSpec = Get-SelfXTrayIconSpec -AccentName $AccentName -State 'None' -Taskbar 'Dark'
+	If(($null -eq $LightSpec) -or ($null -eq $DarkSpec)) { return $Fallback }
+	If((Get-SelfXContrastRatio $DarkSpec.Key $TitleBarBg) -gt (Get-SelfXContrastRatio $LightSpec.Key $TitleBarBg)) { return 'Dark' }
+	return 'Light'
+}
+
+# B14-R: does the window icon follow the accent? Only when the icon that is really used (the resolved path after the checks for a missing
+# file or another type) is the delivered Repair.ico of the program folder; any other icon is an icon of the company and stays.
+Function Test-SelfXIconFollowsAccent
+{
+	param([string]$IconPath, [string]$DefaultPath)
+	If([string]::IsNullOrWhiteSpace($IconPath) -or [string]::IsNullOrWhiteSpace($DefaultPath)) { return $false }
+	Try { return ([System.IO.Path]::GetFullPath($IconPath) -ieq [System.IO.Path]::GetFullPath($DefaultPath)) }
+	Catch { return $false }
+}
 # Builds all theme colors (name -> Color) from the theme and the branding colors.
 Function New-SelfXThemeColors
 {

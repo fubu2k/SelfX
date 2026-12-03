@@ -43,6 +43,8 @@
 	  3.1.1    2026-12-03  fubu2k               B44: UI keys Flow_FixAll_Intro_One/_Other, Flow_FixAll_Yes_One/_Other, Flow_FixAll_Blocked_Label, Flow_FixAll_After, Flow_FixAll_What_Company; Health_FixAll_Confirm removed
 	  3.1.1    2026-12-03  fubu2k               B55: new UI key Tray_Updated_Text (notice of the status icon after an update)
 	  3.1.1    2026-12-03  fubu2k               B37/B38: Reboot_Alert asks for a daily restart in every language; one form of address per language (machine translation)
+	  3.1.1    2026-12-03  fubu2k               B27/B43: new UI keys Report_Folder_Name, Report_Folder_Fallback_Text, Mail_Cut_Text, Report_Mail_Body_Manual; Ticket_Manual_Text and Report_Mail_Manual_Text name the file and the folder; no promise of an attachment that mailto cannot add (Tooltip_SendLogs, Ticket_Info_Text, Msg_SendLogs, Msg_SendLogs_Explanation, Plain Device_SendLogs Loses)
+	  3.1.1    2026-12-03  fubu2k               B-2-R: Ticket_Info_Text and Ticket_Row_Text say where the device information is with and without classic Outlook; new UI key Report_Folder_Failed_Text
 -->
 <SelfX_Language Culture="bn" Name="Bengali" NativeName="বাংলা" FlowDirection="LeftToRight" Version="2.2.0">
 	<UI>
@@ -157,12 +159,21 @@
 SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0}-এর ডিভাইস লগ সংযুক্ত করা হলো।
 
 সমস্যার বিবরণ:</Report_Mail_Body>
+		<Report_Mail_Body_Manual>নমস্কার,
+
+SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0}-এর ডিভাইস লগ একটি ফাইল হিসেবে সংযুক্ত করছি।
+
+সমস্যার বিবরণ:</Report_Mail_Body_Manual>
 		<Report_Mail_Opened_Text>ডিভাইস লগ সংযুক্ত একটি ইমেল খোলা হয়েছে। আপনার সমস্যা বর্ণনা করুন এবং ইমেলটি পাঠান।</Report_Mail_Opened_Text>
 		<Report_Mail_Recipient_Text>ডিভাইস লগ সংযুক্ত একটি ইমেল খোলা হয়েছে। প্রাপক ({0}) লিখুন, আপনার সমস্যা বর্ণনা করুন এবং ইমেলটি পাঠান।</Report_Mail_Recipient_Text>
-		<Report_Mail_Manual_Text>ডিভাইস লগ {0}-এ সংরক্ষণ করা হয়েছে। এই ফাইলটি একটি ইমেলে (প্রাপক: {1}) সংযুক্ত করুন এবং আপনার সমস্যা বর্ণনা করুন।</Report_Mail_Manual_Text>
+		<Report_Mail_Manual_Text>আমি লগ সংগ্রহ করেছি এবং আপনার মেল প্রোগ্রাম খুলেছি। ইমেলে এখনও কোনো সংযুক্তি নেই: ফাইল "{0}" সংযুক্ত করুন। ফাইলটি {1}-এ আছে, ফোল্ডারটি খোলা এবং ফাইলটি নির্বাচিত। আপনার সমস্যা বর্ণনা করে ইমেলটি {2}-এ পাঠান।</Report_Mail_Manual_Text>
 		<Report_Not_Found_Text>ডিভাইস লগ সংগ্রহ করা হয়েছে, কিন্তু ইমেল প্রস্তুত করা যায়নি: {0}</Report_Not_Found_Text>
 		<Report_Mail_Failed_Text>ডিভাইসের লগ সংগ্রহ করেছি, কিন্তু ই-মেইল প্রস্তুত করতে পারিনি।</Report_Mail_Failed_Text>
 		<Report_Support_Fallback>আপনার সহায়তা দল</Report_Support_Fallback>
+		<Report_Folder_Name>SelfX প্রতিবেদন</Report_Folder_Name>
+		<Report_Folder_Fallback_Text>আপনার ব্যবহারকারী প্রোফাইলের একটি SelfX ফোল্ডার</Report_Folder_Fallback_Text>
+		<Mail_Cut_Text>উল্লেখ্য: লেখাটি আপনার মেল প্রোগ্রামের জন্য খুব দীর্ঘ ছিল, তাই ছোট করা হয়েছে। ফাইল "{0}" সংযুক্ত করুন, এতে সব তথ্য আছে।</Mail_Cut_Text>
+		<Report_Folder_Failed_Text>আমি ফাইলের জন্য একটি ফোল্ডার তৈরি করতে পারিনি। সহায়তার সঙ্গে যোগাযোগ করুন।</Report_Folder_Failed_Text>
 		<Nav_Status_Text>ডিভাইসের অবস্থা</Nav_Status_Text>
 		<Status_LastChecked_Text>শেষ পরীক্ষা: {0}</Status_LastChecked_Text>
 		<Status_NotChecked_Text>ডিভাইসের অবস্থা এখনও পরীক্ষা করা হয়নি।</Status_NotChecked_Text>
@@ -198,7 +209,7 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Tooltip_QuickAssist>কুইক অ্যাসিস্ট খোলে যাতে সহায়তাকর্মী আপনার স্ক্রিন দেখে সাহায্য করতে পারেন – শুধু আপনার সম্মতিতে।</Tooltip_QuickAssist>
 		<Tooltip_RemoteHelp>Remote Help খোলে যাতে সহায়তাকর্মী আপনার স্ক্রিন দেখে সাহায্য করতে পারেন – শুধু আপনার সম্মতিতে।</Tooltip_RemoteHelp>
 		<Tooltip_MdmDiagnostics>ডিভাইস ব্যবস্থাপনার লগ সহায়তা দলের জন্য একটি ফোল্ডারে সংগ্রহ করে।</Tooltip_MdmDiagnostics>
-		<Tooltip_SendLogs>আপনার ডিভাইসের সব লগ সংগ্রহ করে এবং রিপোর্ট সংযুক্ত করে সহায়তা দলের কাছে একটি ইমেল খোলে।</Tooltip_SendLogs>
+		<Tooltip_SendLogs>আপনার ডিভাইসের লগ একটি প্রতিবেদনে সংগ্রহ করে সহায়তা দলের কাছে একটি ইমেল খোলে। ক্লাসিক Outlook-এ প্রতিবেদনটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়, অন্যথায় ফাইলটি নিজে সংযুক্ত করতে হবে। "পাঠান"-এ ক্লিক করার আগে কিছু পাঠানো হয় না।</Tooltip_SendLogs>
 		<Settings_Button_ToolTip>সেটিংস (ভাষা, চেহারা ও অবস্থা আইকন)</Settings_Button_ToolTip>
 		<Settings_Title>সেটিংস</Settings_Title>
 		<Settings_Language_Text>ভাষা</Settings_Language_Text>
@@ -239,19 +250,19 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 		<Service_Short_Running>SelfX পরিষেবা চলছে</Service_Short_Running>
 		<Service_Short_Unavailable>SelfX পরিষেবা উপলব্ধ নয়</Service_Short_Unavailable>
 		<Ticket_Row_Label>সমস্যা জানান</Ticket_Row_Label>
-		<Ticket_Row_Text>আপনার বিবরণ এবং এই পিসির ডিভাইস তথ্যসহ আইটি সহায়তার জন্য একটি ইমেল খোলে।</Ticket_Row_Text>
+		<Ticket_Row_Text>আইটি সহায়তার জন্য একটি ইমেল খোলে। আপনার বিবরণ ও এই পিসির ডিভাইস তথ্য সবসময় এর সঙ্গে থাকে, ইমেলে অথবা ফাইল হিসেবে।</Ticket_Row_Text>
 		<Ticket_Button>টিকিট তৈরি করুন</Ticket_Button>
 		<Help_Ticket_Text>আইটি সাপোর্টে টিকিট খুলুন</Help_Ticket_Text>
 		<Help_Ticket_Tooltip>আইটি সাপোর্টের জন্য একটি ইমেল খোলে, যেখানে বিবরণ ও ডিভাইসের তথ্য আগে থেকেই তৈরি থাকে। "পাঠান" ক্লিক না করা পর্যন্ত কিছু পাঠানো হয় না।</Help_Ticket_Tooltip>
 		<Ticket_Window_Title>টিকিট তৈরি করুন</Ticket_Window_Title>
 		<Ticket_Intro_Text>কী কাজ করছে না তা বর্ণনা করুন। SelfX আইটি সহায়তার জন্য একটি ইমেল প্রস্তুত করে।</Ticket_Intro_Text>
 		<Ticket_Description_Label>আপনার বিবরণ</Ticket_Description_Label>
-		<Ticket_Info_Text>ইমেলে সবসময় এই পিসির ডিভাইস তথ্য (সিস্টেম তথ্য ও ডিভাইসের অবস্থা) লেখায় এবং সংযুক্ত ফাইল হিসেবে থাকে। পাঠানোর আগে আপনি সবকিছু যাচাই করতে পারবেন। কিছুই স্বয়ংক্রিয়ভাবে পাঠানো হয় না।</Ticket_Info_Text>
+		<Ticket_Info_Text>সহায়তা-টিকিটে সবসময় এই পিসির ডিভাইস তথ্য (সিস্টেম তথ্য ও ডিভাইসের অবস্থা) থাকে। পুরো লেখাটি আমি একটি ফাইল হিসেবে সংরক্ষণ করি। ক্লাসিক Outlook-এ তথ্য ইমেলে থাকে এবং ফাইলটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়। অন্য মেল প্রোগ্রামে তথ্য শুধু ফাইলে থাকে, যা আপনি নিজে সংযুক্ত করবেন। ইমেল পাঠানোর আগে আপনি সবকিছু দেখে নিতে পারেন। কিছুই স্বয়ংক্রিয়ভাবে পাঠানো হয় না।</Ticket_Info_Text>
 		<Ticket_Open_Button>ইমেল খুলুন</Ticket_Open_Button>
 		<Ticket_Kind_Text>ঘটনা</Ticket_Kind_Text>
 		<Ticket_No_Info_Text>ডিভাইস তথ্য এখনো সংগ্রহ করা হয়নি।</Ticket_No_Info_Text>
 		<Ticket_Opened_Text>ডিভাইস তথ্য সংযুক্ত করে ইমেল খোলা হয়েছে। এটি যাচাই করে পাঠান।</Ticket_Opened_Text>
-		<Ticket_Manual_Text>আপনার মেল প্রোগ্রাম খোলা হয়েছে। ফাইল {0} (ফাইল এক্সপ্লোরারে নির্বাচিত) ইমেলে সংযুক্ত করুন, যাচাই করুন এবং পাঠান।</Ticket_Manual_Text>
+		<Ticket_Manual_Text>আপনার মেল প্রোগ্রাম খোলা হয়েছে। ইমেলে এখনও কোনো সংযুক্তি নেই: ফাইল "{0}" সংযুক্ত করুন। ফাইলটি {1}-এ আছে, ফোল্ডারটি খোলা এবং ফাইলটি নির্বাচিত। ইমেলটি দেখে নিয়ে পাঠান।</Ticket_Manual_Text>
 		<Ticket_Error_Text>ইমেল প্রস্তুত করা যায়নি: {0}</Ticket_Error_Text>
 		<Ticket_Recipient_Text>ইমেল পাঠানো হবে: {0}</Ticket_Recipient_Text>
 		<Ticket_Label_Time>সময়</Ticket_Label_Time>
@@ -629,10 +640,10 @@ SelfX Service দ্বারা {1} তারিখে সংগৃহীত {0
 			<Message Id="Msg_Chkdsk">আপনার ডিভাইসের পরবর্তী রিস্টার্টের জন্য একটি ডিস্ক চেক করা হবে। পরে আপনার ডিভাইস রিস্টার্ট করুন। চেকটি কয়েক মিনিট সময় নিতে পারে।
 
 আপনি কি চালিয়ে যেতে চান?</Message>
-			<Message Id="Msg_SendLogs_Explanation">কোনো সমস্যা বিশ্লেষণ করতে সহায়তা দলের আপনার ডিভাইসের লগ প্রয়োজন, যেমন কোনো অ্যাপের ব্যর্থ ইনস্টলেশন, ব্যর্থ সেটআপ বা কোনো ত্রুটি বার্তা। এই ক্রিয়াটি স্থানীয় SelfX পরিষেবার মাধ্যমে প্রশাসকের অধিকারের সাথে সমস্ত প্রাসঙ্গিক লগ ও সিস্টেম তথ্য সংগ্রহ করে এবং রিপোর্ট সংযুক্ত করে সহায়তা দলের কাছে একটি নতুন ইমেল খোলে। কিছুই স্বয়ংক্রিয়ভাবে পাঠানো হয় না।</Message>
-			<Message Id="Msg_SendLogs">SelfX এখন আপনার ডিভাইসের লগ সংগ্রহ করছে। এতে কয়েক মিনিট সময় লাগতে পারে। আপনার ডিভাইসে কিছুই পরিবর্তন করা হয় না।
+			<Message Id="Msg_SendLogs_Explanation">কোনো সমস্যা বিশ্লেষণের জন্য সহায়তা দলের আপনার ডিভাইসের লগ প্রয়োজন হতে পারে, যেমন কোনো অ্যাপের ইনস্টলেশন ব্যর্থ হওয়া, সেটআপ ব্যর্থ হওয়া বা কোনো ত্রুটি বার্তা। এই কাজটি লগ একটি প্রতিবেদনে সংগ্রহ করে এবং সহায়তা দলের কাছে একটি নতুন ইমেল খোলে। ক্লাসিক Outlook-এ প্রতিবেদনটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়। অন্য মেল প্রোগ্রামে প্রতিবেদনের ফোল্ডার খোলে, তখন ফাইলটি নিজে সংযুক্ত করতে হবে। আপনি নিজে "পাঠান"-এ ক্লিক করলেই ইমেল পাঠানো হয়। সংগ্রহ করা হয় স্থানীয় SelfX পরিষেবার মাধ্যমে প্রশাসকের অধিকারে।</Message>
+			<Message Id="Msg_SendLogs">SelfX এখন আপনার ডিভাইসের লগ সংগ্রহ করছে। এতে কয়েক মিনিট সময় লাগতে পারে। নতুন প্রতিবেদন ছাড়া আপনার ডিভাইসে কিছুই পরিবর্তন করা হয় না।
 
-রিপোর্টে আপনার ডিভাইসের নাম এবং আপনার ব্যবহারকারীর নাম থাকে। প্রস্তুত হলে, রিপোর্ট সংযুক্ত একটি নতুন ইমেল খুলবে। আপনার সমস্যা বর্ণনা করুন এবং ইমেলটি সহায়তা দলের কাছে পাঠান।
+প্রতিবেদনে আপনার ডিভাইসের নাম এবং আপনার ব্যবহারকারীর নাম থাকে। এরপর সহায়তা দলের কাছে একটি নতুন ইমেল খুলবে। ক্লাসিক Outlook-এ প্রতিবেদনটি স্বয়ংক্রিয়ভাবে সংযুক্ত হয়। অন্য মেল প্রোগ্রামে প্রতিবেদনের ফোল্ডারও খোলে, তখন ফাইলটি নিজে সংযুক্ত করুন। আপনার সমস্যা বর্ণনা করে ইমেলটি পাঠান।
 
 আপনি কি চালিয়ে যেতে চান?</Message>
 		</Messages>
